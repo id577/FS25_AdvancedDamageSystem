@@ -308,49 +308,49 @@
         <text name="ads_ingame_menu_exclude_confirm" text="Vyřadit %s z ADS? ADS přestane simulovat jeho opotřebení a stav. Znovu ho můžete zařadit v části Ostatní vozidla."/>
         <text name="ads_ingame_menu_empty_active" text="Nejsou k dispozici žádná ADS vozidla"/>
         <text name="ads_ingame_menu_empty_service" text="V servisu aktuálně nejsou žádná vozidla"/>
-        <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
-        <text name="ads_ingame_menu_inv_section_tools" text="Tools &amp; Equipment"/>
-        <text name="ads_ingame_menu_inv_section_consumables" text="Consumables"/>
-        <text name="ads_ingame_menu_inv_section_parts" text="Spare Parts"/>
-        <text name="ads_ingame_menu_inv_header_tool" text="Tool / Equipment"/>
-        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
-        <text name="ads_ingame_menu_inv_header_consumable" text="Consumable"/>
-        <text name="ads_ingame_menu_inv_header_class" text="Class / Size"/>
-        <text name="ads_ingame_menu_inv_header_quantity" text="Quantity"/>
-        <text name="ads_ingame_menu_inv_header_part" text="Part"/>
-        <text name="ads_ingame_menu_inv_header_for_vehicle" text="For Vehicle"/>
-        <text name="ads_ingame_menu_inv_header_status" text="Class / Status"/>
-        <text name="ads_ingame_menu_inv_header_location" text="Location"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="Actions"/>
-        <text name="ads_ingame_menu_inv_empty_tools" text="No ADS tools or service equipment owned"/>
-        <text name="ads_ingame_menu_inv_empty_consumables" text="No ADS consumables owned"/>
-        <text name="ads_ingame_menu_inv_empty_parts" text="No ADS spare parts owned"/>
-        <text name="ads_ingame_menu_inv_empty_all" text="No ADS tools, consumables or spare parts owned"/>
-        <text name="ads_ingame_menu_inv_teleport" text="Reset Tool"/>
-        <text name="ads_ingame_menu_inv_teleport_confirm" text="Reset %s to the shop?"/>
-        <text name="ads_ingame_menu_inv_sell" text="Sell"/>
-        <text name="ads_ingame_menu_inv_sell_confirm" text="Sell %s remotely for %s?"/>
-        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Dispose of %s remotely for %s?"/>
-        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Dispose of %s remotely?"/>
-        <text name="ads_ingame_menu_inv_loc_hands" text="In hands"/>
-        <text name="ads_ingame_menu_inv_loc_hands_player" text="In hands (%s)"/>
-        <text name="ads_ingame_menu_inv_loc_toolbox" text="Toolbox: %s"/>
-        <text name="ads_ingame_menu_inv_loc_toolcase" text="In tool case"/>
-        <text name="ads_ingame_menu_inv_loc_skid" text="In field station"/>
-        <text name="ads_ingame_menu_inv_loc_mounted" text="On trailer / vehicle"/>
-        <text name="ads_ingame_menu_inv_loc_mounted_name" text="On: %s"/>
-        <text name="ads_ingame_menu_inv_loc_connected" text="Connected / in use"/>
-        <text name="ads_ingame_menu_inv_loc_storage" text="Storage: %s"/>
-        <text name="ads_ingame_menu_inv_loc_ground" text="On ground"/>
-        <text name="ads_ingame_menu_inv_loc_ground_dist" text="On ground · %d m"/>
-        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d slots"/>
-        <text name="ads_ingame_menu_inv_detail_empty" text="Empty"/>
-        <text name="ads_ingame_menu_inv_pcs" text="pcs"/>
-        <text name="ads_ingame_menu_inv_used_short" text="used"/>
-        <text name="ads_ingame_menu_inv_new_short" text="new"/>
-        <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
-        <text name="ads_ingame_menu_inv_waste" text="Waste"/>
-        <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
+        <text name="ads_ingame_menu_section_inventory" text="Inventář"/>
+        <text name="ads_ingame_menu_inv_section_tools" text="Nástroje a vybavení"/>
+        <text name="ads_ingame_menu_inv_section_consumables" text="Spotřební materiál"/>
+        <text name="ads_ingame_menu_inv_section_parts" text="Náhradní díly"/>
+        <text name="ads_ingame_menu_inv_header_tool" text="Nástroj / vybavení"/>
+        <text name="ads_ingame_menu_inv_header_details" text="Podrobnosti"/>
+        <text name="ads_ingame_menu_inv_header_consumable" text="Spotřební materiál"/>
+        <text name="ads_ingame_menu_inv_header_class" text="Třída / Velikost"/>
+        <text name="ads_ingame_menu_inv_header_quantity" text="Množství"/>
+        <text name="ads_ingame_menu_inv_header_part" text="Část"/>
+        <text name="ads_ingame_menu_inv_header_for_vehicle" text="Pro vozidlo"/>
+        <text name="ads_ingame_menu_inv_header_status" text="Třída / Stav"/>
+        <text name="ads_ingame_menu_inv_header_location" text="Umístění"/>
+        <text name="ads_ingame_menu_inv_header_actions" text="Akce"/>
+        <text name="ads_ingame_menu_inv_empty_tools" text="Nevlastní žádné nástroje ani servisní vybavení pro systémy ADS"/>
+        <text name="ads_ingame_menu_inv_empty_consumables" text="Nevlastníte žádné spotřební předměty ADS"/>
+        <text name="ads_ingame_menu_inv_empty_parts" text="Žádné náhradní díly ADS ve vlastnictví"/>
+        <text name="ads_ingame_menu_inv_empty_all" text="Nevlastní žádné nástroje, spotřební materiál ani náhradní díly pro systémy ADS"/>
+        <text name="ads_ingame_menu_inv_teleport" text="Nástroj pro resetování"/>
+        <text name="ads_ingame_menu_inv_teleport_confirm" text="Obnovit %s v obchodě?"/>
+        <text name="ads_ingame_menu_inv_sell" text="Prodat"/>
+        <text name="ads_ingame_menu_inv_sell_confirm" text="Prodat %s na dálku za %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_fee_confirm" text="Odstranit %s vzdáleně za %s?"/>
+        <text name="ads_ingame_menu_inv_dispose_free_confirm" text="Odstranit %s vzdáleně?"/>
+        <text name="ads_ingame_menu_inv_loc_hands" text="V rukou"/>
+        <text name="ads_ingame_menu_inv_loc_hands_player" text="V rukou (%s)"/>
+        <text name="ads_ingame_menu_inv_loc_toolbox" text="Panel nástrojů: %s"/>
+        <text name="ads_ingame_menu_inv_loc_toolcase" text="V kufříku na nářadí"/>
+        <text name="ads_ingame_menu_inv_loc_skid" text="Na terénní stanici"/>
+        <text name="ads_ingame_menu_inv_loc_mounted" text="Na přívěsu / vozidle"/>
+        <text name="ads_ingame_menu_inv_loc_mounted_name" text="Na: %s"/>
+        <text name="ads_ingame_menu_inv_loc_connected" text="Připojeno / používá se"/>
+        <text name="ads_ingame_menu_inv_loc_storage" text="Úložiště: %s"/>
+        <text name="ads_ingame_menu_inv_loc_ground" text="Na zemi"/>
+        <text name="ads_ingame_menu_inv_loc_ground_dist" text="Na zemi · %d m"/>
+        <text name="ads_ingame_menu_inv_detail_slots" text="%d/%d míst"/>
+        <text name="ads_ingame_menu_inv_detail_empty" text="Prázdný"/>
+        <text name="ads_ingame_menu_inv_pcs" text="ks"/>
+        <text name="ads_ingame_menu_inv_used_short" text="použitý"/>
+        <text name="ads_ingame_menu_inv_new_short" text="nový"/>
+        <text name="ads_ingame_menu_inv_reserved" text="Rezervováno"/>
+        <text name="ads_ingame_menu_inv_waste" text="Odpad"/>
+        <text name="ads_ingame_menu_inv_storage_default" text="Sklad palet"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Výchozí Nastavení"/>
@@ -2891,38 +2891,38 @@
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Sériové nastavení"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Tovární řadicí strategie výrobce.&#10;Původní trakce v nízké rychlosti a maximální rychlost."/>
-        <text name="ads_own_status_hired" text="Hired"/>
-        <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
-        <text name="ads_own_card_salary" text="Salary %s/month"/>
-        <text name="ads_own_card_current" text="Current"/>
-        <text name="ads_own_card_next" text="Next"/>
-        <text name="ads_own_card_reached" text="Reached"/>
-        <text name="ads_own_card_future" text="Later"/>
-        <text name="ads_own_card_equipment_ready" text="Installed: %s"/>
-        <text name="ads_own_card_equipment_needed" text="Required: %s"/>
-        <text name="ads_own_card_training_details" text="Training %s · %s"/>
-        <text name="ads_own_card_hiring_details" text="Hiring · %s"/>
-        <text name="ads_own_action_fire" text="Dismiss"/>
-        <text name="ads_own_action_sell" text="Sell"/>
+        <text name="ads_own_status_hired" text="Přijat"/>
+        <text name="ads_own_card_level_progress" text="Úr. %d / %d"/>
+        <text name="ads_own_card_salary" text="Plat %s/měsíc"/>
+        <text name="ads_own_card_current" text="Stávající"/>
+        <text name="ads_own_card_next" text="Další"/>
+        <text name="ads_own_card_reached" text="Dosaženo"/>
+        <text name="ads_own_card_future" text="Později"/>
+        <text name="ads_own_card_equipment_ready" text="Nainstalováno: %s"/>
+        <text name="ads_own_card_equipment_needed" text="Požadováno: %s"/>
+        <text name="ads_own_card_training_details" text="Výcvik %s · %s"/>
+        <text name="ads_own_card_hiring_details" text="Nábor · %s"/>
+        <text name="ads_own_action_fire" text="Propustit"/>
+        <text name="ads_own_action_sell" text="Prodat"/>
         <text name="ads_own_short_seconds" text="%d s"/>
         <text name="ads_ws_type_dialog_title" text="Typ dílny"/>
         <text name="ads_ws_type_dialog_set" text="NASTAVIT TYP DÍLNY"/>
         <text name="ads_ws_error_workshopTypeChanged" text="Typ dílny se změnil. Zkontroluj zakázku a zkus to znovu."/>
         <text name="ads_ws_error_workshopSiteBusy" text="Typ dílny lze změnit po dokončení všech zakázek v ní."/>
         <text name="ads_ws_error_workshopTypeNotAllowed" text="Vlastní mobilní dílnou může být jen mobilní dílna."/>
-        <text name="ads_debug_update_active" text="ADS: active"/>
-        <text name="ads_debug_update_waiting" text="ADS: waiting %d s"/>
-        <text name="ads_debug_update_inactive" text="ADS: inactive"/>
-        <text name="ads_debug_update_excluded" text="ADS: excluded"/>
-        <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
-        <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
+        <text name="ads_debug_update_active" text="ADS: aktivní"/>
+        <text name="ads_debug_update_waiting" text="ADS: čekání %d s"/>
+        <text name="ads_debug_update_inactive" text="ADS: neaktivní"/>
+        <text name="ads_debug_update_excluded" text="ADS: vyloučeno"/>
+        <text name="ads_debug_update_server" text="ADS: režim serveru není k dispozici"/>
+        <text name="ads_debug_update_unregistered" text="ADS: není naplánováno"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
         <text name="ads_ownWorkshopManagement_label" text="Vlastní Dílna: Personál a Vybavení"/>
         <text name="ads_ownWorkshopManagement_tooltip" text="Správa personálu a nákup vybavení. Při vypnutí je veškerý personál na nejvyšší úrovni a všechno vybavení dostupné bez mezd. Zůstanou pouze díly a materiály a sklad. Zapnutí obnoví původní personál, vybavení a postup vylepšení."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Vlastní dílna: personál přes Contractor"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Spravovat personál přes The Contractor. Personál ADS, nábor a školení zůstanou uloženy a pozastaveny bez mezd. Vybavení se nadále spravuje v ADS. Vypnutím obnovíte personál ADS."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Vlastní dílna: personál přes Dodavatele"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Spravovat personál přes Dodavatele. Personál ADS, nábor a školení zůstanou uloženy a pozastaveny bez mezd. Vybavení se nadále spravuje v ADS. Vypnutím obnovíte personál ADS."/>
         <text name="ads_own_staff_contractor_paused" text="Personál ADS pozastaven"/>
-        <text name="ads_own_staff_contractor_note" text="Správa: Contractor"/>
+        <text name="ads_own_staff_contractor_note" text="Správa: Dodavatel"/>
         <text name="ads_own_staff_status_available" text="Dostupný"/>
         <text name="ads_own_staff_status_working" text="Jiný úkol"/>
         <text name="ads_own_staff_status_sick" text="Nemocný"/>
@@ -2933,8 +2933,8 @@
         <text name="ads_own_staff_status_notReady" text="Čekání na personál"/>
         <text name="ads_own_staff_status_unassigned" text="Nepřiřazen"/>
         <text name="ads_own_staff_manage" text="Správa zaměstnance"/>
-        <text name="ads_own_contractor_staff_hint" text="Personál se najímá, školí a přiřazuje do dílny v nabídce The Contractor."/>
-        <text name="ads_own_contractor_staff_open" text="Personál Contractor"/>
+        <text name="ads_own_contractor_staff_hint" text="Personál se najímá, školí a přiřazuje do dílny v nabídce Dodavatel."/>
+        <text name="ads_own_contractor_staff_open" text="Personál dodavatel"/>
         <text name="ads_ws_hold_own_mechanic" text="Čekání na mechanika"/>
         <text name="ads_ws_hold_own_diagnostician" text="Čekání na diagnostika"/>
         <text name="ads_ws_hold_own_bodyworker" text="Čekání na karosáře"/>
@@ -2945,8 +2945,8 @@
         <text name="ads_ws_hold_crew_bodyworker_own" text="Karosář pracuje ve vlastní dílně"/>
         <text name="ads_ws_hold_crew_bodyworker_mobile" text="Karosář pracuje ve vlastní mobilní dílně"/>
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Požadovaný specialista dílny momentálně není dostupný."/>
-        <text name="ads_ws_error_staffMenuUnavailable" text="Nabídka personálu The Contractor není dostupná."/>
-        <text name="ads_ws_error_ownStaffManagedByContractor" text="Personál se spravuje přes The Contractor. Personál ADS a školení zůstávají uloženy a pozastaveny."/>
+        <text name="ads_ws_error_staffMenuUnavailable" text="Nabídka personálu Dodavatel není dostupná."/>
+        <text name="ads_ws_error_ownStaffManagedByContractor" text="Personál se spravuje přes Dodavatele. Personál ADS a školení zůstávají uloženy a pozastaveny."/>
         <text name="ads_ownWorkshopSalary_label" text="Vlastní Dílna: Mzdy a Školení"/>
         <text name="ads_ownWorkshopSalary_tooltip" text="Měsíční mzdy a náklady na školení zaokrouhlené na desítky. 100% jsou běžné částky."/>
         <text name="ads_ownWorkshopSalary_zero" text="Bez mzdy a poplatků za školení"/>
