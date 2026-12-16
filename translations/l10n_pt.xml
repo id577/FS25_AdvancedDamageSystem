@@ -224,12 +224,12 @@
         <text name="ads_parts_delivered_packaged" text="%d peças aguardam no ponto de entrega da loja, embaladas numa palete de cartão triplo."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d peças aguardam no ponto de entrega da loja, sem embalagem: a palete de cartão triplo não pôde ser fornecida. A taxa de embalagem de %s foi reembolsada."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d peças aguardam no ponto de entrega da loja: %d embaladas em paletes de cartão triplo, %d sem embalagem. A taxa de embalagem de %s das paletes não fornecidas foi reembolsada."/>
-        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
+        <text name="ads_parts_delivered_packaged_failed" text="Não foi possível entregar %d de %d peças e foram reembolsados %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Este local de entrega não está disponível."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Uma entrega leva no máximo %d peças."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Não há espaço livre no local de entrega. Liberte a área ou escolha o levantamento na loja."/>
         <text name="ads_parts_error_storeNoSpace" text="Não há espaço livre no ponto de entrega da loja. Liberte espaço, reduza a encomenda ou escolha a entrega."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Não há espaço livre no ponto de entrega da loja para as paletes de cartão triplo. Liberte espaço ou escolha outra opção de entrega."/>
         <text name="ads_parts_error_emptyOrder" text="A encomenda está vazia."/>
         <text name="ads_parts_error_orderTooLarge" text="No máximo %d peças por encomenda."/>
         <text name="ads_parts_error_invalidOrder" text="A encomenda contém peças indisponíveis para este veículo."/>

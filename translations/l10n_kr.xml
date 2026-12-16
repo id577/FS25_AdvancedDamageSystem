@@ -224,12 +224,12 @@
         <text name="ads_parts_delivered_packaged" text="%d개의 부품이 3중 골판지 팔레트에 포장되어 상점 배송 지점에서 기다리고 있습니다."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d개의 부품이 포장되지 않은 채 상점 배송 지점에서 기다리고 있습니다. 3중 골판지 팔레트를 준비할 수 없었습니다. 포장비 %s이(가) 환불되었습니다."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d개의 부품이 상점 배송 지점에서 기다리고 있습니다. %d개는 3중 골판지 팔레트에 포장되었고 %d개는 포장되지 않았습니다. 준비하지 못한 팔레트의 포장비 %s이(가) 환불되었습니다."/>
-        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d개 부품을 배송하지 못했습니다(전체 %d개). %s이(가) 환불되었습니다."/>
         <text name="ads_parts_error_deliveryInvalid" text="이 배송 장소는 사용할 수 없습니다."/>
         <text name="ads_parts_error_deliveryTooLarge" text="배송은 최대 %d개까지 가능합니다."/>
         <text name="ads_parts_error_deliveryNoSpace" text="배송 장소에 빈 공간이 없습니다. 공간을 비우거나 상점 수령을 선택하세요."/>
         <text name="ads_parts_error_storeNoSpace" text="상점 출고 구역에 빈 공간이 없습니다. 공간을 비우거나 주문 수량을 줄이거나 배달을 선택하세요."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="상점 출고 구역에 3중 골판지 팔레트를 놓을 빈 공간이 없습니다. 공간을 비우거나 다른 배송 방법을 선택하세요."/>
         <text name="ads_parts_error_emptyOrder" text="주문이 비어 있습니다."/>
         <text name="ads_parts_error_orderTooLarge" text="한 번에 최대 %d개까지 주문할 수 있습니다."/>
         <text name="ads_parts_error_invalidOrder" text="이 차량에 판매하지 않는 부품이 주문에 포함되어 있습니다."/>

@@ -224,7 +224,7 @@
         <text name="ads_parts_delivered_packaged" text="%d pièces vous attendent au point de livraison du magasin, emballées dans une palette triple cannelure."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d pièces vous attendent au point de livraison du magasin, non emballées : la palette triple cannelure n'a pas pu être fournie. Les frais d'emballage de %s ont été remboursés."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d pièces vous attendent au point de livraison du magasin : %d emballées dans des palettes triple cannelure, %d non emballées. Les frais d'emballage de %s des palettes non fournies ont été remboursés."/>
-        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d pièces sur %d n'ont pas pu être livrées et %s ont été remboursés."/>
         <text name="ads_parts_error_deliveryInvalid" text="Ce lieu de livraison n'est pas disponible."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Une livraison comprend au plus %d pièces."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Il n'y a pas de place libre au lieu de livraison. Libérez de l'espace ou choisissez le retrait au magasin."/>

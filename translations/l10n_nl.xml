@@ -224,12 +224,12 @@
         <text name="ads_parts_delivered_packaged" text="%d onderdelen staan verpakt in een pallet van driewandig karton klaar bij het afleverpunt van de winkel."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d onderdelen staan onverpakt klaar bij het afleverpunt van de winkel: de pallet van driewandig karton kon niet worden geleverd. De verpakkingskosten van %s zijn terugbetaald."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d onderdelen staan klaar bij het afleverpunt van de winkel: %d verpakt in pallets van driewandig karton, %d onverpakt. De verpakkingskosten van %s voor de pallets die niet geleverd konden worden zijn terugbetaald."/>
-        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d van %d onderdelen konden niet worden geleverd en %s is terugbetaald."/>
         <text name="ads_parts_error_deliveryInvalid" text="Deze afleverplek is niet beschikbaar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Een levering omvat hoogstens %d onderdelen."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Er is geen vrije ruimte op de afleverplek. Maak ruimte vrij of kies afhalen in de winkel."/>
         <text name="ads_parts_error_storeNoSpace" text="Er is geen vrije ruimte op de afleverplek van de winkel. Maak ruimte vrij, verklein de bestelling of kies bezorging."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Er is geen vrije ruimte op de afleverplek van de winkel voor de pallets van driewandig karton. Maak ruimte vrij of kies een andere bezorgoptie."/>
         <text name="ads_parts_error_emptyOrder" text="De bestelling is leeg."/>
         <text name="ads_parts_error_orderTooLarge" text="Maximaal %d onderdelen per bestelling."/>
         <text name="ads_parts_error_invalidOrder" text="De bestelling bevat onderdelen die voor dit voertuig niet verkrijgbaar zijn."/>

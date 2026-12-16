@@ -224,12 +224,12 @@
         <text name="ads_parts_delivered_packaged" text="%d ricambi ti aspettano al punto di consegna del negozio, imballati in un pallet a tripla onda."/>
         <text name="ads_parts_delivered_packaged_loose" text="%d ricambi ti aspettano al punto di consegna del negozio, non imballati: non è stato possibile preparare il pallet a tripla onda. La tariffa di imballaggio di %s è stata rimborsata."/>
         <text name="ads_parts_delivered_packaged_partial" text="%d ricambi ti aspettano al punto di consegna del negozio: %d imballati in pallet a tripla onda, %d non imballati. La tariffa di imballaggio di %s dei pallet non preparati è stata rimborsata."/>
-        <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d ricambi su %d non sono stati consegnati e sono stati rimborsati %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Questo luogo di consegna non è disponibile."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Una consegna comprende al massimo %d ricambi."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Non c'è spazio libero nel luogo di consegna. Libera l'area o scegli il ritiro al negozio."/>
         <text name="ads_parts_error_storeNoSpace" text="Non c'è spazio libero al punto di consegna del negozio. Libera l'area, riduci l'ordine o scegli la consegna."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Non c'è spazio libero al punto di consegna del negozio per i pallet a tripla onda. Libera l'area o scegli un'altra opzione di consegna."/>
         <text name="ads_parts_error_emptyOrder" text="L&#x27;ordine è vuoto."/>
         <text name="ads_parts_error_orderTooLarge" text="Al massimo %d pezzi per ordine."/>
         <text name="ads_parts_error_invalidOrder" text="L&#x27;ordine contiene pezzi non disponibili per questo veicolo."/>
