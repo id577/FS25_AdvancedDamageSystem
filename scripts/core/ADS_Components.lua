@@ -4,8 +4,8 @@ local M = ADS_Components
 
 -- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
 -- delivery has a separate distribution component. Gravity tubes belong to the meter.
--- Mechanical meter drives wear from low chain grease only while the chain is driven.
--- Baseline wear and workshop balance for seeder components are still pending.
+-- All seeding components have active operating modes and wear factors;
+-- effects, failures and workshop balance are still pending.
 -- Fitted tyres use standard component states and vehicle-local definitions.
 -- Their resource is usable tread. Keep them out of the static registry used
 -- for time wear, failures, workshop services, inspection and vehicle pricing.
@@ -86,8 +86,9 @@ M.ACTIVITY_MODES = {
     BRAKING = "braking",
     STEERING_ACTIVE = "steeringActive",
     VEHICLE_MOVING_OR_STEERING = "vehicleMovingOrSteering",
-    SEEDING_PENDING = "seedingPending",
-    MECHANICAL_SEED_METER_DRIVE = "mechanicalSeedMeterDrive",
+    SEED_METER_ACTIVE = "seedMeterActive",
+    SEED_FAN_ACTIVE = "seedFanActive",
+    SEED_DISTRIBUTION_ACTIVE = "seedDistributionActive",
     IMPLEMENT_WORK_CONTACT = "implementWorkContact",
     IMPLEMENT_HYDRAULIC_MOTION = "implementHydraulicMotion",
     IMPLEMENT_TRANSPORT = "implementTransport",
@@ -140,7 +141,11 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle",
     IMPLEMENT_SEEDER = "implementSeeder",
     SEED_METER = "seedMeter",
-    SEED_FAN = "seedFan",
+    SEED_MECHANICAL_METER_DRIVE = "seedMechanicalMeterDrive",
+    SEED_ELECTRIC_METER_DRIVE = "seedElectricMeterDrive",
+    SEED_HYDRAULIC_METER_DRIVE = "seedHydraulicMeterDrive",
+    SEED_MECHANICAL_FAN = "seedMechanicalFan",
+    SEED_HYDRAULIC_FAN = "seedHydraulicFan",
     SEED_DISTRIBUTION = "seedDistribution",
     IMPLEMENT_TILLAGE = "implementTillage",
     IMPLEMENT_PLOW = "implementPlow",
@@ -570,9 +575,14 @@ local function getActiveImplementOperatingState(vehicle)
 end
 
 M.ACTIVITY_RULES = {
-    [M.ACTIVITY_MODES.SEEDING_PENDING] = function() return false end,
-    [M.ACTIVITY_MODES.MECHANICAL_SEED_METER_DRIVE] = function(vehicle)
-        return ADS_ImplementState.isMechanicalSeedMeterDriveActive(vehicle, getActiveImplementOperatingState(vehicle))
+    [M.ACTIVITY_MODES.SEED_METER_ACTIVE] = function(vehicle)
+        return ADS_ImplementState.isSeedMeterActive(vehicle, getActiveImplementOperatingState(vehicle))
+    end,
+    [M.ACTIVITY_MODES.SEED_FAN_ACTIVE] = function(vehicle)
+        return ADS_ImplementState.isSeedFanActive(vehicle, getActiveImplementOperatingState(vehicle))
+    end,
+    [M.ACTIVITY_MODES.SEED_DISTRIBUTION_ACTIVE] = function(vehicle)
+        return ADS_ImplementState.isSeedDistributionActive(vehicle, getActiveImplementOperatingState(vehicle))
     end,
     [M.ACTIVITY_MODES.ALWAYS] = function()
         return true
@@ -1031,9 +1041,25 @@ M.APPLICABILITY_RULES = {
         local caps = getImplementCapabilities(vehicle)
         return caps ~= nil and caps.seeding ~= nil and caps.seeding.meterDrive ~= "none"
     end,
-    [M.APPLICABILITY.SEED_FAN] = function(vehicle)
+    [M.APPLICABILITY.SEED_MECHANICAL_METER_DRIVE] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        return caps ~= nil and caps.seeding ~= nil and caps.seeding.fanDrive ~= "none"
+        return caps ~= nil and caps.seeding ~= nil and caps.seeding.meterDrive == "mechanical"
+    end,
+    [M.APPLICABILITY.SEED_ELECTRIC_METER_DRIVE] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.seeding ~= nil and caps.seeding.meterDrive == "electric"
+    end,
+    [M.APPLICABILITY.SEED_HYDRAULIC_METER_DRIVE] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.seeding ~= nil and caps.seeding.meterDrive == "hydraulic"
+    end,
+    [M.APPLICABILITY.SEED_MECHANICAL_FAN] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.seeding ~= nil and caps.seeding.fanDrive == "mechanical"
+    end,
+    [M.APPLICABILITY.SEED_HYDRAULIC_FAN] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return caps ~= nil and caps.seeding ~= nil and caps.seeding.fanDrive == "hydraulic"
     end,
     [M.APPLICABILITY.SEED_DISTRIBUTION] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
@@ -1146,24 +1172,6 @@ local function soilToolWearEffects(draftMin, draftMax, speedMin, speedMax)
             parameters = { value = { min = speedMin, max = speedMax } }
         }
     }
-end
-
--- TODO(seeding): assign operating modes and workshop balance with the wear
--- and service stages. Do not accrue generic engine-hour wear in the meantime.
-local function seedComponent(id, name, applicability, activityMode, wearFactors)
-    return component({
-        id = id,
-        name = name,
-        icon = "images/icons/service/components/" .. id .. ".dds",
-        applicability = applicability or M.APPLICABILITY.IMPLEMENT_SEEDER,
-        activityMode = activityMode or M.ACTIVITY_MODES.SEEDING_PENDING,
-        -- Only add the configured operating factors until base seeder wear is balanced.
-        baseWearMultiplier = 0,
-        passiveWear = 0,
-        nominalLife = 1,
-        wearFactors = wearFactors or {},
-        workshop = {repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0}
-    })
 end
 
 M.REGISTRY = {
@@ -3773,14 +3781,265 @@ M.REGISTRY = {
             --]=]
         }),
         assembly("implementSeeding", "ads_component_assembly_seeding", M.APPLICABILITY.IMPLEMENT_SEEDER, {
-            seedComponent("seedOpeners", "ads_component_seed_openers"),
-            seedComponent("seedRowUnits", "ads_component_seed_row_units"),
-            seedComponent("seedMeter", "ads_component_seed_meter", M.APPLICABILITY.SEED_METER),
-            seedComponent("seedMeterDrive", "ads_component_seed_meter_drive", M.APPLICABILITY.SEED_METER,
-                M.ACTIVITY_MODES.MECHANICAL_SEED_METER_DRIVE,
-                {implementChainGreaseDeficit = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT.WEAR_MULTIPLIER}),
-            seedComponent("seedFan", "ads_component_seed_fan", M.APPLICABILITY.SEED_FAN),
-            seedComponent("seedDistribution", "ads_component_seed_distribution", M.APPLICABILITY.SEED_DISTRIBUTION)
+            component({
+                id = "seedOpeners",
+                name = "ads_component_seed_openers",
+                icon = "images/icons/service/components/seedOpeners.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_SEEDER,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.04,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true,
+                    implementReverseWork = true
+                },
+                passiveWear = 0.03,
+                nominalLife = 0.45,
+                stressMultiplier = 6.0,
+                wearFactors = {
+                    implementHardSurfaceDrag = 20.0,
+                    implementReverseWork = 16.0,
+                    implementTurnInSoil = 3.5,
+                    implementFrozenSoil = 3.5,
+                    implementWorkOverspeed = 2.0,
+                    implementWetSoil = 1.0,
+                    implementLooseFasteners = 5.5,
+                    implementVibration = 0.35
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.00050, stress = 0.0060 },
+                    implementEntryShock = { resourceLoss = 0.00025, stress = 0.0030 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            }),
+            component({
+                id = "seedRowUnits",
+                name = "ads_component_seed_row_units",
+                icon = "images/icons/service/components/seedRowUnits.dds",
+                applicability = M.APPLICABILITY.IMPLEMENT_SEEDER,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_GROUND_ENGAGEMENT,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.08,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true,
+                    implementReverseWork = true
+                },
+                passiveWear = 0.02,
+                nominalLife = 0.75,
+                stressMultiplier = 7.5,
+                wearFactors = {
+                    implementReverseWork = 14.0,
+                    implementHardSurfaceDrag = 10.0,
+                    implementTurnInSoil = 4.5,
+                    implementWorkOverspeed = 3.2,
+                    implementFrozenSoil = 2.2,
+                    implementWetSoil = 1.2,
+                    implementJointGreaseDeficit = 4.5,
+                    implementLooseFasteners = 6.5,
+                    implementVibration = 1.0
+                },
+                eventWearFactors = {
+                    implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0055 },
+                    implementEntryShock = { resourceLoss = 0.00030, stress = 0.0040 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            }),
+            component({
+                id = "seedMeter",
+                name = "ads_component_seed_meter",
+                icon = "images/icons/service/components/seedMeter.dds",
+                applicability = M.APPLICABILITY.SEED_METER,
+                activityMode = M.ACTIVITY_MODES.SEED_METER_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.03,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true
+                },
+                passiveWear = 0.03,
+                nominalLife = 0.70,
+                stressMultiplier = 8.0,
+                wearFactors = {
+                    implementWorkOverspeed = 3.5,
+                    implementWetSoil = 1.5,
+                    implementLooseFasteners = 3.5,
+                    implementVibration = 0.8
+                },
+                eventWearFactors = {},
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            }),
+            component({
+                id = "seedMechanicalMeterDrive",
+                name = "ads_component_seed_mechanical_meter_drive",
+                icon = "images/icons/service/components/seedMeterDrive.dds",
+                applicability = M.APPLICABILITY.SEED_MECHANICAL_METER_DRIVE,
+                activityMode = M.ACTIVITY_MODES.SEED_METER_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.03,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true
+                },
+                passiveWear = 0.04,
+                nominalLife = 0.65,
+                stressMultiplier = 8.0,
+                wearFactors = {
+                    implementChainGreaseDeficit = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT.WEAR_MULTIPLIER,
+                    implementWorkOverspeed = 3.2,
+                    implementWetSoil = 1.8,
+                    implementLooseFasteners = 5.0,
+                    implementVibration = 0.8
+                },
+                eventWearFactors = {},
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            }),
+            component({
+                id = "seedElectricMeterDrive",
+                name = "ads_component_seed_electric_meter_drive",
+                icon = "images/icons/service/components/seedMeterDrive.dds",
+                applicability = M.APPLICABILITY.SEED_ELECTRIC_METER_DRIVE,
+                activityMode = M.ACTIVITY_MODES.SEED_METER_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.03,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true
+                },
+                passiveWear = 0.02,
+                nominalLife = 0.85,
+                stressMultiplier = 8.5,
+                wearFactors = {
+                    implementWorkOverspeed = 2.8,
+                    implementWetSoil = 1.4,
+                    implementLooseFasteners = 3.5,
+                    implementVibration = 1.0
+                },
+                eventWearFactors = {},
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            }),
+            component({
+                id = "seedHydraulicMeterDrive",
+                name = "ads_component_seed_hydraulic_meter_drive",
+                icon = "images/icons/service/components/seedMeterDrive.dds",
+                applicability = M.APPLICABILITY.SEED_HYDRAULIC_METER_DRIVE,
+                activityMode = M.ACTIVITY_MODES.SEED_METER_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.03,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true
+                },
+                passiveWear = 0.03,
+                nominalLife = 0.75,
+                stressMultiplier = 9.0,
+                wearFactors = {
+                    coldHydraulicOil = 18.0,
+                    hydraulicOverheat = 22.0,
+                    implementWorkOverspeed = 2.8,
+                    implementWetSoil = 0.8,
+                    implementLooseFasteners = 4.0,
+                    implementVibration = 0.8
+                },
+                eventWearFactors = {},
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            }),
+            component({
+                id = "seedMechanicalFan",
+                name = "ads_component_seed_mechanical_fan",
+                icon = "images/icons/service/components/seedFan.dds",
+                applicability = M.APPLICABILITY.SEED_MECHANICAL_FAN,
+                activityMode = M.ACTIVITY_MODES.SEED_FAN_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.03,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true
+                },
+                passiveWear = 0.03,
+                nominalLife = 0.75,
+                stressMultiplier = 8.5,
+                wearFactors = {
+                    implementWorkOverspeed = 1.8,
+                    implementWetSoil = 1.2,
+                    implementLooseFasteners = 4.0,
+                    implementVibration = 0.8
+                },
+                eventWearFactors = {
+                    ptoEngagementShock = { resourceLoss = 0.0010, stress = 0.0120 }
+                },
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            }),
+            component({
+                id = "seedHydraulicFan",
+                name = "ads_component_seed_hydraulic_fan",
+                icon = "images/icons/service/components/seedFan.dds",
+                applicability = M.APPLICABILITY.SEED_HYDRAULIC_FAN,
+                activityMode = M.ACTIVITY_MODES.SEED_FAN_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.03,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true
+                },
+                passiveWear = 0.03,
+                nominalLife = 0.80,
+                stressMultiplier = 9.0,
+                wearFactors = {
+                    coldHydraulicOil = 24.0,
+                    hydraulicOverheat = 28.0,
+                    implementWorkOverspeed = 1.5,
+                    implementWetSoil = 1.0,
+                    implementLooseFasteners = 4.0,
+                    implementVibration = 0.8
+                },
+                eventWearFactors = {},
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            }),
+            component({
+                id = "seedDistribution",
+                name = "ads_component_seed_distribution",
+                icon = "images/icons/service/components/seedDistribution.dds",
+                applicability = M.APPLICABILITY.SEED_DISTRIBUTION,
+                activityMode = M.ACTIVITY_MODES.SEED_DISTRIBUTION_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
+                idleWear = 0.06,
+                applyFactorsInIdle = false,
+                idleWearFactors = {
+                    implementVibration = true
+                },
+                passiveWear = 0.06,
+                nominalLife = 0.65,
+                stressMultiplier = 7.0,
+                wearFactors = {
+                    implementWorkOverspeed = 2.5,
+                    implementWetSoil = 2.2,
+                    implementFrozenSoil = 2.0,
+                    implementLooseFasteners = 4.0,
+                    implementVibration = 1.5
+                },
+                eventWearFactors = {},
+                failureModes = {},
+                wearEffects = {},
+                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+            })
         })
     }, "implement")
 }

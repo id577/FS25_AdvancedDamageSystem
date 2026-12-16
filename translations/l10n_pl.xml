@@ -3219,7 +3219,12 @@
         <text name="ads_component_seed_row_units" text="Sekcje wysiewające"/>
         <text name="ads_component_seed_meter" text="Aparat wysiewający"/>
         <text name="ads_component_seed_meter_drive" text="Napęd aparatu wysiewającego"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Napęd mechaniczny aparatu wysiewającego"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Napęd elektryczny aparatu wysiewającego"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Napęd hydrauliczny aparatu wysiewającego"/>
         <text name="ads_component_seed_fan" text="Dmuchawa"/>
+        <text name="ads_component_seed_mechanical_fan" text="Dmuchawa mechaniczna"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Dmuchawa hydrauliczna"/>
         <text name="ads_component_seed_distribution" text="Układ transportu nasion"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

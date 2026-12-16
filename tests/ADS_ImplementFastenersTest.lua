@@ -972,8 +972,8 @@ do
         {type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE, targetId = chainKey}, dealer).allowed,
         "dealer still greases chain")
 
-    local drive = ADS_Components.getComponentDefinition("seedMeterDrive")
-    check(drive.wearFactors[factorId] > 0, "seed meter drive consumes chain grease factor")
+    local drive = ADS_Components.getComponentDefinition("seedMechanicalMeterDrive")
+    check(drive.wearFactors[factorId] > 0, "mechanical seed meter drive consumes chain grease factor")
     for id, definition in pairs(ADS_Components.COMPONENTS_BY_ID) do
         if id ~= drive.id then
             equal((definition.wearFactors or {})[factorId], nil, "chain grease does not affect " .. id)
@@ -988,13 +988,19 @@ do
     local meterState = ADS_Components.getComponentState(seeder, "seedMeter")
     local driveResource, meterResource = driveState.resource, meterState.resource
     ADS_Components.update(seeder, 3600000)
-    check(driveState.resource < driveResource, "dry working chain consumes drive resource")
-    equal(meterState.resource, meterResource, "meter itself is unaffected")
+    local dryDriveLoss = driveResource - driveState.resource
+    check(dryDriveLoss > 0, "dry working chain consumes drive resource")
+    local meterLossDry = meterResource - meterState.resource
     chain.level = 1
     F.updateImplement(seeder, 100, false)
     driveResource = driveState.resource
+    meterResource = meterState.resource
     ADS_Components.update(seeder, 3600000)
-    equal(driveState.resource, driveResource, "lubricated drive keeps existing no-baseline-wear behavior")
+    local lubedDriveLoss = driveResource - driveState.resource
+    near(lubedDriveLoss, 1.0 / (ADS_Config.COMPONENTS.VEHICLE_LIFESPAN * drive.nominalLife),
+        "lubricated mechanical drive accrues baseline wear only")
+    near(dryDriveLoss, 5.0 * lubedDriveLoss, "dry chain wears 5x faster than lubricated mechanical drive")
+    near(meterResource - meterState.resource, meterLossDry, "chain grease deficit does not add wear to seedMeter")
     local function hasChainDiagnostic()
         for _, entry in ipairs(F.getDisplayEntries(seeder)) do
             if entry.id == factorId then return true end
@@ -1025,7 +1031,7 @@ do
         F.updateImplement(seeder, 100, false)
         equal(F.get(seeder, factorId), 0, mode .. " has no chain grease deficit")
         equal(hasChainDiagnostic(), false, mode .. " has no chain diagnostic")
-        equal(ADS_Components.isComponentActive(seeder, drive), false, mode .. " has no chain wear")
+        equal(ADS_Components.isApplicable(seeder, drive.applicability), false, mode .. " does not install mechanical chain drive")
         equal(C.getConsumableState(seeder, chainKey), nil, mode .. " has no chain service")
     end
     spec.implementCapabilities.seeding.meterDrive = "mechanical"

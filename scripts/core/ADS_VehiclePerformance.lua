@@ -3340,14 +3340,6 @@ M.ConditionRegistry = {
             },
         },
         {
-            id = "ENGINE_STALLS_CHANCE",
-            startProgress = 0.25,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 30.0, max = 20.0 },
-            },
-        },
-        {
             id = "ENGINE_TORQUE_MODIFIER",
             startProgress = 0.50,
             curve = "quadratic",
@@ -3356,9 +3348,17 @@ M.ConditionRegistry = {
             },
         },
         {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.65,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 30.0, max = 20.0 },
+            },
+        },
+        {
             id = "LIGHTS_FAILURE",
-            startProgress = 0.50,
-            activationProgress = 0.50,
+            startProgress = 0.75,
+            activationProgress = 0.75,
             curve = "quadratic",
             parameters = {
                 value = { min = 1.0, max = 1.0 },
@@ -3366,8 +3366,8 @@ M.ConditionRegistry = {
         },
         {
             id = "ENGINE_FAILURE",
-            startProgress = 0.75,
-            activationProgress = 0.75,
+            startProgress = 1.00,
+            activationProgress = 1.00,
             curve = "quadratic",
             parameters = {
                 value = { min = 1.0, max = 1.0 },
@@ -3382,7 +3382,7 @@ M.ConditionRegistry = {
         },
         indicators = {
         { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
         inspection = {
             { startProgress = 0.25, additional = "ads_inspection_finding_engine_wiring_harness" }
@@ -4880,17 +4880,6 @@ BRAKE_MECHANISMS_FAILURE = {
                     value = { min = 5.0, max = 0.40 },
                     duration = { min = 200, max = 700 },
                     amplitude = { min = 0.30, max = 0.75 }
-                }
-            },
-            {
-                id = "WHEEL_SEIZURE_EFFECT",
-                startProgress = 0.75,
-                curve = "quadratic",
-                parameters = {
-                    value = { min = 0.50, max = 1.0 }
-                },
-                metadata = {
-                    disableAi = true
                 }
             },
             {

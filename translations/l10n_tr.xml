@@ -3219,7 +3219,12 @@
         <text name="ads_component_seed_row_units" text="Ekim üniteleri"/>
         <text name="ads_component_seed_meter" text="Tohum dozaj ünitesi"/>
         <text name="ads_component_seed_meter_drive" text="Dozaj tahriki"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Mekanik dozaj tahriki"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Elektrikli dozaj tahriki"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Hidrolik dozaj tahriki"/>
         <text name="ads_component_seed_fan" text="Fan"/>
+        <text name="ads_component_seed_mechanical_fan" text="Mekanik fan"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Hidrolik fan"/>
         <text name="ads_component_seed_distribution" text="Tohum dağıtım sistemi"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

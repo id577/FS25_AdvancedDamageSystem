@@ -3219,7 +3219,12 @@
         <text name="ads_component_seed_row_units" text="Row units"/>
         <text name="ads_component_seed_meter" text="Seed meter"/>
         <text name="ads_component_seed_meter_drive" text="Meter drive"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Mechanical meter drive"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Electric meter drive"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Hydraulic meter drive"/>
         <text name="ads_component_seed_fan" text="Fan"/>
+        <text name="ads_component_seed_mechanical_fan" text="Mechanical fan"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Hydraulic fan"/>
         <text name="ads_component_seed_distribution" text="Seed distribution system"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

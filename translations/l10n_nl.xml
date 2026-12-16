@@ -3219,7 +3219,12 @@
         <text name="ads_component_seed_row_units" text="Zaai-elementen"/>
         <text name="ads_component_seed_meter" text="Doseerunit"/>
         <text name="ads_component_seed_meter_drive" text="Doseeraandrijving"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Mechanische doseeraandrijving"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Elektrische doseeraandrijving"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Hydraulische doseeraandrijving"/>
         <text name="ads_component_seed_fan" text="Ventilator"/>
+        <text name="ads_component_seed_mechanical_fan" text="Mechanische ventilator"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Hydraulische ventilator"/>
         <text name="ads_component_seed_distribution" text="Zaadverdeling"/>
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>

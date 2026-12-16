@@ -3219,7 +3219,12 @@
         <text name="ads_component_seed_row_units" text="Посевные секции"/>
         <text name="ads_component_seed_meter" text="Высевающий аппарат"/>
         <text name="ads_component_seed_meter_drive" text="Привод высева"/>
+        <text name="ads_component_seed_mechanical_meter_drive" text="Механический привод высева"/>
+        <text name="ads_component_seed_electric_meter_drive" text="Электропривод высева"/>
+        <text name="ads_component_seed_hydraulic_meter_drive" text="Гидропривод высева"/>
         <text name="ads_component_seed_fan" text="Вентилятор"/>
+        <text name="ads_component_seed_mechanical_fan" text="Механический вентилятор"/>
+        <text name="ads_component_seed_hydraulic_fan" text="Гидравлический вентилятор"/>
         <text name="ads_component_seed_distribution" text="Система подачи семян"/>
         <text name="ads_component_implement_frame" text="Рама и сцепное устройство"/>
         <text name="ads_component_implement_running_gear" text="Ходовая тележка и ступицы"/>

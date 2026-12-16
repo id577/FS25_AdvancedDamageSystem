@@ -176,16 +176,20 @@ do
     local bar = drill("kuhn/btfr6030/btfr6030")
     local caps = versa.spec_AdvancedDamageSystemImplement.implementCapabilities
     equal(caps.seeding.meterDrive, "electric", "mechanical drill can have electric metering")
-    check(installed(versa, "seedMeter") and not installed(versa, "seedFan")
+    check(installed(versa, "seedMeter") and not installed(versa, "seedMechanicalFan")
+        and not installed(versa, "seedHydraulicFan")
         and not installed(versa, "seedDistribution") and not installed(versa, "cultivatorTines"),
         "Versa excludes the separate Kredo and blower")
-    check(installed(espro, "seedFan") and installed(espro, "seedDistribution")
+    check(installed(espro, "seedHydraulicFan") and not installed(espro, "seedMechanicalFan")
+        and installed(espro, "seedDistribution")
         and installed(espro, "harrowDiscs") and not installed(espro, "implementRunningGear"),
         "combined drill adds pneumatic delivery and soil tools")
     check(installed(bar, "seedDistribution") and installed(bar, "cultivatorTines")
-        and not installed(bar, "seedMeter") and not installed(bar, "seedFan"), "remote hopper owns meter and fan")
+        and not installed(bar, "seedMeter") and not installed(bar, "seedMechanicalFan")
+        and not installed(bar, "seedHydraulicFan"), "remote hopper owns meter and fan")
     equal(matrix.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.method, "precision", "precision")
-    check(not installed(matrix, "seedFan"), "precision does not imply a blower")
+    check(not installed(matrix, "seedMechanicalFan") and not installed(matrix, "seedHydraulicFan"),
+        "precision does not imply a blower")
     local fields = {}
     for _, state in ipairs(S.getFieldStates(versa)) do fields[state.path] = state.value end
     equal(fields["seeding.delivery"], "gravity", "delivery setup field")
@@ -380,7 +384,8 @@ do
     equal(S.handleRequest(drill, {["seeding.delivery"] = "gravity", ["seeding.fanDrive"] = "none",
         ["seeding.preparation"] = "none"}, true), S.RESULTS.OK, "apply seeder override")
     equal(ADS_Components.hasComponent(drill, "seedDistribution"), false, "gravity removes distribution")
-    equal(ADS_Components.hasComponent(drill, "seedFan"), false, "no fan after override")
+    equal(ADS_Components.hasComponent(drill, "seedHydraulicFan"), false, "no hydraulic fan after override")
+    equal(ADS_Components.hasComponent(drill, "seedMechanicalFan"), false, "no mechanical fan after override")
     equal(ADS_Components.hasComponent(drill, "harrowDiscs"), false, "no disc harrow after override")
     approx(ADS_Components.getComponentState(drill, "seedMeter").resource, 0.63, "meter condition retained")
     equal(S.handleRequest(drill, {}, true), S.RESULTS.OK, "restore catalog")
@@ -421,6 +426,8 @@ do
         "hydraulic meter requires supply lines")
     equal(S.handleRequest(legacy, {["seeding.meterDrive"] = "electric"}, true), S.RESULTS.OK, "override legacy drive")
     equal(flows(legacy), 0, "explicit electric drive suppresses legacy flow")
+    equal(ADS_Components.hasComponent(legacy, "seedElectricMeterDrive"), true, "electric override installs electric drive")
+    equal(ADS_Components.hasComponent(legacy, "seedHydraulicMeterDrive"), false, "electric override removes hydraulic drive")
     local motor, cylinder = flows(drill)
     equal(motor, 30, "Fenix motor demand")
     equal(cylinder, 25, "Fenix cylinder flow")
@@ -432,6 +439,8 @@ do
     equal(motorLocked(drill, "mechanical"), true, "draft drive type locks a configured flow")
     equal(S.handleRequest(drill, {["hydraulics.motorFlowLpm"] = 24, ["seeding.fanDrive"] = "mechanical"}, true),
         S.RESULTS.OK, "switch to mechanical fan")
+    equal(ADS_Components.hasComponent(drill, "seedMechanicalFan"), true, "mechanical fan installed after setup change")
+    equal(ADS_Components.hasComponent(drill, "seedHydraulicFan"), false, "hydraulic fan removed after setup change")
     equal(flows(drill), 0, "stored flow does not override mechanical drive")
     equal(ADS_Hydraulic.getDataValue(drill, "motorFlowLpm"), nil, "no motor after setup refresh")
     equal(motorLocked(drill, "hydraulic"), false, "draft drive change reopens rating")
