@@ -267,7 +267,13 @@ ADS_Config = {
                     startProgress = 0.35, minRate = 0.08, maxRate = 0.25, residualLiters = 0.25},
                 {failure = "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", fluid = "hydraulicOil",
                     componentId = "implementHydraulicCylinders",
-                    startProgress = 0.35, minRate = 0.05, maxRate = 0.16, residualLiters = 0.20}
+                    startProgress = 0.35, minRate = 0.05, maxRate = 0.16, residualLiters = 0.20},
+                {failure = "SEED_HYDRAULIC_METER_DRIVE_FAILURE", fluid = "hydraulicOil",
+                    componentId = "seedHydraulicMeterDrive",
+                    startProgress = 0.35, minRate = 0.04, maxRate = 0.14, residualLiters = 0.18},
+                {failure = "SEED_HYDRAULIC_FAN_FAILURE", fluid = "hydraulicOil",
+                    componentId = "seedHydraulicFan",
+                    startProgress = 0.35, minRate = 0.05, maxRate = 0.18, residualLiters = 0.22}
             }
         },
         TRACTOR_GEOMETRY = {

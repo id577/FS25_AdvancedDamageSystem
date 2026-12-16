@@ -1353,6 +1353,13 @@ M.EffectRegistry = {
         active = false,
         rate = 0,
         circuit = "-"
+    }, nil, "implement"),
+    IMPLEMENT_SEED_USAGE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 2, {
+        status = "IDLE",
+        active = false,
+        baseScale = 1,
+        appliedScale = 1,
+        multiplier = 1
     }, nil, "implement")
 }
 
@@ -1406,7 +1413,7 @@ local EFFECT_REGISTRY_NAMES = {
     "IMPLEMENT_DRAFT_FORCE_MODIFIER", "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
     "IMPLEMENT_WORK_AREA_SKIP", "IMPLEMENT_SIDE_PULL",
     "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "IMPLEMENT_HYDRAULIC_LEAK_RATE",
-    "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER"
+    "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER", "IMPLEMENT_SEED_USAGE_MODIFIER"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -5547,7 +5554,7 @@ do
                 inspection[2] = {
                     startProgress = cfg.stripStart,
                     additional = cfg.findingVariant.textKey,
-                    isApplicable = function(vehicle)
+                    isApplicable = cfg.findingVariant.isApplicable or function(vehicle)
                         return ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getObjectCatalogValue ~= nil
                             and ADS_VehicleProfile.getObjectCatalogValue(vehicle, "tillage.workingTool")
                                 == cfg.findingVariant.workingTool
@@ -5636,6 +5643,387 @@ do
         combinedStart = 0.65, combinedMin = 0.60, combinedMax = 0.85,
         period = 1600, duration = 850
     })
+    M.ConditionRegistry.SEED_OPENERS_FAILURE = soilTillageFailure({
+        applicability = "implementSeeder",
+        finding = "ads_inspection_finding_seed_openers_damaged",
+        findingVariant = {
+            textKey = "ads_inspection_finding_seed_openers_tines_damaged",
+            isApplicable = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+                local caps = spec ~= nil and spec.implementCapabilities or nil
+                return caps ~= nil and caps.seeding ~= nil and caps.seeding.opener == "tine"
+            end
+        },
+        draftMin = 0.10, draftMax = 0.45,
+        sideMin = 0.12, sideMax = 0.45,
+        speedMin = -0.08, speedMax = -0.40,
+        stripStart = 0.25, stripMin = 0.15, stripMax = 0.45,
+        skipPos = 0.30,
+        combinedStart = 0.65, combinedMin = 0.50, combinedMax = 0.78,
+        period = 1500, duration = 800
+    })
+    M.ConditionRegistry.SEED_ROW_UNITS_FAILURE = {
+        applicability = "implementSeeder",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = { value = { min = -0.10, max = -0.45 } }
+            },
+            {
+                id = "IMPLEMENT_DRAFT_FORCE_MODIFIER",
+                startProgress = 0.00,
+                curve = "linear",
+                parameters = { value = { min = 0.05, max = 0.30 } }
+            },
+            {
+                id = "IMPLEMENT_SIDE_PULL",
+                startProgress = 0.15,
+                curve = "linear",
+                parameters = { value = { min = -0.10, max = -0.35 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.15,
+                curve = "linear",
+                parameters = { value = { min = 0.15, max = 0.50 } },
+                metadata = { mode = 1, period = 1900, duration = 450 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.55,
+                curve = "linear",
+                parameters = { value = { min = 0.45, max = 0.80 } },
+                metadata = { mode = 2, pos = 0.70, period = 1500, duration = 750 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "linear",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = { mode = 0, pos = 0.50 }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.20, additional = "ads_inspection_finding_seed_row_units_damaged" }
+        }
+    }
+    M.ConditionRegistry.SEED_METER_FAILURE = {
+        applicability = "seedMeter",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_SEED_USAGE_MODIFIER",
+                startProgress = 0.00,
+                curve = "linear",
+                parameters = { value = { min = 0.15, max = 0.85 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.20,
+                curve = "linear",
+                parameters = { value = { min = 0.12, max = 0.45 } },
+                metadata = { mode = 1, period = 1700, duration = 450 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.60,
+                curve = "linear",
+                parameters = { value = { min = 0.45, max = 0.80 } },
+                metadata = { mode = 2, pos = 0.45, period = 1400, duration = 750 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "linear",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    mode = 0,
+                    pos = 0.50,
+                    message = "ads_breakdowns_seed_meter_jammed_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_seed_meter_damaged" }
+        }
+    }
+    M.ConditionRegistry.SEED_MECHANICAL_METER_DRIVE_FAILURE = {
+        applicability = "seedMechanicalMeterDrive",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.00,
+                curve = "linear",
+                parameters = { value = { min = 0.15, max = 0.65 } },
+                metadata = { mode = 1, period = 1500, duration = 550 }
+            },
+            {
+                id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                startProgress = 0.15,
+                curve = "quadratic",
+                parameters = { value = { min = -0.10, max = -0.40 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "linear",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    mode = 0,
+                    pos = 0.50,
+                    message = "ads_breakdowns_seed_mechanical_meter_drive_broken_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.20, additional = "ads_inspection_finding_seed_mechanical_meter_drive_damaged" }
+        }
+    }
+    M.ConditionRegistry.SEED_ELECTRIC_METER_DRIVE_FAILURE = {
+        applicability = "seedElectricMeterDrive",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = { value = { min = -0.10, max = -0.40 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.15,
+                curve = "linear",
+                parameters = { value = { min = 0.15, max = 0.45 } },
+                metadata = { mode = 0, pos = 0.65 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.55,
+                curve = "linear",
+                parameters = { value = { min = 0.45, max = 0.80 } },
+                metadata = { mode = 2, pos = 0.65, period = 1500, duration = 700 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "linear",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    mode = 0,
+                    pos = 0.50,
+                    message = "ads_breakdowns_seed_electric_meter_drive_failed_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_seed_electric_meter_drive_damaged" }
+        }
+    }
+    M.ConditionRegistry.SEED_HYDRAULIC_METER_DRIVE_FAILURE = {
+        applicability = "seedHydraulicMeterDrive",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = { value = { min = -0.10, max = -0.45 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.15,
+                curve = "linear",
+                parameters = { value = { min = 0.15, max = 0.55 } },
+                metadata = { mode = 1, period = 1600, duration = 550 }
+            },
+            {
+                id = "IMPLEMENT_HYDRAULIC_LEAK_RATE",
+                startProgress = 0.25,
+                curve = "quadratic",
+                parameters = { value = { min = 3.0, max = 18.0 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "linear",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    mode = 0,
+                    pos = 0.50,
+                    message = "ads_breakdowns_seed_hydraulic_meter_drive_failed_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_seed_hydraulic_meter_drive_damaged" }
+        }
+    }
+    M.ConditionRegistry.SEED_MECHANICAL_FAN_FAILURE = {
+        applicability = "seedMechanicalFan",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_DRAFT_FORCE_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = { value = { min = 0.10, max = 0.40 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = { value = { min = -0.10, max = -0.40 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.20,
+                curve = "linear",
+                parameters = { value = { min = 0.15, max = 0.55 } },
+                metadata = { mode = 0, pos = 0.80 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.60,
+                curve = "linear",
+                parameters = { value = { min = 0.50, max = 0.85 } },
+                metadata = { mode = 2, pos = 0.80, period = 1500, duration = 650 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "linear",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    mode = 0,
+                    pos = 0.50,
+                    message = "ads_breakdowns_seed_mechanical_fan_failed_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.20, additional = "ads_inspection_finding_seed_mechanical_fan_damaged" }
+        }
+    }
+    M.ConditionRegistry.SEED_HYDRAULIC_FAN_FAILURE = {
+        applicability = "seedHydraulicFan",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = { value = { min = -0.10, max = -0.45 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.20,
+                curve = "linear",
+                parameters = { value = { min = 0.15, max = 0.55 } },
+                metadata = { mode = 0, pos = 0.80 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.60,
+                curve = "linear",
+                parameters = { value = { min = 0.50, max = 0.85 } },
+                metadata = { mode = 2, pos = 0.80, period = 1500, duration = 650 }
+            },
+            {
+                id = "IMPLEMENT_HYDRAULIC_LEAK_RATE",
+                startProgress = 0.20,
+                curve = "quadratic",
+                parameters = { value = { min = 4.0, max = 22.0 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "linear",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    mode = 0,
+                    pos = 0.50,
+                    message = "ads_breakdowns_seed_hydraulic_fan_failed_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_seed_hydraulic_fan_damaged" }
+        }
+    }
+    M.ConditionRegistry.SEED_DISTRIBUTION_FAILURE = {
+        applicability = "seedDistribution",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "IMPLEMENT_SEED_USAGE_MODIFIER",
+                startProgress = 0.00,
+                curve = "linear",
+                parameters = { value = { min = 0.10, max = 0.55 } }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.15,
+                curve = "linear",
+                parameters = { value = { min = 0.12, max = 0.45 } },
+                metadata = { mode = 0, pos = 0.25 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 0.55,
+                curve = "linear",
+                parameters = { value = { min = 0.45, max = 0.80 } },
+                metadata = { mode = 2, pos = 0.25, period = 1500, duration = 650 }
+            },
+            {
+                id = "IMPLEMENT_WORK_AREA_SKIP",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "linear",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    mode = 0,
+                    pos = 0.50,
+                    message = "ads_breakdowns_seed_distribution_failed_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = 0.20, additional = "ads_inspection_finding_seed_distribution_damaged" }
+        }
+    }
 
     -- A slow cylinder alone has no exterior finding. The later stage actually
     -- loses oil from the connected circuit, representing external seal leakage.
@@ -5815,7 +6203,16 @@ local COMPONENT_FAILURE_IDS = {
     IMPLEMENT_TOOL_BEARINGS_FAILURE = "implementToolBearings",
     IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE = "implementHydraulicCylinders",
     IMPLEMENT_HYDRAULIC_HOSES_FAILURE = "implementHydraulicHoses",
-    IMPLEMENT_FRAME_FAILURE = "implementFrame"
+    IMPLEMENT_FRAME_FAILURE = "implementFrame",
+    SEED_OPENERS_FAILURE = "seedOpeners",
+    SEED_ROW_UNITS_FAILURE = "seedRowUnits",
+    SEED_METER_FAILURE = "seedMeter",
+    SEED_MECHANICAL_METER_DRIVE_FAILURE = "seedMechanicalMeterDrive",
+    SEED_ELECTRIC_METER_DRIVE_FAILURE = "seedElectricMeterDrive",
+    SEED_HYDRAULIC_METER_DRIVE_FAILURE = "seedHydraulicMeterDrive",
+    SEED_MECHANICAL_FAN_FAILURE = "seedMechanicalFan",
+    SEED_HYDRAULIC_FAN_FAILURE = "seedHydraulicFan",
+    SEED_DISTRIBUTION_FAILURE = "seedDistribution"
 }
 
 local function markEffectsApplicable(effects, applicability)
@@ -5942,7 +6339,11 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "HARROW_DISCS_FAILURE", "ROLLER_DRUMS_FAILURE",
     "IMPLEMENT_TOOL_BEARINGS_FAILURE",
     "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", "IMPLEMENT_HYDRAULIC_HOSES_FAILURE",
-    "IMPLEMENT_FRAME_FAILURE"
+    "IMPLEMENT_FRAME_FAILURE", "SEED_OPENERS_FAILURE", "SEED_ROW_UNITS_FAILURE",
+    "SEED_METER_FAILURE", "SEED_MECHANICAL_METER_DRIVE_FAILURE",
+    "SEED_ELECTRIC_METER_DRIVE_FAILURE", "SEED_HYDRAULIC_METER_DRIVE_FAILURE",
+    "SEED_MECHANICAL_FAN_FAILURE", "SEED_HYDRAULIC_FAN_FAILURE",
+    "SEED_DISTRIBUTION_FAILURE"
 }
 
 local RUNTIME_STATE_REGISTRY_NAMES = {
@@ -7781,7 +8182,16 @@ do
         "cultivatorTines",
         "harrowDiscs",
         "rollerDrums",
-        "implementToolBearings"
+        "implementToolBearings",
+        "seedOpeners",
+        "seedRowUnits",
+        "seedMeter",
+        "seedMechanicalMeterDrive",
+        "seedElectricMeterDrive",
+        "seedHydraulicMeterDrive",
+        "seedMechanicalFan",
+        "seedHydraulicFan",
+        "seedDistribution"
     }
 
     local function findFirstDismantledInList(vehicle, componentIds)

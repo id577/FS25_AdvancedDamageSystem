@@ -4648,6 +4648,14 @@ local function collectMachineEffects(targetVehicle)
                         formatDebugNumeric(runtime.rate, 2),
                         tostring(runtime.circuit or "-")
                     )
+                elseif runtime ~= nil and id == "IMPLEMENT_SEED_USAGE_MODIFIER" then
+                    runtimeDetails = string.format(
+                        " seedUsage{active:%s base:%s cur:%s mult:%s}",
+                        tostring(runtime.active == true),
+                        formatDebugNumeric(runtime.baseScale, 2),
+                        formatDebugNumeric(runtime.appliedScale, 2),
+                        formatDebugNumeric(runtime.multiplier, 2)
+                    )
                 end
                 table.insert(effectEntries, string.format(
                     "%s<%s|%s|ch:%s> raw:%s value:%s sev:%s run:%s/%sms [%s]",

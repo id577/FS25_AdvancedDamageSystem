@@ -3811,8 +3811,8 @@ M.REGISTRY = {
                     implementStoneImpact = { resourceLoss = 0.00050, stress = 0.0060 },
                     implementEntryShock = { resourceLoss = 0.00025, stress = 0.0030 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_OPENERS_FAILURE" },
+                wearEffects = soilToolWearEffects(0.04, 0.25, -0.04, -0.20),
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             }),
             component({
@@ -3846,8 +3846,28 @@ M.REGISTRY = {
                     implementStoneImpact = { resourceLoss = 0.00035, stress = 0.0055 },
                     implementEntryShock = { resourceLoss = 0.00030, stress = 0.0040 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_ROW_UNITS_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = { value = { min = -0.05, max = -0.25 } }
+                    },
+                    {
+                        id = "IMPLEMENT_DRAFT_FORCE_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = { value = { min = 0.03, max = 0.15 } }
+                    },
+                    {
+                        id = "IMPLEMENT_WORK_AREA_SKIP",
+                        startProgress = 0.85,
+                        curve = "quadratic",
+                        parameters = { value = { min = 0.05, max = 0.25 } },
+                        metadata = { mode = 1, period = 2400, duration = 300 }
+                    }
+                },
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             }),
             component({
@@ -3872,8 +3892,22 @@ M.REGISTRY = {
                     implementVibration = 0.8
                 },
                 eventWearFactors = {},
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_METER_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_SEED_USAGE_MODIFIER",
+                        startProgress = 0.55,
+                        curve = "quadratic",
+                        parameters = { value = { min = 0.05, max = 0.45 } }
+                    },
+                    {
+                        id = "IMPLEMENT_WORK_AREA_SKIP",
+                        startProgress = 0.85,
+                        curve = "quadratic",
+                        parameters = { value = { min = 0.04, max = 0.18 } },
+                        metadata = { mode = 1, period = 2600, duration = 280 }
+                    }
+                },
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             }),
             component({
@@ -3899,8 +3933,15 @@ M.REGISTRY = {
                     implementVibration = 0.8
                 },
                 eventWearFactors = {},
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_MECHANICAL_METER_DRIVE_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                        startProgress = 0.75,
+                        curve = "quadratic",
+                        parameters = { value = { min = -0.05, max = -0.25 } }
+                    }
+                },
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             }),
             component({
@@ -3925,8 +3966,15 @@ M.REGISTRY = {
                     implementVibration = 1.0
                 },
                 eventWearFactors = {},
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_ELECTRIC_METER_DRIVE_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                        startProgress = 0.75,
+                        curve = "quadratic",
+                        parameters = { value = { min = -0.05, max = -0.22 } }
+                    }
+                },
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             }),
             component({
@@ -3953,8 +4001,15 @@ M.REGISTRY = {
                     implementVibration = 0.8
                 },
                 eventWearFactors = {},
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_HYDRAULIC_METER_DRIVE_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = { value = { min = -0.05, max = -0.25 } }
+                    }
+                },
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             }),
             component({
@@ -3981,8 +4036,21 @@ M.REGISTRY = {
                 eventWearFactors = {
                     ptoEngagementShock = { resourceLoss = 0.0010, stress = 0.0120 }
                 },
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_MECHANICAL_FAN_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_DRAFT_FORCE_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = { value = { min = 0.04, max = 0.20 } }
+                    },
+                    {
+                        id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = { value = { min = -0.05, max = -0.22 } }
+                    }
+                },
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             }),
             component({
@@ -4009,8 +4077,15 @@ M.REGISTRY = {
                     implementVibration = 0.8
                 },
                 eventWearFactors = {},
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_HYDRAULIC_FAN_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = { value = { min = -0.05, max = -0.25 } }
+                    }
+                },
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             }),
             component({
@@ -4036,8 +4111,21 @@ M.REGISTRY = {
                     implementVibration = 1.5
                 },
                 eventWearFactors = {},
-                failureModes = {},
-                wearEffects = {},
+                failureModes = { "SEED_DISTRIBUTION_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "IMPLEMENT_SEED_USAGE_MODIFIER",
+                        startProgress = 0.65,
+                        curve = "quadratic",
+                        parameters = { value = { min = 0.04, max = 0.30 } }
+                    },
+                    {
+                        id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
+                        startProgress = 0.75,
+                        curve = "quadratic",
+                        parameters = { value = { min = -0.04, max = -0.18 } }
+                    }
+                },
                 workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
             })
         })

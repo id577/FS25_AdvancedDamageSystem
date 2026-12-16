@@ -2467,6 +2467,13 @@
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Ausfall des Hydraulikregelventils"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Hydraulikausfall"/>
         <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Hydraulikschlauch geplatzt"/>
+        <text name="ads_breakdowns_seed_meter_jammed_message" text="Dosierer blockiert — Aussaat gestoppt!"/>
+        <text name="ads_breakdowns_seed_mechanical_meter_drive_broken_message" text="Antriebskette des Dosierers gerissen — Aussaat gestoppt!"/>
+        <text name="ads_breakdowns_seed_electric_meter_drive_failed_message" text="Elektrischer Dosierantrieb ausgefallen — Aussaat gestoppt!"/>
+        <text name="ads_breakdowns_seed_hydraulic_meter_drive_failed_message" text="Hydraulischer Dosierantrieb ausgefallen — Aussaat gestoppt!"/>
+        <text name="ads_breakdowns_seed_mechanical_fan_failed_message" text="Gebläseantrieb ausgefallen — kein Luftdruck, Aussaat gestoppt!"/>
+        <text name="ads_breakdowns_seed_hydraulic_fan_failed_message" text="Hydraulikmotor des Gebläses ausgefallen — kein Luftdruck, Aussaat gestoppt!"/>
+        <text name="ads_breakdowns_seed_distribution_failed_message" text="Saatgutverteilung verstopft oder gerissen — Aussaat gestoppt!"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Ausfall des Hydraulikzylinders"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Schlupf der Zapfwellenkupplung"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Lagerschaden"/>
@@ -2490,6 +2497,16 @@
         <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Einige Arbeitswerkzeuge des Grubbers sind sichtbar verzogen."/>
         <text name="ads_inspection_finding_cultivator_tines_bent" text="Einige Grubberzinken sind verbogen und stehen nicht mehr in einer Reihe mit den übrigen."/>
         <text name="ads_inspection_finding_harrow_discs_damaged" text="Einige Scheibenkanten sind ausgebrochen; eine Scheibe steht schräg zu ihren Nachbarn."/>
+        <text name="ads_inspection_finding_seed_openers_damaged" text="Mehrere Scheibenschare haben ausgebrochene Kanten oder stehen sichtbar schief."/>
+        <text name="ads_inspection_finding_seed_openers_tines_damaged" text="Mehrere Zinkenschare sind verbogen oder ausgebrochen und stehen sichtbar schief."/>
+        <text name="ads_inspection_finding_seed_row_units_damaged" text="Mehrere Säaggregate hängen durch, mit sichtbarem Spiel in den Parallelogrammen und schwachen Druckfedern."/>
+        <text name="ads_inspection_finding_seed_meter_damaged" text="Unter dem Dosiergehäuse sind verschüttete Körner sichtbar; Klappen und Dichtungen wirken abgenutzt oder verzogen."/>
+        <text name="ads_inspection_finding_seed_mechanical_meter_drive_damaged" text="Die Antriebskette des Dosierers hängt durch, Kettenräder sind verschlissen und Glieder trocken."/>
+        <text name="ads_inspection_finding_seed_electric_meter_drive_damaged" text="Am elektrischen Dosierantrieb sind angesengte Kabel oder lockere Steckkontakte sichtbar."/>
+        <text name="ads_inspection_finding_seed_hydraulic_meter_drive_damaged" text="An den Dichtungen des Hydraulikmotors am Dosierantrieb tritt Hydrauliköl aus."/>
+        <text name="ads_inspection_finding_seed_mechanical_fan_damaged" text="Das Gebläserad hat Spiel und zeigt Hitzespuren am Lager des mechanischen Antriebs."/>
+        <text name="ads_inspection_finding_seed_hydraulic_fan_damaged" text="Am Gehäuse und den Dichtungen des Gebläse-Hydraulikmotors tritt Hydrauliköl aus."/>
+        <text name="ads_inspection_finding_seed_distribution_damaged" text="Rissige oder geknickte Saatschläuche sowie verschüttetes Saatgut rund um den Verteilerkopf sind sichtbar."/>
         <text name="ads_inspection_finding_roller_surface_damaged" text="Auf der Walzenoberfläche sind Risse und Ausbrüche zu sehen."/>
         <text name="ads_inspection_finding_roller_rings_damaged" text="Mehrere Walzenringe weisen Ausbrüche und Risse auf."/>
         <text name="ads_inspection_finding_implement_frame_deformed" text="Der Rahmen ist verzogen: Die Werkzeuge an einer Seite stehen höher als die übrigen."/>

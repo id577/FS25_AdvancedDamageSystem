@@ -2467,6 +2467,13 @@
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Usterka sterowania hydraulicznego CVT"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Awaria hydrauliki"/>
         <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Pęknięcie węża hydraulicznego"/>
+        <text name="ads_breakdowns_seed_meter_jammed_message" text="Aparat wysiewający zablokował się — siew zatrzymany!"/>
+        <text name="ads_breakdowns_seed_mechanical_meter_drive_broken_message" text="Metering drive chain broken — seeding stopped!"/>
+        <text name="ads_breakdowns_seed_electric_meter_drive_failed_message" text="Electric metering drive failed — seeding stopped!"/>
+        <text name="ads_breakdowns_seed_hydraulic_meter_drive_failed_message" text="Hydraulic metering drive failed — seeding stopped!"/>
+        <text name="ads_breakdowns_seed_mechanical_fan_failed_message" text="Seeder fan drive failed — no air pressure, seeding stopped!"/>
+        <text name="ads_breakdowns_seed_hydraulic_fan_failed_message" text="Hydraulic fan motor failed — no air pressure, seeding stopped!"/>
+        <text name="ads_breakdowns_seed_distribution_failed_message" text="Seed distribution lines blocked or ruptured — seeding stopped!"/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Krytyczny wyciek siłownika hydraulicznego"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Usterka wałka odbioru mocy"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Łożysko koła zatarte"/>
@@ -2490,6 +2497,16 @@
         <text name="ads_inspection_finding_cultivator_tools_misaligned" text="Some of the cultivator’s working tools are visibly out of alignment."/>
         <text name="ads_inspection_finding_cultivator_tines_bent" text="Some cultivator tines are bent and no longer line up with the rest."/>
         <text name="ads_inspection_finding_harrow_discs_damaged" text="Some disc edges are chipped, and one disc sits at an angle to its neighbours."/>
+        <text name="ads_inspection_finding_seed_openers_damaged" text="Kilka redlic talerzowych ma wyszczerbione krawędzie lub wyraźnie odstaje od rzędu."/>
+        <text name="ads_inspection_finding_seed_openers_tines_damaged" text="Kilka redlic zębowych jest wygiętych lub wyszczerbionych i wyraźnie odstaje od rzędu."/>
+        <text name="ads_inspection_finding_seed_row_units_damaged" text="Kilka sekcji wysiewających opadło, w równoległobokach widać luz, a sprężyny dociskowe są osłabione."/>
+        <text name="ads_inspection_finding_seed_meter_damaged" text="Pod obudową aparatu wysiewającego widać rozsypane nasiona; zasuwy i uszczelki są zużyte lub przekrzywione."/>
+        <text name="ads_inspection_finding_seed_mechanical_meter_drive_damaged" text="The metering drive chain is slack with worn sprockets and dry links."/>
+        <text name="ads_inspection_finding_seed_electric_meter_drive_damaged" text="The electric metering drive shows scorched wiring or loose connector contacts."/>
+        <text name="ads_inspection_finding_seed_hydraulic_meter_drive_damaged" text="Hydraulic oil is seeping around the metering drive motor seals."/>
+        <text name="ads_inspection_finding_seed_mechanical_fan_damaged" text="The fan impeller shows play and heat marks around the mechanical drive bearing."/>
+        <text name="ads_inspection_finding_seed_hydraulic_fan_damaged" text="Hydraulic oil is leaking from the fan drive motor housing and seals."/>
+        <text name="ads_inspection_finding_seed_distribution_damaged" text="Cracked or kinked seed hoses and spilled seeds are visible around the distributor head."/>
         <text name="ads_inspection_finding_roller_surface_damaged" text="Cracks and chipped patches are visible on the roller surface."/>
         <text name="ads_inspection_finding_roller_rings_damaged" text="Several roller rings show chips and cracks."/>
         <text name="ads_inspection_finding_implement_frame_deformed" text="The frame is bent: the working tools along one edge sit higher than the rest."/>

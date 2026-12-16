@@ -2780,6 +2780,11 @@ local implementCylinderFindingAnchors = {{"implementCylinder", 0.35, 0}, {"imple
     {"implementHitch", 0.35, 0}, {"inspection", 0.50, 0}}
 local implementToolFindingAnchors = {{"implementWorkingTools", 0.55, 0}, {"implementBearingLubrication", 0.30, 0},
     {"inspection", 0.50, 0}}
+local implementChainFindingAnchors = {
+    {"implementChainLubrication", 0.35, 0},
+    {"implementJointLubrication", 0.35, 0},
+    {"inspection", 0.50, 0}
+}
 local implementFindingAnchorsByComponent = {
     implementFrame = implementFrameFindingAnchors,
     implementHydraulicHoses = implementHoseFindingAnchors,
@@ -2788,7 +2793,16 @@ local implementFindingAnchorsByComponent = {
     subsoilerShanks = implementToolFindingAnchors,
     cultivatorTines = implementToolFindingAnchors,
     harrowDiscs = implementToolFindingAnchors,
-    rollerDrums = implementToolFindingAnchors
+    rollerDrums = implementToolFindingAnchors,
+    seedOpeners = implementToolFindingAnchors,
+    seedRowUnits = implementToolFindingAnchors,
+    seedMeter = implementFrameFindingAnchors,
+    seedMechanicalMeterDrive = implementChainFindingAnchors,
+    seedElectricMeterDrive = implementFrameFindingAnchors,
+    seedHydraulicMeterDrive = implementHoseFindingAnchors,
+    seedMechanicalFan = implementFrameFindingAnchors,
+    seedHydraulicFan = implementHoseFindingAnchors,
+    seedDistribution = implementFrameFindingAnchors
 }
 
 local function isFindingNodeValid(node)

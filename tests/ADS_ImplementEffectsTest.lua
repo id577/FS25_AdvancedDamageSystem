@@ -2889,4 +2889,777 @@ do
     g_currentMission.showBlinkingWarning = savedShowWarning
 end
 
+-- ==========================================================
+-- 13. SEED OPENERS WEAR EFFECTS, FAILURE & SOWING WORK AREA
+-- ==========================================================
+do
+    local registeredOverwrites = {}
+    local savedRegisterOverwritten = SpecializationUtil.registerOverwrittenFunction
+    SpecializationUtil.registerOverwrittenFunction = function(_, name, fn)
+        registeredOverwrites[name] = fn
+    end
+    AdvancedDamageSystemImplement.registerOverwrittenFunctions({})
+    SpecializationUtil.registerOverwrittenFunction = savedRegisterOverwritten
+    equal(registeredOverwrites.processSowingMachineArea, AdvancedDamageSystemImplement.processSoilWorkArea,
+        "processSowingMachineArea is overwritten with processSoilWorkArea")
+
+    storeItemsByXml["xml/test_seeder.xml"] = { categoryName = "SEEDERS" }
+    local seeder = makePlow({
+        uniqueId = "seeder_openers_test",
+        configFileName = "xml/test_seeder.xml",
+        spec_plow = false,
+        isServer = true,
+        isClient = true
+    })
+    seeder.spec_sowingMachine = { needsActivation = true }
+    seeder.spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+    seeder:onPostLoad(nil)
+    seeder.processSowingMachineArea = Utils.overwrittenFunction(
+        function(_, area, _)
+            local sx = getWorldTranslation(area.start)
+            local wx = getWorldTranslation(area.width)
+            return math.abs(wx - sx), math.abs(wx - sx)
+        end,
+        AdvancedDamageSystemImplement.processSoilWorkArea
+    )
+
+    -- 13a) Wear effects activate at <=40% / <=20% resource and reach full values at 0% resource.
+    local openersState = ADS_Components.getComponentState(seeder, "seedOpeners")
+    check(openersState ~= nil, "seeder has seedOpeners state")
+    openersState.resource = 0.50
+    ADS_VehiclePerformance.invalidateResolvedEffects(seeder)
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+        "seedOpeners draft wear effect inactive at 50% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+        "seedOpeners speed wear effect inactive at 50% resource")
+
+    openersState.resource = 0.0
+    ADS_VehiclePerformance.invalidateResolvedEffects(seeder)
+    near(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.25,
+        "seedOpeners wear reaches +0.25 draft force at 0% resource")
+    near(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, -0.20,
+        "seedOpeners wear reaches -0.20 speed limit at 0% resource")
+
+    -- 13b) SEED_OPENERS_FAILURE progression, skip on processSowingMachineArea, and disc/tine inspection findings.
+    openersState.resource = 1.0
+    local failureDef = ADS_VehiclePerformance.ConditionRegistry.SEED_OPENERS_FAILURE
+    check(failureDef ~= nil, "SEED_OPENERS_FAILURE registered in ConditionRegistry")
+    equal(failureDef.componentId, "seedOpeners", "SEED_OPENERS_FAILURE maps to seedOpeners")
+    equal(failureDef.applicability, "implementSeeder", "SEED_OPENERS_FAILURE applicability is implementSeeder")
+
+    check(seeder:addBreakdown("SEED_OPENERS_FAILURE", { breakdownProgress = 0.40 }),
+        "can activate SEED_OPENERS_FAILURE on seeder")
+    local failSkip = ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP")
+    check(failSkip ~= nil and failSkip.value > 0.15 and failSkip.value < 0.45,
+        "SEED_OPENERS_FAILURE resolves strip skip at progress 0.40")
+    equal(failSkip.metadata.mode, 0, "SEED_OPENERS_FAILURE stage 1 uses strip skip mode=0")
+    near(failSkip.metadata.pos, 0.30, "SEED_OPENERS_FAILURE skip pos=0.30")
+    local sc, sa = seeder:processSowingMachineArea(workArea, 16)
+    near(sc, (1.0 - failSkip.value) * 4.0, "processSowingMachineArea skips damaged strip width")
+    near(sa, (1.0 - failSkip.value) * 4.0, "processSowingMachineArea returns reduced total area")
+
+    -- Disc vs tine opener finding variant
+    seeder.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.opener = "disc"
+    local discFindings = ADS_ServicePoints.getVisualFindings(seeder)
+    equal(discFindings[1].textKey, "ads_inspection_finding_seed_openers_damaged",
+        "disc seeder reports disc opener finding")
+    seeder.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.opener = "tine"
+    local tineFindings = ADS_ServicePoints.getVisualFindings(seeder)
+    equal(tineFindings[1].textKey, "ads_inspection_finding_seed_openers_tines_damaged",
+        "tine seeder reports tine opener finding")
+
+    -- Progress 1.00 stops sowing completely
+    seeder:setBreakdownProgress("SEED_OPENERS_FAILURE", 1.00)
+    local fullC, fullA = seeder:processSowingMachineArea(workArea, 16)
+    equal(fullC, 0, "SEED_OPENERS_FAILURE at 1.00 produces 0 sown area")
+    equal(fullA, 0, "SEED_OPENERS_FAILURE at 1.00 produces 0 total area")
+    seeder:removeBreakdown("SEED_OPENERS_FAILURE")
+
+    -- 13c) Dismantled seedOpeners blocks processSowingMachineArea and turn-on.
+    openersState.installed = false
+    local dc, da = seeder:processSowingMachineArea(workArea, 16)
+    equal(dc, 0, "dismantled seedOpeners blocks processSowingMachineArea")
+    equal(da, 0, "dismantled seedOpeners returns 0 area")
+    local warnText, warnComp = ADS_VehiclePerformance.getImplementDismantledWorkWarning(seeder)
+    equal(warnComp, "seedOpeners", "dismantled work warning identifies seedOpeners")
+    check(warnText ~= nil, "dismantled seedOpeners returns warning text")
+    openersState.installed = true
+
+    -- ==========================================================
+    -- 14. SEED ROW UNITS WEAR EFFECTS & FAILURE
+    -- ==========================================================
+    local rowUnitsState = ADS_Components.getComponentState(seeder, "seedRowUnits")
+    check(rowUnitsState ~= nil, "seeder has seedRowUnits state")
+
+    -- 14a) Wear effects thresholds: inactive at 35% resource (progress 0.65), speed+draft at 20%, bounce skip at 0%.
+    rowUnitsState.resource = 0.35
+    ADS_VehiclePerformance.invalidateResolvedEffects(seeder)
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+        "seedRowUnits speed wear inactive at 35% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+        "seedRowUnits draft wear inactive at 35% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+        "seedRowUnits skip wear inactive at 35% resource")
+
+    rowUnitsState.resource = 0.20
+    ADS_VehiclePerformance.invalidateResolvedEffects(seeder)
+    check(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER") ~= nil,
+        "seedRowUnits speed wear active at 20% resource")
+    check(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER") ~= nil,
+        "seedRowUnits draft wear active at 20% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+        "seedRowUnits bounce skip wear still inactive at 20% resource")
+
+    rowUnitsState.resource = 0.0
+    ADS_VehiclePerformance.invalidateResolvedEffects(seeder)
+    near(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, -0.25,
+        "seedRowUnits wear reaches -0.25 speed limit at 0% resource")
+    near(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0.15,
+        "seedRowUnits wear reaches +0.15 draft force at 0% resource")
+    local rowWearSkip = ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP")
+    check(rowWearSkip ~= nil, "seedRowUnits bounce skip wear active at 0% resource")
+    near(rowWearSkip.value, 0.25, "seedRowUnits wear bounce skip reaches 0.25 at 0% resource")
+    equal(rowWearSkip.metadata.mode, 1, "seedRowUnits wear bounce skip uses mode=1")
+    equal(rowWearSkip.metadata.period, 2400, "seedRowUnits wear bounce skip period=2400")
+    equal(rowWearSkip.metadata.duration, 300, "seedRowUnits wear bounce skip duration=300")
+
+    -- 14b) SEED_ROW_UNITS_FAILURE progression and finding
+    rowUnitsState.resource = 1.0
+    local rowFailDef = ADS_VehiclePerformance.ConditionRegistry.SEED_ROW_UNITS_FAILURE
+    check(rowFailDef ~= nil, "SEED_ROW_UNITS_FAILURE registered in ConditionRegistry")
+    equal(rowFailDef.componentId, "seedRowUnits", "SEED_ROW_UNITS_FAILURE maps to seedRowUnits")
+    equal(rowFailDef.applicability, "implementSeeder", "SEED_ROW_UNITS_FAILURE applicability is implementSeeder")
+
+    check(seeder:addBreakdown("SEED_ROW_UNITS_FAILURE", { breakdownProgress = 0.30 }),
+        "can activate SEED_ROW_UNITS_FAILURE on seeder")
+    check(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value < -0.10,
+        "SEED_ROW_UNITS_FAILURE slows work speed at progress 0.30")
+    check(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value > 0.05,
+        "SEED_ROW_UNITS_FAILURE raises draft force at progress 0.30")
+    check(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_SIDE_PULL").value < 0,
+        "SEED_ROW_UNITS_FAILURE pulls slightly left at progress 0.30")
+    local rowSkip1 = ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP")
+    check(rowSkip1 ~= nil and rowSkip1.value > 0.15 and rowSkip1.value < 0.50,
+        "SEED_ROW_UNITS_FAILURE stage 1 bounce skip value at 0.30")
+    equal(rowSkip1.metadata.mode, 1, "SEED_ROW_UNITS_FAILURE stage 1 uses mode=1 bounce")
+    equal(rowSkip1.metadata.period, 1900, "SEED_ROW_UNITS_FAILURE stage 1 period=1900")
+    equal(rowSkip1.metadata.duration, 450, "SEED_ROW_UNITS_FAILURE stage 1 duration=450")
+
+    local rowFindings = ADS_ServicePoints.getVisualFindings(seeder)
+    equal(rowFindings[1].textKey, "ads_inspection_finding_seed_row_units_damaged",
+        "SEED_ROW_UNITS_FAILURE exposes row units inspection finding at 0.30")
+
+    seeder:setBreakdownProgress("SEED_ROW_UNITS_FAILURE", 0.70)
+    local rowSkip2 = ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP")
+    equal(rowSkip2.metadata.mode, 2, "SEED_ROW_UNITS_FAILURE stage 2 switches to combined mode=2 at 0.70")
+    near(rowSkip2.metadata.pos, 0.70, "SEED_ROW_UNITS_FAILURE stage 2 pos=0.70")
+
+    seeder:setBreakdownProgress("SEED_ROW_UNITS_FAILURE", 1.00)
+    local rowFullC, rowFullA = seeder:processSowingMachineArea(workArea, 16)
+    equal(rowFullC, 0, "SEED_ROW_UNITS_FAILURE at 1.00 produces 0 sown area")
+    equal(rowFullA, 0, "SEED_ROW_UNITS_FAILURE at 1.00 produces 0 total area")
+    seeder:removeBreakdown("SEED_ROW_UNITS_FAILURE")
+
+    -- 14c) Dismantled seedRowUnits blocks processSowingMachineArea
+    rowUnitsState.installed = false
+    local rdc, rda = seeder:processSowingMachineArea(workArea, 16)
+    equal(rdc, 0, "dismantled seedRowUnits blocks processSowingMachineArea")
+    equal(rda, 0, "dismantled seedRowUnits returns 0 area")
+    local rWarnText, rWarnComp = ADS_VehiclePerformance.getImplementDismantledWorkWarning(seeder)
+    equal(rWarnComp, "seedRowUnits", "dismantled work warning identifies seedRowUnits")
+    check(rWarnText ~= nil, "dismantled seedRowUnits returns warning text")
+    rowUnitsState.installed = true
+
+    -- ==========================================================
+    -- 15. IMPLEMENT_SEED_USAGE_MODIFIER & SEED METER
+    -- ==========================================================
+    local seedUsageDef = ADS_VehiclePerformance.EffectRegistry.IMPLEMENT_SEED_USAGE_MODIFIER
+    check(seedUsageDef ~= nil, "IMPLEMENT_SEED_USAGE_MODIFIER registered in EffectRegistry")
+    equal(seedUsageDef.domain, "implement", "IMPLEMENT_SEED_USAGE_MODIFIER domain is 'implement'")
+    check(seedUsageDef.registryId ~= nil and seedUsageDef.registryId > 300,
+        "IMPLEMENT_SEED_USAGE_MODIFIER has appended registryId > 300")
+    local resolvedUsageName, resolvedUsageDef = ADS_VehiclePerformance.getEffectDefinition(seedUsageDef.registryId)
+    equal(resolvedUsageName, "IMPLEMENT_SEED_USAGE_MODIFIER", "IMPLEMENT_SEED_USAGE_MODIFIER resolves by registryId")
+    equal(resolvedUsageDef, seedUsageDef, "IMPLEMENT_SEED_USAGE_MODIFIER definition matches lookup")
+
+    -- 15a) Debug effect scales seedUsageScale cleanly and restores base value on removal / exclusion
+    seeder.spec_sowingMachine.seedUsageScale = 1.2
+    seeder.spec_AdvancedDamageSystemImplement.baseSeedUsageScale = nil
+    check(ADS_VehiclePerformance.setDebugEffect(seeder, "IMPLEMENT_SEED_USAGE_MODIFIER", { value = 0.50 }),
+        "can apply IMPLEMENT_SEED_USAGE_MODIFIER debug effect")
+    seeder:processSowingMachineArea(workArea, 16)
+    near(seeder.spec_sowingMachine.seedUsageScale, 1.8,
+        "IMPLEMENT_SEED_USAGE_MODIFIER=0.50 scales seedUsageScale 1.2 -> 1.8")
+    local usageRt = ADS_VehiclePerformance.getEffectRuntime(seeder, "IMPLEMENT_SEED_USAGE_MODIFIER")
+    check(usageRt ~= nil and usageRt.active == true, "IMPLEMENT_SEED_USAGE_MODIFIER runtime active=true")
+    near(usageRt.baseScale, 1.2, "seedUsage runtime preserves baseScale=1.2")
+    near(usageRt.appliedScale, 1.8, "seedUsage runtime tracks appliedScale=1.8")
+    near(usageRt.multiplier, 1.5, "seedUsage runtime tracks multiplier=1.5")
+
+    ADS_VehiclePerformance.removeDebugEffect(seeder, "IMPLEMENT_SEED_USAGE_MODIFIER")
+    seeder:processSowingMachineArea(workArea, 16)
+    near(seeder.spec_sowingMachine.seedUsageScale, 1.2,
+        "removing IMPLEMENT_SEED_USAGE_MODIFIER restores base seedUsageScale=1.2")
+    equal(ADS_VehiclePerformance.getEffectRuntime(seeder, "IMPLEMENT_SEED_USAGE_MODIFIER"), nil,
+        "removing IMPLEMENT_SEED_USAGE_MODIFIER clears effectRuntime")
+
+    -- 15b) seedMeter wear effects
+    local meterState = ADS_Components.getComponentState(seeder, "seedMeter")
+    check(meterState ~= nil, "seeder has seedMeter state")
+    meterState.resource = 0.50
+    ADS_VehiclePerformance.invalidateResolvedEffects(seeder)
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_SEED_USAGE_MODIFIER"), nil,
+        "seedMeter seedUsage wear inactive at 50% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+        "seedMeter skip wear inactive at 50% resource")
+
+    meterState.resource = 0.25
+    ADS_VehiclePerformance.invalidateResolvedEffects(seeder)
+    check(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_SEED_USAGE_MODIFIER") ~= nil,
+        "seedMeter seedUsage wear active at 25% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+        "seedMeter bounce skip still inactive at 25% resource")
+
+    meterState.resource = 0.0
+    ADS_VehiclePerformance.invalidateResolvedEffects(seeder)
+    near(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_SEED_USAGE_MODIFIER").value, 0.45,
+        "seedMeter wear reaches +0.45 seedUsage at 0% resource")
+    local meterWearSkip = ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP")
+    check(meterWearSkip ~= nil, "seedMeter bounce skip active at 0% resource")
+    near(meterWearSkip.value, 0.18, "seedMeter bounce skip reaches 0.18 at 0% resource")
+    equal(meterWearSkip.metadata.mode, 1, "seedMeter wear bounce skip uses mode=1")
+    equal(meterWearSkip.metadata.period, 2600, "seedMeter wear bounce skip period=2600")
+    equal(meterWearSkip.metadata.duration, 280, "seedMeter wear bounce skip duration=280")
+
+    -- 15c) SEED_METER_FAILURE progression, terminal AI stop, and inspection finding
+    meterState.resource = 1.0
+    local meterFailDef = ADS_VehiclePerformance.ConditionRegistry.SEED_METER_FAILURE
+    check(meterFailDef ~= nil, "SEED_METER_FAILURE registered in ConditionRegistry")
+    equal(meterFailDef.componentId, "seedMeter", "SEED_METER_FAILURE maps to seedMeter")
+    equal(meterFailDef.applicability, "seedMeter", "SEED_METER_FAILURE applicability is seedMeter")
+
+    check(seeder:addBreakdown("SEED_METER_FAILURE", { breakdownProgress = 0.30 }),
+        "can activate SEED_METER_FAILURE on seeder")
+    check(ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_SEED_USAGE_MODIFIER").value > 0.15,
+        "SEED_METER_FAILURE raises seedUsage at 0.30")
+    seeder:processSowingMachineArea(workArea, 16)
+    check(seeder.spec_sowingMachine.seedUsageScale > 1.2 * 1.15,
+        "SEED_METER_FAILURE increases spec_sowingMachine.seedUsageScale in work")
+    local meterSkip1 = ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP")
+    equal(meterSkip1.metadata.mode, 1, "SEED_METER_FAILURE stage 1 uses mode=1")
+    equal(meterSkip1.metadata.period, 1700, "SEED_METER_FAILURE stage 1 period=1700")
+    equal(meterSkip1.metadata.duration, 450, "SEED_METER_FAILURE stage 1 duration=450")
+
+    local meterFindings = ADS_ServicePoints.getVisualFindings(seeder)
+    equal(meterFindings[1].textKey, "ads_inspection_finding_seed_meter_damaged",
+        "SEED_METER_FAILURE exposes seed meter finding at 0.30")
+
+    seeder:setBreakdownProgress("SEED_METER_FAILURE", 0.70)
+    local meterSkip2 = ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP")
+    equal(meterSkip2.metadata.mode, 2, "SEED_METER_FAILURE stage 2 uses combined mode=2 at 0.70")
+    near(meterSkip2.metadata.pos, 0.45, "SEED_METER_FAILURE stage 2 pos=0.45")
+
+    seeder:setBreakdownProgress("SEED_METER_FAILURE", 1.00)
+    local meterSkip3 = ADS_VehiclePerformance.resolveEffect(seeder, "IMPLEMENT_WORK_AREA_SKIP")
+    near(meterSkip3.value, 1.0, "SEED_METER_FAILURE terminal skip=1.0")
+    equal(meterSkip3.metadata.disableAi, true, "SEED_METER_FAILURE terminal sets disableAi=true")
+    equal(meterSkip3.metadata.message, "ads_breakdowns_seed_meter_jammed_message",
+        "SEED_METER_FAILURE terminal exposes jammed message")
+    local mc, ma = seeder:processSowingMachineArea(workArea, 16)
+    equal(mc, 0, "SEED_METER_FAILURE at 1.00 produces 0 sown area")
+    equal(ma, 0, "SEED_METER_FAILURE at 1.00 produces 0 total area")
+    seeder:removeBreakdown("SEED_METER_FAILURE")
+    seeder:processSowingMachineArea(workArea, 16)
+    near(seeder.spec_sowingMachine.seedUsageScale, 1.2,
+        "removing SEED_METER_FAILURE restores base seedUsageScale=1.2")
+
+    -- 15d) Dismantled seedMeter blocks processSowingMachineArea
+    meterState.installed = false
+    local mdc, mda = seeder:processSowingMachineArea(workArea, 16)
+    equal(mdc, 0, "dismantled seedMeter blocks processSowingMachineArea")
+    equal(mda, 0, "dismantled seedMeter returns 0 area")
+    local mWarnText, mWarnComp = ADS_VehiclePerformance.getImplementDismantledWorkWarning(seeder)
+    equal(mWarnComp, "seedMeter", "dismantled work warning identifies seedMeter")
+    check(mWarnText ~= nil, "dismantled seedMeter returns warning text")
+    meterState.installed = true
+end
+
+-- ==========================================================
+-- 16. SEED METER DRIVES (MECHANICAL, ELECTRIC, HYDRAULIC)
+-- ==========================================================
+local function runSeedMeterDrivesTest()
+    local meterCondDef = ADS_VehiclePerformance.getConditionDefinition("SEED_METER_FAILURE")
+    local driveSpecs = {
+        {
+            compId = "seedMechanicalMeterDrive",
+            driveMode = "mechanical",
+            failureId = "SEED_MECHANICAL_METER_DRIVE_FAILURE",
+            offset = 1,
+            wearStartResource = 0.25,
+            wearMinSpeed = -0.05,
+            wearMaxSpeed = -0.25,
+            expectedSkipStage = { progress = 0.20, mode = 1, period = 1500, duration = 550 },
+            expectedFinding = "ads_inspection_finding_seed_mechanical_meter_drive_damaged",
+            expectedMessage = "ads_breakdowns_seed_mechanical_meter_drive_broken_message",
+            otherFailures = { "SEED_ELECTRIC_METER_DRIVE_FAILURE", "SEED_HYDRAULIC_METER_DRIVE_FAILURE" }
+        },
+        {
+            compId = "seedElectricMeterDrive",
+            driveMode = "electric",
+            failureId = "SEED_ELECTRIC_METER_DRIVE_FAILURE",
+            offset = 2,
+            wearStartResource = 0.25,
+            wearMinSpeed = -0.05,
+            wearMaxSpeed = -0.22,
+            expectedSkipStage = { progress = 0.30, mode = 0, pos = 0.65 },
+            expectedCombStage = { progress = 0.70, mode = 2, pos = 0.65, period = 1500, duration = 700 },
+            expectedFinding = "ads_inspection_finding_seed_electric_meter_drive_damaged",
+            expectedMessage = "ads_breakdowns_seed_electric_meter_drive_failed_message",
+            otherFailures = { "SEED_MECHANICAL_METER_DRIVE_FAILURE", "SEED_HYDRAULIC_METER_DRIVE_FAILURE" }
+        },
+        {
+            compId = "seedHydraulicMeterDrive",
+            driveMode = "hydraulic",
+            failureId = "SEED_HYDRAULIC_METER_DRIVE_FAILURE",
+            offset = 3,
+            wearStartResource = 0.30,
+            wearMinSpeed = -0.05,
+            wearMaxSpeed = -0.25,
+            expectedSkipStage = { progress = 0.30, mode = 1, period = 1600, duration = 550 },
+            expectedFinding = "ads_inspection_finding_seed_hydraulic_meter_drive_damaged",
+            expectedMessage = "ads_breakdowns_seed_hydraulic_meter_drive_failed_message",
+            expectLeak = true,
+            otherFailures = { "SEED_MECHANICAL_METER_DRIVE_FAILURE", "SEED_ELECTRIC_METER_DRIVE_FAILURE" }
+        }
+    }
+
+    for _, ds in ipairs(driveSpecs) do
+        local fDef = ADS_VehiclePerformance.getConditionDefinition(ds.failureId)
+        check(fDef ~= nil, ds.failureId .. " registered in ConditionRegistry")
+        equal(fDef.registryId, meterCondDef.registryId + ds.offset, ds.failureId .. " registryId appended in order")
+        equal(fDef.componentId, ds.compId, ds.failureId .. " maps to " .. ds.compId)
+        equal(fDef.applicability, ds.compId, ds.failureId .. " applicability is " .. ds.compId)
+        equal(ADS_VehiclePerformance.isFailureRandomlyTriggerable(ds.failureId), true,
+            ds.failureId .. " is stress-triggerable")
+
+        local driveSeeder = makePlow({
+            uniqueId = "seeder_drive_" .. ds.driveMode,
+            configFileName = "xml/test_seeder.xml",
+            spec_plow = false,
+            isServer = true,
+            isClient = true
+        })
+        driveSeeder.spec_sowingMachine = { needsActivation = true }
+        driveSeeder.spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+        driveSeeder:onPostLoad(nil)
+        driveSeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.meterDrive = ds.driveMode
+        ADS_Components.reconcileInstalledComponents(driveSeeder)
+        driveSeeder.processSowingMachineArea = Utils.overwrittenFunction(
+            function(_, area, _)
+                local sx = getWorldTranslation(area.start)
+                local wx = getWorldTranslation(area.width)
+                return math.abs(wx - sx), math.abs(wx - sx)
+            end,
+            AdvancedDamageSystemImplement.processSoilWorkArea
+        )
+
+        -- Cross-type drive failures must be rejected
+        for _, otherFail in ipairs(ds.otherFailures) do
+            equal(driveSeeder:addBreakdown(otherFail, { breakdownProgress = 0.50 }), false,
+                ds.driveMode .. " drill rejects " .. otherFail)
+        end
+
+        local driveState = ADS_Components.getComponentState(driveSeeder, ds.compId)
+        check(driveState ~= nil, ds.driveMode .. " seeder has " .. ds.compId)
+
+        -- Wear effects: speed limit only, strictly NO IMPLEMENT_WORK_AREA_SKIP in wear
+        driveState.resource = ds.wearStartResource + 0.05
+        ADS_VehiclePerformance.invalidateResolvedEffects(driveSeeder)
+        equal(ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+            ds.compId .. " wear skip inactive above threshold")
+        equal(ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+            ds.compId .. " wear speed inactive above threshold")
+
+        driveState.resource = ds.wearStartResource
+        ADS_VehiclePerformance.invalidateResolvedEffects(driveSeeder)
+        near(ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value,
+            ds.wearMinSpeed, ds.compId .. " wear speed starts at threshold")
+
+        driveState.resource = 0.0
+        ADS_VehiclePerformance.invalidateResolvedEffects(driveSeeder)
+        near(ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value,
+            ds.wearMaxSpeed, ds.compId .. " wear speed reaches max at 0% resource")
+        equal(ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+            ds.compId .. " wear has NO IMPLEMENT_WORK_AREA_SKIP even at 0% resource")
+
+        -- Failure progression
+        driveState.resource = 1.0
+        ADS_VehiclePerformance.invalidateResolvedEffects(driveSeeder)
+        check(driveSeeder:addBreakdown(ds.failureId, { breakdownProgress = ds.expectedSkipStage.progress }),
+            "can activate " .. ds.failureId)
+        local skip1 = ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+        check(skip1 ~= nil and skip1.value > 0, ds.failureId .. " activates skip in breakdown")
+        equal(skip1.metadata.mode, ds.expectedSkipStage.mode, ds.failureId .. " skip stage mode matches")
+        if ds.expectedSkipStage.pos ~= nil then
+            near(skip1.metadata.pos, ds.expectedSkipStage.pos, ds.failureId .. " skip stage pos matches")
+        end
+        if ds.expectedSkipStage.period ~= nil then
+            equal(skip1.metadata.period, ds.expectedSkipStage.period, ds.failureId .. " skip stage period matches")
+            equal(skip1.metadata.duration, ds.expectedSkipStage.duration, ds.failureId .. " skip stage duration matches")
+        end
+
+        local driveFindings = ADS_ServicePoints.getVisualFindings(driveSeeder)
+        equal(#driveFindings, 1, ds.failureId .. " exposes inspection finding at stage 1")
+        equal(driveFindings[1].textKey, ds.expectedFinding, ds.failureId .. " finding text matches")
+
+        if ds.expectLeak then
+            local leak = ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_HYDRAULIC_LEAK_RATE")
+            check(leak ~= nil and leak.value >= 3.0, ds.failureId .. " applies hydraulic oil leak rate")
+        else
+            equal(ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_HYDRAULIC_LEAK_RATE"), nil,
+                ds.failureId .. " does not emit hydraulic leak")
+        end
+
+        if ds.expectedCombStage ~= nil then
+            driveSeeder:setBreakdownProgress(ds.failureId, ds.expectedCombStage.progress)
+            local skip2 = ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+            equal(skip2.metadata.mode, ds.expectedCombStage.mode, ds.failureId .. " stage 2 mode matches")
+            near(skip2.metadata.pos, ds.expectedCombStage.pos, ds.failureId .. " stage 2 pos matches")
+        end
+
+        -- Terminal breakdown stops sowing & AI
+        driveSeeder:setBreakdownProgress(ds.failureId, 1.00)
+        local skipTerm = ADS_VehiclePerformance.resolveEffect(driveSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+        near(skipTerm.value, 1.0, ds.failureId .. " terminal skip=1.0")
+        equal(skipTerm.metadata.disableAi, true, ds.failureId .. " terminal sets disableAi=true")
+        equal(skipTerm.metadata.message, ds.expectedMessage, ds.failureId .. " terminal exposes breakdown message")
+        local dc, da = driveSeeder:processSowingMachineArea(workArea, 16)
+        equal(dc, 0, ds.failureId .. " terminal produces 0 sown area")
+        equal(da, 0, ds.failureId .. " terminal produces 0 total area")
+        driveSeeder:removeBreakdown(ds.failureId)
+
+        -- Dismantled drive blocks work
+        driveState.installed = false
+        local bdc, bda = driveSeeder:processSowingMachineArea(workArea, 16)
+        equal(bdc, 0, "dismantled " .. ds.compId .. " blocks processSowingMachineArea")
+        equal(bda, 0, "dismantled " .. ds.compId .. " returns 0 area")
+        local wText, wComp = ADS_VehiclePerformance.getImplementDismantledWorkWarning(driveSeeder)
+        equal(wComp, ds.compId, "dismantled work warning identifies " .. ds.compId)
+        check(wText ~= nil, "dismantled " .. ds.compId .. " returns warning text")
+        driveState.installed = true
+    end
+end
+runSeedMeterDrivesTest()
+
+-- ==========================================================
+-- 17. SEED FANS (MECHANICAL AND HYDRAULIC)
+-- ==========================================================
+local function runSeedFansTest()
+    local hydDriveDef = ADS_VehiclePerformance.getConditionDefinition("SEED_HYDRAULIC_METER_DRIVE_FAILURE")
+    local fanSpecs = {
+        {
+            compId = "seedMechanicalFan",
+            fanDrive = "mechanical",
+            failureId = "SEED_MECHANICAL_FAN_FAILURE",
+            offset = 1,
+            wearStartResource = 0.30,
+            wearMinDraft = 0.04,
+            wearMaxDraft = 0.20,
+            wearMinSpeed = -0.05,
+            wearMaxSpeed = -0.22,
+            expectDraftInFailure = true,
+            expectLeak = false,
+            expectedFinding = "ads_inspection_finding_seed_mechanical_fan_damaged",
+            expectedMessage = "ads_breakdowns_seed_mechanical_fan_failed_message",
+            otherFailure = "SEED_HYDRAULIC_FAN_FAILURE"
+        },
+        {
+            compId = "seedHydraulicFan",
+            fanDrive = "hydraulic",
+            failureId = "SEED_HYDRAULIC_FAN_FAILURE",
+            offset = 2,
+            wearStartResource = 0.30,
+            wearMinSpeed = -0.05,
+            wearMaxSpeed = -0.25,
+            expectDraftInFailure = false,
+            expectLeak = true,
+            expectedFinding = "ads_inspection_finding_seed_hydraulic_fan_damaged",
+            expectedMessage = "ads_breakdowns_seed_hydraulic_fan_failed_message",
+            otherFailure = "SEED_MECHANICAL_FAN_FAILURE"
+        }
+    }
+
+    for _, fs in ipairs(fanSpecs) do
+        local fDef = ADS_VehiclePerformance.getConditionDefinition(fs.failureId)
+        check(fDef ~= nil, fs.failureId .. " registered in ConditionRegistry")
+        equal(fDef.registryId, hydDriveDef.registryId + fs.offset, fs.failureId .. " registryId appended in order")
+        equal(fDef.componentId, fs.compId, fs.failureId .. " maps to " .. fs.compId)
+        equal(fDef.applicability, fs.compId, fs.failureId .. " applicability is " .. fs.compId)
+        equal(ADS_VehiclePerformance.isFailureRandomlyTriggerable(fs.failureId), true,
+            fs.failureId .. " is stress-triggerable")
+
+        local fanSeeder = makePlow({
+            uniqueId = "seeder_fan_" .. fs.fanDrive,
+            configFileName = "xml/test_seeder.xml",
+            spec_plow = false,
+            isServer = true,
+            isClient = true
+        })
+        fanSeeder.spec_sowingMachine = { needsActivation = true }
+        fanSeeder.spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+        fanSeeder:onPostLoad(nil)
+        fanSeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.delivery = "pneumatic"
+        fanSeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.fanDrive = fs.fanDrive
+        ADS_Components.reconcileInstalledComponents(fanSeeder)
+        fanSeeder.processSowingMachineArea = Utils.overwrittenFunction(
+            function(_, area, _)
+                local sx = getWorldTranslation(area.start)
+                local wx = getWorldTranslation(area.width)
+                return math.abs(wx - sx), math.abs(wx - sx)
+            end,
+            AdvancedDamageSystemImplement.processSoilWorkArea
+        )
+
+        equal(fanSeeder:addBreakdown(fs.otherFailure, { breakdownProgress = 0.50 }), false,
+            fs.fanDrive .. " fan rejects " .. fs.otherFailure)
+
+        local fanState = ADS_Components.getComponentState(fanSeeder, fs.compId)
+        check(fanState ~= nil, fs.fanDrive .. " seeder has " .. fs.compId)
+
+        -- Wear effects: no skip in wear
+        fanState.resource = fs.wearStartResource + 0.05
+        ADS_VehiclePerformance.invalidateResolvedEffects(fanSeeder)
+        equal(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+            fs.compId .. " wear speed inactive above threshold")
+        equal(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+            fs.compId .. " wear draft inactive above threshold")
+        equal(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+            fs.compId .. " wear skip inactive above threshold")
+
+        fanState.resource = fs.wearStartResource
+        ADS_VehiclePerformance.invalidateResolvedEffects(fanSeeder)
+        near(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value,
+            fs.wearMinSpeed, fs.compId .. " wear speed starts at threshold")
+        if fs.wearMinDraft ~= nil then
+            near(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value,
+                fs.wearMinDraft, fs.compId .. " wear draft starts at threshold")
+        end
+
+        fanState.resource = 0.0
+        ADS_VehiclePerformance.invalidateResolvedEffects(fanSeeder)
+        near(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value,
+            fs.wearMaxSpeed, fs.compId .. " wear speed reaches max at 0% resource")
+        if fs.wearMaxDraft ~= nil then
+            near(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER").value,
+                fs.wearMaxDraft, fs.compId .. " wear draft reaches max at 0% resource")
+        else
+            equal(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+                fs.compId .. " hydraulic fan wear does not add draft force")
+        end
+        equal(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+            fs.compId .. " wear has NO IMPLEMENT_WORK_AREA_SKIP at 0% resource")
+
+        -- Failure progression
+        fanState.resource = 1.0
+        ADS_VehiclePerformance.invalidateResolvedEffects(fanSeeder)
+        check(fanSeeder:addBreakdown(fs.failureId, { breakdownProgress = 0.30 }),
+            "can activate " .. fs.failureId)
+
+        local skip1 = ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+        check(skip1 ~= nil and skip1.value > 0, fs.failureId .. " stage 1 skip active at 0.30")
+        equal(skip1.metadata.mode, 0, fs.failureId .. " stage 1 mode=0")
+        near(skip1.metadata.pos, 0.80, fs.failureId .. " stage 1 pos=0.80")
+
+        if fs.expectDraftInFailure then
+            local draft = ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER")
+            check(draft ~= nil and draft.value > 0.10, fs.failureId .. " adds PTO/draft load")
+        else
+            equal(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_DRAFT_FORCE_MODIFIER"), nil,
+                fs.failureId .. " does not add draft load")
+        end
+
+        if fs.expectLeak then
+            local leak = ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_HYDRAULIC_LEAK_RATE")
+            check(leak ~= nil and leak.value >= 4.0, fs.failureId .. " applies hydraulic oil leak rate")
+        else
+            equal(ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_HYDRAULIC_LEAK_RATE"), nil,
+                fs.failureId .. " does not emit hydraulic leak")
+        end
+
+        local fanFindings = ADS_ServicePoints.getVisualFindings(fanSeeder)
+        equal(#fanFindings, 1, fs.failureId .. " exposes inspection finding at 0.30")
+        equal(fanFindings[1].textKey, fs.expectedFinding, fs.failureId .. " finding text matches")
+
+        fanSeeder:setBreakdownProgress(fs.failureId, 0.70)
+        local skip2 = ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+        equal(skip2.metadata.mode, 2, fs.failureId .. " stage 2 mode=2 at 0.70")
+        near(skip2.metadata.pos, 0.80, fs.failureId .. " stage 2 pos=0.80")
+        equal(skip2.metadata.period, 1500, fs.failureId .. " stage 2 period=1500")
+        equal(skip2.metadata.duration, 650, fs.failureId .. " stage 2 duration=650")
+
+        -- Terminal breakdown stops sowing & AI
+        fanSeeder:setBreakdownProgress(fs.failureId, 1.00)
+        local skipTerm = ADS_VehiclePerformance.resolveEffect(fanSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+        near(skipTerm.value, 1.0, fs.failureId .. " terminal skip=1.0")
+        equal(skipTerm.metadata.disableAi, true, fs.failureId .. " terminal sets disableAi=true")
+        equal(skipTerm.metadata.message, fs.expectedMessage, fs.failureId .. " terminal exposes breakdown message")
+        local fc, fa = fanSeeder:processSowingMachineArea(workArea, 16)
+        equal(fc, 0, fs.failureId .. " terminal produces 0 sown area")
+        equal(fa, 0, fs.failureId .. " terminal produces 0 total area")
+        fanSeeder:removeBreakdown(fs.failureId)
+
+        -- Dismantled fan blocks work
+        fanState.installed = false
+        local bfc, bfa = fanSeeder:processSowingMachineArea(workArea, 16)
+        equal(bfc, 0, "dismantled " .. fs.compId .. " blocks processSowingMachineArea")
+        equal(bfa, 0, "dismantled " .. fs.compId .. " returns 0 area")
+        local wText, wComp = ADS_VehiclePerformance.getImplementDismantledWorkWarning(fanSeeder)
+        equal(wComp, fs.compId, "dismantled work warning identifies " .. fs.compId)
+        check(wText ~= nil, "dismantled " .. fs.compId .. " returns warning text")
+        fanState.installed = true
+    end
+end
+runSeedFansTest()
+
+-- ==========================================================
+-- 18. SEED DISTRIBUTION SYSTEM (PNEUMATIC HEAD & HOSES)
+-- ==========================================================
+local function runSeedDistributionTest()
+    local hydFanDef = ADS_VehiclePerformance.getConditionDefinition("SEED_HYDRAULIC_FAN_FAILURE")
+    local distFailDef = ADS_VehiclePerformance.getConditionDefinition("SEED_DISTRIBUTION_FAILURE")
+    check(distFailDef ~= nil, "SEED_DISTRIBUTION_FAILURE registered in ConditionRegistry")
+    equal(distFailDef.registryId, hydFanDef.registryId + 1, "SEED_DISTRIBUTION_FAILURE registryId appended in order")
+    equal(distFailDef.componentId, "seedDistribution", "SEED_DISTRIBUTION_FAILURE maps to seedDistribution")
+    equal(distFailDef.applicability, "seedDistribution", "SEED_DISTRIBUTION_FAILURE applicability is seedDistribution")
+    equal(ADS_VehiclePerformance.isFailureRandomlyTriggerable("SEED_DISTRIBUTION_FAILURE"), true,
+        "SEED_DISTRIBUTION_FAILURE is stress-triggerable")
+
+    local pneumaticSeeder = makePlow({
+        uniqueId = "seeder_distribution_pneumatic",
+        configFileName = "xml/test_seeder.xml",
+        spec_plow = false,
+        isServer = true,
+        isClient = true
+    })
+    pneumaticSeeder.spec_sowingMachine = { needsActivation = true, seedUsageScale = 1.0 }
+    pneumaticSeeder.spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+    pneumaticSeeder:onPostLoad(nil)
+    pneumaticSeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.delivery = "pneumatic"
+    ADS_Components.reconcileInstalledComponents(pneumaticSeeder)
+    pneumaticSeeder.processSowingMachineArea = Utils.overwrittenFunction(
+        function(_, area, _)
+            local sx = getWorldTranslation(area.start)
+            local wx = getWorldTranslation(area.width)
+            return math.abs(wx - sx), math.abs(wx - sx)
+        end,
+        AdvancedDamageSystemImplement.processSoilWorkArea
+    )
+
+    local gravitySeeder = makePlow({
+        uniqueId = "seeder_distribution_gravity",
+        configFileName = "xml/test_seeder.xml",
+        spec_plow = false,
+        isServer = true,
+        isClient = true
+    })
+    gravitySeeder.spec_sowingMachine = { needsActivation = true }
+    gravitySeeder.spec_workArea = { workAreas = { { type = WorkAreaType.SOWINGMACHINE } } }
+    gravitySeeder:onPostLoad(nil)
+    gravitySeeder.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.delivery = "gravity"
+    ADS_Components.reconcileInstalledComponents(gravitySeeder)
+
+    equal(ADS_Components.hasComponent(gravitySeeder, "seedDistribution"), false,
+        "gravity seeder does not install seedDistribution")
+    equal(gravitySeeder:addBreakdown("SEED_DISTRIBUTION_FAILURE", { breakdownProgress = 0.50 }), false,
+        "gravity seeder rejects SEED_DISTRIBUTION_FAILURE")
+
+    local distState = ADS_Components.getComponentState(pneumaticSeeder, "seedDistribution")
+    check(distState ~= nil, "pneumatic seeder has seedDistribution")
+
+    -- Wear effects: seed usage + speed limit only, strictly NO IMPLEMENT_WORK_AREA_SKIP
+    distState.resource = 0.40
+    ADS_VehiclePerformance.invalidateResolvedEffects(pneumaticSeeder)
+    equal(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_SEED_USAGE_MODIFIER"), nil,
+        "seedDistribution seed usage wear inactive at 40% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+        "seedDistribution speed wear inactive at 40% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+        "seedDistribution wear skip inactive at 40% resource")
+
+    distState.resource = 0.35
+    ADS_VehiclePerformance.invalidateResolvedEffects(pneumaticSeeder)
+    near(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_SEED_USAGE_MODIFIER").value, 0.04,
+        "seedDistribution seed usage wear starts at 35% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"), nil,
+        "seedDistribution speed wear still inactive at 35% resource")
+
+    distState.resource = 0.25
+    ADS_VehiclePerformance.invalidateResolvedEffects(pneumaticSeeder)
+    near(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, -0.04,
+        "seedDistribution speed wear starts at 25% resource")
+
+    distState.resource = 0.0
+    ADS_VehiclePerformance.invalidateResolvedEffects(pneumaticSeeder)
+    near(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_SEED_USAGE_MODIFIER").value, 0.30,
+        "seedDistribution wear reaches +0.30 seed usage at 0% resource")
+    near(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER").value, -0.18,
+        "seedDistribution wear reaches -0.18 speed limit at 0% resource")
+    equal(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_AREA_SKIP"), nil,
+        "seedDistribution wear has NO IMPLEMENT_WORK_AREA_SKIP at 0% resource")
+
+    -- Failure progression
+    distState.resource = 1.0
+    ADS_VehiclePerformance.invalidateResolvedEffects(pneumaticSeeder)
+    check(pneumaticSeeder:addBreakdown("SEED_DISTRIBUTION_FAILURE", { breakdownProgress = 0.30 }),
+        "can activate SEED_DISTRIBUTION_FAILURE on pneumatic seeder")
+    check(ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_SEED_USAGE_MODIFIER").value > 0.10,
+        "SEED_DISTRIBUTION_FAILURE raises seed usage at 0.30")
+    pneumaticSeeder:processSowingMachineArea(workArea, 16)
+    check(pneumaticSeeder.spec_sowingMachine.seedUsageScale > 1.10,
+        "SEED_DISTRIBUTION_FAILURE increases spec_sowingMachine.seedUsageScale in work")
+
+    local skip1 = ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+    check(skip1 ~= nil and skip1.value > 0.12, "SEED_DISTRIBUTION_FAILURE stage 1 skip active at 0.30")
+    equal(skip1.metadata.mode, 0, "SEED_DISTRIBUTION_FAILURE stage 1 uses mode=0")
+    near(skip1.metadata.pos, 0.25, "SEED_DISTRIBUTION_FAILURE stage 1 pos=0.25")
+
+    local distFindings = ADS_ServicePoints.getVisualFindings(pneumaticSeeder)
+    equal(#distFindings, 1, "SEED_DISTRIBUTION_FAILURE exposes inspection finding at 0.30")
+    equal(distFindings[1].textKey, "ads_inspection_finding_seed_distribution_damaged",
+        "SEED_DISTRIBUTION_FAILURE finding text matches")
+
+    pneumaticSeeder:setBreakdownProgress("SEED_DISTRIBUTION_FAILURE", 0.70)
+    local skip2 = ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+    equal(skip2.metadata.mode, 2, "SEED_DISTRIBUTION_FAILURE stage 2 uses mode=2 at 0.70")
+    near(skip2.metadata.pos, 0.25, "SEED_DISTRIBUTION_FAILURE stage 2 pos=0.25")
+    equal(skip2.metadata.period, 1500, "SEED_DISTRIBUTION_FAILURE stage 2 period=1500")
+    equal(skip2.metadata.duration, 650, "SEED_DISTRIBUTION_FAILURE stage 2 duration=650")
+
+    pneumaticSeeder:setBreakdownProgress("SEED_DISTRIBUTION_FAILURE", 1.00)
+    local skipTerm = ADS_VehiclePerformance.resolveEffect(pneumaticSeeder, "IMPLEMENT_WORK_AREA_SKIP")
+    near(skipTerm.value, 1.0, "SEED_DISTRIBUTION_FAILURE terminal skip=1.0")
+    equal(skipTerm.metadata.disableAi, true, "SEED_DISTRIBUTION_FAILURE terminal sets disableAi=true")
+    equal(skipTerm.metadata.message, "ads_breakdowns_seed_distribution_failed_message",
+        "SEED_DISTRIBUTION_FAILURE terminal exposes breakdown message")
+    local dc, da = pneumaticSeeder:processSowingMachineArea(workArea, 16)
+    equal(dc, 0, "SEED_DISTRIBUTION_FAILURE terminal produces 0 sown area")
+    equal(da, 0, "SEED_DISTRIBUTION_FAILURE terminal produces 0 total area")
+
+    pneumaticSeeder:removeBreakdown("SEED_DISTRIBUTION_FAILURE")
+    pneumaticSeeder:processSowingMachineArea(workArea, 16)
+    near(pneumaticSeeder.spec_sowingMachine.seedUsageScale, 1.0,
+        "removing SEED_DISTRIBUTION_FAILURE restores base seedUsageScale=1.0")
+
+    -- Dismantled seedDistribution blocks work
+    distState.installed = false
+    local bdc, bda = pneumaticSeeder:processSowingMachineArea(workArea, 16)
+    equal(bdc, 0, "dismantled seedDistribution blocks processSowingMachineArea")
+    equal(bda, 0, "dismantled seedDistribution returns 0 area")
+    local wText, wComp = ADS_VehiclePerformance.getImplementDismantledWorkWarning(pneumaticSeeder)
+    equal(wComp, "seedDistribution", "dismantled work warning identifies seedDistribution")
+    check(wText ~= nil, "dismantled seedDistribution returns warning text")
+    distState.installed = true
+end
+runSeedDistributionTest()
+
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

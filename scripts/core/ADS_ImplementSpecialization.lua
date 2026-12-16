@@ -54,6 +54,9 @@ local function resetExcludedImplementState(vehicle, spec)
         ADS_Factors.resetImplementFrame(vehicle)
     end
     if spec ~= nil then
+        if spec.baseSeedUsageScale ~= nil and vehicle ~= nil and vehicle.spec_sowingMachine ~= nil then
+            vehicle.spec_sowingMachine.seedUsageScale = spec.baseSeedUsageScale
+        end
         spec.componentDebug = {}
         spec.effectRuntime = {}
         spec.adsWorkAreaSkipState = nil
@@ -188,6 +191,57 @@ local function getWorkAreaProxyTable(spec, workArea, proxyNodes)
     proxy.width = proxyNodes.width
     proxy.height = proxyNodes.height
     return proxy
+end
+
+local function isImplementEffectsExcluded(vehicle)
+    -- These hooks apply tillage/seeding effects. Loader effects are handled separately.
+    if vehicle == nil or ADS_ImplementState.isTractorFrontLoader(vehicle) then
+        return true
+    end
+    if vehicle.getIsADSExcluded ~= nil then
+        return vehicle:getIsADSExcluded() == true
+    end
+    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil then
+        return not ADS_ImplementState.isSupportedImplement(vehicle)
+    end
+    return vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() == true
+end
+
+local function applyImplementSeedUsageModifier(self, spec)
+    local sowing = self ~= nil and self.spec_sowingMachine or nil
+    if sowing == nil or spec == nil then
+        return
+    end
+    if spec.baseSeedUsageScale == nil then
+        spec.baseSeedUsageScale = tonumber(sowing.seedUsageScale) or 1.0
+    end
+    if isImplementEffectsExcluded(self) then
+        sowing.seedUsageScale = spec.baseSeedUsageScale
+        if spec.effectRuntime ~= nil then
+            spec.effectRuntime.IMPLEMENT_SEED_USAGE_MODIFIER = nil
+        end
+        return
+    end
+    local effect = resolveImplementEffect(self, "IMPLEMENT_SEED_USAGE_MODIFIER")
+    local mod = effect ~= nil and math.clamp(tonumber(effect.value) or 0, 0, 2) or 0
+    if effect == nil or mod <= 0.0001 then
+        sowing.seedUsageScale = spec.baseSeedUsageScale
+        if spec.effectRuntime ~= nil then
+            spec.effectRuntime.IMPLEMENT_SEED_USAGE_MODIFIER = nil
+        end
+        return
+    end
+    local multiplier = 1.0 + mod
+    local appliedScale = spec.baseSeedUsageScale * multiplier
+    sowing.seedUsageScale = appliedScale
+    spec.effectRuntime = spec.effectRuntime or {}
+    spec.effectRuntime.IMPLEMENT_SEED_USAGE_MODIFIER = {
+        status = "ACTIVE",
+        active = true,
+        baseScale = spec.baseSeedUsageScale,
+        appliedScale = appliedScale,
+        multiplier = multiplier
+    }
 end
 
 local function applyImplementSidePullForce(self, spec, dt)
@@ -381,6 +435,7 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processWeederArea", M.processSoilWorkArea)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processRidgeFormerArea", M.processSoilWorkArea)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "processRollerArea", M.processSoilWorkArea)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "processSowingMachineArea", M.processSoilWorkArea)
     if ADS_Components ~= nil then
         ADS_Components.registerOverwrittenFunctions(vehicleType)
     end
@@ -972,6 +1027,9 @@ function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, opti
     if ADS_Components ~= nil and ADS_Components.update ~= nil then
         ADS_Components.update(self, dt, { inactive = isInactive == true })
     end
+    if self.isServer and self.spec_sowingMachine ~= nil then
+        applyImplementSeedUsageModifier(self, self.spec_AdvancedDamageSystemImplement)
+    end
     if self.isServer and ADS_Warranty ~= nil and ADS_Warranty.refresh ~= nil then
         ADS_Warranty.refresh(self)
     end
@@ -1374,20 +1432,6 @@ end
 --                     IMPLEMENT EFFECTS
 -- ==========================================================
 
-local function isImplementEffectsExcluded(vehicle)
-    -- These hooks apply tillage effects. Loader effects are handled separately.
-    if vehicle == nil or ADS_ImplementState.isTractorFrontLoader(vehicle) then
-        return true
-    end
-    if vehicle.getIsADSExcluded ~= nil then
-        return vehicle:getIsADSExcluded() == true
-    end
-    if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement ~= nil then
-        return not ADS_ImplementState.isSupportedImplement(vehicle)
-    end
-    return vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() == true
-end
-
 function M:getPowerMultiplier(superFunc)
     local base = superFunc ~= nil and (tonumber(superFunc(self)) or 0) or 0
     local spec = self.spec_AdvancedDamageSystemImplement
@@ -1667,6 +1711,10 @@ function M:processSoilWorkArea(superFunc, workArea, dt)
     if (self.isUnderService ~= nil and self:isUnderService())
         or (ADS_Components ~= nil and ADS_Components.hasDismantledComponent(self)) then
         return 0, 0
+    end
+
+    if self.isServer and self.spec_sowingMachine ~= nil then
+        applyImplementSeedUsageModifier(self, spec)
     end
 
     local effect = resolveImplementEffect(self, "IMPLEMENT_WORK_AREA_SKIP")
