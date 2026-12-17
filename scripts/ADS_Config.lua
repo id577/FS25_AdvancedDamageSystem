@@ -5466,6 +5466,8 @@ ADS_Config = {
         CART_TOOL_SLOTS = 8,
         CART_STORAGE_SLOTS = 8,
         CART_DRAWER_TRAVEL = 0.32,
+        -- Stored items shown on the shelves, scaled down from their real size.
+        CART_DISPLAY_SCALE = 0.9,
         CART_DRAWER_MOVE_MS = 450,
     },
 

@@ -102,13 +102,13 @@
   <Scene>
     <Shape name="serviceCart" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" clipDistance="180" nodeId="61" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
       <TransformGroup name="cartDrawer" translation="0 0.801 0" rotation="-0 90 0" nodeId="62">
-        <TransformGroup name="batteryTesterNode" translation="-0.107 0.0330178 -0.00399997" rotation="2.39887e-07 6.79368e-06 -1.33461e-07" nodeId="63" />
+        <TransformGroup name="batteryTesterNode" translation="-0.107 0.0335178 -0.00399997" rotation="2.39887e-07 6.79368e-06 -1.33461e-07" nodeId="63" />
         <TransformGroup name="cartDrawerHandle" translation="3.02196e-08 0.055 0.2535" rotation="-0 -90 0" nodeId="64" />
         <Shape name="cartDrawerPaint" rotation="0 6.83019e-06 0" shapeId="2" nodeId="65" castsShadows="true" receiveShadows="true" materialIds="2" clipDistance="180" />
         <Shape name="cartDrawerVisual" rotation="0 6.83019e-06 0" shapeId="3" nodeId="66" castsShadows="true" receiveShadows="true" materialIds="3,4,5,6,7,8,9,10,11" clipDistance="180" />
-        <TransformGroup name="filterPliersNode" translation="0.143 0.0374901 0.135" rotation="-2.26129e-06 180 3.21242e-06" nodeId="67" />
-        <TransformGroup name="ratchetNode" translation="-0.171001 0.0372905 0.1574" rotation="-90 6.83987e-06 -4.68241e-06" nodeId="68" />
-        <TransformGroup name="wrenchNode" translation="0.179 0.0370096 -0.077" rotation="180 -0 90" nodeId="69" />
+        <TransformGroup name="filterPliersNode" translation="0.143 0.0379902 0.135" rotation="-2.26129e-06 180 3.21242e-06" nodeId="67" />
+        <TransformGroup name="ratchetNode" translation="-0.171001 0.0377905 0.1574" rotation="-90 6.83987e-06 -4.68241e-06" nodeId="68" />
+        <TransformGroup name="wrenchNode" translation="0.179 0.0375096 -0.077" rotation="180 -0 90" nodeId="69" />
       </TransformGroup>
       <TransformGroup name="cartDrawerLocker" translation="0 0.802 0" rotation="-0 -90 0" nodeId="70" />
       <TransformGroup name="cartDrawerSlide" translation="0 0.834 0" rotation="-0 90 0" nodeId="71">

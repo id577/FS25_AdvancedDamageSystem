@@ -233,7 +233,7 @@ end
 -- air filter to the middle shelf, a battery to the top shelf's handle end and
 -- the loose oil, fuel and hydraulic filters to the four spots beside it;
 -- large boxes and canisters fit no zone and are only stored. Each zone shows a copy of the
--- stored object itself, so its model, size, labels and color are the item's.
+-- stored object itself at 90 % size, so its model, labels and color are the item's.
 -- Refreshed with the other storage visuals (ADS_VehicleToolBox, 250 ms);
 -- a zone only changes when its item does.
 
@@ -293,7 +293,8 @@ local function deleteCopy(copies, key)
     copies[key] = nil
 end
 
---- A visual copy of a stored item's model on a zone node.
+--- A visual copy of a stored item's model on a zone node, scaled down
+--- (CART_DISPLAY_SCALE) about its base, which rests on the zone.
 local function createCopy(item, parent)
     local source = item.rootNode
     if source == nil or source == 0 or not entityExists(source) then return nil end
@@ -302,6 +303,8 @@ local function createCopy(item, parent)
     link(parent, copy)
     setTranslation(copy, 0, 0, 0)
     setRotation(copy, 0, 0, 0)
+    local scale = ADS_Config.FIELD_SERVICE_SKID.CART_DISPLAY_SCALE
+    setScale(copy, scale, scale, scale)
     setVisibility(copy, true)
     return copy
 end
