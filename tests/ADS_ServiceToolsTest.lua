@@ -78,6 +78,19 @@ equal(tools("cylinderPistonCranktrain", "replacement"), "heavyCrane", "engine ch
 equal(tools("turbocharger", "replacement"), "", "a turbo changes with hand tools")
 equal(ADS_Components.getComponentDefinition("thermostat").workshop.repairAllowed, false, "a thermostat is not repaired")
 
+-- A complete drive can be changed in the field even when rebuilding it needs a bench.
+for id, rule in pairs({
+    seedOpeners = {"", false}, seedRowUnits = {"welding,machining", true},
+    seedMeter = {"machining", true}, seedMechanicalMeterDrive = {"", true},
+    seedElectricMeterDrive = {"bench", false}, seedHydraulicMeterDrive = {"bench", false},
+    seedMechanicalFan = {"machining", true}, seedHydraulicFan = {"bench", false},
+    seedDistribution = {"", true}
+}) do
+    equal(tools(id, "repair"), rule[1], id .. " repair tools")
+    equal(tools(id, "replacement"), id == "seedRowUnits" and "lightCrane" or "", id .. " replacement tools")
+    equal(ADS_Components.getComponentDefinition(id).workshop.quickFixAllowed, rule[2], id .. " mobile quick fix")
+end
+
 -- Maintainability: the scanner of the injection on simple vehicles, the
 -- calibration of a clutch on complex ones.
 equal(tools("injectorSet", "replacement", vehicleWith(1.0)), "scanner", "injector codes on an average vehicle")

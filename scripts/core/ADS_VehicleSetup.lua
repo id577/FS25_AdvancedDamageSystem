@@ -3,6 +3,8 @@
 -- ==========================================================
 
 -- Seeders expose continuous hydraulic demand separately from cylinder motion.
+-- Purchased options determine hopper packers and seed kits. Combined tools keep
+-- their soil settings and expose only drives installed on the implement itself.
 -- Per-model construction values an admin enters in game ("vehicle setup"): a
 -- one-time correction of catalog/heuristic data that is not realistic, not a
 -- gameplay mechanic. The values are a layer on top of the catalog in
@@ -789,14 +791,22 @@ function M.getFieldStates(vehicle)
             fields[#fields + 1] = frontLoaderLiftCapacity
             fields[#fields + 1] = frontLoaderStrokeFlow
         else
-            local seeder = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding ~= nil
+            local seeding = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding
             for _, field in ipairs(M.IMPLEMENT_FIELDS) do
-                local tillageOnly = field.path == "tillage.profile" or field.path == "tillage.hasTransportChassis"
-                if (seeder and not tillageOnly) or (not seeder and field.tab ~= "seeding") then
-                    fields[#fields + 1] = field
+                local include
+                if seeding == nil then
+                    include = field.tab ~= "seeding"
+                elseif seeding.isCombined then
+                    include = field.tab ~= "seeding" or (not seeding.usesFrontHopper
+                        and (field.path == "seeding.meterDrive" or field.path == "seeding.fanDrive"))
+                elseif seeding.isFrontHopper then
+                    include = field.tab == "general" or field.path == "seeding.meterDrive" or field.path == "seeding.fanDrive"
+                else
+                    include = field.path ~= "tillage.profile" and field.path ~= "tillage.hasTransportChassis"
                 end
+                if include then fields[#fields + 1] = field end
             end
-            if seeder then fields[#fields + 1] = seederMotorFlow end
+            if seeding and not seeding.usesFrontHopper then fields[#fields + 1] = seederMotorFlow end
         end
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end

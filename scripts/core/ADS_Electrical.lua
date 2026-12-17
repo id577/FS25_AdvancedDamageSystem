@@ -8,6 +8,8 @@
 -- to undervoltage states; the starter uses its prospective cranking voltage.
 -- Disconnected terminals isolate the installed battery from the vehicle bus
 -- and parked current draw while the battery keeps its charge and temperature model.
+-- Test Lab overrides run in the same electrical solve. They belong to the live
+-- vehicle session and are replicated separately from its saved battery state.
 ADS_Electrical = ADS_Electrical or {}
 
 local M = ADS_Electrical
@@ -24,6 +26,22 @@ M.DEFAULTS = {
 }
 
 M.SYNC_EPSILON = 0.01
+
+local LAB_FIELDS = {
+    {id = "batteryTempC", min = -60, max = 85, requiresBattery = true},
+    {id = "batteryNominalAh", min = 1, max = 1000, requiresBattery = true},
+    {id = "alternatorRatedA", min = 0, max = 1000},
+    {id = "extraLoadA", min = 0, max = 1000},
+    {id = "crankingA", min = 0, max = 3000},
+    {id = "terminalsDisconnected", binary = true, requiresBattery = true},
+    {id = "freezeCharge", binary = true, requiresBattery = true}
+}
+local labFieldsById = {}
+M.LAB_LIMITS = {}
+for _, field in ipairs(LAB_FIELDS) do
+    labFieldsById[field.id] = field
+    M.LAB_LIMITS[field.id] = {field.min or 0, field.max or 1}
+end
 
 -- ==========================================================
 --                         HELPERS
@@ -49,6 +67,17 @@ local function sanitizeNumber(value, fallback, minValue, maxValue)
     return sanitized
 end
 
+-- Shared with the Test Lab. These factors isolate battery condition from
+-- vehicle size, temperature and temporary electrical loads.
+function M.getBatteryCapacityFactor(health)
+    return health * (2.0 - health)
+end
+
+function M.getBatteryResistanceFactor(health)
+    local maximum = math.max(ADS_Config.ELECTRICAL.BATTERY_HEALTH_RINT_MAX_MULT or 3.0, 1.0)
+    return 1 + (1 - health) * (maximum - 1)
+end
+
 local function canRaiseDirtyFlag(vehicle, spec)
     return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_electrical ~= nil
 end
@@ -59,8 +88,25 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
     return math.abs(first - second) > (epsilon or 0)
 end
 
-local function getAlternatorOutputScale(vehicle)
-    local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "ALTERNATOR_OUTPUT_MODIFIER")
+local function getLabOverride(spec, id)
+    local overrides = spec ~= nil and spec.electricalLabOverrides
+    return overrides and overrides[id] or nil
+end
+
+local function getBatteryNominalCapacityAh(spec)
+    return getLabOverride(spec, "batteryNominalAh") or (spec ~= nil and spec.batteryCapacityAh or nil)
+end
+
+local function getBatteryTemperatureC(spec)
+    return getLabOverride(spec, "batteryTempC") or (spec ~= nil and spec.batteryTempC or nil)
+end
+
+function M.getBatteryTemperatureC(vehicle)
+    return getBatteryTemperatureC(vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil)
+end
+
+local function getAlternatorOutputScale(vehicle, uncached)
+    local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "ALTERNATOR_OUTPUT_MODIFIER", uncached)
     return math.clamp(1.0 + (tonumber(effect ~= nil and effect.value) or 0.0), 0.0, 1.0)
 end
 
@@ -79,12 +125,17 @@ M.getEffectiveAlternatorOutputScale = getEffectiveAlternatorOutputScale
 -- Vehicle alternators follow battery size only; battery quality, health and
 -- charge state must not change their rated output.
 function M.getNominalAlternatorCurrent(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local labRatingA = getLabOverride(spec, "alternatorRatedA")
+    if labRatingA ~= nil then
+        return labRatingA
+    end
+
     local electricalConfig = ADS_Config.ELECTRICAL or {}
     local referenceOutputA = sanitizeNumber(electricalConfig.ALT_MAX_OUTPUT, 100, 0)
     local referenceCapacityAh = math.max(sanitizeNumber(
         electricalConfig.BATTERY_NOMINAL_CAPACITY, 150, 0.000001
     ), 0.000001)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local capacityAh = tonumber(spec ~= nil and spec.batteryCapacityAh or nil)
     if capacityAh == nil and ADS_VehicleProfile ~= nil
         and ADS_VehicleProfile.getConsumableGrade ~= nil
@@ -126,8 +177,40 @@ end
 local function getBatterySizeScale(spec)
     local C = ADS_Config.ELECTRICAL or {}
     local referenceAh = math.max(tonumber(C.BATTERY_NOMINAL_CAPACITY) or 150, 1)
-    local capacityAh = tonumber(spec ~= nil and spec.batteryCapacityAh or nil) or referenceAh
+    local capacityAh = tonumber(getBatteryNominalCapacityAh(spec)) or referenceAh
     return sanitizeNumber(capacityAh / referenceAh, 1, 0.1, 10)
+end
+
+local function getBatteryTempFactors(tempC)
+    local cap = 1.0
+    if tempC < 25 then
+        cap = math.clamp(1.0 - (25 - tempC) * 0.004, 0.55, 1.0)
+    end
+
+    local rint = 1.0
+    if tempC < 20 then
+        rint = 1.0 + (20 - tempC) * 0.02
+    end
+
+    return cap, rint
+end
+
+local function getBatteryTierConfig(spec)
+    local consumablesConfig = ADS_Config.CONSUMABLES or {}
+    local battery = spec.consumables ~= nil and spec.consumables.battery or nil
+    local tier = (battery ~= nil and battery.tier) or consumablesConfig.BATTERY_DEFAULT_TIER or "ORIGINAL"
+    local config = consumablesConfig.BATTERY_TIERS ~= nil and consumablesConfig.BATTERY_TIERS[tier] or {}
+    return config, tier
+end
+
+local function getBatteryCapacityAtTemperature(spec, nominalAh, temperatureFactor, health)
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+    local tierConfig, tier = getBatteryTierConfig(spec)
+    local tierCapacity = tonumber(tierConfig.CAPACITY_MULTIPLIER) or 1
+    local usableAh = math.max(nominalAh * tierCapacity * temperatureFactor
+        * (electricalConfig.BATTERY_USABLE_CAPACITY_FACTOR or 1), 0.01)
+    local effectiveAh = math.max(usableAh * M.getBatteryCapacityFactor(health), 0.01)
+    return effectiveAh, usableAh, tierConfig, tier, tierCapacity
 end
 
 local function createBatteryDebugData()
@@ -221,7 +304,7 @@ function M.getDebugDisplayEntry(vehicle)
     )
     local chargeAh = math.max(tonumber(spec.batteryChargeAh or dbg.chargeAh) or 0, 0)
     local usableCapacityAh = math.max(tonumber(dbg.capacityUsableAh) or 0, 0.001)
-    local effectiveCapacityAh = math.max(tonumber(dbg.capacityEffectiveAh) or (usableCapacityAh * health * (2.0 - health)), 0.001)
+    local effectiveCapacityAh = math.max(tonumber(dbg.capacityEffectiveAh) or (usableCapacityAh * M.getBatteryCapacityFactor(health)), 0.001)
     local batteryTempC = sanitizeNumber(dbg.batteryTempC or spec.batteryTempC, 0, -80, 85)
     local batteryTargetTempC = sanitizeNumber(dbg.battTempTargetC, batteryTempC, -80, 120)
     local acceptK = math.clamp(tonumber(dbg.acceptK) or 1, 0, 1)
@@ -404,6 +487,7 @@ function M.initializeState(vehicle)
     spec.batteryCapacityAh = electricalConfig.BATTERY_NOMINAL_CAPACITY or 1
     spec.batteryTempC = M.DEFAULTS.BATTERY_TEMPERATURE
     spec.batteryTerminalsDisconnected = false
+    spec.electricalLabOverrides = nil
     spec.batteryOpenCircuitVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.rawBatteryTerminalVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.batteryTerminalVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
@@ -495,6 +579,10 @@ end
 
 function M.areBatteryTerminalsDisconnected(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local override = getLabOverride(spec, "terminalsDisconnected")
+    if override ~= nil then
+        return override == 1
+    end
     return spec ~= nil and spec.batteryTerminalsDisconnected == true
 end
 
@@ -505,7 +593,8 @@ function M.hasBatteryTerminals(vehicle)
 end
 
 function M.getBatteryTerminalsBlockKey(vehicle, player)
-    if not M.hasBatteryTerminals(vehicle) or vehicle:getIsADSExcluded()
+    if not M.hasBatteryTerminals(vehicle) or M.getLabOverride(vehicle, "terminalsDisconnected") ~= nil
+        or vehicle:getIsADSExcluded()
         or player == nil or player.isDeleted or player:getIsInVehicle()
         or player.rootNode == nil or player.rootNode == 0
         or player:getIsHoldingHandTool() or player:getAreHandsHoldingObject()
@@ -536,7 +625,7 @@ end
 function M.rechargeBattery(vehicle, batterySoc)
     local spec = vehicle.spec_AdvancedDamageSystem
     local electricalConfig = ADS_Config.ELECTRICAL or {}
-    local nominalCapacityAh = math.max(spec.batteryCapacityAh or 0, 1)
+    local nominalCapacityAh = math.max(getBatteryNominalCapacityAh(spec) or 0, 1)
     local batteryTier = (spec.consumables ~= nil and spec.consumables.battery ~= nil and spec.consumables.battery.tier)
         or (ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.BATTERY_DEFAULT_TIER)
         or "ORIGINAL"
@@ -548,7 +637,7 @@ function M.rechargeBattery(vehicle, batterySoc)
     )
     local health = math.clamp(tonumber(spec.consumables.battery.health) or 1, 0.0001, 1)
     local effectiveCapacityAh = math.max(
-        usableCapacityAh * health * (2.0 - health),
+        usableCapacityAh * M.getBatteryCapacityFactor(health),
         0.01
     )
     local soc = sanitizeNumber(batterySoc, M.DEFAULTS.BATTERY_SOC, 0, 1)
@@ -568,7 +657,7 @@ function M.setFullyCharged(vehicle)
 
     local electricalConfig = ADS_Config.ELECTRICAL or {}
     local nominalCapacityAh = math.max(
-        tonumber(spec.batteryCapacityAh)
+        tonumber(getBatteryNominalCapacityAh(spec))
             or tonumber(electricalConfig.BATTERY_NOMINAL_CAPACITY)
             or 1,
         1
@@ -584,7 +673,7 @@ function M.setFullyCharged(vehicle)
     local tierCapMult = tonumber(tierConfig.CAPACITY_MULTIPLIER) or 1.0
     local batteryHealth = math.clamp(tonumber(spec.consumables.battery.health) or 1, 0.0001, 1)
     local effectiveCapacityAh = math.max(
-        nominalCapacityAh * tierCapMult * usableCapacityFactor * batteryHealth * (2.0 - batteryHealth),
+        nominalCapacityAh * tierCapMult * usableCapacityFactor * M.getBatteryCapacityFactor(batteryHealth),
         0.01
     )
     local fullVoltage = tonumber(electricalConfig.OCV_FULL_V) or M.DEFAULTS.BATTERY_VOLTAGE
@@ -612,14 +701,22 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#batterySoc", sanitizeNumber(spec.batterySoc, M.DEFAULTS.BATTERY_SOC, 0, 1))
     local batteryChargeAh = tonumber(spec.batteryChargeAh)
     if AdvancedDamageSystem.isFiniteNumber(batteryChargeAh) then
+        if (getLabOverride(spec, "batteryTempC") ~= nil or getLabOverride(spec, "batteryNominalAh") ~= nil)
+            and ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
+            local capFactor = getBatteryTempFactors(tonumber(spec.batteryTempC) or 25)
+            local health = sanitizeNumber(spec.consumables.battery.health, 1, 0.0001, 1)
+            local capacityAh = getBatteryCapacityAtTemperature(spec, math.max(spec.batteryCapacityAh or 1, 1), capFactor, health)
+            batteryChargeAh = capacityAh * sanitizeNumber(spec.batterySoc, 1, 0, 1)
+        end
         xmlFile:setValue(key .. "#batteryChargeAh", sanitizeNumber(batteryChargeAh, 0, 0, 10000))
     end
     xmlFile:setValue(key .. "#batteryTempC", sanitizeNumber(spec.batteryTempC, 20, -80, 85))
-    xmlFile:setValue(key .. "#batteryTerminalsDisconnected", M.areBatteryTerminalsDisconnected(vehicle))
+    xmlFile:setValue(key .. "#batteryTerminalsDisconnected", spec.batteryTerminalsDisconnected == true)
 end
 
 function M.loadState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
+    spec.electricalLabOverrides = nil
     spec.batterySoc = sanitizeNumber(
         xmlFile:getValue(key .. "#batterySoc", spec.batterySoc),
         M.DEFAULTS.BATTERY_SOC,
@@ -666,7 +763,20 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(spec.batteryChargeAh, 0, 0, 10000))
     streamWriteFloat32(streamId, sanitizeNumber(spec.batteryTerminalVoltageV, M.DEFAULTS.BATTERY_VOLTAGE, 0, 30))
     streamWriteFloat32(streamId, sanitizeNumber(spec.systemVoltageV, M.DEFAULTS.BATTERY_VOLTAGE, 0, 30))
-    streamWriteBool(streamId, M.areBatteryTerminalsDisconnected(vehicle))
+    streamWriteBool(streamId, spec.batteryTerminalsDisconnected == true)
+    local overrides = spec.electricalLabOverrides
+    if streamWriteBool(streamId, overrides ~= nil) then
+        for _, field in ipairs(LAB_FIELDS) do
+            local value = overrides[field.id]
+            if streamWriteBool(streamId, value ~= nil) then
+                if field.binary then
+                    streamWriteBool(streamId, value == 1)
+                else
+                    streamWriteFloat32(streamId, value)
+                end
+            end
+        end
+    end
 end
 
 function M.readStream(vehicle, streamId)
@@ -683,6 +793,22 @@ function M.readStream(vehicle, streamId)
     spec.systemVoltageV = sanitizeNumber(streamReadFloat32(streamId), spec.batteryTerminalVoltageV, 0, 30)
     spec.rawSystemVoltageV = spec.systemVoltageV
     spec.batteryTerminalsDisconnected = streamReadBool(streamId)
+    local overrides = nil
+    if streamReadBool(streamId) then
+        overrides = spec.electricalLabOverrides or {}
+        for _, field in ipairs(LAB_FIELDS) do
+            local value = nil
+            if streamReadBool(streamId) then
+                if field.binary then
+                    value = streamReadBool(streamId) and 1 or 0
+                else
+                    value = streamReadFloat32(streamId)
+                end
+            end
+            overrides[field.id] = value
+        end
+    end
+    spec.electricalLabOverrides = overrides
 end
 
 -- ----------------------------------------------------------
@@ -757,20 +883,6 @@ end
 --                     ELECTRICAL MODEL
 -- ==========================================================
 
-local function getBatteryTempFactors(tempC)
-    local cap = 1.0
-    if tempC < 25 then
-        cap = math.clamp(1.0 - (25 - tempC) * 0.004, 0.55, 1.0)
-    end
-
-    local rint = 1.0
-    if tempC < 20 then
-        rint = 1.0 + (20 - tempC) * 0.02
-    end
-
-    return cap, rint
-end
-
 local getBatteryChargeAcceptance
 
 local function evaluateAlternatorRpmCurve(curveData, rpmNorm)
@@ -818,7 +930,13 @@ local function evaluateAlternatorRpmCurve(curveData, rpmNorm)
     return points[#points].y
 end
 
-local function getEnvironmentTemperatureC()
+local function getEnvironmentTemperatureC(vehicle)
+    local override = vehicle ~= nil and ADS_Thermal ~= nil and ADS_Thermal.getLabOverride ~= nil
+        and ADS_Thermal.getLabOverride(vehicle, "ambient") or nil
+    if override ~= nil then
+        return override
+    end
+
     local environmentTemp = 15
     if g_currentMission ~= nil
         and g_currentMission.environment ~= nil
@@ -845,7 +963,7 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
     local altFactor = 0
     local acceptK, tempK, socK, healthK = 1.0, 1.0, 1.0, 1.0
 
-    local batteryTempC = spec.batteryTempC
+    local batteryTempC = getBatteryTemperatureC(spec)
     local batterySoc = spec.batterySoc
     local batteryHealth = (spec.consumables ~= nil and spec.consumables.battery ~= nil)
         and spec.consumables.battery.health
@@ -935,6 +1053,26 @@ local function getConsumerLoadScales(vehicle)
     return scales
 end
 
+-- Nominal starter draw before random spread, including battery size and starter wear.
+local function getNominalCrankCurrentA(vehicle, spec)
+    local override = getLabOverride(spec, "crankingA")
+    if override ~= nil then
+        return override
+    end
+
+    local C = ADS_Config.ELECTRICAL or {}
+    local starterCurrentEffect = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_CURRENT_DRAW_MODIFIER")
+        or nil
+    local starterCurrentScale = 1.0 + math.max(
+        tonumber(starterCurrentEffect ~= nil and starterCurrentEffect.value) or 0,
+        0
+    )
+    return sanitizeNumber(C.BATTERY_CRANK_CURRENT_A, 250, 0, 10000)
+        * getBatterySizeScale(spec)
+        * starterCurrentScale
+end
+
 local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inactive)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -996,18 +1134,9 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
         local starterFullFailure = ADS_VehiclePerformance ~= nil
             and ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_FULL_FAILURE_EFFECT")
             or nil
-        local starterCurrentEffect = ADS_VehiclePerformance ~= nil
-            and ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_CURRENT_DRAW_MODIFIER")
-            or nil
-        local starterCurrentScale = 1.0 + math.max(
-            tonumber(starterCurrentEffect ~= nil and starterCurrentEffect.value) or 0,
-            0
-        )
         if starterFullFailure == nil or starterFullFailure.value ~= true then
-            crankingA = ADS_Config.ELECTRICAL.BATTERY_CRANK_CURRENT_A
-                * batterySizeScale
-                * starterCurrentScale
-                * (0.8 + math.random() * 0.4)
+            crankingA = getLabOverride(spec, "crankingA")
+                or getNominalCrankCurrentA(vehicle, spec) * (0.8 + math.random() * 0.4)
         end
     end
 
@@ -1030,11 +1159,13 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
     pulseA = pulseA * (loadScales.pulse or 1)
     crankingA = crankingA * (loadScales.starter or 1)
 
+    local extraLoadA = getLabOverride(spec, "extraLoadA") or 0
     if not isMotorStarted and M.areBatteryTerminalsDisconnected(vehicle) then
         baseLoadA, lightsLoadA, cabFanA, winterHeaterA, pulseA, crankingA = 0, 0, 0, 0, 0, 0
+        extraLoadA = 0
     end
 
-    local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA
+    local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA + extraLoadA
 
     -- Per-circuit demand for the consumer registry (ELECTRICAL.CONSUMERS).
     spec.loadComponentsA = spec.loadComponentsA or {}
@@ -1044,6 +1175,7 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
     components.cab = cabFanA + winterHeaterA
     components.pulse = pulseA
     components.starter = crankingA
+    components.lab = extraLoadA
 
     if ADS_Config.DEBUG then
         local dbg = spec.debugData.battery
@@ -1382,7 +1514,7 @@ function M.updateBatteryTemperatureC(vehicle, dtS, ambientC, engineC, iBatteryA,
         dbg.battTempAlpha = alpha
         dbg.battTempCoupling = couplingC
         dbg.battTempTauS = tauS
-        dbg.batteryTempC = spec.batteryTempC
+        dbg.batteryTempC = getBatteryTemperatureC(spec)
         dbg.iBatteryA = iA
         dbg.rintFactor = rintF
         dbg.rIntOhm = rInt
@@ -1404,31 +1536,24 @@ local function buildBatteryContext(vehicle, dtS, inactive)
 
     local isMotorStarted = not inactive and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
 
-    local environmentTemp = getEnvironmentTemperatureC()
+    local environmentTemp = getEnvironmentTemperatureC(vehicle)
 
     spec.batteryTempC = sanitizeNumber(spec.batteryTempC, environmentTemp, -80, 85)
-    local capF, rintF = getBatteryTempFactors(spec.batteryTempC)
+    local batteryTempC = getBatteryTemperatureC(spec)
+    local capF, rintF = getBatteryTempFactors(batteryTempC)
     local iLoads = sanitizeNumber(calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive), 0, 0, 10000)
 
-    local nominalCapacityAh = sanitizeNumber(spec.batteryCapacityAh, ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 1, 1, 10000)
+    local nominalCapacityAh = sanitizeNumber(getBatteryNominalCapacityAh(spec),
+        ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 1, 1, 10000)
     local batteryHealth = sanitizeNumber(spec.consumables.battery.health, 1.0, 0.0001, 1.0)
-    local batteryTier = (spec.consumables ~= nil and spec.consumables.battery ~= nil and spec.consumables.battery.tier)
-        or (ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.BATTERY_DEFAULT_TIER)
-        or "ORIGINAL"
-    local tierConfig = (ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.BATTERY_TIERS and ADS_Config.CONSUMABLES.BATTERY_TIERS[batteryTier]) or {}
-    local tierCapMult = tonumber(tierConfig.CAPACITY_MULTIPLIER) or 1.0
+    local effectiveCapacityAh, usableCapacityAh, tierConfig, batteryTier, tierCapMult =
+        getBatteryCapacityAtTemperature(spec, nominalCapacityAh, capF, batteryHealth)
     local tierRintMult = tonumber(tierConfig.INTERNAL_RESISTANCE_MULTIPLIER) or 1.0
 
-    local usableCapacityAh = math.max(
-        nominalCapacityAh * tierCapMult * capF * ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR,
-        0.01
-    )
-
-    local effectiveCapacityAh = math.max(usableCapacityAh * batteryHealth * (2.0 - batteryHealth), 0.01)
-
     spec.batterySoc = sanitizeNumber(spec.batterySoc, 1.0, 0, 1)
+    local freezeCharge = getLabOverride(spec, "freezeCharge") == 1
     local chargeAh = AdvancedDamageSystem.isFiniteNumber(tonumber(spec.batteryChargeAh)) and tonumber(spec.batteryChargeAh) or nil
-    if chargeAh == nil then
+    if freezeCharge or chargeAh == nil then
         chargeAh = math.clamp(spec.batterySoc * effectiveCapacityAh, 0, effectiveCapacityAh)
     else
         chargeAh = sanitizeNumber(chargeAh, spec.batterySoc * effectiveCapacityAh, 0, effectiveCapacityAh)
@@ -1438,8 +1563,7 @@ local function buildBatteryContext(vehicle, dtS, inactive)
 
     local cfg = ADS_Config.ELECTRICAL or {}
     local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001) / getBatterySizeScale(spec)
-    local maxHealthRintMult = math.max(cfg.BATTERY_HEALTH_RINT_MAX_MULT or 3.0, 1.0)
-    local healthRintMult = 1 + (1 - batteryHealth) * (maxHealthRintMult - 1)
+    local healthRintMult = M.getBatteryResistanceFactor(batteryHealth)
     local rIntOhm = rRef * (rintF or 1) * healthRintMult * tierRintMult
 
     local iAltAvail, iAltRaw = calculateAlternatorOutput(vehicle, isMotorStarted, iLoads)
@@ -1456,7 +1580,7 @@ local function buildBatteryContext(vehicle, dtS, inactive)
         isMotorStarted = isMotorStarted,
         environmentTemp = environmentTemp,
 
-        batteryTempC = spec.batteryTempC or environmentTemp,
+        batteryTempC = batteryTempC,
         batteryHealth = batteryHealth,
         batteryTier = batteryTier,
         tierCapMult = tierCapMult,
@@ -1471,6 +1595,7 @@ local function buildBatteryContext(vehicle, dtS, inactive)
 
         chargeAh = chargeAh,
         soc = soc,
+        freezeCharge = freezeCharge,
 
         rIntOhm = rIntOhm,
         ocvV = ocvV,
@@ -1625,17 +1750,21 @@ local function applyBatteryBalanceCurrent(consumerCtx, donorCtx, balanceCurrentA
 
     local dAhBalance = (balanceCurrentA * dtS) / 3600
 
-    consumerCtx.chargeAh = math.clamp(
-        (consumerCtx.chargeAh or 0) + dAhBalance,
-        0,
-        math.max(consumerCtx.capacityAh or 0.01, 0.01)
-    )
+    if not consumerCtx.freezeCharge then
+        consumerCtx.chargeAh = math.clamp(
+            (consumerCtx.chargeAh or 0) + dAhBalance,
+            0,
+            math.max(consumerCtx.capacityAh or 0.01, 0.01)
+        )
+    end
 
-    donorCtx.chargeAh = math.clamp(
-        (donorCtx.chargeAh or 0) - dAhBalance,
-        0,
-        math.max(donorCtx.capacityAh or 0.01, 0.01)
-    )
+    if not donorCtx.freezeCharge then
+        donorCtx.chargeAh = math.clamp(
+            (donorCtx.chargeAh or 0) - dAhBalance,
+            0,
+            math.max(donorCtx.capacityAh or 0.01, 0.01)
+        )
+    end
 
     consumerCtx.soc = math.clamp(
         consumerCtx.chargeAh / math.max(consumerCtx.capacityAh or 0.01, 0.01),
@@ -1755,22 +1884,6 @@ function M.isInStartGate(vehicle)
     end
     local gateMs = sanitizeNumber((ADS_Config.ELECTRICAL or {}).START_GATE_MS, 5000, 0, 600000)
     return getMissionTimeMs() - runningSinceMs < gateMs
-end
-
--- Starter current of this vehicle while cranking (without the random spread):
--- reference crank current, battery size and starter wear.
-local function getNominalCrankCurrentA(vehicle, spec)
-    local C = ADS_Config.ELECTRICAL or {}
-    local starterCurrentEffect = ADS_VehiclePerformance ~= nil
-        and ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_CURRENT_DRAW_MODIFIER")
-        or nil
-    local starterCurrentScale = 1.0 + math.max(
-        tonumber(starterCurrentEffect ~= nil and starterCurrentEffect.value) or 0,
-        0
-    )
-    return sanitizeNumber(C.BATTERY_CRANK_CURRENT_A, 250, 0, 10000)
-        * getBatterySizeScale(spec)
-        * starterCurrentScale
 end
 
 -- Refreshes the per-consumer supply after the bus voltage has been solved.
@@ -1897,6 +2010,9 @@ local function commitBatteryContext(vehicle, ctx, dt)
     dbg.tierRintMult = ctx.tierRintMult
     dbg.iNetRaw = ctx.iNetA or ((ctx.iAltAvail or 0) - (ctx.iLoads or 0))
     dbg.iNet = dbg.iNetRaw
+    dbg.localBatteryCurrentA = ctx.localBatteryCurrentA or dbg.iNet
+    dbg.externalCurrentA = ctx.externalCurrentA or 0
+    dbg.localBatteryResistanceOhm = ctx.rIntOhm
     dbg.dAh = ctx.dAhTotal or (dbg.iNet * ((ctx.dtS or 0) / 3600))
     dbg.ocvV = spec.batteryOpenCircuitVoltageV or 0
     dbg.batteryTerminalV = spec.rawBatteryTerminalVoltageV or 0
@@ -1978,16 +2094,20 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     local dAhConsumerCommon = dAhCommon * consumerShare
     local dAhDonorCommon = dAhCommon * donorShare
 
-    consumerCtx.chargeAh = math.clamp(
-        (consumerCtx.chargeAh or 0) + dAhConsumerCommon,
-        0,
-        math.max(consumerCtx.capacityAh or 0.01, 0.01)
-    )
-    donorCtx.chargeAh = math.clamp(
-        (donorCtx.chargeAh or 0) + dAhDonorCommon,
-        0,
-        math.max(donorCtx.capacityAh or 0.01, 0.01)
-    )
+    if not consumerCtx.freezeCharge then
+        consumerCtx.chargeAh = math.clamp(
+            (consumerCtx.chargeAh or 0) + dAhConsumerCommon,
+            0,
+            math.max(consumerCtx.capacityAh or 0.01, 0.01)
+        )
+    end
+    if not donorCtx.freezeCharge then
+        donorCtx.chargeAh = math.clamp(
+            (donorCtx.chargeAh or 0) + dAhDonorCommon,
+            0,
+            math.max(donorCtx.capacityAh or 0.01, 0.01)
+        )
+    end
 
     consumerCtx.soc = math.clamp(consumerCtx.chargeAh / math.max(consumerCtx.capacityAh or 0.01, 0.01), 0, 1)
     donorCtx.soc = math.clamp(donorCtx.chargeAh / math.max(donorCtx.capacityAh or 0.01, 0.01), 0, 1)
@@ -2072,6 +2192,11 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
 
     consumerCtx.iNetA = commonNetA
     donorCtx.iNetA = commonNetA
+    consumerCtx.localBatteryCurrentA = commonNetA * consumerShare + (consumerCtx.balanceCurrentA or 0)
+    donorCtx.localBatteryCurrentA = commonNetA * donorShare - (donorCtx.balanceCurrentA or 0)
+    consumerCtx.externalCurrentA = consumerCtx.localBatteryCurrentA
+        + consumerCtx.iLoads * (servedRatio or 1) - consumerCtx.iAltAvail
+    donorCtx.externalCurrentA = -consumerCtx.externalCurrentA
     consumerCtx.batterySupportK = networkSupportK
     donorCtx.batterySupportK = networkSupportK
     consumerCtx.busUnservedA = unservedA
@@ -2083,8 +2208,8 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     donorCtx.crankOcvV = finalCompositeCtx.ocvV
     consumerCtx.crankRintOhm = finalCompositeCtx.rIntOhm
     donorCtx.crankRintOhm = finalCompositeCtx.rIntOhm
-    consumerCtx.dAhTotal = dAhConsumerTotal
-    donorCtx.dAhTotal = dAhDonorTotal
+    consumerCtx.dAhTotal = consumerCtx.freezeCharge and 0 or dAhConsumerTotal
+    donorCtx.dAhTotal = donorCtx.freezeCharge and 0 or dAhDonorTotal
 
     consumerCtx.externalPowerDebug = {
         connected = true,
@@ -2131,30 +2256,166 @@ function M.rescaleBatteryChargeFromSoc(vehicle)
     end
 
     local spec = vehicle.spec_AdvancedDamageSystem
-    local tempC = tonumber(spec.batteryTempC) or 25
-    local capF = 1.0
-
-    if tempC < 25 then
-        capF = math.clamp(1.0 - (25 - tempC) * 0.004, 0.55, 1.0)
-    end
-
-    local nominalCapacityAh = math.max(tonumber(spec.batteryCapacityAh) or 0, 1)
+    local tempC = tonumber(getBatteryTemperatureC(spec)) or 25
+    local capF = getBatteryTempFactors(tempC)
+    local nominalCapacityAh = math.max(tonumber(getBatteryNominalCapacityAh(spec)) or 0, 1)
     local batteryHealth = math.max(tonumber(spec.consumables.battery.health) or 0, 0.0001)
-    local batteryTier = (spec.consumables ~= nil and spec.consumables.battery ~= nil and spec.consumables.battery.tier)
-        or (ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.BATTERY_DEFAULT_TIER)
-        or "ORIGINAL"
-    local tierConfig = (ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.BATTERY_TIERS and ADS_Config.CONSUMABLES.BATTERY_TIERS[batteryTier]) or {}
-    local tierCapMult = tonumber(tierConfig.CAPACITY_MULTIPLIER) or 1.0
-
-    local usableCapacityAh = math.max(
-        nominalCapacityAh * tierCapMult * capF * ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR,
-        0.01
-    )
-
-    local effectiveCapacityAh = math.max(usableCapacityAh * batteryHealth * (2.0 - batteryHealth), 0.01)
+    local effectiveCapacityAh = getBatteryCapacityAtTemperature(spec, nominalCapacityAh, capF, batteryHealth)
     local soc = math.clamp(tonumber(spec.batterySoc) or 1.0, 0, 1)
 
     spec.batteryChargeAh = math.clamp(soc * effectiveCapacityAh, 0, effectiveCapacityAh)
+end
+
+-- ==========================================================
+--                          TEST LAB
+-- ==========================================================
+
+local function getLabSpec(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.getIsMotorStarted == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return nil
+    end
+    return vehicle.spec_AdvancedDamageSystem
+end
+
+function M.getLabOverride(vehicle, id)
+    return getLabOverride(vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil, id)
+end
+
+function M.getLabReading(vehicle, id)
+    local spec = getLabSpec(vehicle)
+    local field = labFieldsById[id]
+    if spec == nil or field == nil or (field.requiresBattery and not M.hasBatteryTerminals(vehicle)) then
+        return nil
+    end
+
+    if id == "batteryTempC" then
+        return getBatteryTemperatureC(spec) or M.DEFAULTS.BATTERY_TEMPERATURE
+    elseif id == "batteryNominalAh" then
+        return getBatteryNominalCapacityAh(spec)
+    elseif id == "alternatorRatedA" then
+        return M.getNominalAlternatorCurrent(vehicle)
+    elseif id == "crankingA" then
+        return getNominalCrankCurrentA(vehicle, spec)
+    elseif id == "terminalsDisconnected" then
+        return M.areBatteryTerminalsDisconnected(vehicle) and 1 or 0
+    end
+    return getLabOverride(spec, id) or 0
+end
+
+-- Shared by the real terminal interaction and the temporary test override.
+local function refreshTerminalConnectionState(vehicle, spec, disconnected)
+    if not vehicle:getIsMotorStarted() then
+        local voltage = disconnected and 0 or getBatteryOpenCircuitVoltage(spec.batterySoc)
+        spec.rawSystemVoltageV, spec.systemVoltageV = voltage, voltage
+    end
+    spec.crankSourceOcvV, spec.crankSourceRintOhm = nil, nil
+    updateConsumerSupply(vehicle, spec, nil, spec.systemVoltageV > 0 and 1 or 0)
+end
+
+local function finishLabOverrideChange(vehicle, spec, wasDisconnected, refreshCapacity)
+    if refreshCapacity and M.hasBatteryTerminals(vehicle) then
+        M.rescaleBatteryChargeFromSoc(vehicle)
+    end
+    local disconnected = M.areBatteryTerminalsDisconnected(vehicle)
+    if disconnected ~= wasDisconnected then
+        refreshTerminalConnectionState(vehicle, spec, disconnected)
+    end
+    M.raiseDirty(vehicle)
+end
+
+function M.setLabOverride(vehicle, id, value)
+    local spec = getLabSpec(vehicle)
+    local field = labFieldsById[id]
+    if spec == nil or not vehicle.isServer or field == nil then
+        return false
+    end
+    if value ~= nil then
+        if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge
+            or (field.requiresBattery and not M.hasBatteryTerminals(vehicle)) then
+            return false
+        end
+        if field.binary then
+            if value ~= 0 and value ~= 1 then
+                return false
+            end
+        elseif value < field.min or value > field.max then
+            return false
+        end
+    end
+    if getLabOverride(spec, id) == value then
+        return true
+    end
+
+    local wasDisconnected = M.areBatteryTerminalsDisconnected(vehicle)
+    local overrides = spec.electricalLabOverrides or {}
+    overrides[id] = value
+    spec.electricalLabOverrides = next(overrides) ~= nil and overrides or nil
+    finishLabOverrideChange(vehicle, spec, wasDisconnected, id == "batteryNominalAh" or id == "batteryTempC")
+    return true
+end
+
+function M.clearLabOverrides(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or spec.electricalLabOverrides == nil then
+        return false
+    end
+    local wasDisconnected = M.areBatteryTerminalsDisconnected(vehicle)
+    local overrides = spec.electricalLabOverrides
+    spec.electricalLabOverrides = nil
+    finishLabOverrideChange(vehicle, spec, wasDisconnected,
+        overrides.batteryNominalAh ~= nil or overrides.batteryTempC ~= nil)
+    return true
+end
+
+function M.getLabTelemetry(vehicle)
+    local spec = getLabSpec(vehicle)
+    if spec == nil then
+        return {}
+    end
+    local hasBattery = M.hasBatteryTerminals(vehicle)
+    local multiplier = M.getDisplayVoltageMultiplier(vehicle)
+    local readings = {
+        batterySoc = hasBattery and spec.batterySoc or nil,
+        batteryChargeAh = hasBattery and spec.batteryChargeAh or nil,
+        batteryNominalAh = hasBattery and getBatteryNominalCapacityAh(spec) or nil,
+        batteryTempC = hasBattery and (vehicle.isServer and getBatteryTemperatureC(spec)
+            or getLabOverride(spec, "batteryTempC")) or nil,
+        batteryTerminalV = hasBattery and (spec.batteryTerminalVoltageV or 0) * multiplier or nil,
+        systemV = (spec.systemVoltageV or 0) * multiplier,
+        alternatorRatedA = M.getNominalAlternatorCurrent(vehicle),
+        terminalsDisconnected = hasBattery and (M.areBatteryTerminalsDisconnected(vehicle) and 1 or 0) or nil,
+        freezeCharge = hasBattery and (getLabOverride(spec, "freezeCharge") or 0) or nil,
+        extraLoadA = getLabOverride(spec, "extraLoadA") or 0
+    }
+    if vehicle.isServer then
+        local dbg = spec.debugData ~= nil and spec.debugData.battery or nil
+        readings.batteryOpenCircuitV = hasBattery and (spec.batteryOpenCircuitVoltageV or 0) * multiplier or nil
+        readings.alternatorAvailableA = spec.iAltRaw
+        readings.alternatorDeliveredA = spec.iAltAvail
+        readings.loadA = spec.iLoads
+        readings.batteryCurrentA = hasBattery and dbg ~= nil and dbg.localBatteryCurrentA or nil
+        readings.externalCurrentA = dbg ~= nil and dbg.externalCurrentA or nil
+        readings.unservedA = spec.busUnservedA
+        readings.crankingA = spec.loadComponentsA ~= nil and spec.loadComponentsA.starter or nil
+        if hasBattery then
+            if dbg ~= nil and dbg.localBatteryResistanceOhm ~= nil then
+                readings.batteryEffectiveAh = dbg.capacityEffectiveAh
+                readings.internalResistanceOhm = dbg.localBatteryResistanceOhm
+            else
+                local capFactor, resistanceFactor = getBatteryTempFactors(readings.batteryTempC or 25)
+                local health = sanitizeNumber(spec.consumables.battery.health, 1, 0.0001, 1)
+                local capacity, _, tierConfig = getBatteryCapacityAtTemperature(spec,
+                    readings.batteryNominalAh or 1, capFactor, health)
+                readings.batteryEffectiveAh = capacity
+                local electricalConfig = ADS_Config.ELECTRICAL or {}
+                local referenceOhm = math.max(electricalConfig.RINT_REF_OHM or 0.005, 0.0001) / getBatterySizeScale(spec)
+                readings.internalResistanceOhm = referenceOhm * resistanceFactor * M.getBatteryResistanceFactor(health)
+                    * (tonumber(tierConfig.INTERNAL_RESISTANCE_MULTIPLIER) or 1)
+            end
+        end
+    end
+    return readings
 end
 
 -- ==========================================================
@@ -2211,7 +2472,7 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
     if not batteryIsolated then resetRemovedBatteryState(spec) end
 
     local isMotorStarted = not inactive and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
-    local environmentTemp = getEnvironmentTemperatureC()
+    local environmentTemp = getEnvironmentTemperatureC(vehicle)
     local iLoads = sanitizeNumber(
         calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive),
         0,
@@ -2233,14 +2494,17 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
     local rawBatteryTerminalV = isMotorStarted and rawSystemV or sourceVoltageV
     if batteryIsolated then
         resetBatteryCurrent(dbg)
-        local _, rintF = getBatteryTempFactors(tonumber(spec.batteryTempC) or environmentTemp)
+        local _, rintF = getBatteryTempFactors(tonumber(getBatteryTemperatureC(spec)) or environmentTemp)
         M.updateBatteryTemperatureC(vehicle, dtS, environmentTemp,
             spec.rawEngineTemperature or spec.engineTemperature, 0, rintF)
         rawBatteryTerminalV = getBatteryOpenCircuitVoltage(spec.batterySoc)
         spec.batteryTerminalVoltageV = rawBatteryTerminalV
+        if getLabOverride(spec, "freezeCharge") == 1 then
+            M.rescaleBatteryChargeFromSoc(vehicle)
+        end
         dbg.soc = spec.batterySoc
         dbg.chargeAh = spec.batteryChargeAh
-        dbg.batteryTempC = spec.batteryTempC
+        dbg.batteryTempC = getBatteryTemperatureC(spec)
         resetExternalPowerDebug(spec)
     end
 
@@ -2281,6 +2545,13 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
 
     dbg.iNet = batteryIsolated and 0 or (iAltAvail - iLoads)
     dbg.iNetRaw = dbg.iNet
+    dbg.localBatteryCurrentA = 0
+    dbg.localBatteryResistanceOhm = nil
+    dbg.externalCurrentA = 0
+    if sourceVoltageV > 0 then
+        -- With no installed battery, this path only has a source voltage.
+        dbg.externalCurrentA = nil
+    end
     dbg.ocvV = spec.batteryOpenCircuitVoltageV
     dbg.acceptK = 0
     dbg.acceptUsesExternalState = false
@@ -2360,11 +2631,13 @@ function M.updateBatteryChargingModel(self, dt, inactive)
                 local initialChargeAh = ctx.chargeAh or 0
                 local realTimeDeltaAh = ((ctx.iAltAvail or 0) + supportCurrentA - (ctx.iLoads or 0)) * dtS / 3600
 
-                ctx.chargeAh = initialChargeAh + realTimeDeltaAh
-                ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
-                integrateMobileChargerCharge(ctx, isCranking, dtS)
-                ctx.chargeAh = math.clamp(ctx.chargeAh, 0, math.max(ctx.capacityAh or 0.01, 0.01))
-                ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
+                if not ctx.freezeCharge then
+                    ctx.chargeAh = initialChargeAh + realTimeDeltaAh
+                    ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
+                    integrateMobileChargerCharge(ctx, isCranking, dtS)
+                    ctx.chargeAh = math.clamp(ctx.chargeAh, 0, math.max(ctx.capacityAh or 0.01, 0.01))
+                    ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
+                end
                 local dAh = ctx.chargeAh - initialChargeAh
                 ctx.ocvV = getBatteryOpenCircuitVoltage(ctx.soc)
 
@@ -2412,6 +2685,7 @@ function M.updateBatteryChargingModel(self, dt, inactive)
                 ctx.altHealthDeficitMult = healthDeficitMult
                 ctx.altChargeHeadroomV = chargeHeadroomV
                 ctx.iNetA = batteryNetA
+                ctx.externalCurrentA = supportCurrentA + chargeCurrentA
                 ctx.dAhTotal = dAh
                 -- The charger holds the terminals at its source voltage for a
                 -- starter attempt (up to MOBILE_CHARGER_CRANK_CURRENT_A).
@@ -2553,7 +2827,7 @@ function M.updateBatteryChargingModel(self, dt, inactive)
     )
 
     local capacityAh = sanitizeNumber(ctx.capacityAh, 0.01, 0.01, 10000)
-    local dAh = sanitizeNumber(batteryNetA * dtS / 3600, 0, -capacityAh, capacityAh)
+    local dAh = ctx.freezeCharge and 0 or sanitizeNumber(batteryNetA * dtS / 3600, 0, -capacityAh, capacityAh)
     ctx.chargeAh = sanitizeNumber((ctx.chargeAh or 0) + dAh, 0, 0, capacityAh)
     ctx.soc = sanitizeNumber(ctx.chargeAh / capacityAh, 0, 0, 1)
     ctx.ocvV = sanitizeNumber(getBatteryOpenCircuitVoltage(ctx.soc), 12.7, 0, 30)
@@ -2561,8 +2835,7 @@ function M.updateBatteryChargingModel(self, dt, inactive)
     local cfg = ADS_Config.ELECTRICAL or {}
     local health = sanitizeNumber(spec.consumables.battery.health, 1, 0.0001, 1.0)
     local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001) / getBatterySizeScale(spec)
-    local maxHealthRintMult = math.max(cfg.BATTERY_HEALTH_RINT_MAX_MULT or 3.0, 1.0)
-    local healthRintMult = 1 + (1 - health) * (maxHealthRintMult - 1)
+    local healthRintMult = M.getBatteryResistanceFactor(health)
     local rIntOhm = sanitizeNumber(rRef * (ctx.rintF or 1) * healthRintMult * (ctx.tierRintMult or 1), rRef, 0.0001, 10)
 
     local isCranking = not inactive and spec.isCranking ~= nil and spec.isCranking
@@ -2625,10 +2898,7 @@ function M.setBatteryTerminalsServer(vehicle, player, disconnected)
     end
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.batteryTerminalsDisconnected = disconnected
-    local voltage = disconnected and 0 or getBatteryOpenCircuitVoltage(spec.batterySoc)
-    spec.rawSystemVoltageV, spec.systemVoltageV = voltage, voltage
-    spec.crankSourceOcvV, spec.crankSourceRintOhm = nil, nil
-    updateConsumerSupply(vehicle, spec, nil, disconnected and 0 or 1)
+    refreshTerminalConnectionState(vehicle, spec, disconnected)
     M.raiseDirty(vehicle)
     return true
 end
@@ -2902,15 +3172,18 @@ function M.getMobileChargerReadout(vehicle)
     end
 
     local currentA
+    local batteryIsolated = M.areBatteryTerminalsDisconnected(vehicle)
     local dbg = spec.debugData ~= nil and spec.debugData.battery or nil
-    if vehicle.isServer and dbg ~= nil and dbg.externalRole == "charger" then
+    if batteryIsolated then
+        currentA = 0
+    elseif vehicle.isServer and dbg ~= nil and dbg.externalRole == "charger" then
         currentA = sanitizeNumber(dbg.externalCommonNetA, 0, 0, 10000)
     else
         local health = spec.consumables ~= nil and spec.consumables.battery ~= nil and spec.consumables.battery.health or 1
-        local acceptK = getBatteryChargeAcceptance(spec.batteryTempC, soc, health)
+        local acceptK = getBatteryChargeAcceptance(getBatteryTemperatureC(spec), soc, health)
         currentA = sanitizeNumber(C.MOBILE_CHARGER_CHARGE_CURRENT_A, 40, 0, 10000) * math.clamp(acceptK or 0, 0, 1)
     end
-    if isCranking then
+    if isCranking and not batteryIsolated then
         currentA = math.max(currentA, sanitizeNumber(C.MOBILE_CHARGER_CRANK_CURRENT_A, 350, 0, 10000))
     end
 

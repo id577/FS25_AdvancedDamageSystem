@@ -9,6 +9,12 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- run while working; lifting/folding needs at least 40 l/min.
 vehicles["basegame:data/vehicles/horsch/maestro2450SV/maestro2450SV.xml"] = {
     features = {
+        servicePoints = {
+            seedOpenersMarker = {2.75, 0.44, -3.93},
+            seedMeterMarker = {-1.48, 1.14, -1.56},
+            seedFanMarker = {1.24, 1.05, 2.07},
+            seedDistributionMarker = {3, 1.24, -3.22}
+        },
         seeding = {method = "precision", delivery = "pneumatic", meterDrive = "electric",
             fanDrive = "hydraulic", opener = "disc", preparation = "none"},
         hydraulics = {motorFlowLpm = 75, strokeFlowLpm = 40}
@@ -19,6 +25,11 @@ vehicles["basegame:data/vehicles/horsch/maestro2450SV/maestro2450SV.xml"] = {
 -- Amazone Precea: the pressure fan needs about 28 l/min (maize, 45 mbar).
 vehicles["basegame:data/vehicles/amazone/precea4500/precea4500.xml"] = {
     features = {
+        servicePoints = {
+            seedOpenersMarker = {1.94, 0.39, -0.99},
+            seedMeterMarker = {-1.92, 0.87, -0.86},
+            seedFanMarker = {0.76, 1.34, 0.12}
+        },
         seeding = {method = "precision", delivery = "pneumatic", meterDrive = "electric",
             fanDrive = "hydraulic", opener = "disc", preparation = "none"},
         hydraulics = {motorFlowLpm = 28}

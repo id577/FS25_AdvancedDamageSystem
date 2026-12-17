@@ -665,10 +665,12 @@ simImpl.lowered = false
 simImpl.onField = false
 mockIsOnField = false
 simImpl.speedTrue = 32
-setTime(missionTime + 100)
+-- The work area must be outside the recent-processing window before testing transport.
+setTime(missionTime + 500)
 ADS_ImplementState.updateOperatingState(simImpl, missionTime)
 ADS_Factors.updateImplement(simImpl, 100, false)
 ADS_Consumables.updateImplementFasteners(simImpl, 2 * 3600 * 1000, {})
+equal(simImpl.spec_AdvancedDamageSystemImplement.operatingState.operatingMode, "TRANSPORT", "raised transport")
 local transportLoss2h = 1.0 - fstState.level
 local moderateWorkLoss2h = 1.0 - (1.0 - (1.0 - levelAfter5hSun) * (2 / 5))
 check(transportLoss2h > 0 and transportLoss2h < moderateWorkLoss2h,
@@ -693,6 +695,39 @@ fstState.level = 0.40
 ADS_Consumables.updateImplementFasteners(simImpl, 3600 * 1000, {})
 local lossBelow50 = 0.40 - fstState.level
 near(lossBelow50 / lossAbove50, 1.35, "below-50% fasteners accelerate loosening by x1.35", 0.001)
+
+-- Alternate loads on consecutive updates to catch stale or missing factor frames.
+do
+    local drill = makeImplement({
+        uniqueId = "fastener_loads", configFileName = "xml/fastener_loads.xml", categoryName = "SEEDERS",
+        spec_sowingMachine = {},
+        workAreas = {{type = WorkAreaType.SOWINGMACHINE, workWidth = 4, requiresGroundContact = true}}
+    })
+    local tractor = makeWorkingRig(drill)
+    tractor.spec_AdvancedDamageSystem = {factorFrame = {values = {vibration = 0}}}
+    ADS_ImplementState.updateHitchContext(drill)
+    local state = drill.spec_AdvancedDamageSystemImplement.operatingState
+    local bolts = ADS_Consumables.getConsumableState(drill, "implementFasteners")
+    state.isMoving, state.powerMultiplier, state.rawSpeedLimitKmh = true, 0.50, 12
+    local function loss(mode, temp, speed, vibration, paved)
+        state.operatingMode, state.hasWorkContact = mode, mode == "WORK_CONTACT"
+        state.hasHardSurfaceContact, state.ambientTemperature = paved == true, temp
+        state.speedKmh, state.speedRatio = speed, speed / 12
+        tractor.spec_AdvancedDamageSystem.factorFrame.values.vibration = vibration or 0
+        bolts.level = 1
+        drill:adsImplementUpdate(36000, false, nil, state, {})
+        return 1 - bolts.level
+    end
+    local base = loss("WORK_CONTACT", 15, 12)
+    check(base > 0, "drill fasteners loosen under load")
+    near(loss("WORK_CONTACT", -6, 12) / base, 1.50, "frozen soil alone")
+    near(loss("WORK_CONTACT", 15, 18) / base, 1.50, "overspeed alone")
+    near(loss("WORK_CONTACT", 15, 12) / base, 1, "overspeed ends immediately")
+    near(loss("TRANSPORT", 15, 12, 0.5) / base, 0.65, "transport vibration")
+    near(loss("TRANSPORT", 15, 12, 0, true) / base, 2.55, "dragging on pavement")
+    near(loss("HYDRAULIC_MOTION", 15, 12, 0, true) / base, 2.55, "still touching pavement during lift")
+    near(loss("TRANSPORT", 15, 12) / base, 0.05, "raised, smooth transport")
+end
 
 ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = origWearMult
 
@@ -962,6 +997,7 @@ do
     local chain = C.getConsumableState(seeder, chainKey)
     local operating = spec.operatingState
     operating.operatingMode, operating.hasWorkContact, operating.speedRatio = "WORK_CONTACT", true, 1
+    operating.sowingAreaActive = true
     C.updateImplementLubricationPoints(seeder, 3600000, {weather = WeatherType.SUN})
     near(chain.level, 0.904, "one hour at rated speed with premium grease")
     check(ADS_ServicePoints.getLubricationPointOffset(seeder, chainKey) ~= nil, "chain grease point")

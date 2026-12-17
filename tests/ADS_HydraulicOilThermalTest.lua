@@ -339,10 +339,13 @@ local savedSpec = saved.spec_AdvancedDamageSystem
 for _ = 1, 40 do step(saved) end
 savedSpec.hydraulicOilTemperature, savedSpec.hydraulicOilCoolerFlow = 47.5, 0.25
 local xml = makeXml()
+savedSpec.testLabFrozenTemperatures = {rawHydraulicOilTemperature = true, rawEngineTemperature = true}
 T.saveState(saved, xml, "v")
 equal(xml.values["v#hydraulicOilTemperature"], 47.5, "node temperature saved")
 local loaded = makeVehicle({family = "loader"})
+loaded.spec_AdvancedDamageSystem.testLabFrozenTemperatures = {rawEngineTemperature = true}
 T.loadState(loaded, xml, "v")
+equal(loaded.spec_AdvancedDamageSystem.testLabFrozenTemperatures, nil, "a loaded save resumes temperature simulation")
 T.finalizeLoadedState(loaded)
 equal(loaded.spec_AdvancedDamageSystem.hydraulicOilTemperature, 47.5, "node temperature loaded")
 equal(loaded.spec_AdvancedDamageSystem.rawHydraulicOilTemperature, 47.5, "raw follows the loaded value")
@@ -367,19 +370,146 @@ streamWriteFloat32, streamWriteUInt8, streamWriteBool = function(_, v) push(v) e
     function(_, v) return push(v) end
 streamReadFloat32, streamReadUInt8, streamReadBool = pop, pop, pop
 
+local held = makeVehicle({family = "loader", load = 0.8})
+local hs = held.spec_AdvancedDamageSystem
+hs.rawEngineTemperature, hs.engineTemperature = -12.5, -12.5
+hs.rawTransmissionTemperature, hs.transmissionTemperature = 95, 95
+hs.rawHydraulicOilTemperature, hs.hydraulicOilTemperature = 80, 80
+hs.testLabFrozenTemperatures = {rawEngineTemperature = true, rawHydraulicOilTemperature = true}
+step(held)
+equal(hs.engineTemperature, -12.5, "held below ambient")
+equal(hs.rawHydraulicOilTemperature, 80, "held hydraulic oil")
+check(hs.rawTransmissionTemperature ~= 95, "independent transmission model still runs")
+hs.testLabFrozenTemperatures.rawTransmissionTemperature = true
+local trans = hs.rawTransmissionTemperature
+g_sleepManager.isSleeping = true
+T.updateThermalSystems(held, 10000, true)
+T.getSmoothedTemperature(held, 10000)
+g_sleepManager.isSleeping = false
+equal(hs.transmissionTemperature, trans, "hold survives sleep and smoothing")
+equal(hs.engineTemperature, -12.5, "engine hold survives parking")
+equal(hs.hydraulicOilTemperature, 80, "oil hold survives parking")
+hs.testLabFrozenTemperatures = nil
+step(held)
+check(hs.rawEngineTemperature >= ambient and hs.rawHydraulicOilTemperature ~= 80, "release resumes simulation")
+
+-- Fixed controls change the live cooling terms while the automatic positions
+-- and the three independently held temperatures remain available.
+local lab = makeVehicle({family = "loader"})
+local ls = lab.spec_AdvancedDamageSystem
+ls.rawEngineTemperature, ls.engineTemperature = 105, 105
+ls.rawTransmissionTemperature, ls.transmissionTemperature = 100, 100
+ls.rawHydraulicOilTemperature, ls.hydraulicOilTemperature = 95, 95
+ls.testLabFrozenTemperatures = {
+    rawEngineTemperature = true, rawTransmissionTemperature = true, rawHydraulicOilTemperature = true
+}
+ls.adsDirtyFlag_thermal = 4
+local dirtyCount = 0
+lab.raiseDirtyFlags = function(_, flag)
+    equal(flag, ls.adsDirtyFlag_thermal, "only the thermal state is marked dirty")
+    dirtyCount = dirtyCount + 1
+end
+
+check(T.setLabOverride(lab, "thermostat", 1), "open the thermostat")
+check(T.setLabOverride(lab, "fan", 1), "force full fan at idle")
+check(T.setLabOverride(lab, "transmissionCooler", 1), "open the transmission cooler")
+check(T.setLabOverride(lab, "hydraulicCooler", 1), "open the hydraulic cooler")
+check(T.setLabOverride(lab, "ambient", -40), "override the surrounding air")
+equal(dirtyCount, 5, "changes synchronize immediately")
+check(T.setLabOverride(lab, "ambient", -40), "setting the same override succeeds")
+check(not T.setLabOverride(lab, "ambient", -61), "out-of-range ambient rejected")
+check(not T.setLabOverride(lab, "fan", 0 / 0), "non-finite fan rejected")
+check(not T.setLabOverride(lab, "unknown", 0), "unknown control rejected")
+equal(dirtyCount, 5, "unchanged and invalid requests do not dirty the stream")
+equal(T.getLabReading(lab, "ambient"), -40, "effective ambient is overridden")
+equal(T.getLabReading(tractor, "ambient"), ambient, "nearby machine uses weather")
+equal(T.getEnvironmentTemperature(), ambient, "weather is unchanged")
+equal(T.getLabReading(tractor, "hydraulicCooler"), nil, "shared oil has no independent cooler")
+check(not T.setLabOverride(tractor, "hydraulicCooler", 1), "shared oil rejects an independent cooler override")
+
+step(lab)
+local engine = ls.debugData.engineTemp
+local transmission = ls.debugData.transmissionTemp
+local hydraulic = ls.debugData.hydraulicOilTemp
+local engineCooling, transmissionCooling, hydraulicCooling = engine.radiatorCooling,
+    transmission.radiatorCooling, hydraulic.coolerCooling
+local engineConvection, transmissionConvection, hydraulicConvection = engine.convectionCooling,
+    transmission.convectionCooling, hydraulic.convectionCooling
+equal(engine.fanFlow, 1, "airflow uses the fixed fan speed at idle")
+equal(T.getCoolingFanSpeed(lab), 1, "fan presentation uses the fixed speed at idle")
+equal(ls.rawEngineTemperature, 105, "engine hold remains active")
+equal(ls.rawTransmissionTemperature, 100, "transmission hold remains active")
+equal(ls.rawHydraulicOilTemperature, 95, "hydraulic hold remains active")
+
+T.setLabOverride(lab, "fan", 0)
+step(lab)
+equal(engine.fanFlow, 0, "fixed zero fan speed is distinct from automatic")
+check(engine.radiatorCooling < engineCooling and transmission.radiatorCooling < transmissionCooling
+    and hydraulic.coolerCooling < hydraulicCooling, "fixed fan speed affects all three radiators")
+
+T.setLabOverride(lab, "fan", 1)
+T.setLabOverride(lab, "thermostat", 0)
+T.setLabOverride(lab, "transmissionCooler", 0)
+T.setLabOverride(lab, "hydraulicCooler", 0)
+step(lab)
+check(engine.radiatorCooling < engineCooling and transmission.radiatorCooling < transmissionCooling
+    and hydraulic.coolerCooling < hydraulicCooling, "closed valves reduce radiator cooling at fixed fan speed")
+equal(T.getLabReading(lab, "thermostat"), 0, "thermostat reading shows the fixed opening")
+check(ls.thermostatState > 0 and ls.oilCoolerFlow > 0 and ls.hydraulicOilCoolerFlow > 0,
+    "automatic positions keep tracking temperatures beneath overrides")
+
+T.setLabOverride(lab, "ambient", 60)
+step(lab)
+check(engine.convectionCooling < engineConvection and transmission.convectionCooling < transmissionConvection
+    and hydraulic.convectionCooling < hydraulicConvection, "all three nodes use the virtual air temperature")
+lab.motorStarted = false
+equal(T.getLabReading(lab, "fan"), 0, "parked fan remains stopped")
+equal(T.getLabOverride(lab, "fan"), 1, "parked fan retains its override")
+
+local labXml = makeXml()
+T.saveState(lab, labXml, "v")
+T.loadState(lab, labXml, "v")
+equal(T.getLabOverride(lab, "ambient"), nil, "loading clears session overrides")
+check(T.getLabReading(lab, "thermostat") > 0 and T.getLabReading(lab, "transmissionCooler") > 0,
+    "saving and loading retains automatic positions")
+check(T.setLabOverride(lab, "ambient", -40), "set cold air again")
+equal(T.getEnvironmentTemperature(lab), -40, "warm-up exhaust uses the vehicle air override")
+check(T.getEnvironmentTemperature() ~= -40, "weather stays independent")
+ls.rawEngineTemperature, ls.engineTemperature = -12.5, -12.5
+T.getSmoothedTemperature(lab, 250)
+equal(ls.engineTemperature, -12.5, "smoothing uses the virtual air floor")
+
+T.setLabOverride(saved, "fan", 0)
+T.setLabOverride(saved, "ambient", -60)
 T.writeStream(saved, 1)
 local client = makeVehicle({family = "loader"})
 client.isServer = false
 T.readStream(client, 1, true)
 equal(readIndex, #queue, "stream reads exactly what was written")
+local received = client.spec_AdvancedDamageSystem.testLabFrozenTemperatures
+check(received.rawEngineTemperature and not received.rawTransmissionTemperature and received.rawHydraulicOilTemperature,
+    "late join receives separate temperature holds")
 near(client.spec_AdvancedDamageSystem.rawHydraulicOilTemperature, savedSpec.rawHydraulicOilTemperature, 1e-6,
     "client receives the node temperature")
 near(client.spec_AdvancedDamageSystem.hydraulicOilCoolerFlow, 0.25, 1e-6, "client receives the cooler bypass")
+equal(T.getLabOverride(client, "fan"), 0, "late join receives a fixed zero fan speed")
+equal(T.getLabReading(client, "ambient"), -60, "late join uses the virtual air setting")
+check(not T.setLabOverride(client, "ambient", 0), "client cannot change the override directly")
+
+T.setLabOverride(saved, "fan", nil)
+queue, readIndex = {}, 0
+T.writeStream(saved, 1)
+T.readStream(client, 1, false)
+equal(readIndex, #queue, "partial release stream is symmetric")
+equal(T.getLabOverride(client, "fan"), nil, "client clears the released control")
+equal(T.getLabOverride(client, "ambient"), -60, "client retains independent controls")
 
 queue, readIndex = {}, 0
 T.writeStream(tractor, 1)
 T.readStream(client, 1, false)
 equal(readIndex, #queue, "stream without a node is symmetric")
+equal(client.spec_AdvancedDamageSystem.testLabFrozenTemperatures, nil, "release is replicated")
+equal(T.getLabOverride(client, "ambient"), nil, "client clears all released controls")
 equal(client.spec_AdvancedDamageSystem.hydraulicOilTemperature, nil, "client drops a removed node")
 
 print(string.format("ADS_HydraulicOilThermalTest: PASS (%d checks)", checks))

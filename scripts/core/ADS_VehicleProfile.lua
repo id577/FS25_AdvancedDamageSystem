@@ -13,6 +13,7 @@ local M = ADS_VehicleProfile
 -- Exhaust fuel classification uses catalog declarations before native engine
 -- consumers. Native DIESEL is provisional and can also represent petrol.
 -- RED_DIESEL is reported by the Red Diesel mod for converted farm machinery.
+-- Front hopper packers follow the purchased wheel configuration on every peer.
 -- Implements without the ADS specialization resolve the same catalog (with
 -- variants) into a transient cache on the object; ADS_Hydraulic reads them.
 -- Player setup (ADS_VehicleSetup) is the topmost layer: per-model values an
@@ -167,6 +168,15 @@ local FEATURE_RULES = {
     ["servicePoints.loaderLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.workUnitLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.implementJointLubricationNode"] = {kind = "string"},
+    ["servicePoints.seedOpenersMarker"] = {kind = "vector3"},
+    ["servicePoints.seedMeterMarker"] = {kind = "vector3"},
+    ["servicePoints.seedFanMarker"] = {kind = "vector3"},
+    ["servicePoints.seedDistributionMarker"] = {kind = "vector3"},
+    ["servicePoints.seedMeterDriveMarker"] = {kind = "vector3"},
+    ["servicePoints.implementBearingLubricationMarker"] = {kind = "vector3"},
+    ["seeding.usesTines"] = {kind = "boolean"},
+    ["seeding.isCombined"] = {kind = "boolean"},
+    ["seeding.isFrontHopper"] = {kind = "boolean"},
     ["seeding.method"] = {values = enum("row", "precision")},
     ["seeding.delivery"] = {values = enum("gravity", "pneumatic")},
     ["seeding.meterDrive"] = {values = enum("none", "mechanical", "electric", "hydraulic")},

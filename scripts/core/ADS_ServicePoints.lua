@@ -5,6 +5,10 @@
 -- The same visual readings serve the local inspection and the authoritative record.
 -- Implement findings describe exposed tools and leaks; frame wear is read from
 -- its deformation effect rather than inferred from a fault or a condition band.
+-- Seed drills share one service location per fitted mechanism between the wrench,
+-- the point editor and nearby visual findings. Folded wings use transport access.
+-- Front hoppers expose their own meter and fan, plus only the fitted packer.
+-- Combined implements keep their soil tools and expose the fitted seed kit separately.
 -- Test-spawned implements draw the same component-local points used by the grease gun.
 -- Detachable front loader grease points follow the boom mounting frame.
 -- Fluid access points for checking and filling sit higher and nearer the side of
@@ -2350,6 +2354,10 @@ local function getImplementBearingOffset(vehicle, capabilities)
     local node, authored = ADS_ImplementState.findBearingGreaseNode(vehicle, true)
     if authored then return {0, 0, 0, node = node} end
 
+    if capabilities.seeding and capabilities.seeding.isFrontHopper then
+        local marker = ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.implementBearingLubricationMarker")
+        if marker ~= nil then return marker end
+    end
     local config = ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE
     if node == nil then
         if capabilities.tillageProfile ~= "roller" and capabilities.hasRotatingSoilBearings ~= true then return nil end
@@ -2426,7 +2434,8 @@ local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
         }
         if capabilities.seeding ~= nil and capabilities.seeding.meterDrive == "mechanical" then
             local limits = getPointLimits(vehicle)
-            offsets.implementChainLubrication = {limits.minX + 0.15,
+            local chain = ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.seedMeterDriveMarker")
+            offsets.implementChainLubrication = chain or {limits.minX + 0.15,
                 limits.bottomY + math.min(limits.height * 0.35, 1), limits.centerZ}
         end
         implementGreasePoints[vehicle] = offsets
@@ -2839,7 +2848,7 @@ end
 local function getImplementWorkingToolsOffset(vehicle)
     local caps = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
     local profile = caps.tillageProfile
-    local process = caps.seeding ~= nil and "processSowingMachineArea"
+    local process = caps.seeding ~= nil and (profile == nil or profile == "none") and "processSowingMachineArea"
         or profile == "plow" and "processPlowArea"
         or profile == "roller" and "processRollerArea"
         or vehicle.spec_weeder ~= nil and "processWeederArea"
@@ -2865,6 +2874,106 @@ local function getImplementWorkingToolsOffset(vehicle)
     if bestNode ~= nil then return {0, 0, 0, node = bestNode} end
 end
 
+-- Only use sowing areas. On combined drills the start edge can be at the
+-- cultivator, several metres ahead of the actual seed boots. The opposite
+-- edge is formed by height and height + width - start.
+local function getSowingEdge(vehicle, limits)
+    local bestX, bestZ
+    local function consider(x, z)
+        local span = math.abs(x - limits.centerX)
+        if span > 0.1 and math.abs(z - limits.centerZ) <= limits.length * 0.5 + 2
+            and (bestX == nil or span > math.abs(bestX - limits.centerX)) then
+            bestX, bestZ = x, z
+        end
+    end
+    for _, area in ipairs(vehicle.spec_workArea and vehicle.spec_workArea.workAreas or {}) do
+        if area.functionName == "processSowingMachineArea"
+            or (WorkAreaType ~= nil and WorkAreaType.SOWINGMACHINE ~= nil and area.type == WorkAreaType.SOWINGMACHINE) then
+            if isFindingNodeValid(area.start) and isFindingNodeValid(area.width) then
+                local x, _, z = localToLocal(area.start, vehicle.rootNode, 0, 0, 0)
+                local wx, _, wz = localToLocal(area.width, vehicle.rootNode, 0, 0, 0)
+                if isFindingNodeValid(area.height) then
+                    local hx, _, hz = localToLocal(area.height, vehicle.rootNode, 0, 0, 0)
+                    consider(hx, hz)
+                    consider(hx + wx - x, hz + wz - z)
+                else
+                    consider(x, z)
+                    consider(wx, wz)
+                end
+            end
+        end
+    end
+    return bestX or limits.maxX, bestZ or limits.minZ
+end
+
+-- Build once per working/transport pose. The size box is usually transport
+-- width. Use the working span when deployed, with a reachable service row.
+local function buildSeedMarkers(vehicle, seeding, folded)
+    local limits = getPointLimits(vehicle)
+    local function catalog(key)
+        return ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints." .. key .. "Marker")
+    end
+    -- Wrench sessions are authorized from the vehicle bounds, even if a
+    -- mod's unfolded working width is much larger. Leave room to stand by
+    -- a representative inner row without extending the server work radius.
+    local margin = folded and 0 or ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.WORK_ZONE * 0.5
+    local function bound(point)
+        local halfWidth = folded and limits.maxX - limits.centerX or limits.width * 0.5 + margin
+        local halfLength = folded and limits.maxZ - limits.centerZ or limits.length * 0.5 + margin
+        return {math.clamp(point[1], limits.centerX - halfWidth, limits.centerX + halfWidth), point[2],
+            math.clamp(point[3], limits.centerZ - halfLength, limits.centerZ + halfLength)}
+    end
+    local markers = {}
+    if not seeding.isCombined or seeding.meterDrive ~= "none" then
+        local meter = catalog("seedMeter")
+        if meter == nil then
+            local sowing = vehicle.spec_sowingMachine
+            local fill = sowing and sowing.fillUnitIndex and vehicle.getFillUnitExactFillRootNode
+                and vehicle:getFillUnitExactFillRootNode(sowing.fillUnitIndex)
+            local z = limits.centerZ
+            if isFindingNodeValid(fill) then
+                local _, _, fillZ = localToLocal(fill, vehicle.rootNode, 0, 0, 0)
+                z = math.clamp(fillZ, limits.minZ, limits.maxZ)
+            end
+            meter = {limits.minX, limits.bottomY + 1.0, z}
+        end
+        meter = bound(meter)
+        local drive = seeding.meterDrive == "mechanical" and M.getLubricationPointOffset(vehicle, "implementChainLubrication")
+        markers.seedMeter = meter
+        markers.seedMeterDrive = drive or {meter[1], meter[2] + 0.40, meter[3] + 0.18}
+    end
+    if not seeding.isCombined or seeding.fanDrive ~= "none" then
+        local meterZ = markers.seedMeter and markers.seedMeter[3] or limits.centerZ
+        local fan = catalog("seedFan") or {limits.maxX, limits.bottomY + 1.30,
+            math.clamp(meterZ + limits.length * 0.15, limits.minZ, limits.maxZ)}
+        markers.seedFan = bound(fan)
+    end
+    if seeding.isFrontHopper then return markers end
+    if seeding.isCombined then
+        if seeding.delivery == "pneumatic" then
+            local distribution = catalog("seedDistribution")
+            if distribution == nil then
+                local x, z = getSowingEdge(vehicle, limits)
+                distribution = {x, limits.bottomY + 0.85, z}
+            end
+            markers.seedDistribution = bound(distribution)
+        end
+        return markers
+    end
+    local opener = catalog("seedOpeners")
+    if opener == nil then
+        local x, z = getSowingEdge(vehicle, limits)
+        opener = {x, limits.bottomY + 0.43, z}
+    end
+    opener = bound(opener)
+    local row = {opener[1], opener[2] + 0.48, opener[3] + 0.26}
+    local distribution = catalog("seedDistribution") or {row[1], row[2] + 0.47, row[3] + 0.15}
+    markers.seedOpeners = opener
+    markers.seedRowUnits = bound(row)
+    markers.seedDistribution = bound(distribution)
+    return markers
+end
+
 local function getAnchorMarker(vehicle, key)
     if key == "inspection" then return M.getInspectionOffset(vehicle) end
     if implementGreaseKeys[key] then return M.getLubricationPointOffset(vehicle, key) end
@@ -2888,7 +2997,7 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
     local config = ADS_Config.SERVICE_POINTS
     local anchor, base = anchors[1], nil
     for _, candidate in ipairs(anchors) do
-        base = getAnchorMarker(vehicle, candidate[1])
+        base = placed.seedMarkers and placed.seedMarkers[candidate[1]] or getAnchorMarker(vehicle, candidate[1])
         if base ~= nil then
             anchor = candidate
             break
@@ -2906,17 +3015,20 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
     local _, rootY = getRootPosition(vehicle, offset)
     if rootY + lift > limits.maxY then lift = -math.abs(lift) end
     offset[2], offset[3] = offset[2] + lift, offset[3] + (anchor[3] or 0)
-    if not keepMarker then offset = buildExteriorOffset(vehicle, offset) or offset end
+    local seedPoint = placed.seedMarkers ~= nil and placed.seedMarkers[anchor[1]] ~= nil
+    if not keepMarker and not seedPoint then offset = buildExteriorOffset(vehicle, offset) or offset end
 
     -- Apart from the visible points and the points placed before, by moving up or down.
     local occupied = {}
-    for _, key in ipairs(M.DRAIN_KEYS) do
-        local marker = getBaseInspectionFluidOffset(vehicle, key, true)
-        if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
-    end
-    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
-        local marker = M.getInspectionPointOffset(vehicle, key, true)
-        if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
+    if placed.seedMarkers == nil then
+        for _, key in ipairs(M.DRAIN_KEYS) do
+            local marker = getBaseInspectionFluidOffset(vehicle, key, true)
+            if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
+        end
+        for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+            local marker = M.getInspectionPointOffset(vehicle, key, true)
+            if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
+        end
     end
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
         for _, candidate in ipairs(implementFindingAnchors) do
@@ -2924,22 +3036,37 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
             if marker ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, marker)} end
         end
     end
+    if placed.seedMarkers ~= nil then
+        local chain = M.getLubricationPointOffset(vehicle, "implementChainLubrication")
+        local fasteners = M.getImplementFastenersOffset(vehicle)
+        if chain ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, chain)} end
+        if fasteners ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, fasteners)} end
+    end
     for _, other in ipairs(placed.list) do occupied[#occupied + 1] = {getRootPosition(vehicle, other)} end
     local minSquared = config.POINT_MIN_SEPARATION * config.POINT_MIN_SEPARATION
     local baseX, baseY, step = offset[1], offset[2], config.FINDING_SEPARATION_STEP
     local side = config.FINDING_SIDE_STEP or 0
     local lateralSteps, minY, maxY = {0, side, -side}, -math.huge, limits.maxY
-    if offset.exteriorSide ~= nil then
+    local baseZ = offset[3]
+    if seedPoint then
+        -- Keep the same side of the row or hopper. Search along the bank
+        -- as well as vertically when several faults coexist.
+        minY, maxY = limits.bottomY + 0.32, limits.bottomY + config.EXTERIOR_ACCESS.MAX_HEIGHT
+        baseY = math.clamp(baseY, minY, maxY)
+        local gap = config.POINT_MIN_SEPARATION + 0.06
+        lateralSteps = {0, gap, -gap, 2 * gap, -2 * gap}
+    elseif offset.exteriorSide ~= nil then
         local access = config.EXTERIOR_ACCESS
         lateralSteps, minY, maxY = {0}, limits.bottomY + access.MIN_HEIGHT, limits.bottomY + access.MAX_HEIGHT
     end
     local found = false
     for _, lateral in ipairs(lateralSteps) do
+        if seedPoint then offset[3] = baseZ + lateral else offset[1] = baseX + lateral end
         for attempt = 0, 8 do
             local direction = attempt % 2 == 1 and 1 or -1
-            offset[1], offset[2] = baseX + lateral, baseY + math.ceil(attempt / 2) * step * direction
+            offset[2] = baseY + math.ceil(attempt / 2) * step * direction
             local x, y, z = getRootPosition(vehicle, offset)
-            local limitsX = offset.exteriorSide ~= nil or (x >= limits.minX - 1e-6 and x <= limits.maxX + 1e-6)
+            local limitsX = seedPoint or offset.exteriorSide ~= nil or (x >= limits.minX - 1e-6 and x <= limits.maxX + 1e-6)
             if limitsX and y >= minY - 1e-6 and y <= maxY + 1e-6 and isClearOfPoints(x, y, z, occupied, minSquared) then
                 found = true
                 break
@@ -2947,20 +3074,44 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
         end
         if found then break end
     end
-    if not found then offset[1], offset[2] = baseX, baseY end
+    if not found then offset[1], offset[2], offset[3] = baseX, baseY, baseZ end
     placed.list[#placed.list + 1] = offset
     return offset, keepMarker and buildExteriorOffset(vehicle, offset) or offset
 end
 
 local findingAnchorLists = {}
+local zoneCache = setmetatable({}, {__mode = "k"})
+
+-- A change of pose invalidates just these two point sets, not the whole
+-- machine. Never rebuild geometry on intermediate animation ticks.
+local function isSeedBarFolded(vehicle)
+    return vehicle.spec_foldable ~= nil and vehicle.getIsUnfolded ~= nil and not vehicle:getIsUnfolded()
+end
 
 function M.getFindingOffset(vehicle, componentId)
     local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle)
     if componentId == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
     if vehicle.rootNode == nil or vehicle.rootNode == 0 then return nil end
+    local caps = implement and vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
+    local seeding = caps and caps.seeding
+    local folded = seeding and isSeedBarFolded(vehicle)
     local placed = findingCache[vehicle]
-    if placed == nil then
-        placed = {byId = {}, list = {}}
+    if placed == nil or placed.folded ~= folded then
+        placed = {byId = {}, list = {}, folded = folded}
+        -- Findings and wrench zones can be on screen together. Reserve the
+        -- actual zones (including editor overrides) before placing findings.
+        if seeding and ADS_Maintenance and ADS_Maintenance.getInspectionZones then
+            placed.seedMarkers = {}
+            for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
+                local marker = M.getInspectionZoneOffset(vehicle, zone.id)
+                if marker ~= nil then
+                    placed.list[#placed.list + 1] = marker
+                    if zone.components[1].assemblyId == "implementSeeding" then
+                        placed.seedMarkers[zone.id] = marker
+                    end
+                end
+            end
+        end
         findingCache[vehicle] = placed
     end
     local point = placed.byId[componentId]
@@ -2968,7 +3119,12 @@ function M.getFindingOffset(vehicle, componentId)
 
     local list
     if implement then
-        list = implementFindingAnchorsByComponent[componentId] or implementFindingAnchors
+        local zoneId = placed.seedMarkers and ADS_Maintenance.getInspectionZoneId(componentId)
+        if zoneId and placed.seedMarkers[zoneId] then
+            list = {{zoneId, 0, -0.38}}
+        else
+            list = implementFindingAnchorsByComponent[componentId] or implementFindingAnchors
+        end
     else
         local anchors = ADS_Config.SERVICE_POINTS.FINDING_ANCHORS
         local anchor = anchors[componentId] or anchors.DEFAULT
@@ -2992,7 +3148,6 @@ end
 -- (PLAYER_WORKSHOP.INSPECTION_ZONES), with the engine oil point as the last
 -- resort, and apart from the manual points and the zones placed before. Built
 -- on first request per vehicle and zone, in configuration order.
-local zoneCache = setmetatable({}, {__mode = "k"})
 local ZONE_LAST_ANCHOR = {"motorOil", 0.50, 0}
 local zoneAnchorLists = {}
 
@@ -3011,9 +3166,13 @@ end
 function M.getInspectionZoneOffset(vehicle, zoneId, defaultsOnly)
     local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle)
     if zoneId == nil or ADS_Maintenance == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
+    local caps = implement and vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
+    local seeding = caps and caps.seeding
+    local folded = seeding and isSeedBarFolded(vehicle)
     local placed = zoneCache[vehicle]
-    if placed == nil then
-        placed = {byId = {}, list = {}}
+    if placed == nil or placed.folded ~= folded then
+        placed = {byId = {}, list = {}, folded = folded}
+        if seeding then placed.seedMarkers = buildSeedMarkers(vehicle, seeding, folded) end
         zoneCache[vehicle] = placed
         -- Every zone of the vehicle at once, so the result never depends on
         -- which zone was asked for first.

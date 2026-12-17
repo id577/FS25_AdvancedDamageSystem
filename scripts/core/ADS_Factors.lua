@@ -5,13 +5,17 @@
 -- Engagement shock is a transient weighted event, consumed once per component;
 -- its resource loss and stress are separate from hourly wear factors.
 -- On seedMechanicalFan it applies PTO engagement shock; on other implements it is diagnostic only.
--- Soil entry is another one-shot event: 75% of nominal work speed is safe,
+-- Soil entry is another one-shot event: 50% of nominal work speed is safe,
 -- nominal speed gives full intensity, and automation skips the impact.
+-- Only drill and planter openers, row units and tool bearings receive reduced
+-- entry wear and stress. The frame and displayed shock keep the full intensity.
 -- Work overspeed is continuous above 105% of nominal speed. Event peaks
 -- stay visible in diagnostics only; they never extend the actual impact.
 -- Reverse work drives wear on seedOpeners and seedRowUnits and remains diagnostic on plows/cultivators:
 -- with ground contact (not work-area processing), its intensity rises quadratically
 -- with reverse speed and caps at full intensity.
+-- Drill and planter stone wear integrates sampled distance at the current speed.
+-- Discrete hits remain the display/tutorial signal and the wear source on other tools.
 -- Implement debug entries show factors used by installed components or explicitly
 -- enabled for diagnostics, even at zero intensity.
 -- Hydraulic seeders query the carrier's oil using their own motor pressure;
@@ -299,6 +303,12 @@ local function linearBelow(value, threshold, referenceValue)
 
     local span = math.max(threshold - referenceValue, 0.0001)
     return math.min((threshold - value) / span, 1.0)
+end
+
+-- Static severity for a draft level, before the operating conditions gate wear.
+function M.getDeficitIntensity(level, threshold, full, quadratic)
+    local curve = quadratic and quadraticBelow or linearBelow
+    return math.min(curve(level, threshold, full), ADS_Config.FACTORS.MAX_INTENSITY)
 end
 
 local function smoothstep(x)
@@ -1953,6 +1963,8 @@ local function buildImplementContext(vehicle, dt)
             and sanitizeNumber(state.ambientTemperature, 0)
             or nil,
         stoneLevel = sanitizeNumber(state.stoneLevel, 0, 0),
+        stoneWeight = state.stoneWeight,
+        distanceBasedStones = caps.seeding ~= nil and not caps.isStonePicker and ADS_ImplementState.hasSeedRowUnits(caps),
         stoneMask = state.stoneMask == true,
         stonesEnabled = state.stonesEnabled == true,
         yawRateDegPerSec = sanitizeNumber(state.yawRateDegPerSec, 0, 0),
@@ -1994,6 +2006,43 @@ local function buildImplementContext(vehicle, dt)
     }
 end
 
+function M.getStoneWeight(level)
+    local config = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil and ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT or nil
+    local weight = 0
+    if level == 1 then
+        weight = sanitizeNumber(config ~= nil and config.SMALL_WEIGHT, 0.25, 0, 1)
+    elseif level == 2 then
+        weight = sanitizeNumber(config ~= nil and config.MEDIUM_WEIGHT, 0.60, 0, 1)
+    elseif level >= 3 then
+        weight = sanitizeNumber(config ~= nil and config.LARGE_WEIGHT, 1.00, 0, 1)
+    end
+    return weight
+end
+
+local function stoneSpeedFactor(config, speedKmh)
+    local fullSpeed = sanitizeNumber(config ~= nil and config.FULL_EFFECT_SPEED_KMH, 15, 0.1)
+    return math.min(speedKmh / fullSpeed, 1), fullSpeed
+end
+
+-- Keep short, infrequent impact peaks for diagnostics. A peak must not charge
+-- an extra hit on the first metre of every strip, or survive a lift as wear.
+local function applySeederStoneExposure(frame, context, impact)
+    local config = ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT
+    if not context.hasWorkContact or not context.stonesEnabled or context.stoneLevel <= 0
+        or config.ENABLED == false or context.speedKmh <= 0 or frame.dt <= 0 then
+        frame.eventImpacts.implementStoneImpact = nil
+        return
+    end
+
+    local weight = context.stoneWeight or M.getStoneWeight(context.stoneLevel)
+    local speedFactor = stoneSpeedFactor(config, context.speedKmh)
+    if impact == nil then
+        impact = { count = 0, intensity = 0, consumedBy = {} }
+        frame.eventImpacts.implementStoneImpact = impact
+    end
+    impact.weightedKm = context.speedKmh * frame.dt / 3600000 * weight * speedFactor
+end
+
 local function evaluateImplementFactors(frame, context, runtime)
     local hasSoilTools = context.capabilities ~= nil and context.capabilities.hasSoilTools == true
     if context.reverseWorkContact then
@@ -2002,6 +2051,9 @@ local function evaluateImplementFactors(frame, context, runtime)
     end
 
     local stoneImpact = frame.eventImpacts ~= nil and frame.eventImpacts.implementStoneImpact or nil
+    if context.distanceBasedStones and (stoneImpact ~= nil or context.stoneLevel > 0) then
+        applySeederStoneExposure(frame, context, stoneImpact)
+    end
     setFactor(frame, "implementStoneImpact", stoneImpact ~= nil and math.min(stoneImpact.intensity, 1) or 0)
 
     local turnConfig = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil and ADS_Config.FACTORS.IMPLEMENT_TURN_IN_SOIL or nil
@@ -2158,8 +2210,11 @@ local function buildImplementDiagnostics(context, runtime, frame)
     local lastStone = runtime ~= nil and runtime.lastStoneImpact or nil
 
     return {
-        implementStoneImpact = lastStone ~= nil
-            and string.format(
+        implementStoneImpact = context.distanceBasedStones
+            and string.format("drill lvl=%d speed=%.1f/%.0f km/h | weighted distance=%.3f m",
+                context.stoneLevel, context.speedKmh, fullSpeed,
+                (stoneImpact ~= nil and stoneImpact.weightedKm or 0) * 1000)
+            or lastStone ~= nil and string.format(
                 "last lvl=%d spd=%.1f/%.0f I%.2f (#%d); events %d | now work=%d stonesOn=%d lvl=%d mask=%d",
                 lastStone.level,
                 lastStone.speedKmh,
@@ -2624,21 +2679,13 @@ function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
     end
 
     local level = math.floor(sanitizeNumber(stoneLevel, 0, 0))
-    local weight = 0
-    if level == 1 then
-        weight = sanitizeNumber(config ~= nil and config.SMALL_WEIGHT, 0.25, 0, 1)
-    elseif level == 2 then
-        weight = sanitizeNumber(config ~= nil and config.MEDIUM_WEIGHT, 0.60, 0, 1)
-    elseif level >= 3 then
-        weight = sanitizeNumber(config ~= nil and config.LARGE_WEIGHT, 1.00, 0, 1)
-    end
+    local weight = M.getStoneWeight(level)
     if weight <= 0 then
         return false
     end
 
-    local fullSpeed = math.max(sanitizeNumber(config ~= nil and config.FULL_EFFECT_SPEED_KMH, 15.0, 0.1), 0.1)
     local resolvedSpeed = sanitizeNumber(speedKmh, 0, 0)
-    local speedFactor = math.min(math.max(resolvedSpeed / fullSpeed, 0), 1)
+    local speedFactor, fullSpeed = stoneSpeedFactor(config, resolvedSpeed)
     local intensity = math.min(weight * speedFactor, 1)
 
     local runtime = ensureRuntimeState(spec, "implement")
@@ -2684,7 +2731,20 @@ function M.consumeEventImpact(vehicle, eventId, componentId)
         return 0
     end
     impact.consumedBy[componentId] = true
-    return sanitizeNumber(impact.intensity, 0, 0)
+    if impact.weightedKm ~= nil then
+        local rates = ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT.SEEDER_IMPACTS_PER_KM
+        return impact.weightedKm * math.max(rates[componentId] or rates.DEFAULT, 0)
+    end
+    local intensity = sanitizeNumber(impact.intensity, 0, 0)
+    if eventId == "implementEntryShock"
+        and (componentId == "seedOpeners" or componentId == "seedRowUnits" or componentId == "implementToolBearings") then
+        -- Bearings are shared with tillage tools, including those with optional seed kits.
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        if spec ~= nil and ADS_ImplementState.hasSeedRowUnits(spec.implementCapabilities) then
+            return intensity * math.max(ADS_Config.FACTORS.IMPLEMENT_ENTRY_SHOCK.SEEDER_WEAR_MULTIPLIER, 0)
+        end
+    end
+    return intensity
 end
 
 function M.getEventCount(vehicle, eventId)

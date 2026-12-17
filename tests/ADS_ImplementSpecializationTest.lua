@@ -360,6 +360,20 @@ for _, expectedEvent in ipairs({
     equal(listenerNames[expectedEvent], AdvancedDamageSystemImplement, "event listener registered: " .. expectedEvent)
 end
 
+do
+    local oldSowing, oldAI = SowingMachine, AIImplement
+    SowingMachine, AIImplement = {}, {}
+    local drillType = {specializations = {Attachable, SowingMachine, AIImplement}}
+    AdvancedDamageSystemImplement.registerEventListeners(drillType)
+    local listeners = {}
+    for _, entry in ipairs(registeredEventListeners[drillType]) do listeners[entry.eventName] = entry.spec end
+    for _, event in ipairs({"onEndWorkAreaProcessing", "onStateChange", "onAIImplementEnd"}) do
+        equal(listeners[event], AdvancedDamageSystemImplement, "supply listener " .. event)
+        equal(listenerNames[event], nil, "supply listener absent from unrelated types " .. event)
+    end
+    SowingMachine, AIImplement = oldSowing, oldAI
+end
+
 local funcType = {}
 AdvancedDamageSystemImplement.registerFunctions(funcType)
 for _, expectedFunc in ipairs({

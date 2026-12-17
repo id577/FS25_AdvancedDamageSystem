@@ -50,6 +50,7 @@ loadNativeFunctions("Cylindered.lua", "Cylindered", {
     "setToolAnimation", "setDirty", "updateAttacherJoints", "updateWheels", "updateRotationBasedLimits"
 })
 loadNativeFunctions("AttacherJoints.lua", "AttacherJoints", {"onUpdateTick", "setJointMoveDown"})
+loadNativeFunctions("AttacherJointControl.lua", "AttacherJointControl", {"onPostAttach", "onPreDetach"})
 AttacherJoints.updateActionEvents = function() end
 AttacherJoints.JOINTTYPE_IMPLEMENT = 1
 AttacherJoints.JOINTTYPE_TELEHANDLER = 9
@@ -288,6 +289,38 @@ lift.flowRatios = {lift = 0.5}
 hitch.moveAlpha, hitch.moveTime = 0.5, 1000
 sampledAttacherUpdate(lift, 100)
 near(hitch.moveAlpha, 0.45, "short pump flow halves the raise speed")
+-- Smooth attachment completes inside onUpdateTick. The implement takes over
+-- height control before the hydraulic wrapper restores temporary parameters.
+for _, flow in ipairs({1, 0.5, 0}) do
+    local v, j = vehicle(true), joint(1)
+    local input = {isControllable = true}
+    local plow = {
+        spec_attachable = {attacherJoint = input, inputAttacherJoints = {input}},
+        spec_attacherJointControl = {controls = {}},
+        getInputAttacherJoints = function(self) return self.spec_attachable.inputAttacherJoints end,
+        requestActionEventUpdate = function() end
+    }
+    local entry = {object = plow, jointDescIndex = 1, inputJointDescIndex = 1, attachingIsInProgress = true,
+        attachingRotLimit = {0,0,0}, attachingTransLimit = {0,0,0},
+        attachingRotLimitSpeed = {0,0,0}, attachingTransLimitSpeed = {0,0,0}}
+    v.spec_attacherJoints = {attacherJoints = {j}, attachedImplements = {entry}}
+    v.getAttacherJoints = function(self) return self.spec_attacherJoints.attacherJoints end
+    v.getIsSmoothAttachUpdateAllowed = function() return true end
+    v.postAttachImplement = function(self, implement)
+        AttacherJointControl.onPostAttach(implement.object, self, 1, 1, false)
+    end
+    v.flowRatios = {lift = flow}
+    sampledAttacherUpdate(v, 100)
+    equal(j.allowsLowering, false, "plow controls height after attachment at flow " .. flow)
+    j.moveAlpha, v.flowRatios.lift = 0.5, 0.5
+    sampledAttacherUpdate(v, 100)
+    near(j.moveAlpha, 0.5, "manual height retained")
+    AttacherJointControl.onPreDetach(plow, v, entry)
+    equal(j.allowsLowering, true, "detach restores native control")
+    entry.object = {spec_attachable = {isHardAttached = false}}
+    sampledAttacherUpdate(v, 100)
+    near(j.moveAlpha, 0.45, "next ordinary implement still limited by pump flow")
+end
 effect(lift, "HYDRAULIC_SPEED_MODIFIER", -0.2)
 hitch.moveAlpha, hitch.moveTime = 0.5, 1000
 sampledAttacherUpdate(lift, 100)

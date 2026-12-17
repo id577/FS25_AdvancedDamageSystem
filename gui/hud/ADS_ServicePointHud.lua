@@ -16,6 +16,7 @@
 -- Manual fluid points reveal dialog-equivalent condition/level after a timed look.
 -- The other manual points (air filter, battery, radiator, air intake, lubrication)
 -- behave the same and show the window's condition wording without a scale.
+-- Wrench sectors and findings use registry icons for shared drive and fan variants.
 -- Manual results and component sectors share a left-aligned result card with an icon,
 -- title and status, and optional rows and notes. The battery result shows its badges and
 -- replacement hours without a scale.
@@ -1547,7 +1548,7 @@ function wrench.refresh(target)
                 local covering = ADS_Maintenance.getConfirmedComponentCoverage(report, definition.id)
                 local level = covering ~= nil and (tonumber(covering.level) or 0) or 0
                 section.componentId, section.name = definition.id, definition.name
-                section.icon = COMPONENT_ICON_DIRECTORY .. definition.id .. ".dds"
+                section.icon = definition.icon or COMPONENT_ICON_DIRECTORY .. definition.id .. ".dds"
                 local installed = ADS_Components == nil or ADS_Components.isComponentInstalled == nil
                     or ADS_Components.isComponentInstalled(target, definition.id)
                 section.installed = installed
@@ -3859,7 +3860,9 @@ function M.getZoneIconPath(zone)
 end
 
 function M.getFindingIconPath(componentId)
-    local icon = COMPONENT_ICON_DIRECTORY .. componentId .. ".dds"
+    local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+        and ADS_Components.getComponentDefinition(componentId) or nil
+    local icon = definition and definition.icon or COMPONENT_ICON_DIRECTORY .. componentId .. ".dds"
     if fileExists ~= nil and not fileExists(modDirectory .. icon) then
         return "images/icons/workshop/workshop_status_attention.dds"
     end

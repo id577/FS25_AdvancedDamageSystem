@@ -2,6 +2,9 @@
 --                     CONSOLE COMMANDS
 -- ==========================================================
 -- ads_tyreInfo prints a local, read-only snapshot of FS25 wheel and tyre identities.
+-- ads_testLab opens the client-side test bench for the current or closest ADS machine.
+-- Read-only reports accept a per-call output function from Test Lab.
+-- Keep it local to each handler so ordinary commands still print to the log.
 
 AdvancedDamageSystem.ConsoleCommands = {}
 
@@ -304,6 +307,7 @@ function AdvancedDamageSystem.ConsoleCommands:starterTrace(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:aiWorker(rawArgs)
+    local print = self.reportLine or print
     if forwardRemoteCommand(self, "aiWorker", rawArgs) then return end
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
@@ -827,6 +831,7 @@ end
 
 
 function AdvancedDamageSystem.ConsoleCommands:harvestInfo()
+    local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -856,6 +861,7 @@ end
 -- Reads the same attachment snapshot and thermal debug data that drive the
 -- hydraulic heat and wear, so a report shows which command source was active.
 function AdvancedDamageSystem.ConsoleCommands:hydraulicInfo()
+    local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -947,6 +953,7 @@ function AdvancedDamageSystem.ConsoleCommands:shopVehicleKeys(rawArgs, ...)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
+    local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
     if not vehicle.isServer then
@@ -1110,6 +1117,7 @@ end
 -- Keep this local even in multiplayer so we can compare the actual metadata
 -- on each peer. No wheel state, graphics nodes or network events are modified.
 function AdvancedDamageSystem.ConsoleCommands:tyreInfo(label)
+    local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
     local spec = vehicle.spec_wheels
@@ -1157,6 +1165,7 @@ function AdvancedDamageSystem.ConsoleCommands:tyreInfo(label)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:vehicleProfileInfo()
+    local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -1287,6 +1296,7 @@ function AdvancedDamageSystem.ConsoleCommands:vehicleSetup(action, path, rawValu
 end
 
 function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
+    local print = self.reportLine or print
     local args = parseArguments(rawArgs)
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
@@ -1298,7 +1308,8 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     local storeCategories = capabilities.storeCategories or {}
     local categoryLabel = #storeCategories > 0 and table.concat(storeCategories, ",") or "-"
     print("--- Vehicle Debug Info ---")
-    print(string.format("RawBrand: %s", g_brandManager:getBrandByIndex(vehicle:getBrand()).name))
+    local brand = g_brandManager:getBrandByIndex(vehicle:getBrand())
+    print(string.format("RawBrand: %s", brand and brand.name or "-"))
     print(string.format("Name: %s", vehicle:getFullName()))
     print(string.format(
         "Type/Category/ADS: %s/%s/%s",
@@ -1340,8 +1351,11 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
         tostring(spec.isExcludedByPlayer == true),
         tostring(capabilities.isADSExcluded == true)
     ))
-    print(string.format("Property state: %s", vehicle.propertyState))
-    print(string.format("Transmission: %s, %s, %s", motor.minForwardGearRatio, motor.gearType, motor.groupType))
+    print(string.format("Property state: %s", tostring(vehicle.propertyState)))
+    if motor then
+        print(string.format("Transmission: %s, %s, %s", tostring(motor.minForwardGearRatio),
+            tostring(motor.gearType), tostring(motor.groupType)))
+    end
     print(string.format("ADS transmission type: %s", tostring(ADS_VehicleProfile.getTransmissionType(vehicle))))
     print(string.format("XML/shop transmission name: %s", tostring(ADS_VehicleProfile.getTransmissionNameFromXML(vehicle))))
 
@@ -1366,7 +1380,7 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
         tostring(spec.batteryCapacityAh or "-")
     ))
 
-    for _, entry in ipairs(spec.maintenanceLog) do
+    for _, entry in ipairs(spec.maintenanceLog or {}) do
         for _, breakdown in pairs(entry.conditionData ~= nil and entry.conditionData.selectedBreakdowns or {}) do
             print(breakdown)
         end
@@ -2660,6 +2674,7 @@ function AdvancedDamageSystem.ConsoleCommands:implSetBreakdownProgress(...)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:implEffects()
+    local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
 
@@ -3043,6 +3058,7 @@ function AdvancedDamageSystem.ConsoleCommands:finishMaintance()
 end
 
 function AdvancedDamageSystem.ConsoleCommands:getServiceState()
+    local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then
         return
@@ -3115,6 +3131,7 @@ function AdvancedDamageSystem.ConsoleCommands:getServiceState()
 end
 
 function AdvancedDamageSystem.ConsoleCommands:showServiceLog(rawArgs)
+    local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then
         return
@@ -3268,6 +3285,7 @@ end
 -- Registered workshop state modules and the records of the current farm and
 -- vehicle scope, printed through the shared data codec.
 function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
+    local print = self.reportLine or print
     if ADS_Warranty == nil then
         print("ADS: ADS_Warranty is not loaded.")
         return
@@ -3438,6 +3456,7 @@ function AdvancedDamageSystem.ConsoleCommands:contract(...)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:dealerQueueInfo()
+    local print = self.reportLine or print
     if ADS_DealerQueue == nil then
         print("ADS: ADS_DealerQueue is not loaded.")
         return
@@ -4306,14 +4325,15 @@ local function isPointTarget(object)
 end
 
 -- Vehicle the player sits in, else the nearest ADS vehicle within maxDistance.
-local function findInspectionPointsVehicle(maxDistance, accepts)
+local function findInspectionPointsVehicle(maxDistance, accepts, targetFilter)
     local mission = g_currentMission
     if mission == nil then
         return nil
     end
     local player = g_localPlayer
     local current = player ~= nil and player.getCurrentVehicle ~= nil and player:getCurrentVehicle() or nil
-    if isPointTarget(current) and (accepts == nil or accepts(current)) then
+    local isTarget = targetFilter or isPointTarget
+    if isTarget(current) and (accepts == nil or accepts(current)) then
         return current
     end
     if player == nil or player.getPosition == nil or mission.vehicleSystem == nil then
@@ -4322,7 +4342,7 @@ local function findInspectionPointsVehicle(maxDistance, accepts)
     local px, py, pz = player:getPosition()
     local nearest, nearestDistance = nil, maxDistance
     for _, object in pairs(mission.vehicleSystem.vehicles) do
-        if isPointTarget(object) and object.rootNode ~= nil
+        if isTarget(object) and object.rootNode ~= nil
             and (accepts == nil or accepts(object)) then
             local x, y, z = getWorldTranslation(object.rootNode)
             local distance = MathUtil.vector3Length(x - px, y - py, z - pz)
@@ -4367,6 +4387,7 @@ local function findToolBoxContainer(maxDistance)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:vehicleToolBox(rawArgs, ...)
+    local print = self.reportLine or print
     local args = parseArguments(rawArgs, ...)
     local mode = string.lower(args[1] or "info")
     local vehicle = findToolBoxContainer(15)
@@ -4507,6 +4528,25 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
     end
 end
 
+function AdvancedDamageSystem.ConsoleCommands:testLab()
+    if ADS_Utils.isHeadlessServer() or g_localPlayer == nil or g_gui == nil then
+        return "ADS Test Lab: run this command in a game client."
+    end
+    if not ADS_TestLabEvent.canUse() then return "ADS Test Lab: administrator access required." end
+    if g_gui:getIsGuiVisible() then return "ADS Test Lab: close the current menu first." end
+    local vehicle = findInspectionPointsVehicle(15, nil, function(object)
+        return ADS_TestLabEvent.isTargetAllowed(object, g_localPlayer)
+    end)
+    if vehicle == nil then return "ADS Test Lab: enter an ADS vehicle or stand within 15 m of one." end
+    local targets = {vehicle}
+    for _, implement in ipairs(collectAttachedAdsImplements(vehicle)) do
+        if ADS_TestLabEvent.isTargetAllowed(implement, g_localPlayer) then
+            targets[#targets + 1] = implement
+        end
+    end
+    ADS_TestLabDialog.open(targets)
+end
+
 function AdvancedDamageSystem.ConsoleCommands:pointEditor()
     if g_dedicatedServer ~= nil or g_localPlayer == nil or ADS_PointEditor == nil then
         return "ADS point editor: run this command in a game client."
@@ -4526,6 +4566,7 @@ end
 -- and what the confirmed data now shows for each component. "scan" records a
 -- zone at once, without the wait (host or single player).
 function AdvancedDamageSystem.ConsoleCommands:inspectionZones(rawArgs, ...)
+    local print = self.reportLine or print
     local args = parseArguments(rawArgs, ...)
     local mode = string.lower(args[1] or "info")
     local vehicle = findInspectionPointsVehicle(15)
@@ -4632,6 +4673,7 @@ addConsoleCommand("ads_inspectionZones", "Impact wrench inspection zones of the 
 addConsoleCommand("ads_spawn", "Spawns temporary shop vehicles for testing and shows their service points. " .. SPAWN_USAGE, "spawnTestVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_inspectionPoints", "Lists where the manual inspection points sit (source, coordinates, shifts) or draws them as gizmos. Usage: ads_inspectionPoints [info|draw on|draw off]", "inspectionPoints", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_pointEditor", "Opens a temporary service-point editor for the current or nearest ADS vehicle.", "pointEditor", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_testLab", "Opens the ADS Test Lab for the current or nearest machine (admin only).", "testLab", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_aiWorker", "Hired-worker shift rules of the current vehicle: what self-service would do and why the worker would refuse; service applies self-service now. Usage: ads_aiWorker [status|service]", "aiWorker", AdvancedDamageSystem.ConsoleCommands)

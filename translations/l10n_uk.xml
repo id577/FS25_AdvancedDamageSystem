@@ -2070,7 +2070,7 @@
         <text name="ads_tutorial_implement_hard_surface_drag_title" text="Волочіння по твердому покриттю"/>
         <text name="ads_tutorial_implement_hard_surface_drag_message" text="Схоже, ви забули підняти навіску! Волочіння опущених робочих органів по асфальту, бетону чи щільній дорозі стрімко сточує їх і сильно навантажує раму з підшипниками.&#10;&#10;Завжди повністю підіймайте знаряддя перед виїздом із поля на дорогу або майданчик."/>
         <text name="ads_tutorial_implement_stone_impact_title" text="Удари об каміння в полі"/>
-        <text name="ads_tutorial_implement_stone_impact_message" text="Обережніше — поле кам&apos;янисте! При ударах об каміння робочі органи, рама та підшипники знаряддя отримують різкий ударний знос і стрес, а чим вища швидкість роботи, тим сильніші удари.&#10;&#10;На ділянках із камінням знижуйте робочу швидкість, а краще заздалегідь пройдіть поле каменезбиральною машиною."/>
+        <text name="ads_tutorial_implement_stone_impact_message" text="Обережніше — поле кам&apos;янисте! Каміння прискорює зношування робочих органів, рами й підшипників. Що більше каміння й вища швидкість, то сильніше навантаження. Для сівалок також важлива відстань, пройдена під час роботи на кам’янистих ділянках.&#10;&#10;На ділянках із камінням знижуйте робочу швидкість, а краще заздалегідь пройдіть поле каменезбиральною машиною."/>
         <text name="ads_tutorial_implement_work_overspeed_title" text="Перевищення робочої швидкості"/>
         <text name="ads_tutorial_implement_work_overspeed_message" text="Надто швидко для цього знаряддя! Робота вище штатної робочої швидкості помітно прискорює знос робочих органів, підшипників і рами, а також посилює навантаження на гідравліку.&#10;&#10;Намагайтеся не перевищувати номінальну робочу швидкість навіски — це збереже ресурс і знизить ризик раптової поломки."/>
         <text name="ads_tutorial_implement_wet_soil_title" text="Робота по перезволоженому ґрунту"/>
@@ -2461,6 +2461,10 @@
         <text name="ads_breakdowns_seed_mechanical_fan_failed_message" text="Seeder fan drive failed — no air pressure, seeding stopped!"/>
         <text name="ads_breakdowns_seed_hydraulic_fan_failed_message" text="Hydraulic fan motor failed — no air pressure, seeding stopped!"/>
         <text name="ads_breakdowns_seed_distribution_failed_message" text="Seed distribution lines blocked or ruptured — seeding stopped!"/>
+        <text name="ads_front_hopper_seed_delivery_failed" text="Припинилася подача насіння з бункера %s (%s)."/>
+        <text name="ads_front_hopper_fertilizer_delivery_failed" text="Припинилася подача добрив з бункера %s (%s)."/>
+        <text name="ads_ai_front_hopper_seed_delivery_failed" text="Працівник %s зупинився, бо передній бункер не може подавати насіння."/>
+        <text name="ads_ai_front_hopper_fertilizer_delivery_failed" text="Працівник %s зупинився, бо передній бункер не може подавати добрива."/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Критичний витік гідроциліндра"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Відмова ВВП"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Підшипник колеса заклинив"/>
@@ -3325,6 +3329,567 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Болтові з'єднання на знарядді %s послабилися від роботи в ґрунті та вібрації при перевезенні. Нижче 50%% кріплення розкручується швидше й різко прискорює знос рами, органів та підшипників.&amp;#10;&amp;#10;Утримуйте ліву кнопку миші з тріскачкою (до 8 с) або гайковертом (до 4 с) біля точки кріплення, або зверніться до майстерні."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Завершіть або скасуйте замовлення майстерні, перш ніж приєднати чи від’єднати фронтальний навантажувач."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Завершіть або скасуйте поточне обслуговування, перш ніж продати або повернути цю техніку."/>
+        <!-- ADS Test Lab -->
+        <text name="ads_lab_section_general" text="General"/>
+        <text name="ads_lab_section_thermal" text="Thermal model"/>
+        <text name="ads_lab_section_electrical" text="Electrical system"/>
+        <text name="ads_lab_section_hydraulics" text="Hydraulics"/>
+        <text name="ads_lab_manual" text="Manual"/>
+        <text name="ads_lab_automatic" text="Automatic"/>
+        <text name="ads_lab_manualMode" text="Manual control"/>
+        <text name="ads_lab_telemetry" text="Live readings"/>
+        <text name="ads_lab_reinitialize" text="Reinitialize ADS"/>
+        <text name="ads_lab_reinitializeHint" text="Choose the previous owner's operating style. Applying generates a new condition and service history based on the machine’s hours and replaces the current ADS log."/>
+        <text name="ads_lab_random" text="Random operating history"/>
+        <text name="ads_lab_normal" text="Normal use"/>
+        <text name="ads_lab_careful" text="Careful use"/>
+        <text name="ads_lab_economical" text="Economical use"/>
+        <text name="ads_lab_neglected" text="Neglected maintenance"/>
+        <text name="ads_lab_resetOverrides" text="Reset manual controls"/>
+        <text name="ads_lab_resetOverridesHint" text="Return temperature, electrical and hydraulic controls on this machine to automatic operation. Changes to its condition and test effects remain in place."/>
+        <text name="ads_lab_draft" text="Draft resistance adjustment"/>
+        <text name="ads_lab_draftHint" text="Increases the force required to pull this implement while working. Set to 0% to remove the test effect."/>
+        <text name="ads_lab_ambientWarning" text="Only this machine uses the test air temperature. Reset it after testing. Reloading the savegame also clears it."/>
+        <text name="ads_lab_sessionWarning" text="Manual control lasts for this session on this machine. Reset it after testing. Wear and damage can persist."/>
+        <text name="ads_lab_thermostat" text="Thermostat opening"/>
+        <text name="ads_lab_fan" text="Cooling fan speed"/>
+        <text name="ads_lab_transmissionCooler" text="Transmission oil cooler valve"/>
+        <text name="ads_lab_hydraulicCooler" text="Hydraulic oil cooler valve"/>
+        <text name="ads_lab_ambient" text="Ambient temperature"/>
+        <text name="ads_lab_batteryTempC" text="Battery temperature"/>
+        <text name="ads_lab_batteryNominalAh" text="Nominal battery capacity"/>
+        <text name="ads_lab_alternatorRatedA" text="Rated alternator current"/>
+        <text name="ads_lab_extraLoadA" text="Additional electrical load"/>
+        <text name="ads_lab_crankingA" text="Starter current"/>
+        <text name="ads_lab_terminalsDisconnected" text="Battery terminals"/>
+        <text name="ads_lab_freezeCharge" text="Hold battery charge"/>
+        <text name="ads_lab_connected" text="Connected"/>
+        <text name="ads_lab_disconnected" text="Disconnected"/>
+        <text name="ads_lab_off" text="Off"/>
+        <text name="ads_lab_on" text="On"/>
+        <text name="ads_lab_pumpType" text="Hydraulic pump type"/>
+        <text name="ads_lab_gearPump" text="Gear pump"/>
+        <text name="ads_lab_loadSensing" text="Load sensing"/>
+        <text name="ads_lab_pumpFlowLpm" text="Rated pump flow"/>
+        <text name="ads_lab_reliefPressureBar" text="Relief valve pressure"/>
+        <text name="ads_lab_ratedRpm" text="Rated engine speed"/>
+        <text name="ads_lab_autoThrottle" text="Automatic engine speed control"/>
+        <text name="ads_lab_proportional" text="Proportional"/>
+        <text name="ads_lab_stepped" text="Stepped"/>
+        <text name="ads_lab_separateSteeringPump" text="Steering pump"/>
+        <text name="ads_lab_shared" text="Shared"/>
+        <text name="ads_lab_separate" text="Separate"/>
+        <text name="ads_lab_rearLiftCapacityKg" text="Rear hitch lift capacity"/>
+        <text name="ads_lab_frontLiftCapacityKg" text="Front hitch lift capacity"/>
+        <text name="ads_lab_boomLiftCapacityKg" text="Boom lift capacity"/>
+        <text name="ads_lab_testFlowLpm" text="Test load · flow demand"/>
+        <text name="ads_lab_testPressureBar" text="Test load · pressure demand"/>
+        <text name="ads_lab_sharedOil" text="Shared with transmission"/>
+        <text name="ads_lab_separateOil" text="Separate"/>
+        <text name="ads_lab_reading_rawEngineTemperature" text="Engine temperature"/>
+        <text name="ads_lab_reading_rawTransmissionTemperature" text="Transmission temperature"/>
+        <text name="ads_lab_reading_rawHydraulicOilTemperature" text="Hydraulic oil temperature"/>
+        <text name="ads_lab_reading_heat" text="Heat input · selected circuit"/>
+        <text name="ads_lab_reading_cooling" text="Heat removal · selected circuit"/>
+        <text name="ads_lab_reading_batterySoc" text="State of charge"/>
+        <text name="ads_lab_reading_batteryChargeAh" text="Stored charge"/>
+        <text name="ads_lab_reading_batteryOpenCircuitV" text="Open-circuit voltage"/>
+        <text name="ads_lab_reading_batteryTerminalV" text="Terminal voltage"/>
+        <text name="ads_lab_reading_systemV" text="System voltage"/>
+        <text name="ads_lab_reading_internalResistanceOhm" text="Internal resistance"/>
+        <text name="ads_lab_reading_alternatorDeliveredA" text="Alternator output"/>
+        <text name="ads_lab_reading_loadA" text="Consumer load"/>
+        <text name="ads_lab_reading_batteryCurrentA" text="Battery current (+ charging)"/>
+        <text name="ads_lab_reading_circuit" text="Oil circuit"/>
+        <text name="ads_lab_reading_oilTemperatureC" text="Oil temperature"/>
+        <text name="ads_lab_reading_demandLpm" text="Requested flow"/>
+        <text name="ads_lab_reading_availableFlowLpm" text="Available flow"/>
+        <text name="ads_lab_reading_flowLpm" text="Pump delivery"/>
+        <text name="ads_lab_reading_deliveredFlowLpm" text="Flow to consumers"/>
+        <text name="ads_lab_reading_internalLeakFlowLpm" text="Internal leakage"/>
+        <text name="ads_lab_reading_pressureBar" text="Working pressure"/>
+        <text name="ads_lab_reading_loadPercent" text="Pressure relative to relief"/>
+        <text name="ads_lab_reading_pumpPowerKw" text="Hydraulic output power"/>
+        <text name="ads_lab_freezeTemperature" text="Freeze temperature"/>
+        <text name="ads_lab_freezeHint" text="Press Apply to hold the current or entered temperature. The hold lasts until you turn it off or reload the savegame."/>
+        <text name="ads_lab_title" text="ADS Test Lab"/>
+        <text name="ads_lab_breakdown_cotton_picking_internal_failure" text="Internal cotton picking unit failure"/>
+        <text name="ads_lab_breakdown_cotton_module_handling_unit_failure" text="Cotton module feed and forming failure"/>
+        <text name="ads_lab_breakdown_cotton_module_unloading_mechanism_failure" text="Cotton module unloading failure"/>
+        <text name="ads_lab_catalog_standalone_failures" text="Standalone faults"/>
+        <text name="ads_lab_unlimited" text="no limit"/>
+        <text name="ads_lab_faultShort" text="Fault"/>
+        <text name="ads_lab_current" text="Зараз"/>
+        <text name="ads_lab_after" text="Після"/>
+        <text name="ads_lab_noEffects" text="Немає активних ефектів."/>
+        <text name="ads_lab_unchanged" text="No changes to apply."/>
+        <text name="ads_lab_applyFirst" text="Apply or undo the current breakdown edit before switching faults."/>
+        <text name="ads_lab_pendingFault" text="Press Apply to confirm the breakdown change."/>
+        <text name="ads_lab_pendingRemoval" text="Removing the breakdown resets stress to zero unless you set a different value. Press Apply to confirm."/>
+        <text name="ads_lab_components" text="Components"/>
+        <text name="ads_lab_effects" text="Effects"/>
+        <text name="ads_lab_active" text="Active"/>
+        <text name="ads_lab_consumables" text="Consumables"/>
+        <text name="ads_lab_preview_batteryAgeingIncrease" text="Extra battery ageing"/>
+        <text name="ads_lab_preview_batteryCapacity" text="Battery capacity"/>
+        <text name="ads_lab_preview_batteryResistance" text="Battery resistance"/>
+        <text name="ads_lab_preview_oilContaminationIncrease" text="Extra oil contamination"/>
+        <text name="ads_lab_preview_looseFastenersFactor" text="Fastener wear factor"/>
+        <text name="ads_lab_preview_greaseWearFactor" text="Grease deficit factor"/>
+        <text name="ads_lab_preview_engineLubricationLevel" text="Engine lubrication"/>
+        <text name="ads_lab_preview_transmissionHydraulicLubricationLevel" text="Transmission lubrication"/>
+        <text name="ads_lab_preview_sharedLubrication" text="Shared UTTO lubrication"/>
+        <text name="ads_lab_preview_hydraulicLubricationLevel" text="Hydraulic lubrication"/>
+        <text name="ads_lab_preview_airSupply" text="Engine air supply"/>
+        <text name="ads_lab_preview_capture" text="Contaminants trapped"/>
+        <text name="ads_lab_preview_cooling" text="Coolant efficiency"/>
+        <text name="ads_lab_preview_oilLoad" text="Wear under load"/>
+        <text name="ads_lab_preview_oilCold" text="Cold wear"/>
+        <text name="ads_lab_preview_ageingRate" text="Base ageing rate"/>
+        <text name="ads_lab_preview_cloggingRate" text="Clogging rate"/>
+        <text name="ads_lab_preview_greaseLoad" text="Grease loss under load"/>
+        <text name="ads_lab_preview_greaseSpeed" text="Grease loss at speed"/>
+        <text name="ads_lab_preview_greaseWater" text="Grease washout"/>
+        <text name="ads_lab_preview_pumpFillLoss" text="Pump fill loss"/>
+        <text name="ads_lab_preview_pumpLeakage" text="Extra internal leakage"/>
+        <text name="ads_lab_preview_filterFillLoss" text="Pump fill loss (rated RPM)"/>
+        <text name="ads_lab_preview_bypass" text="Contaminants bypassing filter"/>
+        <text name="ads_lab_preview_coolantExcess" text="Excess vented when warm"/>
+        <text name="ads_lab_preview_coolingLoss" text="Coolant efficiency loss"/>
+        <text name="ads_lab_preview_radiatorLoss" text="Radiator cooling loss"/>
+        <text name="ads_lab_tier" text="Tier"/>
+        <text name="ads_lab_greaseHint" text="Changing the grease type replaces the entire mixture. Changing only the level keeps the current mixture."/>
+        <text name="ads_lab_airFilterHint" text="Total clogging follows permanent clogging up and cannot fall below it."/>
+        <text name="ads_lab_vehicle" text="Vehicle"/>
+        <text name="ads_lab_service" text="Service"/>
+        <text name="ads_lab_workshop" text="Open self-service workshop"/>
+        <text name="ads_lab_effectNotice" text="* Manual effects can be saved with the vehicle. Remove them after testing. Clearing them leaves natural effects in place."/>
+        <text name="ads_lab_scenarios" text="Scenarios"/>
+        <text name="ads_lab_tools" text="Tools"/>
+        <text name="ads_lab_search" text="Search by name, group or ID"/>
+        <text name="ads_lab_hours" text="%.1f operating hours"/>
+        <text name="ads_lab_empty" text="No matching entries for this machine"/>
+        <text name="ads_lab_notice" text="Changes affect the selected machine. Use a copy of your savegame for testing."/>
+        <text name="ads_lab_resource" text="Ресурс"/>
+        <text name="ads_lab_stress" text="Stress"/>
+        <text name="ads_lab_defect" text="Defective part"/>
+        <text name="ads_lab_enabled" text="Active"/>
+        <text name="ads_lab_progress" text="Breakdown progress"/>
+        <text name="ads_lab_value" text="Value"/>
+        <text name="ads_lab_invalid" text="Enter a number within the displayed range."/>
+        <text name="ads_lab_parameters" text="Additional parameters (key=value)"/>
+        <text name="ads_lab_inject" text="Apply test effect"/>
+        <text name="ads_lab_remove" text="Remove"/>
+        <text name="ads_lab_apply" text="Apply"/>
+        <text name="ads_lab_clear" text="Clear test effects"/>
+        <text name="ads_lab_refresh" text="Refresh"/>
+        <text name="ads_lab_confirm" text="Apply this action to the selected machine?"/>
+        <text name="ads_lab_done" text="Applied"/>
+        <text name="ads_lab_failed" text="Action failed"/>
+        <text name="ads_lab_pending" text="Waiting for the server…"/>
+        <text name="ads_lab_unavailable" text="Target or action unavailable. Reopen Test Lab."/>
+        <text name="ads_lab_allParts" text="Set remaining life of all components"/>
+        <text name="ads_lab_allPartsHint" text="Sets all installed standard components to the same remaining life. Tyres are edited individually."/>
+        <text name="ads_lab_setup" text="Vehicle setup"/>
+        <text name="ads_lab_points" text="Service point editor"/>
+        <text name="ads_lab_spawn" text="Spawn a test vehicle"/>
+        <text name="ads_lab_model" text="Shop category or model"/>
+        <text name="ads_lab_spawnNext" text="Spawn next vehicle in category"/>
+        <text name="ads_lab_spawnClear" text="Remove unused test vehicles"/>
+        <text name="ads_lab_debug" text="Toggle global ADS debug mode"/>
+        <text name="ads_lab_info" text="Vehicle debug report"/>
+        <text name="ads_lab_profile" text="Construction profile"/>
+        <text name="ads_lab_tyres" text="Wheels and tyres"/>
+        <text name="ads_lab_zones" text="Inspection zones"/>
+        <text name="ads_lab_draw" text="Show inspection points"/>
+        <text name="ads_lab_hide" text="Hide inspection points"/>
+        <text name="ads_lab_toolbox" text="Onboard tool box"/>
+        <text name="ads_lab_implements" text="Attached implement effects"/>
+        <text name="ads_lab_serviceState" text="Current service"/>
+        <text name="ads_lab_log" text="Service history"/>
+        <text name="ads_lab_warranty" text="Warranty"/>
+        <text name="ads_lab_queue" text="Dealer queue"/>
+        <text name="ads_lab_hydraulics" text="Hydraulic consumers"/>
+        <text name="ads_lab_simulation" text="Hydraulic simulation"/>
+        <text name="ads_lab_harvest" text="Harvest systems"/>
+        <text name="ads_lab_traceOn" text="Trace starter attempts"/>
+        <text name="ads_lab_traceOff" text="Stop starter tracing"/>
+        <text name="ads_lab_fanOn" text="Start fan reversal"/>
+        <text name="ads_lab_fanOff" text="Stop fan reversal"/>
+        <text name="ads_lab_worker" text="AI worker status"/>
+        <text name="ads_lab_parts" text="Spawn a spare part"/>
+        <text name="ads_lab_partId" text="Component ID and tier, e.g. alternator OEM"/>
+        <text name="ads_lab_randomParts" text="Randomize components"/>
+        <text name="ads_lab_randomFluids" text="Randomize consumables"/>
+        <text name="ads_lab_section_editors" text="Editors"/>
+        <text name="ads_lab_section_reports" text="Diagnostic reports"/>
+        <text name="ads_lab_section_workshop" text="Service and warranty"/>
+        <text name="ads_lab_section_checks" text="Live checks"/>
+        <text name="ads_lab_section_preparation" text="Test preparation"/>
+        <text name="ads_lab_toolTarget" text="Target"/>
+        <text name="ads_lab_scope_session" text="Test vehicles in this session"/>
+        <text name="ads_lab_scope_global" text="All ADS machines"/>
+        <text name="ads_lab_scope_dealer" text="Dealer workshop"/>
+        <text name="ads_lab_toolsHint" text="Select a tool to see what it does. Sit in the machine to access its diagnostic reports."/>
+        <text name="ads_lab_toolsEmpty" text="Sit in an ADS vehicle to access diagnostic tools."/>
+        <text name="ads_lab_openTool" text="Open editor"/>
+        <text name="ads_lab_refreshReport" text="Refresh report"/>
+        <text name="ads_lab_reportError" text="Could not generate the report. See log.txt for details."/>
+        <text name="ads_lab_reportEmpty" text="No readings are available for this report."/>
+        <text name="ads_lab_printReport" text="Print report to console"/>
+        <text name="ads_lab_pointMarkers" text="Inspection point markers"/>
+        <text name="ads_lab_starterLog" text="Starter tracing"/>
+        <text name="ads_lab_fanCycle" text="Cooling fan reversal"/>
+        <text name="ads_lab_enableDebug" text="Enable debug mode"/>
+        <text name="ads_lab_disableDebug" text="Disable debug mode"/>
+        <text name="ads_lab_debugEnabled" text="Global ADS debug mode is on."/>
+        <text name="ads_lab_debugDisabled" text="Global ADS debug mode is off."/>
+        <text name="ads_lab_sessionConfirm" text="This action applies to the session. Check the target before confirming."/>
+        <text name="ads_lab_machineConfirm" text="This action can affect your savegame. Use a test copy."/>
+        <text name="ads_lab_tool_setup" text="Close Test Lab and open the construction editor for this machine. Check its equipment and adjust its ADS profile."/>
+        <text name="ads_lab_tool_points" text="Close Test Lab and open the editor for positioning the machine’s service points."/>
+        <text name="ads_lab_tool_info" text="Check the vehicle type, store categories and capabilities that ADS detected."/>
+        <text name="ads_lab_tool_profile" text="Check construction settings, the matching catalog entry and where each value came from."/>
+        <text name="ads_lab_tool_tyres" text="Identify wheel mounts and tyre assets for the current configuration."/>
+        <text name="ads_lab_tool_zones" text="Check which components belong to each inspection zone, how long a scan takes and which depths are available."/>
+        <text name="ads_lab_tool_toolbox" text="Inspect the onboard storage slots and contents. Check why a held item cannot be stored."/>
+        <text name="ads_lab_tool_implements" text="Check attached implements, their breakdowns, test effects and front loader components."/>
+        <text name="ads_lab_tool_hydraulics" text="Inspect hydraulic movements, their control inputs, stroke protection and heat generation."/>
+        <text name="ads_lab_tool_simulation" text="Inspect the pump configuration, data sources and current hydraulic circuit state."/>
+        <text name="ads_lab_tool_harvest" text="Inspect the harvesting profile and recent drive, crop processing and unloading activity."/>
+        <text name="ads_lab_tool_worker" text="Check what a hired worker would service and why the worker might refuse."/>
+        <text name="ads_lab_tool_serviceState" text="Inspect the current workshop order and service state of this machine."/>
+        <text name="ads_lab_tool_log" text="Read the machine’s service history and find the entries for your test."/>
+        <text name="ads_lab_tool_warranty" text="Check warranty coverage and the reasons it may have ended."/>
+        <text name="ads_lab_tool_queue" text="Check the dealer’s current queues for inspections and workshop jobs."/>
+        <text name="ads_lab_tool_pointMarkers" text="Show service points on the machine to check their positions in the world. Hide the markers when finished."/>
+        <text name="ads_lab_tool_starterLog" text="Log starter attempts, motor state changes and starter wear for this machine. Stop ends the current trace."/>
+        <text name="ads_lab_tool_fanCycle" text="Test the installed reversible fan and check how much dirt it removes from the radiator and air intake."/>
+        <text name="ads_lab_tool_debug" text="Toggle global ADS diagnostics for all machines until you switch them back."/>
+        <text name="ads_lab_spawnOnFoot" text="Leave the vehicle and open Test Lab beside it to place a test vehicle."/>
+        <text name="ads_lab_tool_spawn" text="Stand on foot facing open ground. Enter a model or shop category such as cultivators. Test vehicles are not saved."/>
+        <text name="ads_lab_tool_spawnNext" text="Load the next model in the last category at the same spot. Leave and detach the previous vehicle first."/>
+        <text name="ads_lab_tool_spawnClear" text="Remove unused vehicles created by ads_spawn and end the current category sequence. Vehicles in use stay in the world."/>
+        <text name="ads_lab_tool_parts" text="Create a parts box for this machine. Enter the component ID and one tier from OEM, AFTERMARKET, PREMIUM or USED."/>
+        <text name="ads_lab_tool_randomParts" text="Replace the resource and stress of every installed component with random values."/>
+        <text name="ads_lab_tool_randomFluids" text="Randomize applicable consumable levels, quality, clogging and battery health."/>
+        <text name="ads_lab_console" text="See the game console or log.txt for command output."/>
+        <text name="ads_lab_effect_alternator_charge_dropout_effect" text="Alternator charging dropout"/>
+        <text name="ads_lab_effect_alternator_bearing_noise_effect" text="Alternator bearing noise"/>
+        <text name="ads_lab_effect_alternator_output_modifier" text="Alternator output"/>
+        <text name="ads_lab_effect_brake_force_modifier" text="Braking force"/>
+        <text name="ads_lab_effect_breakdown_probabilities_modifier" text="Breakdown likelihood"/>
+        <text name="ads_lab_effect_coolant_pump_bearing_noise_effect" text="Coolant pump bearing noise"/>
+        <text name="ads_lab_effect_coolant_leak_rate_modifier" text="Coolant leak rate"/>
+        <text name="ads_lab_effect_cvt_max_ratio_modifier" text="CVT ratio limit"/>
+        <text name="ads_lab_effect_cvt_pressure_drop_chance" text="CVT pressure drops"/>
+        <text name="ads_lab_effect_cvt_slip_effect" text="CVT slip"/>
+        <text name="ads_lab_effect_exhaust_smoke_effect" text="Exhaust smoke"/>
+        <text name="ads_lab_effect_electrical_contact_resistance_effect" text="Electrical contact resistance"/>
+        <text name="ads_lab_effect_empty_effect" text="Empty effect"/>
+        <text name="ads_lab_effect_engine_failure" text="Engine failure"/>
+        <text name="ads_lab_effect_engine_hard_start_modifier" text="Hard starting"/>
+        <text name="ads_lab_effect_engine_max_heat_modifier" text="Engine heating limit"/>
+        <text name="ads_lab_effect_engine_hesitation_chance" text="Engine hesitation"/>
+        <text name="ads_lab_effect_engine_knocking_noise_effect" text="Engine knocking"/>
+        <text name="ads_lab_effect_engine_lubrication_level_modifier" text="Engine lubrication"/>
+        <text name="ads_lab_effect_engine_heat_modifier" text="Extra engine heat"/>
+        <text name="ads_lab_effect_engine_deposit_rate_modifier" text="Engine deposit formation"/>
+        <text name="ads_lab_effect_oil_contamination_rate_modifier" text="Oil contamination rate"/>
+        <text name="ads_lab_effect_engine_limp_effect" text="Engine limp mode"/>
+        <text name="ads_lab_effect_engine_seizure_chance" text="Engine seizure likelihood"/>
+        <text name="ads_lab_effect_engine_stalls_chance" text="Engine stalling"/>
+        <text name="ads_lab_effect_engine_torque_modifier" text="Engine torque"/>
+        <text name="ads_lab_effect_fan_clutch_modifier" text="Cooling fan clutch performance"/>
+        <text name="ads_lab_effect_fan_clutch_noise_effect" text="Cooling fan clutch noise"/>
+        <text name="ads_lab_effect_fuel_pump_ticking_noise_effect" text="Fuel pump ticking"/>
+        <text name="ads_lab_effect_gearbox_whine_noise_effect" text="Gearbox whine"/>
+        <text name="ads_lab_effect_final_drive_whine_noise_effect" text="Final drive whine"/>
+        <text name="ads_lab_effect_fuel_consumption_modifier" text="Fuel consumption"/>
+        <text name="ads_lab_effect_gear_stage_unavailable_effect" text="Unavailable gear"/>
+        <text name="ads_lab_effect_gear_rejection_chance" text="Gear disengagement"/>
+        <text name="ads_lab_effect_gear_shift_failure_chance" text="Gear shift failure"/>
+        <text name="ads_lab_effect_hydraulic_hold_drift_effect" text="Hydraulic load drift"/>
+        <text name="ads_lab_effect_hydraulic_oil_consumption_modifier" text="Hydraulic oil loss"/>
+        <text name="ads_lab_effect_transmission_oil_consumption_modifier" text="Transmission oil loss"/>
+        <text name="ads_lab_effect_hydraulic_oil_burst_loss" text="Sudden hydraulic oil loss"/>
+        <text name="ads_lab_effect_hydraulic_pump_leakage_effect" text="Internal hydraulic pump leakage"/>
+        <text name="ads_lab_effect_hydraulic_pump_delivery_loss" text="Hydraulic pump delivery loss"/>
+        <text name="ads_lab_effect_hydraulic_valve_leakage_effect" text="Internal hydraulic valve leakage"/>
+        <text name="ads_lab_effect_hydraulic_relief_pressure_loss" text="Hydraulic relief pressure loss"/>
+        <text name="ads_lab_effect_hydraulic_valve_block_failed" text="Hydraulic valve block failure"/>
+        <text name="ads_lab_effect_hitch_cylinder_leakage_effect" text="Hitch cylinder leakage"/>
+        <text name="ads_lab_effect_work_equipment_cylinder_leakage_effect" text="Boom cylinder leakage"/>
+        <text name="ads_lab_effect_hydraulic_hose_leakage_effect" text="Hydraulic hose leakage"/>
+        <text name="ads_lab_effect_hydraulic_valve_opening_loss" text="Hydraulic valve travel loss"/>
+        <text name="ads_lab_effect_hydraulic_heat_modifier" text="Extra hydraulic heat"/>
+        <text name="ads_lab_effect_hydraulic_speed_modifier" text="Hydraulic operating speed"/>
+        <text name="ads_lab_effect_work_equipment_speed_modifier" text="Boom speed"/>
+        <text name="ads_lab_effect_hitch_speed_modifier" text="Hitch speed"/>
+        <text name="ads_lab_effect_work_equipment_hold_drift_effect" text="Boom drift"/>
+        <text name="ads_lab_effect_work_equipment_backlash_effect" text="Boom joint play"/>
+        <text name="ads_lab_effect_work_equipment_sticking_effect" text="Boom sticking"/>
+        <text name="ads_lab_effect_idle_hunting_effect" text="Unstable idle"/>
+        <text name="ads_lab_effect_lights_failure" text="Lighting failure"/>
+        <text name="ads_lab_effect_lights_flicker_chance" text="Lights flickering"/>
+        <text name="ads_lab_effect_lights_brownout_effect" text="Lights dimming"/>
+        <text name="ads_lab_effect_electrical_consumer_load_modifier" text="Electrical consumer load"/>
+        <text name="ads_lab_effect_max_speed_modifier" text="Maximum speed limit"/>
+        <text name="ads_lab_effect_motor_oil_consumption_modifier" text="Engine oil consumption"/>
+        <text name="ads_lab_effect_paint_wear_rate_modifier" text="Paint wear rate"/>
+        <text name="ads_lab_effect_transmission_engagement_lag_and_harsh_effect" text="Delayed or harsh gear engagement"/>
+        <text name="ads_lab_effect_pto_auto_disengage_chance" text="Unexpected PTO disengagement"/>
+        <text name="ads_lab_effect_pto_failure" text="PTO failure"/>
+        <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
+        <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
+        <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
+        <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
+        <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
+        <text name="ads_lab_effect_thermostat_intermittent_stick_effect" text="Intermittent thermostat sticking"/>
+        <text name="ads_lab_effect_thermostat_max_opening_limit" text="Thermostat maximum opening"/>
+        <text name="ads_lab_effect_thermostat_min_opening_limit" text="Thermostat minimum opening"/>
+        <text name="ads_lab_effect_thermostat_response_modifier" text="Thermostat response"/>
+        <text name="ads_lab_effect_thermostat_stuck_effect" text="Stuck thermostat"/>
+        <text name="ads_lab_effect_transmission_max_heat_modifier" text="Transmission heating limit"/>
+        <text name="ads_lab_effect_transmission_heat_modifier" text="Extra transmission heat"/>
+        <text name="ads_lab_effect_clutch_slip_effect" text="Clutch slip"/>
+        <text name="ads_lab_effect_torque_converter_lockup_slip_effect" text="Torque converter lockup slip"/>
+        <text name="ads_lab_effect_transmission_internal_drag_effect" text="Internal transmission drag"/>
+        <text name="ads_lab_effect_drive_axle_drag_effect" text="Drive axle drag"/>
+        <text name="ads_lab_effect_drive_axle_torque_interruption_effect" text="Drive axle torque interruptions"/>
+        <text name="ads_lab_effect_final_drive_torque_transfer_loss_effect" text="Final drive torque loss"/>
+        <text name="ads_lab_effect_turbo_whistle_noise_effect" text="Turbo whistle"/>
+        <text name="ads_lab_effect_unloading_auger_failure" text="Unloading auger failure"/>
+        <text name="ads_lab_effect_unloading_speed_modifier" text="Unloading speed"/>
+        <text name="ads_lab_effect_valve_train_noise_effect" text="Valve train noise"/>
+        <text name="ads_lab_effect_vibration_noise_effect" text="Vibration noise"/>
+        <text name="ads_lab_effect_wheel_hub_bearing_noise_effect" text="Wheel bearing noise"/>
+        <text name="ads_lab_effect_wheel_seizure_effect" text="Wheel seizure"/>
+        <text name="ads_lab_effect_wheel_seizure_grind_noise_effect" text="Seized wheel grinding noise"/>
+        <text name="ads_lab_effect_yield_reduction_modifier" text="Harvest yield loss"/>
+        <text name="ads_lab_effect_harvest_work_speed_modifier" text="Harvesting speed"/>
+        <text name="ads_lab_effect_harvest_processing_failure" text="Harvest processing failure"/>
+        <text name="ads_lab_effect_forage_discharge_failure" text="Forage discharge failure"/>
+        <text name="ads_lab_effect_harvest_conveyor_failure" text="Harvest conveyor failure"/>
+        <text name="ads_lab_effect_harvest_tipper_speed_modifier" text="Hopper tipping speed"/>
+        <text name="ads_lab_effect_harvest_tipper_failure" text="Hopper tipping failure"/>
+        <text name="ads_lab_effect_cotton_module_unloading_speed_modifier" text="Cotton module unloading speed"/>
+        <text name="ads_lab_effect_cotton_module_forming_failure" text="Cotton module forming failure"/>
+        <text name="ads_lab_effect_cotton_module_unloading_failure" text="Cotton module unloading failure"/>
+        <text name="ads_lab_effect_transmission_ratio_modifier" text="Transmission ratio adjustment"/>
+        <text name="ads_lab_effect_component_wear_rate_modifier" text="Component wear rate"/>
+        <text name="ads_lab_effect_implement_draft_force_modifier" text="Implement draft force"/>
+        <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Implement working speed limit"/>
+        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Implement transport speed limit"/>
+        <text name="ads_lab_effect_implement_work_area_skip" text="Work area skips"/>
+        <text name="ads_lab_effect_implement_side_pull" text="Implement side pull"/>
+        <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Implement hydraulic speed"/>
+        <text name="ads_lab_effect_implement_hydraulic_leak_rate" text="Implement hydraulic leak rate"/>
+        <text name="ads_lab_effect_implement_seed_usage_modifier" text="Seed usage"/>
+        <text name="ads_lab_description_alternator_charge_dropout_effect" text="Charging briefly cuts out while the engine is running. The value is the average interval between dropouts in minutes."/>
+        <text name="ads_lab_description_alternator_bearing_noise_effect" text="Adds alternator bearing noise while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
+        <text name="ads_lab_description_alternator_output_modifier" text="Reduces the alternator’s available output. A larger reduction leaves less current for electrical loads and battery charging."/>
+        <text name="ads_lab_description_brake_force_modifier" text="Weakens the service brakes. The value is the reduction applied to braking input, so the machine takes longer to stop."/>
+        <text name="ads_lab_description_breakdown_probabilities_modifier" text="This placeholder currently only writes a debug message. The value has no effect on breakdown probability."/>
+        <text name="ads_lab_description_coolant_pump_bearing_noise_effect" text="Adds coolant pump bearing noise while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
+        <text name="ads_lab_description_coolant_leak_rate_modifier" text="Adds a coolant leak. The value is the extra share of full coolant capacity lost over one configured maintenance interval."/>
+        <text name="ads_lab_description_cvt_max_ratio_modifier" text="Limits how far the CVT can shift toward its fastest ratio as speed rises. Higher values restrict the usable high-speed range more."/>
+        <text name="ads_lab_description_cvt_pressure_drop_chance" text="While driving a CVT, brief pressure drops force a shorter ratio and add transmission heat. The value is the average interval between incidents in minutes."/>
+        <text name="ads_lab_description_cvt_slip_effect" text="Makes the CVT slip. The engine can rev without a matching increase in speed, less torque reaches the wheels under load and the transmission heats up. Higher values increase slip."/>
+        <text name="ads_lab_description_exhaust_smoke_effect" text="Adds visible exhaust puffs while the engine runs. Higher values increase the size and frequency of the puffs."/>
+        <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
+        <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
+        <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
+        <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
+        <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
+        <text name="ads_lab_description_engine_lubrication_level_modifier" text="Subtracts from the effective engine lubrication level. A value of −0.2 lowers lubrication by 20 percentage points before the minimum is applied."/>
+        <text name="ads_lab_description_engine_heat_modifier" text="Adds engine heat under load, as with poor lubrication. A higher value produces more extra heat at the same load."/>
+        <text name="ads_lab_description_engine_deposit_rate_modifier" text="Speeds up engine deposit formation at idle. Higher values make deposits build faster while the machine sits running at light load."/>
+        <text name="ads_lab_description_oil_contamination_rate_modifier" text="Makes the running engine generate contaminants in its oil more quickly. Higher values accelerate contamination and can load the oil filter faster."/>
+        <text name="ads_lab_description_engine_limp_effect" text="Caps the accelerator input in limp mode. The value lowers the maximum allowed input, which can drop as low as 20%."/>
+        <text name="ads_lab_description_engine_seizure_chance" text="Can seize a running engine, stopping it and preventing a restart. The value is the average engine running time to seizure in minutes."/>
+        <text name="ads_lab_description_engine_stalls_chance" text="The engine can stall while running under player control. The value is the average running time between stalls in minutes."/>
+        <text name="ads_lab_description_engine_torque_modifier" text="Scales the engine’s torque curve. A negative value weakens the engine under load and a positive value increases torque."/>
+        <text name="ads_lab_description_fan_clutch_modifier" text="Reduces cooling fan effectiveness when the fan is called on. A larger reduction weakens airflow through the radiator."/>
+        <text name="ads_lab_description_fan_clutch_noise_effect" text="Adds fan clutch noise while the engine runs. The value controls the volume."/>
+        <text name="ads_lab_description_fuel_pump_ticking_noise_effect" text="Adds fuel pump ticking while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
+        <text name="ads_lab_description_gearbox_whine_noise_effect" text="Adds gearbox whine while driving with the engine running. The value controls its volume and the pitch rises with travel speed."/>
+        <text name="ads_lab_description_final_drive_whine_noise_effect" text="Adds final drive whine while driving with the engine running. The value controls its volume and the pitch rises with travel speed."/>
+        <text name="ads_lab_description_fuel_consumption_modifier" text="Changes the rate at which the running engine uses fuel. Compare consumption at the same speed and load."/>
+        <text name="ads_lab_description_gear_stage_unavailable_effect" text="Blocks a share of the stages in a stepped transmission. Any positive value blocks at least one stage and a value of 1 blocks all stages."/>
+        <text name="ads_lab_description_gear_rejection_chance" text="Under heavy load, the transmission may briefly jump out of gear into neutral. The value is the average interval between incidents in minutes at that load."/>
+        <text name="ads_lab_description_gear_shift_failure_chance" text="A requested shift may fail and briefly block further shifts. The value is the probability per attempt, with 1 meaning every attempt fails."/>
+        <text name="ads_lab_description_hydraulic_hold_drift_effect" text="A raised implement can slowly sink on the rear three-point hitch without a lower command. A higher value increases the drift."/>
+        <text name="ads_lab_description_hydraulic_oil_consumption_modifier" text="Raises oil loss in the working hydraulic circuit. It draws from shared UTTO or the separate hydraulic tank, depending on the machine."/>
+        <text name="ads_lab_description_transmission_oil_consumption_modifier" text="Raises oil loss from the transmission. It drains UTTO even on machines with a separate hydraulic tank."/>
+        <text name="ads_lab_description_hydraulic_oil_burst_loss" text="Simulates a burst hose while the engine runs. A value of 0.1 drains 10% of the hydraulic circuit’s full oil capacity per second. Stopping the engine stops the leak."/>
+        <text name="ads_lab_description_hydraulic_pump_leakage_effect" text="Oil bypasses internally in the pump, reducing useful flow and adding heat under load. The value is the leakage fraction at relief pressure."/>
+        <text name="ads_lab_description_hydraulic_pump_delivery_loss" text="The pump delivers less flow at any pressure, slowing hydraulic functions. The value is the fraction of pump delivery lost."/>
+        <text name="ads_lab_description_hydraulic_valve_leakage_effect" text="Oil bypasses inside the valve block, slowing loaded functions and heating the oil. The value is the fraction of function flow lost at relief pressure."/>
+        <text name="ads_lab_description_hydraulic_relief_pressure_loss" text="The relief valve opens at a lower pressure, so heavy loads may stop lifting. The value is the fraction subtracted from the normal relief pressure."/>
+        <text name="ads_lab_description_hydraulic_valve_block_failed" text="At 1 the valve block fails open. The working circuit loses pressure and may be unable to lift loads."/>
+        <text name="ads_lab_description_hitch_cylinder_leakage_effect" text="Oil bypasses the hitch cylinder piston, slowing lifts under load. The value is the flow fraction lost at relief pressure. At 1 the hitch cannot lift."/>
+        <text name="ads_lab_description_work_equipment_cylinder_leakage_effect" text="Oil bypasses the boom cylinder piston, slowing lifts under load. The value is the flow fraction lost at relief pressure. At 1 the boom cannot lift."/>
+        <text name="ads_lab_description_hydraulic_hose_leakage_effect" text="The hose loses useful flow under pressure. The value is the fraction of function flow lost at relief pressure. At 1 the full flow is lost."/>
+        <text name="ads_lab_description_hydraulic_valve_opening_loss" text="The valve opens less, restricting flow and slowing work functions. The value is the fraction of flow held back at any pressure."/>
+        <text name="ads_lab_description_hydraulic_heat_modifier" text="The running hydraulic pump adds more heat to the oil. The value is the extra fraction of pump heat, so 1 doubles that contribution."/>
+        <text name="ads_lab_description_hydraulic_speed_modifier" text="Hydraulic work functions move more slowly when operated. More negative values reduce speed further."/>
+        <text name="ads_lab_description_work_equipment_speed_modifier" text="The boom moves more slowly when commanded. More negative values reduce its speed further."/>
+        <text name="ads_lab_description_hitch_speed_modifier" text="The hitch moves more slowly when operated. More negative values reduce its speed further."/>
+        <text name="ads_lab_description_work_equipment_hold_drift_effect" text="A raised boom can sink when the control is released. The value is the fraction of holding strength lost."/>
+        <text name="ads_lab_description_work_equipment_backlash_effect" text="The boom hesitates when you reverse its movement, simulating play in its joints. The value is the reversal delay in milliseconds."/>
+        <text name="ads_lab_description_work_equipment_sticking_effect" text="The boom can bind and then move in jerks while being operated. Higher values make the sticking stronger."/>
+        <text name="ads_lab_description_idle_hunting_effect" text="With the engine running and the vehicle stopped, idle speed oscillates. The value sets the swing as a fraction of normal idle RPM."/>
+        <text name="ads_lab_description_lights_failure" text="Switches the vehicle lights off and blocks them from being turned back on while the failure is active."/>
+        <text name="ads_lab_description_lights_flicker_chance" text="Lights that are on flicker intermittently while the engine runs. The value is the mean interval in minutes, so lower positive values flicker more often."/>
+        <text name="ads_lab_description_lights_brownout_effect" text="At 1 the lights shut off as if supply voltage had dropped too far. They stay off until the effect clears."/>
+        <text name="ads_lab_description_electrical_consumer_load_modifier" text="Scales the electrical current drawn by the affected consumer while it is on. At 1 the draw is normal and at 0 it is cut entirely."/>
+        <text name="ads_lab_description_max_speed_modifier" text="Lowers the vehicle's maximum driving speed. The value is the fraction cut from the normal speed limit."/>
+        <text name="ads_lab_description_motor_oil_consumption_modifier" text="The engine uses oil faster as it runs. The value is the added fraction of normal consumption, so 1 doubles the rate."/>
+        <text name="ads_lab_description_paint_wear_rate_modifier" text="Paint wears more slowly during normal use. Higher values reduce the rate further, up to 90% with the standard configuration."/>
+        <text name="ads_lab_description_transmission_engagement_lag_and_harsh_effect" text="A shift may pause in neutral, then engage abruptly. The value is the chance per shift. At 1 or above the shift is blocked."/>
+        <text name="ads_lab_description_pto_auto_disengage_chance" text="A running PTO implement may disengage unexpectedly. The value is the mean interval in minutes, so lower positive values cause more frequent dropouts."/>
+        <text name="ads_lab_description_pto_failure" text="Forces PTO-driven equipment to disengage whenever it is switched on while the failure is active."/>
+        <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
+        <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
+        <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
+        <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
+        <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
+        <text name="ads_lab_description_thermostat_intermittent_stick_effect" text="While adjusting, the thermostat may briefly jam at its current opening. The value is the mean time in minutes spent adjusting before a jam."/>
+        <text name="ads_lab_description_thermostat_max_opening_limit" text="Limits how far the thermostat opens. A lower value reduces coolant flow through the radiator when hot and can raise engine temperature."/>
+        <text name="ads_lab_description_thermostat_min_opening_limit" text="Keeps the thermostat partly open when the engine is cold. A higher minimum sends more coolant through the radiator and slows warm-up."/>
+        <text name="ads_lab_description_thermostat_response_modifier" text="The thermostat opens and closes more slowly as temperature changes. More negative values slow its response further."/>
+        <text name="ads_lab_description_thermostat_stuck_effect" text="A negative value jams the thermostat shut and can cause overheating. A positive value holds it fully open and slows engine warm-up."/>
+        <text name="ads_lab_description_transmission_max_heat_modifier" text="Raises or lowers the maximum rate at which the transmission generates heat under load. Compare oil temperature while driving under load."/>
+        <text name="ads_lab_description_transmission_heat_modifier" text="Adds transmission heat in proportion to existing heat generation and engine load. At full engine load, 0.25 adds a quarter more heat."/>
+        <text name="ads_lab_description_clutch_slip_effect" text="Higher values prolong clutch slip when pulling away or engaging a gear. A wet powershift clutch pack also adds heat to the transmission oil."/>
+        <text name="ads_lab_description_torque_converter_lockup_slip_effect" text="When travelling in gear at sufficient speed and load, lockup slip reduces drive torque and adds heat. A higher value makes the slip more severe."/>
+        <text name="ads_lab_description_transmission_internal_drag_effect" text="Internal friction saps drive torque and adds heat while driving in gear. A higher value increases the losses."/>
+        <text name="ads_lab_description_drive_axle_drag_effect" text="A dragging drive axle reduces drive torque while moving in gear. Torque loss increases with speed and effect strength."/>
+        <text name="ads_lab_description_drive_axle_torque_interruption_effect" text="While moving under load, the driveline may briefly lose torque with an audible clunk. The value is the average interval in minutes of loaded driving."/>
+        <text name="ads_lab_description_final_drive_torque_transfer_loss_effect" text="Reduces the torque transmitted to the wheels through the final drive. The value is the share of drive torque lost."/>
+        <text name="ads_lab_description_turbo_whistle_noise_effect" text="A higher value makes the turbo whistle louder. Press the accelerator with the engine running to hear it."/>
+        <text name="ads_lab_description_unloading_auger_failure" text="Blocks crop discharge through the unloading auger. Try unloading with crop in the tank to see the failure."/>
+        <text name="ads_lab_description_unloading_speed_modifier" text="Changes the rate of crop discharge while unloading. A value of −0.3 cuts the normal discharge rate by 30%."/>
+        <text name="ads_lab_description_valve_train_noise_effect" text="Adds valve train noise while the engine is running. Higher values make it louder, and the pitch rises with engine speed."/>
+        <text name="ads_lab_description_vibration_noise_effect" text="Adds an audible vibration while driving. Higher values make it louder, and the sound changes with road speed."/>
+        <text name="ads_lab_description_wheel_hub_bearing_noise_effect" text="Adds a wheel bearing hum while driving. Higher values make it louder, and the pitch rises with road speed."/>
+        <text name="ads_lab_description_wheel_seizure_effect" text="Removes drive torque from one wheel and applies braking resistance. Higher values strengthen the braking and resistance to rotation."/>
+        <text name="ads_lab_description_wheel_seizure_grind_noise_effect" text="Plays a grinding sound while driving to simulate a seized wheel. A higher value makes the grinding louder."/>
+        <text name="ads_lab_description_yield_reduction_modifier" text="Reduces the crop collected from the same harvested area. A value of −0.15 means 15% less crop."/>
+        <text name="ads_lab_description_harvest_work_speed_modifier" text="Lowers the harvester's speed limit while its harvesting mechanism is on. The value is the reduction from the normal working speed limit."/>
+        <text name="ads_lab_description_harvest_processing_failure" text="Stops the harvesting mechanism and attached headers. While the failure is active, the harvester cannot be switched on for harvesting."/>
+        <text name="ads_lab_description_forage_discharge_failure" text="Blocks chopped crop from leaving the forage harvester's discharge spout. Try harvesting into a trailer to observe the loss of flow."/>
+        <text name="ads_lab_description_harvest_conveyor_failure" text="Blocks crop discharge through the harvesting conveyor. Try unloading or discharging into a trailer with a conveyor-equipped harvester."/>
+        <text name="ads_lab_description_harvest_tipper_speed_modifier" text="Slows the hopper's tipping motion during unloading. At −0.3, the mechanism moves at 70% of its normal speed."/>
+        <text name="ads_lab_description_harvest_tipper_failure" text="Stops the unloading hopper's tipping mechanism. Try tipping the hopper to see that it will not move."/>
+        <text name="ads_lab_description_cotton_module_unloading_speed_modifier" text="Slows the mechanism that unloads cotton modules. At −0.3, it moves at 70% of its normal speed."/>
+        <text name="ads_lab_description_cotton_module_forming_failure" text="Prevents the harvester from forming a new cotton module, even with a full chamber."/>
+        <text name="ads_lab_description_cotton_module_unloading_failure" text="Prevents the unloading mechanism from ejecting a formed cotton module. Try unloading once a module is ready."/>
+        <text name="ads_lab_description_transmission_ratio_modifier" text="Changes how much torque the effective gear ratio delivers to the wheels in the affected speed range. Positive values add wheel torque and negative values reduce it."/>
+        <text name="ads_lab_description_component_wear_rate_modifier" text="Multiplies the wear rate of the affected component when it accumulates wear. A value of 1 keeps the normal rate, 0.5 halves it, and 2 doubles it."/>
+        <text name="ads_lab_description_implement_draft_force_modifier" text="Increases the force needed to pull the implement through the soil. At 0.5, the implement needs 50% more draft force while working."/>
+        <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Lowers the implement's normal speed limit while working. A negative value gives the size of the reduction."/>
+        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Caps the tractor's transport speed while the attached implement is out of work. More negative values lower the cap further."/>
+        <text name="ads_lab_description_implement_work_area_skip" text="Leaves untreated strips, intermittent gaps, or both, depending on the skip mode. Higher values widen strips or make gaps more frequent and longer."/>
+        <text name="ads_lab_description_implement_side_pull" text="Pulls the lowered implement sideways while working in contact with the ground. Positive values pull right, negative values pull left, and magnitude sets the strength."/>
+        <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Slows hydraulic movements such as folding or lifting. More negative values slow the implement's movements further."/>
+        <text name="ads_lab_description_implement_hydraulic_leak_rate" text="An attached implement drains oil from the tractor's hydraulic circuit. The value adds a fraction of the normal oil consumption rate."/>
+        <text name="ads_lab_description_implement_seed_usage_modifier" text="Increases seed use while sowing the same area. At 0.25, the seeder uses 25% more seed."/>
+        <text name="ads_lab_state_cold_engine" text="Cold engine"/>
+        <text name="ads_lab_state_dead_battery" text="Discharged battery"/>
+        <text name="ads_lab_state_voltage_sag" text="Voltage drop"/>
+        <text name="ads_lab_state_insufficient_air_supply" text="Restricted air supply"/>
+        <text name="ads_lab_state_insufficient_fuel_supply" text="Restricted fuel supply"/>
+        <text name="ads_lab_state_overheat_protection" text="Overheat protection"/>
+        <text name="ads_lab_state_missing_air_filter" text="Missing air filter"/>
+        <text name="ads_lab_state_low_engine_lubrication" text="Poor engine lubrication"/>
+        <text name="ads_lab_state_low_hydraulic_lubrication" text="Poor hydraulic lubrication"/>
+        <text name="ads_lab_state_body_protective_treatment" text="Protective body coating"/>
+        <text name="ads_lab_state_field_transmission_tuning" text="Field transmission tuning"/>
+        <text name="ads_lab_state_transport_transmission_tuning" text="Transport transmission tuning"/>
+        <text name="ads_lab_state_engine_power_firmware" text="Power ECU tune"/>
+        <text name="ads_lab_state_engine_economy_firmware" text="Economy ECU tune"/>
+        <text name="ads_lab_state_lights_undervoltage" text="Low lighting voltage"/>
+        <text name="ads_lab_state_cab_climate_undervoltage" text="Low cab climate system voltage"/>
+        <text name="ads_lab_state_ecu_undervoltage" text="Low ECU voltage"/>
+        <text name="ads_lab_state_fuel_solenoid_undervoltage" text="Low fuel solenoid voltage"/>
+        <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
+        <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
+        <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
+        <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
+        <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>
+        <text name="ads_lab_state_low_separate_hydraulic_lubrication" text="Poor separate hydraulic circuit lubrication"/>
+        <text name="ads_lab_state_service_air_kit" text="Service air kit"/>
+        <text name="ads_lab_state_motor_oil_overfill" text="Engine oil overfill"/>
+        <text name="ads_lab_state_transmission_oil_overfill" text="Transmission oil overfill"/>
+        <text name="ads_lab_state_shared_oil_overfill" text="Shared circuit oil overfill"/>
+        <text name="ads_lab_state_hydraulic_auto_throttle" text="Hydraulic auto throttle"/>
+        <text name="ads_lab_catalog_components" text="Components"/>
+        <text name="ads_lab_catalog_minutes" text="min"/>
+        <text name="ads_lab_catalog_runtime_states" text="Runtime states"/>
+        <text name="ads_lab_catalog_manual_effects" text="Manual effects"/>
+        <text name="ads_lab_catalog_natural_effects" text="Resolved effects"/>
+        <text name="ads_lab_catalog_baseline" text="Normal operation"/>
+        <text name="ads_lab_catalog_effect_threshold" text="From %.0f%% — %s"/>
+        <text name="ads_lab_catalog_effect_sources" text="Sources — %s"/>
+        <text name="ads_lab_breakdown_cvt_addon_malfunction" text="CVT addon malfunction"/>
+        <text name="ads_lab_breakdown_fuel_filter_clogging" text="Clogged fuel filter"/>
+        <text name="ads_lab_breakdown_fuel_line_air_leak" text="Air in the fuel line"/>
+        <text name="ads_lab_breakdown_engine_seizure" text="Engine seizure"/>
+        <text name="ads_lab_breakdown_bearing_wear" text="Wheel bearing wear"/>
+        <text name="ads_lab_catalog_tyre_inner" text="Tyre — %s"/>
+        <text name="ads_lab_catalog_tyre_outer" text="Outer tyre — %s"/>
+        <text name="ads_lab_catalog_tyre_front_left" text="front left"/>
+        <text name="ads_lab_catalog_tyre_front_right" text="front right"/>
+        <text name="ads_lab_catalog_tyre_rear_left" text="rear left"/>
+        <text name="ads_lab_catalog_tyre_rear_right" text="rear right"/>
+        <text name="ads_test_lab_tool_deposits" text="Engine deposits"/>
+        <text name="ads_test_lab_tool_joints" text="Implement joint grease"/>
+        <text name="ads_test_lab_tool_bearings" text="Implement bearing grease"/>
+        <text name="ads_test_lab_tool_chain" text="Implement chain grease"/>
+        <text name="ads_test_lab_tool_fasteners" text="Implement fasteners"/>
+        <text name="ads_test_lab_tool_level" text="Level"/>
+        <text name="ads_test_lab_tool_quality" text="Condition"/>
+        <text name="ads_test_lab_tool_clogging" text="Clogging"/>
+        <text name="ads_test_lab_tool_permanent_clogging" text="Permanent clogging"/>
+        <text name="ads_test_lab_tool_health" text="Health"/>
+        <text name="ads_test_lab_tool_intake" text="Air intake"/>
+        <text name="ads_test_lab_tool_hours" text="Operating hours"/>
+        <text name="ads_test_lab_tool_hours_detail" text="Changes the hour meter. Existing service records keep their readings."/>
+        <text name="ads_test_lab_tool_dirt" text="Exterior dirt"/>
+        <text name="ads_test_lab_tool_fuel" text="Fuel or traction battery level"/>
+        <text name="ads_test_lab_tool_torque" text="Engine torque adjustment"/>
+        <text name="ads_test_lab_tool_torque_detail" text="Temporary ADS torque modifier. Set to 0% to remove this contribution."/>
+        <text name="ads_test_lab_tool_engine_temperature" text="Engine temperature"/>
+        <text name="ads_test_lab_tool_transmission_temperature" text="Transmission temperature"/>
+        <text name="ads_test_lab_tool_hydraulic_temperature" text="Hydraulic oil temperature"/>
+        <text name="ads_test_lab_tool_aged" text="Normal wear"/>
+        <text name="ads_test_lab_tool_aged_detail" text="Applies moderate component wear and partly used consumables."/>
+        <text name="ads_test_lab_tool_neglected" text="Neglected maintenance"/>
+        <text name="ads_test_lab_tool_neglected_detail" text="Applies worn parts, depleted consumables and an overdue service reminder."/>
+        <text name="ads_test_lab_tool_alternator" text="Alternator failure"/>
+        <text name="ads_test_lab_tool_alternator_detail" text="Applies an alternator fault at 75% severity where supported."/>
+        <text name="ads_test_lab_tool_cooling" text="Cooling system faults"/>
+        <text name="ads_test_lab_tool_cooling_detail" text="Applies supported radiator and cooling fan drive faults at 75% severity."/>
+        <text name="ads_test_lab_tool_multiple" text="Multiple faults"/>
+        <text name="ads_test_lab_tool_multiple_detail" text="Applies supported alternator, radiator and high-pressure fuel pump faults up to the vehicle's active failure limit."/>
+        <text name="ads_test_lab_tool_snapshot" text="Save test snapshot"/>
+        <text name="ads_test_lab_tool_snapshot_detail" text="Stores one snapshot per machine until unloading. Includes gauges, consumables, components, component faults and manual effects. Replaces the previous snapshot."/>
+        <text name="ads_test_lab_tool_restore" text="Restore test snapshot"/>
+        <text name="ads_test_lab_tool_restore_detail" text="Restores editable ADS fields from this vehicle’s snapshot. Workshop orders, service history, inventory, fuel and dirt keep their current state."/>
+        <text name="ads_test_lab_tool_report" text="Write report to server log"/>
+        <text name="ads_test_lab_tool_report_detail" text="Writes current readings, consumables, components and active faults to the server's log.txt."/>
+        <text name="ads_test_lab_tool_finish" text="Finish active service now"/>
+        <text name="ads_test_lab_tool_finish_detail" text="Processes the active workshop visit immediately using its normal completion rules."/>
+        <text name="ads_test_lab_tool_inspection" text="Start standard test inspection"/>
+        <text name="ads_test_lab_tool_inspection_detail" text="Starts a standard inspection through the own-workshop service rules."/>
+        <text name="ads_test_lab_tool_reset_interval" text="Reset the service reminder"/>
     </texts>
 </l10n>
 

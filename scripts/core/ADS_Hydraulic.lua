@@ -73,14 +73,15 @@
 -- self-propelled machines are separate. hasSeparateCircuit (cached per vehicle,
 -- reset by overrides) decides whether ADS_Thermal runs the separate oil node.
 --
--- Data: console override -> catalog (ADS_VehicleCatalog, also for implements)
+-- Data: Test Lab override -> console override -> catalog (ADS_VehicleCatalog, also for implements)
 -- -> vehicle XML (vehicle.advancedDamageSystem.hydraulics#field) -> estimate.
 -- Hydraulic motors have no estimate: without data their flow is zero.
 -- Auto-throttle: optional server-side engine RPM boost under working hydraulic
 -- demand ("none", "proportional", "stepped"), smoothly ramped and capped when
 -- oil is cold, dry, or a stepped manual tractor is moving in gear.
--- All state is transient, never saved. Speed ratios, warning flags and the
--- pump's current delivery/pressure readings are synchronized to clients.
+-- Simulation and Test Lab overrides are transient. Test Lab can also add a
+-- controlled demand to the working circuit. Overrides, speed ratios, warning
+-- flags and pump readings are synchronized to clients.
 -- Instrument warning flags compare those readings with nominal load-sensing
 -- pump flow and relief pressure on the server; open-centre flow stays white.
 -- Temperature uses the circuit's wear threshold.
@@ -109,6 +110,32 @@ local FLOW_INDEX = {}
 for index, id in ipairs(FLOW_FUNCTIONS) do FLOW_INDEX[id] = index end
 local FLOW_STEP_BITS = 5
 
+-- Ordered for the hydraulic readings stream. Workload inputs have no pump
+-- field because they describe a test consumer rather than machine hardware.
+local LAB_FIELDS = {
+    {id = "pumpType", pumpField = "type", minimum = 1, maximum = 2,
+        values = {M.PUMP_TYPES.GEAR, M.PUMP_TYPES.LOAD_SENSING}},
+    {id = "pumpFlowLpm", pumpField = "maxFlow", minimum = 1, maximum = 3000},
+    {id = "reliefPressureBar", pumpField = "relief", minimum = 30, maximum = 500},
+    {id = "ratedRpm", pumpField = "ratedRpm", minimum = 100, maximum = 6000},
+    {id = "autoThrottle", pumpField = "autoThrottle", minimum = 0, maximum = 2,
+        values = {[0] = M.AUTO_THROTTLE_MODES.NONE, M.AUTO_THROTTLE_MODES.PROPORTIONAL,
+            M.AUTO_THROTTLE_MODES.STEPPED}},
+    {id = "separateSteeringPump", pumpField = "separateSteeringPump", minimum = 0, maximum = 1, steering = true,
+        values = {[0] = false, true}},
+    {id = "rearLiftCapacityKg", pumpField = "rearLift", minimum = 1, maximum = 100000, hitch = "rear"},
+    {id = "frontLiftCapacityKg", pumpField = "frontLift", minimum = 1, maximum = 100000, hitch = "front"},
+    {id = "boomLiftCapacityKg", pumpField = "boomLift", minimum = 1, maximum = 100000, boom = true},
+    {id = "testFlowLpm", minimum = 0, maximum = 3000},
+    {id = "testPressureBar", minimum = 0, maximum = 600}
+}
+local LAB_FIELDS_BY_ID = {}
+M.LAB_LIMITS = {}
+for _, field in ipairs(LAB_FIELDS) do
+    LAB_FIELDS_BY_ID[field.id] = field
+    M.LAB_LIMITS[field.id] = {field.minimum, field.maximum}
+end
+
 -- ==========================================================
 --                          HELPERS
 -- ==========================================================
@@ -125,6 +152,14 @@ end
 
 local function config()
     return ADS_Config.HYDRAULICS.SIMULATION
+end
+
+local function raiseReadingsDirty(vehicle)
+    if ADS_VehicleState ~= nil and ADS_VehicleState.raiseDirty ~= nil then
+        ADS_VehicleState.raiseDirty(vehicle)
+    elseif vehicle.spec_AdvancedDamageSystem.adsDirtyFlag_vehicleState ~= nil then
+        vehicle:raiseDirtyFlags(vehicle.spec_AdvancedDamageSystem.adsDirtyFlag_vehicleState)
+    end
 end
 
 local function getOwnMassKg(object)
@@ -179,11 +214,20 @@ local function getXmlValues(object)
     return values
 end
 
--- Returns value, source ("console", "catalog:*", "xml") or nil.
+-- Returns value, source ("lab", "console", "catalog:*", "xml") or nil.
 local function getDeclaredValue(object, field, ignoreOverride)
     if object == nil or ADS_VehicleProfile.HYDRAULIC_FIELDS[field] == nil then return nil end
-    local overrides = object.adsHydraulicOverrides
-    if not ignoreOverride and overrides ~= nil and overrides[field] ~= nil then return overrides[field], "console" end
+    if not ignoreOverride then
+        local lab = object.adsHydraulicLabOverrides
+        local value = lab ~= nil and lab[field] or nil
+        if value ~= nil then
+            local values = LAB_FIELDS_BY_ID[field].values
+            if values ~= nil then return values[value], "lab" end
+            return value, "lab"
+        end
+        local overrides = object.adsHydraulicOverrides
+        if overrides ~= nil and overrides[field] ~= nil then return overrides[field], "console" end
+    end
     local value, source = ADS_VehicleProfile.getObjectCatalogValue(object, "hydraulics." .. field)
     if value ~= nil then return value, source end
     value = getXmlValues(object)[field]
@@ -420,7 +464,7 @@ function M.resolveAutoThrottleMode(vehicle, pumpType)
     return resolve(vehicle, "autoThrottle", M.getAutoThrottleEstimate(vehicle, pumpType))
 end
 
--- Factory or configured auto-throttle on the vehicle (ignores transient console overrides).
+-- Factory or configured auto-throttle on the vehicle (ignores transient overrides).
 function M.hasFactoryAutoThrottle(vehicle, pumpType)
     if vehicle == nil then return false end
     local dataValue = M.getDataValue(vehicle, "autoThrottle", true)
@@ -431,7 +475,7 @@ function M.hasFactoryAutoThrottle(vehicle, pumpType)
     return estimated ~= nil and estimated ~= M.AUTO_THROTTLE_MODES.NONE
 end
 
--- Active simulation mode: console overrides take precedence, then factory/model
+-- Active simulation mode: transient overrides take precedence, then factory/model
 -- auto-throttle, then the workshop-installed HYDRAULIC_AUTO_THROTTLE upgrade (stepped).
 function M.getEffectiveAutoThrottleMode(vehicle, pump)
     local baseMode, baseSource
@@ -441,7 +485,7 @@ function M.getEffectiveAutoThrottleMode(vehicle, pump)
     else
         baseMode, baseSource = M.resolveAutoThrottleMode(vehicle, pump ~= nil and pump.type or nil)
     end
-    if baseSource == "console" then
+    if baseSource == "console" or baseSource == "lab" then
         return baseMode, baseSource
     end
     if baseMode ~= nil and baseMode ~= M.AUTO_THROTTLE_MODES.NONE then
@@ -477,7 +521,7 @@ function M.resolvePump(vehicle)
     pump.frontLift, sources.frontLift = resolve(vehicle, "frontLiftCapacityKg", massKg * capacity.FRONT)
     local boomShare = (capacity.BOOM_BY_COUPLING or {})[M.getBoomCoupling(vehicle) or ""] or capacity.BOOM
     pump.boomLift, sources.boomLift = resolve(vehicle, "boomLiftCapacityKg", massKg * boomShare)
-    -- The boom is sized for the machine's nominal pump: a console pump override
+    -- The boom is sized for the machine's nominal pump: a temporary pump override
     -- must starve it, not shrink its demand along with the pump.
     local nominalFlow = M.getDataValue(vehicle, "pumpFlowLpm", true) or estimatePumpFlow(vehicle, horsepower)
     pump.boomFlow, sources.boomFlow = resolve(vehicle, "strokeFlowLpm", nominalFlow * C.BOOM_DEMAND_SHARE)
@@ -515,7 +559,7 @@ end
 -- the pickup lies mostly dry: the air fill falls on from MIN_FILL to 0 at
 -- DRY_LEVEL. Returns air fill, filter fill, aeration (0..1) and dryness
 -- (0 at EMPTY_LEVEL, 1 at DRY_LEVEL and below).
-function M.getOilSupplyFill(oilLevel, filterClogging, viscosityRatio, rpmRatio)
+function M.getOilSupplyFill(oilLevel, filterClogging, viscosityRatio, rpmRatio, overfill)
     local A, F = config().OIL.AERATION, config().OIL.FILTER
     local level = number(oilLevel, 1, 0, 1)
     local span = math.max(A.START_LEVEL - A.EMPTY_LEVEL, 0.001)
@@ -526,6 +570,15 @@ function M.getOilSupplyFill(oilLevel, filterClogging, viscosityRatio, rpmRatio)
     local clog = number((number(filterClogging, 0, 0, 1) - F.START_CLOGGING) / math.max(1 - F.START_CLOGGING, 0.001), 0, 0, 1)
     local restriction = number(rpmRatio, 1, 0, 1) * math.sqrt(number(viscosityRatio, 1, 0.01, 4))
     local filterFill = 1 - F.MAX_FILL_LOSS * clog * number(restriction, 0, 0, 1)
+    -- An overfilled tank aerates the oil like a low level does: the pump fills
+    -- less and compressing the air heats the oil (quadratic, HVLP_OIL_OVERFILL).
+    overfill = number(overfill, 0, 0, 1)
+    if overfill > 0 then
+        local O = ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
+        local foam = overfill * overfill
+        airFill = airFill * (1 - number(O.FILL_LOSS, 0, 0, 1) * foam)
+        air = math.max(air, number(O.AERATION, 0, 0, 1) * foam)
+    end
     return airFill, filterFill, air, dryness
 end
 
@@ -686,6 +739,71 @@ function M.getOwnHitches(vehicle)
     vehicle.adsOwnHitches = hitches
     return hitches
 end
+
+-- ==========================================================
+--                         TEST LAB
+-- ==========================================================
+
+local function supportsLab(vehicle)
+    return vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
+        and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
+        and M.hasWorkHydraulics(vehicle)
+end
+
+local function supportsLabField(vehicle, field)
+    if field.hitch ~= nil then return M.getOwnHitches(vehicle)[field.hitch] end
+    if field.boom then return hasOwnBoom(vehicle) end
+    if field.steering then return not hasDriveSteering(vehicle) and M.resolvePowerSteering(vehicle) end
+    return true
+end
+
+function M.getLabOverride(vehicle, id)
+    local overrides = vehicle ~= nil and vehicle.adsHydraulicLabOverrides or nil
+    return overrides ~= nil and overrides[id] or nil
+end
+
+function M.setLabOverride(vehicle, id, value)
+    local field = LAB_FIELDS_BY_ID[id]
+    if field == nil or vehicle == nil or vehicle.isServer ~= true or not supportsLab(vehicle)
+        or not supportsLabField(vehicle, field) then
+        return false
+    end
+    if value ~= nil and (type(value) ~= "number" or value ~= value
+        or value < field.minimum or value > field.maximum
+        or (field.values ~= nil and field.values[value] == nil)) then
+        return false
+    end
+    if M.getLabOverride(vehicle, id) == value then return true end
+    local overrides = vehicle.adsHydraulicLabOverrides or {}
+    overrides[id] = value
+    vehicle.adsHydraulicLabOverrides = next(overrides) ~= nil and overrides or nil
+    raiseReadingsDirty(vehicle)
+    return true
+end
+
+function M.getLabReading(vehicle, id)
+    if not supportsLab(vehicle) then return nil end
+    -- Oil architecture determines the applicable persistent consumables and
+    -- maintenance states. Here the configured circuit is a reading only.
+    if id == "sharedTransmissionCircuit" then
+        return M.resolveSharedCircuit(vehicle) and 1 or 0
+    end
+    local field = LAB_FIELDS_BY_ID[id]
+    if field == nil or not supportsLabField(vehicle, field) then return nil end
+    if field.pumpField == nil then return M.getLabOverride(vehicle, id) or 0 end
+    local pump = M.resolvePump(vehicle)
+    local value = pump[field.pumpField]
+    if id == "autoThrottle" then value = M.getEffectiveAutoThrottleMode(vehicle, pump) end
+    if field.values == nil then return value end
+    for index, option in pairs(field.values) do
+        if option == value then return index end
+    end
+    return nil
+end
+
+-- ==========================================================
+--                     CONSUMER BEHAVIOR
+-- ==========================================================
 
 local function newConsumer(name, functionId, direction)
     return {name = name, functionId = functionId, direction = direction or M.DIRECTIONS.NEUTRAL,
@@ -1466,6 +1584,15 @@ function M.collectConsumers(context)
             addAnimationConsumers(context, row, object)
         end
     end
+    -- The lab runs a separate consumer so test loads share available oil and
+    -- relief behavior without assuming a real actuator or a native command.
+    local lab = context.vehicle.adsHydraulicLabOverrides
+    if lab ~= nil and (lab.testFlowLpm or 0) > 0 then
+        local consumer = newConsumer("ADS Test Lab", "labWorkload")
+        consumer.demand, consumer.required = lab.testFlowLpm, lab.testPressureBar or 0
+        consumer.flowSource, consumer.isActive = "lab", true
+        table.insert(context.consumers, consumer)
+    end
     -- Protection: a function whose command the control cancelled stays blocked
     -- until the command changes.
     local protected = context.cache.protected or {}
@@ -1619,16 +1746,7 @@ function M.solve(pump, consumers, operating)
         viscosityRatio, state.pumpLeakage, state.leakageFactor)
     state.coldFill = M.getSuctionFill(viscosityRatio, rpmRatio)
     state.airFill, state.filterFill, state.aeration, state.dryness = M.getOilSupplyFill(state.oilLevel,
-        state.filterClogging, viscosityRatio, rpmRatio)
-    -- An overfilled tank aerates the oil like a low level does: the pump fills
-    -- less and compressing the air heats the oil (quadratic, HVLP_OIL_OVERFILL).
-    local overfill = number(operating.oilOverfill, 0, 0, 1)
-    if overfill > 0 then
-        local O = ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
-        local foam = overfill * overfill
-        state.airFill = state.airFill * (1 - number(O.FILL_LOSS, 0, 0, 1) * foam)
-        state.aeration = math.max(state.aeration, number(O.AERATION, 0, 0, 1) * foam)
-    end
+        state.filterClogging, viscosityRatio, rpmRatio, operating.oilOverfill)
     -- The floor covers thick oil and the filter (both still pass oil); oil that
     -- is not there cannot be pumped, so the air fill stays outside it.
     state.suctionFill = math.max(state.coldFill * state.filterFill, C.OIL.MIN_TOTAL_FILL) * state.airFill
@@ -1843,11 +1961,7 @@ local function updateReadings(vehicle, state)
 
     if shouldRaiseDirty then
         spec._lastSyncedHydraulicReadings = spec.hydraulicReadings
-        if ADS_VehicleState ~= nil and ADS_VehicleState.raiseDirty ~= nil then
-            ADS_VehicleState.raiseDirty(vehicle)
-        elseif spec.adsDirtyFlag_vehicleState ~= nil then
-            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState)
-        end
+        raiseReadingsDirty(vehicle)
     end
 end
 
@@ -1893,6 +2007,15 @@ function M.writeReadings(vehicle, streamId)
         streamWriteBool(streamId, readings.flowWarning == true)
         streamWriteBool(streamId, readings.pressureWarning == true)
     end
+    local lab = vehicle.adsHydraulicLabOverrides
+    if streamWriteBool(streamId, lab ~= nil) then
+        for _, field in ipairs(LAB_FIELDS) do
+            local value = lab[field.id]
+            if streamWriteBool(streamId, value ~= nil) then
+                streamWriteFloat32(streamId, value)
+            end
+        end
+    end
 end
 
 function M.readReadings(vehicle, streamId)
@@ -1904,6 +2027,16 @@ function M.readReadings(vehicle, streamId)
         readings.pressureWarning = streamReadBool(streamId)
     end
     vehicle.spec_AdvancedDamageSystem.hydraulicReadings = readings
+    local lab
+    if streamReadBool(streamId) then
+        lab = {}
+        for _, field in ipairs(LAB_FIELDS) do
+            if streamReadBool(streamId) then
+                lab[field.id] = streamReadFloat32(streamId)
+            end
+        end
+    end
+    vehicle.adsHydraulicLabOverrides = lab
 end
 
 -- ----------------------------------------------------------
@@ -2097,11 +2230,7 @@ function M.getStarvationNoise(vehicle, rpmRatio)
     local S = config().SOUND.STARVATION
     local level, _, clogging, overfill = getOilCondition(vehicle, spec)
     -- Reference viscosity: the temperature is not needed to hear the air.
-    local airFill, filterFill, _, dryness = M.getOilSupplyFill(level, clogging, 1, rpmRatio)
-    if overfill > 0 then
-        local O = ADS_Config.CONSUMABLES.HVLP_OIL_OVERFILL
-        airFill = airFill * (1 - number(O.FILL_LOSS, 0, 0, 1) * overfill * overfill)
-    end
+    local airFill, filterFill, _, dryness = M.getOilSupplyFill(level, clogging, 1, rpmRatio, overfill)
     local loss = 1 - airFill * filterFill
     local intensity = number((loss - S.START_LOSS) / math.max(S.FULL_LOSS - S.START_LOSS, 0.001), 0, 0, 1)
     return intensity, dryness
@@ -2640,6 +2769,38 @@ end
 function M.getState(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.hydraulicState or nil
+end
+
+function M.getLabTelemetry(vehicle)
+    if not supportsLab(vehicle) then return {} end
+    local temperature, flow, pressure = M.getReadings(vehicle)
+    local result = {
+        oilTemperatureC = temperature,
+        flowLpm = flow,
+        pressureBar = pressure,
+        demandLpm = M.getDemandReading(vehicle)
+    }
+    if flow ~= nil and pressure ~= nil then result.pumpPowerKw = flow * pressure / 600 end
+    local state = M.getState(vehicle)
+    if state == nil then return result end
+
+    -- Pump delivery includes valve losses. Report the oil that actually
+    -- reaches the functions separately from the oil leaking back internally.
+    local delivered = 0
+    for _, consumer in ipairs(state.consumers) do
+        delivered = delivered + consumer.delivered
+    end
+    result.deliveredFlowLpm = delivered
+    result.internalLeakFlowLpm = state.internalLeakFlow
+    result.availableFlowLpm = state.availableFlow
+    result.reliefPressureBar = state.relief
+    result.loadPercent = pressure ~= nil and pressure / state.relief * 100 or nil
+    if state.availableFlow > 0 then
+        result.flowLoadPercent = state.demandFlow / state.availableFlow * 100
+    elseif state.demandFlow == 0 then
+        result.flowLoadPercent = 0
+    end
+    return result
 end
 
 -- Developer summary of the machine type and the hydraulic rules applied to it

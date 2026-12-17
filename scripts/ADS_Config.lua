@@ -6,6 +6,11 @@ ADS_Config = {
     VER = 138,
     DEBUG = false,
 
+    TEST_LAB = {
+        TELEMETRY_INTERVAL_MS = 500,
+        RESULT_REFRESH_MS = 500 -- Allow the normal vehicle update stream to follow the server reply.
+    },
+
     SERVICE_POINTS = {
         LOOK_INTERVAL_MS = 50,
         OCCLUSION_INTERVAL_MS = 100,
@@ -1359,7 +1364,18 @@ ADS_Config = {
             LARGE_WEIGHT = 1.00,
             FULL_EFFECT_SPEED_KMH = 15.0,
             HIT_COOLDOWN_MS = 1000,
-            CONTINUOUS_HIT_DISTANCE_M = 5.0
+            CONTINUOUS_HIT_DISTANCE_M = 5.0,
+            -- Split long drill samples at metre boundaries. Bound density reads after stalls.
+            SEEDER_SAMPLE_STEP_M = 1.0,
+            SEEDER_MAX_SAMPLES = 12,
+            -- Equivalent impacts per kilometre of stony ground at full speed.
+            -- Openers take the direct load, less reaches the row linkage and bearings.
+            SEEDER_IMPACTS_PER_KM = {
+                seedOpeners = 2.0,
+                seedRowUnits = 1.5,
+                implementToolBearings = 1.0,
+                DEFAULT = 2.0
+            }
         },
 
         IMPLEMENT_TURN_IN_SOIL = {
@@ -1384,6 +1400,8 @@ ADS_Config = {
 
         IMPLEMENT_ENTRY_SHOCK = {
             ENABLED = true,
+            -- Applied to resource loss and stress on drill openers, row units and tool bearings.
+            SEEDER_WEAR_MULTIPLIER = 0.50,
             SAFE_SPEED_RATIO = 0.50,
             FULL_EFFECT_SPEED_RATIO = 1.00,
             DEFAULT_REFERENCE_SPEED_KMH = 12.0,
@@ -1399,7 +1417,10 @@ ADS_Config = {
         IMPLEMENT_WET_SOIL = {
             ENABLED = true,
             WETNESS_THRESHOLD = 0.20,
-            FULL_EFFECT_WETNESS = 1.00
+            FULL_EFFECT_WETNESS = 1.00,
+            SEED_METER_MULTIPLIER = 0.5,
+            SEED_MECHANICAL_DRIVE_MULTIPLIER = 0.9,
+            SEED_DISTRIBUTION_MULTIPLIER = 1.0
         },
 
         IMPLEMENT_FROZEN_SOIL = {
@@ -3156,6 +3177,7 @@ ADS_Config = {
         -- interval in work/transport/hydraulic modes (CONSUMABLES.IMPLEMENT_JOINT_LUBRICATION).
         IMPLEMENT_JOINT_LUBRICATION_REDUCE_RATE = 1.0,
         IMPLEMENT_JOINT_LUBRICATION = {
+            SEEDER_WORK_MULTIPLIER = 0.90,
             ROAD = 0.3,
             FIELD_TRANSPORT = 0.7,
             WORK_LIGHT = 0.8,
@@ -3182,6 +3204,11 @@ ADS_Config = {
             TURN_LOAD_MAX = 0.5,
             WET_SOIL_BONUS = 0.50,
             RAIN_WETNESS_FLOOR = 0.7,
+            -- Integrated ground preparation on standalone drills and planters.
+            SEEDER_PROFILE_MULTIPLIERS = {
+                discHarrow = 0.95,
+                roller = 0.90
+            },
             PROFILE_MULTIPLIERS = {
                 discHarrow = 1.15,
                 roller = 1.00,
@@ -4059,8 +4086,26 @@ ADS_Config = {
                         anchors = {{"workUnitLubrication", 0.40, 0}, {"airIntake", -0.40, 0},
                             {"motorOil", 0.50, -0.80}}},
                     {id = "implementWorkingTools", icon = "harrowDiscs", label = "ads_component_assembly_implement_working_tools",
-                        assemblies = {"implementWorkingTools", "implementSeeding"},
+                        assemblies = {"implementWorkingTools"},
                         anchors = {{"implementBearingLubrication", 0.25, 0}, {"inspection", 0.45, -0.65}}},
+                    {id = "seedOpeners", icon = "seedOpeners", label = "ads_component_seed_openers",
+                        components = {"seedOpeners"},
+                        anchors = {{"seedOpeners", 0, 0}}},
+                    {id = "seedRowUnits", icon = "seedRowUnits", label = "ads_component_seed_row_units",
+                        components = {"seedRowUnits"},
+                        anchors = {{"seedRowUnits", 0, 0}}},
+                    {id = "seedMeter", icon = "seedMeter", label = "ads_component_seed_meter",
+                        components = {"seedMeter"},
+                        anchors = {{"seedMeter", 0, 0}}},
+                    {id = "seedMeterDrive", icon = "seedMeterDrive", label = "ads_component_seed_meter_drive",
+                        components = {"seedMechanicalMeterDrive", "seedElectricMeterDrive", "seedHydraulicMeterDrive"},
+                        anchors = {{"seedMeterDrive", 0, 0}}},
+                    {id = "seedFan", icon = "seedFan", label = "ads_component_seed_fan",
+                        components = {"seedMechanicalFan", "seedHydraulicFan"},
+                        anchors = {{"seedFan", 0, 0}}},
+                    {id = "seedDistribution", icon = "seedDistribution", label = "ads_component_seed_distribution",
+                        components = {"seedDistribution"},
+                        anchors = {{"seedDistribution", 0, 0}}},
                     {id = "implementHydraulics", icon = "implementHydraulicCylinders", label = "ads_component_assembly_implement_hydraulics",
                         assemblies = {"implementHydraulics"},
                         anchors = {{"implementJointLubrication", 0.30, 0}, {"inspection", 0.40, 0.40}}},

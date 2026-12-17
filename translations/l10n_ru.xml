@@ -2070,7 +2070,7 @@
         <text name="ads_tutorial_implement_hard_surface_drag_title" text="Орудие волочится по твёрдому покрытию"/>
         <text name="ads_tutorial_implement_hard_surface_drag_message" text="Похоже, вы забыли поднять навеску! Волочение опущенных рабочих органов по асфальту, бетону или плотной дороге стремительно стачивает их и сильно нагружает раму с подшипниками.&#10;&#10;Всегда полностью поднимайте орудие перед выездом с поля на дорогу или площадку."/>
         <text name="ads_tutorial_implement_stone_impact_title" text="Удары о камни в поле"/>
-        <text name="ads_tutorial_implement_stone_impact_message" text="Осторожнее — поле каменистое! При ударах о камни рабочие органы, рама и подшипники орудия получают резкий ударный износ и стресс, а чем выше скорость работы, тем сильнее удары.&#10;&#10;На участках с камнями снижайте рабочую скорость, а лучше предварительно пройдите поле камнеуборочной машиной."/>
+        <text name="ads_tutorial_implement_stone_impact_message" text="Осторожнее — поле каменистое! Камни ускоряют износ рабочих органов, рамы и подшипников. Чем крупнее камни и выше скорость, тем сильнее нагрузка. У сеялок также важна длина пути по каменистым участкам.&#10;&#10;На участках с камнями снижайте рабочую скорость, а лучше предварительно пройдите поле камнеуборочной машиной."/>
         <text name="ads_tutorial_implement_work_overspeed_title" text="Превышение рабочей скорости орудия"/>
         <text name="ads_tutorial_implement_work_overspeed_message" text="Слишком быстро для этого орудия! Работа выше штатной рабочей скорости заметно ускоряет износ рабочих органов, подшипников и рамы, а также усиливает нагрузки на гидравлику.&#10;&#10;Старайтесь не превышать номинальную рабочую скорость навески — это сбережёт ресурс и снизит риск внезапной поломки."/>
         <text name="ads_tutorial_implement_wet_soil_title" text="Работа по переувлажнённой почве"/>
@@ -2461,6 +2461,10 @@
         <text name="ads_breakdowns_seed_mechanical_fan_failed_message" text="Отказ привода вентилятора — нет давления воздуха, посев остановлен!"/>
         <text name="ads_breakdowns_seed_hydraulic_fan_failed_message" text="Отказ гидромотора вентилятора — нет давления воздуха, посев остановлен!"/>
         <text name="ads_breakdowns_seed_distribution_failed_message" text="Система распределения семян забита или разорвана — посев остановлен!"/>
+        <text name="ads_front_hopper_seed_delivery_failed" text="Прекращена подача семян из бункера %s (%s)."/>
+        <text name="ads_front_hopper_fertilizer_delivery_failed" text="Прекращена подача удобрений из бункера %s (%s)."/>
+        <text name="ads_ai_front_hopper_seed_delivery_failed" text="Работник %s остановился, поскольку передний бункер больше не подаёт семена."/>
+        <text name="ads_ai_front_hopper_fertilizer_delivery_failed" text="Работник %s остановился, поскольку передний бункер больше не подаёт удобрения."/>
         <text name="ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message" text="Отказ гидроцилиндра"/>
         <text name="ads_breakdowns_pto_clutch_slip_stage4_message" text="Проскальзывание муфты ВОМ"/>
         <text name="ads_breakdowns_bearing_wear_stage4_message" text="Разрушение подшипника"/>
@@ -3325,6 +3329,567 @@
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Болтовые соединения на орудии %s ослабли от работы в почве и вибрации при перевозке. Ниже 50%% крепёж быстрее раскручивается сам и резко усиливает износ рамы, рабочих органов и подшипников.&amp;#10;&amp;#10;Подойдите к точке крепежа сбоку орудия и удерживайте левую кнопку мыши с трещоткой (до 8 с) или гайковёртом (до 4 с), либо отправьте орудие в мастерскую."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Завершите или отмените заказ мастерской, прежде чем установить или снять фронтальный погрузчик."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Завершите или отмените текущее обслуживание, прежде чем продать или вернуть эту технику."/>
+        <!-- ADS Test Lab -->
+        <text name="ads_lab_section_general" text="Общие"/>
+        <text name="ads_lab_section_thermal" text="Термомодель"/>
+        <text name="ads_lab_section_electrical" text="Электрика"/>
+        <text name="ads_lab_section_hydraulics" text="Гидравлика"/>
+        <text name="ads_lab_manual" text="Вручную"/>
+        <text name="ads_lab_automatic" text="Автоматически"/>
+        <text name="ads_lab_manualMode" text="Ручное управление"/>
+        <text name="ads_lab_telemetry" text="Телеметрия"/>
+        <text name="ads_lab_reinitialize" text="Реинициализация ADS"/>
+        <text name="ads_lab_reinitializeHint" text="Выберите стиль эксплуатации предыдущего владельца. После подтверждения ADS пересчитает состояние техники по её наработке и заменит текущий журнал обслуживания."/>
+        <text name="ads_lab_random" text="Случайная история"/>
+        <text name="ads_lab_normal" text="Обычная эксплуатация"/>
+        <text name="ads_lab_careful" text="Бережная эксплуатация"/>
+        <text name="ads_lab_economical" text="Экономная эксплуатация"/>
+        <text name="ads_lab_neglected" text="Небрежная эксплуатация"/>
+        <text name="ads_lab_resetOverrides" text="Сброс ручных настроек"/>
+        <text name="ads_lab_resetOverridesHint" text="Вернуть температуры, электрику и гидравлику этой машины в автоматический режим. Состояние техники и тестовые эффекты сохранятся."/>
+        <text name="ads_lab_draft" text="Корректировка тягового сопротивления"/>
+        <text name="ads_lab_draftHint" text="Увеличивает усилие, необходимое для протягивания орудия при работе. Установите 0%, чтобы снять тестовый эффект."/>
+        <text name="ads_lab_ambientWarning" text="Тестовая температура воздуха действует только для этой машины. Сбросьте её после теста. При перезагрузке сохранения она сбросится автоматически."/>
+        <text name="ads_lab_sessionWarning" text="Ручное управление действует только для этой машины до перезагрузки. Сбросьте его после теста. Износ и повреждения могут сохраниться."/>
+        <text name="ads_lab_thermostat" text="Открытие термостата"/>
+        <text name="ads_lab_fan" text="Скорость вентилятора"/>
+        <text name="ads_lab_transmissionCooler" text="Клапан масляного радиатора КПП"/>
+        <text name="ads_lab_hydraulicCooler" text="Клапан радиатора гидравлики"/>
+        <text name="ads_lab_ambient" text="Температура воздуха"/>
+        <text name="ads_lab_batteryTempC" text="Температура АКБ"/>
+        <text name="ads_lab_batteryNominalAh" text="Номинальная ёмкость АКБ"/>
+        <text name="ads_lab_alternatorRatedA" text="Номинальный ток генератора"/>
+        <text name="ads_lab_extraLoadA" text="Дополнительная нагрузка"/>
+        <text name="ads_lab_crankingA" text="Ток стартера"/>
+        <text name="ads_lab_terminalsDisconnected" text="Клеммы АКБ"/>
+        <text name="ads_lab_freezeCharge" text="Фиксация заряда АКБ"/>
+        <text name="ads_lab_connected" text="Подключены"/>
+        <text name="ads_lab_disconnected" text="Отключены"/>
+        <text name="ads_lab_off" text="Выкл."/>
+        <text name="ads_lab_on" text="Вкл."/>
+        <text name="ads_lab_pumpType" text="Тип гидронасоса"/>
+        <text name="ads_lab_gearPump" text="Шестерённый"/>
+        <text name="ads_lab_loadSensing" text="С регулированием по нагрузке"/>
+        <text name="ads_lab_pumpFlowLpm" text="Номинальная подача насоса"/>
+        <text name="ads_lab_reliefPressureBar" text="Давление предохранительного клапана"/>
+        <text name="ads_lab_ratedRpm" text="Номинальные обороты двигателя"/>
+        <text name="ads_lab_autoThrottle" text="Автоматическая регулировка оборотов"/>
+        <text name="ads_lab_proportional" text="Пропорциональная"/>
+        <text name="ads_lab_stepped" text="Ступенчатая"/>
+        <text name="ads_lab_separateSteeringPump" text="Насос рулевого управления"/>
+        <text name="ads_lab_shared" text="Общий"/>
+        <text name="ads_lab_separate" text="Отдельный"/>
+        <text name="ads_lab_rearLiftCapacityKg" text="Грузоподъёмность задней навески"/>
+        <text name="ads_lab_frontLiftCapacityKg" text="Грузоподъёмность передней навески"/>
+        <text name="ads_lab_boomLiftCapacityKg" text="Грузоподъёмность стрелы"/>
+        <text name="ads_lab_testFlowLpm" text="Тестовая нагрузка · расход"/>
+        <text name="ads_lab_testPressureBar" text="Тестовая нагрузка · давление"/>
+        <text name="ads_lab_sharedOil" text="Общий с КПП"/>
+        <text name="ads_lab_separateOil" text="Раздельный"/>
+        <text name="ads_lab_reading_rawEngineTemperature" text="Температура двигателя"/>
+        <text name="ads_lab_reading_rawTransmissionTemperature" text="Температура КПП"/>
+        <text name="ads_lab_reading_rawHydraulicOilTemperature" text="Температура гидравлического масла"/>
+        <text name="ads_lab_reading_heat" text="Нагрев выбранного контура"/>
+        <text name="ads_lab_reading_cooling" text="Охлаждение выбранного контура"/>
+        <text name="ads_lab_reading_batterySoc" text="Заряд АКБ"/>
+        <text name="ads_lab_reading_batteryChargeAh" text="Запас заряда"/>
+        <text name="ads_lab_reading_batteryOpenCircuitV" text="Напряжение без нагрузки"/>
+        <text name="ads_lab_reading_batteryTerminalV" text="Напряжение на клеммах"/>
+        <text name="ads_lab_reading_systemV" text="Напряжение бортовой сети"/>
+        <text name="ads_lab_reading_internalResistanceOhm" text="Внутреннее сопротивление"/>
+        <text name="ads_lab_reading_alternatorDeliveredA" text="Ток генератора"/>
+        <text name="ads_lab_reading_loadA" text="Ток потребителей"/>
+        <text name="ads_lab_reading_batteryCurrentA" text="Ток АКБ (+ зарядка)"/>
+        <text name="ads_lab_reading_circuit" text="Масляный контур"/>
+        <text name="ads_lab_reading_oilTemperatureC" text="Температура масла"/>
+        <text name="ads_lab_reading_demandLpm" text="Запрошенный расход"/>
+        <text name="ads_lab_reading_availableFlowLpm" text="Доступная подача"/>
+        <text name="ads_lab_reading_flowLpm" text="Подача насоса"/>
+        <text name="ads_lab_reading_deliveredFlowLpm" text="Расход потребителей"/>
+        <text name="ads_lab_reading_internalLeakFlowLpm" text="Внутренние утечки"/>
+        <text name="ads_lab_reading_pressureBar" text="Рабочее давление"/>
+        <text name="ads_lab_reading_loadPercent" text="Давление относительно предела"/>
+        <text name="ads_lab_reading_pumpPowerKw" text="Гидравлическая мощность"/>
+        <text name="ads_lab_freezeTemperature" text="Зафиксировать температуру"/>
+        <text name="ads_lab_freezeHint" text="Нажмите «Применить», чтобы зафиксировать текущую или введённую температуру. Фиксация действует до отключения или перезагрузки сохранения."/>
+        <text name="ads_lab_title" text="ADS • Тестирование"/>
+        <text name="ads_lab_breakdown_cotton_picking_internal_failure" text="Внутренняя поломка хлопкоуборочного блока"/>
+        <text name="ads_lab_breakdown_cotton_module_handling_unit_failure" text="Поломка системы подачи и формирования хлопковых модулей"/>
+        <text name="ads_lab_breakdown_cotton_module_unloading_mechanism_failure" text="Поломка механизма выгрузки хлопковых модулей"/>
+        <text name="ads_lab_catalog_standalone_failures" text="Поломки без привязки к детали"/>
+        <text name="ads_lab_unlimited" text="без ограничения"/>
+        <text name="ads_lab_faultShort" text="Поломка"/>
+        <text name="ads_lab_current" text="Сейчас"/>
+        <text name="ads_lab_after" text="После"/>
+        <text name="ads_lab_noEffects" text="Нет активных эффектов."/>
+        <text name="ads_lab_unchanged" text="Нет изменений для применения."/>
+        <text name="ads_lab_applyFirst" text="Примените или отмените изменение текущей поломки перед выбором другой."/>
+        <text name="ads_lab_pendingFault" text="Нажмите «Применить», чтобы подтвердить изменение поломки."/>
+        <text name="ads_lab_pendingRemoval" text="При снятии поломки стресс сбросится до нуля, если не задать новое значение. Нажмите «Применить» для подтверждения."/>
+        <text name="ads_lab_components" text="Компоненты"/>
+        <text name="ads_lab_effects" text="Эффекты"/>
+        <text name="ads_lab_active" text="Активные"/>
+        <text name="ads_lab_consumables" text="Расходники"/>
+        <text name="ads_lab_preview_batteryAgeingIncrease" text="Ускорение износа АКБ"/>
+        <text name="ads_lab_preview_batteryCapacity" text="Ёмкость АКБ"/>
+        <text name="ads_lab_preview_batteryResistance" text="Сопротивление АКБ"/>
+        <text name="ads_lab_preview_oilContaminationIncrease" text="Рост загрязнения масла"/>
+        <text name="ads_lab_preview_looseFastenersFactor" text="Фактор ослабления крепежа"/>
+        <text name="ads_lab_preview_greaseWearFactor" text="Фактор нехватки смазки"/>
+        <text name="ads_lab_preview_engineLubricationLevel" text="Смазка двигателя"/>
+        <text name="ads_lab_preview_transmissionHydraulicLubricationLevel" text="Смазка трансмиссии"/>
+        <text name="ads_lab_preview_sharedLubrication" text="Смазка КПП и гидравлики"/>
+        <text name="ads_lab_preview_hydraulicLubricationLevel" text="Смазка гидравлики"/>
+        <text name="ads_lab_preview_airSupply" text="Подача воздуха в двигатель"/>
+        <text name="ads_lab_preview_capture" text="Удержание загрязнений"/>
+        <text name="ads_lab_preview_cooling" text="Эффективность охлаждения"/>
+        <text name="ads_lab_preview_oilLoad" text="Износ под нагрузкой"/>
+        <text name="ads_lab_preview_oilCold" text="Износ на холодную"/>
+        <text name="ads_lab_preview_ageingRate" text="Базовая скорость старения"/>
+        <text name="ads_lab_preview_cloggingRate" text="Скорость засорения"/>
+        <text name="ads_lab_preview_greaseLoad" text="Расход смазки под нагрузкой"/>
+        <text name="ads_lab_preview_greaseSpeed" text="Расход смазки при вращении"/>
+        <text name="ads_lab_preview_greaseWater" text="Вымывание смазки"/>
+        <text name="ads_lab_preview_pumpFillLoss" text="Потеря наполнения насоса"/>
+        <text name="ads_lab_preview_pumpLeakage" text="Рост внутренних утечек"/>
+        <text name="ads_lab_preview_filterFillLoss" text="Потеря наполнения при ном. об."/>
+        <text name="ads_lab_preview_bypass" text="Грязь в обход фильтра"/>
+        <text name="ads_lab_preview_coolantExcess" text="Избыток для сброса при нагреве"/>
+        <text name="ads_lab_preview_coolingLoss" text="Потеря эффективности охлаждения"/>
+        <text name="ads_lab_preview_radiatorLoss" text="Снижение теплоотдачи радиатора"/>
+        <text name="ads_lab_tier" text="Класс"/>
+        <text name="ads_lab_greaseHint" text="При смене типа смазки вся смесь заменяется выбранной смазкой. Если изменить только уровень, состав смеси сохранится."/>
+        <text name="ads_lab_airFilterHint" text="Общее засорение не может быть ниже неудаляемого. При необходимости первый ползунок поднимется автоматически."/>
+        <text name="ads_lab_vehicle" text="Техника"/>
+        <text name="ads_lab_service" text="Обслуживание"/>
+        <text name="ads_lab_workshop" text="Открыть самостоятельный ремонт"/>
+        <text name="ads_lab_effectNotice" text="* Ручные эффекты могут сохраниться вместе с машиной. Снимите их после теста. Эффекты от износа и поломок при этом останутся."/>
+        <text name="ads_lab_scenarios" text="Сценарии"/>
+        <text name="ads_lab_tools" text="Инструменты"/>
+        <text name="ads_lab_search" text="Поиск по названию, группе или ID"/>
+        <text name="ads_lab_hours" text="%.1f мч"/>
+        <text name="ads_lab_empty" text="Для этой машины ничего не найдено"/>
+        <text name="ads_lab_notice" text="Изменения применяются к выбранной технике. Для тестов используйте копию сохранения."/>
+        <text name="ads_lab_resource" text="Ресурс"/>
+        <text name="ads_lab_stress" text="Стресс"/>
+        <text name="ads_lab_defect" text="Дефект детали"/>
+        <text name="ads_lab_enabled" text="Активно"/>
+        <text name="ads_lab_progress" text="Развитие поломки"/>
+        <text name="ads_lab_value" text="Значение"/>
+        <text name="ads_lab_invalid" text="Введите число в указанном диапазоне."/>
+        <text name="ads_lab_parameters" text="Дополнительные параметры (ключ=значение)"/>
+        <text name="ads_lab_inject" text="Наложить эффект"/>
+        <text name="ads_lab_remove" text="Убрать"/>
+        <text name="ads_lab_apply" text="Применить"/>
+        <text name="ads_lab_clear" text="Снять тестовые эффекты"/>
+        <text name="ads_lab_refresh" text="Обновить"/>
+        <text name="ads_lab_confirm" text="Выполнить действие для выбранной машины?"/>
+        <text name="ads_lab_done" text="Готово"/>
+        <text name="ads_lab_failed" text="Ошибка"/>
+        <text name="ads_lab_pending" text="Ожидание ответа сервера…"/>
+        <text name="ads_lab_unavailable" text="Машина или действие недоступны. Откройте окно заново."/>
+        <text name="ads_lab_allParts" text="Задать ресурс всех компонентов"/>
+        <text name="ads_lab_allPartsHint" text="Всем установленным штатным компонентам будет задан одинаковый ресурс. Шины меняются отдельно."/>
+        <text name="ads_lab_setup" text="Настройка конструкции"/>
+        <text name="ads_lab_points" text="Редактор точек обслуживания"/>
+        <text name="ads_lab_spawn" text="Создать тестовую машину"/>
+        <text name="ads_lab_model" text="Категория магазина или модель"/>
+        <text name="ads_lab_spawnNext" text="Следующая машина категории"/>
+        <text name="ads_lab_spawnClear" text="Удалить свободные тестовые машины"/>
+        <text name="ads_lab_debug" text="Переключить общий режим отладки ADS"/>
+        <text name="ads_lab_info" text="Данные техники"/>
+        <text name="ads_lab_profile" text="Профиль конструкции"/>
+        <text name="ads_lab_tyres" text="Колёса и шины"/>
+        <text name="ads_lab_zones" text="Зоны диагностики"/>
+        <text name="ads_lab_draw" text="Показать точки осмотра"/>
+        <text name="ads_lab_hide" text="Скрыть точки осмотра"/>
+        <text name="ads_lab_toolbox" text="Бортовой ящик"/>
+        <text name="ads_lab_implements" text="Эффекты навески"/>
+        <text name="ads_lab_serviceState" text="Текущее обслуживание"/>
+        <text name="ads_lab_log" text="История обслуживания"/>
+        <text name="ads_lab_warranty" text="Гарантия"/>
+        <text name="ads_lab_queue" text="Очередь дилера"/>
+        <text name="ads_lab_hydraulics" text="Потребители гидравлики"/>
+        <text name="ads_lab_simulation" text="Симуляция гидравлики"/>
+        <text name="ads_lab_harvest" text="Уборочные системы"/>
+        <text name="ads_lab_traceOn" text="Включить журнал запуска"/>
+        <text name="ads_lab_traceOff" text="Отключить журнал запуска"/>
+        <text name="ads_lab_fanOn" text="Включить реверс вентилятора"/>
+        <text name="ads_lab_fanOff" text="Выключить реверс вентилятора"/>
+        <text name="ads_lab_worker" text="Состояние наёмного работника"/>
+        <text name="ads_lab_parts" text="Создать запчасть"/>
+        <text name="ads_lab_partId" text="ID детали и класс, например alternator OEM"/>
+        <text name="ads_lab_randomParts" text="Случайное состояние компонентов"/>
+        <text name="ads_lab_randomFluids" text="Случайное состояние расходников"/>
+        <text name="ads_lab_section_editors" text="Редакторы"/>
+        <text name="ads_lab_section_reports" text="Диагностические отчёты"/>
+        <text name="ads_lab_section_workshop" text="Обслуживание и гарантия"/>
+        <text name="ads_lab_section_checks" text="Проверки в игре"/>
+        <text name="ads_lab_section_preparation" text="Подготовка к тестам"/>
+        <text name="ads_lab_toolTarget" text="Объект"/>
+        <text name="ads_lab_scope_session" text="Тестовая техника в этой сессии"/>
+        <text name="ads_lab_scope_global" text="Вся техника ADS"/>
+        <text name="ads_lab_scope_dealer" text="Мастерская дилера"/>
+        <text name="ads_lab_toolsHint" text="Выберите инструмент, чтобы увидеть его назначение. Для отчётов сядьте в нужную машину."/>
+        <text name="ads_lab_toolsEmpty" text="Сядьте в технику с ADS, чтобы открыть диагностику."/>
+        <text name="ads_lab_openTool" text="Открыть редактор"/>
+        <text name="ads_lab_refreshReport" text="Обновить отчёт"/>
+        <text name="ads_lab_reportError" text="Не удалось сформировать отчёт. Подробности в log.txt."/>
+        <text name="ads_lab_reportEmpty" text="Нет данных для этого отчёта."/>
+        <text name="ads_lab_printReport" text="Вывести отчёт в консоль"/>
+        <text name="ads_lab_pointMarkers" text="Метки точек осмотра"/>
+        <text name="ads_lab_starterLog" text="Журнал запусков двигателя"/>
+        <text name="ads_lab_fanCycle" text="Реверс вентилятора"/>
+        <text name="ads_lab_enableDebug" text="Включить отладку"/>
+        <text name="ads_lab_disableDebug" text="Выключить отладку"/>
+        <text name="ads_lab_debugEnabled" text="Общий режим отладки ADS включён."/>
+        <text name="ads_lab_debugDisabled" text="Общий режим отладки ADS выключен."/>
+        <text name="ads_lab_sessionConfirm" text="Действие затрагивает сессию. Перед подтверждением проверьте объект."/>
+        <text name="ads_lab_machineConfirm" text="Изменения могут попасть в сохранение. Используйте тестовую копию."/>
+        <text name="ads_lab_tool_setup" text="Закрыть Test Lab и открыть настройки конструкции машины. Здесь можно проверить комплектацию и изменить профиль ADS."/>
+        <text name="ads_lab_tool_points" text="Закрыть Test Lab и открыть редактор расположения точек обслуживания машины."/>
+        <text name="ads_lab_tool_info" text="Проверить, как ADS определила тип машины, её категории в магазине и возможности."/>
+        <text name="ads_lab_tool_profile" text="Проверить параметры конструкции, запись в каталоге и источник каждого значения."/>
+        <text name="ads_lab_tool_tyres" text="Посмотреть крепления колёс и модели шин в текущей конфигурации."/>
+        <text name="ads_lab_tool_zones" text="Проверить состав зон осмотра, время проверки и доступную глубину диагностики."/>
+        <text name="ads_lab_tool_toolbox" text="Посмотреть ячейки ящика, его содержимое и причину отказа при укладке предмета."/>
+        <text name="ads_lab_tool_implements" text="Проверить навесное оборудование, его поломки, тестовые эффекты и компоненты фронтального погрузчика."/>
+        <text name="ads_lab_tool_hydraulics" text="Проверить движения гидравлики, источники команд, ограничение хода и нагрев."/>
+        <text name="ads_lab_tool_simulation" text="Проверить параметры насоса, источники данных и текущее состояние гидроконтура."/>
+        <text name="ads_lab_tool_harvest" text="Проверить профиль уборочной машины, работу привода, обработку культуры и выгрузку."/>
+        <text name="ads_lab_tool_worker" text="Узнать, что наёмный работник сможет обслужить и почему он может отказаться."/>
+        <text name="ads_lab_tool_serviceState" text="Проверить текущий заказ в мастерской и состояние обслуживания машины."/>
+        <text name="ads_lab_tool_log" text="Посмотреть историю обслуживания машины и найти записи о тесте."/>
+        <text name="ads_lab_tool_warranty" text="Проверить гарантию и возможные причины её прекращения."/>
+        <text name="ads_lab_tool_queue" text="Проверить текущие очереди дилера на осмотр и работы в мастерской."/>
+        <text name="ads_lab_tool_pointMarkers" text="Показать точки обслуживания на машине для проверки их положения в игре. После проверки скройте метки."/>
+        <text name="ads_lab_tool_starterLog" text="Записывать попытки запуска, смену состояния двигателя и износ стартера этой машины. Остановка завершает текущую запись."/>
+        <text name="ads_lab_tool_fanCycle" text="Проверить установленный реверсивный вентилятор и посмотреть, насколько очистились радиатор и воздухозаборник."/>
+        <text name="ads_lab_tool_debug" text="Переключить общий режим диагностики ADS для всей техники. После теста верните прежний режим."/>
+        <text name="ads_lab_spawnOnFoot" text="Выйдите из машины и откройте Test Lab рядом с ней, чтобы разместить тестовую технику."/>
+        <text name="ads_lab_tool_spawn" text="Выйдите из машины и повернитесь к свободной площадке. Введите модель или категорию магазина, например cultivators. Тестовая техника не сохраняется."/>
+        <text name="ads_lab_tool_spawnNext" text="Загрузить следующую модель из последней категории на том же месте. Сначала выйдите из предыдущей машины и отсоедините оборудование."/>
+        <text name="ads_lab_tool_spawnClear" text="Удалить незанятую технику, созданную через ads_spawn, и завершить перебор категории. Занятая техника останется в игре."/>
+        <text name="ads_lab_tool_parts" text="Создать ящик с деталью для машины. Введите ID компонента и один из классов OEM, AFTERMARKET, PREMIUM или USED."/>
+        <text name="ads_lab_tool_randomParts" text="Заменить ресурс и стресс каждого установленного компонента случайными значениями."/>
+        <text name="ads_lab_tool_randomFluids" text="Задать случайные уровни, качество и загрязнение расходников, а также состояние АКБ."/>
+        <text name="ads_lab_console" text="Результат команды смотрите в консоли или в log.txt."/>
+        <text name="ads_lab_effect_alternator_charge_dropout_effect" text="Перебои зарядки генератора"/>
+        <text name="ads_lab_effect_alternator_bearing_noise_effect" text="Шум подшипника генератора"/>
+        <text name="ads_lab_effect_alternator_output_modifier" text="Отдача генератора"/>
+        <text name="ads_lab_effect_brake_force_modifier" text="Усилие тормозов"/>
+        <text name="ads_lab_effect_breakdown_probabilities_modifier" text="Вероятность поломок"/>
+        <text name="ads_lab_effect_coolant_pump_bearing_noise_effect" text="Шум подшипника насоса охлаждения"/>
+        <text name="ads_lab_effect_coolant_leak_rate_modifier" text="Скорость утечки охлаждающей жидкости"/>
+        <text name="ads_lab_effect_cvt_max_ratio_modifier" text="Ограничение диапазона вариатора"/>
+        <text name="ads_lab_effect_cvt_pressure_drop_chance" text="Падение давления в вариаторе"/>
+        <text name="ads_lab_effect_cvt_slip_effect" text="Проскальзывание вариатора"/>
+        <text name="ads_lab_effect_exhaust_smoke_effect" text="Дым из выхлопной трубы"/>
+        <text name="ads_lab_effect_electrical_contact_resistance_effect" text="Сопротивление электрических контактов"/>
+        <text name="ads_lab_effect_empty_effect" text="Пустой эффект"/>
+        <text name="ads_lab_effect_engine_failure" text="Отказ двигателя"/>
+        <text name="ads_lab_effect_engine_hard_start_modifier" text="Затруднённый запуск"/>
+        <text name="ads_lab_effect_engine_max_heat_modifier" text="Предел нагрева двигателя"/>
+        <text name="ads_lab_effect_engine_hesitation_chance" text="Провалы тяги двигателя"/>
+        <text name="ads_lab_effect_engine_knocking_noise_effect" text="Стук двигателя"/>
+        <text name="ads_lab_effect_engine_lubrication_level_modifier" text="Смазка двигателя"/>
+        <text name="ads_lab_effect_engine_heat_modifier" text="Дополнительный нагрев двигателя"/>
+        <text name="ads_lab_effect_engine_deposit_rate_modifier" text="Образование отложений в двигателе"/>
+        <text name="ads_lab_effect_oil_contamination_rate_modifier" text="Скорость загрязнения масла"/>
+        <text name="ads_lab_effect_engine_limp_effect" text="Аварийный режим двигателя"/>
+        <text name="ads_lab_effect_engine_seizure_chance" text="Вероятность заклинивания двигателя"/>
+        <text name="ads_lab_effect_engine_stalls_chance" text="Самопроизвольная остановка двигателя"/>
+        <text name="ads_lab_effect_engine_torque_modifier" text="Крутящий момент двигателя"/>
+        <text name="ads_lab_effect_fan_clutch_modifier" text="Работа муфты вентилятора"/>
+        <text name="ads_lab_effect_fan_clutch_noise_effect" text="Шум муфты вентилятора"/>
+        <text name="ads_lab_effect_fuel_pump_ticking_noise_effect" text="Цокот топливного насоса"/>
+        <text name="ads_lab_effect_gearbox_whine_noise_effect" text="Вой коробки передач"/>
+        <text name="ads_lab_effect_final_drive_whine_noise_effect" text="Вой главной передачи"/>
+        <text name="ads_lab_effect_fuel_consumption_modifier" text="Расход топлива"/>
+        <text name="ads_lab_effect_gear_stage_unavailable_effect" text="Недоступная передача"/>
+        <text name="ads_lab_effect_gear_rejection_chance" text="Выбивание передачи"/>
+        <text name="ads_lab_effect_gear_shift_failure_chance" text="Сбой переключения передачи"/>
+        <text name="ads_lab_effect_hydraulic_hold_drift_effect" text="Проседание гидравлики под нагрузкой"/>
+        <text name="ads_lab_effect_hydraulic_oil_consumption_modifier" text="Потеря гидравлического масла"/>
+        <text name="ads_lab_effect_transmission_oil_consumption_modifier" text="Потеря трансмиссионного масла"/>
+        <text name="ads_lab_effect_hydraulic_oil_burst_loss" text="Резкая потеря гидравлического масла"/>
+        <text name="ads_lab_effect_hydraulic_pump_leakage_effect" text="Внутренняя утечка в гидронасосе"/>
+        <text name="ads_lab_effect_hydraulic_pump_delivery_loss" text="Снижение подачи гидронасоса"/>
+        <text name="ads_lab_effect_hydraulic_valve_leakage_effect" text="Внутренняя утечка в гидрораспределителе"/>
+        <text name="ads_lab_effect_hydraulic_relief_pressure_loss" text="Снижение давления срабатывания предохранительного клапана"/>
+        <text name="ads_lab_effect_hydraulic_valve_block_failed" text="Отказ гидрораспределителя"/>
+        <text name="ads_lab_effect_hitch_cylinder_leakage_effect" text="Утечка в цилиндре навески"/>
+        <text name="ads_lab_effect_work_equipment_cylinder_leakage_effect" text="Утечка в цилиндре стрелы"/>
+        <text name="ads_lab_effect_hydraulic_hose_leakage_effect" text="Утечка из гидрошланга"/>
+        <text name="ads_lab_effect_hydraulic_valve_opening_loss" text="Ограничение хода клапана гидрораспределителя"/>
+        <text name="ads_lab_effect_hydraulic_heat_modifier" text="Дополнительный нагрев гидравлики"/>
+        <text name="ads_lab_effect_hydraulic_speed_modifier" text="Скорость работы гидравлики"/>
+        <text name="ads_lab_effect_work_equipment_speed_modifier" text="Скорость движения стрелы"/>
+        <text name="ads_lab_effect_hitch_speed_modifier" text="Скорость движения навески"/>
+        <text name="ads_lab_effect_work_equipment_hold_drift_effect" text="Проседание стрелы"/>
+        <text name="ads_lab_effect_work_equipment_backlash_effect" text="Люфт шарниров стрелы"/>
+        <text name="ads_lab_effect_work_equipment_sticking_effect" text="Заедание стрелы"/>
+        <text name="ads_lab_effect_idle_hunting_effect" text="Нестабильный холостой ход"/>
+        <text name="ads_lab_effect_lights_failure" text="Отказ освещения"/>
+        <text name="ads_lab_effect_lights_flicker_chance" text="Мерцание освещения"/>
+        <text name="ads_lab_effect_lights_brownout_effect" text="Ослабление яркости освещения"/>
+        <text name="ads_lab_effect_electrical_consumer_load_modifier" text="Нагрузка электропотребителя"/>
+        <text name="ads_lab_effect_max_speed_modifier" text="Ограничение максимальной скорости"/>
+        <text name="ads_lab_effect_motor_oil_consumption_modifier" text="Расход моторного масла"/>
+        <text name="ads_lab_effect_paint_wear_rate_modifier" text="Скорость износа краски"/>
+        <text name="ads_lab_effect_transmission_engagement_lag_and_harsh_effect" text="Задержка или рывок при включении передачи"/>
+        <text name="ads_lab_effect_pto_auto_disengage_chance" text="Самопроизвольное отключение ВОМ"/>
+        <text name="ads_lab_effect_pto_failure" text="Отказ ВОМ"/>
+        <text name="ads_lab_effect_pto_torque_transfer_modifier" text="Передача крутящего момента через ВОМ"/>
+        <text name="ads_lab_effect_steering_sensitivity_modifier" text="Чувствительность рулевого управления"/>
+        <text name="ads_lab_effect_steering_static_bias_effect" text="Увод рулевого управления"/>
+        <text name="ads_lab_effect_starter_current_draw_modifier" text="Потребление тока стартером"/>
+        <text name="ads_lab_effect_starter_engagement_failure_effect" text="Сбой зацепления стартера"/>
+        <text name="ads_lab_effect_starter_full_failure_effect" text="Полный отказ стартера"/>
+        <text name="ads_lab_effect_thermostat_intermittent_stick_effect" text="Периодическое заедание термостата"/>
+        <text name="ads_lab_effect_thermostat_max_opening_limit" text="Максимальное открытие термостата"/>
+        <text name="ads_lab_effect_thermostat_min_opening_limit" text="Минимальное открытие термостата"/>
+        <text name="ads_lab_effect_thermostat_response_modifier" text="Скорость реакции термостата"/>
+        <text name="ads_lab_effect_thermostat_stuck_effect" text="Заклинивание термостата"/>
+        <text name="ads_lab_effect_transmission_max_heat_modifier" text="Предел нагрева трансмиссии"/>
+        <text name="ads_lab_effect_transmission_heat_modifier" text="Дополнительный нагрев трансмиссии"/>
+        <text name="ads_lab_effect_clutch_slip_effect" text="Пробуксовка сцепления"/>
+        <text name="ads_lab_effect_torque_converter_lockup_slip_effect" text="Пробуксовка блокировки гидротрансформатора"/>
+        <text name="ads_lab_effect_transmission_internal_drag_effect" text="Внутреннее сопротивление трансмиссии"/>
+        <text name="ads_lab_effect_drive_axle_drag_effect" text="Сопротивление ведущего моста"/>
+        <text name="ads_lab_effect_drive_axle_torque_interruption_effect" text="Перебои передачи момента через ведущий мост"/>
+        <text name="ads_lab_effect_final_drive_torque_transfer_loss_effect" text="Потери крутящего момента в главной передаче"/>
+        <text name="ads_lab_effect_turbo_whistle_noise_effect" text="Свист турбокомпрессора"/>
+        <text name="ads_lab_effect_unloading_auger_failure" text="Отказ выгрузного шнека"/>
+        <text name="ads_lab_effect_unloading_speed_modifier" text="Скорость выгрузки"/>
+        <text name="ads_lab_effect_valve_train_noise_effect" text="Шум клапанного механизма"/>
+        <text name="ads_lab_effect_vibration_noise_effect" text="Шум от вибраций"/>
+        <text name="ads_lab_effect_wheel_hub_bearing_noise_effect" text="Шум ступичного подшипника"/>
+        <text name="ads_lab_effect_wheel_seizure_effect" text="Заклинивание колеса"/>
+        <text name="ads_lab_effect_wheel_seizure_grind_noise_effect" text="Скрежет при заклинивании колеса"/>
+        <text name="ads_lab_effect_yield_reduction_modifier" text="Потери урожая при уборке"/>
+        <text name="ads_lab_effect_harvest_work_speed_modifier" text="Рабочая скорость при уборке"/>
+        <text name="ads_lab_effect_harvest_processing_failure" text="Отказ механизма обработки урожая"/>
+        <text name="ads_lab_effect_forage_discharge_failure" text="Отказ выброса измельчённой массы"/>
+        <text name="ads_lab_effect_harvest_conveyor_failure" text="Отказ транспортёра урожая"/>
+        <text name="ads_lab_effect_harvest_tipper_speed_modifier" text="Скорость опрокидывания бункера"/>
+        <text name="ads_lab_effect_harvest_tipper_failure" text="Отказ опрокидывания бункера"/>
+        <text name="ads_lab_effect_cotton_module_unloading_speed_modifier" text="Скорость выгрузки хлопкового модуля"/>
+        <text name="ads_lab_effect_cotton_module_forming_failure" text="Отказ формирования хлопкового модуля"/>
+        <text name="ads_lab_effect_cotton_module_unloading_failure" text="Отказ выгрузки хлопкового модуля"/>
+        <text name="ads_lab_effect_transmission_ratio_modifier" text="Изменение передаточного числа"/>
+        <text name="ads_lab_effect_component_wear_rate_modifier" text="Скорость износа компонентов"/>
+        <text name="ads_lab_effect_implement_draft_force_modifier" text="Тяговое сопротивление орудия"/>
+        <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Ограничение рабочей скорости орудия"/>
+        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Ограничение транспортной скорости орудия"/>
+        <text name="ads_lab_effect_implement_work_area_skip" text="Пропуски в рабочей зоне"/>
+        <text name="ads_lab_effect_implement_side_pull" text="Боковой увод орудия"/>
+        <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Скорость гидравлики орудия"/>
+        <text name="ads_lab_effect_implement_hydraulic_leak_rate" text="Скорость утечки в гидравлике орудия"/>
+        <text name="ads_lab_effect_implement_seed_usage_modifier" text="Расход семян"/>
+        <text name="ads_lab_description_alternator_charge_dropout_effect" text="При работающем двигателе зарядка ненадолго пропадает. Значение задаёт средний интервал между сбоями в минутах."/>
+        <text name="ads_lab_description_alternator_bearing_noise_effect" text="При работающем двигателе слышен шум подшипника генератора. Значение задаёт громкость, а с ростом оборотов звук становится выше."/>
+        <text name="ads_lab_description_alternator_output_modifier" text="Снижает отдачу генератора. Чем больше снижение, тем меньше тока остаётся для потребителей и зарядки аккумулятора."/>
+        <text name="ads_lab_description_brake_force_modifier" text="Ослабляет рабочие тормоза. Значение показывает, насколько уменьшается тормозное усилие при нажатии на педаль."/>
+        <text name="ads_lab_description_breakdown_probabilities_modifier" text="Пока этот эффект только пишет сообщение в отладочный журнал. Значение не влияет на вероятность поломок."/>
+        <text name="ads_lab_description_coolant_pump_bearing_noise_effect" text="При работающем двигателе слышен шум подшипника насоса охлаждения. Значение задаёт громкость, а с ростом оборотов звук становится выше."/>
+        <text name="ads_lab_description_coolant_leak_rate_modifier" text="Добавляет утечку охлаждающей жидкости. Значение показывает, какая дополнительная доля полной ёмкости теряется за заданный межсервисный интервал."/>
+        <text name="ads_lab_description_cvt_max_ratio_modifier" text="С ростом скорости ограничивает переход вариатора к самым скоростным передаточным отношениям. Чем выше значение, тем сильнее ограничение."/>
+        <text name="ads_lab_description_cvt_pressure_drop_chance" text="На ходу давление в вариаторе может ненадолго упасть. Передаточное отношение становится короче, коробка греется. Значение задаёт средний интервал в минутах."/>
+        <text name="ads_lab_description_cvt_slip_effect" text="Вариатор проскальзывает. Обороты растут быстрее скорости, под нагрузкой на колёса передаётся меньше момента, а коробка нагревается. Чем выше значение, тем сильнее эффект."/>
+        <text name="ads_lab_description_exhaust_smoke_effect" text="При работающем двигателе из выхлопной трубы идут клубы дыма. Чем выше значение, тем крупнее и чаще они появляются."/>
+        <text name="ads_lab_description_electrical_contact_resistance_effect" text="При работающем двигателе возникают краткие скачки тока, из-за которых может проседать напряжение. Значение задаёт средний интервал между скачками в минутах."/>
+        <text name="ads_lab_description_empty_effect" text="Эффект-заглушка. Изменение значения ни на что не влияет."/>
+        <text name="ads_lab_description_engine_failure" text="Глушит работающий двигатель и блокирует повторный запуск, пока действует эффект."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="Двигатель дольше схватывает при запуске. Значение задаёт среднее время прокрутки в секундах до поправок на температуру двигателя и напряжение аккумулятора."/>
+        <text name="ads_lab_description_engine_max_heat_modifier" text="Повышает верхнюю границу тепловыделения двигателя. Чем выше значение, тем больше тепла выделяется под нагрузкой."/>
+        <text name="ads_lab_description_engine_hesitation_chance" text="Под нагрузкой двигатель ненадолго хуже реагирует на газ. Значение задаёт средний интервал между провалами в минутах при достаточной нагрузке."/>
+        <text name="ads_lab_description_engine_knocking_noise_effect" text="При работающем двигателе слышен стук. Значение задаёт громкость, а с ростом оборотов звук становится выше."/>
+        <text name="ads_lab_description_engine_lubrication_level_modifier" text="Снижает фактический уровень смазки двигателя. Значение −0,2 уменьшает его на 20 процентных пунктов с учётом нижнего предела."/>
+        <text name="ads_lab_description_engine_heat_modifier" text="Добавляет нагрев двигателя под нагрузкой, как при плохой смазке. Чем выше значение, тем больше дополнительного тепла при той же нагрузке."/>
+        <text name="ads_lab_description_engine_deposit_rate_modifier" text="Ускоряет образование отложений в двигателе на холостом ходу. Чем выше значение, тем быстрее они накапливаются на стоящей машине при малой нагрузке."/>
+        <text name="ads_lab_description_oil_contamination_rate_modifier" text="Ускоряет загрязнение моторного масла при работающем двигателе. Чем выше значение, тем быстрее загрязняется масло и может засоряться фильтр."/>
+        <text name="ads_lab_description_engine_limp_effect" text="Ограничивает подачу газа в аварийном режиме. Чем ближе значение к −1, тем сильнее ограничение. Минимум — 20% полного газа."/>
+        <text name="ads_lab_description_engine_seizure_chance" text="Работающий двигатель может заклинить. После этого он глохнет и не запускается. Значение задаёт среднее время работы до заклинивания в минутах."/>
+        <text name="ads_lab_description_engine_stalls_chance" text="Двигатель может заглохнуть, когда машиной управляет игрок. Значение задаёт средний интервал между остановками в минутах работы."/>
+        <text name="ads_lab_description_engine_torque_modifier" text="Изменяет крутящий момент двигателя по всей кривой. Отрицательное значение уменьшает тягу, положительное увеличивает."/>
+        <text name="ads_lab_description_fan_clutch_modifier" text="Снижает эффективность вентилятора, когда он нужен для охлаждения. Чем больше снижение, тем слабее поток воздуха через радиатор."/>
+        <text name="ads_lab_description_fan_clutch_noise_effect" text="При работающем двигателе слышен шум муфты вентилятора. Значение задаёт громкость."/>
+        <text name="ads_lab_description_fuel_pump_ticking_noise_effect" text="При работающем двигателе слышно цоканье топливного насоса. Значение задаёт громкость, а с ростом оборотов звук становится выше."/>
+        <text name="ads_lab_description_gearbox_whine_noise_effect" text="Во время движения с работающим двигателем слышен вой коробки передач. Значение задаёт громкость, а с ростом скорости звук становится выше."/>
+        <text name="ads_lab_description_final_drive_whine_noise_effect" text="Во время движения с работающим двигателем слышен вой главной передачи. Значение задаёт громкость, а с ростом скорости звук становится выше."/>
+        <text name="ads_lab_description_fuel_consumption_modifier" text="Изменяет расход топлива работающего двигателя. Сравнивайте расход при одинаковой скорости и нагрузке."/>
+        <text name="ads_lab_description_gear_stage_unavailable_effect" text="Блокирует часть ступеней коробки передач. Любое положительное значение блокирует хотя бы одну ступень, а значение 1 блокирует все."/>
+        <text name="ads_lab_description_gear_rejection_chance" text="Под большой нагрузкой передачу может выбить в нейтраль на короткое время. Значение задаёт средний интервал между сбоями в минутах при такой нагрузке."/>
+        <text name="ads_lab_description_gear_shift_failure_chance" text="Попытка переключения может сорваться и ненадолго заблокировать следующие переключения. Значение задаёт вероятность сбоя за попытку, при 1 сбой происходит каждый раз."/>
+        <text name="ads_lab_description_hydraulic_hold_drift_effect" text="Поднятое орудие на задней трёхточечной навеске может медленно опускаться само. Чем выше значение, тем сильнее проседание."/>
+        <text name="ads_lab_description_hydraulic_oil_consumption_modifier" text="Повышает потери масла в рабочей гидравлике. Масло уходит из общего контура UTTO или из отдельного гидробака, в зависимости от машины."/>
+        <text name="ads_lab_description_transmission_oil_consumption_modifier" text="Повышает потери масла в трансмиссии. Масло уходит из контура UTTO даже у машин с отдельным гидробаком."/>
+        <text name="ads_lab_description_hydraulic_oil_burst_loss" text="Имитирует разрыв шланга при работающем двигателе. При значении 0,1 за секунду уходит 10% полной ёмкости гидроконтура. Если заглушить двигатель, утечка прекратится."/>
+        <text name="ads_lab_description_hydraulic_pump_leakage_effect" text="Масло перетекает внутри насоса, снижая полезную подачу и усиливая нагрев под нагрузкой. Значение задаёт долю утечки при давлении срабатывания предохранительного клапана."/>
+        <text name="ads_lab_description_hydraulic_pump_delivery_loss" text="Насос подаёт меньше масла при любом давлении, поэтому гидравлика работает медленнее. Значение задаёт долю потерянной подачи насоса."/>
+        <text name="ads_lab_description_hydraulic_valve_leakage_effect" text="Масло перетекает внутри гидрораспределителя. Под нагрузкой гидравлика замедляется, а масло греется. Значение задаёт долю потока, теряемую при давлении срабатывания предохранительного клапана."/>
+        <text name="ads_lab_description_hydraulic_relief_pressure_loss" text="Предохранительный клапан открывается при меньшем давлении, и тяжёлый груз может перестать подниматься. Значение задаёт долю снижения давления срабатывания клапана."/>
+        <text name="ads_lab_description_hydraulic_valve_block_failed" text="При значении 1 гидрораспределитель выходит из строя в открытом положении. Давление в рабочем контуре падает, и гидравлика может перестать поднимать груз."/>
+        <text name="ads_lab_description_hitch_cylinder_leakage_effect" text="Масло перетекает через поршень цилиндра навески, замедляя подъём под нагрузкой. Значение задаёт долю потери потока при предельном давлении. При 1 навеска перестаёт подниматься."/>
+        <text name="ads_lab_description_work_equipment_cylinder_leakage_effect" text="Масло перетекает через поршень цилиндра стрелы, замедляя подъём под нагрузкой. Значение задаёт долю потери потока при предельном давлении. При 1 стрела перестаёт подниматься."/>
+        <text name="ads_lab_description_hydraulic_hose_leakage_effect" text="Шланг теряет полезный поток под давлением. Значение задаёт долю потока, теряемую при предельном давлении. При 1 теряется весь поток."/>
+        <text name="ads_lab_description_hydraulic_valve_opening_loss" text="Распределитель открывается не полностью, ограничивая поток и замедляя работу гидравлики. Значение задаёт долю потока, которую он ограничивает при любом давлении."/>
+        <text name="ads_lab_description_hydraulic_heat_modifier" text="Работающий гидронасос сильнее нагревает масло. Значение задаёт прибавку к теплу от насоса в долях, поэтому при 1 вклад насоса удваивается."/>
+        <text name="ads_lab_description_hydraulic_speed_modifier" text="Рабочие движения гидравлики замедляются. Чем сильнее значение уходит в минус, тем медленнее движение."/>
+        <text name="ads_lab_description_work_equipment_speed_modifier" text="При управлении стрела движется медленнее. Чем сильнее значение уходит в минус, тем медленнее движение."/>
+        <text name="ads_lab_description_hitch_speed_modifier" text="При управлении навеска движется медленнее. Чем сильнее значение уходит в минус, тем медленнее движение."/>
+        <text name="ads_lab_description_work_equipment_hold_drift_effect" text="Поднятая стрела может опускаться после отпускания рычага. Значение задаёт долю потерянной удерживающей способности."/>
+        <text name="ads_lab_description_work_equipment_backlash_effect" text="При смене направления стрела реагирует с задержкой, как при люфте в сочленениях. Значение задаёт задержку в миллисекундах."/>
+        <text name="ads_lab_description_work_equipment_sticking_effect" text="При управлении стрела может заедать и двигаться рывками. Чем выше значение, тем сильнее заедание."/>
+        <text name="ads_lab_description_idle_hunting_effect" text="Когда машина стоит с работающим двигателем, обороты холостого хода колеблются. Значение задаёт амплитуду в долях от обычных оборотов."/>
+        <text name="ads_lab_description_lights_failure" text="Выключает освещение машины и блокирует его включение, пока действует отказ."/>
+        <text name="ads_lab_description_lights_flicker_chance" text="При работающем двигателе включённые фары периодически мигают. Значение задаёт средний интервал в минутах. Чем меньше положительное значение, тем чаще мигание."/>
+        <text name="ads_lab_description_lights_brownout_effect" text="При значении 1 освещение гаснет, как при сильной просадке напряжения. Оно остаётся выключенным до снятия эффекта."/>
+        <text name="ads_lab_description_electrical_consumer_load_modifier" text="Меняет ток включённого электропотребителя, на который действует эффект. При 1 потребление обычное, при 0 ток не расходуется."/>
+        <text name="ads_lab_description_max_speed_modifier" text="Снижает максимальную скорость движения машины. Значение задаёт долю, на которую снижается обычный предел скорости."/>
+        <text name="ads_lab_description_motor_oil_consumption_modifier" text="При работе двигатель быстрее расходует масло. Значение задаёт прибавку в долях от обычного расхода, поэтому при 1 расход удваивается."/>
+        <text name="ads_lab_description_paint_wear_rate_modifier" text="При эксплуатации краска изнашивается медленнее. Чем выше значение, тем медленнее износ. При стандартной настройке максимальное снижение составляет 90%."/>
+        <text name="ads_lab_description_transmission_engagement_lag_and_harsh_effect" text="При переключении коробка может ненадолго уйти в нейтраль, затем резко включить передачу. Значение задаёт вероятность на каждое переключение. При 1 и выше переключение блокируется."/>
+        <text name="ads_lab_description_pto_auto_disengage_chance" text="Работающее от ВОМ орудие может внезапно отключиться. Значение задаёт средний интервал в минутах. Чем меньше положительное значение, тем чаще отключения."/>
+        <text name="ads_lab_description_pto_failure" text="Пока действует отказ, оборудование с приводом от ВОМ отключается при каждой попытке включения."/>
+        <text name="ads_lab_description_pto_torque_transfer_modifier" text="Меняет крутящий момент, который работающий привод ВОМ требует от двигателя. Отрицательное значение снижает нагрузку, положительное увеличивает."/>
+        <text name="ads_lab_description_steering_sensitivity_modifier" text="При том же отклонении руля колёса поворачиваются на меньший угол. Чем выше значение, тем слабее реакция."/>
+        <text name="ads_lab_description_steering_static_bias_effect" text="Машину тянет влево даже при нейтральном положении руля. Чем выше значение, тем сильнее увод."/>
+        <text name="ads_lab_description_starter_current_draw_modifier" text="При прокрутке стартер потребляет больше тока и быстрее разряжает аккумулятор. Значение задаёт прибавку к обычному току в долях, поэтому при 1 ток удваивается."/>
+        <text name="ads_lab_description_starter_engagement_failure_effect" text="При ручном пуске стартер может щёлкнуть, прокрутиться вхолостую или заскрежетать без прокрутки двигателя. Значение задаёт вероятность отказа на попытку."/>
+        <text name="ads_lab_description_starter_full_failure_effect" text="Стартер не прокручивает двигатель. Пока действует отказ, попытки пуска не срабатывают."/>
+        <text name="ads_lab_description_thermostat_intermittent_stick_effect" text="При регулировке термостат может ненадолго застрять в текущем положении. Значение задаёт среднее время регулировки до заедания в минутах."/>
+        <text name="ads_lab_description_thermostat_max_opening_limit" text="Ограничивает максимальное открытие термостата. Чем ниже значение, тем слабее циркуляция через радиатор при нагреве и тем выше риск перегрева."/>
+        <text name="ads_lab_description_thermostat_min_opening_limit" text="Термостат остаётся приоткрытым даже на холодном двигателе. Чем выше минимальное открытие, тем интенсивнее циркуляция через радиатор и тем медленнее прогрев."/>
+        <text name="ads_lab_description_thermostat_response_modifier" text="Термостат медленнее открывается и закрывается при изменении температуры. Чем сильнее значение уходит в минус, тем медленнее реакция."/>
+        <text name="ads_lab_description_thermostat_stuck_effect" text="Отрицательное значение заклинивает термостат в закрытом положении и может вызвать перегрев. Положительное держит его открытым и замедляет прогрев."/>
+        <text name="ads_lab_description_transmission_max_heat_modifier" text="Увеличивает или уменьшает предельную интенсивность нагрева трансмиссии под нагрузкой. Сравните температуру масла при движении под нагрузкой."/>
+        <text name="ads_lab_description_transmission_heat_modifier" text="Добавляет нагрев трансмиссии пропорционально текущему нагреву и нагрузке двигателя. При полной нагрузке значение 0,25 добавляет четверть тепла."/>
+        <text name="ads_lab_description_clutch_slip_effect" text="Чем выше значение, тем дольше буксует сцепление при трогании или включении передачи. Мокрый пакет фрикционов также нагревает масло трансмиссии."/>
+        <text name="ads_lab_description_torque_converter_lockup_slip_effect" text="При движении на включённой передаче с достаточной скоростью и нагрузкой пробуксовка блокировки снижает тягу и усиливает нагрев. Чем выше значение, тем сильнее эффект."/>
+        <text name="ads_lab_description_transmission_internal_drag_effect" text="При движении на передаче внутреннее трение в трансмиссии снижает тягу и усиливает нагрев. Чем выше значение, тем больше потери."/>
+        <text name="ads_lab_description_drive_axle_drag_effect" text="Сопротивление ведущего моста снижает тягу при движении на передаче. Потери растут с увеличением скорости и значения эффекта."/>
+        <text name="ads_lab_description_drive_axle_torque_interruption_effect" text="При движении под нагрузкой тяга может ненадолго пропасть, а в трансмиссии слышен удар. Значение задаёт средний интервал в минутах движения под нагрузкой."/>
+        <text name="ads_lab_description_final_drive_torque_transfer_loss_effect" text="Снижает крутящий момент, который главная передача передаёт на колёса. Значение показывает долю потерянного момента."/>
+        <text name="ads_lab_description_turbo_whistle_noise_effect" text="Чем выше значение, тем громче свист турбины. Чтобы его услышать, нажмите на газ при работающем двигателе."/>
+        <text name="ads_lab_description_unloading_auger_failure" text="Блокирует выгрузку урожая через шнек. Чтобы проверить отказ, попробуйте выгрузить содержимое бункера."/>
+        <text name="ads_lab_description_unloading_speed_modifier" text="Меняет темп выгрузки урожая. Значение −0,3 снижает обычную скорость выгрузки на 30%."/>
+        <text name="ads_lab_description_valve_train_noise_effect" text="Добавляет шум клапанного механизма при работающем двигателе. Чем выше значение, тем громче шум. С ростом оборотов повышается тон звука."/>
+        <text name="ads_lab_description_vibration_noise_effect" text="Добавляет звук вибрации при движении. Чем выше значение, тем громче шум. Звук меняется в зависимости от скорости."/>
+        <text name="ads_lab_description_wheel_hub_bearing_noise_effect" text="Добавляет гул ступичного подшипника при движении. Чем выше значение, тем громче гул. С ростом скорости повышается тон звука."/>
+        <text name="ads_lab_description_wheel_seizure_effect" text="Отключает подачу крутящего момента на одно колесо и притормаживает его. Чем выше значение, тем сильнее торможение и сопротивление вращению."/>
+        <text name="ads_lab_description_wheel_seizure_grind_noise_effect" text="Добавляет скрежет заклинившего колеса при движении. Чем выше значение, тем громче скрежет."/>
+        <text name="ads_lab_description_yield_reduction_modifier" text="Уменьшает количество урожая с той же убранной площади. При значении −0,15 машина соберёт на 15% меньше."/>
+        <text name="ads_lab_description_harvest_work_speed_modifier" text="Снижает ограничение скорости при включённом уборочном механизме. Значение показывает, насколько снижается обычный предел рабочей скорости."/>
+        <text name="ads_lab_description_harvest_processing_failure" text="Останавливает уборочный механизм и навешенные жатки. Пока действует отказ, включить уборку нельзя."/>
+        <text name="ads_lab_description_forage_discharge_failure" text="Перекрывает подачу измельчённой массы из трубы кормоуборочного комбайна. При уборке в прицеп поток массы прекратится."/>
+        <text name="ads_lab_description_harvest_conveyor_failure" text="Блокирует выгрузку урожая через транспортёр. Проверьте подачу урожая в прицеп на машине с транспортёром."/>
+        <text name="ads_lab_description_harvest_tipper_speed_modifier" text="Замедляет опрокидывание бункера при выгрузке. При значении −0,3 механизм движется со скоростью 70% от обычной."/>
+        <text name="ads_lab_description_harvest_tipper_failure" text="Останавливает механизм опрокидывания бункера. При попытке выгрузки бункер не двигается."/>
+        <text name="ads_lab_description_cotton_module_unloading_speed_modifier" text="Замедляет работу механизма выгрузки хлопковых модулей. При значении −0,3 он движется со скоростью 70% от обычной."/>
+        <text name="ads_lab_description_cotton_module_forming_failure" text="Не даёт комбайну сформировать новый хлопковый модуль даже при полной камере."/>
+        <text name="ads_lab_description_cotton_module_unloading_failure" text="Блокирует выгрузку сформированного хлопкового модуля. Отказ проявится при попытке выгрузить готовый модуль."/>
+        <text name="ads_lab_description_transmission_ratio_modifier" text="Меняет крутящий момент на колёсах в заданном диапазоне скоростей. Положительное значение увеличивает момент, отрицательное уменьшает."/>
+        <text name="ads_lab_description_component_wear_rate_modifier" text="Умножает скорость износа компонента, когда тот изнашивается. Значение 1 сохраняет обычный темп, 0,5 уменьшает его вдвое, а 2 удваивает."/>
+        <text name="ads_lab_description_implement_draft_force_modifier" text="Увеличивает тяговое усилие, необходимое для работы орудия в почве. При значении 0,5 нужно на 50% больше усилия."/>
+        <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Снижает обычный предел скорости орудия при работе. Отрицательное значение показывает величину снижения."/>
+        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Ограничивает транспортную скорость трактора с прицепленным орудием вне работы. Чем ниже значение, тем ниже предел скорости."/>
+        <text name="ads_lab_description_implement_work_area_skip" text="Оставляет необработанные полосы, периодические пропуски или и то и другое в зависимости от режима. Чем выше значение, тем шире полосы или тем чаще и длиннее пропуски."/>
+        <text name="ads_lab_description_implement_side_pull" text="При работе в контакте с почвой опущенное орудие тянет в сторону. Положительное значение тянет вправо, отрицательное влево. Модуль значения задаёт силу."/>
+        <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Замедляет работу гидравлики, например складывание или подъём. Чем ниже значение, тем медленнее движется орудие."/>
+        <text name="ads_lab_description_implement_hydraulic_leak_rate" text="Подсоединённое орудие теряет масло из гидроконтура трактора. Значение показывает, какая доля обычного расхода масла добавляется к потерям."/>
+        <text name="ads_lab_description_implement_seed_usage_modifier" text="Увеличивает расход семян при посеве на той же площади. При значении 0,25 сеялка расходует на 25% больше семян."/>
+        <text name="ads_lab_state_cold_engine" text="Холодный двигатель"/>
+        <text name="ads_lab_state_dead_battery" text="Разряженный аккумулятор"/>
+        <text name="ads_lab_state_voltage_sag" text="Просадка напряжения"/>
+        <text name="ads_lab_state_insufficient_air_supply" text="Нехватка воздуха"/>
+        <text name="ads_lab_state_insufficient_fuel_supply" text="Нехватка топлива"/>
+        <text name="ads_lab_state_overheat_protection" text="Защита от перегрева"/>
+        <text name="ads_lab_state_missing_air_filter" text="Нет воздушного фильтра"/>
+        <text name="ads_lab_state_low_engine_lubrication" text="Недостаточная смазка двигателя"/>
+        <text name="ads_lab_state_low_hydraulic_lubrication" text="Недостаточная смазка гидравлики"/>
+        <text name="ads_lab_state_body_protective_treatment" text="Защитная обработка кузова"/>
+        <text name="ads_lab_state_field_transmission_tuning" text="Полевая настройка трансмиссии"/>
+        <text name="ads_lab_state_transport_transmission_tuning" text="Транспортная настройка трансмиссии"/>
+        <text name="ads_lab_state_engine_power_firmware" text="Мощностная прошивка ЭБУ"/>
+        <text name="ads_lab_state_engine_economy_firmware" text="Экономичная прошивка ЭБУ"/>
+        <text name="ads_lab_state_lights_undervoltage" text="Низкое напряжение освещения"/>
+        <text name="ads_lab_state_cab_climate_undervoltage" text="Низкое напряжение климатической установки"/>
+        <text name="ads_lab_state_ecu_undervoltage" text="Низкое напряжение ЭБУ"/>
+        <text name="ads_lab_state_fuel_solenoid_undervoltage" text="Низкое напряжение топливного клапана"/>
+        <text name="ads_lab_state_tcu_undervoltage" text="Низкое напряжение блока управления трансмиссией"/>
+        <text name="ads_lab_state_valves_undervoltage" text="Низкое напряжение питания клапанов"/>
+        <text name="ads_lab_state_starter_undervoltage" text="Низкое напряжение стартера"/>
+        <text name="ads_lab_state_reversible_cooling_fan" text="Реверсивный вентилятор охлаждения"/>
+        <text name="ads_lab_state_engine_warmup" text="Прогрев двигателя"/>
+        <text name="ads_lab_state_anti_theft_system" text="Противоугонная система"/>
+        <text name="ads_lab_state_low_separate_hydraulic_lubrication" text="Недостаточная смазка отдельного контура гидравлики"/>
+        <text name="ads_lab_state_service_air_kit" text="Комплект сервисного воздуха"/>
+        <text name="ads_lab_state_motor_oil_overfill" text="Перелив моторного масла"/>
+        <text name="ads_lab_state_transmission_oil_overfill" text="Перелив трансмиссионного масла"/>
+        <text name="ads_lab_state_shared_oil_overfill" text="Перелив масла в общем контуре"/>
+        <text name="ads_lab_state_hydraulic_auto_throttle" text="Автоматическая подгазовка гидравлики"/>
+        <text name="ads_lab_catalog_components" text="Компоненты"/>
+        <text name="ads_lab_catalog_minutes" text="мин"/>
+        <text name="ads_lab_catalog_runtime_states" text="Рабочие состояния"/>
+        <text name="ads_lab_catalog_manual_effects" text="Ручные эффекты"/>
+        <text name="ads_lab_catalog_natural_effects" text="Действующие эффекты"/>
+        <text name="ads_lab_catalog_baseline" text="Штатная работа"/>
+        <text name="ads_lab_catalog_effect_threshold" text="От %.0f%% — %s"/>
+        <text name="ads_lab_catalog_effect_sources" text="Источники — %s"/>
+        <text name="ads_lab_breakdown_cvt_addon_malfunction" text="Неисправность CVT Addon"/>
+        <text name="ads_lab_breakdown_fuel_filter_clogging" text="Засорение топливного фильтра"/>
+        <text name="ads_lab_breakdown_fuel_line_air_leak" text="Подсос воздуха в топливной магистрали"/>
+        <text name="ads_lab_breakdown_engine_seizure" text="Заклинивание двигателя"/>
+        <text name="ads_lab_breakdown_bearing_wear" text="Износ ступичного подшипника"/>
+        <text name="ads_lab_catalog_tyre_inner" text="Шина — %s"/>
+        <text name="ads_lab_catalog_tyre_outer" text="Внешняя шина — %s"/>
+        <text name="ads_lab_catalog_tyre_front_left" text="передняя левая"/>
+        <text name="ads_lab_catalog_tyre_front_right" text="передняя правая"/>
+        <text name="ads_lab_catalog_tyre_rear_left" text="задняя левая"/>
+        <text name="ads_lab_catalog_tyre_rear_right" text="задняя правая"/>
+        <text name="ads_test_lab_tool_deposits" text="Отложения в двигателе"/>
+        <text name="ads_test_lab_tool_joints" text="Смазка шарниров орудия"/>
+        <text name="ads_test_lab_tool_bearings" text="Смазка подшипников орудия"/>
+        <text name="ads_test_lab_tool_chain" text="Смазка цепей орудия"/>
+        <text name="ads_test_lab_tool_fasteners" text="Крепёж орудия"/>
+        <text name="ads_test_lab_tool_level" text="Уровень"/>
+        <text name="ads_test_lab_tool_quality" text="Состояние"/>
+        <text name="ads_test_lab_tool_clogging" text="Засорение"/>
+        <text name="ads_test_lab_tool_permanent_clogging" text="Неудаляемое засорение"/>
+        <text name="ads_test_lab_tool_health" text="Ресурс"/>
+        <text name="ads_test_lab_tool_intake" text="Воздухозаборник"/>
+        <text name="ads_test_lab_tool_hours" text="Наработка"/>
+        <text name="ads_test_lab_tool_hours_detail" text="Меняет счётчик моточасов. Показания в записях обслуживания сохраняются."/>
+        <text name="ads_test_lab_tool_dirt" text="Загрязнение кузова"/>
+        <text name="ads_test_lab_tool_fuel" text="Уровень топлива или заряд тяговой батареи"/>
+        <text name="ads_test_lab_tool_torque" text="Поправка к крутящему моменту двигателя"/>
+        <text name="ads_test_lab_tool_torque_detail" text="Временная поправка ADS к крутящему моменту. Задайте 0%, чтобы убрать поправку."/>
+        <text name="ads_test_lab_tool_engine_temperature" text="Температура двигателя"/>
+        <text name="ads_test_lab_tool_transmission_temperature" text="Температура трансмиссии"/>
+        <text name="ads_test_lab_tool_hydraulic_temperature" text="Температура гидравлического масла"/>
+        <text name="ads_test_lab_tool_aged" text="Обычный износ"/>
+        <text name="ads_test_lab_tool_aged_detail" text="Задаёт умеренный износ деталей и частично отработанные расходники."/>
+        <text name="ads_test_lab_tool_neglected" text="Запущенное обслуживание"/>
+        <text name="ads_test_lab_tool_neglected_detail" text="Задаёт изношенные детали, отработанные расходники и просроченное напоминание об обслуживании."/>
+        <text name="ads_test_lab_tool_alternator" text="Неисправность генератора"/>
+        <text name="ads_test_lab_tool_alternator_detail" text="Задаёт неисправность генератора с тяжестью 75%, если она доступна."/>
+        <text name="ads_test_lab_tool_cooling" text="Неисправности системы охлаждения"/>
+        <text name="ads_test_lab_tool_cooling_detail" text="Задаёт доступные неисправности радиатора и привода вентилятора с тяжестью 75%."/>
+        <text name="ads_test_lab_tool_multiple" text="Несколько неисправностей"/>
+        <text name="ads_test_lab_tool_multiple_detail" text="Задаёт доступные неисправности генератора, радиатора и ТНВД в пределах лимита активных поломок машины."/>
+        <text name="ads_test_lab_tool_snapshot" text="Сохранить снимок для теста"/>
+        <text name="ads_test_lab_tool_snapshot_detail" text="Хранит один снимок до выгрузки машины. Сохраняет показания, расходники, состояние деталей, поломки компонентов и ручные эффекты. Предыдущий снимок заменяется."/>
+        <text name="ads_test_lab_tool_restore" text="Восстановить снимок для теста"/>
+        <text name="ads_test_lab_tool_restore_detail" text="Восстанавливает редактируемые поля ADS из снимка машины. Заказы, история обслуживания, инвентарь, топливо и загрязнение кузова сохраняют текущее состояние."/>
+        <text name="ads_test_lab_tool_report" text="Записать отчёт в журнал сервера"/>
+        <text name="ads_test_lab_tool_report_detail" text="Записывает текущие показания, расходники, детали и активные неисправности в log.txt сервера."/>
+        <text name="ads_test_lab_tool_finish" text="Завершить текущее обслуживание"/>
+        <text name="ads_test_lab_tool_finish_detail" text="Сразу завершает текущий визит в мастерскую по обычным правилам расчёта и выполнения работ."/>
+        <text name="ads_test_lab_tool_inspection" text="Начать стандартную проверку"/>
+        <text name="ads_test_lab_tool_inspection_detail" text="Запускает стандартную диагностику по правилам собственной мастерской."/>
+        <text name="ads_test_lab_tool_reset_interval" text="Сбросить счётчик обслуживания"/>
     </texts>
 </l10n>
 

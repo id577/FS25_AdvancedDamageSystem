@@ -315,7 +315,7 @@ check(preceaIndex == 3, "implement index")
 -- Exercise the tractor circuit for every catalog drill, including those
 -- with no declared motor flow. A combined rating is consumed exactly once.
 do
-    local totals = {hydraulic = 0, other = 0}
+    local totals = {hydraulic = 0, other = 0, hoppers = 0}
     local function verify(drill, expected, label)
         local tractor = makeTractor("data/vehicles/test/seedCarrier.xml", 200, 8)
         attach(tractor, drill, {})
@@ -332,6 +332,7 @@ do
         equal(demand(), expected, label .. " running")
         active = false
         equal(demand(), 0, label .. " off")
+        if drill.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.isFrontHopper then return end
         drill.spec_sowingMachine = {needsActivation = false, isWorking = true}
         equal(demand(), expected, label .. " automatic engagement")
         drill.spec_sowingMachine.isWorking = false
@@ -346,7 +347,8 @@ do
             local rated = profile.features.hydraulics and profile.features.hydraulics.motorFlowLpm
             local expected = 0
             if seed.fanDrive == "hydraulic" or seed.meterDrive == "hydraulic" then
-                totals.hydraulic = totals.hydraulic + 1
+                local group = seed.isFrontHopper and "hoppers" or "hydraulic"
+                totals[group] = totals[group] + 1
                 expected = rated or (C.SEEDER_MOTOR.FAN_LPM
                     + (seed.meterDrive == "hydraulic" and C.SEEDER_MOTOR.METER_LPM or 0))
             else
@@ -357,6 +359,7 @@ do
         end
     end
     equal(totals.hydraulic, 16, "catalog hydraulic drills")
+    equal(totals.hoppers, 3, "catalog hydraulic front hoppers")
     equal(totals.other, 6, "catalog drills without onboard hydraulic drives")
 
     local seed = {fanDrive = "none", meterDrive = "hydraulic"}

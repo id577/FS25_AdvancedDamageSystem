@@ -31,6 +31,8 @@ ADS_Config = {
     SERVICE_POINTS = { FIELD_FILTER = { START_WARNING_MS = 3500 } }
 }
 
+dofile("scripts/core/ADS_Electrical.lua")
+
 local warnings = {}
 g_time = 1000
 g_client = {}
@@ -594,6 +596,17 @@ do
     equal(vBattery.motorState, MotorState.IGNITION, "disconnected battery terminals block ignition lock start")
     equal(attempts, 0, "disconnected battery records 0 starterAttempts")
     equal(vBattery.nativeStartingCalls, 0, "disconnected battery never enters STARTING")
+
+    for state = 0, 1 do
+        resetGlobals()
+        local testVehicle = makeVehicle({batteryDisconnected = state == 0})
+        testVehicle.spec_AdvancedDamageSystem.electricalLabOverrides = {terminalsDisconnected = state}
+        testVehicle.motorState = MotorState.IGNITION
+        g_ignitionLockManager._state = IgnitionLockState.START
+        stepFrame(testVehicle, 16, false)
+        equal(testVehicle.motorState, state == 1 and MotorState.IGNITION or MotorState.STARTING,
+            "Test Lab terminal override takes precedence for ignition")
+    end
 end
 
 -- 8. Keyboard start unaffected when lock unavailable, and not cancelled when lock is IGNITION

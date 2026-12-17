@@ -5,6 +5,13 @@
 -- simulation for non-motorized implements using ADS_ImplementState
 -- and ADS_Factors. Supported soil and seeding profiles share workshop orders and
 -- history and condition-based resale with motorized equipment.
+-- A drill consumes only the delivery effects of the front hopper selected by
+-- FS25. Seed and fertilizer failures are independent. Native area processing
+-- owns field changes and charges each material once at the end of the tick.
+-- The active sample interval also bounds the stony ground sampled for seeders.
+-- Fastener loosening follows the current calculation of implement factors.
+-- Combined implements process soil and seed areas independently, with shared
+-- protections for components used by both operations.
 -- Parked tillage implements use the shared roof probe
 -- from their own position to determine whether passive wear applies.
 -- A cracked frame limits working speed and the carrier's
@@ -57,9 +64,11 @@ local function resetExcludedImplementState(vehicle, spec)
         if spec.baseSeedUsageScale ~= nil and vehicle ~= nil and vehicle.spec_sowingMachine ~= nil then
             vehicle.spec_sowingMachine.seedUsageScale = spec.baseSeedUsageScale
         end
+        spec.frontHopperSupply, spec.workerFertilized = nil, nil
         spec.componentDebug = {}
         spec.effectRuntime = {}
         spec.adsWorkAreaSkipState = nil
+        spec.adsSowingWorkAreaSkipState = nil
     end
     if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
@@ -80,7 +89,6 @@ local function cleanupWorkAreaProxyNodes(spec)
     end
     spec.adsWorkAreaProxyNodes = nil
     spec.adsWorkAreaProxyTable = nil
-    spec.adsWorkAreaSkipState = nil
 end
 
 local function serializeImplementPerformanceState(spec, preservePrecision)
@@ -207,7 +215,64 @@ local function isImplementEffectsExcluded(vehicle)
     return vehicle.getIsADSImplementExcluded ~= nil and vehicle:getIsADSImplementExcluded() == true
 end
 
-local function applyImplementSeedUsageModifier(self, spec)
+local function hasCombinedWorkAreas(spec)
+    local caps = spec and spec.implementCapabilities
+    return caps ~= nil and caps.seeding ~= nil and caps.seeding.isCombined == true
+end
+
+local function markWorkAreaSkipIdle(spec, isCombinedSowing)
+    local runtime = spec.effectRuntime and spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP
+    if runtime and spec.adsWorkAreaSkipRuntimeSowing == isCombinedSowing then
+        runtime.status, runtime.timer, runtime.stripWidth = "IDLE", 0, 0
+        spec.adsWorkAreaSkipRuntimeSowing = nil
+    end
+end
+
+-- ----------------------------------------------------------
+--                     FRONT HOPPER SUPPLY
+-- ----------------------------------------------------------
+
+local function isFrontHopper(spec)
+    local caps = spec and spec.implementCapabilities
+    return caps ~= nil and caps.seeding ~= nil and caps.seeding.isFrontHopper == true
+end
+
+-- SowingMachine and Sprayer have already resolved the selected unit, including
+-- local-tank priority. A switched-on hopper alone is not evidence of delivery.
+local function selectedHopper(drill, source, index)
+    if source == nil or source == drill or index ~= 1 or source.isDeleted
+        or source.rootVehicle ~= drill.rootVehicle then return nil end
+    local spec = source.spec_AdvancedDamageSystemImplement
+    if isFrontHopper(spec) and not isImplementEffectsExcluded(source) then return source end
+    return nil
+end
+
+local function seedHopper(drill, sowing, params)
+    if params == nil or not params.isActive or params.canFruitBePlanted == false
+        or sowing.consumableName ~= nil or params.seedsVehicle == drill then return nil end
+    local hopper = selectedHopper(drill, params.seedsVehicle, params.seedsVehicleFillUnitIndex)
+    -- Unlike purchased fertilizer, purchased seed can still have a nominal source.
+    local info = g_currentMission and g_currentMission.missionInfo
+    if hopper and info and info.helperBuySeeds and drill:getIsAIActive() then return nil end
+    return hopper
+end
+
+-- The aggregate on a hopper may be dominated by a frame/packer fault. Select
+-- only delivery contributions for the drill and only local ones for the packer.
+local function hopperEffect(hopper, id, delivery)
+    local effect = resolveImplementEffect(hopper, id)
+    if effect == nil then return nil end
+    local best
+    for _, part in ipairs(effect.contributions) do
+        if (ADS_VehiclePerformance.getFrontHopperDeliveryComponentId(part) ~= nil) == delivery
+            and (best == nil or math.abs(part.value) > math.abs(best.value)) then
+            best = part
+        end
+    end
+    return best
+end
+
+local function applyImplementSeedUsageModifier(self, spec, hopper)
     local sowing = self ~= nil and self.spec_sowingMachine or nil
     if sowing == nil or spec == nil then
         return
@@ -215,7 +280,7 @@ local function applyImplementSeedUsageModifier(self, spec)
     if spec.baseSeedUsageScale == nil then
         spec.baseSeedUsageScale = tonumber(sowing.seedUsageScale) or 1.0
     end
-    if isImplementEffectsExcluded(self) then
+    if isImplementEffectsExcluded(self) or (hasCombinedWorkAreas(spec) and not ADS_ImplementState.isCombinedSowingActive(self)) then
         sowing.seedUsageScale = spec.baseSeedUsageScale
         if spec.effectRuntime ~= nil then
             spec.effectRuntime.IMPLEMENT_SEED_USAGE_MODIFIER = nil
@@ -223,8 +288,11 @@ local function applyImplementSeedUsageModifier(self, spec)
         return
     end
     local effect = resolveImplementEffect(self, "IMPLEMENT_SEED_USAGE_MODIFIER")
-    local mod = effect ~= nil and math.clamp(tonumber(effect.value) or 0, 0, 2) or 0
-    if effect == nil or mod <= 0.0001 then
+    local external = hopper and resolveImplementEffect(hopper, "IMPLEMENT_SEED_USAGE_MODIFIER")
+    -- Both effects describe loss on the same material stream. Apply the larger
+    -- modifier once to the original scale, never to the last modified value.
+    local mod = math.clamp(math.max(effect and effect.value or 0, external and external.value or 0), 0, 2)
+    if mod <= 0.0001 then
         sowing.seedUsageScale = spec.baseSeedUsageScale
         if spec.effectRuntime ~= nil then
             spec.effectRuntime.IMPLEMENT_SEED_USAGE_MODIFIER = nil
@@ -235,14 +303,148 @@ local function applyImplementSeedUsageModifier(self, spec)
     local appliedScale = spec.baseSeedUsageScale * multiplier
     sowing.seedUsageScale = appliedScale
     spec.effectRuntime = spec.effectRuntime or {}
-    spec.effectRuntime.IMPLEMENT_SEED_USAGE_MODIFIER = {
-        status = "ACTIVE",
-        active = true,
-        baseScale = spec.baseSeedUsageScale,
-        appliedScale = appliedScale,
-        multiplier = multiplier
-    }
+    local runtime = spec.effectRuntime.IMPLEMENT_SEED_USAGE_MODIFIER
+    if runtime == nil then
+        runtime = {status = "ACTIVE", active = true}
+        spec.effectRuntime.IMPLEMENT_SEED_USAGE_MODIFIER = runtime
+    end
+    runtime.baseScale, runtime.appliedScale, runtime.multiplier = spec.baseSeedUsageScale, appliedScale, multiplier
 end
+
+local function deliveryFault(hopper)
+    if hopper == nil then return nil end
+    local missing = ADS_VehiclePerformance.getMissingFrontHopperComponent(hopper)
+    if missing then return missing end
+    local skip = hopperEffect(hopper, "IMPLEMENT_WORK_AREA_SKIP", true)
+    if skip and skip.value >= ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.WORK_AREA_SKIP.FULL_SKIP_THRESHOLD then
+        return ADS_VehiclePerformance.getFrontHopperDeliveryComponentId(skip)
+    end
+    return nil, skip
+end
+
+-- FertilizingSowingMachine uses one polygon for both products. Interrupt the
+-- fertilizer over time instead of cutting a strip out of the seed polygon.
+local function missesFertilizer(drill, skip)
+    if not skip then return false end
+    local cfg = ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.WORK_AREA_SKIP
+    local period = skip.metadata.period or cfg.DEFAULT_PERIOD_MS
+    -- FS25 streams operatingTime to joining clients. Mission uptime may
+    -- differ on a late join, even when both machines process the same area.
+    local elapsed = drill.operatingTime or ADS_ImplementState.getSimulationTime()
+    return elapsed % period < period * skip.value
+end
+
+-- Resolve once across all sowing sections in this native processing cycle.
+-- Sprayer resets usage on start and debits it once on end if it actually sprayed.
+local function prepareHopperSupply(drill, spec, sowing)
+    local supply = spec.frontHopperSupply
+    if supply and supply.processing then return supply end
+    local params = sowing.workAreaParameters
+    if not params or not params.isActive or params.canFruitBePlanted == false then return nil end
+    local seed = seedHopper(drill, sowing, params)
+    local spray = drill.spec_sprayer and drill.spec_sprayer.workAreaParameters
+    local fertilizer
+    if spray and spray.sprayFillType == FillType.FERTILIZER and spray.sprayFillLevel > 0 then
+        fertilizer = selectedHopper(drill, spray.sprayVehicle, spray.sprayVehicleFillUnitIndex)
+    end
+    if not seed and not fertilizer then
+        spec.frontHopperSupply = nil
+        return nil
+    end
+    if not supply then
+        supply = {}
+        spec.frontHopperSupply = supply
+    end
+    if supply.seed ~= seed then
+        supply.seedWarning, supply.adsWorkAreaSkipState = nil, nil
+    end
+    if supply.fertilizer ~= fertilizer then
+        supply.fertilizerWarning = nil
+    end
+    supply.processing = true
+    supply.seed, supply.fertilizer = seed, fertilizer
+    supply.seedFailure, supply.seedSkip = deliveryFault(seed)
+    local failure, skip = deliveryFault(fertilizer)
+    supply.fertilizerFailure = failure
+    supply.suppressFertilizer = failure ~= nil or missesFertilizer(drill, skip)
+    if fertilizer and not supply.suppressFertilizer and drill.isServer then
+        local loss = resolveImplementEffect(fertilizer, "IMPLEMENT_SEED_USAGE_MODIFIER")
+        if loss then
+            supply.originalUsage = spray.usage
+            spray.usage = spray.usage * (1 + loss.value)
+        end
+    end
+    return supply
+end
+
+function M:onAIImplementEnd()
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec then spec.workerFertilized = nil end
+end
+
+function M:onStateChange(state)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    local supply = spec and spec.frontHopperSupply
+    if not supply then return end
+    if state == VehicleStateChange.DETACH then
+        spec.frontHopperSupply = nil
+    elseif state == VehicleStateChange.ENTER_VEHICLE then
+        supply.seedWarning, supply.fertilizerWarning = nil, nil
+    end
+end
+
+-- Stop the worker only after FS25 has charged the pass. Stopping in a section
+-- callback would change the helper purchase branch midway through processing.
+function M:onEndWorkAreaProcessing(dt, hasProcessed)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if not spec then return end
+    if (spec.adsSowingWorkAreaSkipState or spec.adsWorkAreaSkipRuntimeSowing)
+        and not ADS_ImplementState.isCombinedSowingActive(self) then
+        -- Some native seed areas stop calling their processor when turned off.
+        spec.adsSowingWorkAreaSkipState = nil
+        markWorkAreaSkipIdle(spec, true)
+    end
+    local supply = spec.frontHopperSupply
+    local spray = self.spec_sprayer and self.spec_sprayer.workAreaParameters
+    local processing = supply and supply.processing
+    if not processing and not (self.isServer and spray and (spray.isActive or spec.workerFertilized)) then return end
+    local ai = self:getIsAIActive()
+    -- This is a property of the job, not of one hopper. When the local tank
+    -- empties, a failed external source must not silently end fertilization.
+    if not ai then
+        spec.workerFertilized = nil
+    elseif self.isServer and spray and spray.isActive and spray.sprayFillType == FillType.FERTILIZER then
+        spec.workerFertilized = true
+    end
+    if not processing then return end
+    supply.processing = false
+    if supply.originalUsage then
+        spray.usage, supply.originalUsage = supply.originalUsage, nil
+    end
+    if self.isServer and supply.seed then applyImplementSeedUsageModifier(self, spec) end
+    local seedFailure, fertilizerFailure = supply.seedFailure, supply.fertilizerFailure
+    if self.isServer and ai then
+        if seedFailure then
+            ADS_VehiclePerformance.stopFrontHopperWorker(self, supply.seed, false, seedFailure)
+            spec.workerFertilized = nil
+        elseif fertilizerFailure and spec.workerFertilized then
+            ADS_VehiclePerformance.stopFrontHopperWorker(self, supply.fertilizer, true, fertilizerFailure)
+            spec.workerFertilized = nil
+        end
+    elseif not ai and self.isClient and (seedFailure or fertilizerFailure) then
+        if seedFailure and seedFailure ~= supply.seedWarning then
+            ADS_VehiclePerformance.notifyFrontHopperFailure(self, supply.seed, false, seedFailure)
+        elseif fertilizerFailure and fertilizerFailure ~= supply.fertilizerWarning then
+            ADS_VehiclePerformance.notifyFrontHopperFailure(self, supply.fertilizer, true, fertilizerFailure)
+        end
+    end
+    supply.seedWarning = not ai and seedFailure or nil
+    supply.fertilizerWarning = not ai and fertilizerFailure or nil
+end
+
+-- ----------------------------------------------------------
+--                     IMPLEMENT SIDE PULL
+-- ----------------------------------------------------------
 
 local function applyImplementSidePullForce(self, spec, dt)
     if spec == nil or spec.isExcludedByPlayer == true or self.isServer ~= true
@@ -250,7 +452,12 @@ local function applyImplementSidePullForce(self, spec, dt)
         return
     end
 
-    local effect = resolveImplementEffect(self, "IMPLEMENT_SIDE_PULL")
+    local effect
+    if hasCombinedWorkAreas(spec) and not ADS_ImplementState.isCombinedSowingActive(self) then
+        effect = ADS_VehiclePerformance.getCombinedWorkEffect(self, "IMPLEMENT_SIDE_PULL", false)
+    else
+        effect = resolveImplementEffect(self, "IMPLEMENT_SIDE_PULL")
+    end
     local value = effect ~= nil and (tonumber(effect.value) or 0) or 0
     if effect == nil or math.abs(value) <= 1e-4 then
         local runtime = spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_SIDE_PULL or nil
@@ -372,6 +579,14 @@ function M.initSpecialization()
 end
 
 function M.registerEventListeners(vehicleType)
+    if SowingMachine ~= nil and vehicleType.specializations ~= nil
+        and SpecializationUtil.hasSpecialization(SowingMachine, vehicleType.specializations) then
+        SpecializationUtil.registerEventListener(vehicleType, "onEndWorkAreaProcessing", M)
+        SpecializationUtil.registerEventListener(vehicleType, "onStateChange", M)
+        if AIImplement ~= nil and SpecializationUtil.hasSpecialization(AIImplement, vehicleType.specializations) then
+            SpecializationUtil.registerEventListener(vehicleType, "onAIImplementEnd", M)
+        end
+    end
     SpecializationUtil.registerEventListener(vehicleType, "onLoad", M)
     SpecializationUtil.registerEventListener(vehicleType, "onPostLoad", M)
     SpecializationUtil.registerEventListener(vehicleType, "onLoadEnd", M)
@@ -883,6 +1098,8 @@ function M:onDelete()
     end
     cleanupWorkAreaProxyNodes(spec)
     if spec ~= nil then
+        spec.adsWorkAreaSkipState = nil
+        spec.adsSowingWorkAreaSkipState = nil
         spec.registeredUniqueId = nil
         if spec.hitchContext ~= nil then
             spec.hitchContext.rootVehicle = nil
@@ -929,6 +1146,9 @@ function M:onPostDetach(attacherVehicle, implement)
     if spec == nil then
         return
     end
+    spec.frontHopperSupply, spec.workerFertilized = nil, nil
+    spec.adsSowingWorkAreaSkipState = nil
+    markWorkAreaSkipIdle(spec, true)
     spec.lastFrontLoaderMotionTime = nil
     spec.lastGreaseMotionSample = nil
     spec.loaderSinceBoomMovedSeconds = nil
@@ -1010,16 +1230,16 @@ function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, opti
         end
         return
     end
-    if ADS_Consumables ~= nil then
-        if ADS_Consumables.updateImplementLubricationPoints ~= nil then
-            ADS_Consumables.updateImplementLubricationPoints(self, dt, options)
-        end
-        if ADS_Consumables.updateImplementFasteners ~= nil then
-            ADS_Consumables.updateImplementFasteners(self, dt, options)
-        end
+    if ADS_Consumables ~= nil and ADS_Consumables.updateImplementLubricationPoints ~= nil then
+        ADS_Consumables.updateImplementLubricationPoints(self, dt, options)
     end
     if ADS_Factors ~= nil and ADS_Factors.updateImplement ~= nil then
         ADS_Factors.updateImplement(self, dt, isInactive)
+    end
+    -- Sample tightness at the start of the interval, then loosen bolts using
+    -- this interval's factors. A transport tick must not inherit field loads.
+    if ADS_Consumables ~= nil and ADS_Consumables.updateImplementFasteners ~= nil then
+        ADS_Consumables.updateImplementFasteners(self, dt, options)
     end
     if self.isServer and ADS_Leasing ~= nil and ADS_Leasing.refreshService ~= nil then
         ADS_Leasing.refreshService(self)
@@ -1123,7 +1343,9 @@ function M.updateScheduledSimulation(vehicle, initialDt)
     else
         -- Sample hitch and operating state even between slow ticks so wake-ups stay prompt.
         ADS_ImplementState.updateHitchContext(vehicle)
-        ADS_ImplementState.updateOperatingState(vehicle, now)
+        local sampleDt = schedule ~= nil and now >= schedule.lastSampleTime
+            and (now - schedule.lastSampleTime) or initialDt
+        ADS_ImplementState.updateOperatingState(vehicle, now, sampleDt)
         inactive = ADS_ImplementState.isSimulationInactive(vehicle)
             and (ADS_Maintenance == nil or ADS_Maintenance.getVehicleSpec(vehicle) == nil
                 or not ADS_Maintenance.isUnderService(vehicle))
@@ -1451,7 +1673,12 @@ function M:getPowerMultiplier(superFunc)
         return base
     end
 
-    local effect = resolveImplementEffect(self, "IMPLEMENT_DRAFT_FORCE_MODIFIER")
+    local effect
+    if hasCombinedWorkAreas(spec) and not ADS_ImplementState.isCombinedSowingActive(self) then
+        effect = ADS_VehiclePerformance.getCombinedWorkEffect(self, "IMPLEMENT_DRAFT_FORCE_MODIFIER", false)
+    else
+        effect = resolveImplementEffect(self, "IMPLEMENT_DRAFT_FORCE_MODIFIER")
+    end
     if effect == nil then
         if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_DRAFT_FORCE_MODIFIER ~= nil then
             spec.effectRuntime.IMPLEMENT_DRAFT_FORCE_MODIFIER = nil
@@ -1549,7 +1776,27 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
         }
     end
 
-    local effect = resolveImplementEffect(self, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER")
+    local id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"
+    local effect
+    if isFrontHopper(spec) then
+        effect = hopperEffect(self, id, false)
+    else
+        local sowing = self.spec_sowingMachine
+        local combined = hasCombinedWorkAreas(spec)
+        if combined then
+            effect = ADS_VehiclePerformance.getCombinedWorkEffect(self, id, false)
+            if not ADS_ImplementState.isCombinedSowingActive(self) then sowing = nil end
+        else
+            effect = resolveImplementEffect(self, id)
+        end
+        if sowing and combined then
+            local seedEffect = ADS_VehiclePerformance.getCombinedWorkEffect(self, id, true)
+            if seedEffect and (not effect or seedEffect.value < effect.value) then effect = seedEffect end
+        end
+        local hopper = sowing and seedHopper(self, sowing, sowing.workAreaParameters)
+        local external = hopper and hopperEffect(hopper, id, true)
+        if external and (not effect or external.value < effect.value) then effect = external end
+    end
     if effect == nil then
         if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER ~= nil then
             spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = nil
@@ -1671,11 +1918,20 @@ function M:getIsMovingToolActive(superFunc, movingTool)
     return true
 end
 
+local function getTurnOnBlockWarning(self)
+    if isImplementEffectsExcluded(self) or ADS_VehiclePerformance == nil then return nil end
+    if hasCombinedWorkAreas(self.spec_AdvancedDamageSystemImplement) then
+        -- These implements engage soil tools by lowering them. The turn-on
+        -- control powers the seeding kit only.
+        return ADS_VehiclePerformance.getCombinedWorkWarning(self, true)
+    end
+    if ADS_VehiclePerformance.getImplementDismantledBlockWarning ~= nil then
+        return ADS_VehiclePerformance.getImplementDismantledBlockWarning(self)
+    end
+end
+
 function M:getCanBeTurnedOn(superFunc)
-    if not isImplementEffectsExcluded(self)
-        and ADS_VehiclePerformance ~= nil
-        and ADS_VehiclePerformance.getImplementDismantledBlockWarning ~= nil
-        and ADS_VehiclePerformance.getImplementDismantledBlockWarning(self) ~= nil then
+    if getTurnOnBlockWarning(self) ~= nil then
         return false
     end
     if superFunc ~= nil then
@@ -1685,13 +1941,9 @@ function M:getCanBeTurnedOn(superFunc)
 end
 
 function M:getTurnedOnNotAllowedWarning(superFunc)
-    if not isImplementEffectsExcluded(self)
-        and ADS_VehiclePerformance ~= nil
-        and ADS_VehiclePerformance.getImplementDismantledBlockWarning ~= nil then
-        local warning = ADS_VehiclePerformance.getImplementDismantledBlockWarning(self)
-        if warning ~= nil then
-            return warning
-        end
+    local warning = getTurnOnBlockWarning(self)
+    if warning ~= nil then
+        return warning
     end
     if superFunc ~= nil then
         return superFunc(self)
@@ -1699,33 +1951,12 @@ function M:getTurnedOnNotAllowedWarning(superFunc)
     return nil
 end
 
-function M:processSoilWorkArea(superFunc, workArea, dt)
-    if superFunc == nil then
-        return 0, 0
-    end
-    local spec = self.spec_AdvancedDamageSystemImplement
-    if spec == nil or workArea == nil or isImplementEffectsExcluded(self) then
-        return superFunc(self, workArea, dt)
-    end
-
-    if (self.isUnderService ~= nil and self:isUnderService())
-        or (ADS_Components ~= nil and ADS_Components.hasDismantledComponent(self)) then
-        return 0, 0
-    end
-
-    if self.isServer and self.spec_sowingMachine ~= nil then
-        applyImplementSeedUsageModifier(self, spec)
-    end
-
-    local effect = resolveImplementEffect(self, "IMPLEMENT_WORK_AREA_SKIP")
+local function processAreaWithSkip(self, superFunc, workArea, dt, spec, effect, timerOwner, isCombinedSowing)
+    local timerKey = isCombinedSowing and timerOwner == spec and "adsSowingWorkAreaSkipState" or "adsWorkAreaSkipState"
     local value = effect ~= nil and math.clamp(tonumber(effect.value) or 0, 0, 1) or 0
     if effect == nil or value <= 0.0001 then
-        spec.adsWorkAreaSkipState = nil
-        if spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP ~= nil then
-            spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP.status = "IDLE"
-            spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP.timer = 0
-            spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP.stripWidth = 0
-        end
+        timerOwner[timerKey] = nil
+        markWorkAreaSkipIdle(spec, isCombinedSowing)
         return superFunc(self, workArea, dt)
     end
 
@@ -1741,9 +1972,10 @@ function M:processSoilWorkArea(superFunc, workArea, dt)
     local fullSkipThreshold = tonumber(cfg.FULL_SKIP_THRESHOLD) or 0.99
 
     spec.effectRuntime = spec.effectRuntime or {}
+    spec.adsWorkAreaSkipRuntimeSowing = isCombinedSowing
 
     if value >= fullSkipThreshold then
-        spec.adsWorkAreaSkipState = nil
+        timerOwner[timerKey] = nil
         spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP = {
             status = "SKIP",
             timer = 0,
@@ -1754,20 +1986,30 @@ function M:processSoilWorkArea(superFunc, workArea, dt)
         return 0, 0
     end
 
-    local skipState = spec.adsWorkAreaSkipState
+    local skipState = timerOwner[timerKey]
     if mode == 1 or mode == 2 then
         local now = (ADS_ImplementState ~= nil and ADS_ImplementState.getSimulationTime ~= nil)
             and ADS_ImplementState.getSimulationTime()
             or ((g_currentMission ~= nil and g_currentMission.time) or g_time or 0)
         local workDurationMs = math.max(periodMs * (1.25 - 0.85 * value), 250)
         local skipDurationMs = durationMs * (0.65 + 0.70 * value)
-        if skipState == nil then
+        if timerOwner ~= spec and self.operatingTime ~= nil then
+            -- All sections and late joiners share the drill's operating clock.
+            -- Keep the period stable as progressive damage changes the duty cycle.
+            local cycle = periodMs + durationMs
+            local phase = self.operatingTime % cycle
+            local work = cycle * workDurationMs / (workDurationMs + skipDurationMs)
+            skipState = skipState or {}
+            skipState.phase = phase < work and "WORK" or "SKIP"
+            skipState.timerMs = (phase < work and work or cycle) - phase
+            timerOwner[timerKey] = skipState
+        elseif skipState == nil then
             skipState = {
                 phase = "WORK",
                 timerMs = workDurationMs,
                 lastUpdateTime = now
             }
-            spec.adsWorkAreaSkipState = skipState
+            timerOwner[timerKey] = skipState
         elseif now ~= skipState.lastUpdateTime then
             local elapsedMs = math.max(tonumber(dt) or (now - skipState.lastUpdateTime), 0)
             skipState.lastUpdateTime = now
@@ -1798,7 +2040,7 @@ function M:processSoilWorkArea(superFunc, workArea, dt)
             return 0, 0
         end
     else
-        spec.adsWorkAreaSkipState = nil
+        timerOwner[timerKey] = nil
         skipState = nil
     end
 
@@ -1871,4 +2113,60 @@ function M:processSoilWorkArea(superFunc, workArea, dt)
         stripWidth = 0
     }
     return superFunc(self, workArea, dt)
+end
+
+function M:processSoilWorkArea(superFunc, workArea, dt)
+    if superFunc == nil then
+        return 0, 0
+    end
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if spec == nil or workArea == nil or isImplementEffectsExcluded(self) then
+        return superFunc(self, workArea, dt)
+    end
+
+    if self.isUnderService ~= nil and self:isUnderService() then
+        return 0, 0
+    end
+
+    local sowing = self.spec_sowingMachine
+    local isSowing = sowing ~= nil and ADS_ImplementState.isSowingWorkArea(workArea)
+    local isCombined = hasCombinedWorkAreas(spec)
+    local isCombinedSowing = isCombined and isSowing
+    local effect
+    if isCombined then
+        if ADS_VehiclePerformance.hasCombinedWorkBlock(self, isSowing) then return 0, 0 end
+        if isCombinedSowing and not ADS_ImplementState.isCombinedSowingActive(self) then
+            return processAreaWithSkip(self, superFunc, workArea, dt, spec, nil, spec, true)
+        end
+        effect = ADS_VehiclePerformance.getCombinedWorkEffect(self, "IMPLEMENT_WORK_AREA_SKIP", isSowing)
+    else
+        if ADS_Components ~= nil and ADS_Components.hasDismantledComponent(self) then return 0, 0 end
+        effect = resolveImplementEffect(self, "IMPLEMENT_WORK_AREA_SKIP")
+    end
+    local supply
+    if isSowing then
+        supply = prepareHopperSupply(self, spec, sowing)
+        if supply and supply.seedFailure then return 0, 0 end
+        if self.isServer then applyImplementSeedUsageModifier(self, spec, supply and supply.seed) end
+    end
+    local timerOwner = spec
+    if supply then
+        -- A following roller/cultivator area must not reset the seed interruption.
+        local skip = supply.seedSkip
+        if skip and (not effect or skip.value > effect.value) then
+            effect, timerOwner = skip, supply
+        else
+            supply.adsWorkAreaSkipState = nil
+        end
+        if supply.suppressFertilizer then
+            local spray = self.spec_sprayer.workAreaParameters
+            local level = spray.sprayFillLevel
+            spray.sprayFillLevel = 0
+            local changed, area = processAreaWithSkip(self, superFunc, workArea, dt, spec, effect, timerOwner,
+                isCombinedSowing)
+            spray.sprayFillLevel = level
+            return changed, area
+        end
+    end
+    return processAreaWithSkip(self, superFunc, workArea, dt, spec, effect, timerOwner, isCombinedSowing)
 end

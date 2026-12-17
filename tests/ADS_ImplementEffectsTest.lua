@@ -272,6 +272,7 @@ dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("scripts/core/ADS_ImplementState.lua")
 dofile("scripts/core/ADS_VehicleCatalog.lua")
 dofile("scripts/core/catalog/tillage.lua")
+dofile("scripts/core/catalog/seeders.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/core/ADS_Factors.lua")
@@ -344,6 +345,7 @@ local function makePlow(opts)
         ownerFarmId = 1,
         uniqueId = opts.uniqueId or "plow_1",
         configFileName = opts.configFileName or "xml/mounted_plow.xml",
+        configurations = opts.configurations,
         rootNode = opts.rootNode or 10,
         lastSpeedKmh = opts.speedKmh or 10,
         isLoweredFlag = opts.isLowered ~= false,
@@ -352,6 +354,9 @@ local function makePlow(opts)
         baseDoCheckSpeedLimit = opts.doCheckSpeedLimit ~= false,
         spec_plow = opts.spec_plow ~= false and { rotationPart = { turnAnimation = "turn" } } or nil,
         spec_cultivator = opts.spec_cultivator,
+        spec_fillUnit = opts.spec_fillUnit,
+        spec_sowingMachine = opts.spec_sowingMachine,
+        spec_workArea = opts.spec_workArea,
         spec_roller = opts.spec_roller,
         spec_speedRotatingParts = opts.spec_speedRotatingParts,
         spec_powerConsumer = {
@@ -2893,6 +2898,7 @@ end
 -- 13. SEED OPENERS WEAR EFFECTS, FAILURE & SOWING WORK AREA
 -- ==========================================================
 do
+    workArea.type = WorkAreaType.SOWINGMACHINE
     local registeredOverwrites = {}
     local savedRegisterOverwritten = SpecializationUtil.registerOverwrittenFunction
     SpecializationUtil.registerOverwrittenFunction = function(_, name, fn)
@@ -3661,5 +3667,398 @@ local function runSeedDistributionTest()
     distState.installed = true
 end
 runSeedDistributionTest()
+
+-- ==========================================================
+--    FRONT HOPPER SUPPLY ACROSS NATIVE WORK AREA SECTIONS
+-- ==========================================================
+local function getImplementMethods()
+    local register, methods = SpecializationUtil.registerFunction, {}
+    SpecializationUtil.registerFunction = function(target, name, fn) target[name] = fn end
+    AdvancedDamageSystemImplement.registerFunctions(methods)
+    SpecializationUtil.registerFunction = register
+    return methods
+end
+
+local function runHopperSupplyTest()
+    local M, perf = AdvancedDamageSystemImplement, ADS_VehiclePerformance
+    local methods = getImplementMethods()
+    local seed = {isActive = true, canFruitBePlanted = true, seedsVehicleFillUnitIndex = 1}
+    local spray = {sprayVehicleFillUnitIndex = 1, sprayFillLevel = 500, usage = 10}
+    local area = {type = WorkAreaType.SOWINGMACHINE, start = waStart, width = waWidth, height = waHeight}
+    local function tool(name, tank)
+        local file = "data/vehicles/" .. name .. ".xml"
+        storeItemsByXml[file] = {categoryName = tank and "SEEDTANKS" or "SEEDERS"}
+        return makePlow({uniqueId = name, spec_plow = false, configFileName = file,
+            workshopMethods = methods,
+            spec_fillUnit = {}, spec_sowingMachine = not tank and {workAreaParameters = seed, seedUsageScale = 1.25} or nil,
+            spec_workArea = not tank and {workAreas = {area}} or nil})
+    end
+    local drill = tool("kuhn/btfr6030/btfr6030", false)
+    local tank = tool("kuhn/tf1512/tf1512", true)
+    local spare = tool("horsch/partner1600FT/partner1600FT", true)
+    local planter = tool("sola/velox300_12/velox300_12", false)
+    local aura = tool("sola/aura/aura", true)
+    local oldFillType, oldState = FillType, VehicleStateChange
+    VehicleStateChange = {DETACH = 1, ENTER_VEHICLE = 2}
+    FillType = {FERTILIZER = 4}
+    spray.sprayFillType = FillType.FERTILIZER
+    planter.spec_sprayer = {workAreaParameters = spray}
+    local ai, stops = false, 0
+    local carrier = {isServer = true, getIsAIActive = function() return ai end,
+        stopCurrentAIJob = function() stops = stops + 1 ai = false end}
+    for _, obj in ipairs({drill, tank, spare, planter, aura}) do
+        obj.attacherVehicle, obj.rootVehicle = carrier, carrier
+        obj.getIsAIActive = carrier.getIsAIActive
+    end
+    local function process(obj, polygon)
+        local x1 = getWorldTranslation(polygon.start)
+        local x2 = getWorldTranslation(polygon.width)
+        if obj.spec_sprayer and spray.sprayFillLevel > 0 then spray.isActive = true end
+        return math.abs(x2 - x1), math.abs(x2 - x1)
+    end
+    local rollerArea = {type = WorkAreaType.ROLLER, start = waStart, width = waWidth, height = waHeight}
+    local function cycle(obj, sections)
+        spray.isActive = false
+        if obj == drill then M.processSoilWorkArea(obj, process, rollerArea, 16) end
+        local changed = 0
+        for i = 1, sections or 1 do
+            changed = changed + M.processSoilWorkArea(obj, process, area, 16)
+            equal(spray.sprayFillLevel, 500, "original fertilizer level restored after section")
+        end
+        if obj == drill then
+            near(M.processSoilWorkArea(obj, process, rollerArea, 16), 4, "hopper does not interrupt roller")
+        end
+        local scale = obj.spec_sowingMachine.seedUsageScale
+        local fertilizer = spray.isActive and spray.usage or 0
+        M.onEndWorkAreaProcessing(obj, 16, true)
+        near(spray.usage, 10, "fertilizer rate restored after native charge")
+        near(obj.spec_sowingMachine.seedUsageScale, 1.25, "seed rate restored after native charge")
+        return changed, scale, fertilizer
+    end
+
+    seed.seedsVehicle = tank
+    check(tank:addBreakdown("SEED_METER_FAILURE", {breakdownProgress = 0.1}), "hopper meter failure")
+    local meterLoss = perf.resolveEffect(tank, "IMPLEMENT_SEED_USAGE_MODIFIER").value
+    local changed, scale = cycle(drill, 2)
+    near(changed, 8, "two sowing sections")
+    near(scale, 1.25 * (1 + meterLoss), "one meter modifier across two sections")
+    check(drill:addBreakdown("SEED_DISTRIBUTION_FAILURE", {breakdownProgress = 0.1}), "rear distribution fault")
+    local localLoss = perf.resolveEffect(drill, "IMPLEMENT_SEED_USAGE_MODIFIER").value
+    M.processSoilWorkArea(drill, process, area, 16)
+    near(drill.spec_sowingMachine.seedUsageScale, 1.25 * (1 + math.max(meterLoss, localLoss)),
+        "same penalty on both tools is never multiplied")
+    M.onEndWorkAreaProcessing(drill, 16, true)
+    near(drill.spec_sowingMachine.seedUsageScale, 1.25 * (1 + localLoss), "own loss survives hopper cleanup")
+    drill:removeBreakdown("SEED_DISTRIBUTION_FAILURE")
+    tank:setBreakdownProgress("SEED_METER_FAILURE", 0.4)
+    local gaps = 0
+    for i = 1, 150 do
+        drill.operatingTime = i * 16
+        g_currentMission.time = g_currentMission.time + 16
+        if cycle(drill) == 0 then gaps = gaps + 1 end
+    end
+    check(gaps > 0 and gaps < 150, "other soil areas cannot reset the intermittent seed failure")
+    tank:removeBreakdown("SEED_METER_FAILURE")
+    check(tank:addBreakdown("SEED_HYDRAULIC_FAN_FAILURE", {breakdownProgress = 0.4}), "hopper fan failure")
+    local skip = perf.resolveEffect(tank, "IMPLEMENT_WORK_AREA_SKIP")
+    near(cycle(drill), 4 * (1 - skip.value), "hopper fan affects seed polygon")
+    check(drill:getSpeedLimit(true) < 12, "fan limits receiving drill speed")
+    near(tank:getSpeedLimit(true), 12, "hopper does not apply the same speed loss twice")
+    tank:setBreakdownProgress("SEED_HYDRAULIC_FAN_FAILURE", 1)
+    ai = true
+    seed.seedsVehicle = drill
+    near(cycle(drill), 4, "own seed has priority over failed front tank")
+    near(drill:getSpeedLimit(true), 12, "no speed loss on own seed")
+    seed.seedsVehicle = tank
+    g_currentMission.missionInfo.helperBuySeeds = true
+    near(cycle(drill), 4, "helper purchase bypasses nominal physical source")
+    g_currentMission.missionInfo.helperBuySeeds = false
+    equal(stops, 0, "unused tank does not stop AI")
+    near(cycle(drill, 2), 0, "terminal failure stops both sections")
+    equal(stops, 1, "one job stop for two sections")
+    local notify, warnings = perf.notifyFrontHopperFailure, 0
+    perf.notifyFrontHopperFailure = function() warnings = warnings + 1 end
+    drill.isClient, drill.isServer = true, false
+    near(cycle(drill), 0, "client also suppresses sowing")
+    cycle(drill)
+    equal(warnings, 1, "one manual warning while supply is blocked")
+    M.onStateChange(drill, VehicleStateChange.ENTER_VEHICLE)
+    cycle(drill)
+    equal(warnings, 2, "new driver receives existing supply warning")
+    drill.isClient, drill.isServer = false, true
+    perf.notifyFrontHopperFailure = notify
+    tank.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = true
+    near(cycle(drill), 4, "disabled ADS on supplier bypasses its own faults")
+    tank.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = false
+    seed.seedsVehicle = spare
+    near(cycle(drill), 4, "switch to another hopper immediately clears skip")
+    tank:removeBreakdown("SEED_HYDRAULIC_FAN_FAILURE")
+    seed.seedsVehicle = tank
+    near(cycle(drill), 4, "repaired tank resumes sowing")
+    local meter = ADS_Components.getComponentState(tank, "seedMeter")
+    meter.installed = false
+    near(cycle(drill), 0, "missing meter cannot supply seed")
+    meter.installed = true
+    near(cycle(drill), 4, "reinstalled meter resumes supply")
+
+    seed.seedsVehicle, spray.sprayVehicle = planter, aura
+    check(aura:addBreakdown("SEED_METER_FAILURE", {breakdownProgress = 0.1}), "fertilizer meter failure")
+    local fertilizer
+    changed, scale, fertilizer = cycle(planter, 2)
+    near(changed, 8, "fertilizer loss leaves both sowing sections intact")
+    near(scale, 1.25, "fertilizer loss does not change seed consumption")
+    near(fertilizer, 10 * (1 + meterLoss), "one fertilizer modifier per pass")
+    aura:removeBreakdown("SEED_METER_FAILURE")
+    check(aura:addBreakdown("SEED_ELECTRIC_METER_DRIVE_FAILURE", {breakdownProgress = 0.4}), "fertilizer drive failure")
+    local period = ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.WORK_AREA_SKIP.DEFAULT_PERIOD_MS
+    planter.operatingTime = period
+    g_currentMission.time = period * 2 - 1
+    changed, scale, fertilizer = cycle(planter, 2)
+    near(changed, 8, "fertilizer gap leaves seed polygon unchanged")
+    near(fertilizer, 0, "gap suppresses fertilizer on all sections")
+    near(planter:getSpeedLimit(true), 12, "fertilizer fault does not limit sowing speed")
+    g_currentMission.time = period
+    planter.operatingTime = period * 2 - 1
+    ai = true
+    changed, scale, fertilizer = cycle(planter)
+    near(fertilizer, 10, "intermittent supply resumes")
+    aura:setBreakdownProgress("SEED_ELECTRIC_METER_DRIVE_FAILURE", 1)
+    changed, scale, fertilizer = cycle(planter, 2)
+    near(changed, 8, "lost fertilizer leaves seeding possible")
+    near(fertilizer, 0, "no charge for missing fertilizer")
+    equal(stops, 2, "worker stops when previously active fertilizer fails")
+    ai = true
+    cycle(planter)
+    equal(stops, 2, "no repeated stop when starting without fertilizer")
+    spray.sprayVehicle = nil
+    changed, scale, fertilizer = cycle(planter)
+    near(fertilizer, 10, "external purchase bypasses failed tank")
+    spray.sprayVehicle = planter
+    changed, scale, fertilizer = cycle(planter)
+    near(fertilizer, 10, "onboard fertilizer has priority")
+    spray.sprayVehicle = aura
+    cycle(planter)
+    equal(stops, 3, "switch from onboard fertilizer to failed external tank stops worker")
+    ai = true
+    spray.sprayVehicle = planter
+    cycle(planter)
+    M.onAIImplementEnd(planter)
+    spray.sprayVehicle = aura
+    cycle(planter)
+    equal(stops, 3, "new job does not inherit fertilizer history from old job")
+    aura:removeBreakdown("SEED_ELECTRIC_METER_DRIVE_FAILURE")
+    changed, scale, fertilizer = cycle(planter)
+    near(fertilizer, 10, "repaired fertilizer supply")
+    M.onStateChange(planter, VehicleStateChange.DETACH)
+    equal(planter.spec_AdvancedDamageSystemImplement.frontHopperSupply, nil, "detach releases cached supply")
+    VehicleStateChange, FillType = oldState, oldFillType
+end
+runHopperSupplyTest()
+
+-- ==========================================================
+--               COMBINED SOIL AND SOWING AREAS
+-- ==========================================================
+local function runCombinedWorkAreaTest()
+    local implement, performance = AdvancedDamageSystemImplement, ADS_VehiclePerformance
+    local file = "data/vehicles/dalbo/maxiroll630Greenline/maxiroll630Greenline.xml"
+    storeItemsByXml[file] = {categoryName = "GRASSLANDCARE"}
+    local seedArea = {type = WorkAreaType.SOWINGMACHINE, start = waStart, width = waWidth, height = waHeight}
+    local rollerArea = {type = WorkAreaType.ROLLER, start = waStart, width = waWidth, height = waHeight}
+    local params = {isActive = true, canFruitBePlanted = true, seedsVehicleFillUnitIndex = 1}
+    local sowing = {needsActivation = true, seedUsageScale = 1.2, workAreaParameters = params}
+    local roller = makePlow({uniqueId = "combined_roller", name = "MaxiRoll 630 Greenline", configFileName = file,
+        configurations = {vehicleType = 2},
+        workshopMethods = getImplementMethods(),
+        spec_plow = false, spec_fillUnit = {}, spec_roller = {}, spec_sowingMachine = sowing,
+        spec_workArea = {workAreas = {rollerArea, seedArea}}})
+    params.seedsVehicle = roller
+    local turnedOn = true
+    roller.getIsTurnedOn = function() return turnedOn end
+    local aiStops = 0
+    local carrier = {
+        getAttachedImplements = function() return {{object = roller}} end,
+        getIsAIActive = function() return true end,
+        stopCurrentAIJob = function() aiStops = aiStops + 1 end
+    }
+    roller.attacherVehicle = carrier
+    local spec = roller.spec_AdvancedDamageSystemImplement
+    check(spec.implementCapabilities.seeding.isCombined, "MaxiRoll with seeding kit detects both operations")
+    local function process(_, polygon)
+        if polygon.type == WorkAreaType.SOWINGMACHINE and not turnedOn then return 0, 0 end
+        local width = math.abs(getWorldTranslation(polygon.width) - getWorldTranslation(polygon.start))
+        return width, width
+    end
+    local function work(area, dt)
+        return implement.processSoilWorkArea(roller, process, area, dt or 16)
+    end
+    local function verifySeedFailureResponse(messageKey)
+        local before = aiStops
+        turnedOn = false
+        equal(performance.getImplementWarningMessage(carrier), nil, "idle seed failure has no work warning")
+        performance.syncDisableAiWorkersForImplement(roller)
+        equal(aiStops, before, "idle seed failure allows the worker to keep rolling")
+        turnedOn = true
+        equal(performance.getImplementWarningMessage(carrier), messageKey, "working seed failure warns the operator")
+        performance.syncDisableAiWorkersForImplement(roller)
+        equal(aiStops, before + 1, "working seed failure stops the worker")
+    end
+
+    check(roller:addBreakdown("SEED_METER_FAILURE", {breakdownProgress = 0.75}), "combo seed meter can fail")
+    local sowed = work(seedArea)
+    check(sowed > 0 and sowed < 4, "failing meter leaves a band in the seed area")
+    check(sowing.seedUsageScale > 1.2, "failing meter increases native seed rate")
+    equal(spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP.mode, 2, "failing meter alternates skipped and full passes")
+    equal(spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP.status, "COMBINED", "first failing meter tick is in the work phase")
+    equal(spec.adsWorkAreaSkipState, nil, "seed timing does not use the soil timer")
+    local seedTimer = spec.adsSowingWorkAreaSkipState.timerMs
+    near(work(rollerArea), 4, "full-width rolling during seed-meter failure")
+    equal(spec.adsSowingWorkAreaSkipState.timerMs, seedTimer, "rolling preserves seed timer")
+    g_currentMission.time = g_currentMission.time + seedTimer + 1
+    near(work(seedArea, seedTimer + 1), 0, "seed interruption advances through an intervening roller area")
+    near(work(rollerArea), 4, "roller works during the timed seed interruption")
+
+    roller:setBreakdownProgress("SEED_METER_FAILURE", 1)
+    near(work(seedArea), 0, "terminal metering fault stops sowing")
+    near(work(rollerArea), 4, "terminal metering fault leaves rolling intact")
+    verifySeedFailureResponse("ads_breakdowns_seed_meter_jammed_message")
+    check(roller:addBreakdown("ROLLER_DRUMS_FAILURE", {breakdownProgress = 0.4}), "simultaneous drum damage")
+    local partial = work(rollerArea)
+    check(partial > 0 and partial < 4, "jammed meter cannot mask a partial roller failure")
+    near(work(seedArea), 0, "roller damage does not change a terminal meter failure")
+    turnedOn = false
+    near(work(rollerArea), partial, "roller damage persists with the seed kit off")
+    roller:removeBreakdown("ROLLER_DRUMS_FAILURE")
+    near(work(rollerArea), 4, "roller repair clears only the soil fault")
+    turnedOn = true
+    near(work(seedArea), 0, "meter still needs repair")
+    roller:removeBreakdown("SEED_METER_FAILURE")
+    near(work(seedArea), 4, "sowing resumes after metering repair")
+    near(sowing.seedUsageScale, 1.2, "meter repair restores base seed rate")
+
+    check(roller:addBreakdown("ROLLER_DRUMS_FAILURE", {breakdownProgress = 0.75}), "combo roller drums can fail")
+    work(rollerArea)
+    local rollerTimer = spec.adsWorkAreaSkipState.timerMs
+    near(work(seedArea), 4, "full-width sowing during roller damage")
+    equal(spec.adsWorkAreaSkipState.timerMs, rollerTimer, "sowing preserves roller timer")
+    g_currentMission.time = g_currentMission.time + rollerTimer + 1
+    near(work(rollerArea, rollerTimer + 1), 0, "roller interruption advances through an intervening seed area")
+    near(work(seedArea), 4, "sowing works during the timed roller interruption")
+    roller:setBreakdownProgress("ROLLER_DRUMS_FAILURE", 1)
+    near(work(rollerArea), 0, "failed roller drums stop rolling")
+    near(work(seedArea), 4, "failed roller drums leave sowing intact")
+    roller:removeBreakdown("ROLLER_DRUMS_FAILURE")
+
+    local meter = ADS_Components.getComponentState(roller, "seedMeter")
+    meter.installed = false
+    near(work(seedArea), 0, "missing meter blocks the seed area")
+    near(work(rollerArea), 4, "missing meter leaves the roller area intact")
+    equal(implement.getCanBeTurnedOn(roller, function() return true end), false, "missing meter blocks turning seeding on")
+    verifySeedFailureResponse("dismantled:seedMeter")
+    meter.installed = true
+    local drums = ADS_Components.getComponentState(roller, "rollerDrums")
+    drums.installed = false
+    near(work(rollerArea), 0, "missing drums block the roller area")
+    near(work(seedArea), 4, "missing drums leave the seed area intact")
+    equal(implement.getCanBeTurnedOn(roller, function() return true end), true, "missing drums allow turning seeding on")
+    drums.installed = true
+
+    local frame = ADS_Components.getComponentState(roller, "implementFrame")
+    frame.installed = false
+    near(work(rollerArea), 0, "missing shared frame blocks rolling")
+    near(work(seedArea), 0, "missing shared frame blocks sowing")
+    frame.installed = true
+    check(roller:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 0.9}), "combo frame can crack")
+    local crackedSpeed = roller:getSpeedLimit(true)
+    check(crackedSpeed < 12, "shared frame crack limits working speed")
+    turnedOn = false
+    near(roller:getSpeedLimit(true), crackedSpeed, "shared frame cap survives deactivating the seed kit")
+    turnedOn = true
+    roller:removeBreakdown("IMPLEMENT_FRAME_FAILURE")
+
+    local contact = {hasWorkContact = true, speedRatio = 0.7}
+    local function verifyDelivery(active)
+        equal(ADS_ImplementState.isSeedMeterActive(roller, contact), active, "combined meter activity")
+        equal(ADS_ImplementState.isSeedDistributionActive(roller, contact), active, "combined distributor activity")
+    end
+    verifyDelivery(true)
+    local dist = ADS_Components.getComponentState(roller, "seedDistribution")
+    dist.resource = 0.01
+    performance.invalidateResolvedEffects(roller)
+    check(roller:getSpeedLimit(true) < 12, "active worn seed delivery limits working speed")
+    turnedOn = false
+    near(roller:getSpeedLimit(true), 12, "turning off the seed kit restores the soil-only speed")
+    verifyDelivery(false)
+    near(work(rollerArea), 4, "idle seed kit leaves the roller area intact")
+    turnedOn = true
+    params.seedsVehicle = nil
+    near(roller:getSpeedLimit(true), 12, "empty seed kit leaves the roller speed intact")
+    verifyDelivery(false)
+    local helperBuySeeds = g_currentMission.missionInfo.helperBuySeeds
+    local nativeGetIsAIActive = roller.getIsAIActive
+    g_currentMission.missionInfo.helperBuySeeds = true
+    roller.getIsAIActive = function() return true end
+    check(roller:getSpeedLimit(true) < 12, "worker seed purchase activates worn delivery even without a tank")
+    verifyDelivery(true)
+    g_currentMission.missionInfo.helperBuySeeds = helperBuySeeds
+    roller.getIsAIActive = nativeGetIsAIActive
+    params.seedsVehicle = roller
+    params.canFruitBePlanted = false
+    near(roller:getSpeedLimit(true), 12, "seed kit outside the planting season leaves the roller speed intact")
+    verifyDelivery(false)
+    params.canFruitBePlanted = true
+    check(roller:addBreakdown("ROLLER_DRUMS_FAILURE", {breakdownProgress = 0.9}), "roller speed penalty remains available")
+    local speed = roller:getSpeedLimit(true)
+    turnedOn = false
+    near(roller:getSpeedLimit(true), speed, "stronger roller speed penalty survives deactivating the seed kit")
+end
+runCombinedWorkAreaTest()
+
+local function runCombinedHopperTest()
+    local implement = AdvancedDamageSystemImplement
+    local finerFile, hopperFile = "data/vehicles/horsch/finer6SL/finer6SL.xml", "data/vehicles/horsch/partner1600FT/partner1600FT.xml"
+    storeItemsByXml[finerFile] = {categoryName = "CULTIVATORS"}
+    storeItemsByXml[hopperFile] = {categoryName = "SEEDTANKS"}
+    local methods = getImplementMethods()
+    local hopper = makePlow({uniqueId = "combined_front_hopper", configFileName = hopperFile,
+        spec_plow = false, spec_fillUnit = {}, workshopMethods = methods})
+    local seedArea = {type = WorkAreaType.SOWINGMACHINE, start = waStart, width = waWidth, height = waHeight}
+    local soilArea = {type = WorkAreaType.CULTIVATOR, start = waStart, width = waWidth, height = waHeight}
+    local params = {isActive = true, canFruitBePlanted = true, seedsVehicle = hopper, seedsVehicleFillUnitIndex = 1}
+    local sowing = {needsActivation = true, seedUsageScale = 1, workAreaParameters = params}
+    local finer = makePlow({uniqueId = "combined_finer", configFileName = finerFile, configurations = {vehicleType = 2},
+        spec_plow = false, spec_cultivator = {}, spec_fillUnit = {}, spec_sowingMachine = sowing,
+        spec_workArea = {workAreas = {soilArea, seedArea}}, workshopMethods = methods})
+    finer.rootVehicle = {}
+    hopper.rootVehicle = finer.rootVehicle
+    finer.getIsTurnedOn = function() return true end
+    local function process(_, polygon)
+        local width = math.abs(getWorldTranslation(polygon.width) - getWorldTranslation(polygon.start))
+        return width, width
+    end
+    local function work(area)
+        return implement.processSoilWorkArea(finer, process, area, 16)
+    end
+
+    check(hopper:addBreakdown("SEED_METER_FAILURE", {breakdownProgress = 0.75}), "selected front hopper meter starts failing")
+    check(work(seedArea) < 4, "external hopper damage reaches the Finer seed area")
+    check(sowing.seedUsageScale > 1, "Finer uses the active hopper's seed loss")
+    near(work(soilArea), 4, "external metering damage leaves cultivator width intact")
+    implement.onEndWorkAreaProcessing(finer, 16, true)
+    near(sowing.seedUsageScale, 1, "Finer clears the hopper usage modifier after the native charge")
+    hopper:setBreakdownProgress("SEED_METER_FAILURE", 1)
+    near(work(seedArea), 0, "lost external seed delivery stops sowing")
+    near(work(soilArea), 4, "lost external seed delivery leaves cultivation available")
+    implement.onEndWorkAreaProcessing(finer, 16, true)
+    hopper:removeBreakdown("SEED_METER_FAILURE")
+    check(finer:addBreakdown("SEED_DISTRIBUTION_FAILURE", {breakdownProgress = 1}), "Finer distribution can fail independently")
+    near(work(seedArea), 0, "failed Finer distribution stops sowing")
+    near(work(soilArea), 4, "Finer cultivates with failed distribution")
+    implement.onEndWorkAreaProcessing(finer, 16, true)
+    finer:removeBreakdown("SEED_DISTRIBUTION_FAILURE")
+    check(finer:addBreakdown("CULTIVATOR_TINES_FAILURE", {breakdownProgress = 1}), "Finer uses cultivator tines as coulters")
+    near(work(soilArea), 0, "failed shared tines block cultivation")
+    near(work(seedArea), 0, "failed shared tines block sowing")
+end
+runCombinedHopperTest()
 
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

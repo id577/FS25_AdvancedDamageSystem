@@ -110,6 +110,30 @@ v.faults.B.breakdownProgress = 0
 v.spec_AdvancedDamageSystem.components.radiator.resource = 0.1
 equal(estimate(v).components[1].procedure.type, P.REPLACE_COMPONENT, "low resource needs replacement")
 
+-- Each seeding assembly must have a priced recovery path even at terminal damage.
+for id, basePrice in pairs({
+    seedOpeners = 12000, seedRowUnits = 18000, seedMeter = 10000,
+    seedMechanicalMeterDrive = 3000, seedElectricMeterDrive = 6000, seedHydraulicMeterDrive = 5000,
+    seedMechanicalFan = 4000, seedHydraulicFan = 6000, seedDistribution = 5000
+}) do
+    local drill = vehicle()
+    drill.spec_AdvancedDamageSystem.components = {
+        [id] = {resource = 0.8, stress = 0, partType = AdvancedDamageSystem.PART_TYPES.OEM}
+    }
+    drill.faults.A = {componentId = id, breakdownProgress = 0.5}
+    near(M.getComponentBasePrice(drill, id), basePrice, id .. " set price")
+    local expected = id == "seedOpeners" and P.REPLACE_COMPONENT or P.REPAIR_COMPONENT
+    equal(estimate(drill).components[1].procedure.type, expected, id .. " recovery")
+    if expected == P.REPAIR_COMPONENT then
+        assert(M.getComponentLaborPrice(drill, id, "repair", nil, 0.5) > 0, id .. " repair labor")
+    end
+    drill.faults.A.breakdownProgress = 1
+    local terminal = estimate(drill)
+    equal(terminal.components[1].procedure.type, P.REPLACE_COMPONENT, id .. " terminal recovery")
+    assert(terminal.totalPrice > 0 and M.getComponentLaborPrice(drill, id, "replacement") > 0,
+        id .. " replacement includes labor")
+end
+
 -- Mixed rows, deterministic ordering, warranty tiers and no mutation.
 v = vehicle()
 v.faults = {A = {componentId = "radiator"}, B = {componentId = "cylinderPistonCranktrain"}}

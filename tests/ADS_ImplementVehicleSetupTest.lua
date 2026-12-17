@@ -113,18 +113,23 @@ local function makeImplement(configPath, category, opts)
         isServer = true,
         isDeleted = false,
         configFileName = configPath,
+        configurations = opts.configurations,
+        spec_fillUnit = opts.fillUnit,
         speedKmh = opts.speedKmh or 0,
         underService = opts.underService == true,
         dirtyRaised = 0,
         spec_AdvancedDamageSystemImplement = spec,
         spec_cultivator = opts.isCultivator ~= false and {} or nil,
         spec_sowingMachine = opts.seeder and {} or nil,
-        spec_workArea = opts.seeder and {workAreas = {{type = WorkAreaType.SOWINGMACHINE}}}
+        spec_roller = opts.roller and {} or nil,
+        spec_weeder = opts.weeder and {} or nil,
+        spec_wheels = opts.trailed and {wheels = {{radius = 0.4}}} or nil,
+        spec_workArea = opts.workAreas and {workAreas = opts.workAreas} or opts.seeder and {workAreas = {{type = WorkAreaType.SOWINGMACHINE}}}
             or opts.isCultivator ~= false and {workAreas = {{type = WorkAreaType.CULTIVATOR}}} or nil,
         spec_trailer = opts.isTrailer == true and {tipSides = {{}}} or nil,
         spec_connectionHoses = opts.hasLines == true and {hoseNodes = {{type = "hydraulicIn"}}} or nil,
         spec_foldable = opts.hasFoldable == true and {hasFoldingParts = true, foldingParts = {{}}} or nil,
-        spec_attachable = {inputAttacherJoints = {{jointType = opts.isFrontLoader
+        spec_attachable = {inputAttacherJoints = {{jointType = opts.trailed and AttacherJoints.JOINTTYPE_TRAILER or opts.isFrontLoader
             and AttacherJoints.JOINTTYPE_ATTACHABLEFRONTLOADER or AttacherJoints.JOINTTYPE_IMPLEMENT}}},
         spec_attacherJoints = opts.isFrontLoader and {attacherJoints = {{jointType = 9}}} or nil,
         spec_cylindered = opts.isFrontLoader
@@ -446,6 +451,133 @@ do
     equal(motorLocked(drill, "hydraulic"), false, "draft drive change reopens rating")
     equal(S.handleRequest(drill, {}, true), S.RESULTS.OK, "reset working flow")
     equal(flows(drill), 30, "reset restores Fenix profile")
+end
+
+-- Front hoppers have no sowing work area, even when fitted with a packer.
+do
+    local function hopper(path, wheel)
+        local file = "data/vehicles/" .. path .. ".xml"
+        storeItems[file] = {categoryName = "SEEDTANKS"}
+        return makeImplement(file, "SEEDTANKS", {uniqueId = path .. wheel, isCultivator = false,
+            fillUnit = {}, configurations = {wheel = wheel}, hasLines = true})
+    end
+    local state, components = ADS_ImplementState, ADS_Components
+    equal(state.isSupportedImplement(hopper("test/plainTank", 1)), false, "unknown supply tank")
+    for _, model in ipairs({
+        {"kuhn/tf1512/tf1512", 1, true, true, 30},
+        {"horsch/partner1600FT/partner1600FT", 1, false, false, 45},
+        {"horsch/partner1600FT/partner1600FT", 2, true, false, 45},
+        {"horsch/partner1600FT/partner1600FT", 3, true, false, 45},
+        {"sola/aura/aura", 1, false, false, 15},
+        {"sola/aura/aura", 2, true, true, 15},
+    }) do
+        local path, wheel, packer, pivot, flow = unpack(model)
+        local v = hopper(path, wheel)
+        local spec = v.spec_AdvancedDamageSystemImplement
+        local label = v.uniqueId .. " "
+        equal(state.isSupportedImplement(v), true, label .. "supported")
+        equal(spec.implementCapabilities.hasWorkAreas, false, label .. "no sowing area")
+        local expected = {implementFrame = true, implementHydraulicHoses = true,
+            seedMeter = true, seedElectricMeterDrive = true, seedHydraulicFan = true,
+            rollerDrums = packer, implementToolBearings = packer}
+        for id, installed in pairs(expected) do
+            equal(components.hasComponent(v, id), installed, label .. id)
+        end
+        for id in pairs(spec.components) do equal(expected[id], true, label .. "unexpected " .. id) end
+        local function available(key) return ADS_Consumables.getConsumableState(v, key) ~= nil end
+        equal(available("implementFasteners"), true, label .. "fasteners")
+        equal(available("implementBearingLubrication"), packer, label .. "bearings")
+        equal(available("implementJointLubrication"), pivot, label .. "pivot")
+        equal(available("implementChainLubrication"), false, label .. "no chain")
+        local fields = {}
+        for _, field in ipairs(S.getFieldStates(v)) do fields[field.path] = field.value end
+        equal(fields["seeding.method"], nil, label .. "no sowing method")
+        equal(fields["seeding.preparation"], nil, label .. "packer follows purchase")
+        equal(fields["seeding.meterDrive"], "electric", label .. "meter")
+        equal(fields["seeding.fanDrive"], "hydraulic", label .. "fan")
+        equal(ADS_Hydraulic.getDataValue(v, "motorFlowLpm"), flow, label .. "fan flow")
+
+        local hitch = spec.hitchContext
+        hitch.isAttached, hitch.isLowered = true, true
+        hitch.rootVehicle = {spec_motorized = {}, getIsMotorStarted = function() return true end}
+        local level, powered, physics = 500, true, {hasGroundContact = true}
+        v.speedKmh = 8
+        v.getIsOnField = function() return true end
+        v.getIsTurnedOn = function() return powered end
+        v.getFillUnitFillLevel = function(_, index) assert(index == 1) return level end
+        v.spec_wheels = {wheels = {{physics = physics}}}
+        local function sample(now, meter, fan, contact)
+            state.updateOperatingState(v, now)
+            equal(components.isComponentActive(v, "seedMeter"), meter, label .. "meter " .. now)
+            equal(components.isComponentActive(v, "seedElectricMeterDrive"), meter, label .. "drive " .. now)
+            equal(components.isComponentActive(v, "seedHydraulicFan"), fan, label .. "fan " .. now)
+            equal(spec.operatingState.hasWorkContact, contact, label .. "ground " .. now)
+            if packer then equal(components.isComponentActive(v, "rollerDrums"), contact, label .. "roller " .. now) end
+        end
+        sample(1000, false, true, packer)
+        level, hitch.isLowered = 499, false
+        sample(1250, true, true, false)
+        hitch.isLowered, physics.hasGroundContact = true, false
+        sample(1500, false, true, false)
+        level, powered = 498, false
+        sample(1750, false, false, false)
+        powered, v.speedKmh, level = true, 0, 490
+        sample(2000, false, true, false)
+        hitch.isAttached = false
+        sample(2250, false, false, false)
+        hitch.isAttached, v.speedKmh, level = true, 8, 400
+        sample(2500, false, true, false)
+        level, physics.hasGroundContact, physics.wheelShapeCreated = 501, true, false
+        sample(2750, false, true, false)
+        level = 500
+        hitch.rootVehicle.getIsMotorStarted = function() return false end
+        sample(3000, false, false, false)
+    end
+end
+
+-- The seed kit must leave the base machine intact. Finer uses a separate front tank.
+do
+    WorkAreaType.WEEDER = 92
+    for _, model in ipairs({
+        {"dalbo/powerchain800", "DISCHARROWS", "discHarrow", "harrowDiscs", 30},
+        {"dalbo/maxiroll630Greenline", "GRASSLANDCARE", "roller", "rollerDrums", 30},
+        {"horsch/finer6SL", "CULTIVATORS", "cultivator", "cultivatorTines", nil},
+        {"vaderstad/topDown600", "CULTIVATORS", "cultivator", "cultivatorTines", 30},
+        {"einboeck/pneumaticstarPro1200", "WEEDERS", "cultivator", "cultivatorTines", 35}
+    }) do
+        local path, category, profile, tool, flow = unpack(model)
+        local file = "data/vehicles/" .. path .. "/" .. path:match("/(.+)$") .. ".xml"
+        storeItems[file] = {categoryName = category}
+        local weeder, roller = category == "WEEDERS", profile == "roller"
+        for variant = weeder and 2 or 1, 2 do
+            local fitted = variant == 2
+            local trailed = roller or profile == "discHarrow"
+            local label = path .. " " .. variant .. " "
+            local areas = {{type = weeder and WorkAreaType.WEEDER or roller and WorkAreaType.ROLLER or WorkAreaType.CULTIVATOR}}
+            if fitted then areas[2] = {type = WorkAreaType.SOWINGMACHINE} end
+            local v = makeImplement(file, category, {uniqueId = label, seeder = fitted, workAreas = areas,
+                isCultivator = not roller and not weeder, roller = roller, weeder = weeder, trailed = trailed,
+                hasLines = true, fillUnit = {}, configurations = not weeder and {vehicleType = variant} or nil})
+            local caps = v.spec_AdvancedDamageSystemImplement.implementCapabilities
+            equal(caps.tillageProfile, profile, label .. "soil profile")
+            equal(caps.seeding ~= nil, fitted, label .. "seed kit")
+            equal(caps.hasTransportChassis, trailed, label .. "original chassis")
+            local ownMeter = fitted and flow ~= nil
+            for id, present in pairs({[tool] = true, seedMeter = ownMeter, seedElectricMeterDrive = ownMeter,
+                seedHydraulicFan = ownMeter, seedDistribution = fitted, seedRowUnits = false, seedOpeners = false}) do
+                equal(ADS_Components.hasComponent(v, id), present, label .. id)
+            end
+            local fields = {}
+            for _, field in ipairs(S.getFieldStates(v)) do fields[field.path] = field.value end
+            equal(fields["tillage.profile"], profile, label .. "soil setup")
+            equal(fields["seeding.method"], nil, label .. "fixed delivery")
+            equal(fields["seeding.opener"], nil, label .. "no separate openers")
+            equal(fields["seeding.meterDrive"], ownMeter and "electric" or nil, label .. "meter setup")
+            equal(fields["seeding.fanDrive"], ownMeter and "hydraulic" or nil, label .. "fan setup")
+            equal(fields["hydraulics.motorFlowLpm"], ownMeter and flow or nil, label .. "flow setup")
+            equal(ADS_Hydraulic.getDataValue(v, "motorFlowLpm"), ownMeter and flow or nil, label .. "motor demand")
+        end
+    end
 end
 
 print("Assertions: " .. checks)

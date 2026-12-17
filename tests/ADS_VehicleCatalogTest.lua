@@ -81,7 +81,17 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             end
         elseif group == "seeding" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
-            for _, key in ipairs({"method", "delivery", "meterDrive", "fanDrive", "opener", "preparation"}) do
+            local keys = {"method", "delivery", "meterDrive", "fanDrive", "opener", "preparation"}
+            if entry.features.seeding.isCombined then
+                keys = {"isCombined", "delivery", "meterDrive", "fanDrive", "preparation"}
+                equal(M.getObjectCatalogValue(object, "seeding.opener"), nil, "no separate kit opener: " .. identity)
+            elseif entry.features.seeding.isFrontHopper then
+                keys = {"isFrontHopper", "meterDrive", "fanDrive"}
+                equal(M.getObjectCatalogValue(object, "seeding.opener"), nil, "no hopper opener: " .. identity)
+                local preparation = M.getObjectCatalogValue(object, "seeding.preparation")
+                equal(preparation == nil or preparation == "roller", true, "hopper packer: " .. identity)
+            end
+            for _, key in ipairs(keys) do
                 local path = "seeding." .. key
                 local value = M.getObjectCatalogValue(object, path)
                 equal(M.validateFeature(path, value), true, "valid seeding field: " .. identity .. " " .. path)
@@ -106,6 +116,13 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             elseif group == "equipment" then
                 equal(type(variant.features.equipment.hasAirCompressor), "boolean",
                     "bundled variant declares air supply: " .. identity)
+            elseif group == "seeding" or group == "servicePoints" then
+                local object = {configFileName = identity:gsub("^basegame:", ""), configurations = variant.configurations}
+                for key in pairs(variant.features[group]) do
+                    local path = group .. "." .. key
+                    equal(M.validateFeature(path, M.getObjectCatalogValue(object, path)), true,
+                        "valid implement variant: " .. identity .. " " .. path)
+                end
             else
                 equal(group, "hydraulics", "bundled variant declares a supported feature group: " .. identity)
             end

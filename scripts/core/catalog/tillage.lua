@@ -7,6 +7,8 @@
 -- PTO/drawbar soil-working drives do not imply hydraulic motors. PNEUMATICSTAR-PRO 1200 adds a hydraulic
 -- seed-air fan; its motor demand is separate from folding. Unverified class estimates are retained explicitly.
 -- Standard tine/roller-ring construction verified against the base-game models for inspection wording.
+-- Optional seed kits follow the purchased vehicle type. Their outlets use the existing soil tools
+-- or spread seed above the ground. Finer carries only the distributor downstream of the front tank.
 local vehicles = ADS_VehicleCatalog.vehicles
 
 -- Lemken Koralin 9-840 cultivator.
@@ -42,7 +44,15 @@ vehicles["basegame:data/vehicles/horsch/finer6SL/finer6SL.xml"] = {
         tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 50}
     },
-    references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
+    variants = {
+        {configurations = {vehicleType = 2}, features = {
+            seeding = {isCombined = true, usesTines = true, delivery = "pneumatic", meterDrive = "none", fanDrive = "none", preparation = "cultivator"},
+            servicePoints = {
+                seedDistributionMarker = {0.60, 1.20, 0.47}
+            }
+        }}
+    },
+    references = {"HORSCH Finer SL seed distribution via tines (https://cdn.horsch.com/celum/8295_original.pdf)", "Claude estimate: strokeFlowLpm (working width and fold sections)"}
 }
 
 -- Horsch Tiger 8 MT cultivator.
@@ -86,7 +96,17 @@ vehicles["basegame:data/vehicles/vaderstad/topDown600/topDown600.xml"] = {
         tillage = {workingTool = "tines"},
         hydraulics = {strokeFlowLpm = 40}
     },
-    references = {"Claude estimate: strokeFlowLpm (working width and fold sections)"}
+    variants = {
+        {configurations = {vehicleType = 2}, features = {
+            seeding = {isCombined = true, delivery = "pneumatic", meterDrive = "electric", fanDrive = "hydraulic", preparation = "cultivator"},
+            servicePoints = {
+                seedMeterMarker = {0.48, 1.40, 4.46},
+                seedFanMarker = {-0.90, 1.43, 4.38},
+                seedDistributionMarker = {1.30, 1.13, -1.20}
+            }
+        }}
+    },
+    references = {"BioDrill 360 (https://www.vaderstad.com/en/drilling/mountable-small-seeders/biodrill)", "Claude estimate: strokeFlowLpm (working width and fold sections)"}
 }
 
 -- Väderstad Carrier XL 625 disc harrow.
@@ -187,9 +207,15 @@ vehicles["basegame:data/vehicles/einboeck/aerostar2400/aerostar2400.xml"] = {
 -- remains a separate intermittent demand.
 vehicles["basegame:data/vehicles/einboeck/pneumaticstarPro1200/pneumaticstarPro1200.xml"] = {
     features = {
+        seeding = {isCombined = true, delivery = "pneumatic", meterDrive = "electric", fanDrive = "hydraulic", preparation = "cultivator"},
+        servicePoints = {
+            seedMeterMarker = {-0.53, 1.58, 1.23},
+            seedFanMarker = {0.58, 1.68, 0.69},
+            seedDistributionMarker = {1.85, 1.18, -0.89}
+        },
         hydraulics = {strokeFlowLpm = 65, motorFlowLpm = 35, motorPressureBar = 120}
     },
-    references = {"Einboeck PNEUMATICSTAR-PRO brochure: model 1200 hydraulic fan, maximum oil supply 50 l/min (https://www.einboeck.at/wp-content/uploads/2025/02/einboeck-produktinfo-pneumaticstar-pro-en.pdf)", "Review estimate: fan motorFlowLpm 35 and motorPressureBar 120, not manufacturer required operating values; strokeFlowLpm 65 retained"}
+    references = {"https://www.einboeck.at/en/products/seeding-and-fertilizing/pneumatic-seeding/p-box-sti/", "Einboeck PNEUMATICSTAR-PRO brochure: model 1200 hydraulic fan, maximum oil supply 50 l/min (https://www.einboeck.at/wp-content/uploads/2025/02/einboeck-produktinfo-pneumaticstar-pro-en.pdf)", "Review estimate: fan motorFlowLpm 35 and motorPressureBar 120, not manufacturer required operating values; strokeFlowLpm 65 retained"}
 }
 
 -- Unia Ares XL disc harrow.
@@ -286,11 +312,37 @@ vehicles["basegame:data/vehicles/poettinger/rotocareV12400/rotocareV12400.xml"] 
     references = {"GIANTS vehicle XML: 12.4 m folding rotary hoe weeder"}
 }
 
+-- Dalbo POWERCHAIN 800 disc harrow.
+vehicles["basegame:data/vehicles/dalbo/powerchain800/powerchain800.xml"] = {
+    features = {},
+    variants = {
+        {configurations = {vehicleType = 2}, features = {
+            seeding = {isCombined = true, delivery = "pneumatic", meterDrive = "electric", fanDrive = "hydraulic", preparation = "discHarrow"},
+            servicePoints = {
+                seedMeterMarker = {0.66, 1.53, 0.44},
+                seedFanMarker = {-0.57, 1.85, -1.11},
+                seedDistributionMarker = {2.50, 1.09, -0.24}
+            }
+        }}
+    },
+    references = {"https://www.dalboagro.com/products/stubble-cultivators/powerchain/", "GIANTS vehicle XML: extra hydraulic connections for the seeding configuration"}
+}
+
 -- Dalbo MaxiRoll 630 Greenline folding Cambridge roller, 6.3 m.
 vehicles["basegame:data/vehicles/dalbo/maxiroll630Greenline/maxiroll630Greenline.xml"] = {
     features = {
         tillage = {workingTool = "rollerRings"},
         hydraulics = {strokeFlowLpm = 45}
     },
-    references = {"GIANTS vehicle XML: 6.3 m folding Cambridge roller"}
+    variants = {
+        {configurations = {vehicleType = 2}, features = {
+            seeding = {isCombined = true, delivery = "pneumatic", meterDrive = "electric", fanDrive = "hydraulic", preparation = "roller"},
+            servicePoints = {
+                seedMeterMarker = {-0.62, 1.32, -1.78},
+                seedFanMarker = {0.60, 1.35, -1.50},
+                seedDistributionMarker = {1.23, 0.83, 0.32}
+            }
+        }}
+    },
+    references = {"Hydraulic fan option assumed for the in-game seed box (https://www.dalboagro.com/products/rollers/grass-rollers/maxiroll-greenline-3-section/)", "GIANTS vehicle XML: 6.3 m folding Cambridge roller"}
 }

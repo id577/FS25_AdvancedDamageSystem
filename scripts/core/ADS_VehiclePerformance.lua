@@ -3,7 +3,11 @@ ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 local M = ADS_VehiclePerformance
 local modDirectory = g_currentModDirectory or ""
 
+-- Combined implements resolve soil and seed effects from the same cached contributions.
+-- Controllable implements take over hitch height during native smooth attachment.
 -- Component failures reaching or leaving 100% sync even within the last progress bucket.
+-- Test Lab previews use the same aggregation and limits for a component or consumable
+-- without updating the vehicle's live effects, handlers or cache.
 -- Harvest failures act on the combine and its native cutters; work-speed
 -- penalties leave transport speed intact. Yield losses are capped per profile
 -- and limited to finite hoppers for root/vegetable/sugarcane/vine/cotton units.
@@ -42,6 +46,8 @@ local modDirectory = g_currentModDirectory or ""
 -- equipment can retain a motor object without owning a physics motor.
 -- Physical USB ignition locks (g_ignitionLockManager) bypass Motorized:startMotor,
 -- so client input sync and setMotorState route their START edge through startMotor.
+-- Front hopper delivery failures affect the seeder drawing from that source.
+-- General implement protections still apply to faults outside its delivery path.
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -1962,7 +1968,7 @@ M.ConditionRegistry = {
                 -- Server-side progress also carries the air temperature to clients.
                 local air = cfg.DEFAULT_AIR_TEMPERATURE
                 if ADS_Thermal ~= nil and ADS_Thermal.getEnvironmentTemperature ~= nil then
-                    air = ADS_Thermal.getEnvironmentTemperature()
+                    air = ADS_Thermal.getEnvironmentTemperature(vehicle)
                 end
                 local frost = math.clamp((cfg.AIR_WARM_TEMPERATURE - air)
                     / math.max(cfg.AIR_WARM_TEMPERATURE - cfg.AIR_COLD_TEMPERATURE, 0.001), 0, 1)
@@ -2008,7 +2014,8 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            calculateProgress = function(vehicle)
+            chargeThreshold = 0.001,
+            calculateProgress = function(vehicle, dt, draftSoc)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil then return 0.0 end
                 local batteryInstalled = true
@@ -2017,12 +2024,14 @@ M.ConditionRegistry = {
                 elseif spec.consumables ~= nil and spec.consumables.battery ~= nil then
                     batteryInstalled = spec.consumables.battery.installed ~= false
                 end
-                if (not batteryInstalled or (spec.batterySoc or 1.0) < 0.001) and spec.externalPowerConnection == nil then
+                local soc = draftSoc or spec.batterySoc or 1.0
+                if (not batteryInstalled or soc < M.ConditionRegistry.DEAD_BATTERY.state.chargeThreshold)
+                    and spec.externalPowerConnection == nil then
                     local altScale = 1.0
                     if ADS_Electrical ~= nil and ADS_Electrical.getAlternatorOutputScale ~= nil then
-                        altScale = ADS_Electrical.getAlternatorOutputScale(vehicle)
+                        altScale = ADS_Electrical.getAlternatorOutputScale(vehicle, draftSoc ~= nil)
                     else
-                        local effect = M.resolveEffect(vehicle, "ALTERNATOR_OUTPUT_MODIFIER")
+                        local effect = M.resolveEffect(vehicle, "ALTERNATOR_OUTPUT_MODIFIER", draftSoc ~= nil)
                         altScale = math.clamp(1.0 + (tonumber(effect ~= nil and effect.value) or 0.0), 0.0, 1.0)
                     end
                     local isMotorStarted = vehicle.getIsMotorStarted ~= nil
@@ -7226,25 +7235,6 @@ local function aggregateEffect(aggregatedEffects, candidate)
     end
 end
 
-local function normalizeResolvedEffectValue(effectRule, value)
-    if effectRule.valueMode == M.EFFECT_VALUE_MODES.BOOLEAN then
-        return value ~= false and value ~= nil and value ~= 0
-    end
-
-    local numericValue = tonumber(value) or 0.0
-    local bounds = effectRule.valueBounds or {}
-    local minimumValue = tonumber(bounds.min)
-    local maximumValue = tonumber(bounds.max)
-    if minimumValue ~= nil and maximumValue ~= nil then
-        return math.clamp(numericValue, minimumValue, maximumValue)
-    elseif minimumValue ~= nil then
-        return math.max(numericValue, minimumValue)
-    elseif maximumValue ~= nil then
-        return math.min(numericValue, maximumValue)
-    end
-    return numericValue
-end
-
 local function getHarvestYieldLossLimit(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local profile = spec ~= nil and spec.adsVehicleCapabilities ~= nil
@@ -7268,6 +7258,58 @@ M.FRONT_LOADER_EFFECTS = {
     WORK_EQUIPMENT_STICKING_EFFECT = true,
     WORK_EQUIPMENT_SPEED_MODIFIER = true
 }
+
+local function finalizeEffect(vehicle, effect, rule)
+    if effect == nil or rule == nil then return effect end
+    effect.rawValue = effect.value
+    if rule.valueMode == M.EFFECT_VALUE_MODES.BOOLEAN then
+        effect.value = effect.rawValue ~= false and effect.rawValue ~= nil and effect.rawValue ~= 0
+        return effect
+    end
+    local value = tonumber(effect.rawValue) or 0.0
+    local bounds = rule.valueBounds or {}
+    local minimum, maximum = tonumber(bounds.min), tonumber(bounds.max)
+    if minimum ~= nil and maximum ~= nil then
+        value = math.clamp(value, minimum, maximum)
+    elseif minimum ~= nil then
+        value = math.max(value, minimum)
+    elseif maximum ~= nil then
+        value = math.min(value, maximum)
+    end
+    if effect.id == "YIELD_REDUCTION_MODIFIER" then
+        value = math.max(value, -getHarvestYieldLossLimit(vehicle))
+    end
+    effect.value = value
+    return effect
+end
+
+-- Test Lab previews aggregate only the supplied conditions and optional
+-- component wear, using normal applicability, quantization and value bounds.
+function M.previewConditionEffects(vehicle, failures, componentId, resource)
+    local effects = {}
+    local function collect(entries, progress)
+        for _, entry in ipairs(entries or {}) do
+            if entry.id ~= "EMPTY_EFFECT" then
+                local candidate = createCalculatedEffect(vehicle, entry, progress)
+                if candidate ~= nil then aggregateEffect(effects, candidate) end
+            end
+        end
+    end
+    for id, progress in pairs(failures) do
+        local definition = getConditionDefinition(id)
+        if definition ~= nil then collect(definition.effects, progress) end
+    end
+    local component = componentId ~= nil and ADS_Components.getComponentDefinition(componentId, vehicle) or nil
+    if component ~= nil then collect(component.wearEffects, 1 - math.clamp(resource, 0, 1)) end
+    for id, effect in pairs(effects) do
+        finalizeEffect(vehicle, effect, M.EffectRegistry[id])
+    end
+    return effects
+end
+
+function M.previewComponentEffects(vehicle, componentId, resource, failures)
+    return M.previewConditionEffects(vehicle, failures, componentId, resource)
+end
 
 local function calculateResolvedEffect(vehicle, effectId)
     local aggregatedEffects = {}
@@ -7395,18 +7437,23 @@ local function calculateResolvedEffect(vehicle, effectId)
         if candidate ~= nil then aggregateEffect(aggregatedEffects, candidate) end
     end
 
-    local effect = aggregatedEffects[effectId]
-    if effect ~= nil and effectRule ~= nil then
-        effect.rawValue = effect.value
-        effect.value = normalizeResolvedEffectValue(effectRule, effect.rawValue)
-        if effectId == "YIELD_REDUCTION_MODIFIER" then
-            effect.value = math.max(effect.value, -getHarvestYieldLossLimit(vehicle))
-        end
-    end
-    return effect
+    return finalizeEffect(vehicle, aggregatedEffects[effectId], effectRule)
 end
 
-function M.resolveEffect(vehicle, effectId)
+-- This additive channel includes the current (possibly still smoothing)
+-- overfill. Keep every other source, even if the live sum was clamped.
+function M.getBaseLubricationModifier(vehicle)
+    local effect = calculateResolvedEffect(vehicle, "ENGINE_LUBRICATION_LEVEL_MODIFIER")
+    local modifier = 0
+    for _, entry in ipairs(effect and effect.contributions or {}) do
+        if entry.source.breakdownId ~= "MOTOR_OIL_OVERFILL" then
+            modifier = modifier + entry.value
+        end
+    end
+    return modifier
+end
+
+function M.resolveEffect(vehicle, effectId, uncached)
     local spec, isImplement = getTargetAdsSpec(vehicle)
     if spec == nil or effectId == nil or isTargetAdsExcluded(vehicle, isImplement) then return nil end
 
@@ -7415,6 +7462,8 @@ function M.resolveEffect(vehicle, effectId)
         and ADS_ImplementState.isSupportedFrontLoader(vehicle) and not M.FRONT_LOADER_EFFECTS[effectId] then
         return nil
     end
+
+    if uncached then return calculateResolvedEffect(vehicle, effectId) end
 
     spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
     spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
@@ -8086,6 +8135,121 @@ end
 
 do
     local cachedImplementEffectIds, cachedFrontLoaderEffectIds
+    local FRONT_HOPPER_DELIVERY_COMPONENTS = {
+        "seedMeter",
+        "seedMechanicalMeterDrive",
+        "seedElectricMeterDrive",
+        "seedHydraulicMeterDrive",
+        "seedMechanicalFan",
+        "seedHydraulicFan"
+    }
+    local frontHopperDeliveryComponentIds = {}
+    for _, componentId in ipairs(FRONT_HOPPER_DELIVERY_COMPONENTS) do
+        frontHopperDeliveryComponentIds[componentId] = true
+    end
+
+    local function isFrontHopper(implement)
+        local spec = implement ~= nil and implement.spec_AdvancedDamageSystemImplement or nil
+        local capabilities = spec ~= nil and spec.implementCapabilities or nil
+        local seeding = capabilities ~= nil and capabilities.seeding or nil
+        return seeding ~= nil and seeding.isFrontHopper == true
+    end
+
+    function M.isFrontHopperDeliveryComponent(componentId)
+        return frontHopperDeliveryComponentIds[componentId] == true
+    end
+
+    local function getContributionComponentId(contribution)
+        local source = contribution and contribution.source
+        if source == nil then return nil end
+        if source.componentId ~= nil then return source.componentId end
+        local condition = source.breakdownId ~= nil and getConditionDefinition(source.breakdownId) or nil
+        return condition and condition.componentId
+    end
+
+    function M.getFrontHopperDeliveryComponentId(contribution)
+        local componentId = getContributionComponentId(contribution)
+        return M.isFrontHopperDeliveryComponent(componentId) and componentId or nil
+    end
+
+    local function hasIdleSeedKit(implement)
+        local spec = implement and implement.spec_AdvancedDamageSystemImplement
+        local caps = spec and spec.implementCapabilities
+        return caps and caps.seeding and caps.seeding.isCombined
+            and not ADS_ImplementState.isCombinedSowingActive(implement)
+    end
+
+    -- The chassis and hydraulics serve both operations. The two sets of
+    -- working parts can fail independently, even on the same effect channel.
+    local function appliesToWorkArea(vehicle, componentId, isSowing)
+        -- Finer places seed through the cultivator tines themselves.
+        if componentId == "cultivatorTines"
+            and vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding.usesTines then
+            return true
+        end
+        local definition = ADS_Components.COMPONENTS_BY_ID[componentId]
+        local assembly = definition and definition.assemblyId
+        if assembly == "implementSeeding" then return isSowing end
+        if assembly == "implementWorkingTools" then return not isSowing end
+        return true
+    end
+
+    local function scopedWorkEffect(vehicle, effect, isSowing)
+        if effect == nil or effect.contributions == nil then return effect end
+        local key = isSowing and "combinedSowing" or "combinedSoil"
+        if effect[key] ~= nil then return effect[key] or nil end
+        -- Reuse the normal aggregation rules and winning metadata. The parent
+        -- effect and both selections expire together on the next effect revision.
+        local selected = {}
+        for _, part in ipairs(effect.contributions) do
+            if appliesToWorkArea(vehicle, getContributionComponentId(part), isSowing) then
+                aggregateEffect(selected, {
+                    id = effect.id, value = part.value, severity = part.severity, metadata = part.metadata,
+                    contributions = {part}, winnerContributionIndex = 1
+                })
+            end
+        end
+        local result = finalizeEffect(vehicle, selected[effect.id], M.EffectRegistry[effect.id])
+        effect[key] = result or false
+        return result
+    end
+
+    function M.getCombinedWorkEffect(vehicle, effectId, isSowing)
+        return scopedWorkEffect(vehicle, M.resolveEffect(vehicle, effectId), isSowing)
+    end
+
+    local function missingWorkComponent(vehicle, isSowing)
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        if spec.components == nil then return nil end
+        for id, state in pairs(spec.components) do
+            if state.installed == false and appliesToWorkArea(vehicle, id, isSowing) then return id end
+        end
+        return nil
+    end
+
+    function M.hasCombinedWorkBlock(vehicle, isSowing)
+        return missingWorkComponent(vehicle, isSowing) ~= nil
+    end
+
+    local function getImplementResponse(implement, effect, field)
+        if effect == nil or effect.metadata == nil then return nil end
+        if hasIdleSeedKit(implement) then
+            local soil = scopedWorkEffect(implement, effect, false)
+            return soil and soil.metadata and soil.metadata[field]
+        end
+        if not isFrontHopper(implement) then return effect.metadata[field] end
+        local contributions = effect.contributions
+        local winner = contributions ~= nil and contributions[effect.winnerContributionIndex] or nil
+        if M.getFrontHopperDeliveryComponentId(winner) == nil then
+            return effect.metadata[field]
+        end
+        -- A delivery fault can share a channel with an independent mechanical fault.
+        for _, contribution in ipairs(contributions) do
+            local value = contribution.metadata ~= nil and contribution.metadata[field] or nil
+            if value and M.getFrontHopperDeliveryComponentId(contribution) == nil then return value end
+        end
+        return nil
+    end
 
     local function getImplementEffectIds(implement)
         if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedFrontLoader ~= nil
@@ -8194,7 +8358,7 @@ do
         "seedDistribution"
     }
 
-    local function findFirstDismantledInList(vehicle, componentIds)
+    local function findFirstDismantledInList(vehicle, componentIds, skipFrontHopperDelivery)
         if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil
             or isTargetAdsExcluded(vehicle, true)
             or ADS_Components == nil or ADS_Components.getComponentState == nil then
@@ -8202,27 +8366,77 @@ do
         end
         for _, componentId in ipairs(componentIds) do
             local state = ADS_Components.getComponentState(vehicle, componentId)
-            if state ~= nil and state.installed == false then
+            if state ~= nil and state.installed == false
+                and not (skipFrontHopperDelivery and M.isFrontHopperDeliveryComponent(componentId)) then
                 return componentId
             end
         end
         return nil
     end
 
-    local function formatImplementDismantledWarning(textKey, componentId)
-        if componentId == nil then
-            return nil
-        end
+    function M.getMissingFrontHopperComponent(hopper)
+        if not isFrontHopper(hopper) then return nil end
+        return findFirstDismantledInList(hopper, FRONT_HOPPER_DELIVERY_COMPONENTS)
+    end
+
+    local function getComponentDisplayName(componentId)
         local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
             and ADS_Components.getComponentDefinition(componentId) or nil
-        local componentName = componentId
+        if g_i18n ~= nil and definition ~= nil and definition.name ~= nil then
+            return g_i18n:getText(definition.name)
+        end
+        return tostring(componentId)
+    end
+
+    function M.stopFrontHopperWorker(drill, hopper, isFertilizer, componentId)
+        local root = drill ~= nil and drill.getRootVehicle ~= nil and drill:getRootVehicle() or drill
+        if root == nil or not root.isServer or not isFrontHopper(hopper)
+            or not M.isFrontHopperDeliveryComponent(componentId) or root.getIsAIActive == nil
+            or not root:getIsAIActive() or root.stopCurrentAIJob == nil then
+            return false
+        end
+        local message = ADS_AIWorker ~= nil and ADS_AIWorker.createFrontHopperStopMessage(isFertilizer) or nil
+        if message == nil and AIMessageErrorVehicleBroken ~= nil then
+            message = AIMessageErrorVehicleBroken.new()
+        end
+        root:stopCurrentAIJob(message)
+        return true
+    end
+
+    function M.notifyFrontHopperFailure(drill, hopper, isFertilizer, componentId)
+        if ADS_Utils.isHeadlessServer() or drill == nil or not drill.isClient or not isFrontHopper(hopper)
+            or not M.isFrontHopperDeliveryComponent(componentId)
+            or g_i18n == nil or g_currentMission == nil or g_currentMission.showBlinkingWarning == nil
+            or (AdvancedDamageSystem ~= nil and AdvancedDamageSystem.getWarningMessagesEnabled ~= nil
+                and not AdvancedDamageSystem.getWarningMessagesEnabled()) then
+            return
+        end
+        local root = drill.getRootVehicle ~= nil and drill:getRootVehicle() or drill
+        if root.getIsActiveForInput ~= nil then
+            if not root:getIsActiveForInput(true) then return end
+        elseif g_currentMission.controlledVehicle ~= root then
+            return
+        end
+        local textKey = isFertilizer and "ads_front_hopper_fertilizer_delivery_failed"
+            or "ads_front_hopper_seed_delivery_failed"
+        local hopperName = (hopper.getFullName ~= nil and hopper:getFullName())
+            or (hopper.getName ~= nil and hopper:getName()) or hopper.configFileName or ""
+        g_currentMission:showBlinkingWarning(
+            string.format(g_i18n:getText(textKey), hopperName, getComponentDisplayName(componentId)), 4000)
+    end
+
+    local function formatImplementDismantledWarning(textKey, componentId)
+        if componentId == nil then return nil end
+        local componentName = getComponentDisplayName(componentId)
         if g_i18n ~= nil then
-            if definition ~= nil and definition.name ~= nil then
-                componentName = g_i18n:getText(definition.name)
-            end
             return string.format(g_i18n:getText(textKey), componentName)
         end
-        return tostring(componentName)
+        return componentName
+    end
+
+    function M.getCombinedWorkWarning(implement, isSowing)
+        local id = missingWorkComponent(implement, isSowing)
+        return formatImplementDismantledWarning("ads_implement_work_missing_component", id), id
     end
 
     function M.getImplementDismantledAttachWarning(implement)
@@ -8242,7 +8456,8 @@ do
     end
 
     function M.getImplementDismantledWorkWarning(implement)
-        local componentId = findFirstDismantledInList(implement, IMPLEMENT_WORK_BLOCK_COMPONENTS)
+        local componentId = findFirstDismantledInList(implement, IMPLEMENT_WORK_BLOCK_COMPONENTS,
+            isFrontHopper(implement))
         if componentId ~= nil then
             return formatImplementDismantledWarning("ads_implement_work_missing_component", componentId), componentId
         end
@@ -8262,12 +8477,24 @@ do
         if warning ~= nil then
             return warning, componentId
         end
+        if hasIdleSeedKit(implement) then return M.getCombinedWorkWarning(implement, false) end
         warning, componentId = M.getImplementDismantledWorkWarning(implement)
         if warning ~= nil then
             return warning, componentId
         end
         local fallbackId = ADS_Components ~= nil and ADS_Components.getFirstDismantledComponent ~= nil
             and ADS_Components.getFirstDismantledComponent(implement) or nil
+        if isFrontHopper(implement) and M.isFrontHopperDeliveryComponent(fallbackId) then
+            fallbackId = nil
+            local components = implement.spec_AdvancedDamageSystemImplement.components or {}
+            for _, definition in ipairs(ADS_Components.ORDERED_COMPONENTS or {}) do
+                local state = components[definition.id]
+                if state ~= nil and state.installed == false and not M.isFrontHopperDeliveryComponent(definition.id) then
+                    fallbackId = definition.id
+                    break
+                end
+            end
+        end
         if fallbackId ~= nil then
             return formatImplementDismantledWarning("ads_implement_work_missing_component", fallbackId), fallbackId
         end
@@ -8307,7 +8534,7 @@ do
             end
         end
         local effect = M.resolveEffect(vehicle, id)
-        return effect ~= nil and effect.metadata ~= nil and effect.metadata.disableAi
+        return getImplementResponse(vehicle, effect, "disableAi")
     end
 
     local function hasDisableAiEffect(vehicle, spec)
@@ -8344,13 +8571,19 @@ do
     end
 
     local function hasImplementDisableAiEffect(implement)
-        if ADS_Components ~= nil and ADS_Components.hasDismantledComponent ~= nil
-            and not isTargetAdsExcluded(implement, true)
+        local spec = implement.spec_AdvancedDamageSystemImplement
+        if spec == nil or isTargetAdsExcluded(implement, true) then return false end
+        if isFrontHopper(implement) then
+            for componentId, state in pairs(spec.components or {}) do
+                if state.installed == false and not M.isFrontHopperDeliveryComponent(componentId) then return true end
+            end
+        elseif hasIdleSeedKit(implement) then
+            if M.hasCombinedWorkBlock(implement, false) then return true end
+        elseif ADS_Components ~= nil and ADS_Components.hasDismantledComponent ~= nil
             and ADS_Components.hasDismantledComponent(implement) then
             return true
         end
-        local spec = implement.spec_AdvancedDamageSystemImplement
-        return spec ~= nil and hasDisableAiEffect(implement, spec)
+        return hasDisableAiEffect(implement, spec)
     end
 
     function M.syncDisableAiWorkers(vehicle)
@@ -8404,10 +8637,8 @@ do
                 return "dismantled:" .. tostring(dismantledComponentId or "component"), dismantledWarning
             end
             for _, effectId in ipairs(getImplementEffectIds(implement)) do
-                local effectData = M.resolveEffect(implement, effectId)
-                if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then
-                    return effectData.metadata.message, nil
-                end
+                local message = getImplementResponse(implement, M.resolveEffect(implement, effectId), "message")
+                if message ~= nil then return message, nil end
             end
         end
         return nil, nil
@@ -8428,8 +8659,7 @@ do
 
         spec.lastImplementNotificationMessages = spec.lastImplementNotificationMessages or {}
         for _, effectId in ipairs(getImplementEffectIds(implement)) do
-            local effectData = M.resolveEffect(implement, effectId)
-            local currentMessage = effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message or nil
+            local currentMessage = getImplementResponse(implement, M.resolveEffect(implement, effectId), "message")
             local previousMessage = spec.lastImplementNotificationMessages[effectId]
 
             if not suppressInitial and implement.isClient and currentMessage ~= nil and currentMessage ~= previousMessage then
@@ -12675,7 +12905,12 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
             else restoreHydraulicHoldDriftSpeedLimitBypass(implement.object) end
             if not forcedDrift then joint.ads_holdDriftPreviousAlpha = nil end
             if not forcedDrift and samples ~= nil then samples.hitches[index] = nil end
-            if performance ~= 1 and joint.allowsLowering == true then
+            -- onPostAttach can claim height control inside superFunc. Leave the
+            -- flag intact both for its detach backup and after this tick.
+            local inputJoint = implement.attachingIsInProgress and implement.object.spec_attacherJointControl
+                and implement.object.spec_attachable.attacherJoint
+            if performance ~= 1 and joint.allowsLowering == true
+                and not (inputJoint and inputJoint.isControllable) then
                 originals[joint] = {
                     moveDefaultTime = joint.moveDefaultTime, moveTime = joint.moveTime,
                     allowsLowering = joint.allowsLowering, performance = performance
@@ -15064,7 +15299,8 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         return
     end
 
-    if spec.batteryTerminalsDisconnected == true and not self:getIsADSExcluded() then
+    if (spec.batteryTerminalsDisconnected or spec.electricalLabOverrides)
+        and ADS_Electrical.areBatteryTerminalsDisconnected(self) and not self:getIsADSExcluded() then
         return
     end
 

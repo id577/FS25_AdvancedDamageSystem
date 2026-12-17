@@ -8,6 +8,13 @@
 -- Soil-contact transitions queue entry shocks; lifting or a long contact
 -- loss rearms them, while brief gaps leave the current entry consumed.
 -- Seed drills combine independent metering, delivery and soil preparation profiles.
+-- Combined tools keep their soil profile and add only the purchased sowing hardware.
+-- Catalogued front hoppers have no sowing area. Their meter follows material
+-- consumption and their optional packer follows wheel contact independently.
+-- Stone events on drills still drive warnings. Wear uses the sampled distance
+-- in the server factor frame, independently of event cooldown and re-entry.
+-- Marker contact cannot engage the seed bar. Its ground-driven meter may rotate dry,
+-- while powered meters and distribution require the native seed supply or AI purchases.
 -- Mechanical meter drive activity is shared by chain grease loss and component wear.
 -- Tractor front loaders are identified by their own couplings and driven tools.
 -- Their component state belongs to the loader, independently of its carrier.
@@ -269,6 +276,7 @@ function M.initializeState(vehicle)
     spec.lastStoneHitTime = nil
     spec.stoneContactDistanceM = 0
     spec.lastStoneSampleTime = nil
+    spec.stoneSamplePhaseM = nil
     spec.hitchContext = {
         rootVehicle = nil,
         isAttached = false,
@@ -346,6 +354,7 @@ function M.resetOperatingState(spec)
     spec.lastStoneHitTime = nil
     spec.stoneContactDistanceM = 0
     spec.lastStoneSampleTime = nil
+    spec.stoneSamplePhaseM = nil
     if spec.operatingState ~= nil then
         local state = spec.operatingState
         state.operatingMode = M.OPERATING_MODES.STATIC
@@ -353,6 +362,8 @@ function M.resetOperatingState(spec)
         state.speedKmh = 0
         state.isMoving = false
         state.hasWorkContact = false
+        state.sowingAreaActive, state.seedSupplyActive = nil, nil
+        state.hopperFillLevel, state.hopperMeterActive = nil, false
         state.workContactSource = nil
         state.isOnField = false
         state.isOnFieldSoil = false
@@ -372,6 +383,7 @@ function M.resetOperatingState(spec)
         state.groundTypeName = "NONE"
         state.groundWetness = 0
         state.ambientTemperature = nil
+        state.stoneWeight = nil
         state.stoneLevel = 0
         state.stoneMask = false
         state.stonesEnabled = false
@@ -644,32 +656,91 @@ function M.findBearingGreaseNode(vehicle, visibleOnly)
     return bestNode
 end
 
+-- Optional seeding kits use the host tool's soil components and impact rules.
+function M.hasSeedRowUnits(capabilities)
+    local seeding = capabilities and capabilities.seeding
+    return seeding ~= nil and not seeding.isFrontHopper and not seeding.isCombined
+end
+
 function M.hasMechanicalSeedMeterDrive(capabilities)
     local seeding = capabilities ~= nil and capabilities.seeding or nil
     return seeding ~= nil and seeding.meterDrive == "mechanical"
 end
 
-local function isSowingDeliveryRunning(vehicle, state)
-    if state == nil or state.hasWorkContact ~= true or (state.speedRatio or 0) <= 0 then
+function M.isSowingWorkArea(area)
+    return area.functionName == "processSowingMachineArea"
+        or (WorkAreaType ~= nil and WorkAreaType.SOWINGMACHINE ~= nil and area.type == WorkAreaType.SOWINGMACHINE)
+end
+
+local function isSowingEnabled(vehicle, sowing, params)
+    return params ~= nil and params.isActive == true and params.canFruitBePlanted == true
+        and (not sowing.needsActivation or vehicle.getIsTurnedOn == nil or vehicle:getIsTurnedOn())
+end
+
+local function helperBuysSeeds(vehicle)
+    local info = g_currentMission and g_currentMission.missionInfo
+    return info ~= nil and info.helperBuySeeds == true and vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive()
+end
+
+-- AI and fault warnings query the selected operation even before ground contact.
+function M.isCombinedSowingActive(vehicle)
+    local sowing = vehicle.spec_sowingMachine
+    local params = sowing and sowing.workAreaParameters
+    return isSowingEnabled(vehicle, sowing, params) and (params.seedsVehicle ~= nil or helperBuysSeeds(vehicle))
+end
+
+local function hasSeedSupply(vehicle)
+    local sowing = vehicle.spec_sowingMachine
+    local params = sowing and sowing.workAreaParameters
+    -- Custom planters without native material selection retain their activation rule.
+    if params == nil then return true end
+    if not isSowingEnabled(vehicle, sowing, params)
+        or (sowing.waterSeeding and not vehicle.isInWater) or (not sowing.waterSeeding and vehicle.isInWater) then
+        return false
+    end
+    if helperBuysSeeds(vehicle) then return true end
+    local source = params.seedsVehicle
+    if source == nil then return false end
+    -- The last native selection can outlive a detach or the final fill-unit debit.
+    if source.isDeleted or (source ~= vehicle and source.rootVehicle ~= vehicle.rootVehicle) then return false end
+    if source == vehicle and sowing.consumableName ~= nil and vehicle.getConsumableIsAvailable ~= nil then
+        return vehicle:getConsumableIsAvailable(sowing.consumableName)
+    end
+    local index = params.seedsVehicleFillUnitIndex
+    if index == nil then return true end
+    if source ~= vehicle and sowing.seedFillType ~= nil and source.getFillUnitFillType ~= nil
+        and source:getFillUnitFillType(index) ~= sowing.seedFillType then return false end
+    return source.getFillUnitFillLevel == nil or (source:getFillUnitFillLevel(index) or 0) > 0
+end
+
+local function isSowingDeliveryRunning(vehicle, state, mechanical)
+    if state == nil or not state.hasWorkContact or state.sowingAreaActive == false or (state.speedRatio or 0) <= 0 then
         return false
     end
     local sowing = vehicle.spec_sowingMachine
-    return sowing == nil or not sowing.needsActivation
-        or (vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true)
+    if sowing and sowing.needsActivation and (not vehicle.getIsTurnedOn or not vehicle:getIsTurnedOn()) then
+        return false
+    end
+    if mechanical then return true end
+    if state.seedSupplyActive ~= nil then return state.seedSupplyActive end
+    return hasSeedSupply(vehicle)
 end
 
 function M.isSeedMeterActive(vehicle, state)
     local spec = vehicle.spec_AdvancedDamageSystemImplement
     local caps = spec ~= nil and spec.implementCapabilities or nil
     local seeding = caps ~= nil and caps.seeding or nil
-    return seeding ~= nil and seeding.meterDrive ~= "none" and isSowingDeliveryRunning(vehicle, state)
+    if seeding == nil or seeding.meterDrive == "none" then return false end
+    if seeding.isFrontHopper then return state ~= nil and state.hopperMeterActive == true end
+    return isSowingDeliveryRunning(vehicle, state, seeding.meterDrive == "mechanical")
 end
 
 function M.isSeedDistributionActive(vehicle, state)
     local spec = vehicle.spec_AdvancedDamageSystemImplement
     local caps = spec ~= nil and spec.implementCapabilities or nil
     local seeding = caps ~= nil and caps.seeding or nil
-    return seeding ~= nil and seeding.delivery == "pneumatic" and isSowingDeliveryRunning(vehicle, state)
+    return seeding ~= nil and not seeding.isFrontHopper and seeding.delivery == "pneumatic"
+        and isSowingDeliveryRunning(vehicle, state, false)
 end
 
 function M.isMechanicalSeedMeterDriveActive(vehicle, state)
@@ -705,16 +776,41 @@ function M.isSeedFanActive(vehicle, state)
     return false
 end
 
--- Only a sowing work area can own seed components. Store bundles and supply
--- tanks can share the category of the drill they supply. Generic blower sounds
--- also occur on gravity drills and are not evidence of pneumatic delivery.
+-- A tank category or a blower sound does not prove a powered meter. Only
+-- explicitly catalogued hoppers can own seed components without a sowing area.
 local function detectSeedingProfile(vehicle, hasSowingArea, resolve)
+    if not hasSowingArea and vehicle.spec_fillUnit ~= nil and vehicle.spec_AdvancedDamageSystem == nil
+        and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getCatalogValue ~= nil
+        and ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.isFrontHopper") == true then
+        local packer = ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.preparation") == "roller"
+        return {
+            isFrontHopper = true, method = "frontHopper", delivery = "pneumatic",
+            meterDrive = resolve("seeding.meterDrive", "electric", "construction"),
+            fanDrive = resolve("seeding.fanDrive", "hydraulic", "construction"),
+            preparation = packer and M.TILLAGE_PROFILES.ROLLER or M.TILLAGE_PROFILES.NONE
+        }
+    end
     local sowing = vehicle.spec_sowingMachine
     if not hasSowingArea or (sowing == nil and vehicle.spec_planter == nil)
-        or vehicle.spec_weeder ~= nil or vehicle.spec_AdvancedDamageSystem ~= nil then return nil end
+        or vehicle.spec_AdvancedDamageSystem ~= nil then return nil end
     if sowing ~= nil and sowing.seedFillType ~= nil and FillType ~= nil and FillType.SEEDS ~= nil
         and sowing.seedFillType ~= FillType.SEEDS then return nil end
 
+    -- Only a catalogued kit with a real sowing area can bypass the store category filter.
+    local combined = sowing ~= nil and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getCatalogValue ~= nil
+        and ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.isCombined") == true
+    if combined then
+        local external = ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.meterDrive") == "none"
+        local usesTines = ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.usesTines") == true
+        return {
+            isCombined = true, usesFrontHopper = external, usesTines = usesTines,
+            method = usesTines and "row" or "broadcast", delivery = "pneumatic",
+            meterDrive = external and "none" or resolve("seeding.meterDrive", "electric", "construction"),
+            fanDrive = external and "none" or resolve("seeding.fanDrive", "hydraulic", "construction"),
+            preparation = resolve("tillage.profile", ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.preparation"), "construction")
+        }
+    end
+    if vehicle.spec_weeder ~= nil then return nil end
     local category, _, _, item = getVehicleStoreMetadata(vehicle)
     if category ~= "" and category ~= "SEEDERS" and category ~= "SEEDER"
         and category ~= "PLANTERS" and category ~= "PLANTER" and category ~= "ROLLERS" then return nil end
@@ -724,7 +820,7 @@ local function detectSeedingProfile(vehicle, hasSowingArea, resolve)
         or vehicle.spec_roller ~= nil and "roller" or "none"
     local width = 0
     for _, area in ipairs(vehicle.spec_workArea.workAreas) do
-        if area.type == WorkAreaType.SOWINGMACHINE then width = width + (tonumber(area.workWidth) or 0) end
+        if M.isSowingWorkArea(area) then width = width + (tonumber(area.workWidth) or 0) end
     end
     local ratedWidth = item and item.specs and tonumber(item.specs.workingWidth)
     if ratedWidth and ratedWidth > 0 then width = ratedWidth end
@@ -768,7 +864,7 @@ function M.detectCapabilities(vehicle)
             if WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY then
                 hasWorkAreas = true
                 if WorkAreaType ~= nil then
-                    if WorkAreaType.SOWINGMACHINE ~= nil and area.type == WorkAreaType.SOWINGMACHINE then
+                    if M.isSowingWorkArea(area) then
                         hasSowingArea = true
                     end
                     if (WorkAreaType.PLOW ~= nil and area.type == WorkAreaType.PLOW)
@@ -864,6 +960,19 @@ function M.detectCapabilities(vehicle)
         and resolveImplementFeature("hydraulics.hasHydraulicLines", hasHydraulicLines, "construction")
         or hasHydraulicLines
 
+    if seeding ~= nil and seeding.isFrontHopper then
+        -- The lid linkage is not a working cylinder. Steering pivots only
+        -- exist on the packer variants with a declared lubrication node.
+        local packer = capabilities.tillageProfile == M.TILLAGE_PROFILES.ROLLER
+        capabilities.hasHydraulicCylinders = false
+        capabilities.isTrailed = false
+        capabilities.hasRotatingSoilBearings = packer
+        capabilities.hasTransportChassis = false
+        capabilities.hasJointLubrication = packer
+            and ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints.implementJointLubricationNode") ~= nil
+        return
+    end
+
     local plow = vehicle.spec_plow
     local trailer = vehicle.spec_trailer
     local hasTurnAnimation = plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation ~= nil
@@ -928,7 +1037,7 @@ function M.detectCapabilities(vehicle)
             detectedRotatingBearings,
             "construction"
         )
-        capabilities.hasTransportChassis = seeding == nil and resolveImplementFeature(
+        capabilities.hasTransportChassis = (seeding == nil or seeding.isCombined == true) and resolveImplementFeature(
             "tillage.hasTransportChassis",
             detectedTransportChassis,
             "construction"
@@ -1025,6 +1134,11 @@ function M.onFoldTimeChanged(vehicle, foldAnimTime)
     spec.lastFoldAnimTime = foldAnimTime
 end
 
+local function isMarkerArea(area)
+    return area.functionName == "processRidgeMarkerArea"
+        or (WorkAreaType ~= nil and WorkAreaType.RIDGEMARKER ~= nil and area.type == WorkAreaType.RIDGEMARKER)
+end
+
 function M.updateHitchContext(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil or spec.hitchContext == nil then
@@ -1055,8 +1169,10 @@ function M.updateHitchContext(vehicle)
         return
     end
 
+    local seeding = spec.implementCapabilities and spec.implementCapabilities.seeding
     for _, area in ipairs(workArea.workAreas) do
-        if WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY then
+        if (WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY)
+            and not (seeding and isMarkerArea(area)) then
             -- An active/eligible work area does not prove ground contact.
             local isAreaActive = vehicle.getIsWorkAreaActive ~= nil and vehicle:getIsWorkAreaActive(area) == true
             local isAreaProcessing = vehicle.getIsWorkAreaProcessing ~= nil
@@ -1144,8 +1260,29 @@ local function classifyOffFieldSurface(vehicle, area)
 end
 
 local function detectWorkContact(vehicle, spec, isAttached, isMoving, now)
-    if spec.implementCapabilities == nil or spec.implementCapabilities.hasWorkAreas ~= true
-        or not isAttached or not isMoving then
+    local caps = spec.implementCapabilities
+    if caps == nil or not isAttached or not isMoving then
+        return false, nil, false, nil, false, "none"
+    end
+    if caps.seeding and caps.seeding.isFrontHopper then
+        if caps.tillageProfile ~= M.TILLAGE_PROFILES.ROLLER or not spec.hitchContext.isLowered then
+            return false, nil, false, nil, false, "none"
+        end
+        -- FS25 implements these packers as physical wheels, without a
+        -- roller work area. Never synthesize field processing for them.
+        local wheels = vehicle.spec_wheels and vehicle.spec_wheels.wheels
+        for i = 1, wheels and #wheels or 0 do
+            local physics = wheels[i].physics
+            if physics and physics.hasGroundContact and physics.wheelShapeCreated ~= false then
+                local field = getAreaFieldSoilContact(vehicle, nil)
+                local surface = field and "field" or classifyOffFieldSurface(vehicle, nil)
+                if surface == "paved" then return false, nil, false, nil, true, surface end
+                return true, "packer", field, nil, false, surface
+            end
+        end
+        return false, nil, false, nil, false, "none"
+    end
+    if caps.hasWorkAreas ~= true then
         return false, nil, false, nil, false, "none"
     end
 
@@ -1154,34 +1291,55 @@ local function detectWorkContact(vehicle, spec, isAttached, isMoving, now)
         return false, nil, false, nil, false, "none"
     end
 
+    local seeding = caps.seeding
     local processingWindowMs = getWorkProcessingWindowMs()
+    local fieldArea, fieldSource
     local fallbackProcessing = nil
     local hasPavedContact = false
     local fallbackSurfaceType = nil
     for _, area in ipairs(workArea.workAreas) do
+        local sowingArea = seeding ~= nil and M.isSowingWorkArea(area)
         if (WorkAreaType == nil or area.type ~= WorkAreaType.AUXILIARY)
-            and area.requiresGroundContact ~= false then
+            and area.requiresGroundContact ~= false
+            and (not seeding or sowingArea or (seeding.isCombined and not isMarkerArea(area))) then
             local isAreaActive = vehicle.getIsWorkAreaActive ~= nil and vehicle:getIsWorkAreaActive(area) == true
             local hasProcessingStamp = area.lastProcessingTime ~= nil and area.lastProcessingTime > 0
             local isRecentlyProcessed = hasProcessingStamp and (
                 (now >= area.lastProcessingTime and (now - area.lastProcessingTime) <= processingWindowMs)
                 or (vehicle.getIsWorkAreaProcessing ~= nil and vehicle:getIsWorkAreaProcessing(area) == true)
             )
-            if isAreaActive or isRecentlyProcessed then
+            -- A recent processing stamp survives lifting and reversing. Only
+            -- use it for an active seed area. Switched-off openers can still
+            -- contact soil when TurnOnVehicle has disabled their work area.
+            local physicalContact = isAreaActive or isRecentlyProcessed
+            if sowingArea then
+                physicalContact = isAreaActive or (not seeding.isCombined
+                    and area.needsSetIsTurnedOn and area.groundReferenceNode ~= nil
+                    and area.groundReferenceNode.isActive == true
+                    and (not area.onlyActiveWhenLowered or vehicle.getIsLowered == nil or vehicle:getIsLowered(false))
+                    and (not area.disableBackwards or (vehicle.movingDirection or 1) > 0)
+                    and vehicle.getIsTurnedOn ~= nil and not vehicle:getIsTurnedOn())
+            end
+            if physicalContact then
                 local onField = getAreaFieldSoilContact(vehicle, area)
                 if onField == true then
-                    if isRecentlyProcessed then
-                        return true, "processing", true, area, false, "field"
+                    if fieldArea == nil then
+                        fieldArea = area
+                        fieldSource = isRecentlyProcessed and "processing" or "fieldSoil"
                     end
-                    if isAreaActive then
-                        return true, "fieldSoil", true, area, false, "field"
-                    end
+                    -- A cultivator can precede the seed area. Keep the primary
+                    -- soil sample while checking every section until one sows.
+                    if sowingArea and isAreaActive then spec.operatingState.sowingAreaActive = true end
+                    if not seeding or spec.operatingState.sowingAreaActive then break end
                 else
                     local surfaceType = classifyOffFieldSurface(vehicle, area)
                     if surfaceType == "paved" then
                         hasPavedContact = true
-                    elseif isRecentlyProcessed and fallbackProcessing == nil then
-                        fallbackProcessing = { area = area, surfaceType = surfaceType }
+                    elseif isRecentlyProcessed then
+                        if sowingArea and isAreaActive then spec.operatingState.sowingAreaActive = true end
+                        if fallbackProcessing == nil then
+                            fallbackProcessing = { area = area, surfaceType = surfaceType }
+                        end
                     elseif fallbackSurfaceType == nil then
                         fallbackSurfaceType = surfaceType
                     end
@@ -1190,6 +1348,9 @@ local function detectWorkContact(vehicle, spec, isAttached, isMoving, now)
         end
     end
 
+    if fieldArea ~= nil then
+        return true, fieldSource, true, fieldArea, false, "field"
+    end
     if fallbackProcessing ~= nil then
         return true, "processing", false, fallbackProcessing.area, false, fallbackProcessing.surfaceType
     end
@@ -1291,7 +1452,7 @@ local function sampleStoneAtPos(stoneMapId, firstCh, numCh, minVal, maxVal, mask
     return 0, false
 end
 
-local function sampleLeadingEdgeStones(activeWorkArea, dirNode, wx, wy, wz, stoneSystem)
+local function sampleLeadingEdgeStones(activeWorkArea, dirNode, wx, wy, wz, stoneSystem, spec, distanceM)
     if stoneSystem == nil or stoneSystem.getDensityMapData == nil or getDensityAtWorldPos == nil then
         return 0, false
     end
@@ -1349,15 +1510,47 @@ local function sampleLeadingEdgeStones(activeWorkArea, dirNode, wx, wy, wz, ston
             bx, by, bz = wx2, wy2, wz2
         end
 
-        local leadOffset = 0.5
-        for _, t in ipairs({0, 0.5, 1.0}) do
-            local px = ax + (bx - ax) * t + fx * leadOffset
-            local py = ay + (by - ay) * t
-            local pz = az + (bz - az) * t + fz * leadOffset
-            local lvl, hasMask = sampleStoneAtPos(stoneMapId, firstCh, numCh, minVal, maxVal, maskVal, px, py, pz)
-            stoneLevel = math.max(stoneLevel, lvl)
-            stoneMask = stoneMask or hasMask
+        -- Treat the leading edge as the midpoint of the sampled stretch. Split
+        -- it on a distance grid to capture narrow strips even at slow updates.
+        -- Keep the strongest of the three lateral probes, then weight each
+        -- slice by its length. Clean slices count towards the denominator.
+        local span, phase, stride = 1, 0, 1
+        if distanceM > 0 and (fx ~= 0 or fz ~= 0) then
+            local config = ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT
+            span = distanceM
+            stride = math.max(config.SEEDER_SAMPLE_STEP_M, 0.1)
+            phase = (spec.stoneSamplePhaseM or 0) % stride
+            local limit = math.max(math.floor(config.SEEDER_MAX_SAMPLES), 1)
+            if phase + span > stride * limit then
+                stride, phase = span / limit, 0
+            end
+            local remainder = (phase + span) % stride
+            -- Do not probe a round-off sliver on the wrong side of a boundary.
+            spec.stoneSamplePhaseM = remainder < stride - 0.000001 and remainder or 0
         end
+        -- Both halves of a cell split across two ticks use the same spatial
+        -- midpoint. Only the length charged this tick is clipped to the interval.
+        local from, weighted = 0, 0
+        local cellStart = -phase
+        repeat
+            local to = math.min(cellStart + stride, span)
+            local leadOffset = 0.5 + cellStart + (stride - span) * 0.5
+            local strongest = 0
+            for t = 0, 1, 0.5 do
+                local px = ax + (bx - ax) * t + fx * leadOffset
+                local py = ay + (by - ay) * t
+                local pz = az + (bz - az) * t + fz * leadOffset
+                local lvl, hasMask = sampleStoneAtPos(stoneMapId, firstCh, numCh, minVal, maxVal, maskVal, px, py, pz)
+                strongest = math.max(strongest, lvl)
+                stoneMask = stoneMask or hasMask
+            end
+            stoneLevel = math.max(stoneLevel, strongest)
+            if distanceM > 0 and strongest > 0 then
+                weighted = weighted + (to - from) * ADS_Factors.getStoneWeight(strongest)
+            end
+            from, cellStart = to, to
+        until from >= span - 0.000001
+        if distanceM > 0 then return stoneLevel, stoneMask, weighted / span end
     elseif isValidNode(dirNode) and localToWorld ~= nil then
         local lx, ly, lz = localToWorld(dirNode, 0, 0, 1.0)
         stoneLevel, stoneMask = sampleStoneAtPos(stoneMapId, firstCh, numCh, minVal, maxVal, maskVal, lx, ly, lz)
@@ -1424,7 +1617,7 @@ local function sampleWorkAreaLateralOffsetX(vehicle, activeWorkArea, dirNode)
     return sumX / count
 end
 
-local function sampleWorkContactEnvironment(vehicle, spec, activeWorkArea, now, speedKmh)
+local function sampleWorkContactEnvironment(vehicle, spec, activeWorkArea, now, speedKmh, sampleDt)
     local wx, wy, wz = nil, nil, nil
     if getWorldTranslation ~= nil then
         local refNode = (activeWorkArea ~= nil
@@ -1477,13 +1670,20 @@ local function sampleWorkContactEnvironment(vehicle, spec, activeWorkArea, now, 
     local stoneMask = false
     if stonesEnabled and getDensityAtWorldPos ~= nil
         and g_currentMission.stoneSystem.getDensityMapData ~= nil then
-        stoneLevel, stoneMask = sampleLeadingEdgeStones(
+        local distanceM = 0
+        if sampleDt ~= nil and sampleDt > 0 and M.hasSeedRowUnits(spec.implementCapabilities)
+            and ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT.ENABLED ~= false then
+            distanceM = sanitizeFiniteNumber(speedKmh * sampleDt / 3600, 0)
+        end
+        stoneLevel, stoneMask, spec.operatingState.stoneWeight = sampleLeadingEdgeStones(
             activeWorkArea,
             dirNode,
             wx,
             wy,
             wz,
-            g_currentMission.stoneSystem
+            g_currentMission.stoneSystem,
+            spec,
+            distanceM
         )
     end
 
@@ -1544,7 +1744,7 @@ local function getIsPtoActive(vehicle, spec, isAttached)
     return false
 end
 
-function M.updateOperatingState(vehicle, now)
+function M.updateOperatingState(vehicle, now, sampleDt)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if vehicle == nil or spec == nil or spec.operatingState == nil then
         return
@@ -1554,6 +1754,12 @@ function M.updateOperatingState(vehicle, now)
     local isAttached = spec.hitchContext ~= nil and spec.hitchContext.isAttached == true
     local speedKmh = getImplementSpeedKmh(vehicle, isAttached)
     local isMoving = speedKmh > getMovingSpeedThreshold()
+    local state = spec.operatingState
+    local seeding = spec.implementCapabilities and spec.implementCapabilities.seeding
+    if seeding then
+        state.sowingAreaActive = false
+        state.stoneWeight = nil
+    end
     local hasWorkContact, workContactSource, isOnFieldSoil, activeWorkArea, hasHardSurfaceContact, surfaceType =
         detectWorkContact(vehicle, spec, isAttached, isMoving, now)
     local hasHydraulicMotion, hydraulicMotionSource = detectHydraulicMotion(vehicle, spec, now)
@@ -1620,13 +1826,23 @@ function M.updateOperatingState(vehicle, now)
         groundType, groundTypeName, groundWetness, ambientTemperature, stonesEnabled, stoneLevel, stoneMask,
             yawRateDegPerSec, signedYawRateDegPerSec, turnCurvatureDegPerM, turnRadiusM,
             workAreaOffsetX, turnDirectionRelation =
-            sampleWorkContactEnvironment(vehicle, spec, activeWorkArea, now, speedKmh)
+            sampleWorkContactEnvironment(vehicle, spec, activeWorkArea, now, speedKmh, sampleDt)
     else
         spec.lastHeadingYaw = nil
         spec.lastHeadingSampleTime = nil
     end
 
-    local state = spec.operatingState
+    if seeding and seeding.isFrontHopper then
+        -- GIANTS can turn on every compatible source. Only the single
+        -- chamber actually losing material under power drives meter wear.
+        local level = isAttached and vehicle.getFillUnitFillLevel ~= nil and vehicle:getFillUnitFillLevel(1) or nil
+        state.hopperMeterActive = isMoving and level ~= nil and state.hopperFillLevel ~= nil
+            and level < state.hopperFillLevel and vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true
+            and (rootVehicle == nil or rootVehicle.getIsMotorStarted == nil or rootVehicle:getIsMotorStarted() == true)
+        state.hopperFillLevel = level
+    elseif seeding then
+        state.seedSupplyActive = state.sowingAreaActive and hasSeedSupply(vehicle)
+    end
     state.operatingMode = operatingMode
     state.componentWearMode = componentWearMode
     state.speedKmh = speedKmh
@@ -1652,6 +1868,7 @@ function M.updateOperatingState(vehicle, now)
     state.groundWetness = groundWetness
     state.ambientTemperature = ambientTemperature
     state.stonesEnabled = stonesEnabled
+    if spec.stoneSamplePhaseM ~= nil and state.stoneWeight == nil then spec.stoneSamplePhaseM = nil end
     state.stoneLevel = stoneLevel
     state.stoneMask = stoneMask
     state.yawRateDegPerSec = yawRateDegPerSec

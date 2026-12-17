@@ -84,6 +84,10 @@ vehicles["basegame:data/vehicles/grimme/gf800/gf800.xml"] = {
 -- Grimme Matrix 1800: mechanical singulation, electric row drives.
 vehicles["basegame:data/vehicles/grimme/matrix1800/matrix1800.xml"] = {
     features = {
+        servicePoints = {
+            seedOpenersMarker = {2.46, 0.35, -1.16},
+            seedMeterMarker = {-2.46, 0.63, -1.09}
+        },
         seeding = {method = "precision", delivery = "gravity", meterDrive = "electric",
             fanDrive = "none", opener = "tine", preparation = "none"},
         hydraulics = {strokeFlowLpm = 40}

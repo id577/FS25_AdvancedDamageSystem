@@ -13,6 +13,20 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.0.3:
+- Fixed implements with manual height control, such as the SaMASZ JUMP 320, lifting back up after being lowered.
+- Seed drills and planters use less joint grease while working. Models with integrated discs or rollers also use less bearing grease.
+- Wet soil now causes less wear on seed meters, mechanical meter drives and distributors. It no longer directly affects electric or hydraulic meter drives or fans. Frozen soil no longer directly affects seed distributors.
+- Lowering a seed drill or planter into the soil at speed now causes half as much wear and stress on openers, row units and working bearings.
+- Wear from stones on seed drills and planters now depends on distance worked on stony ground, stone size and speed. Short patches no longer cause extra wear on entry.
+- Raised seed bars and ridge markers no longer cause false seeding wear. Powered meters and distributors now account for seed supply and planting season.
+- Implement fasteners now loosen faster on frozen soil, above working speed, under transport vibration and when dragging on pavement.
+- Seed kits on POWERCHAIN 800, MaxiRoll 630 Greenline, Finer 6 SL, TopDown 600 and PNEUMATICSTAR-PRO 1200 now wear out and can be serviced. A seed kit fault still allows soil work.
+- Fixed missing workshop icons for seed meter drives and seeder fans.
+- KUHN TF 1512, HORSCH Partner 1600 FT and SOLÀ AURA front hoppers now have their own wear and servicing, including the packer where fitted.
+- Front hopper faults affect only the material the hopper supplies. The AI worker stops if seed supply fails or fertilizer supply fails while in use.
+- Seed drills and planters now have separate field inspection and repair points for each fitted seeding mechanism.
+- Seed drill and planter components can now be replaced. All except openers can also be repaired. The mobile workshop offers temporary fixes for selected faults.
+- Hosts and admins can use ads_testLab to edit components and consumables or test effects independently. Vehicle groups ADS history generation, implement draft adjustment and live thermal, electrical and hydraulic readings with per-machine session overrides. Reset manual controls at the bottom of Vehicle. Tools displays diagnostic reports with scrolling, refresh and console export. Each consumable has one color-coded status badge. Slider marks show effect thresholds. Compare current and proposed effects and see how oil level and quality affect lubrication before applying changes.
 - Fixed full-throttle exhaust smoke when pressing the accelerator with a reduced or zero throttle limit.
 - The HUD shows the throttle limit beside engine load and 100% during manual override. A tutorial explains the first adjustment, and a warning helps when 0% blocks acceleration or cruise control.
 - Fixed spare parts shop pickup charging for parts that could not spawn when the shop delivery area was full; orders now check for space before charging and refund any part that fails to load.
@@ -325,6 +339,20 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.0.3:
+- Anbaugeräte mit manueller Höhenverstellung wie das SaMASZ JUMP 320 heben sich nach dem Absenken nicht mehr von selbst an.
+- Sämaschinen und Einzelkornsämaschinen verbrauchen bei der Arbeit weniger Gelenkfett. Modelle mit integrierten Scheiben oder Walzen benötigen auch weniger Lagerfett.
+- Nasser Boden belastet Saatgutdosierer, mechanische Dosierantriebe und Verteiler weniger. Auf elektrische und hydraulische Dosierantriebe sowie Gebläse wirkt er sich nicht mehr direkt aus. Gefrorener Boden belastet Saatgutverteiler nicht mehr direkt.
+- Beim schnellen Einsetzen von Sämaschinen in den Boden entstehen an Scharen, Säaggregaten und Arbeitslagern nur noch halb so viel Verschleiß und Belastung.
+- Bei Sämaschinen hängt der Verschleiß durch Steine jetzt von der Arbeitsstrecke auf steinigem Boden, der Steingröße und der Geschwindigkeit ab. Kurze steinige Abschnitte verursachen beim Einfahren keinen zusätzlichen Verschleiß mehr.
+- Ausgehobene Säschienen und Spurreißer verursachen keinen falschen Säverschleiß mehr. Elektrische und hydraulische Dosierer sowie Verteiler berücksichtigen Saatgutvorrat und Aussaatzeit.
+- Geräteverschraubungen lockern sich schneller bei gefrorenem Boden, überhöhter Arbeitsgeschwindigkeit, Transportvibrationen und beim Schleifen auf befestigten Flächen.
+- Die Sätechnik von POWERCHAIN 800, MaxiRoll 630 Greenline, Finer 6 SL, TopDown 600 und PNEUMATICSTAR-PRO 1200 verschleißt jetzt und kann gewartet werden. Bei einem Ausfall bleibt die Bodenbearbeitung möglich.
+- Fehlende Werkstattsymbole für Dosierantriebe und Gebläse von Sämaschinen ergänzt.
+- Die Fronttanks KUHN TF 1512, HORSCH Partner 1600 FT und SOLÀ AURA haben jetzt eigenen Verschleiß und Wartungsbedarf, einschließlich des Packers, sofern vorhanden.
+- Defekte am Fronttank betreffen nur das Material, das er zuführt. Der KI-Helfer hält an, wenn die Saatgutzufuhr oder eine bereits laufende Düngerzufuhr ausfällt.
+- Sämaschinen und Einzelkornsämaschinen haben jetzt eigene Prüf- und Reparaturpunkte für die jeweils verbauten Säkomponenten.
+- Bauteile von Sämaschinen und Einzelkornsämaschinen können jetzt ersetzt und bis auf die Säschare auch repariert werden. Bei bestimmten Defekten bietet die mobile Werkstatt provisorische Reparaturen an.
+- Mit ads_testLab können Hosts und Administratoren Komponenten und Verbrauchsmaterialien bearbeiten oder Effekte einzeln testen. Die Fahrzeugansicht bündelt ADS-Vorgeschichte, Zugwiderstand der Geräte und Live-Werte für Temperatur, Elektrik und Hydraulik mit temporären Einstellungen pro Fahrzeug. Manuelle Einstellungen lassen sich unten in der Fahrzeugansicht zurücksetzen. Unter Werkzeuge lassen sich Diagnoseberichte durchblättern, aktualisieren und in der Konsole ausgeben. Jedes Verbrauchsmaterial hat eine farbige Statusanzeige. Markierungen zeigen die Schwellenwerte. Die Vorschau vergleicht die Effekte und zeigt, wie Ölstand und Ölqualität die Schmierung beeinflussen.
 - Bei reduziertem oder auf null gesetztem Gaslimit erzeugt das Gaspedal keinen Vollgasrauch mehr.
 - Das HUD zeigt die Gasbegrenzung neben der Motorlast und bei manuellem Vollgas 100 % an. Ein Hinweis erklärt die erste Einstellung. Bei 0 % erscheint eine Warnung, wenn Gas oder Tempomat blockiert sind.
 - Behoben: Bei der Shop-Abholung von Ersatzteilen wurden Teile berechnet, die bei vollem Auslieferungsbereich nicht spawnen konnten; Bestellungen prüfen jetzt vor der Bezahlung den Platz und erstatten nicht geladene Teile.
@@ -630,6 +658,20 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.0.3:
+- Les outils à réglage manuel de la hauteur, comme la lame SaMASZ JUMP 320, ne remontent plus tout seuls après avoir été abaissés.
+- Les semoirs et semoirs monograines consomment moins de graisse aux articulations pendant le travail. Les modèles à disques ou rouleaux intégrés en consomment aussi moins pour les roulements.
+- Les sols humides usent moins les doseurs de semences, leurs entraînements mécaniques et les distributeurs. Ils n’affectent plus directement les entraînements électriques ou hydrauliques des doseurs ni les turbines. Le sol gelé n’affecte plus directement les distributeurs de semences.
+- Sur les semoirs, les chocs à l’entrée dans le sol à grande vitesse causent deux fois moins d’usure et de contraintes sur les socs, les éléments semeurs et les roulements des outils.
+- Sur les semoirs, l’usure due aux pierres dépend désormais de la distance parcourue au travail sur sol caillouteux, de la taille des pierres et de la vitesse. Entrer dans une courte zone pierreuse ne provoque plus d’usure supplémentaire.
+- Les barres de semis relevées et les traceurs ne provoquent plus d’usure injustifiée du semoir. Les doseurs électriques et hydrauliques ainsi que les distributeurs tiennent compte des semences disponibles et de la période de semis.
+- Les fixations des outils se desserrent plus vite sur sol gelé, en cas de dépassement de la vitesse de travail, de vibrations pendant le transport ou de frottement sur la chaussée.
+- Les équipements de semis des POWERCHAIN 800, MaxiRoll 630 Greenline, Finer 6 SL, TopDown 600 et PNEUMATICSTAR-PRO 1200 s’usent désormais et peuvent être entretenus. Le travail du sol reste possible en cas de panne du semoir.
+- Correction des icônes manquantes à l’atelier pour les entraînements de doseurs et les turbines des semoirs.
+- Les trémies frontales KUHN TF 1512, HORSCH Partner 1600 FT et SOLÀ AURA ont désormais leur propre usure et leur propre entretien, y compris pour le rouleau si elles en sont équipées.
+- Les pannes de la trémie frontale touchent uniquement le produit qu’elle fournit. L’ouvrier IA s’arrête si l’alimentation en semences ou une alimentation en engrais déjà en cours est interrompue.
+- Les semoirs et les semoirs monograines disposent désormais de points de contrôle et de réparation distincts pour chaque mécanisme de semis installé.
+- Les composants des semoirs et des semoirs monograines peuvent désormais être remplacés et, sauf les socs, réparés. L’atelier mobile propose des réparations provisoires pour certaines pannes.
+- Avec ads_testLab, les hôtes et administrateurs peuvent modifier les composants et consommables ou tester les effets séparément. La vue Véhicule regroupe la génération de l’historique ADS, la résistance à la traction des outils et les mesures thermiques, électriques et hydrauliques en direct avec des réglages temporaires par véhicule. Un bouton en bas de la vue Véhicule rétablit les commandes automatiques. Les outils permettent de consulter les rapports de diagnostic, de les actualiser et de les afficher dans la console. Chaque consommable affiche un seul indicateur coloré de son état. Les graduations indiquent les seuils. L’aperçu compare les effets et montre comment le niveau et la qualité de l’huile influencent la lubrification.
 - Correction de la fumée d’échappement à pleine accélération lorsque la limite est réduite ou réglée à zéro.
 - Le HUD affiche la limite d’accélération à côté de la charge moteur et indique 100 % en cas de dérogation manuelle. Une aide explique le premier réglage. Une alerte signale quand la limite à 0 % bloque l’accélérateur ou le régulateur.
 - Correction du retrait de pièces au magasin facturant des pièces impossibles à faire apparaître lorsque la zone de livraison était pleine : les commandes vérifient désormais la place avant le paiement et remboursent toute pièce qui échoue au chargement.

@@ -17,9 +17,11 @@
 -- it is active and is stopped there like a breakdown stop.
 -- Servicing is silent; missing grease money is notified once per shift, the
 -- refusal once per stop. Shift state is transient and never saved.
+-- Load the seeder's front hopper stop reasons on every peer for native AI jobs.
 ADS_AIWorker = ADS_AIWorker or {}
 
 local M = ADS_AIWorker
+local frontHopperStopMessages = {}
 
 -- ==========================================================
 --                         HELPERS
@@ -907,6 +909,13 @@ function M.installMissionHooks()
         and (messageManager.nameToIndex == nil or messageManager.nameToIndex[M.AI_MESSAGE_NAME] == nil) then
         messageManager:registerMessage(M.AI_MESSAGE_NAME, ADS_AIMessageErrorPoorMaintenance)
     end
+    if messageManager ~= nil then
+        for _, entry in ipairs(frontHopperStopMessages) do
+            if messageManager.nameToIndex == nil or messageManager.nameToIndex[entry.name] == nil then
+                messageManager:registerMessage(entry.name, entry.class)
+            end
+        end
+    end
 end
 
 -- ==========================================================
@@ -946,7 +955,7 @@ function M.installCompatibilityAliases()
 end
 
 -- ==========================================================
---                   REFUSAL AI MESSAGE
+--                    AI STOP MESSAGES
 -- ==========================================================
 
 -- Stop reason of a refused AIJob shift. The engine formats the text with the
@@ -962,4 +971,25 @@ if AIMessage ~= nil then
     function ADS_AIMessageErrorPoorMaintenance:getI18NText()
         return g_i18n:getText(ADS_AIWorker.REFUSAL_TEXT_KEY)
     end
+
+    local function addFrontHopperStopMessage(name, textKey)
+        local message = {}
+        local messageMt = Class(message, AIMessage)
+        function message.new()
+            return AIMessage.new(messageMt)
+        end
+        function message:getI18NText()
+            return g_i18n:getText(textKey)
+        end
+        table.insert(frontHopperStopMessages, {name = name, class = message})
+    end
+
+    addFrontHopperStopMessage("ADS_ERROR_FRONT_HOPPER_SEED_DELIVERY", "ads_ai_front_hopper_seed_delivery_failed")
+    addFrontHopperStopMessage("ADS_ERROR_FRONT_HOPPER_FERTILIZER_DELIVERY",
+        "ads_ai_front_hopper_fertilizer_delivery_failed")
+end
+
+function M.createFrontHopperStopMessage(isFertilizer)
+    local entry = frontHopperStopMessages[isFertilizer and 2 or 1]
+    return entry ~= nil and entry.class.new() or nil
 end

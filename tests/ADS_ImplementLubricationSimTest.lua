@@ -1,6 +1,6 @@
 -- Implement lubrication drying/washout simulation, grease-type scaling, XML save/load
 -- (including legacy backward compatibility), network stream sync, grease-deficit factors,
--- and component wear impact across tillage profiles.
+-- and component wear impact across tillage and seeding profiles.
 -- Run: python tests/run_tests.py ADS_ImplementLubricationSimTest.lua
 
 local checks = 0
@@ -445,7 +445,7 @@ near(1 - ADS_Consumables.getConsumableState(foldImpl, "implementJointLubrication
 
 -- Grease-type comparison in WORK_CONTACT (dry soil, straight line, nominal speed & load):
 -- Joint: ORIGINAL < LIZARD < PREMIUM; Bearing: PREMIUM < LIZARD < ORIGINAL.
-local function runDryWork(tier)
+local function runDryWork(tier, seeding, profile, mode, curvature)
     local impl = makeFoldableDiscHarrow("imp_work_" .. tier, tier)
     impl.attacherVehicle = tractor
     impl.rootVehicle = tractor
@@ -459,6 +459,11 @@ local function runDryWork(tier)
     mockWetness = 0
     ADS_ImplementState.updateHitchContext(impl)
     ADS_ImplementState.updateOperatingState(impl, missionTime)
+    local spec = impl.spec_AdvancedDamageSystemImplement
+    spec.implementCapabilities.seeding = seeding
+    spec.implementCapabilities.tillageProfile = profile or spec.implementCapabilities.tillageProfile
+    spec.operatingState.operatingMode = mode or spec.operatingState.operatingMode
+    spec.operatingState.turnCurvatureDegPerM = curvature or 0
     ADS_Consumables.updateImplementLubricationPoints(impl, ONE_HOUR_MS, {})
     return 1 - ADS_Consumables.getConsumableState(impl, "implementJointLubrication").level,
            1 - ADS_Consumables.getConsumableState(impl, "implementBearingLubrication").level
@@ -469,6 +474,28 @@ local jLiz, bLiz = runDryWork("LIZARD")
 local jPrem, bPrem = runDryWork("PREMIUM")
 check(jOrig < jLiz and jLiz < jPrem, "joint grease life order: ORIGINAL > LIZARD > PREMIUM")
 check(bPrem < bLiz and bLiz < bOrig, "bearing grease life order: PREMIUM > LIZARD > ORIGINAL")
+
+-- Hold the load and speed constant and vary only the fitted seeding equipment.
+do
+    local drill = {meterDrive = "electric"}
+    for profile, multiplier in pairs({none = 0.85, cultivator = 0.85, roller = 0.90, discHarrow = 0.95}) do
+        local joint, bearing = runDryWork("LIZARD", drill, profile)
+        near(joint, jLiz * 0.90, profile .. " drill working joint rate")
+        near(bearing, bLiz * multiplier / 1.15, profile .. " drill bearing speed rate")
+    end
+    local kitJoint, kitBearing = runDryWork("LIZARD", {isCombined = true}, "discHarrow")
+    near(kitJoint, jLiz, "seeding kit preserves host joint rate")
+    near(kitBearing, bLiz, "seeding kit preserves host bearing rate")
+    for _, mode in ipairs({"TRANSPORT", "HYDRAULIC_MOTION"}) do
+        local joint, bearing = runDryWork("ORIGINAL", drill, "discHarrow", mode)
+        local hostJoint, hostBearing = runDryWork("ORIGINAL", nil, "discHarrow", mode)
+        near(joint, hostJoint, mode .. " keeps joint rate")
+        near(bearing, hostBearing, mode .. " keeps bearing rate")
+    end
+    local _, turningDrill = runDryWork("PREMIUM", drill, "discHarrow", "WORK_CONTACT", 6)
+    local _, turningHost = runDryWork("PREMIUM", nil, "discHarrow", "WORK_CONTACT", 6)
+    near(turningDrill - bPrem * 0.95 / 1.15, turningHost - bPrem, "bearing turn load stays independent of speed rate")
+end
 
 -- ==========================================================
 -- 2. PROFILE MULTIPLIERS, TURN LOAD, WET SOIL, HARD SURFACE

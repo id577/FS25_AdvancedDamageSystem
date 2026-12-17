@@ -3,9 +3,16 @@ ADS_Components = ADS_Components or {}
 local M = ADS_Components
 
 -- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
--- delivery has a separate distribution component. Gravity tubes belong to the meter.
--- All seeding components have active operating modes and wear factors;
--- effects, failures and workshop balance are still pending.
+-- field drills have a separate distribution component. Front hoppers own only
+-- metering and fan equipment plus the shared frame, hoses and optional packer.
+-- Drill openers, row units and shared bearings consume distance-scaled stone
+-- impacts. Other implements retain the usual per-hit coefficients.
+-- Add-on seed kits share the base working tools and have no separate opener or row assemblies.
+-- Soil wetness adds a smaller load to metering, the mechanical drive and
+-- distribution. It does not directly load powered drives or fans, and
+-- frozen ground does not directly load the seed distributor.
+-- Seeding parts are priced as complete sets. Openers are replacement-only;
+-- the other units use standard repair rules and tool requirements.
 -- Fitted tyres use standard component states and vehicle-local definitions.
 -- Their resource is usable tread. Keep them out of the static registry used
 -- for time wear, failures, workshop services, inspection and vehicle pricing.
@@ -139,6 +146,7 @@ M.APPLICABILITY = {
     BRAKES = "brakes",
     STEERING = "steering",
     FRONT_DRIVEN_AXLE = "frontDrivenAxle",
+    IMPLEMENT_SEEDING = "implementSeeding",
     IMPLEMENT_SEEDER = "implementSeeder",
     SEED_METER = "seedMeter",
     SEED_MECHANICAL_METER_DRIVE = "seedMechanicalMeterDrive",
@@ -1033,9 +1041,12 @@ M.APPLICABILITY_RULES = {
         local caps = getImplementCapabilities(vehicle)
         return supportsImplementComponents(caps)
     end,
-    [M.APPLICABILITY.IMPLEMENT_SEEDER] = function(vehicle)
+    [M.APPLICABILITY.IMPLEMENT_SEEDING] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
         return caps ~= nil and caps.seeding ~= nil
+    end,
+    [M.APPLICABILITY.IMPLEMENT_SEEDER] = function(vehicle)
+        return ADS_ImplementState.hasSeedRowUnits(getImplementCapabilities(vehicle))
     end,
     [M.APPLICABILITY.SEED_METER] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
@@ -1063,7 +1074,8 @@ M.APPLICABILITY_RULES = {
     end,
     [M.APPLICABILITY.SEED_DISTRIBUTION] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
-        return caps ~= nil and caps.seeding ~= nil and caps.seeding.delivery == "pneumatic"
+        return caps ~= nil and caps.seeding ~= nil and not caps.seeding.isFrontHopper
+            and caps.seeding.delivery == "pneumatic"
     end,
     [M.APPLICABILITY.IMPLEMENT_PLOW] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
@@ -3780,7 +3792,7 @@ M.REGISTRY = {
             })
             --]=]
         }),
-        assembly("implementSeeding", "ads_component_assembly_seeding", M.APPLICABILITY.IMPLEMENT_SEEDER, {
+        assembly("implementSeeding", "ads_component_assembly_seeding", M.APPLICABILITY.IMPLEMENT_SEEDING, {
             component({
                 id = "seedOpeners",
                 name = "ads_component_seed_openers",
@@ -3813,7 +3825,14 @@ M.REGISTRY = {
                 },
                 failureModes = { "SEED_OPENERS_FAILURE" },
                 wearEffects = soilToolWearEffects(0.04, 0.25, -0.04, -0.20),
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = {}, replacement = {} },
+                    repairAllowed = false,
+                    quickFixAllowed = false,
+                    laborHours = { repair = 0, replacement = 1.5 },
+                    priceRatio = 0.12,
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
             }),
             component({
                 id = "seedRowUnits",
@@ -3868,7 +3887,14 @@ M.REGISTRY = {
                         metadata = { mode = 1, period = 2400, duration = 300 }
                     }
                 },
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = { "welding", "machining" }, replacement = { "lightCrane" } },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    laborHours = { repair = 1.5, replacement = 2.5 },
+                    priceRatio = 0.18,
+                    requiredEquipmentLevel = { repair = 2, replacement = 1 }
+                }
             }),
             component({
                 id = "seedMeter",
@@ -3887,7 +3913,7 @@ M.REGISTRY = {
                 stressMultiplier = 8.0,
                 wearFactors = {
                     implementWorkOverspeed = 3.5,
-                    implementWetSoil = 1.5,
+                    implementWetSoil = ADS_Config.FACTORS.IMPLEMENT_WET_SOIL.SEED_METER_MULTIPLIER,
                     implementLooseFasteners = 3.5,
                     implementVibration = 0.8
                 },
@@ -3908,12 +3934,19 @@ M.REGISTRY = {
                         metadata = { mode = 1, period = 2600, duration = 280 }
                     }
                 },
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = { "machining" }, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    laborHours = { repair = 1.5, replacement = 1.0 },
+                    priceRatio = 0.10,
+                    requiredEquipmentLevel = { repair = 2, replacement = 1 }
+                }
             }),
             component({
                 id = "seedMechanicalMeterDrive",
                 name = "ads_component_seed_mechanical_meter_drive",
-                icon = "images/icons/service/components/seedMeterDrive.dds",
+                icon = "images/icons/service/components/seedMechanicalMeterDrive.dds",
                 applicability = M.APPLICABILITY.SEED_MECHANICAL_METER_DRIVE,
                 activityMode = M.ACTIVITY_MODES.SEED_METER_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
@@ -3928,7 +3961,7 @@ M.REGISTRY = {
                 wearFactors = {
                     implementChainGreaseDeficit = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT.WEAR_MULTIPLIER,
                     implementWorkOverspeed = 3.2,
-                    implementWetSoil = 1.8,
+                    implementWetSoil = ADS_Config.FACTORS.IMPLEMENT_WET_SOIL.SEED_MECHANICAL_DRIVE_MULTIPLIER,
                     implementLooseFasteners = 5.0,
                     implementVibration = 0.8
                 },
@@ -3942,12 +3975,19 @@ M.REGISTRY = {
                         parameters = { value = { min = -0.05, max = -0.25 } }
                     }
                 },
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = {}, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    laborHours = { repair = 0.7, replacement = 0.8 },
+                    priceRatio = 0.03,
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
             }),
             component({
                 id = "seedElectricMeterDrive",
                 name = "ads_component_seed_electric_meter_drive",
-                icon = "images/icons/service/components/seedMeterDrive.dds",
+                icon = "images/icons/service/components/seedElectricMeterDrive.dds",
                 applicability = M.APPLICABILITY.SEED_ELECTRIC_METER_DRIVE,
                 activityMode = M.ACTIVITY_MODES.SEED_METER_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
@@ -3961,7 +4001,6 @@ M.REGISTRY = {
                 stressMultiplier = 8.5,
                 wearFactors = {
                     implementWorkOverspeed = 2.8,
-                    implementWetSoil = 1.4,
                     implementLooseFasteners = 3.5,
                     implementVibration = 1.0
                 },
@@ -3975,12 +4014,20 @@ M.REGISTRY = {
                         parameters = { value = { min = -0.05, max = -0.22 } }
                     }
                 },
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = { "bench" }, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    trade = "electrical",
+                    laborHours = { repair = 1.2, replacement = 0.8 },
+                    priceRatio = 0.06,
+                    requiredEquipmentLevel = { repair = 2, replacement = 1 }
+                }
             }),
             component({
                 id = "seedHydraulicMeterDrive",
                 name = "ads_component_seed_hydraulic_meter_drive",
-                icon = "images/icons/service/components/seedMeterDrive.dds",
+                icon = "images/icons/service/components/seedHydraulicMeterDrive.dds",
                 applicability = M.APPLICABILITY.SEED_HYDRAULIC_METER_DRIVE,
                 activityMode = M.ACTIVITY_MODES.SEED_METER_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
@@ -3996,7 +4043,6 @@ M.REGISTRY = {
                     coldHydraulicOil = 18.0,
                     hydraulicOverheat = 22.0,
                     implementWorkOverspeed = 2.8,
-                    implementWetSoil = 0.8,
                     implementLooseFasteners = 4.0,
                     implementVibration = 0.8
                 },
@@ -4010,12 +4056,19 @@ M.REGISTRY = {
                         parameters = { value = { min = -0.05, max = -0.25 } }
                     }
                 },
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = { "bench" }, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    laborHours = { repair = 1.2, replacement = 1.0 },
+                    priceRatio = 0.05,
+                    requiredEquipmentLevel = { repair = 2, replacement = 1 }
+                }
             }),
             component({
                 id = "seedMechanicalFan",
                 name = "ads_component_seed_mechanical_fan",
-                icon = "images/icons/service/components/seedFan.dds",
+                icon = "images/icons/service/components/seedMechanicalFan.dds",
                 applicability = M.APPLICABILITY.SEED_MECHANICAL_FAN,
                 activityMode = M.ACTIVITY_MODES.SEED_FAN_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
@@ -4029,7 +4082,6 @@ M.REGISTRY = {
                 stressMultiplier = 8.5,
                 wearFactors = {
                     implementWorkOverspeed = 1.8,
-                    implementWetSoil = 1.2,
                     implementLooseFasteners = 4.0,
                     implementVibration = 0.8
                 },
@@ -4051,12 +4103,19 @@ M.REGISTRY = {
                         parameters = { value = { min = -0.05, max = -0.22 } }
                     }
                 },
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = { "machining" }, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    laborHours = { repair = 1.0, replacement = 1.0 },
+                    priceRatio = 0.04,
+                    requiredEquipmentLevel = { repair = 2, replacement = 1 }
+                }
             }),
             component({
                 id = "seedHydraulicFan",
                 name = "ads_component_seed_hydraulic_fan",
-                icon = "images/icons/service/components/seedFan.dds",
+                icon = "images/icons/service/components/seedHydraulicFan.dds",
                 applicability = M.APPLICABILITY.SEED_HYDRAULIC_FAN,
                 activityMode = M.ACTIVITY_MODES.SEED_FAN_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
@@ -4072,7 +4131,6 @@ M.REGISTRY = {
                     coldHydraulicOil = 24.0,
                     hydraulicOverheat = 28.0,
                     implementWorkOverspeed = 1.5,
-                    implementWetSoil = 1.0,
                     implementLooseFasteners = 4.0,
                     implementVibration = 0.8
                 },
@@ -4086,7 +4144,14 @@ M.REGISTRY = {
                         parameters = { value = { min = -0.05, max = -0.25 } }
                     }
                 },
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = { "bench" }, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    laborHours = { repair = 1.5, replacement = 1.2 },
+                    priceRatio = 0.06,
+                    requiredEquipmentLevel = { repair = 2, replacement = 1 }
+                }
             }),
             component({
                 id = "seedDistribution",
@@ -4105,8 +4170,7 @@ M.REGISTRY = {
                 stressMultiplier = 7.0,
                 wearFactors = {
                     implementWorkOverspeed = 2.5,
-                    implementWetSoil = 2.2,
-                    implementFrozenSoil = 2.0,
+                    implementWetSoil = ADS_Config.FACTORS.IMPLEMENT_WET_SOIL.SEED_DISTRIBUTION_MULTIPLIER,
                     implementLooseFasteners = 4.0,
                     implementVibration = 1.5
                 },
@@ -4126,7 +4190,14 @@ M.REGISTRY = {
                         parameters = { value = { min = -0.04, max = -0.18 } }
                     }
                 },
-                workshop = { repairAllowed = false, replacementAllowed = false, quickFixAllowed = false, priceRatio = 0 }
+                workshop = {
+                    requires = { repair = {}, replacement = {} },
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    laborHours = { repair = 0.8, replacement = 1.2 },
+                    priceRatio = 0.05,
+                    requiredEquipmentLevel = { repair = 1, replacement = 1 }
+                }
             })
         })
     }, "implement")
@@ -5279,7 +5350,8 @@ end
 -- Random wear/stress failures must stay separate from condition-triggered
 -- failures: the latter are owned by the component for repair purposes but are
 -- only added by their own event or runtime state.
-local function getApplicableFailureModes(vehicle, definition)
+-- The tester also needs already active modes to edit their progress.
+function M.getStressFailureModes(vehicle, definition, includeActive)
     local result = {}
     local registry = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.ConditionRegistry or nil
     if registry == nil then
@@ -5294,7 +5366,7 @@ local function getApplicableFailureModes(vehicle, definition)
             and breakdownDefinition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
             and isRandomlyTriggerable
             and M.hasComponent(vehicle, definition.id)
-        if isApplicable and (vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(failureMode)) then
+        if isApplicable and (includeActive or vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(failureMode)) then
             table.insert(result, failureMode)
         end
     end
@@ -5303,7 +5375,7 @@ end
 
 -- Stress failures start at zero. Exhausted parts start at maximum progress.
 local function triggerComponentFailure(vehicle, definition, initialProgress)
-    local failureModes = getApplicableFailureModes(vehicle, definition)
+    local failureModes = M.getStressFailureModes(vehicle, definition)
     if #failureModes == 0 or vehicle.addBreakdown == nil then
         return false, nil
     end
@@ -5335,7 +5407,7 @@ function M.generateHistoryFailure(vehicle, history)
                 local state = M.getComponentState(vehicle, id)
                 if definition ~= nil and state ~= nil and state.resource <= config.FAILURE_RESOURCE_MAX then
                     local modes = {}
-                    for _, mode in ipairs(getApplicableFailureModes(vehicle, definition)) do
+                    for _, mode in ipairs(M.getStressFailureModes(vehicle, definition)) do
                         if not addedModes[mode] then modes[#modes + 1] = mode end
                     end
                     if #modes > 0 then candidates[#candidates + 1] = {id = id, modes = modes} end

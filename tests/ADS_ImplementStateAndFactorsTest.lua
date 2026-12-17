@@ -106,7 +106,8 @@ WorkAreaType = {
     MOWER = 7,
     STONEPICKER = 8,
     WEEDER = 9,
-    RIDGEMAKER = 10
+    RIDGEMAKER = 10,
+    RIDGEMARKER = 11
 }
 Trailer = {
     TIPSTATE_CLOSED = 0,
@@ -176,6 +177,7 @@ ADS_FieldDrain = { reset = noop }
 ADS_FieldFilters = { reset = noop }
 ADS_SettingsPage = { reset = noop }
 ADS_Hydraulic = {
+    getState = noop,
     getHydraulicAnimations = function(vehicle)
         return vehicle ~= nil and vehicle.mockHydraulicAnims or nil
     end
@@ -2148,6 +2150,388 @@ do
             equal(sample(-1, 4, true, true), 0, case[1] .. " contact not required by area")
         end
     end
+end
+
+-- Seeder activity follows the actual sowing area, with separate ground and delivery checks.
+do
+    local function makeArea(areaType, functionName, onlyActiveWhenLowered)
+        return {
+            type = areaType,
+            functionName = functionName,
+            requiresGroundContact = true,
+            groundReferenceNode = {isActive = true},
+            onlyActiveWhenLowered = onlyActiveWhenLowered,
+            disableBackwards = true,
+            lastProcessingTime = 0
+        }
+    end
+
+    local function makeSeeder(drive, combined)
+        local sowingArea = makeArea(WorkAreaType.SOWINGMACHINE, "processSowingMachineArea", true)
+        local params = {isActive = true, canFruitBePlanted = true, seedsVehicleFillUnitIndex = 1}
+        local seeder = makeImplementVehicle({
+            uniqueId = "scheduled_seeder_" .. drive .. (combined and "_combined" or ""),
+            attacherVehicle = tractor, rootVehicle = tractor,
+            chainLowered = true, lowered = true, turnedOn = true,
+            speedTrue = 8, speedLimit = 12, onFieldFallback = true,
+            spec_workArea = {workAreas = {sowingArea}},
+            spec_sowingMachine = {needsActivation = drive ~= "mechanical", workAreaParameters = params},
+            spec_cultivator = combined and {} or nil
+        })
+        seeder.movingDirection = 1
+        params.seedsVehicle = seeder
+        function seeder:getIsWorkAreaActive(area)
+            return (not area.requiresGroundContact or area.groundReferenceNode.isActive)
+                and (not area.needsSetIsTurnedOn or self.turnedOn)
+                and (not area.onlyActiveWhenLowered or self:getIsLowered(false))
+                and (not area.disableBackwards or self.movingDirection > 0)
+        end
+        function seeder:getIsWorkAreaProcessing(area)
+            return area.lastProcessingTime + 200 >= g_currentMission.time
+        end
+        function seeder:getIsAIActive()
+            return self.aiActive == true
+        end
+
+        -- Exercise real capability detection with explicit catalog classifications.
+        local previousProfile = ADS_VehicleProfile
+        local profile = {
+            ["seeding.isCombined"] = combined == true,
+            ["seeding.usesTines"] = combined == true,
+            ["seeding.meterDrive"] = drive,
+            ["seeding.fanDrive"] = "hydraulic",
+            ["seeding.delivery"] = "pneumatic",
+            ["seeding.preparation"] = combined and "cultivator" or "none"
+        }
+        ADS_VehicleProfile = {
+            getCatalogValue = function(_, path) return profile[path] end,
+            resolveFeature = function(_, path, fallback)
+                if profile[path] ~= nil then return profile[path] end
+                return fallback
+            end
+        }
+        spawnAndRegister(seeder)
+        ADS_VehicleProfile = previousProfile
+        return seeder, sowingArea, params
+    end
+
+    local function expectActivity(seeder, ground, meter, distribution, context, elapsed)
+        tickImplementDirect(seeder, elapsed or 250)
+        local state = AdvancedDamageSystemImplement.getOperatingState(seeder)
+        if seeder.spec_cultivator then
+            check(ADS_Components.isComponentActive(seeder, "cultivatorTines"), context .. " working tines")
+            check(not ADS_Components.hasComponent(seeder, "seedOpeners"), context .. " no separate openers")
+        else
+            equal(ADS_Components.isComponentActive(seeder, "seedOpeners"), ground, context .. " seed openers")
+            equal(ADS_Components.isComponentActive(seeder, "seedRowUnits"), ground, context .. " seed row units")
+        end
+        equal(ADS_ImplementState.isSeedMeterActive(seeder, state), meter, context .. " metering")
+        equal(ADS_ImplementState.isSeedDistributionActive(seeder, state), distribution, context .. " distribution")
+        equal(ADS_Components.isComponentActive(seeder, "seedMeter"), meter, context .. " seed meter component")
+        equal(ADS_Components.isComponentActive(seeder, "seedDistribution"), distribution,
+            context .. " seed distribution component")
+    end
+
+    local seeder, sowingArea, params = makeSeeder("electric")
+    expectActivity(seeder, true, true, true, "active sowing area")
+
+    local marker = makeArea(WorkAreaType.RIDGEMARKER, "processRidgeMarkerArea", false)
+    seeder.spec_workArea.workAreas[2] = marker
+    seeder.chainLowered, seeder.lowered = false, false
+    sowingArea.groundReferenceNode.isActive = false
+    marker.lastProcessingTime = missionTime
+    expectActivity(seeder, false, false, false, "raised seeder with only ridge marker contact", 100)
+    check(ADS_Components.isComponentActive(seeder, "seedHydraulicFan"), "powered fan runs on a headland")
+
+    seeder.chainLowered, seeder.lowered = true, true
+    expectActivity(seeder, false, false, false, "lowered seeder with only ridge marker contact")
+    marker.groundReferenceNode.isActive = false
+    marker.lastProcessingTime = 0
+    sowingArea.groundReferenceNode.isActive = true
+    sowingArea.needsSetIsTurnedOn = true
+    seeder.turnedOn, params.isActive = false, false
+    expectActivity(seeder, true, false, false, "switched-off seeder still in the soil")
+    seeder.lowered = false
+    expectActivity(seeder, false, false, false, "seed bar lifted independently of the rest of the chain")
+    seeder.lowered = true
+
+    seeder.turnedOn, params.isActive = true, true
+    params.canFruitBePlanted = false
+    expectActivity(seeder, true, false, false, "outside the planting season")
+    params.canFruitBePlanted = true
+    params.seedsVehicle, params.seedsVehicleFillUnitIndex = nil, nil
+    expectActivity(seeder, true, false, false, "electric drive without an available seed source")
+
+    params.seedsVehicle, params.seedsVehicleFillUnitIndex = seeder, 1
+    function seeder:getFillUnitFillLevel(index)
+        assert(index == 1)
+        return self.level
+    end
+    -- Compare resource deltas over equal intervals, allowing any passive aging.
+    local meter = ADS_Components.getComponentState(seeder, "seedMeter")
+    local distribution = ADS_Components.getComponentState(seeder, "seedDistribution")
+    local openers = ADS_Components.getComponentState(seeder, "seedOpeners")
+    local beforeMeter, beforeDistribution, beforeOpeners = meter.resource, distribution.resource, openers.resource
+    seeder.level = 0
+    expectActivity(seeder, true, false, false, "local hopper just ran dry")
+    local dryMeter, dryDistribution = meter.resource, distribution.resource
+    check(openers.resource < beforeOpeners, "openers keep wearing in soil with an empty hopper")
+    seeder.level = 10
+    expectActivity(seeder, true, true, true, "local hopper refilled")
+    check(dryMeter - meter.resource > beforeMeter - dryMeter, "refilling restores powered meter wear")
+    check(dryDistribution - distribution.resource > beforeDistribution - dryDistribution,
+        "refilling restores distributor wear")
+    seeder.isInWater = true
+    expectActivity(seeder, true, false, false, "dry seeder in water")
+    seeder.spec_sowingMachine.waterSeeding = true
+    expectActivity(seeder, true, true, true, "water seeder in water")
+    seeder.isInWater, seeder.spec_sowingMachine.waterSeeding = false, false
+
+    seeder.spec_sowingMachine.seedFillType = 1
+    local source = {rootVehicle = tractor, level = 10, fillType = 1}
+    function source:getFillUnitFillType(index)
+        assert(index == 2)
+        return self.fillType
+    end
+    function source:getFillUnitFillLevel(index)
+        assert(index == 2)
+        return self.level
+    end
+    params.seedsVehicle, params.seedsVehicleFillUnitIndex = source, 2
+    expectActivity(seeder, true, true, true, "selected external hopper")
+    source.fillType = 2
+    expectActivity(seeder, true, false, false, "selected hopper now contains fertilizer")
+    source.fillType, source.level = 1, 0
+    expectActivity(seeder, true, false, false, "last native selection has run dry")
+    source.level, source.rootVehicle = 10, source
+    expectActivity(seeder, true, false, false, "last native selection is detached")
+
+    local previousHelperBuySeeds = g_currentMission.missionInfo.helperBuySeeds
+    params.seedsVehicle, params.seedsVehicleFillUnitIndex = nil, nil
+    g_currentMission.missionInfo.helperBuySeeds = true
+    expectActivity(seeder, true, false, false, "helper purchases enabled under player control")
+    seeder.aiActive = true
+    expectActivity(seeder, true, true, true, "helper buys seed without a selected hopper")
+    g_currentMission.missionInfo.helperBuySeeds = previousHelperBuySeeds
+
+    local mechanical, _, mechanicalParams = makeSeeder("mechanical")
+    mechanicalParams.seedsVehicle, mechanicalParams.seedsVehicleFillUnitIndex = nil, nil
+    expectActivity(mechanical, true, true, false, "mechanical meter rotates with an empty hopper")
+    check(ADS_Components.isComponentActive(mechanical, "seedMechanicalMeterDrive"),
+        "mechanical drive wears during dry rotation")
+
+    local hydraulic, hydraulicArea, hydraulicParams = makeSeeder("hydraulic")
+    expectActivity(hydraulic, true, true, true, "hydraulic meter with seed")
+    hydraulicArea.groundReferenceNode.isActive = false
+    hydraulic.spec_workArea.workAreas[2] = makeArea(WorkAreaType.SOWINGMACHINE, "processSowingMachineArea", true)
+    expectActivity(hydraulic, true, true, true, "second sowing section still working")
+    hydraulicParams.seedsVehicle, hydraulicParams.seedsVehicleFillUnitIndex = nil, nil
+    expectActivity(hydraulic, true, false, false, "hydraulic drive without an available seed source")
+
+    local combined, combinedSowing = makeSeeder("electric", true)
+    local cultivator = makeArea(WorkAreaType.CULTIVATOR, "processCultivatorArea", true)
+    combined.spec_workArea.workAreas[1], combined.spec_workArea.workAreas[2] = cultivator, combinedSowing
+    expectActivity(combined, true, true, true, "cultivator area precedes an active sowing area")
+    combinedSowing.groundReferenceNode.isActive = false
+    expectActivity(combined, false, false, false, "only cultivator area engages")
+    check(AdvancedDamageSystemImplement.getOperatingState(combined).hasWorkContact,
+        "combined tool keeps cultivator work contact")
+
+    -- The cultivator with a sowing attachment still uses discrete stone hits.
+    combinedSowing.groundReferenceNode.isActive = true
+    cultivator.start, cultivator.width, cultivator.height = 21, 22, 23
+    nodeTranslations[21], nodeTranslations[22], nodeTranslations[23] = {-2, 0, 0}, {2, 0, 0}, {-2, 0, -1}
+    local readDensity = getDensityAtWorldPos
+    getDensityAtWorldPos = function(mapId, x, y, z)
+        if mapId == 202 then return 4 end
+        return readDensity(mapId, x, y, z)
+    end
+    setStoneSettings(true, true)
+    local tines = ADS_Components.getComponentState(combined, "cultivatorTines")
+    local beforeHit = tines.stressHistory.implementStoneImpact or 0
+    expectActivity(combined, true, true, true, "combined cultivator enters stones")
+    equal(ADS_Factors.getEventCount(combined, "implementStoneImpact"), 1, "combined tool records the first stone hit")
+    local afterHit = tines.stressHistory.implementStoneImpact
+    check(afterHit ~= nil and afterHit > beforeHit, "combined tool tines receive discrete stone stress")
+    expectActivity(combined, true, true, true, "combined cultivator on the same patch", 100)
+    equal(tines.stressHistory.implementStoneImpact, afterHit, "combined tool waits for the next stone hit")
+    getDensityAtWorldPos = readDensity
+
+    sowingArea.lastProcessingTime = missionTime
+    seeder.chainLowered, seeder.lowered = false, false
+    params.seedsVehicle, params.seedsVehicleFillUnitIndex = seeder, 1
+    expectActivity(seeder, false, false, false, "lifted immediately after sowing processed", 100)
+    check(seeder:getIsWorkAreaProcessing(sowingArea), "lifted case retains a native processing stamp")
+end
+
+-- Seeder stone wear and stress follow the distance worked on stones.
+do
+    local componentIds = {"seedOpeners", "seedRowUnits", "implementToolBearings"}
+    local updateDelay = ADS_Config.MAIN.UPDATE_DELAY
+    local stoneConfig = ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT
+    local stoneImpactEnabled = stoneConfig.ENABLED
+    local readDensity = getDensityAtWorldPos
+    local readField = FSDensityMapUtil.getFieldDataAtWorldPosition
+
+    local function runStonePass(level, speed, stepMs, stripLength, scenario)
+        resetWorld(10000)
+        ADS_Config.MAIN.UPDATE_DELAY = stepMs
+        setStoneSettings(true, true)
+        local area = {
+            type = WorkAreaType.SOWINGMACHINE,
+            requiresGroundContact = true,
+            groundReferenceNode = {node = 20, isActive = true},
+            start = 21,
+            width = 22,
+            height = 23,
+            mockActive = true
+        }
+        nodeTranslations[20] = {0, 0, -1}
+        nodeTranslations[21] = {-3, 0, -1}
+        nodeTranslations[22] = {3, 0, -1}
+        nodeTranslations[23] = {-3, 0, -2}
+        local reads = 0
+        getDensityAtWorldPos = function(mapId, x, y, z)
+            if mapId == 202 then
+                reads = reads + 1
+                if scenario == "mixed" then return z % 2 < 1 and 2 or 4 end
+                local offset = scenario == "offset" and 0.27 or 0
+                return level > 0 and (z + offset) % (2 * stripLength) < stripLength and level + 1 or 0
+            end
+            return readDensity(mapId, x, y, z)
+        end
+        FSDensityMapUtil.getFieldDataAtWorldPosition = function()
+            return true, 0, FieldGroundType.PLOWED
+        end
+        local seeder = spawnAndRegister(makeImplementVehicle({
+            uniqueId = "stone_exposure_seeder", rootNode = 20, attacherVehicle = tractor, rootVehicle = tractor,
+            chainLowered = true, lowered = true, turnedOn = true, speedTrue = speed,
+            rawSpeedLimitValue = speed, useGetRawSpeedLimit = true, onFieldFallback = true,
+            spec_workArea = {workAreas = {area}}, spec_sowingMachine = {needsActivation = true}
+        }))
+        local spec = seeder.spec_AdvancedDamageSystemImplement
+        spec.reliability = 1
+        seeder.movingDirection = 1
+
+        local stepDistance = speed * stepMs / 3600
+        local numberOfSteps = math.floor(200 / stepDistance + 0.5)
+        local measuredDistance = 0
+        for step = 1, numberOfSteps do
+            -- Put the three leading-edge samples at the center of this traveled interval.
+            local sampleDistance = (step - 0.5) * stepDistance
+            local z = sampleDistance - 0.5
+            nodeTranslations[20][3], nodeTranslations[21][3], nodeTranslations[22][3] = z, z, z
+            nodeTranslations[23][3] = z - 1
+            if step == 2 and (scenario == "raised" or scenario == "disabled stones" or scenario == "disabled factor") then
+                local previousStress = {}
+                for _, id in ipairs(componentIds) do
+                    previousStress[id] = spec.components[id].stressHistory.implementStoneImpact or 0
+                end
+                if scenario == "raised" then
+                    seeder.chainLowered, seeder.lowered = false, false
+                    area.mockActive, area.groundReferenceNode.isActive = false, false
+                    area.lastProcessingTime = 0
+                elseif scenario == "disabled stones" then
+                    setStoneSettings(false, true)
+                    area.lastProcessingTime = missionTime + 5000
+                else
+                    stoneConfig.ENABLED = false
+                    area.lastProcessingTime = missionTime + 5000
+                end
+                tickImplementDirect(seeder, 5000)
+                for _, id in ipairs(componentIds) do
+                    equal(spec.components[id].stressHistory.implementStoneImpact or 0, previousStress[id],
+                        id .. " gains no stone stress during " .. scenario)
+                end
+                seeder.chainLowered, seeder.lowered = true, true
+                area.mockActive, area.groundReferenceNode.isActive = true, true
+                setStoneSettings(true, true)
+                stoneConfig.ENABLED = stoneImpactEnabled
+            end
+            area.lastProcessingTime = missionTime + stepMs
+            reads = 0
+            tickImplementDirect(seeder, stepMs)
+            check(reads <= 3 * stoneConfig.SEEDER_MAX_SAMPLES, "bounded lateral stone probes")
+            local expectedLevel = sampleDistance % (2 * stripLength) < stripLength and level or 0
+            equal(spec.operatingState.hasWorkContact, true, "seeder is in work contact")
+            if scenario == "mixed" then
+                near(spec.operatingState.stoneWeight, (stoneConfig.SMALL_WEIGHT + stoneConfig.LARGE_WEIGHT) / 2,
+                    "different stone sizes in one interval contribute by length")
+            elseif stepDistance <= stripLength and scenario ~= "offset" then
+                equal(spec.operatingState.stoneLevel, expectedLevel, "seeder reads stones at the leading edge")
+            end
+            if level > 0 and scenario ~= "mixed" then
+                measuredDistance = measuredDistance + stepDistance * spec.operatingState.stoneWeight
+                    / ADS_Factors.getStoneWeight(level)
+            end
+        end
+        if scenario ~= "mixed" then
+            near(measuredDistance, level > 0 and 100 or 0, "distance with measured stone exposure")
+        end
+
+        local results = {}
+        for _, id in ipairs(componentIds) do
+            local component = spec.components[id]
+            local stoneStress = component.stressHistory.implementStoneImpact or 0
+            if level == 0 then equal(stoneStress, 0, id .. " has no stone stress on a clear field") end
+            results[id] = {wear = 1 - component.resource, stress = stoneStress, totalStress = component.totalStress}
+        end
+        return results
+    end
+
+    local function stoneDeltas(level, speed, stepMs, stripLength, scenario)
+        local clear = runStonePass(0, speed, stepMs, stripLength, scenario)
+        local rocky = runStonePass(level, speed, stepMs, stripLength, scenario)
+        for _, id in ipairs(componentIds) do
+            rocky[id].wear = rocky[id].wear - clear[id].wear
+            check(rocky[id].wear > 0, id .. " accumulates extra wear on stones")
+            check(rocky[id].stress > 0, id .. " accumulates attributed stress on stones")
+            near(rocky[id].totalStress - clear[id].totalStress, rocky[id].stress,
+                id .. " adds the stone contribution to accumulated stress")
+        end
+        return rocky
+    end
+
+    local reference = stoneDeltas(3, 14.4, 250, 100)
+    local function expectSameExposure(actual, context)
+        for _, id in ipairs(componentIds) do
+            for _, metric in ipairs({"wear", "stress"}) do
+                local ratio = actual[id][metric] / reference[id][metric]
+                check(math.abs(ratio - 1) < 0.01,
+                    string.format("%s %s at %s: %.3f of the same stone exposure", id, metric, context, ratio))
+            end
+        end
+    end
+    for _, stepMs in ipairs({100, 250, 1000}) do
+        expectSameExposure(stoneDeltas(3, 14.4, stepMs, 20), stepMs .. " ms in shorter strips")
+    end
+    -- Each four-metre tick spans two one-metre strips and two clean metres.
+    expectSameExposure(stoneDeltas(3, 14.4, 1000, 1), "multiple stone strips per sample")
+    expectSameExposure(stoneDeltas(3, 14.4, 200, 1, "offset"), "offset strips with partial metres")
+    runStonePass(3, 14.4, 1000, 1, "mixed")
+    expectSameExposure(stoneDeltas(3, 14.4, 5000, 100), "bounded sampling after a long tick")
+    check(reference.seedOpeners.stress > reference.seedRowUnits.stress
+        and reference.seedRowUnits.stress > reference.implementToolBearings.stress,
+        "direct opener impacts transfer less stress to linkages and bearings")
+    expectSameExposure(stoneDeltas(3, 14.4, 250, 100, "raised"), "resuming after lifting")
+    expectSameExposure(stoneDeltas(3, 14.4, 250, 100, "disabled stones"), "resuming after disabled stones")
+    expectSameExposure(stoneDeltas(3, 14.4, 250, 100, "disabled factor"), "resuming after disabled factor")
+
+    local smallStones = stoneDeltas(1, 14.4, 250, 100)
+    local mediumStones = stoneDeltas(2, 14.4, 250, 100)
+    local slower = stoneDeltas(3, 7.2, 250, 100)
+    for _, id in ipairs(componentIds) do
+        for _, metric in ipairs({"wear", "stress"}) do
+            check(smallStones[id][metric] < mediumStones[id][metric]
+                and mediumStones[id][metric] < reference[id][metric], id .. " " .. metric .. " rises with stone level")
+            check(slower[id][metric] < reference[id][metric], id .. " " .. metric .. " rises with speed")
+        end
+    end
+
+    ADS_Config.MAIN.UPDATE_DELAY = updateDelay
+    stoneConfig.ENABLED = stoneImpactEnabled
+    getDensityAtWorldPos = readDensity
+    FSDensityMapUtil.getFieldDataAtWorldPosition = readField
 end
 
 resetWorld(50000)

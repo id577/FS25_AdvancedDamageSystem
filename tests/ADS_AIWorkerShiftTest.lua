@@ -257,7 +257,8 @@ check(AIJob.canStartWork ~= originalCanStartWork, "AIJob is wrapped")
 check(rawget(vanillaJob, "canStartWork") == nil, "inheriting classes keep AIJob's wrapper")
 check(copiedJob.canStartWork ~= originalCanStartWork and copiedJob.canStartWork ~= AIJob.canStartWork,
     "copied classes get their own wrapper")
-check(#registered == 1, "the refusal message is registered once")
+check(#registered == 3 and registered[1] == ADS_AIWorker.AI_MESSAGE_NAME,
+    "the refusal message keeps its index and front hopper stop reasons register once after it")
 vehicle = createVehicle()
 violations.motorOil = 0.3
 local canStart, refusal = copiedJob.canStartWork({vehicleParameter = {getVehicle = function() return vehicle end}})
