@@ -13,9 +13,15 @@
 -- slot holds one item.
 --
 -- The same storage keeps the tools of the field service case
--- (ADS_ToolCase) and the locker of the field service station
--- (ADS_FieldServiceSkid): a container is a vehicle tool box, a case or a
--- station; the case and the station have their own capacity and access rule.
+-- (ADS_ToolCase) and the lockers of the field service station
+-- (ADS_FieldServiceSkid) and the tri-wall parts pallet (ADS_TriWallPallet):
+-- a container is a vehicle tool box, a case or a locker; the case and the
+-- lockers have their own capacity and access rule.
+-- A locker opens at a marker on the player's side. It may be split into
+-- compartments, one per side (the pallet): its slots are numbered across
+-- all compartments for saving and the network, while the wheel and the
+-- requests use the slots of the compartment on the player's side
+-- (getSlotRange): wheel entry n is slot first + n - 1.
 --
 -- A stored item stays the same world object, parked by ADS_Canisters
 -- (hidden, out of physics, skipped by every parked-aware scan), so its whole
@@ -38,6 +44,8 @@ local M = ADS_VehicleToolBox
 
 M.ACTION_STORE = 0
 M.MAX_SLOTS = 16 -- the radial menu draws at most 16 sectors
+-- A container with compartments may hold more slots than one wheel shows.
+M.MAX_STORED_SLOTS = 32
 
 M.KIND = {
     CANISTER = "canister",
@@ -114,8 +122,54 @@ local function isCase(vehicle)
     return ADS_ToolCase ~= nil and ADS_ToolCase.isCase(vehicle)
 end
 
-local function isStation(vehicle)
-    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle)
+-- ----------------------------------------------------------
+--                          LOCKERS
+-- ----------------------------------------------------------
+-- A locker owner module provides getStorageSlotCount(locker),
+-- getStorageBlock(locker, player, tolerance), getStorageMarker(locker, player),
+-- getStorageDisplayMarker(locker, player), getNearStorage(player),
+-- STORE_TEXT_KEY and, for compartments, getCompartment(locker, player).
+
+local function getLockerOwner(object)
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(object) then return ADS_FieldServiceSkid end
+    if ADS_TriWallPallet ~= nil and ADS_TriWallPallet.isPallet(object) then return ADS_TriWallPallet end
+    return nil
+end
+
+local function isLocker(object)
+    return getLockerOwner(object) ~= nil
+end
+
+--- A field service station or a tri-wall parts pallet.
+function M.isLocker(object)
+    return isLocker(object)
+end
+
+--- Reachable marker of the locker on the player's side, or nil.
+function M.getLockerMarker(locker, player)
+    local owner = getLockerOwner(locker)
+    return owner ~= nil and owner.getStorageMarker(locker, player) or nil
+end
+
+--- Marker to draw while the player approaches (not necessarily reachable).
+function M.getLockerDisplayMarker(locker, player)
+    local owner = getLockerOwner(locker)
+    return owner ~= nil and owner.getStorageDisplayMarker(locker, player) or nil
+end
+
+--- A locker the player can open, found by distance.
+function M.getNearLocker(player)
+    local locker = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.getNearStorage(player) or nil
+    if locker == nil and ADS_TriWallPallet ~= nil then
+        locker = ADS_TriWallPallet.getNearStorage(player)
+    end
+    return locker
+end
+
+--- l10n key of the locker's store button ("... (%d/%d)").
+function M.getLockerStoreTextKey(locker)
+    local owner = getLockerOwner(locker)
+    return owner ~= nil and owner.STORE_TEXT_KEY or nil
 end
 
 --- Self-propelled ADS vehicles have a tool box.
@@ -125,14 +179,18 @@ function M.isEligible(vehicle)
         and vehicle.getIsADSExcluded ~= nil and not vehicle:getIsADSExcluded()
 end
 
---- A vehicle tool box, a field service case or a field service station locker.
+--- A vehicle tool box, a field service case or a locker.
 function M.isContainer(vehicle)
-    return isCase(vehicle) or isStation(vehicle) or M.isEligible(vehicle)
+    return isCase(vehicle) or isLocker(vehicle) or M.isEligible(vehicle)
 end
 
+--- All slots of the container, over every compartment.
 function M.getSlotCount(vehicle)
     if isCase(vehicle) then return ADS_ToolCase.getSlotCount() end
-    if isStation(vehicle) then return ADS_FieldServiceSkid.getStorageSlotCount() end
+    local owner = getLockerOwner(vehicle)
+    if owner ~= nil then
+        return math.max(1, math.min(owner.getStorageSlotCount(vehicle), M.MAX_STORED_SLOTS))
+    end
     local cfg = config()
     local grade
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getConsumableGrade ~= nil then
@@ -154,8 +212,9 @@ function M.getAccessBlock(vehicle, player, tolerance)
     if isCase(vehicle) then
         return ADS_ToolCase.getStorageBlock(vehicle, player)
     end
-    if isStation(vehicle) then
-        return ADS_FieldServiceSkid.getStorageBlock(vehicle, player, tolerance)
+    local owner = getLockerOwner(vehicle)
+    if owner ~= nil then
+        return owner.getStorageBlock(vehicle, player, tolerance)
     end
     if not M.isEligible(vehicle) or player == nil or player.isDeleted == true or player.rootNode == nil
         or player:getIsInVehicle() then
@@ -197,8 +256,7 @@ local function isGreaseGun(item)
         and filename:gsub("\\", "/"):lower():sub(-#GREASE_GUN_XML) == GREASE_GUN_XML:lower()
 end
 
---- What kind of tool box item this is, or nil and a FEEDBACK code.
-function M.getItemKind(item)
+local function classifyItem(item, container)
     if item == nil or item.isDeleted then
         return nil, M.FEEDBACK.NOT_ALLOWED
     end
@@ -217,6 +275,10 @@ function M.getItemKind(item)
             return M.KIND.FILTER
         end
         if isSmallBox(ADS_SparePartsBox.getState(item)) then
+            return M.KIND.PARTS_BOX
+        end
+        local owner = container ~= nil and getLockerOwner(container) or nil
+        if owner ~= nil and owner.ACCEPTS_ALL_PART_SIZES then
             return M.KIND.PARTS_BOX
         end
         return nil, M.FEEDBACK.NOT_ALLOWED
@@ -240,6 +302,23 @@ function M.getItemKind(item)
         return M.KIND.TOOL
     end
     return nil, M.FEEDBACK.NOT_ALLOWED
+end
+
+-- Kinds a parts-only locker (owner sets PARTS_ONLY) takes: the sellable parts.
+local PART_KINDS = {canister = true, partsBox = true, filter = true, battery = true}
+
+--- What kind of tool box item this is, or nil and a FEEDBACK code.
+--- container: where it would go; a locker whose owner sets ACCEPTS_ALL_PART_SIZES
+--- (tri-wall pallet) also takes medium and large parts boxes.
+function M.getItemKind(item, container)
+    local kind, reason = classifyItem(item, container)
+    if kind ~= nil then
+        local owner = container ~= nil and getLockerOwner(container) or nil
+        if owner ~= nil and owner.PARTS_ONLY and not PART_KINDS[kind] then
+            return nil, M.FEEDBACK.NOT_ALLOWED
+        end
+    end
+    return kind, reason
 end
 
 --- What the player holds: item, proxy hand tool, mode ("proxy", "hands",
@@ -328,7 +407,22 @@ function M.getSlots(vehicle)
             if item ~= nil and not item.isDeleted then items[slot] = item end
         end
     end
-    return items, math.min(count, M.MAX_SLOTS)
+    return items, math.min(count, M.MAX_STORED_SLOTS)
+end
+
+--- First slot and slot count of the compartment the player uses: the
+--- compartment on the player's side of a locker that has them, otherwise
+--- the whole container. A compartment locker out of reach has no slots.
+--- tolerance: extra reach (m), as for getAccessBlock.
+function M.getSlotRange(vehicle, player, tolerance)
+    local owner = getLockerOwner(vehicle)
+    if owner ~= nil and owner.getCompartment ~= nil then
+        local first, count = owner.getCompartment(vehicle, player, tolerance)
+        if first == nil then return 1, 0 end
+        return first, count
+    end
+    local _, count = M.getSlots(vehicle)
+    return 1, math.min(count, M.MAX_SLOTS)
 end
 
 --- A slot is taken by a stored item or by a saved item still being resolved
@@ -352,17 +446,25 @@ function M.findItemSlot(vehicle, filter)
     return nil
 end
 
-function M.getFirstEmptySlot(vehicle)
+--- First free slot; with a player, only in the player's compartment.
+function M.getFirstEmptySlot(vehicle, player, tolerance)
     local items, count = M.getSlots(vehicle)
-    for slot = 1, count do
+    local first = 1
+    if player ~= nil then first, count = M.getSlotRange(vehicle, player, tolerance) end
+    for slot = first, first + count - 1 do
         if not isSlotTaken(vehicle, items, slot) then return slot end
     end
 end
 
-function M.getUsedCount(vehicle)
+--- Used and total slots; with a player, of the player's compartment.
+function M.getUsedCount(vehicle, player)
     local items, count = M.getSlots(vehicle)
+    local first = 1
+    if player ~= nil then first, count = M.getSlotRange(vehicle, player) end
     local used = 0
-    for _ in pairs(items) do used = used + 1 end
+    for slot = first, first + count - 1 do
+        if items[slot] ~= nil then used = used + 1 end
+    end
     return used, count
 end
 
@@ -528,13 +630,14 @@ function M.getItemIcon(item)
     return { icon = ICON_PART_FALLBACK }
 end
 
---- Radial menu entries of the vehicle's tool box.
+--- Radial menu entries of the vehicle's tool box (of the player's compartment).
 function M.getMenuOptions(vehicle, player)
-    local items, count = M.getSlots(vehicle)
+    local items = M.getSlots(vehicle)
+    local first, count = M.getSlotRange(vehicle, player)
     local free = hasFreeHands(player)
     local options = {}
     for slot = 1, count do
-        local item = items[slot]
+        local item = items[first + slot - 1]
         if item ~= nil then
             local badges = M.getItemBadges(item)
             local label = formatItemLabel(item, false)
@@ -564,12 +667,12 @@ end
 function M.getStoreChoice(vehicle, player)
     local item, _, mode = M.getHeldItem(player)
     if mode == nil or mode == "tool" or item == nil then return false, nil end
-    if M.getItemKind(item) == nil or item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
+    if M.getItemKind(item, vehicle) == nil or item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
         return false, nil
     end
     local block = M.getAccessBlock(vehicle, player, 0)
     if block == M.FEEDBACK.UNAVAILABLE then return false, nil end
-    local used, count = M.getUsedCount(vehicle)
+    local used, count = M.getUsedCount(vehicle, player)
     -- Short on purpose: the HUD shows it as a button; the item is the one in the hands.
     local label = string.format(getText("ads_vehicle_toolbox_store"), math.min(used + 1, count), count)
     if used >= count then
@@ -697,7 +800,7 @@ end
 
 local function isHeldByAnyPlayer(item)
     local players = g_currentMission ~= nil and g_currentMission.playerSystem or nil
-    if players == nil then return false end
+    if players == nil or item.rootNode == nil then return false end
     for i = 1, players:getPlayerCount() do
         local hands = players:getPlayerByIndex(i).hands
         if hands ~= nil and hands.spec_hands ~= nil and hands.spec_hands.heldItemNode == item.rootNode then
@@ -732,14 +835,14 @@ local function storeServer(vehicle, player, connection, releasedItem)
     if mode == "tool" or item == nil then
         return sendFeedback(player, connection, M.FEEDBACK.NOT_ALLOWED)
     end
-    local kind, reason = M.getItemKind(item)
+    local kind, reason = M.getItemKind(item, vehicle)
     if kind == nil then
         return sendFeedback(player, connection, reason)
     end
     if item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
         return sendFeedback(player, connection, M.FEEDBACK.NOT_ALLOWED)
     end
-    local slot = M.getFirstEmptySlot(vehicle)
+    local slot = M.getFirstEmptySlot(vehicle, player, config().SERVER_DISTANCE_TOLERANCE)
     if slot == nil then
         return sendFeedback(player, connection, M.FEEDBACK.FULL)
     end
@@ -831,8 +934,40 @@ function M.storeItemServer(vehicle, slot, item)
     return true
 end
 
+--- A free world item: not stored, parked or in anyone's hands.
+function M.isLooseItem(item)
+    return item ~= nil and not item.isDeleted and storedBy[item] == nil
+        and not ADS_Canisters.isParked(item) and not isHeldByAnyPlayer(item)
+end
+
+--- Server: store a loose item dropped into a locker's loading trigger, in the
+--- first free slot of any compartment. Returns true, or false and a FEEDBACK
+--- code.
+function M.storeDroppedServer(vehicle, item)
+    if g_server == nil or not M.isContainer(vehicle) or item == vehicle or not M.isLooseItem(item) then
+        return false, M.FEEDBACK.UNAVAILABLE
+    end
+    local kind, reason = M.getItemKind(item, vehicle)
+    if kind == nil then
+        return false, reason
+    end
+    if item.getOwnerFarmId == nil or item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
+        return false, M.FEEDBACK.NOT_ALLOWED
+    end
+    local slot = M.getFirstEmptySlot(vehicle)
+    if slot == nil then
+        return false, M.FEEDBACK.FULL
+    end
+    if not M.storeItemServer(vehicle, slot, item) then
+        return false, M.FEEDBACK.UNAVAILABLE
+    end
+    log_dbg("Loaded", tostring(item.uniqueId), "into slot", tostring(slot), "of", vehicle:getFullName())
+    return true
+end
+
 --- Server: remove a stored item from its container (e.g. before remote sale or drop).
-function M.removeStoredItemServer(item, skipUnpark)
+--- pose {x, y, z, rotY}: where to put it down; beside the container without one.
+function M.removeStoredItemServer(item, skipUnpark, pose)
     if g_server == nil or item == nil then
         return false, nil
     end
@@ -863,7 +998,9 @@ function M.removeStoredItemServer(item, skipUnpark)
         end
     elseif not item.isDeleted and ADS_Canisters ~= nil and ADS_Canisters.isStored ~= nil and ADS_Canisters.isStored(item) then
         local x, y, z, rotY
-        if not container.isDeleted then
+        if pose ~= nil then
+            x, y, z, rotY = pose[1], pose[2], pose[3], pose[4]
+        elseif not container.isDeleted then
             x, y, z, rotY = getFallbackPose(container, foundSlot, M.getSlotCount(container))
         end
         ADS_Canisters.unparkStoredServer(item, x, y, z, rotY)
@@ -872,7 +1009,9 @@ function M.removeStoredItemServer(item, skipUnpark)
     return true, container
 end
 
---- releasedItem: the bare-hand item the requesting client let go of (store only).
+--- action: ACTION_STORE, or n to take wheel entry n (slot n of the player's
+--- compartment). releasedItem: the bare-hand item the requesting client let
+--- go of (store only).
 function M.requestServer(vehicle, player, action, connection, releasedItem)
     if g_server == nil then return false end
     local block = M.getAccessBlock(vehicle, player, config().SERVER_DISTANCE_TOLERANCE)
@@ -884,7 +1023,12 @@ function M.requestServer(vehicle, player, action, connection, releasedItem)
         return storeServer(vehicle, player, connection, releasedItem) == true
     end
     if action >= 1 and action <= M.MAX_SLOTS then
-        return takeServer(vehicle, player, action, connection) == true
+        local first, count = M.getSlotRange(vehicle, player, config().SERVER_DISTANCE_TOLERANCE)
+        if action > count then
+            sendFeedback(player, connection, M.FEEDBACK.EMPTY_SLOT)
+            return false
+        end
+        return takeServer(vehicle, player, first + action - 1, connection) == true
     end
     return false
 end
@@ -903,7 +1047,7 @@ function M.saveState(vehicle, xmlFile, key)
     local state = serverStates[vehicle]
     if state == nil then return end
     local index = 0
-    for slot = 1, M.MAX_SLOTS do
+    for slot = 1, M.MAX_STORED_SLOTS do
         local item = state.slots[slot]
         if item ~= nil and not item.isDeleted and item.uniqueId ~= nil then
             local itemKey = key .. string.format(SAVE_ITEM_KEY, index)
@@ -930,7 +1074,7 @@ function M.loadState(vehicle, xmlFile, key)
         if not xmlFile:hasProperty(itemKey) then break end
         local slot = xmlFile:getValue(itemKey .. "#slot")
         local uniqueId = xmlFile:getValue(itemKey .. "#uniqueId")
-        if slot ~= nil and slot >= 1 and slot <= M.MAX_SLOTS and uniqueId ~= nil and uniqueId ~= "" then
+        if slot ~= nil and slot >= 1 and slot <= M.MAX_STORED_SLOTS and uniqueId ~= nil and uniqueId ~= "" then
             table.insert(pending, { slot = slot, uniqueId = uniqueId })
         end
         index = index + 1
@@ -985,11 +1129,11 @@ local function resolvePending(dt)
                 local remaining = {}
                 local changed = false
                 local count = M.getSlotCount(vehicle)
-                local isStationLocker = isStation(vehicle)
+                local isLockerStorage = isLocker(vehicle)
                 for _, entry in ipairs(state.pending) do
                     local item = byUniqueId[entry.uniqueId]
                     if item ~= nil and storedBy[item] == nil and state.slots[entry.slot] == nil
-                        and M.getItemKind(item) ~= nil
+                        and M.getItemKind(item, vehicle) ~= nil
                         and (ADS_Canisters.isStored(item) or not ADS_Canisters.isParked(item)) then
                         for i = #orphans, 1, -1 do
                             if orphans[i].item == item then table.remove(orphans, i) end
@@ -997,9 +1141,9 @@ local function resolvePending(dt)
                         if not ADS_Canisters.isStored(item) then
                             ADS_Canisters.parkStoredServer(item)
                         end
-                        if isStationLocker and entry.slot > count then
+                        if isLockerStorage and entry.slot > count then
                             -- Older stations had 16 slots. Make their excess
-                            -- items available in the world at the saved station.
+                            -- items available in the world at the saved locker.
                             local x, y, z, rotY = getFallbackPose(vehicle, entry.slot, M.MAX_SLOTS)
                             ADS_Canisters.unparkStoredServer(item, x, y, z, rotY)
                         else

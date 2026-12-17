@@ -144,6 +144,30 @@ equal(tooMuch, false, "not enough premium")
 equal(premium.level, 10, "nothing taken when short")
 print("ADS_StockMaterials: taking passed")
 
+-- A canister kept in a tri-wall pallet near the vehicle: listed only when
+-- scanParts allows it, and taken out of the pallet when it is used.
+do
+    local stored = container("stored", 10, 10, true, 2); stored.parked = true
+    local list = {}
+    P.collectStockSources(stored, list)
+    equal(#list, 0, "a parked canister is skipped by default")
+    P.collectStockSources(stored, list, true)
+    equal(#list, 1, "a pallet-supplied canister is listed")
+    local pulled = {}
+    ADS_TriWallPallet = {pullToVehicleServer = function(item, target)
+        pulled[#pulled + 1] = item
+        item.parked = false
+        return true
+    end}
+    local ok = P.takeStock(vehicle, {kind = P.STOCK_KINDS.FLUID, key = "motorOil", tier = "PREMIUM",
+        amount = 3}, {stock = list})
+    equal(ok, true, "taken from the pallet canister")
+    equal(pulled[1], stored, "the canister comes out of the pallet")
+    equal(stored.level, 7, "litres taken")
+    ADS_TriWallPallet = nil
+    print("ADS_StockMaterials: tri-wall pallet supply passed")
+end
+
 -- An order needs all of its material at once.
 local inv2 = {stock = {}}
 P.collectStockSources(container("c1", 10, 10, true), inv2.stock)

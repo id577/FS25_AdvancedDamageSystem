@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan kauppaan."/>
         <text name="ads_parts_confirm_vehicle" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan ajoneuvolle."/>
         <text name="ads_parts_confirm_workshop" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan korjaamoon &quot;%s&quot;."/>
+        <text name="ads_parts_confirm_packaged" text="Ostetaanko %d osaa hintaan %s? Ne pakataan kaupassa kolmikerroksiseen pahvilavaan."/>
         <text name="ads_parts_delivered" text="%d varaosaa toimitettiin kaupan toimituspisteeseen."/>
         <text name="ads_parts_delivery" text="Toimitus"/>
         <text name="ads_parts_delivery_store" text="Nouto kaupasta"/>
         <text name="ads_parts_delivery_vehicle" text="Ajoneuvolle: %s"/>
         <text name="ads_parts_delivery_workshop" text="Korjaamo: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Nouto kaupasta (pakattuna)"/>
         <text name="ads_parts_delivery_workshop_default" text="Korjaamo"/>
         <text name="ads_parts_delivery_limit" text="Toimitukseen mahtuu enintään %d osaa: poista osia tai valitse nouto."/>
         <text name="ads_parts_delivery_fee" text="Toimitus"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Lähetti tuo osat korjaamoon, enintään %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d osaa toimitettiin ajoneuvolle."/>
         <text name="ads_parts_delivered_workshop" text="%d osaa toimitettiin korjaamoon &quot;%s&quot;."/>
+        <text name="ads_parts_delivered_packaged" text="%d osaa odottaa kolmikerroksiseen pahvilavaan pakattuna kaupan toimituspisteessä."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d osaa odottaa pakkaamattomina kaupan toimituspisteessä: kolmikerroksista pahvilavaa ei voitu toimittaa. %s pakkausmaksu hyvitettiin."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d osaa odottaa kaupan toimituspisteessä: %d pakattuna kolmikerroksisiin pahvilavoihin, %d pakkaamattomina. Toimittamatta jääneiden lavojen %s pakkausmaksu hyvitettiin."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d/%d osaa ei voitu toimittaa, ja %s hyvitettiin."/>
         <text name="ads_parts_error_deliveryInvalid" text="Tämä toimituspaikka ei ole käytettävissä."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Toimitukseen mahtuu enintään %d osaa."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa tai valitse nouto kaupasta."/>
         <text name="ads_parts_error_storeNoSpace" text="Kaupan toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa, pienennä tilausta tai valitse kuljetus."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Kaupan toimituspaikalla ei ole vapaata tilaa kolmikerroksisille pahvilavoille. Raivaa tilaa tai valitse toinen toimitustapa."/>
         <text name="ads_parts_error_emptyOrder" text="Tilaus on tyhjä."/>
         <text name="ads_parts_error_orderTooLarge" text="Enintään %d osaa tilausta kohden."/>
         <text name="ads_parts_error_invalidOrder" text="Tilauksessa on osia, joita ei myydä tähän ajoneuvoon."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Ottaa ADS-pakokaasusavun käyttöön tai poistaa sen käytöstä. Kun se on pois käytöstä, ajoneuvon tavallinen pakokaasu pysyy käytössä."/>
         <text name="ads_usedFluids_label" text="Kerää lasketut nesteet"/>
         <text name="ads_usedFluids_tooltip" text="Määrittää, kerätäänkö jäte automaattisesti valikkotyhjennyksessä ja huollossa."/>
+        <text name="ads_triWallAutoLoad_label" text="Varaosalavan automaattinen lastaus"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Tallettaa varaosalavan kannelle pudotetut esineet automaattisesti kaikille pelaajille. Pois: esineet laitetaan vain sivulokeroiden kautta."/>
         <text name="ads_puddleFadeSpeed_label" text="Nestetahrojen häviäminen"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Kuinka nopeasti öljy- ja jäähdytysnestetahrat katoavat maasta. Normaali kesto riippuu alustasta ja kulkee pelin ajassa: betonilla ja asfaltilla öljy säilyy päiviä, soralla ja nurmella tunteja, muokattu pelto imee sen tunnissa. Jäähdytysneste kuivuu nopeammin. Viimeinen vaihtoehto poistaa tahrat noin 10 sekunnissa. Painepesuri poistaa tahran noin kuudessa sekunnissa."/>
         <text name="ads_puddleFadeSpeed_instant" text="Lähes heti"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="ADS-kenttähuoltoasema"/>
         <text name="ads_field_service_skid_function" text="Siirrettävä asema nesteiden täyttöön, dieselin tankkaukseen, paineilmapuhdistukseen ja akkujen lataukseen. Voidaan sitoa liinoilla kuljetusta varten. Kerää myös käytettyä öljyä ja jäähdytysnestettä."/>
         <text name="ads_field_service_skid_locker_store" text="Laita aseman kaappiin (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="ADS-varaosalava (kolmikerroksinen pahvi)"/>
+        <text name="ads_triwall_pallet_function" text="Pahvilaatikko harkkolavalla, jonka kummallakin sivulla on erillinen 12 paikan lokero osille, suodattimille, akuille, kanistereille (ei työkaluille). Päälle pudotetut tavarat varastoidaan automaattisesti"/>
+        <text name="ads_triwall_pallet_store" text="Laita lavan tälle puolelle (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Varaosalavalla"/>
         <text name="ads_tool_case_contents" text="Sisältö"/>
         <text name="ads_tool_case_empty" text="Tyhjä"/>
         <text name="ads_tool_case_with_tools" text="Työkaluilla"/>

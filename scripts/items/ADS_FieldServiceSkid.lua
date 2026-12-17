@@ -91,6 +91,9 @@ local function getLockerSide(station, player, tolerance)
     end
 end
 
+-- Store button of the tool case wheel at the locker ("... (%d/%d)").
+M.STORE_TEXT_KEY = "ads_field_service_skid_locker_store"
+
 function M.getStorageSlotCount()
     return math.min(ADS_Config.FIELD_SERVICE_SKID.STORAGE_SLOTS, ADS_VehicleToolBox.MAX_SLOTS)
 end

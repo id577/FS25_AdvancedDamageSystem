@@ -244,6 +244,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_smokeSettings", "exhaustSmoke"},
     {"ads_simplifiedService"},
     {"ads_usedFluids"},
+    {"ads_triWallAutoLoad"},
     {"ads_puddleFadeSpeed"},
     {"ads_instantEvacuation"},
     {"ads_workshopOpenHour", "dealerSchedule"},
@@ -561,6 +562,12 @@ function M:initializeSettingsPageControls(targetPage)
         "onUsedFluidsChanged",
         g_i18n:getText("ads_usedFluids_label"),
         g_i18n:getText("ads_usedFluids_tooltip")
+    )
+    page.ads_triWallAutoLoad = M:addBinaryOption(
+        page,
+        "onTriWallAutoLoadChanged",
+        g_i18n:getText("ads_triWallAutoLoad_label"),
+        g_i18n:getText("ads_triWallAutoLoad_tooltip")
     )
     page.ads_puddleFadeSpeed = M:addMultiTextOption(
         page, "onPuddleFadeSpeedChanged",
@@ -1071,6 +1078,9 @@ function M:updateADSSettings(currentPage)
     if currentPage.ads_usedFluids ~= nil then
         currentPage.ads_usedFluids:setIsChecked(pending.usedFluidsEnabled ~= false, false, false)
     end
+    if currentPage.ads_triWallAutoLoad ~= nil then
+        currentPage.ads_triWallAutoLoad:setIsChecked(pending.triWallAutoLoad ~= false, false, false)
+    end
     if currentPage.ads_simplifiedService ~= nil then
         currentPage.ads_simplifiedService:setIsChecked(pending.manualDrainEnabled == false, false, false)
     end
@@ -1451,6 +1461,10 @@ end
 
 function M:onUsedFluidsChanged(state)
     setPendingValue("usedFluidsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
+end
+
+function M:onTriWallAutoLoadChanged(state)
+    setPendingValue("triWallAutoLoad", state == BinaryOptionElement.STATE_RIGHT)
 end
 
 function M:onSimplifiedServiceChanged(state)

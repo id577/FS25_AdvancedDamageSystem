@@ -159,6 +159,8 @@ local function getDeliveryText(option, vehicle)
         return string.format(getText("ads_parts_delivery_vehicle", "To the vehicle: %s"), getVehicleName(vehicle))
     elseif option.kind == kinds.WORKSHOP then
         return string.format(getText("ads_parts_delivery_workshop", "Workshop: %s"), tostring(option.name))
+    elseif option.kind == kinds.PACKAGED then
+        return getText("ads_parts_delivery_packaged", "Pickup at the shop (packaged)")
     end
     return getText("ads_parts_delivery_store", "Pickup at the shop")
 end
@@ -172,6 +174,9 @@ local function getConfirmText(delivery, units, total)
     elseif delivery ~= nil and delivery.kind == kinds.WORKSHOP then
         return string.format(getText("ads_parts_confirm_workshop",
             "Buy %d parts for %s? They will be delivered to the workshop \"%s\"."), units, priceText, tostring(delivery.name))
+    elseif delivery ~= nil and delivery.kind == kinds.PACKAGED then
+        return string.format(getText("ads_parts_confirm_packaged",
+            "Buy %d parts for %s? They will be packed in a tri-wall pallet at the shop."), units, priceText)
     end
     return string.format(getText("ads_parts_confirm",
         "Buy %d parts for %s? They will be delivered to the shop."), units, priceText)
@@ -598,9 +603,10 @@ function ADS_PartsDialog:getDelivery()
 end
 
 --- Whether the order is too large for the chosen delivery (the shop takes
---- any order; the vehicle and a workshop at most DELIVERY_MAX_UNITS items).
+--- any order, packaged too; the vehicle and a workshop at most DELIVERY_MAX_UNITS items).
 function ADS_PartsDialog:isOverDeliveryLimit(units)
-    return self:getDelivery().kind ~= ADS_PartsShop.DELIVERY.STORE
+    local kind = self:getDelivery().kind
+    return kind ~= ADS_PartsShop.DELIVERY.STORE and kind ~= ADS_PartsShop.DELIVERY.PACKAGED
         and (units or self:getOrderUnits()) > ADS_PartsShop.DELIVERY_MAX_UNITS
 end
 
@@ -864,8 +870,10 @@ function ADS_PartsDialog:onClose()
 end
 
 --- Result of ADS_PartsPurchaseEvent for this client: a successful order
---- closes the menu and names the delivery place; an error keeps it open.
-function ADS_PartsDialog.onPurchaseResult(success, errorCode, units)
+--- closes the menu and names the delivery place (for a packaged pickup also
+--- the parts delivered unpacked or not at all and the refund); an error
+--- keeps it open.
+function ADS_PartsDialog.onPurchaseResult(success, errorCode, units, failedUnits, refund, unpackedUnits)
     local dialog = getInstance()
     local delivery = dialog ~= nil and dialog.pendingDelivery or nil
     if dialog ~= nil then
@@ -890,12 +898,37 @@ function ADS_PartsDialog.onPurchaseResult(success, errorCode, units)
         elseif delivery ~= nil and delivery.kind == kinds.WORKSHOP then
             InfoDialog.show(string.format(getText("ads_parts_delivered_workshop", "%d parts delivered to %s"),
                 units, tostring(delivery.name)))
+        elseif delivery ~= nil and delivery.kind == kinds.PACKAGED then
+            failedUnits = math.min(tonumber(failedUnits) or 0, units)
+            unpackedUnits = math.min(tonumber(unpackedUnits) or 0, units - failedUnits)
+            if failedUnits > 0 then
+                InfoDialog.show(string.format(getText("ads_parts_delivered_packaged_failed",
+                    "%d of %d parts could not be delivered and %s was refunded."),
+                    failedUnits, units, formatMoney(refund)))
+            elseif unpackedUnits <= 0 then
+                InfoDialog.show(string.format(getText("ads_parts_delivered_packaged",
+                    "%d parts are waiting at the shop, packed in a tri-wall pallet."), units))
+            elseif unpackedUnits >= units then
+                InfoDialog.show(string.format(getText("ads_parts_delivered_packaged_loose",
+                    "%d parts are waiting at the shop, unpacked: the tri-wall pallet could not be made. The packaging fee of %s was refunded."),
+                    units, formatMoney(refund)))
+            else
+                InfoDialog.show(string.format(getText("ads_parts_delivered_packaged_partial",
+                    "%d parts are waiting at the shop: %d packed in tri-wall pallets and %d unpacked. The packaging fee of %s for the pallets that could not be made was refunded."),
+                    units, units - unpackedUnits, unpackedUnits, formatMoney(refund)))
+            end
         else
             InfoDialog.show(string.format(getText("ads_parts_delivered"), units))
         end
     else
         local limit = errorCode == ADS_PartsShop.ERRORS.DELIVERY_TOO_LARGE
             and ADS_PartsShop.DELIVERY_MAX_UNITS or ADS_PartsShop.getMaxOrderUnits()
-        InfoDialog.show(string.format(getText("ads_parts_error_" .. tostring(errorCode), errorCode), limit))
+        local key = "ads_parts_error_" .. tostring(errorCode)
+        -- A packaged pickup cannot shrink to fit: its pallets need whole places.
+        if errorCode == ADS_PartsShop.ERRORS.STORE_NO_SPACE and delivery ~= nil
+            and delivery.kind == ADS_PartsShop.DELIVERY.PACKAGED then
+            key = "ads_parts_error_storeNoSpacePackaged"
+        end
+        InfoDialog.show(string.format(getText(key, errorCode), limit))
     end
 end

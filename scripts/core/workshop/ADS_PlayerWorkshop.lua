@@ -327,6 +327,19 @@ function M.getPartsScanInterval()
     return math.max(tonumber(getConfig().PARTS_SCAN_INTERVAL) or 1000, 1)
 end
 
+--- The tri-wall pallet that supplies a stored item to work on the vehicle, or nil.
+local function getSupplyPallet(item, vehicle)
+    return ADS_TriWallPallet ~= nil and ADS_TriWallPallet.getSupplyPallet ~= nil
+        and ADS_TriWallPallet.getSupplyPallet(item, vehicle) or nil
+end
+
+-- Server: an item about to be used comes out of its supplying pallet.
+local function pullFromSupply(item, vehicle)
+    if ADS_TriWallPallet ~= nil and ADS_TriWallPallet.pullToVehicleServer ~= nil then
+        ADS_TriWallPallet.pullToVehicleServer(item, vehicle)
+    end
+end
+
 function M.getPartsRadius(vehicle)
     if M.getLocation(vehicle) ~= M.LOCATIONS.FIELD then
         return math.max(tonumber(getConfig().PARTS_RADIUS_WORKSHOP) or 30, 0)
@@ -362,9 +375,16 @@ function M.scanParts(vehicle, ctx)
             and (farmId == nil or (box.getOwnerFarmId ~= nil and box:getOwnerFarmId() == farmId)) then
             seen[box] = true
             local isBox = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(box)
-            -- A box kept in a vehicle tool box (parked) must be taken out first.
+            -- A box kept in a vehicle tool box (parked) must be taken out first,
+            -- unless a tri-wall pallet near the vehicle supplies it.
             local isParked = ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(box)
-            if not isBox or (not ADS_SparePartsBox.isReserved(box) and not isParked) then
+            if isParked and getSupplyPallet(box, vehicle) ~= nil then
+                if not isBox then
+                    M.collectStockSources(box, inventory.stock, true)
+                elseif not ADS_SparePartsBox.isReserved(box) then
+                    inventory.boxes[#inventory.boxes + 1] = box
+                end
+            elseif not isBox or (not ADS_SparePartsBox.isReserved(box) and not isParked) then
                 local x, y, z = getWorldTranslation(box.rootNode)
                 local distance = M.getPartsDistance(vehicle, x, y, z, guestSite)
                 if distance ~= nil and distance <= radius then
@@ -555,9 +575,10 @@ function M.getStockQualities(vehicle, procedure, inventory, ctx)
     return options
 end
 
---- Adds the material sources of one storage object to the list.
-function M.collectStockSources(object, list)
-    if ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(object) then
+--- Adds the material sources of one storage object to the list. allowStored:
+--- also an item kept in a supplying tri-wall pallet (scanParts checks that).
+function M.collectStockSources(object, list, allowStored)
+    if not allowStored and ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(object) then
         return
     end
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(object) then
@@ -836,6 +857,7 @@ function M.takeStock(vehicle, need, inventory, usedPartsMode, apply)
     end
     if need.kind == M.STOCK_KINDS.PACK then
         for _, source in ipairs(sources) do
+            pullFromSupply(source.object, vehicle)
             local position
             if source.object.rootNode ~= nil and source.object.rootNode ~= 0 then
                 -- A pallet remains in place: leave the removed part beside
@@ -860,6 +882,7 @@ function M.takeStock(vehicle, need, inventory, usedPartsMode, apply)
         local level = tonumber(object:getFillUnitFillLevel(source.fillUnitIndex)) or 0
         local taken = math.min(remaining, source.amount, level)
         if taken > 0 then
+            pullFromSupply(object, vehicle)
             if ADS_ServiceMaterial ~= nil then
                 cost = cost + (tonumber(ADS_ServiceMaterial.consumeCost(object, taken, level)) or 0)
             end
@@ -1103,6 +1126,7 @@ function M.reserveOrderParts(vehicle, workOrder, allocation)
     local taken = {}
     for _, result in ipairs(allocation or {}) do
         for _, box in ipairs(result.boxes or {}) do
+            pullFromSupply(box, vehicle)
             local ok, reason = ADS_SparePartsBox.reserve(box, vehicle.uniqueId, workOrder.id)
             if not ok then
                 for _, done in ipairs(taken) do
@@ -1602,6 +1626,14 @@ local function isBoxInRadius(vehicle, box)
     return distance ~= nil and distance <= M.getPartsRadius(vehicle)
 end
 
+-- A parked box only from a supplying tri-wall pallet, any other within the radius.
+local function isBoxInReach(vehicle, box)
+    if ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(box) then
+        return getSupplyPallet(box, vehicle) ~= nil
+    end
+    return isBoxInRadius(vehicle, box)
+end
+
 --- Server: a free box of the same part within the parts radius takes over
 --- the procedure (B7): it is reserved, the old box (if any) is freed.
 local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox, ctx)
@@ -1617,12 +1649,13 @@ local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox, ctx
             and not ADS_SparePartsBox.isReserved(candidate)
             and ADS_SparePartsBox.isCompatible(candidate, partVehicle, requirement.componentId, requirement.tier)
             and M.isBoxAllowed(candidate, usedPartsMode)
-            and isBoxInRadius(vehicle, candidate) then
+            and isBoxInReach(vehicle, candidate) then
             candidates[#candidates + 1] = candidate
         end
     end
     table.sort(candidates, isBetterPartsBox)
     for _, candidate in ipairs(candidates) do
+        pullFromSupply(candidate, vehicle)
         if ADS_SparePartsBox.reserve(candidate, vehicle.uniqueId, workOrder.id) then
             if oldBox ~= nil and not oldBox.isDeleted then
                 ADS_SparePartsBox.release(oldBox)

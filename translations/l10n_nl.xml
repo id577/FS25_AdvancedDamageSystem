@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="%d onderdelen kopen voor %s? Ze worden bij de winkel afgeleverd."/>
         <text name="ads_parts_confirm_vehicle" text="%d onderdelen kopen voor %s? Ze worden bij het voertuig afgeleverd."/>
         <text name="ads_parts_confirm_workshop" text="%d onderdelen kopen voor %s? Ze worden in werkplaats &quot;%s&quot; afgeleverd."/>
+        <text name="ads_parts_confirm_packaged" text="%d onderdelen kopen voor %s? Ze worden bij de winkel verpakt in een pallet van driewandig karton."/>
         <text name="ads_parts_delivered" text="%d onderdelen zijn afgeleverd bij het afleverpunt van de winkel."/>
         <text name="ads_parts_delivery" text="Levering"/>
         <text name="ads_parts_delivery_store" text="Afhalen in de winkel"/>
         <text name="ads_parts_delivery_vehicle" text="Naar het voertuig: %s"/>
         <text name="ads_parts_delivery_workshop" text="Werkplaats: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Ophalen bij de winkel (verpakt)"/>
         <text name="ads_parts_delivery_workshop_default" text="Werkplaats"/>
         <text name="ads_parts_delivery_limit" text="Een levering omvat max. %d onderdelen: verwijder er enkele of kies afhalen."/>
         <text name="ads_parts_delivery_fee" text="Levering"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Een koerier brengt de onderdelen naar de werkplaats, max. %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d onderdelen zijn bij het voertuig afgeleverd."/>
         <text name="ads_parts_delivered_workshop" text="%d onderdelen zijn in werkplaats &quot;%s&quot; afgeleverd."/>
+        <text name="ads_parts_delivered_packaged" text="%d onderdelen staan verpakt in een pallet van driewandig karton klaar bij het afleverpunt van de winkel."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d onderdelen staan onverpakt klaar bij het afleverpunt van de winkel: de pallet van driewandig karton kon niet worden geleverd. De verpakkingskosten van %s zijn terugbetaald."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d onderdelen staan klaar bij het afleverpunt van de winkel: %d verpakt in pallets van driewandig karton, %d onverpakt. De verpakkingskosten van %s voor de pallets die niet geleverd konden worden zijn terugbetaald."/>
+        <text name="ads_parts_delivered_packaged_failed" text="%d van %d onderdelen konden niet worden geleverd en %s is terugbetaald."/>
         <text name="ads_parts_error_deliveryInvalid" text="Deze afleverplek is niet beschikbaar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Een levering omvat hoogstens %d onderdelen."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Er is geen vrije ruimte op de afleverplek. Maak ruimte vrij of kies afhalen in de winkel."/>
         <text name="ads_parts_error_storeNoSpace" text="Er is geen vrije ruimte op de afleverplek van de winkel. Maak ruimte vrij, verklein de bestelling of kies bezorging."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Er is geen vrije ruimte op de afleverplek van de winkel voor de pallets van driewandig karton. Maak ruimte vrij of kies een andere bezorgoptie."/>
         <text name="ads_parts_error_emptyOrder" text="De bestelling is leeg."/>
         <text name="ads_parts_error_orderTooLarge" text="Maximaal %d onderdelen per bestelling."/>
         <text name="ads_parts_error_invalidOrder" text="De bestelling bevat onderdelen die voor dit voertuig niet verkrijgbaar zijn."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Schakelt ADS-uitlaatrook in of uit. Bij uitschakeling blijft de standaarduitlaat van het voertuig actief."/>
         <text name="ads_usedFluids_label" text="Afgetapte vloeistoffen opvangen"/>
         <text name="ads_usedFluids_tooltip" text="Bepaalt of afval automatisch wordt opgevangen bij aftappen via het menu en bij onderhoud."/>
+        <text name="ads_triWallAutoLoad_label" text="Automatisch laden onderdelenpallet"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Slaat voorwerpen die op het deksel van een onderdelenpallet worden losgelaten automatisch op, voor alle spelers. Uit: alleen opslaan via de zijvakken."/>
         <text name="ads_puddleFadeSpeed_label" text="Verdwijnen van vloeistofvlekken"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Hoe snel olie- en koelvloeistofvlekken op de grond verdwijnen. De normale duur hangt af van de ondergrond en loopt in speltijd: op beton en asfalt blijft olie dagen liggen, op grind en gras uren, een bewerkt veld neemt het binnen een uur op. Koelvloeistof droogt sneller. De laatste optie verwijdert vlekken in ongeveer 10 seconden. Een hogedrukreiniger verwijdert een vlek in ongeveer zes seconden."/>
         <text name="ads_puddleFadeSpeed_instant" text="Bijna direct"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="Mobiel ADS-servicestation"/>
         <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport. Vangt ook afgewerkte olie en gebruikte koelvloeistof op."/>
         <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="ADS-onderdelenpallet (driewandig karton)"/>
+        <text name="ads_triwall_pallet_function" text="Doos op een blokpallet met aan elke kant een apart vak met 12 plaatsen voor onderdelen, filters, accu's, jerrycans (geen gereedschap). Spullen die je bovenop legt, worden automatisch opgeborgen"/>
+        <text name="ads_triwall_pallet_store" text="In deze kant van de pallet leggen (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In onderdelenpallet"/>
         <text name="ads_tool_case_contents" text="Inhoud"/>
         <text name="ads_tool_case_empty" text="Leeg"/>
         <text name="ads_tool_case_with_tools" text="Met gereedschap"/>

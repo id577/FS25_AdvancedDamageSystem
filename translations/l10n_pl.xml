@@ -205,11 +205,13 @@
         <text name="ads_parts_confirm" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do sklepu."/>
         <text name="ads_parts_confirm_vehicle" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do pojazdu."/>
         <text name="ads_parts_confirm_workshop" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do warsztatu „%s”."/>
+        <text name="ads_parts_confirm_packaged" text="Kupić %d części za %s? Zostaną zapakowane w sklepie na paletę z kartonem trójwarstwowym."/>
         <text name="ads_parts_delivered" text="Części (%d szt.) dostarczono do punktu dostaw sklepu."/>
         <text name="ads_parts_delivery" text="Dostawa"/>
         <text name="ads_parts_delivery_store" text="Odbiór w sklepie"/>
         <text name="ads_parts_delivery_vehicle" text="Do pojazdu: %s"/>
         <text name="ads_parts_delivery_workshop" text="Warsztat: %s"/>
+        <text name="ads_parts_delivery_packaged" text="Odbiór w sklepie (zapakowane)"/>
         <text name="ads_parts_delivery_workshop_default" text="Warsztat"/>
         <text name="ads_parts_delivery_limit" text="Dostawa obejmuje maks. %d części: usuń część lub wybierz odbiór."/>
         <text name="ads_parts_delivery_fee" text="Dostawa"/>
@@ -219,10 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Kurier przywiezie części do warsztatu, maks. %d."/>
         <text name="ads_parts_delivered_vehicle" text="Dostarczono %d części do pojazdu."/>
         <text name="ads_parts_delivered_workshop" text="Dostarczono %d części do warsztatu „%s”."/>
+        <text name="ads_parts_delivered_packaged" text="%d części czeka w punkcie dostaw sklepu, zapakowanych na palecie z kartonem trójwarstwowym."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d części czeka bez opakowania w punkcie dostaw sklepu: nie udało się przygotować palety z kartonem trójwarstwowym. Opłata za pakowanie w wysokości %s została zwrócona."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d części czeka w punkcie dostaw sklepu: %d zapakowanych na paletach z kartonem trójwarstwowym, %d bez opakowania. Opłata za pakowanie w wysokości %s za palety, których nie udało się przygotować, została zwrócona."/>
+        <text name="ads_parts_delivered_packaged_failed" text="Nie udało się dostarczyć %d z %d części, zwrócono %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="To miejsce dostawy jest niedostępne."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Dostawa obejmuje najwyżej %d części."/>
         <text name="ads_parts_error_deliveryNoSpace" text="W miejscu dostawy nie ma wolnego miejsca. Zrób miejsce lub wybierz odbiór w sklepie."/>
         <text name="ads_parts_error_storeNoSpace" text="W punkcie odbioru sklepu nie ma wolnego miejsca. Zrób miejsce, zmniejsz zamówienie lub wybierz dostawę."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="W punkcie odbioru sklepu nie ma wolnego miejsca na palety z kartonem trójwarstwowym. Zrób miejsce lub wybierz inny sposób dostawy."/>
         <text name="ads_parts_error_emptyOrder" text="Zamówienie jest puste."/>
         <text name="ads_parts_error_orderTooLarge" text="Maksymalnie %d części w jednym zamówieniu."/>
         <text name="ads_parts_error_invalidOrder" text="Zamówienie zawiera części niedostępne dla tego pojazdu."/>
@@ -387,6 +394,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Włącza lub wyłącza dym z wydechu ADS. Po wyłączeniu standardowy wydech pojazdu pozostaje aktywny."/>
         <text name="ads_usedFluids_label" text="Zbieraj spuszczone płyny"/>
         <text name="ads_usedFluids_tooltip" text="Steruje automatycznym zbieraniem odpadów przy spuszczaniu z menu i podczas serwisu."/>
+        <text name="ads_triWallAutoLoad_label" text="Automatyczny załadunek palety na części"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Automatycznie chowa przedmioty upuszczone na pokrywę palety na części, dla wszystkich graczy. Wyłączone: tylko przez boczne przegrody."/>
         <text name="ads_puddleFadeSpeed_label" text="Znikanie plam płynów"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Jak szybko znikają plamy oleju i płynu chłodniczego na ziemi. Normalny czas zależy od nawierzchni i biegnie w czasie gry: na betonie i asfalcie olej zostaje na dni, na żwirze i trawie na godziny, uprawione pole wchłania go w godzinę. Płyn chłodniczy wysycha szybciej. Ostatnia opcja usuwa plamy w około 10 sekund. Myjka ciśnieniowa usuwa plamę w około sześć sekund."/>
         <text name="ads_puddleFadeSpeed_instant" text="Prawie natychmiast"/>
@@ -2141,6 +2150,10 @@
         <text name="ads_field_service_skid_name" text="Mobilna stacja serwisowa ADS"/>
         <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami. Zbiera także zużyty olej i płyn chłodniczy."/>
         <text name="ads_field_service_skid_locker_store" text="Włóż do szafki stacji (%d/%d)"/>
+        <text name="ads_triwall_pallet_name" text="Paleta na części ADS (karton trójwarstwowy)"/>
+        <text name="ads_triwall_pallet_function" text="Karton na palecie klockowej z osobną przegrodą na 12 miejsc z każdej strony na części, filtry, akumulatory, kanistry (bez narzędzi). Przedmioty położone na górze są chowane automatycznie"/>
+        <text name="ads_triwall_pallet_store" text="Odłóż do tej strony palety (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="W palecie na części"/>
         <text name="ads_tool_case_contents" text="Wyposażenie"/>
         <text name="ads_tool_case_empty" text="Pusta"/>
         <text name="ads_tool_case_with_tools" text="Z narzędziami"/>

@@ -87,6 +87,45 @@ ADS_PartsDialog.onPurchaseResult(true, nil, 1)
 equal(closes, 1, "late reply cannot close another dialog")
 print("ADS_PartsDialog: successful reply closes; failed reply preserves menu passed")
 
+-- A packaged pickup names what was delivered: packed, partly or fully
+-- unpacked with the refunded packaging fee, or parts that could not be
+-- delivered with the refund.
+do
+    local shown
+    InfoDialog = {show = function(text) shown = text end}
+    local formats = {ads_parts_delivered_packaged = " %d", ads_parts_delivered_packaged_loose = " %d|%s",
+        ads_parts_delivered_packaged_partial = " %d|%d|%d|%s", ads_parts_delivered_packaged_failed = " %d|%d|%s",
+        ads_parts_error_storeNoSpacePackaged = " packaged", ads_parts_error_storeNoSpace = " plain"}
+    g_i18n = {getText = function(_, key) return key .. (formats[key] or "") end,
+        formatMoney = function(_, value) return "$" .. tostring(value) end}
+    ADS_PartsShop.DELIVERY.PACKAGED = 4
+    local function reply(units, failedUnits, refund, unpackedUnits)
+        dialog.pendingDelivery = {kind = 4}
+        ADS_PartsDialog.onPurchaseResult(true, nil, units, failedUnits, refund, unpackedUnits)
+        return shown
+    end
+    equal(reply(3, 0, 0, 0):find("ads_parts_delivered_packaged ", 1, true) ~= nil, true, "all packed")
+    equal(reply(3, nil, nil, nil):find("ads_parts_delivered_packaged ", 1, true) ~= nil, true, "no counts: packed")
+    local loose = reply(3, 0, 50, 3)
+    equal(loose:find("ads_parts_delivered_packaged_loose", 1, true) ~= nil, true, "all unpacked")
+    equal(loose:find("$50", 1, true) ~= nil, true, "names the refund")
+    local partial = reply(30, 0, 50, 6)
+    equal(partial:find("ads_parts_delivered_packaged_partial 30|24|6|$50", 1, true) ~= nil, true,
+        "partly unpacked names packed, unpacked and refund")
+    local failed = reply(30, 6, 5450, 0)
+    equal(failed:find("ads_parts_delivered_packaged_failed 6|30|$5450", 1, true) ~= nil, true,
+        "failed parts name the refund")
+    -- A full shop refuses a packaged pickup with its own wording.
+    dialog.pendingDelivery = {kind = 4}
+    ADS_PartsDialog.onPurchaseResult(false, ADS_PartsShop.ERRORS.STORE_NO_SPACE, 0)
+    equal(shown, "ads_parts_error_storeNoSpacePackaged packaged", "packaged pickup names its own no-space text")
+    dialog.pendingDelivery = {kind = ADS_PartsShop.DELIVERY.STORE}
+    ADS_PartsDialog.onPurchaseResult(false, ADS_PartsShop.ERRORS.STORE_NO_SPACE, 0)
+    equal(shown, "ads_parts_error_storeNoSpace plain", "plain pickup keeps id577's text")
+    ADS_PartsShop.DELIVERY.PACKAGED = nil
+    print("ADS_PartsDialog: packaged result message passed")
+end
+
 -- Layout: the catalog keeps five rows; the options and order blocks only
 -- with a part in the order, the order block grows up to five rows; the
 -- summary takes a delivery fee row; the window follows its content.
