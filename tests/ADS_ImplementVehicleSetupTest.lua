@@ -1,6 +1,6 @@
 -- Verifies implement vehicle setup (ADS_VehicleSetup, ADS_VehicleProfile,
 -- ADS_ImplementState, ADS_VehicleSetupDialog) and radial setup submenu
--- (ADS_ServicePointHud) for supported tillage implements.
+-- (ADS_ServicePointHud), including front hopper meter drive overrides.
 
 local checks = 0
 local function equal(actual, expected, label)
@@ -54,6 +54,11 @@ local function newXml(data, filename)
     function xml:getFloat(path) return self.data[path] end
     xml.getInt = xml.getFloat
     function xml:setString(path, value) self.data[path] = value end
+    xml.setValue = xml.setString
+    function xml:getValue(path, fallback)
+        if self.data[path] == nil then return fallback end
+        return self.data[path]
+    end
     xml.setBool, xml.setFloat, xml.setInt = xml.setString, xml.setString, xml.setString
     function xml:save() files[filename] = self.data end
     function xml:delete() end
@@ -455,14 +460,31 @@ end
 
 -- Front hoppers have no sowing work area, even when fitted with a packer.
 do
-    local function hopper(path, wheel)
+    local function hopper(path, wheel, client)
         local file = "data/vehicles/" .. path .. ".xml"
         storeItems[file] = {categoryName = "SEEDTANKS"}
-        return makeImplement(file, "SEEDTANKS", {uniqueId = path .. wheel, isCultivator = false,
+        return makeImplement(file, "SEEDTANKS", {uniqueId = path .. wheel .. (client and "_client" or ""), isCultivator = false,
             fillUnit = {}, configurations = {wheel = wheel}, hasLines = true})
     end
     local state, components = ADS_ImplementState, ADS_Components
     equal(state.isSupportedImplement(hopper("test/plainTank", 1)), false, "unknown supply tank")
+    local consumables = ADS_Consumables
+    local chain = "implementChainLubrication"
+    local function write(stream, value)
+        stream[#stream + 1] = value
+        return value
+    end
+    local function read(stream)
+        stream.index = stream.index + 1
+        assert(stream[stream.index] ~= nil)
+        return stream[stream.index]
+    end
+    streamWriteFloat32, streamWriteBool = write, write
+    streamReadFloat32, streamReadBool = read, read
+    bitAND = function(mask, flag) return mask == flag and flag or 0 end
+    local plain = {index = 0}
+    consumables.writeImplementStream(hopper("test/plainTank", 1), plain)
+    equal(#plain, 12, "plain supply tank keeps the two-point layout")
     for _, model in ipairs({
         {"kuhn/tf1512/tf1512", 1, true, true, 30},
         {"horsch/partner1600FT/partner1600FT", 1, false, false, 45},
@@ -532,6 +554,47 @@ do
         level = 500
         hitch.rootVehicle.getIsMotorStarted = function() return false end
         sample(3000, false, false, false)
+
+        -- A joining client may still have the factory electric drive when the
+        -- server sends the grease state for the player's mechanical drive.
+        v.speedKmh, hitch.isAttached = 0, false
+        local client = hopper(path, wheel, true)
+        client.isServer = false
+        ADS_Main.vehicles[client.uniqueId], missionVehicles[client.uniqueId] = nil, nil
+        equal(S.handleRequest(v, {["seeding.meterDrive"] = "mechanical"}, true), S.RESULTS.OK, label .. "chain drive")
+        local point = consumables.getConsumableState(v, chain)
+        point.level = 0.43
+        consumables.loadImplementState(v, newXml({}), "impl")
+        equal(point.level, 1, label .. "legacy hopper without chain data")
+        point.level, point.lastReplacementOperatingHours = 0.17, 4.5
+        point.greaseShares = {LIZARD = 0.25, ORIGINAL = 0, PREMIUM = 0.75}
+        local xml = newXml({})
+        consumables.saveImplementState(v, xml, "impl")
+        equal(xml.data["impl.consumables." .. chain .. "#level"], 0.17, label .. "saved chain grease")
+        point.level, point.lastReplacementOperatingHours, point.greaseShares = 1, nil, nil
+        consumables.loadImplementState(v, xml, "impl")
+        approx(consumables.getLowestSupportedLubricationLevel(v), 0.17, label .. "chain included in inspection")
+        local join = {index = 0}
+        consumables.writeImplementStream(v, join)
+        consumables.readImplementStream(client, join)
+        equal(join.index, #join, label .. "join stream alignment")
+        local remote = client.spec_AdvancedDamageSystemImplement.consumables[chain]
+        approx(remote.level, 0.17, label .. "joined chain level")
+        approx(remote.greaseShares.LIZARD, 0.25, label .. "joined grease blend")
+        approx(remote.lastReplacementOperatingHours, 4.5, label .. "joined service hours")
+        equal(consumables.getConsumableState(client, chain), nil, label .. "electric drive hides chain")
+        spec.adsDirtyFlag_consumables = 2
+        consumables.initializeImplementSyncState(v)
+        point.level = 0.62
+        equal(consumables.markImplementDirty(v), true, label .. "chain-only update")
+        equal(consumables.markImplementDirty(v), false, label .. "unchanged chain stays clean")
+        local update = {index = 0}
+        consumables.writeImplementUpdateStream(v, update, spec.adsDirtyFlag_consumables)
+        consumables.readImplementUpdateStream(client, update)
+        equal(update.index, #update, label .. "update stream alignment")
+        approx(remote.level, 0.62, label .. "updated chain level")
+        equal(S.handleRequest(v, {}, true), S.RESULTS.OK, label .. "restore factory drive")
+        equal(available(chain), false, label .. "no chain after reset")
     end
 end
 

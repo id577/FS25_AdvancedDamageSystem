@@ -151,6 +151,7 @@ local FEATURE_RULES = {
     ["servicePoints.coolantDrain"] = {kind = "vector3"},
     ["servicePoints.transmissionHydraulicOilDrain"] = {kind = "vector3"},
     ["servicePoints.hydraulicOilDrain"] = {kind = "vector3"},
+    ["servicePoints.inspectionMarker"] = {kind = "vector3"},
     ["servicePoints.motorOilMarker"] = {kind = "vector3"},
     ["servicePoints.coolantMarker"] = {kind = "vector3"},
     ["servicePoints.transmissionHydraulicOilMarker"] = {kind = "vector3"},

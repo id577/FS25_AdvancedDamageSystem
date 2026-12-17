@@ -11,6 +11,7 @@
 -- Combined tools keep their soil profile and add only the purchased sowing hardware.
 -- Catalogued front hoppers have no sowing area. Their meter follows material
 -- consumption and their optional packer follows wheel contact independently.
+-- The model identifies the hopper before the configured drive is available.
 -- Stone events on drills still drive warnings. Wear uses the sampled distance
 -- in the server factor frame, independently of event cooldown and re-entry.
 -- Marker contact cannot engage the seed bar. Its ground-driven meter may rotate dry,
@@ -667,6 +668,12 @@ function M.hasMechanicalSeedMeterDrive(capabilities)
     return seeding ~= nil and seeding.meterDrive == "mechanical"
 end
 
+function M.isFrontHopperModel(vehicle)
+    return vehicle.spec_fillUnit ~= nil and vehicle.spec_AdvancedDamageSystem == nil
+        and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getCatalogValue ~= nil
+        and ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.isFrontHopper") == true
+end
+
 function M.isSowingWorkArea(area)
     return area.functionName == "processSowingMachineArea"
         or (WorkAreaType ~= nil and WorkAreaType.SOWINGMACHINE ~= nil and area.type == WorkAreaType.SOWINGMACHINE)
@@ -779,9 +786,7 @@ end
 -- A tank category or a blower sound does not prove a powered meter. Only
 -- explicitly catalogued hoppers can own seed components without a sowing area.
 local function detectSeedingProfile(vehicle, hasSowingArea, resolve)
-    if not hasSowingArea and vehicle.spec_fillUnit ~= nil and vehicle.spec_AdvancedDamageSystem == nil
-        and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getCatalogValue ~= nil
-        and ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.isFrontHopper") == true then
+    if not hasSowingArea and M.isFrontHopperModel(vehicle) then
         local packer = ADS_VehicleProfile.getCatalogValue(vehicle, "seeding.preparation") == "roller"
         return {
             isFrontHopper = true, method = "frontHopper", delivery = "pneumatic",

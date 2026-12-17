@@ -108,7 +108,12 @@ equal(M.getAdditionalWorkUnavailableReason(modern, "bodyProtectiveTreatment"), "
 g_modIsLoaded = {}
 local modReason, modArgs = M.getAdditionalWorkUnavailableReason(modern, "antiTheftSystem")
 equal(modReason, "additionalWorkRequiresMod", "anti-theft names the missing mod")
-equal(modArgs ~= nil and modArgs[1], "The Contractor", "the mod is named by its title")
+equal(modArgs ~= nil and modArgs[1], "The Contractor / Realistic Farm Administration",
+    "anti-theft names both supported mods")
+g_modIsLoaded.FS25_DM_RealisticFarmFinance = true
+equal(M.getAdditionalWorkUnavailableReason(modern, "antiTheftSystem"), "additionalWorkNotDrivable",
+    "Realistic Farm Administration alone satisfies the mod requirement")
+g_modIsLoaded.FS25_DM_RealisticFarmFinance = nil
 g_modIsLoaded.FS25_TheContractor = true
 equal(M.getAdditionalWorkUnavailableReason(modern, "antiTheftSystem"), "additionalWorkNotDrivable",
     "anti-theft names the missing driver seat")

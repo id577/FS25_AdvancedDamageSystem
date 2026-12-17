@@ -320,7 +320,8 @@ vehicle.isServer = false
 equal(M.apply(vehicle, "scenario", "snapshot", "", ""), false, "client cannot apply")
 
 ADS_ImplementState = {
-    isSupportedImplementProfile = function() return false end
+    isSupportedImplementProfile = function() return false end,
+    isFrontHopperModel = function() return false end
 }
 local loaderSpec = {implementCapabilities = {isTractorFrontLoader = true}, adsDirtyFlag_consumables = 1}
 local loader = {isServer = true, spec_AdvancedDamageSystemImplement = loaderSpec,

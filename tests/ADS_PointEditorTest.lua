@@ -121,6 +121,10 @@ function setDirection() end
 function setTranslation(node, x, y, z) coordinates[node] = {x, y, z} end
 function entityExists(node) return coordinates[node] ~= nil end
 function delete(node) deleted[#deleted + 1] = node end
+function getParent(node)
+    if node == 4 then return 100 end
+    error("unexpected node " .. tostring(node))
+end
 function localToLocal(node, parent, x, y, z)
     local wx, wy, wz = localToWorld(node, x, y, z)
     local px, py, pz = getWorldTranslation(parent)
@@ -156,6 +160,22 @@ assert(edits[1].node == 13 and edits[1].xyz[1] == 0.25)
 local restored = {{sourceNode = 3, original = {0.5, 0, 1}}}
 sceneApi.bindPoints(previewScene, source, restored)
 assert(restored[1].node == 13 and restored[1].xyz[1] == 0.5 and previewScene.preview == preview)
+coordinates[4] = {0.5, 0.1, 0.2}
+local unmatched = {sourceNode = 4, original = {0.25, 0, 1}, saveAnchor = "4"}
+sceneApi.bindPoints(previewScene, source, {unmatched})
+assert(unmatched.node == 11 and unmatched.saveTransform ~= nil and unmatched.saveAnchor == "4",
+    "a missing preview node should use the preview root while keeping its source anchor for saving")
+local unmatchedX, unmatchedY, unmatchedZ = sceneApi.worldPosition(unmatched)
+local previewX, previewY, previewZ = getWorldTranslation(preview.rootNode)
+approx(unmatchedX, previewX + 0.75)
+approx(unmatchedY, previewY + 0.1)
+approx(unmatchedZ, previewZ + 1.2)
+coordinates[4][1] = 4
+unmatched.xyz[1] = unmatched.xyz[1] + 0.1
+local savedX, savedY, savedZ = sceneApi.getSavePosition(unmatched)
+approx(savedX, 0.35)
+approx(savedY, 0)
+approx(savedZ, 1)
 assert(linked[1] == nil and linked[3] == nil)
 sceneApi.setViewport(previewScene, {0.01, 0.1}, {0.72, 0.8})
 assert(previewScene.active and g_cameraManager.added == 21 and g_cameraManager.active == 21)
@@ -491,3 +511,133 @@ approx(editor.selected.original[1], 0.25)
 assert(editor.statusText.text == "ads_pointEditor_saveStale")
 ADS_PointEditor.close()
 assert(closed and editor.scene == nil and #editor.points == 0)
+
+-- Each formerly preview-only row must submit its local coordinates and anchor.
+local service = ADS_ServicePoints
+local authoredRows = {
+    inspection = {0, 0, 0},
+    chassisCheck = {0.1, 0.3, -0.5, node = 3},
+    chassisReach = {0.2, 0.4, -0.6, node = 3},
+    sharedGrease = {-0.3, 0, 0},
+    looseGrease = {0.3, 0, 0},
+    manual = {0.4, 0, 0},
+    fuel = {0.5, 0, 0, node = 3},
+    compressor = {0.6, 0, 0},
+    radiatorFirst = {0.7, 0, 0},
+    radiatorSecond = {0.8, 0, 0, node = 3},
+    finding = {0.9, 0, 0, node = 3}
+}
+local function both(offset)
+    return offset, offset
+end
+service.getInspectionOffset = function() return both(authoredRows.inspection) end
+service.INSPECTION_POINT_KEYS = {"radiator", "chassisLubrication", "hitchLubrication"}
+service.LUBRICATION_POINT_KEYS = {"chassisLubrication", "hitchLubrication", "implementBearingLubrication"}
+service.isLubricationPointKey = function(key) return key == "chassisLubrication" or key == "hitchLubrication" end
+service.getInspectionPointOffset = function(_, key, forInspection)
+    if key == "chassisLubrication" then
+        local marker = forInspection and authoredRows.chassisCheck or authoredRows.chassisReach
+        return marker, authoredRows.chassisReach
+    end
+    if key == "hitchLubrication" then return both(authoredRows.sharedGrease) end
+    assert(key == "radiator")
+    return both(authoredRows.manual)
+end
+service.getLubricationPointOffset = function(_, key)
+    if key == "chassisLubrication" then return both(authoredRows.chassisReach) end
+    if key == "hitchLubrication" then return both(authoredRows.sharedGrease) end
+    assert(key == "implementBearingLubrication")
+    return both(authoredRows.looseGrease)
+end
+ADS_FieldServiceSkid.getDieselTank = function() return {}, 3 end
+service.getFuelInteractionOffset = function(_, node)
+    assert(node == 3)
+    return both(authoredRows.fuel)
+end
+service.getAirSupplyOffset = function() return both(authoredRows.compressor) end
+service.BLOW_OUT_ZONE_KEYS = {"radiator"}
+service.getBlowOutZones = function()
+    return {radiator = {
+        {offset = authoredRows.radiatorFirst, radius = 0.5},
+        {offset = authoredRows.radiatorSecond, radius = 0.75}
+    }}
+end
+ADS_Components = {getComponentDefinition = function() return {name = "testFinding"} end}
+service.getVisualFindings = function() return {{componentId = "testComponent"}} end
+service.getFindingOffset = function(_, componentId)
+    assert(componentId == "testComponent")
+    return authoredRows.finding
+end
+
+local function editPoint(offset, value)
+    for row, entry in ipairs(editor.visiblePoints) do
+        if entry.original[1] == offset[1] and entry.original[2] == offset[2]
+            and entry.original[3] == offset[3] and entry.node == (offset.node or vehicle.rootNode) then
+            assert(entry.ids ~= nil and #entry.ids > 0, entry.label .. " needs a save ID")
+            editor:selectPoint(row)
+            assert(not editor.coordX.disabled, entry.label .. " needs an editable X coordinate")
+            editor.coordX:setText(tostring(value))
+            editor:onCoordEnter(editor.coordX)
+            return entry
+        end
+    end
+    error("missing editor row with X = " .. tostring(offset[1]))
+end
+
+local function assertSaved(entries)
+    local seen = {}
+    for entry, value in pairs(entries) do
+        for _, id in ipairs(entry.ids) do
+            assert(not seen[id], "a save ID is shared by distinct rows: " .. id)
+            local record = assert(authored[id], "missing saved row: " .. entry.label)
+            approx(record[1], value)
+            approx(record[2], entry.xyz[2])
+            approx(record[3], entry.xyz[3])
+            assert(record.anchor == tostring(entry.node))
+            seen[id] = true
+        end
+    end
+    for id in pairs(authored) do
+        assert(seen[id], "an unedited row was saved: " .. id)
+    end
+end
+
+asyncRequest = nil
+assert(ADS_PointEditor.open(vehicle))
+local chassis = editPoint(authoredRows.chassisReach, 1.8)
+assert(not editor.savePoints.disabled, "editing only the chassis grease reach should enable Save")
+editor:onSavePoints()
+assertSaved({[chassis] = 1.8})
+assert(editor.savePoints.disabled)
+
+editor:onRestoreDefault()
+confirmRestore(true)
+assert(next(authored) == nil)
+local mixed = {}
+for _, offset in pairs(authoredRows) do
+    local x = 1.5 + offset[1]
+    local row = editPoint(offset, x)
+    if offset == authoredRows.sharedGrease then
+        assert(#row.ids == 2, "one shared edit must move both inspection and grease access")
+    end
+    mixed[row] = x
+end
+mixed[editPoint(catalogOffset, 2.5)] = 2.5
+assert(not editor.savePoints.disabled)
+editor:onSavePoints()
+assertSaved(mixed)
+assert(editor.savePoints.disabled)
+ADS_PointEditor.close()
+
+authored = {}
+overrides.getAnchor = function(_, node)
+    if node == vehicle.rootNode then return tostring(node) end
+end
+assert(ADS_PointEditor.open(vehicle))
+editPoint(authoredRows.fuel, 2.5)
+editPoint(authoredRows.compressor, 2.6)
+asyncRequest = {}
+editor:onSavePoints()
+assert(asyncRequest.id == nil and editor.pendingChange == nil and next(authored) == nil,
+    "a save must not submit a partial request if an edited point has no anchor")
+ADS_PointEditor.close()

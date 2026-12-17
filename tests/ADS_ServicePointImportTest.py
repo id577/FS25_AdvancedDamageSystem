@@ -74,7 +74,23 @@ with tempfile.TemporaryDirectory() as directory:
     assert "Model-wide root (4.0, 0.0, 0.0)" in run_import(export, catalog, "--apply", succeeds=False)
     assert catalog.read_bytes() == promoted_catalog
 
-    for points in ([(FILTER, "NaN")], [(FILTER, "1"), (FILTER, "2")], [("filter/oilFilter/missingRole", "1")]):
+    for points in ([(FILTER, "NaN")], [(FILTER, "1"), (FILTER, "2")], [("filter/oilFilter/missingRole", "1")],
+                   [("blowOut/radiator/0", "1")], [("blowOut/airIntake/01", "1")]):
         write_export(export, [("motor=1", points)])
         run_import(export, catalog, "--apply", "--replace-conflicts", succeeds=False)
         assert catalog.read_bytes() == promoted_catalog
+
+    ids = {
+        "manual/inspection/marker", "manual/battery/marker", "grease/chassisLubrication/check",
+        "grease/chassisLubrication/marker", "grease/implementJointLubrication/marker",
+        "fasteners/implementFasteners/marker", "fuel/diesel/fill", "air/supply/marker",
+        "blowOut/radiator/1", "blowOut/radiator/2", "blowOut/airIntake/1", "finding/alternator/marker",
+    }
+    write_export(export, [("motor=3", [(point_id, "0.5") for point_id in sorted(ids)])])
+    document = ET.parse(export)
+    document.find(".//point[@id='air/supply/marker']").set("anchor", "root/external")
+    document.write(export)
+    run_import(export, catalog, "--apply")
+    entry = ET.parse(catalog).find(".//model[@variant='motor=3']")
+    assert entry.find("point[@id='air/supply/marker']").get("anchor") == "root/external"
+    assert {point.get("id") for point in entry} == ids

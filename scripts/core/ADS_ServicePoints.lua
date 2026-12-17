@@ -2,6 +2,8 @@
 --                      SERVICE POINTS
 -- ==========================================================
 -- Shared geometry and access rules for inspection, drain and filter interactions.
+-- Editor IDs resolve here for both gameplay and server validation. defaultsOnly
+-- keeps bundled positions but ignores personal/server edits for the requested role.
 -- The same visual readings serve the local inspection and the authoritative record.
 -- Implement findings describe exposed tools and leaks; frame wear is read from
 -- its deformation effect rather than inferred from a fault or a condition band.
@@ -1700,7 +1702,7 @@ local function resolveOverride(vehicle, family, key, role, offset, defaultsOnly)
 end
 
 -- The native node still belongs to the original fuel unit. Only the nozzle's aim point moves.
-function M.getFuelInteractionOffset(vehicle, node)
+function M.getFuelInteractionOffset(vehicle, node, defaultsOnly)
     local points = getExteriorOffsets(vehicle, "fuel")
     local offset = points[node]
     if offset == nil then
@@ -1712,7 +1714,7 @@ function M.getFuelInteractionOffset(vehicle, node)
         offset = offset or {0, 0, 0, node = node}
         points[node] = offset
     end
-    return offset
+    return resolveOverride(vehicle, "fuel", "diesel", "fill", offset, defaultsOnly)
 end
 
 local function getBaseDrainOffset(vehicle, key)
@@ -1856,12 +1858,14 @@ function M.canOpenVehicleMenu(vehicle, player)
     return M.canInspect(vehicle, player)
 end
 
-function M.getInspectionOffset(vehicle)
+function M.getInspectionOffset(vehicle, defaultsOnly)
     local marker = ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints.inspectionMarker")
-    if marker ~= nil then return marker, marker end
-    local size = vehicle.size or {}
-    marker = {size.widthOffset or 0, (size.heightOffset or 0) + (size.height or 2) * 0.5,
-        size.lengthOffset or 0}
+    if marker == nil then
+        local size = vehicle.size or {}
+        marker = {size.widthOffset or 0, (size.heightOffset or 0) + (size.height or 2) * 0.5,
+            size.lengthOffset or 0}
+    end
+    marker = resolveOverride(vehicle, "manual", "inspection", "marker", marker, defaultsOnly)
     return marker, marker
 end
 
@@ -2202,18 +2206,28 @@ function M.getPointOffset(vehicle, key)
 end
 
 -- Applicable service points, with the original tractor marker for visual checks.
-function M.getInspectionPointOffset(vehicle, key, forInspection)
+function M.getInspectionPointOffset(vehicle, key, forInspection, defaultsOnly)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
         if key == M.IMPLEMENT_FASTENERS_KEY then
-            return M.getImplementFastenersOffset(vehicle)
+            return M.getImplementFastenersOffset(vehicle, defaultsOnly)
         end
-        return M.getLubricationPointOffset(vehicle, key)
+        return M.getLubricationPointOffset(vehicle, key, defaultsOnly)
     end
     local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
     local point = entry ~= nil and entry[key] or nil
     if point ~= nil and point.applicable then
-        return resolveInteractionOffset(vehicle, "manual", key, point.marker, point.reach, point.source == "catalog",
-            forInspection and keepsTractorInspectionMarker(vehicle))
+        local marker, reach = resolveInteractionOffset(vehicle, "manual", key, point.marker, point.reach,
+            point.source == "catalog", forInspection and keepsTractorInspectionMarker(vehicle))
+        if M.isLubricationPointKey(key) then
+            -- A tractor can have a separate, accessible grease nipple beside the
+            -- inspection marker. The gun and the reach check must use the same edit.
+            local grease = resolveOverride(vehicle, "grease", key, "marker", reach, defaultsOnly)
+            if not forInspection then return grease, grease end
+            return resolveOverride(vehicle, "grease", key, "check", marker, defaultsOnly), grease
+        end
+        local edited = resolveOverride(vehicle, "manual", key, "marker", marker, defaultsOnly)
+        if edited ~= marker then return edited, edited end
+        return marker, reach
     end
 end
 
@@ -2440,7 +2454,8 @@ local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
         end
         implementGreasePoints[vehicle] = offsets
     end
-    return offsets[key], offsets[key]
+    local offset = resolveOverride(vehicle, "grease", key, "marker", offsets[key], defaultsOnly)
+    return offset, offset
 end
 
 function M.getLubricationPointOffset(vehicle, key, defaultsOnly)
@@ -2451,7 +2466,7 @@ function M.getLubricationPointOffset(vehicle, key, defaultsOnly)
         or AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") ~= true then
         return nil
     end
-    return M.getInspectionPointOffset(vehicle, key)
+    return M.getInspectionPointOffset(vehicle, key, false, defaultsOnly)
 end
 
 -- Server: whether the player stands within hand reach of the point. Each side builds its
@@ -2618,7 +2633,7 @@ local function buildAirSupplyOffset(vehicle)
 end
 
 --- The air outlet point, or nil where the machine has no compressed air for the blow gun.
-function M.getAirSupplyOffset(vehicle)
+function M.getAirSupplyOffset(vehicle, defaultsOnly)
     if not isPointVehicleReady(vehicle) or ADS_VehicleProfile.hasServiceAir == nil
         or not ADS_VehicleProfile.hasServiceAir(vehicle) then
         return nil
@@ -2628,6 +2643,7 @@ function M.getAirSupplyOffset(vehicle)
         offset = buildAirSupplyOffset(vehicle)
         airSupplyCache[vehicle] = offset
     end
+    offset = resolveOverride(vehicle, "air", "supply", "marker", offset, defaultsOnly)
     return offset, offset
 end
 
@@ -2654,7 +2670,7 @@ local function getBlowOutRadius(vehicle, key)
     return radius + (tonumber(config.TOLERANCE) or 0)
 end
 
-local function buildBlowOutZones(vehicle)
+local function buildBlowOutZones(vehicle, defaultsOnly)
     local zones = {}
     for _, key in ipairs(M.BLOW_OUT_ZONE_KEYS) do
         local point = M.getPointInfo(vehicle, key)
@@ -2672,6 +2688,11 @@ local function buildBlowOutZones(vehicle)
                             radius = radius, source = "fan"}
                     end
                 end
+            end
+            -- Resolve each sphere before deriving the aim hint. Keep its radius,
+            -- source and fan placement independent of the inspection marker.
+            for index, sphere in ipairs(spheres) do
+                sphere.offset = resolveOverride(vehicle, "blowOut", key, tostring(index), sphere.offset, defaultsOnly)
             end
             zones[key] = spheres
         end
@@ -2704,8 +2725,9 @@ end
 
 --- Blow-out zones of the vehicle: {radiator = {sphere, ...}, airIntake = {...}}; a key is
 --- missing where the machine has no such part to blow out. Cached per vehicle.
-function M.getBlowOutZones(vehicle)
+function M.getBlowOutZones(vehicle, defaultsOnly)
     if not isPointVehicleReady(vehicle) then return nil end
+    if defaultsOnly then return buildBlowOutZones(vehicle, true) end
     local zones = blowOutZoneCache[vehicle]
     if zones == nil then
         zones = buildBlowOutZones(vehicle)
@@ -3088,7 +3110,7 @@ local function isSeedBarFolded(vehicle)
     return vehicle.spec_foldable ~= nil and vehicle.getIsUnfolded ~= nil and not vehicle:getIsUnfolded()
 end
 
-function M.getFindingOffset(vehicle, componentId)
+local function getBaseFindingOffset(vehicle, componentId)
     local implement = ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplement(vehicle)
     if componentId == nil or (not implement and not isPointVehicleReady(vehicle)) then return nil end
     if vehicle.rootNode == nil or vehicle.rootNode == 0 then return nil end
@@ -3136,6 +3158,13 @@ function M.getFindingOffset(vehicle, componentId)
     end
     local marker, reach = placeBesideAnchor(vehicle, list, placed, not implement and keepsTractorInspectionMarker(vehicle))
     placed.byId[componentId] = {marker = marker, reach = reach}
+    return marker, reach
+end
+
+function M.getFindingOffset(vehicle, componentId, defaultsOnly)
+    local marker, reach = getBaseFindingOffset(vehicle, componentId)
+    local edited = resolveOverride(vehicle, "finding", componentId, "marker", marker, defaultsOnly)
+    if edited ~= marker then return edited, edited end
     return marker, reach
 end
 
@@ -3205,9 +3234,32 @@ function M.getEditableOffset(vehicle, id)
         if role == "reach" then return reach end
     elseif family == "fasteners" and role == "marker" and key == M.IMPLEMENT_FASTENERS_KEY then
         return M.getImplementFastenersOffset(vehicle, true)
-    elseif family == "grease" and role == "marker" and key == "implementJointLubrication"
-        and ADS_ImplementState ~= nil and ADS_ImplementState.isDetachedFrontLoader(vehicle) then
-        return M.getLubricationPointOffset(vehicle, key, true)
+    elseif family == "manual" and role == "marker" then
+        if key == "inspection" then return M.getInspectionOffset(vehicle, true) end
+        if pointCatalogPaths[key] ~= nil and not M.isLubricationPointKey(key) then
+            return M.getInspectionPointOffset(vehicle, key, true, true)
+        end
+    elseif family == "grease" and M.isLubricationPointKey(key) then
+        if role == "marker" then return M.getLubricationPointOffset(vehicle, key, true) end
+        if role == "check" and pointCatalogPaths[key] ~= nil then
+            return M.getInspectionPointOffset(vehicle, key, true, true)
+        end
+    elseif family == "fuel" and key == "diesel" and role == "fill" then
+        local _, node = ADS_FieldServiceSkid.getDieselTank(vehicle)
+        if node ~= nil then return M.getFuelInteractionOffset(vehicle, node, true) end
+    elseif family == "air" and key == "supply" and role == "marker" then
+        return M.getAirSupplyOffset(vehicle, true)
+    elseif family == "blowOut" and blowOutPointKeys[key] and role:match("^[1-9]%d*$") then
+        local zones = M.getBlowOutZones(vehicle, true)
+        local spheres = zones and zones[key]
+        local sphere = spheres and spheres[tonumber(role)]
+        if sphere ~= nil then return sphere.offset end
+    elseif family == "finding" and role == "marker" then
+        -- A placement fallback exists for arbitrary component names, but only
+        -- findings currently exposed by this machine are editable.
+        for _, finding in ipairs(M.getVisualFindings(vehicle)) do
+            if finding.componentId == key then return M.getFindingOffset(vehicle, key, true) end
+        end
     elseif family == "zone" and role == "marker" then
         return M.getInspectionZoneOffset(vehicle, key, true)
     end

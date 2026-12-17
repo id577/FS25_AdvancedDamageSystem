@@ -17,6 +17,12 @@ POINT_ROLES = {
     "drain": {"outlet", "marker", "reach", "plug"},
     "filter": {"marker", "reach", "body"},
     "zone": {"marker"},
+    "manual": {"marker"},
+    "grease": {"check", "marker"},
+    "fasteners": {"marker"},
+    "fuel": {"fill"},
+    "air": {"marker"},
+    "finding": {"marker"},
 }
 SELECTOR = re.compile(r"[A-Za-z0-9_.-]+=[1-9][0-9]*")
 MODEL = re.compile(r"[^:\\/\s]+:[^:\\\x00-\x1f]+\.xml")
@@ -54,10 +60,17 @@ def read_point(node):
         raise ValueError("Invalid point element")
     point_id = node.attrib["id"]
     match = POINT_ID.fullmatch(point_id)
-    if not match or match[3] not in POINT_ROLES.get(match[1], ()):
+    if not match:
+        raise ValueError(f"Invalid point ID {point_id!r}")
+    family, key, role = match.groups()
+    if family == "blowOut":
+        supported = key in {"radiator", "airIntake"} and re.fullmatch(r"[1-9][0-9]*", role)
+    else:
+        supported = role in POINT_ROLES.get(family, ())
+    if not supported:
         raise ValueError(f"Unsupported point ID {point_id!r}")
     anchor = node.attrib["anchor"]
-    if anchor != "root" and not re.fullmatch(r"component/[1-9][0-9]*/[^\r\n\t]+", anchor):
+    if anchor not in {"root", "root/external"} and not re.fullmatch(r"component/[1-9][0-9]*/[^\r\n\t]+", anchor):
         raise ValueError(f"Invalid anchor for {point_id}")
     xyz = tuple(float(node.attrib[axis]) for axis in "xyz")
     if not all(math.isfinite(value) for value in xyz):

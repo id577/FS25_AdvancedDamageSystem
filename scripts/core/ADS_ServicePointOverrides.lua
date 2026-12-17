@@ -3,7 +3,9 @@
 -- ==========================================================
 -- Model/configuration-scoped positions. The server owns multiplayer edits
 -- and synchronizes revisions. Personal, server and bundled positions use
--- the same versioned XML. Positions apply only to matching anchors.
+-- the same versioned XML. Positions apply only to matching anchors. Nodes
+-- outside the component hierarchy have no repeatable path, so edits to those
+-- points use the vehicle root and a distinct anchor from native root points.
 ADS_ServicePointOverrides = ADS_ServicePointOverrides or {}
 local M = ADS_ServicePointOverrides
 
@@ -18,6 +20,7 @@ local MAX_COORDINATE = 1000
 local mission, profiles, loadError, catalog, revisions, synchronized
 local contexts = setmetatable({}, {__mode = "k"})
 M.MAX_POINTS = 255
+M.EXTERNAL_ANCHOR = "root/external"
 M.RESULT = {
     OK = "ok", DENIED = "denied", UNAVAILABLE = "unavailable", INVALID = "invalid",
     STALE = "stale", BUSY = "busy", FAILED = "failed"
@@ -250,7 +253,7 @@ function M.getAnchor(vehicle, node)
     if node == vehicle.rootNode then return "root" end
     local context = getContext(vehicle)
     if context == nil or node == nil or node == 0 then return nil end
-    if context.anchors[node] ~= nil then return context.anchors[node] or nil end
+    if context.anchors[node] ~= nil then return context.anchors[node] end
     local steps = {}
     local current = node
     while current ~= 0 and current ~= getRootNode() do
@@ -273,7 +276,8 @@ function M.getAnchor(vehicle, node)
         end
         current = parent
     end
-    context.anchors[node] = false
+    context.anchors[node] = M.EXTERNAL_ANCHOR
+    return M.EXTERNAL_ANCHOR
 end
 
 local function getRecord(data, key, id)
@@ -303,6 +307,10 @@ local function resolveRecord(context, vehicle, id, offset, saved, source)
     local resolved = {}
     for key, value in pairs(offset) do resolved[key] = value end
     resolved[1], resolved[2], resolved[3] = saved[1], saved[2], saved[3]
+    if saved.anchor == M.EXTERNAL_ANCHOR then
+        -- Preserve the distinct anchor for validation when reopening the editor.
+        resolved.node, resolved.saveAnchor = vehicle.rootNode, saved.anchor
+    end
     if resolved.exteriorSide ~= nil then
         local x = resolved[1]
         if resolved.node ~= nil and resolved.node ~= vehicle.rootNode then
@@ -437,7 +445,7 @@ local function validateChanges(vehicle, changes, previous)
             or math.abs(point[1]) > MAX_COORDINATE or math.abs(point[2]) > MAX_COORDINATE
             or math.abs(point[3]) > MAX_COORDINATE then return false end
         local offset = ADS_ServicePoints.getEditableOffset(vehicle, id)
-        local anchor = offset ~= nil and M.getAnchor(vehicle, offset.node or vehicle.rootNode) or nil
+        local anchor = offset ~= nil and (offset.saveAnchor or M.getAnchor(vehicle, offset.node or vehicle.rootNode)) or nil
         if anchor ~= point.anchor then return false end
     end
     return true

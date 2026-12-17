@@ -1616,7 +1616,11 @@ do
     end}
     ADS_VehicleSetupDialog = {isLocalAdmin = function() return true end,
         getBlockReason = function() end, open = function(target) opened.setup = target end}
-    ADS_ServicePointOverrides = {isLocalAdmin = function() return true end}
+    ADS_ServicePointOverrides = {
+        isLocalAdmin = function() return true end,
+        pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
+        resolve = function(_, _, offset) return offset end
+    }
     ADS_PointEditor = {isUsable = function() return true end, open = function(target) opened.editor = target; return true end}
     ADS_InspectionDialog.show = function(target) opened.report = target; reports = reports + 1 end
     ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport", send = function(target, key)

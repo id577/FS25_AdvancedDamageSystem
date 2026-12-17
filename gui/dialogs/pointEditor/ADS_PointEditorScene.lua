@@ -37,13 +37,38 @@ local function deletePreview(vehicle)
     end
 end
 
+-- Missing shop nodes are displayed in root space. Freeze the inverse transform
+-- at binding time so a moving source (steering, folding) cannot change an edit.
+local function captureSaveTransform(root, node)
+    local origin = {localToLocal(root, node, 0, 0, 0)}
+    local function axis(x, y, z)
+        local a, b, c = localToLocal(root, node, x, y, z)
+        return {a - origin[1], b - origin[2], c - origin[3]}
+    end
+    return {origin, axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1)}
+end
+
+function M.getSavePosition(point)
+    local x, y, z = unpack(point.xyz)
+    if point.saveTransform == nil then return x, y, z end
+    local origin, a, b, c = unpack(point.saveTransform)
+    return origin[1] + x*a[1] + y*b[1] + z*c[1],
+        origin[2] + x*a[2] + y*b[2] + z*c[2],
+        origin[3] + x*a[3] + y*b[3] + z*c[3]
+end
+
 function M.bindPoints(scene, vehicle, points)
     for _, point in ipairs(points) do
-        if entityExists(point.sourceNode) then point.node = findPreviewNode(point.sourceNode, scene.frames) end
-        if point.node == nil then
-            point.node = scene.preview.rootNode
-            point.original = point.rootPosition
-                or {localToLocal(point.sourceNode, vehicle.rootNode, unpack(point.original))}
+        local source = point.sourceNode
+        if entityExists(source) then
+            point.node = findPreviewNode(source, scene.frames)
+            if point.node == nil then
+                point.node = scene.preview.rootNode
+                point.original = {localToLocal(source, vehicle.rootNode, unpack(point.original))}
+                point.saveTransform = captureSaveTransform(vehicle.rootNode, source)
+            end
+        else
+            point.node, point.original = scene.preview.rootNode, point.rootPosition
             point.saveAnchor = nil
         end
         point.xyz = {unpack(point.original)}

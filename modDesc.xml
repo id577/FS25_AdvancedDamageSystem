@@ -13,67 +13,46 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.0.3:
-- Fixed implements with manual height control, such as the SaMASZ JUMP 320, lifting back up after being lowered.
-- Seed drills and planters use less joint grease while working. Models with integrated discs or rollers also use less bearing grease.
-- Wet soil now causes less wear on seed meters, mechanical meter drives and distributors. It no longer directly affects electric or hydraulic meter drives or fans. Frozen soil no longer directly affects seed distributors.
-- Lowering a seed drill or planter into the soil at speed now causes half as much wear and stress on openers, row units and working bearings.
-- Wear from stones on seed drills and planters now depends on distance worked on stony ground, stone size and speed. Short patches no longer cause extra wear on entry.
-- Raised seed bars and ridge markers no longer cause false seeding wear. Powered meters and distributors now account for seed supply and planting season.
-- Implement fasteners now loosen faster on frozen soil, above working speed, under transport vibration and when dragging on pavement.
-- Seed kits on POWERCHAIN 800, MaxiRoll 630 Greenline, Finer 6 SL, TopDown 600 and PNEUMATICSTAR-PRO 1200 now wear out and can be serviced. A seed kit fault still allows soil work.
-- Fixed missing workshop icons for seed meter drives and seeder fans.
-- KUHN TF 1512, HORSCH Partner 1600 FT and SOLÀ AURA front hoppers now have their own wear and servicing, including the packer where fitted.
-- Front hopper faults affect only the material the hopper supplies. The AI worker stops if seed supply fails or fertilizer supply fails while in use.
-- Seed drills and planters now have separate field inspection and repair points for each fitted seeding mechanism.
-- Seed drill and planter components can now be replaced. All except openers can also be repaired. The mobile workshop offers temporary fixes for selected faults.
-- Hosts and admins can use ads_testLab to edit components and consumables or test effects independently. Vehicle groups ADS history generation, implement draft adjustment and live thermal, electrical and hydraulic readings with per-machine session overrides. Reset manual controls at the bottom of Vehicle. Tools displays diagnostic reports with scrolling, refresh and console export. Each consumable has one color-coded status badge. Slider marks show effect thresholds. Compare current and proposed effects and see how oil level and quality affect lubrication before applying changes.
-- Fixed full-throttle exhaust smoke when pressing the accelerator with a reduced or zero throttle limit.
-- The HUD shows the throttle limit beside engine load and 100% during manual override. A tutorial explains the first adjustment, and a warning helps when 0% blocks acceleration or cruise control.
-- Fixed spare parts shop pickup charging for parts that could not spawn when the shop delivery area was full; orders now check for space before charging and refund any part that fails to load.
-- Seed meters no longer require cleaning. Low chain grease accelerates wear on mechanical seed-meter drives, and the debug panel shows the grease deficit.
-- Seed drills and planters now draw continuous hydraulic flow only for hydraulically driven fans or seed meters.
-- The debug panel shows cold and overheated hydraulic oil factors for seed drills and planters with a hydraulic fan or seed meter.
-- Seed drills and planters now have a dedicated icon, separate repair groups and a hydraulic motor flow setting.
-- Added component profiles and construction settings for seed drills and precision planters.
-- Fixed Vehicle Setup boolean toggles (such as power steering after lowering the model year) snapping back to No and unable to be switched to Yes.
-- Reverse-work diagnostics now scale with speed for lowered soil tools in ground contact, reaching 100% at 15 km/h.
-- The mobile field service station now appears on the map (tool icon) and in the Vehicles menu, and can be reset or sold from there.
-- Added color selection for the DP-18 portable drain pan and compatibility with Unlimited Color Configurations for ADS equipment and tools (grease gun, service case, field service station, impact wrench, ratchet, filter pliers, and battery tester).
-- Unified axle and steering lubrication labels across workshop/contracts, pre-shift inspection, and the grease gun.
-- Engine wiring harness failure and front drive axle failure now reach engine shutdown and wheel seizure only at 100% failure progress instead of 75%, with intermediate wiring fault thresholds adjusted accordingly.
-- Added the ADS Tri-Wall Parts Pallet: a parts storage palletized container with two 12-slot compartments for parts, filters, batteries and 10L fluid canisters. Optionally auto loads compatible parts when dropped on top of the container. Work orders pull automatically from nearby triwall containers. Containers can be purchased in the shop (100) or with a shop-pickup parts order (50), and can be sold with contents. Adds a delivery option "Pickup at the shop (packaged)".
+- Added wear, failures, lubrication, inspections and repairs for seed drills, planters, seed kits and front hoppers. Working conditions and material supply affect operation.
+- Added the ADS Test Lab for hosts and admins to inspect live readings, edit components and consumables, and test effects.
+- The 3D service point editor now saves all editable points, including lubrication points.
+- Added the ADS Tri-Wall Parts Pallet with optional automatic loading and packaged shop pickup. Workshops can use parts from nearby pallets. (Thanks to @Vlandarr)
+- The mobile field service station now appears on the map and can be reset or sold from the Vehicles menu.
+- Added color options for the DP-18 drain pan and support for Unlimited Color Configurations on ADS equipment and tools.
+- The HUD now shows the throttle limit and warns when a 0% limit blocks acceleration or cruise control.
+- Implement bolts loosen faster on frozen ground, above working speed, under transport vibration or when dragged on pavement.
+- Wiring harness faults now stop the engine and front drive axle faults lock the wheels only at 100% failure progression, up from 75%.
+- Other mods can now check whether ADS manages engine temperature.
+- Fixed charges for parts that failed to spawn at the shop, implements lifting back up under manual height control and switches reverting in Vehicle Setup.
+- Updated the Czech translation. (Thanks to @SniperKittenCZ)
 
 Changelog 0.13.0.2:
-- Reduced processing for hydraulics and AI helpers. Dedicated servers skip sound and particle effects, and distant vehicles stop emitting ADS exhaust and radiator dust.
-- Fixed rounding near the repair limits that could make the workshop show different repair options in multiplayer.
-- Reduced repeated multiplayer updates for fully worn parts and fixed delayed updates to preventive repair charges when returning leased vehicles.
-- Fixed the Collector's Edition USB ignition lock bypassing ADS starter simulation, cold/hard starts, battery/filter checks, and engine failure handling.
-- Fixed AI overload control keeping cruise control stuck at the lowered implement's working speed after raising a header or implement (for example during Courseplay self-unload).
-- Fixed AI overload control resetting cruise control to the vehicle's maximum speed instead of restoring the previous cruise speed when the AI worker stops (also preventing Extended Cruise Control presets from being overwritten).
-- Clarified pre-shift filter inspection status wording, showed an accurate description in the workshop when a consumable replacement installs a used part from stock, and added New/Used status to loose part and spare parts box info panels.
-- The workshop anti-theft upgrade is also available with Realistic Farm Administration.
+- Improved performance and multiplayer synchronization for vehicles, hydraulics and AI helpers.
+- Fixed inconsistent repair options in multiplayer and delayed updates to preventive repair charges when returning leased vehicles.
+- Fixed starting with the USB ignition lock and restored the previous cruise speed after AI work.
+- Parts and boxes now show whether parts are new or used. The workshop identifies used replacements from stock.
+- The workshop anti-theft upgrade is now available with Realistic Farm Administration. (Thanks to @MX5Marc)
+- ADS now tracks individual tyres fitted to wheeled tractors as a first step toward tyre simulation. (Thanks to @sammygravano)
 
 Changelog 0.13.0.1:
-- Added support for detachable front loaders: their components wear and can fail, and their pivots need lubrication. Loaders can be inspected and serviced, and retain their condition when moved between tractors.
-- Refined loader and rear hitch wear and lubrication based on their own hydraulic loads and operating conditions. Improved loader servicing, fleet visibility and multiplayer feedback.
-- Fixed savegame loading with MX Pack front loaders and blocked selling or returning vehicles while workshop service is active.
-- Improved service partner interactions: the permissions window updates when access changes, and partners can collect removed consumables and test batteries on vehicles they are allowed to service.
-- Fixed missing characters in hydraulic estimates and MoS₂ grease tooltips.
-- Repair contracts: a fault no longer counts as fixed once its part is removed, only after a new part is installed.
+- Added wear, failures, lubrication, inspections and servicing for detachable front loaders. Loaders retain their condition when moved between tractors.
+- Improved loader and hitch wear, servicing and multiplayer feedback. Fixed savegame loading with MX Pack loaders.
+- Vehicles can no longer be sold or returned during workshop service.
+- Service partner permissions now refresh immediately. Authorized partners can collect removed consumables and test batteries.
+- Repair contracts no longer count a fault as fixed when the faulty part is removed. A replacement must be fitted. (Thanks to @Ozz-Modding)
+- Fixed missing normals on the tractor jack's collision meshes. (Thanks to @BadPixieDesign)
 
 Changelog 0.13.0.0:
-- Identified defects now stay with the removed part and are shown when selecting or reinstalling it. A replacement part no longer inherits the previous part's defect warning.
-- Added support for plows, subsoilers, cultivators, disc harrows and rollers, including wear, breakdowns, inspections, lubrication, bolted fastener tightening, servicing, repairs, warranty, leasing and used-equipment history. A bolt with a curved arrow marks the tightening point. Fieldwork and transport affect their condition; inspections reveal visible tool damage, bent frames and leaks.
-- Added a 3D service point editor, available from Vehicle Setup or with ads_pointEditor. Positions are saved for matching configurations and can be reset. The “Export this vehicle’s points” button creates an XML file for the current configuration. In multiplayer, administrators edit points and the server shares changes with players.
-- Added hydraulic auto-throttle, which raises engine RPM when idle speed cannot meet hydraulic demand. Configure it in Vehicle Setup or retrofit it in the workshop.
-- Pre-shift inspection results are shared with the farm and shown in the workshop. Impact-wrench zone inspection progress is saved as you go.
-- Open the maintenance log from the vehicle radial menu and the pre-shift inspection from the impact wrench menu. Nearby machines show interaction points across their full length.
-- Added separate simulation update intervals for active and parked equipment in Performance settings.
-- Fixed multiplayer issues with part installation, impact-wrench sessions, order cancellation and field service station tools after transport.
-- Fixed compatibility with The CMM Farmer's Red Diesel mod, hydraulic flow at partial joystick input and detection of optional built-in front loaders.
-- Oil dispensing guns and hoses now return to their holders when switching hand tools.
-- Fixed the vehicle being lifted into the hands when a hand-carried part finished installing while super strength was enabled.
-- Fixed filter pliers and other service tools not responding when taken near a door or gate; aimed at a service point the click now goes to the tool, elsewhere it still opens the door.
+- Added wear, failures, inspections, lubrication, bolt tightening and repairs for plows, subsoilers, cultivators, disc harrows and rollers. Warranty, leasing and used-equipment history also apply.
+- Identified defects stay with the removed part and are shown when selecting or reinstalling it.
+- Added a 3D service point editor with XML export. Vehicle Setup settings now carry over between saves.
+- Hydraulic auto-throttle raises engine speed on demand and can be retrofitted in the workshop.
+- Pre-shift inspection results are shared with the farm. Impact wrench inspection progress is saved by zone.
+- Added separate update intervals for active and parked equipment in Performance settings.
+- Improved service menus and multiplayer interactions. Fixed Red Diesel compatibility and hydraulic flow at partial joystick input.
+- Added an API for other mods to apply ADS damage from detected collisions. (Thanks to @MX5Marc)
+- Added an API for other mods to read saved workshop receipts and inspection results. (Thanks to @MX5Marc)
+- Fixed hand tool conflicts with doors and gates and accidental vehicle pickups when installing parts with Super Strength enabled. (Thanks to @ChineseStuff)
 
 Changelog 0.12.2.2:
 - Own workshop settings (with a storekeeper) now include a "Storage first" parts mode (use stock first and automatically buy missing parts) and an "Install used parts" policy (No / Any / Above 50% / Above 80%).
@@ -340,67 +319,46 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.0.3:
-- Anbaugeräte mit manueller Höhenverstellung wie das SaMASZ JUMP 320 heben sich nach dem Absenken nicht mehr von selbst an.
-- Sämaschinen und Einzelkornsämaschinen verbrauchen bei der Arbeit weniger Gelenkfett. Modelle mit integrierten Scheiben oder Walzen benötigen auch weniger Lagerfett.
-- Nasser Boden belastet Saatgutdosierer, mechanische Dosierantriebe und Verteiler weniger. Auf elektrische und hydraulische Dosierantriebe sowie Gebläse wirkt er sich nicht mehr direkt aus. Gefrorener Boden belastet Saatgutverteiler nicht mehr direkt.
-- Beim schnellen Einsetzen von Sämaschinen in den Boden entstehen an Scharen, Säaggregaten und Arbeitslagern nur noch halb so viel Verschleiß und Belastung.
-- Bei Sämaschinen hängt der Verschleiß durch Steine jetzt von der Arbeitsstrecke auf steinigem Boden, der Steingröße und der Geschwindigkeit ab. Kurze steinige Abschnitte verursachen beim Einfahren keinen zusätzlichen Verschleiß mehr.
-- Ausgehobene Säschienen und Spurreißer verursachen keinen falschen Säverschleiß mehr. Elektrische und hydraulische Dosierer sowie Verteiler berücksichtigen Saatgutvorrat und Aussaatzeit.
-- Geräteverschraubungen lockern sich schneller bei gefrorenem Boden, überhöhter Arbeitsgeschwindigkeit, Transportvibrationen und beim Schleifen auf befestigten Flächen.
-- Die Sätechnik von POWERCHAIN 800, MaxiRoll 630 Greenline, Finer 6 SL, TopDown 600 und PNEUMATICSTAR-PRO 1200 verschleißt jetzt und kann gewartet werden. Bei einem Ausfall bleibt die Bodenbearbeitung möglich.
-- Fehlende Werkstattsymbole für Dosierantriebe und Gebläse von Sämaschinen ergänzt.
-- Die Fronttanks KUHN TF 1512, HORSCH Partner 1600 FT und SOLÀ AURA haben jetzt eigenen Verschleiß und Wartungsbedarf, einschließlich des Packers, sofern vorhanden.
-- Defekte am Fronttank betreffen nur das Material, das er zuführt. Der KI-Helfer hält an, wenn die Saatgutzufuhr oder eine bereits laufende Düngerzufuhr ausfällt.
-- Sämaschinen und Einzelkornsämaschinen haben jetzt eigene Prüf- und Reparaturpunkte für die jeweils verbauten Säkomponenten.
-- Bauteile von Sämaschinen und Einzelkornsämaschinen können jetzt ersetzt und bis auf die Säschare auch repariert werden. Bei bestimmten Defekten bietet die mobile Werkstatt provisorische Reparaturen an.
-- Mit ads_testLab können Hosts und Administratoren Komponenten und Verbrauchsmaterialien bearbeiten oder Effekte einzeln testen. Die Fahrzeugansicht bündelt ADS-Vorgeschichte, Zugwiderstand der Geräte und Live-Werte für Temperatur, Elektrik und Hydraulik mit temporären Einstellungen pro Fahrzeug. Manuelle Einstellungen lassen sich unten in der Fahrzeugansicht zurücksetzen. Unter Werkzeuge lassen sich Diagnoseberichte durchblättern, aktualisieren und in der Konsole ausgeben. Jedes Verbrauchsmaterial hat eine farbige Statusanzeige. Markierungen zeigen die Schwellenwerte. Die Vorschau vergleicht die Effekte und zeigt, wie Ölstand und Ölqualität die Schmierung beeinflussen.
-- Bei reduziertem oder auf null gesetztem Gaslimit erzeugt das Gaspedal keinen Vollgasrauch mehr.
-- Das HUD zeigt die Gasbegrenzung neben der Motorlast und bei manuellem Vollgas 100 % an. Ein Hinweis erklärt die erste Einstellung. Bei 0 % erscheint eine Warnung, wenn Gas oder Tempomat blockiert sind.
-- Behoben: Bei der Shop-Abholung von Ersatzteilen wurden Teile berechnet, die bei vollem Auslieferungsbereich nicht spawnen konnten; Bestellungen prüfen jetzt vor der Bezahlung den Platz und erstatten nicht geladene Teile.
-- Sämaschinen-Dosierer müssen nicht mehr gereinigt werden. Zu wenig Kettenfett erhöht den Verschleiß mechanischer Dosierantriebe; das Debug-Panel zeigt den Schmiermangel an.
-- Sämaschinen benötigen nur bei hydraulischem Gebläse- oder Dosierantrieb einen kontinuierlichen Ölstrom.
-- Das Debug-Panel zeigt die Faktoren für kaltes und überhitztes Hydrauliköl bei Sämaschinen mit hydraulischem Gebläse- oder Dosierantrieb an.
-- Sämaschinen haben jetzt ein eigenes Symbol, getrennte Reparaturgruppen und eine Einstellung für den Ölbedarf der Hydromotoren.
-- Bauteilprofile und Einstellungen zur Bauweise für Drillmaschinen und Einzelkornsämaschinen hinzugefügt.
-- Behoben: Ja/Nein-Optionen in den Fahrzeugeinstellungen (z. B. Servolenkung nach Herabsetzen des Baujahrs) sprangen auf Nein zurück und ließen sich nicht auf Ja umstellen.
-- Die Diagnose für Rückwärtsarbeit mit abgesenkten Bodenbearbeitungsgeräten bei Bodenkontakt ist jetzt geschwindigkeitsabhängig und erreicht bei 15 km/h 100 %.
-- Die mobile Feld-Servicestation wird nun auf der Karte (Werkzeugsymbol) und im Fahrzeugmenü angezeigt und kann dort zurückgesetzt oder verkauft werden.
-- Farbauswahl für die tragbare DP-18-Ölauffangwanne sowie Kompatibilität mit Unlimited Color Configurations für ADS-Werkzeuge und -Geräte (Fettpresse, Servicekoffer, Feld-Servicestation, Schlagschrauber, Ratsche, Ölfilterzange und Batterietester) hinzugefügt.
-- Bezeichnungen für die Schmierung von Achse und Lenkung in Werkstatt/Aufträgen, Vorschicht-Inspektion und Fettpresse vereinheitlicht.
-- Kabelbaumdefekt am Motor und Vorderachsdefekt führen erst bei 100 % Schadensfortschritt statt bei 75 % zum Motorausfall bzw. zum Blockieren des Rades; die Zwischenschwellen des Kabelbaumdefekts wurden entsprechend angepasst.
-- ADS-Triwall-Teilepalette hinzugefügt: ein palettierter Teilebehälter mit zwei Fächern mit je 12 Plätzen für Teile, Filter, Batterien und 10-L-Flüssigkeitskanister. Lädt auf Wunsch passende Teile automatisch ein, die oben auf den Behälter gelegt werden. Arbeitsaufträge entnehmen automatisch aus Triwall-Behältern in der Nähe. Behälter gibt es im Shop (100) oder mit einer Teilebestellung zur Abholung im Shop (50), und sie können samt Inhalt verkauft werden. Neue Lieferoption „Abholung im Shop (verpackt)“.
+- Sämaschinen, Einzelkornsämaschinen, Säkits und Fronttanks unterstützen jetzt Verschleiß, Ausfälle, Schmierung, Inspektionen und Reparaturen. Einsatzbedingungen und Materialversorgung beeinflussen den Betrieb.
+- Im neuen ADS-Testlabor können Hosts und Administratoren Live-Messwerte prüfen, Bauteile und Verbrauchsmaterialien bearbeiten und Effekte testen.
+- Der 3D-Editor für Wartungspunkte speichert jetzt alle bearbeitbaren Punkte, einschließlich der Schmierstellen.
+- Die neue ADS Tri-Wall-Ersatzteilpalette bietet optionales automatisches Beladen und verpackte Abholung beim Händler. Werkstätten können Teile von Paletten in der Nähe verwenden. (Danke an @Vlandarr)
+- Die mobile Servicestation erscheint jetzt auf der Karte und kann im Fahrzeugmenü zurückgesetzt oder verkauft werden.
+- Farbwahl für die DP-18-Auffangwanne und Unterstützung für Unlimited Color Configurations bei ADS-Geräten und Werkzeugen hinzugefügt.
+- Das HUD zeigt jetzt die Gasbegrenzung an und warnt, wenn 0 % das Beschleunigen oder den Tempomaten blockieren.
+- Geräteschrauben lockern sich schneller bei gefrorenem Boden, überhöhter Arbeitsgeschwindigkeit, Transportvibrationen oder beim Schleifen des Geräts auf Asphalt.
+- Bei Schäden am Motorkabelbaum geht der Motor erst bei 100 % statt 75 % Schadensfortschritt aus. Dieselbe Schwelle gilt für das Blockieren der Räder bei Schäden an der vorderen Antriebsachse.
+- Andere Mods können jetzt abfragen, ob ADS die Motortemperatur steuert.
+- Fehlerhafte Abbuchungen für nicht bereitgestellte Teile beim Händler, ungewolltes Anheben bei manueller Höhensteuerung und zurückspringende Schalter in der Fahrzeugkonfiguration behoben.
+- Tschechische Übersetzung aktualisiert. (Danke an @SniperKittenCZ)
 
 Changelog 0.13.0.2:
-- Aufwand für Hydraulik und KI-Helfer reduziert. Dedizierte Server verzichten auf Ton- und Partikeleffekte. Weit entfernte Fahrzeuge erzeugen keine ADS-Abgase und keinen Kühlerstaub mehr.
-- Rundungsfehler an den Reparaturgrenzen behoben, durch die die Werkstatt im Mehrspielermodus unterschiedliche Reparaturoptionen anzeigen konnte.
-- Weniger wiederholte Mehrspieler-Updates für vollständig verschlissene Teile. Die Kosten für vorbeugende Reparaturen bei der Rückgabe von Leasingfahrzeugen werden jetzt ohne Verzögerung aktualisiert.
-- Behoben: Das USB-Zündschloss der Collector’s Edition umging die ADS-Anlassersimulation, Kalt-/Schwerstarts, Batterie-/Filterprüfungen und Motorschaden-Logik.
-- Behoben: Die KI-Überlastregelung ließ den Tempomaten nach dem Anheben eines Schneidwerks oder Arbeitsgeräts (z. B. beim Courseplay-Selbstentladen) auf der Arbeitsgeschwindigkeit hängen.
-- Behoben: Die KI-Überlastregelung setzte den Tempomaten beim Stoppen des Helfers auf die Höchstgeschwindigkeit des Fahrzeugs zurück statt auf die zuvor eingestellte Geschwindigkeit (wodurch auch Presets von Extended Cruise Control überschrieben wurden).
-- Statusmeldung für Filter bei der Sichtprüfung vor Schichtbeginn präzisiert, Beschreibung beim Verbrauchsmaterialwechsel in der Werkstatt für gebrauchte Lagerteile angepasst sowie den Status „Neu“/„Gebraucht“ in den Info-Anzeigen einzelner Teile und Ersatzteilkisten ergänzt.
-- Die Diebstahlsicherung ist jetzt auch mit Realistic Farm Administration in der Werkstatt verfügbar.
+- Leistung und Mehrspieler-Synchronisierung für Fahrzeuge, Hydraulik und KI-Helfer verbessert.
+- Abweichende Reparaturoptionen im Mehrspielermodus und verzögerte Kostenberechnung für vorbeugende Reparaturen bei der Rückgabe von Mietfahrzeugen behoben.
+- Motorstart mit USB-Zündschloss korrigiert. Nach dem Helfereinsatz wird die vorherige Tempomatgeschwindigkeit wiederhergestellt.
+- Teile und Ersatzteilkisten zeigen jetzt an, ob die Teile neu oder gebraucht sind. Die Werkstatt kennzeichnet gebrauchte Ersatzteile aus dem Lager.
+- Die Diebstahlsicherung ist jetzt auch mit Realistic Farm Administration in der Werkstatt erhältlich. (Danke an @MX5Marc)
+- ADS erfasst jetzt jeden montierten Reifen an Radtraktoren einzeln als ersten Schritt zur Reifensimulation. (Danke an @sammygravano)
 
 Changelog 0.13.0.1:
-- Unterstützung für abnehmbare Frontlader hinzugefügt: Ihre Bauteile verschleißen und können ausfallen, und ihre Gelenke müssen geschmiert werden. Frontlader können geprüft und gewartet werden und behalten ihren Zustand beim Wechsel zwischen Traktoren.
-- Verschleiß und Schmierung von Frontladern und Heckaufhängungen anhand ihrer eigenen Hydrauliklast und Betriebsbedingungen überarbeitet. Wartung, Fuhrparkanzeige und Mehrspielerrückmeldungen für Frontlader verbessert.
-- Laden von Spielständen mit Frontladern aus dem MX Pack korrigiert. Verkauf und Rückgabe von Fahrzeugen sind während laufender Werkstattarbeiten gesperrt.
-- Zusammenarbeit mit Servicepartnern verbessert: Das Berechtigungsfenster aktualisiert sich bei Änderungen. Partner können ausgebaute Verbrauchsteile mitnehmen und Batterien an Fahrzeugen prüfen, die sie warten dürfen.
-- Fehlende Schriftzeichen bei Hydraulikschätzungen und in den Hinweisen zu MoS₂-Fett behoben.
-- Reparaturaufträge: Ein Defekt gilt nicht mehr als behoben, sobald das Teil ausgebaut ist, sondern erst nach dem Einbau eines neuen Teils.
+- Unterstützung für abnehmbare Frontlader mit Verschleiß, Ausfällen, Schmierung, Inspektion und Wartung hinzugefügt. Ihr Zustand bleibt beim Traktorwechsel erhalten.
+- Verschleiß, Wartung und Mehrspielerrückmeldungen für Frontlader und Heckkraftheber verbessert. Laden von Spielständen mit MX Pack-Frontladern korrigiert.
+- Fahrzeuge können während der Werkstattarbeiten nicht mehr verkauft oder zurückgegeben werden.
+- Zugriffsrechte für Servicepartner werden sofort aktualisiert. Berechtigte Partner können ausgebaute Verbrauchsmaterialien mitnehmen und Batterien testen.
+- Bei Reparaturaufträgen gilt ein Defekt erst nach dem Einbau des Ersatzteils als behoben. (Danke an @Ozz-Modding)
+- Fehlende Normalen an den Kollisionsnetzen des Traktorhebers ergänzt. (Danke an @BadPixieDesign)
 
 Changelog 0.13.0.0:
-- Erkannte Defekte bleiben beim ausgebauten Teil gespeichert und werden bei der Auswahl oder beim Wiedereinbau angezeigt. Ein Ersatzteil übernimmt die Defektwarnung des alten Teils nicht mehr.
-- Unterstützung für Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen hinzugefügt: mit Verschleiß, Ausfällen, Inspektionen, Schmierung, Nachziehen von Schraubverbindungen, Wartung, Reparaturen, Garantie, Leasing und Gebrauchtmaschinenhistorie. Eine Schraube mit gebogenem Pfeil markiert den Punkt zum Nachziehen. Feldarbeit und Transport beeinflussen ihren Zustand; bei der Inspektion sind sichtbare Schäden an Arbeitswerkzeugen, verzogene Rahmen und Lecks erkennbar.
-- 3D-Editor für Servicepunkte hinzugefügt, erreichbar über das Fahrzeug-Setup oder mit ads_pointEditor. Positionen werden für passende Konfigurationen gespeichert und können zurückgesetzt werden. Die Schaltfläche „Punkte dieses Fahrzeugs exportieren“ erstellt eine XML-Datei für die aktuelle Konfiguration. Im Mehrspielermodus bearbeiten Administratoren die Punkte; der Server überträgt die Änderungen an die Spieler.
-- Hydraulik-Autogas erhöht die Motordrehzahl, wenn die Hydraulik mehr Leistung benötigt, als im Leerlauf verfügbar ist. Im Fahrzeug-Setup einstellbar oder in der Werkstatt nachrüstbar.
-- Ergebnisse der Vorschicht-Inspektion werden mit der Farm geteilt und in der Werkstatt angezeigt. Der Fortschritt von Zonenprüfungen mit dem Schlagschrauber wird laufend gespeichert.
-- Das Wartungsprotokoll öffnet sich über das Radialmenü des Fahrzeugs, die Vorschicht-Inspektion über das Menü des Schlagschraubers. Bei nahen Maschinen erscheinen Interaktionspunkte über die gesamte Länge.
-- Separate Aktualisierungsintervalle für aktive und abgestellte Maschinen in den Leistungseinstellungen hinzugefügt.
-- Mehrspielerprobleme beim Teileinbau, bei Schlagschrauber-Sitzungen, beim Abbrechen von Aufträgen und beim Zugriff auf Werkzeuge der Feldservicestation nach dem Transport behoben.
-- Kompatibilität mit der Mod Red Diesel von The CMM Farmer, Hydraulikdurchfluss bei teilweiser Joystickbetätigung und Erkennung optionaler integrierter Frontlader korrigiert.
-- Ölzapfpistolen und Schläuche kehren beim Wechsel des Handwerkzeugs in ihre Halterungen zurück.
-- Behoben: Mit aktivierter Superkraft wurde das Fahrzeug in die Hände genommen, sobald der Einbau eines von Hand getragenen Teils abgeschlossen war.
-- Behoben: Filterzange und andere Servicewerkzeuge reagierten nicht, wenn sie in der Nähe eines Tors oder einer Tür aufgenommen wurden; auf einen Servicepunkt gerichtet geht der Klick jetzt an das Werkzeug, sonst öffnet er weiterhin das Tor.
+- Pflüge, Tiefenlockerer, Grubber, Scheibeneggen und Walzen unterstützen jetzt Verschleiß, Ausfälle, Inspektionen, Schmierung, Nachziehen von Schrauben und Reparaturen sowie Garantie, Miete und Gebrauchtgerätehistorie.
+- Erkannte Defekte bleiben dem ausgebauten Teil zugeordnet und werden bei Auswahl oder Wiedereinbau angezeigt.
+- 3D-Editor für Wartungspunkte mit XML-Export hinzugefügt. Fahrzeugeinstellungen gelten jetzt spielstandübergreifend.
+- Die automatische Drehzahlanhebung für die Hydraulik erhöht bei Bedarf die Motordrehzahl und kann in der Werkstatt nachgerüstet werden.
+- Ergebnisse der Prüfung vor Arbeitsbeginn werden mit dem Hof geteilt. Der Prüffortschritt mit dem Schlagschrauber wird je Bereich gespeichert.
+- In den Leistungseinstellungen lassen sich die Aktualisierungsintervalle für aktive und abgestellte Maschinen getrennt einstellen.
+- Servicemenüs und Mehrspielerinteraktionen verbessert. Kompatibilität mit Red Diesel und Hydraulikfluss bei teilweiser Joystickauslenkung korrigiert.
+- Neue Schnittstelle für andere Mods, um bei erkannten Kollisionen ADS-Schäden auszulösen. (Danke an @MX5Marc)
+- Neue Schnittstelle für andere Mods zum Abrufen gespeicherter Werkstattbelege und Prüfergebnisse. (Danke an @MX5Marc)
+- Konflikte zwischen Handwerkzeugen und Türen oder Toren sowie versehentliches Anheben von Fahrzeugen beim Teileeinbau mit aktiver Superkraft behoben. (Danke an @ChineseStuff)
 
 Changelog 0.12.2.2:
 - Die Einstellungen der eigenen Werkstatt (mit Lagerist) bieten jetzt den Modus „Zuerst aus dem Lager“ (aus dem Lager nehmen und fehlende Teile automatisch zukaufen) sowie die Regel „Gebrauchtteile einbauen“ (Nein / Alle / Über 50 % / Über 80 %).
@@ -660,67 +618,46 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.0.3:
-- Les outils à réglage manuel de la hauteur, comme la lame SaMASZ JUMP 320, ne remontent plus tout seuls après avoir été abaissés.
-- Les semoirs et semoirs monograines consomment moins de graisse aux articulations pendant le travail. Les modèles à disques ou rouleaux intégrés en consomment aussi moins pour les roulements.
-- Les sols humides usent moins les doseurs de semences, leurs entraînements mécaniques et les distributeurs. Ils n’affectent plus directement les entraînements électriques ou hydrauliques des doseurs ni les turbines. Le sol gelé n’affecte plus directement les distributeurs de semences.
-- Sur les semoirs, les chocs à l’entrée dans le sol à grande vitesse causent deux fois moins d’usure et de contraintes sur les socs, les éléments semeurs et les roulements des outils.
-- Sur les semoirs, l’usure due aux pierres dépend désormais de la distance parcourue au travail sur sol caillouteux, de la taille des pierres et de la vitesse. Entrer dans une courte zone pierreuse ne provoque plus d’usure supplémentaire.
-- Les barres de semis relevées et les traceurs ne provoquent plus d’usure injustifiée du semoir. Les doseurs électriques et hydrauliques ainsi que les distributeurs tiennent compte des semences disponibles et de la période de semis.
-- Les fixations des outils se desserrent plus vite sur sol gelé, en cas de dépassement de la vitesse de travail, de vibrations pendant le transport ou de frottement sur la chaussée.
-- Les équipements de semis des POWERCHAIN 800, MaxiRoll 630 Greenline, Finer 6 SL, TopDown 600 et PNEUMATICSTAR-PRO 1200 s’usent désormais et peuvent être entretenus. Le travail du sol reste possible en cas de panne du semoir.
-- Correction des icônes manquantes à l’atelier pour les entraînements de doseurs et les turbines des semoirs.
-- Les trémies frontales KUHN TF 1512, HORSCH Partner 1600 FT et SOLÀ AURA ont désormais leur propre usure et leur propre entretien, y compris pour le rouleau si elles en sont équipées.
-- Les pannes de la trémie frontale touchent uniquement le produit qu’elle fournit. L’ouvrier IA s’arrête si l’alimentation en semences ou une alimentation en engrais déjà en cours est interrompue.
-- Les semoirs et les semoirs monograines disposent désormais de points de contrôle et de réparation distincts pour chaque mécanisme de semis installé.
-- Les composants des semoirs et des semoirs monograines peuvent désormais être remplacés et, sauf les socs, réparés. L’atelier mobile propose des réparations provisoires pour certaines pannes.
-- Avec ads_testLab, les hôtes et administrateurs peuvent modifier les composants et consommables ou tester les effets séparément. La vue Véhicule regroupe la génération de l’historique ADS, la résistance à la traction des outils et les mesures thermiques, électriques et hydrauliques en direct avec des réglages temporaires par véhicule. Un bouton en bas de la vue Véhicule rétablit les commandes automatiques. Les outils permettent de consulter les rapports de diagnostic, de les actualiser et de les afficher dans la console. Chaque consommable affiche un seul indicateur coloré de son état. Les graduations indiquent les seuils. L’aperçu compare les effets et montre comment le niveau et la qualité de l’huile influencent la lubrification.
-- Correction de la fumée d’échappement à pleine accélération lorsque la limite est réduite ou réglée à zéro.
-- Le HUD affiche la limite d’accélération à côté de la charge moteur et indique 100 % en cas de dérogation manuelle. Une aide explique le premier réglage. Une alerte signale quand la limite à 0 % bloque l’accélérateur ou le régulateur.
-- Correction du retrait de pièces au magasin facturant des pièces impossibles à faire apparaître lorsque la zone de livraison était pleine : les commandes vérifient désormais la place avant le paiement et remboursent toute pièce qui échoue au chargement.
-- Les doseurs des semoirs n’ont plus besoin d’être nettoyés. Un manque de graisse augmente l’usure de leur entraînement mécanique par chaîne ; le panneau de débogage indique ce manque.
-- Les semoirs ne demandent un débit hydraulique continu que si la turbine ou le doseur est entraîné hydrauliquement.
-- Le panneau de débogage affiche les facteurs d’huile hydraulique froide et de surchauffe pour les semoirs à turbine ou doseur hydraulique.
-- Les semoirs disposent désormais d’une icône dédiée, de groupes de réparation distincts et d’un réglage du débit des moteurs hydrauliques.
-- Ajout de profils de composants et de réglages de configuration pour les semoirs en ligne et monograines.
-- Correction des options Oui/Non dans la configuration des véhicules (comme la direction assistée après abaissement de l’année du modèle) qui revenaient sur Non et ne pouvaient pas passer sur Oui.
-- Le diagnostic du travail en marche arrière avec un outil de travail du sol abaissé et en contact avec le sol dépend désormais de la vitesse et atteint 100 % à 15 km/h.
-- La station de service mobile apparaît désormais sur la carte (icône d’outil) et dans le menu Véhicules, où elle peut être réinitialisée ou vendue.
-- Ajout d'un choix de couleur pour le bac de vidange portable DP-18 et compatibilité avec Unlimited Color Configurations pour les équipements et outils ADS (pompe à graisse, coffret d'outils, station de service de terrain, clé à chocs, cliquet, pince à filtre et testeur de batterie).
-- Uniformisation des libellés de graissage de l'essieu et de la direction entre l'atelier/les contrats, l'inspection avant prise de poste et la pompe à graisse.
-- La défaillance du faisceau moteur et celle du pont avant moteur n’entraînent désormais l’arrêt du moteur ou le blocage de roue qu’à 100 % de progression au lieu de 75 %, avec des seuils intermédiaires ajustés en conséquence pour le faisceau.
-- Ajout de la palette de pièces triple cannelure ADS : un conteneur de stockage palettisé avec deux compartiments de 12 emplacements pour pièces, filtres, batteries et bidons de fluide de 10 L. Peut ranger automatiquement les pièces compatibles posées sur le dessus du conteneur. Les ordres de travail puisent automatiquement dans les conteneurs triple cannelure à proximité. Les conteneurs s'achètent au magasin (100) ou avec une commande de pièces à retirer au magasin (50), et peuvent être vendus avec leur contenu. Ajoute l'option de livraison « Retrait au magasin (emballé) ».
+- Les semoirs, semoirs monograines, kits de semis et trémies frontales bénéficient désormais du suivi de l'usure, des pannes, du graissage, des inspections et des réparations. Les conditions de travail et l'approvisionnement influencent leur fonctionnement.
+- Le nouveau laboratoire de test ADS permet aux hôtes et administrateurs de consulter les mesures en direct, de modifier les composants et les consommables et de tester les effets.
+- L’éditeur 3D de points d’entretien enregistre désormais tous les points modifiables, y compris les points de graissage.
+- Ajout de la palette de pièces ADS Tri-Wall avec chargement automatique facultatif et retrait de commandes emballées au magasin. Les ateliers peuvent utiliser les pièces des palettes à proximité. (Merci à @Vlandarr)
+- La station de service mobile apparaît désormais sur la carte et peut être réinitialisée ou vendue depuis le menu des véhicules.
+- Ajout du choix de couleur pour le bac de vidange DP-18 et de la compatibilité avec Unlimited Color Configurations pour les équipements et outils ADS.
+- Le HUD affiche désormais la limite d'accélération et signale quand une limite de 0 % empêche d'accélérer ou d'utiliser le régulateur de vitesse.
+- Les boulons des outils se desserrent plus vite sur sol gelé, au-delà de la vitesse de travail, sous les vibrations du transport ou si l'outil traîne sur la chaussée.
+- En cas de panne du faisceau moteur ou de l'essieu avant moteur, l'arrêt du moteur ou le blocage des roues ne survient qu'à 100 % de progression de la panne, contre 75 % auparavant.
+- Les autres mods peuvent désormais vérifier si ADS gère la température du moteur.
+- Correction des débits pour les pièces non livrées au magasin, du relevage intempestif des outils en mode manuel et des options qui se réinitialisaient dans la configuration du véhicule.
+- Mise à jour de la traduction tchèque. (Merci à @SniperKittenCZ)
 
 Changelog 0.13.0.2:
-- Réduction des calculs pour l’hydraulique et les ouvriers IA. Les serveurs dédiés ignorent les sons et les particules. Les véhicules éloignés cessent d’émettre les fumées d’échappement et la poussière de radiateur d’ADS.
-- Correction des erreurs d’arrondi près des seuils de réparation qui pouvaient faire varier les options proposées par l’atelier en multijoueur.
-- Réduction des synchronisations répétées des pièces totalement usées en multijoueur et correction du retard d’actualisation des frais de réparation préventive lors de la restitution des véhicules loués.
-- Correction du contacteur à clé USB de l’édition Collector qui contournait la simulation du démarreur ADS, les démarrages à froid/difficiles, les vérifications batterie/filtres et la gestion des pannes moteur.
-- Correction du contrôle de surcharge IA qui maintenait le régulateur de vitesse bloqué à la vitesse de travail de l’outil après avoir relevé la barre de coupe ou l’outil (par exemple lors du déchargement autonome avec Courseplay).
-- Correction du contrôle de surcharge IA qui réinitialisait le régulateur de vitesse à la vitesse maximale du véhicule au lieu de restaurer la vitesse précédemment réglée à l'arrêt de l'ouvrier IA (ce qui écrasait également les préréglages d'Extended Cruise Control).
-- Clarification du libellé d'état des filtres lors du contrôle pré-poste, ajustement de la description en atelier lorsqu'un remplacement de consommable installe une pièce d'occasion du stock, et ajout de l'état Neuf/Occasion dans les panneaux d'information des pièces détachées et cartons.
-- Le système antivol est aussi disponible en atelier avec Realistic Farm Administration.
+- Amélioration des performances et de la synchronisation multijoueur des véhicules, de l'hydraulique et des ouvriers IA.
+- Correction des écarts entre les options de réparation en multijoueur et du retard de mise à jour des frais de réparation préventive à la restitution des véhicules loués.
+- Correction du démarrage avec le contacteur USB et du rétablissement de la vitesse du régulateur après le travail de l'ouvrier IA.
+- Les pièces et les caisses indiquent désormais si les pièces sont neuves ou d'occasion. L'atelier signale les pièces d'occasion prélevées en stock.
+- L'antivol est désormais disponible à l'atelier avec Realistic Farm Administration. (Merci à @MX5Marc)
+- ADS enregistre désormais chaque pneu monté sur les tracteurs à roues, première étape de la simulation des pneus. (Merci à @sammygravano)
 
 Changelog 0.13.0.1:
-- Prise en charge des chargeurs frontaux amovibles : leurs composants s'usent et peuvent tomber en panne, et leurs articulations nécessitent un graissage. Les chargeurs peuvent être inspectés et entretenus et conservent leur état lorsqu'ils changent de tracteur.
-- Ajustement de l'usure et du graissage des chargeurs et des relevages arrière selon leurs propres charges hydrauliques et conditions d'utilisation. Amélioration de l'entretien, de l'affichage dans le parc et des notifications multijoueur des chargeurs.
-- Correction du chargement des sauvegardes avec les chargeurs frontaux du MX Pack. La vente et la restitution des véhicules sont bloquées pendant les travaux en atelier.
-- Amélioration des interactions avec les partenaires d'entretien : la fenêtre des autorisations s'actualise lorsque les accès changent. Les partenaires peuvent récupérer les consommables déposés et tester les batteries des véhicules qu'ils sont autorisés à entretenir.
-- Correction des caractères manquants dans les estimations hydrauliques et les infobulles de la graisse MoS₂.
-- Contrats de réparation : une panne n'est plus considérée comme réparée dès le démontage de la pièce, mais seulement après la pose d'une nouvelle pièce.
+- Prise en charge des chargeurs frontaux amovibles avec usure, pannes, graissage, inspection et entretien. Leur état est conservé lors d'un changement de tracteur.
+- Amélioration de l'usure, de l'entretien et des indications multijoueur des chargeurs et relevages. Correction du chargement des sauvegardes avec les chargeurs MX Pack.
+- Les véhicules ne peuvent plus être vendus ou restitués pendant les travaux en atelier.
+- Les autorisations des partenaires d'entretien sont actualisées immédiatement. Les partenaires autorisés peuvent récupérer les consommables retirés et tester les batteries.
+- Dans les contrats de réparation, la dépose de la pièce défectueuse ne suffit plus. Il faut monter une pièce de remplacement. (Merci à @Ozz-Modding)
+- Correction des normales manquantes sur les maillages de collision du cric pour tracteur. (Merci à @BadPixieDesign)
 
 Changelog 0.13.0.0:
-- Les défauts détectés restent associés à la pièce déposée et sont affichés lors de sa sélection ou de sa repose. La pièce de remplacement ne reprend plus l’avertissement de l’ancienne pièce.
-- Prise en charge des charrues, décompacteurs, cultivateurs, déchaumeurs à disques et rouleaux : usure, pannes, inspections, graissage, resserrage des fixations boulonnées, entretien, réparations, garantie, location et historique du matériel d'occasion. Un boulon avec une flèche courbe indique le point de resserrage. Le travail au champ et le transport influencent leur état ; l'inspection révèle les dégâts visibles sur les outils, les châssis déformés et les fuites.
-- Ajout d'un éditeur 3D des points d'entretien, accessible depuis la configuration du véhicule ou avec ads_pointEditor. Les positions sont enregistrées pour les configurations correspondantes et peuvent être réinitialisées. Le bouton « Exporter les points de ce véhicule » crée un fichier XML pour la configuration actuelle. En multijoueur, les administrateurs modifient les points et le serveur transmet les changements aux joueurs.
-- L'accélérateur automatique hydraulique augmente le régime moteur lorsque le ralenti ne suffit pas à répondre à la demande hydraulique. Réglez-le dans la configuration du véhicule ou faites-le installer à l'atelier.
-- Les résultats de l'inspection avant prise de poste sont partagés avec la ferme et affichés à l'atelier. La progression des inspections par zone à la clé à chocs est enregistrée au fur et à mesure.
-- Le journal d'entretien s'ouvre depuis le menu radial du véhicule et l'inspection avant prise de poste depuis celui de la clé à chocs. Les points d'interaction des machines proches apparaissent sur toute leur longueur.
-- Ajout d'intervalles de simulation distincts pour les machines actives et à l'arrêt dans les paramètres de performance.
-- Correction de problèmes multijoueur liés au montage des pièces, aux interventions à la clé à chocs, à l'annulation des ordres et aux outils de la station de service mobile après transport.
-- Correction de la compatibilité avec le mod Red Diesel de The CMM Farmer, du débit hydraulique avec une commande partielle du joystick et de la détection des chargeurs frontaux intégrés en option.
-- Les pistolets et flexibles de distribution d'huile retournent dans leur support lors d'un changement d'outil à main.
-- Correction : avec la super force activée, le véhicule se retrouvait dans les mains à la fin de la pose d'une pièce portée à la main.
-- Correction : la pince à filtre et les autres outils d'entretien ne réagissaient plus s'ils étaient pris près d'une porte ou d'un portail ; visant un point d'entretien, le clic va désormais à l'outil, ailleurs il ouvre toujours la porte.
+- Ajout de l'usure, des pannes, des inspections, du graissage, du resserrage des boulons et des réparations pour les charrues, décompacteurs, cultivateurs, déchaumeurs à disques et rouleaux. La garantie, la location et l'historique du matériel d'occasion s'appliquent aussi.
+- Les défauts détectés restent associés à la pièce déposée et s'affichent lors de sa sélection ou de son remontage.
+- Ajout d'un éditeur 3D de points d'entretien avec export XML. Les réglages des véhicules sont désormais partagés entre les sauvegardes.
+- L'accélérateur automatique hydraulique augmente le régime moteur selon les besoins et peut être installé en atelier.
+- Les résultats des contrôles avant travail sont partagés avec la ferme. La progression des inspections à la clé à chocs est sauvegardée par zone.
+- Les paramètres de performance permettent de régler séparément les intervalles de mise à jour des machines actives et stationnées.
+- Amélioration des menus d'entretien et des interactions multijoueur. Correction de la compatibilité avec Red Diesel et du débit hydraulique lors d'une inclinaison partielle du joystick.
+- Ajout d'une API permettant aux autres mods d'appliquer des dégâts ADS lors des collisions détectées. (Merci à @MX5Marc)
+- Ajout d'une API permettant aux autres mods de consulter les factures d'atelier et les résultats d'inspection enregistrés. (Merci à @MX5Marc)
+- Correction des conflits entre outils à main et portes ou portails, ainsi que du soulèvement involontaire des véhicules lors du montage de pièces avec la super force activée. (Merci à @ChineseStuff)
 
 Changelog 0.12.2.2:
 - Les paramètres de l’atelier personnel (avec magasinier) incluent désormais le mode « D’abord du stock » (prendre en stock et acheter automatiquement ce qui manque) et la règle « Monter des pièces d’occasion » (Non / Toutes / Plus de 50 % / Plus de 80 %).

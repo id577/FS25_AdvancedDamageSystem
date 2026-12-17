@@ -184,6 +184,10 @@ equal(spec.activeIndicators.battery.breakdownSoundSeverity, P.COLOR_PRIORITY[P.C
     "undervoltage does not increase alternator warning sound severity")
 spec.activeBreakdowns.ENGINE_WIRING_HARNESS_FAILURE = {breakdownProgress = 0.5}
 P.recalculateAndApplyIndicators(vehicle)
+equal(spec.activeIndicators.battery.breakdownSoundSeverity, P.COLOR_PRIORITY[P.COLORS.WARNING],
+    "moderate wiring failure keeps the warning sound severity")
+spec.activeBreakdowns.ENGINE_WIRING_HARNESS_FAILURE.breakdownProgress = 0.75
+P.recalculateAndApplyIndicators(vehicle)
 equal(spec.activeIndicators.battery.breakdownSoundSeverity, P.COLOR_PRIORITY[P.COLORS.CRITICAL],
     "critical wiring failure increases battery warning sound severity")
 

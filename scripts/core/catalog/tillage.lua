@@ -281,6 +281,8 @@ vehicles["basegame:data/vehicles/knoche/crossmax300/crossmax300.xml"] = {
 -- Horsch Kredo 3 power harrow: hydraulic ridge markers.
 vehicles["basegame:data/vehicles/horsch/versa3KR/kredo.xml"] = {
     features = {
+        -- Just above the PTO input, clear of the mounted Versa drill.
+        servicePoints = {inspectionMarker = {0, 0.90, 0.30}},
         hydraulics = {strokeFlowLpm = 20}
     },
     references = {"GIANTS vehicle XML: rigid 3 m power harrow with hydraulic ridge markers"}

@@ -235,7 +235,7 @@ local server = {getIsServer = function() return true end}
 ADS_Utils = {getConnectionUser = function(connection)
     return {getIsMasterUser = function() return connection.admin end}
 end}
-function entityExists(node) return node == first.rootNode or node == peer.rootNode end
+function entityExists(node) return node == first.rootNode or node == peer.rootNode or nodes[node] ~= nil end
 local active
 peer.spec_AdvancedDamageSystem = {adsVehicleCapabilities = {}}
 ADS_Main = {vehicles = {primary = first, secondary = peer}}
@@ -255,7 +255,68 @@ end
 local serverPath = "profile/modSettings/ADS/servicePointsServer.xml"
 switchMission(true)
 local scope, revision = overrides.getEditVersion(first)
-local remoteChanges = {[plug] = {0.12345678912345678, 0.6, 1, anchor = "root"}}
+-- A mixed edit travels through the actual server whitelist, XML, broadcast,
+-- late join and reset. The gun and the visual check can have distinct positions.
+function localToWorld(_, x, y, z) return x, y, z end
+function worldToLocal(_, x, y, z) return x, y, z end
+function getWorldTranslation(node) assert(node == 5); return 1, 0.5, 0 end
+AdvancedDamageSystem.getVehicleCapability = function(_, key) return key == "requiresLubrication" end
+ADS_Consumables.isConsumableApplicable = function(_, key)
+    return key == "motorOil" or key == "chassisLubrication" or key == "battery"
+end
+first.spec_AdvancedDamageSystem.adsVehicleCapabilities.requiresBlowOut = true
+catalog["servicePoints.chassisLubricationMarker"] = {0.8, 0.6, 1}
+catalog["servicePoints.batteryMarker"] = {0.6, 0.7, 0}
+ADS_VehicleProfile.hasServiceAir = function() return true end
+-- This coupling is a live transform outside the vehicle's component hierarchy.
+nodes[6] = {parent = 99, name = "coupling"}
+first.spec_connectionHoses = {targetNodesByType = {airDoubleRed = {{node = 6}}}}
+ADS_VehicleProfile.getRadiatorFanDustEmitters = function()
+    return nil, nil, {{node = 3, offset = {0, 0.9, 0.5}}}
+end
+ADS_FieldServiceSkid = {getDieselTank = function() return 1, 5 end}
+points.getVisualFindings = function() return {{componentId = "alternator"}} end
+points.resetGeometryCache(first)
+local originalRadius = points.getBlowOutZones(first).radiator[2].radius
+local remoteChanges = {
+    [plug] = {0.12345678912345678, 0.6, 1, anchor = "root"},
+    ["manual/inspection/marker"] = {2, 1, 0, anchor = "root"},
+    ["manual/battery/marker"] = {3, 1, 0, anchor = "root"},
+    ["grease/chassisLubrication/check"] = {4, 1, 0, anchor = "root"},
+    ["grease/chassisLubrication/marker"] = {5, 1, 0, anchor = "root"},
+    ["air/supply/marker"] = {6, 1, 0, anchor = "root/external"},
+    ["fuel/diesel/fill"] = {7, 1, 0, anchor = anchor},
+    ["blowOut/radiator/1"] = {0, 1, -8, anchor = "root"},
+    ["blowOut/radiator/2"] = {9, 1, 0, anchor = overrides.getAnchor(first, 3)},
+    ["blowOut/airIntake/1"] = {10, 1, 0, anchor = "root"},
+    ["finding/alternator/marker"] = {11, 1, 0, anchor = "root"}
+}
+local function verifyMixedEdit()
+    assert(points.getInspectionOffset(first)[1] == 2)
+    local battery, batteryReach = points.getInspectionPointOffset(first, "battery")
+    assert(battery[1] == 3 and batteryReach == battery)
+    local check, access = points.getInspectionPointOffset(first, "chassisLubrication", true)
+    assert(check[1] == 4 and access[1] == 5)
+    assert(points.getLubricationPointOffset(first, "chassisLubrication")[1] == 5)
+    assert(points.isLubricationPointWithinReach(first, "chassisLubrication", 5, 1, 0))
+    assert(not points.isLubricationPointWithinReach(first, "chassisLubrication", 0.8, 0.6, 1))
+    local supply = points.getAirSupplyOffset(first)
+    assert(supply[1] == 6 and supply.node == first.rootNode and supply.saveAnchor == "root/external")
+    assert(points.getEditableOffset(first, "air/supply/marker").node == 6)
+    assert(points.getFuelInteractionOffset(first, 5)[1] == 7)
+    local zones = points.getBlowOutZones(first)
+    assert(zones.sides[1] == "rear" and zones.radiator[2].radius == originalRadius)
+    assert(zones.radiator[2].offset.node == 3 and zones.radiator[2].source == "fan")
+    assert(points.getBlowOutZoneAt(first, 9, 1, 0) == "radiator")
+    assert(points.getBlowOutZoneAt(first, 10, 1, 0) == "airIntake")
+    assert(points.getFindingOffset(first, "alternator")[1] == 11)
+    assert(points.getEditableOffset(first, "grease/chassisLubrication/marker")[1] == 0.8)
+    assert(points.getEditableOffset(first, "blowOut/radiator/2")[1] == 0)
+end
+for _, id in ipairs({"manual/unknown/marker", "finding/unknown/marker", "grease/battery/marker",
+        "blowOut/radiator/3", "blowOut/radiator/01", "fuel/petrol/fill"}) do
+    assert(points.getEditableOffset(first, id) == nil, id)
+end
 deliver(event.newRequest(first, scope, revision, remoteChanges, 1), requester)
 assert(requester.reply.result == overrides.RESULT.DENIED and files[serverPath] == nil and broadcast == nil)
 requester.admin = true
@@ -279,6 +340,7 @@ deliver(event.newRequest(first, scope, revision, remoteChanges, 7), requester)
 assert(requester.reply.result == overrides.RESULT.OK and requester.reply.revision == 1 and files[serverPath] ~= nil)
 assert(points.getDrainOffset(first, "motorOil")[1] == remoteChanges[plug][1])
 assert(points.getDrainOffset(peer, "motorOil")[1] == remoteChanges[plug][1])
+verifyMixedEdit()
 local applied, appliedReply = assert(broadcast), requester.reply
 deliver(event.newRequest(first, scope, revision, nil, 8), requester)
 assert(requester.reply.result == overrides.RESULT.STALE and broadcast == applied)
@@ -295,6 +357,8 @@ assert(select(2, overrides.getEditVersion(first)) == 1)
 switchMission(true)
 assert(points.getDrainOffset(first, "motorOil")[1] == remoteChanges[plug][1])
 assert(files[path][root .. "#version"] == 2)
+points.resetGeometryCache(first)
+verifyMixedEdit()
 local initial = {}
 overrides.synchronize({sendEvent = function(_, message) initial[#initial + 1] = message end})
 assert(#initial == 2)
@@ -334,6 +398,7 @@ deliver(initial[2], requester)
 assert(not overrides.canSave(first), "a client cannot mark synchronization complete")
 deliver(initial[2], server)
 assert(overrides.canSave(first) and points.getDrainOffset(first, "motorOil")[1] == remoteChanges[plug][1])
+verifyMixedEdit()
 assert(not overrides.save(first, nil), "a connected administrator must request the server write")
 local outgoing
 local beforeRequest = files[serverPath]
@@ -344,6 +409,8 @@ assert(overrides.requestChange(first, scope, 0, nil, 13) == nil)
 assert(outgoing.vehicle == first and outgoing.points == nil and outgoing.requestId == 13)
 assert(files[serverPath] == beforeRequest and points.getDrainOffset(first, "motorOil")[1] == remoteChanges[plug][1])
 deliver(cleared, server)
+assert(points.getLubricationPointOffset(first, "chassisLubrication")[1] == 0.8)
+assert(points.getBlowOutZones(first).radiator[2].offset[1] == 0)
 deliver(initial[1], server)
 assert(points.getDrainOffset(first, "motorOil")[1] == 0, "old positions cannot reappear after a reset")
 connectClient(true)

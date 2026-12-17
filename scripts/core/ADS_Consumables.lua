@@ -34,6 +34,8 @@
 -- CLOGGING_SPEED scales both exterior channels, independently of filter wear.
 -- Both channels share total environment multipliers; harvesting supersedes field work.
 -- Mechanical seed-meter drives use the existing grease gun and grease grades.
+-- Front hoppers retain chain grease across saves and joins even while the
+-- receiving client still has the factory meter drive.
 -- Standalone drills and planters have separate working joint and bearing
 -- grease rates. Optional seeding kits retain their host implement's rates.
 -- LUBRICATION_DRYING_SPEED scales grease loss while the engine runs. Engine-off
@@ -132,11 +134,14 @@ M.REPLACEABLE_KEYS = {
 local standardGreaseKeys = {"implementJointLubrication", "implementBearingLubrication"}
 M.IMPLEMENT_LUBRICATION_KEYS = {"implementJointLubrication", "implementBearingLubrication", "implementChainLubrication"}
 
--- Use native specializations for the wire layout. Player overrides and client
--- construction data may still be loading when the initial stream arrives.
+-- Reserve the chain slot by machine identity, independent of drive overrides.
+-- Front hoppers have a meter but no native sowing specialization.
 local function implementGreaseKeys(vehicle)
-    return (vehicle.spec_sowingMachine ~= nil or vehicle.spec_planter ~= nil)
-        and M.IMPLEMENT_LUBRICATION_KEYS or standardGreaseKeys
+    if vehicle.spec_sowingMachine ~= nil or vehicle.spec_planter ~= nil
+        or ADS_ImplementState.isFrontHopperModel(vehicle) then
+        return M.IMPLEMENT_LUBRICATION_KEYS
+    end
+    return standardGreaseKeys
 end
 M.IMPLEMENT_FASTENERS_KEY = "implementFasteners"
 M.FASTENERS_KEYS = {

@@ -296,7 +296,8 @@ local savedOverrides = ADS_ServicePointOverrides
 ADS_ServicePointOverrides = {
     pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
     resolve = function(target, id, base, defaultsOnly)
-        assert(target == loader and id == "grease/implementJointLubrication/marker")
+        assert((target == loader and id == "grease/implementJointLubrication/marker")
+            or (target == cultivator and id == "grease/implementBearingLubrication/marker"))
         if defaultsOnly then return base end
         return {base[1] + 0.1, base[2], base[3], node = base.node}
     end
@@ -306,6 +307,11 @@ assert(editorDefault == marker, "the editor validates the native boom anchor")
 local editableMark, editableReach = SP.getInspectionPointOffset(loader, JOINT)
 assert(math.abs(editableMark[1] - marker[1] - 0.1) < 1e-6 and editableReach == editableMark,
     "editing the grease point moves the inspection marker and its reach together")
+local baseBearing = SP.getEditableOffset(cultivator, "grease/implementBearingLubrication/marker")
+local movedBearing, movedReach = SP.getLubricationPointOffset(cultivator, BEARING)
+assert(movedBearing == movedReach and movedBearing.node == baseBearing.node
+    and math.abs(movedBearing[1] - baseBearing[1] - 0.1) < 1e-6,
+    "tillage bearing edits move the gun target and reach on the same roller support")
 ADS_ServicePointOverrides = savedOverrides
 x, y, z = SP.getOffsetPosition(loader, marker)
 local loaderGrease = ADS_Consumables.getConsumableState(loader, JOINT)

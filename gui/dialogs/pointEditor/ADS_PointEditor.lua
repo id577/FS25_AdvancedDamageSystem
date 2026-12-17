@@ -2,7 +2,8 @@
 --                      POINT EDITOR
 -- ==========================================================
 -- Client-only screen. Edits a preview draft and waits for the authoritative
--- response before accepting a save or reset. Exports confirmed positions.
+-- response before accepting a save or reset. Every row carries all its persisted
+-- roles. A draft is submitted as a whole. Exports confirmed positions.
 ADS_PointEditor = ADS_PointEditor or {}
 local M = ADS_PointEditor
 local screenMt = Class(M, ScreenElement)
@@ -32,6 +33,7 @@ local POINT_NAMES = {
     loaderLubrication = "ads_inspection_lubrication_loader", workUnitLubrication = "ads_inspection_lubrication_work_unit",
     implementJointLubrication = "ads_lubrication_point_implement_joints",
     implementBearingLubrication = "ads_lubrication_point_implement_bearings",
+    implementChainLubrication = "ads_lubrication_point_seed_chain",
     implementFasteners = "ads_fasteners_point_implement"
 }
 
@@ -73,12 +75,12 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
     local function samePosition(a, b)
         if a == b then return true end
         if a == nil or b == nil then return false end
-        return (a.node or vehicle.rootNode) == (b.node or vehicle.rootNode)
+        return a.saveAnchor == b.saveAnchor and (a.node or vehicle.rootNode) == (b.node or vehicle.rootNode)
             and a[1] == b[1] and a[2] == b[2] and a[3] == b[3]
     end
     -- One editable row for roles that share both the original and the current
     -- position. Keep the IDs of all those roles when saving the row.
-    local function addRoles(group, label, icon, family, key, candidates)
+    local function addRoles(group, label, icon, family, key, candidates, radius)
         local rows = {}
         for _, candidate in ipairs(candidates) do
             local offset = candidate[2]
@@ -97,7 +99,7 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
                     shared.ids[#shared.ids + 1] = id
                     if candidate[4] ~= nil then shared.label = label .. " · " .. editorText(candidate[4]) end
                 else
-                    local point = add(group, label, offset, icon, candidate[3])
+                    local point = add(group, label, offset, icon, candidate[3], radius)
                     if point ~= nil then
                         point.offset, point.defaultOffset, point.ids = offset, default, {id}
                         rows[#rows + 1] = point
@@ -107,8 +109,9 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
         end
     end
 
-    local inspectionMarker = service.getInspectionOffset(vehicle)
-    add("inspection", text("ads_inspection_manual"), inspectionMarker, hud.getPointIconPath("inspection", vehicle))
+    local inspectionMarker = service.getInspectionOffset(vehicle, defaultsOnly)
+    addRoles("inspection", text("ads_inspection_manual"), hud.getPointIconPath("inspection", vehicle),
+        "manual", "inspection", {{"marker", inspectionMarker}})
     for _, key in ipairs(service.DRAIN_KEYS) do
         local name = text(ADS_Consumables.getConsumableNameKey(vehicle, key, FLUID_NAMES[key]))
         local icon = hud.getPointIconPath(key)
@@ -126,8 +129,9 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
     end
     local _, fuelNode = ADS_FieldServiceSkid.getDieselTank(vehicle)
     if fuelNode ~= nil then
-        add("fluids", text("ads_vs_value_diesel"), service.getFuelInteractionOffset(vehicle, fuelNode),
-            hud.getPointIconPath("diesel"), "fill")
+        local fuel = service.getFuelInteractionOffset(vehicle, fuelNode, defaultsOnly)
+        addRoles("fluids", text("ads_vs_value_diesel"), hud.getPointIconPath("diesel"),
+            "fuel", "diesel", {{"fill", fuel, "fill"}})
     end
 
     for _, key in ipairs(ADS_Consumables.FIELD_FILTER_KEYS) do
@@ -143,24 +147,24 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
         seenPoints[key] = true
         local group = service.isLubricationPointKey(key) and "grease"
             or (key == "airFilter" and "filters" or "inspection")
-        local check = service.getInspectionPointOffset(vehicle, key, true)
+        local check = service.getInspectionPointOffset(vehicle, key, true, defaultsOnly)
         local icon = hud.getPointIconPath(key)
-        add(group, text(POINT_NAMES[key]), check, icon)
         if group == "grease" then
-            local grease = service.getLubricationPointOffset(vehicle, key)
-            if not samePosition(grease, check) then add(group, text(POINT_NAMES[key]), grease, icon, "reach") end
+            local grease = service.getLubricationPointOffset(vehicle, key, defaultsOnly)
+            addRoles(group, text(POINT_NAMES[key]), icon, "grease", key,
+                {{"check", check}, {"marker", grease, "reach"}})
+        else
+            addRoles(group, text(POINT_NAMES[key]), icon, "manual", key, {{"marker", check}})
         end
     end
     for _, key in ipairs(service.LUBRICATION_POINT_KEYS or {}) do
         if not seenPoints[key] then
             local grease = service.getLubricationPointOffset(vehicle, key, defaultsOnly)
-            if key == "implementJointLubrication" and ADS_ImplementState ~= nil
-                and ADS_ImplementState.isDetachedFrontLoader(vehicle) then
-                addRoles("grease", text("ads_inspection_lubrication_loader"),
-                    "images/icons/service/consumables/loaderLubrication.dds", "grease", key, {{"marker", grease}})
-            else
-                add("grease", text(POINT_NAMES[key] or key), grease, hud.getPointIconPath(key))
-            end
+            local loader = key == "implementJointLubrication" and ADS_ImplementState ~= nil
+                and ADS_ImplementState.isDetachedFrontLoader(vehicle)
+            local label = loader and "ads_inspection_lubrication_loader" or POINT_NAMES[key] or key
+            local icon = loader and "images/icons/service/consumables/loaderLubrication.dds" or hud.getPointIconPath(key)
+            addRoles("grease", text(label), icon, "grease", key, {{"marker", grease}})
         end
     end
     if service.getImplementFastenersOffset ~= nil then
@@ -175,14 +179,15 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
             {{"marker", marker}}
         )
     end
-    local airOutlet = service.getAirSupplyOffset(vehicle)
-    add("air", text("ads_air_supply_point"), airOutlet, hud.getPointIconPath("airSupply"))
-    local airZones = service.getBlowOutZones(vehicle)
+    local airOutlet = service.getAirSupplyOffset(vehicle, defaultsOnly)
+    addRoles("air", text("ads_air_supply_point"), hud.getPointIconPath("airSupply"),
+        "air", "supply", {{"marker", airOutlet}})
+    local airZones = service.getBlowOutZones(vehicle, defaultsOnly)
     for _, key in ipairs(service.BLOW_OUT_ZONE_KEYS) do
         local spheres = airZones ~= nil and airZones[key] or {}
         for index, sphere in ipairs(spheres) do
-            add("air", text(POINT_NAMES[key]) .. (#spheres > 1 and " " .. index or ""),
-                sphere.offset, hud.getPointIconPath(key), "blowOut", sphere.radius)
+            addRoles("air", text(POINT_NAMES[key]) .. (#spheres > 1 and " " .. index or ""),
+                hud.getPointIconPath(key), "blowOut", key, {{tostring(index), sphere.offset, "blowOut"}}, sphere.radius)
         end
     end
     for _, zone in ipairs(ADS_Maintenance.getInspectionZones(vehicle)) do
@@ -193,8 +198,9 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
     for _, finding in ipairs(service.getVisualFindings(vehicle)) do
         local def = ADS_Components.getComponentDefinition(finding.componentId)
         local name = finding.componentNameKey or (def ~= nil and def.name) or finding.textKey
-        add("zones", text(name), service.getFindingOffset(vehicle, finding.componentId),
-            hud.getFindingIconPath(finding.componentId), "finding")
+        local marker = service.getFindingOffset(vehicle, finding.componentId, defaultsOnly)
+        addRoles("zones", text(name), hud.getFindingIconPath(finding.componentId),
+            "finding", finding.componentId, {{"marker", marker, "finding"}})
     end
     return points, offsetsById
 end
@@ -271,7 +277,14 @@ local function collectEditablePoints(self)
     end
     local points = collectPoints(self.vehicle, false, defaults)
     for _, point in ipairs(points) do
-        if self.canSavePoints and point.ids ~= nil then point.saveAnchor = overrides.getAnchor(self.vehicle, point.sourceNode) end
+        if self.canSavePoints then
+            point.saveAnchor = point.offset.saveAnchor or overrides.getAnchor(self.vehicle, point.sourceNode)
+            if point.saveAnchor == overrides.EXTERNAL_ANCHOR then
+                local root = self.vehicle.rootNode
+                point.original = {localToLocal(point.sourceNode, root, unpack(point.original))}
+                point.sourceNode = root
+            end
+        end
     end
     return points
 end
@@ -530,9 +543,14 @@ function M:onSavePoints()
     if not self.canSavePoints or self.drag ~= nil or self.pendingChange ~= nil or not M.isUsable(self.vehicle) then return end
     local changes = {}
     for _, point in ipairs(self.points) do
-        if point.saveAnchor ~= nil and hasDraftChange(point) then
+        if hasDraftChange(point) then
+            if point.saveAnchor == nil then
+                self.statusText:setText(editorText("saveUnavailable"))
+                return
+            end
+            local x, y, z = ADS_PointEditorScene.getSavePosition(point)
             for _, id in ipairs(point.ids) do
-                changes[id] = {point.xyz[1], point.xyz[2], point.xyz[3], anchor = point.saveAnchor}
+                changes[id] = {x, y, z, anchor = point.saveAnchor}
             end
         end
     end
