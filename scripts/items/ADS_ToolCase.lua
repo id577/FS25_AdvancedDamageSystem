@@ -303,10 +303,13 @@ end
 function M.getLookAction(player)
     -- The wheel may extend beyond the collision shape of the case.
     local case = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getOpenCase(player) or M.getAimedCase(player)
-    -- Only the case opens and closes; the station's locker has no lid.
+    -- The case opens and closes, and the service cart's drawer; the field
+    -- service station's locker has no lid.
     if case ~= nil and getSpec(case) ~= nil then
         return case, case[SPEC].open and "ads_tool_case_close" or "ads_tool_case_open"
     end
+    local key = case ~= nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.getDrawerTextKey(case, player) or nil
+    if key ~= nil then return case, key end
 end
 
 function lookActivatable:getIsActivatable()
@@ -322,7 +325,30 @@ end
 
 function lookActivatable:run()
     local case = M.getLookAction(g_localPlayer)
-    if case ~= nil then M.request(case, M.ACTION.TOGGLE) end
+    if case == nil then return end
+    if getSpec(case) ~= nil then
+        M.request(case, M.ACTION.TOGGLE)
+    else
+        ADS_FieldServiceSkid.toggleDrawer(case, g_localPlayer)
+    end
+end
+
+--- Client: the open action is offered while a case or another owner of a
+--- look action (the service cart's drawer) exists.
+function M.addLookClient(vehicle)
+    if not vehicle.isClient or g_currentMission == nil or g_currentMission.activatableObjectsSystem == nil then return end
+    if next(clients) == nil then
+        g_currentMission.activatableObjectsSystem:addActivatable(lookActivatable)
+    end
+    clients[vehicle] = true
+end
+
+function M.removeLookClient(vehicle)
+    if not clients[vehicle] then return end
+    clients[vehicle] = nil
+    if next(clients) == nil and g_currentMission ~= nil and g_currentMission.activatableObjectsSystem ~= nil then
+        g_currentMission.activatableObjectsSystem:removeActivatable(lookActivatable)
+    end
 end
 
 function M.getMarker(case, player)
@@ -604,11 +630,7 @@ function M:onRegistered()
         self[SPEC].spawnToolSet = false
         M.spawnToolSet(self)
     end
-    if not self.isClient or g_currentMission.activatableObjectsSystem == nil then return end
-    if next(clients) == nil then
-        g_currentMission.activatableObjectsSystem:addActivatable(lookActivatable)
-    end
-    clients[self] = true
+    M.addLookClient(self)
 end
 
 function M:onDelete()
@@ -619,11 +641,7 @@ function M:onDelete()
     -- Stored tools are put beside the case (sold, reset or removed).
     if ADS_VehicleToolBox ~= nil then ADS_VehicleToolBox.onVehicleDelete(self) end
     if self.isClient and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
-    if not clients[self] then return end
-    clients[self] = nil
-    if next(clients) == nil and g_currentMission ~= nil and g_currentMission.activatableObjectsSystem ~= nil then
-        g_currentMission.activatableObjectsSystem:removeActivatable(lookActivatable)
-    end
+    M.removeLookClient(self)
 end
 
 function M:saveToXMLFile(xml, key)

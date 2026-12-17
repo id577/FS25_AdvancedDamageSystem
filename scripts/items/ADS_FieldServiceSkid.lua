@@ -20,8 +20,8 @@
 -- storage only: every mount, filler, display or switch the vehicle XML does
 -- not map is simply absent. Instead of the two-sided locker it has two
 -- compartments (CART_COMPARTMENTS): tools in its drawer, reached from the
--- drawer front while the drawer is open (cartDrawer, opened and closed at
--- its pull like the work light switch), and everything else in one storage
+-- drawer front while the drawer is open (cartDrawer, opened and closed near
+-- its pull with the 620's open action), and everything else in one storage
 -- the whole cart reaches from any side, which also takes medium and large
 -- parts boxes. Its stored items are shown on the cart (CART DISPLAYS): the
 -- case tools in the drawer's foam pockets, jumper cables coiled on the hook,
@@ -546,16 +546,15 @@ end
 -- The service cart's drawer slides out of the drawer front, its slide rails
 -- (cartDrawerSlide) half as far. The server owns the open state (not saved:
 -- a loaded cart starts closed); the pose follows it on every machine
--- (onUpdate). Opened and closed at its pull.
+-- (onUpdate). Opened and closed within reach of its pull, also with a tool
+-- in the hands to put away.
 
-local function getDrawerPosition(station, player, forDisplay)
+local function getDrawerPosition(station, player)
     local spec = station[SPEC]
-    if spec.drawerHandle == nil or not M.canUseSupply(station, player) or player:getAreHandsHoldingObject() then
-        return nil
-    end
-    local distance, x, y, z = getDistanceToNode(player, spec.drawerHandle)
-    if distance == nil or (not forDisplay and distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH) then return nil end
-    return distance, x, y, z
+    if spec.drawerHandle == nil or not M.canUseSupply(station, player) then return nil end
+    local distance = getDistanceToNode(player, spec.drawerHandle)
+    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH then return nil end
+    return distance
 end
 
 local function applyDrawerPose(station)
@@ -583,30 +582,26 @@ function M.setDrawerOpenServer(station, player, open)
     return true
 end
 
-local function getDrawerPoint(station, player, limits)
-    local distance, x, y, z = getDrawerPosition(station, player, true)
-    if distance == nil then return nil end
-    local offset = getAimOffset(player, x, y, z)
-    local open = station[SPEC].drawerOpen
-    return {
-        drawerStation = station, drawerOpen = open, distance = distance, x = x, y = y, z = z,
-        aimOffset = offset, aimed = offset <= limits.HOLDER_AIM_RADIUS and distance <= limits.LOCKER_REACH,
-        icon = "images/icons/service/toolCase.dds",
-        title = g_i18n:getText(open and "ads_service_cart_drawer_close" or "ads_service_cart_drawer_open"),
-    }
+--- l10n key of the drawer action ("Open drawer"/"Close drawer") for a player
+--- within reach of the cart's drawer pull, else nil. Shown like the 620's
+--- open action, as a plain action prompt (ADS_ToolCase look action).
+function M.getDrawerTextKey(station, player)
+    if not M.isStation(station) or getDrawerPosition(station, player) == nil then return nil end
+    return station[SPEC].drawerOpen and "ads_service_cart_drawer_close" or "ads_service_cart_drawer_open"
+end
+
+--- Client: open a shut drawer, close an open one.
+function M.toggleDrawer(station, player)
+    if M.getDrawerTextKey(station, player) == nil then return end
+    local open = not station[SPEC].drawerOpen
+    if station.isServer then
+        M.setDrawerOpenServer(station, player, open)
+    else
+        ADS_FieldServiceSkidDrawerEvent.sendRequest(station, open)
+    end
 end
 
 function M.activateHolderPoint(player, point)
-    if point.drawerStation ~= nil then
-        if getDrawerPosition(point.drawerStation, player) == nil then return end
-        local open = not point.drawerOpen
-        if point.drawerStation.isServer then
-            M.setDrawerOpenServer(point.drawerStation, player, open)
-        else
-            ADS_FieldServiceSkidDrawerEvent.sendRequest(point.drawerStation, open)
-        end
-        return
-    end
     if point.station ~= nil then
         if getLightSwitchPosition(point.station, player) == nil then return end
         local on = not point.lightOn
@@ -662,11 +657,6 @@ function M.getHolderPoints(player, station)
     if light ~= nil then
         if light.aimed and (best == nil or light.aimOffset < best.aimOffset) then best = light end
         points[#points + 1] = light
-    end
-    local drawer = getDrawerPoint(station, player, ADS_Config.FIELD_SERVICE_SKID)
-    if drawer ~= nil then
-        if drawer.aimed and (best == nil or drawer.aimOffset < best.aimOffset) then best = drawer end
-        points[#points + 1] = drawer
     end
     return points, best
 end
@@ -1343,6 +1333,7 @@ function M:onRegistered()
         end
     end
     stations[self] = true
+    if spec.drawer ~= nil then ADS_ToolCase.addLookClient(self) end
 end
 
 function M:onUpdate(dt)
@@ -1370,6 +1361,7 @@ end
 function M:onDelete()
     stations[self] = nil
     M.clearCartVisuals(self)
+    if ADS_ToolCase ~= nil then ADS_ToolCase.removeLookClient(self) end
     ADS_MobileCharger.removeCables(self, self[SPEC].chargerLeads)
     if self.isClient and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
     -- Stored items are put beside the skid (sold, reset or removed).

@@ -160,6 +160,13 @@ assert(Box.getSlots(cart)[1] == wrench)
 -- From the back the storage stays in reach while the drawer is open.
 at(-1.0, 0, 0)
 assert(select(1, Box.getSlotRange(cart, player)) == toolSlots + 1)
+-- The open action shows near the pull, also with a tool in the hands to put away.
+assert(ADS_FieldServiceSkid.getDrawerTextKey(cart, player) == "ads_service_cart_drawer_close")
+player.getAreHandsHoldingObject = function() return true end
+assert(ADS_FieldServiceSkid.getDrawerTextKey(cart, player) ~= nil)
+player.getAreHandsHoldingObject = function() return false end
+at(5, 0, 0)
+assert(ADS_FieldServiceSkid.getDrawerTextKey(cart, player) == nil)
 -- Out of reach of the pull, the drawer does not move.
 at(5, 0, 0)
 assert(not ADS_FieldServiceSkid.setDrawerOpenServer(cart, player, false) and spec.drawerOpen)
