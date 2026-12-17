@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Valigetta portatile con otto scomparti universali per attrezzi e materiali di manutenzione"/>
         <text name="ads_field_service_skid_name" text="Stazione di servizio mobile ADS"/>
         <text name="ads_field_service_skid_function" text="Stazione trasportabile per rabboccare fluidi, rifornire di gasolio, pulire ad aria e caricare batterie. Si può fissare con cinghie durante il trasporto. Raccoglie anche olio e refrigerante esausti."/>
+        <text name="ads_service_cart_name" text="Carrello di servizio ADS"/>
+        <text name="ads_service_cart_function" text="Carrello a spinta con cassetto per gli attrezzi e ripiani per ricambi, filtri, batterie e taniche di fluidi. Gli attrezzi riposti stanno nella spugna del cassetto e i ricambi sui ripiani. Spingilo fino alla macchina per avere attrezzi e ricambi a portata di mano."/>
+        <text name="ads_service_cart_drawer_store" text="Riponi nel cassetto (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Metti sul carrello (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Apri cassetto"/>
+        <text name="ads_service_cart_drawer_close" text="Chiudi cassetto"/>
         <text name="ads_field_service_skid_locker_store" text="Riponi nell'armadietto della stazione (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Pallet ricambi a tripla onda ADS"/>
         <text name="ads_triwall_pallet_function" text="Scatola di cartone su pallet a blocchi con un vano separato da 12 posti per lato per ricambi, filtri, batterie, taniche (niente attrezzi). Gli oggetti lasciati sopra vengono riposti automaticamente"/>

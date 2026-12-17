@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Tragbarer Koffer mit acht universellen Plätzen für Werkzeuge und Wartungsbedarf"/>
         <text name="ads_field_service_skid_name" text="ADS-Feldservicestation"/>
         <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern. Nimmt auch Altöl und altes Kühlmittel auf."/>
+        <text name="ads_service_cart_name" text="ADS-Servicewagen"/>
+        <text name="ads_service_cart_function" text="Schiebewagen mit Schublade für Werkzeug und Ablagen für Ersatzteile, Filter, Batterien und Flüssigkeitskanister. Eingelagertes Werkzeug liegt im Schaumstoff der Schublade, Teile auf den Ablagen. Zur Maschine schieben und Werkzeug und Teile griffbereit haben."/>
+        <text name="ads_service_cart_drawer_store" text="In die Schublade legen (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Auf den Wagen legen (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Schublade öffnen"/>
+        <text name="ads_service_cart_drawer_close" text="Schublade schließen"/>
         <text name="ads_field_service_skid_locker_store" text="In den Stationsschrank legen (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS-Triwall-Teilepalette"/>
         <text name="ads_triwall_pallet_function" text="Karton auf einer Blockpalette mit einem eigenen Fach mit 12 Plätzen auf jeder Seite für Teile, Filter, Batterien, Kanister (keine Werkzeuge). Oben abgelegte Gegenstände werden automatisch eingelagert"/>

@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Kannettava laukku, jossa on kahdeksan yleiskäyttöistä paikkaa työkaluille ja huoltotarvikkeille"/>
         <text name="ads_field_service_skid_name" text="ADS-kenttähuoltoasema"/>
         <text name="ads_field_service_skid_function" text="Siirrettävä asema nesteiden täyttöön, dieselin tankkaukseen, paineilmapuhdistukseen ja akkujen lataukseen. Voidaan sitoa liinoilla kuljetusta varten. Kerää myös käytettyä öljyä ja jäähdytysnestettä."/>
+        <text name="ads_service_cart_name" text="ADS-huoltokärry"/>
+        <text name="ads_service_cart_function" text="Työntökärry, jossa on laatikko työkaluille ja hyllyt varaosille, suodattimille, akuille ja nestekanistereille. Säilötyt työkalut ovat laatikon vaahtomuovissa ja osat hyllyillä. Työnnä se koneen luo, niin työkalut ja osat ovat käden ulottuvilla."/>
+        <text name="ads_service_cart_drawer_store" text="Laita laatikkoon (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Laita kärryyn (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Avaa laatikko"/>
+        <text name="ads_service_cart_drawer_close" text="Sulje laatikko"/>
         <text name="ads_field_service_skid_locker_store" text="Laita aseman kaappiin (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS-varaosalava (kolmikerroksinen pahvi)"/>
         <text name="ads_triwall_pallet_function" text="Pahvilaatikko harkkolavalla, jonka kummallakin sivulla on erillinen 12 paikan lokero osille, suodattimille, akuille, kanistereille (ei työkaluille). Päälle pudotetut tavarat varastoidaan automaattisesti"/>

@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Переносной чемодан с восемью универсальными слотами для инструментов и сервисных предметов"/>
         <text name="ads_field_service_skid_name" text="Выездная сервисная станция ADS"/>
         <text name="ads_field_service_skid_function" text="Переносная станция для доливки жидкостей, заправки дизелем, продувки и зарядки аккумуляторов. При перевозке крепится ремнями. Принимает отработанное масло, антифриз и смесь."/>
+        <text name="ads_service_cart_name" text="Сервисная тележка ADS"/>
+        <text name="ads_service_cart_function" text="Тележка с ящиком для инструментов и полками для запчастей, фильтров, аккумуляторов и канистр с жидкостями. Инструменты лежат в ложементе ящика, запчасти — на полках. Подкатите её к машине, чтобы инструменты и запчасти были под рукой."/>
+        <text name="ads_service_cart_drawer_store" text="Положить в ящик (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Положить на тележку (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Открыть ящик"/>
+        <text name="ads_service_cart_drawer_close" text="Закрыть ящик"/>
         <text name="ads_field_service_skid_locker_store" text="Убрать в шкафчик станции (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Паллета для запчастей ADS (трёхслойный картон)"/>
         <text name="ads_triwall_pallet_function" text="Короб на блочном поддоне с отдельным отсеком на 12 слотов с каждой стороны для запчастей, фильтров, аккумуляторов, канистр (без инструментов). Предметы, положенные сверху, убираются автоматически"/>

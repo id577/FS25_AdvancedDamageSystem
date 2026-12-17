@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Przenośna walizka z ośmioma uniwersalnymi miejscami na narzędzia i materiały serwisowe"/>
         <text name="ads_field_service_skid_name" text="Mobilna stacja serwisowa ADS"/>
         <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami. Zbiera także zużyty olej i płyn chłodniczy."/>
+        <text name="ads_service_cart_name" text="Wózek serwisowy ADS"/>
+        <text name="ads_service_cart_function" text="Wózek z szufladą na narzędzia i półkami na części zamienne, filtry, akumulatory i kanistry z płynami. Narzędzia leżą w piance szuflady, a części na półkach. Podepchnij go do maszyny, aby mieć narzędzia i części pod ręką."/>
+        <text name="ads_service_cart_drawer_store" text="Włóż do szuflady (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Połóż na wózku (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Otwórz szufladę"/>
+        <text name="ads_service_cart_drawer_close" text="Zamknij szufladę"/>
         <text name="ads_field_service_skid_locker_store" text="Włóż do szafki stacji (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Paleta na części ADS (karton trójwarstwowy)"/>
         <text name="ads_triwall_pallet_function" text="Karton na palecie klockowej z osobną przegrodą na 12 miejsc z każdej strony na części, filtry, akumulatory, kanistry (bez narzędzi). Przedmioty położone na górze są chowane automatycznie"/>

@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Aletler ve bakım malzemeleri için sekiz ortak yuvalı taşınabilir çanta"/>
         <text name="ads_field_service_skid_name" text="ADS Mobil Servis İstasyonu"/>
         <text name="ads_field_service_skid_function" text="Sıvı tamamlama, dizel ikmali, basınçlı havayla temizlik ve akü şarjı için taşınabilir istasyon. Taşıma sırasında kayışlarla sabitlenebilir. Atık yağ ve soğutma sıvısını da toplar."/>
+        <text name="ads_service_cart_name" text="ADS Servis Arabası"/>
+        <text name="ads_service_cart_function" text="Aletler için çekmeceli, yedek parçalar, filtreler, aküler ve sıvı bidonları için rafları olan itme arabası. Saklanan aletler çekmecenin süngerinde, parçalar raflarda durur. Alet ve parçaları el altında tutmak için makineye itin."/>
+        <text name="ads_service_cart_drawer_store" text="Çekmeceye koy (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Arabaya koy (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Çekmeceyi aç"/>
+        <text name="ads_service_cart_drawer_close" text="Çekmeceyi kapat"/>
         <text name="ads_field_service_skid_locker_store" text="İstasyon dolabına koy (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS üç katlı karton yedek parça paleti"/>
         <text name="ads_triwall_pallet_function" text="Bloklu palet üzerinde, her iki yanında 12 yuvalı ayrı bölmesi olan parça, filtre, akü ve bidon (alet hariç) kutusu. Üstüne bırakılan eşyalar otomatik olarak yerleştirilir"/>

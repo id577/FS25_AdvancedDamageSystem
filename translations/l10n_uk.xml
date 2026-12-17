@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Переносна валіза з вісьмома універсальними місцями для інструментів і сервісного приладдя"/>
         <text name="ads_field_service_skid_name" text="Виїзна сервісна станція ADS"/>
         <text name="ads_field_service_skid_function" text="Переносна станція для доливання рідин, заправлення дизелем, продування й заряджання акумуляторів. Під час перевезення кріпиться ременями. Приймає відпрацьовану оливу, антифриз і суміш."/>
+        <text name="ads_service_cart_name" text="Сервісний візок ADS"/>
+        <text name="ads_service_cart_function" text="Візок із шухлядою для інструментів і полицями для запчастин, фільтрів, акумуляторів і каністр із рідинами. Інструменти лежать у ложементі шухляди, запчастини — на полицях. Підкотіть його до машини, щоб інструменти й запчастини були під рукою."/>
+        <text name="ads_service_cart_drawer_store" text="Покласти в шухляду (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Покласти на візок (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Відкрити шухляду"/>
+        <text name="ads_service_cart_drawer_close" text="Закрити шухляду"/>
         <text name="ads_field_service_skid_locker_store" text="Прибрати в шафку станції (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Палета для запчастин ADS (тришаровий картон)"/>
         <text name="ads_triwall_pallet_function" text="Короб на блочному піддоні з окремим відсіком на 12 слотів з кожного боку для запчастин, фільтрів, акумуляторів, каністр (без інструментів). Предмети, покладені зверху, ховаються автоматично"/>

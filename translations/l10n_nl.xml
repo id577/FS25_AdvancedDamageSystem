@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Draagbare koffer met acht universele plekken voor gereedschap en onderhoudsartikelen"/>
         <text name="ads_field_service_skid_name" text="Mobiel ADS-servicestation"/>
         <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport. Vangt ook afgewerkte olie en gebruikte koelvloeistof op."/>
+        <text name="ads_service_cart_name" text="ADS-servicewagen"/>
+        <text name="ads_service_cart_function" text="Duwwagen met lade voor gereedschap en schappen voor onderdelen, filters, accu's en vloeistofjerrycans. Opgeborgen gereedschap ligt in het schuim van de lade en onderdelen op de schappen. Duw hem naar de machine om gereedschap en onderdelen bij de hand te hebben."/>
+        <text name="ads_service_cart_drawer_store" text="In de lade leggen (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Op de wagen leggen (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Lade openen"/>
+        <text name="ads_service_cart_drawer_close" text="Lade sluiten"/>
         <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS-onderdelenpallet (driewandig karton)"/>
         <text name="ads_triwall_pallet_function" text="Doos op een blokpallet met aan elke kant een apart vak met 12 plaatsen voor onderdelen, filters, accu's, jerrycans (geen gereedschap). Spullen die je bovenop legt, worden automatisch opgeborgen"/>

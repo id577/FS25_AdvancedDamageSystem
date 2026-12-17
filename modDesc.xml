@@ -25,6 +25,7 @@ Changelog 0.13.0.3:
 - Other mods can now check whether ADS manages engine temperature.
 - Fixed charges for parts that failed to spawn at the shop, implements lifting back up under manual height control and switches reverting in Vehicle Setup.
 - Updated the Czech translation. (Thanks to @SniperKittenCZ)
+- Added the ADS Service Cart: a push cart with a drawer for tools and one storage for spare parts, filters, batteries and 10 L fluid canisters, reached from any side. Open the drawer at its pull to reach the tools. Stored tools sit in the drawer's foam pockets, jumper cables on the hook and parts, filters and a battery on the shelves. The cart comes in one color and can be bought with the field service case tools in the drawer.
 
 Changelog 0.13.0.2:
 - Improved performance and multiplayer synchronization for vehicles, hydraulics and AI helpers.
@@ -331,6 +332,7 @@ Changelog 0.13.0.3:
 - Andere Mods können jetzt abfragen, ob ADS die Motortemperatur steuert.
 - Fehlerhafte Abbuchungen für nicht bereitgestellte Teile beim Händler, ungewolltes Anheben bei manueller Höhensteuerung und zurückspringende Schalter in der Fahrzeugkonfiguration behoben.
 - Tschechische Übersetzung aktualisiert. (Danke an @SniperKittenCZ)
+- ADS-Servicewagen hinzugefügt: ein Schiebewagen mit Schublade für Werkzeug und einem Lagerplatz für Ersatzteile, Filter, Batterien und 10-l-Flüssigkeitskanister, der von jeder Seite erreichbar ist. Die Schublade wird am Griff geöffnet, um an das Werkzeug zu kommen. Eingelagertes Werkzeug liegt in den Schaumstofffächern der Schublade, Starthilfekabel am Haken und Teile, Filter und eine Batterie auf den Ablagen. Der Wagen hat eine Farbe und ist auch mit den Werkzeugen des Servicekoffers in der Schublade erhältlich.
 
 Changelog 0.13.0.2:
 - Leistung und Mehrspieler-Synchronisierung für Fahrzeuge, Hydraulik und KI-Helfer verbessert.
@@ -630,6 +632,7 @@ Changelog 0.13.0.3:
 - Les autres mods peuvent désormais vérifier si ADS gère la température du moteur.
 - Correction des débits pour les pièces non livrées au magasin, du relevage intempestif des outils en mode manuel et des options qui se réinitialisaient dans la configuration du véhicule.
 - Mise à jour de la traduction tchèque. (Merci à @SniperKittenCZ)
+- Ajout du chariot de service ADS : un chariot à pousser avec un tiroir pour l'outillage et un rangement pour les pièces détachées, filtres, batteries et bidons de fluide de 10 L, accessible de tous les côtés. Ouvrez le tiroir par sa poignée pour atteindre les outils. Les outils rangés reposent dans la mousse du tiroir, les câbles de démarrage sur le crochet et les pièces, filtres et une batterie sur les plateaux. Le chariot a une seule couleur et peut être acheté avec les outils du coffret d'outils dans le tiroir.
 
 Changelog 0.13.0.2:
 - Amélioration des performances et de la synchronisation multijoueur des véhicules, de l'hydraulique et des ouvriers IA.
@@ -972,6 +975,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCablesSkid.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/fieldServiceSkid.xml"/>
+        <storeItem xmlFilename="objects/serviceCart/serviceCart.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunMotorOil.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunUtto.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunHydraulic.xml"/>
@@ -1116,6 +1120,13 @@ Versions antérieures 0.8.4.5-0.8.5.3:
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
             <specialization name="adsOilDrainCart"/>
+        </type>
+        <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
+        <!-- A push cart with the field service station's storage only: a drawer for tools and one storage for parts. -->
+        <type name="adsPushableServiceCart" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
+            <specialization name="pushHandTool"/>
+            <specialization name="adsPushCart"/>
+            <specialization name="adsFieldServiceSkid"/>
         </type>
         <type name="adsPushableTractorJack" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="base">
             <specialization name="adsTractorJack"/>

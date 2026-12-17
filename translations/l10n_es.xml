@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="Maletín portátil con ocho espacios para herramientas y artículos de mantenimiento"/>
         <text name="ads_field_service_skid_name" text="Estación de servicio móvil ADS"/>
         <text name="ads_field_service_skid_function" text="Estación portátil para rellenar fluidos, repostar diésel, limpiar con aire y cargar baterías. Se puede sujetar con correas para el transporte. También recoge aceite y refrigerante usados."/>
+        <text name="ads_service_cart_name" text="Carro de servicio ADS"/>
+        <text name="ads_service_cart_function" text="Carro de empuje con un cajón para herramientas y estantes para recambios, filtros, baterías y bidones de fluido. Las herramientas guardadas quedan en la espuma del cajón y las piezas en los estantes. Empújalo hasta la máquina para tener herramientas y piezas a mano."/>
+        <text name="ads_service_cart_drawer_store" text="Guardar en el cajón (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Dejar en el carro (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Abrir cajón"/>
+        <text name="ads_service_cart_drawer_close" text="Cerrar cajón"/>
         <text name="ads_field_service_skid_locker_store" text="Guardar en el armario de la estación (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Palé de recambios de triple canal ADS"/>
         <text name="ads_triwall_pallet_function" text="Caja de cartón sobre palé de tacos con un compartimento independiente de 12 huecos a cada lado para recambios, filtros, baterías, bidones (sin herramientas). Los objetos que se dejan encima se guardan automáticamente"/>

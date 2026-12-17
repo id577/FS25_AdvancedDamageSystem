@@ -5460,6 +5460,13 @@ ADS_Config = {
         FUEL_STATION_REACH = 12,
         -- Locker slots, one storage reached from both sides (capped by ADS_VehicleToolBox.MAX_SLOTS).
         STORAGE_SLOTS = 12,
+        -- Service cart: tools in its drawer, and one storage for parts,
+        -- filters, batteries and canisters; the drawer slides out this far
+        -- [m] in this time [ms].
+        CART_TOOL_SLOTS = 8,
+        CART_STORAGE_SLOTS = 8,
+        CART_DRAWER_TRAVEL = 0.32,
+        CART_DRAWER_MOVE_MS = 450,
     },
 
     -- Tri-wall parts pallet (ADS_TriWallPallet): a separate compartment on each side.

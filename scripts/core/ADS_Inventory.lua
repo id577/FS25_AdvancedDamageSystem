@@ -72,7 +72,8 @@ local TOOL_ICONS = {
     oildispenser = "images/icons/inventory/oilDispenserTrolley.dds",
     oildraincart = "images/icons/inventory/fluidDrainCart.dds",
     mobilecharger = "images/icons/workshop/workshop_performance_battery_charge.dds",
-    fieldserviceskid = "images/icons/service/radial/mobileService.dds"
+    fieldserviceskid = "images/icons/service/radial/mobileService.dds",
+    servicecart = ICON_TOOL_CASE
 }
 
 local TOOL_TYPE_NAMES = {
@@ -83,6 +84,7 @@ local TOOL_TYPE_NAMES = {
     adsPushableMobileCharger = true,
     adsPushableAirCompressor = true,
     adsPushableOilDrainCart = true,
+    adsPushableServiceCart = true,
     adsFieldServiceSkid = true
 }
 

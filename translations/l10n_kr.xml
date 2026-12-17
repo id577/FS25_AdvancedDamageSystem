@@ -2149,6 +2149,12 @@
         <text name="ads_tool_box_function" text="공구와 정비 용품을 보관할 수 있는 범용 슬롯 8개가 달린 휴대용 공구함"/>
         <text name="ads_field_service_skid_name" text="ADS 이동식 정비 스테이션"/>
         <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다. 폐유와 폐냉각수도 회수할 수 있습니다."/>
+        <text name="ads_service_cart_name" text="ADS 서비스 카트"/>
+        <text name="ads_service_cart_function" text="공구용 서랍과 예비 부품, 필터, 배터리, 유체 캔용 선반이 있는 손수레입니다. 보관한 공구는 서랍 폼에, 부품은 선반에 놓입니다. 기계까지 밀고 가서 공구와 부품을 가까이 두세요."/>
+        <text name="ads_service_cart_drawer_store" text="서랍에 넣기 (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="카트에 올리기 (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="서랍 열기"/>
+        <text name="ads_service_cart_drawer_close" text="서랍 닫기"/>
         <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS 3중 골판지 부품 팔레트"/>
         <text name="ads_triwall_pallet_function" text="블록 팔레트 위의 상자로, 양쪽에 부품, 필터, 배터리, 캔을 위한(공구 제외) 12칸 칸이 따로 있습니다. 위에 올려놓은 물품은 자동으로 보관됩니다"/>

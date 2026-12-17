@@ -523,6 +523,7 @@ assert(M.getCanBePickedUp(case, nativePickup, player), "pickup returns at the cl
 case.i3dMappings.batteryTesterNode = 12
 local children = {[20] = 21, [21] = 22, [22] = 23}
 getChildAt = function(node, index) assert(index == 0); return assert(children[node]) end
+getNumOfChildren = function(node) return children[node] ~= nil and 1 or 0 end
 link = function(parent, child) assert(parent == 12 and child == 21) end
 delete = function(node) assert(node == 20) end
 g_i3DManager = {

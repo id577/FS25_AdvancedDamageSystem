@@ -94,3 +94,33 @@ function LightsEvent.sendRequest(station, on)
     event.station, event.on = station, on
     g_client:getServerConnection():sendEvent(event)
 end
+
+-- The small service cart's drawer: the client asks, the server checks reach and syncs the state.
+ADS_FieldServiceSkidDrawerEvent = {}
+local DrawerEvent = ADS_FieldServiceSkidDrawerEvent
+local drawerEventMt = Class(DrawerEvent, Event)
+InitEventClass(DrawerEvent, "ADS_FieldServiceSkidDrawerEvent")
+
+function DrawerEvent.emptyNew()
+    return Event.new(drawerEventMt)
+end
+
+function DrawerEvent:writeStream(streamId)
+    NetworkUtil.writeNodeObject(streamId, self.station)
+    streamWriteBool(streamId, self.open)
+end
+
+function DrawerEvent:readStream(streamId, connection)
+    local station = NetworkUtil.readNodeObject(streamId)
+    local open = streamReadBool(streamId)
+    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+        and station:getIsSynchronized() then
+        ADS_FieldServiceSkid.setDrawerOpenServer(station, g_currentMission.connectionsToPlayer[connection], open)
+    end
+end
+
+function DrawerEvent.sendRequest(station, open)
+    local event = DrawerEvent.emptyNew()
+    event.station, event.open = station, open
+    g_client:getServerConnection():sendEvent(event)
+end
