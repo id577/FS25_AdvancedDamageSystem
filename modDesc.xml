@@ -13,17 +13,11 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.1.0:
-- Fixed Tri-Wall pallet collisions on some solid surfaces.
-- The tuning row in the vehicle summary groups engine and transmission settings separately from equipment. Green badges mark active upgrades.
-- Smoothed the edges of small icons in the vehicle summary.
-- The Field Service Station now has the same tools as the mobile workshop. Its 3D model has been updated to reflect the new equipment.
-- Added diesel cold-start simulation with model-specific glow plugs or intake heaters, preheating and residual heat. Wear, faults, battery charge and voltage affect starting.
-- Added an electric engine block heater as a workshop upgrade for diesel vehicles.
-- Place a wall outlet or power post under Buildings → Tools. Take the plug and click a parked vehicle to connect the 20 m cable. A warning appears if the block heater is missing.
-- Connected engine block heaters stay plugged in and resume heating when you reload a savegame.
-- Added sounds for taking the plug from an outlet and connecting it to a vehicle.
-- Fixed a placement warning that blocked power posts on clear garage floors and beside buildings.
-- Raised the dashboard status panel slightly and darkened its background.
+- Added diesel cold-start simulation with model-specific glow plugs or intake heaters. Temperature, wear, faults and battery condition affect starting; preheating and residual heat help in the cold.
+- Added an electric engine block heater and placeable power outlets. Connected heaters resume heating after loading a savegame.
+- Expanded the field service station with mobile workshop tools and updated its model.
+- Improved vehicle summary and dashboard status displays.
+- Fixed Tri-Wall pallet collisions and power post placement on some solid surfaces.
 
 Changelog 0.13.0.3:
 - Stone impacts are now audible on implements. Each player can adjust the volume or mute them.
@@ -333,17 +327,11 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.1.0:
-- Kollision der Tri-Wall-Palette auf einigen festen Oberflächen korrigiert.
-- Die Tuning-Zeile in der Fahrzeugübersicht zeigt Motor- und Getriebeeinstellungen getrennt von der Ausstattung. Aktive Verbesserungen sind grün hinterlegt.
-- Die Kanten der kleinen Symbole in der Fahrzeugübersicht wurden geglättet.
-- Die Feldservicestation verfügt jetzt über denselben Werkzeugsatz wie die mobile Werkstatt. Das 3D-Modell wurde an die neue Ausstattung angepasst.
-- Kaltstartsimulation für Dieselmotoren mit modellabhängigen Glühkerzen oder Ansaugluftheizung, Vorglühen und Restwärme hinzugefügt. Verschleiß, Defekte, Batterieladung und Spannung beeinflussen den Start.
-- Elektrische Motorvorwärmung als Werkstatt-Nachrüstung für Dieselfahrzeuge hinzugefügt.
-- Wandsteckdosen und Steckdosensäulen gibt es unter Gebäude → Geräte. Den Stecker nehmen und zum Anschließen des 20 m langen Kabels auf das abgestellte Fahrzeug klicken. Fehlt die Motorvorwärmung, erscheint ein Hinweis.
-- Angeschlossene Motorvorwärmungen bleiben nach dem Laden eines Spielstands eingesteckt und heizen weiter.
-- Neue Geräusche beim Aufnehmen des Steckers an der Steckdose und beim Anschließen am Fahrzeug.
-- Eine falsche Kollisionswarnung beim Platzieren von Steckdosensäulen in Garagen und direkt an Gebäuden wurde behoben.
-- Die Statusanzeige im Armaturenbrett sitzt etwas höher und hat einen dunkleren Hintergrund.
+- Kaltstartsimulation für Dieselmotoren mit modellabhängigen Glühkerzen oder Ansaugluftheizung hinzugefügt. Temperatur, Verschleiß, Defekte und Batteriezustand beeinflussen den Start; Vorglühen und Restwärme helfen bei Kälte.
+- Elektrische Motorvorwärmung und platzierbare Steckdosen hinzugefügt. Angeschlossene Heizungen laufen nach dem Laden eines Spielstands weiter.
+- Feldservicestation um Werkzeuge der mobilen Werkstatt erweitert und ihr Modell aktualisiert.
+- Fahrzeugübersicht und Statusanzeige im Armaturenbrett verbessert.
+- Kollision der Tri-Wall-Palette und Platzierung von Steckdosensäulen auf einigen festen Oberflächen korrigiert.
 
 Changelog 0.13.0.3:
 - Steinschläge an Anbaugeräten sind jetzt hörbar. Jeder Spieler kann die Lautstärke anpassen oder den Ton ausschalten.
@@ -646,17 +634,11 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.1.0:
-- Correction des collisions de la palette Tri-Wall sur certaines surfaces solides.
-- La ligne « Réglage » du récapitulatif du véhicule sépare les réglages moteur et transmission des équipements. Les améliorations actives apparaissent sur fond vert.
-- Lissage des contours des petites icônes du récapitulatif du véhicule.
-- La station de service mobile dispose désormais des mêmes outils que l’atelier mobile. Son modèle 3D a été mis à jour pour refléter ce nouvel équipement.
-- Ajout de la simulation des démarrages à froid diesel : bougies ou grille chauffante selon le modèle, préchauffage et chaleur résiduelle. L’usure, les pannes, la charge de la batterie et la tension influencent le démarrage.
-- Ajout d’un chauffe-moteur électrique à installer en atelier sur les véhicules diesel.
-- Dans Bâtiments → Outils, installez une prise murale ou une borne électrique. Prenez la fiche et cliquez sur le véhicule à l’arrêt pour brancher le câble de 20 m. Un message s’affiche si le véhicule n’a pas de chauffe-moteur.
-- Les chauffe-moteurs restent branchés et reprennent le chauffage au chargement de la sauvegarde.
-- Ajout de sons lorsque vous prenez la fiche à la prise et la branchez sur le véhicule.
-- Correction d’une alerte de collision qui empêchait de placer les bornes électriques dans les garages et le long des bâtiments.
-- Les messages d’état du tableau de bord s’affichent un peu plus haut sur un fond plus sombre.
+- Ajout de la simulation des démarrages à froid diesel avec bougies ou grille chauffante selon le modèle. La température, l’usure, les pannes et l’état de la batterie influencent le démarrage ; le préchauffage et la chaleur résiduelle facilitent les démarrages à froid.
+- Ajout d’un chauffe-moteur électrique et de prises électriques à placer. Les chauffe-moteurs branchés reprennent le chauffage au chargement de la sauvegarde.
+- La station de service mobile dispose des outils de l’atelier mobile et son modèle a été actualisé.
+- Amélioration du récapitulatif du véhicule et des messages du tableau de bord.
+- Correction des collisions de la palette Tri-Wall et du placement des bornes électriques sur certaines surfaces solides.
 
 Changelog 0.13.0.3:
 - Les chocs de pierres sur les outils sont désormais audibles. Chaque joueur peut régler le volume ou couper le son.
