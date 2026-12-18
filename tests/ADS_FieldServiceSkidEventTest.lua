@@ -73,12 +73,14 @@ ADS_FieldServiceSkid = {
     transferHolderTool = function(...) calls[#calls + 1] = {"holder", ...} end,
     fillFromBarrel = function(...) calls[#calls + 1] = {"fill", ...} end,
     setWorkLightsServer = function(...) calls[#calls + 1] = {"lights", ...} end,
+    setCraneServer = function(...) calls[#calls + 1] = {"crane", ...} end,
 }
 
 dofile("scripts/events/ADS_FieldServiceSkidEvent.lua")
 
 local classes = {
     "ADS_FieldServiceSkidFillEvent", "ADS_FieldServiceSkidHolderEvent", "ADS_FieldServiceSkidLightsEvent",
+    "ADS_FieldServiceSkidCraneEvent",
 }
 for _, name in ipairs(classes) do
     local class = registry[name]
@@ -110,7 +112,9 @@ ADS_FieldServiceSkidHolderEvent.sendRequest(station, 7, true)
 ADS_FieldServiceSkidHolderEvent.sendRequest(station, 1, false)
 ADS_FieldServiceSkidFillEvent.sendRequest(station, 4, pallet)
 ADS_FieldServiceSkidLightsEvent.sendRequest(station, true)
-assertEqual(#sent, 4, "each request is sent to the server")
+ADS_FieldServiceSkidCraneEvent.sendRequest(station, true)
+ADS_FieldServiceSkidCraneEvent.sendRequest(station, false)
+assertEqual(#sent, 6, "each request is sent to the server")
 for _, event in ipairs(sent) do deliverToServer(event) end
 
 local expected = {
@@ -118,6 +122,8 @@ local expected = {
     {"holder", station, remotePlayer, 1, false},
     {"fill", station, remotePlayer, 4, pallet},
     {"lights", station, remotePlayer, true},
+    {"crane", station, remotePlayer, true},
+    {"crane", station, remotePlayer, false},
 }
 assertEqual(#calls, #expected, "server handled every request")
 for i, call in ipairs(expected) do
@@ -128,10 +134,17 @@ end
 
 -- A packet arriving on a client is ignored: these are client -> server requests.
 calls = {}
-resetStream()
-sent[1]:writeStream(1, clientConnection)
-resetStream(stream)
-registry[sent[1].eventName].emptyNew():readStream(1, serverConnection)
+for _, event in ipairs(sent) do
+    resetStream()
+    event:writeStream(1, clientConnection)
+    resetStream(stream)
+    registry[event.eventName].emptyNew():readStream(1, serverConnection)
+    assertEqual(cursor, #stream + 1, event.eventName .. " consumes the request on clients")
+end
 assertEqual(#calls, 0, "client ignores a request packet")
+
+station.getIsSynchronized = function() return false end
+deliverToServer(sent[5])
+assertEqual(#calls, 0, "crane request rejects a station that has not synchronized")
 
 print("ADS_FieldServiceSkidEventTest passed")

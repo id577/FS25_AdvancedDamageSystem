@@ -150,6 +150,124 @@ local function parkedStarterVehicle(health, tier)
     end
     return parked, parkedSpec
 end
+-- Use the live runtime loop so delayed activation, release and the effect
+-- cache are exercised in addition to the pre-start voltage curve.
+do
+    local tractor = makeVehicle(false)
+    local state = tractor.spec_AdvancedDamageSystem
+    tractor.addBreakdown, tractor.removeBreakdown = P.addBreakdown, P.removeBreakdown
+    tractor.setBreakdownProgress = P.setBreakdownProgress
+    tractor.getLightsTypesMask = function() return 0 end
+    local all = P.RUNTIME_STATE_DEFINITIONS
+    P.RUNTIME_STATE_DEFINITIONS = {}
+    for _, entry in ipairs(all) do
+        if entry.state.beforeCrank then table.insert(P.RUNTIME_STATE_DEFINITIONS, entry) end
+    end
+    equal(#P.RUNTIME_STATE_DEFINITIONS, 3, "cold and both voltage states registered")
+    local id = "ENGINE_HARD_START_MODIFIER"
+    local function step(dt)
+        P.syncRuntimeStates(tractor, dt or 100)
+        local effect = P.resolveEffect(tractor, id)
+        return effect and effect.value
+    end
+    state.electricalLabOverrides = {freezeCharge = 1, batteryTempC = 20}
+    state.batterySoc = 0.35
+    E.updateBatteryChargingModel(tractor, 250)
+    equal(step(), nil, "35 percent is above 12 V")
+    state.batterySoc = 0.34
+    E.updateBatteryChargingModel(tractor, 250)
+    near(step(), 0.5, "34 percent independently causes hard starting on a healthy warm battery")
+    equal(P.resolveEffect(tractor, "STARTER_ENGAGEMENT_FAILURE_EFFECT"), nil, "low charge alone cannot fail engagement")
+    state.crankSourceOcvV = 12
+    equal(step(), nil, "12 V clears the charge delay")
+    state.crankSourceOcvV = 11.9
+    near(step(), 1.05, "discharged source contributes before cranking")
+    state.electricalConsumers.STARTER.voltageV = 7.5
+    near(step(1500), 6, "stronger predicted drop replaces charge delay")
+    local runtime = {status = "CRANKING"}
+    state.effectRuntime[id] = runtime
+    state.crankSourceOcvV = 12.7
+    state.electricalConsumers.STARTER.voltageV = 11
+    near(step(2500), 6, "cranking snapshot survives voltage recovery")
+    runtime.status = "PASSED"
+    near(step(500), 6, "catch interval keeps the effect alive")
+    runtime.status = "IDLE"
+    tractor.started, state.isCranking = true, true
+    equal(step(), nil, "running clears both causes even before the crank flag refreshes")
+    state.crankSourceOcvV = 11.8
+    equal(step(), nil, "low charge cannot reactivate on a running engine")
+    tractor.started, state.isCranking = false, false
+    near(step(), 2.975, "stopping reassesses the current source")
+    state.crankSourceOcvV = 12.7
+    state.electricalConsumers.STARTER.voltageV = 7.5
+    equal(step(1400), nil, "jump assistance removes the charge penalty")
+    tractor.started = true
+    equal(step(), nil, "running clears a pending loaded voltage timer")
+    tractor.started = false
+    equal(step(), nil, "rapid restart waits for a new assessment")
+    state.isCranking = true
+    state.crankSourceOcvV = 11.7
+    equal(step(2000), nil, "native crank cannot add a voltage penalty")
+    state.isCranking = false
+    near(step(), 6, "cancelled attempt rechecks before retry")
+    state.batteryTerminalsDisconnected = true
+    equal(step(), nil, "isolated battery clears stale voltage")
+    state.batteryTerminalsDisconnected = false
+    state.crankSourceOcvV = 12.7
+    state.electricalConsumers.STARTER.voltageV = 11
+    state.vehicleProfile = {featureValues = {["engine.fuelType"] = "diesel"}}
+    state.rawEngineTemperature = -99
+    equal(step(), nil, "uninitialized temperature cannot force manual cranking")
+    state.rawEngineTemperature = 4.99
+    near(step(), 0, "cold marker activates just below five degrees without adding another cause")
+    runtime.status = "CRANKING"
+    state.rawEngineTemperature = 5
+    near(step(), 0, "warming cannot remove a live crank")
+    runtime.status = "IDLE"
+    equal(step(), nil, "cancelled warm retry needs no manual crank")
+    state.rawEngineTemperature = -15
+    state.crankSourceOcvV = 11.9
+    near(step(), 1.05, "cold marker preserves the battery contribution")
+    tractor.started = true
+    equal(step(), nil, "running clears cold and battery causes together")
+    P.RUNTIME_STATE_DEFINITIONS = all
+end
+
+-- Resolve wear, faults and predicted voltage through the production registry.
+do
+    local tractor = makeVehicle(false)
+    local state = tractor.spec_AdvancedDamageSystem
+    local id = "ENGINE_HARD_START_MODIFIER"
+    local function resolve()
+        return P.resolveEffect(tractor, id, true)
+    end
+    for part, remaining in pairs({starterMotor = 0.15, highPressureFuelPump = 0.15, injectorSet = 0.10}) do
+        state.components = {[part] = {resource = remaining + 0.001}}
+        equal(resolve(), nil, part .. " below wear threshold")
+        state.components[part].resource = remaining
+        near(resolve().value, 0.5, part .. " starts at half a second")
+    end
+    state.components = {starterMotor = {resource = 0.251}}
+    equal(P.resolveEffect(tractor, "STARTER_CURRENT_DRAW_MODIFIER", true), nil, "normal starter current")
+    state.components.starterMotor.resource = 0.25
+    near(P.resolveEffect(tractor, "STARTER_CURRENT_DRAW_MODIFIER", true).value, 0.05, "current rises before hard start")
+    state.components.starterMotor.resource = 0
+    near(resolve().value, 3, "fully worn starter")
+    state.activeBreakdowns.STARTER_MOTOR_FAILURE = {breakdownProgress = 0, componentId = "starterMotor"}
+    near(resolve().value, 4, "starter fault supersedes wear")
+    near(P.previewComponentEffects(tractor, "starterMotor", 0, {STARTER_MOTOR_FAILURE = 0})[id].value,
+        4, "lab preview groups wear and failure too")
+    state.activeBreakdowns.STARTER_UNDERVOLTAGE = {breakdownProgress = 1}
+    near(resolve().value, 7, "six seconds of undervoltage plus one quarter of four")
+    state.components.highPressureFuelPump = {resource = 0}
+    state.activeBreakdowns.HIGH_PRESSURE_FUEL_PUMP_FAILURE = {breakdownProgress = 0}
+    near(resolve().value, 7.5, "pump wear and fault counted once even without saved component ID")
+    state.activeBreakdowns.ENGINE_WIRING_HARNESS_FAILURE = {breakdownProgress = 0}
+    state.activeBreakdowns.INJECTOR_SET_FAILURE = {breakdownProgress = 0.4}
+    state.activeBreakdowns.FUEL_LINE_AIR_LEAK = {breakdownProgress = 1}
+    near(resolve().value, 9, "secondary contribution capped at half the dominant cause")
+end
+
 local starterState = P.ConditionRegistry.STARTER_UNDERVOLTAGE.state
 vehicle, spec = parkedStarterVehicle(0.611, "ORIGINAL")
 assert(spec.batteryTerminalVoltageV > 12.6 and spec.batterySoc > 0.88, "battery remains charged")

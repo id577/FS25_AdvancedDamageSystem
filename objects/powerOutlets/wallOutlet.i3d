@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="wallOutlet" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/powerOutlets/wallOutlet_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/powerOutlets/wallOutlet_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/powerOutlets/wallOutlet_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_wallOutlet" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="wallOutlet.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="wallOutlet" nodeId="6">
+      <TransformGroup name="bottomEntry" translation="0 -0.0425 0.0195" nodeId="7">
+        <Shape name="cableGland" shapeId="1" nodeId="8" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <Shape name="outletBody" shapeId="2" nodeId="9" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <TransformGroup name="outletLid" translation="0 0.0345 0.0518" nodeId="10">
+        <Shape name="cover" shapeId="3" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="plugMount" translation="0 -0.0025 0.0289" nodeId="12"/>
+      <TransformGroup name="rearEntry" nodeId="13"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

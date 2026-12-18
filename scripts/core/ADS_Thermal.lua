@@ -4,6 +4,8 @@
 -- controllers keep tracking temperature and retain their savegame positions.
 -- Preview cooling multipliers share the live coolant and radiator curves.
 -- An explicit inactive step cools the old parked interval even after a late wake-up.
+-- A plugged-in block heater maintains the stopped engine on the mission clock.
+-- The outlet saves and restores the vehicle connection. Only the temperature is saved here.
 -- Running-engine catch-up uses nominal main steps to keep the controller stable.
 -- Thermostat construction comes from ADS_VehicleProfile; year still tunes the
 -- existing response model. Direct legacy calls retain their year-based fallback.
@@ -621,6 +623,7 @@ end
 
 function M.initializeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
+    spec.engineBlockHeater = nil
     spec.engineTemperature = M.DEFAULTS.ENGINE_TEMPERATURE
     spec.rawEngineTemperature = M.DEFAULTS.ENGINE_TEMPERATURE
     spec.testLabFrozenTemperatures = nil
@@ -834,6 +837,7 @@ end
 
 function M.loadState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
+    spec.engineBlockHeater = nil
     spec.testLabFrozenTemperatures = nil
     spec.testLabThermalOverrides = nil
     spec.engineTemperature = sanitizeNumber(
@@ -1443,7 +1447,13 @@ function M.markDirty(vehicle)
         return false
     end
 
-    if syncFloatChanged(
+    -- Crossing the preheat threshold changes whether the driver can heat,
+    -- even when the temperature change is too small to move the gauge.
+    local previous, current = spec._lastSyncThermal_rawEngineTemperature, spec.rawEngineTemperature
+    local threshold = ADS_Config.RUNTIME_STATES.COLD_ENGINE.DIESEL_THRESHOLD_C
+    if (spec.components ~= nil and (spec.components.glowPlugSet ~= nil or spec.components.intakeAirHeater ~= nil)
+            and previous ~= nil and current ~= nil and (previous < threshold) ~= (current < threshold))
+        or syncFloatChanged(
             spec._lastSyncThermal_rawEngineTemperature,
             spec.rawEngineTemperature,
             M.SYNC_EPSILON
@@ -1486,6 +1496,69 @@ function M.markDirty(vehicle)
 end
 
 -- ==========================================================
+--                 EXTERNAL ENGINE BLOCK HEATER
+-- ==========================================================
+
+local function getHeaterTimeMs()
+    local env = g_currentMission.environment
+    return (env.currentDay or 0) * 86400000 + env.dayTime
+end
+
+function M.getEngineBlockHeaterSource(vehicle)
+    local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+    local heater = spec and spec.engineBlockHeater
+    return heater and heater.source
+end
+
+function M.connectEngineBlockHeater(vehicle, source)
+    local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isServer or source == nil or source.isDeleted
+        or vehicle.isDeleted or vehicle:getIsADSExcluded() or not ADS_Config.ENGINE_BLOCK_HEATER.ENABLED
+        or spec.engineBlockHeater ~= nil or spec.isCranking or vehicle:getIsMotorStarted()
+        or not ADS_VehicleProfile.hasEngineBlockHeater(vehicle) then return false end
+    -- Settle the old parked interval before the lead can affect it.
+    AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
+    spec.engineBlockHeater = {source = source, timeMs = getHeaterTimeMs()}
+    return true
+end
+
+-- Use the mission clock across sleep, midnight and time-scale changes. Below
+-- the set point the configured rate includes standing losses. Above it the
+-- thermostat stays off and the engine follows its ordinary cooling curve.
+local function updateBlockHeater(spec, heater, cooledTemperature, ambient)
+    local now = getHeaterTimeMs()
+    local elapsed = math.max(now - heater.timeMs, 0)
+    heater.timeMs = now
+    if spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawEngineTemperature then return end
+    local config = ADS_Config.ENGINE_BLOCK_HEATER
+    local target = math.max(config.TARGET_C, ambient)
+    local current = spec.rawEngineTemperature
+    if current > target then
+        -- Sleep normally brings a parked machine to ambient. Once the engine
+        -- is already hot the thermostat only needs to stop that drop at target.
+        spec.rawEngineTemperature = g_sleepManager.isSleeping and target or math.max(target, cooledTemperature)
+    else
+        spec.rawEngineTemperature = math.min(target, current + elapsed / 60000 * config.DEGREES_PER_GAME_MINUTE)
+    end
+end
+
+function M.disconnectEngineBlockHeater(vehicle, source)
+    if source == nil or M.getEngineBlockHeaterSource(vehicle) ~= source or not vehicle.isServer then return false end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not vehicle.isDeleted and not vehicle:getIsADSExcluded() then
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
+        -- An active vehicle may also be unplugged between two main updates.
+        if spec.engineBlockHeater ~= nil and ADS_Config.ENGINE_BLOCK_HEATER.ENABLED then
+            updateBlockHeater(spec, spec.engineBlockHeater, spec.rawEngineTemperature, getThermalAmbient(spec))
+            spec.engineTemperature = spec.rawEngineTemperature
+            M.markDirty(vehicle)
+        end
+    end
+    spec.engineBlockHeater = nil
+    return true
+end
+
+-- ==========================================================
 --                    THERMAL PROCESSING
 -- ==========================================================
 
@@ -1522,9 +1595,15 @@ function M.updateThermalSystems(vehicle, dt, inactive)
     spec.oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1)
 
     local frozen = spec.testLabFrozenTemperatures
+    local heater = spec.engineBlockHeater
+    if heater ~= nil and (isMotorStarted or heater.source.isDeleted or not ADS_Config.ENGINE_BLOCK_HEATER.ENABLED
+            or not ADS_VehicleProfile.hasEngineBlockHeater(vehicle)) then
+        spec.engineBlockHeater = nil
+    end
     if not (frozen and frozen.rawEngineTemperature) then
-        if spec.engineTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.engineTemperature = eviromentTemp end
-        if spec.rawEngineTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawEngineTemperature = eviromentTemp end
+        local reset = g_sleepManager.isSleeping and not isMotorStarted and spec.engineBlockHeater == nil
+        if spec.engineTemperature < eviromentTemp or reset then spec.engineTemperature = eviromentTemp end
+        if spec.rawEngineTemperature < eviromentTemp or reset then spec.rawEngineTemperature = eviromentTemp end
     end
     if not (frozen and frozen.rawTransmissionTemperature) then
         if spec.transmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.transmissionTemperature = eviromentTemp end
@@ -1553,6 +1632,9 @@ function M.updateThermalSystems(vehicle, dt, inactive)
 
     if not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         vehicle:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
+        if spec.engineBlockHeater ~= nil and (inactive or g_sleepManager.isSleeping) then
+            spec.engineTemperature = spec.rawEngineTemperature
+        end
     end
 
     if vehicleHaveCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) then
@@ -1839,14 +1921,19 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
         coolantCoolingMultiplier = getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
-    if not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawEngineTemperature) then
-        spec.rawEngineTemperature = sanitizeNumber(
+    local heater = spec.engineBlockHeater
+    if heater ~= nil or not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawEngineTemperature) then
+        local temperature = sanitizeNumber(
             spec.rawEngineTemperature + (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED,
             eviromentTemp,
             -80,
             160
         )
-        spec.rawEngineTemperature = math.max(spec.rawEngineTemperature, eviromentTemp)
+        if heater ~= nil then
+            updateBlockHeater(spec, heater, temperature, eviromentTemp)
+        else
+            spec.rawEngineTemperature = math.max(temperature, eviromentTemp)
+        end
     end
 
     local dbg = spec.debugData.engineTemp

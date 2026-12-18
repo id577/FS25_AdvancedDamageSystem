@@ -9,6 +9,7 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- valves, a separate 28 l/min steering pump. The brochure states no pressure.
 vehicles["basegame:data/vehicles/landini/seriesREX4/seriesREX4.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -19,7 +20,12 @@ vehicles["basegame:data/vehicles/landini/seriesREX4/seriesREX4.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"Landini Rex 4 V brochure 2017 (agromaquinaria.es)", "Claude estimate: sharedTransmissionCircuit"}
+    references = {
+        "Cold start: REX4 GT Deutz 2.9 L4: https://www.landini-tractors.com.au/Landini/Brochures/Rex4.pdf",
+        "Cold start: Deutz 2.9 L4 workshop manual W 63-02-01, cylinder glow plugs: https://www.scribd.com/document/931503143/ZW65-6-ZW75-6-ZW95-6-DEUTZ-TD2-9",
+        "Landini Rex 4 V brochure 2017 (agromaquinaria.es)",
+        "Claude estimate: sharedTransmissionCircuit"
+    }
 }
 
 -- Antonio Carraro Mach 4R (98 hp): 160 bar, rear lift 2400 kg. The brochure offers up to 51 l/min.
@@ -108,6 +114,7 @@ vehicles["basegame:data/vehicles/claas/arion400/arion400.xml"] = {
 -- rear lift 5000 kg (7000 optional), front 3000 kg, independent steering pump. Common oil is a model estimate.
 vehicles["basegame:data/vehicles/deutzFahr/series6C/series6C.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -117,7 +124,13 @@ vehicles["basegame:data/vehicles/deutzFahr/series6C/series6C.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"Deutz-Fahr Series 6C brochure, hydraulics and linkage: https://www.deutz-fahr.com/media/308.8905.3.4-1_Serie_6_C_EN.pdf", "Deutz-Fahr Series 6C RVshift technical data: https://www.deutz-fahr.com/media/308.8919.3.4-0_Serie_6C_FARMotion_LRC_EN_JB7RHyK.pdf", "Review estimate: sharedTransmissionCircuit true for the conventional RVshift tractor; dedicated clean-oil reservoir not established"}
+    references = {
+        "Cold start: Stage V RVshift 6115 C to 6135 C use the TCD 3.6 L4: https://www.deutz-fahr.com/media/article_308.9003.3.4-0_Serie_6_C_EN.pdf#page=2",
+        "Cold start: Deutz TCD 3.6 L4 workshop manual, cylinder head glow plugs and connecting rail: https://www.scribd.com/document/745282773/Deutz-TD3-6-L4-TCD3-6-L4-Engine-Service-Manual-PRIME-A-280-paginas",
+        "Deutz-Fahr Series 6C brochure, hydraulics and linkage: https://www.deutz-fahr.com/media/308.8905.3.4-1_Serie_6_C_EN.pdf",
+        "Deutz-Fahr Series 6C RVshift technical data: https://www.deutz-fahr.com/media/308.8919.3.4-0_Serie_6C_FARMotion_LRC_EN_JB7RHyK.pdf",
+        "Review estimate: sharedTransmissionCircuit true for the conventional RVshift tractor; dedicated clean-oil reservoir not established"
+    }
 }
 
 -- Fendt 200 V Vario: dual gear pump 75 l/min, rear lift 2828 kg, front 2426 kg.
@@ -172,6 +185,7 @@ vehicles["basegame:data/vehicles/fendt/vario500/vario500.xml"] = {
 -- The 66 l/min open-centre pump remains a TJW105 analogy, not a published TJW1233 specification.
 vehicles["basegame:data/vehicles/iseki/seriesTJW/seriesTJW.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -181,7 +195,12 @@ vehicles["basegame:data/vehicles/iseki/seriesTJW/seriesTJW.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"Iseki TJW3 brochure, TJW1233 specifications: https://products.iseki.co.jp/cms/upload/pdf/catalog/TJW3_2022.4.pdf", "Claude estimate: pumpType, pumpFlowLpm (TractorData TJW105 analogy), separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Iseki TJW1233 TCD 4.1 L4: https://tym-new.euwest01.umbraco.io/media/alblnk4i/tjw1233-product-brochure.pdf#page=4",
+        "Cold start: Deutz TCD 4.1 L4, intake heating flange W 22-05-01: https://www.scribd.com/document/981126764/DEUTZ-4-1-Workshop-Manual",
+        "Iseki TJW3 brochure, TJW1233 specifications: https://products.iseki.co.jp/cms/upload/pdf/catalog/TJW3_2022.4.pdf",
+        "Claude estimate: pumpType, pumpFlowLpm (TractorData TJW105 analogy), separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- John Deere 3650: closed-centre constant-pressure variable-displacement piston pump, not open-centre gear.
@@ -190,6 +209,7 @@ vehicles["basegame:data/vehicles/iseki/seriesTJW/seriesTJW.xml"] = {
 -- Steering is estimated as priority-fed from the main high-pressure circuit, rather than a dedicated steering pump.
 vehicles["basegame:data/vehicles/johnDeere/series3650/series3650.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -199,7 +219,16 @@ vehicles["basegame:data/vehicles/johnDeere/series3650/series3650.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"John Deere TM4443 (December 1988), hydraulic specifications: https://www.powershow.com/view0/9bfb74-ZTNlN/JOHN_DEERE_3650_TRACTOR_Service_Repair_Manual_Instant_Download_tm4443_powerpoint_ppt_presentation", "Konedata: John Deere 3050-3650 (84 l/min, 190 bar, 5690 kg)", "TractorData (different pump/lift specification): https://www.tractordata.com/farm-tractors/005/0/0/5000-john-deere-3650.html", "Review model approximation: constant-pressure variable pump represented by loadSensing", "Review estimate: separateSteeringPump false, priority steering from main supply; precise circuit diagram not found", "Claude estimate: sharedTransmissionCircuit", "John Deere TM4443, fuel and steering systems: https://jdservicemanual.com/pdf/JOHN%20DEERE%203050%203350%203650%20TRACTOR%20Service%20Manual.pdf"}
+    references = {
+        "Cold start: Deere 3650 ether starting aid tube R79818: https://shop.deere.com/us/product/R79818%3A-Ether-Starting-Aid-Tube/p/R79818",
+        "John Deere TM4443 (December 1988), hydraulic specifications: https://www.powershow.com/view0/9bfb74-ZTNlN/JOHN_DEERE_3650_TRACTOR_Service_Repair_Manual_Instant_Download_tm4443_powerpoint_ppt_presentation",
+        "Konedata: John Deere 3050-3650 (84 l/min, 190 bar, 5690 kg)",
+        "TractorData (different pump/lift specification): https://www.tractordata.com/farm-tractors/005/0/0/5000-john-deere-3650.html",
+        "Review model approximation: constant-pressure variable pump represented by loadSensing",
+        "Review estimate: separateSteeringPump false, priority steering from main supply; precise circuit diagram not found",
+        "Claude estimate: sharedTransmissionCircuit",
+        "John Deere TM4443, fuel and steering systems: https://jdservicemanual.com/pdf/JOHN%20DEERE%203050%203350%203650%20TRACTOR%20Service%20Manual.pdf"
+    }
 }
 
 -- John Deere 6M (110-155 hp): pressure and flow compensated (load sensing) 80 l/min, 114 l/min optional;
@@ -221,6 +250,7 @@ vehicles["basegame:data/vehicles/johnDeere/series6M/series6M.xml"] = {
 -- Lindner Lintrac 130 (136 hp): Bosch variable-displacement pump 88 l/min (100 optional), rear lift 4900 kg.
 vehicles["basegame:data/vehicles/lindner/lintrac130/lintrac130.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -230,7 +260,12 @@ vehicles["basegame:data/vehicles/lindner/lintrac130/lintrac130.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"top agrar: Lindner praesentierte stufenlosen Lintrac 130", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Lintrac 130 Perkins Syncro 904J-E36TA: https://www.perkins.com/en_GB/products/sectors/agriculture/case-studies/lindner-lintrac-130.html",
+        "Cold start: Perkins M0092609, one glow plug per cylinder: https://www.manualslib.com/manual/2073629/Perkins-904j-E36ta.html",
+        "top agrar: Lindner praesentierte stufenlosen Lintrac 130",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- Massey Ferguson 5700 S (95-130 hp): standard gear pump 58 l/min (100 with a second pump, 110 with load
@@ -254,6 +289,7 @@ vehicles["basegame:data/vehicles/masseyFerguson/series5700S/series5700S.xml"] = 
 -- The methane prototype hydraulic specification has not been independently confirmed.
 vehicles["basegame:data/vehicles/newHolland/tk4/tk4.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -270,6 +306,7 @@ vehicles["basegame:data/vehicles/newHolland/tk4/tk4.xml"] = {
 -- Front and rear lift use the published continuous 2000 kg ratings; peak lift is not specified.
 vehicles["basegame:data/vehicles/rigitrac/skh60/skh60.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -280,7 +317,12 @@ vehicles["basegame:data/vehicles/rigitrac/skh60/skh60.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Rigitrac SKH 60 technical data (60 l/min at 1900 rpm, steering 25 l/min, continuous lift 2000/2000 kg): https://www.rigitrac.com/produkte/rigitrac-skh-60/rt-skh-60-technische-informationen/", "Claude estimate: sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Rigitrac SKH 60 Deutz 2.9 L4: https://cdn.website-editor.net/444c2795c30646deb0b3d14b8bbc0b04/files/uploaded/2021_Rigitrac_60_Datenblatt.pdf#page=1",
+        "Cold start: Deutz 2.9 L4 workshop manual W 63-02-01, cylinder glow plugs: https://www.scribd.com/document/931503143/ZW65-6-ZW75-6-ZW95-6-DEUTZ-TD2-9",
+        "Rigitrac SKH 60 technical data (60 l/min at 1900 rpm, steering 25 l/min, continuous lift 2000/2000 kg): https://www.rigitrac.com/produkte/rigitrac-skh-60/rt-skh-60-technische-informationen/",
+        "Claude estimate: sharedTransmissionCircuit"
+    }
 }
 
 -- Same Virtus 135 RVshift: standard gear pump 90 l/min (LS 120 optional), 200 bar,
@@ -303,6 +345,7 @@ vehicles["basegame:data/vehicles/same/virtus135RVShift/virtus135RVShift.xml"] = 
 -- rear lift 4000 kg at lower-link ends. The separate PTO-speed micropump is not added to implement flow.
 vehicles["basegame:data/vehicles/zetor/crystal16045/crystal16045.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -313,13 +356,19 @@ vehicles["basegame:data/vehicles/zetor/crystal16045/crystal16045.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"Zetor 10011/10045/16045 operator manual, section VII (31 l/min at 1870 rpm, 15.7 MPa, 4000 kgf): https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "OECD test 665 (1979), injection pump and power steering: https://pruefberichte.dlg.org/filestorage/ZETOR-16045_Nr665_1979-engl.pdf"}
+    references = {
+        "Cold start: Zetor 16045 operator manual, winter starting with START PILOT or JIKOV injector: https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
+        "Zetor 10011/10045/16045 operator manual, section VII (31 l/min at 1870 rpm, 15.7 MPa, 4000 kgf): https://www.scribd.com/document/893977207/Zetor-Tractor-10011-16045-Operation-and-Maintenance-Manual-ENG",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
+        "OECD test 665 (1979), injection pump and power steering: https://pruefberichte.dlg.org/filestorage/ZETOR-16045_Nr665_1979-engl.pdf"
+    }
 }
 
 -- Zetor Forterra HSX 120-140: gear pump 70 l/min, retained 190 bar; maximum rear lift 85 kN
 -- (about 8670 kgf). Lift force is not the same as permissible transported implement mass.
 vehicles["basegame:data/vehicles/zetor/forterraHSX140/forterraHSX140.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -329,12 +378,19 @@ vehicles["basegame:data/vehicles/zetor/forterraHSX140/forterraHSX140.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"Zetor Forterra brochure, pp. 2/14: HSX maximum lift 85 kN, converted with g=9.80665: https://www.zetor.co.uk/data/files/traktor-forterra-en.pdf", "Konedata: Forterra HSX/HD (flow, retained pressure)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "Zetor Forterra HSX operator manual (02/2018), electronic engine speed governor on 120/130/140: https://www.manualslib.com/manual/1592351/Zetor-Forterra-Hsx-Series.html"}
+    references = {
+        "Cold start: Zetor Forterra HSX, one glow plug per cylinder: https://www.brunosfarmandlawn.com/wp-content/uploads/2022/07/Brochure_Zetor_Forterra-Forterra-HSX.pdf#page=5",
+        "Zetor Forterra brochure, pp. 2/14: HSX maximum lift 85 kN, converted with g=9.80665: https://www.zetor.co.uk/data/files/traktor-forterra-en.pdf",
+        "Konedata: Forterra HSX/HD (flow, retained pressure)",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
+        "Zetor Forterra HSX operator manual (02/2018), electronic engine speed governor on 120/130/140: https://www.manualslib.com/manual/1592351/Zetor-Forterra-Hsx-Series.html"
+    }
 }
 
 -- Zetor Proxima HS (76-117 hp): 50 l/min (60 in Finland), 190 bar, lift 3970 kg.
 vehicles["basegame:data/vehicles/zetor/proximaHS120/proximaHS120.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -344,7 +400,13 @@ vehicles["basegame:data/vehicles/zetor/proximaHS120/proximaHS120.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"Konedata: Zetor Proxima HS 80-120", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit", "Zetor Proxima HS operator manual (06/2017), electronic engine speed governor on Stage IV HS 100-120: https://manualzz.com/doc/35483188/zetor-proxima-hs-series-operator-s-manual", "FS25 models DEF for every motor option; electronic engine regulation is inferred for the game HS 80/90 from that shared SCR configuration"}
+    references = {
+        "Cold start: Zetor Proxima HS glow plug 78006013, HS 80/90 and HS 90-120: https://sklep.kunert.com.pl/pl/p/-Swieca-zarowa-ZETOR-FORTERRA-PROXIMA-MAJOR-80/16183 and https://shop.markomt.sk/en/glow-plug-brisk-78006013/",
+        "Konedata: Zetor Proxima HS 80-120",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
+        "Zetor Proxima HS operator manual (06/2017), electronic engine speed governor on Stage IV HS 100-120: https://manualzz.com/doc/35483188/zetor-proxima-hs-series-operator-s-manual",
+        "FS25 models DEF for every motor option; electronic engine regulation is inferred for the game HS 80/90 from that shared SCR configuration"
+    }
 }
 
 -- Claas Arion 550 (145-165 hp, shop category tractorsS): load sensing, 110 l/min standard (150 optional),

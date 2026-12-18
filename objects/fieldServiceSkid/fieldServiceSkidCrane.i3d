@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="fieldServiceSkidCrane" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="cranePalette.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ADS_crane_powderCoat" materialId="1" specularColor="0.588235 1 0.301961">
+      <Texture fileId="1"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="fieldServiceSkidCrane.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="fieldServiceSkidCrane" nodeId="11">
+      <Shape name="skidCraneTray" shapeId="1" clipDistance="80" collision="false" nodeId="12" castsShadows="true" receiveShadows="true" materialIds="1">
+        <Shape name="skidCraneMast" translation="-0.525 1.14 -0.754" shapeId="2" clipDistance="80" collision="false" nodeId="13" castsShadows="true" receiveShadows="true" materialIds="1">
+          <Shape name="skidCraneBoom" translation="1.04 0 -0.116" shapeId="3" clipDistance="80" collision="false" nodeId="14" castsShadows="true" receiveShadows="true" materialIds="1">
+            <Shape name="skidCraneTip" translation="-0.89 0 -0" shapeId="4" clipDistance="80" collision="false" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="1">
+              <Shape name="skidCraneHoist" shapeId="5" visibility="false" clipDistance="80" collision="false" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1">
+                <Shape name="skidCraneChains" translation="0 -0.144 -0" shapeId="6" clipDistance="80" collision="false" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="1"/>
+                <Shape name="skidCraneHook" translation="0 -0.784 -0" shapeId="7" clipDistance="80" collision="false" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="1"/>
+              </Shape>
+            </Shape>
+          </Shape>
+          <Shape name="skidCraneBrace" translation="0.7 0 -0.058" shapeId="8" clipDistance="80" collision="false" nodeId="19" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </Shape>
+      </Shape>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

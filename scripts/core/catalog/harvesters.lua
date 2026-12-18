@@ -82,6 +82,7 @@ vehicles["basegame:data/vehicles/claas/evion450/evion450.xml"] = {
 -- John Deere S7: catalog lift accounts for the heaviest FS25 shop pairing.
 vehicles["basegame:data/vehicles/johnDeere/seriesS7/seriesS7.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -92,6 +93,8 @@ vehicles["basegame:data/vehicles/johnDeere/seriesS7/seriesS7.xml"] = {
         }
     },
     references = {
+        "Cold start: Deere ether starting aid RE556468 lists the S7 800 and 900: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
+        "The 850 is inferred from the shared 13.6 L JD14X engine of all three models: https://lectura.press/en/article/john-deere-introduces-new-s7-combines/62994",
         "FS25 lift capacity: John Deere C16F (6100 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
         "John Deere S7 manufacturer brochure, feederhouse lift 5200 kg: https://maszyny.agroefekt.pl/wp-content/uploads/2024/06/Broszura-S7.pdf",
         "Review estimate: work pump LS 150 l/min, 210 bar and circuit flags; exact pump specification not found",
@@ -103,6 +106,7 @@ vehicles["basegame:data/vehicles/johnDeere/seriesS7/seriesS7.xml"] = {
 -- John Deere X9 1100: catalog lift accounts for the heaviest FS25 shop pairing.
 vehicles["basegame:data/vehicles/johnDeere/seriesX9/seriesX9.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -113,6 +117,7 @@ vehicles["basegame:data/vehicles/johnDeere/seriesX9/seriesX9.xml"] = {
         }
     },
     references = {
+        "Cold start: Deere ether starting aid applications: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
         "FS25 lift capacity: John Deere C16F (6100 kg) in the shop combinations, with a 25% reserve rounded up to 100 kg.",
         "John Deere X9 brochure yy2414200, standard lift capacity 6150 kg, pp. 36-37; X9 family specification also published here: https://www.deere.ch/de/m%C3%A4hdrescher/serie-x/x9-1000/",
         "Review estimate: work pump type/flow/pressure and circuit flags; exact pump specification not found",
@@ -452,6 +457,7 @@ vehicles["basegame:data/vehicles/caseIH/a8800MR/a8800MR.xml"] = {
 -- John Deere CP690 cotton picker (590 hp): Claude estimate 280 l/min, 240 bar, picker-head lift 6000 kg; pump covers the built-in picking units, basket and module former.
 vehicles["basegame:data/vehicles/johnDeere/cp690/cp690.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -462,6 +468,7 @@ vehicles["basegame:data/vehicles/johnDeere/cp690/cp690.xml"] = {
         }
     },
     references = {
+        "Cold start: Deere ether starting aid applications: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
         "Claude estimate: all values (exact work-pump source not found; fixed-equipment cotton picker, pump sized for its own drives)",
         "Claude estimate: separateSteeringPump, sharedTransmissionCircuit",
         "Deere CP690 base equipment: electronic engine control and hydraulic power steering; no service-air system listed: https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/A4_20190218.pdf",
@@ -588,11 +595,13 @@ vehicles["basegame:data/vehicles/grimme/ventor4150/ventor4150.xml"] = {
 -- Iseki HJ6130: hydraulic power steering varies the speed of the two tracks.
 vehicles["basegame:data/vehicles/iseki/hj6130/hj6130.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
+        "Cold start: Deutz TCD 3.6 L4 workshop manual, cylinder head glow plugs and connecting rail: https://www.scribd.com/document/745282773/Deutz-TD3-6-L4-TCD3-6-L4-Engine-Service-Manual-PRIME-A-280-paginas",
         "ISEKI HJ6130 specification: Deutz TCD 3.6 common-rail engine with SCR: https://products.iseki.co.jp/cms/upload/pdf/combine/HJ6130-Z_shogen_2022.9.pdf",
         "ISEKI describes power steering and a planetary system controlling track speeds: https://products.iseki.co.jp/combine/comb-01/operability/",
         "ISEKI equipment list does not document a service-air outlet; FS25 compressor sounds alone do not establish one: https://products.iseki.co.jp/cms/upload/pdf/combine/HJ6130-Z_soubi_2022.9.pdf",
@@ -603,6 +612,7 @@ vehicles["basegame:data/vehicles/iseki/hj6130/hj6130.xml"] = {
 -- rollers/conveyors in addition to the LS cylinder pump.
 vehicles["basegame:data/vehicles/ropa/maus5/maus5.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -614,6 +624,7 @@ vehicles["basegame:data/vehicles/ropa/maus5/maus5.xml"] = {
         }
     },
     references = {
+        "Cold start: Daimler OM936 cold-start injection strategy without preglow: https://carsite.co.za/the-new-medium-duty-engines-from-mercedes-benz",
         "ROPA Maus 5 brochure: OM 936 diesel with SCR, four variable pumps for roller drives, two for conveyors, one LS cylinder pump and one fan pump: https://www.ropa-maschinenbau.de/site/assets/files/5834/ropa_maus_5_ru_p800007ru.pdf",
         "ROPA Maus 5 operator manual: hydraulic steering, compressor, air reservoirs and a hose coupling for cleaning the cooling package: https://www.manualslib.de/manual/130290/Ropa-Maus-5.html",
         "Review estimate: effective aggregate 450 l/min at 1500 rpm, 230 bar and lift 4000 kg; continuous-drive budget 300 l/min at 160 bar (80 kW), 150 l/min reserve; steering budgeted from work supply, separate gearbox oil; exact aggregate flow not found"
@@ -623,11 +634,13 @@ vehicles["basegame:data/vehicles/ropa/maus5/maus5.xml"] = {
 -- FS25 uses the Maus 5 chassis and 354 hp SCR diesel for its biomass-loader variant.
 vehicles["basegame:data/vehicles/ropa/maus5/nawaRoMaus.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
+        "Cold start: Daimler OM936 cold-start injection strategy without preglow: https://carsite.co.za/the-new-medium-duty-engines-from-mercedes-benz",
         "FS25 reuses maus5.i3d with the same 354 hp engine and DEF consumer. Service air is inferred from the shared Maus 5 chassis.",
         "The separate 299 hp production NawaRo-Maus is described in ROPA's brochure: https://www.ropa-maschinenbau.de/site/assets/files/5860/ropa_nawaro-maus_04-2014_gb.pdf",
     }

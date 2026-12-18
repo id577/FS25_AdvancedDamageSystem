@@ -115,6 +115,27 @@
                         <Text profile="adsVehicleSummarySpecLabel" text="$l10n_ads_summary_lift_capacity" textMaxNumLines="2" textMinSize="8px"/>
                         <Text profile="adsVehicleSummarySpecValue" id="summaryLiftValue" position="135px 3px" size="190px 28px" textMaxNumLines="2" textMinSize="8px"/>
                     </GuiElement>
+                    <GuiElement profile="adsVehicleSummarySpecRow" id="summaryTuningRow" position="0px 0px">
+                        <Bitmap profile="adsVehicleSummaryIcon" id="summaryTuningIcon"/>
+                        <Text profile="adsVehicleSummarySpecLabel" size="89px 24px" text="$l10n_ads_ws_additional_title"/>
+                        <RoundCorner profile="adsVehicleSummaryTuningBadge" id="summaryTuningEngineBadge" position="125px 6px" visible="false"/>
+                        <Bitmap profile="adsVehicleSummaryTuningIcon" id="summaryTuningEngine" position="127px 8px"/>
+                        <RoundCorner profile="adsVehicleSummaryTuningBadge" id="summaryTuningTransmissionBadge" position="149px 6px" visible="false"/>
+                        <Bitmap profile="adsVehicleSummaryTuningIcon" id="summaryTuningTransmission" position="151px 8px"/>
+                        <Bitmap profile="ads_divider" position="177px 9px" size="1px 16px"/>
+                        <RoundCorner profile="adsVehicleSummaryTuningBadge" id="summaryTuningBodyBadge" position="183px 6px" visible="false"/>
+                        <Bitmap profile="adsVehicleSummaryTuningIcon" id="summaryTuningBody" position="185px 8px"/>
+                        <RoundCorner profile="adsVehicleSummaryTuningBadge" id="summaryTuningFanBadge" position="207px 6px" visible="false"/>
+                        <Bitmap profile="adsVehicleSummaryTuningIcon" id="summaryTuningFan" position="209px 8px"/>
+                        <RoundCorner profile="adsVehicleSummaryTuningBadge" id="summaryTuningAirBadge" position="231px 6px" visible="false"/>
+                        <Bitmap profile="adsVehicleSummaryTuningIcon" id="summaryTuningAir" position="233px 8px"/>
+                        <RoundCorner profile="adsVehicleSummaryTuningBadge" id="summaryTuningHeaterBadge" position="255px 6px" visible="false"/>
+                        <Bitmap profile="adsVehicleSummaryTuningIcon" id="summaryTuningHeater" position="257px 8px"/>
+                        <RoundCorner profile="adsVehicleSummaryTuningBadge" id="summaryTuningThrottleBadge" position="279px 6px" visible="false"/>
+                        <Bitmap profile="adsVehicleSummaryTuningIcon" id="summaryTuningThrottle" position="281px 8px"/>
+                        <RoundCorner profile="adsVehicleSummaryTuningBadge" id="summaryTuningAntiTheftBadge" position="303px 6px" visible="false"/>
+                        <Bitmap profile="adsVehicleSummaryTuningIcon" id="summaryTuningAntiTheft" position="305px 8px"/>
+                    </GuiElement>
                 </GuiElement>
             </GuiElement>
 

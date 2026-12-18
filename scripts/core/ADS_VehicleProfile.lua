@@ -898,8 +898,31 @@ local function resolveHardwareFeature(vehicle, path, fallback, source, available
 end
 
 function M.resolveComponentPresence(vehicle, componentId, applicable)
-    if M.getCatalogValue(vehicle, "components." .. componentId) == nil then return applicable end
-    return resolveHardwareFeature(vehicle, "components." .. componentId, applicable, "construction", applicable)
+    local path = "components." .. componentId
+    if applicable and (componentId == "glowPlugSet" or componentId == "intakeAirHeater") then
+        local glow, glowSource = M.getCatalogValue(vehicle, "components.glowPlugSet")
+        local heater, heaterSource = M.getCatalogValue(vehicle, "components.intakeAirHeater")
+        -- Explicit choices at the player layer take precedence over the factory
+        -- starting aid. If the same layer enables both, select the intake heater.
+        local hasHeater = heater == true
+            and (glow ~= true or glowSource ~= M.PLAYER_SOURCE or heaterSource == M.PLAYER_SOURCE)
+        local present, source
+        if componentId == "intakeAirHeater" then
+            present = hasHeater
+            source = heater == true and not hasHeater and glowSource or heaterSource
+        else
+            present = not hasHeater and glow ~= false
+            source = hasHeater and glow ~= false and heaterSource or glowSource
+        end
+        source = source or "construction"
+        local profile = getProfile(vehicle)
+        if profile ~= nil then
+            profile.featureValues[path], profile.featureSources[path] = present, source
+        end
+        return present, source
+    end
+    if M.getCatalogValue(vehicle, path) == nil then return applicable end
+    return resolveHardwareFeature(vehicle, path, applicable, "construction", applicable)
 end
 
 -- Native consumer data can arrive after ADS restores an effect. Reuse cached
@@ -1532,6 +1555,14 @@ function M.hasServiceAir(vehicle)
     if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then return false end
     if vehicle.hasBreakdown ~= nil and vehicle:hasBreakdown(M.SERVICE_AIR_KIT_STATE_ID) == true then return true end
     return M.getHasAirCompressor(vehicle) == true
+end
+
+M.ENGINE_BLOCK_HEATER_STATE_ID = "ENGINE_BLOCK_HEATER"
+
+--- Installed workshop equipment, independent of mains connection and feature availability.
+function M.hasEngineBlockHeater(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystem ~= nil
+        and vehicle.hasBreakdown ~= nil and vehicle:hasBreakdown(M.ENGINE_BLOCK_HEATER_STATE_ID) == true
 end
 
 -- ==========================================================

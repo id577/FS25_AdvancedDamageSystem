@@ -168,6 +168,7 @@ vehicles["basegame:data/vehicles/oxbo/at5105/at5105.xml"] = {
 -- short four-seat bed has a lower limit.
 vehicles["basegame:data/vehicles/kubota/rtvx1140/rtvx1140.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -178,6 +179,7 @@ vehicles["basegame:data/vehicles/kubota/rtvx1140/rtvx1140.xml"] = {
         }
     },
     references = {
+        "Cold start: Kubota RTV-X1140 WSM 9Y111-09960, nozzle holder and glow plug in the cylinder head: https://www.kubotabooks.com/AutoIndex/index.php?dir=Utility+Vehicles%2F&file=RTV-X1140+Workshop+Manual.pdf#page=135",
         "Kubota RTV-X1140 manufacturer brochure: long/short bed 1102/661 lb (500/300 kg), hydraulic bed lift standard: https://www.kubotausa.com/docs/default-source/brochure-sheets/construction-full-product-line-2024.pdf?sfvrsn=92feb8f7_4",
         "Review estimate: pump 20 l/min, 150 bar and circuit flags; 500 kg uses the two-seat long-bed configuration",
         "Kubota RTV-X1140 workshop manual 9Y111-09960: mechanical flyweight governor and hydrostatic power steering: https://www.kubotabooks.com/AutoIndex/index.php?dir=Utility+Vehicles%2F&file=RTV-X1140+Workshop+Manual.pdf",
@@ -188,6 +190,7 @@ vehicles["basegame:data/vehicles/kubota/rtvx1140/rtvx1140.xml"] = {
 -- cargo rating 454 kg. Electric power steering is outside this circuit.
 vehicles["basegame:data/vehicles/kubota/rtvxG850/rtvxG850.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -200,6 +203,7 @@ vehicles["basegame:data/vehicles/kubota/rtvxG850/rtvxG850.xml"] = {
     references = {
         "Kubota Sidekick specification: cargo load 454 kg, manual dump standard, optional electric-hydraulic power lift: https://www.kubotausa.com/docs/default-source/spec-sheets/kubota-sidekick-rtv-xg850-specs.pdf",
         "Review estimate: optional power pack 12 l/min, 130 bar represented by gear; 130 bar is plausible for a small dump cylinder, not an agricultural 200 bar outlet; engine-rpm dependence is an ADS approximation, circuit flags",
+        "Cold start: the Sidekick has a petrol engine despite the FS25 diesel consumer: https://www.kubotausa.com/docs/default-source/spec-sheets/kubota-sidekick-rtv-xg850-specs.pdf#page=1",
         "Kubota RTV-XG850 operator manual: electronic fuel injection and electric power steering: https://media.kubota.io/uploads/RTV-XG850-Utility-Vehicle-Manual.pdf",
     }
 }
@@ -207,6 +211,7 @@ vehicles["basegame:data/vehicles/kubota/rtvxG850/rtvxG850.xml"] = {
 -- Skoda Enyaq Coupe RS iV: electric traction and electromechanical steering.
 vehicles["basegame:data/vehicles/skoda/enyaq/enyaq.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = false, autoThrottle = "none"},
@@ -219,6 +224,7 @@ vehicles["basegame:data/vehicles/skoda/enyaq/enyaq.xml"] = {
 -- Skoda Fabia IV: both TSI engines use electronic injection; steering assist is electromechanical.
 vehicles["basegame:data/vehicles/skoda/fabia/fabia.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = false, autoThrottle = "none"},
@@ -236,7 +242,11 @@ vehicles["basegame:data/vehicles/skoda/kodiaq/kodiaq.xml"] = {
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = false, autoThrottle = "none"},
     },
+    variants = {
+        {configurations = {motor = 2}, features = {components = {glowPlugSet = true}}},
+    },
     references = {
+        "Cold start: Kodiaq RS 239 PS BiTDI CUAA glow plug fitment. The 190 PS rating alone does not distinguish TDI from TSI: https://www.autodoc.co.uk/car-parts/glow-plug-10252/skoda/kodiaq/kodiaq-ns7/134287-2-0-rs-bi-tdi-4x4",
         "Skoda first-generation Kodiaq technical data: https://cdn.skoda-storyboard.com/2018/02/TD-KODIAQ_en.pdf",
         "Skoda Kodiaq RS 176 kW TDI technical data: https://cdn.skoda-storyboard.com/2020/03/TD-KODIAQ-RS-diesel-en.pdf",
     }
@@ -245,6 +255,7 @@ vehicles["basegame:data/vehicles/skoda/kodiaq/kodiaq.xml"] = {
 -- Piaggio Ape 50: carbureted two-stroke and direct steering.
 vehicles["basegame:data/vehicles/piaggio/ape50/ape50.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = false, autoThrottle = "none"},
@@ -269,6 +280,7 @@ vehicles["basegame:data/vehicles/lizard/pickup2017/pickup2017.xml"] = {
 -- International Series 200: carbureted V8; ADS represents the power-steering-equipped trim.
 vehicles["basegame:data/vehicles/international/series200/series200.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "none"},
@@ -282,6 +294,7 @@ vehicles["basegame:data/vehicles/international/series200/series200.xml"] = {
 -- Aprilia RX 125: engine ECU and direct handlebar steering.
 vehicles["basegame:data/vehicles/aprilia/rx125/rx125.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = false, autoThrottle = "none"},
@@ -310,6 +323,7 @@ vehicles["basegame:data/vehicles/antonioCarraro/tigrecar3200/tigrecar3200.xml"] 
 
 vehicles["basegame:data/vehicles/brielmaier/motorMower29EFI/motorMower29EFI.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "none"},

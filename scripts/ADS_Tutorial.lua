@@ -1,3 +1,4 @@
+-- Both pre-start voltage checks share the same battery hint.
 -- Personal history and display decisions stay on the local client in SP/MP.
 -- Remote clients use only native or already replicated data. Server-derived
 -- conditions remain available to the host, without extending the wire protocol.
@@ -1001,7 +1002,7 @@ local function updateTutorial(self, dt)
                 and electricalSystemEnabled
                 and not isMotorStarted
                 and isStarterIdle(vehicle)
-                and vehicle:hasBreakdown('STARTER_UNDERVOLTAGE') then
+                and (vehicle:hasBreakdown('STARTER_UNDERVOLTAGE') or vehicle:hasBreakdown('LOW_STARTING_VOLTAGE')) then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_battery_low_message"),
                     0,

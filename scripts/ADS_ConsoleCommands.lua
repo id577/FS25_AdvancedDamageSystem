@@ -3,6 +3,7 @@
 -- ==========================================================
 -- ads_tyreInfo prints a local, read-only snapshot of FS25 wheel and tyre identities.
 -- ads_testLab opens the client-side test bench for the current or closest ADS machine.
+-- ads_blockHeater tests a fitted heater on the host without needing an outlet model.
 -- Read-only reports accept a per-call output function from Test Lab.
 -- Keep it local to each handler so ordinary commands still print to the log.
 
@@ -279,6 +280,35 @@ function AdvancedDamageSystem.ConsoleCommands:reverseFan(rawArgs)
             #emitters, tostring(source), dust ~= nil and #dust.active or 0,
             tostring(dust ~= nil and dust.emitting == true), tostring(vehicle.configFileName), tostring(spec.radiatorFanDustError)))
     end
+end
+
+-- A test supply cannot displace or unplug a real lead.
+function AdvancedDamageSystem.ConsoleCommands:blockHeater(rawArgs)
+    if not g_currentMission:getIsServer() then
+        print("ADS: ads_blockHeater is available to the host only.")
+        return
+    end
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local action = string.lower(parseArguments(rawArgs)[1] or "status")
+    local source = ADS_Thermal.getEngineBlockHeaterSource(vehicle)
+    if action == "on" then
+        if source == nil and not ADS_Thermal.connectEngineBlockHeater(vehicle, {testSupply = true}) then
+            print("ADS: Enable block heating, fit a heater in the workshop and stop the engine first.")
+            return
+        end
+    elseif action == "off" then
+        if source ~= nil and source.testSupply then ADS_Thermal.disconnectEngineBlockHeater(vehicle, source) end
+    elseif action ~= "status" then
+        print("ADS: ads_blockHeater [on|off|status]")
+        return
+    end
+    source = ADS_Thermal.getEngineBlockHeaterSource(vehicle)
+    local config = ADS_Config.ENGINE_BLOCK_HEATER
+    print(string.format("ADS: block heater fitted=%s supply=%s engine=%.2f C target=%.1f C rate=%.2f C/game min",
+        tostring(ADS_VehicleProfile.hasEngineBlockHeater(vehicle)),
+        source == nil and "off" or (source.testSupply and "test" or "outlet"),
+        vehicle.spec_AdvancedDamageSystem.rawEngineTemperature, config.TARGET_C, config.DEGREES_PER_GAME_MINUTE))
 end
 
 -- Diagnostic: logs starter attempts, motor state changes and starter wear.
@@ -4677,6 +4707,7 @@ addConsoleCommand("ads_testLab", "Opens the ADS Test Lab for the current or near
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_aiWorker", "Hired-worker shift rules of the current vehicle: what self-service would do and why the worker would refuse; service applies self-service now. Usage: ads_aiWorker [status|service]", "aiWorker", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_blockHeater", "Host test supply for a fitted engine block heater. Usage: ads_blockHeater [on|off|status]", "blockHeater", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_starterTrace", "Logs starter attempts, motor state changes and starter wear of the current vehicle (on), every vehicle (all) or stops (off). Usage: ads_starterTrace [on|all|off]", "starterTrace", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reverseFan","Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)

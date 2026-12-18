@@ -15,7 +15,7 @@
 -- with ground contact (not work-area processing), its intensity rises quadratically
 -- with reverse speed and caps at full intensity.
 -- Drill and planter stone wear integrates sampled distance at the current speed.
--- Discrete hits remain the display/tutorial signal and the wear source on other tools.
+-- Discrete hits remain the audio/display/tutorial signal and the wear source on other tools.
 -- Implement debug entries show factors used by installed components or explicitly
 -- enabled for diagnostics, even at zero intensity.
 -- Hydraulic seeders query the carrier's oil using their own motor pressure;
@@ -37,6 +37,8 @@
 -- engagement shock, stationary steering and repeated-cranking penalties.
 -- They also skip lugging and cold engine, transmission, coolant and hydraulic-oil factors.
 -- Ordinary starter-cycle wear and the other load factors remain active.
+-- Glow plug overheating queues one impact per heating event. Poor injector
+-- spray stresses installed glow plugs only while the diesel engine is running.
 ADS_Factors = ADS_Factors or {}
 
 local M = ADS_Factors
@@ -109,6 +111,12 @@ M.DEFINITIONS = {
     { id = "alternatorLoad",                       abbreviation = "alt",     group = "electrical",  debugName = "Alternator load" },
     { id = "weatherExposure",                       abbreviation = "weath",   group = "environment", debugName = "Weather exposure" },
     { id = "cranking",                              abbreviation = "crank",   group = "electrical",  debugName = "Cranking" },
+    { id = "glowOverheat",                          abbreviation = "glowHot", group = "electrical",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_glow_overheat") or "Glow plug overheating",
+        isEvent = true, diagnosticComponent = "glowPlugSet" },
+    { id = "glowInjectorStress",                    abbreviation = "glowInj", group = "fuel",        debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_glow_injector_stress") or "Injector spray on glow plugs",
+        diagnosticComponent = "glowPlugSet" },
+    { id = "intakeOverheat",                        abbreviation = "intHot",  group = "electrical",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_intake_overheat") or "Intake heater overheating",
+        isEvent = true, diagnosticComponent = "intakeAirHeater" },
     { id = "brakeLoad",                             abbreviation = "brake",   group = "chassis",     debugName = "Brake load" },
     { id = "steeringLoad",                          abbreviation = "steer",   group = "chassis",     debugName = "Steering load" },
     { id = "steeringAxleGreaseDeficit",             abbreviation = "saGrs",   group = "chassis",     debugName = "Steering grease" },
@@ -173,6 +181,9 @@ M.DIAGNOSTIC_FORMULAS = {
     alternatorLoad = "I = quadraticAbove(alternator output ratio vs RPM threshold)",
     weatherExposure = "I = configured intensity for current rain/snow/hail exposure",
     cranking = "I = max((cranking timer - safe duration) / full-effect excess duration, 0)^2",
+    glowOverheat = "Event I = repeated-heating intensity (0..1)",
+    glowInjectorStress = "I = max(quadratic injector wear severity, linear injector failure severity) x engine load influence",
+    intakeOverheat = "Event I = repeated-heating intensity (0..1)",
     brakeLoad = "I = mass severity x speed severity x brake-pedal severity",
     steeringLoad = "I = low-speed severity x steering rate x ground-friction severity",
     steeringAxleGreaseDeficit = "I = linearBelow(steering-axle grease level)",
@@ -1761,6 +1772,32 @@ end
 --                         FUEL FACTORS
 -- ==========================================================
 
+local function evaluateGlowInjectorStress(frame, context, spec)
+    if not context.isMotorStarted or context.isElectric then
+        return
+    end
+    local components = spec.components
+    local glowPlugs = components ~= nil and components.glowPlugSet or nil
+    local injectors = components ~= nil and components.injectorSet or nil
+    if glowPlugs == nil or glowPlugs.installed == false or injectors == nil or injectors.installed == false then
+        return
+    end
+
+    local config = ADS_Config.COMPONENTS.GLOW_PLUGS
+    local wear = 1 - math.clamp(tonumber(injectors.resource) or 1, 0, 1)
+    local severity = quadraticAbove(wear, config.INJECTOR_WEAR_START, 1) * config.INJECTOR_WEAR_MAX_INTENSITY
+    local failure = spec.activeBreakdowns ~= nil and spec.activeBreakdowns.INJECTOR_SET_FAILURE or nil
+    if failure ~= nil then
+        local progress = sanitizeNumber(failure.breakdownProgress, 0, 0, 1)
+        severity = math.max(severity, config.INJECTOR_FAILURE_MIN_INTENSITY
+            + (config.INJECTOR_FAILURE_MAX_INTENSITY - config.INJECTOR_FAILURE_MIN_INTENSITY) * progress)
+    end
+    local minimumLoadInfluence = config.INJECTOR_MIN_LOAD_INFLUENCE
+    local loadInfluence = minimumLoadInfluence
+        + (1 - minimumLoadInfluence) * math.clamp(context.dynamicMotorLoad, 0, 1)
+    setFactor(frame, "glowInjectorStress", severity * loadInfluence)
+end
+
 local function evaluateFuelFactors(frame, context)
     if not context.isMotorStarted or context.isElectric then
         return
@@ -2373,6 +2410,7 @@ function M.update(vehicle, dt, inactive)
     evaluateElectricalFactors(frame, context, runtime, spec)
     evaluateChassisFactors(frame, context)
     evaluateFuelFactors(frame, context)
+    evaluateGlowInjectorStress(frame, context, spec)
     evaluateWorkProcessFactors(frame, context)
     local collectDebug = shouldCollectDebugData()
     if collectDebug then
@@ -2547,6 +2585,27 @@ function M.recordEvent(vehicle, eventId, count)
     return true
 end
 
+function M.recordEventImpact(vehicle, eventId, intensity)
+    local spec, domain = getFactorSpec(vehicle)
+    if spec == nil or not vehicle.isServer or eventId == nil then
+        return false
+    end
+    intensity = sanitizeNumber(intensity, 0, 0, 1)
+    if intensity <= 0 then
+        return false
+    end
+    local runtime = ensureRuntimeState(spec, domain)
+    local impact = runtime.pendingEventImpacts[eventId]
+    if impact == nil then
+        impact = {intensity = 0, count = 0, consumedBy = {}}
+        runtime.pendingEventImpacts[eventId] = impact
+    end
+    impact.intensity = impact.intensity + intensity
+    impact.count = impact.count + 1
+    recordEventDisplayPeak(runtime, eventId, intensity)
+    return true
+end
+
 local function queuePtoEngagement(vehicle, runtime, rpmRatio, intensity, now)
     local impact = runtime.pendingEventImpacts.ptoEngagementShock
     if impact == nil then
@@ -2717,6 +2776,9 @@ function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
     M.recordEvent(vehicle, "implementStoneImpact", 1)
     if intensity > 0 then
         recordEventDisplayPeak(runtime, "implementStoneImpact", intensity, now)
+        if ADS_OperationSoundEvent ~= nil then
+            ADS_OperationSoundEvent.send(vehicle, ADS_Audio.STONE_IMPACT, math.min(level, 3), intensity)
+        end
     end
     return true
 end
@@ -2820,7 +2882,10 @@ function M.getDisplayEntries(vehicle, now)
     local usedFactors = domain == "implement" and getUsedImplementFactors(vehicle, spec) or nil
     local entries = {}
     for _, definition in ipairs(M.DEFINITIONS) do
-        if definitionMatchesDomain(definition, domain, capabilities) and (usedFactors == nil
+        if definitionMatchesDomain(definition, domain, capabilities)
+            and (definition.diagnosticComponent == nil or ADS_Components ~= nil
+                and ADS_Components.isComponentInstalled(vehicle, definition.diagnosticComponent))
+            and (usedFactors == nil
             or isImplementDisplayApplicable(vehicle, capabilities, definition, usedFactors)) then
             local intensity, isPeakHold = M.getDisplayIntensity(vehicle, definition.id, now)
             table.insert(entries, {

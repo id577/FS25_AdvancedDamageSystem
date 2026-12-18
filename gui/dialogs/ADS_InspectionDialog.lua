@@ -557,22 +557,7 @@ end
 function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
-    local workshopIconDirectory = modDirectory .. WORKSHOP_ICON_DIRECTORY
-    local vehicleSummaryIcons = {
-        {dialog.vehicleValueIcon, "workshop_total_cost.dds"},
-        {dialog.vehicleAgeIcon, "workshop_log_date.dds"},
-        {dialog.operatingHoursIcon, "workshop_log_hours.dds"},
-        {dialog.serviceIntervalIcon, "workshop_service_interval_monochrome.dds"},
-        {dialog.conditionIcon, "workshop_overview.dds"},
-        {dialog.reliabilityIcon, "workshop_vehicle_reliability.dds"},
-        {dialog.maintainabilityIcon, "workshop_vehicle_maintainability.dds"},
-        {dialog.lastInspectionIcon, "workshop_log_date.dds"}
-    }
-    for _, entry in ipairs(vehicleSummaryIcons) do
-        if entry[1] ~= nil and entry[1].setImageFilename ~= nil then
-            entry[1]:setImageFilename(workshopIconDirectory .. entry[2])
-        end
-    end
+    ADS_VehicleSummaryTooltip.loadIcons(dialog)
     if dialog.vehicleImageBg ~= nil and dialog.vehicleImageBg.setImageFilename ~= nil then
         dialog.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
     end

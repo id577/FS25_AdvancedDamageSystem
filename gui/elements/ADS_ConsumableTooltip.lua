@@ -49,7 +49,8 @@ local COMPONENT_TOOLTIP_TIERS = {"USED", "AFTERMARKET", "OEM", "PREMIUM"}
 local WORKSHOP_TOOLTIP_TYPES = {"DEALER", "MOBILE", "OWN", "OWN_MOBILE", "PLAYER"}
 local COMPONENT_INFO_TOOLTIP_TARGETS = {
     radiator = true, coolantPump = true, thermostat = true, coolingFanDrive = true, alternator = true,
-    starterMotor = true, engineControlUnit = true, engineWiringHarness = true, dryClutchPack = true,
+    starterMotor = true, glowPlugSet = true, intakeAirHeater = true, engineControlUnit = true,
+    engineWiringHarness = true, dryClutchPack = true,
     powershiftClutchPack = true, torqueConverter = true, cvtVariator = true, manualGearSet = true,
     powershiftGearSet = true, automaticGearSet = true, transmissionHydraulicControl = true,
     differentialFinalDrive = true, finalReductionSet = true, ptoClutch = true, ptoDriveShaft = true,

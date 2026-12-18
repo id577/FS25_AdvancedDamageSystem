@@ -159,7 +159,7 @@ ADS_Hud.DASHBOARD_RING = {texture = "images/icons/hud/ads_dashboardRings.dds", t
     bounds = {11, 11, 42, 42}, outerRadius = 21, strokeWidth = 5.4}
 
 -- One horizontal status panel replaces the gear, consumption and fuel header
--- icons. Labels deliberately remain English. Priority is by indication,
+-- icons. Standard lamp labels remain English. Priority is by indication,
 -- independent of severity; hidden lamps still update their sounds/blinking.
 ADS_Hud.DASHBOARD_STATUS = {
     texture = "images/textures/ui/dashboardStatusFill.dds",
@@ -167,6 +167,7 @@ ADS_Hud.DASHBOARD_STATUS = {
     glowTexture = "images/textures/ui/dashboardStatusGlow.dds",
     glowAlpha = 0.35,
     height = 28,
+    offsetY = 5,
     iconSize = 18,
     padding = 7,
     gap = 6,
@@ -174,7 +175,12 @@ ADS_Hud.DASHBOARD_STATUS = {
     fallbackWidth = 90,
     inactiveColor = {0.45, 0.45, 0.45, 1},
     labels = {fanReversal = "FAN REVERSE", oil = "OIL", brakes = "BRAKES", warning = "GENERAL", service = "SERVICE"},
-    priorities = {fanReversal = 5, oil = 4, brakes = 3, warning = 2, service = 1}
+    priorities = {preheat = 6, fanReversal = 5, oil = 4, brakes = 3, warning = 2, service = 1}
+}
+
+local PREHEAT_LAMP = {
+    color = {1, 0.65, 0.16, 1},
+    dimColor = {1, 0.65, 0.16, 0.3}
 }
 
 local function isLightTypeActive(vehicle, lightType)
@@ -530,10 +536,11 @@ function ADS_Hud:new()
         indicator.ringFill = Overlay.new(self.modDirectory .. ring.texture, 0, 0, 0, 0)
     end
 
-    -- Reversible fan cycle lamp, drawn in the general warning lamp's slot.
+    -- Cab cycle lamps share the general warning lamp's slot.
     self.fanReversalIcon = g_overlayManager:createOverlay("ads_DashboardHud.fanReversal", 0, 0, 0, 0)
     self.fanReversalSignal = nil
     self.fanReversalDimColor = nil
+    self.preheatIcon = Overlay.new(self.modDirectory .. "images/icons/hud/ads_glowPlugLamp.dds", 0, 0, 0, 0)
 
     self.indicatorRuntime = {}
     self.indicatorSoundConfig = {
@@ -606,12 +613,21 @@ function ADS_Hud:setVisible(isVisible)
     ADS_DebugPanel.setVisible(self, isVisible)
 end
 
+function ADS_Hud:releasePreheatLamp()
+    if self.preheatIcon ~= nil then
+        self.preheatIcon:delete()
+        self.preheatIcon = nil
+    end
+    self.preheatSignalStart, self.preheatToneIndex = nil, nil
+end
+
 function ADS_Hud:setVehicle(vehicle)
     ADS_DebugPanel.onVehicleChanged(self, vehicle)
     if self.vehicle ~= vehicle then
         self.indicatorRuntime = {}
         self.dashboardStartupVehicle, self.dashboardStartupTime, self.dashboardStartupProgress = nil, nil, nil
         self.fanReversalSignal = nil
+        self.preheatSignalStart, self.preheatToneIndex = nil, nil
         self.throttlePedalLimitCache = nil
         self.throttlePedalLimitEndTime = 0
     end
@@ -782,6 +798,7 @@ end
 
 function ADS_Hud:draw()
     if g_currentMission == nil or not g_currentMission.hud.isVisible then
+        self.preheatSignalStart, self.preheatToneIndex = nil, nil
         return
     end
 
@@ -1971,6 +1988,39 @@ function ADS_Hud:updateFanReversalLamp(vehicle)
     return self.fanReversalDimColor
 end
 
+-- Synchronize the flash and chime on rendered frames. Only chime on READY
+-- if the driver saw the heating phase of the cycle.
+function ADS_Hud:updatePreheatLamp(vehicle, isStarting)
+    if isStarting or ADS_GlowPlugs == nil or self.preheatIcon == nil or not ADS_GlowPlugs.isActive(vehicle) then
+        self.preheatSignalStart, self.preheatToneIndex = nil, nil
+        return nil
+    end
+
+    local indicator = ADS_Config.COMPONENTS.GLOW_PLUGS.INDICATOR
+    if ADS_GlowPlugs.isReady(vehicle) then
+        local wasHeating = self.preheatSignalStart ~= nil
+        self.preheatSignalStart, self.preheatToneIndex = nil, nil
+        if wasHeating and indicator.SIGNAL_ENABLED and ADS_Audio ~= nil then
+            ADS_Audio.play(vehicle, "vehicle.fanReversalSignal")
+        end
+        return ADS_Hud.COLOR_GAME_GREEN, true
+    end
+
+    local now = g_time or 0
+    self.preheatSignalStart = self.preheatSignalStart or now
+    local elapsed = now - self.preheatSignalStart
+    local toneIndex = math.floor(elapsed / indicator.SIGNAL_INTERVAL)
+    if toneIndex ~= self.preheatToneIndex then
+        self.preheatToneIndex = toneIndex
+        if indicator.SIGNAL_ENABLED and ADS_Audio ~= nil then ADS_Audio.play(vehicle, "vehicle.fanReversalSignal") end
+    end
+
+    if elapsed - toneIndex * indicator.SIGNAL_INTERVAL < indicator.FLASH_DURATION then
+        return PREHEAT_LAMP.color
+    end
+    return PREHEAT_LAMP.dimColor
+end
+
 function ADS_Hud:storeScaledValues()
     local arc = ADS_Hud.DASHBOARD_ARC
 
@@ -2298,7 +2348,7 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
         anchorHeight = self:scalePixelToScreenHeight(layout.height)
     end
     local height = self:scalePixelToScreenHeight(layout.height)
-    local y = anchorY + (anchorHeight - height) * 0.5
+    local y = anchorY + (anchorHeight - height) * 0.5 + self:scalePixelToScreenHeight(layout.offsetY)
     local isLit = color ~= layout.inactiveColor and color ~= ADS_Hud.DASHBOARD_ARC.inactiveColor
     if isLit then
         -- The glow texture has 12 logical pixels of padding around the frame.
@@ -2313,7 +2363,20 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
     self.dashboardStatusPanel:setColor(unpack(color))
     self.dashboardStatusPanel:render()
 
-    local icon = indicatorId == "fanReversal" and self.fanReversalIcon or self.indicators[indicatorId].icon
+    local icon, label
+    if indicatorId == "preheatReady" or indicatorId == "preheat" then
+        icon = self.preheatIcon
+        if indicatorId == "preheatReady" then
+            self.preheatReadyLabel = self.preheatReadyLabel or g_i18n:getText("ads_hud_preheat_ready")
+            label = self.preheatReadyLabel
+        else
+            self.preheatLabel = self.preheatLabel or g_i18n:getText("ads_hud_preheating")
+            label = self.preheatLabel
+        end
+    else
+        icon = indicatorId == "fanReversal" and self.fanReversalIcon or self.indicators[indicatorId].icon
+        label = layout.labels[indicatorId]
+    end
     local width, iconHeight = self:scalePixelValuesToScreenVector(layout.iconSize, layout.iconSize)
     local padding, gap = self:scalePixelToScreenWidth(layout.padding), self:scalePixelToScreenWidth(layout.gap)
     if isLit then
@@ -2330,7 +2393,6 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
     icon:setColor(unpack(color))
     icon:render()
 
-    local label = layout.labels[indicatorId]
     local textX = leftX + padding + width + gap
     self.dashboardStatusTextGeometry = self.dashboardStatusTextGeometry or {}
     setTextBold(true)
@@ -2668,11 +2730,16 @@ function ADS_Hud:drawDashboard()
     end
     local hasServiceInterval = maintenanceInterval > 0 and ADS_Hud.getIsIndicatorFitted(self.indicators.service, spec)
     local fanReversalColor = self:updateFanReversalLamp(vehicle)
+    local preheatColor, preheatReady = self:updatePreheatLamp(vehicle, isStarting)
     local status = ADS_Hud.DASHBOARD_STATUS
-    local sharedId = fanReversalColor ~= nil and "fanReversal" or "warning"
-    local sharedColor = fanReversalColor or status.inactiveColor
-    local sharedPriority = fanReversalColor ~= nil and status.priorities.fanReversal or 0
     local sharedPriorities = status.priorities
+    local sharedId, sharedColor, sharedPriority = "warning", status.inactiveColor, 0
+    if preheatColor ~= nil then
+        sharedId = preheatReady and "preheatReady" or "preheat"
+        sharedColor, sharedPriority = preheatColor, sharedPriorities.preheat
+    elseif fanReversalColor ~= nil then
+        sharedId, sharedColor, sharedPriority = "fanReversal", fanReversalColor, sharedPriorities.fanReversal
+    end
     -- Reused per frame: which cells already drew their arc segment.
     local accented = self.dashboardAccented or {}
     self.dashboardAccented = accented
@@ -3516,9 +3583,11 @@ end
 --                         INPUT HELP
 -- =====================================================================================
 
-local function drawRadiatorFanHoldHint(display, superFunc, posX, posY, helpElement, ...)
+local function drawCabHoldHint(display, superFunc, posX, posY, helpElement, ...)
     local keys = helpElement ~= nil and helpElement.keys or nil
-    if helpElement == nil or helpElement.actionName ~= InputAction.ADS_RADIATOR_FAN_REVERSAL
+    if helpElement == nil or helpElement.actionName == nil
+        or (helpElement.actionName ~= InputAction.ADS_RADIATOR_FAN_REVERSAL
+            and helpElement.actionName ~= InputAction.ADS_GLOW_PLUG_PREHEAT)
         or keys == nil or #keys == 0 then
         return superFunc(display, posX, posY, helpElement, ...)
     end
@@ -3534,7 +3603,7 @@ local function drawRadiatorFanHoldHint(display, superFunc, posX, posY, helpEleme
 end
 
 InputHelpDisplay.drawInputHelpElement = Utils.overwrittenFunction(
-    InputHelpDisplay.drawInputHelpElement, drawRadiatorFanHoldHint)
+    InputHelpDisplay.drawInputHelpElement, drawCabHoldHint)
 
 -- =====================================================================================
 --                         VEHICLE INFO PANEL

@@ -31,6 +31,7 @@ local metrics = {
     {"summaryLogServicesRow", "servicesCompletedIcon", "servicesCompletedValue", "ads_log_services_completed_title", "ads_summary_tip_log_services"},
     {"summaryLogBreakdownsRow", "totalBreakdownsIcon", "totalBreakdownsCountValue", "ads_log_total_breakdowns_count_title", "ads_summary_tip_log_breakdowns"}
 }
+local tuningSlots = {"Engine", "Transmission", "Body", "Fan", "Air", "Heater", "Throttle", "AntiTheft"}
 local function metricsFor(definition)
     local result = {}
     for index, metric in ipairs(metrics) do
@@ -73,6 +74,18 @@ for _, definition in ipairs(dialogs) do
         check(ids[id], "each dialog supplies the saved popup template: " .. id)
     end
     local liftRow = assert(xml:match('<GuiElement[^>]-id="summaryLiftRow"[^>]*>(.-)</GuiElement>'))
+    local tuningRow = assert(xml:match('<GuiElement[^>]-id="summaryTuningRow" position="0px 0px">(.-)</GuiElement>'))
+    check(tuningRow:find('<Bitmap profile="adsVehicleSummaryIcon" id="summaryTuningIcon"', 1, true)
+        and tuningRow:find('profile="adsVehicleSummarySpecLabel"', 1, true)
+        and tuningRow:find('$l10n_ads_ws_additional_title', 1, true),
+        "tuning shares its label and leading icon profiles with the other summary rows")
+    check(tuningRow:match('id="summaryTuningTransmission".-profile="ads_divider".-id="summaryTuningBody"'),
+        "a divider separates the two calibrations from equipment")
+    for _, suffix in ipairs(tuningSlots) do
+        local id = "summaryTuning" .. suffix
+        check(tuningRow:match('id="' .. id .. 'Badge"[^>]-visible="false".-id="' .. id .. '"'),
+            "each tuning icon has an initially hidden badge behind it: " .. suffix)
+    end
     check(liftRow:find('text="$l10n_ads_summary_lift_capacity"', 1, true)
         and liftRow:find('profile="adsVehicleSummarySpecLabel"', 1, true),
         "capacity row uses the same uppercase label profile as the other hydraulic rows")
@@ -81,6 +94,7 @@ for _, definition in ipairs(dialogs) do
             "the log summary popup has its own rendering layer above header text")
     end
     local source = read(definition[1] .. ".lua")
+    check(source:find("ADS_VehicleSummaryTooltip.loadIcons(", 1, true), "dialog loads shared header artwork")
     check(source:find("self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)", 1, true),
         "each header passes both status chips to the shared layout")
     check(source:find("ADS_VehicleSummaryTooltip.update(self, dt)", 1, true), "dialog updates shared hover")
@@ -128,6 +142,24 @@ g_currentModDirectory = ""
 dofile("scripts/ADS_Config.lua")
 dofile(controllerPath)
 local M = ADS_VehicleSummaryTooltip
+local function checkIcon(filename)
+    check(filename:find("images/icons/workshop/summary/", 1, true) == 1, "header uses its own small textures")
+    local file = assert(io.open(filename, "rb"))
+    local header = file:read(128)
+    file:close()
+    check(header:sub(1, 4) == "DDS " and header:sub(13, 20) == string.char(64, 0, 0, 0, 64, 0, 0, 0)
+        and header:byte(29) >= 3, "summary masks include 64, 32 and 16 pixel levels: " .. filename)
+end
+for _, definition in ipairs(dialogs) do
+    local header = {}
+    for id in read(definition[1] .. ".xml"):gmatch('<Bitmap profile="adsVehicleSummaryIcon" id="([^"]+)"') do
+        header[id] = {setImageFilename = function(self, filename) self.filename = filename end}
+    end
+    M.loadIcons(header)
+    for id, icon in pairs(header) do
+        checkIcon(assert(icon.filename, "missing summary texture for " .. id))
+    end
+end
 local measurements, clones = 0, 0
 local function element(x, y, width, height)
     return {
@@ -385,6 +417,25 @@ end
 
 -- The same header is reused for vehicles with different hardware on clients.
 do
+    AdvancedDamageSystem = {
+        STATUS = {READY = 1, INSPECTION = 2, MAINTENANCE = 3, REPAIR = 4, BROKEN = 5},
+        WORKSHOP = {DEALER = 1}
+    }
+    dofile("scripts/core/workshop/ADS_Workshop.lua")
+    dofile("scripts/core/ADS_Maintenance.lua")
+    ADS_Utils.COLOR_WORKSHOP_POSITIVE = {0.482, 0.726, 0.098, 1}
+    ADS_VehiclePerformance = {
+        getConditionDefinition = function(id)
+            return {state = {isApplicable = function(vehicle)
+                if id == "SERVICE_AIR_KIT" and vehicle.factoryAir then
+                    return false, "additionalWorkAirFactoryFitted"
+                elseif id == "HYDRAULIC_AUTO_THROTTLE" and vehicle.factoryThrottle then
+                    return false, "additionalWorkAutoThrottleFactoryFitted"
+                end
+                return true
+            end}}
+        end
+    }
     local dialog = newDialog(dialogs[1])
     local function addElement(name, parent, y)
         local node = element(0.60, y or 0, 0.17, 34 / 1080)
@@ -394,6 +445,24 @@ do
         return node
     end
     local panel = addElement("vehicleSummarySpecs", dialog.header)
+    local tuning = addElement("summaryTuningRow", panel, 0.08)
+    addElement("summaryTuningIcon", tuning)
+    local imageChanges, tintChanges = 0, 0
+    for index, suffix in ipairs(tuningSlots) do
+        local icon = addElement("summaryTuning" .. suffix, tuning, 0.08)
+        addElement("summaryTuning" .. suffix .. "Badge", tuning, 0.08):setVisible(false)
+        icon.absPosition[1] = 0.60 + (127 + (index - 1) * 24 + (index > 2 and 10 or 0)) / 1920
+        icon.absSize[1] = 18 / 1920
+        icon.setImageFilename = function(self, filename)
+            checkIcon(filename)
+            self.filename = filename
+            imageChanges = imageChanges + 1
+        end
+        icon.setImageColor = function(self, _, r, g, b)
+            self.green = g > r and g > b
+            tintChanges = tintChanges + 1
+        end
+    end
     for _, id in ipairs({"vehicleWarrantyBadge", "vehicleWarrantyBadgeText", "vehicleLeasingBadge", "vehicleLeasingBadgeText"}) do
         addElement(id, dialog.header):setVisible(false)
     end
@@ -402,6 +471,7 @@ do
         addElement("summary" .. name .. "Icon", row)
         addElement("summary" .. name .. "Value", row)
     end
+    M.loadIcons(dialog)
     g_i18n.formatNumber = function(_, value, decimals) return string.format("%." .. decimals .. "f", value) end
     texts.ads_vs_unit_lpm, texts.ads_vs_unit_bar, texts.ads_vs_unit_kg = "l/min", "bar", "kg"
     texts.ads_vs_unit_rpm = "rpm"
@@ -421,6 +491,8 @@ do
     local clientVehicle = {spec_AdvancedDamageSystem = {}, isServer = false, hasPump = true,
         hasFrontHitch = true, hasBoom = true}
     clientVehicle.getIsADSExcluded = function() return false end
+    local fitted = {}
+    clientVehicle.hasBreakdown = function(_, id) return fitted[id] == true end
     dialog.vehicle = clientVehicle
     open(dialog, {"summaryPumpRow"})
     check(dialog.summaryPumpValue.text == "Load sensing · 165 l/min"
@@ -444,9 +516,55 @@ do
     check(dialog.summaryLiftValue.text == "rear 7500 kg" and not bodyText(dialog):find("2000 kg", 1, true),
         "unfitted lift points disappear from the row and the open tooltip")
 
-    dialog.vehicle = {spec_AdvancedDamageSystem = {}, getIsADSExcluded = clientVehicle.getIsADSExcluded}
+    check(imageChanges == #tuningSlots and tintChanges == #tuningSlots, "unchanged header ticks reuse icons and colors")
+    check(dialog.summaryTuningIcon.filename == "images/icons/workshop/summary/workshop_additional_works.dds",
+        "the tuning label uses the workshop navigation icon")
+    for _, suffix in ipairs(tuningSlots) do
+        check(dialog["summaryTuning" .. suffix].green == false and not dialog["summaryTuning" .. suffix .. "Badge"].visible,
+            "stock or absent option is muted without a badge: " .. suffix)
+    end
+    open(dialog, {"summaryTuningEngine"})
+    check(bodyText(dialog) == "ads_ws_additional_engine_factory_firmware_name", "stock firmware is named")
+    fitted.ENGINE_POWER_FIRMWARE, fitted.FIELD_TRANSMISSION_TUNING = true, true
+    M.update(dialog, tick)
+    check(dialog.summaryTuningEngine.green and dialog.summaryTuningTransmission.green
+        and dialog.summaryTuningEngineBadge.visible and dialog.summaryTuningTransmissionBadge.visible
+        and bodyText(dialog) == "ads_ws_additional_engine_chip_tuning_name"
+        and dialog.summaryTuningTransmission.filename:find("workshop_transmission_field_tuning.dds", 1, true),
+        "installed tuning updates both icons and the open tooltip")
+    fitted.ENGINE_POWER_FIRMWARE, fitted.FIELD_TRANSMISSION_TUNING = nil, nil
+    fitted.ENGINE_ECONOMY_FIRMWARE, fitted.TRANSPORT_TRANSMISSION_TUNING = true, true
+    M.update(dialog, tick)
+    check(bodyText(dialog) == "ads_ws_additional_engine_economy_firmware_name"
+        and dialog.summaryTuningEngine.filename:find("workshop_engine_economy_firmware.dds", 1, true)
+        and dialog.summaryTuningTransmission.filename:find("workshop_transmission_transport_tuning.dds", 1, true),
+        "switching green variants changes their artwork and name")
+    open(dialog, {"summaryTuningTransmission"})
+    check(bodyText(dialog) == "ads_ws_additional_transmission_transport_tuning_name", "transport tuning tooltip")
+    fitted = {BODY_PROTECTIVE_TREATMENT = true, ENGINE_BLOCK_HEATER = true,
+        REVERSIBLE_COOLING_FAN = true, ANTI_THEFT_SYSTEM = true}
+    clientVehicle.factoryAir, clientVehicle.factoryThrottle = true, true
+    M.update(dialog, tick)
+    check(not dialog.summaryTuningEngine.green and not dialog.summaryTuningTransmission.green
+        and not dialog.summaryTuningEngineBadge.visible and not dialog.summaryTuningTransmissionBadge.visible
+        and bodyText(dialog) == "ads_ws_additional_transmission_factory_reset_name", "factory reset clears both slots")
+    for index = 3, #tuningSlots do
+        local id = "summaryTuning" .. tuningSlots[index]
+        check(dialog[id].green and dialog[id .. "Badge"].visible, "fitted equipment: " .. tuningSlots[index])
+    end
+    open(dialog, {"summaryTuningAir"})
+    check(bodyText(dialog) == "ads_ws_error_additionalWorkAirFactoryFitted", "factory equipment is identified")
+    open(dialog, {"summaryTuningHeater"})
+    check(dialog.vehicleSummaryTooltipTitle.text == "ads_ws_additional_engine_block_heater_name"
+        and bodyText(dialog) == "ads_ws_additional_installed", "upgrade hover names the fitted part")
+
+    dialog.vehicle = {spec_AdvancedDamageSystem = {}, getIsADSExcluded = clientVehicle.getIsADSExcluded,
+        hasBreakdown = function() return false end}
     pointAt(dialog, {"summaryPumpRow"})
     M.update(dialog, 16)
+    check(not dialog.summaryTuningHeater.green and not dialog.summaryTuningAir.green
+        and not dialog.summaryTuningHeaterBadge.visible and not dialog.summaryTuningAirBadge.visible,
+        "reusing the dialog clears both workshop and factory equipment")
     check(panel.visible and dialog.summaryLiftRow.visible and dialog.summaryPumpValue.text == "—"
         and dialog.summaryReliefValue.text == "—" and dialog.summaryLiftValue.text == "—",
         "a vehicle without a pump shows three dashes instead of the previous vehicle's specs")

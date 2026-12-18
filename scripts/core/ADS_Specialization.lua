@@ -2,6 +2,7 @@
 --                  ADVANCED DAMAGE SYSTEM
 -- ==========================================================
 -- Maintenance state includes the persistent shared vehicle observations.
+-- Held cab input selects glow plugs on a stopped diesel and fan reversal while running.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -701,6 +702,7 @@ end
 source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehiclePerformance.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_GlowPlugs.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_ExhaustPuffs.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
@@ -812,6 +814,8 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
 
     if self:getIsADSExcluded() then
         spec.parkedLeaks = nil
+        spec.engineBlockHeater = nil
+        if spec.glowPlugCycle ~= nil then ADS_GlowPlugs.reset(self) end
         if spec.radiatorFanReversal ~= nil then
             ADS_Consumables.stopRadiatorFanReversal(self)
         end
@@ -1113,6 +1117,7 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.throttleControlActionEvents = {}
     spec.fanReversalActionEvents = {}
     spec.fanReversalHoldStart = nil
+    spec.glowPlugActionEvents = {}
     spec.fullThrottleOverridePressed = false
     spec.throttleAdjustmentPressed = false
     spec.throttleAdjustmentModeActive = false
@@ -1237,6 +1242,7 @@ end
 function AdvancedDamageSystem:onDelete()
     log_dbg("onDelete called for vehicle:", self:getFullName(), "ID:", self.uniqueId)
     local spec = self.spec_AdvancedDamageSystem
+    if spec ~= nil then spec.engineBlockHeater = nil end
 
     ADS_ExhaustPuffs.release(self)
     ADS_VehicleToolBox.onVehicleDelete(self)
@@ -1305,6 +1311,7 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
     spec.throttleAdjustmentModeActive = false
     spec.throttleTutorialPending = nil
     spec.fanReversalHoldStart = nil
+    spec.glowPlugHoldStart = nil
 end
 
 function AdvancedDamageSystem.updateStartButtonActionEvents(self)
@@ -1363,9 +1370,13 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
     self:clearActionEventsTable(spec.startButtonActionEvents)
     self:clearActionEventsTable(spec.throttleControlActionEvents)
     self:clearActionEventsTable(spec.fanReversalActionEvents)
+    self:clearActionEventsTable(spec.glowPlugActionEvents)
     spec.throttleAdjustmentActionEventId = nil
     spec.throttleHelpVisible = nil
     spec.fanReversalHoldStart = nil
+    spec.glowPlugHoldStart = nil
+    spec.glowPlugActionEventId = nil
+    spec.fanReversalActionEventId = nil
 
     if not isActiveForInputIgnoreSelection then
         if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
@@ -1424,10 +1435,45 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
         end
     end
 
+    -- Seat ownership and installed parts can arrive after registration.
+    -- Keep a dormant event so the local update can enable it without re-entry.
+    if InputAction.ADS_GLOW_PLUG_PREHEAT ~= nil and ADS_GlowPlugs ~= nil
+        and not ADS_Utils.isHeadlessServer() and not self:getIsADSExcluded()
+        and self.getIsEnteredForInput ~= nil then
+        local available = self:getIsEnteredForInput() and ADS_GlowPlugs.hasInput(self)
+        local _, actionEventId = self:addActionEvent(
+            spec.glowPlugActionEvents,
+            InputAction.ADS_GLOW_PLUG_PREHEAT,
+            self,
+            AdvancedDamageSystem.onGlowPlugPreheatAction,
+            true,
+            true,
+            true,
+            available,
+            nil,
+            nil,
+            true
+        )
+
+        if actionEventId ~= nil and actionEventId ~= "" then
+            spec.glowPlugActionEventId = actionEventId
+            spec.glowPlugActionAvailable = available
+            spec.glowPlugHelpVisible = available and not ADS_GlowPlugs.isActive(self)
+            spec.preheatIntakeHint = ADS_GlowPlugs.hasIntakeHeater(self)
+            g_inputBinding:setActionEventText(actionEventId, g_i18n:getText(
+                spec.preheatIntakeHint and "ads_intake_heater_preheat_hint" or "ads_glow_plug_preheat_hint"))
+            g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_VERY_HIGH)
+            g_inputBinding:setActionEventTextVisibility(actionEventId, spec.glowPlugHelpVisible)
+        end
+    end
+
     -- Only an installed reversible fan claims the key, so it stays free on
     -- other vehicles. Entering the vehicle registers the events again.
     if InputAction.ADS_RADIATOR_FAN_REVERSAL ~= nil and ADS_Consumables.hasReversibleFan(self)
         and not self:getIsADSExcluded() then
+        -- Both actions default to R. Preheat owns it while available or active.
+        local available = spec.glowPlugActionEventId == nil
+            or (self:getIsEnteredForInput() and not (spec.glowPlugActionAvailable or ADS_GlowPlugs.isActive(self)))
         local _, actionEventId = self:addActionEvent(
             spec.fanReversalActionEvents,
             InputAction.ADS_RADIATOR_FAN_REVERSAL,
@@ -1436,14 +1482,16 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
             true,
             true,
             true,
-            true,
+            available,
             nil
         )
 
         if actionEventId ~= nil and actionEventId ~= "" then
+            spec.fanReversalActionEventId = actionEventId
+            spec.fanReversalActionAvailable = available
             g_inputBinding:setActionEventText(actionEventId, g_i18n:getText("ads_fan_reversal_hint"))
             g_inputBinding:setActionEventTextPriority(actionEventId, GS_PRIO_NORMAL)
-            g_inputBinding:setActionEventTextVisibility(actionEventId, true)
+            g_inputBinding:setActionEventTextVisibility(actionEventId, available)
         end
     end
 
@@ -1495,6 +1543,69 @@ function AdvancedDamageSystem.onFullThrottleAction(self, actionName, inputValue,
     if spec.fullThrottleOverridePressed ~= fullThrottleOverridePressed then
         spec.fullThrottleOverridePressed = fullThrottleOverridePressed
         ADS_FullThrottleEvent.send(self, fullThrottleOverridePressed)
+    end
+end
+
+function AdvancedDamageSystem.onGlowPlugPreheatAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+    local spec = self.spec_AdvancedDamageSystem
+    local pressed = (binding ~= nil and binding.isPressed == true) or (tonumber(inputValue) or 0) > 0.5
+    if not pressed or not spec.glowPlugActionAvailable then
+        spec.glowPlugHoldStart = nil
+        return
+    end
+    local now = g_time or 0
+    if spec.glowPlugHoldStart == nil then
+        spec.glowPlugHoldStart = now
+        spec.glowPlugHoldSent = ADS_GlowPlugs.isActive(self)
+    end
+    if not spec.glowPlugHoldSent and now - spec.glowPlugHoldStart >= ADS_Config.COMPONENTS.GLOW_PLUGS.HOLD_DURATION then
+        spec.glowPlugHoldSent = true
+        if self:getIsEnteredForInput() then ADS_GlowPlugs.request(self) end
+    end
+end
+
+function AdvancedDamageSystem.updateGlowPlugActionEvents(self, isActiveForInput)
+    local spec = self.spec_AdvancedDamageSystem
+    local preheatAction = spec.glowPlugActionEventId
+    if preheatAction == nil then return end
+
+    local driver = isActiveForInput and self:getIsEnteredForInput()
+    local available = driver and ADS_GlowPlugs.hasInput(self)
+    local cycling = ADS_GlowPlugs.isActive(self)
+    local fanAvailable = driver and not (available or cycling)
+    local fanAction = spec.fanReversalActionEventId
+    -- Disable the current R owner before enabling the other action, so the
+    -- binding manager sees only one active ADS registration for this key.
+    if fanAction ~= nil and spec.fanReversalActionAvailable and not fanAvailable then
+        g_inputBinding:setActionEventActive(fanAction, false)
+        g_inputBinding:setActionEventTextVisibility(fanAction, false)
+        spec.fanReversalHoldStart = nil
+        spec.fanReversalActionAvailable = false
+    end
+    if spec.glowPlugActionAvailable ~= available then
+        g_inputBinding:setActionEventActive(preheatAction, available)
+        spec.glowPlugActionAvailable = available
+        spec.glowPlugHoldStart = nil
+    end
+    -- Still receive key-up during the automatic cycle. A continuous hold
+    -- must never launch a second cycle when the lamp goes out.
+    local visible = available and not cycling
+    if visible then
+        local intake = ADS_GlowPlugs.hasIntakeHeater(self)
+        if intake ~= spec.preheatIntakeHint then
+            spec.preheatIntakeHint = intake
+            g_inputBinding:setActionEventText(preheatAction, g_i18n:getText(
+                intake and "ads_intake_heater_preheat_hint" or "ads_glow_plug_preheat_hint"))
+        end
+    end
+    if spec.glowPlugHelpVisible ~= visible then
+        g_inputBinding:setActionEventTextVisibility(preheatAction, visible)
+        spec.glowPlugHelpVisible = visible
+    end
+    if fanAction ~= nil and fanAvailable and not spec.fanReversalActionAvailable then
+        g_inputBinding:setActionEventActive(fanAction, true)
+        g_inputBinding:setActionEventTextVisibility(fanAction, true)
+        spec.fanReversalActionAvailable = true
     end
 end
 
@@ -1724,6 +1835,7 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
     local spec = self.spec_AdvancedDamageSystem
     ADS_ThrottleControl.update(self)
     if self:getIsADSExcluded() then
+        if spec.glowPlugActionEventId ~= nil then AdvancedDamageSystem.updateGlowPlugActionEvents(self, false) end
         if spec.ignitionLockStartHeld == true
             and ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.syncIgnitionLockInput ~= nil then
             ADS_VehiclePerformance.syncIgnitionLockInput(self, false)
@@ -1753,6 +1865,9 @@ function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgn
 
     local present = self.isClient and not ADS_Utils.isHeadlessServer()
     if present then
+        if spec.glowPlugActionEventId ~= nil then
+            AdvancedDamageSystem.updateGlowPlugActionEvents(self, isActiveForInputIgnoreSelection == true)
+        end
         if ADS_ServicePointHud ~= nil then
             ADS_ServicePointHud.updatePreShiftInspectionCache(self)
         end
@@ -1995,6 +2110,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
 
     self:updateThermalSystems(dt, inactive)
     self:updateBatterySystems(dt, inactive)
+    if spec.glowPlugActive then ADS_GlowPlugs.update(self) end
 
     if spec.radiatorFanReversal ~= nil then
         ADS_Consumables.updateRadiatorFanReversal(self, dt, options)

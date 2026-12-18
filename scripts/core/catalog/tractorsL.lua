@@ -9,6 +9,7 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- standard (318 optional), 204 bar, rear hitch 9072 kg at 610 mm.
 vehicles["basegame:data/vehicles/johnDeere/series8R/series8R.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -19,13 +20,18 @@ vehicles["basegame:data/vehicles/johnDeere/series8R/series8R.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"tractordata.com: John Deere 8R 410", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Deere 8R family, ether kit BRE10598 or intake grid heater: https://shop.deere.com/us/product/BRE10598%3A-Cold-Weather-Starting-Solenoid-Kit/p/BRE10598",
+        "tractordata.com: John Deere 8R 410",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- Case IH Magnum (T4B, 374 hp class, Magnum 380): pressure/flow compensated 166 l/min standard (223 / 284 optional),
 -- 210 bar, rear lift 9026 kg, front 4275 kg.
 vehicles["basegame:data/vehicles/caseIH/magnumT4B/magnumT4B.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -36,7 +42,12 @@ vehicles["basegame:data/vehicles/caseIH/magnumT4B/magnumT4B.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"tractordata.com: Case IH Magnum 380", "Claude estimate (pump type)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Case IH Magnum AFS Connect operator manual, intake grid heater: https://www.scribd.com/document/845671351/Operator-s-Manual-Case380",
+        "tractordata.com: Case IH Magnum 380",
+        "Claude estimate (pump type)",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- Case IH Steiger 715 Quadtrac (778 hp): 216 l/min standard (428 optional), rear lift 10092 kg at 610 mm.
@@ -137,13 +148,27 @@ vehicles["basegame:data/vehicles/johnDeere/series7R/series7R.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"tractordata.com: John Deere 7R 350", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    variants = {
+        {configurations = {motor = 1}, features = {components = {glowPlugSet = true}}},
+        {configurations = {motor = 2}, features = {components = {glowPlugSet = false}}},
+        {configurations = {motor = 3}, features = {components = {glowPlugSet = false}}},
+        {configurations = {motor = 4}, features = {components = {glowPlugSet = false}}},
+        {configurations = {motor = 5}, features = {components = {glowPlugSet = false}}},
+    },
+    references = {
+        "Cold start: Deere 7R 270 uses the 6.8 L PSS. The 290-350 use the 9.0 L PVS with ether starting aid: https://www.deere.ca/assets/pdfs/common/products/tractors/7r-tractor-brochure.pdf#page=19",
+        "Cold start: Deere PSS 6068 Stage V glow plugs: https://www.deere.com.au/en/industrial-engines/final-tier-4-stage-v/6068ci550/",
+        "Cold start: Deere ether starting aid applications: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
+        "tractordata.com: John Deere 7R 350",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- John Deere 8RT: PFC implement pump 227 l/min, 204 bar, rear lift 9072 kg at 610 mm.
 -- The hydrostatic tracked steering drive is represented as independent of the implement pump.
 vehicles["basegame:data/vehicles/johnDeere/series8RT/series8RT.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -153,13 +178,20 @@ vehicles["basegame:data/vehicles/johnDeere/series8RT/series8RT.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"John Deere 8RT 370 (implement pump and tracked steering): https://www.deere.ca/en/tractors/row-crop-tractors/row-crop-8-family/8rt-370-tractor/", "TractorData: John Deere 8RT 370 (pressure and rear lift)", "Review model approximation: hydrostatic tracked steering does not consume simulated implement steering flow", "Claude estimate: sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Deere 8R family, ether kit BRE10598 or intake grid heater: https://shop.deere.com/us/product/BRE10598%3A-Cold-Weather-Starting-Solenoid-Kit/p/BRE10598",
+        "John Deere 8RT 370 (implement pump and tracked steering): https://www.deere.ca/en/tractors/row-crop-tractors/row-crop-8-family/8rt-370-tractor/",
+        "TractorData: John Deere 8RT 370 (pressure and rear lift)",
+        "Review model approximation: hydrostatic tracked steering does not consume simulated implement steering flow",
+        "Claude estimate: sharedTransmissionCircuit"
+    }
 }
 
 -- John Deere 8RX: PFC pump 227 l/min (318 optional), 204 bar, rear lift 9072 kg at 610 mm.
 -- The game has a rear three-point hitch; this is not a drawbar-only machine.
 vehicles["basegame:data/vehicles/johnDeere/series8RX/series8RX.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -170,12 +202,18 @@ vehicles["basegame:data/vehicles/johnDeere/series8RX/series8RX.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"John Deere 8RX 370 factory price pages, code 4032 (9072 kg, base equipment): https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_7000-8000_Jan2022.pdf", "TractorData: John Deere 8RX 370: https://www.tractordata.com/farm-tractors/010/6/4/10647-john-deere-8rx-370.html", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Deere 8R family, ether kit BRE10598 or intake grid heater: https://shop.deere.com/us/product/BRE10598%3A-Cold-Weather-Starting-Solenoid-Kit/p/BRE10598",
+        "John Deere 8RX 370 factory price pages, code 4032 (9072 kg, base equipment): https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_7000-8000_Jan2022.pdf",
+        "TractorData: John Deere 8RX 370: https://www.tractordata.com/farm-tractors/010/6/4/10647-john-deere-8rx-370.html",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- John Deere 9R (440-640 hp, wheeled): 208 l/min standard (416 optional), 200 bar, rear lift 6804 kg at 610 mm.
 vehicles["basegame:data/vehicles/johnDeere/series9R/series9R.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -185,13 +223,18 @@ vehicles["basegame:data/vehicles/johnDeere/series9R/series9R.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"tractordata.com: John Deere 9R 540", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Deere ether starting aid applications: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
+        "tractordata.com: John Deere 9R 540",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- John Deere 9RX 490-640: PFC pump 208 l/min (416 optional), 200 bar.
 -- The game inherits the 9R rear-hitch options; use the smaller published 6804 kg hitch (9072 kg also offered).
 vehicles["basegame:data/vehicles/johnDeere/series9RX/series9RX.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -202,13 +245,19 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX/series9RX.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"John Deere 9RX 540 (208/416 l/min; rear hitch 6804/9072 kg): https://www.deere.ca/en/tractors/4wd-track-tractors/9rx-540/", "FS25 johnDeere/series9RX/series9RX.xml: parentFile series9R/series9R.xml", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Deere ether starting aid applications: https://shop.deere.com/us/product/RE556468%3A-80%25-Premium-Ether-Starting-Aid%2C-198-gram--7-Oz-/p/RE556468",
+        "John Deere 9RX 540 (208/416 l/min; rear hitch 6804/9072 kg): https://www.deere.ca/en/tractors/4wd-track-tractors/9rx-540/",
+        "FS25 johnDeere/series9RX/series9RX.xml: parentFile series9R/series9R.xml",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- John Deere 9RX 830 (781 hp): closed-centre pressure/flow compensated 212 l/min single pump (424 with dual pumps),
 -- 200 bar; drawbar only.
 vehicles["basegame:data/vehicles/johnDeere/series9RX830/series9RX830.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -218,13 +267,18 @@ vehicles["basegame:data/vehicles/johnDeere/series9RX830/series9RX830.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"tractordata.com: John Deere 9RX 830", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Deere 9RX 710, 770 and 830 automatic ether starting system, pp. 3588, 3616 and 3645: https://www.deere.com/assets/pdfs/region-4/industries/government-and-military-sales/contracts/price-pages/agricultural/Tractors_6000s-9000s_Less%20PUKS_01Nov2024.pdf#page=3588",
+        "tractordata.com: John Deere 9RX 830",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- New Holland T8 GENESIS: LS pump 166 l/min (282 MegaFlow), 224 bar, rear lift 10927 kg.
 -- Dedicated steering supply is estimated from the large-frame CNH tractor architecture; exact game transmission unverified.
 vehicles["basegame:data/vehicles/newHolland/t8/t8.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -234,13 +288,19 @@ vehicles["basegame:data/vehicles/newHolland/t8/t8.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Konedata: New Holland T8.320-T8.435", "Review estimate: separateSteeringPump true, dedicated supply by large-frame CNH tractor analogy; exact transmission circuit diagram not found", "Claude estimate: pumpType, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: New Holland Genesis T8 factory equipment, intake grid heater: https://www.kanequip.com/assets/StateContracts/New%20Holland%20US%20Genesis%20T8%20Series%20Price%20Pages%2010-01-16.pdf#page=2",
+        "Konedata: New Holland T8.320-T8.435",
+        "Review estimate: separateSteeringPump true, dedicated supply by large-frame CNH tractor analogy; exact transmission circuit diagram not found",
+        "Claude estimate: pumpType, sharedTransmissionCircuit"
+    }
 }
 
 -- Valtra S286-S416 (sixth generation): load-sensing hydraulics 200 l/min (dual pump optional),
 -- 200 bar, rear lift 12000 kg. Transmission and hydraulic oil supplies are separate.
 vehicles["basegame:data/vehicles/valtra/sSeries/sSeries.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -250,7 +310,13 @@ vehicles["basegame:data/vehicles/valtra/sSeries/sSeries.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Konedata: Valtra S286-S416 (2023), hydraulic flow, pressure and rear lift", "Valtra S sixth-generation separate oil supplies: https://www.valtra.co.uk/blog/Tractors/new-s-is-the-first-sixth-generation-valtra.html", "Claude estimate: separateSteeringPump"}
+    references = {
+        "Cold start: Valtra S286-S416 Stage V 84 LXTN-D5: https://www.valtra.com/content/dam/Brands/Valtra/en/Products/Brochures/2023/Valtra-S6-brochure-en-2023-screen.pdf#page=31",
+        "Cold start: AGCO Power Stage V tractor engine manual, 84 series inlet air heater: https://www.scribd.com/document/966958656/855-emm-stage5",
+        "Konedata: Valtra S286-S416 (2023), hydraulic flow, pressure and rear lift",
+        "Valtra S sixth-generation separate oil supplies: https://www.valtra.co.uk/blog/Tractors/new-s-is-the-first-sixth-generation-valtra.html",
+        "Claude estimate: separateSteeringPump"
+    }
 }
 
 -- Massey Ferguson 9S: standard ECO hydraulics 205 l/min at 1650 rpm or 270 l/min at 1850 rpm, 200 bar.
@@ -258,6 +324,7 @@ vehicles["basegame:data/vehicles/valtra/sSeries/sSeries.xml"] = {
 -- The solver uses a single flow/rpm pair and does not reproduce both points of the ECO hydraulic curve.
 vehicles["basegame:data/vehicles/masseyFerguson/series9S/series9S.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -269,7 +336,13 @@ vehicles["basegame:data/vehicles/masseyFerguson/series9S/series9S.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Massey Ferguson 9S launch specification (standard 205/270 l/min, separate oils, front lift 5000 kg): https://www.masseyferguson.com/en_mea/discover-mf/news/news/Massey-Ferguson-introduces-the-new-MF-9S.html", "MF 9S technical table (CCLS, 200 bar, rear lift 12000 kg): https://www.masseyferguson.com/content/dam/public/masseyfergusonglobal/markets/en/assets/product-brochures/tractors/mf-9s/2024/A-A-17930_MF_9S_Broch_Eng_V12_UB.pdf", "Claude estimate: separateSteeringPump"}
+    references = {
+        "Cold start: MF 9S Stage V AGCO Power 8.4 L: https://www.masseyferguson.com/content/dam/public/masseyfergusonglobal/markets/en/assets/product-brochures/tractors/mf-9s/A-A-17930_MF_9S_Broch_Eng_V3_2024_UB1.pdf#page=4",
+        "Cold start: AGCO Power Stage V tractor engine manual, 84 series inlet air heater: https://www.scribd.com/document/966958656/855-emm-stage5",
+        "Massey Ferguson 9S launch specification (standard 205/270 l/min, separate oils, front lift 5000 kg): https://www.masseyferguson.com/en_mea/discover-mf/news/news/Massey-Ferguson-introduces-the-new-MF-9S.html",
+        "MF 9S technical table (CCLS, 200 bar, rear lift 12000 kg): https://www.masseyferguson.com/content/dam/public/masseyfergusonglobal/markets/en/assets/product-brochures/tractors/mf-9s/2024/A-A-17930_MF_9S_Broch_Eng_V12_UB.pdf",
+        "Claude estimate: separateSteeringPump"
+    }
 }
 
 -- ==========================================================

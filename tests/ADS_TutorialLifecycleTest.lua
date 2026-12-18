@@ -352,6 +352,9 @@ equal(saves, 0, "reenabling tutorials does not replay prior event")
 -- Execute the owner's real unload callback in either listener order. Its HUD
 -- pointer must not survive into the next map before that map creates a new HUD.
 local mainSource = source("scripts/ADS_Main.lua")
+local lampStart = assert(hudSource:find("function ADS_Hud:releasePreheatLamp()", 1, true))
+local lampEnd = assert(hudSource:find("function ADS_Hud:setVehicle(", lampStart, true))
+assert(compile(hudSource:sub(lampStart, lampEnd - 1), "HUD lamp cleanup"))()
 local unloadStart = assert(mainSource:find("function M:deleteMap()", 1, true))
 local unloadEnd = assert(mainSource:find("--                         BOOTSTRAP", unloadStart, true))
 ADS_SettingsPage = {reset = function() end}
@@ -370,8 +373,11 @@ for _, tutorialFirst in ipairs({true, false}) do
     fresh("NEEDS_REPAIR")
     assert(compile("local M = ADS_Main; local workshopUpdateElapsed;\n"
         .. mainSource:sub(unloadStart, unloadEnd - 1), "main unload callback"))()
+    local releases = 0
+    hud.preheatIcon = {delete = function() releases = releases + 1 end}
     if tutorialFirst then ADS_Tutorial:deleteMap() end
     ADS_Main:deleteMap()
+    equal(releases, 1, "map unload releases the preheat overlay before dropping the HUD")
     if not tutorialFirst then ADS_Tutorial:deleteMap() end
     equal(ADS_Main.hud, nil, "main unload drops old HUD in either listener order")
     equal(ADS_Config._tutorialSettingsLoaded, nil, "main unload resets local profile readiness")

@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="드럼에서 정비 스테이션 보충"/>
         <text name="input_ADS_FULL_THROTTLE" text="최대 가속"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="가속 제한 조정 (마우스 휠)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="디젤 엔진 예열"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: 예열 플러그 작동"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: 흡기 예열"/>
+        <text name="ads_glow_plug_temperature" text="엔진 온도가 %d °C 미만일 때만 예열이 필요합니다."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="준비 완료"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="라디에이터 역송풍 (길게 누르기)"/>
         <text name="ads_throttle_zero_warning" text="가속 한도가 0%입니다.&#10;왼쪽 Alt를 누른 채 마우스 휠을 위로 돌려 한도를 높이세요."/>
         <text name="ads_throttle_adjust_hint" text="ADS: 스로틀 제한"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="속도계의 엔진 표시등 아래에 있는 엔진 부하 표시를 숨깁니다. 개인 설정입니다."/>
         <text name="ads_hudShowLightSymbols_label" text="조명 기호 표시"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="계기판 호 왼쪽에 방향 지시등, 하향등, 상향등, 작업등, 경광등을 보여주는 띠를 표시합니다. 개인 설정입니다."/>
+        <text name="ads_settings_section_sound" text="소리"/>
+        <text name="ads_operationSoundVolume_label" text="작업기 작동음 음량"/>
+        <text name="ads_operationSoundVolume_tooltip" text="돌에 부딪히는 소리 등 ADS 작업기 소리의 음량을 조절합니다. 0%로 설정하면 이 소리가 꺼집니다. 개인 설정입니다."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="꺼진 경고등 대신 수치 표시"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="경고등이 꺼져 있는 동안 아이콘 대신 해당 수치(부하, 온도, 전압)가 칸 중앙에 크게 표시됩니다. 경고등이 켜지면 아이콘과 수치가 원래 위치로 돌아갑니다. 개인 설정입니다."/>
         <text name="ads_dealerWorkshopAvailable_label" text="판매점 정비소 24/7"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="발전기 출력이 줄어들고 베어링 소음이 날 수 있습니다. 배터리 충전이 느려지며 소비가 크면 엔진 작동 중에도 방전될 수 있습니다."/>
         <text name="ads_ws_tip_component_alternator_failure" text="출력이 더 줄고 일시적인 충전 중단이 발생합니다. 완전히 고장 나면 전류를 생산하지 않아 전기 장비가 배터리 잔량을 소모합니다. 배터리가 방전되면서 전력 공급과 엔진 재시동에 문제가 생깁니다. 전압이 부족하면 배터리 경고등이 켜질 수 있습니다."/>
         <text name="ads_ws_tip_component_alternator_service" text="불필요한 전기 장비를 끄세요. 심하게 방전된 배터리는 외부 충전기로 미리 충전하는 것이 좋습니다. 충전이 끊기면 점검하세요. 고장 난 발전기는 수리 또는 교체가 필요하며 배터리 충전은 에너지를 일시적으로 보충할 뿐입니다."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="차가운 디젤 엔진에서 연료가 쉽게 점화되도록 돕습니다. 엔진 온도가 5 °C 미만이면 예열을 켜고 준비 완료가 표시되면 시동을 거세요."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="About [b]%s heating cycles[/b] for a new original set at the current settings."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="예열을 켤 때마다 수명이 한 사이클 줄어듭니다. 일찍 시동을 걸면 그때까지 축적된 열만 활용합니다. 가열이 끝나면 전류 공급이 끊기고 준비 완료가 5초 동안 표시됩니다."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Repeating a cycle while the plugs are hot adds stress. Worn or faulty injectors can damage them while running."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Worn plugs heat more slowly and make cold starts harder."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Failed plugs draw less current. If the whole set fails, preheating no longer helps."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Check the battery and injectors. Replace the whole set. Repairs and quick fixes are unavailable."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="흡기를 데워 차가운 디젤 엔진의 시동을 돕습니다. 엔진 온도가 5 °C 미만이면 예열을 켜고 준비 완료가 표시되면 시동을 거세요."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="현재 설정에서 순정 신품 히터의 수명은 약 [b]%s회의 예열[/b]입니다."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="예열을 켤 때마다 수명이 한 사이클 줄어듭니다. 가열 중에는 최대 135 A를 사용합니다. 이후 최대 10초 동안 간헐적으로 전류를 사용해 온도를 유지합니다. 스타터가 돌기 시작하거나 시간이 지나면 전원이 끊기고 남은 열은 10초에 걸쳐 사라집니다."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="히터는 사용하지 않을 때 마모되지 않습니다."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="히터는 사용하지 않을 때 마모되지 않습니다."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="히터가 아직 뜨거울 때 다시 켜면 히터에 걸리는 부하가 커집니다."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="마모된 히터는 흡기를 데우는 데 시간이 더 걸리며 냉간 시동을 돕는 효과도 줄어듭니다."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="고장 난 히터는 전류를 적게 사용하고 열도 덜 냅니다. 완전히 고장 나면 예열이 작동하지 않습니다."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="배터리를 점검하세요. 고장 난 히터는 교체해야 합니다. 수리와 응급 수리는 지원되지 않습니다."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="시동을 걸 때 엔진을 회전시킵니다."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s회의 짧은 시동 시도[/b]가 기준입니다. 주로 시동 시도에 따라 수명이 줄어들며, 시동 후 엔진 가동 시간에 따라 소모되는 것은 아닙니다."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="엔진 시동에 실패하더라도 실제로 작동을 시도할 때마다 마모됩니다. 엔진이 시동된 후에는 스타터가 엔진 작동에 관여하지 않습니다."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="윤활 부족, 특히 예열 전의 높은 부하, 낮은 회전수에서의 무리한 작업, 더러운 에어 필터, 퇴적물과 과열은 수명 감소와 스트레스 축적을 가속합니다."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="마모가 심해지면 엔진 오일 소비와 배기 연기가 늘어나고 엔진 출력이 낮아집니다."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="마모가 심해지면 엔진 오일 소비와 배기 연기가 늘어나고 엔진 출력이 낮아집니다. 마모된 디젤 엔진은 냉간 시동에 더 오래 걸립니다."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="연기와 노킹이 심해지고 연료 소비가 늘어나며 시동이 어려워지고 출력이 끊깁니다. 심각한 고장은 엔진을 완전히 멈출 수 있습니다."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="오일의 양과 상태를 확인하고 오일과 필터를 제때 교환하세요. 부하를 주기 전에 예열하고 과열을 피하세요. 연기, 노킹 또는 출력 저하가 있으면 분해 진단을 받으세요. 수리하거나 교체할 수 있지만 간이 수리는 지원하지 않습니다."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="연소실을 밀봉하고 공기 흡입과 배기가스 배출을 제어합니다."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="발전기 과부하 상태"/>
         <text name="ads_tutorial_alternator_load_message" text="깊이 방전된 배터리로 인해 발전기가 한계 근처에서 작동하는 것으로 보이며, 특히 저속에서 그렇습니다. 이는 발전기 마모를 가속합니다.&#10;&#10;엔진 속도를 조금 올려 부하를 줄이세요. 더 좋은 방법은 휴대용 시동 보조기로 배터리를 충전하는 것입니다."/>
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
-        <text name="ads_tutorial_hard_start_message" text="%s 차량의 엔진 시동이 어렵습니다. 배터리 부족, 영하의 기온, 또는 차량 부품의 마모나 고장이 원인일 수 있습니다. 엔진을 시동하려면 시동 버튼을 길게 누르세요. 기억하세요. 시동을 오래 걸면 스타터 마모가 빨라집니다."/>
+        <text name="ads_tutorial_hard_start_message" text="%s 차량의 시동이 잘 걸리지 않습니다. 차가운 엔진, 부족한 배터리 충전량, 부품 마모나 고장이 원인일 수 있습니다. 예열이 가능하면 예열을 켜고 준비 완료가 표시될 때까지 기다리세요. 시동 버튼을 길게 누르세요. 오래 돌리면 시동 모터가 더 빨리 마모됩니다."/>
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
         <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 장비의 원형 메뉴에서 견인을 선택하면 판매점이나 농장 정비소로 옮길 수 있습니다."/>
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="휠 슬립"/>
         <text name="ads_tutorial_wheel_slip_message" text="바퀴가 심하게 헛돌고 있는 것 같습니다. 지금 이미 빠져서 조언을 들을 기분이 아닐 수도 있지만, 이것만은 기억하세요. 휠 슬립은 변속기에 가장 치명적인 요인 중 하나이며, 다음 정비소 방문 시점을 훨씬 앞당기게 됩니다."/>
         <text name="ads_tutorial_battery_low_title" text="배터리 약함"/>
-        <text name="ads_tutorial_battery_low_message" text="차량 배터리가 거의 방전된 것 같습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요.&#10;&#10;차량을 오래 세워 둘 때는 방전을 막기 위해 차량 설정 원형 하위 메뉴에서 배터리 단자를 분리하세요. 시동을 걸기 전에 다시 연결하세요."/>
+        <text name="ads_tutorial_battery_low_message" text="시동 모터에 공급되는 전압이 낮아 엔진 시동이 어려울 수 있습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요.&#10;&#10;차량을 오래 세워 둘 때는 방전을 막기 위해 차량 설정 원형 하위 메뉴에서 배터리 단자를 분리하세요. 시동을 걸기 전에 다시 연결하세요."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
         <text name="ads_tutorial_throttle_control_message" text="가속 페달의 작동 범위를 제한하면 가속 시 엔진 부하를 줄일 수 있습니다.&#10;&#10;기본 설정에서는 정차 중이나 주행 중에 왼쪽 Alt를 누른 채 마우스 휠을 돌려 한도를 조절합니다.&#10;&#10;한도는 가속 페달과 크루즈 컨트롤에 적용되며 차량별로 저장됩니다. 설정값은 엔진 부하 옆에 표시됩니다.&#10;&#10;0%에서는 가속이 차단됩니다. 제한을 해제하려면 100%로 설정하세요.&#10;&#10;수동 운전 중 가속할 때 Ctrl을 누르고 있으면 일시적으로 최대 가속이 가능합니다."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="작업기를 내린 상태에서의 회전"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="공구와 정비 용품을 보관할 수 있는 범용 슬롯 8개가 달린 휴대용 공구함"/>
         <text name="ads_field_service_skid_name" text="ADS 이동식 정비 스테이션"/>
-        <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다. 폐유와 폐냉각수도 회수할 수 있습니다."/>
+        <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다. 폐유와 폐냉각수도 회수할 수 있습니다. 정차 시 반경 20m 안에서 이동식 정비소로 사용할 수 있습니다. 부품을 들어 올릴 때만 소형 크레인을 펼치세요."/>
         <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS 3중 골판지 부품 팔레트"/>
         <text name="ads_triwall_pallet_function" text="블록 팔레트 위의 상자로, 양쪽에 부품, 필터, 배터리, 캔을 위한(공구 제외) 12칸 칸이 따로 있습니다. 위에 올려놓은 물품은 자동으로 보관됩니다"/>
@@ -2185,6 +2212,8 @@
         <text name="ads_skid_gun_refuel" text="주유"/>
         <text name="ads_skid_lights_on" text="작업등 켜기"/>
         <text name="ads_skid_lights_off" text="작업등 끄기"/>
+        <text name="ads_skid_crane_deploy" text="크레인 펼치기"/>
+        <text name="ads_skid_crane_fold" text="크레인 접기"/>
         <text name="ads_skid_gun_refueling" text="주유 중…"/>
         <text name="ads_oil_gun_name" text="분배건"/>
         <text name="ads_oil_gun_range_warning" text="호스가 너무 짧습니다! (%d m)"/>
@@ -2344,6 +2373,16 @@
         <text name="ads_air_blower_zone_top" text="위쪽"/>
         <text name="ads_air_filter_clean_action" text="에어 필터 불어내기"/>
         <text name="ads_air_filter_already_clean" text="%s: 더 청소해도 이 필터의 상태는 개선되지 않습니다"/>
+        <text name="ads_outlet_wall_name" text="벽면 콘센트"/>
+        <text name="ads_outlet_post_name" text="기둥형 콘센트"/>
+        <text name="ads_outlet_wall_function" text="벽에 설치하고 20m 케이블을 엔진 예열기에 연결하세요."/>
+        <text name="ads_outlet_post_function" text="바닥에 설치하고 20m 케이블을 엔진 예열기에 연결하세요."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="콘센트를 설치할 수직 벽면을 선택하세요."/>
+        <text name="ads_outlet_take" text="플러그 집기"/>
+        <text name="ads_outlet_return" text="케이블 정리"/>
+        <text name="ads_outlet_connect" text="히터 연결"/>
+        <text name="ads_outlet_no_heater" text="전기식 엔진 예열기가 설치되지 않았습니다"/>
+        <text name="ads_outlet_disconnect" text="히터 분리"/>
         <text name="ads_jumper_cables_action" text="점프 케이블 연결/분리"/>
         <text name="ads_jumper_cables_connected" text="점프 케이블이 %s에 연결되었습니다"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="점프 케이블을 연결하기에 적합하지 않은 차량입니다"/>
@@ -2543,6 +2582,12 @@
         <text name="ads_component_thermostat" text="서모스탯"/>
         <text name="ads_component_cooling_fan_drive" text="냉각 팬 구동"/>
         <text name="ads_component_alternator" text="발전기"/>
+        <text name="ads_component_assembly_cold_start" text="냉간 시동"/>
+        <text name="ads_component_glow_plug_set" text="예열 플러그 세트"/>
+        <text name="ads_component_intake_air_heater" text="흡기 히터"/>
+        <text name="ads_factor_glow_overheat" text="예열 플러그 과열"/>
+        <text name="ads_factor_intake_overheat" text="흡기 히터 과열"/>
+        <text name="ads_factor_glow_injector_stress" text="인젝터로 인한 손상"/>
         <text name="ads_component_starter_motor" text="시동 모터"/>
         <text name="ads_component_engine_control_unit" text="엔진 제어 장치"/>
         <text name="ads_component_engine_wiring_harness" text="엔진 배선 하니스"/>
@@ -2755,6 +2800,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="이 작업은 딜러 또는 자체 정비소 직원만 수행합니다."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="이 차량에는 엔진이 없습니다."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="전기 차량에는 사용할 수 없습니다."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="엔진 블록 히터 기능이 비활성화되어 있습니다."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="디젤 엔진에만 사용할 수 있습니다."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="이 차량의 라디에이터는 밭 먼지로 막히지 않으므로 역회전 팬이 필요 없습니다."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="이 차량에는 다음 부품이 없습니다: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="이 차량에는 처리하거나 재도장할 도장면이 없습니다."/>
@@ -2902,6 +2949,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="냉각 팬 구동부를 새 역회전 팬으로 교체합니다.&#10;엔진이 켜진 상태에서 캐빈 안에서 R을 길게 눌러 라디에이터와 공기 흡입구의 먼지를 불어냅니다.&#10;원형 메뉴의 차량 설정에서 자동 먼지 제거 간격을 설정할 수 있습니다."/>
         <text name="ads_ws_additional_service_air_kit_name" text="정비용 공기 키트"/>
         <text name="ads_ws_additional_service_air_kit_description" text="공기 탱크와 퀵 커플링이 있는 차량 자체 압축 공기입니다.&#10;에어건(별매)을 연결하여 현장에서 라디에이터와 공기 흡입구를 불어 청소하세요."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="엔진 블록 히터"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="전원 콘센트에 있는 플러그를 집어 주차된 차량에 연결하세요.&#10;히터는 디젤 엔진을 예열하고 연결된 동안 따뜻하게 유지합니다."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="유압 자동 스로틀"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="공회전 작업 중 유압 부하가 걸리면 엔진 RPM을 자동으로 높입니다.&#10;요청 시 단계적으로 RPM을 올리며 오일이 차가울 때는 제한됩니다.&#10;수동 변속기에서는 정지 상태이거나 클러치를 밟았을 때만 작동합니다."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="도난 방지 시스템"/>
@@ -3656,6 +3705,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="예열 효율 저하"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="예열 시간 증가"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3714,7 +3765,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3769,6 +3820,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3834,6 +3887,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="시동 전 저전압"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>

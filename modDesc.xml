@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.0.3</version>
+    <version>0.13.1.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,7 +12,20 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.13.1.0:
+- The tuning row in the vehicle summary groups engine and transmission settings separately from equipment. Green badges mark active upgrades.
+- Smoothed the edges of small icons in the vehicle summary.
+- The Field Service Station now has the same tools as the mobile workshop. Its 3D model has been updated to reflect the new equipment.
+- Added diesel cold-start simulation with model-specific glow plugs or intake heaters, preheating and residual heat. Wear, faults, battery charge and voltage affect starting.
+- Added an electric engine block heater as a workshop upgrade for diesel vehicles.
+- Place a wall outlet or power post under Buildings → Tools. Take the plug and click a parked vehicle to connect the 20 m cable. A warning appears if the block heater is missing.
+- Connected engine block heaters stay plugged in and resume heating when you reload a savegame.
+- Added sounds for taking the plug from an outlet and connecting it to a vehicle.
+- Fixed a placement warning that blocked power posts on clear garage floors and beside buildings.
+- Raised the dashboard status panel slightly and darkened its background.
+
 Changelog 0.13.0.3:
+- Stone impacts are now audible on implements. Each player can adjust the volume or mute them.
 - Added wear, failures, lubrication, inspections and repairs for seed drills, planters, seed kits and front hoppers. Working conditions and material supply affect operation.
 - Added the ADS Test Lab for hosts and admins to inspect live readings, edit components and consumables, and test effects.
 - The 3D service point editor now saves all editable points, including lubrication points.
@@ -318,7 +331,20 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.1.0:
+- Die Tuning-Zeile in der Fahrzeugübersicht zeigt Motor- und Getriebeeinstellungen getrennt von der Ausstattung. Aktive Verbesserungen sind grün hinterlegt.
+- Die Kanten der kleinen Symbole in der Fahrzeugübersicht wurden geglättet.
+- Die Feldservicestation verfügt jetzt über denselben Werkzeugsatz wie die mobile Werkstatt. Das 3D-Modell wurde an die neue Ausstattung angepasst.
+- Kaltstartsimulation für Dieselmotoren mit modellabhängigen Glühkerzen oder Ansaugluftheizung, Vorglühen und Restwärme hinzugefügt. Verschleiß, Defekte, Batterieladung und Spannung beeinflussen den Start.
+- Elektrische Motorvorwärmung als Werkstatt-Nachrüstung für Dieselfahrzeuge hinzugefügt.
+- Wandsteckdosen und Steckdosensäulen gibt es unter Gebäude → Geräte. Den Stecker nehmen und zum Anschließen des 20 m langen Kabels auf das abgestellte Fahrzeug klicken. Fehlt die Motorvorwärmung, erscheint ein Hinweis.
+- Angeschlossene Motorvorwärmungen bleiben nach dem Laden eines Spielstands eingesteckt und heizen weiter.
+- Neue Geräusche beim Aufnehmen des Steckers an der Steckdose und beim Anschließen am Fahrzeug.
+- Eine falsche Kollisionswarnung beim Platzieren von Steckdosensäulen in Garagen und direkt an Gebäuden wurde behoben.
+- Die Statusanzeige im Armaturenbrett sitzt etwas höher und hat einen dunkleren Hintergrund.
+
 Changelog 0.13.0.3:
+- Steinschläge an Anbaugeräten sind jetzt hörbar. Jeder Spieler kann die Lautstärke anpassen oder den Ton ausschalten.
 - Sämaschinen, Einzelkornsämaschinen, Säkits und Fronttanks unterstützen jetzt Verschleiß, Ausfälle, Schmierung, Inspektionen und Reparaturen. Einsatzbedingungen und Materialversorgung beeinflussen den Betrieb.
 - Im neuen ADS-Testlabor können Hosts und Administratoren Live-Messwerte prüfen, Bauteile und Verbrauchsmaterialien bearbeiten und Effekte testen.
 - Der 3D-Editor für Wartungspunkte speichert jetzt alle bearbeitbaren Punkte, einschließlich der Schmierstellen.
@@ -617,7 +643,20 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.13.1.0:
+- La ligne « Réglage » du récapitulatif du véhicule sépare les réglages moteur et transmission des équipements. Les améliorations actives apparaissent sur fond vert.
+- Lissage des contours des petites icônes du récapitulatif du véhicule.
+- La station de service mobile dispose désormais des mêmes outils que l’atelier mobile. Son modèle 3D a été mis à jour pour refléter ce nouvel équipement.
+- Ajout de la simulation des démarrages à froid diesel : bougies ou grille chauffante selon le modèle, préchauffage et chaleur résiduelle. L’usure, les pannes, la charge de la batterie et la tension influencent le démarrage.
+- Ajout d’un chauffe-moteur électrique à installer en atelier sur les véhicules diesel.
+- Dans Bâtiments → Outils, installez une prise murale ou une borne électrique. Prenez la fiche et cliquez sur le véhicule à l’arrêt pour brancher le câble de 20 m. Un message s’affiche si le véhicule n’a pas de chauffe-moteur.
+- Les chauffe-moteurs restent branchés et reprennent le chauffage au chargement de la sauvegarde.
+- Ajout de sons lorsque vous prenez la fiche à la prise et la branchez sur le véhicule.
+- Correction d’une alerte de collision qui empêchait de placer les bornes électriques dans les garages et le long des bâtiments.
+- Les messages d’état du tableau de bord s’affichent un peu plus haut sur un fond plus sombre.
+
 Changelog 0.13.0.3:
+- Les chocs de pierres sur les outils sont désormais audibles. Chaque joueur peut régler le volume ou couper le son.
 - Les semoirs, semoirs monograines, kits de semis et trémies frontales bénéficient désormais du suivi de l'usure, des pannes, du graissage, des inspections et des réparations. Les conditions de travail et l'approvisionnement influencent leur fonctionnement.
 - Le nouveau laboratoire de test ADS permet aux hôtes et administrateurs de consulter les mesures en direct, de modifier les composants et les consommables et de tester les effets.
 - L’éditeur 3D de points d’entretien enregistre désormais tous les points modifiables, y compris les points de graissage.
@@ -969,6 +1008,8 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/oilDispenser/oilGun.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger_placeable.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/wallOutlet.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/powerPost.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCablesSkid.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/fieldServiceSkid.xml"/>
@@ -1056,6 +1097,15 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/fuelFilter/fuelFilter.xml"/>
         <storeItem xmlFilename="objects/hydraulicOilFilter/hydraulicOilFilter.xml"/>
     </storeItems>
+    <placeableSpecializations>
+        <specialization name="adsPowerOutlet" className="ADS_PowerOutlet" filename="scripts/items/ADS_PowerOutlet.lua"/>
+    </placeableSpecializations>
+    <placeableTypes>
+        <type name="adsPowerOutlet" parent="placeable" className="Placeable" filename="$dataS/scripts/placeables/Placeable.lua">
+            <specialization name="placement"/>
+            <specialization name="adsPowerOutlet"/>
+        </type>
+    </placeableTypes>
     <specializations>
         <specialization name="adsSparePartsBox" className="ADS_SparePartsBox" filename="scripts/items/ADS_SparePartsBox.lua"/>
         <specialization name="adsServiceMaterial" className="ADS_ServiceMaterial" filename="scripts/items/ADS_Canisters.lua"/>
@@ -1156,6 +1206,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_RADIATOR_FAN_REVERSAL" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
+        <action name="ADS_GLOW_PLUG_PREHEAT" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_CLOSE_NOTIFICATION" displayCategory="PLAYER_INTERACTIVE"/>
     </actions>
     <inputBinding>
@@ -1192,6 +1243,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lalt"/>
         </actionBinding>
         <actionBinding action="ADS_RADIATOR_FAN_REVERSAL">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_r"/>
+        </actionBinding>
+        <actionBinding action="ADS_GLOW_PLUG_PREHEAT">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_r"/>
         </actionBinding>
     </inputBinding>

@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Reabastecer a estação de serviço com tambores"/>
         <text name="input_ADS_FULL_THROTTLE" text="Aceleração máxima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Ajustar limite do acelerador (roda do mouse)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Pré-aquecer motor diesel"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Ativar velas aquecedoras"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Pré-aquecer o ar de admissão"/>
+        <text name="ads_glow_plug_temperature" text="O pré-aquecimento só é necessário quando a temperatura do motor está abaixo de %d °C."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="PRONTO"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Sopro do radiador (segurar)"/>
         <text name="ads_throttle_zero_warning" text="Acelerador limitado a 0%.&#10;Segure Alt esquerdo e role a roda do mouse para cima para aumentar o limite."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite do acelerador"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Oculta a leitura de carga do motor sob o ícone do motor no velocímetro. Configuração pessoal."/>
         <text name="ads_hudShowLightSymbols_label" text="Mostrar Símbolos Das Luzes"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Mostra à esquerda do arco dos instrumentos uma faixa com as setas, farol baixo, farol alto, faróis de trabalho e giroflex. Configuração pessoal."/>
+        <text name="ads_settings_section_sound" text="Som"/>
+        <text name="ads_operationSoundVolume_label" text="Volume de trabalho dos implementos"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Ajusta o volume dos sons ADS dos implementos, como batidas em pedras. Em 0%, esses sons ficam mudos. Configuração pessoal."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Leituras no Lugar de Luzes Apagadas"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Enquanto uma luz estiver apagada, sua leitura (carga, temperatura, tensão) aparece maior no centro da célula, no lugar do ícone. Quando a luz acende, o ícone e a leitura voltam às suas posições. Configuração pessoal."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Oficina da Concessionária 24/7"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="a capacidade do alternador diminui e pode surgir ruído no rolamento. A bateria carrega mais devagar; com consumo alto pode descarregar mesmo com o motor ligado."/>
         <text name="ads_ws_tip_component_alternator_failure" text="a capacidade cai mais e ocorrem interrupções temporárias de carga. Na falha total deixa de gerar corrente e os equipamentos usam a reserva da bateria. Conforme ela descarrega, surgem problemas de alimentação e de nova partida. A baixa tensão pode acender o indicador da bateria."/>
         <text name="ads_ws_tip_component_alternator_service" text="desligue consumidores desnecessários. É recomendado carregar antes uma bateria muito descarregada com um carregador externo. Se a carga for intermitente, realize uma inspeção: o alternador exige reparo ou substituição; recarregar a bateria só repõe energia temporariamente."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Ajudam a inflamar o combustível no motor diesel frio. Abaixo de 5 °C, ative o pré-aquecimento e dê a partida quando aparecer PRONTO."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="About [b]%s heating cycles[/b] for a new original set at the current settings."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Cada ativação consome um ciclo. Se der a partida antes do fim do aquecimento, você aproveita apenas o calor já acumulado. Após o aquecimento, PRONTO fica visível por 5 segundos sem que as velas consumam corrente."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Repeating a cycle while the plugs are hot adds stress. Worn or faulty injectors can damage them while running."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Worn plugs heat more slowly and make cold starts harder."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Failed plugs draw less current. If the whole set fails, preheating no longer helps."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Check the battery and injectors. Replace the whole set. Repairs and quick fixes are unavailable."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Aquece o ar de admissão para facilitar a partida a frio do motor diesel. Abaixo de 5 °C, ative o pré-aquecimento e dê a partida quando aparecer PRONTO."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="Cerca de [b]%s ciclos de aquecimento[/b] para um aquecedor original novo nas configurações atuais."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Cada ativação consome um ciclo. O aquecedor consome até 135 A enquanto aquece e permanece pronto por até 10 segundos com consumo intermitente. A alimentação é cortada quando o motor de partida começa a girar ou quando o tempo acaba. O calor residual se dissipa em 10 segundos."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="O aquecedor não sofre desgaste enquanto está inativo."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="O aquecedor não sofre desgaste enquanto está inativo."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="Ligar de novo o aquecedor enquanto ainda está quente aumenta o esforço sobre o componente."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="Um aquecedor desgastado demora mais para aquecer o ar e ajuda menos na partida a frio."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="Um aquecedor com defeito consome menos corrente e produz menos calor. Em caso de falha total, o pré-aquecimento para de funcionar."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Verifique a bateria. Substitua o aquecedor se falhar. Não é possível fazer reparos nem consertos rápidos."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Gira o motor durante a partida."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="Com as configurações atuais, cerca de [b]%s tentativas curtas de partida[/b] para uma peça original nova em condições de referência. A vida útil é consumida principalmente nas tentativas de partida, não nas horas com o motor funcionando."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Sofre desgaste em cada tentativa real de acionamento, mesmo se o motor não pegar. Após a partida, o motor de partida não participa do funcionamento do motor."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Continua havendo um leve desgaste ao estacionar ao ar livre, mesmo com o motor desligado; guardar sob cobertura protege contra esse desgaste."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Não há desgaste quando estacionado com o motor desligado, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="a lubrificação insuficiente, cargas altas principalmente a frio, trabalho forçado em baixa rotação, filtro de ar sujo, depósitos e superaquecimento aceleram a perda de vida útil e o acúmulo de estresse."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="o desgaste intenso aumenta o consumo de óleo e a fumaça no escape e reduz a potência."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="o desgaste intenso aumenta o consumo de óleo e a fumaça no escape e reduz a potência. Um motor a diesel desgastado demora mais para dar partida a frio."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="a fumaça e as batidas aumentam, o consumo de combustível sobe, a partida fica difícil e surgem falhas de potência. Uma avaria grave pode parar completamente o motor."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="monitore o nível e o estado do óleo, troque o óleo e o filtro no prazo, aqueça o motor antes de aplicar carga e evite superaquecimento. Se houver fumaça, batidas ou perda de potência, faça um diagnóstico com desmontagem. O conjunto pode ser reparado ou substituído; o reparo rápido não está disponível."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Veda as câmaras de combustão e controla a entrada de ar e a saída dos gases de escape."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternador sob carga pesada"/>
         <text name="ads_tutorial_alternator_load_message" text="Uma bateria profundamente descarregada parece estar fazendo o alternador trabalhar perto do limite, especialmente em baixas rotações. Isso acelera o desgaste do alternador.&#10;&#10;Aumente um pouco a rotação do motor para reduzir a carga. Melhor ainda, recarregue a bateria com um Auxiliar de partida portátil."/>
         <text name="ads_tutorial_hard_start_title" text="Partida difícil"/>
-        <text name="ads_tutorial_hard_start_message" text="Está difícil ligar o motor do %s. As causas possíveis incluem bateria fraca, temperaturas congelantes ou desgaste ou falha de um dos componentes do veículo. Para ligar o motor, mantenha pressionado o botão de partida. Lembre-se: dar partida por muito tempo acelera o desgaste do motor de arranque."/>
+        <text name="ads_tutorial_hard_start_message" text="O motor do %s está com dificuldade para pegar. Pode ser por causa do frio, bateria fraca, desgaste ou falha. Se disponível, ative o pré-aquecimento e espere aparecer PRONTO. Segure o botão de partida. Tentativas longas desgastam o motor de partida."/>
         <text name="ads_tutorial_critical_failure_title" text="Falha crítica"/>
         <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s está completamente imobilizado e já não consegue se mover com seus próprios meios. Se o veículo tiver manutenibilidade suficiente, uma oficina móvel pode reparar a falha temporariamente para você chegar a uma oficina e fazer o reparo completo. No menu radial do veículo, escolha «Remoção» para transportá-lo até a concessionária ou uma oficina da fazenda."/>
         <text name="ads_tutorial_heavy_lift_title" text="Implemento pesado demais"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Patinagem das rodas"/>
         <text name="ads_tutorial_wheel_slip_message" text="Parece que suas rodas estão patinando bastante. Talvez você até esteja atolado agora e sem muita paciência para conselhos, mas lembre-se disto: a patinagem das rodas é um dos fatores mais destrutivos para a transmissão e vai aproximar bastante sua próxima visita à oficina."/>
         <text name="ads_tutorial_battery_low_title" text="Bateria fraca"/>
-        <text name="ads_tutorial_battery_low_message" text="Parece que a bateria da sua máquina está quase descarregada. Isso pode ser causado por um longo período parado, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Auxiliar de partida portátil ou substitua a bateria.&#10;&#10;Se a máquina ficar parada por muito tempo, desconecte os terminais no submenu radial de configuração do veículo para evitar que a bateria descarregue. Reconecte-os antes de ligar o motor."/>
+        <text name="ads_tutorial_battery_low_message" text="A tensão no motor de partida pode ser insuficiente para ligar o motor. Isso pode ser causado por um longo período parado, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Auxiliar de partida portátil ou substitua a bateria.&#10;&#10;Se a máquina ficar parada por muito tempo, desconecte os terminais no submenu radial de configuração do veículo para evitar que a bateria descarregue. Reconecte-os antes de ligar o motor."/>
         <text name="ads_tutorial_throttle_control_title" text="Controle do acelerador"/>
         <text name="ads_tutorial_throttle_control_message" text="Limite o curso do acelerador para reduzir a carga do motor ao acelerar.&#10;&#10;Por padrão, segure Alt esquerdo e gire a roda do mouse para ajustar o limite com o veículo parado ou em movimento.&#10;&#10;O limite vale para o pedal e o piloto automático. Ele é salvo por veículo e aparece ao lado da carga do motor.&#10;&#10;A 0% o acelerador fica bloqueado. Ajuste para 100% para remover o limite.&#10;&#10;Na direção manual, segure Ctrl ao acelerar para liberar temporariamente toda a aceleração."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Curvas com implemento abaixado"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Maleta portátil com oito espaços para ferramentas e itens de manutenção"/>
         <text name="ads_field_service_skid_name" text="Estação móvel de serviço ADS"/>
-        <text name="ads_field_service_skid_function" text="Estação portátil para completar fluidos, abastecer com diesel, limpar com ar e carregar baterias. Pode ser presa com cintas para transporte. Também recolhe óleo e líquido de arrefecimento usados."/>
+        <text name="ads_field_service_skid_function" text="Estação portátil para completar fluidos, abastecer com diesel, limpar com ar e carregar baterias. Pode ser presa com cintas para transporte. Também recolhe óleo e líquido de arrefecimento usados. Quando parada, a estação funciona como oficina móvel em um raio de 20 m. Abra o guindaste leve apenas para levantar componentes."/>
         <text name="ads_field_service_skid_locker_store" text="Guardar no armário da estação (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Palete de peças de papelão triplo ADS"/>
         <text name="ads_triwall_pallet_function" text="Caixa de papelão sobre palete de blocos com um compartimento separado de 12 espaços de cada lado para peças, filtros, baterias, galões (sem ferramentas). Itens colocados em cima são guardados automaticamente"/>
@@ -2185,6 +2212,8 @@
         <text name="ads_skid_gun_refuel" text="Abastecer"/>
         <text name="ads_skid_lights_on" text="Ligar as luzes de trabalho"/>
         <text name="ads_skid_lights_off" text="Desligar as luzes de trabalho"/>
+        <text name="ads_skid_crane_deploy" text="Abrir guindaste"/>
+        <text name="ads_skid_crane_fold" text="Recolher guindaste"/>
         <text name="ads_skid_gun_refueling" text="Abastecendo…"/>
         <text name="ads_oil_gun_name" text="Pistola de abastecimento"/>
         <text name="ads_oil_gun_range_warning" text="A mangueira é curta demais! (%d m)"/>
@@ -2344,6 +2373,16 @@
         <text name="ads_air_blower_zone_top" text="topo"/>
         <text name="ads_air_filter_clean_action" text="Limpar filtro de ar"/>
         <text name="ads_air_filter_already_clean" text="%s: mais limpeza não melhorará este filtro"/>
+        <text name="ads_outlet_wall_name" text="Tomada de parede"/>
+        <text name="ads_outlet_post_name" text="Poste com tomada"/>
+        <text name="ads_outlet_wall_function" text="Instale a tomada na parede e conecte o cabo de 20 m ao pré-aquecedor do motor."/>
+        <text name="ads_outlet_post_function" text="Coloque o poste no chão e conecte o cabo de 20 m ao pré-aquecedor do motor."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Escolha uma parede vertical para instalar a tomada."/>
+        <text name="ads_outlet_take" text="Pegar o plugue"/>
+        <text name="ads_outlet_return" text="Guardar o cabo"/>
+        <text name="ads_outlet_connect" text="Conectar o aquecedor"/>
+        <text name="ads_outlet_no_heater" text="O pré-aquecedor elétrico do motor não está instalado"/>
+        <text name="ads_outlet_disconnect" text="Desconectar o aquecedor"/>
         <text name="ads_jumper_cables_action" text="Conectar/desconectar os cabos de ligação"/>
         <text name="ads_jumper_cables_connected" text="Cabos de ligação conectados a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="O veículo não é adequado para conectar cabos de ligação"/>
@@ -2543,6 +2582,12 @@
         <text name="ads_component_thermostat" text="Termostato"/>
         <text name="ads_component_cooling_fan_drive" text="Acionamento da ventoinha"/>
         <text name="ads_component_alternator" text="Alternador"/>
+        <text name="ads_component_assembly_cold_start" text="Partida a frio"/>
+        <text name="ads_component_glow_plug_set" text="Jogo de velas aquecedoras"/>
+        <text name="ads_component_intake_air_heater" text="Aquecedor do ar de admissão"/>
+        <text name="ads_factor_glow_overheat" text="Superaquecimento das velas"/>
+        <text name="ads_factor_intake_overheat" text="Superaquecimento do aquecedor de admissão"/>
+        <text name="ads_factor_glow_injector_stress" text="Danos pelos injetores"/>
         <text name="ads_component_starter_motor" text="Motor de partida"/>
         <text name="ads_component_engine_control_unit" text="Unidade de controle do motor"/>
         <text name="ads_component_engine_wiring_harness" text="Chicote de fios do motor"/>
@@ -2755,6 +2800,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="Estes serviços só são feitos na concessionária ou pela equipe da sua própria oficina."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="Este veículo não tem motor."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Indisponível para veículos elétricos."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="O aquecedor do bloco do motor está desativado."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="Disponível apenas para motores a diesel."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="O radiador deste veículo não entope com poeira do campo: não precisa de ventilador reversível."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="Este veículo não tem o componente: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="Este veículo não tem pintura para tratar ou repintar."/>
@@ -2902,6 +2949,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Substitui o acionamento do ventilador por um ventilador reversível novo.&#10;Segure R na cabine com o motor ligado para expulsar a poeira do radiador e das entradas de ar.&#10;Defina o intervalo da limpeza automática na configuração do veículo no menu radial."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Kit de ar de serviço"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Ar comprimido de bordo com reservatório e engate rápido.&#10;Conecte a pistola de ar (vendida separadamente) para limpar o radiador e as entradas de ar no local."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Aquecedor do bloco do motor"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Pegue o plugue junto à tomada e conecte-o ao veículo estacionado.&#10;O aquecedor pré-aquece o motor a diesel e o mantém quente enquanto estiver conectado."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Aceleração automática hidráulica"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Aumenta automaticamente as RPM do motor sob carga hidráulica ao trabalhar na marcha lenta.&#10;Aumento escalonado de RPM sob demanda, limitado com óleo frio.&#10;Em câmbios manuais, funciona apenas parado ou com a embreagem pressionada."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Sistema antifurto"/>
@@ -3656,6 +3705,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Perda de eficiência"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Pré-aquecimento prolongado"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3714,7 +3765,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3769,6 +3820,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3834,6 +3887,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Tensão baixa antes da partida"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>

@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Пополнить сервисную станцию из бочек"/>
         <text name="input_ADS_FULL_THROTTLE" text="Полный газ"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Регулировка ограничения газа (колёсико мыши)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Предпусковой подогрев"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Включить свечи накаливания"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Подогреть впускной воздух"/>
+        <text name="ads_glow_plug_temperature" text="Подогрев нужен при температуре двигателя ниже +%d °C."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="ГОТОВО"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продувка радиатора (удерживать)"/>
         <text name="ads_throttle_zero_warning" text="Газ ограничен до 0%.&#10;Удерживайте левый Alt и прокрутите колесо мыши вверх, чтобы увеличить предел газа."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Ограничение газа"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Убирает показание нагрузки под лампой двигателя на спидометре. Личная настройка."/>
         <text name="ads_hudShowLightSymbols_label" text="Показывать Символы Освещения"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Показывает слева от дуги приборов полосу с указателями поворота, ближним и дальним светом, рабочими фарами и проблесковым маяком. Личная настройка."/>
+        <text name="ads_settings_section_sound" text="Звук"/>
+        <text name="ads_operationSoundVolume_label" text="Громкость звуков работы орудий"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Регулирует громкость звуков орудий ADS, например ударов о камни. При 0% эти звуки отключены. Личная настройка."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Показания вместо Погасших Ламп"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Пока лампа не горит, вместо её иконки в центре ячейки крупно показывается значение (нагрузка, температура, напряжение). Когда лампа загорается, иконка и значение возвращаются на свои места. Личная настройка."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Дилерская Мастерская 24/7"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="снижается отдача генератора, может появиться гул подшипника. Зарядка батареи становится медленнее; при большом потреблении она может разряжаться даже при работающем двигателе."/>
         <text name="ads_ws_tip_component_alternator_failure" text="отдача падает сильнее, появляются временные перебои зарядки. При полном отказе генератор перестаёт вырабатывать ток — электрооборудование расходует запас батареи. По мере её разряда возникают проблемы с электропитанием и повторным запуском двигателя. При недостаточном напряжении может загореться индикатор батареи."/>
         <text name="ads_ws_tip_component_alternator_service" text="отключайте ненужные электропотребители. Глубоко разряженную батарею рекомендуется предварительно зарядить внешним зарядным устройством. При перебоях зарядки проведите осмотр: неисправному генератору требуется ремонт или замена, а подзарядка батареи лишь временно восполняет запас энергии."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Облегчают воспламенение топлива в холодном дизеле. При температуре двигателя ниже +5 °C включите накал и запускайте двигатель, когда появится надпись «ГОТОВО»."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="При текущих настройках около [b]%s циклов накала[/b] для нового оригинального комплекта."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Каждое включение расходует один цикл. При раннем запуске поможет только уже накопленное тепло. После нагрева надпись «ГОТОВО» горит 5 секунд без подачи питания на свечи."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="На стоянке без накала свечи не изнашиваются."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="На стоянке без накала свечи не изнашиваются."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Повторный накал горячих свечей повышает стресс. Сильно изношенные или неисправные форсунки повреждают свечи при работе двигателя."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Накал длится дольше и слабее помогает при холодном пуске."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="При отказе части свечей снижается потребление тока. При полном отказе накал не помогает."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Проверьте АКБ и форсунки. Свечи меняются комплектом. Обычный и быстрый ремонт недоступны."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Нагревает впускной воздух, чтобы облегчить запуск холодного дизеля. Если двигатель холоднее 5 °C, включите подогрев и запускайте двигатель, когда появится надпись «ГОТОВО»."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="Около [b]%s циклов подогрева[/b] для нового оригинального подогревателя при текущих настройках."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Каждое включение расходует один цикл. При нагреве подогреватель потребляет до 135 А. Затем он поддерживает готовность до 10 секунд, периодически потребляя ток. Питание отключается при прокрутке стартера или по истечении времени. Остаточное тепло рассеивается за 10 секунд."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="Пока подогреватель не используется, он не изнашивается."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="Пока подогреватель не используется, он не изнашивается."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="Повторное включение горячего подогревателя увеличивает нагрузку на него."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="Изношенный подогреватель медленнее нагревает впускной воздух и слабее помогает при холодном запуске."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="Неисправный подогреватель потребляет меньше тока и слабее греет. При полном отказе подогрева нет."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Проверьте аккумулятор. При неисправности замените подогреватель. Ремонт и временное восстановление недоступны."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Прокручивает двигатель во время запуска."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="При текущих настройках — около [b]%s коротких попыток запуска[/b] для новой оригинальной детали при базовых условиях. Основной ресурс расходуется на попытки запуска, а не на моточасы работы заведённого двигателя."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Изнашивается при каждой фактической попытке включения, даже если двигатель не запустился. После запуска двигателя стартер не участвует в его работе."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="На открытой стоянке небольшой износ сохраняется и при заглушенном двигателе; хранение под крышей защищает от него."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="При заглушенном двигателе на стоянке износа нет, в том числе под открытым небом."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="недостаточная смазка, высокая нагрузка, особенно на непрогретом двигателе, работа внатяг, загрязнённый воздушный фильтр, отложения и перегрев ускоряют потерю ресурса и накопление стресса."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="при сильном износе растут расход моторного масла и дымность выхлопа, снижается тяга двигателя."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="при сильном износе растут расход моторного масла и дымность выхлопа, снижается тяга двигателя. Изношенный дизель дольше заводится на холодную."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="усиливаются дымность и стук, растёт расход топлива, затрудняется запуск и появляются провалы тяги. Тяжёлая неисправность может полностью остановить двигатель."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="следите за уровнем и состоянием масла, вовремя меняйте масло и масляный фильтр, прогревайте двигатель перед нагрузкой и избегайте перегрева. При дымности, стуке или потере тяги проведите диагностику с разборкой. Узел можно отремонтировать или заменить; быстрый ремонт не предусмотрен."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Обеспечивает герметичность камер сгорания и управляет впуском воздуха и выпуском отработавших газов."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Генератор под большой нагрузкой"/>
         <text name="ads_tutorial_alternator_load_message" text="Глубоко разряженный аккумулятор, похоже, заставляет генератор работать на пределе, особенно на низких оборотах. Это ускоряет его износ.&#10;&#10;Чуть поднимите обороты двигателя, чтобы снизить нагрузку. Ещё лучше — зарядите аккумулятор пускозарядным устройством."/>
         <text name="ads_tutorial_hard_start_title" text="Запуск затруднен"/>
-        <text name="ads_tutorial_hard_start_message" text="Запуск двигателя %s затруднён. Возможные причины: низкий заряд аккумулятора, мороз либо износ или отказ одного из узлов техники. Чтобы запустить двигатель, удерживайте кнопку запуска. Помните: долгий запуск ускоряет износ стартера."/>
+        <text name="ads_tutorial_hard_start_message" text="Двигатель %s запускается с трудом. Возможные причины — холодный двигатель, слабая АКБ, износ или поломка. Если доступен подогрев, включите его и дождитесь, пока появится надпись «ГОТОВО». Удерживайте кнопку запуска. Долгая прокрутка ускоряет износ стартера."/>
         <text name="ads_tutorial_critical_failure_title" text="Критическая поломка"/>
         <text name="ads_tutorial_critical_failure_message" text="Вот это не повезло. Ваш %s больше не может передвигаться своим ходом. Если техника достаточно ремонтопригодна, мобильная мастерская может временно устранить неисправность, чтобы вы смогли доехать до мастерской для полноценного ремонта. Чтобы доставить технику к дилеру или в свою мастерскую, выберите «Эвакуация» в радиальном меню техники."/>
         <text name="ads_tutorial_heavy_lift_title" text="Слишком тяжёлая навеска"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Пробуксовка колёс"/>
         <text name="ads_tutorial_wheel_slip_message" text="Похоже, ваши колёса сильно буксуют. Возможно, вы даже застряли и вам сейчас не до нравоучений, но учтите: пробуксовка — один из самых разрушительных факторов для трансмиссии, который заметно ускорит ваш визит в сервис."/>
         <text name="ads_tutorial_battery_low_title" text="Слабый аккумулятор"/>
-        <text name="ads_tutorial_battery_low_message" text="Похоже, аккумулятор вашей техники почти разряжен. Причинами могут быть долгая стоянка, холодная погода, износ аккумулятора или неисправность электросистемы.&#10;&#10;Если двигатель не запускается, прикурите технику от другой машины пусковыми проводами, используйте пуско-зарядное устройство или замените аккумулятор.&#10;&#10;Перед длительной стоянкой отключите клеммы аккумулятора в разделе «Настройка техники» радиального меню, чтобы он не разряжался. Перед запуском двигателя подключите клеммы."/>
+        <text name="ads_tutorial_battery_low_message" text="Стартеру может не хватить напряжения для запуска двигателя. Причинами могут быть долгая стоянка, холодная погода, износ аккумулятора или неисправность электросистемы.&#10;&#10;Если двигатель не запускается, прикурите технику от другой машины пусковыми проводами, используйте пуско-зарядное устройство или замените аккумулятор.&#10;&#10;Перед длительной стоянкой отключите клеммы аккумулятора в разделе «Настройка техники» радиального меню, чтобы он не разряжался. Перед запуском двигателя подключите клеммы."/>
         <text name="ads_tutorial_throttle_control_title" text="Ограничение газа"/>
         <text name="ads_tutorial_throttle_control_message" text="Вы можете ограничить максимальное нажатие педали газа, чтобы снизить нагрузку на двигатель при разгоне.&#10;&#10;По умолчанию удерживайте левый Alt и вращайте колесо мыши для регулировки. Изменять ограничение можно как на месте, так и во время движения.&#10;&#10;Ограничение действует на педаль газа и круиз-контроль и сохраняется отдельно для каждой машины. Установленное значение отображается рядом с нагрузкой двигателя.&#10;&#10;При 0% подача газа полностью блокируется. Чтобы снять ограничение, установите 100%.&#10;&#10;Для временной подачи полного газа при ручном управлении удерживайте Ctrl при нажатии на газ."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Повороты с опущенным орудием"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Переносной чемодан с восемью универсальными слотами для инструментов и сервисных предметов"/>
         <text name="ads_field_service_skid_name" text="Выездная сервисная станция ADS"/>
-        <text name="ads_field_service_skid_function" text="Переносная станция для доливки жидкостей, заправки дизелем, продувки и зарядки аккумуляторов. При перевозке крепится ремнями. Принимает отработанное масло, антифриз и смесь."/>
+        <text name="ads_field_service_skid_function" text="Переносная станция для доливки жидкостей, заправки дизелем, продувки и зарядки аккумуляторов. При перевозке крепится ремнями. Принимает отработанное масло, антифриз и смесь. На стоянке работает как мобильная мастерская в радиусе 20 м. Лёгкий кран нужно раскладывать только для подъёма узлов."/>
         <text name="ads_field_service_skid_locker_store" text="Убрать в шкафчик станции (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Паллета для запчастей ADS (трёхслойный картон)"/>
         <text name="ads_triwall_pallet_function" text="Короб на блочном поддоне с отдельным отсеком на 12 слотов с каждой стороны для запчастей, фильтров, аккумуляторов, канистр (без инструментов). Предметы, положенные сверху, убираются автоматически"/>
@@ -2185,6 +2212,8 @@
         <text name="ads_skid_gun_refuel" text="Заправить"/>
         <text name="ads_skid_lights_on" text="Включить рабочее освещение"/>
         <text name="ads_skid_lights_off" text="Выключить рабочее освещение"/>
+        <text name="ads_skid_crane_deploy" text="Разложить кран"/>
+        <text name="ads_skid_crane_fold" text="Сложить кран"/>
         <text name="ads_skid_gun_refueling" text="Заправка…"/>
         <text name="ads_oil_gun_name" text="Раздаточный пистолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягивается! (%d м)"/>
@@ -2344,6 +2373,16 @@
         <text name="ads_air_blower_zone_top" text="сверху"/>
         <text name="ads_air_filter_clean_action" text="Продуть воздушный фильтр"/>
         <text name="ads_air_filter_already_clean" text="%s: дальнейшая очистка фильтра не улучшит его состояние"/>
+        <text name="ads_outlet_wall_name" text="Настенная розетка"/>
+        <text name="ads_outlet_post_name" text="Стойка с розеткой"/>
+        <text name="ads_outlet_wall_function" text="Установите на стену и подключите кабель длиной 20 м к подогревателю двигателя."/>
+        <text name="ads_outlet_post_function" text="Установите на земле и подключите кабель длиной 20 м к подогревателю двигателя."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Выберите вертикальную стену для установки розетки."/>
+        <text name="ads_outlet_take" text="Взять вилку"/>
+        <text name="ads_outlet_return" text="Убрать кабель"/>
+        <text name="ads_outlet_connect" text="Подключить подогреватель"/>
+        <text name="ads_outlet_no_heater" text="Электрический подогреватель двигателя не установлен"/>
+        <text name="ads_outlet_disconnect" text="Отключить подогреватель"/>
         <text name="ads_jumper_cables_action" text="Подключить/отключить пусковые провода"/>
         <text name="ads_jumper_cables_connected" text="Пусковые провода подключены к %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Данная техника не подходит для подключения пусковых проводов"/>
@@ -2543,6 +2582,12 @@
         <text name="ads_component_thermostat" text="Термостат"/>
         <text name="ads_component_cooling_fan_drive" text="Привод вентилятора"/>
         <text name="ads_component_alternator" text="Генератор"/>
+        <text name="ads_component_assembly_cold_start" text="Предпусковой подогрев"/>
+        <text name="ads_component_glow_plug_set" text="Комплект свечей накаливания"/>
+        <text name="ads_component_intake_air_heater" text="Подогреватель впускного воздуха"/>
+        <text name="ads_factor_glow_overheat" text="Перегрев свечей накаливания"/>
+        <text name="ads_factor_intake_overheat" text="Перегрев подогревателя впуска"/>
+        <text name="ads_factor_glow_injector_stress" text="Нарушение распыла форсунок"/>
         <text name="ads_component_starter_motor" text="Стартер"/>
         <text name="ads_component_engine_control_unit" text="Блок управления двигателем"/>
         <text name="ads_component_engine_wiring_harness" text="Жгут проводов двигателя"/>
@@ -2755,6 +2800,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="Эти работы выполняют только у дилера или персонал собственной мастерской."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="У этой техники нет двигателя."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Недоступно для электротехники."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="Подогреватель блока двигателя отключён в настройках."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="Доступно только для дизельных двигателей."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Радиатор этой техники не забивается полевой пылью — реверсивный вентилятор не нужен."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="На этой технике нет узла: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="У этой техники нет лакокрасочного покрытия для обработки или покраски."/>
@@ -2902,6 +2949,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Замена привода вентилятора охлаждения на новый реверсивный.&#10;Удерживайте R в кабине при работающем двигателе, чтобы выдуть пыль из радиатора и воздухозаборников.&#10;Интервал автоматической продувки можно задать в разделе «Настройка техники» радиального меню."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Сервисный пневмокомплект"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Бортовой сжатый воздух с ресивером и быстроразъёмной муфтой.&#10;Подключите продувочный пистолет (продаётся отдельно), чтобы продуть радиатор и воздухозаборники прямо на месте."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Подогреватель блока двигателя"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Возьмите вилку у розетки и подключите её к припаркованной машине.&#10;Подогреватель прогревает дизельный двигатель и поддерживает его температуру, пока подключён к сети."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Автогаз гидравлики"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Автоматически повышает обороты двигателя под гидравлической нагрузкой при работе на холостых.&#10;Ступенчатая добавка оборотов по запросу, с ограничением на холодном масле.&#10;На механических КПП работает только на месте или при выжатом сцеплении."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Противоугонная система"/>
@@ -3656,6 +3705,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="Передача крутящего момента через ВОМ"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Чувствительность рулевого управления"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Увод рулевого управления"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Снижение эффективности подогрева"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Увеличение времени подогрева"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Потребление тока стартером"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Сбой зацепления стартера"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Полный отказ стартера"/>
@@ -3714,7 +3765,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="При работающем двигателе возникают краткие скачки тока, из-за которых может проседать напряжение. Значение задаёт средний интервал между скачками в минутах."/>
         <text name="ads_lab_description_empty_effect" text="Эффект-заглушка. Изменение значения ни на что не влияет."/>
         <text name="ads_lab_description_engine_failure" text="Глушит работающий двигатель и блокирует повторный запуск, пока действует эффект."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Двигатель дольше схватывает при запуске. Значение задаёт среднее время прокрутки в секундах до поправок на температуру двигателя и напряжение аккумулятора."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="Двигатель дольше схватывает. Значение задаёт базовое время прокрутки в секундах. При температуре двигателя ниже +5 °C дизелю требуется дополнительное время. Износ цилиндров и поршней увеличивает эту задержку. Низкий заряд и ожидаемая просадка напряжения могут затруднить запуск. Учитывается только бо́льшая из двух задержек."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Повышает верхнюю границу тепловыделения двигателя. Чем выше значение, тем больше тепла выделяется под нагрузкой."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Под нагрузкой двигатель ненадолго хуже реагирует на газ. Значение задаёт средний интервал между провалами в минутах при достаточной нагрузке."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="При работающем двигателе слышен стук. Значение задаёт громкость, а с ростом оборотов звук становится выше."/>
@@ -3769,6 +3820,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Меняет крутящий момент, который работающий привод ВОМ требует от двигателя. Отрицательное значение снижает нагрузку, положительное увеличивает."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="При том же отклонении руля колёса поворачиваются на меньший угол. Чем выше значение, тем слабее реакция."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="Машину тянет влево даже при нейтральном положении руля. Чем выше значение, тем сильнее увод."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Снижает эффективность подогрева при холодном пуске. При 100% цикл проходит без нагрева."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Увеличивает продолжительность автоматического накала на указанный процент."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="При прокрутке стартер потребляет больше тока и быстрее разряжает аккумулятор. Значение задаёт прибавку к обычному току в долях, поэтому при 1 ток удваивается."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="При ручном пуске стартер может щёлкнуть, прокрутиться вхолостую или заскрежетать без прокрутки двигателя. Значение задаёт вероятность отказа на попытку."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="Стартер не прокручивает двигатель. Пока действует отказ, попытки пуска не срабатывают."/>
@@ -3834,6 +3887,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Низкое напряжение блока управления трансмиссией"/>
         <text name="ads_lab_state_valves_undervoltage" text="Низкое напряжение питания клапанов"/>
         <text name="ads_lab_state_starter_undervoltage" text="Низкое напряжение стартера"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Низкое напряжение перед запуском"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Реверсивный вентилятор охлаждения"/>
         <text name="ads_lab_state_engine_warmup" text="Прогрев двигателя"/>
         <text name="ads_lab_state_anti_theft_system" text="Противоугонная система"/>

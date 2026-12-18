@@ -172,6 +172,75 @@ for _ = 1, 480 do ADS_Electrical.updateBatteryChargingModel(fine, 250) end
 near(coarse.spec_AdvancedDamageSystem.batteryChargeAh, fine.spec_AdvancedDamageSystem.batteryChargeAh,
     0.00001, "two-minute battery discharge preserves elapsed time")
 
+-- The mains thermostat follows mission minutes, including the final fraction
+-- before unplugging. Sleep resets unheated nodes only.
+do
+    local env = g_currentMission.environment
+    env.currentDay, env.dayTime = 3, 23 * 3600000 + 55 * 60000
+    local oldFlush = AdvancedDamageSystem.flushInactiveSimulation
+    local flushes = 0
+    AdvancedDamageSystem.flushInactiveSimulation = function(_, keepSlow)
+        assert(keepSlow)
+        flushes = flushes + 1
+    end
+    local tractor, outlet = makeVehicle(false, -10), {}
+    local s = tractor.spec_AdvancedDamageSystem
+    s.testLabThermalOverrides = {ambient = -10}
+    equal(ADS_Thermal.connectEngineBlockHeater(tractor, outlet), false, "requires workshop heater")
+    tractor.hasBreakdown = function(_, key) return key == "ENGINE_BLOCK_HEATER" end
+    tractor.isServer = false
+    equal(ADS_Thermal.connectEngineBlockHeater(tractor, outlet), false, "clients cannot energize heater")
+    tractor.isServer = true
+    equal(ADS_Thermal.connectEngineBlockHeater(tractor, outlet), true, "connect parked heater")
+    equal(ADS_Thermal.connectEngineBlockHeater(tractor, {}), false, "single source")
+    equal(ADS_Thermal.disconnectEngineBlockHeater(tractor, {}), false, "source ownership")
+    ADS_Thermal.updateThermalSystems(tractor, 2000, true)
+    near(s.rawEngineTemperature, -10, 1e-8, "no retroactive heat or heat while clock is paused")
+    env.currentDay, env.dayTime = 4, 10 * 60000
+    ADS_Thermal.updateThermalSystems(tractor, 2000, true)
+    near(s.rawEngineTemperature, 5, 1e-8, "cold penalty gone after 15 game minutes across midnight")
+    near(s.rawTransmissionTemperature, -10, 1e-8, "gearbox stays cold")
+    near(s.batterySoc, 0.8, 1e-8, "no battery load")
+    s.testLabFrozenTemperatures = {rawEngineTemperature = true}
+    env.dayTime = env.dayTime + 600000
+    ADS_Thermal.updateThermalSystems(tractor, 250)
+    s.testLabFrozenTemperatures = nil
+    near(s.rawEngineTemperature, 5, 1e-8, "test lab freeze")
+    env.dayTime = env.dayTime + 30000
+    equal(ADS_Thermal.disconnectEngineBlockHeater(tractor, outlet), true, "unplug")
+    near(s.rawEngineTemperature, 5.5, 1e-8, "only new time applied up to unplug")
+    equal(flushes, 2, "settle exactly on both connection edges")
+    ADS_Thermal.updateThermalSystems(tractor, 2000, true)
+    equal(s.rawEngineTemperature < 5.5, true, "normal cooling resumes")
+    s.rawEngineTemperature, s.engineTemperature = 75, 75
+    assert(ADS_Thermal.connectEngineBlockHeater(tractor, outlet))
+    ADS_Thermal.updateThermalSystems(tractor, 2000, true)
+    equal(s.rawEngineTemperature > 74 and s.rawEngineTemperature < 75, true, "no abrupt cooling to target")
+    g_sleepManager.isSleeping = true
+    env.dayTime = env.dayTime + 7 * 3600000
+    ADS_Thermal.updateThermalSystems(tractor, 2000, true)
+    near(s.rawEngineTemperature, 40, 1e-8, "a hot parked engine cools to the thermostat overnight")
+    s.rawEngineTemperature, s.engineTemperature = -10, -10
+    env.dayTime = env.dayTime + 20 * 60000
+    ADS_Thermal.updateThermalSystems(tractor, 2000, true)
+    near(s.rawEngineTemperature, 10, 1e-8, "short sleep heats partway")
+    env.dayTime = env.dayTime + 7 * 3600000
+    ADS_Thermal.updateThermalSystems(tractor, 2000, true)
+    g_sleepManager.isSleeping = false
+    near(s.engineTemperature, 40, 1e-8, "overnight target")
+    for i = 1, 120 do
+        env.dayTime = env.dayTime + 250
+        ADS_Thermal.updateThermalSystems(tractor, 250)
+    end
+    near(s.rawEngineTemperature, 40, 1e-8, "thermostat holds between starts")
+    tractor.started = true
+    ADS_Thermal.updateThermalSystems(tractor, 250)
+    equal(ADS_Thermal.getEngineBlockHeaterSource(tractor), nil, "releases on start")
+    equal(ADS_Thermal.connectEngineBlockHeater(tractor, outlet), false, "no connection while running")
+    env.currentDay, env.dayTime = nil, nil
+    AdvancedDamageSystem.flushInactiveSimulation = oldFlush
+end
+
 -- Thermal rates explicitly stay stopped even when native state already changed.
 stopped, lateWake = makeVehicle(false), makeVehicle(true)
 ADS_Thermal.updateThermalSystems(stopped, 2000)

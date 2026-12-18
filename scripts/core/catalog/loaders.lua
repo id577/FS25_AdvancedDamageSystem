@@ -31,6 +31,7 @@ vehicles["basegame:data/vehicles/jcb/series547/series547.xml"] = {
 -- 187 l/min, 260 bar. Retain conservative 5000 kg payload.
 vehicles["basegame:data/vehicles/kramer/kt557/kt557.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -41,6 +42,8 @@ vehicles["basegame:data/vehicles/kramer/kt557/kt557.xml"] = {
         }
     },
     references = {
+        "Cold start: Kramer KT557 TCD 4.1 L4: https://www.aca-group.at/files/download/produkte/kramer/kra-KT557.pdf#page=2",
+        "Cold start: Deutz TCD 4.1 L4, intake heating flange W 22-05-01: https://www.scribd.com/document/981126764/DEUTZ-4-1-Workshop-Manual",
         "Kramer KT557 manufacturer technical sheet, 115 kW, LS axial piston, 187 l/min, 260 bar, maximum payload 5500 kg: https://www.cornthwaitegroup.com/app/cornthwaites/files-module/local/documents/kra-KT557-en%20-1-.pdf",
         "Review estimate: KT557 hydraulic specification used for the game-labelled KT577; identity unconfirmed, retained 5000 kg payload and both circuit flags",
         "Kramer KT557 technical data: 115 kW Deutz and powered steering. The FS25 KT577 uses SCR and has a red trailer supply coupling: https://www.kramer-online.com/uk/products/telehandlers/telehandlers-for-agriculture/kt557/technical-data/tab",
@@ -51,6 +54,7 @@ vehicles["basegame:data/vehicles/kramer/kt557/kt557.xml"] = {
 -- to the published 270 bar.
 vehicles["basegame:data/vehicles/manitou/mlt841/mlt841.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -61,6 +65,8 @@ vehicles["basegame:data/vehicles/manitou/mlt841/mlt841.xml"] = {
         }
     },
     references = {
+        "Cold start: Manitou MLT 841-145 PS+ Yanmar 4TN107FHT: https://www.manitou.com/fr-BE/nos-machines/chariots-telescopiques/mlt-841-145-ps-plus",
+        "Cold start: Yanmar 4TN107 workshop manual, cylinder head glow plugs: https://paulforrer.scanner.popscan.ch/downloads/5926/55398/TN-Serie_%284TN107%29_ServiceManual_EN.pdf#page=165",
         "Manitou MLT 841-145 PS+: variable pump, 200 l/min at 270 bar: https://www.manitou.com/fr-BE/nos-machines/chariots-telescopiques/mlt-841-145-ps-plus",
         "Review estimate: retained 260 bar model relief (difference below 10%); separateSteeringPump and sharedTransmissionCircuit",
         "Manitou MLT 841-145 PS+: Stage V Yanmar with powered steering. Pneumatic trailer brakes are optional; FS25 does not model the air supply coupling: https://www.manitou.com/sites/default/files/2023-12/brochure_document_agriculture-telehandler_mlt_newagxl_700724_b_manitou_en_us.pdf",
@@ -113,6 +119,7 @@ vehicles["basegame:data/vehicles/schaeffer/loader9660T/loader9660T.xml"] = {
 -- pump capacity.
 vehicles["basegame:data/vehicles/sennebogen/g340/g340.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -123,6 +130,7 @@ vehicles["basegame:data/vehicles/sennebogen/g340/g340.xml"] = {
         }
     },
     references = {
+        "Cold start: Cummins F3.8 Stage V CM2350 operator manual, section 1-6, intake air heater: https://de.scribd.com/document/649061569/Cummins-F3-8-CM2350-F128C-BAWA-5487235-de-2020-02-pdf",
         "Sennebogen 340 G brochure, work pump 170 l/min, 300 bar, maximum load 4000 kg: https://www.sennebogen.com/fileadmin/8_Downloads/8_2_Teleskoplader/340_G/340_G_EN.pdf",
         "Review estimate: separateSteeringPump and sharedTransmissionCircuit unless explicitly established by the cited source",
         "FS25 340 G has a diesel engine with SCR, powered all-wheel steering and a red trailer air supply coupling",
@@ -132,6 +140,7 @@ vehicles["basegame:data/vehicles/sennebogen/g340/g340.xml"] = {
 -- Fendt Cargo T740 inherits Sennebogen 340 G in the game XML; use the same work-pump data.
 vehicles["basegame:data/vehicles/fendt/cargoT740/cargoT740.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -142,6 +151,7 @@ vehicles["basegame:data/vehicles/fendt/cargoT740/cargoT740.xml"] = {
         }
     },
     references = {
+        "Cold start: Cummins F3.8 Stage V CM2350 operator manual, section 1-6, intake air heater: https://de.scribd.com/document/649061569/Cummins-F3-8-CM2350-F128C-BAWA-5487235-de-2020-02-pdf",
         "Sennebogen 340 G brochure, work pump 170 l/min, 300 bar, maximum load 4000 kg: https://www.sennebogen.com/fileadmin/8_Downloads/8_2_Teleskoplader/340_G/340_G_EN.pdf",
         "FS25 parentFile: data/vehicles/fendt/cargoT740/cargoT740.xml -> data/vehicles/sennebogen/g340/g340.xml",
         "Review estimate: separateSteeringPump and sharedTransmissionCircuit unless explicitly established by the cited source",
@@ -153,6 +163,7 @@ vehicles["basegame:data/vehicles/fendt/cargoT740/cargoT740.xml"] = {
 -- attachment outlet is not total lift/steering pump flow.
 vehicles["basegame:data/vehicles/manitou/m504/m504.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -163,6 +174,7 @@ vehicles["basegame:data/vehicles/manitou/m504/m504.xml"] = {
         }
     },
     references = {
+        "Cold start: Perkins 854F-E34T operator manual SEBU8726, one glow plug per cylinder: https://manualzz.com/doc/8520264/perkins-854e-e34ta--854f-e34t-industrial-engine-operation...",
         "Manitou M50-4, 75 hp, 5000 kg; attachment outlet 14 US gpm at 3336 psi (about 53 l/min, 230 bar): https://www.manitou.com/en-US/our-machines/mast-forklifts/m-50-4-1",
         "Review estimate: total work pump 80 l/min and model relief 210 bar; source gives only auxiliary outlet, both circuit flags unverified",
         "Manitou Stage IIIB operator manual lists the hydraulic steering circuit and Perkins 854F-E34T; no service-air outlet documented: https://www.scribd.com/document/490470786/M26-30-40-50-2-4-H-647122EN",
@@ -194,6 +206,7 @@ vehicles["basegame:data/vehicles/jcb/wheelLoader435S/wheelLoader435S.xml"] = {
 -- fan/brake pump is excluded.
 vehicles["basegame:data/vehicles/volvo/l120H/l120H.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -204,7 +217,11 @@ vehicles["basegame:data/vehicles/volvo/l120H/l120H.xml"] = {
             autoThrottle = "proportional"
         }
     },
+    variants = {
+        {configurations = {motor = 1}, features = {components = {intakeAirHeater = true}}},
+    },
     references = {
+        "Cold start: Volvo L120H, induction air preheating on diesel models: https://www.ceylanotomotiv.com/db/katalog/3706_ukatalog_0h_stagev_en_21_20057313_i.pdf#page=21",
         "Volvo L110H/L120H Stage V brochure: pump 1 and pump 2 each 128 l/min at 1900 rpm; pump 2 also supplies steering: https://www.ceylanotomotiv.com/db/katalog/3706_ukatalog_0h_stagev_en_21_20057313_i.pdf",
         "Review approximation: combined work flow 128+128=256 l/min; retained conservative 270 bar relief (pump 1 published 290), estimated payload 6500 kg; transmission oil separate",
         "Volvo H-series options catalog: the WL71010 service-air kit is listed for L150H and larger models; no supply coupling in the FS25 L120H: https://www.swecon.se/siteassets/documents/wlo_utrustningskatalog_h-serien_en_21_2020-03.pdf",
@@ -215,6 +232,7 @@ vehicles["basegame:data/vehicles/volvo/l120H/l120H.xml"] = {
 -- fan/brake pump is excluded.
 vehicles["basegame:data/vehicles/volvo/l180H/l180H.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -226,6 +244,7 @@ vehicles["basegame:data/vehicles/volvo/l180H/l180H.xml"] = {
         }
     },
     references = {
+        "Cold start: Volvo L180H, induction air preheating: https://balavto.si/wp-content/uploads/2022/12/Volvo-L180H-Katalog.pdf#page=23",
         "Volvo L150H/L180H/L220H brochure: L180H pump 1 217 l/min at 290 bar, pump 2 202 l/min, both at 1900 rpm; steering has priority: https://www.volvoce.com/-/media/volvoce/global/products/wheel-loaders/wheel-loaders/brochures/343779-volvo-l150h-l220h-product-brochure-final-1.pdf?v=YRQuPw",
         "Review approximation: total 419 l/min at the lower work relief 290 bar; payload 10000 kg estimated, hydraulic and transmission oil separate",
         "Volvo H-series options catalog: the L180H WL71010 cleaner kit provides a charged air reservoir, G 1/4 quick coupling and hose. ADS represents the equipped trim: https://www.swecon.se/siteassets/documents/wlo_utrustningskatalog_h-serien_en_21_2020-03.pdf",
@@ -236,6 +255,7 @@ vehicles["basegame:data/vehicles/volvo/l180H/l180H.xml"] = {
 -- Volvo L120H Electric Conversion: separate shop profile using the electric motor in the parent game XML.
 vehicles["basegame:data/vehicles/volvo/l120H/l120HElectric.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "proportional"},
@@ -249,6 +269,7 @@ vehicles["basegame:data/vehicles/volvo/l120H/l120HElectric.xml"] = {
 -- l/min, 245 bar and ROC 1451 kg. Optional high flow is 152 l/min.
 vehicles["basegame:data/vehicles/kubota/svl972/svl972.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -259,6 +280,7 @@ vehicles["basegame:data/vehicles/kubota/svl972/svl972.xml"] = {
         }
     },
     references = {
+        "Cold start: Kubota SVL97-2 workshop manual RY911-29121, intake air heater, item 19: https://www.scribd.com/document/831361867/Kubota-Skid-RY911-29121",
         "Kubota SVL97-2 brochure: standard/high flow 87.6/152 l/min, 3553 psi (245 bar), ROC at 35% tipping load 1451 kg: https://www.kubotausa.com/docs/default-source/brochure-sheets/8969d-01-us_svl97-2.pdf?sfvrsn=8cf65457_3",
         "Review estimate: retained nearby model values; standard auxiliary flow used as effective work-pump capacity, both circuit flags",
         "Kubota SVL97-2 operator manual identifies the engine ECU; no service-air outlet documented: https://www.manualslib.com/manual/3040633/Kubota-Svl97-2.html",
@@ -270,6 +292,7 @@ vehicles["basegame:data/vehicles/kubota/svl972/svl972.xml"] = {
 -- specification.
 vehicles["basegame:data/vehicles/newHolland/l318/l318.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -280,6 +303,7 @@ vehicles["basegame:data/vehicles/newHolland/l318/l318.xml"] = {
         }
     },
     references = {
+        "Cold start: New Holland L318 glow plug SBA185366190: https://www.newhollandrochester.com/shop/sba185366190/",
         "New Holland 300 Series manufacturer brochure, L318 gear pump 72 l/min, 210 bar (225 bar lift circuit): https://construction.newholland.com/lar/en/Gallery/Documents/Skid%20Steer%20Loaders/ING%20-%20Folheto%20SSL%20300%20-%20Atualizar.PDF",
         "Review estimate: retained ROC 820 kg and shared work/travel hydraulic reservoir; skid steering uses the travel circuit",
         "New Holland parts listing cross-references engine ECU SBA185186181 to the L318: https://www.newhollandrochester.com/shop/sba185186181/",
@@ -290,6 +314,7 @@ vehicles["basegame:data/vehicles/newHolland/l318/l318.xml"] = {
 -- Jungheinrich EFG S50: capacity 4990 kg; lift pump ~50 l/min at 200 bar (Claude estimate from 20 kW lift motor).
 vehicles["basegame:data/vehicles/jungheinrich/efgS50S/efgS50S.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -311,6 +336,7 @@ vehicles["basegame:data/vehicles/jungheinrich/efgS50S/efgS50S.xml"] = {
 -- unsupported 1545 kg ROC.
 vehicles["basegame:data/vehicles/kubota/r640/r640.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -321,6 +347,7 @@ vehicles["basegame:data/vehicles/kubota/r640/r640.xml"] = {
         }
     },
     references = {
+        "Cold start: Kubota R640 parts group 540000, injector and glow plug, item 210: https://store.germanbliss.com/kubota-9337451-engine-540000-injector-and-glow-plug-r640-parts",
         "Kubota R540/R640 specification: R640 auxiliary 67.2 l/min, 20.5 MPa; fork operating load 1160/1205 kg by canopy/cab: https://www.kubotausa.com/docs/default-source/spec-sheets/r540-r640-spec-sheet.pdf?sfvrsn=c05d1bf6_2",
         "Review estimate: separateSteeringPump and sharedTransmissionCircuit unless explicitly established by the cited source",
         "Kubota R540/R640 operator manual identifies the engine ECU; FS25 models the hydraulic articulation cylinder. No service-air outlet documented: https://www.manualslib.com/manual/4640859/Kubota-R640.html",
@@ -331,6 +358,7 @@ vehicles["basegame:data/vehicles/kubota/r640/r640.xml"] = {
 -- near the published 42 l/min.
 vehicles["basegame:data/vehicles/merlo/ew25/ew25.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -351,6 +379,7 @@ vehicles["basegame:data/vehicles/merlo/ew25/ew25.xml"] = {
 -- safe articulated fork payload (528 kg on level ground).
 vehicles["basegame:data/vehicles/schaeffer/loader23E/loader23E.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {

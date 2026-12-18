@@ -1887,23 +1887,22 @@ ADS_Workshop.registerBadge("ownBays", {
 -- reads the vanilla trigger list and is cached per vehicle for a second.
 -- Parts and storage around the workshop are measured from the area: the
 -- trigger origin minus the radius of its shape.
--- A building of the own mobile workshop type (OWN_MOBILE) is a site of the
--- same farm workshop: getSite finds both kinds, getSiteWorkshopType tells
--- which one the vehicle stands in. Each type accepts staff orders only at
--- its own kind of site.
+-- Own mobile workshops (OWN_MOBILE), including stopped Field Service Skids,
+-- are also sites of the same farm workshop. Each type accepts staff orders
+-- only at its own kind of site.
 
 local SITE_CACHE_MS = 1000
 local siteCache = setmetatable({}, {__mode = "k"})
 local guestSiteCache = setmetatable({}, {__mode = "k"})
 
---- Building reclassification invalidates locations immediately without
+--- Building reclassification or skid registration invalidates locations without
 --- making unrelated workshop state changes rescan the fleet.
 function M.invalidateSiteCache()
     siteCache = setmetatable({}, {__mode = "k"})
     guestSiteCache = setmetatable({}, {__mode = "k"})
 end
 
--- Sites of the farm workshop a farm may use: {point, type}, in placeable order.
+-- Sites of the farm workshop a farm may use, in site order.
 -- Workshops carried by a vehicle (ADS_Workshop.getSites) count as well.
 local function getOwnSellingPoints(farmId)
     local points = {}
@@ -1950,7 +1949,7 @@ function M.getFarmWorkshops(farmId)
     return workshops
 end
 
---- The own workshop site (vanilla selling point) the vehicle stands in,
+--- The own workshop site the vehicle stands in,
 --- of either kind, and its workshop type (OWN or OWN_MOBILE); nil outside.
 function M.getSite(vehicle, farmId)
     if vehicle == nil or vehicle.isDeleted or vehicle.getOwnerFarmId == nil then
@@ -1960,7 +1959,12 @@ function M.getSite(vehicle, farmId)
     farmId = farmId or ADS_Workshop.getServiceFarmId(vehicle)
     local cached = siteCache[vehicle]
     if cached ~= nil and cached.farmId == farmId and now - cached.time < SITE_CACHE_MS and now >= cached.time then
-        return cached.site, cached.type
+        local station = cached.site ~= nil and cached.site.fieldServiceSkid or nil
+        -- A skid can be moved by another player between site-cache refreshes.
+        if station == nil or (ADS_Workshop.isVehicleInSellingPoint(cached.site, vehicle)
+            and ADS_Workshop.isSiteAccessibleToFarm(station, farmId)) then
+            return cached.site, cached.type
+        end
     end
     local site, siteType = nil, nil
     for _, entry in ipairs(getOwnSellingPoints(farmId)) do
@@ -2056,18 +2060,25 @@ end
 
 --- Metres from a point to the vehicle area of the workshop (0 inside it).
 function M.getSiteDistance(site, x, y, z)
-    local node = ADS_Workshop.getSiteTriggerNode(site)
-    if node == nil or node == 0 or x == nil then
+    if site == nil or x == nil then
         return nil
     end
-    local radius = 0
-    if getShapeBoundingSphere ~= nil then
+    local node, radius
+    if site.fieldServiceSkid ~= nil then
+        node, radius = ADS_Workshop.getFieldServiceSkidArea(site)
+    else
+        node = ADS_Workshop.getSiteTriggerNode(site)
+    end
+    if node == nil or node == 0 then
+        return nil
+    end
+    if radius == nil and getShapeBoundingSphere ~= nil then
         local _, _, _, shapeRadius = getShapeBoundingSphere(node)
-        radius = tonumber(shapeRadius) or 0
+        radius = tonumber(shapeRadius)
     end
     local cx, cy, cz = getWorldTranslation(node)
     local dx, dy, dz = x - cx, y - cy, z - cz
-    return math.max(math.sqrt(dx * dx + dy * dy + dz * dz) - radius, 0)
+    return math.max(math.sqrt(dx * dx + dy * dy + dz * dz) - (radius or 0), 0)
 end
 
 -- Server trust: work orders for the staff only for a vehicle in a site of

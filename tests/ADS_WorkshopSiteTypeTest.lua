@@ -339,6 +339,29 @@ ADS_WorkshopDialog.show(tractor, T.PLAYER)
 equal(workshop.workshopSite, nil, "field self-service ignores stale vanilla selling point")
 workshop:setWorkshopTypePlate(T.PLAYER)
 equal(workshop.workshopTypeEditButton.visible, false, "field self-service hides building-only edit button")
+do
+    local active = true
+    local station = {rootNode = {x = 0, y = 0, z = 0}, getOwnerFarmId = function() return 1 end}
+    local stations = {[station] = true}
+    ADS_FieldServiceSkid = {
+        getWorkshopStations = function() return stations end,
+        isWorkshopActive = function() return active end
+    }
+    tractor.rootNode = {x = 5, y = 0, z = 0}
+    W.invalidateFieldServiceSkidSites()
+    workshop:refreshWorkshopSiteType()
+    equal(workshop.workshopSite, station, "an open field dialog discovers a stopped station")
+    equal(workshop.staffWorkshopType, T.OWN_MOBILE, "mobile staff are available beside the station")
+    workshop:onClickExecutor(2)
+    equal(workshop.workshopType, T.OWN_MOBILE, "the station supports the staff executor")
+    active = false
+    W.invalidateFieldServiceSkidSites()
+    workshop:refreshWorkshopSiteType()
+    equal(workshop.workshopType, T.PLAYER, "movement removes mobile staff in the open dialog")
+    equal(workshop.executorSwitch, false, "the stale executor cannot be selected again")
+    equal(workshop.workshopSite, nil, "the moving station is released")
+    ADS_FieldServiceSkid, tractor.rootNode = nil, nil
+end
 point.vehicleShapesInRange = {shape = true}
 g_time = 4000
 ADS_WorkshopDialog.show(tractor)

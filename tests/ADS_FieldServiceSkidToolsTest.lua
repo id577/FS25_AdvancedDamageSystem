@@ -29,7 +29,8 @@ end
 ToolType = {UNDEFINED = 0}
 MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x * x + y * y + z * z) end}
 I3DUtil = {indexToObject = function(_, mapping) return mapping end}
-local position = {player = {0, 0, 0}, motor = {0, 1, 1}, filler = {0, 1, 2}, other = {1, 1, 1}, skidLightSwitch = {0.8, 1, 1.3}}
+local position = {player = {0, 0, 0}, motor = {0, 1, 1}, filler = {0, 1, 2}, other = {1, 1, 1},
+    skidLightSwitch = {0.8, 1, 1.3}, skidCraneSwitch = {-0.656, 2.45, -0.712}}
 function getWorldTranslation(node) return unpack(position[node]) end
 function localToWorld(node, x, y, z)
     local nx, ny, nz = getWorldTranslation(node)
@@ -54,7 +55,11 @@ local player = {
 }
 g_localPlayer = player
 local lampVisibility = {}
-local lampUpdates = 0
+local rotations, translations, scales = {}, {}, {}
+function setRotation(node, _, _, angle) rotations[node] = angle end
+function setTranslation(node, x, y, z) translations[node] = {x, y, z} end
+function setScale(node, _, length) scales[node] = length end
+local lampUpdates, craneUpdates = 0, 0
 function setVisibility(node, on) lampVisibility[node] = on end
 local displays = {"skidDisplayMotorOil", "skidDisplayUtto", "skidDisplayHydraulic", "skidDisplayCoolant", "skidDisplayDiesel"}
 local displayChildren = {}
@@ -79,8 +84,18 @@ g_i18n = {getText = function(_, key) return key end}
 local station = {
     [specKey] = {}, isServer = true, isClient = true,
     supportedFuels = {[FillType.DIESEL] = true},
-    getNextDirtyFlag = function() return 8 end,
-    raiseDirtyFlags = function(_, flag) assert(flag == 8); lampUpdates = lampUpdates + 1 end,
+    getNextDirtyFlag = function(self)
+        self.lastFlag = self.lastFlag == nil and 8 or self.lastFlag * 2
+        return self.lastFlag
+    end,
+    raiseDirtyFlags = function(_, flag)
+        if flag == 8 then
+            lampUpdates = lampUpdates + 1
+        else
+            assert(flag == 16)
+            craneUpdates = craneUpdates + 1
+        end
+    end,
     raiseActive = function() end,
     getLastSpeed = function() return speed end,
     getOwnerFarmId = function() return 1 end,
@@ -284,8 +299,11 @@ access = true
 local wire = {}
 function streamWriteBool(_, value) wire[#wire + 1] = value; return value end
 function streamReadBool() return table.remove(wire, 1) end
+function streamWriteFloat32(_, value) wire[#wire + 1] = value end
+function streamReadFloat32() return table.remove(wire, 1) end
 bit32 = {btest = function(mask, flag) return mask == flag end}
-local peer = {[specKey] = {workLightsDirtyFlag = 8}, isClient = true}
+local peer = {[specKey] = {workLightsDirtyFlag = 8, craneDirtyFlag = 16}, isClient = true, raiseActive = noop,
+    getLastSpeed = station.getLastSpeed}
 Skid.onWriteStream(station, 1, nil)
 Skid.onReadStream(peer, 1, nil)
 assert(peer[specKey].workLightsOn == true and #wire == 0)
@@ -301,6 +319,94 @@ assert(#switchSounds == 3 and switchSounds[2] == "tool.fieldServiceSkid.switchOf
     and switchSounds[3] == "tool.fieldServiceSkid.switchOff", "switch-off plays on the host and connected peer")
 ADS_Audio = nil
 position.motor[1], position.skidLightSwitch[1] = 0, 0.8
+
+-- Complete deployment is replicated as a workshop capability, separately from visual progress.
+do
+    local originalTargeter, previousCharger = player.targeter, ADS_MobileCharger
+    ADS_MobileCharger = {updateStationCables = noop}
+    assert(Skid.getWorkshopStations()[station] and Skid.isWorkshopActive(station) and Skid.isWorkshopActive(peer),
+        "stationary skids offer workshop service with the crane folded")
+    assert(not Skid.isWorkshopCraneReady(station) and not Skid.isWorkshopCraneReady(peer),
+        "the registered skid and late joiner start with the crane folded")
+    assert(not Skid.setCraneServer(station, player, true), "cannot deploy through the compressor cabinet")
+
+    position.player = {-1.35, 0, -0.712}
+    player.targeter = {getLastLookRay = function() return -1.35, 2.45, -0.712, 1, 0, 0 end}
+    local _, point = Skid.getHolderPoints(player, station)
+    assert(point.craneDeployed == false and point.title == "ads_skid_crane_deploy"
+        and point.distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH, "switch is aimed from below a tall pickup bed")
+    held = motorGun
+    assert(not Skid.setCraneServer(station, player, true), "crane controls require empty hands")
+    held, access = nil, false
+    assert(not Skid.setCraneServer(station, player, true), "only players with access can deploy")
+    access = true
+    position.player[1] = -4
+    assert(not Skid.setCraneServer(station, player, true), "the server enforces the reach limit")
+    position.player[1] = -1.35
+
+    local carrierSpeed = 1
+    station.getDynamicMountObject = function()
+        return {getLastSpeed = function(_, followAttacher) assert(followAttacher); return carrierSpeed end}
+    end
+    assert(not Skid.setCraneServer(station, player, true), "a moving trailer blocks deployment even if the skid reports zero")
+    assert(not Skid.isWorkshopActive(station), "a moving trailer blocks workshop service with the crane folded")
+    carrierSpeed = 0
+    g_time = g_time + 1
+    hands.click(1)
+    hands.click(0)
+    assert(station[specKey].craneDeployed and craneUpdates == 1 and not Skid.isWorkshopCraneReady(station))
+    assert(Skid.setCraneServer(station, player, true) and craneUpdates == 1, "duplicate deployment is idempotent")
+
+    local half = ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS / 2
+    Skid.onUpdate(station, half)
+    assert(station[specKey].craneProgress == 0.5 and not Skid.isWorkshopCraneReady(station))
+    assert(rotations.skidCraneMast == math.pi * 0.5 and rotations.skidCraneBoom < 0
+        and not lampVisibility.skidCraneHoist, "mast clears the tray before the boom opens")
+    Skid.onWriteStream(station, 1, nil)
+    Skid.onReadStream(peer, 1, nil)
+    assert(peer[specKey].craneProgress == 0.5 and not Skid.isWorkshopCraneReady(peer) and #wire == 0,
+        "joining during deployment receives the current pose and crane availability")
+    Skid.onUpdate(peer, half)
+    assert(peer[specKey].craneProgress == 1 and not Skid.isWorkshopCraneReady(peer), "client animation cannot unlock the crane")
+
+    local clientConnection = {getIsServer = function() return false end}
+    local serverConnection = {getIsServer = function() return true end}
+    local function syncCrane()
+        Skid.onWriteUpdateStream(station, 1, clientConnection, 16)
+        Skid.onReadUpdateStream(peer, 1, 0, serverConnection)
+        assert(#wire == 0, "crane update has symmetric read and write order")
+    end
+    Skid.onUpdate(station, half)
+    assert(Skid.isWorkshopCraneReady(station) and craneUpdates == 2, "server unlocks the crane at the deployment endpoint")
+    assert(math.abs(rotations.skidCraneMast + rotations.skidCraneBoom + rotations.skidCraneHoist) < 1e-6
+        and math.abs(translations.skidCraneTip[1] + 1.38) < 1e-6 and scales.skidCraneChains == 1
+        and lampVisibility.skidCraneHoist, "deployed hoist hangs vertically at full reach")
+    local brace = rotations.skidCraneMast + rotations.skidCraneBrace
+    local boom = rotations.skidCraneMast + rotations.skidCraneBoom
+    local dx, dy = -0.455 * math.cos(boom), 0.34 - 0.455 * math.sin(boom)
+    assert(math.abs(dx * math.sin(brace) - dy * math.cos(brace)) < 1e-6
+        and math.cos(brace) > 0, "the deployed brace points at the boom pin")
+    syncCrane()
+    assert(Skid.isWorkshopCraneReady(peer), "the completed deployment unlocks the crane on the client")
+    carrierSpeed = 1
+    assert(not Skid.isWorkshopActive(station), "server checks live movement before offering workshop service")
+    Skid.onUpdate(station, half)
+    assert(station[specKey].craneProgress == 0.5 and craneUpdates == 3, "the server folds a moving crane immediately")
+    syncCrane()
+    assert(peer[specKey].craneProgress == 0.5 and not Skid.isWorkshopCraneReady(peer))
+    Skid.onUpdate(station, half)
+    syncCrane()
+    assert(station[specKey].craneProgress == 0 and peer[specKey].craneProgress == 0 and craneUpdates == 4)
+    carrierSpeed = 0
+    Skid.onUpdate(station, half)
+    assert(Skid.isWorkshopActive(station) and not Skid.isWorkshopCraneReady(station) and craneUpdates == 4,
+        "stopping restores workshop service and keeps the crane folded")
+    assert(rotations.skidCraneMast == 0 and rotations.skidCraneBoom == 0 and rotations.skidCraneBrace == 0
+        and translations.skidCraneTip[1] == -0.89 and not lampVisibility.skidCraneHoist, "folded pose restored")
+    station.getDynamicMountObject = nil
+    player.targeter, ADS_MobileCharger = originalTargeter, previousCharger
+    position.player = {0, 0, 0}
+end
 
 dofile("scripts/items/ADS_HandTools.lua")
 local visible = {}

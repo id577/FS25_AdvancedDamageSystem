@@ -166,4 +166,106 @@ assert(not E.setLabOverride(vehicle, "batteryTempC", -40))
 assert(E.getLabReading(vehicle, "batteryTempC") == nil)
 assert(E.setLabOverride(vehicle, "alternatorRatedA", 0))
 
-print("ADS_ElectricalLabTest: electrical overrides, live solve, save and replication passed")
+-- Consume glow-plug current through the same solve as the regular circuits.
+local glowPlugA = config.MOBILE_CHARGER_MAX_OUTPUT_A + 20
+local preheating, preheatingSpec = makeVehicle(true)
+local idle = advance(preheating, 1000)
+preheatingSpec.glowPlugCycle = {startedAt = g_currentMission.time, durationMs = 12000, currentA = glowPlugA}
+preheatingSpec.glowPlugActive = true
+readings = advance(preheating, 1000)
+close(readings.loadA, idle.loadA + glowPlugA, "preheating enters the load budget once")
+close(readings.batteryChargeAh, idle.batteryChargeAh - readings.loadA / 3600,
+    "battery supplies the glow plugs over real time")
+assert(preheatingSpec.rawSystemVoltageV < idle.systemV, "loaded bus voltage sags during preheating")
+readings = advance(preheating, 1000, true)
+close(readings.loadA, idle.loadA, "historical parked interval excludes new glow-plug demand")
+
+preheatingSpec.externalPowerConnection = {kind = "mobileCharger", object = {}}
+readings = advance(preheating, 1000)
+close(readings.externalCurrentA, config.MOBILE_CHARGER_MAX_OUTPUT_A, "charger supplies what it can")
+close(readings.batteryCurrentA, readings.externalCurrentA - readings.loadA, "battery covers remaining glow demand")
+preheatingSpec.externalPowerConnection = nil
+
+local function solveJumpPair(preheatMs)
+    local receiver, receiverSpec = makeVehicle(true)
+    local source, sourceSpec = makeVehicle(true)
+    receiverSpec.batterySoc, sourceSpec.batterySoc = 0.1, 0.9
+    receiverSpec.externalPowerConnection, sourceSpec.externalPowerConnection = source, receiver
+    if preheatMs > 0 then
+        receiverSpec.glowPlugActive = true
+        receiverSpec.glowPlugCycle = {
+            startedAt = g_currentMission.time + 250 - preheatMs, durationMs = 12000, currentA = glowPlugA
+        }
+    end
+    advance(receiver, 250)
+    return E.getLabTelemetry(receiver), sourceSpec.batteryChargeAh, receiverSpec.rawSystemVoltageV
+end
+local idleJump, idleDonorAh = solveJumpPair(0)
+local glowJump, glowDonorAh, glowJumpV = solveJumpPair(250)
+local partialJump = solveJumpPair(125)
+close(glowJump.loadA, idleJump.loadA + glowPlugA, "paired solve includes glow demand once")
+close(partialJump.loadA, idleJump.loadA + glowPlugA * 0.5, "paired solve weights a short preheat interval")
+assert(glowDonorAh < idleDonorAh, "jumper donor shares the preheat demand")
+local solo, soloSpec = makeVehicle(true)
+soloSpec.batterySoc, soloSpec.glowPlugActive = 0.1, true
+soloSpec.glowPlugCycle = {startedAt = g_currentMission.time, durationMs = 12000, currentA = glowPlugA}
+advance(solo, 250)
+assert(glowJumpV > soloSpec.rawSystemVoltageV, "jumper donor also raises loaded voltage for heating")
+
+local timed, timedSpec = makeVehicle(true)
+local initial = advance(timed, 1000)
+local cycle = {startedAt = g_currentMission.time + 750, durationMs = 1500, currentA = glowPlugA}
+timedSpec.glowPlugCycle, timedSpec.glowPlugActive = cycle, true
+readings = advance(timed, 1000)
+close(readings.loadA, initial.loadA + glowPlugA * 0.25, "first solve charges only the elapsed quarter second")
+cycle.stoppedAt = g_currentMission.time + 100
+timedSpec.glowPlugActive = false
+readings = advance(timed, 1000)
+close(readings.loadA, initial.loadA + glowPlugA * 0.1, "early crank keeps the draw before the cutoff")
+readings = advance(timed, 1000)
+close(readings.loadA, initial.loadA, "expired draw does not recur on subsequent solves")
+
+timedSpec.glowPlugCycle = {startedAt = g_currentMission.time, durationMs = 3000, currentA = glowPlugA}
+timedSpec.glowPlugActive = true
+advance(timed, 2500)
+readings = advance(timed, 1000)
+close(readings.loadA, initial.loadA + glowPlugA * 0.5, "last solve stops billing exactly at automatic cutoff")
+
+E.writeStream(preheating, stream)
+E.readStream(client, stream)
+assert(#stream == 0 and clientSpec.glowPlugActive, "joining client sees an active preheat")
+assert(not clientSpec.glowPlugReady)
+preheatingSpec.glowPlugReady = true
+E.writeStream(preheating, stream)
+E.readStream(client, stream)
+assert(#stream == 0 and clientSpec.glowPlugReady and clientSpec.glowPlugActive, "join in READY")
+preheatingSpec.glowPlugActive = false
+preheatingSpec.glowPlugReady = false
+E.writeUpdateStream(preheating, stream, preheatingSpec.adsDirtyFlag_electrical)
+E.readUpdateStream(client, stream)
+assert(#stream == 0 and clientSpec.glowPlugActive, "electrical dirty updates leave the event-driven state alone")
+E.writeStream(preheating, stream)
+E.readStream(client, stream)
+assert(#stream == 0 and not clientSpec.glowPlugActive, "joining after cutoff sees the inactive glow state")
+assert(not clientSpec.glowPlugReady)
+
+-- One 500 ms pulse at the end of each 2 s READY period. Charge exactly
+-- once across arbitrary electrical ticks, even when cranking mid-pulse.
+local function gridDemand(steps, cutoff)
+    local machine, spec = makeVehicle(true)
+    local baseline = advance(machine, 1000).loadA
+    local start = g_currentMission.time
+    spec.glowPlugCycle = {intake = true, startedAt = start, durationMs = 5000,
+        readyUntil = start + 15000, currentA = 135, stoppedAt = cutoff and start + cutoff}
+    local total = 0
+    for _, ms in ipairs(steps) do
+        total = total + (advance(machine, ms).loadA - baseline) * ms / 135
+    end
+    return total
+end
+close(gridDemand({16000}), 7500, "full heating and five pulses across one solve")
+close(gridDemand({4900, 130, 1020, 731, 1517, 789, 3302, 3581}), 7500, "uneven solves")
+close(gridDemand({5200, 1300, 150, 500, 3000}, 6725), 5225, "cranking cuts pulse at 225 ms")
+close(gridDemand({5000, 1500}), 5000, "first READY interval is unpowered")
+
+print("ADS_ElectricalLabTest: electrical overrides, live solve, glow-plug load, save and replication passed")

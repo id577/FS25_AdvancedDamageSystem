@@ -587,10 +587,19 @@
         <pivot value="0 0"/>
         <position value="0px 7px"/>
         <size value="20px 20px"/>
-        <imageSize value="512 512"/>
+        <imageSize value="64 64"/>
         <imageSliceId value="noSlice"/>
         <imageUVs value="0 0 1 1"/>
         <imageColor value="1 1 1 1"/>
+    </Profile>
+    <!-- Match the installed upgrade surfaces on the workshop tuning page. -->
+    <Profile name="adsVehicleSummaryTuningBadge" extends="adsWsInfoBadge">
+        <size value="22px 22px"/>
+        <color value="0.045 0.055 0.025 1"/><cornerSize value="0.24"/>
+        <handleFocus value="false"/>
+    </Profile>
+    <Profile name="adsVehicleSummaryTuningIcon" extends="adsVehicleSummaryIcon">
+        <size value="18px 18px"/>
     </Profile>
     <!-- Third column shared by the workshop, inspection and maintenance log. -->
     <Profile name="adsVehicleSummarySpecs" extends="baseReference">

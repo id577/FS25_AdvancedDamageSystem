@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Doplnit servisní stanici ze sudů"/>
         <text name="input_ADS_FULL_THROTTLE" text="Maximální plyn"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Nastavit omezení plynu (kolečko myši)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Předehřev motoru"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Zapnout žhavení"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Předehřát nasávaný vzduch"/>
+        <text name="ads_glow_plug_temperature" text="Předehřev je potřeba při teplotě motoru nižší než %d °C."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="PŘIPRAVENO"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Profouknutí chladiče (podržet)"/>
         <text name="ads_throttle_zero_warning" text="Plyn je omezen na 0 %.&#10;Podržte levý Alt a otočte kolečkem myši nahoru pro zvýšení limitu."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Omezení plynu"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Skryje údaj o zatížení motoru pod kontrolkou motoru na rychloměru. Osobní nastavení."/>
         <text name="ads_hudShowLightSymbols_label" text="Zobrazit Symboly Světel"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Zobrazí vlevo od oblouku přístrojů pás s blinkry, potkávacími a dálkovými světly, pracovními světly a majákem. Osobní nastavení."/>
+        <text name="ads_settings_section_sound" text="Zvuk"/>
+        <text name="ads_operationSoundVolume_label" text="Hlasitost zvuků nářadí"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Upravuje hlasitost zvuků nářadí ADS, například nárazů do kamenů. Při 0 % jsou tyto zvuky ztlumené. Osobní nastavení."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Hodnoty Místo Zhasnutých Kontrolek"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Když kontrolka nesvítí, její hodnota (zatížení, teplota, napětí) se místo ikony zobrazí větší uprostřed jejího pole. Když se kontrolka rozsvítí, ikona a hodnota se vrátí na svá místa. Osobní nastavení."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dílna Prodejce 24/7"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="výkon alternátoru klesá a může se ozvat hučení ložiska. Baterie se nabíjí pomaleji; při vysokém odběru se může vybíjet i za běžícího motoru."/>
         <text name="ads_ws_tip_component_alternator_failure" text="výkon klesá více a nastávají krátké výpadky nabíjení. Při úplném selhání přestane alternátor vyrábět proud a spotřebiče čerpají z baterie. Její vybíjení způsobuje problémy s napájením a dalším startem. Nízké napětí může rozsvítit kontrolku baterie."/>
         <text name="ads_ws_tip_component_alternator_service" text="vypínejte nepotřebné spotřebiče. Hluboce vybitou baterii je vhodné předem nabít externí nabíječkou. Při výpadcích nabíjení proveďte prohlídku: alternátor potřebuje opravu nebo výměnu; nabíjení baterie pouze dočasně doplní energii."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Usnadňují vznícení paliva ve studeném vznětovém motoru. Pod 5 °C zapněte žhavení a nastartujte, jakmile se zobrazí PŘIPRAVENO."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="About [b]%s heating cycles[/b] for a new original set at the current settings."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Každé zapnutí spotřebuje jeden cyklus. Při předčasném startu pomáhá jen dosud vytvořené teplo. Po dokončení žhavení zůstane 5 sekund zobrazen nápis PŘIPRAVENO a svíčky už neodebírají proud."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Repeating a cycle while the plugs are hot adds stress. Worn or faulty injectors can damage them while running."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Worn plugs heat more slowly and make cold starts harder."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Failed plugs draw less current. If the whole set fails, preheating no longer helps."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Check the battery and injectors. Replace the whole set. Repairs and quick fixes are unavailable."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Ohřívá nasávaný vzduch a usnadňuje studený start vznětového motoru. Pod 5 °C zapněte předehřev a nastartujte, jakmile se zobrazí PŘIPRAVENO."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="Přibližně [b]%s cyklů ohřevu[/b] u nového originálního ohřívače při aktuálním nastavení."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Každé zapnutí spotřebuje jeden cyklus. Při ohřevu odebírá až 135 A. Poté až 10 sekund udržuje teplotu přerušovaným odběrem. Po zapnutí startéru nebo uplynutí této doby se napájení vypne. Zbytkové teplo se vytratí během 10 sekund."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="Ohřívač se mimo provoz neopotřebovává."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="Ohřívač se mimo provoz neopotřebovává."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="Opětovné spuštění ještě horkého ohřívače zvyšuje jeho zatížení."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="Opotřebený ohřívač ohřívá vzduch pomaleji a méně pomáhá při studeném startu."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="Vadný ohřívač odebírá méně proudu a hřeje slaběji. Při úplné poruše předehřev nefunguje."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Zkontrolujte akumulátor. Vadný ohřívač vyměňte. Oprava ani provizorní oprava nejsou k dispozici."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Roztáčí motor při startování."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="Při aktuálním nastavení přibližně [b]%s krátkých pokusů o start[/b] pro nový originální díl za výchozích podmínek. Životnost se spotřebovává hlavně pokusy o start, nikoli motohodinami běžícího motoru."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Opotřebovává se při každém skutečném pokusu o zapnutí, i když motor nenaskočí. Po nastartování se startér na chodu motoru nepodílí."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="nedostatečné mazání, vysoké zatížení zejména před zahřátím, práce v příliš nízkých otáčkách, znečištěný vzduchový filtr, usazeniny a přehřátí urychlují úbytek životnosti a hromadění namáhání."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="silné opotřebení zvyšuje spotřebu motorového oleje a kouřivost a snižuje výkon motoru."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="silné opotřebení zvyšuje spotřebu motorového oleje a kouřivost a snižuje výkon motoru. Studený dieselový motor se při opotřebení startuje déle."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="kouřivost a klepání sílí, roste spotřeba paliva, startování je obtížnější a výkon vypadává. Vážná závada může motor zcela zastavit."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="sledujte hladinu a stav oleje, včas měňte olej i filtr, před zatížením motor zahřejte a vyhýbejte se přehřátí. Při kouřivosti, klepání nebo ztrátě výkonu proveďte diagnostiku s demontáží. Celek lze opravit nebo vyměnit; rychlá oprava není k dispozici."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Utěsňuje spalovací prostory a řídí přívod vzduchu i odvod výfukových plynů."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternátor pod velkým zatížením"/>
         <text name="ads_tutorial_alternator_load_message" text="Hluboce vybitá baterie zřejmě nutí alternátor pracovat na hranici možností, zejména v nízkých otáčkách. To urychluje jeho opotřebení.&#10;&#10;Mírně zvyšte otáčky motoru, aby se zatížení snížilo. Ještě lepší je baterii dobít startovací nabíječkou."/>
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
-        <text name="ads_tutorial_hard_start_message" text="Startování motoru u %s je obtížné. Možné příčiny: slabá baterie, mrazivé teploty nebo opotřebení či porucha některého dílu vozidla. Pro nastartování držte tlačítko zapalování. Pamatujte: dlouhé startování zrychluje opotřebení startéru."/>
+        <text name="ads_tutorial_hard_start_message" text="Motor stroje %s se špatně spouští. Příčinou může být chlad, slabá baterie, opotřebení nebo porucha. Pokud je k dispozici předehřev, zapněte ho a počkejte, až se zobrazí PŘIPRAVENO. Podržte tlačítko startu. Dlouhé startování urychluje opotřebení startéru."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
         <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. V radiálním menu vozidla můžete zvolit „Odtah“ a nechat vozidlo odvézt k prodejci nebo do dílny farmy."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Prokluz kol"/>
         <text name="ads_tutorial_wheel_slip_message" text="Vypadá to, že vám kola silně prokluzují. Možná jste zrovna zapadli a nemáte na rady náladu, ale pamatujte na tohle: prokluz kol je jedním z nejničivějších faktorů pro převodovku a výrazně vám přiblíží příští návštěvu servisu."/>
         <text name="ads_tutorial_battery_low_title" text="Slabá baterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Zdá se, že baterie vašeho stroje je téměř vybitá. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte.&#10;&#10;Při delším odstavení odpojte svorky v kruhové podnabídce nastavení vozidla, aby se baterie nevybíjela. Před nastartováním je opět připojte."/>
+        <text name="ads_tutorial_battery_low_message" text="Napětí na startéru může být pro nastartování motoru příliš nízké. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte.&#10;&#10;Při delším odstavení odpojte svorky v kruhové podnabídce nastavení vozidla, aby se baterie nevybíjela. Před nastartováním je opět připojte."/>
         <text name="ads_tutorial_throttle_control_title" text="Ovládání plynu"/>
         <text name="ads_tutorial_throttle_control_message" text="Omezením chodu plynového pedálu snížíte zatížení motoru při zrychlování.&#10;&#10;Ve výchozím nastavení podržte levý Alt a otáčejte kolečkem myši při stání nebo za jízdy.&#10;&#10;Limit platí pro pedál i tempomat. Ukládá se pro každé vozidlo zvlášť a zobrazuje se vedle zatížení motoru.&#10;&#10;Při 0 % je plyn zablokovaný. Nastavením na 100 % omezení zrušíte.&#10;&#10;Při ručním řízení podržte při přidávání plynu Ctrl pro dočasný plný plyn."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Otáčení se spuštěným nářadím"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Přenosný kufr s osmi univerzálními přihrádkami na nástroje a servisní potřeby"/>
         <text name="ads_field_service_skid_name" text="Mobilní servisní stanice ADS"/>
-        <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy. Přijímá také použitý olej a chladicí kapalinu."/>
+        <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy. Přijímá také použitý olej a chladicí kapalinu. Při stání slouží stanice jako mobilní dílna v okruhu 20 m. Lehký jeřáb rozložte jen pro zvedání dílů."/>
         <text name="ads_field_service_skid_locker_store" text="Uložit do skříňky stanice (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Paleta na díly ADS (trojvrstvý karton)"/>
         <text name="ads_triwall_pallet_function" text="Karton na blokové paletě se samostatnou přihrádkou na 12 míst na každé straně pro díly, filtry, baterie, kanystry (ne nářadí). Předměty položené nahoru se uloží automaticky"/>
@@ -2185,6 +2212,8 @@
         <text name="ads_skid_gun_refuel" text="Natankovat"/>
         <text name="ads_skid_lights_on" text="Zapnout pracovní světla"/>
         <text name="ads_skid_lights_off" text="Vypnout pracovní světla"/>
+        <text name="ads_skid_crane_deploy" text="Rozložit jeřáb"/>
+        <text name="ads_skid_crane_fold" text="Složit jeřáb"/>
         <text name="ads_skid_gun_refueling" text="Tankování…"/>
         <text name="ads_oil_gun_name" text="Výdejní pistole"/>
         <text name="ads_oil_gun_range_warning" text="Hadice je příliš krátká! (%d m)"/>
@@ -2344,6 +2373,16 @@
         <text name="ads_air_blower_zone_top" text="nahoře"/>
         <text name="ads_air_filter_clean_action" text="Vyfoukat vzduchový filtr"/>
         <text name="ads_air_filter_already_clean" text="%s: další čištění již stav filtru nezlepší"/>
+        <text name="ads_outlet_wall_name" text="Nástěnná zásuvka"/>
+        <text name="ads_outlet_post_name" text="Sloupek se zásuvkou"/>
+        <text name="ads_outlet_wall_function" text="Připevněte zásuvku na stěnu a připojte 20m kabel k předehřívači motoru."/>
+        <text name="ads_outlet_post_function" text="Postavte sloupek na zem a připojte 20m kabel k předehřívači motoru."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Pro montáž zásuvky vyberte svislou stěnu."/>
+        <text name="ads_outlet_take" text="Vzít zástrčku"/>
+        <text name="ads_outlet_return" text="Uložit kabel"/>
+        <text name="ads_outlet_connect" text="Připojit ohřívač"/>
+        <text name="ads_outlet_no_heater" text="Elektrický předehřívač motoru není nainstalován"/>
+        <text name="ads_outlet_disconnect" text="Odpojit ohřívač"/>
         <text name="ads_jumper_cables_action" text="Připojit/odpojit startovací kabely"/>
         <text name="ads_jumper_cables_connected" text="Startovací kabely připojeny k %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Vozidlo není vhodné pro připojení startovacích kabelů"/>
@@ -2543,6 +2582,12 @@
         <text name="ads_component_thermostat" text="Termostat"/>
         <text name="ads_component_cooling_fan_drive" text="Pohon ventilátoru"/>
         <text name="ads_component_alternator" text="Alternátor"/>
+        <text name="ads_component_assembly_cold_start" text="Studený start"/>
+        <text name="ads_component_glow_plug_set" text="Sada žhavicích svíček"/>
+        <text name="ads_component_intake_air_heater" text="Ohřívač nasávaného vzduchu"/>
+        <text name="ads_factor_glow_overheat" text="Přehřátí žhavicích svíček"/>
+        <text name="ads_factor_intake_overheat" text="Přehřátí ohřívače nasávaného vzduchu"/>
+        <text name="ads_factor_glow_injector_stress" text="Poškození vstřikovači"/>
         <text name="ads_component_starter_motor" text="Startér"/>
         <text name="ads_component_engine_control_unit" text="Řídicí jednotka motoru"/>
         <text name="ads_component_engine_wiring_harness" text="Kabelový svazek motoru"/>
@@ -2755,6 +2800,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="Tyto práce provádí jen prodejce nebo personál vlastní dílny."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="Tento stroj nemá motor."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Nedostupné pro elektrická vozidla."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="Ohřívač bloku motoru je vypnutý."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="K dispozici pouze pro vznětové motory."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Chladič tohoto stroje se neucpává prachem z pole – reverzní ventilátor není potřeba."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="Tento stroj nemá díl: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="Tento stroj nemá lak, který by šlo ošetřit nebo přelakovat."/>
@@ -2902,6 +2949,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Nahradí pohon chladicího ventilátoru novým reverzním.&#10;Podržte R v kabině při běžícím motoru a vyfoukejte prach z chladiče a přívodů vzduchu.&#10;Interval automatického vyfukování nastavíte v nastavení stroje v kruhové nabídce."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Servisní vzduchová sada"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Palubní stlačený vzduch se vzdušníkem a rychlospojkou.&#10;Připojte ofukovací pistoli (prodává se zvlášť) a vyfoukejte chladič a sání vzduchu přímo na místě."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Ohřívač bloku motoru"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Vezměte zástrčku u elektrické zásuvky a připojte ji k zaparkovanému vozidlu.&#10;Ohřívač předehřeje vznětový motor a udržuje ho teplý po dobu připojení."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Automatický plyn hydrauliky"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Automaticky zvyšuje otáčky motoru při hydraulickém zatížení na volnoběh.&#10;Stupňovité zvýšení otáček na vyžádání, omezené při studeném oleji.&#10;U manuálních převodovek funguje jen při stání nebo se sešlápnutou spojkou."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Systém proti krádeži"/>
@@ -3656,6 +3705,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Slabší předehřev"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Prodloužený předehřev"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3714,7 +3765,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3769,6 +3820,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3834,6 +3887,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Nízké napětí před startem"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>

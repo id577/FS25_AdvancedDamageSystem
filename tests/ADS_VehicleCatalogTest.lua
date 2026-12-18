@@ -100,6 +100,13 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             local object = {configFileName = identity:gsub("^basegame:", "")}
             local tool = M.getObjectCatalogValue(object, "tillage.workingTool")
             equal(tool == "tines" or tool == "rollerRings", true, "tillage tool declaration: " .. identity)
+        elseif group == "components" then
+            local object = {configFileName = identity:gsub("^basegame:", "")}
+            for id, installed in pairs(entry.features.components) do
+                local path = "components." .. id
+                equal(M.validateFeature(path, installed), true, "valid component: " .. identity .. " " .. path)
+                equal(M.getObjectCatalogValue(object, path), installed, "component declaration: " .. identity .. " " .. path)
+            end
         elseif group == "engine" or group == "equipment" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
             local path = group == "engine" and "engine.electronicControl" or "equipment.hasAirCompressor"
@@ -116,12 +123,12 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             elseif group == "equipment" then
                 equal(type(variant.features.equipment.hasAirCompressor), "boolean",
                     "bundled variant declares air supply: " .. identity)
-            elseif group == "seeding" or group == "servicePoints" then
+            elseif group == "seeding" or group == "servicePoints" or group == "components" then
                 local object = {configFileName = identity:gsub("^basegame:", ""), configurations = variant.configurations}
                 for key in pairs(variant.features[group]) do
                     local path = group .. "." .. key
                     equal(M.validateFeature(path, M.getObjectCatalogValue(object, path)), true,
-                        "valid implement variant: " .. identity .. " " .. path)
+                        "valid catalog variant: " .. identity .. " " .. path)
                 end
             else
                 equal(group, "hydraulics", "bundled variant declares a supported feature group: " .. identity)
@@ -204,6 +211,38 @@ do
     equal(air, false, "Pm Trac shield configuration has no supply coupling")
     equal(source, "catalog:variant(1)", "Pm Trac shield uses the hitch declaration")
     equal(M.getHasAirCompressor(hitch), true, "Pm Trac standard hitch has an air supply")
+end
+
+-- Some petrol and intake-heated machines also consume DIESEL in FS25.
+do
+    local function checkPlugs(path, motor, fuel, expected, source, heaterSource)
+        local vehicle = makeVehicle({configFileName = path, configurations = {motor = motor},
+            spec_motorized = {consumers = {{fillType = fuel}}}})
+        local ids = componentIds(vehicle)
+        local label = path .. " " .. motor
+        equal(contains(ids, "glowPlugSet"), expected, "installed plugs: " .. label)
+        equal(contains(ids, "intakeAirHeater"), heaterSource ~= nil, "installed intake heater: " .. label)
+        equal(profile(vehicle).catalogSources["components.intakeAirHeater"], heaterSource,
+            "intake heater declaration: " .. label)
+        equal(profile(vehicle).catalogSources["components.glowPlugSet"], source, "plug declaration: " .. path)
+    end
+    checkPlugs("data/vehicles/kubota/rtvx1140/rtvx1140.xml", 1, FillType.DIESEL, true, "catalog:vehicle")
+    checkPlugs("data/vehicles/kubota/rtvxG850/rtvxG850.xml", 1, FillType.DIESEL, false, "catalog:vehicle")
+    checkPlugs("data/vehicles/mack/anthem/anthem.xml", 1, FillType.DIESEL, false, "catalog:vehicle")
+    checkPlugs("data/vehicles/caseIH/magnumT4B/magnumT4B.xml", 1, FillType.DIESEL, false,
+        "catalog:vehicle", "catalog:vehicle")
+    local l120 = "data/vehicles/volvo/l120H/"
+    checkPlugs(l120 .. "l120H.xml", 1, FillType.DIESEL, false, "catalog:vehicle", "catalog:variant(1)")
+    checkPlugs(l120 .. "l120H.xml", 2, FillType.ELECTRICCHARGE, false, "catalog:vehicle")
+    checkPlugs(l120 .. "l120HElectric.xml", 2, FillType.ELECTRICCHARGE, false, "catalog:vehicle")
+    checkPlugs("data/vehicles/johnDeere/series8R/series8R.xml", 1, FillType.DIESEL, false, "catalog:vehicle")
+    for motor = 1, 5 do
+        checkPlugs("data/vehicles/johnDeere/series7R/series7R.xml", motor, FillType.DIESEL, motor == 1, "catalog:variant(1)")
+    end
+    checkPlugs("data/vehicles/skoda/kodiaq/kodiaq.xml", 1, FillType.DIESEL, true, nil)
+    checkPlugs("data/vehicles/skoda/kodiaq/kodiaq.xml", 2, FillType.DIESEL, true, "catalog:variant(1)")
+    checkPlugs("C:/Mods/FS25_Example/anthem.xml", 1, FillType.DIESEL, true, nil)
+    checkPlugs("C:/Mods/FS25_Example/anthem.xml", 1, FillType.PETROL, false, nil)
 end
 
 -- Real ModHub identities must resolve independently of the local installation,

@@ -542,4 +542,51 @@ do
     equal(synthDialog.draft["hydraulics.powerSteering"], true, "synthetic false->true click is not dropped")
 end
 
+do
+    switchMission("C:/save_cold_start", false, true, true)
+    isServerMission = true
+    local diesel = makeVehicle({spec_motorized = {consumers = {{fillType = FillType.DIESEL}}}})
+    g_currentMission.vehicleSystem.vehicles[1] = diesel
+    local heaterPath, glowPath = "components.intakeAirHeater", "components.glowPlugSet"
+    local setup = D.new()
+    setup.fieldList = {reloadData = function() end}
+    assert(setup:setVehicle(diesel), "open diesel vehicle setup")
+    local heaterState = stateByPath(setup.states, heaterPath)
+    local glowState = stateByPath(setup.states, glowPath)
+    equal(heaterState.value, false, "intake heater is initially absent")
+    equal(glowState.value, true, "glow plugs are the default diesel hardware")
+    local optionCell = makeCell()
+    setup.sections = {{items = {heaterState}}}
+    setup:populateCellForItemInSection(nil, 1, 1, optionCell)
+    setup:onClickValue(2, optionCell.attrs.fieldValue)
+    equal(setup.draft[heaterPath], true, "choose Yes on the intake heater row")
+    equal(S.handleRequest(diesel, setup.draft, true), S.RESULTS.OK, "apply heater override from setup")
+    assert(setup:setVehicle(diesel), "read setup after installing intake heat")
+    equal(stateByPath(setup.states, heaterPath).value, true, "setup reports the installed heater")
+    equal(stateByPath(setup.states, glowPath).value, false, "setup reports that plugs were displaced")
+    setup:onClickReset({adsPath = heaterPath})
+    equal(S.handleRequest(diesel, setup.draft, true), S.RESULTS.OK, "remove heater override from setup")
+    assert(setup:setVehicle(diesel), "read setup after removing heater override")
+    equal(stateByPath(setup.states, heaterPath).value, false, "reset removes the player heater")
+    equal(stateByPath(setup.states, glowPath).value, true, "reset restores default glow plugs")
+
+    local failure = ADS_VehiclePerformance.ConditionRegistry.INTAKE_AIR_HEATER_FAILURE
+    equal(failure.componentId, "intakeAirHeater", "heater failure is associated with its component")
+    equal(failure.effects[1].id, "GLOW_PLUG_HEAT_LOSS", "heater failure shares starting heat loss")
+    equal(failure.effects[2].id, "GLOW_PLUG_DURATION_MODIFIER", "heater failure shares duration penalty")
+
+    local unknown = makeVehicle({configFileName = "C:/Mods/FS25_FuelTest/tractor.xml"})
+    local unknownKey = P.getCatalogKey(unknown)
+    equal(stateByPath(S.getFieldStates(unknown), heaterPath), nil, "unknown fuel has no heater control")
+    S.applyModelValues(unknownKey, {["engine.fuelType"] = "diesel"})
+    local corrected = S.getFieldStates(unknown)
+    equal(stateByPath(corrected, glowPath).defaultValue, false, "uncorrected model has no default plugs")
+    equal(stateByPath(corrected, glowPath).value, true, "corrected diesel uses the default plugs")
+    equal(stateByPath(corrected, heaterPath).value, false, "corrected diesel can select intake heating")
+    S.applyModelValues(unknownKey, {["engine.fuelType"] = "diesel", [heaterPath] = true})
+    equal(stateByPath(S.getFieldStates(unknown), heaterPath).value, true, "heater follows the corrected fuel")
+    S.applyModelValues(unknownKey, {["engine.fuelType"] = "petrol"})
+    equal(stateByPath(S.getFieldStates(unknown), heaterPath), nil, "petrol hides the heater again")
+end
+
 print("ADS_VehicleSetupTest: PASS (" .. checks .. " checks)")

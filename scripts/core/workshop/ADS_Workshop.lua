@@ -1243,7 +1243,7 @@ function M.getKitTools(kit)
     return type(kit) == "table" and kit or {}
 end
 
--- Kit by place: a resolver(ctx, vehicle) returns a set {[tool] = true} of
+-- Kit by place: a resolver(ctx, vehicle, requestedTool) returns a set {[tool] = true} of
 -- tools the context has at this vehicle besides its own (the player inside
 -- the own workshop works with its equipment).
 local kitResolvers = {}
@@ -1259,10 +1259,14 @@ end
 --- Whether the context has a tool at this vehicle. Hand tools are everywhere.
 function M.hasToolAt(ctx, vehicle, tool)
     if tool == M.TOOLS.HAND or M.getValue(ctx, "tool", tool) == true then
+        if tool == M.TOOLS.LIGHT_CRANE and ctx ~= nil and ctx.type == AdvancedDamageSystem.WORKSHOP.OWN_MOBILE
+            and ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil then
+            return M.hasMobileCraneAt(vehicle or ctx.vehicle)
+        end
         return true
     end
     for _, resolver in pairs(kitResolvers) do
-        local tools = resolver(ctx, vehicle)
+        local tools = resolver(ctx, vehicle, tool)
         if type(tools) == "table" and tools[tool] == true then
             return true
         end
@@ -2323,6 +2327,57 @@ end
 local CARRIED_RETRY_MS = 30000
 local carriedWorkshops = setmetatable({}, {__mode = "k"})
 
+local function getFieldServiceSkids()
+    local skid = ADS_FieldServiceSkid
+    return skid ~= nil and skid.getWorkshopStations ~= nil and skid.getWorkshopStations() or nil
+end
+
+local function getFieldServiceSkidPoint(station)
+    if station.adsFieldServiceSkidWorkshopPoint == nil then
+        station.adsFieldServiceSkidWorkshopPoint = {fieldServiceSkid = station, mobileWorkshop = true}
+    end
+    return station.adsFieldServiceSkidWorkshopPoint
+end
+
+--- Vans have a built-in light crane. Overlapping skids may share a deployed
+--- crane within the same farm, regardless of which skid was cached first.
+function M.hasMobileCraneAt(vehicle, site)
+    local stations = getFieldServiceSkids()
+    if stations == nil or next(stations) == nil then return true end
+    site = site or ADS_OwnWorkshop.getSite(vehicle)
+    local station = site ~= nil and site.fieldServiceSkid or nil
+    if station == nil or ADS_FieldServiceSkid.isWorkshopCraneReady(station) then return true end
+    local farmId = station:getOwnerFarmId()
+    for other in pairs(stations) do
+        if other ~= station and M.isSiteAccessibleToFarm(other, farmId)
+            and ADS_FieldServiceSkid.isWorkshopCraneReady(other)
+            and M.isVehicleInSellingPoint(getFieldServiceSkidPoint(other), vehicle) then
+            return true
+        end
+    end
+    return false
+end
+
+--- The skid has a measured service area instead of a vanilla physics trigger.
+function M.getFieldServiceSkidArea(point)
+    local station = point ~= nil and point.fieldServiceSkid or nil
+    local stations = station ~= nil and getFieldServiceSkids() or nil
+    if stations ~= nil and stations[station] and not station.isDeleted
+        and station.rootNode ~= nil and station.rootNode ~= 0
+        and ADS_FieldServiceSkid.isWorkshopActive(station) then
+        return station.rootNode, ADS_Config.FIELD_SERVICE_SKID.WORKSHOP_RADIUS
+    end
+    return nil
+end
+
+--- The skid registers and unregisters its workshop site on both peers.
+function M.invalidateFieldServiceSkidSites()
+    if ADS_OwnWorkshop ~= nil then
+        ADS_OwnWorkshop.invalidateSiteCache()
+    end
+    M.invalidateContexts()
+end
+
 --- The vehicle trigger node of a workshop point (building or carried).
 function M.getSiteTriggerNode(point)
     if type(point) ~= "table" then
@@ -2365,7 +2420,11 @@ end
 
 --- Whether a site owner is a vehicle that carries the workshop.
 function M.isVehicleSite(owner)
-    return owner ~= nil and owner.spec_workshop == nil and getCarriedWorkshop(owner) ~= nil
+    if owner == nil or owner.spec_workshop ~= nil then
+        return false
+    end
+    local stations = getFieldServiceSkids()
+    return (stations ~= nil and stations[owner] == true) or getCarriedWorkshop(owner) ~= nil
 end
 
 --- Every workshop of the map: {owner, point}. The owner is the placeable of
@@ -2382,11 +2441,20 @@ function M.getSites()
         end
     end
     local vehicles = mission ~= nil and mission.vehicleSystem ~= nil and mission.vehicleSystem.vehicles or {}
+    local fieldServiceSkids = getFieldServiceSkids()
     for _, vehicle in pairs(vehicles) do
-        if type(vehicle) == "table" and not vehicle.isDeleted and vehicle.spec_workshop == nil then
+        if type(vehicle) == "table" and not vehicle.isDeleted and vehicle.spec_workshop == nil
+            and (fieldServiceSkids == nil or not fieldServiceSkids[vehicle]) then
             local point = getCarriedWorkshop(vehicle)
             if point ~= nil then
                 sites[#sites + 1] = {owner = vehicle, point = point}
+            end
+        end
+    end
+    if fieldServiceSkids ~= nil then
+        for station in pairs(fieldServiceSkids) do
+            if not station.isDeleted and ADS_FieldServiceSkid.isWorkshopActive(station) then
+                sites[#sites + 1] = {owner = station, point = getFieldServiceSkidPoint(station)}
             end
         end
     end
@@ -2415,6 +2483,18 @@ end
 function M.isVehicleInSellingPoint(point, vehicle)
     if point == nil or vehicle == nil or vehicle.isDeleted or point.isEnabled == false then
         return false
+    end
+    if point.fieldServiceSkid ~= nil then
+        if vehicle == point.fieldServiceSkid or vehicle.rootNode == nil or vehicle.rootNode == 0 then
+            return false
+        end
+        local node, radius = M.getFieldServiceSkidArea(point)
+        if node == nil then
+            return false
+        end
+        local x, y, z = getWorldTranslation(node)
+        local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z, true)
+        return distance ~= nil and distance <= radius
     end
     local mission = g_currentMission
     local nodeToObject = mission ~= nil and mission.nodeToObject or {}
@@ -2487,12 +2567,16 @@ local function hasRunningWorkshopOrder(vehicle)
         and order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
 end
 
---- Public map buildings serve the visiting farm; owned buildings serve their owner.
+--- Public map buildings serve the visiting farm; owned sites serve their owner.
 function M.isSiteAccessibleToFarm(placeable, farmId)
     if placeable == nil or placeable.isDeleted or farmId == nil or farmId <= 0 then
         return false
     end
     local owner = placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() or 0
+    local stations = getFieldServiceSkids()
+    if stations ~= nil and stations[placeable] then
+        return owner == farmId and (FarmManager == nil or farmId ~= FarmManager.SPECTATOR_FARM_ID)
+    end
     return owner == nil or owner <= 0 or owner == farmId
 end
 

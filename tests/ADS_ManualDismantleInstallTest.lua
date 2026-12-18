@@ -68,7 +68,10 @@ AdvancedDamageSystem = {
     INSPECTION_TYPES = {VISUAL = "visual", STANDARD = "standard", COMPLETE = "complete"},
     getHasWheels = function() return true end,
     getHasCrawlerTracks = function() return false end,
-    getVehicleCapability = function() return false end,
+    getVehicleCapability = function(vehicle, key)
+        local caps = vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities
+        return caps ~= nil and caps[key] == true
+    end,
     isFiniteNumber = function(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end,
     sanitizeNumber = function(value, fallback, minValue, maxValue)
         value = tonumber(value) or tonumber(fallback) or 0
@@ -135,7 +138,7 @@ dofile("scripts/events/ADS_WorkOrderRequestEvent.lua")
 
 -- Load startMotor / getCanMotorRun behavior from ADS_VehiclePerformance for blocking tests.
 -- (We test the actual functions defined in ADS_VehiclePerformance.lua by loading it after mocks.)
-local function makeVehicle()
+local function makeVehicle(capabilities)
     local v = {
         isServer = true,
         uniqueId = "veh1",
@@ -145,6 +148,7 @@ local function makeVehicle()
         propertyState = 1,
         spec_motorized = {},
         spec_AdvancedDamageSystem = {
+            adsVehicleCapabilities = capabilities,
             maintainability = 1,
             activeBreakdowns = {},
             maintenanceLog = {},
@@ -1213,4 +1217,67 @@ do
 end
 
 print("Test 5 passed: in-world bolt dismantle mini-game")
+
+-- The skid's light crane handles loader cylinders, but cannot lift the cranktrain.
+do
+    dofile("scripts/core/workshop/ADS_WorkshopState.lua")
+    dofile("scripts/core/workshop/ADS_OwnWorkshop.lua")
+    dofile("scripts/items/ADS_FieldServiceSkid.lua")
+    local tractor = makeVehicle({hydraulicsEnabled = true, hasWorkEquipment = true})
+    local id = "workEquipmentHydraulicCylinders"
+    local state = {craneReady = false}
+    local skid = {
+        ["spec_ADS_TEST.adsFieldServiceSkid"] = state,
+        rootNode = {x = 0, y = 1, z = 9},
+        getOwnerFarmId = function() return 1 end,
+        getLastSpeed = function() return 0 end,
+        spec_handToolHolders = {handToolHolders = {}}
+    }
+    g_currentMission.vehicleSystem.vehicles = {tractor, skid}
+    ADS_FieldServiceSkid.onRegistered(skid)
+    local function option(kind)
+        return ADS_PlayerWorkshop.getHandWorkOption(tractor, id, kind, {}, nil)
+    end
+    equal(option(T.DISMANTLE_COMPONENT).allowed, false, "folded crane cannot remove hydraulic cylinders")
+    state.craneReady = true
+    ADS_Workshop.invalidateFieldServiceSkidSites()
+    local heavy = ADS_PlayerWorkshop.getHandWorkOption(tractor, "cylinderPistonCranktrain", T.DISMANTLE_COMPONENT, {}, nil)
+    equal(heavy.allowed, false, "the impact wrench still needs an overhead crane for the cranktrain")
+    equal(ADS_Maintenance.quoteProcedure(tractor, heavy.descriptor, PLAYER).reason, "workshopToolMissing",
+        "the cranktrain is blocked specifically by the missing tool")
+    equal(tractor:submitWorkOrder(PLAYER, {heavy.descriptor}, false, 0, 0, nil, {}), false,
+        "server rejects a heavy crane job at a deployed station")
+    local remove = option(T.DISMANTLE_COMPONENT)
+    equal(remove.allowed, true, "deployed crane unlocks the wrench radial menu: " .. tostring(remove.reason))
+    skid.rootNode.z = 21
+    equal(option(T.DISMANTLE_COMPONENT).allowed, true, "18 m from the tractor body is in range")
+    local accepted, cylinderOrder = tractor:submitWorkOrder(PLAYER, {remove.descriptor}, false, 0, 0, nil, {})
+    equal(accepted, true, "server accepts the same dismantle request: " .. tostring(cylinderOrder))
+    state.craneReady = false
+    ADS_PlayerWorkshop.requestSession(tractor, true)
+    equal(ADS_PlayerWorkshop.hasSession(tractor), false, "server rechecks the crane after the order is submitted")
+    state.craneReady = true
+    ADS_PlayerWorkshop.requestSession(tractor, true)
+    equal(ADS_PlayerWorkshop.hasSession(tractor), true, "worker can begin the cylinder job")
+    ADS_SparePartsBox.spawnBox = function() return true end
+    ADS_Maintenance.processWorkOrder(tractor, cylinderOrder.totalDuration + 100, {ignoreSchedule = true})
+    ADS_SparePartsBox.spawnBox = origSpawnBox
+    equal(ADS_Components.isComponentInstalled(tractor, id), false, "hydraulic cylinders removed")
+    local box = makeBox("cylinderBox", id, "OEM", true, 0.9, 0, 1, 0)
+    g_currentMission.vehicleSystem.vehicles = {tractor, skid, box}
+    local install = option(T.INSTALL_COMPONENT)
+    equal(install.allowed, true, "same crane allows installing a compatible part")
+    state.craneReady = false
+    ADS_Workshop.invalidateFieldServiceSkidSites()
+    equal(option(T.INSTALL_COMPONENT).allowed, false, "folding revokes installation access")
+    equal(tractor:submitWorkOrder(PLAYER, {install.descriptor}, false, 0, 0, nil, {}), false,
+        "server rejects a stale request after folding")
+    state.craneReady = true
+    ADS_Workshop.invalidateFieldServiceSkidSites()
+    local installed, installOrder = tractor:submitWorkOrder(PLAYER, {install.descriptor}, false, 0, 0, nil, {})
+    equal(installed, true, "server accepts installation after redeployment")
+    ADS_PlayerWorkshop.requestSession(tractor, true)
+    ADS_Maintenance.processWorkOrder(tractor, installOrder.totalDuration + 100, {ignoreSchedule = true})
+    equal(ADS_Components.isComponentInstalled(tractor, id), true, "hydraulic cylinders reinstalled")
+end
 print("ALL ADS_ManualDismantleInstallTest checks passed")

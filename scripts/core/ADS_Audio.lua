@@ -3,6 +3,7 @@
 --                         AUDIO API
 -- ==========================================================
 -- Dedicated hosts register definitions but never load or play samples.
+-- Implement cues load on the first audible event and live until implement deletion.
 -- Fan layers load with ADS-only gain and source settings; vehicle sound XML
 -- and model volume factors cannot alter their common playback profile.
 
@@ -77,7 +78,7 @@ local function ownerMatchesToolKind(owner, toolKind)
     return type(owner.adsAudioToolKind) == "table" and owner.adsAudioToolKind[toolKind] == true
 end
 
-local function loadSamples(owner, scope, audioGroup)
+local function loadSamples(owner, scope, audioGroup, onlyId)
     if owner == nil or g_soundManager == nil then
         return nil
     end
@@ -102,7 +103,7 @@ local function loadSamples(owner, scope, audioGroup)
         rootNode = owner.components
     end
     for id, definition in pairs(registry) do
-        if definition.scope == scope and ownerMatchesToolKind(owner, definition.toolKind) then
+        if (onlyId == nil or onlyId == id) and definition.scope == scope and ownerMatchesToolKind(owner, definition.toolKind) then
             local names = definition.variants or {getSampleName(definition)}
             for _, name in ipairs(names) do
                 local sample
@@ -384,6 +385,64 @@ function M.resetLoop(owner, id)
     end
 end
 
+-- ==========================================================
+--                  IMPLEMENT OPERATION SOUNDS
+-- ==========================================================
+
+-- Stable numeric IDs travel over the network. A cue owns its own variant bank.
+M.STONE_IMPACT = 1
+local cues = {
+    [M.STONE_IMPACT] = {
+        id = "implement.stoneImpact", scope = "implement", useVehicleVolumeFactor = false,
+        variants = {"stoneImpactSmall", "stoneImpactMedium", "stoneImpactLarge"},
+        radius = 60, minGain = 0.45
+    }
+}
+for _, cue in pairs(cues) do M.register(cue) end
+
+function M.playOperation(vehicle, cueId, variant, intensity)
+    local cue = cues[cueId]
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or not vehicle.isClient or vehicle.isDeleted or ADS_Utils.isHeadlessServer()
+        or cue == nil or cue.variants[variant] == nil or intensity <= 0 or g_soundManager == nil then
+        return false
+    end
+    local volume = ADS_Config.HUD.OPERATION_SOUND_VOLUME
+    if volume <= 0 or spec.isExcludedByPlayer then return false end
+
+    local camera = g_cameraManager ~= nil and g_cameraManager:getActiveCamera() or nil
+    local node = vehicle.rootNode
+    if node == nil or node == 0 or not entityExists(node) then return false end
+    if camera ~= nil and camera ~= 0 and entityExists(camera) then
+        local x, y, z = getWorldTranslation(node)
+        local cx, cy, cz = getWorldTranslation(camera)
+        if (x - cx)^2 + (y - cy)^2 + (z - cz)^2 > cue.radius^2 then return false end
+    end
+
+    local banks = spec.operationSamples
+    if banks == nil then
+        banks = {}
+        spec.operationSamples = banks
+    end
+    if banks[cueId] == nil then
+        banks[cueId] = loadSamples(vehicle, cue.scope, AudioGroup.VEHICLE, cue.id)
+    end
+    local sample = banks[cueId][cue.variants[variant]]
+    if sample == nil then return false end
+    local gain = cue.minGain + (1 - cue.minGain) * math.min(intensity, 1)
+    g_soundManager:setSampleVolumeScale(sample, volume * gain)
+    g_soundManager:playSample(sample)
+    return true
+end
+
+function M.releaseOperationSamples(spec)
+    if spec == nil or spec.operationSamples == nil then return end
+    for _, samples in pairs(spec.operationSamples) do
+        g_soundManager:deleteSamples(samples)
+    end
+    spec.operationSamples = nil
+end
+
 -- Built-in definitions preserve the existing XML/sample names.
 for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "starterSolenoidClick", "starterGrind", "starterFreeSpin", "alarm", "warning", "fanReversalSignal", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "fuelPumpTicking", "beltBearingNoise", "alternatorBearingNoise", "gearWhine", "finalDriveWhine", "drivelineClunk1", "drivelineClunk2", "drivelineClunk3", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot", "hydraulicReliefValve", "hydraulicPumpStrain", "hydraulicPumpStarving"}) do
     M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
@@ -423,6 +482,7 @@ for _, entry in ipairs({
     {id = "tool.pushCart.airCompressor", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.fieldServiceSkid.switchOn", xmlKey = "fieldServiceSkidSwitchOn", toolKind = "fieldServiceSkid"},
     {id = "tool.fieldServiceSkid.switchOff", xmlKey = "fieldServiceSkidSwitchOff", toolKind = "fieldServiceSkid"},
+    {id = "tool.powerOutlet.connect", xmlKey = "powerOutletConnect", toolKind = "powerOutlet"},
     {id = "tool.airCompressor.motor", xmlKey = "airCompressorMotorTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.pushCart.oilDrainCart", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDrainCart"},
     {id = "tool.pushCart.mobileCharger", xmlKey = "mobileChargerRollingTool", linkNode = 0, toolKind = "tool.pushCart.mobileCharger"}

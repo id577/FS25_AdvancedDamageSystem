@@ -284,6 +284,10 @@ click(hands)
 assert(pickupRequests == 1 and pickups == pickupBeforePoint + 1, "pickup marker press consumes the native release")
 click(hands)
 assert(pickups == pickupBeforePoint + 2, "native pickup still works away from a marker")
+ADS_ServicePointHud.getPickupFocus = function() return {}, "ads_outlet_take" end
+HandToolHands.onUpdate(hands)
+assert(handsPrimary.active and handsPrimary.text == "ads_outlet_take", "outlet action uses its own F1 text")
+ADS_ServicePointHud.getPickupFocus = function() end
 
 -- A part install that ends mid-click gives primary input back to the hands
 -- while the button is still down. That release must not pick up the aimed

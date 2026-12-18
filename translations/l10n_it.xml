@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Riempire la stazione di servizio dai fusti"/>
         <text name="input_ADS_FULL_THROTTLE" text="Accelerazione massima"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regola limite acceleratore (rotellina del mouse)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Preriscalda il diesel"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Attiva le candelette"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Preriscalda l’aria di aspirazione"/>
+        <text name="ads_glow_plug_temperature" text="Il preriscaldo serve solo se la temperatura del motore è inferiore a %d °C."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="PRONTO"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soffiaggio radiatore (tenere premuto)"/>
         <text name="ads_throttle_zero_warning" text="Acceleratore limitato allo 0%.&#10;Tieni premuto Alt sinistro e scorri verso l’alto per aumentare il limite."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite acceleratore"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Nasconde la lettura del carico motore sotto la spia del motore sul tachimetro. Impostazione personale."/>
         <text name="ads_hudShowLightSymbols_label" text="Mostra Simboli Delle Luci"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Mostra a sinistra dell&apos;arco degli strumenti una banda con indicatori di direzione, anabbaglianti, abbaglianti, fari di lavoro e lampeggiante. Impostazione personale."/>
+        <text name="ads_settings_section_sound" text="Audio"/>
+        <text name="ads_operationSoundVolume_label" text="Volume dei suoni di lavoro"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Regola il volume dei suoni ADS degli attrezzi, come gli urti contro le pietre. Allo 0% questi suoni vengono disattivati. Impostazione personale."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valori al Posto delle Spie Spente"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Quando una spia è spenta, il suo valore (carico, temperatura, tensione) viene mostrato più grande al centro della cella, al posto dell&apos;icona. Quando la spia si accende, l&apos;icona e il valore tornano alle loro posizioni. Impostazione personale."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Officina Concessionario 24/7"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="la resa dell’alternatore diminuisce e può comparire rumore del cuscinetto. La batteria si carica più lentamente; con consumo elevato può scaricarsi anche a motore acceso."/>
         <text name="ads_ws_tip_component_alternator_failure" text="la resa cala ulteriormente e compaiono interruzioni temporanee della ricarica. Al guasto completo l’alternatore non produce più corrente e le utenze consumano la riserva della batteria. Scaricandosi, causa problemi di alimentazione e riavvio. La bassa tensione può accendere la spia della batteria."/>
         <text name="ads_ws_tip_component_alternator_service" text="spegni le utenze inutili. È consigliato caricare preventivamente una batteria molto scarica con un caricatore esterno. Se la ricarica è intermittente, esegui un’ispezione: l’alternatore richiede riparazione o sostituzione; caricare la batteria ripristina solo temporaneamente l’energia."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Agevolano l’accensione del carburante in un diesel freddo. Sotto i 5 °C, attiva il preriscaldo e avvia il motore quando appare PRONTO."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="About [b]%s heating cycles[/b] for a new original set at the current settings."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Ogni attivazione consuma un ciclo. Se avvii prima, sfrutti solo il calore già accumulato. A riscaldamento concluso, PRONTO rimane visibile per 5 secondi senza assorbimento di corrente dalle candelette."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Repeating a cycle while the plugs are hot adds stress. Worn or faulty injectors can damage them while running."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Worn plugs heat more slowly and make cold starts harder."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Failed plugs draw less current. If the whole set fails, preheating no longer helps."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Check the battery and injectors. Replace the whole set. Repairs and quick fixes are unavailable."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Scalda l’aria di aspirazione per facilitare l’avviamento a freddo del diesel. Sotto i 5 °C, attiva il preriscaldo e avvia il motore quando appare PRONTO."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="Circa [b]%s cicli di riscaldamento[/b] per un riscaldatore originale nuovo con le impostazioni attuali."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Ogni attivazione consuma un ciclo. Durante il riscaldamento assorbe fino a 135 A e poi rimane pronto fino a 10 secondi con un assorbimento intermittente. L’alimentazione si interrompe all’azionamento del motorino di avviamento o allo scadere del tempo. Il calore residuo si disperde in 10 secondi."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="Il riscaldatore non si usura quando è inattivo."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="Il riscaldatore non si usura quando è inattivo."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="Riattivare il riscaldatore quando è ancora caldo sollecita ulteriormente il componente."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="Un riscaldatore usurato scalda l’aria più lentamente e aiuta meno nell’avviamento a freddo."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="Un riscaldatore guasto assorbe meno corrente e produce meno calore. In caso di guasto totale, il preriscaldo smette di funzionare."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Controlla la batteria. Sostituisci il riscaldatore se si guasta. Non sono disponibili riparazioni né interventi rapidi."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Fa girare il motore durante l’avviamento."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="Con le impostazioni attuali, circa [b]%s brevi tentativi di avviamento[/b] per un ricambio originale nuovo in condizioni di riferimento. La vita utile si consuma soprattutto con i tentativi di avviamento, non con le ore di funzionamento del motore."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Si usura a ogni tentativo effettivo di attivazione, anche se il motore non si avvia. Dopo l’avviamento non partecipa al funzionamento del motore."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="una lubrificazione insufficiente, carichi elevati soprattutto a freddo, lavoro sotto sforzo a bassi giri, filtro dell’aria sporco, depositi e surriscaldamento accelerano la perdita di durata utile e l’accumulo di stress."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="un’usura elevata aumenta il consumo d’olio e il fumo allo scarico e riduce la potenza."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="un’usura elevata aumenta il consumo d’olio e il fumo allo scarico e riduce la potenza. Un motore diesel usurato impiega più tempo ad avviarsi a freddo."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="fumo e battiti aumentano, sale il consumo di carburante, l’avviamento diventa difficile e compaiono vuoti di potenza. Un guasto grave può fermare completamente il motore."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="controlla livello e condizioni dell’olio, cambia olio e filtro in tempo, scalda il motore prima di caricarlo ed evita il surriscaldamento. In caso di fumo, battiti o perdita di potenza, esegui una diagnosi con smontaggio. Il gruppo può essere riparato o sostituito; la riparazione rapida non è disponibile."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Assicura la tenuta delle camere di combustione e controlla l’aspirazione dell’aria e lo scarico dei gas."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternatore sotto carico pesante"/>
         <text name="ads_tutorial_alternator_load_message" text="Una batteria profondamente scaricata sembra far lavorare l&apos;alternatore vicino al limite, soprattutto a basso regime. Questo ne accelera l&apos;usura.&#10;&#10;Aumenta un po&apos; il regime del motore per ridurre il carico. Meglio ancora: ricarica la batteria con un avviatore d&apos;emergenza."/>
         <text name="ads_tutorial_hard_start_title" text="Avviamento difficile"/>
-        <text name="ads_tutorial_hard_start_message" text="Avviare il motore del %s è difficile. Le cause possibili includono una batteria scarica, temperature sotto zero o l'usura o il guasto di un componente del veicolo. Per avviare il motore, tieni premuto il pulsante di accensione. Ricorda: un avviamento prolungato accelera l'usura del motorino d'avviamento."/>
+        <text name="ads_tutorial_hard_start_message" text="Il motore del %s fatica ad avviarsi. Le cause possono essere il freddo, la batteria scarica, l’usura o un guasto. Se disponibile, attiva il preriscaldo e attendi che compaia PRONTO. Tieni premuto il pulsante di avviamento. I tentativi lunghi usurano il motorino di avviamento."/>
         <text name="ads_tutorial_critical_failure_title" text="Guasto critico"/>
         <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s non può più muoversi con i propri mezzi. Se il veicolo è sufficientemente manutenibile, un&apos;officina mobile può riparare temporaneamente il guasto così potrai raggiungere un&apos;officina per una riparazione completa. Scegli «Recupero» nel menu radiale del veicolo per farlo trasportare al concessionario o a un’officina dell’azienda."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Slittamento ruote"/>
         <text name="ads_tutorial_wheel_slip_message" text="Sembra che le tue ruote stiano pattinando parecchio. Potresti anche essere bloccato in questo momento e poco disposto ad ascoltare consigli, ma tienilo a mente: lo slittamento delle ruote è uno dei fattori più distruttivi per la trasmissione e avvicinerà sensibilmente la tua prossima visita in officina."/>
         <text name="ads_tutorial_battery_low_title" text="Batteria debole"/>
-        <text name="ads_tutorial_battery_low_message" text="Sembra che la batteria della tua macchina sia quasi scarica. Può dipendere da un lungo periodo di inattività, dal freddo, dall'usura della batteria o da un guasto elettrico.&#10;&#10;Se il motore non parte, avvialo da un altro veicolo con i Cavi di avviamento, usa un Avviatore d'emergenza o sostituisci la batteria.&#10;&#10;In caso di sosta prolungata, scollega i morsetti nel sottomenu radiale di configurazione del veicolo per evitare che la batteria si scarichi. Ricollegali prima di avviare il motore."/>
+        <text name="ads_tutorial_battery_low_message" text="La tensione al motorino di avviamento potrebbe essere insufficiente per avviare il motore. Può dipendere da un lungo periodo di inattività, dal freddo, dall'usura della batteria o da un guasto elettrico.&#10;&#10;Se il motore non parte, avvialo da un altro veicolo con i Cavi di avviamento, usa un Avviatore d'emergenza o sostituisci la batteria.&#10;&#10;In caso di sosta prolungata, scollega i morsetti nel sottomenu radiale di configurazione del veicolo per evitare che la batteria si scarichi. Ricollegali prima di avviare il motore."/>
         <text name="ads_tutorial_throttle_control_title" text="Controllo dell’acceleratore"/>
         <text name="ads_tutorial_throttle_control_message" text="Limita la corsa dell’acceleratore per ridurre il carico del motore durante l’accelerazione.&#10;&#10;Per impostazione predefinita, tieni premuto Alt sinistro e gira la rotellina del mouse da fermo o in movimento.&#10;&#10;Il limite vale per il pedale e il cruise control. Viene salvato per ogni veicolo e mostrato accanto al carico del motore.&#10;&#10;Allo 0% l’acceleratore è bloccato. Imposta il 100% per rimuovere il limite.&#10;&#10;Durante la guida manuale, tieni premuto Ctrl mentre acceleri per avere temporaneamente la massima accelerazione."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Svolte con attrezzo abbassato"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Valigetta portatile con otto scomparti universali per attrezzi e materiali di manutenzione"/>
         <text name="ads_field_service_skid_name" text="Stazione di servizio mobile ADS"/>
-        <text name="ads_field_service_skid_function" text="Stazione trasportabile per rabboccare fluidi, rifornire di gasolio, pulire ad aria e caricare batterie. Si può fissare con cinghie durante il trasporto. Raccoglie anche olio e refrigerante esausti."/>
+        <text name="ads_field_service_skid_function" text="Stazione trasportabile per rabboccare fluidi, rifornire di gasolio, pulire ad aria e caricare batterie. Si può fissare con cinghie durante il trasporto. Raccoglie anche olio e refrigerante esausti. Da ferma, la stazione funge da officina mobile nel raggio di 20 m. Apri la gru leggera solo per sollevare i componenti."/>
         <text name="ads_field_service_skid_locker_store" text="Riponi nell'armadietto della stazione (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Pallet ricambi a tripla onda ADS"/>
         <text name="ads_triwall_pallet_function" text="Scatola di cartone su pallet a blocchi con un vano separato da 12 posti per lato per ricambi, filtri, batterie, taniche (niente attrezzi). Gli oggetti lasciati sopra vengono riposti automaticamente"/>
@@ -2185,6 +2212,8 @@
         <text name="ads_skid_gun_refuel" text="Rifornisci"/>
         <text name="ads_skid_lights_on" text="Accendi le luci di lavoro"/>
         <text name="ads_skid_lights_off" text="Spegni le luci di lavoro"/>
+        <text name="ads_skid_crane_deploy" text="Apri la gru"/>
+        <text name="ads_skid_crane_fold" text="Ripiega la gru"/>
         <text name="ads_skid_gun_refueling" text="Rifornimento…"/>
         <text name="ads_oil_gun_name" text="Pistola distributrice"/>
         <text name="ads_oil_gun_range_warning" text="Il tubo è troppo corto! (%d m)"/>
@@ -2344,6 +2373,16 @@
         <text name="ads_air_blower_zone_top" text="sopra"/>
         <text name="ads_air_filter_clean_action" text="Soffiare il filtro aria"/>
         <text name="ads_air_filter_already_clean" text="%s: un’ulteriore pulizia non migliorerà questo filtro"/>
+        <text name="ads_outlet_wall_name" text="Presa a muro"/>
+        <text name="ads_outlet_post_name" text="Colonnina con presa elettrica"/>
+        <text name="ads_outlet_wall_function" text="Monta la presa a muro e collega il cavo da 20 m al preriscaldatore del motore."/>
+        <text name="ads_outlet_post_function" text="Posiziona la colonnina a terra e collega il cavo da 20 m al preriscaldatore del motore."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Scegli una parete verticale per la presa."/>
+        <text name="ads_outlet_take" text="Prendi la spina"/>
+        <text name="ads_outlet_return" text="Riponi il cavo"/>
+        <text name="ads_outlet_connect" text="Collega il riscaldatore"/>
+        <text name="ads_outlet_no_heater" text="Preriscaldatore elettrico del motore non installato"/>
+        <text name="ads_outlet_disconnect" text="Scollega il riscaldatore"/>
         <text name="ads_jumper_cables_action" text="Collega/scollega i cavi di avviamento"/>
         <text name="ads_jumper_cables_connected" text="Cavi di avviamento collegati a %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Il veicolo non e adatto al collegamento dei cavi di avviamento"/>
@@ -2543,6 +2582,12 @@
         <text name="ads_component_thermostat" text="Termostato"/>
         <text name="ads_component_cooling_fan_drive" text="Comando ventola di raffreddamento"/>
         <text name="ads_component_alternator" text="Alternatore"/>
+        <text name="ads_component_assembly_cold_start" text="Avviamento a freddo"/>
+        <text name="ads_component_glow_plug_set" text="Set di candelette"/>
+        <text name="ads_component_intake_air_heater" text="Riscaldatore dell’aria di aspirazione"/>
+        <text name="ads_factor_glow_overheat" text="Surriscaldamento candelette"/>
+        <text name="ads_factor_intake_overheat" text="Surriscaldamento del riscaldatore di aspirazione"/>
+        <text name="ads_factor_glow_injector_stress" text="Danni da iniettori"/>
         <text name="ads_component_starter_motor" text="Motorino di avviamento"/>
         <text name="ads_component_engine_control_unit" text="Centralina motore"/>
         <text name="ads_component_engine_wiring_harness" text="Cablaggio motore"/>
@@ -2755,6 +2800,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="Questi lavori li eseguono solo il concessionario o il personale della tua officina."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="Questo veicolo non ha un motore."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Non disponibile per i veicoli elettrici."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="Il riscaldatore del blocco motore è disattivato."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="Disponibile solo per i motori diesel."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Il radiatore di questo veicolo non si intasa di polvere dei campi: la ventola reversibile non serve."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="Questo veicolo non ha il componente: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="Questo veicolo non ha una verniciatura da trattare o riverniciare."/>
@@ -2902,6 +2949,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Sostituisce il comando della ventola con una nuova ventola reversibile.&#10;Tieni premuto R in cabina a motore acceso per espellere la polvere dal radiatore e dalle prese d'aria.&#10;Imposta l’intervallo di soffiaggio automatico nelle impostazioni del veicolo del menu radiale."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Kit aria di servizio"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Aria compressa di bordo con serbatoio e innesto rapido.&#10;Collega la pistola di soffiaggio (venduta a parte) per pulire radiatore e prese d’aria sul posto."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Riscaldatore del blocco motore"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Prendi la spina dalla presa di corrente e collegala al veicolo parcheggiato.&#10;Il riscaldatore preriscalda il motore diesel e lo mantiene caldo finché resta collegato."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Acceleratore automatico idraulico"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Aumenta automaticamente i giri motore sotto carico idraulico durante il lavoro al minimo.&#10;Incremento a gradini dei giri su richiesta, limitato con olio freddo.&#10;Sui cambi manuali funziona solo da fermo o a frizione premuta."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Sistema antifurto"/>
@@ -3656,6 +3705,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Perdita di calore"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Preriscaldo prolungato"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3714,7 +3765,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3769,6 +3820,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3834,6 +3887,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Bassa tensione prima dell’avviamento"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>

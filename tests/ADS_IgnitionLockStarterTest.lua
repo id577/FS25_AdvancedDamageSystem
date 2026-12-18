@@ -25,11 +25,8 @@ MotorState = { OFF = 0, IGNITION = 2, STARTING = 3, ON = 4 }
 IgnitionLockState = { OFF = 0, IGNITION = 1, START = 2 }
 InputAction = { TOGGLE_MOTOR_STATE = "TOGGLE_MOTOR_STATE", MOTOR_STATE_ON = "MOTOR_STATE_ON" }
 
-ADS_Config = {
-    DEBUG = false,
-    COMPONENTS = { STARTER_AUTOMATIC_RETRY_INTERVAL_MS = 1000 },
-    SERVICE_POINTS = { FIELD_FILTER = { START_WARNING_MS = 3500 } }
-}
+dofile("scripts/ADS_Config.lua")
+ADS_VehicleProfile = {getEngineFuelType = function() return "diesel" end}
 
 dofile("scripts/core/ADS_Electrical.lua")
 
@@ -103,12 +100,7 @@ ADS_Audio = {
     setVolume = function() end,
     stop = function() end
 }
-ADS_Utils = {
-    getChancePerFrameFromMeanTime = function(dt, mtbfMinutes)
-        if mtbfMinutes <= 0 then return 1 end
-        return math.min(dt / (mtbfMinutes * 60000), 1)
-    end
-}
+ADS_Utils = {}
 ADS_ExhaustPuffs = { onMotorStateChanged = function() end }
 AdvancedDamageSystem = {}
 Motorized = {
@@ -147,6 +139,9 @@ ADS_VehiclePerformance = {
 
 -- Load production code blocks from ADS_VehiclePerformance.lua.
 local vpText = source("scripts/core/ADS_VehiclePerformance.lua")
+local coldStart = assert(vpText:find("function M.getColdStartDeficit", 1, true))
+local coldEnd = assert(vpText:find("M.ConditionRegistry = {", coldStart, true))
+assert(loadstring("local M = ADS_VehiclePerformance\n" .. vpText:sub(coldStart, coldEnd - 1)))()
 
 local setMotorStart = assert(vpText:find("local function setMotorStateWithExhaust", 1, true))
 local setMotorEnd = assert(vpText:find("\n-- ----------------------------------------------------------", setMotorStart, true))
@@ -170,7 +165,7 @@ assert(loadstring(
     function() end
 )
 
-local starterSectionStart = assert(vpText:find("local function tryStartMotor", 1, true))
+local starterSectionStart = assert(vpText:find("M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {", 1, true))
 local starterSectionEnd = assert(vpText:find("--               GEAR_SHIFT_FAILURE_CHANCE", starterSectionStart, true))
 assert(loadstring(
     "local M = ADS_VehiclePerformance\n"
@@ -181,8 +176,13 @@ assert(loadstring(
 ))(
     getEffectState,
     playBreakdownSound,
-    function() end,
-    function() end,
+    function(v)
+        local hard = v.effects.ENGINE_HARD_START_MODIFIER
+        if hard ~= nil and hard.extraData.status == "CRANKING" then
+            v.crankingLoops = (v.crankingLoops or 0) + 1
+        end
+    end,
+    function(v) v.catchSamples = (v.catchSamples or 0) + 1 end,
     function() return 0 end,
     function(v, name, fn) v.spec_AdvancedDamageSystem.activeFunctions[name] = fn end,
     function(v, name) v.spec_AdvancedDamageSystem.activeFunctions[name] = nil end,
@@ -434,8 +434,8 @@ do
     ADS_VehiclePerformance.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler.apply(v, v.effects.ENGINE_HARD_START_MODIFIER,
         ADS_VehiclePerformance.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler)
 
-    -- Turn key to START with failing random roll: must crank, not jump to STARTING.
-    rolls = { 0.99, 0.99, 0.99, 0.99, 0.99 }
+    -- A single sample fixes the countdown even if the resolved effect changes.
+    rolls = { 0.75, 0.1 }
     g_ignitionLockManager._state = IgnitionLockState.START
     for _ = 1, 5 do
         stepFrame(v, 16, false)
@@ -445,22 +445,166 @@ do
     equal(v.effects.ENGINE_HARD_START_MODIFIER.extraData.status, "CRANKING", "hard start enters CRANKING")
     equal(attempts, 1, "hard start records exactly 1 starterAttempt while held")
 
+    local hard = v.effects.ENGINE_HARD_START_MODIFIER
+    equal(#rolls, 1, "one sample across all crank ticks")
+    equal(hard.extraData.timer, 75000 - 80, "elapsed time consumed once")
+    hard.value = 2
+    stepFrame(v, 120, false)
+    equal(hard.extraData.timer, 74800, "changing the effect does not resample a live attempt")
+
     -- Release key to IGNITION mid-crank: cancels CRANKING -> IDLE.
     g_ignitionLockManager._state = IgnitionLockState.IGNITION
     stepFrame(v, 16, false)
     equal(v.effects.ENGINE_HARD_START_MODIFIER.extraData.status, "IDLE", "releasing key cancels hard-start crank")
     equal(v.spec_AdvancedDamageSystem.startButtonHeld, false, "releasing key clears startButtonHeld")
 
-    -- Turn key to START again and pass crank check -> PASSED -> timer expires -> ON.
+    equal(hard.extraData.timer, 0, "release discards the previous duration")
+    -- A new attempt uses the updated effect and ignores resting voltage.
+    v.spec_AdvancedDamageSystem.batteryTerminalVoltageV = 11.7
     rolls = { 0.0 }
     g_ignitionLockManager._state = IgnitionLockState.START
     stepFrame(v, 16, false)
     equal(attempts, 2, "second key turn records a second starterAttempt")
-    equal(v.effects.ENGINE_HARD_START_MODIFIER.extraData.status, "PASSED", "passing roll enters PASSED")
-    stepFrame(v, 1600, false) -- timer reaches 0 -> v:startMotor(false, true) -> STARTING
+    equal(hard.extraData.timer, 984, "minimum duration is half the new two-second base")
+    stepFrame(v, 983, false)
+    equal(hard.extraData.status, "CRANKING", "crank waits for its deadline")
+    stepFrame(v, 1, false)
+    equal(hard.extraData.status, "PASSED", "deadline enters PASSED")
+    equal(hard.extraData.timer, 500, "short catch delay")
+    stepFrame(v, 500, false)
     equal(v.motorState, MotorState.STARTING, "PASSED completion triggers STARTING")
     stepFrame(v, 1600, false)
     equal(v.motorState, MotorState.ON, "motor reaches ON after PASSED")
+end
+
+-- Cold adds time. Warm and hot engines retain the entire underlying delay.
+for _, case in ipairs({
+    {-40, 0, 28000}, {-30, 0, 28000}, {-25, 0, 21000}, {-20, 0, 15000},
+    {-20, 10, 25000}, {-15, 0, 10000}, {-12.5, 0, 8000}, {-10, 10, 16000},
+    {-5, 0, 3000}, {0, 0, 1000}, {2.5, 0, 500}, {5, 10, 10000}, {30, 10, 10000},
+    {60, 10, 10000}, {90, 10, 10000}, {110, 10, 10000}, {-99, 2, 2000}
+}) do
+    resetGlobals()
+    g_ignitionLockManager = makeIgnitionLock(true, IgnitionLockState.START)
+    local v = makeVehicle()
+    v.motorState = MotorState.IGNITION
+    v.spec_AdvancedDamageSystem.rawEngineTemperature = case[1]
+    local hard = {value = case[2], extraData = {status = "IDLE", timer = 0}}
+    v.effects.ENGINE_HARD_START_MODIFIER = hard
+    local handler = ADS_VehiclePerformance.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler
+    handler.apply(v, hard, handler)
+    rolls = {0.5}
+    stepFrame(v, 100, false)
+    equal(hard.extraData.timer, case[3] - 100, "cranking at engine temperature " .. case[1])
+end
+
+-- The server captures the aid at engagement. Subsequent cooling must not
+-- prolong an ongoing crank or change the delay due to other components.
+dofile("scripts/core/ADS_GlowPlugs.lua")
+for _, intake in ipairs({false, true}) do
+    resetGlobals()
+    local v = makeVehicle()
+    local spec = v.spec_AdvancedDamageSystem
+    spec.rawEngineTemperature = -10
+    spec.components = {[intake and "intakeAirHeater" or "glowPlugSet"] = {installed = true}}
+    local t = g_currentMission.time
+    local readyUntil = t + (intake and 9000 or 4000)
+    spec.glowPlugCycle = {intake = intake, startedAt = t - 9000, durationMs = 8000, sampledAt = t - 1000,
+        readyUntil = readyUntil, coolUntil = readyUntil + (intake and 10000 or 25000), heat = 1}
+    spec.glowPlugActive, spec.glowPlugReady = true, true
+    local transitions = 0
+    ADS_GlowPlugEvent = {sync = function() transitions = transitions + 1 end}
+    v:startMotor(false)
+    equal(v:getMotorState(), MotorState.STARTING, "ready heater permits immediate native engagement")
+    equal(spec.glowPlugReady, false, "native start turns off READY")
+    equal(spec.glowPlugActive, false, "native start disables preheat")
+    equal(spec.glowPlugCycle.stoppedAt, intake and t or t - 1000, "power ends at crank or plug cutoff")
+    equal(v.crankingLoops, nil, "no hard start sound when ready")
+    v:setMotorState(MotorState.ON, true)
+    equal(transitions, 1, "no duplicate shutdown event on running")
+    g_currentMission.time = t + 2000
+    v:stopMotor()
+    equal(transitions, 2, "stopping inside the original ready window restores the lamp")
+    equal(spec.glowPlugReady, true, "residual heat remains ready")
+    equal(spec.glowPlugCycle.readyUntil, readyUntil, "original expiry survives the stop")
+    equal(ADS_GlowPlugs.getStoredEfficiency(v, 15), 1, "the second start still has full assistance")
+    v:startMotor(false)
+    equal(v.nativeStartingCalls, 2, "rapid restart engages normally")
+    equal(transitions, 3, "the second start hides the lamp again")
+    v:setMotorState(MotorState.ON, true)
+    g_currentMission.time = readyUntil + 1000
+    v:stopMotor()
+    equal(transitions, 3, "no new readiness after expiry")
+    equal(spec.glowPlugReady, false, "running time counts toward cooling")
+end
+for _, case in ipairs({{-15, 3, 5000}, {-12.5, 0, 1000}, {-10, 0, 0}, {-10, 2, 2000}, {-5, 0, 0}, {0, 0, 0}}) do
+    resetGlobals()
+    g_ignitionLockManager = makeIgnitionLock(true, IgnitionLockState.START)
+    local v = makeVehicle()
+    local spec = v.spec_AdvancedDamageSystem
+    v.motorState = MotorState.IGNITION
+    spec.rawEngineTemperature = case[1]
+    spec.components = {glowPlugSet = {installed = true}}
+    spec.glowPlugCycle = {heat = 1, stoppedAt = g_currentMission.time,
+        readyUntil = g_currentMission.time + 5000, coolUntil = g_currentMission.time + 30000}
+    local hard = {value = case[2], extraData = {status = "IDLE", timer = 0}}
+    v.effects.ENGINE_HARD_START_MODIFIER = hard
+    local handler = ADS_VehiclePerformance.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler
+    handler.apply(v, hard, handler)
+    rolls = {0.5}
+    stepFrame(v, 100, false)
+    if case[3] == 0 then
+        equal(v:getMotorState(), MotorState.STARTING, "full preheat goes straight to native start on the first frame")
+        equal(v.nativeStartingCalls, 1, "one native start")
+        equal(attempts, 1, "native start retains starter wear")
+        equal(hard.extraData.status, "IDLE", "zero duration never enters CRANKING or PASSED")
+        equal(v.crankingLoops, nil, "no hard start loop")
+        equal(v.catchSamples, nil, "no hard start catch sound")
+        for _, event in ipairs(sentEvents) do
+            check(event.kind ~= "effectSync", "zero duration never announces a hard start")
+        end
+    else
+        equal(math.floor(hard.extraData.timer + 0.5), case[3] - 100, "heated crank at " .. case[1])
+        equal(v.crankingLoops, 1, "positive delay keeps the cranking loop")
+        spec.glowPlugCycle = nil
+        stepFrame(v, 100, false)
+        equal(math.floor(hard.extraData.timer + 0.5), case[3] - 200, "crank duration is fixed")
+        stepFrame(v, case[3] - 199, false)
+        equal(v.catchSamples, 1, "positive delay keeps the catch sound")
+        equal(hard.extraData.timer, 500, "positive delay retains the catch interval")
+    end
+end
+
+-- Cold delay is additive and uses the same sample with its own spread.
+do
+    local v = makeVehicle()
+    local spec = v.spec_AdvancedDamageSystem
+    local handler = ADS_VehiclePerformance.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler
+    spec.rawEngineTemperature = -15
+    spec.components = {cylinderPistonCranktrain = {}}
+    local function duration(wear, roll, base, heat)
+        spec.components.cylinderPistonCranktrain.resource = 1 - wear
+        rolls = {roll, 0.1}
+        local ms = handler.getCrankingDurationMs(v, base or 0, heat)
+        equal(#rolls, 1, "one duration sample for both penalties")
+        return math.floor(ms + 0.5)
+    end
+    for _, pair in ipairs({{0, 10000}, {0.6, 10000}, {0.7, 10500}, {0.8, 12000}, {0.9, 14500}, {1, 18000}}) do
+        equal(duration(pair[1], 0.5), pair[2], "cylinder wear " .. pair[1])
+    end
+    equal(duration(0, 0), 8000, "minimum cold duration")
+    equal(duration(0, 1), 12000, "maximum cold duration")
+    equal(duration(0, 0, 4), 10000, "minimum regular delay added in full")
+    equal(duration(0.8, 0.5, 3.5), 15500, "worn cold diesel plus electrical and starter penalties")
+    equal(duration(0.8, 0.5, 4, 0.5), 10000, "partial aid reduces only the cold share")
+    equal(duration(0.8, 0.5, 4, 1), 4000, "full aid leaves regular delay")
+    spec.rawEngineTemperature = 5
+    equal(duration(1, 0.5, 4), 4000, "wear cannot create cold delay on a warm engine")
+    spec.rawEngineTemperature = -20
+    for _, fuel in ipairs({"petrol", "methane", "unknown", "electric"}) do
+        spec.vehicleProfile = {featureValues = {["engine.fuelType"] = fuel}}
+        equal(duration(1, 0.5), fuel == "electric" and 0 or 5000, "non-diesel handling " .. fuel)
+    end
 end
 
 -- 3. ENGINE_FAILURE with starter = true (ECU): cranks while held, NO start/stop loop, stops on release
@@ -704,6 +848,29 @@ do
     equal(sentEvents[1].isHeld, true, "StartButtonEvent marks isHeld = true")
     equal(sentEvents[2].kind, "effectSync", "EffectSyncEvent sent second")
     equal(sentEvents[2].status, "CRANKING", "EffectSyncEvent sends CRANKING")
+    local handler = ADS_VehiclePerformance.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler
+    local clientHard = clientV.effects.ENGINE_HARD_START_MODIFIER
+    handler.apply(clientV, clientHard, handler)
+    rolls = {0.5}
+    runAdsTick(clientV, 10000)
+    equal(#rolls, 1, "remote client never samples the duration")
+    equal(clientHard.extraData.status, "CRANKING", "remote client waits for server completion")
+
+    -- Cold-only marker: wait for authoritative heat instead of playing an
+    -- optimistic crank. The native start can beat the marker removal packet.
+    resetGlobals()
+    local remoteCold = makeVehicle({isServer = false})
+    remoteCold.motorState = MotorState.IGNITION
+    local marker = {value = 0, extraData = {status = "IDLE", timer = 0}}
+    remoteCold.effects.ENGINE_HARD_START_MODIFIER = marker
+    handler.apply(remoteCold, marker, handler)
+    stepFrame(remoteCold, 16, false)
+    equal(sentEvents[2].status, "ATTEMPT", "ask server before activating cold-only crank")
+    equal(marker.extraData.status, "IDLE", "waiting does not play a crank")
+    remoteCold:startMotor(true)
+    equal(remoteCold.nativeStartingCalls, 1, "honor native start ahead of effect replication")
+    equal(remoteCold.crankingLoops, nil, "remote driver hears no hard crank")
+    equal(remoteCold.catchSamples, nil, "remote driver hears no catch")
 
     -- 10c. Dedicated server (isClient = false, g_ignitionLockManager = nil, IgnitionLockState = nil)
     resetGlobals()
@@ -716,6 +883,17 @@ do
     equal(ADS_VehiclePerformance.syncIgnitionLockInput(serverV, true), false, "dedicated server sync is safe no-op")
     serverV:startMotor(false)
     equal(serverV.motorState, MotorState.STARTING, "dedicated server startMotor works with nil IgnitionLockState")
+    local remote = makeVehicle({isServer = true, isClient = false})
+    remote.spec_AdvancedDamageSystem.startButtonHeld = true
+    local hard = {value = 2, extraData = {status = "CRANKING", timer = 0}}
+    remote.effects.ENGINE_HARD_START_MODIFIER = hard
+    handler.apply(remote, hard, handler)
+    rolls = {0.5, 0.1}
+    runAdsTick(remote, 1200)
+    runAdsTick(remote, 800)
+    equal(#rolls, 1, "dedicated server samples once for client request")
+    equal(hard.extraData.status, "PASSED", "dedicated server finishes the timed crank")
+    equal(sentEvents[#sentEvents].status, "PASSED", "server publishes completion")
     IgnitionLockState = savedLockState
     g_client = savedClient
 

@@ -20,9 +20,9 @@ local M = ADS_MobileWorkshop
 -- game day and the vehicle ran at most ON_SITE_OPERATING_HOURS since) the
 -- next order starts right away without a fee. A vehicle scoped state module
 -- remembers the last finished mobile work.
--- A workshop type with the "quickFix" feature offers the quick fix of a
--- component fault (procedure type QUICK_FIX_COMPONENT): every active fault of
--- the component loses part of its breakdown progress, once per fault, for a
+-- A workshop type with the "quickFix" feature or own mobile staff at a stopped
+-- Field Service Skid offers the quick fix of a component fault. Each active
+-- fault of the component loses part of its breakdown progress, once per fault, for a
 -- share of the repair price. A vehicle scoped state module remembers the
 -- faults that already had their quick fix; the server forgets a fault once
 -- it is no longer active, so a new fault gets its own quick fix.
@@ -73,8 +73,19 @@ local function hasFieldService(ctx)
 end
 
 --- Whether the quick fix is offered by the workshop of this context.
-function M.isQuickFixOffered(ctx)
-    return isEnabled() and ADS_Workshop.hasFeature(ctx, M.QUICK_FIX_FEATURE)
+function M.isQuickFixOffered(ctx, vehicle)
+    if ctx == nil or not isEnabled() then
+        return false
+    end
+    if ADS_Workshop.hasFeature(ctx, M.QUICK_FIX_FEATURE) then
+        return true
+    end
+    if ctx.type == AdvancedDamageSystem.WORKSHOP.OWN_MOBILE and ADS_FieldServiceSkid ~= nil
+        and ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil then
+        local site = ADS_OwnWorkshop.getSite(vehicle or ctx.vehicle)
+        return site ~= nil and site.fieldServiceSkid ~= nil
+    end
+    return false
 end
 
 local function getGlobalPriceMultiplier()
@@ -306,6 +317,13 @@ end
 local QUICK_FIX = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT
 local REPAIR = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT
 
+ADS_Workshop.registerRule(M.QUICK_FIX_FEATURE, {priority = 20, check = function(ctx, vehicle, procedure)
+    if procedure ~= nil and procedure.type == QUICK_FIX and not M.isQuickFixOffered(ctx, vehicle) then
+        return false, "workshopFeatureMissing"
+    end
+    return true
+end})
+
 ADS_Maintenance.registerProcedureType(QUICK_FIX, {
     priority = 21,
     getCategory = function(procedure)
@@ -339,8 +357,7 @@ ADS_Maintenance.registerProcedureType(QUICK_FIX, {
             equipmentLevel = 1,
             serviceClass = "quickFix",
             operation = "repair",
-            trade = ADS_Workshop.TRADES.MECHANICAL,
-            features = {M.QUICK_FIX_FEATURE}
+            trade = ADS_Workshop.TRADES.MECHANICAL
         }
     end,
     -- A share of the repair price at the labor rate of this workshop and a

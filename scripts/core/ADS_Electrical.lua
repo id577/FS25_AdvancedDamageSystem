@@ -6,6 +6,8 @@
 -- with the same charge current and acceptance curve, at the ambient temperature.
 -- Consumer circuits share the existing current budget and expose terminal voltage
 -- to undervoltage states; the starter uses its prospective cranking voltage.
+-- Glow plugs and intake heaters draw from this bus only while powered, including
+-- partial intervals and the grid's maintenance pulses before cranking.
 -- Disconnected terminals isolate the installed battery from the vehicle bus
 -- and parked current draw while the battery keeps its charge and temperature model.
 -- Test Lab overrides run in the same electrical solve. They belong to the live
@@ -65,6 +67,10 @@ local function sanitizeNumber(value, fallback, minValue, maxValue)
     end
 
     return sanitized
+end
+
+local function getMissionTimeMs()
+    return (g_currentMission ~= nil and tonumber(g_currentMission.time)) or tonumber(g_time) or 0
 end
 
 -- Shared with the Test Lab. These factors isolate battery condition from
@@ -487,6 +493,8 @@ function M.initializeState(vehicle)
     spec.batteryCapacityAh = electricalConfig.BATTERY_NOMINAL_CAPACITY or 1
     spec.batteryTempC = M.DEFAULTS.BATTERY_TEMPERATURE
     spec.batteryTerminalsDisconnected = false
+    spec.glowPlugActive = false
+    spec.glowPlugReady = false
     spec.electricalLabOverrides = nil
     spec.batteryOpenCircuitVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.rawBatteryTerminalVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
@@ -757,7 +765,7 @@ end
 --                       INITIAL STREAM
 -- ----------------------------------------------------------
 
-function M.writeStream(vehicle, streamId)
+local function writeElectricalStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     streamWriteFloat32(streamId, sanitizeNumber(spec.batterySoc, M.DEFAULTS.BATTERY_SOC, 0, 1))
     streamWriteFloat32(streamId, sanitizeNumber(spec.batteryChargeAh, 0, 0, 10000))
@@ -779,7 +787,7 @@ function M.writeStream(vehicle, streamId)
     end
 end
 
-function M.readStream(vehicle, streamId)
+local function readElectricalStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.batterySoc = sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.BATTERY_SOC, 0, 1)
     spec.batteryChargeAh = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 10000)
@@ -811,6 +819,20 @@ function M.readStream(vehicle, streamId)
     spec.electricalLabOverrides = overrides
 end
 
+function M.writeStream(vehicle, streamId)
+    writeElectricalStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    streamWriteBool(streamId, spec.glowPlugActive == true)
+    if spec.glowPlugActive then streamWriteBool(streamId, spec.glowPlugReady == true) end
+end
+
+function M.readStream(vehicle, streamId)
+    readElectricalStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.glowPlugActive = streamReadBool(streamId)
+    spec.glowPlugReady = spec.glowPlugActive and streamReadBool(streamId)
+end
+
 -- ----------------------------------------------------------
 --                       UPDATE STREAM
 -- ----------------------------------------------------------
@@ -818,13 +840,13 @@ end
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
     local spec = vehicle.spec_AdvancedDamageSystem
     if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_electrical) ~= 0) then
-        M.writeStream(vehicle, streamId)
+        writeElectricalStream(vehicle, streamId)
     end
 end
 
 function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
-        M.readStream(vehicle, streamId)
+        readElectricalStream(vehicle, streamId)
     end
 end
 
@@ -1073,7 +1095,16 @@ local function getNominalCrankCurrentA(vehicle, spec)
         * starterCurrentScale
 end
 
-local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inactive)
+-- The maintenance pulse falls at the end of each period. Subtract cumulative
+-- on-times so a solve spanning any number of periods still bills exact ms.
+local function maintenanceOnMs(elapsed)
+    if elapsed <= 0 then return 0 end
+    local cfg = ADS_Config.COMPONENTS.INTAKE_HEATER
+    local interval, on = cfg.MAINTAIN_INTERVAL_MS, cfg.MAINTAIN_ON_MS
+    return math.floor(elapsed / interval) * on + math.max(elapsed % interval - (interval - on), 0)
+end
+
+local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inactive, dtS)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -1160,12 +1191,35 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
     crankingA = crankingA * (loadScales.starter or 1)
 
     local extraLoadA = getLabOverride(spec, "extraLoadA") or 0
+    local glowPlugA = 0
+    local glowCycle = not inactive and spec.glowPlugCycle or nil
+    if glowCycle ~= nil then
+        -- Charge only for elapsed preheat, including an early cutoff between
+        -- solves. The average demand goes through the normal source budget.
+        local now, elapsedMs = getMissionTimeMs(), dtS * 1000
+        local fromMs = math.max(now - elapsedMs, glowCycle.startedAt)
+        local endMs = glowCycle.startedAt + glowCycle.durationMs
+        -- READY on plugs is passive. On a grid the first crank permanently
+        -- cuts off maintenance pulses, even when a quick stop relights READY.
+        local untilMs = math.min(now, glowCycle.stoppedAt or now, glowCycle.intake and glowCycle.readyUntil or endMs)
+        local poweredMs = math.max(math.min(untilMs, endMs) - fromMs, 0)
+        if untilMs > endMs and untilMs > fromMs then
+            poweredMs = poweredMs + maintenanceOnMs(untilMs - endMs) - maintenanceOnMs(fromMs - endMs)
+        end
+        glowPlugA = glowCycle.currentA * poweredMs / elapsedMs
+        -- Preserve the final fractional load and let stored heat expire even
+        -- while running. The phase owner must publish cutoff before cleanup.
+        if not spec.glowPlugActive and glowCycle.coolUntil ~= nil and now >= glowCycle.coolUntil then
+            spec.glowPlugCycle = nil
+        end
+    end
     if not isMotorStarted and M.areBatteryTerminalsDisconnected(vehicle) then
         baseLoadA, lightsLoadA, cabFanA, winterHeaterA, pulseA, crankingA = 0, 0, 0, 0, 0, 0
         extraLoadA = 0
+        glowPlugA = 0
     end
 
-    local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA + extraLoadA
+    local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA + extraLoadA + glowPlugA
 
     -- Per-circuit demand for the consumer registry (ELECTRICAL.CONSUMERS).
     spec.loadComponentsA = spec.loadComponentsA or {}
@@ -1541,7 +1595,7 @@ local function buildBatteryContext(vehicle, dtS, inactive)
     spec.batteryTempC = sanitizeNumber(spec.batteryTempC, environmentTemp, -80, 85)
     local batteryTempC = getBatteryTemperatureC(spec)
     local capF, rintF = getBatteryTempFactors(batteryTempC)
-    local iLoads = sanitizeNumber(calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive), 0, 0, 10000)
+    local iLoads = sanitizeNumber(calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive, dtS), 0, 0, 10000)
 
     local nominalCapacityAh = sanitizeNumber(getBatteryNominalCapacityAh(spec),
         ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 1, 1, 10000)
@@ -1847,10 +1901,6 @@ M.isMobileChargerConnection = isMobileChargerConnection
 
 local MOTOR_STATE_STARTING = 3
 local MOTOR_STATE_ON = 4
-
-local function getMissionTimeMs()
-    return (g_currentMission ~= nil and tonumber(g_currentMission.time)) or tonumber(g_time) or 0
-end
 
 -- Remembers when the engine reached the running state, for the start gate.
 local function updateEngineStartClock(vehicle, spec)
@@ -2474,7 +2524,7 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
     local isMotorStarted = not inactive and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
     local environmentTemp = getEnvironmentTemperatureC(vehicle)
     local iLoads = sanitizeNumber(
-        calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive),
+        calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive, dtS),
         0,
         0,
         10000
