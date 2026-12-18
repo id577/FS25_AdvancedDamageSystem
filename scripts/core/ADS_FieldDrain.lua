@@ -9,6 +9,8 @@
 -- can also intercept a purchased waste drum through ADS_OilDrainCart.
 -- Their short pressure arc and the vertical catch column share the same
 -- gravity, launch direction and flight time as the visible pour stream.
+-- Each drain leaves one stain at the first spill, even if the hose moves
+-- or a container catches the rest. The server fixes its position and slope.
 -- Fluid spilled over a filler neck (manual refill past the overfill ceiling)
 -- leaves the same stain on the floor below the filler. A finished stain becomes
 -- a persistent ADS_Puddles stain (surface, game-time fade, savegame, MP sync).
@@ -19,6 +21,7 @@ local EFFECT_ID = "FIELD_DRAIN"
 local SPILL_EFFECT_ID = "OVERFILL_SPILL"
 local SPILL_SLOT_PREFIX = "spill:"
 local PUDDLE_ASSET = "effects/fieldDrain/puddle.i3d"
+local SPILL_EPSILON = 0.000001
 local modDirectory = g_currentModDirectory
 local serverFlows, pendingPlugs, clientFlows = {}, {}, {}
 local serverSpills = {}
@@ -240,11 +243,18 @@ function M.finishPlugServer(vehicle, key, player)
     return startFlow(vehicle, key, player)
 end
 
-local function leaveStainServer(key, liters, flowSerial, x, y, z, cartDrop)
-    if ADS_Puddles == nil or liters < getConfig().PUDDLE_MIN_LITERS then return end
-    local stainX, floorY, stainZ, nx, ny, nz, object = M.getStainPlacement(x, y, z, cartDrop)
-    if stainX ~= nil then
-        ADS_Puddles.addServer(key, stainX, floorY, stainZ, nx, ny, nz, object, liters, flowSerial)
+local function captureStainPlacement(flow, x, y, z, cartDrop)
+    flow.stainX, flow.stainY, flow.stainZ, flow.stainNX, flow.stainNY, flow.stainNZ, flow.stainObject =
+        M.getStainPlacement(x, y, z, cartDrop)
+end
+
+local function leaveStainServer(flow, x, y, z, cartDrop)
+    if ADS_Puddles == nil or flow.spilled < getConfig().PUDDLE_MIN_LITERS then return end
+    -- Filler overflow and drains with no valid initial floor still resolve at closure.
+    if flow.stainX == nil then captureStainPlacement(flow, x, y, z, cartDrop) end
+    if flow.stainX ~= nil then
+        ADS_Puddles.addServer(flow.key, flow.stainX, flow.stainY, flow.stainZ, flow.stainNX, flow.stainNY,
+            flow.stainNZ, flow.stainObject, flow.spilled, flow.serial)
     end
 end
 
@@ -256,7 +266,7 @@ local function finishFlow(vehicle, flow)
         syncFlow(vehicle, flow, false)
         ADS_ConsumableActionEvent.refreshDialogs(vehicle)
     end
-    leaveStainServer(flow.key, flow.spilled, flow.serial, flow.x, flow.y, flow.z, flow.cartDrop)
+    leaveStainServer(flow, flow.x, flow.y, flow.z, flow.cartDrop)
 end
 
 --- Server: the plug was screwed back in - the drain stops with what has run
@@ -287,7 +297,12 @@ local function stepFlow(vehicle, flow, config)
     updateOutlet(vehicle, flow)
     local cart = updateReceiver(flow)
     local captured = cart ~= nil and ADS_OilDrainCart.collectStreamServer(cart, flow.key, drained, flow.receiverIndex) or 0
-    flow.spilled = flow.spilled + math.max(drained - captured, 0)
+    local previousSpill = flow.spilled
+    flow.spilled = previousSpill + math.max(drained - captured, 0)
+    if previousSpill <= SPILL_EPSILON and flow.spilled > SPILL_EPSILON and ADS_Puddles ~= nil then
+        -- Ignore fill-unit rounding and resolve any overflowing lip before it moves.
+        captureStainPlacement(flow, flow.x, flow.y, flow.z, flow.cartDrop)
+    end
     flow.remaining = flow.remaining - drained
     return not emptying and flow.remaining > 0.000001
 end
@@ -337,7 +352,7 @@ local function updateServerSpills(dt, config)
                     local filler = ADS_ServicePoints.getFluidAccessOffset(vehicle, key)
                     if filler ~= nil then
                         local x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, filler)
-                        leaveStainServer(key, spill.spilled, spill.serial, x, y, z, 0)
+                        leaveStainServer(spill, x, y, z, 0)
                     end
                 end
             elseif spill.syncElapsed >= config.SYNC_MS then
@@ -413,6 +428,14 @@ function M.getStainRadius(liters)
         config.PUDDLE_MIN_RADIUS + math.sqrt(math.max(tonumber(liters) or 0, 0)) * config.PUDDLE_RADIUS_PER_ROOT_LITER)
 end
 
+--- Client: use the same surface offset and orientation for new and adopted stains.
+function M.setStainPlacement(node, x, floorY, z, nx, ny, nz)
+    local offset = getConfig().PUDDLE_SURFACE_OFFSET
+    setTranslation(node, x + nx * offset, floorY + ny * offset, z + nz * offset)
+    -- Local Y follows the surface normal; local Z lies along the surface.
+    setDirection(node, -nx * nz, -ny * nz, 1 - nz * nz, nx, ny, nz)
+end
+
 --- Client: a stain node lying on the floor at x, floorY, z (surface normal nx, ny, nz).
 function M.createStainNode(key, x, floorY, z, nx, ny, nz)
     local template = getPuddleTemplate(key)
@@ -420,10 +443,7 @@ function M.createStainNode(key, x, floorY, z, nx, ny, nz)
     local node = clone(template, false, false, false)
     if node == nil or node == 0 then return nil end
     link(getRootNode(), node)
-    local offset = getConfig().PUDDLE_SURFACE_OFFSET
-    setTranslation(node, x + nx * offset, floorY + ny * offset, z + nz * offset)
-    -- Local Y follows the surface normal; local Z lies along the surface.
-    setDirection(node, -nx * nz, -ny * nz, 1 - nz * nz, nx, ny, nz)
+    M.setStainPlacement(node, x, floorY, z, nx, ny, nz)
     setVisibility(node, true)
     setPuddleAlpha(node, 1)
     return node
@@ -575,7 +595,7 @@ function M.updateClient(dt)
                 flow.key, config.STREAM_RADIUS,
                 flow.hose and ADS_Config.SERVICE_POINTS.DRAIN_HOSE.EXIT_SPEED or 0, dt, false, drop,
                 flow.hose and ADS_Config.SERVICE_POINTS.DRAIN_HOSE.ARC_TIME or nil)
-            if flow.x ~= nil and flow.liters > 0.000001 and (not flowing or flow.stream.head >= drop) then
+            if flow.x ~= nil and flow.liters > SPILL_EPSILON and (not flowing or flow.stream.head >= drop) then
                 if flow.puddle == nil and not flow.puddleTried then addPuddle(flow) end
                 flow.visibleLiters = flow.visibleLiters + (flow.liters - flow.visibleLiters) * math.min(dt / config.SYNC_MS, 1)
                 sizePuddle(flow, config)

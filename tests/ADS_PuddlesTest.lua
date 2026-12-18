@@ -5,6 +5,7 @@ g_currentModName, g_time = "ADS_TEST", 0
 dofile("scripts/ADS_Config.lua")
 g_currentModDirectory = ""
 dofile("scripts/core/ADS_Puddles.lua")
+dofile("scripts/core/ADS_FieldDrain.lua")
 
 local config = ADS_Config.SERVICE_POINTS.FIELD_DRAIN
 local function near(a, b, message) assert(math.abs(a - b) < 0.0001, message .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
@@ -31,13 +32,17 @@ local function setGameHours(hours)
     g_currentMission.environment.dayTime = (hours % 24) * 3600000
 end
 
--- Rendering is ADS_FieldDrain's; count the nodes it is asked for.
+-- Keep real stain placement while tracking the nodes and their transforms.
 local created, deleted, sizes, alphas = 0, 0, {}, {}
 local radii = {}
 local liveFlows = {}
+local positions, normals = {}, {}
+function setTranslation(node, x, y, z) positions[node] = {x, y, z} end
+function setDirection(node, _, _, _, nx, ny, nz) normals[node] = {nx, ny, nz} end
 ADS_FieldDrain = {
     getStainRadius = function(liters) return 0.07 + math.sqrt(liters) * 0.1 end,
     createStainNode = function() created = created + 1; return 1000 + created end,
+    setStainPlacement = ADS_FieldDrain.setStainPlacement,
     setStainSize = function(node, liters, radius) sizes[node], radii[node] = liters, radius end,
     setStainAlpha = function(node, alpha) alphas[node] = alpha end,
     hasClientFlow = function(flowSerial) return liveFlows[flowSerial] == true end
@@ -156,16 +161,24 @@ ADS_Puddles.receiveUpsert({id = 1, key = "motorOil", x = 0, y = 0, z = 0, nx = 0
     liters = 1, surface = "DIRT", progress = 0}, 7)
 assert(created == 0, "the stream's own stain is awaited while it still falls")
 liveFlows[7] = nil
+positions[555] = {1, 0, 0}
 ADS_Puddles.onFlowFinished(7, 555)
 assert(ADS_Puddles.getClientPuddle(1).node == 555 and created == 0, "the finished stream hands its stain over")
+near(positions[555][1], 0, "the visible stain moves to the server's wash target")
 -- The other order: the stream ends before the server stain arrives.
+positions[556] = {4, 0, 0}
 ADS_Puddles.onFlowFinished(8, 556)
-ADS_Puddles.receiveUpsert({id = 2, key = "motorOil", x = 3, y = 0, z = 0, nx = 0, ny = 1, nz = 0,
+ADS_Puddles.receiveUpsert({id = 2, key = "motorOil", x = 3, y = 0.2, z = 1, nx = 0, ny = 0.8, nz = 0.6,
     liters = 1, surface = "DIRT", progress = 0}, 8)
 assert(ADS_Puddles.getClientPuddle(2).node == 556 and created == 0, "an orphan stain is adopted later")
+local offset = config.PUDDLE_SURFACE_OFFSET
+for index, expected in ipairs({3, 0.2 + 0.8 * offset, 1 + 0.6 * offset}) do
+    near(positions[556][index], expected, "the adopted stain sits just above the server's surface")
+    near(normals[556][index], ({0, 0.8, 0.6})[index], "the adopted stain follows the server's slope")
+end
 -- A merge into an older stain drops the new node.
 ADS_Puddles.onFlowFinished(9, 557)
-ADS_Puddles.receiveUpsert({id = 2, key = "motorOil", x = 3, y = 0, z = 0, nx = 0, ny = 1, nz = 0,
+ADS_Puddles.receiveUpsert({id = 2, key = "motorOil", x = 3, y = 0.2, z = 1, nx = 0, ny = 0.8, nz = 0.6,
     liters = 2, surface = "DIRT", progress = 0}, 9)
 assert(ADS_Puddles.getClientPuddle(2).node == 556 and deleted == 1 and sizes[556] == 2,
     "a merged stain grows the older node and drops the new one")
@@ -260,6 +273,17 @@ washFor(interval)
 near(coolant.washedMs, interval, "a stale aim report cannot continue washing")
 washFor(duration - interval, ray)
 assert(#ADS_Puddles.getServerPuddles() == 0, "the same wash duration applies to coolant")
+ADS_Puddles.reset()
+
+-- A remote player aims at the visible stain immediately after closing the hose.
+-- The first drop on that client was a metre away from the server's first drop.
+positions[559] = {1, 0, 0}
+ADS_Puddles.onFlowFinished(11, 559)
+oil = ADS_Puddles.addServer("motorOil", 0, 0, 0, 0, 1, 0, g_terrainNode, 1, 11)
+local visible = positions[ADS_Puddles.getClientPuddle(oil.id).node]
+washFor(duration, {visible[1], 1.5, visible[3], 0, -1, 0})
+assert(#ADS_Puddles.getServerPuddles() == 0 and ADS_Puddles.getClientPuddle(oil.id) == nil,
+    "washing the displayed spot clears the spill without a join snapshot")
 ADS_Puddles.reset()
 
 -- Parked leaks share the stain and wash protocol. Interpolate growth on the

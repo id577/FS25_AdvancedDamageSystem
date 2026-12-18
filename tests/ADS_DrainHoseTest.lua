@@ -262,5 +262,35 @@ for _, target in ipairs({{0, 0.1, -0.85}, {0.25, 0.6, -1}, {-0.2, 1, -0.7}}) do
     assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
 end
 
-print("Drain hose lifecycle, collection, R return and canister audio passed")
+-- One stationary combine, one uninterrupted drain. The operator first fills
+-- a drum, spills at two different points, then finishes back over the drum.
+dofile("scripts/core/ADS_Puddles.lua")
+local targetZ = -1
+raycastAll = function(_, _, _, _, _, _, maximum, callback, probe)
+    if maximum == ADS_Config.SERVICE_POINTS.DRAIN_HOSE.AIM_MAX_DISTANCE then
+        probe[callback](probe, 10, 0, 0.1, targetZ, math.sqrt(1.5^2 + targetZ^2))
+    end
+end
+local function aimAndDrain(z, overDrum)
+    targetZ, receiver = z, overDrum
+    local distance = math.sqrt(1.5^2 + z^2)
+    aimDirection = {0, -1.5 / distance, z / distance}
+    hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS)
+    ADS_FieldDrain.updateServer(500)
+end
+stock = 10
+assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+hose = completeLoad()
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+aimAndDrain(-1, true)
+aimAndDrain(-1.7, false)
+aimAndDrain(-0.7, false)
+aimAndDrain(-1, true)
+assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+local stains = ADS_Puddles.getServerPuddles()
+assert(#stains == 1 and math.abs(stains[1].liters - 1) < 1e-6, "only uncaught oil contributes to the stain")
+assert(math.abs(stains[1].z + 1.7) < 1e-6, "the first spill anchors the stain even after moving back to a drum")
+assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+
+print("Drain hose lifecycle, collection, spill placement, R return and canister audio passed")
 

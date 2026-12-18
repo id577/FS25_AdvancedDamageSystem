@@ -18,6 +18,7 @@ Changelog 0.13.1.0:
 - Expanded the field service station with mobile workshop tools and updated its model.
 - Improved vehicle summary and dashboard status displays.
 - Fixed Tri-Wall pallet collisions and power post placement on some solid surfaces.
+- Fixed drain hose spills that could only be washed away after reconnecting in multiplayer.
 
 Changelog 0.13.0.3:
 - Stone impacts are now audible on implements. Each player can adjust the volume or mute them.
@@ -332,6 +333,7 @@ Changelog 0.13.1.0:
 - Feldservicestation um Werkzeuge der mobilen Werkstatt erweitert und ihr Modell aktualisiert.
 - Fahrzeugübersicht und Statusanzeige im Armaturenbrett verbessert.
 - Kollision der Tri-Wall-Palette und Platzierung von Steckdosensäulen auf einigen festen Oberflächen korrigiert.
+- Flecken vom Ablassen per Schlauch lassen sich im Mehrspielermodus jetzt ohne erneutes Verbinden abwaschen.
 
 Changelog 0.13.0.3:
 - Steinschläge an Anbaugeräten sind jetzt hörbar. Jeder Spieler kann die Lautstärke anpassen oder den Ton ausschalten.
@@ -639,6 +641,7 @@ Changelog 0.13.1.0:
 - La station de service mobile dispose des outils de l’atelier mobile et son modèle a été actualisé.
 - Amélioration du récapitulatif du véhicule et des messages du tableau de bord.
 - Correction des collisions de la palette Tri-Wall et du placement des bornes électriques sur certaines surfaces solides.
+- En multijoueur, les taches laissées par le tuyau de vidange peuvent désormais être nettoyées sans se reconnecter.
 
 Changelog 0.13.0.3:
 - Les chocs de pierres sur les outils sont désormais audibles. Chaque joueur peut régler le volume ou couper le son.
