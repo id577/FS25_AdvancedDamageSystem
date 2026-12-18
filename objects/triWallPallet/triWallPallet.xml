@@ -40,10 +40,10 @@
 
     <!-- Written by the GIANTS Blender exporter ("Update XML on Export") from ADS_TriWall_Pallet.blend. -->
     <i3dMappings>
-        <i3dMapping id="dynamicMountTrigger" node="0>11" />
-        <i3dMapping id="tensionBeltNode" node="0>18" />
-        <i3dMapping id="triWallCompartment1" node="0>19" />
-        <i3dMapping id="triWallCompartment2" node="0>20" />
-        <i3dMapping id="triWallLoadTrigger" node="0>21" />
+        <i3dMapping id="dynamicMountTrigger" node="0>1" />
+        <i3dMapping id="tensionBeltNode" node="0>7" />
+        <i3dMapping id="triWallCompartment1" node="0>8" />
+        <i3dMapping id="triWallCompartment2" node="0>9" />
+        <i3dMapping id="triWallLoadTrigger" node="0>10" />
     </i3dMappings>
 </vehicle>

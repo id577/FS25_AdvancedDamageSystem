@@ -13,6 +13,7 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.1.0:
+- Fixed Tri-Wall pallet collisions on some solid surfaces.
 - The tuning row in the vehicle summary groups engine and transmission settings separately from equipment. Green badges mark active upgrades.
 - Smoothed the edges of small icons in the vehicle summary.
 - The Field Service Station now has the same tools as the mobile workshop. Its 3D model has been updated to reflect the new equipment.
@@ -332,6 +333,7 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.1.0:
+- Kollision der Tri-Wall-Palette auf einigen festen Oberflächen korrigiert.
 - Die Tuning-Zeile in der Fahrzeugübersicht zeigt Motor- und Getriebeeinstellungen getrennt von der Ausstattung. Aktive Verbesserungen sind grün hinterlegt.
 - Die Kanten der kleinen Symbole in der Fahrzeugübersicht wurden geglättet.
 - Die Feldservicestation verfügt jetzt über denselben Werkzeugsatz wie die mobile Werkstatt. Das 3D-Modell wurde an die neue Ausstattung angepasst.
@@ -644,6 +646,7 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.1.0:
+- Correction des collisions de la palette Tri-Wall sur certaines surfaces solides.
 - La ligne « Réglage » du récapitulatif du véhicule sépare les réglages moteur et transmission des équipements. Les améliorations actives apparaissent sur fond vert.
 - Lissage des contours des petites icônes du récapitulatif du véhicule.
 - La station de service mobile dispose désormais des mêmes outils que l’atelier mobile. Son modèle 3D a été mis à jour pour refléter ce nouvel équipement.
