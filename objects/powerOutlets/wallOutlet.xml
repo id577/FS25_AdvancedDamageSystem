@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<placeable type="adsPowerOutlet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
+    <storeData>
+        <name>$l10n_ads_outlet_wall_name</name>
+        <functions>
+            <function>$l10n_ads_outlet_wall_function</function>
+        </functions>
+        <image>images/pictures/store/wallOutlet.dds</image>
+        <price>90</price>
+        <dailyUpkeep>0</dailyUpkeep>
+        <canBeSold>true</canBeSold>
+        <showInStore>true</showInStore>
+        <lifetime>1000</lifetime>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>PLACEABLE</species>
+        <category>placeableMisc</category>
+        <brush>
+            <type>placeable</type>
+            <category>buildings</category>
+            <tab>tools</tab>
+        </brush>
+    </storeData>
+
+    <base>
+        <filename>objects/powerOutlets/wallOutletPlaceable.i3d</filename>
+    </base>
+
+    <placement useRandomYRotation="false" useManualYRotation="false" alignToWorldY="true">
+        <sounds>
+            <place template="smallImp" pitchScale="1.6"/>
+        </sounds>
+    </placement>
+
+    <powerOutlet wallMounted="true" plugMount="plugMount" lid="outletLid" plug="plug" cableAttach="cableAttach"
+                 endPlug="endPlug" endCableAttach="endCableAttach"/>
+
+    <i3dMappings>
+        <i3dMapping id="plugMount" node="0>0|3"/>
+        <i3dMapping id="outletLid" node="0>0|2"/>
+        <i3dMapping id="plug" node="0>0|3|0"/>
+        <i3dMapping id="cableAttach" node="0>0|3|0|0"/>
+        <i3dMapping id="endPlug" node="0>1"/>
+        <i3dMapping id="endCableAttach" node="0>1|0"/>
+    </i3dMappings>
+</placeable>

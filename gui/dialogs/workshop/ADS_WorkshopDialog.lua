@@ -2042,6 +2042,16 @@ local function isCallOut(dialog)
     return dialog.callOut == true
 end
 
+local function bindWorkshopSite(dialog, vehicle, point)
+    dialog.workshopSite = point ~= nil and ADS_Workshop.getWorkshopSite(vehicle, point) or nil
+    dialog.workshopSitePoint = dialog.workshopSite ~= nil and point or nil
+    dialog.workshopSiteKey = ADS_Workshop.getSiteKey(dialog.workshopSite)
+    dialog.workshopSiteType = dialog.workshopSite ~= nil
+        and ADS_Workshop.getSiteType(dialog.workshopSite, point) or nil
+    dialog.workshopSiteEditable = dialog.workshopSiteKey ~= nil
+        and ADS_Workshop.checkSiteTypeChange(vehicle, dialog.workshopSiteKey, vehicle:getOwnerFarmId())
+end
+
 --- options.callOut: the emergency call of the hired mobile workshop from the
 --- pre-shift inspection (with workshopType MOBILE). A listed UEY vehicle
 --- opens too: its quotes allow inspections only (ADS_UsedVehicles).
@@ -2070,13 +2080,7 @@ function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint, options)
     elseif point == nil and workshopType == AdvancedDamageSystem.WORKSHOP.PLAYER then
         point = ADS_OwnWorkshop.getSite(vehicle)
     end
-    dialog.workshopSite = point ~= nil and ADS_Workshop.getWorkshopSite(vehicle, point) or nil
-    dialog.workshopSitePoint = dialog.workshopSite ~= nil and point or nil
-    dialog.workshopSiteKey = ADS_Workshop.getSiteKey(dialog.workshopSite)
-    dialog.workshopSiteType = dialog.workshopSite ~= nil
-        and ADS_Workshop.getSiteType(dialog.workshopSite, point) or nil
-    dialog.workshopSiteEditable = dialog.workshopSiteKey ~= nil
-        and ADS_Workshop.checkSiteTypeChange(vehicle, dialog.workshopSiteKey, vehicle:getOwnerFarmId())
+    bindWorkshopSite(dialog, vehicle, point)
     if workshopType == nil and dialog.workshopSiteType ~= nil then
         dialog.workshopType = dialog.workshopSiteType
     end
@@ -2226,6 +2230,24 @@ function ADS_WorkshopDialog:applyWorkshopType(workshopType)
 end
 
 function ADS_WorkshopDialog:refreshWorkshopSiteType()
+    -- Another player may deploy, fold or drive off with the station while
+    -- this vehicle's self-service window is open. Keep running orders intact.
+    local types = AdvancedDamageSystem.WORKSHOP
+    local previous = self.workshopSitePoint
+    local wasSkid = previous ~= nil and previous.fieldServiceSkid ~= nil
+    local inField = self.workshopSite == nil and self.workshopType == types.PLAYER
+    if (wasSkid or (inField and ADS_FieldServiceSkid ~= nil and next(ADS_FieldServiceSkid.getWorkshopStations()) ~= nil))
+        and ADS_OwnWorkshop ~= nil and not self.workOrderRequestPending and getRunningWorkOrder(self.vehicle) == nil then
+        local point = ADS_OwnWorkshop.getSite(self.vehicle)
+        if point ~= previous and (wasSkid or (point ~= nil and point.fieldServiceSkid ~= nil)) then
+            bindWorkshopSite(self, self.vehicle, point)
+            if self.workshopType ~= self.workshopSiteType then self.workshopType = types.PLAYER end
+            ADS_WorkshopDialog.resolveExecutor(self, self.vehicle)
+            self:setupExecutorControls()
+            self:applyWorkshopType(self.workshopType)
+            return
+        end
+    end
     if self.workshopSite == nil then
         return
     end
@@ -4059,13 +4081,6 @@ local TOOLTIP_REASON_ACTIONS = {
     workshopMaintainabilityTooLow = "workshop", contractNotAuthorized = "contract", vehicleForSale = "sale"
 }
 
--- These order refusals describe equipment already on the vehicle.
-local ADDITIONAL_WORK_INSTALLED_REASONS = {
-    additionalWorkAlreadyActive = true,
-    additionalWorkAirFactoryFitted = true,
-    additionalWorkAutoThrottleFactoryFitted = true
-}
-
 local COMPONENT_PROCEDURE_WARNING_KEYS = {
     componentNotRepairable = "ads_ws_tip_block_component_not_repairable",
     componentTooWorn = "ads_ws_tip_block_component_worn",
@@ -4120,7 +4135,7 @@ local function getProcedureTooltip(self, row, hoverKind)
         end
     end
     local warning
-    if reason ~= nil and (card == nil or not ADDITIONAL_WORK_INSTALLED_REASONS[reason]) then
+    if reason ~= nil and (card == nil or not ADS_Maintenance.isAdditionalWorkInstalledReason(reason)) then
         warning = quote ~= nil and not quote.allowed and getWorkshopBlockReason(self, quote)
             or ADS_Workshop.formatReason(reason, args)
         if args ~= nil and args.labelKey ~= nil then warning = g_i18n:getText(args.labelKey) end
@@ -4428,7 +4443,7 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
         unavailableReason, unavailableArgs =
             ADS_Maintenance.getAdditionalWorkUnavailableReason(self.vehicle, definition.id)
     end
-    local active = ADDITIONAL_WORK_INSTALLED_REASONS[unavailableReason] == true
+    local active = (unavailableReason ~= nil and ADS_Maintenance.isAdditionalWorkInstalledReason(unavailableReason))
         or (definition ~= nil and ADS_Maintenance ~= nil
             and ADS_Maintenance.isAdditionalWorkActive ~= nil
             and ADS_Maintenance.isAdditionalWorkActive(self.vehicle, definition.id) == true)
@@ -5338,15 +5353,8 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         self.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
     end
 
+    ADS_VehicleSummaryTooltip.loadIcons(self)
     local icons = {
-        {self.vehicleValueIcon, "workshop_total_cost.dds"},
-        {self.vehicleAgeIcon, "workshop_log_date.dds"},
-        {self.operatingHoursIcon, "workshop_log_hours.dds"},
-        {self.serviceIntervalIcon, "workshop_service_interval_monochrome.dds"},
-        {self.conditionIcon, "workshop_overview.dds"},
-        {self.reliabilityIcon, "workshop_vehicle_reliability.dds"},
-        {self.maintainabilityIcon, "workshop_vehicle_maintainability.dds"},
-        {self.lastInspectionIcon, "workshop_log_date.dds"},
         {self.overviewTitleIcon, "badge_recommendations.dds"},
         {self.maintenanceTitleIcon, "badge_maintenance.dds"},
         {self.repairTitleIcon, "badge_repair.dds"},

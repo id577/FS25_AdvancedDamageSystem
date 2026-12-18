@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Napełnij stację serwisową z beczek"/>
         <text name="input_ADS_FULL_THROTTLE" text="Pełny gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Regulacja ograniczenia gazu (kółko myszy)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Podgrzej silnik Diesla"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Włącz świece żarowe"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Podgrzej powietrze dolotowe"/>
+        <text name="ads_glow_plug_temperature" text="Podgrzewanie jest potrzebne, gdy temperatura silnika spadnie poniżej %d °C."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="GOTOWE"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Przedmuch chłodnicy (przytrzymaj)"/>
         <text name="ads_throttle_zero_warning" text="Gaz ograniczony do 0%.&#10;Przytrzymaj lewy Alt i przewiń kółko myszy w górę, aby zwiększyć limit."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Ograniczenie gazu"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Ukrywa wskaźnik obciążenia silnika pod kontrolką silnika na prędkościomierzu. Ustawienie osobiste."/>
         <text name="ads_hudShowLightSymbols_label" text="Pokaż Symbole Świateł"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Wyświetla po lewej stronie łuku wskaźników pasek z kierunkowskazami, światłami mijania i drogowymi, lampami roboczymi i kogutem. Ustawienie osobiste."/>
+        <text name="ads_settings_section_sound" text="Dźwięk"/>
+        <text name="ads_operationSoundVolume_label" text="Głośność pracy narzędzi"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Reguluje głośność dźwięków ADS wydawanych przez narzędzia, np. przy uderzeniu w kamienie. Wartość 0% je wycisza. Ustawienie osobiste."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Wartości Zamiast Zgaszonych Kontrolek"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Gdy kontrolka nie świeci, jej wartość (obciążenie, temperatura, napięcie) jest wyświetlana w większym rozmiarze na środku pola zamiast ikony. Gdy kontrolka się zapala, ikona i wartość wracają na swoje miejsca. Ustawienie osobiste."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Warsztat Dealera 24/7"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="wydajność alternatora spada i może pojawić się szum łożyska. Akumulator ładuje się wolniej; przy dużym poborze może się rozładowywać nawet przy pracującym silniku."/>
         <text name="ads_ws_tip_component_alternator_failure" text="wydajność spada bardziej i występują chwilowe przerwy ładowania. Przy pełnej awarii alternator przestaje wytwarzać prąd, a odbiorniki zużywają zapas akumulatora. Jego rozładowanie powoduje problemy z zasilaniem i ponownym rozruchem. Niskie napięcie może zapalić kontrolkę akumulatora."/>
         <text name="ads_ws_tip_component_alternator_service" text="wyłączaj zbędne odbiorniki. Głęboko rozładowany akumulator najlepiej wcześniej naładować zewnętrzną ładowarką. Przy przerwach ładowania wykonaj przegląd: alternator wymaga naprawy lub wymiany; ładowanie akumulatora tylko tymczasowo uzupełnia energię."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Ułatwiają zapłon paliwa w zimnym silniku Diesla. Poniżej 5 °C włącz podgrzewanie świec i uruchom silnik, gdy pojawi się napis GOTOWE."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="About [b]%s heating cycles[/b] for a new original set at the current settings."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Każde włączenie zużywa jeden cykl. Przy wcześniejszym rozruchu pomaga tylko zgromadzone już ciepło. Po zakończeniu grzania napis GOTOWE jest widoczny przez 5 sekund, a świece nie pobierają już prądu."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Repeating a cycle while the plugs are hot adds stress. Worn or faulty injectors can damage them while running."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Worn plugs heat more slowly and make cold starts harder."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Failed plugs draw less current. If the whole set fails, preheating no longer helps."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Check the battery and injectors. Replace the whole set. Repairs and quick fixes are unavailable."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Ogrzewa powietrze dolotowe, ułatwiając rozruch zimnego silnika Diesla. Poniżej 5 °C włącz podgrzewanie i uruchom silnik, gdy pojawi się napis GOTOWE."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="Około [b]%s cykli grzania[/b] dla nowego oryginalnego podgrzewacza przy obecnych ustawieniach."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Każde włączenie zużywa jeden cykl. Podczas grzania podgrzewacz pobiera do 135 A. Pozostaje gotowy przez maksymalnie 10 sekund, pobierając prąd z przerwami. Zasilanie odłącza się przy włączeniu rozrusznika lub po upływie tego czasu. Pozostałe ciepło zanika w ciągu 10 sekund."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="Podgrzewacz nie zużywa się, gdy nie pracuje."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="Podgrzewacz nie zużywa się, gdy nie pracuje."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="Ponowne włączenie gorącego podgrzewacza zwiększa jego obciążenie."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="Zużyty podgrzewacz nagrzewa powietrze wolniej i słabiej wspomaga zimny rozruch."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="Uszkodzony podgrzewacz pobiera mniej prądu i grzeje słabiej. Przy całkowitej awarii podgrzewanie przestaje działać."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Sprawdź akumulator. W razie awarii wymień podgrzewacz. Naprawa ani doraźne usunięcie usterki nie są dostępne."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Obraca silnik podczas rozruchu."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="Przy obecnych ustawieniach około [b]%s krótkich prób rozruchu[/b] dla nowej oryginalnej części w warunkach bazowych. Zapas trwałości zużywają głównie próby rozruchu, a nie motogodziny pracującego silnika."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Zużywa się przy każdej faktycznej próbie włączenia, nawet jeśli silnik nie zapali. Po uruchomieniu silnika rozrusznik nie uczestniczy w jego pracy."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Na otwartym postoju niewielkie zużycie utrzymuje się nawet przy wyłączonym silniku; przechowywanie pod dachem przed nim chroni."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Na postoju z wyłączonym silnikiem nie występuje zużycie, również na otwartej przestrzeni."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="niedostateczne smarowanie, duże obciążenie zwłaszcza przed rozgrzaniem, praca pod obciążeniem przy zbyt niskich obrotach, brudny filtr powietrza, osady i przegrzanie przyspieszają utratę zasobu i narastanie stresu."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="duże zużycie zwiększa pobór oleju silnikowego i dymienie oraz zmniejsza moc silnika."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="duże zużycie zwiększa pobór oleju silnikowego i dymienie oraz zmniejsza moc silnika. Zużyty silnik Diesla potrzebuje więcej czasu na rozruch na zimno."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="nasilają się dymienie i stuki, rośnie spalanie paliwa, rozruch staje się trudniejszy i pojawiają się przerwy w oddawaniu mocy. Poważna usterka może całkowicie zatrzymać silnik."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="kontroluj poziom i stan oleju, wymieniaj olej i filtr na czas, rozgrzewaj silnik przed obciążeniem i unikaj przegrzewania. Przy dymieniu, stukach lub utracie mocy wykonaj diagnostykę z demontażem. Zespół można naprawić lub wymienić; szybka naprawa nie jest dostępna."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Uszczelnia komory spalania i steruje dopływem powietrza oraz odpływem spalin."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternator pod dużym obciążeniem"/>
         <text name="ads_tutorial_alternator_load_message" text="Głęboko rozładowany akumulator sprawia, że alternator pracuje blisko granicy możliwości, zwłaszcza na niskich obrotach. Przyspiesza to jego zużycie.&#10;&#10;Podnieś nieco obroty silnika, aby zmniejszyć obciążenie. Jeszcze lepiej: doładuj akumulator prostownikiem rozruchowym."/>
         <text name="ads_tutorial_hard_start_title" text="Trudny rozruch"/>
-        <text name="ads_tutorial_hard_start_message" text="Uruchomienie silnika w %s jest utrudnione. Możliwe przyczyny to słaby akumulator, ujemne temperatury albo zużycie lub awaria któregoś podzespołu pojazdu. Aby uruchomić silnik, przytrzymaj przycisk zapłonu. Pamiętaj: długie kręcenie rozrusznikiem przyspiesza jego zużycie."/>
+        <text name="ads_tutorial_hard_start_message" text="Silnik %s trudno uruchomić. Przyczyną może być zimny silnik, słaby akumulator, zużycie lub awaria. Jeśli dostępne jest podgrzewanie, włącz je i poczekaj, aż pojawi się napis GOTOWE. Przytrzymaj przycisk rozruchu. Długie próby przyspieszają zużycie rozrusznika."/>
         <text name="ads_tutorial_critical_failure_title" text="Krytyczna awaria"/>
         <text name="ads_tutorial_critical_failure_message" text="No cóż, to pech. Twój %s nie może już poruszać się o własnych siłach. Jeśli pojazd ma wystarczającą łatwość serwisowania, warsztat mobilny może tymczasowo usunąć usterkę, żebyś dojechał do warsztatu na pełną naprawę. Wybierz „Holowanie” w menu kołowym pojazdu, aby przewieźć go do dilera lub warsztatu gospodarstwa."/>
         <text name="ads_tutorial_heavy_lift_title" text="Zbyt ciężki osprzęt"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Poślizg kół"/>
         <text name="ads_tutorial_wheel_slip_message" text="Wygląda na to, że koła mocno się ślizgają. Może właśnie utknąłeś i nie masz nastroju na porady, ale zapamiętaj jedno: poślizg kół to jeden z najbardziej destrukcyjnych czynników dla przekładni i znacząco przybliża następną wizytę w warsztacie."/>
         <text name="ads_tutorial_battery_low_title" text="Słaby akumulator"/>
-        <text name="ads_tutorial_battery_low_message" text="Wygląda na to, że akumulator maszyny jest prawie rozładowany. Może to być spowodowane długim postojem, zimną pogodą, zużyciem akumulatora lub usterką elektryczną.&#10;&#10;Jeśli silnik nie uruchomi się, odpal maszynę z innego pojazdu przy pomocy przewodów rozruchowych, użyj prostownika rozruchowego albo wymień akumulator.&#10;&#10;Przy dłuższym postoju odłącz klemy w kołowym podmenu ustawień pojazdu, aby akumulator się nie rozładował. Podłącz je ponownie przed uruchomieniem silnika."/>
+        <text name="ads_tutorial_battery_low_message" text="Napięcie na rozruszniku może być zbyt niskie, aby uruchomić silnik. Może to być spowodowane długim postojem, zimną pogodą, zużyciem akumulatora lub usterką elektryczną.&#10;&#10;Jeśli silnik nie uruchomi się, odpal maszynę z innego pojazdu przy pomocy przewodów rozruchowych, użyj prostownika rozruchowego albo wymień akumulator.&#10;&#10;Przy dłuższym postoju odłącz klemy w kołowym podmenu ustawień pojazdu, aby akumulator się nie rozładował. Podłącz je ponownie przed uruchomieniem silnika."/>
         <text name="ads_tutorial_throttle_control_title" text="Sterowanie gazem"/>
         <text name="ads_tutorial_throttle_control_message" text="Ogranicz zakres pedału gazu, aby zmniejszyć obciążenie silnika podczas przyspieszania.&#10;&#10;Domyślnie przytrzymaj lewy Alt i obracaj kółkiem myszy na postoju lub podczas jazdy.&#10;&#10;Limit dotyczy pedału gazu i tempomatu. Jest zapisywany osobno dla każdego pojazdu i widoczny obok obciążenia silnika.&#10;&#10;Przy 0% gaz jest zablokowany. Ustaw 100%, aby usunąć ograniczenie.&#10;&#10;Podczas jazdy ręcznej przytrzymaj Ctrl podczas dodawania gazu, aby chwilowo uzyskać pełny gaz."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Skręcanie z opuszczoną maszyną"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Przenośna walizka z ośmioma uniwersalnymi miejscami na narzędzia i materiały serwisowe"/>
         <text name="ads_field_service_skid_name" text="Mobilna stacja serwisowa ADS"/>
-        <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami. Zbiera także zużyty olej i płyn chłodniczy."/>
+        <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami. Zbiera także zużyty olej i płyn chłodniczy. Na postoju stacja działa jako mobilny warsztat w promieniu 20 m. Lekki żuraw rozkładaj tylko do podnoszenia podzespołów."/>
         <text name="ads_service_cart_name" text="Wózek serwisowy ADS"/>
         <text name="ads_service_cart_function" text="Wózek z szufladą na narzędzia i półkami na części zamienne, filtry, akumulatory i kanistry z płynami. Narzędzia leżą w piance szuflady, a części na półkach. Podepchnij go do maszyny, aby mieć narzędzia i części pod ręką."/>
         <text name="ads_service_cart_drawer_store" text="Włóż do szuflady (%d/%d)"/>
@@ -2191,6 +2218,8 @@
         <text name="ads_skid_gun_refuel" text="Zatankuj"/>
         <text name="ads_skid_lights_on" text="Włącz światła robocze"/>
         <text name="ads_skid_lights_off" text="Wyłącz światła robocze"/>
+        <text name="ads_skid_crane_deploy" text="Rozłóż żuraw"/>
+        <text name="ads_skid_crane_fold" text="Złóż żuraw"/>
         <text name="ads_skid_gun_refueling" text="Tankowanie…"/>
         <text name="ads_oil_gun_name" text="Pistolet dystrybucyjny"/>
         <text name="ads_oil_gun_range_warning" text="Wąż jest za krótki! (%d m)"/>
@@ -2350,6 +2379,16 @@
         <text name="ads_air_blower_zone_top" text="góra"/>
         <text name="ads_air_filter_clean_action" text="Przedmuchaj filtr powietrza"/>
         <text name="ads_air_filter_already_clean" text="%s: dalsze czyszczenie nie poprawi stanu tego filtra"/>
+        <text name="ads_outlet_wall_name" text="Gniazdo ścienne"/>
+        <text name="ads_outlet_post_name" text="Słupek z gniazdem elektrycznym"/>
+        <text name="ads_outlet_wall_function" text="Zamontuj gniazdo na ścianie i podłącz przewód o długości 20 m do podgrzewacza silnika."/>
+        <text name="ads_outlet_post_function" text="Ustaw słupek na ziemi i podłącz przewód o długości 20 m do podgrzewacza silnika."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Wybierz pionową ścianę do montażu gniazda."/>
+        <text name="ads_outlet_take" text="Weź wtyczkę"/>
+        <text name="ads_outlet_return" text="Schowaj przewód"/>
+        <text name="ads_outlet_connect" text="Podłącz podgrzewacz"/>
+        <text name="ads_outlet_no_heater" text="Nie zamontowano elektrycznego podgrzewacza silnika"/>
+        <text name="ads_outlet_disconnect" text="Odłącz podgrzewacz"/>
         <text name="ads_jumper_cables_action" text="Podłącz/odłącz kable rozruchowe"/>
         <text name="ads_jumper_cables_connected" text="Kable rozruchowe podłączone do %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Brak możliwości użycia kabli rozruchowych w tym pojeździe"/>
@@ -2549,6 +2588,12 @@
         <text name="ads_component_thermostat" text="Termostat"/>
         <text name="ads_component_cooling_fan_drive" text="Napęd wentylatora"/>
         <text name="ads_component_alternator" text="Alternator"/>
+        <text name="ads_component_assembly_cold_start" text="Zimny rozruch"/>
+        <text name="ads_component_glow_plug_set" text="Komplet świec żarowych"/>
+        <text name="ads_component_intake_air_heater" text="Podgrzewacz powietrza dolotowego"/>
+        <text name="ads_factor_glow_overheat" text="Przegrzanie świec żarowych"/>
+        <text name="ads_factor_intake_overheat" text="Przegrzanie podgrzewacza powietrza"/>
+        <text name="ads_factor_glow_injector_stress" text="Uszkodzenia od wtryskiwaczy"/>
         <text name="ads_component_starter_motor" text="Rozrusznik"/>
         <text name="ads_component_engine_control_unit" text="Sterownik silnika"/>
         <text name="ads_component_engine_wiring_harness" text="Wiązka przewodów silnika"/>
@@ -2761,6 +2806,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="Te prace wykonuje tylko dealer lub personel własnego warsztatu."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="Ten pojazd nie ma silnika."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Niedostępne dla pojazdów elektrycznych."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="Funkcja podgrzewania bloku silnika jest wyłączona."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="Dostępne tylko dla silników Diesla."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Chłodnica tego pojazdu nie zapycha się pyłem polowym — wentylator rewersyjny nie jest potrzebny."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="Ten pojazd nie ma podzespołu: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="Ten pojazd nie ma powłoki lakierniczej do zabezpieczenia lub malowania."/>
@@ -2908,6 +2955,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Wymienia napęd wentylatora chłodnicy na nowy wentylator rewersyjny.&#10;Przytrzymaj R w kabinie przy pracującym silniku, aby wydmuchać kurz z chłodnicy i wlotów powietrza.&#10;Ustaw odstęp między automatycznymi przedmuchami w ustawieniach pojazdu w menu kołowym."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Serwisowy zestaw pneumatyczny"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Pokładowe sprężone powietrze ze zbiornikiem i szybkozłączem.&#10;Podłącz pistolet do przedmuchiwania (sprzedawany osobno), aby przedmuchać chłodnicę i wloty powietrza na miejscu."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Podgrzewacz bloku silnika"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Weź wtyczkę przy gnieździe sieciowym i podłącz ją do zaparkowanego pojazdu.&#10;Podgrzewacz ogrzewa silnik Diesla i utrzymuje jego temperaturę przez cały czas podłączenia."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Automatyczny gaz hydrauliki"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Automatycznie podnosi obroty silnika pod obciążeniem hydraulicznym podczas pracy na biegu jałowym.&#10;Stopniowe podbicie obrotów na żądanie, ograniczone przy zimnym oleju.&#10;W skrzyniach manualnych działa tylko na postoju lub z wciśniętym sprzęgłem."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="System antykradzieżowy"/>
@@ -3662,6 +3711,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Spadek skuteczności grzania"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Wydłużone grzanie"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3720,7 +3771,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3775,6 +3826,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3840,6 +3893,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Niskie napięcie przed rozruchem"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>

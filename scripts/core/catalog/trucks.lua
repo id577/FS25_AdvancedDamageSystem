@@ -12,6 +12,7 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- factory-fitted pump of this flow.
 vehicles["basegame:data/vehicles/mack/anthem/anthem.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -22,6 +23,7 @@ vehicles["basegame:data/vehicles/mack/anthem/anthem.xml"] = {
         }
     },
     references = {
+        "Cold start: Mack MP7/MP8 engine diagram, optional intake air heater, item 19: https://www.macktrucks.com/media/files/body-builder/2024/mack-section-2-final.pdf#page=5",
         "Mack Trucks, January 2022: Anthem mDRIVE accepts optional dual PTO, no fixed pump flow: https://www.macktrucks.com/mack-news/2022/mack-mdrive-automated-manual-transmission-now-available-with-left-and-right-dual-pto-option",
         "Review estimate: installed gear-pump wet kit 80 l/min at game motor maximum rpm, 200 bar, steering separate and separate work reservoir; PTO ratio and pump fitment unverified",
         "Mack MP7/MP8 body-builder manual identifies the ECM, power steering pump and air compressor; FS25 models the red trailer supply: https://bahamas.macktrucks.com/media/files/parts-and-service/support/body-builders/manuals/maint-1616139-mack-section-2pdfapproved.pdf",
@@ -69,6 +71,7 @@ vehicles["basegame:data/vehicles/volvo/fh16/fh16.xml"] = {
 -- transmission; electrical propulsion does not imply no gearbox.
 vehicles["basegame:data/vehicles/volvo/fhElectric/fhElectric.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -89,6 +92,7 @@ vehicles["basegame:data/vehicles/volvo/fhElectric/fhElectric.xml"] = {
 -- International CV Series (350 hp): PTO gear pump 70 l/min, 190 bar.
 vehicles["basegame:data/vehicles/international/cvSeries/cvSeries.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -99,6 +103,7 @@ vehicles["basegame:data/vehicles/international/cvSeries/cvSeries.xml"] = {
         }
     },
     references = {
+        "Cold start: International CV 6.6 L, option 12GAG automatic glow plugs: https://rosenbaueramerica.com/wp-content/uploads/2022/08/ROSENBAUER-14590-01-INTL-CV-4X4-2-DOOR-CAB-84-IN.-CA-CHASSIS-SPECS-2-16-22.pdf#page=2",
         "Claude estimate: all values (medium truck PTO pump)",
         "International CV Series: 350 hp 6.6 L diesel and Bosch S2 8014 Plus hydraulic steering gear; FS25 models no trailer air supply: https://www.international.com/products/trucks/series/cv",
     }
@@ -107,6 +112,7 @@ vehicles["basegame:data/vehicles/international/cvSeries/cvSeries.xml"] = {
 -- Volvo VNX 300 (500 hp): PTO gear pump 90 l/min, 210 bar.
 vehicles["basegame:data/vehicles/volvo/vnx300/vnx300.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -117,6 +123,7 @@ vehicles["basegame:data/vehicles/volvo/vnx300/vnx300.xml"] = {
         }
     },
     references = {
+        "Cold start: Volvo D13 engine diagram, optional intake air heater, item 19: https://www.volvotrucks.us/media/vtna/files/shared/body-builder/manuals/2025/pc04-volvo-section-2-approved.pdf#page=6",
         "Claude estimate: all values (analog Volvo FH16)",
         "Volvo VNX specifications list the D13 diesel and Volvo Dynamic Steering with hydraulic assist; FS25 models the red trailer supply: https://www.volvotrucks.us/trucks/all-new-vnx/",
     }
@@ -143,11 +150,15 @@ vehicles["basegame:data/vehicles/lizard/multiPurposeTruck/multiPurposeTruck.xml"
 -- Mack Black Anthem: the game XML inherits the Anthem engines, steering and trailer air supply.
 vehicles["basegame:data/vehicles/mack/anthem/anthemBlack.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {powerSteering = true, autoThrottle = "stepped"},
     },
-    references = {"FS25 parentFile: data/vehicles/mack/anthem/anthem.xml"}
+    references = {
+        "Cold start: Mack MP7/MP8 engine diagram, optional intake air heater, item 19: https://www.macktrucks.com/media/files/body-builder/2024/mack-section-2-final.pdf#page=5",
+        "FS25 parentFile: data/vehicles/mack/anthem/anthem.xml"
+    }
 }
 
 -- International Transtar II Eagle: period mechanical 400 hp diesel and hydraulic steering.

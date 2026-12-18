@@ -1,0 +1,387 @@
+-- Run: python tests/run_tests.py ADS_PowerOutletTest.lua
+dofile("scripts/ADS_Config.lua")
+assert(ADS_Config.ENGINE_BLOCK_HEATER.CABLE_LENGTH_M == 20)
+
+local refreshes, releases = 0, 0
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/items/ADS_Cables.lua")
+ADS_PowerOutletView = {
+    refresh = function() refreshes = refreshes + 1 end,
+    release = function() releases = releases + 1 end
+}
+
+local function connected(vehicle) return vehicle.heaterSource end
+ADS_Thermal = {
+    getEngineBlockHeaterSource = connected,
+    connectEngineBlockHeater = function(vehicle, placeable)
+        if connected(vehicle) ~= nil or vehicle.rejectHeat then return false end
+        vehicle.heaterSource = placeable
+        return true
+    end,
+    disconnectEngineBlockHeater = function(vehicle, placeable)
+        if connected(vehicle) == placeable then vehicle.heaterSource = nil end
+    end
+}
+ADS_VehicleProfile = {hasEngineBlockHeater = function(vehicle) return vehicle.hasHeater end}
+function getWorldTranslation(node) return node.x, node.y or 0, node.z or 0 end
+function localToWorld(node, x, y, z) return x + node.x, y + (node.y or 0), z + (node.z or 0) end
+function worldToLocal(node, x, y, z) return x - node.x, y - (node.y or 0), z - (node.z or 0) end
+local function object(x)
+    return {rootNode = {x = x}, getIsSynchronized = function(self) return not self.unsynchronized end}
+end
+local player, guest = object(1), object(1)
+for _, person in ipairs({player, guest}) do
+    person.getIsInVehicle = function(self) return self.driving end
+    person.getHeldHandTool = function(self) return self.tool end
+    person.getAreHandsHoldingObject = function(self) return self.carrying end
+    person.connected = true
+end
+local remote = {getIsServer = function() return false end}
+local server = {getIsServer = function() return true end}
+g_currentMission = {
+    playerSystem = {
+        getPlayerByRootNode = function(_, node)
+            for _, person in ipairs({player, guest}) do
+                if person.connected and person.rootNode == node then return person end
+            end
+        end,
+        getPlayerByConnection = function(_, connection) if connection == remote then return player end end
+    },
+    accessHandler = {canPlayerAccess = function(_, target, person) return target.access == person end}
+}
+g_localPlayer = player
+
+dofile("scripts/items/ADS_PowerOutlet.lua")
+local M = ADS_PowerOutlet
+local function outlet(x, isClient)
+    local placeable = object(x)
+    placeable.dirty = 0
+    placeable.access = player
+    placeable.isClient, placeable.isServer = isClient, not isClient
+    placeable.xmlFile = {getValue = function(_, path)
+        if path == "placeable.powerOutlet#plugMount" then return placeable.rootNode end
+    end}
+    placeable.getNextDirtyFlag = function() return 1 end
+    placeable.raiseDirtyFlags = function(self, flag) assert(flag == 1) self.dirty = self.dirty + 1 end
+    M.onLoad(placeable)
+    return placeable
+end
+local a, b = outlet(0), outlet(1)
+local vehicle = object(8)
+vehicle.access, vehicle.hasHeater, vehicle.spec_AdvancedDamageSystem = player, true, {}
+vehicle.size = {width = 2, length = 10, widthOffset = 0.5, heightOffset = 0.1, lengthOffset = -1}
+vehicle.getIsADSExcluded = function(self) return self.excluded end
+vehicle.getIsMotorStarted = function(self) return self.running end
+vehicle.getLastSpeed = function(self) return self.speed or 0 end
+vehicle.getUniqueId = function() return "vehicle-a" end
+local cx, cy, cz = M.getVehiclePosition(vehicle)
+assert(cx == 8.5 and cy == 0.4 and cz == -1, "cable length uses the offset underbody center")
+vehicle.size = {width = 2, length = 10}
+vehicle.rootNode.y = -ADS_Config.HAND_TOOLS.MOBILE_CHARGER.FALLBACK_CLIP_HEIGHT
+
+assert(not M.request(a, "take"), "shop preview is not an outlet")
+M.onFinalizePlacement(a)
+M.onFinalizePlacement(b)
+a.unsynchronized = true
+assert(not M.request(a, "take"), "a placeable must be synchronized")
+a.unsynchronized = nil
+assert(not M.requestServer(a, guest, "take"))
+player.tool = {}
+assert(not M.request(a, "take"))
+player.tool = nil
+assert(M.request(a, "take") and M.getHeldOutlet(player) == a and M.activeOutlets[a])
+assert(not M.request(a, "take") and not M.request(b, "take"), "a player can only take one lead")
+assert(a.dirty == 1 and b.dirty == 0, "denied requests do not replicate")
+assert(not M.request(a, "connect", vehicle), "vehicle must be in reach")
+assert(M.request(a, "return") and M.getHeldOutlet(player) == nil and not M.activeOutlets[a])
+assert(M.request(a, "take"))
+player.rootNode.x = 8
+assert(not M.request(a, "return"), "return requires reaching the outlet")
+vehicle.excluded = true
+assert(not M.request(a, "connect", vehicle))
+vehicle.excluded, vehicle.running = false, true
+assert(not M.request(a, "connect", vehicle))
+vehicle.running, vehicle.speed = false, 1
+assert(not M.request(a, "connect", vehicle))
+vehicle.speed, vehicle.hasHeater = 0, false
+local warnings = 0
+g_i18n = {getText = function(_, key) return key end}
+g_currentMission.showBlinkingWarning = function(_, text)
+    assert(text == "ads_outlet_no_heater")
+    warnings = warnings + 1
+end
+assert(not M.requestServer(a, player, "connect", vehicle) and warnings == 0)
+assert(not M.request(a, "connect", vehicle) and warnings == 1 and M.getHeldOutlet(player) == a)
+vehicle.access = guest
+assert(not M.request(a, "connect", vehicle) and warnings == 1, "denied access cannot reveal equipment")
+vehicle.hasHeater, vehicle.access = true, guest
+assert(not M.request(a, "connect", vehicle))
+vehicle.access, vehicle.rejectHeat = player, true
+assert(not M.request(a, "connect", vehicle) and M.getHeldOutlet(player) == a and connected(vehicle) == nil)
+vehicle.rejectHeat = false
+player.rootNode.z = -7.6
+assert(not M.requestServer(a, player, "connect", vehicle), "server checks reach from rear of vehicle")
+player.rootNode.z = -7.4
+assert(M.request(a, "connect", vehicle) and connected(vehicle) == a and M.getConnectedOutlet(vehicle) == a)
+assert(not M.request(a, "disconnect"), "wrong end of cable is out of player reach")
+assert(not M.request(a, "disconnect", {}), "vehicle-end disconnect must match the connected vehicle")
+
+local byId = {}
+local function write(stream, value) stream[#stream + 1] = value return value end
+local function read(stream)
+    stream.index = (stream.index or 0) + 1
+    assert(stream[stream.index] ~= nil)
+    return stream[stream.index]
+end
+streamWriteBool, streamReadBool = write, read
+streamWriteUIntN, streamReadUIntN = write, read
+NetworkUtil = {
+    writeNodeObject = function(stream, endpoint) write(stream, endpoint.id) end,
+    readNodeObjectId = read,
+    getObject = function(id) return byId[id] end,
+    readNodeObject = function(stream) return byId[read(stream)] end
+}
+bit32 = {btest = function(a, b) return a == b end}
+vehicle.id, a.id, player.id = 42, 43, 44
+local copy = outlet(0, true)
+M.onFinalizePlacement(copy)
+local initial = {}
+M.onWriteStream(a, initial)
+M.onReadStream(copy, initial)
+assert(copy.adsPowerOutlet.pendingObjectId == vehicle.id and M.activeOutlets[copy])
+byId[vehicle.id] = object(8)
+M.update(250)
+assert(copy.adsPowerOutlet.vehicle == byId[vehicle.id] and copy.adsPowerOutlet.pendingObjectId == nil)
+
+-- Clients may only request changes. The server derives the player from the sending connection.
+function Class(class) return {__index = class} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+function InitEventClass() end
+dofile("scripts/events/ADS_PowerOutletEvent.lua")
+byId[a.id], byId[vehicle.id] = a, vehicle
+local event = ADS_PowerOutletEvent.emptyNew()
+event.placeable, event.action, event.vehicle = a, "disconnect", vehicle
+local function deliver(connection)
+    local stream = {}
+    event:writeStream(stream, server)
+    event:readStream(stream, connection)
+    assert(stream.index == #stream)
+end
+deliver(server)
+assert(connected(vehicle) == a)
+deliver(remote)
+assert(connected(vehicle) == nil and M.getConnectedOutlet(vehicle) == nil and not M.activeOutlets[a])
+player.rootNode.z = 0
+local delta = {}
+M.onWriteUpdateStream(a, delta, remote, 1)
+M.onReadUpdateStream(copy, delta, 0, server)
+assert(copy.adsPowerOutlet.vehicle == nil and not M.activeOutlets[copy] and refreshes >= 4)
+player.rootNode.x = 1
+assert(M.request(a, "take"))
+local heldDelta = {}
+M.onWriteUpdateStream(a, heldDelta, remote, 1)
+M.onReadUpdateStream(copy, heldDelta, 0, server)
+assert(copy.adsPowerOutlet.pendingObjectId == player.id)
+byId[player.id] = object(1)
+M.update(250)
+assert(copy.adsPowerOutlet.holder == byId[player.id] and M.getHeldOutlet(byId[player.id]) == copy)
+M.onDelete(copy)
+assert(releases == 1 and not M.outlets[copy] and M.getHeldOutlet(byId[player.id]) == nil)
+assert(M.request(a, "return"))
+
+player.rootNode.x = 1
+assert(M.request(a, "take"))
+player.rootNode.x = 20
+M.update(250)
+assert(M.getHeldOutlet(player) == a, "a 20 m garage lead reaches its nominal length")
+player.rootNode.x = 20.1
+M.update(249)
+assert(M.getHeldOutlet(player) == a)
+M.update(1)
+assert(M.getHeldOutlet(player) == nil)
+player.rootNode.x = 1
+assert(M.request(a, "take"))
+player.connected = false
+M.update(250)
+assert(M.getHeldOutlet(player) == nil, "disconnected holder releases the lead")
+player.connected = true
+
+local function connect()
+    player.rootNode.x = 1
+    vehicle.rootNode.x = 8
+    assert(M.request(a, "take"))
+    player.rootNode.x = 8
+    assert(M.request(a, "connect", vehicle))
+end
+connect()
+vehicle.rootNode.x = 20
+M.update(250)
+assert(connected(vehicle) == a, "a vehicle can stay connected at exactly 20 m")
+vehicle.rootNode.x = 20.1
+M.update(250)
+assert(connected(vehicle) == nil and not M.activeOutlets[a], "vehicle moved beyond cable range")
+connect()
+player.rootNode.x = 1
+assert(M.request(a, "disconnect") and connected(vehicle) == nil)
+connect()
+vehicle.running = true
+M.update(250)
+assert(connected(vehicle) == nil and not M.activeOutlets[a], "started engine releases the lead")
+vehicle.running = false
+connect()
+
+-- Save the permanent ID only. Player hands and network IDs belong to one session.
+XMLValueType = {STRING = "string"}
+local key = "placeables.placeable(0).adsPowerOutlet"
+local attribute = key .. "#vehicleUniqueId"
+M.registerSavegameXMLPaths({register = function(_, kind, path)
+    assert(kind == XMLValueType.STRING and path == attribute)
+end}, key)
+local xml = {
+    setValue = function(self, path, value) assert(path == attribute) self.id = value end,
+    getValue = function(self, path) assert(path == attribute) return self.id end
+}
+local function save(placeable)
+    xml.id = nil
+    M.saveToXMLFile(placeable, xml, key)
+    return xml.id
+end
+local savedId = save(a)
+assert(savedId == "vehicle-a" and savedId ~= vehicle.id)
+M.onDelete(a)
+assert(connected(vehicle) == nil and not M.activeOutlets[a] and not M.outlets[a])
+
+local pending, lookups = {}, 0
+MessageType = {CURRENT_MISSION_START = 1}
+g_messageCenter = {
+    subscribeOneshot = function(_, eventType, callback, target)
+        assert(eventType == MessageType.CURRENT_MISSION_START and not pending[target])
+        pending[target] = callback
+    end,
+    unsubscribe = function(_, eventType, target)
+        assert(eventType == MessageType.CURRENT_MISSION_START)
+        pending[target] = nil
+    end
+}
+local function load(id, client, reset)
+    local placeable = outlet(0, client)
+    xml.id = id
+    M.loadFromXMLFile(placeable, xml, key, reset)
+    M.onFinalizePlacement(placeable)
+    return placeable
+end
+local legacy = load(nil)
+local removed = load(savedId)
+local restored = load(savedId)
+local replica = load(savedId, true)
+assert(pending[legacy] == nil and pending[replica] == nil and pending[restored] ~= nil)
+assert(pending[load(savedId, false, true)] == nil, "reset does not resurrect a cable")
+M.onDelete(removed)
+assert(pending[removed] == nil and not M.activeOutlets[restored], "wait until the vehicles have loaded")
+
+-- Rebuild the vehicle with a different network ID and no player nearby.
+local tractor = object(7)
+tractor.id, tractor.hasHeater, tractor.spec_AdvancedDamageSystem = 93, true, {}
+tractor.getUniqueId, tractor.getIsADSExcluded = vehicle.getUniqueId, vehicle.getIsADSExcluded
+tractor.getLastSpeed, tractor.getIsMotorStarted = vehicle.getLastSpeed, vehicle.getIsMotorStarted
+g_localPlayer = nil
+g_currentMission.vehicleSystem = {getVehicleByUniqueId = function(_, id)
+    lookups = lookups + 1
+    if id == tractor:getUniqueId() then return tractor end
+end}
+g_currentMission.isMissionStarted = true
+pending[restored](restored)
+assert(lookups == 1 and restored.dirty == 1 and M.getConnectedOutlet(tractor) == restored)
+assert(connected(tractor) == restored and save(restored) == savedId, "heat and cable survive a second save")
+M.update(500)
+assert(lookups == 1 and restored.dirty == 1, "no repeated lookup or network updates")
+local joined = {}
+byId[tractor.id] = object(7)
+M.onWriteStream(restored, joined)
+M.onReadStream(replica, joined)
+assert(replica.adsPowerOutlet.vehicle == byId[93], "joining client sees the restored vehicle")
+assert(not M.activeOutlets[load(savedId)], "a second saved cable cannot take over")
+M.onDelete(replica)
+player.rootNode.x = 1
+assert(M.requestServer(restored, player, "disconnect") and save(restored) == nil)
+assert(M.requestServer(restored, player, "take") and save(restored) == nil, "do not persist a loose lead")
+assert(M.requestServer(restored, player, "return"))
+assert(not M.activeOutlets[load("missing")], "never substitute a nearby tractor")
+tractor.rootNode.x = 21
+assert(not M.activeOutlets[load(savedId)], "moved beyond cable length")
+tractor.rootNode.x, tractor.hasHeater = 7, false
+assert(not M.activeOutlets[load(savedId)], "heater removed")
+tractor.hasHeater, tractor.running = true, true
+assert(not M.activeOutlets[load(savedId)], "running engine")
+tractor.running = false
+ADS_Config.ENGINE_BLOCK_HEATER.ENABLED = false
+assert(not M.activeOutlets[load(savedId)] and connected(tractor) == nil)
+ADS_Config.ENGINE_BLOCK_HEATER.ENABLED = true
+assert(connected(tractor) == nil and M.activeOutlets[load(savedId)], "load into a started mission")
+
+-- Use the real ADS sound registry with a recording sound manager.
+g_currentModDirectory, g_localPlayer = "", player
+dofile("scripts/core/ADS_Audio.lua")
+AudioGroup = {VEHICLE = 5, GUI = 6}
+loadXMLFile = function() return 1 end
+local played, loaded, freed = {}, 0, 0
+g_soundManager = {
+    loadSample2DFromXML = function(_, _, _, name) return name end,
+    loadSampleFromXML = function(_, _, _, name, _, root, loops, group, mappings, owner)
+        assert(name == "powerOutletConnect" and loops == 1 and group == AudioGroup.VEHICLE)
+        assert(root == owner.components and mappings.endPlug == owner.adsPowerOutlet.endPlug)
+        loaded = loaded + 1
+        return name
+    end,
+    playSample = function(_, name) played[#played + 1] = name end,
+    deleteSample = function(_, name) assert(name == "powerOutletConnect") freed = freed + 1 end
+}
+ADS_Audio.loadGlobalSamples()
+local function audioOutlet(isHost)
+    local o = outlet(0, true)
+    o.isServer = isHost
+    o.adsPowerOutlet.endPlug = {x = 0}
+    o.components, o.i3dMappings = {{node = o.rootNode}}, {endPlug = o.adsPowerOutlet.endPlug}
+    M.onFinalizePlacement(o)
+    return o
+end
+local host = audioOutlet(true)
+player.rootNode.x = 1
+assert(M.request(host, "take") and played[1] == "toolCaseTake2D" and loaded == 0)
+player.rootNode.x = 8
+vehicle.hasHeater = false
+assert(not M.request(host, "connect", vehicle) and #played == 1 and loaded == 0)
+vehicle.hasHeater = true
+assert(M.request(host, "connect", vehicle) and played[2] == "powerOutletConnect" and loaded == 1)
+assert(M.request(host, "disconnect", vehicle) and #played == 2)
+g_dedicatedServer = {}
+player.rootNode.x = 1
+assert(M.requestServer(host, player, "take"))
+player.rootNode.x = 8
+assert(M.requestServer(host, player, "connect", vehicle) and #played == 2)
+g_dedicatedServer = nil
+M.onDelete(host)
+assert(freed == 1)
+
+local clientOutlet = audioOutlet(false)
+byId[player.id], byId[vehicle.id], byId[45] = player, vehicle, guest
+local function updateEnd(isVehicle, id)
+    M.onReadUpdateStream(clientOutlet, {true, id ~= nil, isVehicle, id}, 0, server)
+end
+M.onReadStream(clientOutlet, {true, true, vehicle.id})
+updateEnd(true, vehicle.id)
+updateEnd(false, nil)
+updateEnd(false, 45)
+updateEnd(false, nil)
+assert(#played == 2 and loaded == 1, "initial sync, repeats and another player's pickup are silent")
+updateEnd(false, player.id)
+updateEnd(false, player.id)
+updateEnd(true, vehicle.id)
+updateEnd(true, vehicle.id)
+assert(#played == 4 and played[3] == "toolCaseTake2D" and played[4] == "powerOutletConnect")
+updateEnd(false, nil)
+updateEnd(false, 45)
+updateEnd(true, vehicle.id)
+assert(#played == 5 and played[5] == "powerOutletConnect" and loaded == 2, "reuse the spatial click")
+M.onDelete(clientOutlet)
+assert(freed == 2)

@@ -295,7 +295,7 @@ end
 local personalControls = {
     ads_tutorialMode = true, ads_tutorialResetTips = true,
     ads_hudBackgroundOpacity = true, ads_hudHideEngineLoad = true, ads_hudFuelUnit = true,
-    ads_hudShowLightSymbols = true
+    ads_hudShowLightSymbols = true, ads_operationSoundVolume = true
 }
 for _, role in ipairs({
     {"singleplayer", false, true, true, false, true},

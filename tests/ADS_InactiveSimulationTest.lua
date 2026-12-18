@@ -160,7 +160,7 @@ for _, field in ipairs({"ai", "turnedOn", "service"}) do
     vehicle[field] = true
     equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, field .. " stays fast")
 end
-for _, field in ipairs({"startButtonHeld", "isCranking", "isCrawlerMoving", "isPtoActive",
+for _, field in ipairs({"startButtonHeld", "isCranking", "glowPlugActive", "isCrawlerMoving", "isPtoActive",
     "isImplementOperating", "externalPowerConnection"}) do
     vehicle = makeVehicle(4)
     vehicle.spec_AdvancedDamageSystem[field] = true

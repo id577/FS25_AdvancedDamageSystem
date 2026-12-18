@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="powerPostPlaceable" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="4" filename="../../images/textures/powerOutlets/powerPlug_diffuse.dds"/>
+    <File fileId="5" filename="../../images/textures/powerOutlets/powerPlug_normal.dds"/>
+    <File fileId="6" filename="../../images/textures/powerOutlets/powerPlug_specular.dds"/>
+    <File fileId="7" filename="../../images/textures/powerOutlets/powerPost_diffuse.dds"/>
+    <File fileId="8" filename="../../images/textures/powerOutlets/powerPost_normal.dds"/>
+    <File fileId="9" filename="../../images/textures/powerOutlets/powerPost_specular.dds"/>
+    <File fileId="1" filename="../../images/textures/powerOutlets/wallOutlet_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/powerOutlets/wallOutlet_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/powerOutlets/wallOutlet_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_outletCollision" materialId="3">
+    </Material>
+    <Material name="ads_powerPlug" materialId="2">
+      <Texture fileId="4"/>
+      <Normalmap fileId="5"/>
+      <Glossmap fileId="6"/>
+    </Material>
+    <Material name="ads_powerPost" materialId="4">
+      <Texture fileId="7"/>
+      <Normalmap fileId="8"/>
+      <Glossmap fileId="9"/>
+    </Material>
+    <Material name="ads_wallOutlet" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="powerPostPlaceable.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="powerPostPlaceable" nodeId="12">
+      <TransformGroup name="outletMount" translation="0 0.849 0.035" nodeId="13">
+        <TransformGroup name="bottomEntry" translation="0 -0.0425 0.0195" nodeId="14"/>
+        <Shape name="outletBody" shapeId="1" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <TransformGroup name="outletLid" translation="0 0.0345 0.0518" nodeId="16">
+          <Shape name="cover" shapeId="2" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="plugMount" translation="0 -0.0025 0.0289" nodeId="18">
+          <TransformGroup name="plug" translation="0 0 0.044" visibility="false" nodeId="19">
+            <TransformGroup name="cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="20"/>
+            <TransformGroup name="cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="21"/>
+            <Shape name="cableTail" translation="0 0 0.05365" shapeId="3" nodeId="22" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="grip" nodeId="23"/>
+            <Shape name="plugBody" shapeId="4" nodeId="24" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="plugFace" translation="0 0 -0.044" nodeId="25"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="rearEntry" nodeId="26"/>
+      </TransformGroup>
+      <TransformGroup name="endPlug" visibility="false" nodeId="27">
+        <TransformGroup name="cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="28"/>
+        <TransformGroup name="cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="29"/>
+        <Shape name="cableTail" translation="0 0 0.05365" shapeId="3" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="grip" nodeId="31"/>
+        <Shape name="plugBody" shapeId="4" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="plugFace" translation="0 0 -0.044" nodeId="33"/>
+      </TransformGroup>
+      <Shape name="postCollision" shapeId="5" static="true" collisionFilterGroup="0x1034" collisionFilterMask="0xfffffbff" density="0.0001" nodeId="34" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="3"/>
+      <TransformGroup name="placementTests" nodeId="35">
+        <TransformGroup name="placementTestStart" translation="-0.11 0 -0.09" nodeId="36">
+          <TransformGroup name="placementTestEnd" translation="0.22 1.04 0.26" nodeId="37"/>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="postBody" shapeId="6" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="4"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

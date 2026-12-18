@@ -27,7 +27,7 @@ local M = ADS_VehicleCatalog
 --   year = number; reliability = number; maintainability = number
 --   engine = {turbocharger = bool, electronicControl = bool,
 --       fuelType = "diesel" | "petrol" | "methane" | "electric" | "unknown"}
---   engine.fuelType overrides native fuel consumers for exhaust smoke only.
+--   engine.fuelType overrides native fuel consumers for smoke and cold starting.
 --   Without a declaration, native DIESEL is used as a provisional diesel hint;
 --   some petrol vehicles also use DIESEL in the game. "unknown" disables smoke.
 --   transmission = {type = "manual" | "manual_powershift" | "powershift"
@@ -76,6 +76,10 @@ local M = ADS_VehicleCatalog
 --       hasCottonFeedMonitor = bool, hasStoppageMonitor = bool,
 --       inspectionAccess = {<existing component id> = bool}}
 --   components = {<existing component id> = bool}
+--       glowPlugSet describes in-cylinder diesel glow plugs. Use false for
+--       intake heaters or ether starting aids. Omit for an unknown system
+--       to retain the diesel fallback. Set intakeAirHeater = true for a
+--       confirmed electric intake heater and use motor variants for mixed ranges.
 --   hydraulics (ADS_Hydraulic; machines and implements alike):
 --       machine: pumpType = "gear" | "loadSensing", pumpFlowLpm, reliefPressureBar,
 --           ratedRpm, separateSteeringPump = bool,

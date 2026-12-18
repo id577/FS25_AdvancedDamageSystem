@@ -106,6 +106,7 @@ vehicles["basegame:data/vehicles/grimme/rh2460/rh2460.xml"] = {
 -- Grimme SL 8022 belt/loading conveyor.
 vehicles["basegame:data/vehicles/grimme/sl8022/sl8022.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, motorFlowLpm = 40, strokeFlowLpm = 25, autoThrottle = "none"}
@@ -119,6 +120,7 @@ vehicles["basegame:data/vehicles/grimme/sl8022/sl8022.xml"] = {
 -- Grimme TC 816 belt/transfer conveyor.
 vehicles["basegame:data/vehicles/grimme/tc816/tc816.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = false, motorFlowLpm = 40, strokeFlowLpm = 25, autoThrottle = "none"}
@@ -157,6 +159,7 @@ vehicles["basegame:data/vehicles/meridian/conveyAll1690/conveyAll1690.xml"] = {
 -- Meridian TL 12-39 auger with a powered mover.
 vehicles["basegame:data/vehicles/meridian/tl1239/tl1239.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "none"},
@@ -169,6 +172,7 @@ vehicles["basegame:data/vehicles/meridian/tl1239/tl1239.xml"] = {
 -- AGI Batco BCX3 grain conveyor.
 vehicles["basegame:data/vehicles/agi/bcx3/bcx3.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = false},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "none"},
@@ -182,6 +186,7 @@ vehicles["basegame:data/vehicles/agi/bcx3/bcx3.xml"] = {
 -- AGI STORM FX mobile seed treater.
 vehicles["basegame:data/vehicles/agi/stormFX/stormFX.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "none"},
@@ -194,6 +199,7 @@ vehicles["basegame:data/vehicles/agi/stormFX/stormFX.xml"] = {
 -- AGI Westfield STX2 truck auger.
 vehicles["basegame:data/vehicles/agi/stx2/stx2.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "none"},
@@ -206,6 +212,7 @@ vehicles["basegame:data/vehicles/agi/stx2/stx2.xml"] = {
 -- AGI UTX 44 U-trough auger.
 vehicles["basegame:data/vehicles/agi/utx44/utx44.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "none"},

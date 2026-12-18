@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Szervizállomás feltöltése hordókból"/>
         <text name="input_ADS_FULL_THROTTLE" text="Teljes gáz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gázkorlát beállítása (egérgörgő)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dízelmotor előmelegítése"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Izzítás indítása"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Szívólevegő előmelegítése"/>
+        <text name="ads_glow_plug_temperature" text="Előmelegítésre csak %d °C alatti motorhőmérsékletnél van szükség."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="KÉSZ"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Hűtő kifúvása (nyomva tartás)"/>
         <text name="ads_throttle_zero_warning" text="A gázpedál korlátja 0%.&#10;Tartsd lenyomva a bal Alt billentyűt, és görgess felfelé a korlát növeléséhez."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gázkorlát"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Elrejti a motor terhelésének kijelzését a sebességmérő motor jelzőlámpája alatt. Személyes beállítás."/>
         <text name="ads_hudShowLightSymbols_label" text="Fényszimbólumok Megjelenítése"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="A műszerív bal oldalán megjeleníti az irányjelzők, a tompított és a távolsági fény, a munkalámpák és a villogó állapotát mutató sávot. Személyes beállítás."/>
+        <text name="ads_settings_section_sound" text="Hang"/>
+        <text name="ads_operationSoundVolume_label" text="Munkagépek hangereje"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Az ADS munkagép-hangjainak, például a köveknek ütközés zajának hangerejét állítja. 0%-nál ezek a hangok elnémulnak. Személyes beállítás."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Értékek a Kialudt Lámpák helyén"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Amíg egy lámpa nem világít, az értéke (terhelés, hőmérséklet, feszültség) az ikon helyett nagyobb méretben, a cellája közepén jelenik meg. Amikor a lámpa felgyullad, az ikon és az érték visszatér a helyére. Személyes beállítás."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Kereskedői Műhely 0–24"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="csökken a generátor teljesítménye, és csapágyzaj jelenhet meg. Az akkumulátor lassabban töltődik; nagy fogyasztásnál járó motornál is merülhet."/>
         <text name="ads_ws_tip_component_alternator_failure" text="a teljesítmény tovább csökken, és időszakos töltéskimaradások jelentkeznek. Teljes meghibásodáskor nem termel áramot, a fogyasztók az akkumulátor tartalékát használják. Merülése áramellátási és újraindítási gondokat okoz. Alacsony feszültségnél kigyulladhat az akkumulátor jelzője."/>
         <text name="ads_ws_tip_component_alternator_service" text="kapcsold ki a felesleges fogyasztókat. A mélyen lemerült akkumulátort ajánlott előre külső töltővel feltölteni. Töltéskimaradásnál vizsgáltasd meg: a hibás generátor javítást vagy cserét igényel; az akkumulátor töltése csak átmenetileg pótolja az energiát."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Segítik az üzemanyag begyulladását hideg dízelmotorban. 5 °C alatt kapcsold be az izzítást, és a KÉSZ felirat megjelenésekor indítsd be a motort."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="About [b]%s heating cycles[/b] for a new original set at the current settings."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Minden bekapcsolás egy ciklust használ el. Korai indításkor csak a már felhalmozott hő segít. Az izzítás után a KÉSZ felirat 5 másodpercig látható, miközben az izzítógyertyák már nem vesznek fel áramot."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Repeating a cycle while the plugs are hot adds stress. Worn or faulty injectors can damage them while running."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Worn plugs heat more slowly and make cold starts harder."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Failed plugs draw less current. If the whole set fails, preheating no longer helps."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Check the battery and injectors. Replace the whole set. Repairs and quick fixes are unavailable."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Felmelegíti a szívólevegőt, megkönnyítve a hideg dízelmotor indítását. 5 °C alatt kapcsold be az előmelegítést, és a KÉSZ felirat megjelenésekor indítsd be a motort."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="Az aktuális beállítások mellett körülbelül [b]%s fűtési ciklus[/b] egy új gyári melegítő élettartama."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Minden bekapcsolás egy ciklust használ el. Felfűtés közben legfeljebb 135 A áramot vesz fel. Ezután legfeljebb 10 másodpercig szakaszos áramfelvétellel tartja a hőt. Az önindító működésbe lépésekor vagy az idő lejártakor az áramellátás megszűnik. A maradék hő 10 másodperc alatt eloszlik."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="Használaton kívül a melegítő nem kopik."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="Használaton kívül a melegítő nem kopik."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="A még forró melegítő újbóli bekapcsolása növeli a terhelést."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="A kopott melegítő lassabban melegíti fel a levegőt, és kevésbé segít a hidegindításnál."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="A hibás melegítő kevesebb áramot vesz fel és kevesebb hőt ad le. Teljes meghibásodás esetén az előmelegítés nem működik."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Ellenőrizd az akkumulátort. Meghibásodás esetén cseréld ki a melegítőt. Javításra vagy gyorsjavításra nincs lehetőség."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Megforgatja a motort indítás közben."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="A jelenlegi beállításokkal körülbelül [b]%s rövid indítási kísérlet[/b] egy új, eredeti alkatrésznél, alapfeltételek mellett. Az élettartamot főként az indítási kísérletek fogyasztják, nem a járó motor üzemórái."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Minden tényleges bekapcsolási kísérlet koptatja, akkor is, ha a motor nem indul be. Beindulás után az önindító nem vesz részt a motor működésében."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Szabad ég alatti parkoláskor leállított motornál is jelentkezik némi kopás; a fedett tárolás védelmet nyújt ellene."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Leállított motorral parkolva nincs kopás, a szabad ég alatt sem."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="az elégtelen kenés, a nagy terhelés különösen hidegen, a túl alacsony fordulaton végzett nehéz munka, a szennyezett légszűrő, a lerakódások és a túlmelegedés gyorsítja az élettartam csökkenését és a stressz felhalmozódását."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="az erős kopás növeli a motorolaj-fogyasztást és a füstölést, valamint csökkenti a motor teljesítményét."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="az erős kopás növeli a motorolaj-fogyasztást és a füstölést, valamint csökkenti a motor teljesítményét. A kopott dízelmotor hidegen lassabban indul."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="erősödik a füstölés és a kopogás, nő az üzemanyag-fogyasztás, nehezebb az indítás, és a teljesítményleadás megszakadozik. Súlyos hiba teljesen leállíthatja a motort."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="figyeld az olaj szintjét és állapotát, időben cseréld az olajat és a szűrőt, terhelés előtt melegítsd be a motort, és kerüld a túlmelegedést. Füstölés, kopogás vagy teljesítményvesztés esetén végezz szétszereléses diagnosztikát. Az egység javítható vagy cserélhető; gyorsjavítás nem érhető el."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Tömíti az égéstereket, és szabályozza a levegő beáramlását, valamint a kipufogógázok távozását."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="A generátor nagy terhelés alatt"/>
         <text name="ads_tutorial_alternator_load_message" text="A mélyen lemerült akkumulátor miatt a generátor a határai közelében dolgozik, különösen alacsony fordulatszámnál. Ez gyorsítja a kopását.&#10;&#10;Emeld meg egy kicsit a motor fordulatszámát a terhelés csökkentéséhez. Még jobb: töltsd fel az akkumulátort egy indító-segédberendezéssel."/>
         <text name="ads_tutorial_hard_start_title" text="Nehéz indítás"/>
-        <text name="ads_tutorial_hard_start_message" text="Nehéz beindítani ezt: %s. Lehetséges okok: gyenge akkumulátor, fagyos hőmérséklet, vagy a jármű valamely alkatrészének kopása vagy meghibásodása. A motor indításához tartsd nyomva az indítógombot. Ne feledd: a hosszú indítózás gyorsítja az önindító kopását."/>
+        <text name="ads_tutorial_hard_start_message" text="A %s motorja nehezen indul. Ennek oka lehet hideg motor, gyenge akkumulátor, kopás vagy meghibásodás. Ha van előmelegítés, kapcsold be, és várd meg, amíg megjelenik a KÉSZ felirat. Tartsd nyomva az indítógombot. A hosszú indítózás gyorsítja az önindító kopását."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás"/>
         <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. A jármű körmenüjében az „Elszállítás” ponttal a kereskedőhöz vagy a gazdaság műhelyébe szállíttathatod a járművet."/>
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Kerékcsúszás"/>
         <text name="ads_tutorial_wheel_slip_message" text="Úgy tűnik, a kerekek erősen csúsznak. Lehet, hogy épp el is akadtál, és most nincs kedved tanácsokat hallgatni, de ezt tartsd észben: a kerékcsúszás az egyik legpusztítóbb tényező a váltó számára, és sokkal közelebb hozza a következő szervizlátogatást."/>
         <text name="ads_tutorial_battery_low_title" text="Gyenge akkumulátor"/>
-        <text name="ads_tutorial_battery_low_message" text="Úgy tűnik, a gép akkumulátora majdnem lemerült. Ezt okozhatja hosszú állásidő, hideg idő, az akkumulátor kopása vagy elektromos hiba.&#10;&#10;Ha a motor nem indul be, indítsd be egy másik járműről indítókábellel, használj indító-segédberendezést, vagy cseréld ki az akkumulátort.&#10;&#10;Hosszabb leállás előtt válaszd le a sarukat a járműbeállítások körmenüjében, hogy az akkumulátor ne merüljön le. Indítás előtt csatlakoztasd őket."/>
+        <text name="ads_tutorial_battery_low_message" text="Lehet, hogy az önindító feszültsége túl alacsony a motor beindításához. Ezt okozhatja hosszú állásidő, hideg idő, az akkumulátor kopása vagy elektromos hiba.&#10;&#10;Ha a motor nem indul be, indítsd be egy másik járműről indítókábellel, használj indító-segédberendezést, vagy cseréld ki az akkumulátort.&#10;&#10;Hosszabb leállás előtt válaszd le a sarukat a járműbeállítások körmenüjében, hogy az akkumulátor ne merüljön le. Indítás előtt csatlakoztasd őket."/>
         <text name="ads_tutorial_throttle_control_title" text="Gázpedál szabályozása"/>
         <text name="ads_tutorial_throttle_control_message" text="Korlátozd a gázpedál útját, hogy gyorsításkor csökkentsd a motor terhelését.&#10;&#10;Alapértelmezés szerint a bal Alt nyomva tartásával és az egérgörgővel állíthatod a korlátot álló helyzetben vagy menet közben.&#10;&#10;A korlát a gázpedálra és a tempomatra is érvényes. Járművenként menti a játék, és a motorterhelés mellett látható.&#10;&#10;0%-nál nem lehet gázt adni. A korlátozás feloldásához állítsd 100%-ra.&#10;&#10;Kézi vezetéskor gázadás közben tartsd lenyomva a Ctrl billentyűt az ideiglenes teljes gázhoz."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Fordulás leengedett munkagéppel"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Hordozható koffer nyolc univerzális hellyel szerszámok és karbantartási kellékek számára"/>
         <text name="ads_field_service_skid_name" text="ADS mobil szervizállomás"/>
-        <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető. Használt olaj és hűtőfolyadék begyűjtésére is alkalmas."/>
+        <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető. Használt olaj és hűtőfolyadék begyűjtésére is alkalmas. Álló helyzetben az állomás 20 m-es körzetben mobil műhelyként működik. A könnyű darut csak emeléshez kell kinyitni."/>
         <text name="ads_service_cart_name" text="ADS szervizkocsi"/>
         <text name="ads_service_cart_function" text="Tolókocsi fiókkal a szerszámoknak és polcokkal az alkatrészeknek, szűrőknek, akkumulátoroknak és folyadékos kannáknak. A tárolt szerszámok a fiók habbetétjében, az alkatrészek a polcokon látszanak. Told a géphez, hogy a szerszám és az alkatrész kéznél legyen."/>
         <text name="ads_service_cart_drawer_store" text="Fiókba tenni (%d/%d)"/>
@@ -2191,6 +2218,8 @@
         <text name="ads_skid_gun_refuel" text="Tankolás"/>
         <text name="ads_skid_lights_on" text="Munkalámpák bekapcsolása"/>
         <text name="ads_skid_lights_off" text="Munkalámpák kikapcsolása"/>
+        <text name="ads_skid_crane_deploy" text="Daru kinyitása"/>
+        <text name="ads_skid_crane_fold" text="Daru összecsukása"/>
         <text name="ads_skid_gun_refueling" text="Tankolás folyamatban…"/>
         <text name="ads_oil_gun_name" text="Adagolópisztoly"/>
         <text name="ads_oil_gun_range_warning" text="A tömlő túl rövid! (%d m)"/>
@@ -2350,6 +2379,16 @@
         <text name="ads_air_blower_zone_top" text="felül"/>
         <text name="ads_air_filter_clean_action" text="Légszűrő kifúvatása"/>
         <text name="ads_air_filter_already_clean" text="%s: a további tisztítás nem javítja a szűrő állapotát"/>
+        <text name="ads_outlet_wall_name" text="Fali aljzat"/>
+        <text name="ads_outlet_post_name" text="Oszlopra szerelt aljzat"/>
+        <text name="ads_outlet_wall_function" text="Szereld az aljzatot a falra, és csatlakoztasd a 20 m-es kábelt a motor-előmelegítőhöz."/>
+        <text name="ads_outlet_post_function" text="Állítsd az oszlopot a talajra, és csatlakoztasd a 20 m-es kábelt a motor-előmelegítőhöz."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Válassz függőleges falat az aljzathoz."/>
+        <text name="ads_outlet_take" text="Csatlakozódugó felvétele"/>
+        <text name="ads_outlet_return" text="Kábel elrakása"/>
+        <text name="ads_outlet_connect" text="Előmelegítő csatlakoztatása"/>
+        <text name="ads_outlet_no_heater" text="Nincs beszerelve elektromos motor-előmelegítő"/>
+        <text name="ads_outlet_disconnect" text="Előmelegítő leválasztása"/>
         <text name="ads_jumper_cables_action" text="Indítókábel csatlakoztatása/leválasztása"/>
         <text name="ads_jumper_cables_connected" text="Indítókábel csatlakoztatva ehhez: %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="A jármű nem alkalmas indítókábel csatlakoztatására"/>
@@ -2549,6 +2588,12 @@
         <text name="ads_component_thermostat" text="Termosztát"/>
         <text name="ads_component_cooling_fan_drive" text="Hűtőventilátor-hajtás"/>
         <text name="ads_component_alternator" text="Generátor"/>
+        <text name="ads_component_assembly_cold_start" text="Hidegindítás"/>
+        <text name="ads_component_glow_plug_set" text="Izzítógyertya-készlet"/>
+        <text name="ads_component_intake_air_heater" text="Szívólevegő-melegítő"/>
+        <text name="ads_factor_glow_overheat" text="Izzítógyertya túlmelegedése"/>
+        <text name="ads_factor_intake_overheat" text="A szívólevegő-melegítő túlmelegedése"/>
+        <text name="ads_factor_glow_injector_stress" text="Befecskendezők okozta károk"/>
         <text name="ads_component_starter_motor" text="Önindító"/>
         <text name="ads_component_engine_control_unit" text="Motorvezérlő egység"/>
         <text name="ads_component_engine_wiring_harness" text="Motor kábelkötege"/>
@@ -2761,6 +2806,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="Ezeket a munkákat csak a márkakereskedő vagy a saját műhely személyzete végzi."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="Ennek a járműnek nincs motorja."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Elektromos járművekhez nem érhető el."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="A motorblokk-előmelegítő ki van kapcsolva."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="Csak dízelmotorokhoz érhető el."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Ennek a járműnek a hűtője nem tömődik el szántóföldi portól, ezért nincs szükség irányváltós ventilátorra."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="Ennek a járműnek nincs ilyen egysége: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="Ennek a járműnek nincs kezelhető vagy újrafesthető fényezése."/>
@@ -2908,6 +2955,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="A hűtőventilátor hajtását új, irányváltós ventilátorra cseréli.&#10;Járó motornál tartsd nyomva az R-t a fülkében, hogy kifújd a port a hűtőből és a légbeömlőkből.&#10;Az automatikus kifúvatás időközét a körmenü járműbeállításaiban adhatod meg."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Szerviz sűrítettlevegő-készlet"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Fedélzeti sűrített levegő tartállyal és gyorscsatlakozóval.&#10;Csatlakoztasd a lefúvató pisztolyt (külön kapható), és fúvasd ki a hűtőt és a légbeömlőket a helyszínen."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Motorblokk-előmelegítő"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Vedd fel a csatlakozódugót a konnektornál, és csatlakoztasd a leparkolt járműhöz.&#10;Az előmelegítő felmelegíti a dízelmotort, és melegen tartja, amíg csatlakoztatva van."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hidraulikus automata gáz"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Alapjáraton végzett munka közben hidraulikus terhelésnél automatikusan emeli a motorfordulatot.&#10;Lépcsős fordulatszám-emelés igény szerint, hideg olajnál korlátozva.&#10;Kézi váltóknál csak álló helyzetben vagy benyomott kuplunggal működik."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Lopásgátló rendszer"/>
@@ -3662,6 +3711,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Csökkent előmelegítés"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Hosszabb előmelegítés"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3720,7 +3771,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3775,6 +3826,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3840,6 +3893,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Alacsony feszültség indítás előtt"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>

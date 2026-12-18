@@ -1149,10 +1149,22 @@ do
     for _, definition in ipairs(ADS_Factors.DEFINITIONS) do
         if definition.domain == "implement" then
             equal(motorizedEntries[definition.id], nil, "motorized excludes " .. definition.id)
+        elseif definition.diagnosticComponent ~= nil then
+            equal(motorizedEntries[definition.id], nil, "motorized excludes the missing component's " .. definition.id)
         else
             check(motorizedEntries[definition.id] ~= nil, "motorized retains " .. definition.id)
         end
     end
+    motorizedVehicle.spec_AdvancedDamageSystem.components = {glowPlugSet = {installed = true}}
+    motorizedEntries = entriesById(ADS_Factors.getDisplayEntries(motorizedVehicle))
+    check(motorizedEntries.glowOverheat ~= nil, "motorized exposes heating events for fitted glow plugs")
+    check(motorizedEntries.glowInjectorStress ~= nil, "motorized exposes injector stress for fitted glow plugs")
+    equal(motorizedEntries.intakeOverheat, nil, "glow plugs have no grid diagnostic")
+    motorizedVehicle.spec_AdvancedDamageSystem.components = {intakeAirHeater = {installed = true}}
+    motorizedEntries = entriesById(ADS_Factors.getDisplayEntries(motorizedVehicle))
+    check(motorizedEntries.intakeOverheat ~= nil, "the intake heater has its own overheating diagnostic")
+    equal(motorizedEntries.glowInjectorStress, nil, "injectors do not damage the intake heater")
+    equal(motorizedEntries.glowOverheat, nil, "the intake heater has no glow plug diagnostic")
     table.remove(ADS_Factors.DEFINITIONS)
     ADS_Consumables = savedConsumables
 end

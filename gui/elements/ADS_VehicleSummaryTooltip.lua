@@ -1,12 +1,15 @@
 --- Shared vehicle characteristics and summary help for inspection, workshop and
--- maintenance log. The header shows nominal hydraulic specifications.
+-- maintenance log. The header shows nominal hydraulic specifications and
+-- fitted tuning, with one hover target per upgrade or calibration group.
+-- Only installed upgrades and non-stock calibrations get a green badge.
+-- All three dialogs use the same small, prefiltered header icons.
 -- A whole metric row is one hover target, including its icon, label and values.
 -- Warranty and leasing chips share header layout and a periodic status refresh.
 -- Saved XML supplies the frame and line template; body lines are cloned once
 -- as needed. Text is measured only after the existing workshop hover delay.
 ADS_VehicleSummaryTooltip = ADS_VehicleSummaryTooltip or {}
 local M = ADS_VehicleSummaryTooltip
-local modDirectory = g_currentModDirectory
+local ICON_DIRECTORY = g_currentModDirectory .. "images/icons/workshop/summary/"
 
 -- ====================================================================
 -- PRESENTATION
@@ -40,11 +43,90 @@ local TARGETS = {
 -- VEHICLE CHARACTERISTICS
 -- ====================================================================
 
-local SPEC_ICONS = {
-    summaryPumpIcon = "service/components/mainHydraulicPump.dds",
-    summaryReliefIcon = "service/components/hydraulicValveBlock.dds",
-    summaryLiftIcon = "service/components/workEquipmentHydraulicCylinders.dds"
+local HEADER_ICONS = {
+    vehicleValueIcon = "workshop_total_cost.dds",
+    vehicleAgeIcon = "workshop_log_date.dds",
+    operatingHoursIcon = "workshop_log_hours.dds",
+    serviceIntervalIcon = "workshop_service_interval_monochrome.dds",
+    conditionIcon = "workshop_overview.dds",
+    reliabilityIcon = "workshop_vehicle_reliability.dds",
+    maintainabilityIcon = "workshop_vehicle_maintainability.dds",
+    lastInspectionIcon = "workshop_log_date.dds",
+    totalCostIcon = "workshop_total_cost.dds",
+    costPerHourIcon = "workshop_work_time.dds",
+    servicesCompletedIcon = "workshop_completed_work.dds",
+    totalBreakdownsIcon = "workshop_repair.dds",
+    summaryPumpIcon = "mainHydraulicPump.dds",
+    summaryReliefIcon = "hydraulicValveBlock.dds",
+    summaryLiftIcon = "workEquipmentHydraulicCylinders.dds",
+    summaryTuningIcon = "workshop_additional_works.dds"
 }
+
+-- Called once after XML loading. The log has different middle-column metrics.
+function M.loadIcons(dialog)
+    for name, filename in pairs(HEADER_ICONS) do
+        local icon = dialog[name]
+        if icon ~= nil then
+            icon:setImageFilename(ICON_DIRECTORY .. filename)
+        end
+    end
+end
+
+-- Keep the workshop order. A calibration slot starts with its stock icon.
+-- Body protection has a lasting state even though the treatment is repeatable.
+local TUNING_SLOTS = {
+    {row = "summaryTuningEngine", details = true, work = "engineFactoryFirmware", title = "ads_ws_additional_section_engine"},
+    {row = "summaryTuningTransmission", details = true, work = "transmissionFactoryReset", title = "ads_ws_additional_section_transmission"},
+    {row = "summaryTuningBody", details = true, work = "bodyProtectiveTreatment"},
+    {row = "summaryTuningFan", details = true, work = "reversibleCoolingFan"},
+    {row = "summaryTuningAir", details = true, work = "serviceAirKit", icon = "airCompressor.dds"},
+    {row = "summaryTuningHeater", details = true, work = "engineBlockHeater"},
+    {row = "summaryTuningThrottle", details = true, work = "hydraulicAutoThrottle"},
+    {row = "summaryTuningAntiTheft", details = true, work = "antiTheftSystem"}
+}
+local TUNING_INACTIVE = {0.40, 0.40, 0.40, 1}
+
+local function resolveTuningWork(vehicle, base)
+    if base.stateId ~= nil then
+        return base, vehicle:hasBreakdown(base.stateId)
+    end
+    for _, work in ipairs(ADS_Maintenance.getAdditionalWorkDefinitions()) do
+        if work.exclusiveGroup == base.exclusiveGroup and work.stateId ~= nil and vehicle:hasBreakdown(work.stateId) then
+            return work, true
+        end
+    end
+    return base, false
+end
+
+local function updateTuning(dialog, details)
+    local vehicle = dialog.vehicle
+    for _, slot in ipairs(TUNING_SLOTS) do
+        local icon = dialog[slot.row]
+        local base = ADS_Maintenance.getAdditionalWorkDefinition(slot.work)
+        local work, installed = resolveTuningWork(vehicle, base)
+        local reason, args
+        if not installed then
+            reason, args = ADS_Maintenance.getAdditionalWorkUnavailableReason(vehicle, work.id)
+            installed = ADS_Maintenance.isAdditionalWorkInstalledReason(reason)
+        end
+        if icon.adsTuningWork ~= work then
+            icon:setImageFilename(ICON_DIRECTORY .. (slot.icon or work.icon))
+            icon.adsTuningWork = work
+        end
+        if icon.adsTuningInstalled ~= installed then
+            icon:setImageColor(nil, unpack(installed and ADS_Utils.COLOR_WORKSHOP_POSITIVE or TUNING_INACTIVE))
+            dialog[slot.row .. "Badge"]:setVisible(installed)
+            icon.adsTuningInstalled = installed
+        end
+        if reason ~= nil then
+            details[slot.row] = ADS_Workshop.formatReason(reason, args)
+        elseif base.stateId == nil then
+            details[slot.row] = g_i18n:getText(work.nameKey)
+        else
+            details[slot.row] = g_i18n:getText(installed and "ads_ws_additional_installed" or "ads_ws_additional_not_installed")
+        end
+    end
+end
 
 local LIFT_CHARACTERISTICS = {
     {side = "front", key = "frontLift", shortLabel = "ads_air_blower_zone_front", field = "frontLiftCapacityKg"},
@@ -123,12 +205,8 @@ local function updateVehicleCharacteristics(dialog)
     panel:setVisible(visible)
     if not visible then return end
 
-    if dialog.vehicleSummaryDetails == nil then
-        for name, filename in pairs(SPEC_ICONS) do
-            dialog[name]:setImageFilename(modDirectory .. "images/icons/" .. filename)
-        end
-    end
     local details = {}
+    updateTuning(dialog, details)
     if ADS_Hydraulic.hasWorkHydraulics(vehicle) then
         updateHydraulicCharacteristics(vehicle, dialog, details)
         dialog.summaryLiftRow:setVisible(details.summaryLiftRow ~= nil)
@@ -153,15 +231,27 @@ local function isVisible(element)
     return true
 end
 
+local function overlapsCursor(element)
+    return GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
+        element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2])
+end
+
 local function getHoveredTarget(dialog)
     local details = dialog.vehicleSummaryDetails
+    local tuningRow = dialog.summaryTuningRow
+    if tuningRow ~= nil and details ~= nil and overlapsCursor(tuningRow) and isVisible(tuningRow) then
+        for _, slot in ipairs(TUNING_SLOTS) do
+            local icon = dialog[slot.row]
+            if overlapsCursor(icon) then
+                return slot, icon
+            end
+        end
+    end
     for _, target in ipairs(TARGETS) do
         local row = dialog[target.row]
         for _, element in ipairs({row, target.label ~= nil and dialog[target.label] or nil}) do
             if element ~= nil and (not target.details or (details ~= nil and details[target.row] ~= nil))
-                and isVisible(element)
-                and GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
-                    element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2]) then
+                and overlapsCursor(element) and isVisible(element) then
                 return target, row or element
             end
         end
@@ -244,7 +334,7 @@ local function showTooltip(dialog, target, row, remainingText)
     local iconSize = GuiUtils.getNormalizedScreenValues("24px 24px")
     local titleSize = GuiUtils.getNormalizedScreenValues("0px 28px")
     local titleGap = getNormalizedScreenValues(12, 0)
-    dialog.vehicleSummaryTooltipTitle:setText(g_i18n:getText(target.title))
+    dialog.vehicleSummaryTooltipTitle:setText(g_i18n:getText(target.title or row.adsTuningWork.nameKey))
     dialog.vehicleSummaryTooltipTitle:setSize(width - iconSize[1] - titleGap, titleSize[2])
     dialog.vehicleSummaryTooltipTitle:setPosition(padding[1], popupHeight - padding[2] - titleSize[2])
     dialog.vehicleSummaryTooltipInfo:setPosition(popupWidth - padding[1] - iconSize[1], popupHeight - padding[2] - iconSize[2])

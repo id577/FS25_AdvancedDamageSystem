@@ -72,8 +72,8 @@ local hydraulicMotionHooksInstalled = {}
 
 -- Use live engine/input state for wake-up; the expensive implement/motion
 -- caches keep their independent snapshot timers. Unknown vehicles stay fast.
--- Occupancy alone is not work: start input, native engine state, motion and
--- working systems still wake the simulation while the player sits in the cab.
+-- Occupancy alone is not work: ignition, preheating, native engine state,
+-- motion and working systems wake the simulation.
 function M.getIsSimulationInactive(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or vehicle.getMotorState == nil or MotorState == nil
@@ -101,7 +101,7 @@ function M.getIsSimulationInactive(vehicle)
     local runtime = spec.factorRuntime
     if spec.startButtonDown then return false end
     if spec.startButtonHeld then return false end
-    if spec.isCranking then return false end
+    if spec.isCranking or spec.glowPlugActive then return false end
     -- Wear detects fine belt motion; wake-up uses the same physics deadzone
     -- as chassis speed. Missing speed data remains conservatively active.
     if spec.isCrawlerMoving and (spec.crawlerMotionSpeed == nil or spec.crawlerMotionSpeed * 3.6 > speedLimit) then

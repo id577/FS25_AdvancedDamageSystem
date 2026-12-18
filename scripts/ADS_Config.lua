@@ -1295,10 +1295,82 @@ ADS_Config = {
         STARTER_CRANKING_WEAR_MULTIPLIER = 8.0,
         STRESS_RECOVERY_DELAY_SECONDS = 5.0,
         STRESS_RECOVERY_RATE = 0.0,
-        STARTER_WEAR_HARD_START_PROGRESS = 0.60,
-        STARTER_WEAR_CURRENT_DRAW_PROGRESS = 0.65,
-        STARTER_WEAR_HARD_START_SECONDS_MIN = 1.5,
-        STARTER_WEAR_HARD_START_SECONDS_MAX = 4.0,
+        -- One set per diesel engine. Durations and cooling use real seconds.
+        GLOW_PLUGS = {
+            HOLD_DURATION = 1000, -- Driver input in milliseconds, independent of the heating cycle.
+            CYCLES_AT_DEFAULT_LIFESPAN = 100,
+            OVERHEAT_STRESS = 0.04,
+            INJECTOR_WEAR_START = 0.75,
+            INJECTOR_WEAR_MAX_INTENSITY = 0.50,
+            INJECTOR_FAILURE_MIN_INTENSITY = 0.15,
+            INJECTOR_FAILURE_MAX_INTENSITY = 1.0,
+            INJECTOR_MIN_LOAD_INFLUENCE = 0.25,
+            INJECTOR_STRESS_MULTIPLIER = 4,
+            BREAKDOWN_PROGRESS_PER_CYCLE = 0.02,
+            REPLACEMENT_LABOR_HOURS = 0.75,
+            REPLACEMENT_PRICE_RATIO = 0.002,
+            DIAGNOSTIC_DIFFICULTY = 0.55,
+            WEAR_START = 0.70,
+            WEAR_LOSS_MAX = 0.45,
+            FAILURE_LOSS_MIN = 0.25,
+            FAILURE_DURATION_MIN = 0.15,
+            FAILURE_DURATION_MAX = 0.50,
+            CURRENT_A = 60,
+            FULL_HEAT_V = 12.0,
+            NO_HEAT_V = 8.5,
+            HOLD_SECONDS = 5,
+            COOL_SECONDS = 25,
+            REPEAT_HEAT_SHARE = 0.50,
+            INDICATOR = {
+                SIGNAL_ENABLED = true,
+                SIGNAL_INTERVAL = 1100, -- Three complete tones in the shortest (3 s) cycle.
+                FLASH_DURATION = 540 -- Length of the shared fan reversal tone [ms].
+            },
+            -- Same +5 to -30 C grid as RUNTIME_STATES.COLD_ENGINE.SECONDS.
+            CYCLE_SECONDS = {3, 3, 4, 5, 6, 7, 8, 9},
+            HEATED_CRANK_SECONDS = {0, 0, 0, 0, 2, 4, 7, 11}
+        },
+        -- Intake grid heater. READY heat retention and cooling use real seconds.
+        INTAKE_HEATER = {
+            CYCLES_AT_DEFAULT_LIFESPAN = 150,
+            OVERHEAT_STRESS = 0.04,
+            BREAKDOWN_PROGRESS_PER_CYCLE = 0.02,
+            REPLACEMENT_LABOR_HOURS = 0.75,
+            REPLACEMENT_PRICE_RATIO = 0.002,
+            DIAGNOSTIC_DIFFICULTY = 0.55,
+            WEAR_START = 0.70,
+            WEAR_LOSS_MAX = 0.45,
+            FAILURE_LOSS_MIN = 0.25,
+            FAILURE_DURATION_MIN = 0.15,
+            FAILURE_DURATION_MAX = 0.50,
+            CURRENT_A = 135,
+            -- A fully charged 110 Ah battery at -10 C supplies about 11.22 V
+            -- with the grid energized. The separate starter threshold uses OCV.
+            FULL_HEAT_V = 11.2,
+            NO_HEAT_V = 8.5,
+            HOLD_SECONDS = 10,
+            COOL_SECONDS = 10,
+            REPEAT_HEAT_SHARE = 0.50,
+            MAINTAIN_INTERVAL_MS = 2000,
+            MAINTAIN_ON_MS = 500,
+            -- Same +5 to -30 C grid as RUNTIME_STATES.COLD_ENGINE.SECONDS.
+            CYCLE_SECONDS = {5, 5, 6.5, 8, 9.5, 11, 12.5, 14}
+        },
+        HARD_START = {
+            PUMP_WEAR_PROGRESS = 0.85,
+            INJECTOR_WEAR_PROGRESS = 0.90,
+            SECONDARY_SHARE = 0.25,
+            SECONDARY_CAP = 0.50,
+            DURATION_VARIATION = 0.50,
+            MOTOR_START_DELAY_MS = 500,
+            PRE_START_VOLTAGE_V = 12.0,
+            BATTERY_SECONDS_MIN = 0.5,
+            BATTERY_SECONDS_MAX = 6.0
+        },
+        STARTER_WEAR_HARD_START_PROGRESS = 0.85,
+        STARTER_WEAR_CURRENT_DRAW_PROGRESS = 0.75,
+        STARTER_WEAR_HARD_START_SECONDS_MIN = 0.5,
+        STARTER_WEAR_HARD_START_SECONDS_MAX = 3.0,
         STARTER_WEAR_CURRENT_DRAW_MIN = 0.05,
         STARTER_WEAR_CURRENT_DRAW_MAX = 0.20,
         STARTER_FAILURE_HARD_START_SECONDS_MIN = 4.0,
@@ -2342,7 +2414,6 @@ ADS_Config = {
         ACTIVATION_THRESHOLD = 0.01,
         DEACTIVATION_THRESHOLD = 0.001,
         SMOOTHING_RATES = {
-            COLD_ENGINE = 0.2,
             VOLTAGE_SAG = 0.5,
             INSUFFICIENT_AIR_SUPPLY = 0.5,
             INSUFFICIENT_FUEL_SUPPLY = 0.5,
@@ -2355,11 +2426,19 @@ ADS_Config = {
             SHARED_OIL_OVERFILL = 0.3
         },
         COLD_ENGINE = {
-            ACTIVATION_TEMPERATURE = -10,
-            MINIMUM_TEMPERATURE = -30,
-            TEMPERATURE_SPAN = 20
+            -- Diesel cranking seconds at +5, 0, -5, ... -30 C. Clamp below the last point.
+            DIESEL_THRESHOLD_C = 5,
+            STEP_C = 5,
+            SECONDS = {0, 1, 3, 6, 10, 15, 21, 28},
+            DURATION_VARIATION = 0.20,
+            WEAR_START = 0.60,
+            MAX_WEAR_INCREASE = 0.80,
+            -- Preserve the previous cold penalty on other/unknown fuel types.
+            OTHER_THRESHOLD_C = -10,
+            OTHER_SECONDS_PER_DEGREE = 0.5,
+            OTHER_PROGRESS_SPAN_C = 20
         },
-        -- General warm-up state, independent of the extreme-cold start state.
+        -- General warm-up state, independent of the cold start state.
         -- Engine coldness runs from 1 at/below FULL_EFFECT_TEMPERATURE to 0 at
         -- the end temperature, including while parked. Cold air makes the
         -- white exhaust (unburnt fuel and condensing water) denser and longer:
@@ -4056,7 +4135,7 @@ ADS_Config = {
                 DEFAULT_DIAGNOSTIC_DIFFICULTY = 0.5,
                 LIST = {
                     {id = "engine", icon = "cylinderPistonCranktrain",
-                        assemblies = {"engineCore", "engineAirAndLubrication", "fuelInjection", "engineElectronics"},
+                        assemblies = {"engineCore", "engineAirAndLubrication", "coldStart", "fuelInjection", "engineElectronics"},
                         components = {"starterMotor"},
                         anchors = {{"motorOil", 0.45, 0.25}}},
                     {id = "engineFront", icon = "radiator",
@@ -4623,6 +4702,21 @@ ADS_Config = {
                 stateId = "SERVICE_AIR_KIT"
             },
             {
+                id = "engineBlockHeater",
+                section = "upgrades",
+                icon = "workshop_engine_block_heater.dds",
+                nameKey = "ads_ws_additional_engine_block_heater_name",
+                name = "Engine block heater",
+                descriptionKey = "ads_ws_additional_engine_block_heater_description",
+                description = "Take the plug from a mains outlet and connect it to the parked vehicle.\nThe heater preheats the diesel engine and keeps it warm while connected.",
+                priceRatio = 0.004,
+                minPrice = 500,
+                maxPrice = 1500,
+                baseHours = 2.0,
+                exclusiveGroup = "engineBlockHeater",
+                stateId = "ENGINE_BLOCK_HEATER"
+            },
+            {
                 -- Aftermarket hydraulic throttle-up kit for machines without factory
                 -- auto-throttle: raises engine RPM in stepped mode under hydraulic load.
                 id = "hydraulicAutoThrottle",
@@ -5096,6 +5190,16 @@ ADS_Config = {
 --                         THERMAL
 -- ==========================================================
 
+    -- External mains heater. The warm-up rate is net of heat lost while parked.
+    ENGINE_BLOCK_HEATER = {
+        ENABLED = true,
+        TARGET_C = 40,
+        DEGREES_PER_GAME_MINUTE = 1,
+        CABLE_LENGTH_M = 20,
+        REACH_M = 2.5,
+        CHECK_INTERVAL_MS = 250
+    },
+
     THERMAL = {
 
         TEMPERATURE_CHANGE_SPEED = 1.4,
@@ -5439,6 +5543,9 @@ ADS_Config = {
     },
 
     FIELD_SERVICE_SKID = {
+        WORKSHOP_RADIUS = 20, -- m to the vehicle bounds with the crane deployed
+        CRANE_REACH = 3.0, -- from the player's feet to the switch on a loaded pickup
+        CRANE_DURATION_MS = 3000,
         HOSE_DIAMETER_MULTIPLIER = 1.15,
         ROLLER_HOSE_DIAMETER_SCALE = 0.65, -- 13 mm through the 14 mm gap between the guide rollers
         ROLLER_HOSE_START_LEAD = 0.27, -- clear the front lip of the drip pan before bending
@@ -6335,10 +6442,8 @@ end
 ADS_Config.savegameFile = "advancedDamageSystem.xml"
 ADS_Config.sharedSettingsDirectory = "modSettings/FS25_AdvancedDamageSystem/"
 
--- Personal HUD preferences of the local player. They only change what this
--- client draws, so they are not part of the synchronized server settings and
--- live in the player's own profile (hudSettings.xml next to the shared
--- settings) instead of the savegame.
+-- Personal presentation preferences live in the player's own profile
+-- (hudSettings.xml next to the shared settings).
 -- Indices are stored in the local HUD profile.
 local litersPerImperialGallon = 4.54609
 local litersPerUSGallon = 3.785411784
@@ -6364,6 +6469,8 @@ ADS_Config.HUD = {
     -- Light symbol band (turn signals, beams, work lights, beacon) left of the
     -- instrument arc.
     SHOW_LIGHT_SYMBOLS = false,
+    -- Local gain for ADS equipment operation sounds, from muted (0) to full volume (1).
+    OPERATION_SOUND_VOLUME = 1,
     -- Legacy profile field retained for compatibility. The inline dashboard
     -- always keeps the icon beside its reading; this preference is unused.
     READINGS_REPLACE_UNLIT_LAMPS = false,
@@ -6707,7 +6814,7 @@ function ADS_Config.saveToXMLFile()
 end
 
 -- ==========================================================
---                    HUD PREFERENCES (LOCAL PLAYER)
+--              PRESENTATION PREFERENCES (LOCAL PLAYER)
 -- ==========================================================
 
 local HUD_PERSISTENCE_FIELDS = {
@@ -6715,6 +6822,8 @@ local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" },
     { xmlKey = "fuelUnit", valueType = "float", key = "FUEL_UNIT", validValues = ADS_Config.HUD_FUEL_UNITS },
     { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },
+    { xmlKey = "operationSoundVolume", valueType = "float", key = "OPERATION_SOUND_VOLUME",
+        validate = function(value) return value >= 0 and value <= 1 end },
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
     { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" },
     { xmlKey = "vehicleSetupWarningSeen", valueType = "bool", key = "VEHICLE_SETUP_WARNING_SEEN" }
@@ -6759,7 +6868,8 @@ function ADS_Config.loadHudSettings()
 
     for _, field in ipairs(HUD_PERSISTENCE_FIELDS) do
         local value = getXMLValue(xmlFile, "adsHudSettings." .. field.xmlKey, field.valueType)
-        if value ~= nil and (field.validValues == nil or field.validValues[value] ~= nil) then
+        if value ~= nil and (field.validValues == nil or field.validValues[value] ~= nil)
+            and (field.validate == nil or field.validate(value)) then
             ADS_Config.HUD[field.key] = value
         end
     end

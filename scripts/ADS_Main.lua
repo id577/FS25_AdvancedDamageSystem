@@ -33,6 +33,7 @@ source(modDirectory .. "scripts/core/ADS_FieldDrain.lua")
 source(modDirectory .. "scripts/core/ADS_FieldFilters.lua")
 source(modDirectory .. "scripts/items/ADS_ObjectStorage.lua")
 source(modDirectory .. "scripts/items/ADS_Cables.lua")
+source(modDirectory .. "scripts/items/ADS_PowerOutletView.lua")
 source(modDirectory .. "scripts/items/ADS_DrainHose.lua")
 source(modDirectory .. "scripts/core/ADS_Inventory.lua")
 
@@ -103,6 +104,7 @@ source(modDirectory .. "scripts/events/ADS_PlayerWorkEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ServiceIntervalEvent.lua")
 source(modDirectory .. "scripts/events/ADS_EvacuationEvent.lua")
 source(modDirectory .. "scripts/events/ADS_BatteryTerminalsEvent.lua")
+source(modDirectory .. "scripts/events/ADS_OperationSoundEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PartsPurchaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
@@ -122,11 +124,13 @@ source(modDirectory .. "scripts/events/ADS_ReinitializeVehiclesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_VehicleExclusionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_UEYItemSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_StartButtonEvent.lua")
+source(modDirectory .. "scripts/events/ADS_GlowPlugEvent.lua")
 source(modDirectory .. "scripts/events/ADS_FullThrottleEvent.lua")
 source(modDirectory .. "scripts/events/ADS_RadiatorFanReversalEvent.lua")
 source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
+source(modDirectory .. "scripts/events/ADS_PowerOutletEvent.lua")
 source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_TractorJackEvent.lua")
 source(modDirectory .. "scripts/events/ADS_FieldServiceSkidEvent.lua")
@@ -1214,6 +1218,10 @@ function M:update(dt)
         ADS_FieldServiceSkid.updateDriverAction()
         ADS_FieldServiceSkid.updateHolderEquip()
     end
+    if ADS_PowerOutlet ~= nil then
+        ADS_PowerOutlet.update(dt)
+        if g_client ~= nil and not ADS_Utils.isHeadlessServer() then ADS_PowerOutletView.update(dt) end
+    end
     ADS_Cables.update(dt)
     ADS_Canisters.updatePendingParkStates(dt)
     ADS_VehicleToolBox.update(dt)
@@ -1379,6 +1387,7 @@ function M:deleteMap()
     ADS_FieldDrain.reset()
     ADS_FieldFilters.reset()
     ADS_Config.unloadTutorialSettings()
+    if M.hud ~= nil then M.hud:releasePreheatLamp() end
     M.hud = nil
     workshopUpdateElapsed = nil
     if ADS_Workshop ~= nil and ADS_Workshop.detachMessageCenter ~= nil then
@@ -1397,6 +1406,7 @@ function M:deleteMap()
     ADS_SettingsPage.reset()
     ADS_Canisters.releaseAssets()
     ADS_Canisters.resetPendingParkStates()
+    if ADS_PowerOutletView ~= nil then ADS_PowerOutletView.clear() end
     ADS_Cables.deleteAll()
     ADS_VehicleToolBox.reset()
 end

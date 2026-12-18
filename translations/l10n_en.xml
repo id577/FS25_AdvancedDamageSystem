@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Refill service station from drums"/>
         <text name="input_ADS_FULL_THROTTLE" text="Full throttle override"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Adjust throttle limit (mouse wheel)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Preheat diesel engine"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Preheat glow plugs"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Preheat intake air"/>
+        <text name="ads_glow_plug_temperature" text="Preheating is only needed below an engine temperature of %d °C."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="READY"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radiator blow-out (hold)"/>
         <text name="ads_throttle_zero_warning" text="Throttle limited to 0%.&#10;Hold Left Alt and scroll up to raise the throttle limit."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Throttle limit"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Hides the engine load reading under the engine lamp on the speedometer. Personal setting."/>
         <text name="ads_hudShowLightSymbols_label" text="Show Light Symbols"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Shows a band with the turn signals, low and high beam, work lights and beacon to the left of the instrument arc. Personal setting."/>
+        <text name="ads_settings_section_sound" text="Sound"/>
+        <text name="ads_operationSoundVolume_label" text="Equipment Operation Volume"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Adjusts the volume of ADS equipment sounds, such as stone impacts. At 0%, these sounds are muted. Personal setting."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Readings instead of Unlit Lamps"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="While a lamp is off, its reading (load, temperature, voltage) is shown larger in the centre of its cell instead of the icon. When the lamp lights up, the icon and the reading return to their places. Personal setting."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dealer Workshop 24/7"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="alternator output decreases and bearing noise may appear. Battery charging becomes slower; with high demand, it may discharge even while the engine is running."/>
         <text name="ads_ws_tip_component_alternator_failure" text="output falls further and temporary charging interruptions occur. At complete failure, the alternator stops producing current and electrical equipment draws on the battery. As it discharges, power supply and engine restarting become problematic. Low voltage may illuminate the battery indicator."/>
         <text name="ads_ws_tip_component_alternator_service" text="switch off unnecessary consumers. A deeply discharged battery should be charged beforehand with an external charger. If charging is intermittent, arrange an inspection: a faulty alternator needs repair or replacement, while recharging the battery only temporarily replenishes stored energy."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Helps a cold diesel ignite fuel. Below 5 °C, switch on preheating and start when READY appears."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="About [b]%s heating cycles[/b] for a new original set at the current settings."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Each activation takes one cycle. Starting early uses only the heat already gained. After heating, READY stays on for 5 seconds without drawing power."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Repeating a cycle while the plugs are hot adds stress. Worn or faulty injectors can damage them while running."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Worn plugs heat more slowly and make cold starts harder."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Failed plugs draw less current. If the whole set fails, preheating no longer helps."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Check the battery and injectors. Replace the whole set. Repairs and quick fixes are unavailable."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Warms intake air to help a cold diesel start. Below 5 °C, switch on preheating and start when READY appears."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="About [b]%s heating cycles[/b] for a new original heater at the current settings."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Each activation takes one cycle. The heater draws up to 135 A while heating and draws power intermittently to stay ready for up to 10 seconds. Power cuts off when cranking begins or the time runs out. The remaining heat fades over 10 seconds."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="The heater does not wear while idle."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="The heater does not wear while idle."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="Restarting preheating while the heater is still hot adds stress."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="A worn heater takes longer to warm the intake air and provides less help during a cold start."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="A faulty heater draws less current and produces less heat. A complete failure prevents preheating."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Check the battery. Replace the heater if it fails. Repairs and quick fixes are unavailable."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Cranks the engine during starting."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="With the current settings, about [b]%s short starting attempts[/b] for a new original part under baseline conditions. Most of its life is consumed by starting attempts rather than hours with the engine running."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Wears with every actual activation attempt, even if the engine does not start. Once the engine starts, the starter takes no part in its operation."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Slight wear continues when parked outdoors even with the engine stopped; storage under cover protects against it."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="There is no wear when parked with the engine stopped, even outdoors."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="insufficient lubrication, high loads especially before warm-up, lugging, a dirty air filter, deposits and overheating accelerate resource loss and stress accumulation."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="severe wear increases engine oil consumption and exhaust smoke, and reduces engine power."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="severe wear increases engine oil consumption and exhaust smoke, and reduces engine power. A worn diesel engine also takes longer to start when cold."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="smoke and knocking increase, fuel consumption rises, starting becomes harder and power delivery falters. A severe fault can stop the engine completely."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="monitor oil level and condition, change the oil and oil filter on time, warm the engine before loading it and avoid overheating. Arrange diagnosis with disassembly if smoke, knocking or loss of power appears. The assembly can be repaired or replaced; quick repair is not available."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Seals the combustion chambers and controls air intake and exhaust gas flow."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternator Under Heavy Load"/>
         <text name="ads_tutorial_alternator_load_message" text="A deeply discharged battery appears to be making the alternator work close to its limit, especially at low RPM. This accelerates alternator wear.&#10;&#10;Raise the engine speed a little to reduce the load. Better yet, recharge the battery with a Mobile Jump Starter."/>
         <text name="ads_tutorial_hard_start_title" text="Hard Start"/>
-        <text name="ads_tutorial_hard_start_message" text="Starting the engine on the %s is difficult. Possible causes include a low battery, freezing temperatures, or wear or failure of one of the vehicle's components. To start the engine, hold down the ignition button. Remember: prolonged cranking accelerates starter wear."/>
+        <text name="ads_tutorial_hard_start_message" text="The engine on the %s is hard to start. Check for a cold engine, a weak battery, wear or a fault. If preheating is available, switch it on and wait for READY to appear. Hold the start button to crank. Long attempts wear out the starter faster."/>
         <text name="ads_tutorial_critical_failure_title" text="Critical Failure"/>
         <text name="ads_tutorial_critical_failure_message" text="Well, that is bad luck. Your %s can no longer move under its own power. If the vehicle is maintainable enough, a mobile workshop can temporarily fix the fault so you can drive to a workshop for a full repair. You can also choose Evacuation in the vehicle radial menu to pay for transport to the dealer or a farm workshop."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attachment Too Heavy"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Wheel Slip"/>
         <text name="ads_tutorial_wheel_slip_message" text="It looks like your wheels are slipping badly. You may even be stuck right now and not in the mood for advice, but keep this in mind: wheel slip is one of the most destructive factors for the entire drivetrain and will bring your next service visit much closer."/>
         <text name="ads_tutorial_battery_low_title" text="Weak Battery"/>
-        <text name="ads_tutorial_battery_low_message" text="It looks like your machine's battery is almost discharged. This may be caused by a long period of standing, cold weather, battery wear, or an electrical fault.&#10;&#10;If the engine will not start, jump-start it from another vehicle using Jumper Cables, use a Mobile Jump Starter, or replace the battery.&#10;&#10;For long-term parking, disconnect the battery terminals in the Vehicle setup radial submenu to prevent battery drain. Reconnect them before starting the engine."/>
+        <text name="ads_tutorial_battery_low_message" text="Voltage at the starter may be too low to start the engine. This may be caused by a long period of standing, cold weather, battery wear, or an electrical fault.&#10;&#10;If the engine will not start, jump-start it from another vehicle using Jumper Cables, use a Mobile Jump Starter, or replace the battery.&#10;&#10;For long-term parking, disconnect the battery terminals in the Vehicle setup radial submenu to prevent battery drain. Reconnect them before starting the engine."/>
         <text name="ads_tutorial_throttle_control_title" text="Throttle Control"/>
         <text name="ads_tutorial_throttle_control_message" text="Limit accelerator travel to reduce engine load during acceleration.&#10;&#10;By default, hold Left Alt and scroll the mouse wheel to adjust the limit while stationary or driving.&#10;&#10;The limit applies to the accelerator and cruise control. It is saved per vehicle and shown next to engine load.&#10;&#10;At 0% the throttle is blocked. Set it to 100% to remove the limit.&#10;&#10;When driving manually, hold Ctrl while accelerating for temporary full throttle."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Turning with a Lowered Implement"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Portable case with eight shared slots for tools and service supplies"/>
         <text name="ads_field_service_skid_name" text="ADS Field Service Station"/>
-        <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport. Also handles used oil and coolant waste."/>
+        <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport. Also handles used oil and coolant waste. When parked, the station serves as a mobile workshop within 20 m. Deploy the light crane only for lifting jobs."/>
         <text name="ads_service_cart_name" text="ADS Service Cart"/>
         <text name="ads_service_cart_function" text="Push cart with a drawer for tools and shelves for spare parts, filters, batteries and fluid canisters. Stored tools sit in the drawer's foam and parts on the shelves. Push it to the machine to keep tools and parts at hand."/>
         <text name="ads_service_cart_drawer_store" text="Put into the drawer (%d/%d)"/>
@@ -2191,6 +2218,8 @@
         <text name="ads_skid_gun_refuel" text="Refuel"/>
         <text name="ads_skid_lights_on" text="Switch on work lights"/>
         <text name="ads_skid_lights_off" text="Switch off work lights"/>
+        <text name="ads_skid_crane_deploy" text="Deploy crane"/>
+        <text name="ads_skid_crane_fold" text="Fold crane"/>
         <text name="ads_skid_gun_refueling" text="Refueling…"/>
         <text name="ads_oil_gun_name" text="Dispensing Gun"/>
         <text name="ads_oil_gun_range_warning" text="The hose is too short! (%d m)"/>
@@ -2350,6 +2379,16 @@
         <text name="ads_air_blower_zone_top" text="top"/>
         <text name="ads_air_filter_clean_action" text="Blow out air filter"/>
         <text name="ads_air_filter_already_clean" text="%s: further cleaning will not improve this filter"/>
+        <text name="ads_outlet_wall_name" text="Wall outlet"/>
+        <text name="ads_outlet_post_name" text="Power outlet post"/>
+        <text name="ads_outlet_wall_function" text="Mount on a wall and connect the 20 m cable to an engine block heater."/>
+        <text name="ads_outlet_post_function" text="Place on the ground and connect the 20 m cable to an engine block heater."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Choose a vertical wall for the outlet."/>
+        <text name="ads_outlet_take" text="Take plug"/>
+        <text name="ads_outlet_return" text="Stow cable"/>
+        <text name="ads_outlet_connect" text="Connect heater"/>
+        <text name="ads_outlet_no_heater" text="No electric engine block heater installed"/>
+        <text name="ads_outlet_disconnect" text="Disconnect heater"/>
         <text name="ads_jumper_cables_action" text="Connect/disconnect jumper cables"/>
         <text name="ads_jumper_cables_connected" text="Jumper cables connected to %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Vehicle is not suitable for connecting jumper cables"/>
@@ -2549,6 +2588,12 @@
         <text name="ads_component_thermostat" text="Thermostat"/>
         <text name="ads_component_cooling_fan_drive" text="Cooling fan drive"/>
         <text name="ads_component_alternator" text="Alternator"/>
+        <text name="ads_component_assembly_cold_start" text="Cold starting"/>
+        <text name="ads_component_glow_plug_set" text="Glow plug set"/>
+        <text name="ads_component_intake_air_heater" text="Intake air heater"/>
+        <text name="ads_factor_glow_overheat" text="Glow plug overheating"/>
+        <text name="ads_factor_intake_overheat" text="Intake heater overheating"/>
+        <text name="ads_factor_glow_injector_stress" text="Injector damage to glow plugs"/>
         <text name="ads_component_starter_motor" text="Starter motor"/>
         <text name="ads_component_engine_control_unit" text="Engine control unit"/>
         <text name="ads_component_engine_wiring_harness" text="Engine wiring harness"/>
@@ -2761,6 +2806,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="These works are done only at the dealer or by the staff of your own workshop."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="This vehicle has no engine."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Not available for electric vehicles."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="The engine block heater feature is disabled."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="Only available for diesel engines."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="This vehicle's radiator does not collect field dust, so a reversible fan is not needed."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="This vehicle has no component: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="This vehicle has no paintwork to treat or repaint."/>
@@ -2908,6 +2955,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Replaces the cooling fan drive with a new reversible one.&#10;Hold R in the cab with the engine running to blow dust out of the radiator and air intakes.&#10;Set the automatic blow-out interval under Vehicle setup in the radial menu."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Service air kit"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Onboard compressed air with a reservoir and a quick coupling.&#10;Connect the blow gun (sold separately) to clean the radiator and air intakes on site."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Engine block heater"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Pick up the plug at the mains outlet and connect it to the parked vehicle.&#10;The heater preheats the diesel engine and keeps it warm while connected."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hydraulic auto-throttle"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Automatically raises engine RPM under hydraulic load while working at idle.&#10;Stepped RPM boost on demand, limited while the oil is cold.&#10;On manual gearboxes, works only when stationary or with the clutch pressed."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Anti-theft system"/>
@@ -3662,6 +3711,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Reduced preheating"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Longer preheating"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3720,7 +3771,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3775,6 +3826,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3840,6 +3893,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Low pre-start voltage"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>

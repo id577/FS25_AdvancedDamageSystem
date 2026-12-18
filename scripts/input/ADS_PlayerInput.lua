@@ -169,7 +169,7 @@ local function adsOnSkidPrimary(player, inputValue)
     local point = adsGetSkidPoint(player)
     if point ~= nil and point.holder == pressed.holder and point.take == pressed.take
         and point.connected == pressed.connected and point.station == pressed.station
-        and point.lightOn == pressed.lightOn then
+        and point.lightOn == pressed.lightOn and point.craneDeployed == pressed.craneDeployed then
         ADS_FieldServiceSkid.activateHolderPoint(player, point)
     end
     return true
@@ -484,11 +484,14 @@ local function adsUpdateHandsAction(player)
         if skidPoint ~= nil then g_inputBinding:setActionEventText(adsChargerActionId, skidPoint.title) end
         return
     end
-    local pickupTarget = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getPickupFocus ~= nil
-        and ADS_ServicePointHud.getPickupFocus(player) or nil
+    local pickupTarget, pickupLabel
+    if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getPickupFocus ~= nil then
+        pickupTarget, pickupLabel = ADS_ServicePointHud.getPickupFocus(player)
+    end
     if pickupTarget ~= nil then
         g_inputBinding:setActionEventActive(adsChargerActionId, true)
-        g_inputBinding:setActionEventText(adsChargerActionId, ADS_Canisters.getTakeInHandText(pickupTarget))
+        g_inputBinding:setActionEventText(adsChargerActionId, pickupLabel ~= nil and g_i18n:getText(pickupLabel)
+            or ADS_Canisters.getTakeInHandText(pickupTarget))
         return
     end
     local tool, target

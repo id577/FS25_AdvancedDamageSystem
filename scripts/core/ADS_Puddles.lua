@@ -10,8 +10,8 @@
 -- the held lance hits and saves how much of the stain has been washed away.
 -- Parked leaks add to the same stains in small increments. Clients interpolate
 -- the new radius, and the ordinary save and join snapshots carry the final size.
--- The stain a client grew under a live stream is adopted by the matching
--- server stain (same flow serial), so a finished drain does not flicker.
+-- The matching server stain adopts the live stream's node by flow serial
+-- and aligns it with the server's wash target without recreating it.
 
 ADS_Puddles = ADS_Puddles or {}
 local M = ADS_Puddles
@@ -431,6 +431,8 @@ local function giveNode(entry, node)
     if entry.node == nil and node ~= nil then
         entry.node = node
         entry.alpha = nil
+        -- The local hose pose at the first visible drop can differ from the server's.
+        ADS_FieldDrain.setStainPlacement(node, entry.x, entry.y, entry.z, entry.nx, entry.ny, entry.nz)
         ADS_FieldDrain.setStainSize(node, entry.liters, entry.visualRadius)
     else
         -- The stain already shows (a merge into an older stain): drop the new one.

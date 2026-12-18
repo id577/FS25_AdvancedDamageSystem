@@ -14,6 +14,8 @@
 -- The HUD selects a nearby station or fuel recipient. Marker geometry is available
 -- for display outside action reach; the point's aim and server checks still require reach.
 -- The side switch toggles the session's work lights through a server request.
+-- A stopped skid provides mobile workshop service. The server unlocks the
+-- light crane after full deployment and folds it when the skid moves.
 -- Restores base vehicle map hotspot, Vehicles overview visibility, and reset
 -- support over the inherited pallet specialization.
 -- The service cart (adsPushableServiceCart) is a pushable station with
@@ -122,6 +124,36 @@ end
 
 function M.isStation(station)
     return station ~= nil and station[SPEC] ~= nil and not station.isDeleted and not station.isDeleting
+end
+
+function M.getWorkshopStations()
+    return stations
+end
+
+local function invalidateWorkshopSites()
+    if ADS_Workshop ~= nil and ADS_Workshop.invalidateFieldServiceSkidSites ~= nil then
+        ADS_Workshop.invalidateFieldServiceSkidSites()
+    end
+end
+
+local function isStopped(station)
+    local limit = ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH
+    if math.abs(station:getLastSpeed()) > limit
+        or math.abs(station.lastSpeedReal or 0) * 3600 > limit then
+        return false
+    end
+    -- Secured cargo can report zero speed while its carrier is moving. The
+    -- native mount lookup covers belts and forks; true follows attached trailers.
+    local carrier = station.getDynamicMountObject ~= nil and station:getDynamicMountObject() or nil
+    return carrier == nil or carrier.getLastSpeed == nil or math.abs(carrier:getLastSpeed(true)) <= limit
+end
+
+function M.isWorkshopActive(station)
+    return M.isStation(station) and isStopped(station)
+end
+
+function M.isWorkshopCraneReady(station)
+    return M.isWorkshopActive(station) and station[SPEC].craneReady == true
 end
 
 -- ==========================================================
@@ -494,10 +526,12 @@ local function getHolderPoint(holder, player)
     }
 end
 
-local function getLightSwitchPosition(station, player, forDisplay)
+local function getSwitchPosition(station, player, switch, forDisplay, reach)
     if not M.canUseSupply(station, player) or player:getAreHandsHoldingObject() then return nil end
-    local distance, x, y, z = getDistanceToNode(player, station[SPEC].lightSwitch)
-    if distance == nil or (not forDisplay and distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH) then return nil end
+    local distance, x, y, z = getDistanceToNode(player, station[SPEC][switch])
+    if distance == nil or (not forDisplay and distance > (reach or ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH)) then
+        return nil
+    end
     return distance, x, y, z
 end
 
@@ -515,7 +549,7 @@ local function applyWorkLights(station, on, playSwitch)
 end
 
 function M.setWorkLightsServer(station, player, on)
-    if not M.isStation(station) or not station.isServer or getLightSwitchPosition(station, player) == nil then
+    if not M.isStation(station) or not station.isServer or getSwitchPosition(station, player, "lightSwitch") == nil then
         return false
     end
     local spec = station[SPEC]
@@ -527,17 +561,105 @@ function M.setWorkLightsServer(station, player, on)
     return true
 end
 
-local function getLightSwitchPoint(station, player, limits)
-    local distance, x, y, z = getLightSwitchPosition(station, player, true)
+local function getCraneSwitchPosition(station, player, forDisplay)
+    local distance, x, y, z =
+        getSwitchPosition(station, player, "craneSwitch", forDisplay, ADS_Config.FIELD_SERVICE_SKID.CRANE_REACH)
+    if distance == nil or player:getHeldHandTool() ~= nil or not isStopped(station) then return nil end
+    -- The switch is on the outside of the compressor cabinet.
+    local localX = worldToLocal(station[SPEC].craneSwitch, getWorldTranslation(player.rootNode))
+    if localX >= 0 then return nil end
+    return distance, x, y, z
+end
+
+-- The boom nests alongside the mast and must clear the tray before swinging out.
+-- Local Z is the hinge axis. The brace connects pins 340 and 455 mm from the elbow.
+local BOOM_ELEVATION = 0.31
+local BRACE_SWING = math.pi - math.atan(0.455 * math.cos(BOOM_ELEVATION)
+    / (0.34 + 0.455 * math.sin(BOOM_ELEVATION)))
+
+local function cranePhase(progress, first, last)
+    if progress <= first then return 0 end
+    if progress >= last then return 1 end
+    local t = (progress - first) / (last - first)
+    return t * t * (3 - 2 * t)
+end
+
+local function applyCranePose(nodes, progress)
+    setRotation(nodes.Mast, 0, 0, math.pi * 0.5 * cranePhase(progress, 0, 0.4))
+    setRotation(nodes.Boom, 0, 0, -(math.pi * 0.5 + BOOM_ELEVATION) * cranePhase(progress, 0.4, 0.7))
+    setRotation(nodes.Brace, 0, 0, -BRACE_SWING * cranePhase(progress, 0.55, 0.7))
+    setTranslation(nodes.Tip, -0.89 - 0.49 * cranePhase(progress, 0.7, 0.9), 0, 0)
+    -- The removable hoist hangs vertically after the extension locks.
+    setVisibility(nodes.Hoist, progress >= 0.9)
+    if progress >= 0.9 then
+        local length = 0.2 + 0.8 * cranePhase(progress, 0.9, 1)
+        setScale(nodes.Chains, 1, length, 1)
+        setTranslation(nodes.Hook, 0, -0.144 - 0.64 * length, 0)
+    end
+end
+
+local function setCraneProgress(station, progress)
+    local spec = station[SPEC]
+    if spec.craneProgress == progress then return end
+    spec.craneProgress = progress
+    if spec.craneNodes ~= nil then applyCranePose(spec.craneNodes, progress) end
+end
+
+local function setCraneReady(spec, ready)
+    if spec.craneReady == ready then return end
+    spec.craneReady = ready
+    -- Tool changes refresh open quotes. The station's service area is unchanged.
+    if ADS_Workshop ~= nil then ADS_Workshop.invalidateContexts() end
+end
+
+local function setCraneTarget(station, deploy)
+    local spec = station[SPEC]
+    if spec.craneDeployed == deploy then return end
+    spec.craneDeployed = deploy
+    setCraneReady(spec, deploy and spec.craneProgress == 1)
+    station:raiseDirtyFlags(spec.craneDirtyFlag)
+    station:raiseActive()
+end
+
+function M.setCraneServer(station, player, deploy)
+    if type(deploy) ~= "boolean" or not M.isStation(station) or not station.isServer
+        or getCraneSwitchPosition(station, player) == nil then
+        return false
+    end
+    setCraneTarget(station, deploy)
+    return true
+end
+
+local function getSwitchPoint(station, player, reach, distance, x, y, z)
     if distance == nil then return nil end
+    local limits = ADS_Config.FIELD_SERVICE_SKID
     local offset = getAimOffset(player, x, y, z)
-    local on = station[SPEC].workLightsOn
     return {
-        station = station, lightOn = on, distance = distance, x = x, y = y, z = z,
-        aimOffset = offset, aimed = offset <= limits.HOLDER_AIM_RADIUS and distance <= limits.LOCKER_REACH,
-        icon = "images/icons/service/fieldServiceSkid/workLights.dds",
-        title = g_i18n:getText(on and "ads_skid_lights_off" or "ads_skid_lights_on"),
+        station = station, distance = distance, x = x, y = y, z = z,
+        aimOffset = offset, aimed = offset <= limits.HOLDER_AIM_RADIUS and distance <= reach,
     }
+end
+
+local function getLightSwitchPoint(station, player)
+    local point = getSwitchPoint(station, player, ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH,
+        getSwitchPosition(station, player, "lightSwitch", true))
+    if point ~= nil then
+        point.lightOn = station[SPEC].workLightsOn
+        point.icon = "images/icons/service/fieldServiceSkid/workLights.dds"
+        point.title = g_i18n:getText(point.lightOn and "ads_skid_lights_off" or "ads_skid_lights_on")
+    end
+    return point
+end
+
+local function getCraneSwitchPoint(station, player)
+    local point = getSwitchPoint(station, player, ADS_Config.FIELD_SERVICE_SKID.CRANE_REACH,
+        getCraneSwitchPosition(station, player, true))
+    if point ~= nil then
+        point.craneDeployed = station[SPEC].craneDeployed
+        point.icon = "images/icons/workshop/workshop_symbol_light_crane.dds"
+        point.title = g_i18n:getText(point.craneDeployed and "ads_skid_crane_fold" or "ads_skid_crane_deploy")
+    end
+    return point
 end
 
 -- ----------------------------------------------------------
@@ -603,12 +725,23 @@ end
 
 function M.activateHolderPoint(player, point)
     if point.station ~= nil then
-        if getLightSwitchPosition(point.station, player) == nil then return end
-        local on = not point.lightOn
-        if point.station.isServer then
-            M.setWorkLightsServer(point.station, player, on)
+        local station = point.station
+        if point.craneDeployed ~= nil then
+            if getCraneSwitchPosition(station, player) == nil then return end
+            local deploy = not point.craneDeployed
+            if station.isServer then
+                M.setCraneServer(station, player, deploy)
+            else
+                ADS_FieldServiceSkidCraneEvent.sendRequest(station, deploy)
+            end
         else
-            ADS_FieldServiceSkidLightsEvent.sendRequest(point.station, on)
+            if getSwitchPosition(station, player, "lightSwitch") == nil then return end
+            local on = not point.lightOn
+            if station.isServer then
+                M.setWorkLightsServer(station, player, on)
+            else
+                ADS_FieldServiceSkidLightsEvent.sendRequest(station, on)
+            end
         end
         return
     end
@@ -653,10 +786,15 @@ function M.getHolderPoints(player, station)
             points[#points + 1] = point
         end
     end
-    local light = getLightSwitchPoint(station, player, ADS_Config.FIELD_SERVICE_SKID)
+    local light = getLightSwitchPoint(station, player)
     if light ~= nil then
         if light.aimed and (best == nil or light.aimOffset < best.aimOffset) then best = light end
         points[#points + 1] = light
+    end
+    local crane = getCraneSwitchPoint(station, player)
+    if crane ~= nil then
+        if crane.aimed and (best == nil or crane.aimOffset < best.aimOffset) then best = crane end
+        points[#points + 1] = crane
     end
     return points, best
 end
@@ -1245,6 +1383,18 @@ function M:onLoad()
     spec.sideLightsOff = getMappedNode(self, "skidSideLightsOff")
     spec.workLightsDirtyFlag = self:getNextDirtyFlag()
     applyWorkLights(self, false)
+    spec.craneSwitch = I3DUtil.indexToObject(self.components, "skidCraneSwitch", self.i3dMappings)
+    spec.craneDirtyFlag = self:getNextDirtyFlag()
+    spec.craneDeployed, spec.craneReady = false, false
+    if self.isClient and not ADS_Utils.isHeadlessServer() then
+        local nodes = {}
+        for _, name in ipairs({"Mast", "Boom", "Brace", "Tip", "Hoist", "Chains", "Hook"}) do
+            nodes[name] = I3DUtil.indexToObject(self.components, "skidCrane" .. name, self.i3dMappings)
+        end
+        spec.craneNodes = nodes
+        setRotation(nodes.Hoist, 0, 0, BOOM_ELEVATION)
+    end
+    setCraneProgress(self, 0)
     spec.toolHolders, spec.toolOutlets, spec.stowedHoses = {}, {}, {}
     for index, mount in ipairs(toolMounts) do
         spec.toolOutlets[index] = getMappedNode(self, mount.outlet)
@@ -1333,10 +1483,34 @@ function M:onRegistered()
         end
     end
     stations[self] = true
+    invalidateWorkshopSites()
     if spec.drawer ~= nil then ADS_ToolCase.addLookClient(self) end
 end
 
+local function updateCrane(station, dt)
+    local spec = station[SPEC]
+    if not spec.craneDeployed and spec.craneProgress == 0 then return end
+    if station.isServer and spec.craneDeployed and not isStopped(station) then
+        setCraneTarget(station, false)
+    end
+    local target = spec.craneDeployed and 1 or 0
+    if spec.craneProgress ~= target then
+        local step = dt / ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS
+        local progress = spec.craneDeployed and math.min(target, spec.craneProgress + step)
+            or math.max(target, spec.craneProgress - step)
+        setCraneProgress(station, progress)
+        if station.isServer and progress == target then
+            setCraneReady(spec, spec.craneDeployed)
+            station:raiseDirtyFlags(spec.craneDirtyFlag)
+        end
+    end
+    -- Deployed skids keep checking motion on the server even when the pallet
+    -- itself sleeps on a carrier. Folded skids and finished client poses can idle.
+    if spec.craneProgress ~= target or (station.isServer and spec.craneDeployed) then station:raiseActive() end
+end
+
 function M:onUpdate(dt)
+    updateCrane(self, dt)
     local spec = self[SPEC]
     local target = spec.drawerOpen and 1 or 0
     if spec.drawer ~= nil and spec.drawerProgress ~= target then
@@ -1359,7 +1533,10 @@ function M:onUpdate(dt)
 end
 
 function M:onDelete()
-    stations[self] = nil
+    if stations[self] then
+        stations[self] = nil
+        invalidateWorkshopSites()
+    end
     M.clearCartVisuals(self)
     if ADS_ToolCase ~= nil then ADS_ToolCase.removeLookClient(self) end
     ADS_MobileCharger.removeCables(self, self[SPEC].chargerLeads)
@@ -1372,40 +1549,69 @@ function M:saveToXMLFile(xml, key)
     ADS_VehicleToolBox.saveState(self, xml, key)
 end
 
--- The switch state is shared for this session. A loaded station starts dark.
--- A cart with a drawer (the same XML on every machine) adds its open state.
-function M:onWriteStream(streamId, connection)
-    local spec = self[SPEC]
-    streamWriteBool(streamId, spec.workLightsOn)
-    if spec.drawer ~= nil then streamWriteBool(streamId, spec.drawerOpen) end
+local function writeCraneState(spec, streamId)
+    streamWriteBool(streamId, spec.craneDeployed)
+    streamWriteBool(streamId, spec.craneReady)
+    streamWriteFloat32(streamId, spec.craneProgress)
 end
 
-local function readState(station, streamId, initial)
+local function readCraneState(station, streamId)
     local spec = station[SPEC]
-    applyWorkLights(station, streamReadBool(streamId), not initial)
-    if spec.drawer ~= nil then
-        spec.drawerOpen = streamReadBool(streamId)
-        if initial then
-            spec.drawerProgress = spec.drawerOpen and 1 or 0
-            applyDrawerPose(station)
-        else
-            station:raiseActive()
-        end
+    local deployed = streamReadBool(streamId)
+    local ready = streamReadBool(streamId)
+    local progress = streamReadFloat32(streamId)
+    spec.craneDeployed = deployed
+    setCraneProgress(station, progress)
+    setCraneReady(spec, ready)
+    if progress ~= (deployed and 1 or 0) then station:raiseActive() end
+end
+
+-- A cart with a drawer (the same XML on every machine) adds its open state.
+local function readDrawerState(station, streamId, initial)
+    local spec = station[SPEC]
+    if spec.drawer == nil then return end
+    spec.drawerOpen = streamReadBool(streamId)
+    if initial then
+        spec.drawerProgress = spec.drawerOpen and 1 or 0
+        applyDrawerPose(station)
+    else
+        station:raiseActive()
     end
 end
 
+-- Controls are session state. A loaded station starts dark and folded, a
+-- cart's drawer shut.
+function M:onWriteStream(streamId, connection)
+    local spec = self[SPEC]
+    streamWriteBool(streamId, spec.workLightsOn)
+    writeCraneState(spec, streamId)
+    if spec.drawer ~= nil then streamWriteBool(streamId, spec.drawerOpen) end
+end
+
 function M:onReadStream(streamId, connection)
-    readState(self, streamId, true)
+    applyWorkLights(self, streamReadBool(streamId))
+    readCraneState(self, streamId)
+    readDrawerState(self, streamId, true)
 end
 
 function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     if connection:getIsServer() then return end
-    if streamWriteBool(streamId, bit32.btest(dirtyMask, self[SPEC].workLightsDirtyFlag)) then
-        M.onWriteStream(self, streamId, connection)
+    local spec = self[SPEC]
+    -- The drawer shares the lights' flag.
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.workLightsDirtyFlag)) then
+        streamWriteBool(streamId, spec.workLightsOn)
+        if spec.drawer ~= nil then streamWriteBool(streamId, spec.drawerOpen) end
+    end
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.craneDirtyFlag)) then
+        writeCraneState(spec, streamId)
     end
 end
 
 function M:onReadUpdateStream(streamId, timestamp, connection)
     if not connection:getIsServer() then return end
-    if streamReadBool(streamId) then readState(self, streamId, false) end
+    if streamReadBool(streamId) then
+        applyWorkLights(self, streamReadBool(streamId), true)
+        readDrawerState(self, streamId, false)
+    end
+    if streamReadBool(streamId) then readCraneState(self, streamId) end
 end

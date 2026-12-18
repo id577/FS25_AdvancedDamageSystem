@@ -17,6 +17,8 @@
     <File fileId="35" filename="motorOilGun.dds" />
     <File fileId="40" filename="uttoGun.dds" />
     <File fileId="56" filename="fieldServiceSkidBeltHulls.i3d" />
+    <File fileId="57" filename="fieldServiceSkidCrane.i3d" />
+    <File fileId="58" filename="fieldServiceSkidKit.i3d" />
   </Files>
   <Materials>
     <Material name="ADS | bone-white ink.001" materialId="38" diffuseColor="0.870588 0.886275 0.886275 1" specularColor="0.529412 1 0">
@@ -201,13 +203,13 @@
         <Shape name="skidStowedHoseCoolant" shapeId="803" nodeId="1179" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
         <Shape name="skidStowedHoseDiesel" shapeId="804" nodeId="1180" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
       </TransformGroup>
-      <TransformGroup name="skidLockerDoorLeft" nodeId="198" translation="-0.654 .872 -.933">
+      <TransformGroup name="skidLockerDoorLeft" visibility="false" nodeId="198" translation="-0.654 .872 -.933">
         <Shape name="skidLockerDoorLeft_13_0" shapeId="66" nodeId="353" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="13" />
         <Shape name="skidLockerDoorLeft_3_0" shapeId="67" nodeId="354" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="3" />
         <Shape name="skidLockerDoorLeft_5_0" shapeId="68" nodeId="355" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="5" />
         <Shape name="skidLockerDoorLeft_9_0" shapeId="70" nodeId="356" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="9" />
       </TransformGroup>
-      <TransformGroup name="skidLockerDoorRight" nodeId="199" translation="0.654 .872 -.933">
+      <TransformGroup name="skidLockerDoorRight" visibility="false" nodeId="199" translation="0.654 .872 -.933">
         <Shape name="skidLockerDoorRight_13_0" shapeId="71" nodeId="357" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="13" />
         <Shape name="skidLockerDoorRight_3_0" shapeId="72" nodeId="358" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="3" />
         <Shape name="skidLockerDoorRight_5_0" shapeId="73" nodeId="359" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="5" />
@@ -412,6 +414,9 @@
       <Shape name="skidReelFeedDiesel" nodeId="1192" shapeId="809" clipDistance="100" materialIds="2" castsShadows="true" receiveShadows="true" />
       <TransformGroup name="skidWasteOilPort" nodeId="1193" translation="-0.335 0.208 0.913"/>
       <TransformGroup name="skidWasteCoolantPort" nodeId="1194" translation="-0.335 0.361 0.913"/>
+      <ReferenceNode name="fieldServiceSkidCrane" referenceId="57" referenceRuntimeLoaded="true" nodeId="1195" />
+      <TransformGroup name="skidCraneSwitch" nodeId="1196" translation="-0.67 1.138 -0.712"/>
+      <ReferenceNode name="fieldServiceSkidKit" referenceId="58" referenceRuntimeLoaded="true" nodeId="1197" />
     </Shape>
   </Scene>
 </i3D>

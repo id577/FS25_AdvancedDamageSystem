@@ -133,6 +133,7 @@ equal(W.getValue(ownMobileCtx, "laborRatePerHour"), 0, "no labor rate")
 equal(W.getValue(ownMobileCtx, "laborPriceMultiplier"), 0, "no labor price")
 equal(W.hasFeature(ownMobileCtx, ADS_MobileWorkshop.FIELD_SERVICE_FEATURE), false, "no call-out or off-hours")
 equal(W.hasFeature(ownMobileCtx, ADS_MobileWorkshop.QUICK_FIX_FEATURE), false, "no hired quick fix")
+equal(ADS_MobileWorkshop.isQuickFixOffered(ownMobileCtx), false, "the own van does not offer a quick fix")
 equal(W.hasFeature(ownMobileCtx, O.FREE_LABOR_FEATURE), true, "free labor")
 local freeLabor = false
 for _, badge in ipairs(W.collectBadges(ownMobileCtx, tractor, 10)) do
@@ -240,6 +241,136 @@ equal(W.getSiteType(trailer, trailerWorkshop), T.MOBILE, "a public carried works
 g_currentMission.vehicleSystem = nil
 trailerWorkshop.vehicleShapesInRange = {}
 g_time = g_time + 2000
+
+-- The skid uses a live service area and checks crane readiness separately.
+-- Keep the same contexts while moving, transferring or folding the station.
+function worldToLocal(node, x, y, z) return x - node.x, y - node.y, z - node.z end
+local stationFarmId, craneDeployed, craneStationary = 1, false, true
+local skid = {rootNode = {x = 0, y = 0, z = 0}, getOwnerFarmId = function() return stationFarmId end}
+local skids = {[skid] = true}
+ADS_FieldServiceSkid = {
+    getWorkshopStations = function() return skids end,
+    isWorkshopActive = function(station) return skids[station] and craneStationary end,
+    isWorkshopCraneReady = function(station) return (station ~= skid or craneDeployed) and craneStationary end
+}
+g_currentMission.vehicleSystem = {vehicles = {tractor, skid}}
+local radius = ADS_Config.FIELD_SERVICE_SKID.WORKSHOP_RADIUS
+tractor.size = {width = 2, length = 4, height = 3}
+tractor.rootNode.z = radius + 1
+local fieldCtx = W.getContext(T.PLAYER, tractor)
+equal(P.getLocation(tractor), P.LOCATIONS.MOBILE_WORKSHOP, "folded skid provides the mobile workshop")
+for _, tool in ipairs({W.TOOLS.JACK, W.TOOLS.WELDING, W.TOOLS.SCANNER}) do
+    equal(W.hasToolAt(fieldCtx, tractor, tool), true, "parked skid provides " .. tool .. " before deployment")
+    equal(W.hasToolAt(ownMobileCtx, tractor, tool), true, "staff have " .. tool .. " before deployment")
+end
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "folded skid provides no crane")
+equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "staff also need to deploy the crane")
+local quickFix = {type = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT, targetId = "radiator"}
+local previousComponents = ADS_Components
+local fault = {componentId = quickFix.targetId, breakdownProgress = 0.5}
+tractor.getActiveBreakdowns = function() return {fault = fault} end
+ADS_Components = {
+    getComponentDefinition = function()
+        return {workshop = {quickFixAllowed = true, priceRatio = 0.1, laborHours = {repair = 1}}}
+    end,
+    getComponentState = function() return {resource = 0.8} end,
+    getConfiguredVehiclePrice = function() return 100000 end
+}
+equal(ADS_MobileWorkshop.isQuickFixOffered(ownMobileCtx), true, "staff offer a quick fix with the crane folded")
+equal(ADS_MobileWorkshop.isQuickFixOffered(fieldCtx), false, "self-service does not offer a quick fix")
+local quickFixQuote = ADS_Maintenance.quoteProcedure(tractor, quickFix, ownMobileCtx)
+equal(quickFixQuote.allowed, true, "staff can quote a quick fix")
+equal(quickFixQuote.price, 0, "the own staff's quick fix keeps the usual free labor")
+equal(ADS_MobileWorkshop.getArrivalHours(ownMobileCtx, tractor), 0, "own staff have no call-out delay")
+S.update(O.STATE_MODULE, 1, function(data) data.staff = {} end)
+quickFixQuote = ADS_Maintenance.quoteProcedure(tractor, quickFix, ownMobileCtx)
+equal(quickFixQuote.allowed, false, "quick fix requires staff")
+equal(quickFixQuote.reason, "ownNeedsStaff", "standard staff validation applies")
+S.update(O.STATE_MODULE, 1, function(data) data.staff = {mechanic = 1} end)
+craneDeployed = true
+siteOwner, sitePoint = W.getWorkshopSite(tractor)
+equal(siteOwner, skid, "the deployed skid serves the vehicle body inside its radius")
+equal(W.getWorkshopSite(tractor, sitePoint), skid, "the dialog resolves the exact deployed skid")
+equal(W.getSiteType(skid, sitePoint), T.OWN_MOBILE, "the skid uses the own mobile workshop")
+equal(W.getSiteKey(skid), nil, "the skid has no fixed site key")
+equal(W.isVehicleInSellingPoint(sitePoint, skid), false, "the skid does not service itself")
+equal(O.getSite(tractor), sitePoint, "existing player and staff discover the skid")
+equal(O.getSite(tractor, 2), nil, "another farm has no use of the skid")
+equal(P.getLocation(tractor), P.LOCATIONS.MOBILE_WORKSHOP, "player uses the mobile workshop")
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), true, "radial work has the mobile crane")
+equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), true, "staff have the crane after deployment")
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.HEAVY_CRANE), false, "the skid cannot replace an overhead crane")
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.MACHINING), false, "crane cannot substitute for machining")
+equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.HEAVY_CRANE), false, "the van staff kit stays unchanged")
+stationFarmId = 2
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "another farm's crane is unavailable")
+equal(ADS_MobileWorkshop.isQuickFixOffered(ownMobileCtx), false, "another farm's staff option is unavailable")
+stationFarmId = 1
+W.invalidateFieldServiceSkidSites()
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.SCANNER), true, "radial work has the rest of the mobile kit")
+equal(W.resolveRequestedType(tractor, T.OWN_MOBILE), T.OWN_MOBILE, "staff orders are accepted at the skid")
+equal(O.getSiteDistance(sitePoint, radius + 2, 0, 0), 2, "physical parts use the skid service area")
+skid.rootNode.y = 2
+equal(W.isVehicleInSellingPoint(sitePoint, tractor), true, "pickup bed is within body height")
+skid.rootNode.y = radius + tractor.size.height + 1
+equal(W.isVehicleInSellingPoint(sitePoint, tractor), false, "a vehicle far below a bridge is out of range")
+skid.rootNode.y = 0
+
+local implement = {rootVehicle = tractor, rootNode = {x = 0, y = 0, z = radius + 4},
+    size = {width = 2, length = 4}, getOwnerFarmId = tractor.getOwnerFarmId}
+equal(W.isVehicleInSellingPoint(sitePoint, implement), false, "implement outside the skid area")
+implement.rootNode.z = radius
+equal(O.getSite(implement), sitePoint, "an attached implement can be inside the skid area")
+
+tractor.rootNode.z = radius + 3
+equal(W.resolveRequestedType(tractor, T.OWN_MOBILE), nil, "vehicle leaving the skid area loses access")
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "wrench loses crane beyond service radius")
+equal(ADS_MobileWorkshop.isQuickFixOffered(ownMobileCtx), false, "quick fix is limited to the skid's service radius")
+tractor.rootNode.z = 0
+W.invalidateFieldServiceSkidSites()
+equal(O.getSite(tractor), sitePoint, "the same skid point is retained across updates")
+craneStationary = false
+equal(W.resolveRequestedType(tractor, T.OWN_MOBILE), nil, "a moving skid cannot accept staff orders")
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "a moving skid provides no crane")
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.WELDING), false, "a moving skid provides no welding")
+quickFixQuote = ADS_Maintenance.quoteProcedure(tractor, quickFix, ownMobileCtx)
+equal(quickFixQuote.allowed, false, "the server quote rejects quick fix after the skid moves")
+equal(quickFixQuote.reason, "workshopFeatureMissing", "the quick fix is unavailable at the current workshop")
+craneStationary = true
+W.invalidateFieldServiceSkidSites()
+equal(O.getSite(tractor), sitePoint, "the deployed skid is available when it stops")
+craneDeployed = false
+equal(W.getWorkshopSite(tractor, sitePoint), skid, "folding keeps an open dialog's point")
+equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "folding removes the player's light crane")
+equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "folding removes the staff's light crane")
+equal(W.resolveRequestedType(tractor, T.OWN_MOBILE), T.OWN_MOBILE, "folding preserves staff order access")
+equal(ADS_MobileWorkshop.isQuickFixOffered(ownMobileCtx), true, "folding preserves quick fix")
+equal(O.getSiteDistance(sitePoint, 0, 0, 0), 0, "the folded skid retains its service area")
+do
+    -- Keep the folded station selected while a second pickup enters the area.
+    local otherFarm = 1
+    local other = {rootNode = {x = 0, y = 0, z = radius}, getOwnerFarmId = function() return otherFarm end}
+    skids[other] = true
+    equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), true, "second deployed crane serves the player")
+    equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), true, "second deployed crane serves staff")
+    otherFarm = 2
+    equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "cannot borrow another farm's crane")
+    otherFarm, other.rootNode.z = 1, radius + 3
+    equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "second crane must be in range")
+    skids[other] = nil
+end
+stationFarmId = FarmManager.SPECTATOR_FARM_ID
+W.invalidateFieldServiceSkidSites()
+equal(O.getSite(tractor), nil, "an unowned skid does not become public")
+stationFarmId = 1
+W.invalidateFieldServiceSkidSites()
+equal(O.getSite(tractor), sitePoint, "the own skid is available again")
+skids[skid] = nil
+equal(O.getSite(tractor), nil, "a removed skid cannot provide cached workshop access")
+ADS_Components, tractor.getActiveBreakdowns = previousComponents, nil
+ADS_FieldServiceSkid = nil
+g_currentMission.vehicleSystem = nil
+W.invalidateFieldServiceSkidSites()
 
 -- ==========================================================
 --               NO BAYS, ONE PLACE PER PERSON

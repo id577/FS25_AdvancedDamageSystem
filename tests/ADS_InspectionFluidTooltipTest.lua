@@ -1019,6 +1019,10 @@ ADS_Maintenance.PROCEDURE_TYPES = {REPLACE_COMPONENT = "replaceComponent", TOP_U
 ADS_Maintenance.WORK_ORDER_STATUS = {RUNNING = "running"}
 local tooltipQuote = {allowed = true}
 ADS_Maintenance.quoteProcedure = function() return tooltipQuote end
+ADS_Maintenance.isAdditionalWorkInstalledReason = function(reason)
+    check(reason == "workshopFeatureMissing", "the additional-work tooltip checks the actual refusal")
+    return false
+end
 ADS_Workshop = {
     getContext = function() return {} end, getContextSignature = function() return "fixture" end,
     formatReason = function(reason) return "Reason: " .. reason end,

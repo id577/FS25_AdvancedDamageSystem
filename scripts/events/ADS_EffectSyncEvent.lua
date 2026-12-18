@@ -243,6 +243,18 @@ function ADS_EffectSyncEvent:run(connection)
         return
     end
 
+    -- A cold-only attempt asks the server to resolve the heat before any
+    -- client starts the cranking loop. ATTEMPT is never a runtime status.
+    if self.effectId == "ENGINE_HARD_START_MODIFIER" and self.status == "ATTEMPT" then
+        local cab = vehicle.spec_enterable
+        if isFromClient and vehicle.isServer and spec.startButtonHeld and cab ~= nil
+            and cab.controllerUserId ~= nil and cab.controllerUserId == g_currentMission.userManager:getUserIdByConnection(connection)
+            and vehicle:getCanMotorRun() then
+            vehicle:startMotor(false)
+        end
+        return
+    end
+
     local handler = EFFECT_HANDLERS[self.effectId]
     if handler == nil and RUNTIME_FIELDS[self.effectId] == nil then
         return

@@ -1,4 +1,4 @@
--- Field service station: the driver asks the server to fill a tank from a nearby drum pallet.
+-- Field service station requests for filling, tool holders, lights and crane deployment.
 ADS_FieldServiceSkidFillEvent = {}
 local FillEvent = ADS_FieldServiceSkidFillEvent
 local fillEventMt = Class(FillEvent, Event)
@@ -122,5 +122,35 @@ end
 function DrawerEvent.sendRequest(station, open)
     local event = DrawerEvent.emptyNew()
     event.station, event.open = station, open
+    g_client:getServerConnection():sendEvent(event)
+end
+
+-- Clients request a destination pose. The server decides when service is active.
+ADS_FieldServiceSkidCraneEvent = {}
+local CraneEvent = ADS_FieldServiceSkidCraneEvent
+local craneEventMt = Class(CraneEvent, Event)
+InitEventClass(CraneEvent, "ADS_FieldServiceSkidCraneEvent")
+
+function CraneEvent.emptyNew()
+    return Event.new(craneEventMt)
+end
+
+function CraneEvent:writeStream(streamId)
+    NetworkUtil.writeNodeObject(streamId, self.station)
+    streamWriteBool(streamId, self.deploy)
+end
+
+function CraneEvent:readStream(streamId, connection)
+    local station = NetworkUtil.readNodeObject(streamId)
+    local deploy = streamReadBool(streamId)
+    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+        and station:getIsSynchronized() then
+        ADS_FieldServiceSkid.setCraneServer(station, g_currentMission.connectionsToPlayer[connection], deploy)
+    end
+end
+
+function CraneEvent.sendRequest(station, deploy)
+    local event = CraneEvent.emptyNew()
+    event.station, event.deploy = station, deploy
     g_client:getServerConnection():sendEvent(event)
 end

@@ -221,15 +221,13 @@ local function isInOwnWorkshop(vehicle)
     return vehicle ~= nil and M.getLocation(vehicle) == M.LOCATIONS.OWN_WORKSHOP
 end
 
--- The own site the vehicle stands in and its workshop definition (OWN or
--- OWN_MOBILE), or nil in the field.
+-- Workshop definition (OWN or OWN_MOBILE) and the site the vehicle stands in.
 local function getSiteDefinition(vehicle)
-    if vehicle == nil or ADS_OwnWorkshop == nil or ADS_OwnWorkshop.getSiteWorkshopType == nil then
+    if vehicle == nil or ADS_OwnWorkshop == nil or ADS_OwnWorkshop.getSite == nil then
         return nil
     end
-    local mechanicFarmId = getMechanicFarmId(vehicle)
-    local siteType = ADS_OwnWorkshop.getSiteWorkshopType(vehicle, mechanicFarmId)
-    return siteType ~= nil and ADS_Workshop.getType(siteType) or nil
+    local site, siteType = ADS_OwnWorkshop.getSite(vehicle, getMechanicFarmId(vehicle))
+    return siteType ~= nil and ADS_Workshop.getType(siteType) or nil, site
 end
 
 -- Equipment level of the own site (the type's level), nil in the field.
@@ -250,11 +248,11 @@ end)
 -- Inside the own workshop the player also has the tools of its bought
 -- equipment (F1), at the own mobile workshop the tools of the van; in the
 -- field only the PLAYER kit.
-ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle)
+ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle, requestedTool)
     if not M.isSelfService(ctx) then
         return nil
     end
-    local definition = getSiteDefinition(vehicle)
+    local definition, site = getSiteDefinition(vehicle)
     if definition == nil then
         return nil
     end
@@ -262,6 +260,10 @@ ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle)
         local tools = {}
         for _, tool in ipairs(ADS_Workshop.getKitTools(definition.kit)) do
             tools[tool] = true
+        end
+        if requestedTool == ADS_Workshop.TOOLS.LIGHT_CRANE and site.fieldServiceSkid ~= nil
+            and not ADS_Workshop.hasMobileCraneAt(vehicle, site) then
+            tools[ADS_Workshop.TOOLS.LIGHT_CRANE] = nil
         end
         return tools
     end

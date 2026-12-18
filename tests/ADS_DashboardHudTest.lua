@@ -113,6 +113,7 @@ meter.fuelIcon:setPosition(0.86, 0.2); meter.fuelIcon:setDimension(0.02, 0.03)
 function meter:scalePixelValuesToScreenVector(x, y) return hud:scalePixelValuesToScreenVector(x, y) end
 function meter:scalePixelToScreenWidth(value) return hud:scalePixelToScreenWidth(value) end
 local statusText, demandTexts, pedalText
+local localizedPreheat, localizedPreheatReady = "PREHEATING", "READY TO START"
 local function draw()
     draws, texts, captions, maxTexts, dotDraws, demandTexts = {}, {}, {}, {}, {}, {}
     statusText, pedalText = nil, nil
@@ -120,7 +121,7 @@ local function draw()
     local allTexts = texts
     texts = {}
     for _, text in ipairs(allTexts) do
-        local isStatus = false
+        local isStatus = text.text == localizedPreheat or text.text == localizedPreheatReady
         for _, label in pairs(ADS_Hud.DASHBOARD_STATUS.labels) do
             if text.text == label then isStatus = true; break end
         end
@@ -781,13 +782,82 @@ local originalFanLamp = hud.updateFanReversalLamp
 hud.updateFanReversalLamp = function() return C.COOL end
 spec.activeIndicators.oil = {color = C.CRITICAL, switchOn = function() return true end, switchOff = function() return false end}
 draw()
-assert(statusText.text == "FAN REVERSE" and wasRendered(hud.fanReversalIcon), "fan reversal has the highest display priority")
+assert(statusText.text == "FAN REVERSE" and wasRendered(hud.fanReversalIcon), "fan reversal precedes the warning lamps")
 assert(wasRendered(hud.dashboardStatusGlow) and wasRendered(hud.dashboardStatusHalo), "active status lights its frame and icon halo")
 for channel = 1, 4 do
     assert(hud.dashboardStatusPanel.color[channel] == C.COOL[channel], "frame tint matches the selected icon")
 end
 assert(activations.oil and activations.warning, "fan priority preserves hidden warning sounds")
 hud.updateFanReversalLamp = originalFanLamp
+
+local getText, previousTime = g_i18n.getText, g_time
+g_i18n.getText = function(_, key)
+    if key == "ads_hud_preheat_ready" then return localizedPreheatReady end
+    assert(key == "ads_hud_preheating")
+    return localizedPreheat
+end
+local isPreheating, isPreheatReady, preheatSignals = true, false, 0
+ADS_GlowPlugs = {
+    isActive = function(v) return v == vehicle and (isPreheating or isPreheatReady) end,
+    isReady = function(v) return v == vehicle and isPreheatReady end
+}
+ADS_Audio = {play = function(v, sample)
+    assert(v == vehicle and sample == "vehicle.fanReversalSignal")
+    preheatSignals = preheatSignals + 1
+end}
+motorState, g_time = 1, 2000
+draw()
+assert(statusText.text == localizedPreheat and wasRendered(hud.preheatIcon),
+    "the preheat lamp and localized label appear with the ignition off")
+assert(statusText.color[1] == 1 and statusText.color[2] == 0.65 and statusText.color[4] == 1
+    and preheatSignals == 1, "the first tone and full-bright amber flash start together")
+g_time = 2540; draw()
+assert(statusText.text == localizedPreheat and statusText.color[4] < 1 and preheatSignals == 1,
+    "the label and lamp dim together between tones")
+g_time = 3100; draw()
+assert(preheatSignals == 2 and statusText.color[4] == 1, "the next flash and tone start together")
+draw()
+assert(preheatSignals == 2, "repeated draws of the same flash play one tone")
+g_time = 4200; draw()
+assert(preheatSignals == 3 and statusText.color[4] == 1, "shortest cycle includes a third flash and tone")
+g_time = 4999; draw()
+assert(preheatSignals == 3 and statusText.color[4] < 1, "last tone finishes before three seconds")
+isPreheating = false; draw()
+assert(statusText.text == "GENERAL" and not wasRendered(hud.preheatIcon), "the preheat panel clears when the cycle ends")
+isPreheating = true; draw()
+assert(preheatSignals == 4 and statusText.color[4] == 1, "a new cycle starts with a new signal")
+motorState, g_time = 3, 6200; draw()
+assert(statusText.text == "GENERAL" and not wasRendered(hud.preheatIcon) and preheatSignals == 4,
+    "a stale active bit during cranking cannot play a hidden preheat signal")
+motorState, isPreheating, isPreheatReady = 1, false, true
+draw()
+assert(statusText.text == localizedPreheatReady and wasRendered(hud.preheatIcon) and preheatSignals == 4,
+    "first observing an already-ready cycle shows the lamp silently")
+isPreheating, isPreheatReady = true, false
+draw()
+assert(statusText.text == localizedPreheat and preheatSignals == 5, "heating starts with the amber flash and tone")
+isPreheating, isPreheatReady = false, true
+g_time = 9200; draw()
+assert(statusText.text == localizedPreheatReady and wasRendered(hud.preheatIcon) and preheatSignals == 6,
+    "observing heating become ready plays the completion tone")
+for channel = 1, 4 do
+    assert(statusText.color[channel] == ADS_Hud.COLOR_GAME_GREEN[channel], "the ready text is green")
+    assert(hud.preheatIcon.color[channel] == ADS_Hud.COLOR_GAME_GREEN[channel], "the ready lamp is green")
+end
+g_time = 10300; draw()
+assert(statusText.text == localizedPreheatReady and statusText.color[4] == 1 and preheatSignals == 6,
+    "the ready lamp remains steady and the completion tone plays only once")
+motorState = 3; draw()
+assert(statusText.text == "GENERAL" and not wasRendered(hud.preheatIcon) and preheatSignals == 6,
+    "cranking suppresses the ready lamp and tone")
+motorState = 1; draw()
+assert(statusText.text == localizedPreheatReady and preheatSignals == 6, "returning to readiness stays silent")
+isPreheatReady = false
+draw()
+assert(statusText.text == "GENERAL" and not wasRendered(hud.preheatIcon) and preheatSignals == 6,
+    "the ready lamp clears when readiness expires")
+ADS_GlowPlugs = nil
+g_i18n.getText, motorState, g_time = getText, 4, previousTime
 
 hud.syncIndicatorActivation = nil
 spec.activeIndicators = {}
@@ -827,4 +897,9 @@ hud:drawSpeedMeterDepth(meter)
 assert(#texts == 0 and #draws == 0, "excluded vehicles retain their native HUD")
 gear:render(); meter.repairIcon:render(); meter.fuelIcon:render()
 assert(#draws == 3, "excluded vehicle restores all native header icons")
+local lamp, releases = hud.preheatIcon, 0
+lamp.delete = function() releases = releases + 1 end
+hud:releasePreheatLamp()
+hud:releasePreheatLamp()
+assert(hud.preheatIcon == nil and releases == 1, "map cleanup releases the preheat overlay once")
 print("ADS dashboard layout, inline readings, units, visibility and shared warnings passed")

@@ -731,18 +731,24 @@ end
 --                        FIELD STATES
 -- ----------------------------------------------------------
 
-local function collectComponentFields(vehicle, fields)
+local function collectComponentFields(vehicle, fields, fuelOverride)
     if ADS_Components == nil or ADS_Components.REGISTRY == nil then return end
     local isApplicable = ADS_Components.isApplicable
     for _, system in ipairs(ADS_Components.REGISTRY) do
         if isApplicable(vehicle, system.applicability) then
             for _, assembly in ipairs(system.assemblies or {}) do
-                if isApplicable(vehicle, assembly.applicability) then
+                -- The defaults pass suppresses player values, including the
+                -- fuel correction on a mod whose native fuel is unspecified.
+                local compatible = isApplicable(vehicle, assembly.applicability)
+                if assembly.applicability == ADS_Components.APPLICABILITY.DIESEL_ENGINE and fuelOverride ~= nil then
+                    compatible = fuelOverride == "diesel"
+                end
+                if compatible then
                     for _, definition in ipairs(assembly.components or {}) do
                         if isApplicable(vehicle, definition.applicability) then
                             fields[#fields + 1] = {path = "components." .. definition.id, kind = "boolean",
                                 tab = M.SYSTEM_TABS[system.id] or "general", componentId = definition.id,
-                                systemId = system.id, name = definition.name}
+                                systemId = system.id, name = definition.name, assemblyRule = assembly.applicability}
                         end
                     end
                 end
@@ -752,6 +758,10 @@ local function collectComponentFields(vehicle, fields)
 end
 
 local function readComponent(vehicle, field)
+    if field.assemblyRule == ADS_Components.APPLICABILITY.DIESEL_ENGINE
+        and not ADS_Components.isApplicable(vehicle, field.assemblyRule) then
+        return false, "constraint:hardware"
+    end
     local present, source = ADS_VehicleProfile.resolveComponentPresence(vehicle, field.componentId, true)
     return present == true, source or "construction"
 end
@@ -773,9 +783,8 @@ local function readValues(vehicle, fields)
 end
 
 --- Every field of the machine with its default (without player values) and
---- effective value and their sources, in window order. Components are the
---- parts the construction installs by default; a player value can only
---- remove them (true never installs a part the construction does not allow).
+--- effective value and their sources, in window order. The component fields
+--- include compatible parts and both starting aid options on a diesel.
 --- Leaves the machine resolved with its player values.
 function M.getFieldStates(vehicle)
     if not isResolvedVehicle(vehicle) then return nil end
@@ -810,7 +819,7 @@ function M.getFieldStates(vehicle)
         end
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end
-        collectComponentFields(vehicle, fields)
+        collectComponentFields(vehicle, fields, overrides["engine.fuelType"])
     end
     local defaults = readValues(vehicle, fields)
     local overrideCount = 0

@@ -1097,6 +1097,7 @@ function M:onDelete()
         ADS_Main.unregisterTrackedVehicle(self, spec ~= nil and spec.registeredUniqueId or nil)
     end
     cleanupWorkAreaProxyNodes(spec)
+    if spec ~= nil and spec.operationSamples ~= nil then ADS_Audio.releaseOperationSamples(spec) end
     if spec ~= nil then
         spec.adsWorkAreaSkipState = nil
         spec.adsSowingWorkAreaSkipState = nil

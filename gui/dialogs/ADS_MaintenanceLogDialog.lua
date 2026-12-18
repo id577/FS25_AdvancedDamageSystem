@@ -1409,21 +1409,7 @@ end
 function M.register()
     local dialog = M.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.xml", "ADS_MaintenanceLogDialog", dialog)
-    local vehicleSummaryIcons = {
-        {dialog.vehicleValueIcon, "workshop_total_cost.dds"},
-        {dialog.vehicleAgeIcon, "workshop_log_date.dds"},
-        {dialog.operatingHoursIcon, "workshop_log_hours.dds"},
-        {dialog.serviceIntervalIcon, "workshop_service_interval_monochrome.dds"},
-        {dialog.totalCostIcon, "workshop_total_cost.dds"},
-        {dialog.costPerHourIcon, "workshop_work_time.dds"},
-        {dialog.servicesCompletedIcon, "workshop_completed_work.dds"},
-        {dialog.totalBreakdownsIcon, "workshop_repair.dds"}
-    }
-    for _, entry in ipairs(vehicleSummaryIcons) do
-        if entry[1] ~= nil and entry[1].setImageFilename ~= nil then
-            entry[1]:setImageFilename(WORKSHOP_ICON_DIRECTORY .. entry[2])
-        end
-    end
+    ADS_VehicleSummaryTooltip.loadIcons(dialog)
     M.INSTANCE = dialog
 end
 

@@ -108,6 +108,14 @@ for _, key in ipairs({"motorOil", "coolant", "transmissionHydraulicOil"}) do
     for i = 1, 3 do near(a[i], b[i], key .. " independent of steering at first use") end
 end
 local motor = points.getDrainOffset(turned, "motorOil")
+-- Cable reach uses the chassis center even without a size box or service points.
+dofile("scripts/items/ADS_Cables.lua")
+dofile("scripts/items/ADS_PowerOutlet.lua")
+local hx, hy, hz = ADS_PowerOutlet.getVehiclePosition(turned)
+local cx, cy, cz = localToWorld(turned.rootNode, 0, ADS_Config.HAND_TOOLS.MOBILE_CHARGER.FALLBACK_CLIP_HEIGHT, 0)
+near(hx, cx, "heater follows chassis x")
+near(hy, cy, "heater follows chassis y")
+near(hz, cz, "heater follows chassis z")
 local motorX, motorY, motorZ = worldToLocal(turned.rootNode, points.getDrainPosition(turned, "motorOil"))
 assert(motorZ > 0.8 and motorZ < 2.18, "engine access stays near the front axle")
 local marker = points.getMarkerOffset(turned, "transmissionHydraulicOil")

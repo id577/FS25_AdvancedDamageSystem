@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Servis istasyonunu varillerden doldur"/>
         <text name="input_ADS_FULL_THROTTLE" text="Tam gaz"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gaz sınırını ayarla (fare tekerleği)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dizel ön ısıtma"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Kızdırma bujilerini çalıştır"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Emme havasını önceden ısıt"/>
+        <text name="ads_glow_plug_temperature" text="Ön ısıtma yalnızca motor sıcaklığı %d °C'nin altındayken gerekir."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="HAZIR"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Radyatör üfleme (basılı tut)"/>
         <text name="ads_throttle_zero_warning" text="Gaz %0 ile sınırlı.&#10;Sınırı artırmak için sol Alt tuşunu basılı tutup fare tekerleğini yukarı kaydırın."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gaz sınırı"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Hız göstergesindeki motor lambasının altındaki motor yükü göstergesini gizler. Kişisel ayardır."/>
         <text name="ads_hudShowLightSymbols_label" text="Işık Sembollerini Göster"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Gösterge yayının soluna; sinyalleri, kısa ve uzun farları, çalışma lambalarını ve ikaz lambasını gösteren bir şerit ekler. Kişisel ayardır."/>
+        <text name="ads_settings_section_sound" text="Ses"/>
+        <text name="ads_operationSoundVolume_label" text="Ekipman çalışma sesi düzeyi"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Taşlara çarpma gibi ADS ekipman seslerinin düzeyini ayarlar. %0 ayarı bu sesleri susturur. Kişisel ayardır."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Sönük Lambalar yerine Değerler"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Bir lamba sönükken simgesi yerine değeri (yük, sıcaklık, voltaj) hücresinin ortasında daha büyük gösterilir. Lamba yandığında simge ve değer kendi yerlerine döner. Kişisel ayar."/>
         <text name="ads_dealerWorkshopAvailable_label" text="24/7 Bayi Atölyesi"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="alternatör çıkışı azalır ve yatak uğultusu oluşabilir. Akü daha yavaş şarj olur; yüksek tüketimde motor çalışırken bile boşalabilir."/>
         <text name="ads_ws_tip_component_alternator_failure" text="çıkış daha da düşer ve geçici şarj kesintileri olur. Tam arızada alternatör akım üretmez, elektrikli donanım akü rezervini kullanır. Akü boşaldıkça güç beslemesi ve motoru yeniden çalıştırma sorunları oluşur. Düşük gerilim akü göstergesini yakabilir."/>
         <text name="ads_ws_tip_component_alternator_service" text="gereksiz tüketicileri kapatın. Derin deşarj olmuş aküyü önceden harici şarj cihazıyla doldurmak önerilir. Şarj kesiliyorsa inceleme yapın: arızalı alternatör onarım veya değişim ister; aküyü şarj etmek yalnızca enerji rezervini geçici olarak yeniler."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Soğuk dizel motorda yakıtın tutuşmasını kolaylaştırır. 5 °C’nin altında ön ısıtmayı açın ve HAZIR yazısı göründüğünde motoru çalıştırın."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="About [b]%s heating cycles[/b] for a new original set at the current settings."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Her etkinleştirme bir çevrim tüketir. Erken çalıştırmada yalnızca o ana kadar biriken ısı kullanılır. Isıtma bittikten sonra HAZIR yazısı 5 saniye görünür ve kızdırma bujileri artık akım çekmez."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="The set does not wear while parked."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Repeating a cycle while the plugs are hot adds stress. Worn or faulty injectors can damage them while running."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Worn plugs heat more slowly and make cold starts harder."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Failed plugs draw less current. If the whole set fails, preheating no longer helps."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Check the battery and injectors. Replace the whole set. Repairs and quick fixes are unavailable."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Soğuk dizel motorun çalışmasını kolaylaştırmak için emme havasını ısıtır. 5 °C’nin altında ön ısıtmayı açın ve HAZIR yazısı göründüğünde motoru çalıştırın."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="Mevcut ayarlarla yeni bir orijinal ısıtıcı için yaklaşık [b]%s ısıtma çevrimi[/b]."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Her etkinleştirme bir çevrim tüketir. Isıtma sırasında çekilen akım 135 A seviyesine ulaşabilir. Isıtıcı, aralıklı akım çekerek en fazla 10 saniye hazır kalır. Marş motoru devreye girdiğinde veya süre bitince akım kesilir. Kalan ısı 10 saniyede dağılır."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="Isıtıcı kullanılmadığında aşınmaz."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="Isıtıcı kullanılmadığında aşınmaz."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="Isıtıcı hâlâ sıcakken yeniden çalıştırılırsa üzerindeki yük artar."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="Aşınmış bir ısıtıcı havayı daha yavaş ısıtır ve soğuk çalıştırmaya daha az yardımcı olur."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="Arızalı ısıtıcı daha az akım çeker ve daha az ısı üretir. Tam arıza durumunda ön ısıtma çalışmaz."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Aküyü kontrol edin. Arıza durumunda ısıtıcıyı değiştirin. Onarım ve hızlı onarım yapılamaz."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Çalıştırma sırasında motoru döndürür."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s kısa çalıştırma denemesi[/b]. Ömrü esas olarak çalıştırma denemeleriyle tükenir; motor çalışırken geçen saatlerle değil."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Motor çalışmasa bile her gerçek devreye girme denemesinde aşınır. Motor çalıştıktan sonra marş motoru onun çalışmasına katılmaz."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="yetersiz yağlama, özellikle ısınmadan önce yüksek yük, düşük devirde zorlayıcı çalışma, kirli hava filtresi, birikintiler ve aşırı ısınma ömür kaybını ve stres birikimini hızlandırır."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="ileri aşınma motor yağı tüketimini ve egzoz dumanını artırır, motor gücünü düşürür."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="ileri aşınma motor yağı tüketimini ve egzoz dumanını artırır, motor gücünü düşürür. Aşınmış dizel motor soğukken daha geç çalışır."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="duman ve vuruntu artar, yakıt tüketimi yükselir, çalıştırma zorlaşır ve güç kesintileri görülür. Ciddi bir arıza motoru tamamen durdurabilir."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="yağın seviyesini ve durumunu izleyin, yağı ve filtreyi zamanında değiştirin, yük vermeden önce motoru ısıtın ve aşırı ısınmadan kaçının. Duman, vuruntu veya güç kaybında sökümle teşhis yaptırın. Ünite onarılabilir veya değiştirilebilir; hızlı onarım yapılamaz."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Yanma odalarını sızdırmaz tutar, hava girişini ve egzoz gazı çıkışını yönetir."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternatör Ağır Yük Altında"/>
         <text name="ads_tutorial_alternator_load_message" text="Derin deşarj olmuş bir akü, alternatörü sınırında çalıştırmaya yol açıyor gibi; özellikle düşük devirlerde. Bu onun aşınmasını hızlandırır.&#10;&#10;Yükü azaltmak için motor devrini biraz artırın. Daha da iyisi: aküyü bir marş yardımıyla yeniden şarj edin."/>
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
-        <text name="ads_tutorial_hard_start_message" text="%s modelinde motoru çalıştırmak zordur. Olası nedenler arasında düşük akü şarjı, donma sıcaklıkları veya aracın bir parçasının aşınması ya da arızalanması yer alır. Motoru çalıştırmak için kontak düğmesini basılı tutun. Unutmayın: uzun süre marş basmak marş motorunun aşınmasını hızlandırır."/>
+        <text name="ads_tutorial_hard_start_message" text="%s motoru zor çalışıyor. Nedeni soğuk motor, zayıf akü, aşınma veya arıza olabilir. Ön ısıtma varsa açın ve HAZIR yazısının görünmesini bekleyin. Marş düğmesini basılı tutun. Uzun süre marş basmak marş motorunu yıpratır."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aracı bayiye veya çiftlik atölyesine götürmek için aracın dairesel menüsünden Kurtarma seçeneğini kullanabilirsiniz."/>
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Tekerlek Kayması"/>
         <text name="ads_tutorial_wheel_slip_message" text="Görünüşe göre tekerlekleriniz ciddi şekilde kayıyor. Şu anda sıkışmış durumda olabilirsiniz ve tavsiye dinleyecek havada olmayabilirsiniz, ancak şunu unutmayın: Tekerlek kayması, şanzıman için en yıkıcı faktörlerden biridir ve bir sonraki servis ziyaretinizi çok daha yakına çekecektir."/>
         <text name="ads_tutorial_battery_low_title" text="Pil Zayıf"/>
-        <text name="ads_tutorial_battery_low_message" text="Makinenizin aküsü neredeyse boşalmış görünüyor. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin.&#10;&#10;Makine uzun süre park halinde kalacaksa akünün boşalmaması için araç ayarları halka alt menüsünden kutup başlarını ayır. Motoru çalıştırmadan önce tekrar bağla."/>
+        <text name="ads_tutorial_battery_low_message" text="Marş motorundaki voltaj motoru çalıştırmak için yetersiz olabilir. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin.&#10;&#10;Makine uzun süre park halinde kalacaksa akünün boşalmaması için araç ayarları halka alt menüsünden kutup başlarını ayır. Motoru çalıştırmadan önce tekrar bağla."/>
         <text name="ads_tutorial_throttle_control_title" text="Gaz kontrolü"/>
         <text name="ads_tutorial_throttle_control_message" text="Hızlanırken motor yükünü azaltmak için gaz pedalının hareketini sınırlayabilirsiniz.&#10;&#10;Varsayılan olarak dururken veya sürüş sırasında sol Alt tuşunu basılı tutup fare tekerleğini çevirerek sınırı ayarlayın.&#10;&#10;Sınır gaz pedalı ve hız sabitleyici için geçerlidir. Her araç için ayrı kaydedilir ve motor yükünün yanında gösterilir.&#10;&#10;%0 değerinde gaz tamamen engellenir. Sınırı kaldırmak için %100 olarak ayarlayın.&#10;&#10;Manuel sürüşte geçici olarak tam gaz vermek için gaz verirken Ctrl tuşunu basılı tutun."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Ekipman İnikken Dönüş"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Aletler ve bakım malzemeleri için sekiz ortak yuvalı taşınabilir çanta"/>
         <text name="ads_field_service_skid_name" text="ADS Mobil Servis İstasyonu"/>
-        <text name="ads_field_service_skid_function" text="Sıvı tamamlama, dizel ikmali, basınçlı havayla temizlik ve akü şarjı için taşınabilir istasyon. Taşıma sırasında kayışlarla sabitlenebilir. Atık yağ ve soğutma sıvısını da toplar."/>
+        <text name="ads_field_service_skid_function" text="Sıvı tamamlama, dizel ikmali, basınçlı havayla temizlik ve akü şarjı için taşınabilir istasyon. Taşıma sırasında kayışlarla sabitlenebilir. Atık yağ ve soğutma sıvısını da toplar. İstasyon hareketsizken 20 m yarıçapında mobil atölye olarak çalışır. Hafif vinci yalnızca kaldırma işleri için açın."/>
         <text name="ads_service_cart_name" text="ADS Servis Arabası"/>
         <text name="ads_service_cart_function" text="Aletler için çekmeceli, yedek parçalar, filtreler, aküler ve sıvı bidonları için rafları olan itme arabası. Saklanan aletler çekmecenin süngerinde, parçalar raflarda durur. Alet ve parçaları el altında tutmak için makineye itin."/>
         <text name="ads_service_cart_drawer_store" text="Çekmeceye koy (%d/%d)"/>
@@ -2191,6 +2218,8 @@
         <text name="ads_skid_gun_refuel" text="Yakıt doldur"/>
         <text name="ads_skid_lights_on" text="Çalışma lambalarını aç"/>
         <text name="ads_skid_lights_off" text="Çalışma lambalarını kapat"/>
+        <text name="ads_skid_crane_deploy" text="Vinci aç"/>
+        <text name="ads_skid_crane_fold" text="Vinci katla"/>
         <text name="ads_skid_gun_refueling" text="Yakıt dolduruluyor…"/>
         <text name="ads_oil_gun_name" text="Dağıtım Tabancası"/>
         <text name="ads_oil_gun_range_warning" text="Hortum çok kısa! (%d m)"/>
@@ -2350,6 +2379,16 @@
         <text name="ads_air_blower_zone_top" text="üst"/>
         <text name="ads_air_filter_clean_action" text="Hava filtresini üfle"/>
         <text name="ads_air_filter_already_clean" text="%s: daha fazla temizlik bu filtrenin durumunu iyileştirmez"/>
+        <text name="ads_outlet_wall_name" text="Duvar prizi"/>
+        <text name="ads_outlet_post_name" text="Prizli direk"/>
+        <text name="ads_outlet_wall_function" text="Prizi duvara monte et ve 20 m uzunluğundaki kabloyu motor ön ısıtıcısına bağla."/>
+        <text name="ads_outlet_post_function" text="Direği yere yerleştir ve 20 m uzunluğundaki kabloyu motor ön ısıtıcısına bağla."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Priz için dikey bir duvar seç."/>
+        <text name="ads_outlet_take" text="Fişi al"/>
+        <text name="ads_outlet_return" text="Kabloyu yerine koy"/>
+        <text name="ads_outlet_connect" text="Isıtıcıyı bağla"/>
+        <text name="ads_outlet_no_heater" text="Elektrikli motor ön ısıtıcısı takılı değil"/>
+        <text name="ads_outlet_disconnect" text="Isıtıcının bağlantısını kes"/>
         <text name="ads_jumper_cables_action" text="Bağlantı kablolarını takın/çıkarın"/>
         <text name="ads_jumper_cables_connected" text="%s’ye bağlanan akü kablosu"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Araç, akü kablosu bağlamak için uygun değildir"/>
@@ -2549,6 +2588,12 @@
         <text name="ads_component_thermostat" text="Termostat"/>
         <text name="ads_component_cooling_fan_drive" text="Soğutma fanı tahriki"/>
         <text name="ads_component_alternator" text="Alternatör"/>
+        <text name="ads_component_assembly_cold_start" text="Soğuk çalıştırma"/>
+        <text name="ads_component_glow_plug_set" text="Kızdırma bujisi seti"/>
+        <text name="ads_component_intake_air_heater" text="Emme havası ısıtıcısı"/>
+        <text name="ads_factor_glow_overheat" text="Bujilerin aşırı ısınması"/>
+        <text name="ads_factor_intake_overheat" text="Emme havası ısıtıcısının aşırı ısınması"/>
+        <text name="ads_factor_glow_injector_stress" text="Enjektör kaynaklı hasar"/>
         <text name="ads_component_starter_motor" text="Marş motoru"/>
         <text name="ads_component_engine_control_unit" text="Motor kontrol ünitesi"/>
         <text name="ads_component_engine_wiring_harness" text="Motor kablo demeti"/>
@@ -2761,6 +2806,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="Bu işleri yalnızca bayi veya kendi atölyenizin personeli yapar."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="Bu aracın motoru yok."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Elektrikli araçlar için kullanılamaz."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="Motor bloğu ısıtıcısı devre dışı."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="Yalnızca dizel motorlar için kullanılabilir."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Bu aracın radyatörü tarla tozuyla tıkanmaz, bu yüzden tersinir fana gerek yok."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="Bu araçta şu parça yok: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="Bu aracın işlenecek veya yeniden boyanacak boyası yok."/>
@@ -2908,6 +2955,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Soğutma fanı tahrikini yeni, ters dönebilen bir fanla değiştirir.&#10;Radyatördeki ve hava girişlerindeki tozu üflemek için motor çalışırken kabinde R tuşunu basılı tutun.&#10;Otomatik üfleme aralığını dairesel menüdeki araç ayarlarından seçin."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Servis havası kiti"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Hava tankı ve hızlı kaplini olan araç üstü basınçlı hava.&#10;Radyatörü ve hava girişlerini yerinde temizlemek için hava tabancasını (ayrı satılır) bağlayın."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Motor bloğu ısıtıcısı"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Prizin yanındaki fişi alın ve park hâlindeki araca bağlayın.&#10;Isıtıcı dizel motoru önceden ısıtır ve bağlı kaldığı sürece sıcak tutar."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hidrolik otomatik gaz"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Rölantide çalışırken hidrolik yük altında motor devrini otomatik olarak artırır.&#10;İsteğe bağlı kademeli devir artışı sağlar, yağ soğukken sınırlıdır.&#10;Düz şanzımanlarda yalnızca dururken veya debriyaja basılıyken çalışır."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Hırsızlık önleme sistemi"/>
@@ -3662,6 +3711,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Isıtma kaybı"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Uzun ön ısıtma"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3720,7 +3771,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3775,6 +3826,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Reduces the heating available during cold starts. At 100% the cycle provides no heat."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Extends the automatic heating cycle by the indicated percentage."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3840,6 +3893,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Marş öncesi düşük voltaj"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>

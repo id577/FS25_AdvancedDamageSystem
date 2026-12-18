@@ -1,4 +1,4 @@
--- Shared gameplay settings require admin access. Personal tutorial and HUD
+-- Shared gameplay settings require admin access. Personal tutorial, HUD and sound
 -- preferences are available to every client and save immediately to its profile.
 ADS_SettingsPage = ADS_SettingsPage or {}
 ADS_InGameSettings = ADS_SettingsPage
@@ -269,7 +269,7 @@ local function updateSettingsAccess(page, pending)
             element:setDisabled(not permitted or not dependencyAvailable)
         end
     end
-    for _, elementId in ipairs({"ads_tutorialMode", "ads_tutorialResetTips"}) do
+    for _, elementId in ipairs({"ads_tutorialMode", "ads_tutorialResetTips", "ads_operationSoundVolume"}) do
         local element = page[elementId]
         if element ~= nil then element:setDisabled(not canChangePersonalSettings()) end
     end
@@ -935,6 +935,15 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_hudShowLightSymbols_tooltip")
     )
 
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_sound"))
+    page.ads_operationSoundVolume = M:addMultiTextOption(
+        page,
+        "onOperationSoundVolumeChanged",
+        M.steps.operationSoundVolume.texts,
+        g_i18n:getText("ads_operationSoundVolume_label"),
+        g_i18n:getText("ads_operationSoundVolume_tooltip")
+    )
+
     deleteElementById(page, "subTitlePrefab")
     deleteElementById(page, "binaryPrefab")
     deleteElementById(page, "multiPrefab")
@@ -1091,6 +1100,7 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
     currentPage.ads_hudFuelUnit:setState(ADS_Config.HUD.FUEL_UNIT)
     currentPage.ads_hudShowLightSymbols:setIsChecked(ADS_Config.HUD.SHOW_LIGHT_SYMBOLS == true, false, false)
+    setIndex(currentPage.ads_operationSoundVolume, steps.operationSoundVolume.values, ADS_Config.HUD.OPERATION_SOUND_VOLUME * 100)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
@@ -1476,7 +1486,7 @@ function M:onInstantEvacuationChanged(state)
 end
 
 -- ----------------------------------------------------------
---                   DEFAULT SETTINGS AND HUD
+--              DEFAULT SETTINGS AND LOCAL PREFERENCES
 -- ----------------------------------------------------------
 
 -- HUD preferences belong to the local player: they apply immediately and are
@@ -1531,6 +1541,14 @@ end
 
 function M:onHudShowLightSymbolsChanged(state)
     applyHudPreferences({ SHOW_LIGHT_SYMBOLS = (state == BinaryOptionElement.STATE_RIGHT) })
+end
+
+function M:onOperationSoundVolumeChanged(state)
+    local percent = M.steps.operationSoundVolume.values[state]
+    if percent ~= nil and canChangePersonalSettings() then
+        ADS_Config.HUD.OPERATION_SOUND_VOLUME = percent / 100
+        ADS_Config.saveHudSettings()
+    end
 end
 
 -- ==========================================================
@@ -1896,6 +1914,10 @@ function M:generateAllSteps()
     for index, unit in ipairs(ADS_Config.HUD_FUEL_UNITS) do
         self.steps.hudFuelUnit[index] = g_i18n:getText(unit.settingKey or unit.unitKey)
     end
+
+    self.steps.operationSoundVolume = createSteps(0, 21, 5, function(percent)
+        return string.format("%d%%", percent)
+    end)
 
     self.steps.generated = true
 end

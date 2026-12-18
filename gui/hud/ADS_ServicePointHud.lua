@@ -58,6 +58,8 @@
 -- While holding a service item, its vehicle point outlines pulse, including the aimed point.
 -- Nearby grease cartridges and boxes show markers; the aimed point carries reload progress.
 -- Empty hands can take one item from a loaded pallet or cartridge box via its world pickup point.
+-- Mains outlets have pickup markers. The player targets the vehicle body directly
+-- to connect a held lead or disconnect it with empty hands.
 -- Canisters and the oil dispenser show the inspection point for the fluid they carry.
 -- The grease gun shows the selected machine's lubrication points and uses its own held action.
 -- The shop blow gun in hand shows the air outlet of machines with service air; its own click
@@ -150,6 +152,7 @@ local CASE_ATLAS_SIZE = {512, 256}
 local CASE_MARKER_DIAMETER, CASE_WHEEL_DIAMETER, CASE_WHEEL_RADIUS = 0.055, 0.268, 0.092
 local CASE_SECTOR_INNER, CASE_SECTOR_OUTER = 55 / MASK_SIZE, 120 / MASK_SIZE
 local caseWheel, caseIcons, wheelLayouts = {}, {}, {}
+-- Outlet markers share pickup occlusion and the primary hands action.
 local pickup = {}
 
 function STYLE.getCaseMarkerDiameter(target)
@@ -5509,6 +5512,29 @@ function pickup.newPoint(item)
     return point
 end
 
+function pickup.addOutletPoint(outlet, action)
+    if not ADS_PowerOutlet.canRequest(outlet, pickup.player, action) then return end
+    local point = pickup.previous[outlet]
+    if point == nil or point.action ~= action then
+        point = {item = outlet, outlet = outlet, action = action,
+            label = "ads_outlet_" .. action, icon = "images/icons/service/powerPlug.dds"}
+    end
+    pickup.points[outlet] = point
+end
+
+-- Reuse the game's current target, as for the mobile charger. Never add a
+-- vehicle to the projected pickup list or let a stale hint select a machine.
+function pickup.getLeadTarget(player)
+    if ADS_PowerOutlet == nil or next(ADS_PowerOutlet.activeOutlets) == nil or player.targeter == nil then return end
+    local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
+    local vehicle = node ~= nil and node ~= 0 and g_currentMission:getNodeObject(node) or nil
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then return end
+    local held = ADS_PowerOutlet.getHeldOutlet(player)
+    if held ~= nil then return vehicle, held, "connect" end
+    local outlet = ADS_PowerOutlet.getConnectedOutlet(vehicle)
+    if outlet ~= nil then return vehicle, outlet, "disconnect" end
+end
+
 function pickup:onOverlap(node)
     while node ~= nil and node ~= 0 do
         local item = g_currentMission:getNodeObject(node)
@@ -5529,11 +5555,18 @@ end
 function pickup.project(point, camera, recheck)
     local item = point.item
     point.visible = false
-    if item.isDeleted or item.markedForDeletion or item.rootNode == nil or item.rootNode == 0
-        or ADS_Canisters.isParked(item) then return end
-    local x, y, z = getWorldTranslation(item.rootNode)
-    local height = item.size ~= nil and item.size.height or 0
-    y = y + math.max(0.03, height * 0.5)
+    if item.isDeleted or item.markedForDeletion then return end
+    local x, y, z
+    if point.outlet ~= nil then
+        local state = point.outlet.adsPowerOutlet
+        if state == nil or point.outlet.isDeleted or state.node == nil or state.node == 0 then return end
+        x, y, z = getWorldTranslation(state.node)
+    else
+        if item.rootNode == nil or item.rootNode == 0 or ADS_Canisters.isParked(item) then return end
+        x, y, z = getWorldTranslation(item.rootNode)
+        local height = item.size ~= nil and item.size.height or 0
+        y = y + math.max(0.03, height * 0.5)
+    end
     local sx, sy, depth = project(x, y, z)
     if sx <= 0 or sx >= 1 or sy <= 0 or sy >= 1 or depth < 0 or depth > 1 then return end
     if recheck or g_time >= (point.nextProbe or 0) then
@@ -5558,6 +5591,8 @@ function pickup.consider(point, camera)
 end
 
 function M.clearPickupPoints()
+    pickup.heldOutlet = nil
+    pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = nil, nil, nil
     pickup.player, pickup.points, pickup.direct, pickup.focus, pickup.nextScan = nil, nil, nil, nil, nil
     pickup.visible = false
 end
@@ -5577,37 +5612,89 @@ function M.updatePickupPoints(player, aimed)
     end
     if pickup.player ~= player then M.clearPickupPoints() end
     pickup.player = player
-    if pickup.nextScan == nil or g_time >= pickup.nextScan then
+    local heldOutlet = ADS_PowerOutlet ~= nil and ADS_PowerOutlet.getHeldOutlet(player) or nil
+    local rescan = pickup.nextScan == nil or g_time >= pickup.nextScan or pickup.heldOutlet ~= heldOutlet
+    if rescan then
+        pickup.heldOutlet = heldOutlet
         pickup.nextScan = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
-        pickup.px, pickup.py, pickup.pz = getWorldTranslation(player.rootNode)
-        pickup.radius = ADS_Config.HAND_TOOLS.GRIP_MARKER_DISTANCE
         pickup.previous, pickup.points = pickup.points or {}, {}
-        overlapSphere(pickup.px, pickup.py, pickup.pz, pickup.radius, "onOverlap", pickup,
-            CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.VEHICLE, true, true, true)
+        -- Wall-mounted outlets may have no physics shape.
+        if heldOutlet ~= nil then
+            pickup.addOutletPoint(heldOutlet, "return")
+        elseif ADS_PowerOutlet ~= nil then
+            for outlet in pairs(ADS_PowerOutlet.outlets) do
+                local state = outlet.adsPowerOutlet
+                if state.vehicle ~= nil then
+                    pickup.addOutletPoint(outlet, "disconnect")
+                elseif state.holder == nil then
+                    pickup.addOutletPoint(outlet, "take")
+                end
+            end
+        end
+        if heldOutlet == nil then
+            pickup.px, pickup.py, pickup.pz = getWorldTranslation(player.rootNode)
+            pickup.radius = ADS_Config.HAND_TOOLS.GRIP_MARKER_DISTANCE
+            overlapSphere(pickup.px, pickup.py, pickup.pz, pickup.radius, "onOverlap", pickup,
+                CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.VEHICLE, true, true, true)
+        end
         pickup.previous = nil
     end
     pickup.focus, pickup.visible = nil, false
     for _, point in pairs(pickup.points) do pickup.consider(point, camera) end
-    if aimed == nil or pickup.points[aimed] ~= nil or not ADS_Canisters.canUsePickupPoint(player, aimed) then
+    if heldOutlet ~= nil or aimed == nil or pickup.points[aimed] ~= nil or not ADS_Canisters.canUsePickupPoint(player, aimed) then
         pickup.direct = nil
     else
         if pickup.direct == nil or pickup.direct.item ~= aimed then pickup.direct = pickup.newPoint(aimed) end
         pickup.consider(pickup.direct, camera)
     end
+    local vehicle, outlet, action
+    if pickup.focus == nil then vehicle, outlet, action = pickup.getLeadTarget(player) end
+    -- The native target mask ignores building walls. Check visibility and
+    -- permissions when aim changes, on the nearby scan, and again on click.
+    if rescan or pickup.leadVehicle ~= vehicle or pickup.leadOutlet ~= outlet then
+        pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = vehicle, outlet, nil
+        if vehicle ~= nil then
+            local allowed, warning = ADS_PowerOutlet.canRequest(outlet, player, action, vehicle)
+            if (allowed or warning ~= nil) and getLookObject(player, ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE) == vehicle then
+                pickup.leadAction = action
+            end
+        end
+    end
 end
 
 function M.getPickupFocus(player)
-    if pickup.player == player and pickup.focus ~= nil then return pickup.focus.item end
+    if pickup.player ~= player then return end
+    if pickup.focus ~= nil then return pickup.focus.item, pickup.focus.label end
+    if pickup.leadAction ~= nil then
+        return pickup.leadVehicle, pickup.leadAction == "connect" and "ads_outlet_connect" or "ads_outlet_disconnect"
+    end
 end
 
 function M.takeAtPickupPoint(player)
+    if pickup.player == player and pickup.focus == nil then
+        local vehicle, outlet, action = pickup.getLeadTarget(player)
+        if vehicle ~= nil and (action == "connect" or (vehicle == pickup.leadVehicle and action == pickup.leadAction)) then
+            if getLookObject(player, ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE) == vehicle then
+                ADS_PowerOutlet.request(outlet, action, vehicle)
+                pickup.nextScan = nil
+            end
+            return true
+        end
+        return pickup.leadAction ~= nil
+    end
     local item = M.getPickupFocus(player)
     if item == nil then return false end
     local camera = g_cameraManager:getActiveCamera()
-    if camera ~= nil and camera ~= 0 and ADS_Canisters.canUsePickupPoint(player, item) then
-        local aim = pickup.project(pickup.focus, camera, true)
+    local point = pickup.focus
+    if camera ~= nil and camera ~= 0 then
+        local aim = pickup.project(point, camera, true)
         if aim ~= nil and aim <= (CASE_MARKER_DIAMETER * 0.5)^2 then
-            ADS_Canisters.requestGrip(player, item)
+            if point.outlet ~= nil then
+                ADS_PowerOutlet.request(point.outlet, point.action)
+                pickup.nextScan = nil
+            elseif ADS_Canisters.canUsePickupPoint(player, item) then
+                ADS_Canisters.requestGrip(player, item)
+            end
         end
     end
     return true
@@ -5615,7 +5702,8 @@ end
 
 function pickup.draw(point)
     if not point.visible or point.item.isDeleted or point.item.markedForDeletion then return end
-    local title = pickup.focus == point and ADS_Canisters.getTakeInHandText(point.item) or nil
+    local title = pickup.focus == point and (point.label ~= nil and g_i18n:getText(point.label)
+        or ADS_Canisters.getTakeInHandText(point.item)) or nil
     local icon = point.caseTile ~= nil and getCaseIcon(point.caseTile) or getPathIcon(point.icon)
     pickup.drawMarker(point.x, point.y, icon, title)
 end

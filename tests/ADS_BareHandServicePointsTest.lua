@@ -1311,6 +1311,81 @@ do
     player.currentHandTool = canister
     hud.updatePickupPoints(player)
     assert(not hud.takeAtPickupPoint(player), "held tools keep their own primary input")
+
+    -- Only the wall outlet has a marker. Aiming at the machine selects the other end.
+    dofile("scripts/items/ADS_Cables.lua")
+    dofile("scripts/items/ADS_PowerOutlet.lua")
+    local power = ADS_PowerOutlet
+    local outlet = {rootNode = 107, isServer = true, adsPowerOutlet = {node = 108},
+        getIsSynchronized = function() return true end, raiseDirtyFlags = function() end}
+    local tractor = {rootNode = 109, spec_AdvancedDamageSystem = {}, getLastSpeed = function() return 0 end,
+        getIsMotorStarted = function() return false end, getIsADSExcluded = function() return false end,
+        getIsSynchronized = function() return true end}
+    local oldProfile, oldThermal = ADS_VehicleProfile, ADS_Thermal
+    local oldAccess = g_currentMission.accessHandler
+    g_currentMission.accessHandler = {canPlayerAccess = function() return true end}
+    ADS_VehicleProfile = {hasEngineBlockHeater = function(item) return item.fitted end}
+    ADS_Thermal = {
+        connectEngineBlockHeater = function(item, source) item.source = source return true end,
+        disconnectEngineBlockHeater = function(item, source) assert(item.source == source) item.source = nil end
+    }
+    byNode[108], byNode[109] = {x = -1}, tractor
+    local oldTargeter, oldWarning = player.targeter, g_currentMission.showBlinkingWarning
+    local oldRay, hit, warning = RaycastUtil.raycastClosest
+    local occluded, probes = false, 0
+    RaycastUtil.raycastClosest = function()
+        probes = probes + 1
+        if not occluded then return hit end
+    end
+    player.targeter = {getClosestTargetedNodeFromType = function() return hit end}
+    g_currentMission.showBlinkingWarning = function(_, message) warning = message end
+    overlapSphere = function()
+        assert(power.getHeldOutlet(player) == nil, "no pickup overlap scan while carrying the lead")
+    end
+    power.onFinalizePlacement(outlet)
+    hud.clear(true)
+    player.currentHandTool, aimedX = hands, -1
+    local function expectFocus(item, key)
+        hud.updatePickupPoints(player)
+        local focused, label = hud.getPickupFocus(player)
+        assert(focused == item and label == key, tostring(key))
+    end
+    expectFocus(outlet, "ads_outlet_take")
+    assert(hud.takeAtPickupPoint(player) and power.getHeldOutlet(player) == outlet)
+    expectFocus(outlet, "ads_outlet_return")
+    assert(hud.takeAtPickupPoint(player) and power.getHeldOutlet(player) == nil)
+    expectFocus(outlet, "ads_outlet_take")
+    assert(hud.takeAtPickupPoint(player) and power.getHeldOutlet(player) == outlet)
+    aimedX = 1
+    expectFocus(nil, nil)
+    hit = tractor.rootNode
+    expectFocus(tractor, "ads_outlet_connect")
+    expectFocus(tractor, "ads_outlet_connect")
+    assert(probes == 1, "unchanged aim reuses visibility until the next scan")
+    assert(warning == nil, "aim alone never shows a warning")
+    occluded = true
+    assert(hud.takeAtPickupPoint(player) and warning == nil, "a wall blocks the click")
+    occluded = false
+    assert(hud.takeAtPickupPoint(player) and warning == "ads_outlet_no_heater")
+    assert(tractor.source == nil and power.getHeldOutlet(player) == outlet)
+    tractor.fitted = true
+    aimedX = 6 -- outlet off-screen, body targeted away from the geometrical center
+    expectFocus(tractor, "ads_outlet_connect")
+    rendered = {}
+    hud.draw()
+    assert(not findRendered("powerPlug.dds"), "vehicle never gets a plug marker")
+    hit = nil
+    assert(hud.takeAtPickupPoint(player) and tractor.source == nil, "stale focus cannot connect")
+    hit = tractor.rootNode
+    expectFocus(tractor, "ads_outlet_connect")
+    assert(hud.takeAtPickupPoint(player) and tractor.source == outlet and power.getHeldOutlet(player) == nil)
+    expectFocus(tractor, "ads_outlet_disconnect")
+    assert(hud.takeAtPickupPoint(player) and tractor.source == nil)
+    power.onDelete(outlet)
+    hud.clear(true)
+    RaycastUtil.raycastClosest = oldRay
+    player.targeter, g_currentMission.showBlinkingWarning = oldTargeter, oldWarning
+    ADS_VehicleProfile, ADS_Thermal, g_currentMission.accessHandler = oldProfile, oldThermal, oldAccess
 end
 -- A supported implement can call out the mobile workshop from its main wheel.
 do

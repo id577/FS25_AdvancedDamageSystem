@@ -64,6 +64,7 @@ vehicles["basegame:data/vehicles/deutzFahr/agroStar831/agroStar831.xml"] = {
 -- The Clean Oil system separates transmission oil from working hydraulics; retained hitch values are regional specifications.
 vehicles["basegame:data/vehicles/deutzFahr/series7/series7.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -74,7 +75,12 @@ vehicles["basegame:data/vehicles/deutzFahr/series7/series7.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Deutz-Fahr model brochure (separate steering pump and Clean Oil): https://deutz-fahramerica.com/wp-content/uploads/7250-Spec-pages.pdf", "Konedata: model hydraulic flow, pressure and hitch values"}
+    references = {
+        "Cold start: Deutz-Fahr 7250 TTV HD TCD 6.1: https://www.deutz-fahr.com/media/308.8556.10.4-2_Serie_7_TR.pdf#page=38",
+        "Cold start: Deutz TCD 6.1 L6 workshop manual, intake heating flange: https://www.scribd.com/document/816814628/FENDT-700-VarioSCR-WSM-DEUTZ-TCD-6-1-L6",
+        "Deutz-Fahr model brochure (separate steering pump and Clean Oil): https://deutz-fahramerica.com/wp-content/uploads/7250-Spec-pages.pdf",
+        "Konedata: model hydraulic flow, pressure and hitch values"
+    }
 }
 
 -- Deutz-Fahr 8280 TTV: LS pump 120 l/min (160/210 optional), separate 58 l/min steering pump.
@@ -97,6 +103,7 @@ vehicles["basegame:data/vehicles/deutzFahr/series8/series8.xml"] = {
 -- 155 optional (retained). Rear lift 4200 kg through the full OECD 610 mm range; front about 3300 kg through range.
 vehicles["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -106,13 +113,19 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RLarge.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"John Deere 6R brochure, mid-frame 6R 145-185 table (114/155 l/min, rear 4200 kg at 610 mm, front 3300 kg through range): https://www.deere.com/assets/pdfs/common/products/tractors/jd1448-6r-brochure-2021.pdf", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: John Deere 6R engine assignments, TM415019: https://best-manuals.com/attachment?id_attachment=9676#page=14",
+        "Cold start: Deere PVS 6068 Stage V glow plugs: https://www.deere.com.au/en/industrial-engines/final-tier-4-stage-v/6068hi550/",
+        "John Deere 6R brochure, mid-frame 6R 145-185 table (114/155 l/min, rear 4200 kg at 610 mm, front 3300 kg through range): https://www.deere.com/assets/pdfs/common/products/tractors/jd1448-6r-brochure-2021.pdf",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- John Deere 6R extra large (6R 250, 281 hp boosted): 160 l/min standard (195 optional), 205 bar,
 -- rear lift 6999 kg at 610 mm, front 4399 kg.
 vehicles["basegame:data/vehicles/johnDeere/series6R/series6RExtraLarge.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -123,7 +136,12 @@ vehicles["basegame:data/vehicles/johnDeere/series6R/series6RExtraLarge.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"tractordata.com: John Deere 6R 250", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: John Deere 6R engine assignments, TM415019: https://best-manuals.com/attachment?id_attachment=9676#page=14",
+        "Cold start: Deere PSS 6068 Stage V glow plugs: https://www.deere.com.au/en/industrial-engines/final-tier-4-stage-v/6068ci550/",
+        "tractordata.com: John Deere 6R 250",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- Kubota M8: CCLS implement pump 120 l/min (160 optional); steering/operating supply 42 l/min.
@@ -146,6 +164,7 @@ vehicles["basegame:data/vehicles/kubota/seriesM8/seriesM8.xml"] = {
 -- Dyna-VT has separate transmission/hydraulic oil; Dyna-6 specifications must not determine this flag.
 vehicles["basegame:data/vehicles/masseyFerguson/series7S/series7S.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -155,7 +174,13 @@ vehicles["basegame:data/vehicles/masseyFerguson/series7S/series7S.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Konedata: Massey Ferguson 7S.155-7S.210 (hydraulics and lift)", "MF product specialist interview, Dyna-VT separate reservoirs: https://www.agriculture.com/machinery/tractors/exclusive-first-look-massey-ferguson-introduces-6s-and-7s-series-tractors", "Claude estimate: separateSteeringPump"}
+    references = {
+        "Cold start: MF 7S Stage V AGCO Power 6.6 L: https://www.masseyferguson.com/content/dam/public/masseyfergusonglobal/markets/en/assets/product-brochures/tractors/mf-7s/A-A-17317_MF_7S_210_Eng_V14_UB.pdf#page=26",
+        "Cold start: AGCO Power 66 Stage V tractor engine, intake air heater: https://www.scribd.com/document/966958656/855-emm-stage5",
+        "Konedata: Massey Ferguson 7S.155-7S.210 (hydraulics and lift)",
+        "MF product specialist interview, Dyna-VT separate reservoirs: https://www.agriculture.com/machinery/tractors/exclusive-first-look-massey-ferguson-introduces-6s-and-7s-series-tractors",
+        "Claude estimate: separateSteeringPump"
+    }
 }
 
 -- McCormick X8 VT-Drive: LS implement pump 157 l/min (212 optional), separate steering pump 115 l/min.
@@ -179,6 +204,7 @@ vehicles["basegame:data/vehicles/mcCormick/x8VTDrive/x8VTDrive.xml"] = {
 -- (10463 kg for the upper models). 150 l/min and 10463 kg are used as the typical upper-range specification.
 vehicles["basegame:data/vehicles/newHolland/t7/t7.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -188,7 +214,14 @@ vehicles["basegame:data/vehicles/newHolland/t7/t7.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Konedata: New Holland T7.170-T7.260", "Claude estimate (choice within the range)", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: New Holland T7 LWB intake grid heater: https://www.scribd.com/document/862971050/New-Holland-Us-t7-Swb-lwb-10-2-21",
+        "Cold start: T7.300 Stage V intake heater cover 90.150.BQ: https://messicks.com/parts/new-holland/90412053",
+        "Cold start: New Holland records a factory grid heater configuration on T7.300: https://www.usedequipment.newholland.com/inventory/?%2Flisting%2Ffor-sale%2F255991853%2F2024-new-holland-t7-dot-300-175-hp-to-299-hp-tractors%3Fdlr=1",
+        "Konedata: New Holland T7.170-T7.260",
+        "Claude estimate (choice within the range)",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- Steyr Absolut CVT 6200-6280: standard LS pump 150 l/min (170 optional).
@@ -211,6 +244,7 @@ vehicles["basegame:data/vehicles/steyr/absolut/absolut.xml"] = {
 -- rear lift 8100 kg (9500 optional). These variants have separate transmission and hydraulic oil.
 vehicles["basegame:data/vehicles/valtra/tSeries/tSeries.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -220,12 +254,19 @@ vehicles["basegame:data/vehicles/valtra/tSeries/tSeries.xml"] = {
             autoThrottle = "proportional"
         }
     },
-    references = {"Konedata: Valtra T145-T235 (2021), hydraulic ratings", "Valtra 2025 model range, Active/Versu/Direct oil separation: https://www.valtra.com/content/dam/Brands/Valtra/en/Products/Brochures/2025/Valtra_Modelrange_brochure_2025_UK_screen-0201.pdf", "Claude estimate: separateSteeringPump"}
+    references = {
+        "Cold start: Valtra T Series, AGCO 74 LFTN-D5: https://www.agrowest.cz/file/sdff-get?id=555#page=23",
+        "Cold start: AGCO Power Stage V manual covering 74 LFTN-D5, intake air heater: https://www.scribd.com/document/966958656/855-emm-stage5",
+        "Konedata: Valtra T145-T235 (2021), hydraulic ratings",
+        "Valtra 2025 model range, Active/Versu/Direct oil separation: https://www.valtra.com/content/dam/Brands/Valtra/en/Products/Brochures/2025/Valtra_Modelrange_brochure_2025_UK_screen-0201.pdf",
+        "Claude estimate: separateSteeringPump"
+    }
 }
 
 -- Zetor Crystal HD (170 HD, 171 hp): open-centre 85 l/min, rear lift 7953 kg. The source lists no pressure.
 vehicles["basegame:data/vehicles/zetor/crystal/crystal.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -235,7 +276,12 @@ vehicles["basegame:data/vehicles/zetor/crystal/crystal.xml"] = {
             autoThrottle = "none"
         }
     },
-    references = {"tractordata.com: Zetor Crystal 170 HD", "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"}
+    references = {
+        "Cold start: Zetor Crystal HD 170 TCD 6.1 L6: https://www.zetor.com/zetor-crystal-technical-parameters",
+        "Cold start: Deutz TCD 6.1 L6 workshop manual, intake heating flange: https://www.scribd.com/document/816814628/FENDT-700-VarioSCR-WSM-DEUTZ-TCD-6-1-L6",
+        "tractordata.com: Zetor Crystal 170 HD",
+        "Claude estimate: separateSteeringPump, sharedTransmissionCircuit"
+    }
 }
 
 -- Fendt 700 Vario Gen7 (720-728 in the game): variable pump 165 l/min standard (220 optional), 1700 rpm.

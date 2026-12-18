@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.0.3</version>
+    <version>0.13.1.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,10 +12,16 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
-Changelog 0.13.0.4:
-- Small bugfix for Tri-Wall pallet collision on some solid surfaces
+Changelog 0.13.1.0:
+- Reworked diesel cold starts and added model-specific glow plugs or intake heaters. Temperature, wear, faults and battery condition affect starting; preheating and residual heat help in the cold.
+- Added an electric engine block heater and placeable power outlets.
+- The field service station now supports dismantling, installing and repairing components that previously required a mobile workshop. Its model has been updated.
+- Improved vehicle summary and dashboard status displays.
+- Fixed Tri-Wall pallet collisions and power post placement on some solid surfaces.
+- Fixed drain hose spills that could only be washed away after reconnecting in multiplayer.
 
 Changelog 0.13.0.3:
+- Stone impacts are now audible on implements. Each player can adjust the volume or mute them.
 - Added wear, failures, lubrication, inspections and repairs for seed drills, planters, seed kits and front hoppers. Working conditions and material supply affect operation.
 - Added the ADS Test Lab for hosts and admins to inspect live readings, edit components and consumables, and test effects.
 - The 3D service point editor now saves all editable points, including lubrication points.
@@ -322,7 +328,16 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.1.0:
+- Kaltstarts von Dieselmotoren überarbeitet und modellabhängige Glühkerzen oder Ansaugluftheizungen hinzugefügt. Temperatur, Verschleiß, Defekte und Batteriezustand beeinflussen den Start; Vorglühen und Restwärme helfen bei Kälte.
+- Elektrische Motorvorwärmung und platzierbare Steckdosen hinzugefügt.
+- An der Feldservicestation lassen sich nun Bauteile ausbauen, einbauen und reparieren, für die zuvor eine mobile Werkstatt nötig war. Das Modell wurde aktualisiert.
+- Fahrzeugübersicht und Statusanzeige im Armaturenbrett verbessert.
+- Kollision der Tri-Wall-Palette und Platzierung von Steckdosensäulen auf einigen festen Oberflächen korrigiert.
+- Flecken vom Ablassen per Schlauch lassen sich im Mehrspielermodus jetzt ohne erneutes Verbinden abwaschen.
+
 Changelog 0.13.0.3:
+- Steinschläge an Anbaugeräten sind jetzt hörbar. Jeder Spieler kann die Lautstärke anpassen oder den Ton ausschalten.
 - Sämaschinen, Einzelkornsämaschinen, Säkits und Fronttanks unterstützen jetzt Verschleiß, Ausfälle, Schmierung, Inspektionen und Reparaturen. Einsatzbedingungen und Materialversorgung beeinflussen den Betrieb.
 - Im neuen ADS-Testlabor können Hosts und Administratoren Live-Messwerte prüfen, Bauteile und Verbrauchsmaterialien bearbeiten und Effekte testen.
 - Der 3D-Editor für Wartungspunkte speichert jetzt alle bearbeitbaren Punkte, einschließlich der Schmierstellen.
@@ -622,7 +637,16 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.13.1.0:
+- Refonte des démarrages à froid diesel et ajout de bougies ou d’une grille chauffante selon le modèle. La température, l’usure, les pannes et l’état de la batterie influencent le démarrage ; le préchauffage et la chaleur résiduelle facilitent les démarrages à froid.
+- Ajout d’un chauffe-moteur électrique et de prises électriques à placer.
+- La station de service permet désormais de démonter, monter et réparer les composants qui nécessitaient auparavant un atelier mobile. Son modèle a été actualisé.
+- Amélioration du récapitulatif du véhicule et des messages du tableau de bord.
+- Correction des collisions de la palette Tri-Wall et du placement des bornes électriques sur certaines surfaces solides.
+- En multijoueur, les taches laissées par le tuyau de vidange peuvent désormais être nettoyées sans se reconnecter.
+
 Changelog 0.13.0.3:
+- Les chocs de pierres sur les outils sont désormais audibles. Chaque joueur peut régler le volume ou couper le son.
 - Les semoirs, semoirs monograines, kits de semis et trémies frontales bénéficient désormais du suivi de l'usure, des pannes, du graissage, des inspections et des réparations. Les conditions de travail et l'approvisionnement influencent leur fonctionnement.
 - Le nouveau laboratoire de test ADS permet aux hôtes et administrateurs de consulter les mesures en direct, de modifier les composants et les consommables et de tester les effets.
 - L’éditeur 3D de points d’entretien enregistre désormais tous les points modifiables, y compris les points de graissage.
@@ -975,6 +999,8 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/oilDispenser/oilGun.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger_placeable.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/wallOutlet.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/powerPost.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCablesSkid.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/fieldServiceSkid.xml"/>
@@ -1063,6 +1089,15 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/fuelFilter/fuelFilter.xml"/>
         <storeItem xmlFilename="objects/hydraulicOilFilter/hydraulicOilFilter.xml"/>
     </storeItems>
+    <placeableSpecializations>
+        <specialization name="adsPowerOutlet" className="ADS_PowerOutlet" filename="scripts/items/ADS_PowerOutlet.lua"/>
+    </placeableSpecializations>
+    <placeableTypes>
+        <type name="adsPowerOutlet" parent="placeable" className="Placeable" filename="$dataS/scripts/placeables/Placeable.lua">
+            <specialization name="placement"/>
+            <specialization name="adsPowerOutlet"/>
+        </type>
+    </placeableTypes>
     <specializations>
         <specialization name="adsSparePartsBox" className="ADS_SparePartsBox" filename="scripts/items/ADS_SparePartsBox.lua"/>
         <specialization name="adsServiceMaterial" className="ADS_ServiceMaterial" filename="scripts/items/ADS_Canisters.lua"/>
@@ -1170,6 +1205,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_RADIATOR_FAN_REVERSAL" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
+        <action name="ADS_GLOW_PLUG_PREHEAT" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_CLOSE_NOTIFICATION" displayCategory="PLAYER_INTERACTIVE"/>
     </actions>
     <inputBinding>
@@ -1206,6 +1242,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lalt"/>
         </actionBinding>
         <actionBinding action="ADS_RADIATOR_FAN_REVERSAL">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_r"/>
+        </actionBinding>
+        <actionBinding action="ADS_GLOW_PLUG_PREHEAT">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_r"/>
         </actionBinding>
     </inputBinding>

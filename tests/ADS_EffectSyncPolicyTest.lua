@@ -92,6 +92,22 @@ for id, status in pairs(effects) do
     end
 end
 equal(#results, 84, "effect policy case count")
+trace, broadcasts = {}, {}
+runtime = {status = "IDLE", timer = 0}
+vehicle.spec_enterable = {controllerUserId = 2}
+vehicle.getCanMotorRun = function() return true end
+local attempt = ADS_EffectSyncEvent.new(vehicle, "ENGINE_HARD_START_MODIFIER", "ATTEMPT", 0)
+attempt:run(owner)
+equal(#trace, 0, "another member of the farm cannot start this cab")
+vehicle.spec_enterable.controllerUserId = 1
+attempt:run(server)
+attempt:run(foreign)
+equal(#trace, 0, "only a request from the driver may initiate a cold start")
+attempt:run(owner)
+equal(trace[1], "start:false", "driver requests a server decision")
+equal(#trace, 1, "starter attempt is recorded only by the actual start path")
+equal(#broadcasts, 0, "do not relay speculative cold starts")
+equal(runtime.status, "IDLE", "request does not mutate hard-start state")
 runtime = { status = "OLD", timer = 99, maskBackup = 8 }
 ADS_EffectSyncEvent.new(vehicle, "LIGHTS_FLICKER_CHANCE", "IDLE", 0, 0):run(server)
 equal(runtime.maskBackup, 8, "zero mask preserves backup")

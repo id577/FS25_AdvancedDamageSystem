@@ -2,6 +2,8 @@ ADS_Components = ADS_Components or {}
 
 local M = ADS_Components
 
+-- Severe pump, injector and starter wear prolongs every manual start.
+-- Starter current draw increases earlier and feeds the loaded voltage model.
 -- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
 -- field drills have a separate distribution component. Front hoppers own only
 -- metering and fan equipment plus the shared frame, hoses and optional packer.
@@ -61,6 +63,9 @@ local M = ADS_Components
 -- External impacts use installed motorized components and ordinary component/fault sync.
 -- Injector wear likewise uses the shared dark-smoke renderer from its existing
 -- wear threshold; poor-ignition white smoke requires a separate modeled cause.
+-- Diesel starting aids wear through heating cycles and accumulate stress from
+-- repeated heating. Poor injector spray also stresses in-cylinder glow plugs.
+-- A failed glow plug set or intake heater is replaced as a unit.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -114,6 +119,7 @@ M.WEAR_BEHAVIORS = {
 M.APPLICABILITY = {
     ALWAYS = "always",
     COMBUSTION_ENGINE = "combustionEngine",
+    DIESEL_ENGINE = "dieselEngine",
     TURBOCHARGED_ENGINE = "turbochargedEngine",
     ELECTRONIC_ENGINE_CONTROL = "electronicEngineControl",
     MANUAL_TRANSMISSION = "manualTransmission",
@@ -867,6 +873,10 @@ M.APPLICABILITY_RULES = {
         return getCapabilities(vehicle).isElectricVehicle ~= true
             and vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() ~= nil
     end,
+    [M.APPLICABILITY.DIESEL_ENGINE] = function(vehicle)
+        return ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getEngineFuelType ~= nil
+            and ADS_VehicleProfile.getEngineFuelType(vehicle) == "diesel"
+    end,
     [M.APPLICABILITY.TURBOCHARGED_ENGINE] = function(vehicle)
         if ADS_VehicleProfile.getCatalogValue ~= nil
             and ADS_VehicleProfile.getCatalogValue(vehicle, "engine.turbocharger") ~= nil then
@@ -1186,6 +1196,42 @@ local function soilToolWearEffects(draftMin, draftMax, speedMin, speedMax)
     }
 end
 
+local glowPlugConfig = ADS_Config.COMPONENTS.GLOW_PLUGS
+
+local function coldStartingComponent(data, config, overheatFactor, failureId)
+    data.activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING
+    data.wearBehavior = M.WEAR_BEHAVIORS.EVENT
+    data.referenceEvents = config.CYCLES_AT_DEFAULT_LIFESPAN
+    data.startsNewWhenMissing = true
+    data.passiveWear = 0
+    data.nominalLife = 1
+    data.eventWearFactors = {[overheatFactor] = {stress = config.OVERHEAT_STRESS}}
+    data.breakdownProgressPerEvent = config.BREAKDOWN_PROGRESS_PER_CYCLE
+    data.wearEffects = {}
+    for _, effectId in ipairs({"GLOW_PLUG_HEAT_LOSS", "GLOW_PLUG_DURATION_MODIFIER"}) do
+        data.wearEffects[#data.wearEffects + 1] = {
+            id = effectId,
+            startProgress = config.WEAR_START,
+            curve = "quadratic",
+            parameters = {value = {min = 0, max = config.WEAR_LOSS_MAX}}
+        }
+    end
+    data.primaryFailureId = failureId
+    data.failureModes = {failureId}
+    data.workshop = {
+        requires = {replacement = {}},
+        repairAllowed = false,
+        quickFixAllowed = false,
+        diagnosticDifficulty = config.DIAGNOSTIC_DIFFICULTY,
+        laborHours = {replacement = config.REPLACEMENT_LABOR_HOURS},
+        priceRatio = config.REPLACEMENT_PRICE_RATIO,
+        serviceClass = "field",
+        trade = "electrical",
+        requiredEquipmentLevel = {replacement = 1}
+    }
+    return component(data)
+end
+
 M.REGISTRY = {
     system("engine", "ads_spec_system_engine", M.APPLICABILITY.COMBUSTION_ENGINE, {
         assembly("engineCore", "ads_component_assembly_engine_core", nil, {
@@ -1469,6 +1515,21 @@ M.REGISTRY = {
                 }
             })
         }),
+        assembly("coldStart", "ads_component_assembly_cold_start", M.APPLICABILITY.DIESEL_ENGINE, {
+            coldStartingComponent({
+                id = "glowPlugSet",
+                name = "ads_component_glow_plug_set",
+                wearEvent = "glowCycle",
+                stressMultiplier = glowPlugConfig.INJECTOR_STRESS_MULTIPLIER,
+                wearFactors = {glowInjectorStress = 1},
+                stressOnlyFactors = {glowInjectorStress = true}
+            }, glowPlugConfig, "glowOverheat", "GLOW_PLUG_FAILURE"),
+            coldStartingComponent({
+                id = "intakeAirHeater",
+                name = "ads_component_intake_air_heater",
+                wearEvent = "intakeHeatCycle"
+            }, ADS_Config.COMPONENTS.INTAKE_HEATER, "intakeOverheat", "INTAKE_AIR_HEATER_FAILURE")
+        }),
         assembly("fuelInjection", "ads_component_assembly_fuel_injection", nil, {
             component({
                 id = "highPressureFuelPump",
@@ -1491,7 +1552,7 @@ M.REGISTRY = {
                 wearEffects = {
                     {
                         id = "ENGINE_HARD_START_MODIFIER",
-                        startProgress = 0.55,
+                        startProgress = ADS_Config.COMPONENTS.HARD_START.PUMP_WEAR_PROGRESS,
                         curve = "quadratic",
                         parameters = {
                             value = { min = 0.5, max = 2.0 }
@@ -1613,7 +1674,7 @@ M.REGISTRY = {
                     },
                     {
                         id = "ENGINE_HARD_START_MODIFIER",
-                        startProgress = 0.85,
+                        startProgress = ADS_Config.COMPONENTS.HARD_START.INJECTOR_WEAR_PROGRESS,
                         curve = "quadratic",
                         parameters = {
                             value = { min = 0.5, max = 2.0 }
@@ -4517,7 +4578,10 @@ local function reconcileApplicableState(vehicle, loadedState)
         and getVehicleOperatingHours(vehicle) or nil
     for _, definition in ipairs(missingDefinitions) do
         local state
-        if fallbackHours ~= nil then
+        if definition.startsNewWhenMissing == true then
+            -- Older saves have no record of cold starts to infer plug wear.
+            state = createComponentState(definition.id)
+        elseif fallbackHours ~= nil then
             state = createComponentStateFromOperatingHours(definition, fallbackHours)
         else
             state = createComponentState(definition.id)
@@ -5659,6 +5723,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
     local factorWearRate = 0.0
+    local stressOnlyFactorRate = 0.0
     local factorStressToAdd = 0.0
     local dominantFactorId = nil
     local dominantFactorRate = 0.0
@@ -5685,7 +5750,11 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
                 if oilStressScale ~= nil then
                     factorRate = factorRate * math.max(oilStressScale, 0) * oilStressAging
                 end
-                factorWearRate = factorWearRate + factorRate
+                if definition.stressOnlyFactors ~= nil and definition.stressOnlyFactors[factorId] == true then
+                    stressOnlyFactorRate = stressOnlyFactorRate + factorRate
+                else
+                    factorWearRate = factorWearRate + factorRate
+                end
                 factorStressToAdd = factorStressToAdd
                     + addOperationalStress(state, factorId, factorRate * factorStressScale, maintenanceFactors)
                 if factorRate > dominantFactorRate then
@@ -5817,6 +5886,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         )
         local crossedThreshold = false
         local resolvedEffectBucketChanged = false
+        local eventProgressGain = 0
+        if definition.breakdownProgressPerEvent ~= nil then
+            -- A glow element deteriorates again when heated or exposed to
+            -- poor injector spray while running.
+            breakdownActivityRate = math.min(stressOnlyFactorRate, 1)
+            eventProgressGain = eventCount * definition.breakdownProgressPerEvent * lifespanStressScale
+        end
         breakdownProgressRatePerHour = breakdownActivityRate
             * (progressionDivisor / vehicleLifespan)
             * factorAcceleration / reliabilityDivider
@@ -5826,7 +5902,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
                 tonumber(failure.definition.progressMultiplier) or 1.0,
                 0
             )
-            local progressGain = breakdownProgressRatePerHour * progressMultiplier * dtHours
+            local progressGain = (breakdownProgressRatePerHour * dtHours
+                + eventProgressGain * breakdownConditionRateMultiplier / reliabilityDivider) * progressMultiplier
             local previousProgress = math.clamp(
                 tonumber(failure.state.breakdownProgress) or 0.0,
                 0.0,

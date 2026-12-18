@@ -19,8 +19,9 @@
 --          Adaptive hoses use the same floor-sagging curve as adaptive ropes.
 --          Retractable hoses instead use smooth curves with straight port exits,
 --          adaptive length and limited sag; excess hose stays on the dispenser.
--- Charger and jumper leads share a cached underbody anchor per connection.
--- Visual only and client side: nothing is saved or synchronized.
+-- Charger, block heater and jumper leads share a cached underbody anchor per connection.
+-- Only the nominal clip offset is shared with server-side cable length checks.
+-- Visuals are client side: nothing is saved or synchronized.
 
 ADS_Cables = ADS_Cables or {}
 
@@ -87,7 +88,14 @@ local function onClipPointRaycast(probe, hitActorId, x, y, z, distance)
     return true
 end
 
---- Shared underbody anchor for charger and jumper leads. Probe once per
+function M.getVehicleClipOffset(vehicle, cfg)
+    local size = vehicle.size
+    return tonumber(size and size.widthOffset) or 0,
+        (tonumber(size and size.heightOffset) or 0) + cfg.FALLBACK_CLIP_HEIGHT,
+        tonumber(size and size.lengthOffset) or 0
+end
+
+--- Shared underbody anchor for charger, block heater and jumper leads. Probe once per
 --- connection on each client; vehicle-local coordinates follow its movement.
 function M.getVehicleClipPoint(vehicle, cachedPoint, cfg)
     if vehicle == nil or vehicle.isDeleted then return nil end
@@ -97,11 +105,9 @@ function M.getVehicleClipPoint(vehicle, cachedPoint, cfg)
     if cachedPoint ~= nil and cachedPoint.vehicle == vehicle then return cachedPoint end
 
     local size = vehicle.size or {}
-    local bottom = tonumber(size.heightOffset) or 0
-    local point = { vehicle = vehicle,
-        x = tonumber(size.widthOffset) or 0,
-        y = bottom + cfg.FALLBACK_CLIP_HEIGHT,
-        z = tonumber(size.lengthOffset) or 0 }
+    local cx, cy, cz = M.getVehicleClipOffset(vehicle, cfg)
+    local bottom = cy - cfg.FALLBACK_CLIP_HEIGHT
+    local point = { vehicle = vehicle, x = cx, y = cy, z = cz }
     local x, y, z = localToWorld(root, point.x, bottom - cfg.CLIP_PROBE_BELOW, point.z)
     local dx, dy, dz = localDirectionToWorld(root, 0, 1, 0)
     local height = math.max(tonumber(size.height) or 3, 0) + 2 * cfg.CLIP_PROBE_BELOW

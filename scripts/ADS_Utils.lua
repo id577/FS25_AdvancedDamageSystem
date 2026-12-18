@@ -2318,19 +2318,23 @@ end
 --                     VEHICLE GEOMETRY
 -- ==========================================================
 
----Horizontal distance from a world point to the outer bounds of a vehicle
----body (its size box, root node offsets included); 0 inside the box. nil
----without a root node.
-function ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+---Distance to the vehicle size box including root offsets. Horizontal by
+---default for interaction reach, or three-dimensional for a service area.
+function ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z, includeHeight)
     local rootNode = vehicle ~= nil and vehicle.rootNode or nil
     if rootNode == nil or x == nil or z == nil then
         return nil
     end
-    local lx, _, lz = worldToLocal(rootNode, x, y or 0, z)
+    local lx, ly, lz = worldToLocal(rootNode, x, y or 0, z)
     local size = vehicle.size or {}
     lx = lx - (tonumber(size.widthOffset) or 0)
     lz = lz - (tonumber(size.lengthOffset) or 0)
     local dx = math.max(math.abs(lx) - (tonumber(size.width) or 0) * 0.5, 0)
     local dz = math.max(math.abs(lz) - (tonumber(size.length) or 0) * 0.5, 0)
+    if includeHeight then
+        local fromBottom = ly - (tonumber(size.heightOffset) or 0)
+        local dy = math.max(-fromBottom, fromBottom - (tonumber(size.height) or 0), 0)
+        return math.sqrt(dx * dx + dy * dy + dz * dz)
+    end
     return math.sqrt(dx * dx + dz * dz)
 end

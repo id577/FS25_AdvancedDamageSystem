@@ -12,6 +12,7 @@ local vehicles = ADS_VehicleCatalog.vehicles
 -- kg capacity is estimated with allowance for boom mass.
 vehicles["basegame:data/vehicles/komatsu/harvester951/harvester951.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -23,6 +24,8 @@ vehicles["basegame:data/vehicles/komatsu/harvester951/harvester951.xml"] = {
         }
     },
     references = {
+        "Cold start: Komatsu 951, AGCO 74 LFTN-D5: https://komles.sk/maszyny/harvestery/komatsu-951",
+        "Cold start: AGCO Power Stage V manual covering 74 LFTN-D5, intake air heater: https://www.scribd.com/document/966958656/855-emm-stage5",
         "Komatsu 951 manufacturer brochure: LS pumps, 528 l/min at 1600 rpm, 280 bar; common hydrostat/work return filtration: https://sumitec.ru/upload/iblock/890/8906fc93d3e34eb451d498263984456f.pdf",
         "Review estimate: 2000 kg effective boom-end load including the head, below gross 275 kNm/(9.81*10.3 m)=2722 kg ceiling; steering from work supply, common work/hydrostatic reservoir",
         "Komatsu 951 specifications: 214 kW Stage V AGCO Power diesel and articulated steering; no service-air outlet documented: https://www.komatsuforest.com/forest-machines/our-wheeled-harvesters/951",
@@ -75,6 +78,7 @@ vehicles["basegame:data/vehicles/rottne/f20D/f20D.xml"] = {
 -- K90+/K100+ gross moment 140/160 kNm does not establish 2600 kg net payload.
 vehicles["basegame:data/vehicles/ponsse/bison/bison.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -86,6 +90,7 @@ vehicles["basegame:data/vehicles/ponsse/bison/bison.xml"] = {
         }
     },
     references = {
+        "Cold start: Daimler OM936 cold-start injection strategy without preglow: https://carsite.co.za/the-new-medium-duty-engines-from-mercedes-benz",
         "Ponsse Bison Active Frame brochure: two 80 cc/rev working pumps, K90+/K100+ crane: https://ponsse.jp/wp-content/uploads/2024/10/bison_catalog_eng.pdf",
         "Ponsse Bison sales folder pp. 38/51: pump PTO ratios 1.28/1.41; work flow 344 l/min at 1600 engine rpm, crane gross moment 140/160 kNm: https://interexport.si/wp-content/uploads/2024/09/5Bison_AF_Sales_Folder.pdf",
         "Review estimate: retained 350 l/min differs from published 344 by less than 10%; 280 bar, 1600 kg effective payload at intermediate working reach and circuit flags; no net load chart found",
@@ -97,6 +102,7 @@ vehicles["basegame:data/vehicles/ponsse/bison/bison.xml"] = {
 -- from the work supply, not inferred to have a dedicated pump.
 vehicles["basegame:data/vehicles/johnDeere/fellerBuncher843L/fellerBuncher843L.xml"] = {
     features = {
+        components = {glowPlugSet = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -108,6 +114,7 @@ vehicles["basegame:data/vehicles/johnDeere/fellerBuncher843L/fellerBuncher843L.x
         }
     },
     references = {
+        "Cold start: Deere 843L-II engine cold-start system, glow plugs: https://www.deere.com/assets/pdfs/common/products/sync/MWFB843LIIU-843L-II-wheeled-feller-buncher.pdf#page=6",
         "John Deere 843L-II specification, 90 cc/rev variable main pump: https://www.deere.com/assets/pdfs/common/products/sync/MWFB843LIIU-843L-II-wheeled-feller-buncher.pdf",
         "Review estimate: main circuit 160 l/min at 1800 rpm (90 cc/rev gives 162 theoretical); LS control approximation, 280 bar, 3500 kg, work-fed steering and separate transmission oil; dedicated saw loop not aggregated",
         "Deere 843L-II specifications: PowerTech PSS 6.8 L common-rail diesel and hydraulic steering; no service-air outlet documented: https://www.deere.com/assets/pdfs/common/products/wheeled-feller-bunchers/mwfb843liiu-843L-ii-wheeled-feller-buncher.pdf",
@@ -118,6 +125,7 @@ vehicles["basegame:data/vehicles/johnDeere/fellerBuncher843L/fellerBuncher843L.x
 -- from the shared work supply.
 vehicles["basegame:data/vehicles/johnDeere/series848L/series848L.xml"] = {
     features = {
+        components = {glowPlugSet = false},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -129,6 +137,7 @@ vehicles["basegame:data/vehicles/johnDeere/series848L/series848L.xml"] = {
         }
     },
     references = {
+        "Cold start: Deere 848L-II engine cold-start system, automatic ether: https://www.deere.com/assets/pdfs/common/products/skidders/msk848liiu-848l-ii-skidder.pdf#page=6",
         "John Deere 848L-II manufacturer specification, 85 cc/rev variable axial piston main pump: https://www.deere.com/assets/pdfs/common/products/skidders/msk848liiu-848l-ii-skidder.pdf",
         "Review estimate: 0.085*1800*0.95=145 l/min at 1800 rpm, 240 bar, grapple-arm 3000 kg; work-fed steering, separate transmission oil",
         "Deere 848L-II specifications: common-rail PowerTech PSS and fully hydraulic frame steering; no service-air outlet documented: https://www.deere.com/assets/pdfs/common/products/skidders/msk848liiu-848l-ii-skidder.pdf",
@@ -139,6 +148,7 @@ vehicles["basegame:data/vehicles/johnDeere/series848L/series848L.xml"] = {
 -- normal and boost relief. Shared work/travel hydraulic reservoir.
 vehicles["basegame:data/vehicles/volvo/ec250DL/ec250DL.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -150,6 +160,7 @@ vehicles["basegame:data/vehicles/volvo/ec250DL/ec250DL.xml"] = {
         }
     },
     references = {
+        "Cold start: Volvo EC250D inlet manifold heating element 20498227: https://www.olssonparts.com/com/en/spare-parts/engine/intake-and-exhaust/intake-components/inlet-manifold/58307/?productNumber=58307",
         "Volvo EC250D/EC300D brochure: two variable piston pumps, EC250D 2x240 l/min, implement relief 33.3/36.3 MPa: https://www.volvoce.com/-/media/volvoce/global/products/excavators/crawler-excavators/brochures/brochure_ec250d_ec300d_t3_en_30_20035491_c.pdf?v=dko1Pw",
         "Review approximation: loadSensing represents the variable-pump system; retained flow/relief differ from brochure by less than 10%; estimated ratedRpm 1800 at nominal engine operating point, boom capacity varies with radius and forestry conversion",
         "Volvo EC250D/EC300D brochure documents a compressor and an air nozzle for cleaning. ADS represents the equipped trim: https://www.volvoce.com/-/media/volvoce/global/products/excavators/crawler-excavators/brochures/brochure_ec250d-ec300d_web-for-china.pdf?v=5ptRPw",
@@ -162,6 +173,7 @@ vehicles["basegame:data/vehicles/volvo/ec250DL/ec250DL.xml"] = {
 -- power-boost relief. Shared work/travel hydraulic reservoir.
 vehicles["basegame:data/vehicles/volvo/ec380DL/ec380DL.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -173,6 +185,7 @@ vehicles["basegame:data/vehicles/volvo/ec380DL/ec380DL.xml"] = {
         }
     },
     references = {
+        "Cold start: Volvo EC380DL wiring SCH03, intake air preheater HE2501: https://es.scribd.com/document/874011977/Diagrama-de-Conexiones-SCH03",
         "Volvo EC380D/EC480D brochure: two variable piston pumps, EC380D 2x300 l/min, implement relief 32.4/35.3 MPa: https://www.volvoce.com/-/media/volvoce/global/products/excavators/crawler-excavators/brochures/brochure_ec380d_ec480d_en_30_20030338-e.pdf",
         "Review approximation: loadSensing represents the variable-pump system; retained flow/relief differ from brochure by less than 10%; estimated ratedRpm 1700 at nominal engine operating point, boom capacity varies with radius and forestry conversion",
         "Volvo EC380DL service manual identifies an E-ECU and separate hydraulic track motors. ADS represents powered differential track steering as powerSteering: https://servicemanualdownload.com/wp-content/uploads/2019/09/SM-Volvo-EC380D-L-EC380DL-Excavator.pdf",
@@ -183,11 +196,14 @@ vehicles["basegame:data/vehicles/volvo/ec380DL/ec380DL.xml"] = {
 -- Impex Hannibal T50: 340 hp tracked harvester.
 vehicles["basegame:data/vehicles/impex/hannibalT50/hannibalT50.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {powerSteering = true, autoThrottle = "proportional"},
     },
     references = {
+        "Cold start: Cummins QSB6.7 engine manual, intake air heater: https://www.reedpumps.com/manuals/CumminsQSB4.5andQSB6.7Manual.pdf#page=37",
+        "Cold start: Cummins application engineering bulletin AEB15.44, QSB grid heaters ship with the engine: https://manualplace.com/lib/cummins-diagramas-electricos-de-motores-sample.pdf#page=3",
         "Impex Hannibal T50 brochure: 340 hp Cummins QSB6.7 and tracked undercarriage; no service-air outlet documented: https://impex-forstmaschinen.de/media/attachments/2022/11/16/impex-hannibal-t50.pdf",
         "Cummins QSB6.7 engine family: electronic control and high-pressure common rail: https://www.cummins.com/en-eu/engines/products/cpak-qsb67-tier-iii",
         "ADS represents powered differential track steering as powerSteering",
@@ -222,6 +238,7 @@ vehicles["basegame:data/vehicles/sennebogen/series835G/series835G.xml"] = {
 -- and estimated combined effective flow 340 l/min.
 vehicles["basegame:data/vehicles/volvo/l200H/l200H.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -233,6 +250,7 @@ vehicles["basegame:data/vehicles/volvo/l200H/l200H.xml"] = {
         }
     },
     references = {
+        "Cold start: Volvo L200H High Lift, induction air preheating: https://www.volvoce.com/-/media/volvoce/global/products/wheel-loaders/wheel-loaders/brochures/l200hhl/brochure_l200h_hl_stagev_en_21_20060627_d.pdf?v=BlFnPw#page=20",
         "Volvo L200H High Lift brochure: two LS work pumps, steering priority from pump 2; pump 1 20 MPa, pump 2 28 MPa: https://www.volvoce.com/-/media/volvoce/global/products/wheel-loaders/wheel-loaders/brochures/l200hhl/brochure_l200h_hl_t4f_en_22_20060628_d.pdf?v=DVFnPw",
         "Review estimate: total effective work flow 340 l/min at 1900 rpm, payload 10500 kg; separate transmission oil. One pressure value cannot represent both pump circuits",
         "Volvo L200H High Lift Stage V lists a factory cleaner kit with air blow gun. ADS represents the equipped trim, consistent with the H-series service-air system: https://www.volvoce.com/-/media/volvoce/global/products/wheel-loaders/wheel-loaders/brochures/l200hhl/brochure_l200h_hl_stagev_en_21_20060627_d.pdf?v=BlFnPw",
@@ -262,6 +280,7 @@ vehicles["basegame:data/vehicles/prinoth/leitwolf/leitwolf.xml"] = {
 -- conveyors, fans and positioning; excludes propulsion.
 vehicles["basegame:data/vehicles/gregoire/gl86/gl86.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = false},
         hydraulics = {
@@ -272,6 +291,9 @@ vehicles["basegame:data/vehicles/gregoire/gl86/gl86.xml"] = {
         }
     },
     references = {
+        "Cold start: Gregoire GL 8.4 and 8.6 engine specifications: https://www.gregoire.fr/en-au/products/wine/download/384_7b86f70e3ff64b202c6b0fc3d44e20ec#page=9",
+        "Cold start: Deutz TCD 4.1 L4, intake heating flange W 22-05-01: https://www.scribd.com/document/981126764/DEUTZ-4-1-Workshop-Manual",
+        "Cold start: Deutz TCD 6.1 L6 workshop manual, intake heating flange: https://www.scribd.com/document/816814628/FENDT-700-VarioSCR-WSM-DEUTZ-TCD-6-1-L6",
         "Poclain GL7/GL8 case study confirms distinct hydrostatic traction and work modules, not pump flow: https://poclain.com/fr/actualites/success-story-les-vendangeuses-gregoire-gl7-gl8",
         "Review estimate: variable work supply represented by loadSensing, 200 l/min at 220 bar (73 kW at relief), working-drive budget about 140 l/min leaving 60 for transients; steering/work share, common work/travel hydraulic oil; precise flow source not found",
         "Gregoire GL 8.4/8.6 data sheet: Stage V DEUTZ engines with SCR and powered steering; no service-air outlet documented: https://www.gregoire.fr/en-au/products/wine/download/384_7b86f70e3ff64b202c6b0fc3d44e20ec",
@@ -282,6 +304,7 @@ vehicles["basegame:data/vehicles/gregoire/gl86/gl86.xml"] = {
 -- is excluded. Crane capacity remains estimated.
 vehicles["basegame:data/vehicles/pfanzelt/pmTraclll/pmTraclll.xml"] = {
     features = {
+        components = {glowPlugSet = false, intakeAirHeater = true},
         engine = {electronicControl = true},
         equipment = {hasAirCompressor = true},
         hydraulics = {
@@ -296,6 +319,8 @@ vehicles["basegame:data/vehicles/pfanzelt/pmTraclll/pmTraclll.xml"] = {
         {configurations = {attacherJoint = 1}, features = {equipment = {hasAirCompressor = false}}},
     },
     references = {
+        "Cold start: Pfanzelt Pm Trac III 2380/2385 Deutz 6.1 L6: https://www.pfanzelt.com/fileadmin/redaktion/Prospekt_und_Preisliste/Englisch/Produktprogramm_2018/180830_pmtrac_daten_eng.pdf#page=1",
+        "Cold start: Deutz TCD 6.1 L6 workshop manual, intake heating flange: https://www.scribd.com/document/816814628/FENDT-700-VarioSCR-WSM-DEUTZ-TCD-6-1-L6",
         "Pfanzelt-hosted PM-TRAC III 2380 4F report: standard LS pump 140 l/min at 210 bar, optional extra 120 l/min: https://www.pfanzelt.com/en/pfanzelt-in-the-press/forestrycom-pfanzelt-pm-trac-iii-2380-4f-the-all-purpose-tractor-with-extra-everything/",
         "Review estimate: crane-class load 1200 kg, separateSteeringPump and sharedTransmissionCircuit",
         "Both FS25 Pm Trac III engines use SCR and the modeled front steering linkage; the red trailer air supply is fitted in hitch configurations 2 through 4",

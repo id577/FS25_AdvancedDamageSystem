@@ -106,7 +106,7 @@ assertEqual(#tyreRow.failures, 0, "tyres have no fault picker")
 assertEqual(#M.effectTicks(tractor, tyreRow), 0, "no engine wear ticks on tyres")
 local injectorTicks = M.effectTicks(tractor, {action = "resource", id = "injectorSet"})
 assertEqual(#injectorTicks, 6, "all distinct injector wear thresholds")
-for i, resource in ipairs({0.15, 0.20, 0.25, 0.30, 0.35, 0.40}) do
+for i, resource in ipairs({0.10, 0.20, 0.25, 0.30, 0.35, 0.40}) do
     assert(math.abs(injectorTicks[i] - resource) < 0.00001, "resource runs opposite to wear")
 end
 assertEqual(find(components, "TURBOCHARGER_FAILURE", "breakdown"), nil, "absent installed owner")

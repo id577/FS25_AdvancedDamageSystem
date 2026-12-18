@@ -183,5 +183,13 @@
         <i3dMapping id="skidSideLightsOff" node="0&gt;9|24"/>
         <i3dMapping id="skidWasteOilPort" node="0&gt;48"/>
         <i3dMapping id="skidWasteCoolantPort" node="0&gt;49"/>
+        <i3dMapping id="skidCraneSwitch" node="0&gt;51"/>
+        <i3dMapping id="skidCraneMast" node="0&gt;50|0|0"/>
+        <i3dMapping id="skidCraneBoom" node="0&gt;50|0|0|0"/>
+        <i3dMapping id="skidCraneBrace" node="0&gt;50|0|0|1"/>
+        <i3dMapping id="skidCraneTip" node="0&gt;50|0|0|0|0"/>
+        <i3dMapping id="skidCraneHoist" node="0&gt;50|0|0|0|0|0"/>
+        <i3dMapping id="skidCraneChains" node="0&gt;50|0|0|0|0|0|0"/>
+        <i3dMapping id="skidCraneHook" node="0&gt;50|0|0|0|0|0|1"/>
     </i3dMappings>
 </vehicle>

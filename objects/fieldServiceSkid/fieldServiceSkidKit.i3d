@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="fieldServiceSkidKit.raw" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="cranePalette.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ADS_mobileWorkshop" materialId="1" specularColor="0.588235 1 0.301961">
+      <Texture fileId="1"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="fieldServiceSkidKit.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="fieldServiceSkidKit" nodeId="5">
+      <Shape name="skidLiftingKit" shapeId="1" clipDistance="50" collision="false" nodeId="6" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="skidElectricalKit" shapeId="2" clipDistance="50" collision="false" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

@@ -55,6 +55,7 @@
 -- Save readers discard retired seed-meter service entries and inspection readings.
 -- The tractor owns a mounted loader's workshop order and receipt. The loader
 -- keeps its own component observations and repair history.
+-- Workshop cards and vehicle summaries share the installed-equipment reasons.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
@@ -2768,6 +2769,13 @@ function M.isAdditionalWorkActive(vehicle, targetId)
     return true
 end
 
+-- A factory-fitted option has no workshop installation state.
+function M.isAdditionalWorkInstalledReason(reason)
+    return reason == "additionalWorkAlreadyActive"
+        or reason == "additionalWorkAirFactoryFitted"
+        or reason == "additionalWorkAutoThrottleFactoryFitted"
+end
+
 -- Fallback refusal when nothing more specific is known.
 local ADDITIONAL_WORK_NOT_APPLICABLE = "additionalWorkNotApplicable"
 M.ADDITIONAL_WORK_NOT_APPLICABLE = ADDITIONAL_WORK_NOT_APPLICABLE
@@ -2775,8 +2783,9 @@ M.ADDITIONAL_WORK_NOT_APPLICABLE = ADDITIONAL_WORK_NOT_APPLICABLE
 -- A work is applicable when its states exist on the vehicle. The check runs
 -- through the condition registry so engine and transmission works stay
 -- unavailable on vehicles without a motor. A state may name why it does not
--- fit (isApplicable returns false, reasonCode, reasonArgs); the first named
--- reason is kept.
+-- fit (isApplicable returns false, reasonCode, reasonArgs); canInstall
+-- overrides this check when purchase restrictions do not affect installed
+-- equipment. The first named reason is kept.
 local function getAdditionalWorkStatesReason(vehicle, definition)
     local stateIds = getAdditionalWorkStateIds(definition)
     if #stateIds == 0 then
@@ -2791,10 +2800,11 @@ local function getAdditionalWorkStatesReason(vehicle, definition)
     for _, stateId in ipairs(stateIds) do
         local conditionDefinition = conditionRegistry(stateId)
         local state = conditionDefinition ~= nil and conditionDefinition.state or nil
-        if state == nil or state.isApplicable == nil then
+        local canInstall = state ~= nil and (state.canInstall or state.isApplicable) or nil
+        if canInstall == nil then
             return nil
         end
-        local applicable, stateReason, stateReasonArgs = state.isApplicable(vehicle)
+        local applicable, stateReason, stateReasonArgs = canInstall(vehicle)
         if applicable then
             return nil
         end

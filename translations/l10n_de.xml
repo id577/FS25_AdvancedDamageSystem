@@ -248,6 +248,12 @@
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Feldservicestation aus Fässern befüllen"/>
         <text name="input_ADS_FULL_THROTTLE" text="Vollgas"/>
         <text name="input_ADS_ADJUST_THROTTLE" text="Gasbegrenzung einstellen (Mausrad)"/>
+        <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dieselmotor vorwärmen"/>
+        <text name="ads_glow_plug_preheat_hint" text="ADS: Vorglühen"/>
+        <text name="ads_intake_heater_preheat_hint" text="ADS: Ansaugluft vorwärmen"/>
+        <text name="ads_glow_plug_temperature" text="Vorwärmen ist nur bei einer Motortemperatur unter %d °C nötig."/>
+        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheat_ready" text="BEREIT"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Kühler ausblasen (halten)"/>
         <text name="ads_throttle_zero_warning" text="Gas auf 0 % begrenzt.&#10;Linke Alt-Taste halten und nach oben scrollen, um die Begrenzung zu erhöhen."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Gasbegrenzung"/>
@@ -425,6 +431,9 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Blendet die Motorlastanzeige unter der Motorleuchte am Tacho aus. Persönliche Einstellung."/>
         <text name="ads_hudShowLightSymbols_label" text="Lichtsymbole Anzeigen"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Zeigt links neben dem Instrumentenbogen ein Band mit Blinkern, Abblend- und Fernlicht, Arbeitsscheinwerfern und Rundumleuchte an. Persönliche Einstellung."/>
+        <text name="ads_settings_section_sound" text="Ton"/>
+        <text name="ads_operationSoundVolume_label" text="Lautstärke der Arbeitsgeräusche"/>
+        <text name="ads_operationSoundVolume_tooltip" text="Regelt die Lautstärke der ADS-Geräusche von Anbaugeräten, etwa bei Steintreffern. Bei 0 % sind diese Geräusche stumm. Persönliche Einstellung."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Werte statt Erloschener Leuchten"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Solange eine Leuchte aus ist, wird statt ihres Symbols ihr Wert (Last, Temperatur, Spannung) größer in der Mitte ihres Feldes angezeigt. Sobald die Leuchte angeht, kehren Symbol und Wert an ihren Platz zurück. Persönliche Einstellung."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Haendlerwerkstatt 24/7"/>
@@ -791,6 +800,24 @@
         <text name="ads_ws_tip_component_alternator_wear" text="die Leistung der Lichtmaschine sinkt und Lagergeräusche können auftreten. Die Batterie lädt langsamer; bei hohem Verbrauch kann sie sich trotz laufendem Motor entladen."/>
         <text name="ads_ws_tip_component_alternator_failure" text="die Leistung fällt weiter und das Laden wird zeitweise unterbrochen. Bei vollständigem Ausfall liefert die Lichtmaschine keinen Strom; Verbraucher nutzen die Batteriereserve. Mit sinkendem Ladezustand entstehen Probleme bei Stromversorgung und erneutem Motorstart. Niedrige Spannung kann die Batteriekontrollleuchte einschalten."/>
         <text name="ads_ws_tip_component_alternator_service" text="unnötige Verbraucher ausschalten. Eine tief entladene Batterie möglichst vorher mit einem externen Ladegerät laden. Bei Ladeunterbrechungen eine Untersuchung durchführen: die Lichtmaschine braucht Reparatur oder Austausch; Batterieladen füllt den Energievorrat nur vorübergehend auf."/>
+        <text name="ads_ws_tip_component_glowPlugSet_purpose" text="Glühkerzen erleichtern die Zündung beim Kaltstart. Unter 5 °C Motortemperatur vorglühen und starten, sobald BEREIT angezeigt wird."/>
+        <text name="ads_ws_tip_component_glowPlugSet_life" text="Etwa [b]%s Glühzyklen[/b] für einen neuen Originalsatz bei aktuellen Einstellungen."/>
+        <text name="ads_ws_tip_component_glowPlugSet_activity" text="Jede Aktivierung verbraucht einen Zyklus. Ein früher Start nutzt nur die bereits erzeugte Wärme. Nach dem Vorglühen leuchtet BEREIT 5 Sekunden lang, ohne dass die Glühkerzen weiter Strom ziehen."/>
+        <text name="ads_ws_tip_component_glowPlugSet_passive" text="Im Stand ohne Vorglühen kein Verschleiß."/>
+        <text name="ads_ws_tip_component_glowPlugSet_no_passive" text="Im Stand ohne Vorglühen kein Verschleiß."/>
+        <text name="ads_ws_tip_component_glowPlugSet_factors" text="Erneutes Vorglühen heißer Kerzen erhöht die Belastung. Verschlissene oder defekte Einspritzdüsen können die Kerzen beschädigen."/>
+        <text name="ads_ws_tip_component_glowPlugSet_wear" text="Das Vorglühen dauert länger und hilft weniger beim Kaltstart."/>
+        <text name="ads_ws_tip_component_glowPlugSet_failure" text="Defekte Kerzen ziehen weniger Strom. Bei Totalausfall ist das Vorglühen wirkungslos."/>
+        <text name="ads_ws_tip_component_glowPlugSet_service" text="Batterie und Einspritzdüsen prüfen. Nur als Satz austauschbar. Keine Reparatur oder Schnellreparatur."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_purpose" text="Erwärmt die Ansaugluft und erleichtert den Kaltstart des Dieselmotors. Schalten Sie die Vorwärmung unter 5 °C ein und starten Sie, wenn BEREIT angezeigt wird."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_life" text="Ungefähr [b]%s Heizzyklen[/b] für eine neue Originalheizung bei den aktuellen Einstellungen."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_activity" text="Jede Aktivierung verbraucht einen Zyklus. Beim Aufheizen fließen bis zu 135 A. Kurze Stromimpulse halten die Heizung danach bis zu 10 Sekunden bereit. Beim Anlassen oder nach Ablauf der Zeit schaltet die Heizung ab. Die Restwärme klingt innerhalb von 10 Sekunden ab."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_passive" text="Die Heizung verschleißt nur bei Benutzung."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_no_passive" text="Die Heizung verschleißt nur bei Benutzung."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_factors" text="Eine erneute Aktivierung bei noch heißer Heizung erhöht die Belastung."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_wear" text="Eine verschlissene Heizung braucht länger zum Aufwärmen und hilft beim Kaltstart weniger."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_failure" text="Eine defekte Heizung zieht weniger Strom und gibt weniger Wärme ab. Bei einem Totalausfall ist keine Vorwärmung möglich."/>
+        <text name="ads_ws_tip_component_intakeAirHeater_service" text="Prüfen Sie die Batterie. Tauschen Sie die Heizung bei einem Defekt aus. Eine Reparatur oder Schnellreparatur ist nicht möglich."/>
         <text name="ads_ws_tip_component_starterMotor_purpose" text="Dreht den Motor beim Starten durch."/>
         <text name="ads_ws_tip_component_starterMotor_life" text="Bei den aktuellen Einstellungen etwa [b]%s kurze Startversuche[/b] für ein neues Originalteil unter Grundbedingungen. Der Großteil der Lebensdauer wird durch Startversuche verbraucht, nicht durch Betriebsstunden des laufenden Motors."/>
         <text name="ads_ws_tip_component_starterMotor_activity" text="Verschleißt bei jedem tatsächlichen Einschaltversuch, auch wenn der Motor nicht anspringt. Nach dem Start ist der Anlasser nicht am Motorbetrieb beteiligt."/>
@@ -1100,7 +1127,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="unzureichende Schmierung, hohe Lasten besonders vor dem Warmlaufen, untertouriges Arbeiten, ein verschmutzter Luftfilter, Ablagerungen und Überhitzung beschleunigen Ressourcenverlust und Stressaufbau."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="starker Verschleiß erhöht den Motorölverbrauch und die Abgasrauchentwicklung und verringert die Motorleistung."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="starker Verschleiß erhöht den Motorölverbrauch und die Abgasrauchentwicklung und verringert die Motorleistung. Ein verschlissener Dieselmotor braucht beim Kaltstart länger."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="Rauch und Klopfen nehmen zu, der Kraftstoffverbrauch steigt, das Starten wird schwieriger und die Leistung setzt zeitweise aus. Ein schwerer Defekt kann den Motor vollständig stilllegen."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="Ölstand und Ölzustand überwachen, Öl und Ölfilter rechtzeitig wechseln, den Motor vor Belastung warm laufen lassen und Überhitzung vermeiden. Bei Rauch, Klopfen oder Leistungsverlust eine Diagnose mit Demontage durchführen lassen. Die Baugruppe kann repariert oder ersetzt werden; eine Schnellreparatur ist nicht möglich."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Dichtet die Brennräume ab und steuert den Lufteinlass sowie den Abgasstrom."/>
@@ -2043,7 +2070,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Lichtmaschine unter hoher Last"/>
         <text name="ads_tutorial_alternator_load_message" text="Eine tiefentladene Batterie lässt die Lichtmaschine offenbar nahe ihrer Grenze arbeiten, besonders bei niedrigen Drehzahlen. Das beschleunigt ihren Verschleiß.&#10;&#10;Erhöhen Sie die Motordrehzahl etwas, um die Last zu senken. Besser noch: Laden Sie die Batterie mit einem Starterwagen wieder auf."/>
         <text name="ads_tutorial_hard_start_title" text="Schwieriger Start"/>
-        <text name="ads_tutorial_hard_start_message" text="Der Motor Ihres %s springt nur schwer an. Mögliche Ursachen sind eine schwache Batterie, Frost oder Verschleiß bzw. Ausfall eines Bauteils des Fahrzeugs. Halten Sie zum Starten die Starttaste gedrückt. Denken Sie daran: Langes Orgeln beschleunigt den Verschleiß des Anlassers."/>
+        <text name="ads_tutorial_hard_start_message" text="Der Motor des %s springt schwer an. Mögliche Ursachen sind Kälte, eine schwache Batterie, Verschleiß oder ein Defekt. Wenn eine Vorwärmung verfügbar ist, schalten Sie sie ein und warten Sie, bis BEREIT angezeigt wird. Halten Sie zum Starten die Starttaste gedrückt. Langes Anlassen erhöht den Anlasserverschleiß."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritischer Ausfall"/>
         <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Ist das Fahrzeug wartungsfreundlich genug, kann eine mobile Werkstatt den Fehler vorübergehend beheben, sodass Sie zur vollständigen Reparatur in eine Werkstatt fahren können. Über „Bergung“ im Radialmenü können Sie das Fahrzeug gegen Gebühr zum Händler oder zu einer Hofwerkstatt bringen lassen."/>
         <text name="ads_tutorial_heavy_lift_title" text="Anbaugerät zu schwer"/>
@@ -2069,7 +2096,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Radschlupf"/>
         <text name="ads_tutorial_wheel_slip_message" text="Ihre Räder scheinen stark durchzudrehen. Vielleicht stecken Sie gerade sogar fest und haben wenig Lust auf Hinweise, aber behalten Sie das im Kopf: Radschlupf gehört zu den zerstörerischsten Belastungen für das Getriebe und bringt Ihren nächsten Werkstattbesuch deutlich näher."/>
         <text name="ads_tutorial_battery_low_title" text="Schwache Batterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Die Batterie Ihrer Maschine ist offenbar fast leer. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus.&#10;&#10;Trennen Sie bei längerer Standzeit die Batterieklemmen im Radial-Untermenü „Fahrzeug-Setup“, damit sich die Batterie nicht entlädt. Schließen Sie sie vor dem Start wieder an."/>
+        <text name="ads_tutorial_battery_low_message" text="Die Spannung am Anlasser reicht möglicherweise nicht aus, um den Motor zu starten. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus.&#10;&#10;Trennen Sie bei längerer Standzeit die Batterieklemmen im Radial-Untermenü „Fahrzeug-Setup“, damit sich die Batterie nicht entlädt. Schließen Sie sie vor dem Start wieder an."/>
         <text name="ads_tutorial_throttle_control_title" text="Gasbegrenzung"/>
         <text name="ads_tutorial_throttle_control_message" text="Begrenze den Gaspedalweg, um den Motor beim Beschleunigen zu entlasten.&#10;&#10;Halte standardmäßig die linke Alt-Taste gedrückt und drehe das Mausrad, um den Grenzwert im Stand oder während der Fahrt einzustellen.&#10;&#10;Die Begrenzung gilt für Gaspedal und Tempomat. Sie wird pro Fahrzeug gespeichert und neben der Motorlast angezeigt.&#10;&#10;Bei 0 % ist das Gas gesperrt. Mit 100 % hebst du die Begrenzung auf.&#10;&#10;Halte bei manueller Fahrt beim Gasgeben Strg gedrückt, um vorübergehend Vollgas zu geben."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Wenden mit abgesenktem Gerät"/>
@@ -2148,7 +2175,7 @@
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Tragbarer Koffer mit acht universellen Plätzen für Werkzeuge und Wartungsbedarf"/>
         <text name="ads_field_service_skid_name" text="ADS-Feldservicestation"/>
-        <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern. Nimmt auch Altöl und altes Kühlmittel auf."/>
+        <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern. Nimmt auch Altöl und altes Kühlmittel auf. Im Stand dient die Station im Umkreis von 20 m als mobile Werkstatt. Den Leichtkran nur für Hebearbeiten ausklappen."/>
         <text name="ads_service_cart_name" text="ADS-Servicewagen"/>
         <text name="ads_service_cart_function" text="Schiebewagen mit Schublade für Werkzeug und Ablagen für Ersatzteile, Filter, Batterien und Flüssigkeitskanister. Eingelagertes Werkzeug liegt im Schaumstoff der Schublade, Teile auf den Ablagen. Zur Maschine schieben und Werkzeug und Teile griffbereit haben."/>
         <text name="ads_service_cart_drawer_store" text="In die Schublade legen (%d/%d)"/>
@@ -2191,6 +2218,8 @@
         <text name="ads_skid_gun_refuel" text="Tanken"/>
         <text name="ads_skid_lights_on" text="Arbeitslicht einschalten"/>
         <text name="ads_skid_lights_off" text="Arbeitslicht ausschalten"/>
+        <text name="ads_skid_crane_deploy" text="Kran ausklappen"/>
+        <text name="ads_skid_crane_fold" text="Kran einklappen"/>
         <text name="ads_skid_gun_refueling" text="Tankvorgang läuft …"/>
         <text name="ads_oil_gun_name" text="Zapfpistole"/>
         <text name="ads_oil_gun_range_warning" text="Der Schlauch ist zu kurz! (%d m)"/>
@@ -2350,6 +2379,16 @@
         <text name="ads_air_blower_zone_top" text="oben"/>
         <text name="ads_air_filter_clean_action" text="Luftfilter ausblasen"/>
         <text name="ads_air_filter_already_clean" text="%s: Weiteres Reinigen verbessert diesen Filter nicht"/>
+        <text name="ads_outlet_wall_name" text="Wandsteckdose"/>
+        <text name="ads_outlet_post_name" text="Steckdosensäule"/>
+        <text name="ads_outlet_wall_function" text="An einer Wand montieren und das 20 m lange Kabel an die Motorvorwärmung anschließen."/>
+        <text name="ads_outlet_post_function" text="Auf dem Boden aufstellen und das 20 m lange Kabel an die Motorvorwärmung anschließen."/>
+        <text name="ads_powerOutlet_wallPlacementRequired" text="Wähle eine senkrechte Wand für die Steckdose."/>
+        <text name="ads_outlet_take" text="Stecker nehmen"/>
+        <text name="ads_outlet_return" text="Kabel verstauen"/>
+        <text name="ads_outlet_connect" text="Motorblockheizung anschließen"/>
+        <text name="ads_outlet_no_heater" text="Keine elektrische Motorvorwärmung eingebaut"/>
+        <text name="ads_outlet_disconnect" text="Motorblockheizung trennen"/>
         <text name="ads_jumper_cables_action" text="Starthilfekabel anschließen/abklemmen"/>
         <text name="ads_jumper_cables_connected" text="Starthilfekabel mit %s verbunden"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Dieses Fahrzeug ist nicht für den Anschluss von Starthilfekabeln geeignet"/>
@@ -2549,6 +2588,12 @@
         <text name="ads_component_thermostat" text="Thermostat"/>
         <text name="ads_component_cooling_fan_drive" text="Lüfterantrieb"/>
         <text name="ads_component_alternator" text="Lichtmaschine"/>
+        <text name="ads_component_assembly_cold_start" text="Kaltstart"/>
+        <text name="ads_component_glow_plug_set" text="Glühkerzensatz"/>
+        <text name="ads_component_intake_air_heater" text="Ansaugluftheizung"/>
+        <text name="ads_factor_glow_overheat" text="Überhitzte Glühkerzen"/>
+        <text name="ads_factor_intake_overheat" text="Überhitzung der Ansaugluftheizung"/>
+        <text name="ads_factor_glow_injector_stress" text="Schäden durch Einspritzdüsen"/>
         <text name="ads_component_starter_motor" text="Anlasser"/>
         <text name="ads_component_engine_control_unit" text="Motorsteuergerät"/>
         <text name="ads_component_engine_wiring_harness" text="Motor-Kabelbaum"/>
@@ -2761,6 +2806,8 @@
         <text name="ads_ws_error_additionalWorksNotOffered" text="Diese Arbeiten führen nur der Händler oder das Personal der eigenen Werkstatt aus."/>
         <text name="ads_ws_error_additionalWorkNoEngine" text="Dieses Fahrzeug hat keinen Motor."/>
         <text name="ads_ws_error_additionalWorkElectricDrive" text="Für Elektrofahrzeuge nicht verfügbar."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDisabled" text="Die Motorblockheizung ist deaktiviert."/>
+        <text name="ads_ws_error_additionalWorkEngineBlockHeaterDieselOnly" text="Nur für Dieselmotoren verfügbar."/>
         <text name="ads_ws_error_additionalWorkNoRadiatorDust" text="Der Kühler dieses Fahrzeugs setzt sich nicht mit Feldstaub zu – ein Umkehrlüfter ist nicht nötig."/>
         <text name="ads_ws_error_additionalWorkComponentMissing" text="Dieses Fahrzeug hat kein Bauteil: %s."/>
         <text name="ads_ws_error_additionalWorkNoPaint" text="Dieses Fahrzeug hat keine Lackierung, die behandelt oder neu lackiert werden kann."/>
@@ -2908,6 +2955,8 @@
         <text name="ads_ws_additional_reversible_cooling_fan_description" text="Ersetzt den Lüfterantrieb durch einen neuen Umkehrlüfter.&#10;Bei laufendem Motor in der Kabine R halten, um Staub aus dem Kühler und den Lufteinlässen zu blasen.&#10;Das Intervall für das automatische Ausblasen lässt sich unter Fahrzeug-Setup im Radialmenü festlegen."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Druckluft-Servicesatz"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Bordeigene Druckluft mit Vorratsbehälter und Schnellkupplung.&#10;Schließe die Ausblaspistole (separat erhältlich) an, um Kühler und Lufteinlässe vor Ort auszublasen."/>
+        <text name="ads_ws_additional_engine_block_heater_name" text="Motorblockheizung"/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Nimm den Stecker an einer Netzsteckdose und schließe ihn am abgestellten Fahrzeug an.&#10;Die Heizung wärmt den Dieselmotor vor und hält ihn warm, solange er angeschlossen ist."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Hydraulik-Autogas"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Erhöht bei Arbeit im Leerlauf automatisch die Motordrehzahl unter Hydrauliklast.&#10;Stufige Drehzahlanhebung bei Bedarf, bei kaltem Öl begrenzt.&#10;Bei Schaltgetrieben nur im Stand oder bei getretener Kupplung aktiv."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Diebstahlsicherung"/>
@@ -3662,6 +3711,8 @@
         <text name="ads_lab_effect_pto_torque_transfer_modifier" text="PTO torque transfer"/>
         <text name="ads_lab_effect_steering_sensitivity_modifier" text="Steering response"/>
         <text name="ads_lab_effect_steering_static_bias_effect" text="Steering pull"/>
+        <text name="ads_lab_effect_glow_plug_heat_loss" text="Verminderte Vorwärmleistung"/>
+        <text name="ads_lab_effect_glow_plug_duration_modifier" text="Verlängerte Vorwärmzeit"/>
         <text name="ads_lab_effect_starter_current_draw_modifier" text="Starter current draw"/>
         <text name="ads_lab_effect_starter_engagement_failure_effect" text="Starter engagement failure"/>
         <text name="ads_lab_effect_starter_full_failure_effect" text="Complete starter failure"/>
@@ -3720,7 +3771,7 @@
         <text name="ads_lab_description_electrical_contact_resistance_effect" text="Creates brief current spikes while the engine runs, which can pull system voltage down. The value is the average interval between spikes in minutes."/>
         <text name="ads_lab_description_empty_effect" text="Placeholder with no gameplay behavior. Changing its value has no effect."/>
         <text name="ads_lab_description_engine_failure" text="Stops a running engine and prevents it from starting while the effect is active."/>
-        <text name="ads_lab_description_engine_hard_start_modifier" text="Makes the engine take longer to catch while cranking. The value is the base average cranking time in seconds, adjusted for engine temperature and battery voltage."/>
+        <text name="ads_lab_description_engine_hard_start_modifier" text="The value sets the base cranking time in seconds. Below 5 °C, a diesel engine needs extra cranking time. Cylinder and piston wear increases this delay. Low charge and predicted voltage drop can both delay starting. Only the longer electrical delay applies."/>
         <text name="ads_lab_description_engine_max_heat_modifier" text="Raises the upper end of the engine’s heat generation range. Higher values add more heat under load."/>
         <text name="ads_lab_description_engine_hesitation_chance" text="Under load, the engine briefly responds less to the accelerator. The value is the average interval between hesitations in minutes while the load is high enough."/>
         <text name="ads_lab_description_engine_knocking_noise_effect" text="Adds audible engine knock while the engine runs. The value controls its volume and the pitch rises with engine speed."/>
@@ -3775,6 +3826,8 @@
         <text name="ads_lab_description_pto_torque_transfer_modifier" text="Changes the torque load an active PTO implement puts on the engine. A negative value reduces that load and a positive value increases it."/>
         <text name="ads_lab_description_steering_sensitivity_modifier" text="The wheels turn less for the same steering input. Higher values reduce the response further."/>
         <text name="ads_lab_description_steering_static_bias_effect" text="The machine pulls left even with the steering centred. Higher values apply more left bias."/>
+        <text name="ads_lab_description_glow_plug_heat_loss" text="Verringert die Vorwärmleistung beim Kaltstart. Bei 100% wird keine Wärme erzeugt."/>
+        <text name="ads_lab_description_glow_plug_duration_modifier" text="Verlängert die Vorglühzeit um den angegebenen Prozentsatz."/>
         <text name="ads_lab_description_starter_current_draw_modifier" text="Cranking draws more current and drains the battery faster. The value is the extra fraction of normal starter current, so 1 doubles it."/>
         <text name="ads_lab_description_starter_engagement_failure_effect" text="A manual start may produce a click, free spin or grinding instead of cranking the engine. The value is the failure chance per attempt."/>
         <text name="ads_lab_description_starter_full_failure_effect" text="The starter cannot crank the engine. Start attempts fail while the effect is active."/>
@@ -3840,6 +3893,7 @@
         <text name="ads_lab_state_tcu_undervoltage" text="Low transmission controller voltage"/>
         <text name="ads_lab_state_valves_undervoltage" text="Low valve supply voltage"/>
         <text name="ads_lab_state_starter_undervoltage" text="Low starter voltage"/>
+        <text name="ads_lab_state_low_starting_voltage" text="Niedrige Spannung vor dem Start"/>
         <text name="ads_lab_state_reversible_cooling_fan" text="Reversible cooling fan"/>
         <text name="ads_lab_state_engine_warmup" text="Engine warm-up"/>
         <text name="ads_lab_state_anti_theft_system" text="Anti-theft system"/>
