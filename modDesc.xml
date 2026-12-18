@@ -12,6 +12,9 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.13.0.4:
+- Small bugfix for Tri-Wall pallet collision on some solid surfaces
+
 Changelog 0.13.0.3:
 - Added wear, failures, lubrication, inspections and repairs for seed drills, planters, seed kits and front hoppers. Working conditions and material supply affect operation.
 - Added the ADS Test Lab for hosts and admins to inspect live readings, edit components and consumables, and test effects.
