@@ -13,9 +13,9 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.1.0:
-- Added diesel cold-start simulation with model-specific glow plugs or intake heaters. Temperature, wear, faults and battery condition affect starting; preheating and residual heat help in the cold.
-- Added an electric engine block heater and placeable power outlets. Connected heaters resume heating after loading a savegame.
-- Expanded the field service station with mobile workshop tools and updated its model.
+- Reworked diesel cold starts and added model-specific glow plugs or intake heaters. Temperature, wear, faults and battery condition affect starting; preheating and residual heat help in the cold.
+- Added an electric engine block heater and placeable power outlets.
+- The field service station now supports dismantling, installing and repairing components that previously required a mobile workshop. Its model has been updated.
 - Improved vehicle summary and dashboard status displays.
 - Fixed Tri-Wall pallet collisions and power post placement on some solid surfaces.
 - Fixed drain hose spills that could only be washed away after reconnecting in multiplayer.
@@ -328,9 +328,9 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.1.0:
-- Kaltstartsimulation für Dieselmotoren mit modellabhängigen Glühkerzen oder Ansaugluftheizung hinzugefügt. Temperatur, Verschleiß, Defekte und Batteriezustand beeinflussen den Start; Vorglühen und Restwärme helfen bei Kälte.
-- Elektrische Motorvorwärmung und platzierbare Steckdosen hinzugefügt. Angeschlossene Heizungen laufen nach dem Laden eines Spielstands weiter.
-- Feldservicestation um Werkzeuge der mobilen Werkstatt erweitert und ihr Modell aktualisiert.
+- Kaltstarts von Dieselmotoren überarbeitet und modellabhängige Glühkerzen oder Ansaugluftheizungen hinzugefügt. Temperatur, Verschleiß, Defekte und Batteriezustand beeinflussen den Start; Vorglühen und Restwärme helfen bei Kälte.
+- Elektrische Motorvorwärmung und platzierbare Steckdosen hinzugefügt.
+- An der Feldservicestation lassen sich nun Bauteile ausbauen, einbauen und reparieren, für die zuvor eine mobile Werkstatt nötig war. Das Modell wurde aktualisiert.
 - Fahrzeugübersicht und Statusanzeige im Armaturenbrett verbessert.
 - Kollision der Tri-Wall-Palette und Platzierung von Steckdosensäulen auf einigen festen Oberflächen korrigiert.
 - Flecken vom Ablassen per Schlauch lassen sich im Mehrspielermodus jetzt ohne erneutes Verbinden abwaschen.
@@ -636,9 +636,9 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.1.0:
-- Ajout de la simulation des démarrages à froid diesel avec bougies ou grille chauffante selon le modèle. La température, l’usure, les pannes et l’état de la batterie influencent le démarrage ; le préchauffage et la chaleur résiduelle facilitent les démarrages à froid.
-- Ajout d’un chauffe-moteur électrique et de prises électriques à placer. Les chauffe-moteurs branchés reprennent le chauffage au chargement de la sauvegarde.
-- La station de service mobile dispose des outils de l’atelier mobile et son modèle a été actualisé.
+- Refonte des démarrages à froid diesel et ajout de bougies ou d’une grille chauffante selon le modèle. La température, l’usure, les pannes et l’état de la batterie influencent le démarrage ; le préchauffage et la chaleur résiduelle facilitent les démarrages à froid.
+- Ajout d’un chauffe-moteur électrique et de prises électriques à placer.
+- La station de service permet désormais de démonter, monter et réparer les composants qui nécessitaient auparavant un atelier mobile. Son modèle a été actualisé.
 - Amélioration du récapitulatif du véhicule et des messages du tableau de bord.
 - Correction des collisions de la palette Tri-Wall et du placement des bornes électriques sur certaines surfaces solides.
 - En multijoueur, les taches laissées par le tuyau de vidange peuvent désormais être nettoyées sans se reconnecter.
