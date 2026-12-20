@@ -139,7 +139,9 @@ vehicles["basegame:data/vehicles/lizard/multiPurposeTruck/multiPurposeTruck.xml"
             pumpType = "gear", pumpFlowLpm = 50, reliefPressureBar = 190,
             separateSteeringPump = true, sharedTransmissionCircuit = false,
             autoThrottle = "stepped"
-        }
+        },
+        -- Cargo on the bed covers the default marker at the vehicle centre: put it by the cab.
+        servicePoints = {inspectionMarker = {0, 1.125, 2.15}}
     },
     references = {
         "Claude estimate: all values (PTO pump of a light truck)",
