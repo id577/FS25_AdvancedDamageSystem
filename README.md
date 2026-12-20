@@ -40,6 +40,8 @@ A huge thank you to **[Frvetz](https://github.com/Frvetz)**, creator of the *Rea
 
 Special thanks to **[Saibotsu](https://github.com/Saibotsu)** ([The Mod Workshop](https://www.youtube.com/@TheModWorkshop)) for extensive balance testing, helpful feedback, and ongoing support throughout development.
 
+Original multiplayer layer by **[Squallqt](https://github.com/Squallqt)**.
+
 A big thank you to **Derwen Modding** for testing the early builds.
 
 And thank you to all community contributors, translators, and testers who help improve ADS through Pull Requests, localizations, bug reports, and ideas.
