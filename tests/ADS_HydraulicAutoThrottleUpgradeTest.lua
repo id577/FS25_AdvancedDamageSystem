@@ -202,4 +202,67 @@ equal(def.section, "upgrades", "kit lives in the Upgrades section")
 equal(def.exclusiveGroup, "hydraulicAutoThrottle", "single-member group shows the installed kit")
 equal(def.icon, "workshop_hydraulic_auto_throttle.dds", "kit uses its dedicated workshop icon")
 
+local disableId, enableId = "disableHydraulicAutoThrottle", "enableHydraulicAutoThrottle"
+local function validate(target, targetId)
+    return handler.validate(target, {type = procedure.type, targetId = targetId})
+end
+
+equal(M.getAdditionalWorkAction(legacy, workId).id, workId, "stock vehicle offers installation")
+equal(M.applyAdditionalWork(legacy, disableId), false, "no auto-throttle to disable on a stock vehicle")
+for _, entry in ipairs({
+    {vehicle = restored, mode = "stepped", hasKit = true},
+    {vehicle = factoryProp, mode = "proportional", hasKit = false},
+    {vehicle = factoryStep, mode = "stepped", hasKit = false}
+}) do
+    local target = entry.vehicle
+    equal(M.getAdditionalWorkAction(target, workId).id, disableId, "fitted vehicle offers disable")
+    equal(validate(target, disableId), true, "server accepts auto-throttle disable")
+    equal(validate(target, enableId), false, "server rejects redundant auto-throttle enable")
+    equal(M.applyAdditionalWork(target, disableId), true, "workshop disables auto-throttle")
+    equal(H.getEffectiveAutoThrottleMode(target), "none", "disable suppresses effective auto-throttle")
+    equal(H.hasFactoryAutoThrottle(target), not entry.hasKit, "factory fitment survives disable")
+    equal(target:hasBreakdown(stateId), entry.hasKit, "retrofit fitment survives disable")
+    equal(M.getAdditionalWorkAction(target, workId).id, enableId, "disabled auto-throttle offers enable")
+    equal(validate(target, disableId), false, "server rejects redundant auto-throttle disable")
+    equal(M.applyAdditionalWork(target, workId), false, "disabled auto-throttle does not allow kit installation")
+    equal(H.getEffectiveAutoThrottleMode(vehicle), "stepped", "disable only affects the serviced vehicle")
+
+    P.saveState(target, xml, "disabled.ads")
+    local disabled = makeVehicle(true, {configFileName = target.configFileName})
+    disabled.spec_AdvancedDamageSystem.year = target.spec_AdvancedDamageSystem.year
+    P.loadState(disabled, xml, "disabled.ads")
+    equal(H.getEffectiveAutoThrottleMode(disabled), "none", "save/load preserves disabled auto-throttle")
+    equal(H.hasFactoryAutoThrottle(disabled), not entry.hasKit, "save/load preserves factory fitment")
+    equal(disabled:hasBreakdown(stateId), entry.hasKit, "save/load preserves retrofit fitment")
+    equal(M.applyAdditionalWork(disabled, enableId), true, "workshop enables auto-throttle")
+    equal(H.getEffectiveAutoThrottleMode(disabled), entry.mode, "enabling restores the fitted mode")
+    equal(validate(disabled, enableId), false, "server rejects stale auto-throttle enable")
+end
+
+equal(M.applyAdditionalWork(vehicle, disableId), true, "workshop disables the kit under active hydraulic load")
+H.update(vehicle, 200)
+equal(H.getAutoThrottleState(vehicle).mode, "none", "hydraulic simulation switches to the disabled mode")
+equal(H.getAutoThrottleState(vehicle).targetRpm, 0, "disabled simulation releases the held throttle request")
+local client = makeVehicle(false)
+client.spec_AdvancedDamageSystem.year = 1985
+streamWriteString = function(stream, value) stream.data = value end
+streamReadString = function(stream) return stream.data end
+streamWriteBool = function(stream, value) stream.changed = value; return value end
+streamReadBool = function(stream) return stream.changed end
+bitAND = function(mask, flag) return mask == flag and flag or 0 end
+local initial = {}
+P.writeStream(vehicle, initial)
+P.readStream(client, initial)
+equal(H.getEffectiveAutoThrottleMode(client), "none", "a joining client receives the disabled mode")
+equal(M.getAdditionalWorkAction(client, workId).id, enableId, "client retains the disabled kit")
+vehicle.dirty = nil
+equal(M.applyAdditionalWork(vehicle, enableId), true, "workshop enables the kit again")
+equal(vehicle.dirty, true, "enabling notifies connected clients")
+local update = {}
+P.writeUpdateStream(vehicle, update, vehicle.spec_AdvancedDamageSystem.adsDirtyFlag_breakdowns)
+P.readUpdateStream(client, update)
+equal(H.getEffectiveAutoThrottleMode(client), "stepped", "connected client sees the restored mode")
+H.update(vehicle, 200)
+check(H.getAutoThrottleState(vehicle).requestedRpm > 800, "enabled kit resumes responding to hydraulic load")
+
 print(string.format("ADS_HydraulicAutoThrottleUpgradeTest: PASS (%d checks)", checks))

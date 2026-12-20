@@ -1892,6 +1892,7 @@ ADS_Config = {
             KRONE = {1.10, 1.00},
             KUBOTA = {1.15, 1.10},
             MAN = {1.10, 0.95},
+            ADS_IVECO_DAILY = {1.10, 0.95}, -- Daily 70S18HA8 WX, F1C and Hi-Matic 4x4
             CHALLENGER = {1.10, 0.90},
             AGCO = {1.10, 0.90},
             MERCEDES = {1.10, 0.90},
@@ -4681,7 +4682,8 @@ ADS_Config = {
                 partPriceMultiplier = 2.5,
                 laborMultiplier = 1.5,
                 exclusiveGroup = "reversibleCoolingFan",
-                stateId = "REVERSIBLE_COOLING_FAN"
+                stateId = "REVERSIBLE_COOLING_FAN",
+                remove = {id = "standardCoolingFan", text = "standard_fan", replacesComponent = "coolingFanDrive"}
             },
             {
                 -- Compressed-air outlet for the shop blow gun on machines without one from the
@@ -4699,7 +4701,14 @@ ADS_Config = {
                 maxPrice = 4000,
                 baseHours = 4.0,
                 exclusiveGroup = "serviceAirKit",
-                stateId = "SERVICE_AIR_KIT"
+                stateId = "SERVICE_AIR_KIT",
+                remove = {id = "removeServiceAirKit", text = "remove_air_kit",
+                    priceRatio = 0.0015, minPrice = 200, maxPrice = 600, baseHours = 1.5},
+                disabledState = "SERVICE_AIR_OUTLET_DISABLED",
+                disable = {id = "disableServiceAirOutlet", text = "disable_air_outlet",
+                    priceRatio = 0.0005, minPrice = 50, maxPrice = 150, baseHours = 0.5},
+                enable = {id = "enableServiceAirOutlet", text = "enable_air_outlet",
+                    priceRatio = 0.0005, minPrice = 50, maxPrice = 150, baseHours = 0.5}
             },
             {
                 id = "engineBlockHeater",
@@ -4714,7 +4723,9 @@ ADS_Config = {
                 maxPrice = 1500,
                 baseHours = 2.0,
                 exclusiveGroup = "engineBlockHeater",
-                stateId = "ENGINE_BLOCK_HEATER"
+                stateId = "ENGINE_BLOCK_HEATER",
+                remove = {id = "removeEngineBlockHeater", text = "remove_block_heater",
+                    priceRatio = 0.001, minPrice = 100, maxPrice = 350, baseHours = 1.0}
             },
             {
                 -- Aftermarket hydraulic throttle-up kit for machines without factory
@@ -4731,7 +4742,12 @@ ADS_Config = {
                 maxPrice = 3500,
                 baseHours = 3.0,
                 exclusiveGroup = "hydraulicAutoThrottle",
-                stateId = "HYDRAULIC_AUTO_THROTTLE"
+                stateId = "HYDRAULIC_AUTO_THROTTLE",
+                disabledState = "HYDRAULIC_AUTO_THROTTLE_DISABLED",
+                disable = {id = "disableHydraulicAutoThrottle", text = "disable_auto_throttle",
+                    priceRatio = 0.0005, minPrice = 50, maxPrice = 150, baseHours = 0.5},
+                enable = {id = "enableHydraulicAutoThrottle", text = "enable_auto_throttle",
+                    priceRatio = 0.0005, minPrice = 50, maxPrice = 150, baseHours = 0.5}
             },
             {
                 id = "antiTheftSystem",
@@ -4748,7 +4764,9 @@ ADS_Config = {
                 maxPrice = 1500,
                 baseHours = 2.0,
                 exclusiveGroup = "antiTheftSystem",
-                stateId = "ANTI_THEFT_SYSTEM"
+                stateId = "ANTI_THEFT_SYSTEM",
+                remove = {id = "removeAntiTheftSystem", text = "remove_anti_theft",
+                    priceRatio = 0.001, minPrice = 100, maxPrice = 350, baseHours = 1.0}
             }
         },
     },
@@ -4966,6 +4984,11 @@ ADS_Config = {
             FLOW_MAX_LPM = 260,
             RELIEF_PRESSURE_BAR = { gear = 190, loadSensing = 200 },
             MAX_RPM_RATIO = 1.1,
+            -- Catalog only. Estimate the ADS stall threshold from a working load
+            -- plus the reference tool. A skid steer's stability-based rating has
+            -- more headroom than a full-height test. These are gameplay margins,
+            -- never manufacturer permissions to exceed a rated load.
+            LOADER_LIFT_MARGIN = { SKID_STEER = 1.30, WHEEL_LOADER = 1.15, PAYLOAD = 1.10, FULL_HEIGHT = 1.10 },
             -- Fallback lifting capacity as a share of the carrying object's own mass.
             -- BOOM_BY_COUPLING: the own boom by its tool coupling (ADS_Hydraulic.getBoomCoupling);
             -- BOOM for every other boom (excavator, crane, forwarder).
@@ -5567,6 +5590,8 @@ ADS_Config = {
         FUEL_STATION_REACH = 12,
         -- Locker slots, one storage reached from both sides (capped by ADS_VehicleToolBox.MAX_SLOTS).
         STORAGE_SLOTS = 12,
+        TRUCK_STORAGE_SLOTS = 24, -- two independently accessed banks of 12 on the Daily
+        REFILL_MARKUP = 0.08, -- convenience charge on workshop fluid purchases
         -- Service cart: tools in its drawer, and one storage for parts,
         -- filters, batteries and canisters; the drawer slides out this far
         -- [m] in this time [ms].
@@ -5653,6 +5678,9 @@ ADS_Config = {
             BLOW_OUT_DUST_SCALE = 0.40,
             BLOW_OUT_DUST_SIDE = 1.0,
             BLOW_OUT_DUST_BACK = 0.35,
+            COIL_START_LEAD = 0.14, -- flexible tail from the cart outlet (m)
+            COIL_END_LEAD = 0.11, -- flexible tail from the pistol (m)
+            COIL_COLOR = {0.012, 0.018, 0.024}, -- black TPE on the AC-100 cart
             HOSE_DIAMETER_SCALE = 0.48, -- 9.6 mm hose from the 20 mm mesh
             HOSE_START_LEAD_LENGTH = 0.045, -- straight section at the compressor fitting (m)
             HOSE_END_LEAD_LENGTH = 0.035, -- straight section at the gun fitting (m)
@@ -6109,7 +6137,8 @@ ADS_Config = {
             FALLBACK_DROP = 0.8
         },
         -- Coil: sag of a pulled coil as a share of the distance between the ends.
-        COIL_TAUT_SAG = 0.03,
+        COIL_TAUT_SAG = 0.055,
+        COIL_REST_LENGTH = 1.05, -- m of relaxed spring axis before extension
         -- Automatic take-up: straight strain reliefs at the fittings, smooth
         -- bends and a shallow hanging arc instead of excess rope on the ground.
         RETRACTABLE_HOSE = {
@@ -6406,6 +6435,22 @@ ADS_Config = {
         TOOL_SELL_DISCOUNT_FACTOR = 0.70
     }
 }
+
+-- Reverse actions share the original card, but retain distinct target ids
+-- in pending orders and history even after the vehicle's equipment changes.
+ADS_Config.MAINTENANCE.UPGRADE_ACTIONS = {}
+for _, work in ipairs(ADS_Config.MAINTENANCE.ADDITIONAL_WORKS) do
+    for _, operation in ipairs({"remove", "disable", "enable"}) do
+        local action = work[operation]
+        if action ~= nil then
+            action.baseId, action.operation = work.id, operation
+            action.icon, action.section, action.exclusiveGroup = work.icon, work.section, work.exclusiveGroup
+            action.nameKey = "ads_ws_additional_" .. action.text .. "_name"
+            action.descriptionKey = "ads_ws_additional_" .. action.text .. "_description"
+            ADS_Config.MAINTENANCE.UPGRADE_ACTIONS[action.id] = action
+        end
+    end
+end
 
 -- Keep legacy maintenance pricing and component replacement quotes on the
 -- same balance values. The numeric order is part of the existing public API.

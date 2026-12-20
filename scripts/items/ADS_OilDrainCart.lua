@@ -306,7 +306,7 @@ local function getPumpTransfer(gun, player, pallet, index)
     if (px-x)^2 + (py-y)^2 + (pz-z)^2 > config().PUMP_PLAYER_DISTANCE^2 then return nil end
 
     if station ~= nil then
-        if not ADS_FieldServiceSkid.canUseSupply(station, player)
+        if not ADS_FieldServiceSkid.canUseToolSupply(gun, player)
             or not withinHoseRange(gun, px, py, pz) or not withinHoseRange(gun, x, y, z) then return nil end
         if taking then return pallet, WASTE_FILL_UNIT, station, tank, true end
         return station, tank, pallet, index, false

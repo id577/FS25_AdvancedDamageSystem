@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено до магазину."/>
         <text name="ads_parts_confirm_vehicle" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено до техніки."/>
         <text name="ads_parts_confirm_workshop" text="Купити запчастини (%d шт.) за %s? Їх буде доставлено в майстерню «%s»."/>
-        <text name="ads_parts_confirm_packaged" text="Купити %d деталей за %s? Їх буде упаковано в магазині в палету з тришарового картону."/>
+        <text name="ads_parts_confirm_packaged" text="Купити %d деталей за %s? Їх буде упаковано в магазині в палету."/>
         <text name="ads_parts_delivered" text="Запчастини (%d шт.) доставлено до точки доставки магазину."/>
         <text name="ads_parts_delivery" text="Доставка"/>
         <text name="ads_parts_delivery_store" text="Самовивіз із магазину"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Кур'єр привезе запчастини в майстерню, не більше %d позицій."/>
         <text name="ads_parts_delivered_vehicle" text="Запчастини (%d шт.) доставлено до техніки."/>
         <text name="ads_parts_delivered_workshop" text="Запчастини (%d шт.) доставлено в майстерню «%s»."/>
-        <text name="ads_parts_delivered_packaged" text="%d деталей чекають у пункті видачі магазину, упаковані в палету з тришарового картону."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d деталей чекають у пункті видачі магазину без упаковки: палету з тришарового картону не вдалося підготувати. Плату за упаковку %s повернено."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d деталей чекають у пункті видачі магазину: %d упаковані в палети з тришарового картону, %d без упаковки. Плату за упаковку %s за непідготовлені палети повернено."/>
+        <text name="ads_parts_delivered_packaged" text="%d деталей чекають у пункті видачі магазину, упаковані в палету."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d деталей чекають у пункті видачі магазину без упаковки: палету не вдалося підготувати. Плату за упаковку %s повернено."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d деталей чекають у пункті видачі магазину: %d упаковані в палети, %d без упаковки. Плату за упаковку %s за непідготовлені палети повернено."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d з %d деталей не вдалося доставити, повернено %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Це місце доставки недоступне."/>
         <text name="ads_parts_error_deliveryTooLarge" text="З доставкою можна замовити не більше %d запчастин."/>
         <text name="ads_parts_error_deliveryNoSpace" text="У місці доставки немає вільного місця. Звільніть майданчик або оберіть самовивіз."/>
         <text name="ads_parts_error_storeNoSpace" text="На майданчику видачі магазину немає вільного місця. Звільніть майданчик, зменште замовлення або оберіть доставку."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="На майданчику видачі магазину немає вільного місця для палет із тришарового картону. Звільніть майданчик або оберіть інший спосіб доставки."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="На майданчику видачі магазину немає вільного місця для палет. Звільніть майданчик або оберіть інший спосіб доставки."/>
         <text name="ads_parts_error_emptyOrder" text="Замовлення порожнє."/>
         <text name="ads_parts_error_orderTooLarge" text="В одному замовленні не більше %d деталей."/>
         <text name="ads_parts_error_invalidOrder" text="У замовленні є деталі, які не можна купити для цієї техніки."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Швидкість витрати мастила"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Регулює витрату мастила в усіх чотирьох точках за працюючого двигуна. За 200% мастила вистачає на половину часу, за 50% — удвічі довше. За вимкненого двигуна мастило втрачається за ігровим календарем."/>
         <text name="ads_fieldInspectionDuration_label" text="Час огляду однієї точки"/>
@@ -2174,6 +2174,60 @@
         <text name="ads_mobile_charger_function" text="Пересувний зарядний пристрій і пускозарядний пристрій на колесах"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Переносна валіза з вісьмома універсальними місцями для інструментів і сервісного приладдя"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Open shutter"/>
+        <text name="ads_daily_shutter_close" text="Close shutter"/>
+        <text name="ads_daily_shutter_busy" text="Return the equipment first"/>
+        <text name="ads_daily_function" text="Mobile workshop with a service crane, fluid dispensers, compressed air, battery charger and tool lockers. Open the shutters on foot. The crane and work light switches sit below the wide shutter ahead of the rear wheel. Each side locker holds 12 items."/>
+        <text name="input_ADS_STATION_REFILL" text="Поповнити запаси"/>
+        <text name="ads_station_refill_title" text="Поповнити запаси"/>
+        <text name="ads_station_refill_fluid" text="Рідина"/>
+        <text name="ads_station_refill_grade" text="Марка"/>
+        <text name="ads_station_refill_rate" text="Ціна/л"/>
+        <text name="ads_station_refill_level" text="У баку"/>
+        <text name="ads_station_refill_add" text="Долити, л"/>
+        <text name="ads_station_refill_cost" text="Вартість"/>
+        <text name="ads_station_refill_all" text="Заповнити все"/>
+        <text name="ads_station_refill_total" text="Разом"/>
+        <text name="ads_station_refill_buy" text="Заправити"/>
+        <text name="ads_station_refill_hint" text="Націнка за заправку — %d%%. Марку можна змінити лише тоді, коли бак порожній."/>
+        <text name="ads_station_refill_failed" text="Не вдалося заправити станцію. Перевірте рівні рідин, доступ до майстерні та баланс ферми."/>
+        <text name="ads_station_refill_done" text="Станцію поповнено на суму %s."/>
+        <text name="ads_station_refill_confirm" text="Заправити станцію за %s?"/>
         <text name="ads_field_service_skid_name" text="Виїзна сервісна станція ADS"/>
         <text name="ads_field_service_skid_function" text="Переносна станція для доливання рідин, заправлення дизелем, продування й заряджання акумуляторів. Під час перевезення кріпиться ременями. Приймає відпрацьовану оливу, антифриз і суміш. На стоянці працює як мобільна майстерня в радіусі 20 м. Легкий кран потрібно розкладати лише для підіймання вузлів."/>
         <text name="ads_service_cart_name" text="Сервісний візок ADS"/>
@@ -2183,7 +2237,7 @@
         <text name="ads_service_cart_drawer_open" text="Відкрити шухляду"/>
         <text name="ads_service_cart_drawer_close" text="Закрити шухляду"/>
         <text name="ads_field_service_skid_locker_store" text="Прибрати в шафку станції (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="Палета для запчастин ADS (тришаровий картон)"/>
+        <text name="ads_triwall_pallet_name" text="Палета для запчастин ADS Field Service"/>
         <text name="ads_triwall_pallet_function" text="Короб на блочному піддоні з окремим відсіком на 12 слотів з кожного боку для запчастин, фільтрів, акумуляторів, каністр (без інструментів). Предмети, покладені зверху, ховаються автоматично"/>
         <text name="ads_triwall_pallet_store" text="Покласти в цей бік палети (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="У палеті для запчастин"/>
@@ -2961,6 +3015,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Автоматично підвищує оберти двигуна під гідравлічним навантаженням під час роботи на холостих.&#10;Ступінчасте підвищення обертів за запитом, з обмеженням на холодному маслі.&#10;На механічних КПП працює лише на місці або при натиснутому зчепленні."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Протиугінна система"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Встановити звичайний вентилятор"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Установлює новий стандартний привід вентилятора. Продування радіатора реверсом стане недоступним."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Зняти пневмокомплект"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Знімає сервісний пневмокомплект. Під’єднати продувний пістолет більше не можна."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Вимкнути пневмороз’єм"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Вимикає штатний роз’єм продувного пістолета. Гальма працюватимуть як раніше."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Увімкнути пневмороз’єм"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Відновлює роботу штатного роз’єму продувного пістолета."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Вимкнути автогаз гідравліки"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Вимикає автоматичне підвищення обертів під гідравлічним навантаженням. Обладнання залишається на машині."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Увімкнути автогаз гідравліки"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Відновлює попередній режим автогазу гідравліки."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Зняти підігрівач"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Знімає підігрівач блока двигуна. Підігрів двигуна від електромережі стане недоступним."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Зняти протиугінну систему"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Знімає протиугінну систему. Техніка втрачає захист від викрадення."/>
+        <text name="ads_ws_additional_disabled" text="Вимкнено"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Штатні налаштування"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводська стратегія перемикань виробника.&#10;Початкова тяга на низькій швидкості та максимальна швидкість."/>
         <text name="ads_own_status_hired" text="Hired"/>
@@ -3320,6 +3391,8 @@
         <text name="ads_pointEditor_grease" text="Grease"/>
         <text name="ads_pointEditor_air" text="Air"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_electrical" text="Електрика"/>
+        <text name="ads_pointEditor_heaterSocket" text="Роз’єм підігрівача двигуна"/>
         <text name="ads_pointEditor_checkFill" text="Check / fill"/>
         <text name="ads_pointEditor_check" text="Check"/>
         <text name="ads_pointEditor_fill" text="Fill"/>

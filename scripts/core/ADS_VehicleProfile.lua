@@ -6,6 +6,7 @@ local M = ADS_VehicleProfile
 -- existing ADS XML/game evidence/heuristics -> existing defaults. Runtime
 -- consumers reuse the profile; hardware references are always derived locally.
 -- The bundled catalog is identical on every peer, not persistent vehicle state.
+-- Workshop changes to the service outlet leave the model's compressor intact.
 -- Reversible-fan outlets use XML/model hints, then a bounded cooling-node scan,
 -- then size/type estimates. Only local placement is cached, never GPU geometry.
 -- Automatic dust references exclude hitch/tool branches and hidden designs;
@@ -1554,6 +1555,7 @@ M.SERVICE_AIR_KIT_STATE_ID = "SERVICE_AIR_KIT"
 function M.hasServiceAir(vehicle)
     if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then return false end
     if vehicle.hasBreakdown ~= nil and vehicle:hasBreakdown(M.SERVICE_AIR_KIT_STATE_ID) == true then return true end
+    if vehicle.hasBreakdown ~= nil and vehicle:hasBreakdown("SERVICE_AIR_OUTLET_DISABLED") then return false end
     return M.getHasAirCompressor(vehicle) == true
 end
 

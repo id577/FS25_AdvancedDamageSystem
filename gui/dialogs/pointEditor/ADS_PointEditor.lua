@@ -4,6 +4,7 @@
 -- Client-only screen. Edits a preview draft and waits for the authoritative
 -- response before accepting a save or reset. Every row carries all its persisted
 -- roles. A draft is submitted as a whole. Exports confirmed positions.
+-- The electrical filter exposes the cable socket on vehicles with a block heater.
 ADS_PointEditor = ADS_PointEditor or {}
 local M = ADS_PointEditor
 local screenMt = Class(M, ScreenElement)
@@ -12,11 +13,11 @@ local MOD_DIRECTORY = g_currentModDirectory
 local XML_PATH = MOD_DIRECTORY .. "gui/dialogs/pointEditor/ADS_PointEditor.xml"
 local nextRequestId = 0
 
-local GROUPS = {"fluids", "drains", "filters", "inspection", "grease", "air", "zones"}
+local GROUPS = {"fluids", "drains", "filters", "inspection", "grease", "air", "zones", "electrical"}
 local GROUP_COLORS = {
     fluids = {0.32, 0.74, 1}, drains = {1, 0.69, 0.26}, filters = {0.87, 0.62, 1},
     inspection = {0.85, 0.91, 1}, grease = {0.47, 0.86, 0.43}, air = {0.44, 0.88, 0.82},
-    zones = {1, 0.58, 0.57}
+    zones = {1, 0.58, 0.57}, electrical = {1, 0.9, 0.36}
 }
 local MARKER_DIAMETER, SELECTED_MARKER_DIAMETER = 0.024, 0.029
 local AXIS_LABELS = {"X", "Y", "Z"}
@@ -182,6 +183,14 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
     local airOutlet = service.getAirSupplyOffset(vehicle, defaultsOnly)
     addRoles("air", text("ads_air_supply_point"), hud.getPointIconPath("airSupply"),
         "air", "supply", {{"marker", airOutlet}})
+    if ADS_VehicleProfile.hasEngineBlockHeater(vehicle) then
+        local socket, automatic = service.getHeaterSocketOffset(vehicle, defaultsOnly)
+        if automatic and not defaultsOnly then
+            socket = {ADS_PowerOutletView.getSocketFace(vehicle, socket, true)}
+        end
+        addRoles("electrical", editorText("heaterSocket"), "images/icons/service/powerPlug.dds",
+            "electrical", "blockHeater", {{"socket", socket}})
+    end
     local airZones = service.getBlowOutZones(vehicle, defaultsOnly)
     for _, key in ipairs(service.BLOW_OUT_ZONE_KEYS) do
         local spheres = airZones ~= nil and airZones[key] or {}
@@ -341,7 +350,9 @@ function M:refreshList()
     if selectedIndex ~= nil then self.pointList:setSelectedItem(1, selectedIndex, false, false) end
     self.reloadingList = false
     for i, group in ipairs(GROUPS) do
-        self["filter" .. i]:setText(editorText(group))
+        local button = self["filter" .. i]
+        if group == "electrical" then button:setVisible(ADS_VehicleProfile.hasEngineBlockHeater(self.vehicle)) end
+        button:setText(editorText(group))
         self["filterSurface" .. i]:setSelected(self.groups[group])
     end
     self:refreshSelection()

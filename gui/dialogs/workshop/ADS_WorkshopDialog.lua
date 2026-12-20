@@ -11,7 +11,8 @@
 -- Approved component purpose help uses nominal life from the component API and current wear settings.
 -- The workshop type plate and executor block share the styled popup and hover lifecycle.
 -- Tool icons take precedence over the enclosing action card's help.
--- Installed tuning, including factory equipment, uses the installed card styling and its normal description.
+-- Tuning keeps one card per upgrade. Its status and title describe the equipment,
+-- while the button, quote, tooltip and order use the currently available action.
 ADS_WorkshopDialog = {}
 ADS_WorkshopDialog.INSTANCE = nil
 
@@ -103,7 +104,7 @@ end
 local function isExclusiveActionSelected(self, actionId)
     for _, exclusiveId in ipairs(EXCLUSIVE_ACTIONS[actionId] or {}) do
         if self.orderSelection[exclusiveId] == true then
-            return true
+            return true, exclusiveId
         end
     end
     return false
@@ -1565,29 +1566,15 @@ local function getOrderItemForProcedure(procedure)
     return nil
 end
 
-local function getAdditionalWorkDefinitions()
-    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
-    return maintenanceConfig ~= nil and maintenanceConfig.ADDITIONAL_WORKS or {}
-end
-
-local function getAdditionalWorkDefinition(workId)
-    for _, definition in ipairs(getAdditionalWorkDefinitions()) do
-        if definition.id == workId then
-            return definition
-        end
-    end
-    return nil
-end
-
 -- Firmware and transmission tuning are single-choice: while one work of an
 -- exclusive group sits in the order, its alternatives stay locked.
 local function isAdditionalWorkSiblingSelected(self, workId)
-    local definition = getAdditionalWorkDefinition(workId)
+    local definition = ADS_Maintenance.getAdditionalWorkDefinition(workId)
     local exclusiveGroup = definition ~= nil and definition.exclusiveGroup or nil
     if exclusiveGroup == nil then
         return false
     end
-    for _, other in ipairs(getAdditionalWorkDefinitions()) do
+    for _, other in ipairs(ADS_Maintenance.getAdditionalWorkDefinitions()) do
         if other.id ~= workId and other.exclusiveGroup == exclusiveGroup
             and self.orderSelection["additional_" .. other.id] == true then
             return true, "additional_" .. other.id
@@ -1600,16 +1587,28 @@ end
 -- with the rest of the order items so the same selection, totals and start-work
 -- flow applies to them.
 local function registerAdditionalWorkOrderItems(self)
+    local actions = {}
     local procedureTypes = ADS_Maintenance ~= nil
         and ADS_Maintenance.PROCEDURE_TYPES or nil
     if procedureTypes == nil or procedureTypes.ADDITIONAL_WORK == nil
-        or ADS_Maintenance.quoteProcedure == nil then
-        return
+        or ADS_Maintenance.quoteProcedure == nil or ADS_Maintenance.getAdditionalWorkDefinitions == nil then
+        return actions
     end
 
     local workshopContext = getWorkshopContext(self)
     local isSelfService = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(workshopContext)
-    for _, definition in ipairs(getAdditionalWorkDefinitions()) do
+    for _, base in ipairs(ADS_Maintenance.getAdditionalWorkDefinitions()) do
+        local definition = ADS_Maintenance.getAdditionalWorkAction(self.vehicle, base.id)
+        actions[#actions + 1] = definition
+        -- Both fan choices replace the drive. Share the repair row's exclusion
+        -- group so the player cannot pay for two replacements in one order.
+        if definition.replacesComponent ~= nil then
+            local replacement = "component_" .. definition.replacesComponent .. "_replace"
+            local group = EXCLUSIVE_ACTIONS[replacement]
+            if group ~= nil then
+                setExclusiveActions({"additional_" .. definition.id, replacement, unpack(group)})
+            end
+        end
         local quote = quoteDialogProcedure(self, {
             type = procedureTypes.ADDITIONAL_WORK,
             targetId = definition.id
@@ -1627,6 +1626,7 @@ local function registerAdditionalWorkOrderItems(self)
             disabled = isSelfService or not quote.allowed
         })
     end
+    return actions
 end
 
 -- ==========================================================
@@ -1770,7 +1770,7 @@ local COMMON_PROVIDER_SECTION = {
     fallback = "Other work"
 }
 
-local function buildAdditionalWorkSections(self)
+local function buildAdditionalWorkSections(self, actions)
     if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystemImplement ~= nil then
         return {}
     end
@@ -1787,7 +1787,7 @@ local function buildAdditionalWorkSections(self)
     -- Every configured work is listed in every workshop: a work the vehicle,
     -- the workshop type or the own workshop staff cannot do stays visible and
     -- its card names the reason.
-    for _, definition in ipairs(getAdditionalWorkDefinitions()) do
+    for _, definition in ipairs(actions) do
         for _, section in ipairs(ADDITIONAL_WORK_SECTIONS) do
             if definition.section == section.id then
                 getSectionCards(section.id)[#getSectionCards(section.id) + 1] = {
@@ -1924,7 +1924,7 @@ local function getProcedureTargetName(procedure, vehicle)
                 vehicle, consumable.id, consumable.nameKey), consumable.name)
         end
     end
-    local additionalWork = getAdditionalWorkDefinition(procedure.targetId)
+    local additionalWork = ADS_Maintenance.getAdditionalWorkDefinition(procedure.targetId)
     if additionalWork ~= nil then
         return getLocalizedText(additionalWork.nameKey, additionalWork.name)
     end
@@ -3348,9 +3348,9 @@ function ADS_WorkshopDialog:buildServiceData()
     if isFrontLoader then
         self.additionalWorkSections = {}
     else
-        registerAdditionalWorkOrderItems(self)
+        local actions = registerAdditionalWorkOrderItems(self)
         registerProviderOrderItems(self)
-        self.additionalWorkSections = buildAdditionalWorkSections(self)
+        self.additionalWorkSections = buildAdditionalWorkSections(self, actions)
     end
 
     local criticalItems = {}
@@ -4116,15 +4116,14 @@ local function getProcedureTooltip(self, row, hoverKind)
     if card ~= nil and card.definition ~= nil then
         sibling, siblingId = isAdditionalWorkSiblingSelected(self, card.definition.id)
     end
+    if not sibling and self.orderSelection[item.id] ~= true then
+        sibling, siblingId = isExclusiveActionSelected(self, item.id)
+    end
     if reason == nil then
         if getRunningWorkOrder(self.vehicle) ~= nil then reason = "vehicleAlreadyServiced"
         elseif not getIsWorkshopOpen(self) then reason = "workshopClosed"
         elseif sibling then
             local selected = ORDER_ITEM_BY_ID[siblingId]
-            reason, args = "exclusiveAction", {selected ~= nil and selected.name or ""}
-        elseif self.orderSelection[item.id] ~= true and isExclusiveActionSelected(self, item.id) then
-            local selectedId = getSelectedRowActionId(self, row)
-            local selected = ORDER_ITEM_BY_ID[selectedId]
             reason, args = "exclusiveAction", {selected ~= nil and selected.name or ""}
         elseif item.disabled and (item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID
             or item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE
@@ -4451,6 +4450,7 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     local siblingSelected = definition ~= nil
         and isAdditionalWorkSiblingSelected(self, definition.id)
     local disabled = active or item == nil or item.disabled == true
+        or (not selected and isExclusiveActionSelected(self, itemId))
         or not applicable
         or siblingSelected
         or not getIsWorkshopOpen(self)
@@ -4459,11 +4459,12 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     button:setSelected(selected)
     button:setDisabled(disabled)
 
-    -- A work that is already installed on the vehicle is marked green instead
-    -- of being greyed out: the card cannot be ordered again, but it stays
-    -- readable and says what the machine already carries.
+    -- An installed upgrade with a reverse action remains clickable and quoted.
+    local base = definition ~= nil and definition.baseId ~= nil
+        and ADS_Maintenance.getAdditionalWorkDefinition(definition.baseId) or nil
+    local switchedOff = base ~= nil and definition.operation == "enable"
     local installedOnly = active and not selected
-    local marked = active or selected
+    local marked = active or selected or (base ~= nil and not switchedOff)
     local frame = cell:getAttribute(prefix .. (marked and "InstalledFrame" or "Border"))
     local banner = cell:getAttribute(prefix .. "Banner")
     if banner ~= nil and frame ~= nil then
@@ -4476,7 +4477,8 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     local status = cell:getAttribute(prefix .. "Status")
     if status ~= nil then
         status:setText(selected and getLocalizedText("ads_ws_additional_in_order", "In order")
-            or (active and getLocalizedText("ads_ws_additional_installed", "Installed")
+            or switchedOff and getLocalizedText("ads_ws_additional_disabled", "Disabled")
+            or ((active or base ~= nil) and getLocalizedText("ads_ws_additional_installed", "Installed")
             or getLocalizedText("ads_ws_additional_not_installed", "Not installed")))
         setAdditionalCardTextColor(status, {1, 1, 1, 1})
     end
@@ -4511,8 +4513,9 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     end
     local title = cell:getAttribute(prefix .. "Title")
     if title ~= nil then
-        title:setText(definition ~= nil
-            and getLocalizedText(definition.nameKey, definition.name)
+        local equipment = base or definition
+        title:setText(equipment ~= nil
+            and getLocalizedText(equipment.nameKey, equipment.name)
             or card.title)
         setAdditionalCardTextColor(title, {1, 1, 1, 1})
     end
@@ -4558,6 +4561,8 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
             textKey, textFallback = "ads_ws_additional_installed", "Installed"
         elseif siblingSelected then
             textKey, textFallback = "ads_ws_additional_in_order", "In order"
+        elseif base ~= nil then
+            textKey, textFallback = definition.nameKey, definition.name
         else
             textKey, textFallback = "ads_ws_additional_add", "Add to order"
         end
@@ -6275,7 +6280,7 @@ function ADS_WorkshopDialog:onClickAdditionalWork(button)
     refreshWorkshopContext(self)
 
     local selected = not self.orderSelection[itemId]
-    if selected and isAdditionalWorkSiblingSelected(self, workId) then
+    if selected and (isAdditionalWorkSiblingSelected(self, workId) or isExclusiveActionSelected(self, itemId)) then
         return
     end
     if selected and ADS_Maintenance ~= nil and ADS_Maintenance.isAdditionalWorkActive ~= nil

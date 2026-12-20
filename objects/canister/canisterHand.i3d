@@ -87,7 +87,7 @@
   </Materials>
 
 
-  <Shapes externalShapesFile="canisterHand.i3d.shapes">
+  <Shapes externalShapesFile="canister.i3d.shapes">
   </Shapes>
 
   <Scene>
@@ -96,25 +96,25 @@
         <!-- Rotate at the handNode grip; the inverse offset preserves the rest pose. -->
         <TransformGroup name="pourPivot" translation="0 0.47 0" nodeId="44">
           <TransformGroup name="pourVisuals" translation="0 -0.47 0" nodeId="45">
-            <Shape name="bodyMotor" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="8,10"/>
-            <Shape name="bodyUtto" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="9,10"/>
-            <Shape name="bodyCoolant" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="6,10"/>
+            <Shape name="bodyMotor" rotation="-180 90 -180" shapeId="4" visibility="false" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="8,10"/>
+            <Shape name="bodyUtto" rotation="-180 90 -180" shapeId="4" visibility="false" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="9,10"/>
+            <Shape name="bodyCoolant" rotation="-180 90 -180" shapeId="4" visibility="false" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="6,10"/>
             <TransformGroup name="labels" rotation="-180 90 -180" nodeId="32">
-              <Shape name="labelMotorLizard" shapeId="2" visibility="false" nodeId="33" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="14"/>
-              <Shape name="labelMotorOriginal" shapeId="2" visibility="false" nodeId="34" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="15"/>
-              <Shape name="labelMotorPremium" shapeId="2" visibility="false" nodeId="35" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="16"/>
-              <Shape name="labelUttoLizard" shapeId="2" visibility="false" nodeId="36" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="17"/>
-              <Shape name="labelUttoOriginal" shapeId="2" visibility="false" nodeId="37" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="18"/>
-              <Shape name="labelUttoPremium" shapeId="2" visibility="false" nodeId="38" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="19"/>
-              <Shape name="labelCoolantLizard" shapeId="2" visibility="false" nodeId="39" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="11"/>
-              <Shape name="labelCoolantOriginal" shapeId="2" visibility="false" nodeId="40" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="12"/>
-              <Shape name="labelCoolantPremium" shapeId="2" visibility="false" nodeId="41" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="13"/>
-              <Shape name="labelHydraulicLizard" shapeId="2" visibility="false" nodeId="47" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="21"/>
-              <Shape name="labelHydraulicOriginal" shapeId="2" visibility="false" nodeId="48" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="22"/>
-              <Shape name="labelHydraulicPremium" shapeId="2" visibility="false" nodeId="49" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="23"/>
+              <Shape name="labelMotorLizard" shapeId="5" visibility="false" nodeId="33" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="14"/>
+              <Shape name="labelMotorOriginal" shapeId="5" visibility="false" nodeId="34" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="15"/>
+              <Shape name="labelMotorPremium" shapeId="5" visibility="false" nodeId="35" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="16"/>
+              <Shape name="labelUttoLizard" shapeId="5" visibility="false" nodeId="36" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="17"/>
+              <Shape name="labelUttoOriginal" shapeId="5" visibility="false" nodeId="37" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="18"/>
+              <Shape name="labelUttoPremium" shapeId="5" visibility="false" nodeId="38" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="19"/>
+              <Shape name="labelCoolantLizard" shapeId="5" visibility="false" nodeId="39" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="11"/>
+              <Shape name="labelCoolantOriginal" shapeId="5" visibility="false" nodeId="40" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="12"/>
+              <Shape name="labelCoolantPremium" shapeId="5" visibility="false" nodeId="41" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="13"/>
+              <Shape name="labelHydraulicLizard" shapeId="5" visibility="false" nodeId="47" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="21"/>
+              <Shape name="labelHydraulicOriginal" shapeId="5" visibility="false" nodeId="48" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="22"/>
+              <Shape name="labelHydraulicPremium" shapeId="5" visibility="false" nodeId="49" castsShadows="false" receiveShadows="true" distanceBlending="false" materialIds="23"/>
             </TransformGroup>
             <!-- Appended after "labels" so the existing i3dMappings keep their indices. -->
-            <Shape name="bodyHydraulic" rotation="-180 90 -180" shapeId="1" visibility="false" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="20,10"/>
+            <Shape name="bodyHydraulic" rotation="-180 90 -180" shapeId="4" visibility="false" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="20,10"/>
             <!-- Lip of the open neck (the cap, material slot 1 of the body mesh, is hidden while pouring); tilts with the canister.
                  +Z along the neck: the pour stream (effects/canister/pourStream.i3d) leaves here. -->
             <TransformGroup name="pourSpout" translation="0 0.4390 0.1000" rotation="-90 0 0" nodeId="50"/>

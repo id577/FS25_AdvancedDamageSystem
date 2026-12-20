@@ -92,7 +92,7 @@ toolSpec.connectedVehicleA = nil
 vehicle.spec_AdvancedDamageSystem.externalPowerConnection = nil
 ADS_FieldServiceSkid = {
     isStation = function(object) return object == source end,
-    canUseSupply = function() return true end
+    canUseToolSupply = function(handTool) return handTool == tool end
 }
 positions[2][1] = 12.01
 hint()
@@ -166,5 +166,82 @@ vehicle.getDistanceToNode = function() return 20 end
 assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", vehicle))
 assert(warnings[#warnings] == "ads_jumper_cables_player_too_far", "player out of reach reports exact reason")
 vehicle.getDistanceToNode = function() return 1 end
+
+-- Daily chargers reject the battery of their own vehicle by identity.
+local daily = {
+    rootNode = 1, spec_AdvancedDamageSystem = {},
+    getFullName = function() return "Daily" end,
+    getDistanceToNode = function() return 1 end,
+    getLastSpeed = function() return 0 end
+}
+local otherDaily = {
+    rootNode = 2, spec_AdvancedDamageSystem = {},
+    getFullName = function() return "Other Daily" end,
+    getDistanceToNode = function() return 1 end
+}
+ADS_FieldServiceSkid = {
+    isDailyServiceStation = function(object) return object == daily or object == otherDaily end,
+    isStation = function(object) return object == daily or object == otherDaily end,
+    canUseToolSupply = function(handTool) return handTool == tool end
+}
+local holder = tool.spec_tethered.attachedHolder
+holder.parent = daily
+vehicle = daily
+local targetPart = { getRootVehicle = function() return daily end }
+g_currentMission.nodeToObject = { [10] = daily }
+raycastAll = function(_, _, _, _, _, _, _, _, object)
+    M.handToolRaycastCallback(object, 10, 0, 0, 0, 1, 0, 1, 0)
+end
+hint()
+assert(context == nil and notice == nil, "own leads show no connect prompt at the Daily")
+local requests = 0
+ADS_JumperCablesEvent.sendRequest = function() requests = requests + 1 end
+M.onActionCallback(tool, InputAction.ACTIVATE_HANDTOOL, 1)
+assert(requests == 0 and warnings[#warnings] == "ads_jumper_cables_impossible_to_connect",
+    "the owner client refuses before requesting a self-connection")
+tool.isServer = true
+local connectCount = establishes
+local connection = {}
+g_currentMission.connectionsToPlayer = { [connection] = player }
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", daily, connection))
+assert(not M.handleJumperCablesActionServer(tool, "jumperInteract", targetPart, connection),
+    "server also refuses a target resolving to the source Daily")
+assert(establishes == connectCount and daily.spec_AdvancedDamageSystem.externalPowerConnection == nil)
+
+daily.spec_AdvancedDamageSystem.externalPowerConnection = { object = daily, kind = "mobileCharger" }
+toolSpec.connectedVehicleA = daily
+M.onUpdate(tool, 200)
+assert(toolSpec.connectedVehicleA == nil and daily.spec_AdvancedDamageSystem.externalPowerConnection == nil,
+    "an already-established self-connection is also cleared")
+
+holder.parent = otherDaily
+hint()
+assert(context == "Connect Daily", "the other Daily's charger still offers to connect")
+tool.isServer = true
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", daily), "another Daily can charge the battery")
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", daily), "the other Daily can still disconnect")
+
+holder.parent = daily
+vehicle = otherDaily
+g_currentMission.nodeToObject[10] = vehicle
+hint()
+assert(context == "Connect Other Daily", "the integrated leads still offer to connect to nearby targets")
+tool.isServer = true
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", otherDaily))
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", otherDaily))
+
+toolSpec.isMobileChargerCables = false
+tool.spec_tethered = nil
+vehicle = daily
+g_currentMission.nodeToObject[10] = vehicle
+hint()
+assert(context == "Connect Daily", "separate leads still offer the Daily as a target")
+tool.isServer = true
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", daily) and toolSpec.connectedVehicleA == daily,
+    "separate leads can attach to the Daily")
+ADS_Electrical.isValidPowerPair = function(a, b) return a == daily and b == otherDaily end
+daily.establishExternalPowerConnection = function(_, target) return target == otherDaily end
+assert(M.handleJumperCablesActionServer(tool, "jumperInteract", otherDaily) and toolSpec.connectedVehicleB == otherDaily,
+    "separate leads can complete a vehicle-to-vehicle connection")
 
 print("ADS_MobileChargerRangeTest: PASS")

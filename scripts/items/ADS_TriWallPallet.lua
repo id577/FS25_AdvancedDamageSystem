@@ -1,5 +1,5 @@
 -- ==========================================================
---                    TRI-WALL PARTS PALLET
+--                    ADS FIELD SERVICE PARTS PALLET
 -- ==========================================================
 -- A carton on a block pallet that keeps small service items in two
 -- separate compartments, one on each side (ADS_VehicleToolBox slots, shown
@@ -201,7 +201,7 @@ end
 --                     ORDER DELIVERY
 -- ==========================================================
 -- A parts order picked up at the shop packaged (ADS_PartsShop.DELIVERY
--- .PACKAGED, PACKAGED_FEE per pallet) arrives packed in tri-wall pallets
+-- .PACKAGED, PACKAGED_FEE per pallet) arrives packed in parts pallets
 -- (one per full storage). Pallets follow the shop pickup of loose parts: the
 -- shop reserves one shop delivery place per pallet before charging
 -- (reserveDeliveryPlaces) and refuses the order when they do not all fit;
@@ -232,7 +232,7 @@ end
 local function onDeliveryPalletLoaded(_, vehicles, loadingState, arguments)
     local pallet = vehicles ~= nil and vehicles[1] or nil
     if loadingState ~= VehicleLoadingState.OK or not M.isPallet(pallet) then
-        Logging.warning("ADS: Could not load the tri-wall pallet of a parts order (%s)", tostring(loadingState))
+        Logging.warning("ADS: Could not load the pallet for a parts order (%s)", tostring(loadingState))
         for _, vehicle in ipairs(vehicles or {}) do
             if not vehicle.isDeleted then vehicle:delete() end
         end
@@ -254,7 +254,7 @@ local function onDeliveryPalletLoaded(_, vehicles, loadingState, arguments)
     arguments.onPallet(true)
 end
 
---- Server: deliver the parts of an order packed in tri-wall pallets on the
+--- Server: deliver the parts of an order packed in parts pallets on the
 --- places reserved by reserveDeliveryPlaces. parts: one {spawn(position,
 --- onStored(item)), unpack()} per part; spots: {x, y, z, rotY} per pallet.
 --- onPallet(loaded) runs once per pallet; a pallet without a spot or that
@@ -501,7 +501,7 @@ local function updateLoading(pallet, dt)
                     entry.looseMs = 0
                     if entry.refused ~= reason then
                         entry.refused = reason
-                        Logging.info("ADS: tri-wall pallet did not load %s (feedback %s)",
+                        Logging.info("ADS: parts pallet did not load %s (feedback %s)",
                             tostring(item.configFileName), tostring(reason))
                     end
                 end

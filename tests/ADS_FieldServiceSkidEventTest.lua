@@ -147,4 +147,41 @@ station.getIsSynchronized = function() return false end
 deliverToServer(sent[5])
 assertEqual(#calls, 0, "crane request rejects a station that has not synchronized")
 
+-- Paid refills have a compact request and a buyer-only reply.
+function streamWriteFloat32(_, value) push(value) end
+function streamReadFloat32() return pop() end
+FillType = {UNKNOWN = 0}
+Farm = {PERMISSION = {BUY_VEHICLE = 42}}
+ADS_Utils = {isHeadlessServer = function() return false end}
+local allowed, purchases, receipt = true, 0
+station.getIsSynchronized = function() return true end
+station.getOwnerFarmId = function() return 7 end
+ADS_FieldServiceSkid.isStation = function(s) return s == station end
+g_currentMission.getHasPlayerPermission = function(_, permission, connection, farmId)
+    assert(permission == 42 and connection == clientConnection and farmId == 7)
+    return allowed
+end
+ADS_FieldServiceSkid.purchaseRefill = function(s, player, rows, total)
+    assert(s == station and player == remotePlayer and total == 940.5)
+    assert(rows[1].fillType == 310 and rows[1].liters == 1 and rows[2].liters == 0)
+    assert(rows[5].liters == 800 and rows[5].fillType == 3)
+    purchases = purchases + 1
+    return true, total
+end
+clientConnection.sendEvent = function(_, event) receipt = event end
+ADS_StationRefillDialog = {onResult = function(ok, paid)
+    assert(ok == allowed and paid == (allowed and 940.5 or 0))
+end}
+ADS_StationRefillEvent.send(station, {{liters=1, fillType=310}, {liters=0}, {liters=0}, {liters=0},
+    {liters=800, fillType=3}}, 940.5)
+for pass = 1, 2 do
+    allowed = pass == 1
+    deliverToServer(sent[#sent])
+    assert(purchases == 1)
+    resetStream()
+    receipt:writeStream(1, clientConnection)
+    resetStream(stream)
+    ADS_StationRefillEvent.emptyNew():readStream(1, serverConnection)
+    assert(cursor == #stream + 1)
+end
 print("ADS_FieldServiceSkidEventTest passed")

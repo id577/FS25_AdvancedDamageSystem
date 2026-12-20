@@ -1,4 +1,6 @@
 -- Hydraulic pump and consumer simulation of the machine and its implements.
+-- The per-machine workshop switch masks the fitted auto-throttle mode without
+-- changing pump data, the model profile or the workshop kit.
 -- Seed drills draw continuous flow only for hydraulic fan or meter drives.
 -- The combined motor rating excludes transient folding and hitch demand.
 -- The result is shown in the debug panel and printed by ads_hydraulicSim. The
@@ -475,7 +477,7 @@ function M.hasFactoryAutoThrottle(vehicle, pumpType)
     return estimated ~= nil and estimated ~= M.AUTO_THROTTLE_MODES.NONE
 end
 
--- Active simulation mode: transient overrides take precedence, then factory/model
+-- Active simulation mode: transient overrides take precedence, then the workshop switch, factory/model
 -- auto-throttle, then the workshop-installed HYDRAULIC_AUTO_THROTTLE upgrade (stepped).
 function M.getEffectiveAutoThrottleMode(vehicle, pump)
     local baseMode, baseSource
@@ -487,6 +489,10 @@ function M.getEffectiveAutoThrottleMode(vehicle, pump)
     end
     if baseSource == "console" or baseSource == "lab" then
         return baseMode, baseSource
+    end
+    if vehicle ~= nil and vehicle.hasBreakdown ~= nil
+        and vehicle:hasBreakdown("HYDRAULIC_AUTO_THROTTLE_DISABLED") then
+        return M.AUTO_THROTTLE_MODES.NONE, "workshop"
     end
     if baseMode ~= nil and baseMode ~= M.AUTO_THROTTLE_MODES.NONE then
         return baseMode, baseSource or "estimate"

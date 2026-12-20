@@ -30,7 +30,7 @@
     </Material>
     <Material name="mat_greaseCartridge_cap" materialId="6" diffuseColor="0.62 0.64 0.67 1" specularColor="0.6 1 0">
     </Material>
-    <Material name="mat_greaseCartridgeBox_cardboard" materialId="7" specularColor="0.85 1 0">
+    <Material name="mat_greaseCartridgeBox_cardboard" materialId="7" specularColor="0.19 1 0">
       <Texture fileId="4"/>
     </Material>
   </Materials>

@@ -10,7 +10,8 @@
 -- follows the free plug in 3D. Initial synchronization and reload are silent.
 -- Both models use placeable.powerOutlet#plugMount for the interaction.
 -- The vehicle end is selected by aiming at the body. Player reach uses
--- the vehicle bounds, while cable length uses the underbody center.
+-- the vehicle bounds. Cable length uses the edited heater socket or
+-- the nominal underbody center on vehicles without a custom position.
 -- The wall version follows a vertical face under the cursor. In an overhead
 -- view the player can also aim at the floor immediately beside the wall.
 -- The post ignores the construction footprint and building shapes during
@@ -77,7 +78,7 @@ end
 
 function M.getVehiclePosition(vehicle)
     if not isUsable(vehicle) then return end
-    return localToWorld(vehicle.rootNode, ADS_Cables.getVehicleClipOffset(vehicle, ADS_Config.HAND_TOOLS.MOBILE_CHARGER))
+    return ADS_ServicePoints.getOffsetPosition(vehicle, ADS_ServicePoints.getHeaterSocketOffset(vehicle))
 end
 
 function M.getHeldOutlet(player)

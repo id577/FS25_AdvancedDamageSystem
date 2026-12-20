@@ -115,6 +115,25 @@ performance.loadState(oldSave, xml, "oldVehicle.ads")
 equal(profile.hasEngineBlockHeater(oldSave), false, "old save keeps stock equipment")
 equal(maintenance.getAdditionalWorkUnavailableReason(oldSave, workId),
     "additionalWorkEngineBlockHeaterDisabled", "disabled feature blocks new installations")
+local removeId = "removeEngineBlockHeater"
+local removeProcedure = {type = workType, targetId = removeId}
+equal(maintenance.getAdditionalWorkAction(restored, workId).id, removeId, "installed heater offers removal")
+equal(handler.validate(restored, removeProcedure), true, "server accepts removal with the feature disabled")
+equal(maintenance.applyAdditionalWork(connectedClient, removeId), false, "client cannot remove a heater")
+equal(profile.hasEngineBlockHeater(connectedClient), true, "rejected client request retains the heater")
+vehicle.dirtyMask = nil
+equal(maintenance.applyAdditionalWork(vehicle, removeId), true, "workshop removes the heater with the feature disabled")
+equal(vehicle.dirtyMask, 1, "removal raises the breakdowns dirty flag")
+equal(profile.hasEngineBlockHeater(vehicle), false, "removal clears the hardware mark")
+equal(profile.hasEngineBlockHeater(restored), true, "removal only affects the serviced vehicle")
+equal(handler.validate(vehicle, removeProcedure), false, "server rejects a stale removal order")
+performance.writeUpdateStream(vehicle, updateStream, vehicle.dirtyMask)
+equal(performance.readUpdateStream(connectedClient, updateStream), true, "client consumed removal update")
+equal(profile.hasEngineBlockHeater(connectedClient), false, "connected client sees the removed heater")
+performance.saveState(vehicle, xml, "removed.ads")
+performance.loadState(oldSave, xml, "removed.ads")
+equal(profile.hasEngineBlockHeater(oldSave), false, "a removed heater stays absent after save/load")
+
 ADS_Config.ENGINE_BLOCK_HEATER.ENABLED = true
 
 -- While the outlet models are being prepared, the host can exercise the

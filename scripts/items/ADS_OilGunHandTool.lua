@@ -21,6 +21,7 @@ local M = ADS_OilGunHandTool
 -- that mesh again when the gun is returned; the oil dispenser has none, so
 -- its hose keeps linking the pump to the docked gun (OIL_GUN_HOSE.SHOW_DOCKED).
 -- Automatic take-up keeps a shallow arc; the fitting nodes define its exits.
+-- Daily reels match the parked hose's color and pay out over the top of the drum.
 -- The LCD on the gun counts the litres poured while the gun is held (the
 -- trolley's pump box display shows the drum's remaining litres, ADS_OilBarrels
 -- LITRE METER); the trigger is pulled while pouring (OIL_METER.TRIGGER_*). In
@@ -111,6 +112,16 @@ end
 --                       DELIVERY HOSE
 -- ----------------------------------------------------------
 
+-- Linear RGB from the Daily's finishes atlas. The hose material shares the
+-- parked reel's clear detail texture, so colorScale matches its base color.
+local DAILY_REEL_COLORS = {
+    ADSSKIDGUN_MOTOROIL = { 0.02122, 0.02624, 0.02519 },
+    ADSSKIDGUN_UTTO = { 0.34670, 0.02416, 0.01681 },
+    ADSSKIDGUN_HYDRAULIC = { 0.43966, 0.46778, 0.50289 },
+    ADSSKIDGUN_COOLANT = { 0.03190, 0.19462, 0.43966 },
+    ADSSKIDGUN_DIESEL = { 0.05286, 0.25016, 0.07227 }
+}
+
 local function setHoseVisibility(node, visible)
     if node ~= nil and node ~= 0 and entityExists(node) then
         setVisibility(node, visible)
@@ -185,22 +196,32 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
 
     local endNode = spec.hoseEndNode
     local config = ADS_Config.HAND_TOOLS.OIL_GUN_HOSE
-    spec.hoseAttempted = true -- a failed asset load must not be retried every frame
     local diameterScale, startLeadLength = config.DIAMETER_SCALE, nil
+    local dailyColor
     if isSkid then
+        if ADS_FieldServiceSkid.isDailyServiceStation ~= nil and ADS_FieldServiceSkid.isDailyServiceStation(trolley) then
+            if ADS_Utils.isHeadlessServer() then return end
+            local holder = handTool.spec_tethered.attachedHolder
+            dailyColor = DAILY_REEL_COLORS[holder.holderType]
+        end
         local limits = ADS_Config.FIELD_SERVICE_SKID
-        if skidDiesel then
+        if dailyColor ~= nil then
+            -- Only the first 11 cm at the reel are constrained to the tangent.
+            diameterScale, startLeadLength = 1, 0.11
+        elseif skidDiesel then
             diameterScale = diameterScale * limits.HOSE_DIAMETER_MULTIPLIER
         else
             diameterScale, startLeadLength = limits.ROLLER_HOSE_DIAMETER_SCALE, limits.ROLLER_HOSE_START_LEAD
         end
     end
+    spec.hoseAttempted = true -- a failed asset load must not be retried every frame
     spec.hose = ADS_Cables.createCable({
         kind = ADS_Cables.KIND.HOSE,
         retractable = true,
         startLeadLength = startLeadLength,
         diameterScale = diameterScale,
-        color = config.COLOR,
+        color = dailyColor or config.COLOR,
+        materialFilename = dailyColor ~= nil and "objects/cables/serviceHoseMaterial.i3d" or nil,
         getStartDirection = function()
             return localDirectionToWorld(startNode, 0, 0, 1)
         end,

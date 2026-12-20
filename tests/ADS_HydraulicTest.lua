@@ -53,7 +53,7 @@ getWorldTranslation = function(node) return 0, node.y or 0, 0 end
 
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/core/ADS_VehicleCatalog.lua")
-for _, category in ipairs({"tractorsS", "tractorsM", "tractorsL", "planters", "seeders", "rootCrops", "loaders"}) do
+for _, category in ipairs({"tractorsS", "tractorsM", "tractorsL", "planters", "seeders", "rootCrops", "loaders", "frontLoaders"}) do
     dofile("scripts/core/catalog/" .. category .. ".lua")
 end
 dofile("scripts/core/ADS_VehicleProfile.lua")
@@ -1755,5 +1755,62 @@ for _, consumer in ipairs(H.getState(charSetTractor).consumers) do
 end
 equal(activeFold, true, "animCharSet folding track activates fold consumer")
 end)()
+
+-- Catalog loader limits include the reference tool once. Run the actual
+-- attachment mass sampler for both the machine boom and a detachable arm.
+do
+    dofile("scripts/core/ADS_VehicleState.lua")
+    AttacherJoints = {JOINTTYPE_SKIDSTEER = 12, JOINTTYPE_FRONTLOADER = 13, JOINTTYPE_IMPLEMENT = 1}
+    local function lift(kg, armPath, override)
+        local vehicle = makeTractor(armPath and "data/vehicles/test/tractor.xml" or
+            "data/vehicles/newHolland/l318/l318.xml", 61, 2.43)
+        local joint = {jointType = armPath and AttacherJoints.JOINTTYPE_FRONTLOADER or AttacherJoints.JOINTTYPE_SKIDSTEER}
+        local tool = {node = {y = 1}, rotSpeed = 1, move = 0, curRot = {0, 0, 0},
+            attacherJoints = {joint}, axisActionIcon = "CRANE_ARM1_ROTATE_X"}
+        local bucket = makeImplement("bucket.xml", kg / 1000)
+        local carrier = vehicle
+        if armPath then
+            carrier = makeImplement("data/vehicles/" .. armPath .. ".xml", 0.75)
+            attach(vehicle, carrier, {workSource = "cylinders"})
+        else
+            local spec = vehicle.spec_AdvancedDamageSystem
+            spec.adsVehicleCapabilities = {hasWorkEquipment = true}
+            spec.implements = {{name = "L318", mass = 2.43, isHead = true, supportWheelCount = 4}}
+            spec.implementObjects = {vehicle}
+        end
+        carrier.spec_cylindered = {movingTools = {tool}}
+        carrier.spec_attacherJoints = {attacherJoints = {joint}}
+        carrier.getAttachedImplements = function() return {{object = bucket, jointDescIndex = 1}} end
+        if override then
+            H.setOverride(carrier, armPath and "liftCapacityKg" or "boomLiftCapacityKg", override)
+        end
+        H.update(vehicle, 200)
+        tool.move, tool.node.y, tool.curRot[1] = 1, 1.2, 0.1
+        H.update(vehicle, 200)
+        local state = H.getState(vehicle)
+        local c = state.consumers[1]
+        near(c.loadKg, kg, 0.01, "only the attachment and its contents count")
+        equal(c.direction, "up", "testing a lifting command")
+        equal(c.isStalled, state.flowRatios.cylinders == 0, "stall and actuator agree")
+        return c
+    end
+    local reported = lift(860)
+    equal(reported.isStalled, false, "L318 lifts the reported 860 kg")
+    near(reported.required, 139.63, 0.1, "reported load leaves working pressure in reserve")
+    equal(lift(612 + 702 * 0.78).isStalled, false, "Paladin with 702 L of wheat")
+    equal(lift(612 + 1284 * 0.80).isStalled, true, "oversized load still opens relief")
+    equal(lift(860, nil, 820).isStalled, true, "explicit machine override stays exact")
+    local l630 = "caseIH/frontloaderL630/frontloaderL630"
+    equal(lift(450 + 1250 * 0.7, l630).isStalled, false, "L630 lifts a full Albutt manure grab")
+    equal(lift(2000, l630).isStalled, true, "L630 still has a finite lift limit")
+    equal(lift(1325, l630, 1100).isStalled, true, "explicit arm override stays exact")
+    equal(lift(2506 + 355, "johnDeere/frontloader600R/frontloader683R").isStalled, false,
+        "683R lifts the published payload with its reference bucket")
+    for _, model in ipairs({"xb150", "xb190"}) do
+        local c = lift(2600, "hauer/" .. model .. "/" .. model)
+        equal(c.capacitySource, "catalog:vehicle", model .. " uses its own rating")
+        equal(c.isStalled, false, model .. " lifts pallet and fork")
+    end
+end
 
 print(string.format("ADS_HydraulicTest: PASS (%d checks)", checks))

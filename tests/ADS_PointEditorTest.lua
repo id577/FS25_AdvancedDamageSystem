@@ -284,6 +284,7 @@ end
 ADS_Main = {vehicles = {}}
 ADS_FieldDrain = {isActive = function() return blocked end}
 ADS_FieldFilters = {isActive = function() return false end}
+ADS_VehicleProfile = {hasEngineBlockHeater = function(vehicle) return vehicle.hasHeater == true end}
 local inspectionMarker = {0, 0, 0}
 local drainOutlet = {0.6, 0.2, 0.5}
 local airOutlet = {0, 1, 0}
@@ -389,6 +390,7 @@ approx(editor.pointList.position[2] + editor.pointList.size[2], editor.pointsHea
 assert(#editor.visiblePoints == 4, "expected inspection, shared check/fill, drain and air outlet")
 assert(editor.visiblePoints[1].label == "ads_inspection_manual")
 assert(editor.visiblePoints[4].label == "ads_air_supply_point")
+assert(not editor.filter8.visible, "no electrical filter without a heater")
 scene.active = true
 editor.viewport.absPosition, editor.viewport.absSize = {0.01, 0.1}, {0.72, 0.8}
 scene.width, scene.heightPixels = 0.72 / g_pixelSizeX, 0.8 / g_pixelSizeY
@@ -523,6 +525,7 @@ local authoredRows = {
     manual = {0.4, 0, 0},
     fuel = {0.5, 0, 0, node = 3},
     compressor = {0.6, 0, 0},
+    heater = {0, 0.45, 0},
     radiatorFirst = {0.7, 0, 0},
     radiatorSecond = {0.8, 0, 0, node = 3},
     finding = {0.9, 0, 0, node = 3}
@@ -555,6 +558,9 @@ service.getFuelInteractionOffset = function(_, node)
     return both(authoredRows.fuel)
 end
 service.getAirSupplyOffset = function() return both(authoredRows.compressor) end
+vehicle.hasHeater = true
+service.getHeaterSocketOffset = function() return {0, 0.3, 0}, true end
+ADS_PowerOutletView = {getSocketFace = function() return unpack(authoredRows.heater) end}
 service.BLOW_OUT_ZONE_KEYS = {"radiator"}
 service.getBlowOutZones = function()
     return {radiator = {
@@ -604,6 +610,11 @@ end
 
 asyncRequest = nil
 assert(ADS_PointEditor.open(vehicle))
+assert(editor.filter8.visible and editor.filter8.text == "ads_pointEditor_electrical")
+local total = #editor.visiblePoints
+editor:onFilterClick(editor.filter8)
+assert(#editor.visiblePoints == total - 1)
+editor:onFilterClick(editor.filter8)
 local chassis = editPoint(authoredRows.chassisReach, 1.8)
 assert(not editor.savePoints.disabled, "editing only the chassis grease reach should enable Save")
 editor:onSavePoints()
@@ -617,6 +628,10 @@ local mixed = {}
 for _, offset in pairs(authoredRows) do
     local x = 1.5 + offset[1]
     local row = editPoint(offset, x)
+    if offset == authoredRows.heater then
+        assert(row.label == "ads_pointEditor_heaterSocket" and row.icon == "images/icons/service/powerPlug.dds")
+        assert(row.ids[1] == "electrical/blockHeater/socket" and row.group == "electrical")
+    end
     if offset == authoredRows.sharedGrease then
         assert(#row.ids == 2, "one shared edit must move both inspection and grease access")
     end

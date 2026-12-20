@@ -1014,5 +1014,52 @@ assertFalse(
     "a failed replacement installs no upgrade state"
 )
 
+local fanWorkId = "reversibleCoolingFan"
+local stockFanWorkId = "standardCoolingFan"
+local stockFanProcedure = {type = ADS_Maintenance.PROCEDURE_TYPES.ADDITIONAL_WORK, targetId = stockFanWorkId}
+assertEqual(ADS_Maintenance.getAdditionalWorkAction(failingFanVehicle, fanWorkId).id, fanWorkId,
+    "stock fan drive offers the upgrade")
+assertEqual(ADS_Maintenance.getAdditionalWorkAction(fanVehicle, fanWorkId).id, stockFanWorkId,
+    "installed reversible fan offers the stock drive")
+local stockFanQuote = ADS_Maintenance.quoteProcedure(fanVehicle, stockFanProcedure, AdvancedDamageSystem.WORKSHOP.DEALER)
+assertTrue(stockFanQuote.allowed, "server accepts a stock fan order")
+assertEqual(stockFanQuote.partPrice, stockPart, "the reversal quotes the stock OEM drive")
+
+fanVehicle.spec_AdvancedDamageSystem.workOrder = {
+    status = ADS_Maintenance.WORK_ORDER_STATUS.DRAFT,
+    workshopType = AdvancedDamageSystem.WORKSHOP.DEALER,
+    procedures = {{type = "repairComponent", targetId = "coolingFanDrive"}}
+}
+local duplicateDrive, duplicateError = ADS_Maintenance.addWorkOrderProcedure(fanVehicle, stockFanProcedure)
+assertNil(duplicateDrive, "repair and conversion cannot both charge for the drive")
+assertEqual(duplicateError, "componentProcedureConflict", "drive conflict is reported")
+fanVehicle.spec_AdvancedDamageSystem.workOrder = nil
+
+dofile("scripts/core/ADS_Consumables.lua")
+local fanSpec = fanVehicle.spec_AdvancedDamageSystem
+fanSpec.radiatorFanAutoIntervalMinutes, fanSpec.radiatorFanAutoElapsed = 15, 5000
+fanSpec.radiatorFanReversal = {active = false, cooldownRemaining = 1000}
+assertTrue(ADS_Maintenance.applyAdditionalWork(fanVehicle, stockFanWorkId), "the stock drive replaces the upgrade")
+assertNil(fanSpec.radiatorFanReversal, "the stock drive retires the previous cycle")
+assertEqual(fanSpec.radiatorFanAutoIntervalMinutes, 0, "the stock drive clears the schedule")
+assertEqual(fanSpec.radiatorFanAutoElapsed, 0, "the stock drive clears the countdown")
+assertEqual(#fanVehicle.replacements, 2, "the reversal replaces the component once more")
+assertEqual(fanVehicle.replacements[2].componentId, "coolingFanDrive", "the reversal replaces the fan drive")
+assertEqual(fanVehicle.replacements[2].partType, oem, "the stock drive is a new OEM part")
+assertFalse(fanVehicle:hasBreakdown("REVERSIBLE_COOLING_FAN"), "the reversal clears the upgrade state")
+assertEqual(ADS_Maintenance.getAdditionalWorkAction(fanVehicle, fanWorkId).id, fanWorkId,
+    "the reversible fan becomes available again")
+local staleFanQuote = ADS_Maintenance.quoteProcedure(fanVehicle, stockFanProcedure, AdvancedDamageSystem.WORKSHOP.DEALER)
+assertFalse(staleFanQuote.allowed, "server rejects a stale stock fan order")
+assertFalse(ADS_Maintenance.applyAdditionalWork(fanVehicle, stockFanWorkId), "a repeated reversal does not replace the drive")
+assertEqual(#fanVehicle.replacements, 2, "the stale reversal did not replace the drive")
+
+local failedReversal = makeFanVehicle({hasMotor = true, installed = {"REVERSIBLE_COOLING_FAN"}})
+function failedReversal:replaceADSComponent()
+    return false
+end
+assertFalse(ADS_Maintenance.applyAdditionalWork(failedReversal, stockFanWorkId), "a failed replacement fails the reversal")
+assertTrue(failedReversal:hasBreakdown("REVERSIBLE_COOLING_FAN"), "a failed reversal retains the upgrade")
+
 print("ADS_AdditionalWorkStateTest: assertions=" .. assertionCount)
 print("ADS_AdditionalWorkStateTest: PASS")

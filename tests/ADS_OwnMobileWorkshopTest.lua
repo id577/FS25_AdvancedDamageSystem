@@ -245,6 +245,46 @@ g_time = g_time + 2000
 -- The skid uses a live service area and checks crane readiness separately.
 -- Keep the same contexts while moving, transferring or folding the station.
 function worldToLocal(node, x, y, z) return x - node.x, y - node.y, z - node.z end
+-- Exercise the Daily through the actual station registry and manual repair
+-- resolver before replacing the registry with the multi-skid fixture below.
+do
+    dofile("scripts/items/ADS_FieldServiceSkid.lua")
+    local station = ADS_FieldServiceSkid
+    local spec = {isDaily = true, craneDeployed = false, craneProgress = 0, craneReady = false}
+    local speed = 0
+    local daily = {
+        ["spec_ADS_TEST.adsFieldServiceSkid"] = spec, spec_AdvancedDamageSystem = {},
+        spec_handToolHolders = {handToolHolders = {}}, isServer = true,
+        rootNode = {x = 5, y = 0, z = 0}, getOwnerFarmId = function() return 1 end,
+        getLastSpeed = function() return speed end, raiseDirtyFlags = function() end, raiseActive = function() end
+    }
+    daily.rootVehicle = daily
+    g_currentMission.vehicleSystem = {vehicles = {tractor, daily}}
+    station.onRegistered(daily)
+    local ctx = W.getContext(T.PLAYER, tractor)
+    local half = ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS / 2
+    equal(W.getWorkshopSite(tractor), daily, "Daily registered as a workshop")
+    equal(P.getLocation(tractor), P.LOCATIONS.MOBILE_WORKSHOP, "Daily provides manual service")
+    for _, tool in ipairs({W.TOOLS.JACK, W.TOOLS.WELDING, W.TOOLS.SCANNER}) do
+        equal(W.hasToolAt(ctx, tractor, tool), true, "parked Daily provides " .. tool)
+    end
+    local function hasCrane() return W.hasToolAt(ctx, tractor, W.TOOLS.LIGHT_CRANE) end
+    equal(hasCrane(), false, "Daily crane stowed")
+    spec.craneDeployed = true
+    station.onUpdate(daily, half)
+    equal(hasCrane(), false, "Daily crane still deploying")
+    station.onUpdate(daily, half)
+    equal(hasCrane(), true, "Daily crane available for manual repair")
+    equal(W.hasToolAt(ctx, tractor, W.TOOLS.HEAVY_CRANE), false, "Daily has no heavy crane")
+    speed = 5
+    station.onUpdate(daily, half)
+    equal(hasCrane(), false, "moving Daily loses crane")
+    speed = 0
+    station.onUpdate(daily, half)
+    equal(hasCrane(), false, "stopped Daily needs redeployment")
+    station.getWorkshopStations()[daily] = nil
+    W.invalidateFieldServiceSkidSites()
+end
 local stationFarmId, craneDeployed, craneStationary = 1, false, true
 local skid = {rootNode = {x = 0, y = 0, z = 0}, getOwnerFarmId = function() return stationFarmId end}
 local skids = {[skid] = true}

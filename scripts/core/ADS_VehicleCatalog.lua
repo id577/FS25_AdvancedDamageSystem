@@ -99,7 +99,11 @@ local M = ADS_VehicleCatalog
 --       seeding.meterDrive (none/mechanical/electric/hydraulic) select the
 --       tractor-powered motors. motorFlowLpm is their combined demand.
 --       Without a rating, HYDRAULICS.SIMULATION.SEEDER_MOTOR supplies estimates.
---       Values are manufacturer data: litres per minute, bar, kg at the hitch.
+--       Units: litres per minute, bar, kg. Loader lift capacities are ADS
+--       relief thresholds for the tool and load together, excluding the arm.
+--       Where only payload is published, the catalog adds a fixed reference
+--       tool and a modeled margin on the payload. Setup and XML values already
+--       describe the threshold and receive no extra allowance.
 --
 -- Hardware and disabled mod systems still constrain declarations. Component
 -- false suppresses a part; true retains it only in a compatible system/assembly

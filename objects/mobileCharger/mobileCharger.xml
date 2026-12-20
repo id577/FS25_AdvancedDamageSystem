@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsPushableMobileCharger" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- ADS: mobile battery charger / jump starter (modelled and baked in 1_other_data/toolBox/charger,
-         SDF source mc_sdf.py; assembled with the old collision, cameras and player nodes).
+    <!-- ADS: mobile battery charger / jump starter (source in 1_other_data/mobileCharger/MC60).
          Pushable cart (push it by the top handle like the oil dispenser), also supports hand pickup;
          the jumper cables stand in the well at the top of the front section and are taken from there.
          Display, lamps and the leads to the clamps: ADS_MobileCharger (presentation only).
@@ -60,22 +59,24 @@
         <wheelConfigurations>
             <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DEFAULT">
                 <wheels autoRotateBackSpeed="2.1">
+                    <!-- Split the 45 kg body load by axle distance from the centre of mass.
+                         The small casters need less rotational drag at the same ground speed. -->
                     <!-- 1, 2: main axle under the handle. -->
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="0" restLoad="0.05" radius="0.1315" width="0.099" mass="0.01" repr="wheelLeft" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10" frictionScale="3"/>
+                        <physics rotSpeed="0" restLoad="0.0148" radius="0.1315" width="0.099" mass="0.01" repr="wheelLeft" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="2" maxLongStiffness="1.5" frictionScale="3"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="0" restLoad="0.05" radius="0.1315" width="0.099" mass="0.01" repr="wheelRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10" frictionScale="3"/>
+                        <physics rotSpeed="0" restLoad="0.0148" radius="0.1315" width="0.099" mass="0.01" repr="wheelRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="2" maxLongStiffness="1.5" frictionScale="3"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                     <!-- 3, 4: visible swivel casters, with a separate steering fork and rolling wheel. -->
                     <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.05" radius="0.044" width="0.035" mass="0.01" repr="casterSteer" driveNode="caster" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" frictionScale="3"/>
+                        <physics rotSpeed="1" restLoad="0.0077" radius="0.044" width="0.035" mass="0.01" repr="casterSteer" driveNode="caster" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="1.5" rotationDamping="0.00002" maxLongStiffness="1.5" frictionScale="3"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                     <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
-                        <physics rotSpeed="1" restLoad="0.05" radius="0.044" width="0.035" mass="0.01" repr="casterSteerRight" driveNode="casterRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="10" frictionScale="3"/>
+                        <physics rotSpeed="1" restLoad="0.0077" radius="0.044" width="0.035" mass="0.01" repr="casterSteerRight" driveNode="casterRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.012" spring="7" damper="1.5" rotationDamping="0.00002" maxLongStiffness="1.5" frictionScale="3"/>
                         <tire tireTrackAtlasIndex="4"/>
                     </wheel>
                 </wheels>

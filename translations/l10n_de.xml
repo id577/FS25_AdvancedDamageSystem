@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="%d Ersatzteile für %s kaufen? Sie werden zum Shop geliefert."/>
         <text name="ads_parts_confirm_vehicle" text="%d Ersatzteile für %s kaufen? Sie werden zum Fahrzeug geliefert."/>
         <text name="ads_parts_confirm_workshop" text="%d Ersatzteile für %s kaufen? Sie werden in die Werkstatt „%s“ geliefert."/>
-        <text name="ads_parts_confirm_packaged" text="%d Ersatzteile für %s kaufen? Sie werden im Shop in einer Triwall-Palette verpackt."/>
+        <text name="ads_parts_confirm_packaged" text="%d Ersatzteile für %s kaufen? Sie werden im Shop in einer Teilepalette verpackt."/>
         <text name="ads_parts_delivered" text="%d Ersatzteile wurden zum Lieferpunkt des Shops geliefert."/>
         <text name="ads_parts_delivery" text="Lieferung"/>
         <text name="ads_parts_delivery_store" text="Abholung im Shop"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Ein Kurier bringt die Teile in die Werkstatt, höchstens %d Teile."/>
         <text name="ads_parts_delivered_vehicle" text="%d Teile wurden zum Fahrzeug geliefert."/>
         <text name="ads_parts_delivered_workshop" text="%d Teile wurden in die Werkstatt „%s“ geliefert."/>
-        <text name="ads_parts_delivered_packaged" text="%d Teile warten verpackt in einer Triwall-Palette am Lieferpunkt des Shops."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d Teile warten unverpackt am Lieferpunkt des Shops: Die Triwall-Palette konnte nicht bereitgestellt werden. Die Verpackungsgebühr von %s wurde erstattet."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d Teile warten am Lieferpunkt des Shops: %d verpackt in Triwall-Paletten, %d unverpackt. Die Verpackungsgebühr von %s für die nicht bereitgestellten Paletten wurde erstattet."/>
+        <text name="ads_parts_delivered_packaged" text="%d Teile warten verpackt in einer Teilepalette am Lieferpunkt des Shops."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d Teile warten unverpackt am Lieferpunkt des Shops: Die Teilepalette konnte nicht bereitgestellt werden. Die Verpackungsgebühr von %s wurde erstattet."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d Teile warten am Lieferpunkt des Shops: %d verpackt in Teilepaletten, %d unverpackt. Die Verpackungsgebühr von %s für die nicht bereitgestellten Paletten wurde erstattet."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d von %d Teilen konnten nicht geliefert werden, %s wurden erstattet."/>
         <text name="ads_parts_error_deliveryInvalid" text="Dieser Lieferort ist nicht verfügbar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Eine Lieferung umfasst höchstens %d Teile."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Am Lieferort ist kein Platz frei. Schaffe Platz oder wähle Abholung im Shop."/>
         <text name="ads_parts_error_storeNoSpace" text="Am Auslieferungsbereich des Shops ist kein Platz frei. Schaffe Platz, verkleinere die Bestellung oder wähle Lieferung."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="Am Auslieferungsbereich des Shops ist kein Platz für die Triwall-Paletten frei. Schaffe Platz oder wähle eine andere Lieferoption."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Am Auslieferungsbereich des Shops ist kein Platz für die Teilepaletten frei. Schaffe Platz oder wähle eine andere Lieferoption."/>
         <text name="ads_parts_error_emptyOrder" text="Die Bestellung ist leer."/>
         <text name="ads_parts_error_orderTooLarge" text="Höchstens %d Teile pro Bestellung."/>
         <text name="ads_parts_error_invalidOrder" text="Die Bestellung enthält Teile, die für dieses Fahrzeug nicht erhältlich sind."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Schmiere den mechanischen Antrieb mit der Fettpresse. Schnelleres Arbeiten und Regen erhöhen den Fettverbrauch. Zu wenig Fett beschleunigt den Verschleiß des Kettenantriebs."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Schmiere die Antriebskette des Dosierers mit der Fettpresse. Hohe Arbeitsgeschwindigkeit und Regen erhöhen den Fettverbrauch.&#10;Für diese Kette wird [g=PREMIUM]Lagerfett[/g] empfohlen. Bei laufendem Antrieb wird [g=LIZARD]Universalfett[/g] schneller verbraucht, [g=ORIGINAL]Hochlastfett[/g] am schnellsten."/>
         <text name="ads_lubricationDryingSpeed_label" text="Schmierfettverbrauch"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt den Schmierfettverbrauch an allen vier Stellen bei laufendem Motor. Bei 200 % hält das Fett halb so lange, bei 50 % doppelt so lange. Bei abgestelltem Motor richtet sich der Fettverlust nach dem Spielkalender."/>
         <text name="ads_fieldInspectionDuration_label" text="Zeit pro Prüfpunkt"/>
@@ -2174,6 +2174,60 @@
         <text name="ads_mobile_charger_function" text="Fahrbares Batterieladegerät mit Starthilfefunktion"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Tragbarer Koffer mit acht universellen Plätzen für Werkzeuge und Wartungsbedarf"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Rollladen öffnen"/>
+        <text name="ads_daily_shutter_close" text="Rollladen schließen"/>
+        <text name="ads_daily_shutter_busy" text="Zuerst die Ausrüstung zurücklegen"/>
+        <text name="ads_daily_function" text="Mobile Werkstatt mit Kran, Zapfpistolen, Kompressor, Ladegerät und Werkzeugfächern. Die Rollläden lassen sich zu Fuß öffnen. Die Schalter für Kran und Arbeitslicht sitzen unter dem breiten Rollladen vor dem Hinterrad. Jedes Seitenfach hat 12 Plätze."/>
+        <text name="input_ADS_STATION_REFILL" text="Flüssigkeiten auffüllen"/>
+        <text name="ads_station_refill_title" text="Flüssigkeiten auffüllen"/>
+        <text name="ads_station_refill_fluid" text="Flüssigkeit"/>
+        <text name="ads_station_refill_grade" text="Marke"/>
+        <text name="ads_station_refill_rate" text="Preis/l"/>
+        <text name="ads_station_refill_level" text="Tankinhalt"/>
+        <text name="ads_station_refill_add" text="Nachfüllen, l"/>
+        <text name="ads_station_refill_cost" text="Kosten"/>
+        <text name="ads_station_refill_all" text="Alles auffüllen"/>
+        <text name="ads_station_refill_total" text="Gesamt"/>
+        <text name="ads_station_refill_buy" text="Auffüllen"/>
+        <text name="ads_station_refill_hint" text="Aufpreis fürs Auffüllen: %d%%. Die Marke kann nur bei leerem Tank gewechselt werden."/>
+        <text name="ads_station_refill_failed" text="Die Station konnte nicht aufgefüllt werden. Prüfe die Füllstände, den Werkstattzugang und das Hofkonto."/>
+        <text name="ads_station_refill_done" text="Station für %s aufgefüllt."/>
+        <text name="ads_station_refill_confirm" text="Station für %s auffüllen?"/>
         <text name="ads_field_service_skid_name" text="ADS-Feldservicestation"/>
         <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern. Nimmt auch Altöl und altes Kühlmittel auf. Im Stand dient die Station im Umkreis von 20 m als mobile Werkstatt. Den Leichtkran nur für Hebearbeiten ausklappen."/>
         <text name="ads_service_cart_name" text="ADS-Servicewagen"/>
@@ -2183,7 +2237,7 @@
         <text name="ads_service_cart_drawer_open" text="Schublade öffnen"/>
         <text name="ads_service_cart_drawer_close" text="Schublade schließen"/>
         <text name="ads_field_service_skid_locker_store" text="In den Stationsschrank legen (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS-Triwall-Teilepalette"/>
+        <text name="ads_triwall_pallet_name" text="ADS Field Service Teilepalette"/>
         <text name="ads_triwall_pallet_function" text="Karton auf einer Blockpalette mit einem eigenen Fach mit 12 Plätzen auf jeder Seite für Teile, Filter, Batterien, Kanister (keine Werkzeuge). Oben abgelegte Gegenstände werden automatisch eingelagert"/>
         <text name="ads_triwall_pallet_store" text="In diese Seite der Palette legen (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In der Teilepalette"/>
@@ -2961,6 +3015,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Erhöht bei Arbeit im Leerlauf automatisch die Motordrehzahl unter Hydrauliklast.&#10;Stufige Drehzahlanhebung bei Bedarf, bei kaltem Öl begrenzt.&#10;Bei Schaltgetrieben nur im Stand oder bei getretener Kupplung aktiv."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Diebstahlsicherung"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Standardlüfter einbauen"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Baut einen neuen Standardlüfterantrieb ein. Der Kühler kann nicht mehr durch Umkehr der Lüfterrichtung ausgeblasen werden."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Druckluft-Servicesatz ausbauen"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Baut den Druckluft-Servicesatz aus. Die Ausblaspistole lässt sich nicht mehr anschließen."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Druckluftanschluss deaktivieren"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Legt den werkseitigen Anschluss für die Ausblaspistole still. Die Bremsen funktionieren wie bisher."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Druckluftanschluss aktivieren"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Gibt den werkseitigen Anschluss für die Ausblaspistole wieder frei."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Hydraulik-Autogas deaktivieren"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Schaltet die automatische Drehzahlerhöhung bei Hydrauliklast ab. Die Ausrüstung bleibt eingebaut."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Hydraulik-Autogas aktivieren"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Stellt den vorherigen Hydraulik-Autogasmodus wieder her."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Motorblockheizung ausbauen"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Baut die Motorblockheizung aus. Der Motor kann nicht mehr über eine Steckdose vorgewärmt werden."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Diebstahlsicherung ausbauen"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Baut die Diebstahlsicherung aus. Das Fahrzeug verliert seinen Diebstahlschutz."/>
+        <text name="ads_ws_additional_disabled" text="Deaktiviert"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Serieneinstellungen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Werks-Schaltstrategie des Herstellers.&#10;Originale Traktion bei niedriger Geschwindigkeit und Höchstgeschwindigkeit."/>
         <text name="ads_own_status_hired" text="Hired"/>
@@ -3320,6 +3391,8 @@
         <text name="ads_pointEditor_grease" text="Schmierung"/>
         <text name="ads_pointEditor_air" text="Druckluft"/>
         <text name="ads_pointEditor_zones" text="Zonen"/>
+        <text name="ads_pointEditor_electrical" text="Elektrik"/>
+        <text name="ads_pointEditor_heaterSocket" text="Anschluss der Motorblockheizung"/>
         <text name="ads_pointEditor_checkFill" text="Prüfen / Befüllen"/>
         <text name="ads_pointEditor_check" text="Prüfen"/>
         <text name="ads_pointEditor_fill" text="Befüllen"/>

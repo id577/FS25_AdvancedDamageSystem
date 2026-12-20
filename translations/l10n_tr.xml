@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="%d parça %s karşılığında satın alınsın mı? Mağazaya teslim edilecekler."/>
         <text name="ads_parts_confirm_vehicle" text="%d parça %s karşılığında satın alınsın mı? Araca teslim edilecek."/>
         <text name="ads_parts_confirm_workshop" text="%d parça %s karşılığında satın alınsın mı? &quot;%s&quot; atölyesine teslim edilecek."/>
-        <text name="ads_parts_confirm_packaged" text="%d parça %s karşılığında satın alınsın mı? Mağazada üç katlı karton bir palete paketlenecekler."/>
+        <text name="ads_parts_confirm_packaged" text="%d parça %s karşılığında satın alınsın mı? Mağazada bir palete paketlenecekler."/>
         <text name="ads_parts_delivered" text="%d parça mağazanın teslim noktasına teslim edildi."/>
         <text name="ads_parts_delivery" text="Teslimat"/>
         <text name="ads_parts_delivery_store" text="Mağazadan teslim alma"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Kurye parçaları atölyeye getirir, en fazla %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d parça araca teslim edildi."/>
         <text name="ads_parts_delivered_workshop" text="%d parça &quot;%s&quot; atölyesine teslim edildi."/>
-        <text name="ads_parts_delivered_packaged" text="%d parça, üç katlı karton bir palete paketlenmiş olarak mağazanın teslim noktasında bekliyor."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d parça mağazanın teslim noktasında paketlenmeden bekliyor: üç katlı karton palet hazırlanamadı. %s paketleme ücreti iade edildi."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d parça mağazanın teslim noktasında bekliyor: %d tanesi üç katlı karton paletlere paketlendi, %d tanesi paketlenmedi. Hazırlanamayan paletlerin %s paketleme ücreti iade edildi."/>
+        <text name="ads_parts_delivered_packaged" text="%d parça, bir palete paketlenmiş olarak mağazanın teslim noktasında bekliyor."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d parça mağazanın teslim noktasında paketlenmeden bekliyor: palet hazırlanamadı. %s paketleme ücreti iade edildi."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d parça mağazanın teslim noktasında bekliyor: %d tanesi paletlere paketlendi, %d tanesi paketlenmedi. Hazırlanamayan paletlerin %s paketleme ücreti iade edildi."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d parça teslim edilemedi (toplam %d) ve %s iade edildi."/>
         <text name="ads_parts_error_deliveryInvalid" text="Bu teslimat yeri kullanılamıyor."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Bir teslimat en fazla %d parça alır."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Teslimat yerinde boş alan yok. Yer açın veya mağazadan teslim almayı seçin."/>
         <text name="ads_parts_error_storeNoSpace" text="Mağaza teslimat noktasında boş alan yok. Yer açın, siparişi azaltın veya kurye teslimatını seçin."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="Mağaza teslimat noktasında üç katlı karton paletler için boş alan yok. Yer açın veya başka bir teslimat seçeneği seçin."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Mağaza teslimat noktasında paletler için boş alan yok. Yer açın veya başka bir teslimat seçeneği seçin."/>
         <text name="ads_parts_error_emptyOrder" text="Sipariş boş."/>
         <text name="ads_parts_error_orderTooLarge" text="Bir siparişte en fazla %d parça olabilir."/>
         <text name="ads_parts_error_invalidOrder" text="Sipariş bu araç için satılmayan parçalar içeriyor."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Gres Tüketim Hızı"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Motor çalışırken dört yağlama noktasındaki gres tüketimini ayarlar. %200 ayarında gres yarı süre, %50 ayarında iki kat süre dayanır. Motor kapalıyken gres kaybı oyun içi takvime göre hesaplanır."/>
         <text name="ads_fieldInspectionDuration_label" text="Kontrol noktası başına süre"/>
@@ -2174,6 +2174,60 @@
         <text name="ads_mobile_charger_function" text="Tekerlekli akü şarj cihazı ve marş yardımı"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Aletler ve bakım malzemeleri için sekiz ortak yuvalı taşınabilir çanta"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Open shutter"/>
+        <text name="ads_daily_shutter_close" text="Close shutter"/>
+        <text name="ads_daily_shutter_busy" text="Return the equipment first"/>
+        <text name="ads_daily_function" text="Mobile workshop with a service crane, fluid dispensers, compressed air, battery charger and tool lockers. Open the shutters on foot. The crane and work light switches sit below the wide shutter ahead of the rear wheel. Each side locker holds 12 items."/>
+        <text name="input_ADS_STATION_REFILL" text="Sıvı stoklarını yenile"/>
+        <text name="ads_station_refill_title" text="Sıvı stoklarını yenile"/>
+        <text name="ads_station_refill_fluid" text="Sıvı"/>
+        <text name="ads_station_refill_grade" text="Marka"/>
+        <text name="ads_station_refill_rate" text="Fiyat/l"/>
+        <text name="ads_station_refill_level" text="Depoda"/>
+        <text name="ads_station_refill_add" text="Ekle, L"/>
+        <text name="ads_station_refill_cost" text="Maliyet"/>
+        <text name="ads_station_refill_all" text="Tümünü doldur"/>
+        <text name="ads_station_refill_total" text="Toplam"/>
+        <text name="ads_station_refill_buy" text="Doldur"/>
+        <text name="ads_station_refill_hint" text="Dolum ek ücreti: %d%%. Marka yalnızca depo boşken değiştirilebilir."/>
+        <text name="ads_station_refill_failed" text="İstasyon doldurulamadı. Sıvı seviyelerini, atölye erişimini ve çiftlik bakiyesini kontrol et."/>
+        <text name="ads_station_refill_done" text="İstasyon %s karşılığında dolduruldu."/>
+        <text name="ads_station_refill_confirm" text="İstasyon %s karşılığında doldurulsun mu?"/>
         <text name="ads_field_service_skid_name" text="ADS Mobil Servis İstasyonu"/>
         <text name="ads_field_service_skid_function" text="Sıvı tamamlama, dizel ikmali, basınçlı havayla temizlik ve akü şarjı için taşınabilir istasyon. Taşıma sırasında kayışlarla sabitlenebilir. Atık yağ ve soğutma sıvısını da toplar. İstasyon hareketsizken 20 m yarıçapında mobil atölye olarak çalışır. Hafif vinci yalnızca kaldırma işleri için açın."/>
         <text name="ads_service_cart_name" text="ADS Servis Arabası"/>
@@ -2183,7 +2237,7 @@
         <text name="ads_service_cart_drawer_open" text="Çekmeceyi aç"/>
         <text name="ads_service_cart_drawer_close" text="Çekmeceyi kapat"/>
         <text name="ads_field_service_skid_locker_store" text="İstasyon dolabına koy (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS üç katlı karton yedek parça paleti"/>
+        <text name="ads_triwall_pallet_name" text="ADS Field Service yedek parça paleti"/>
         <text name="ads_triwall_pallet_function" text="Bloklu palet üzerinde, her iki yanında 12 yuvalı ayrı bölmesi olan parça, filtre, akü ve bidon (alet hariç) kutusu. Üstüne bırakılan eşyalar otomatik olarak yerleştirilir"/>
         <text name="ads_triwall_pallet_store" text="Paletin bu tarafına koy (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Parça paletinde"/>
@@ -2961,6 +3015,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Rölantide çalışırken hidrolik yük altında motor devrini otomatik olarak artırır.&#10;İsteğe bağlı kademeli devir artışı sağlar, yağ soğukken sınırlıdır.&#10;Düz şanzımanlarda yalnızca dururken veya debriyaja basılıyken çalışır."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Hırsızlık önleme sistemi"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Standart fanı tak"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Yeni bir standart fan tahriki takar. Fan artık radyatördeki tozu üflemek için ters yönde dönemez."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Servis havası kitini sök"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Servis havası kitini söker. Hava tabancası artık bağlanamaz."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Hava çıkışını devre dışı bırak"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Hava tabancasının fabrika çıkışını devre dışı bırakır. Frenler eskisi gibi çalışmaya devam eder."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Hava çıkışını etkinleştir"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Hava tabancasının fabrika çıkışını yeniden kullanıma açar."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Otomatik gazı kapat"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Hidrolik yük altında otomatik devir artışını kapatır. Donanım takılı kalır."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Otomatik gazı aç"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Hidrolik otomatik gazı önceki moduna döndürür."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Motor ısıtıcısını sök"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Motor bloğu ısıtıcısını söker. Motora artık şebeke elektriğiyle ön ısıtma yapılamaz."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Hırsızlık önlemeyi sök"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Hırsızlık önleme sistemini söker. Araç hırsızlığa karşı korumasını kaybeder."/>
+        <text name="ads_ws_additional_disabled" text="Devre dışı"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Standart ayarlar"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Üreticinin fabrika vites stratejisi.&#10;Orijinal düşük hız çekişi ve maksimum hız."/>
         <text name="ads_own_status_hired" text="Hired"/>
@@ -3320,6 +3391,8 @@
         <text name="ads_pointEditor_grease" text="Grease"/>
         <text name="ads_pointEditor_air" text="Air"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_electrical" text="Elektrik"/>
+        <text name="ads_pointEditor_heaterSocket" text="Motor ısıtıcısı soketi"/>
         <text name="ads_pointEditor_checkFill" text="Check / fill"/>
         <text name="ads_pointEditor_check" text="Check"/>
         <text name="ads_pointEditor_fill" text="Fill"/>

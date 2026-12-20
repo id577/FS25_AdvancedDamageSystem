@@ -68,6 +68,8 @@
     </Material>
     <Material name="mat_drum_hydraulic_oil" materialId="17" diffuseColor="0.42 0.44 0.47 1" specularColor="0.68 1 0.75">
     </Material>
+    <Material name="ADS | Zinc plated fittings" materialId="18" diffuseColor="0.35 0.39 0.43 1" specularColor="0.65 1 0.76"/>
+    <Material name="ADS | Coupler rubber" materialId="19" diffuseColor="0.009 0.011 0.014 1" specularColor="0.33 1 0"/>
   </Materials>
 
 
@@ -76,7 +78,7 @@
 
   <Scene>
     <TransformGroup name="barrel" nodeId="28">
-      <Shape name="hose" shapeId="1" clipDistance="300" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="hose" shapeId="1" clipDistance="300" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="1,18,19"/>
       <TransformGroup name="labels" nodeId="30">
         <Shape name="barrel_label_coolant_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="2"/>
         <Shape name="barrel_label_coolant_original" visibility="false" shapeId="2" clipDistance="60" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="3"/>

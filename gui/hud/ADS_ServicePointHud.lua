@@ -2844,6 +2844,11 @@ end
 -- Lockers: the field service station (with its tool holders) and the
 -- tri-wall parts pallet.
 function pointLook.canUseSkid(station, player)
+    -- The Daily has separate shutters. Its external switches and rear tools
+    -- are usable even when both drawer markers are behind closed shutters.
+    if ADS_FieldServiceSkid.isDailyServiceStation ~= nil and ADS_FieldServiceSkid.isDailyServiceStation(station) then
+        return ADS_FieldServiceSkid.canUseSupply(station, player)
+    end
     return ADS_VehicleToolBox.getLockerDisplayMarker(station, player) ~= nil
 end
 

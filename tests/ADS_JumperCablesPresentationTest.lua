@@ -31,6 +31,7 @@ setVisibility = function(id, value) visible[id] = value end
 local function near(a, b) assert(math.abs(a-b) < 1e-8, string.format("expected %g, got %g", b, a)) end
 local root = node("jumperCables")
 local left, right = node("leftPair", root), node("rightPair", root)
+local stowed = node("stowedLeads", root)
 local clamps = {}
 for _, data in ipairs({ {"aRedLeft", left}, {"aBlackLeft", left},
     {"aRedRight", right}, {"aBlackRight", right} }) do
@@ -41,6 +42,10 @@ local spec = { toolKind = "jumperCables", leftPairNode = left, rightPairNode = r
 local wakes = 0
 local tool = { rootNode = root, isClient = true, [key] = spec,
     raiseActive = function() wakes = wakes + 1 end }
+tool.configFileName = "objects/jumperCables/jumperCablesHand.xml"
+M.onPostLoad(tool)
+assert(spec.stowedLeads == stowed and visible[stowed], "free leads are visible on pickup")
+spec.leftPairNode, spec.rightPairNode = left, right
 local created, deleted = {}, {}
 ADS_Cables.createCable = function(options)
     assert(options.getStart() ~= nil and options.getEnd() ~= nil)
@@ -64,6 +69,9 @@ raycastAll = function(x, y, z, dx, dy, dz, length, callback, target, mask)
 end
 local function apply(first, second)
     M.applyJumperCablesState(tool, "jumperSelected", nil, first, second)
+    if not spec.isMobileChargerCables then
+        assert(visible[stowed] == (first == nil and second == nil), "only show loose leads with both ends free")
+    end
 end
 apply(nil, nil)
 assert(#created == 0, "disconnected clamps do not create ropes")

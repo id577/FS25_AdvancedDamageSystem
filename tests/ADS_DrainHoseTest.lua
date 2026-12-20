@@ -191,18 +191,34 @@ ADS_Audio = {
     updateLoop = function(_, id, state) sounds[id] = state.active end
 }
 ADS_Cables = {KIND = {HOSE = "hose"}, createCable = function() return {} end, deleteCable = function() end}
+local capX, capZ, keeperAngle, keeperLength
 setTranslation = function(node, x, y, z)
     if node == modelNodes.drainHoseEnd then modelPosition = {x, y, z} end
+    if node == modelNodes.capPivot then capX, capZ = x, z end
 end
 setDirection = function(_, x, y, z, ux, uy, uz)
     modelDirection, modelUp = {x, y, z}, {ux, uy, uz}
 end
-setRotation, setVisibility = function() end, function() end
+setVisibility = function() end
+setRotation = function(node, _, angle)
+    if node == modelNodes.capTether then keeperAngle = angle end
+end
+setScale = function(node, _, rise, length)
+    if node == modelNodes.capTether then
+        assert(rise > 0 and rise <= 1)
+        keeperLength = length * 0.014
+    end
+end
+local function checkKeeper()
+    assert(math.abs(0.001 + keeperLength * math.sin(keeperAngle) - capX) < 1e-7)
+    assert(math.abs(0.069 + keeperLength * math.cos(keeperAngle) - capZ) < 1e-7)
+end
 assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
 hose = completeLoad(true)
 assert(loadedSamples == 1)
 hose:onUpdate(1)
 local restingY = modelPosition[2]
+checkKeeper()
 assert(modelDirection[3] < 0, "the capped end points forward")
 local distance = (-1.5 - modelPosition[3]) / modelDirection[3]
 assert(math.abs(modelPosition[1] + modelDirection[1] * distance) < 1e-8
@@ -211,10 +227,13 @@ assert(math.abs(modelPosition[1] + modelDirection[1] * distance) < 1e-8
 assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
 hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS / 2)
 local halfwayY = modelPosition[2]
+checkKeeper()
+assert(capZ > 0.091, "cap clears the threads before swinging aside")
 assert(halfwayY > restingY and halfwayY < restingY + ADS_Config.SERVICE_POINTS.DRAIN_HOSE.POUR_LIFT_METERS,
     "the pouring grip rises smoothly")
 hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS / 2)
 assert(math.abs(modelPosition[2] - restingY - ADS_Config.SERVICE_POINTS.DRAIN_HOSE.POUR_LIFT_METERS) < 1e-8)
+checkKeeper()
 local ox, oy, oz = M.getOutletPosition(vehicle, "motorOil")
 local fx, fy, fz = unpack(modelDirection)
 local ux, uy, uz = unpack(modelUp)

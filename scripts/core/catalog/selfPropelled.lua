@@ -8,6 +8,27 @@
 -- Work-pump capacity excludes traction. Spray-liquid flow must not be mistaken for hydraulic oil flow.
 local vehicles = ADS_VehicleCatalog.vehicles
 
+-- The workshop blower is independent of the chassis. This truck has no
+-- pneumatic brake supply. The seven dispensing/return tanks are cargo.
+vehicles["FS25_AdvancedDamageSystem:objects/ivecoDaily/daily.xml"] = {
+    features = {
+        year = 2024, -- also available without Vehicle Years
+        engine = {fuelType = "diesel", turbocharger = true, electronicControl = true},
+        transmission = {type = "automatic"},
+        cooling = {fanDrive = "electronic"},
+        equipment = {hasFrontDrivenAxle = true, hasAirCompressor = false},
+        hydraulics = {powerSteering = true, autoThrottle = "none"},
+        -- F1C sump plus filter and heat exchanger. ZF total fill, not a partial oil change.
+        fluidCapacities = {motorOilLiters = 7.7, transmissionHydraulicOilLiters = 9.5}
+    },
+    references = {
+        "Daily 4x4, July 2024, 180 hp and Hi-Matic: https://www.iveco.com/au/-/media/IVECOdotcom/Australia/Products/Daily/July-24/Daily-4x4-Spec-Sheet---Web-Version.pdf?rev=1add957e98ed4b84b89376713d864d92",
+        "IVECO Daily 4x4 F1C Euro VI 180 hp: https://www.iveco.com/slovakia/collections/catalogues/Documents/nove-daily/New_Daily_4x4_IVECO_SK.pdf",
+        "70 S 18HA8 WX chassis, EDC, fan, brakes and ZF 8HP70L: https://tgp.iveco.de/tgp-23/fahrzeuge-light-tgp/70S18HWX.pdf",
+        "Daily owner manual pp. 637-640, F1C and 8HP 70L family volumes: https://www.scribd.com/document/1043598069/Instrukcja-naprawy-i-obslugi-Iveco-EN"
+    }
+}
+
 -- Agrifac Condor Endurance II sprayer (400 hp): boom lift/fold circuit, 110 l/min, 210 bar.
 vehicles["basegame:data/vehicles/agrifac/condorEndurance2/condorEndurance2.xml"] = {
     features = {

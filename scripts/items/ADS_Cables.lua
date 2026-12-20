@@ -2,7 +2,7 @@
 --                           CABLES
 -- ==========================================================
 -- Visual cables and hoses between two moving points (charger leads, gun hoses,
--- coiled air hoses). The meshes of objects/cables/cables.i3d are bent on the GPU
+-- coiled air hoses). Straight segments are bent on the GPU
 -- by the vehicleShader variation localCatmullRom, the same technique as the
 -- base game connection hoses: the mesh z (0..1 m) is the curve parameter and the
 -- curve runs cv1 -> (cv2) -> cv3 in the shape's local space, cv0 / cv4 steer the
@@ -13,13 +13,14 @@
 --          Adaptive ropes instead use a smooth curve down to the floor,
 --          with only the required visible length and no spring simulation;
 --          with an end direction they also leave the far fitting straight.
---   COIL - one coiled-hose mesh between the ends. A longer curve stretches the
+--   COIL - coilShader winds the tube along a circular arc. Pulling stretches the
 --          coil, a short distance makes it hang in an arc.
 --   HOSE - the same rope simulation with the base game's 20 mm rubber hose.
 --          Adaptive hoses use the same floor-sagging curve as adaptive ropes.
 --          Retractable hoses instead use smooth curves with straight port exits,
 --          adaptive length and limited sag; excess hose stays on the dispenser.
--- Charger, block heater and jumper leads share a cached underbody anchor per connection.
+--          A smooth hose can override the native rubber material on its clones.
+-- Charger, unedited block heater and jumper leads share a cached underbody anchor per connection.
 -- Only the nominal clip offset is shared with server-side cable length checks.
 -- Visuals are client side: nothing is saved or synchronized.
 
@@ -122,9 +123,7 @@ end
 --                       MESH ASSET
 -- ----------------------------------------------------------
 
-local function acquireAsset(kind)
-    local cfg = config()
-    local filename = Utils.getFilename(cfg.MESH_FILES[kind] or cfg.FILENAME, modDirectory)
+local function loadAsset(filename)
     local asset = assets[filename]
     if asset ~= nil then
         return asset
@@ -141,15 +140,35 @@ local function acquireAsset(kind)
 
     asset = { root = root, requestId = requestId, templates = {} }
     assets[filename] = asset
+    return asset
+end
+
+local function acquireAsset(kind)
+    local cfg = config()
+    local filename = Utils.getFilename(cfg.MESH_FILES[kind] or cfg.FILENAME, modDirectory)
+    local asset = loadAsset(filename)
+    if asset == nil or asset.meshesResolved then return asset end
+    asset.meshesResolved = true
     for meshKind, nodeName in pairs(cfg.MESH_NODES) do
         if Utils.getFilename(cfg.MESH_FILES[meshKind] or cfg.FILENAME, modDirectory) == filename then
-            asset.templates[meshKind] = findNodeByName(root, nodeName)
+            asset.templates[meshKind] = findNodeByName(asset.root, nodeName)
             if asset.templates[meshKind] == nil then
                 Logging.warning("ADS_Cables: mesh '%s' not found in '%s'", nodeName, filename)
             end
         end
     end
     return asset
+end
+
+local function getHoseMaterial(filename)
+    local asset = loadAsset(Utils.getFilename(filename, modDirectory))
+    if asset == nil then return nil end
+    if asset.material == nil then
+        local template = findNodeByName(asset.root, "hoseMaterial")
+        asset.material = template ~= nil and getMaterial(template, 0) or false
+        if not asset.material then Logging.warning("ADS_Cables: hoseMaterial not found in '%s'", filename) end
+    end
+    return asset.material
 end
 
 local function releaseAsset()
@@ -164,7 +183,7 @@ local function releaseAsset()
     end
 end
 
-local function createShape(kind, color, diameterScale, segmentLength)
+local function createShape(kind, color, diameterScale, segmentLength, material)
     local loaded = acquireAsset(kind)
     local template = loaded ~= nil and loaded.templates[kind] or nil
     if template == nil then
@@ -173,7 +192,9 @@ local function createShape(kind, color, diameterScale, segmentLength)
 
     local node = clone(template, false, false, false)
     link(getRootNode(), node)
+    if material then setMaterial(node, material, 0) end
     setShaderParameter(node, "colorScale", color[1], color[2], color[3], 0, false)
+    if kind == M.KIND.COIL then return node end
     -- Mesh length is 1 m: the whole mesh is spread over the curve whatever its length.
     setShaderParameter(node, "lengthAndDiameter", 1, diameterScale, 0, 0, false)
     setShaderParameter(node, "cv1", 0, 0, 0, 0, false)
@@ -444,11 +465,12 @@ end
 --                     SMOOTH CURVE SPANS
 -- ==========================================================
 
-local function createCurveCable(cable, count)
+local function createCurveCable(cable, count, materialFilename)
     cable.nodes, cable.spans, cable.floor = {}, {}, {}
+    local material = materialFilename ~= nil and getHoseMaterial(materialFilename) or nil
     for i = 1, count do
         cable.spans[i] = {}
-        local node = createShape(cable.kind, cable.color, cable.diameterScale, 1)
+        local node = createShape(cable.kind, cable.color, cable.diameterScale, 1, material)
         if node == nil then
             return false
         end
@@ -694,35 +716,121 @@ end
 --                           COIL
 -- ==========================================================
 
-local function createCoil(cable)
-    cable.node = createShape(M.KIND.COIL, cable.color, cable.diameterScale)
-    cable.midFloor = -math.huge
-    return cable.node ~= nil
+-- Invert sin(h)/h = chord/arc for a circular bow. Two Newton steps
+-- refine a short series even when the ends nearly meet.
+local function coilAngle(ratio)
+    local d = 1 - math.min(1, ratio)
+    local h = math.sqrt(6 * d) * (1 + d * (0.15 + 0.13255 * d))
+    if h < 0.01 then return h end
+    for _ = 1, 2 do
+        local s = math.sin(h)
+        h = h - (s - h * ratio) * h / (h * math.cos(h) - s)
+    end
+    return h
 end
 
---- A coiled hose is stiff enough to run almost straight when pulled and hangs in
---- an arc whose length is about the closed coil when the ends come closer.
-local function drawCoil(cable, cfg)
+local function createCoil(cable)
+    cable.node = createShape(M.KIND.COIL, cable.color, cable.diameterScale)
+    if cable.node == nil then return false end
+    if cable.getStartDirection ~= nil and cable.getEndDirection ~= nil then
+        -- Only the centre winds. The two short rubber tails must leave
+        -- their fittings on axis, even when the gun points back at the cart.
+        cable.nodes, cable.spans = {}, {{}, {}}
+        for i = 1, 2 do
+            local tail = createShape(M.KIND.ROPE, cable.color, cable.diameterScale * 0.9)
+            if tail == nil then return false end
+            cable.nodes[i] = tail
+        end
+    end
+    return true
+end
+
+local function drawCoil(cable, cfg, probe)
     local ax, ay, az = cable.ax, cable.ay, cable.az
     local bx, by, bz = cable.bx, cable.by, cable.bz
-    local chord = MathUtil.vector3Length(bx - ax, by - ay, bz - az)
-    local rest = cable.length
-    local sag = cfg.COIL_TAUT_SAG * chord
-    if chord < rest then
-        -- Parabolic arc length ~ chord + 8/3 * sag^2 / chord, solved for sag.
-        sag = math.max(sag, math.sqrt(0.375 * chord * (rest - chord)))
+    local sx, sy, sz, ex, ey, ez
+    local leadA, leadB = cable.startLeadLength, cable.endLeadLength
+    if cable.nodes ~= nil then
+        sx, sy, sz = hoseDirection(cable.getStartDirection, 0, 0, 1)
+        ex, ey, ez = hoseDirection(cable.getEndDirection, 0, -1, 0)
+        -- If the operator walks behind the regulator, guide the tail up
+        -- and over the cart rather than feeding the coil through the tank.
+        local back = (ax-bx)*sx + (ay-by)*sy + (az-bz)*sz
+        local over = math.min(1, math.max(0, back / 0.35))
+        over = over * over * (3 - 2*over)
+        -- Make room for the returning loop when the gun is next to the outlet.
+        local close = math.clamp((0.42 - MathUtil.vector3Length(ax-bx, ay-by, az-bz)) / 0.22, 0, 1)
+        close = close * close * (3 - 2*close)
+        local reach = leadA * (1 - 0.55*close)
+        ax, ay, az = ax + sx * reach, ay + sy * reach - 0.075 - 0.07*close + 0.36*over, az + sz * reach
+        bx, by, bz = bx + ex * leadB, by + ey * leadB - 0.045, bz + ez * leadB
+    end
+    if probe or cable.floorY == nil then
+        local ignoreA, ignoreB
+        if cable.getFloorIgnoreObjects ~= nil then ignoreA, ignoreB = cable.getFloorIgnoreObjects() end
+        local floor = -math.huge
+        for i = 1, 3 do
+            local t = i * 0.25
+            floor = math.max(floor, probeFloor(ax + (bx-ax)*t, ay + (by-ay)*t, az + (bz-az)*t, ignoreA, ignoreB))
+        end
+        cable.floorY = floor + cable.radius + cfg.ADAPTIVE_ROPE.FLOOR_CLEARANCE
+    end
+    local floor = cable.floorY
+    if cable.nodes ~= nil then
+        ay = math.max(ay, math.min(cable.ay, floor))
+        by = math.max(by, math.min(cable.by, floor))
+    end
+    local dx, dy, dz = bx-ax, by-ay, bz-az
+    local chord = MathUtil.vector3Length(dx, dy, dz)
+    if chord < 0.00001 then
+        dx, dy, dz = 0, 0, 1
+    else
+        dx, dy, dz = dx/chord, dy/chord, dz/chord
     end
 
-    local mx, my, mz = (ax + bx) * 0.5, (ay + by) * 0.5 - sag, (az + bz) * 0.5
-    my = math.max(my, cable.midFloor + cable.radius)
+    -- Blend from relaxed length to taut length without a snap at take-up.
+    local rest = math.max(cable.length, cfg.COIL_REST_LENGTH * cable.diameterScale)
+    local blend = math.max(0, 0.25 * rest - math.abs(chord - rest))
+    local length = math.max(rest, chord) + blend * blend / rest
+    local h = math.max(coilAngle(chord / length), 2 * math.atan(2 * cfg.COIL_TAUT_SAG))
+    local s, c = math.sin(h), math.cos(h)
+    if chord > 0.00001 then length = chord * h / s end
+    local sag = length * (1 - c) / (2 * h)
+    -- Normally bow down under gravity. Turn the loop sideways near the
+    -- floor so compressed turns retain their pitch instead of overlapping.
+    local horizontal = math.sqrt(dx*dx + dz*dz)
+    local rx, rz = 1, 0
+    if horizontal > 0.00001 then rx, rz = dz/horizontal, -dx/horizontal end
+    local down = math.min(1, math.max(0, (math.min(ay, by) - floor) / math.max(sag * horizontal, 0.00001)))
+    local side = math.sqrt(math.max(0, 1 - down*down))
+    local ux, uy, uz = dy*rz*down + rx*side, horizontal*down, -dy*rx*down + rz*side
+    -- At a vertical chord gravity no longer selects a unique bend plane.
+    -- Transport the previous up vector to avoid a sudden half-turn.
+    if horizontal < 0.15 and cable.upX ~= nil then
+        local dot = cable.upX*dx + cable.upY*dy + cable.upZ*dz
+        local x, y, z = cable.upX - dot*dx, cable.upY - dot*dy, cable.upZ - dot*dz
+        local norm = MathUtil.vector3Length(x, y, z)
+        if norm > 0.001 then ux, uy, uz = x/norm, y/norm, z/norm end
+    end
+    cable.upX, cable.upY, cable.upZ = ux, uy, uz
+    setTranslation(cable.node, ax, ay, az)
+    setDirection(cable.node, dx, dy, dz, ux, uy, uz)
+    -- A stretched coil narrows as more of its tube runs along the axis.
+    local radius = 0.022 * cable.diameterScale
+    local ratio = length / (2 * math.pi * 72 * math.max(radius, 0.00001))
+    radius = radius * math.sqrt(math.max(0.16, 1 - ratio*ratio))
+    setShaderParameter(cable.node, "coilArc", length, h, radius, cable.diameterScale, false)
+    cable.mx, cable.my, cable.mz = (ax+bx)/2 - ux*sag, (ay+by)/2 - uy*sag, (az+bz)/2 - uz*sag
 
-    local node = cable.node
-    orientNode(node, ax, ay, az, bx, by, bz, cfg.AXIS_TILT)
-    setControlPoint(node, "cv0", 2 * ax - mx, 2 * ay - my, 2 * az - mz)
-    setControlPoint(node, "cv2", mx, my, mz)
-    setControlPoint(node, "cv3", bx, by, bz)
-    setControlPoint(node, "cv4", 2 * bx - mx, 2 * by - my, 2 * bz - mz)
-    cable.mx, cable.my, cable.mz = mx, my, mz
+    if cable.nodes ~= nil then
+        local a, b = cable.spans[1], cable.spans[2]
+        setHoseSpan(a, cable.ax, cable.ay, cable.az, ax, ay, az, sx*leadA, sy*leadA, sz*leadA,
+            (dx*c-ux*s)*leadA, (dy*c-uy*s)*leadA, (dz*c-uz*s)*leadA)
+        setHoseSpan(b, bx, by, bz, cable.bx, cable.by, cable.bz,
+            (dx*c+ux*s)*leadB, (dy*c+uy*s)*leadB, (dz*c+uz*s)*leadB, -ex*leadB, -ey*leadB, -ez*leadB)
+        drawCurveSpan(cable.nodes[1], a, M.KIND.ROPE)
+        drawCurveSpan(cable.nodes[2], b, M.KIND.ROPE)
+    end
 end
 
 -- ==========================================================
@@ -732,7 +840,8 @@ end
 --- Creates a cable. params:
 ---   kind          M.KIND.ROPE | M.KIND.COIL | M.KIND.HOSE
 ---   length        rope length / relaxed coil arc length (m)
----   color         { r, g, b } tint (HOSE uses the vanilla black rubber atlas)
+---   color         { r, g, b } tint (HOSE defaults to the vanilla black rubber atlas)
+---   materialFilename  optional I3D containing a shape named hoseMaterial for a smooth hose
 ---   diameterScale cross-section scale (rope 10 mm, hose 20 mm, coil as modelled)
 ---   getStart, getEnd  functions returning world x, y, z, or nil to remove the cable
 ---   retractable   HOSE only: adaptive length with restrained sag, no rope physics
@@ -771,13 +880,14 @@ function M.createCable(params)
 
     local ok
     if cable.adaptive then
-        ok = createCurveCable(cable, params.getEndDirection ~= nil and 6 or 4)
+        ok = createCurveCable(cable, params.getEndDirection ~= nil and 6 or 4, params.materialFilename)
         if ok then drawAdaptiveCable(cable, 0, true, cfg) end
     elseif cable.retractable then
-        ok = createCurveCable(cable, 6)
+        ok = createCurveCable(cable, 6, params.materialFilename)
         if ok then drawRetractableHose(cable, 0, true, cfg) end
     elseif cable.kind == M.KIND.COIL then
         ok = createCoil(cable)
+        if ok then drawCoil(cable, cfg, true) end
     else
         ok = createRope(cable, cfg)
     end
@@ -848,10 +958,7 @@ function M.update(dt)
             elseif cable.retractable then
                 drawRetractableHose(cable, dt, probe, cfg)
             elseif cable.kind == M.KIND.COIL then
-                if probe and cable.mx ~= nil then
-                    cable.midFloor = probeFloor(cable.mx, cable.my, cable.mz)
-                end
-                drawCoil(cable, cfg)
+                drawCoil(cable, cfg, probe)
             else
                 updateRopeStart(cable)
                 if probe then

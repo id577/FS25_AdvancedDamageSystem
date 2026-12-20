@@ -52,7 +52,22 @@ for item, fill_type in [('motorOil','ADS_MOTOR_OIL'), ('uttoOil','ADS_UTTO_OIL')
             assert slot[0].tag == 'ReferenceNode'
             assert slot[1].get('compoundChild') == 'true'
             assert not any(e.get('dynamic') == 'true' for e in slot.iter()), 'fixed cargo has no independent bodies'
-        if liters == 30:
+        if liters == 10:
+            loose_model = ET.parse(ROOT/loose.findtext('base/filename'))
+            refs = {e.get('fileId'):e.get('filename') for e in model.findall('Files/File')}
+            visuals = {refs[slot[0].get('referenceId')] for slot in slots}
+            assert len(visuals) == 1
+            cargo = ET.parse((ROOT/pallet.findtext('base/filename')).parent/visuals.pop())
+            single = loose_model.find('Scene/Shape')[1]
+            assert single[1].get('name') == 'canisterBeltHull', 'the belt contour must remain outside the LOD switch'
+            for visual in (single, cargo.find('Scene/TransformGroup')[0]):
+                assert visual[0].get('name') == 'labels', 'quality selection must survive distance changes'
+                lod = visual.find('TransformGroup[@lodDistance]')
+                distances = [float(d) for d in lod.get('lodDistance').split()]
+                assert distances[0] == 0 and distances == sorted(set(distances))
+                assert len(lod) == len(distances) == len({mesh.get('shapeId') for mesh in lod}) >= 2
+                assert len({mesh.get('materialIds') for mesh in lod}) == 1, 'fluid and cap must keep their colors'
+        else:
             loose_model = ET.parse(ROOT/loose.findtext('base/filename'))
             belt = loose_model.find('Scene/Shape/ReferenceNode[@name="canisterBeltHull"]')
             assert belt is not None, 'loose canister uses a dedicated belt contour reference'

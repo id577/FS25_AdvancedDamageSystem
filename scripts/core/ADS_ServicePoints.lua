@@ -69,6 +69,8 @@
 -- platform carries all of its points), bounded in that frame's own box.
 -- The blow gun's air outlet (getAirSupplyOffset) uses the red trailer supply coupling
 -- or, without one, the engine-side body side; it exists only on machines with service air.
+-- The block heater uses a root-local socket. Only the automatic position needs
+-- a client-side chassis probe. Edited positions also determine cable reach.
 -- Deep inferred points can expose a separate interaction anchor at the accessible
 -- side of the machine. On tractors with inferred axle geometry, visual checks keep
 -- their marker at the service bay and can also use the side anchor for reach.
@@ -2586,6 +2588,31 @@ function M.getFastenersBlockKey(vehicle, player, handTool)
 end
 
 -- ==========================================================
+--                   BLOCK HEATER SOCKET
+-- ==========================================================
+
+-- Both ends of the connection use this geometry. The editor and server check
+-- installation separately so removing the heater never erases a profile.
+local heaterSockets = setmetatable({}, {__mode = "k"})
+
+function M.getHeaterSocketOffset(vehicle, defaultsOnly)
+    local cached = heaterSockets[vehicle]
+    if cached == nil or cached.configurations ~= vehicle.configurations or cached.size ~= vehicle.size then
+        local base = {ADS_Cables.getVehicleClipOffset(vehicle, ADS_Config.HAND_TOOLS.MOBILE_CHARGER)}
+        cached = {base = base, configurations = vehicle.configurations, size = vehicle.size}
+        heaterSockets[vehicle] = cached
+    end
+    -- Connected visuals read this every frame. Profile saves and network
+    -- snapshots invalidate it through resetGeometryCache.
+    local offset = cached.current
+    if defaultsOnly or offset == nil then
+        offset = resolveOverride(vehicle, "electrical", "blockHeater", "socket", cached.base, defaultsOnly)
+        if not defaultsOnly then cached.current = offset end
+    end
+    return offset, offset == cached.base
+end
+
+-- ==========================================================
 --                      AIR SUPPLY OUTLET
 -- ==========================================================
 -- Where the shop blow gun connects to a machine's own compressed air
@@ -3247,6 +3274,8 @@ function M.getEditableOffset(vehicle, id)
     elseif family == "fuel" and key == "diesel" and role == "fill" then
         local _, node = ADS_FieldServiceSkid.getDieselTank(vehicle)
         if node ~= nil then return M.getFuelInteractionOffset(vehicle, node, true) end
+    elseif family == "electrical" and key == "blockHeater" and role == "socket" then
+        if ADS_VehicleProfile.hasEngineBlockHeater(vehicle) then return M.getHeaterSocketOffset(vehicle, true) end
     elseif family == "air" and key == "supply" and role == "marker" then
         return M.getAirSupplyOffset(vehicle, true)
     elseif family == "blowOut" and blowOutPointKeys[key] and role:match("^[1-9]%d*$") then
@@ -3274,12 +3303,14 @@ function M.resetGeometryCache(vehicle)
         zoneCache[vehicle] = nil
         fluidAccessCache[vehicle] = nil
         blowOutZoneCache[vehicle] = nil
+        heaterSockets[vehicle] = nil
         airSupplyCache[vehicle] = nil
         return
     end
     for key in pairs(implementGreasePoints) do implementGreasePoints[key] = nil end
     for key in pairs(implementFastenersPoints) do implementFastenersPoints[key] = nil end
     for key in pairs(blowOutZoneCache) do blowOutZoneCache[key] = nil end
+    for key in pairs(heaterSockets) do heaterSockets[key] = nil end
     for key in pairs(airSupplyCache) do airSupplyCache[key] = nil end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
     for key in pairs(exteriorAccessCache) do exteriorAccessCache[key] = nil end

@@ -478,6 +478,12 @@ local function adsUpdateHandsAction(player)
         adsJackPressTarget = nil
         return
     end
+    local shutterTitle = ADS_DailyShutters ~= nil and ADS_DailyShutters.getFocusTitle(player)
+    if shutterTitle then
+        g_inputBinding:setActionEventActive(adsChargerActionId, true)
+        g_inputBinding:setActionEventText(adsChargerActionId, shutterTitle)
+        return
+    end
     local skidPoint = adsGetSkidPoint(player)
     if skidPoint ~= nil or adsSkidPressPoint ~= nil then
         g_inputBinding:setActionEventActive(adsChargerActionId, true)
@@ -1402,8 +1408,16 @@ local function installHooks()
                     return superFunc(handTool, actionName, eventTarget, onToolPrimary, triggerUp, triggerDown,
                         triggerAlways, startActive, callbackState, ...)
                 end
+                local shutterPressed = false
                 local function onPrimary(hands, name, value, ...)
                     local player = hands:getCarryingPlayer()
+                    if value > 0 then
+                        shutterPressed = ADS_DailyShutters ~= nil and ADS_DailyShutters.useFocus(player)
+                        if shutterPressed then return end
+                    elseif shutterPressed then
+                        shutterPressed = false
+                        return
+                    end
                     if adsOnSkidPrimary(player, value) then return end
                     if adsCaseOwnsPrimary(player) then
                         if value <= 0 then

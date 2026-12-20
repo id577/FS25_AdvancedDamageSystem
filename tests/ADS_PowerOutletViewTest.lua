@@ -1,6 +1,7 @@
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_Cables.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/items/ADS_PowerOutletView.lua")
 local M = ADS_PowerOutletView
 
@@ -35,6 +36,7 @@ getCamera = function() return camera end
 
 local created, deleted = {}, {}
 ADS_Cables = {
+    getVehicleClipOffset = ADS_Cables.getVehicleClipOffset,
     getVehicleClipPoint = ADS_Cables.getVehicleClipPoint,
     KIND = { ROPE = "rope" },
     createCable = function(options)
@@ -109,11 +111,44 @@ M.update(16)
 near(cable.getEnd(), 10)
 assert(reads == 1, "one chassis probe per connection, even while the vehicle moves")
 
+local socket = {-0.1, 1.2, 0.5}
+local resolutions = 0
+ADS_ServicePointOverrides = {
+    pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
+    resolve = function(_, id, base)
+        assert(id == "electrical/blockHeater/socket")
+        resolutions = resolutions + 1
+        return socket or base
+    end
+}
+ADS_ServicePoints.resetGeometryCache(vehicle)
+for _ = 1, 60 do M.update(16) end
+near(spec.endPlug.x, 9 - 0.1 - 0.044)
+near(spec.endPlug.y, 1.2)
+near(spec.endPlug.z, 0.5)
+near(spec.endPlug.direction[1], -1)
+near(spec.endPlug.up[2], 1)
+assert(reads == 1 and resolutions == 1 and #created == 1, "reuse the cable and socket without probing")
+socket = {0.9, 1, 2}
+ADS_ServicePoints.resetGeometryCache(vehicle)
+M.update(16)
+near(spec.endPlug.z, 2 + 0.044)
+near(spec.endPlug.direction[3], 1)
+socket = nil
+ADS_ServicePoints.resetGeometryCache(vehicle)
+M.update(16)
+near(spec.endPlug.y, 0.55 - 0.044)
+near(spec.endPlug.direction[2], -1)
+assert(reads == 2 and #created == 1, "restoring defaults reprobes the chassis once")
+
+vehicle.rootNode.deleted = true
+M.update(16)
+assert(not spec.endPlug.visible and deleted[cable], "release the visual if the vehicle node disappears")
 spec.vehicle = nil
 M.refresh(outlet)
 M.update(16)
 assert(deleted[cable] and not spec.endPlug.visible and not spec.plug.visible and spec.lid.rx == 0)
-assert(reads == 1, "idle outlets do not recheck vehicle positions")
+assert(reads == 2, "idle outlets do not recheck vehicle positions")
 
 -- A socket marker can draw the cable even if the optional meshes are absent.
 spec = { node = node(7), holder = player }

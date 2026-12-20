@@ -37,6 +37,10 @@
                     <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface7"/></RoundCorner>
                     <RoundCorner profile="adsPeFilterMark" id="filterMark7"/>
                 </Button>
+                <Button profile="adsPeFilter" id="filter8" position="225px 2px" onClick="onFilterClick">
+                    <RoundCorner profile="adsPeFilterBorder"><RoundCorner profile="adsPeFilterSurface" id="filterSurface8"/></RoundCorner>
+                    <RoundCorner profile="adsPeFilterMark" id="filterMark8"/>
+                </Button>
             </GuiElement>
 
             <GuiElement profile="adsPePointsHeader" id="pointsHeader">

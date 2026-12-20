@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.1.0</version>
+    <version>0.13.2.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,12 +12,19 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.13.2.0:
+- Added the IVECO Daily 4x4 mobile workshop with a full set of service equipment and customizable colors for its modules. Base price: 124,900.
+- Added a dedicated restocking menu for the IVECO and portable service station at dealers and farm workshops, providing a third way to replenish supplies.
+- All mod models received another optimization pass and visual changes for greater realism.
+- Expanded workshop tuning: factory hydraulic auto-throttle and air outlets can be switched on or off, and selected upgrades can be removed or replaced.
+- Adjusted loader lift limits to prevent premature relief valve operation with loaded tools.
+
 Changelog 0.13.1.0:
 - Reworked diesel cold starts and added model-specific glow plugs or intake heaters. Temperature, wear, faults and battery condition affect starting; preheating and residual heat help in the cold.
 - Added an electric engine block heater and placeable power outlets.
-- The field service station now supports dismantling, installing and repairing components that previously required a mobile workshop. Its model has been updated.
+- The field service station now supports dismantling, installing and repairing components that previously required a mobile workshop. The redesigned station has clearer labels and striped safety markings. Adjusted the fit of the filler necks, hose mounts and charger panel. It weighs 450 kg empty, plus the weight of the fluids. Tie-down straps pass through the frame beneath the work deck. Adjusted the runner collision bounds to clear the rear strap on the Pickup 2017.
 - Improved vehicle summary and dashboard status displays.
-- Fixed Tri-Wall pallet collisions and power post placement on some solid surfaces.
+- Fixed parts pallet collisions and power post placement on some solid surfaces.
 - Fixed drain hose spills that could only be washed away after reconnecting in multiplayer.
 
 Changelog 0.13.0.3:
@@ -25,7 +32,7 @@ Changelog 0.13.0.3:
 - Added wear, failures, lubrication, inspections and repairs for seed drills, planters, seed kits and front hoppers. Working conditions and material supply affect operation.
 - Added the ADS Test Lab for hosts and admins to inspect live readings, edit components and consumables, and test effects.
 - The 3D service point editor now saves all editable points, including lubrication points.
-- Added the ADS Tri-Wall Parts Pallet with optional automatic loading and packaged shop pickup. Workshops can use parts from nearby pallets. (Thanks to @Vlandarr)
+- Added the ADS Field Service Parts Pallet with optional automatic loading and packaged shop pickup. Workshops can use parts from nearby pallets. (Thanks to @Vlandarr)
 - The mobile field service station now appears on the map and can be reset or sold from the Vehicles menu.
 - Added color options for the DP-18 drain pan and support for Unlimited Color Configurations on ADS equipment and tools.
 - The HUD now shows the throttle limit and warns when a 0% limit blocks acceleration or cruise control.
@@ -328,12 +335,19 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.2.0:
+- Mobile Werkstatt IVECO Daily 4x4 mit vollständiger Serviceausrüstung und Farbwahl für verschiedene Module hinzugefügt. Grundpreis: 124.900.
+- Ein eigenes Menü zum Auffüllen der Vorräte des IVECO und der mobilen Servicestation beim Händler oder in der Hofwerkstatt hinzugefügt. Es bietet eine dritte Möglichkeit zur Versorgung.
+- Alle Modelle des Mods wurden erneut optimiert und für mehr Realismus optisch überarbeitet.
+- Werkstatt-Tuning erweitert: Werkseitiges Hydraulik-Autogas und Druckluftanschlüsse lassen sich ein- und ausschalten; ausgewählte Nachrüstungen können entfernt oder ersetzt werden.
+- Hubgrenzen von Ladern angepasst, damit das Druckbegrenzungsventil bei beladenen Werkzeugen nicht zu früh öffnet.
+
 Changelog 0.13.1.0:
 - Kaltstarts von Dieselmotoren überarbeitet und modellabhängige Glühkerzen oder Ansaugluftheizungen hinzugefügt. Temperatur, Verschleiß, Defekte und Batteriezustand beeinflussen den Start; Vorglühen und Restwärme helfen bei Kälte.
 - Elektrische Motorvorwärmung und platzierbare Steckdosen hinzugefügt.
-- An der Feldservicestation lassen sich nun Bauteile ausbauen, einbauen und reparieren, für die zuvor eine mobile Werkstatt nötig war. Das Modell wurde aktualisiert.
+- An der Feldservicestation lassen sich nun Bauteile ausbauen, einbauen und reparieren, für die zuvor eine mobile Werkstatt nötig war. Die überarbeitete Station hat besser lesbare Beschriftungen und durchgehende Warnstreifen. Die Einfüllstutzen, Schlauchhalter und das Bedienfeld des Ladegeräts sitzen jetzt passgenau. Sie wiegt leer 450 kg. Das Gewicht der Flüssigkeiten kommt hinzu. Spanngurte verlaufen durch den Rahmen unter der Arbeitsplattform. Die Kollisionsflächen der Kufen wurden angepasst, damit der hintere Spanngurt des Pickup 2017 Platz hat.
 - Fahrzeugübersicht und Statusanzeige im Armaturenbrett verbessert.
-- Kollision der Tri-Wall-Palette und Platzierung von Steckdosensäulen auf einigen festen Oberflächen korrigiert.
+- Kollision der Teilepalette und Platzierung von Steckdosensäulen auf einigen festen Oberflächen korrigiert.
 - Flecken vom Ablassen per Schlauch lassen sich im Mehrspielermodus jetzt ohne erneutes Verbinden abwaschen.
 
 Changelog 0.13.0.3:
@@ -341,7 +355,7 @@ Changelog 0.13.0.3:
 - Sämaschinen, Einzelkornsämaschinen, Säkits und Fronttanks unterstützen jetzt Verschleiß, Ausfälle, Schmierung, Inspektionen und Reparaturen. Einsatzbedingungen und Materialversorgung beeinflussen den Betrieb.
 - Im neuen ADS-Testlabor können Hosts und Administratoren Live-Messwerte prüfen, Bauteile und Verbrauchsmaterialien bearbeiten und Effekte testen.
 - Der 3D-Editor für Wartungspunkte speichert jetzt alle bearbeitbaren Punkte, einschließlich der Schmierstellen.
-- Die neue ADS Tri-Wall-Ersatzteilpalette bietet optionales automatisches Beladen und verpackte Abholung beim Händler. Werkstätten können Teile von Paletten in der Nähe verwenden. (Danke an @Vlandarr)
+- Die neue ADS Field Service Teilepalette bietet optionales automatisches Beladen und verpackte Abholung beim Händler. Werkstätten können Teile von Paletten in der Nähe verwenden. (Danke an @Vlandarr)
 - Die mobile Servicestation erscheint jetzt auf der Karte und kann im Fahrzeugmenü zurückgesetzt oder verkauft werden.
 - Farbwahl für die DP-18-Auffangwanne und Unterstützung für Unlimited Color Configurations bei ADS-Geräten und Werkzeugen hinzugefügt.
 - Das HUD zeigt jetzt die Gasbegrenzung an und warnt, wenn 0 % das Beschleunigen oder den Tempomaten blockieren.
@@ -637,12 +651,19 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.13.2.0:
+- Ajout de l’atelier mobile IVECO Daily 4x4 avec un équipement complet d’entretien et des couleurs personnalisables pour ses modules. Prix de base : 124 900.
+- Ajout d’un menu dédié au réapprovisionnement de l’IVECO et de la station de service portable chez le concessionnaire ou à l’atelier de la ferme : une troisième méthode pour refaire les stocks.
+- Tous les modèles du mod ont bénéficié d’une nouvelle optimisation et de modifications visuelles pour plus de réalisme.
+- Réglages d’atelier étendus : activation ou désactivation de l’accélérateur hydraulique automatique et de la prise d’air d’origine, et retrait ou remplacement de certaines améliorations.
+- Ajustement des limites de levage pour éviter l’ouverture prématurée du limiteur de pression avec un outil chargé.
+
 Changelog 0.13.1.0:
 - Refonte des démarrages à froid diesel et ajout de bougies ou d’une grille chauffante selon le modèle. La température, l’usure, les pannes et l’état de la batterie influencent le démarrage ; le préchauffage et la chaleur résiduelle facilitent les démarrages à froid.
 - Ajout d’un chauffe-moteur électrique et de prises électriques à placer.
-- La station de service permet désormais de démonter, monter et réparer les composants qui nécessitaient auparavant un atelier mobile. Son modèle a été actualisé.
+- La station de service permet désormais de démonter, monter et réparer les composants qui nécessitaient auparavant un atelier mobile. Les inscriptions de la station sont plus lisibles et les bandes de signalisation couvrent toute la largeur des plaques. Les goulottes de remplissage, les supports de tuyaux et le panneau du chargeur ont été réalignés. La station pèse 450 kg à vide, auxquels s’ajoute la masse des fluides. Les sangles passent dans le châssis sous la plateforme. Les zones de collision des patins ont été ajustées pour laisser passer la sangle arrière du Pickup 2017.
 - Amélioration du récapitulatif du véhicule et des messages du tableau de bord.
-- Correction des collisions de la palette Tri-Wall et du placement des bornes électriques sur certaines surfaces solides.
+- Correction des collisions de la palette de pièces et du placement des bornes électriques sur certaines surfaces solides.
 - En multijoueur, les taches laissées par le tuyau de vidange peuvent désormais être nettoyées sans se reconnecter.
 
 Changelog 0.13.0.3:
@@ -650,7 +671,7 @@ Changelog 0.13.0.3:
 - Les semoirs, semoirs monograines, kits de semis et trémies frontales bénéficient désormais du suivi de l'usure, des pannes, du graissage, des inspections et des réparations. Les conditions de travail et l'approvisionnement influencent leur fonctionnement.
 - Le nouveau laboratoire de test ADS permet aux hôtes et administrateurs de consulter les mesures en direct, de modifier les composants et les consommables et de tester les effets.
 - L’éditeur 3D de points d’entretien enregistre désormais tous les points modifiables, y compris les points de graissage.
-- Ajout de la palette de pièces ADS Tri-Wall avec chargement automatique facultatif et retrait de commandes emballées au magasin. Les ateliers peuvent utiliser les pièces des palettes à proximité. (Merci à @Vlandarr)
+- Ajout de la palette de pièces ADS Field Service avec chargement automatique facultatif et retrait de commandes emballées au magasin. Les ateliers peuvent utiliser les pièces des palettes à proximité. (Merci à @Vlandarr)
 - La station de service mobile apparaît désormais sur la carte et peut être réinitialisée ou vendue depuis le menu des véhicules.
 - Ajout du choix de couleur pour le bac de vidange DP-18 et de la compatibilité avec Unlimited Color Configurations pour les équipements et outils ADS.
 - Le HUD affiche désormais la limite d'accélération et signale quand une limite de 0 % empêche d'accélérer ou d'utiliser le régulateur de vitesse.
@@ -960,6 +981,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <template name="ADS_EQUIPMENT_OCHRE" colorScale="0.360 0.237 0.066"/>
         <template name="ADS_EQUIPMENT_IVORY" colorScale="0.590 0.553 0.470"/>
     </materialTemplates>
+    <brands>
+        <brand name="ADS_IVECO_DAILY" title="IVECO" image="images/pictures/brands/ivecoDailyLogo.dds"/>
+    </brands>
     <storeCategories>
         <!-- ADS_Canisters inherits the section type from the native PALLETS category. -->
         <storeCategory name="adsVehicleMaintenance" title="$l10n_ads_shop_category_maintenance" image="images/pictures/store/toolBox.dds" insertAfter="pallets"/>
@@ -1005,6 +1029,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCablesSkid.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/fieldServiceSkid.xml"/>
         <storeItem xmlFilename="objects/serviceCart/serviceCart.xml"/>
+        <storeItem xmlFilename="objects/ivecoDaily/daily.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunMotorOil.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunUtto.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunHydraulic.xml"/>
@@ -1112,10 +1137,17 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <specialization name="adsToolCase" className="ADS_ToolCase" filename="scripts/items/ADS_ToolCase.lua"/>
         <specialization name="adsMobileCharger" className="ADS_MobileCharger" filename="scripts/items/ADS_MobileCharger.lua"/>
         <specialization name="adsTractorJack" className="ADS_TractorJack" filename="scripts/items/ADS_TractorJack.lua"/>
+        <specialization name="adsDailyShutters" className="ADS_DailyShutters" filename="scripts/items/ADS_DailyShutters.lua"/>
         <specialization name="adsFieldServiceSkid" className="ADS_FieldServiceSkid" filename="scripts/items/ADS_FieldServiceSkid.lua"/>
         <specialization name="adsTriWallPallet" className="ADS_TriWallPallet" filename="scripts/items/ADS_TriWallPallet.lua"/>
     </specializations>
     <vehicleTypes>
+        <type name="adsDailyService" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="car">
+            <specialization name="adsDailyShutters"/>
+            <!-- The car parent already provides handToolHolders. -->
+            <specialization name="adsFieldServiceSkid"/>
+            <specialization name="adsServiceMaterial"/>
+        </type>
         <type name="adsFieldServiceSkid" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="handToolHolders"/>
             <specialization name="adsFieldServiceSkid"/>
@@ -1202,6 +1234,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <action name="ADS_ITEM_DESTROY" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_ITEM_HANDOVER" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_SKID_REFILL_FROM_BARREL" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
+        <action name="ADS_STATION_REFILL" category="ONFOOT" axisType="HALF" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_RADIATOR_FAN_REVERSAL" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
@@ -1234,6 +1267,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         </actionBinding>
         <actionBinding action="ADS_SKID_REFILL_FROM_BARREL">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lshift KEY_r"/>
+        </actionBinding>
+        <actionBinding action="ADS_STATION_REFILL">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_lshift KEY_b"/>
         </actionBinding>
         <actionBinding action="ADS_FULL_THROTTLE">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lctrl"/>

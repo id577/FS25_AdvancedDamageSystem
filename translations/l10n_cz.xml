@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="Koupit díly (%d ks) za %s? Budou doručeny do obchodu."/>
         <text name="ads_parts_confirm_vehicle" text="Koupit díly (%d ks) za %s? Budou doručeny k vozidlu."/>
         <text name="ads_parts_confirm_workshop" text="Koupit díly (%d ks) za %s? Budou doručeny do dílny „%s“."/>
-        <text name="ads_parts_confirm_packaged" text="Koupit %d dílů za %s? Budou v obchodě zabaleny do palety s trojvrstvým kartonem."/>
+        <text name="ads_parts_confirm_packaged" text="Koupit %d dílů za %s? Budou v obchodě zabaleny do palety."/>
         <text name="ads_parts_delivered" text="Díly (%d ks) byly doručeny na výdejní místo obchodu."/>
         <text name="ads_parts_delivery" text="Doručení"/>
         <text name="ads_parts_delivery_store" text="Osobní odběr v obchodě"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Kurýr přiveze díly do dílny, nejvýše %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d dílů bylo doručeno k vozidlu."/>
         <text name="ads_parts_delivered_workshop" text="%d dílů bylo doručeno do dílny „%s“."/>
-        <text name="ads_parts_delivered_packaged" text="%d dílů čeká zabalených v paletě s trojvrstvým kartonem na výdejním místě obchodu."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d dílů čeká nezabalených na výdejním místě obchodu: paletu s trojvrstvým kartonem se nepodařilo připravit. Poplatek za balení %s byl vrácen."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d dílů čeká na výdejním místě obchodu: %d zabalených v paletách s trojvrstvým kartonem, %d nezabalených. Poplatek za balení %s za palety, které se nepodařilo připravit, byl vrácen."/>
+        <text name="ads_parts_delivered_packaged" text="%d dílů čeká zabalených v paletě na výdejním místě obchodu."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d dílů čeká nezabalených na výdejním místě obchodu: paletu se nepodařilo připravit. Poplatek za balení %s byl vrácen."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d dílů čeká na výdejním místě obchodu: %d zabalených v paletách, %d nezabalených. Poplatek za balení %s za palety, které se nepodařilo připravit, byl vrácen."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d z %d dílů nebylo možné doručit, vráceno bylo %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Toto místo doručení není dostupné."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Doručení zahrnuje nejvýše %d dílů."/>
         <text name="ads_parts_error_deliveryNoSpace" text="V místě doručení není volné místo. Uvolněte prostor nebo zvolte osobní odběr."/>
         <text name="ads_parts_error_storeNoSpace" text="Na výdejním místě obchodu není volné místo. Uvolněte prostor, snižte počet dílů nebo zvolte doručení."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="Na výdejním místě obchodu není volné místo pro palety s trojvrstvým kartonem. Uvolněte prostor nebo zvolte jiný způsob doručení."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Na výdejním místě obchodu není volné místo pro palety. Uvolněte prostor nebo zvolte jiný způsob doručení."/>
         <text name="ads_parts_error_emptyOrder" text="Objednávka je prázdná."/>
         <text name="ads_parts_error_orderTooLarge" text="Nejvýše %d dílů v jedné objednávce."/>
         <text name="ads_parts_error_invalidOrder" text="Objednávka obsahuje díly, které pro toto vozidlo nelze koupit."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rychlost Úbytku Maziva"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Upravuje úbytek maziva ve všech čtyřech bodech při běžícím motoru. Při 200 % mazivo vydrží polovinu času, při 50 % dvojnásobek. Při vypnutém motoru se úbytek řídí herním kalendářem."/>
         <text name="ads_fieldInspectionDuration_label" text="Čas na jeden kontrolní bod"/>
@@ -2174,6 +2174,60 @@
         <text name="ads_mobile_charger_function" text="Pojízdná nabíječka baterií se startovacím zařízením"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Přenosný kufr s osmi univerzálními přihrádkami na nástroje a servisní potřeby"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Open shutter"/>
+        <text name="ads_daily_shutter_close" text="Close shutter"/>
+        <text name="ads_daily_shutter_busy" text="Return the equipment first"/>
+        <text name="ads_daily_function" text="Mobile workshop with a service crane, fluid dispensers, compressed air, battery charger and tool lockers. Open the shutters on foot. The crane and work light switches sit below the wide shutter ahead of the rear wheel. Each side locker holds 12 items."/>
+        <text name="input_ADS_STATION_REFILL" text="Doplnit zásoby"/>
+        <text name="ads_station_refill_title" text="Doplnit zásoby"/>
+        <text name="ads_station_refill_fluid" text="Kapalina"/>
+        <text name="ads_station_refill_grade" text="Značka"/>
+        <text name="ads_station_refill_rate" text="Cena/l"/>
+        <text name="ads_station_refill_level" text="V nádrži"/>
+        <text name="ads_station_refill_add" text="Dolít, l"/>
+        <text name="ads_station_refill_cost" text="Cena"/>
+        <text name="ads_station_refill_all" text="Doplnit vše"/>
+        <text name="ads_station_refill_total" text="Celkem"/>
+        <text name="ads_station_refill_buy" text="Doplnit"/>
+        <text name="ads_station_refill_hint" text="Příplatek za doplnění: %d%%. Značku lze změnit pouze tehdy, když je nádrž prázdná."/>
+        <text name="ads_station_refill_failed" text="Stanici se nepodařilo doplnit. Zkontrolujte hladiny kapalin, přístup do dílny a stav účtu farmy."/>
+        <text name="ads_station_refill_done" text="Stanice byla doplněna za %s."/>
+        <text name="ads_station_refill_confirm" text="Doplnit stanici za %s?"/>
         <text name="ads_field_service_skid_name" text="Mobilní servisní stanice ADS"/>
         <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy. Přijímá také použitý olej a chladicí kapalinu. Při stání slouží stanice jako mobilní dílna v okruhu 20 m. Lehký jeřáb rozložte jen pro zvedání dílů."/>
         <text name="ads_service_cart_name" text="Servisní vozík ADS"/>
@@ -2183,7 +2237,7 @@
         <text name="ads_service_cart_drawer_open" text="Otevřít zásuvku"/>
         <text name="ads_service_cart_drawer_close" text="Zavřít zásuvku"/>
         <text name="ads_field_service_skid_locker_store" text="Uložit do skříňky stanice (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="Paleta na díly ADS (trojvrstvý karton)"/>
+        <text name="ads_triwall_pallet_name" text="Paleta na díly ADS Field Service"/>
         <text name="ads_triwall_pallet_function" text="Karton na blokové paletě se samostatnou přihrádkou na 12 míst na každé straně pro díly, filtry, baterie, kanystry (ne nářadí). Předměty položené nahoru se uloží automaticky"/>
         <text name="ads_triwall_pallet_store" text="Uložit do této strany palety (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="V paletě na díly"/>
@@ -2961,6 +3015,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Automaticky zvyšuje otáčky motoru při hydraulickém zatížení na volnoběh.&#10;Stupňovité zvýšení otáček na vyžádání, omezené při studeném oleji.&#10;U manuálních převodovek funguje jen při stání nebo se sešlápnutou spojkou."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Systém proti krádeži"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Namontovat standardní ventilátor"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Namontuje nový standardní pohon ventilátoru. Zpětný chod pro vyfoukání prachu z chladiče už nebude dostupný."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Demontovat vzduchovou sadu"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Demontuje servisní vzduchovou sadu. Ofukovací pistoli už nebude možné připojit."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Vypnout přípojku vzduchu"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Deaktivuje tovární přípojku ofukovací pistole. Brzdy fungují jako dříve."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Zapnout přípojku vzduchu"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Obnoví funkci tovární přípojky ofukovací pistole."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Vypnout automatický plyn"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Vypne automatické zvyšování otáček při zatížení hydrauliky. Vybavení zůstane namontované."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Zapnout automatický plyn"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Obnoví předchozí režim automatického plynu hydrauliky."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Demontovat ohřívač motoru"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Demontuje ohřívač bloku motoru. Předehřev motoru ze sítě už nebude možný."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Demontovat ochranu proti krádeži"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Demontuje systém proti krádeži. Vozidlo přijde o ochranu proti krádeži."/>
+        <text name="ads_ws_additional_disabled" text="Vypnuto"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Sériové nastavení"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Tovární řadicí strategie výrobce.&#10;Původní trakce v nízké rychlosti a maximální rychlost."/>
         <text name="ads_own_status_hired" text="Přijat"/>
@@ -3320,6 +3391,8 @@
         <text name="ads_pointEditor_grease" text="Grease"/>
         <text name="ads_pointEditor_air" text="Air"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_electrical" text="Elektřina"/>
+        <text name="ads_pointEditor_heaterSocket" text="Zásuvka předehřevu motoru"/>
         <text name="ads_pointEditor_checkFill" text="Check / fill"/>
         <text name="ads_pointEditor_check" text="Check"/>
         <text name="ads_pointEditor_fill" text="Fill"/>
