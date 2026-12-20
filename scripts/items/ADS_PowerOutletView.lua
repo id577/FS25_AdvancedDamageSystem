@@ -2,8 +2,8 @@
 -- and the adaptive cable. The placeable supplies optional visual I3D nodes.
 -- Cable attachment nodes point out along local +Z; endCableAttach, when used,
 -- is a child of endPlug. Nothing here changes the connection state.
--- Clicking anywhere on the vehicle seats the fitting under its center,
--- using the same chassis probe as jumper leads.
+-- A custom socket fixes the plug face at the edited coordinates. Otherwise
+-- the automatic socket follows the same chassis probe as jumper leads.
 
 ADS_PowerOutletView = ADS_PowerOutletView or {}
 local M = ADS_PowerOutletView
@@ -44,30 +44,66 @@ local function getHandPose(player)
     end
 end
 
-local function getUnderbodyPose(vehicle, visual, state)
-    local cfg = ADS_Config.HAND_TOOLS.MOBILE_CHARGER
-    local point = ADS_Cables.getVehicleClipPoint(vehicle, visual.clipPoint, cfg)
-    if point == nil then return end
-    if visual.clipPoint ~= point then
-        visual.clipPoint = point
-        -- Point the bent tail towards the outlet. Both endpoints are stationary
-        -- until the lead is released, so retain the roll in vehicle space.
-        local x, _, z = worldToLocal(vehicle.rootNode, getWorldTranslation(state.node))
-        local dx, dz = point.x - x, point.z - z
-        local distance = math.sqrt(dx * dx + dz * dz)
-        if distance < 0.001 then dx, dz, distance = 0, 1, 1 end
-        visual.upX, visual.upZ = dx / distance, dz / distance
+-- The editor shows the same contact surface as the connected plug, including
+-- the clearance used by the shared chassis probe. Never probe an edited socket.
+function M.getSocketFace(vehicle, offset, automatic)
+    if automatic then
+        local cfg = ADS_Config.HAND_TOOLS.MOBILE_CHARGER
+        local point = ADS_Cables.getVehicleClipPoint(vehicle, nil, cfg)
+        if point ~= nil then return point.x, point.y + cfg.CLIP_CLEARANCE, point.z end
     end
-    local y = point.y + cfg.CLIP_CLEARANCE - GRIP_TO_FACE_M
-    return localToWorld(vehicle.rootNode, point.x, y, point.z)
+    return offset[1], offset[2], offset[3]
 end
 
-local function alignUnderbodyPlug(plug, root, visual)
-    -- The pins face up into the chassis, with +Z pointing down. The moving
-    -- mesh remains parented to the outlet, whose rotation can be arbitrary.
+-- The editor stores position only. Choose the outward face of the vehicle
+-- bounds for a side/end socket, keeping the bent cable tail pointed down.
+local function setSocketOrientation(vehicle, visual, state, x, y, z, automatic)
+    if not automatic then
+        local size = vehicle.size or {}
+        local sx = (x - (size.widthOffset or 0)) / math.max((size.width or 2) * 0.5, 0.01)
+        local sz = (z - (size.lengthOffset or 0)) / math.max((size.length or 4) * 0.5, 0.01)
+        local sy = (y - (size.heightOffset or 0)) / math.max((size.height or 3) * 0.5, 0.01) - 1
+        if math.max(math.abs(sx), math.abs(sz)) > math.abs(sy) then
+            if math.abs(sx) >= math.abs(sz) then
+                visual.dx, visual.dy, visual.dz = sx < 0 and -1 or 1, 0, 0
+            else
+                visual.dx, visual.dy, visual.dz = 0, 0, sz < 0 and -1 or 1
+            end
+            visual.upX, visual.upY, visual.upZ = 0, 1, 0
+            return
+        end
+        visual.dy = sy > 0 and 1 or -1
+    else
+        visual.dy = -1
+    end
+    -- Vertical sockets turn the tail towards the outlet.
+    local ox, _, oz = worldToLocal(vehicle.rootNode, getWorldTranslation(state.node))
+    local dx, dz = x - ox, z - oz
+    local distance = math.sqrt(dx * dx + dz * dz)
+    if distance < 0.001 then dx, dz, distance = 0, 1, 1 end
+    visual.dx, visual.dz = 0, 0
+    visual.upX, visual.upY, visual.upZ = dx / distance, 0, dz / distance
+end
+
+local function getVehiclePose(vehicle, visual, state)
+    if not hasNode(vehicle.rootNode) then return end
+    local socket, automatic = ADS_ServicePoints.getHeaterSocketOffset(vehicle)
+    if visual.socket ~= socket then
+        local x, y, z = M.getSocketFace(vehicle, socket, automatic)
+        setSocketOrientation(vehicle, visual, state, x, y, z, automatic)
+        visual.socket = socket
+        visual.x = x + visual.dx * GRIP_TO_FACE_M
+        visual.y = y + visual.dy * GRIP_TO_FACE_M
+        visual.z = z + visual.dz * GRIP_TO_FACE_M
+    end
+    return localToWorld(vehicle.rootNode, visual.x, visual.y, visual.z)
+end
+
+local function alignVehiclePlug(plug, root, visual)
+    -- The moving mesh remains parented to the arbitrarily rotated outlet.
     local parent = getParent(plug)
-    local dx, dy, dz = localDirectionToLocal(root, parent, 0, -1, 0)
-    local ux, uy, uz = localDirectionToLocal(root, parent, visual.upX, 0, visual.upZ)
+    local dx, dy, dz = localDirectionToLocal(root, parent, visual.dx, visual.dy, visual.dz)
+    local ux, uy, uz = localDirectionToLocal(root, parent, visual.upX, visual.upY, visual.upZ)
     setDirection(plug, dx, dy, dz, ux, uy, uz)
 end
 
@@ -147,9 +183,9 @@ function M.update()
         local vehicle, holder = state.vehicle, state.holder
         local x, y, z, rotationNode
         if vehicle ~= nil and not vehicle.isDeleted then
-            x, y, z = getUnderbodyPose(vehicle, visual, state)
+            x, y, z = getVehiclePose(vehicle, visual, state)
         elseif holder ~= nil then
-            visual.clipPoint = nil
+            visual.socket = nil
             x, y, z, rotationNode = getHandPose(holder)
         end
 
@@ -158,7 +194,7 @@ function M.update()
             if visible then
                 setWorldTranslation(state.endPlug, x, y, z)
                 if vehicle ~= nil then
-                    alignUnderbodyPlug(state.endPlug, vehicle.rootNode, visual)
+                    alignVehiclePlug(state.endPlug, vehicle.rootNode, visual)
                 elseif hasNode(rotationNode) then
                     setWorldRotation(state.endPlug, getWorldRotation(rotationNode))
                 end

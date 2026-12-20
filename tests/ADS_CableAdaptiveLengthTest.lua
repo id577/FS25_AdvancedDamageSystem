@@ -28,13 +28,15 @@ link = function() end
 entityExists = function(id) return nodes[id] ~= nil end
 delete = function(id) nodes[id] = nil end
 setTranslation = function(id, x, y, z) nodes[id].position = {x, y, z} end
-setDirection = function() end
+setDirection = function(id, x, y, z, u, v, w)
+    nodes[id].axis, nodes[id].up = {x,y,z}, {u,v,w}
+end
 setVisibility = function(id, visible) nodes[id].visible = visible end
 worldToLocal = function(id, x, y, z)
     local p = nodes[id].position
     return x-p[1], y-p[2], z-p[3]
 end
-setShaderParameter = function(id, name, x, y, z) nodes[id].shader[name] = {x, y, z} end
+setShaderParameter = function(id, name, x, y, z, w) nodes[id].shader[name] = {x, y, z, w} end
 local source, target = { rootNode = 100 }, { components = { { node = 101 } } }
 local ground, probes = 0, 0
 raycastAll = function(x, y, z, _, _, _, _, callback, object)
@@ -147,7 +149,57 @@ finish = {3, 0.5, 0.7}
 M.update(16)
 assert(airHose.length > nearLength, "adaptive hose extends when the gun moves away")
 near(airHose.spans[6].bx, finish[1])
+-- Check the spring axis from the actual shader parameters, including the
+-- joints with both flexible tails during take-up and retraction.
+local gun = ADS_Config.HAND_TOOLS.AIR_GUN
+start, finish = {0, 1.054, 0}, {0, 1.15, 0.4}
+local coil = M.createCable({ kind = M.KIND.COIL, length = ADS_Config.CABLES.COIL_REST_LENGTH,
+    startLeadLength = gun.COIL_START_LEAD, endLeadLength = gun.COIL_END_LEAD,
+    getStart = function() if valid then return unpack(start) end end,
+    getEnd = function() return unpack(finish) end,
+    getStartDirection = function() return 0, 0, 1 end,
+    getEndDirection = function() return 0, -1, 0 end,
+    getFloorIgnoreObjects = function() return source, target end })
+local spring, first, last = coil.node, coil.nodes[1], coil.nodes[2]
+local allocated = nextNode
+local function checkSpring()
+    M.update(200)
+    local mesh = nodes[spring]
+    local length, h, radius, scale = unpack(mesh.shader.coilArc)
+    assert(length > 1.049 and h > 0 and h <= math.pi + 1e-8)
+    assert(radius > 0 and radius <= 0.022 and scale == 1)
+    local axis, up = mesh.axis, mesh.up
+    near(MathUtil.vector3Length(unpack(axis)), 1)
+    near(MathUtil.vector3Length(unpack(up)), 1)
+    near(axis[1]*up[1]+axis[2]*up[2]+axis[3]*up[3], 0)
+    local a, b = coil.spans[1], coil.spans[2]
+    for i, key in ipairs({"x", "y", "z"}) do
+        near(a["a"..key], start[i])
+        near(a["b"..key], mesh.position[i])
+        near(mesh.position[i]+axis[i]*length*math.sin(h)/h, b["a"..key])
+        near(b["b"..key], finish[i])
+    end
+    for i = 0, 100 do
+        local angle = h*(i/50-1)
+        local y = a.by + length/(2*h) * (axis[2]*(math.sin(angle)+math.sin(h))
+            + up[2]*(math.cos(h)-math.cos(angle)))
+        assert(y >= ground+radius+0.0045, "compressed spring clears the floor")
+    end
+    assert(nextNode == allocated)
+    return length
+end
+local short = checkSpring()
+for _, z in ipairs({0.14, 0.2, 0.85, 1.05, 2, 6, 8, 2, -1, -6, 0.4}) do
+    finish[3] = z
+    local length = checkSpring()
+    if z == 2 then assert(coil.my > 0.87 and coil.my < 0.90, "about 10 cm of sag at two metres") end
+    if z == 8 then assert(length > 7.8) end
+    if z == 0.4 then near(length, short) end
+end
+start, finish = {0, 0.2, 0}, {0.55, 0.2, 0}
+checkSpring()
 valid = false
 M.update(16)
 assert(M.getNumCables() == 0 and releases == 2, "lost endpoints remove all curves and release both assets")
+assert(not nodes[spring] and not nodes[first] and not nodes[last], "remove coil and both tails")
 print("ADS_CableAdaptiveLengthTest: PASS")

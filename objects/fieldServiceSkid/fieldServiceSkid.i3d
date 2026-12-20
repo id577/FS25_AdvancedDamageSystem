@@ -158,7 +158,7 @@
       <Shape name="powerCabinet" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="118" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="dieselReel" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="119" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       <Shape name="recoveryRack" shapeId="9" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="120" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
-      <!-- Box CPU outlines for tension belts (cabinet, tank bank, deck, locker), no physics. -->
+      <!-- CPU guides for the belt channel beneath the cabinet, tanks, reel deck and locker. No physics. -->
       <ReferenceNode name="fieldServiceSkidBeltHulls" referenceId="56" referenceRuntimeLoaded="true" nodeId="121" />
       <TransformGroup name="visuals" nodeId="125">
         <Shape name="mesh_10_0" shapeId="13" nodeId="300" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="10" />
@@ -202,6 +202,7 @@
         <Shape name="skidStowedHoseHydraulic" shapeId="802" nodeId="1178" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
         <Shape name="skidStowedHoseCoolant" shapeId="803" nodeId="1179" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
         <Shape name="skidStowedHoseDiesel" shapeId="804" nodeId="1180" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="2" />
+        <Shape name="skidDieselFillerCap" shapeId="810" nodeId="1200" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="27" />
       </TransformGroup>
       <TransformGroup name="skidLockerDoorLeft" visibility="false" nodeId="198" translation="-0.654 .872 -.933">
         <Shape name="skidLockerDoorLeft_13_0" shapeId="66" nodeId="353" clipDistance="100" castsShadows="true" receiveShadows="true" materialIds="13" />

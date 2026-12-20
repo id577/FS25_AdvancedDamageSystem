@@ -30,7 +30,7 @@ local M = ADS_VehicleProfile
 local items = {}
 g_storeManager = {getItemByXMLFilename = function(_, filename) return items[filename] end}
 local key = "basegame:data/vehicles/test/fixture.xml"
-local function makeVehicle(extra)
+local function makeVehicle(extra, storeItem)
     local motor = {peakMotorPower = 180 / 1.36, forwardGears = {{ratio = 1}}}
     local vehicle = {
         configFileName = "data/vehicles/test/fixture.xml", configurations = {motor = 1, design = 1},
@@ -46,7 +46,7 @@ local function makeVehicle(extra)
         isServer = false
     }
     for field, value in pairs(extra or {}) do vehicle[field] = value end
-    items[vehicle.configFileName] = {categoryName = "tractorsM", specs = {
+    items[vehicle.configFileName] = storeItem or {categoryName = "tractorsM", specs = {
         year = 2010, weight = 8000, power = 180, transmission = {"Manual", "Automatic"}
     }}
     M.initializeState(vehicle)
@@ -70,9 +70,19 @@ local reviewedMotorDrives = {
     ["basegame:data/vehicles/samsonAgro/us235/us235.xml"] = true,
     ["basegame:data/vehicles/jenz/cobraHybrid/cobraHybrid.xml"] = true
 }
+local dailyPath = "C:/Mods/FS25_AdvancedDamageSystem/objects/ivecoDaily/daily.xml"
+local dailyKey = M.getCatalogKey({configFileName = dailyPath})
 for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
     for group in pairs(entry.features or {}) do
-        if group == "servicePoints" then
+        if identity:lower() == dailyKey and group == "year" then
+            equal(M.validateFeature(group, entry.features[group]), true, "valid Daily year")
+        elseif identity:lower() == dailyKey then
+            for field, expected in pairs(entry.features[group]) do
+                local path = group .. "." .. field
+                equal(M.validateFeature(path, expected), true, "valid Daily feature " .. path)
+                equal(M.getObjectCatalogValue({configFileName = dailyPath}, path), expected, "Daily " .. path)
+            end
+        elseif group == "servicePoints" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
             for point in pairs(entry.features.servicePoints) do
                 local value = M.getObjectCatalogValue(object, "servicePoints." .. point)
@@ -441,6 +451,33 @@ local vanillaWithoutAir = makeVehicle({
 hasAir, airSource = M.getHasAirCompressor(vanillaWithoutAir)
 equal(hasAir, false, "explicit catalog false overrides a supply coupling")
 equal(airSource, "catalog:vehicle", "catalog air provenance")
+do
+    local originalBrandManager = g_brandManager
+    g_brandManager = {getBrandByIndex = function() return {name = "ADS_IVECO_DAILY"} end}
+    local daily = makeVehicle({
+        configFileName = dailyPath, type = {name = "FS25_AdvancedDamageSystem.adsDailyService"},
+        spec_attacherJoints = {}, getTotalMass = function() return 4.3 end
+    }, {categoryName = "cars", specs = {weight = 4300, power = 180, transmission = {"HI-MATIC"}}})
+    g_brandManager = originalBrandManager
+    equal(daily.spec_AdvancedDamageSystem.year, 2024, "Daily year without Vehicle Years")
+    equal(daily.spec_AdvancedDamageSystem.reliability, 1.10, "Daily reliability")
+    equal(daily.spec_AdvancedDamageSystem.maintainability, 0.95, "Daily maintainability")
+    local rel, maint = M.getBrandReliability(nil, {xmlFilename = dailyPath, brandNameRaw = "ADS_IVECO_DAILY"})
+    equal(rel, 1.10, "Daily shop reliability")
+    equal(maint, 0.95, "Daily shop maintainability")
+    equal(M.getTransmissionType(daily), "automatic", "Daily transmission independent of locale")
+    equal(M.getEngineFuelType(daily), "diesel", "Daily engine fuel")
+    equal(caps(daily).hasTurbocharger, true, "Daily VGT")
+    equal(caps(daily).hasFrontDrivenAxle, true, "Daily permanent AWD")
+    equal(M.getHasAirCompressor(daily), false, "workshop blower is separate")
+    local ids = componentIds(daily)
+    equal(contains(ids, "torqueConverter"), true, "Daily torque converter")
+    equal(contains(ids, "automaticGearSet"), true, "Daily automatic gear set")
+    equal(contains(ids, "mainHydraulicPump"), false, "no tractor hydraulic circuit")
+    local fluids = daily.spec_AdvancedDamageSystem.fluidCapacities
+    equal(fluids.motorOilLiters, 7.7, "Daily engine oil")
+    equal(fluids.transmissionHydraulicOilLiters, 9.5, "Daily transmission")
+end
 local baseCapacities = baseline.spec_AdvancedDamageSystem.fluidCapacities
 local baseGrade = M.getConsumableGrade(baseline, "airFilter")
 local baseComponents = table.concat(componentIds(baseline), ",")

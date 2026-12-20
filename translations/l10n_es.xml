@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="¿Comprar %d recambios por %s? Se entregarán en la tienda."/>
         <text name="ads_parts_confirm_vehicle" text="¿Comprar %d recambios por %s? Se entregarán junto al vehículo."/>
         <text name="ads_parts_confirm_workshop" text="¿Comprar %d recambios por %s? Se entregarán en el taller &quot;%s&quot;."/>
-        <text name="ads_parts_confirm_packaged" text="¿Comprar %d piezas por %s? Se embalarán en un palé de triple canal en la tienda."/>
+        <text name="ads_parts_confirm_packaged" text="¿Comprar %d piezas por %s? Se embalarán en un palé en la tienda."/>
         <text name="ads_parts_delivered" text="Se han entregado %d recambios en el punto de entrega de la tienda."/>
         <text name="ads_parts_delivery" text="Entrega"/>
         <text name="ads_parts_delivery_store" text="Recogida en la tienda"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Un mensajero lleva las piezas al taller, %d como máximo."/>
         <text name="ads_parts_delivered_vehicle" text="%d piezas se han entregado junto al vehículo."/>
         <text name="ads_parts_delivered_workshop" text="%d piezas se han entregado en el taller «%s»."/>
-        <text name="ads_parts_delivered_packaged" text="%d piezas esperan en el punto de entrega de la tienda, embaladas en un palé de triple canal."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d piezas esperan sin embalar en el punto de entrega de la tienda: no se pudo preparar el palé de triple canal. Se ha reembolsado la tarifa de embalaje de %s."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d piezas esperan en el punto de entrega de la tienda: %d embaladas en palés de triple canal, %d sin embalar. Se ha reembolsado la tarifa de embalaje de %s de los palés que no se pudieron preparar."/>
+        <text name="ads_parts_delivered_packaged" text="%d piezas esperan en el punto de entrega de la tienda, embaladas en un palé."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d piezas esperan sin embalar en el punto de entrega de la tienda: no se pudo preparar el palé. Se ha reembolsado la tarifa de embalaje de %s."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d piezas esperan en el punto de entrega de la tienda: %d embaladas en palés, %d sin embalar. Se ha reembolsado la tarifa de embalaje de %s de los palés que no se pudieron preparar."/>
         <text name="ads_parts_delivered_packaged_failed" text="No se pudieron entregar %d de %d piezas y se han reembolsado %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Este lugar de entrega no está disponible."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Una entrega admite como máximo %d piezas."/>
         <text name="ads_parts_error_deliveryNoSpace" text="No hay espacio libre en el lugar de entrega. Despeja la zona o elige la recogida en la tienda."/>
         <text name="ads_parts_error_storeNoSpace" text="No hay espacio libre en el punto de entrega de la tienda. Despeja la zona, reduce el pedido o elige envío por mensajería."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="No hay espacio libre en el punto de entrega de la tienda para los palés de triple canal. Despeja la zona o elige otra opción de entrega."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="No hay espacio libre en el punto de entrega de la tienda para los palés. Despeja la zona o elige otra opción de entrega."/>
         <text name="ads_parts_error_emptyOrder" text="El pedido está vacío."/>
         <text name="ads_parts_error_orderTooLarge" text="Como máximo %d piezas por pedido."/>
         <text name="ads_parts_error_invalidOrder" text="El pedido contiene piezas no disponibles para este vehículo."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Tasa de Consumo de Grasa"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Ajusta el consumo de grasa en los cuatro puntos con el motor en marcha. Al 200 %, la grasa dura la mitad; al 50 %, el doble. Con el motor apagado, la pérdida de grasa sigue el calendario del juego."/>
         <text name="ads_fieldInspectionDuration_label" text="Tiempo por punto de inspección"/>
@@ -2174,10 +2174,64 @@
         <text name="ads_mobile_charger_function" text="Cargador de baterías con arrancador, sobre ruedas"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Maletín portátil con ocho espacios para herramientas y artículos de mantenimiento"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Open shutter"/>
+        <text name="ads_daily_shutter_close" text="Close shutter"/>
+        <text name="ads_daily_shutter_busy" text="Return the equipment first"/>
+        <text name="ads_daily_function" text="Mobile workshop with a service crane, fluid dispensers, compressed air, battery charger and tool lockers. Open the shutters on foot. The crane and work light switches sit below the wide shutter ahead of the rear wheel. Each side locker holds 12 items."/>
+        <text name="input_ADS_STATION_REFILL" text="Reponer líquidos"/>
+        <text name="ads_station_refill_title" text="Reponer líquidos"/>
+        <text name="ads_station_refill_fluid" text="Líquido"/>
+        <text name="ads_station_refill_grade" text="Marca"/>
+        <text name="ads_station_refill_rate" text="Precio/l"/>
+        <text name="ads_station_refill_level" text="En el depósito"/>
+        <text name="ads_station_refill_add" text="Añadir, l"/>
+        <text name="ads_station_refill_cost" text="Coste"/>
+        <text name="ads_station_refill_all" text="Llenar todo"/>
+        <text name="ads_station_refill_total" text="Total"/>
+        <text name="ads_station_refill_buy" text="Repostar"/>
+        <text name="ads_station_refill_hint" text="Recargo por repostaje: %d%%. Solo se puede cambiar de marca con el depósito vacío."/>
+        <text name="ads_station_refill_failed" text="No se pudo repostar la estación. Comprueba los niveles, el acceso al taller y el saldo de la granja."/>
+        <text name="ads_station_refill_done" text="Se ha repuesto la estación por %s."/>
+        <text name="ads_station_refill_confirm" text="¿Repostar la estación por %s?"/>
         <text name="ads_field_service_skid_name" text="Estación de servicio móvil ADS"/>
         <text name="ads_field_service_skid_function" text="Estación portátil para rellenar fluidos, repostar diésel, limpiar con aire y cargar baterías. Se puede sujetar con correas para el transporte. También recoge aceite y refrigerante usados. Con el vehículo parado, la estación sirve de taller móvil en un radio de 20 m. Despliega la grúa ligera solo para levantar piezas."/>
         <text name="ads_field_service_skid_locker_store" text="Guardar en el armario de la estación (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="Palé de recambios de triple canal ADS"/>
+        <text name="ads_triwall_pallet_name" text="Palé de recambios ADS Field Service"/>
         <text name="ads_triwall_pallet_function" text="Caja de cartón sobre palé de tacos con un compartimento independiente de 12 huecos a cada lado para recambios, filtros, baterías, bidones (sin herramientas). Los objetos que se dejan encima se guardan automáticamente"/>
         <text name="ads_triwall_pallet_store" text="Guardar en este lado del palé (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="En el palé de recambios"/>
@@ -2955,6 +3009,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Aumenta automáticamente las RPM del motor bajo carga hidráulica al trabajar al ralentí.&#10;Aumento escalonado de RPM bajo demanda, limitado con aceite frío.&#10;En cajas manuales, solo funciona detenido o con el embrague pisado."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Sistema antirrobo"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Instalar ventilador estándar"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Instala un accionamiento nuevo de tipo estándar. El ventilador ya no puede invertir el giro para expulsar el polvo del radiador."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Retirar kit de aire"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Retira el kit de aire de servicio. Ya no se puede conectar la pistola de soplado."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Desactivar toma de aire"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Desactiva la toma de fábrica de la pistola de soplado. Los frenos siguen funcionando como antes."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Activar toma de aire"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Restablece la toma de fábrica de la pistola de soplado."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Desactivar aceleración auto."/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Desactiva el aumento automático del régimen bajo carga hidráulica. El equipo permanece instalado."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Activar aceleración auto."/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Restablece el modo anterior de aceleración automática hidráulica."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Retirar calentador de motor"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Retira el calentador del bloque motor. Ya no se puede precalentar el motor desde la red eléctrica."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Retirar sistema antirrobo"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Retira el sistema antirrobo. El vehículo pierde la protección contra robos."/>
+        <text name="ads_ws_additional_disabled" text="Desactivado"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Ajustes de serie"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Estrategia de cambio de fábrica del fabricante.&#10;Tracción original a baja velocidad y velocidad máxima."/>
         <text name="ads_own_status_hired" text="Hired"/>
@@ -3314,6 +3385,8 @@
         <text name="ads_pointEditor_grease" text="Grease"/>
         <text name="ads_pointEditor_air" text="Air"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_electrical" text="Electricidad"/>
+        <text name="ads_pointEditor_heaterSocket" text="Toma del calentador de motor"/>
         <text name="ads_pointEditor_checkFill" text="Check / fill"/>
         <text name="ads_pointEditor_check" text="Check"/>
         <text name="ads_pointEditor_fill" text="Fill"/>

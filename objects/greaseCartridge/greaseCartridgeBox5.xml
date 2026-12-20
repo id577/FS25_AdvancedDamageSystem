@@ -18,7 +18,7 @@
         <specs>
             <fillTypes>ADS_GREASE_LIZARD ADS_GREASE_ORIGINAL ADS_GREASE_PREMIUM</fillTypes>
         </specs>
-        <image>images/pictures/store/greaseCartridgeSet.dds</image>
+        <image>images/pictures/store/greaseCartridgeBox5.dds</image>
         <price>63</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

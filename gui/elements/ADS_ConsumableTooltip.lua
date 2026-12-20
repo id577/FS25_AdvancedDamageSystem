@@ -372,9 +372,7 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
     local external = EXTERNAL_TOOLTIP_TARGETS[row.target] == true
     local grease = GREASE_TOOLTIP_TARGETS[row.consumableKey] == true
     local fasteners = FASTENERS_TOOLTIP_TARGETS[row.consumableKey] == true
-    if row.consumableKey == "implementChainLubrication" and kind ~= "tiers" then
-        table.insert(paragraphs, g_i18n:getText("ads_seed_chain_help"))
-    elseif kind == "executor" then
+    if kind == "executor" then
         table.insert(paragraphs, g_i18n:getText("ads_ws_tip_executor_intro"))
         for _, option in ipairs({"me", "staff"}) do
             table.insert(paragraphs, "")

@@ -154,8 +154,8 @@
         <Shape name="wheelFrontLeft" translation="0.337 0.116 0.344" shapeId="21" clipDistance="150" nodeId="96" castsShadows="true" receiveShadows="true" materialIds="2"/>
         <Shape name="wheelFrontRight" translation="-0.337 0.116 0.344" shapeId="21" clipDistance="150" nodeId="97" castsShadows="true" receiveShadows="true" materialIds="2"/>
         <TransformGroup name="wheelRearSteer" translation="0.004 0.0757 -0.392" nodeId="98">
-          <Shape name="wheelRear" shapeId="22" clipDistance="150" nodeId="99" castsShadows="true" receiveShadows="true" materialIds="2"/>
-          <Shape name="casterFork" shapeId="23" clipDistance="150" nodeId="103" castsShadows="true" receiveShadows="true" materialIds="2"/>
+          <Shape name="wheelRear" shapeId="22" clipDistance="150" nodeId="99" castsShadows="true" receiveShadows="true" materialIds="203,202"/>
+          <Shape name="casterFork" shapeId="23" clipDistance="150" nodeId="103" castsShadows="true" receiveShadows="true" materialIds="204,202"/>
         </TransformGroup>
       </TransformGroup>
       <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->

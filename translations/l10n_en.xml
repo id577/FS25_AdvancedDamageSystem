@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="Buy %d parts for %s? They will be delivered to the shop."/>
         <text name="ads_parts_confirm_vehicle" text="Buy %d parts for %s? They will be delivered to the vehicle."/>
         <text name="ads_parts_confirm_workshop" text="Buy %d parts for %s? They will be delivered to the workshop &quot;%s&quot;."/>
-        <text name="ads_parts_confirm_packaged" text="Buy %d parts for %s? They will be packed in a tri-wall pallet at the shop."/>
+        <text name="ads_parts_confirm_packaged" text="Buy %d parts for %s? They will be packed in a pallet at the shop."/>
         <text name="ads_parts_delivered" text="%d parts have been delivered to the shop delivery point."/>
         <text name="ads_parts_delivery" text="Delivery"/>
         <text name="ads_parts_delivery_store" text="Pickup at the shop"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="A courier brings the parts into the workshop, at most %d items."/>
         <text name="ads_parts_delivered_vehicle" text="%d parts have been delivered to the vehicle."/>
         <text name="ads_parts_delivered_workshop" text="%d parts have been delivered to the workshop &quot;%s&quot;."/>
-        <text name="ads_parts_delivered_packaged" text="%d parts are waiting at the shop delivery point, packed in a tri-wall pallet."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d parts are waiting at the shop delivery point, unpacked: the tri-wall pallet could not be made. The packaging fee of %s was refunded."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d parts are waiting at the shop delivery point: %d packed in tri-wall pallets, %d unpacked. The packaging fee of %s for the pallets that could not be made was refunded."/>
+        <text name="ads_parts_delivered_packaged" text="%d parts are waiting at the shop delivery point, packed in a pallet."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d parts are waiting at the shop delivery point, unpacked: the pallet could not be made. The packaging fee of %s was refunded."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d parts are waiting at the shop delivery point: %d packed in pallets, %d unpacked. The packaging fee of %s for the pallets that could not be made was refunded."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d of %d parts could not be delivered and %s was refunded."/>
         <text name="ads_parts_error_deliveryInvalid" text="This delivery place is not available."/>
         <text name="ads_parts_error_deliveryTooLarge" text="A delivery takes at most %d parts."/>
         <text name="ads_parts_error_deliveryNoSpace" text="There is no free space at the delivery place. Clear some room or choose pickup at the shop."/>
         <text name="ads_parts_error_storeNoSpace" text="There is no free space at the shop delivery point. Clear some room, reduce the order, or choose courier delivery."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the tri-wall pallets. Clear some room or choose another delivery option."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="There is no free space at the shop delivery point for the pallets. Clear some room or choose another delivery option."/>
         <text name="ads_parts_error_emptyOrder" text="The order is empty."/>
         <text name="ads_parts_error_orderTooLarge" text="At most %d parts per order."/>
         <text name="ads_parts_error_invalidOrder" text="The order contains parts that cannot be sold for this vehicle."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Grease Consumption Rate"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Scales grease loss at all four points while the engine is running. At 200%, grease lasts half as long; at 50%, twice as long. With the engine off, grease loss follows the in-game calendar."/>
         <text name="ads_fieldInspectionDuration_label" text="Time per inspection point"/>
@@ -2174,10 +2174,64 @@
         <text name="ads_mobile_charger_function" text="Wheeled battery charger and jump starter"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Portable case with eight shared slots for tools and service supplies"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Open shutter"/>
+        <text name="ads_daily_shutter_close" text="Close shutter"/>
+        <text name="ads_daily_shutter_busy" text="Return the equipment first"/>
+        <text name="ads_daily_function" text="Mobile workshop with a service crane, fluid dispensers, compressed air, battery charger and tool lockers. Open the shutters on foot. The crane and work light switches sit below the wide shutter ahead of the rear wheel. Each side locker holds 12 items."/>
+        <text name="input_ADS_STATION_REFILL" text="Restock fluids"/>
+        <text name="ads_station_refill_title" text="Restock fluids"/>
+        <text name="ads_station_refill_fluid" text="Fluid"/>
+        <text name="ads_station_refill_grade" text="Brand"/>
+        <text name="ads_station_refill_rate" text="Price/L"/>
+        <text name="ads_station_refill_level" text="In tank"/>
+        <text name="ads_station_refill_add" text="Add, L"/>
+        <text name="ads_station_refill_cost" text="Cost"/>
+        <text name="ads_station_refill_all" text="Fill all"/>
+        <text name="ads_station_refill_total" text="Total"/>
+        <text name="ads_station_refill_buy" text="Refill"/>
+        <text name="ads_station_refill_hint" text="Refill surcharge: %d%%. You can only change the brand when the tank is empty."/>
+        <text name="ads_station_refill_failed" text="Could not refill the station. Check tank levels, workshop access, and farm funds."/>
+        <text name="ads_station_refill_done" text="Station refilled for %s."/>
+        <text name="ads_station_refill_confirm" text="Refill the station for %s?"/>
         <text name="ads_field_service_skid_name" text="ADS Field Service Station"/>
         <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport. Also handles used oil and coolant waste. When parked, the station serves as a mobile workshop within 20 m. Deploy the light crane only for lifting jobs."/>
         <text name="ads_field_service_skid_locker_store" text="Put into the station locker (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS Tri-Wall Parts Pallet"/>
+        <text name="ads_triwall_pallet_name" text="ADS Field Service Parts Pallet"/>
         <text name="ads_triwall_pallet_function" text="Carton on a block pallet with a separate 12-slot compartment on each side for parts, filters, batteries, canisters (no tools). Items dropped on top are stored automatically"/>
         <text name="ads_triwall_pallet_store" text="Put into this side of the pallet (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In parts pallet"/>
@@ -2955,6 +3009,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Automatically raises engine RPM under hydraulic load while working at idle.&#10;Stepped RPM boost on demand, limited while the oil is cold.&#10;On manual gearboxes, works only when stationary or with the clutch pressed."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Anti-theft system"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Fit standard cooling fan"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Fits a new standard fan drive. The fan can no longer reverse to blow dust out of the radiator."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Remove service air kit"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Removes the service air kit. The blow gun can no longer be connected."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Disable service air outlet"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Disables the factory outlet for the blow gun. The brakes continue to work as before."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Enable service air outlet"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Restores the factory outlet so the blow gun can be connected again."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Disable hydraulic auto-throttle"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Turns off the automatic RPM boost under hydraulic load. The equipment stays fitted."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Enable hydraulic auto-throttle"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Restores the previous hydraulic auto-throttle mode."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Remove block heater"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Removes the engine block heater. The engine can no longer be preheated from a mains outlet."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Remove anti-theft system"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Removes the anti-theft system. The vehicle loses theft protection."/>
+        <text name="ads_ws_additional_disabled" text="Disabled"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Stock settings"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Stock manufacturer shift strategy.&#10;Original low-speed traction and top speed."/>
         <text name="ads_own_status_hired" text="Hired"/>
@@ -3314,6 +3385,8 @@
         <text name="ads_pointEditor_grease" text="Grease"/>
         <text name="ads_pointEditor_air" text="Air"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_electrical" text="Electrical"/>
+        <text name="ads_pointEditor_heaterSocket" text="Block heater socket"/>
         <text name="ads_pointEditor_checkFill" text="Check / fill"/>
         <text name="ads_pointEditor_check" text="Check"/>
         <text name="ads_pointEditor_fill" text="Fill"/>

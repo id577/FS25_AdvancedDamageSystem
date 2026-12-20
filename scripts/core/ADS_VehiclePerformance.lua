@@ -49,6 +49,8 @@ local modDirectory = g_currentModDirectory or ""
 -- ANTI_THEFT_SYSTEM is a persistent installation mark for The Contractor;
 -- ADS adds no theft behavior and retains the mark when that mod is disabled.
 -- HYDRAULIC_AUTO_THROTTLE marks a workshop-fitted stepped hydraulic auto-throttle kit.
+-- Workshop-only switches use the same save and stream records as installations.
+-- They never change on their own and need no periodic activation checks.
 -- Light effects require the native Lights state and mask API; motorized
 -- objects without them must remain safe during save loading and MP joins.
 -- Physical torque refreshes require a native motorized node; scripted map
@@ -3199,6 +3201,19 @@ M.ConditionRegistry = {
                 return breakdown ~= nil
             end
         }
+    },
+
+    SERVICE_AIR_OUTLET_DISABLED = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {}, indicators = {}, inspection = {},
+        state = {workshopOnly = true}
+    },
+    HYDRAULIC_AUTO_THROTTLE_DISABLED = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {}, indicators = {}, inspection = {},
+        state = {workshopOnly = true}
     },
 
     -- Contractor steals drivable vehicles. Only installation depends on that
@@ -6469,7 +6484,8 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "REVERSIBLE_COOLING_FAN", "ENGINE_WARMUP", "ANTI_THEFT_SYSTEM",
     "LOW_SEPARATE_HYDRAULIC_LUBRICATION", "SERVICE_AIR_KIT", "MOTOR_OIL_OVERFILL",
     "TRANSMISSION_OIL_OVERFILL", "SHARED_OIL_OVERFILL", "HYDRAULIC_AUTO_THROTTLE",
-    "LOW_STARTING_VOLTAGE", "ENGINE_BLOCK_HEATER"
+    "LOW_STARTING_VOLTAGE", "ENGINE_BLOCK_HEATER",
+    "SERVICE_AIR_OUTLET_DISABLED", "HYDRAULIC_AUTO_THROTTLE_DISABLED"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
@@ -6489,7 +6505,8 @@ assignConditionRegistryIds(RUNTIME_STATE_REGISTRY_NAMES, 201)
 M.RUNTIME_STATE_DEFINITIONS = {}
 for _, conditionName in ipairs(RUNTIME_STATE_REGISTRY_NAMES) do
     local definition = M.ConditionRegistry[conditionName]
-    if definition ~= nil and definition.kind == M.CONDITION_KINDS.STATE and definition.state ~= nil then
+    if definition ~= nil and definition.kind == M.CONDITION_KINDS.STATE
+        and definition.state ~= nil and not definition.state.workshopOnly then
         table.insert(M.RUNTIME_STATE_DEFINITIONS, {
             id = conditionName,
             definition = definition,
@@ -6498,7 +6515,7 @@ for _, conditionName in ipairs(RUNTIME_STATE_REGISTRY_NAMES) do
     end
 end
 for conditionName, definition in pairs(M.ConditionRegistry) do
-    if definition.kind == M.CONDITION_KINDS.STATE and definition.state ~= nil then
+    if definition.kind == M.CONDITION_KINDS.STATE and definition.state ~= nil and not definition.state.workshopOnly then
         local found = false
         for _, entry in ipairs(M.RUNTIME_STATE_DEFINITIONS) do
             if entry.id == conditionName then
@@ -16153,7 +16170,7 @@ function M.validateRegistries()
             end
             if type(definition.state) ~= "table" then
                 errorMessage("state condition '%s' must define a state table", conditionId)
-            elseif type(definition.state.checkActivate) ~= "function"
+            elseif not definition.state.workshopOnly and type(definition.state.checkActivate) ~= "function"
                 and type(definition.state.calculateProgress) ~= "function"
                 and type(definition.state.getProgress) ~= "function" then
                 errorMessage(

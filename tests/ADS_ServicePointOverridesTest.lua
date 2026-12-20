@@ -158,6 +158,7 @@ ADS_Consumables = {isConsumableApplicable = function(_, key) return key == "moto
 ADS_Maintenance = {getInspectionZones = function() return {{id = "testZone", definition = {}}} end}
 first.spec_AdvancedDamageSystem = {consumables = {}, adsVehicleCapabilities = {}}
 first.size = {width = 2, height = 2, length = 3}
+dofile("scripts/items/ADS_Cables.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 local points = ADS_ServicePoints
 local changes = {}
@@ -268,6 +269,8 @@ first.spec_AdvancedDamageSystem.adsVehicleCapabilities.requiresBlowOut = true
 catalog["servicePoints.chassisLubricationMarker"] = {0.8, 0.6, 1}
 catalog["servicePoints.batteryMarker"] = {0.6, 0.7, 0}
 ADS_VehicleProfile.hasServiceAir = function() return true end
+ADS_VehicleProfile.hasEngineBlockHeater = function(vehicle) return vehicle.heater end
+local socketId = "electrical/blockHeater/socket"
 -- This coupling is a live transform outside the vehicle's component hierarchy.
 nodes[6] = {parent = 99, name = "coupling"}
 first.spec_connectionHoses = {targetNodesByType = {airDoubleRed = {{node = 6}}}}
@@ -285,6 +288,7 @@ local remoteChanges = {
     ["grease/chassisLubrication/check"] = {4, 1, 0, anchor = "root"},
     ["grease/chassisLubrication/marker"] = {5, 1, 0, anchor = "root"},
     ["air/supply/marker"] = {6, 1, 0, anchor = "root/external"},
+    [socketId] = {-1, 1.25, 0.4, anchor = "root"},
     ["fuel/diesel/fill"] = {7, 1, 0, anchor = anchor},
     ["blowOut/radiator/1"] = {0, 1, -8, anchor = "root"},
     ["blowOut/radiator/2"] = {9, 1, 0, anchor = overrides.getAnchor(first, 3)},
@@ -300,6 +304,10 @@ local function verifyMixedEdit()
     assert(points.getLubricationPointOffset(first, "chassisLubrication")[1] == 5)
     assert(points.isLubricationPointWithinReach(first, "chassisLubrication", 5, 1, 0))
     assert(not points.isLubricationPointWithinReach(first, "chassisLubrication", 0.8, 0.6, 1))
+    local socket, automatic = points.getHeaterSocketOffset(first)
+    assert(not automatic and socket[1] == -1 and socket[2] == 1.25 and socket[3] == 0.4)
+    assert(select(2, points.getEditableOffset(first, socketId)), "editor defaults ignore the personal override")
+    assert(points.getHeaterSocketOffset(first) == socket)
     local supply = points.getAirSupplyOffset(first)
     assert(supply[1] == 6 and supply.node == first.rootNode and supply.saveAnchor == "root/external")
     assert(points.getEditableOffset(first, "air/supply/marker").node == 6)
@@ -332,6 +340,11 @@ deliver(event.newRequest(first, scope, revision, {[plug] = {2, 0, 0, anchor = an
 assert(requester.reply.result == overrides.RESULT.INVALID, "the server validates the base vehicle anchor")
 deliver(event.newRequest(first, scope, revision, {["air/outlet/marker"] = {2, 0, 0, anchor = "root"}}, 5), requester)
 assert(requester.reply.result == overrides.RESULT.INVALID, "unsupported points cannot be added remotely")
+assert(points.getEditableOffset(first, socketId) == nil)
+deliver(event.newRequest(first, scope, revision, {[socketId] = remoteChanges[socketId]}, 5), requester)
+assert(requester.reply.result == overrides.RESULT.INVALID, "a heater must be installed to edit its socket")
+first.heater = true
+assert(select(2, points.getHeaterSocketOffset(first)))
 active = peer
 deliver(event.newRequest(first, scope, revision, remoteChanges, 6), requester)
 assert(requester.reply.result == overrides.RESULT.BUSY and files[serverPath] == nil)
@@ -409,6 +422,7 @@ assert(overrides.requestChange(first, scope, 0, nil, 13) == nil)
 assert(outgoing.vehicle == first and outgoing.points == nil and outgoing.requestId == 13)
 assert(files[serverPath] == beforeRequest and points.getDrainOffset(first, "motorOil")[1] == remoteChanges[plug][1])
 deliver(cleared, server)
+assert(select(2, points.getHeaterSocketOffset(first)), "reset restores automatic attachment on the client")
 assert(points.getLubricationPointOffset(first, "chassisLubrication")[1] == 0.8)
 assert(points.getBlowOutZones(first).radiator[2].offset[1] == 0)
 deliver(initial[1], server)

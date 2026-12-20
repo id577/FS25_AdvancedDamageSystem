@@ -314,7 +314,7 @@ dialog.lubricationList.getElementAtScreenPosition = function() return hoveredCel
 dialog.findingsList.getElementAtScreenPosition = function() return hoveredCell end
 g_gui.currentListener = {target = dialog}
 
-local greaseKeys = {workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true}
+local greaseKeys = {workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true, implementChainLubrication = true}
 local filterKeys = {airFilter = true, oilFilter = true, fuelFilter = true, transmissionHydraulicOilFilter = true}
 local buildFindings
 for index = 1, 50 do
@@ -737,7 +737,7 @@ dialog:updateFluidConditionTooltip(500)
 check(popupText():find("ads_inspection_tip_airIntake_info", 1, true), "rebound cooling row explains the new target")
 dialog.technicalFluidsList.absPosition[2], dialog.filtersList.absPosition[2] = 0.2, 0.2
 
-for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication"}) do
+for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "implementChainLubrication"}) do
     local row = bind(key, true, true)
     check(cell.adsFluidTooltipRow == row and cell.adsFluidTooltipType == key, "lubrication rows bind their current point")
     for _, field in ipairs({"inspectionIcon", "inspectionTitle"}) do
@@ -1359,7 +1359,7 @@ end
 tooltipQuote = {allowed = false, reason = "playerPartRequired", blockedByWorkshop = true}
 check(hover("primaryAction", "replaceBattery", true):find("ads_ws_tip_block_parts", 1, true), "battery replacement retains the orange shortage explanation")
 tooltipQuote = {allowed = true}
-for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication"}) do
+for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "implementChainLubrication"}) do
     for _, page in ipairs({"maintenance", "overview"}) do
         for _, expanded in ipairs({false, true}) do
             local row = bindFluidHelp(key, true, expanded, page)

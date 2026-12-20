@@ -96,4 +96,43 @@ local def = M.getAdditionalWorkDefinition(workId)
 equal(def.section, "upgrades", "kit lives in the Upgrades section")
 equal(def.exclusiveGroup, "serviceAirKit", "single-member group shows the installed kit")
 
+local removeKitId = "removeServiceAirKit"
+local disableOutletId, enableOutletId = "disableServiceAirOutlet", "enableServiceAirOutlet"
+local function validate(target, targetId)
+    return handler.validate(target, {type = procedure.type, targetId = targetId})
+end
+
+equal(M.getAdditionalWorkAction(legacy, workId).id, workId, "stock vehicle offers installation")
+equal(M.getAdditionalWorkAction(restored, workId).id, removeKitId, "retrofit offers removal")
+equal(validate(restored, removeKitId), true, "server accepts retrofit removal")
+equal(M.applyAdditionalWork(restored, disableOutletId), false, "factory outlet action cannot disable a retrofit")
+equal(M.applyAdditionalWork(restored, removeKitId), true, "workshop removes the retrofit")
+equal(restored:hasBreakdown(stateId), false, "retrofit removal clears the installation mark")
+equal(V.hasServiceAir(restored), false, "retrofit removal takes away service air")
+equal(M.getAdditionalWorkAction(restored, workId).id, workId, "removed kit can be installed again")
+equal(validate(restored, removeKitId), false, "server rejects a stale removal order")
+equal(V.hasServiceAir(vehicle), true, "removal only affects the serviced vehicle")
+
+equal(M.getAdditionalWorkAction(coupled, workId).id, disableOutletId, "factory equipment offers outlet disable")
+equal(M.applyAdditionalWork(coupled, removeKitId), false, "factory hardware cannot be removed as a kit")
+equal(validate(coupled, enableOutletId), false, "server rejects enabling an already enabled factory outlet")
+coupled.dirty = nil
+equal(M.applyAdditionalWork(coupled, disableOutletId), true, "workshop disables the factory outlet")
+equal(V.getHasAirCompressor(coupled), true, "factory compressor remains fitted")
+equal(V.hasServiceAir(coupled), false, "the disabled outlet supplies no service air")
+equal(coupled.dirty, true, "outlet disable raises the performance dirty flag")
+equal(M.getAdditionalWorkAction(coupled, workId).id, enableOutletId, "disabled outlet offers enable")
+equal(validate(coupled, disableOutletId), false, "server rejects redundant outlet disable")
+equal(M.applyAdditionalWork(coupled, workId), false, "the disabled factory outlet does not allow kit installation")
+
+P.saveState(coupled, xml, "factory.ads")
+local restoredFactory = makeVehicle(true, {spec_connectionHoses = coupled.spec_connectionHoses})
+P.loadState(restoredFactory, xml, "factory.ads")
+equal(V.getHasAirCompressor(restoredFactory), true, "save/load preserves factory compressor capability")
+equal(V.hasServiceAir(restoredFactory), false, "save/load preserves the disabled outlet")
+equal(M.applyAdditionalWork(restoredFactory, enableOutletId), true, "workshop enables the factory outlet")
+equal(V.hasServiceAir(restoredFactory), true, "factory outlet supplies service air again")
+equal(V.hasServiceAir(coupled), false, "outlet enable only affects the serviced vehicle")
+equal(validate(restoredFactory, enableOutletId), false, "server rejects redundant outlet enable")
+
 print(string.format("ADS_ServiceAirKitTest: PASS (%d checks)", checks))

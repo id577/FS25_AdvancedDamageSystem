@@ -85,7 +85,7 @@
         <Shape name="dynamicMountTrigger" translation="-0.00649741 0.078 -0.0213836" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" clipDistance="100" nodeId="32" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="5"/>
         <Shape name="fillTrigger" translation="0 0.184807 0" scale="0.5 1 0.5" shapeId="3" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x40000000" clipDistance="300" nodeId="33" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="5"/>
       </TransformGroup>
-      <Shape name="Mesh_0" rotation="-180 90 -180" shapeId="4" objectMask="0xff00ff" nodeId="34" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="6,10">
+      <TransformGroup name="Mesh_0" rotation="-180 90 -180" nodeId="34">
         <TransformGroup name="labels" objectMask="0xff00ff" nodeId="35">
           <Shape name="canister_label_coolant_lizard" rotation="8.14222e-13 -0 0" shapeId="5" objectMask="0xff00ff" nodeId="36" castsShadows="false" receiveShadows="true" distanceBlending="false" buildNavMeshMask="0x8" materialIds="11"/>
           <Shape name="canister_label_coolant_original" visibility="false" rotation="8.14222e-13 -0 0" shapeId="5" objectMask="0xff00ff" nodeId="37" castsShadows="false" receiveShadows="true" distanceBlending="false" buildNavMeshMask="0x8" materialIds="12"/>
@@ -99,7 +99,12 @@
         </TransformGroup>
         <!-- Dedicated CPU outline avoids tracing the detailed visual mesh. -->
         <ReferenceNode name="canisterBeltHull" referenceId="26" referenceRuntimeLoaded="true" nodeId="48"/>
-      </Shape>
+        <TransformGroup name="visualLOD" lodDistance="0 4 11" lodBlending="false" nodeId="101">
+          <Shape name="LOD0" shapeId="4" nodeId="102" objectMask="0xff00ff" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="6,10"/>
+          <Shape name="LOD1" shapeId="6" nodeId="103" objectMask="0xff00ff" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="6,10"/>
+          <Shape name="LOD2" shapeId="7" nodeId="104" objectMask="0xff00ff" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="6,10"/>
+        </TransformGroup>
+      </TransformGroup>
     </Shape>
   </Scene>
 

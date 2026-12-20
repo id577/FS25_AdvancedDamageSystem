@@ -75,7 +75,7 @@ M.ERRORS = {
 -- the parts are for, or into an own workshop of the farm. A delivery to the
 -- vehicle or a workshop puts every item on its own free spot found on the
 -- ground there, so it carries at most DELIVERY_MAX_UNITS items.
--- PACKAGED: picked up at the shop, packed in tri-wall pallets (flat fee per pallet).
+-- PACKAGED: picked up at the shop, packed in parts pallets (flat fee per pallet).
 M.DELIVERY = {STORE = 1, VEHICLE = 2, WORKSHOP = 3, PACKAGED = 4}
 M.DELIVERY_MAX_UNITS = 6
 -- Courier fee of a delivery to the vehicle or a workshop: a call-out charge,
@@ -663,25 +663,25 @@ function M.getDeliveryFee(delivery, vehicle, farmId, units)
     return math.max(math.floor(amount / fee.ROUND + 0.5) * fee.ROUND, fee.ROUND)
 end
 
---- Parts a packed tri-wall pallet holds.
+--- Parts a packed pallet holds.
 local function getPartsPerPallet()
     local pallet = ADS_TriWallPallet
     local count = pallet ~= nil and pallet.getStorageSlotCount ~= nil and pallet.getStorageSlotCount(nil) or nil
     return math.max(tonumber(count) or 24, 1)
 end
 
---- Tri-wall pallets a packaged pickup of units parts needs.
+--- Number of pallets needed for a packaged pickup.
 local function getPalletCount(units)
     return math.max(math.ceil(math.max(units or 0, 1) / getPartsPerPallet()), 1)
 end
 
---- Packaging fee of one tri-wall pallet (TRIWALL_PALLET.PACKAGED_FEE).
+--- Packaging fee of one parts pallet (TRIWALL_PALLET.PACKAGED_FEE).
 local function getFeePerPallet()
     local config = ADS_Config ~= nil and ADS_Config.TRIWALL_PALLET or nil
     return config ~= nil and tonumber(config.PACKAGED_FEE) or 50
 end
 
---- Fee of a packaged pickup of units parts: PACKAGED_FEE per tri-wall
+--- Packaging fee for a shop pickup, charged per
 --- pallet (one pallet holds a full storage of parts).
 function M.getPackagedFee(units)
     return getFeePerPallet() * getPalletCount(units)
@@ -689,7 +689,7 @@ end
 
 --- Delivery options of an order: {kind, name, placeable}. Parts for a
 --- vehicle (from the vehicle or a workshop) can also be picked up packed in
---- a tri-wall pallet or delivered to the vehicle, then every own workshop of
+--- a parts pallet or delivered to the vehicle, then every own workshop of
 --- the farm.
 function M.getDeliveryOptions(vehicle, farmId)
     local options = {{kind = M.DELIVERY.STORE}}
@@ -801,7 +801,7 @@ local function deliverPackaged(vehicle, modelTarget, lines, units, farmId, fee, 
             local amount = math.min(getFeePerPallet(), fee - feeRefund)
             feeRefund = feeRefund + amount
             refundAmount(amount)
-            logWarning("ADS: Refunded the packaging fee %s of a tri-wall pallet that failed to load",
+            logWarning("ADS: Refunded the packaging fee %s of a parts pallet that failed to load",
                 tostring(amount))
         end
         report()
@@ -859,7 +859,7 @@ end
 --- the shop); delivery spots at the shop, beside the vehicle, or at a workshop
 --- are reserved before the farm is charged, and any part that fails to load
 --- is refunded. Returns true and the number of parts, or false and an error
---- code. A packaged pickup reserves one shop delivery place per tri-wall
+--- code. A packaged pickup reserves one shop delivery place per
 --- pallet the same way, returns true, the number of parts and true, and
 --- reports once every pallet and part has loaded or failed through
 --- onPackaged(units, failedUnits, refund, unpackedUnits): a part that fails is refunded; a

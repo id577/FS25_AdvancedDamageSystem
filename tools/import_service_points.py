@@ -63,7 +63,9 @@ def read_point(node):
     if not match:
         raise ValueError(f"Invalid point ID {point_id!r}")
     family, key, role = match.groups()
-    if family == "blowOut":
+    if family == "electrical":
+        supported = key == "blockHeater" and role == "socket"
+    elif family == "blowOut":
         supported = key in {"radiator", "airIntake"} and re.fullmatch(r"[1-9][0-9]*", role)
     else:
         supported = role in POINT_ROLES.get(family, ())

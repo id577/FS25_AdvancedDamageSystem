@@ -9,6 +9,7 @@
     <File fileId="103" filename="$data/shared/default_normal.dds"/>
     <File fileId="104" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="105" filename="batteryTesterItemBeltHulls.i3d"/>
+    <File fileId="106" filename="../../images/textures/batteryTester/bt24Panel_diffuse.dds"/>
   </Files>
   <Materials>
     <Material name="ADS tester trim" materialId="14" customShaderId="101">
@@ -19,7 +20,8 @@
       <CustomParameter name="smoothnessScale" value="0.42"/>
       <CustomParameter name="metalnessScale" value="0"/>
     </Material>
-    <Material name="ADS white lettering" materialId="19" diffuseColor="0.8 0.870588 0.909804 1" specularColor="0.501961 1 0">
+    <Material name="BT-24 printed controls" materialId="19" specularColor="0.509804 1 0">
+      <Texture fileId="106"/>
     </Material>
     <Material name="ADS | Graphite grip and strain relief" materialId="3" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.45098 1 0">
     </Material>
@@ -53,7 +55,8 @@
     </Material>
     <Material name="Smoked display glass" materialId="17" diffuseColor="0.0117647 0.027451 0.0352941 1" specularColor="0.568627 1 0">
     </Material>
-    <Material name="Soft blue instrument legend" materialId="18" diffuseColor="0.34902 0.6 0.780392 1" specularColor="0.501961 1 0">
+    <Material name="BT-24 printed LCD" materialId="18" specularColor="0.568627 1 0">
+      <Texture fileId="106"/>
     </Material>
     <Material name="collision" materialId="900" diffuseColor="0.8 0.8 0.8 1"/>
   </Materials>
@@ -65,10 +68,10 @@
         <Shape name="testerBody" shapeId="59" nodeId="3" castsShadows="true" receiveShadows="true" materialIds="13,14,15,16,17,18,10,9,19" collision="false" clipDistance="50" />
         <TransformGroup name="parkedProbes" nodeId="4">
           <Shape name="parkedLeads" shapeId="58" nodeId="72" castsShadows="true" receiveShadows="true" materialIds="11,12" collision="false" clipDistance="35" />
-          <TransformGroup name="parkedPositive" translation="-0.1 0.017 -0.04" rotation="0 175 0" nodeId="73">
+          <TransformGroup name="parkedPositive" translation="-0.1 -0.01062 -0.057" rotation="0 177 0" nodeId="73">
             <Shape name="parkedPositiveMesh" shapeId="2" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="1,2,7,8,5,6" collision="false" clipDistance="35" />
           </TransformGroup>
-          <TransformGroup name="parkedNegative" translation="-0.155 0.018 -0.014" rotation="0 175 0" nodeId="75">
+          <TransformGroup name="parkedNegative" translation="-0.149 -0.01062 -0.039" rotation="0 177 0" nodeId="75">
             <Shape name="parkedNegativeMesh" shapeId="1" nodeId="76" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6" collision="false" clipDistance="35" />
           </TransformGroup>
         </TransformGroup>

@@ -8,7 +8,7 @@
 -- Switching tools, leaving range, starting the machine or returning the hose
 -- closes it. Connections are transient; fluid and waste keep their normal
 -- save/network lifecycle. The look-aligned grip lifts while the cap opens.
--- Both peers derive the pose from the same flow state. Clients animate the ADS_Cables hose,
+-- Both peers derive the pose from the same flow state. Clients animate the hose, cap and keeper
 -- and play the canister pour loop for the active fluid. R returns the tool
 -- through player input; a primary click on its HUD pickup point also returns it.
 
@@ -328,6 +328,34 @@ function M:onToggle(_, value)
     ADS_DrainHoseEvent.send(spec.vehicle, spec.key, "toggle")
 end
 
+local function capPhase(progress, first, last)
+    local t = math.min(1, math.max(0, (progress - first) / (last - first)))
+    return t * t * (3 - 2 * t)
+end
+
+local function updateCap(spec)
+    local progress = spec.capProgress
+    if spec.lastCapPose == progress then return end
+    spec.lastCapPose = progress
+
+    -- Pull clear of the 8 mm thread before swinging the cap beside the outlet.
+    local pose = config().OPEN_CAP_OFFSET
+    local pull = capPhase(progress, 0, 0.26)
+    local slide = capPhase(progress, 0.26, 0.66)
+    local swing = capPhase(progress, 0.66, 1)
+    local dx = pose[1] * slide
+    local dz = 0.010 * (pull - swing) + pose[3] * swing
+    setTranslation(spec.cap, 0.001 + dx, pose[2] * slide, 0.083 + dz)
+    setRotation(spec.cap, 0, config().OPEN_CAP_ANGLE * swing, 0)
+
+    -- The keeper starts at the collar, 14 mm behind the cap stud. Flatten
+    -- the arch as the stud moves away and keep both ends on their anchors.
+    local span = math.sqrt(dx * dx + (0.014 + dz) ^ 2)
+    local rise = math.sqrt(math.max(0.10, 1 - (span * span - 0.014 ^ 2) / 0.038 ^ 2))
+    setRotation(spec.tether, 0, math.atan2(dx, 0.014 + dz), 0)
+    setScale(spec.tether, 1, rise, span / 0.014)
+end
+
 local function updateVisuals(tool, spec, active)
     -- Per-frame pose is necessary: the held end must track the camera and
     -- the smooth lift, including the gravity stream's moving origin.
@@ -350,12 +378,7 @@ local function updateVisuals(tool, spec, active)
             getFloorIgnoreObjects = function() return spec.vehicle, tool end})
     end
     updatePourSound(tool, spec, active and spec.capProgress >= 1 and tool:getIsHeld())
-    local progress = spec.capProgress * spec.capProgress * (3 - 2 * spec.capProgress)
-    local pose = config().OPEN_CAP_OFFSET
-    setTranslation(spec.cap, 0.001 + pose[1] * progress, pose[2] * progress, 0.083 + pose[3] * progress)
-    setRotation(spec.cap, 0, config().OPEN_CAP_ANGLE * progress, 0)
-    -- The prepared tether is a closed-pose mesh. The cap moves beside it.
-    setVisibility(spec.tether, true)
+    updateCap(spec)
 end
 
 function M:onUpdate(dt)

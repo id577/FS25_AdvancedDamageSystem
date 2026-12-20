@@ -16,7 +16,7 @@
             <function>$l10n_ads_grease_cartridge_function_original</function>
             <function>$l10n_ads_grease_cartridge_function_premium</function>
         </functions>
-        <image>images/pictures/store/greaseCartridgeSet.dds</image>
+        <image>images/pictures/store/greaseCartridgeBox5.dds</image>
         <price>14</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>false</canBeSold>

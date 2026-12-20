@@ -1,4 +1,4 @@
--- Field service station requests for filling, tool holders, lights and crane deployment.
+-- Field service station requests for filling, paid refills, tool holders, lights and crane deployment.
 ADS_FieldServiceSkidFillEvent = {}
 local FillEvent = ADS_FieldServiceSkidFillEvent
 local fillEventMt = Class(FillEvent, Event)
@@ -32,6 +32,80 @@ function FillEvent.sendRequest(station, index, pallet)
     event.index = index
     event.pallet = pallet
     g_client:getServerConnection():sendEvent(event)
+end
+
+-- Local orders bypass the network, just like evacuation requests. Remote
+-- buyers receive a private receipt. Native fill units and farm money replicate.
+ADS_StationRefillEvent = {}
+local Refill = ADS_StationRefillEvent
+local refillMt = Class(Refill, Event)
+InitEventClass(Refill, "ADS_StationRefillEvent")
+
+function Refill.emptyNew()
+    return Event.new(refillMt)
+end
+
+local function purchase(station, player, order, total, connection)
+    if player == nil or not ADS_FieldServiceSkid.isStation(station)
+        or (connection ~= nil and not station:getIsSynchronized())
+        or not g_currentMission:getHasPlayerPermission(Farm.PERMISSION.BUY_VEHICLE, connection, station:getOwnerFarmId()) then
+        return false, 0
+    end
+    return ADS_FieldServiceSkid.purchaseRefill(station, player, order, total)
+end
+
+function Refill.send(station, order, total)
+    if g_server ~= nil then
+        ADS_StationRefillDialog.onResult(purchase(station, g_localPlayer, order, total))
+        return
+    end
+    local server = g_client ~= nil and g_client:getServerConnection() or nil
+    if server == nil then
+        ADS_StationRefillDialog.onResult(false, 0)
+        return
+    end
+    local request = Refill.emptyNew()
+    request.station, request.order, request.total = station, order, total
+    server:sendEvent(request)
+end
+
+function Refill:writeStream(streamId, connection)
+    if connection:getIsServer() then
+        NetworkUtil.writeNodeObject(streamId, self.station)
+        for i = 1, 5 do
+            streamWriteUIntN(streamId, self.order[i].liters, 10)
+            if self.order[i].liters > 0 then streamWriteUIntN(streamId, self.order[i].fillType, 16) end
+        end
+    else
+        streamWriteBool(streamId, self.success)
+    end
+    streamWriteFloat32(streamId, self.total)
+end
+
+function Refill:readStream(streamId, connection)
+    if connection:getIsServer() then
+        self.success = streamReadBool(streamId)
+    else
+        self.station = NetworkUtil.readNodeObject(streamId)
+        self.order = {}
+        for i = 1, 5 do
+            local liters = streamReadUIntN(streamId, 10)
+            self.order[i] = {liters = liters, fillType = liters > 0 and streamReadUIntN(streamId, 16) or FillType.UNKNOWN}
+        end
+    end
+    self.total = streamReadFloat32(streamId)
+    self:run(connection)
+end
+
+function Refill:run(connection)
+    if connection:getIsServer() then
+        if not ADS_Utils.isHeadlessServer() then ADS_StationRefillDialog.onResult(self.success, self.total) end
+        return
+    end
+    local result = Refill.emptyNew()
+    local player = g_currentMission.connectionsToPlayer[connection]
+    result.success, result.total = purchase(self.station, player, self.order, self.total, connection)
+    connection:sendEvent(result)
 end
 
 -- The server owns the native holder transfer. The client only requests it.

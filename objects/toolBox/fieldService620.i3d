@@ -12,6 +12,7 @@
     <File fileId="4" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
     <File fileId="16" filename="../../images/textures/toolBox/filterPliers_grain_normal.dds"/>
     <File fileId="17" filename="fieldService620BeltHulls.i3d"/>
+    <File fileId="18" filename="../../images/textures/toolBox/fieldService620_diffuse.dds"/>
   </Files>
 
 
@@ -33,7 +34,8 @@
     </Material>
     <Material name="620 | red drawer release" materialId="10" diffuseColor="0.45098 0.0235294 0.0117647 1" specularColor="0.580392 1 0.121569">
     </Material>
-    <Material name="620 | white legends" materialId="11" diffuseColor="0.819608 0.85098 0.878431 1" specularColor="0.431373 1 0.0509804">
+    <Material name="620 | printed legends" materialId="11" specularColor="0.431373 1 0.0509804">
+      <Texture fileId="18"/>
     </Material>
     <Material name="adsCasePaint" materialId="2" customShaderId="3">
       <Custommap name="detailSpecular" fileId="4"/>
@@ -61,7 +63,7 @@
         <Shape name="casePaint_fieldService620_powder_coat" shapeId="2" nodeId="54" castsShadows="true" receiveShadows="true" materialIds="2"/>
         <TransformGroup name="drawerPivot" translation="0 0.235 0" nodeId="55">
           <Shape name="casePaint_drawerPivot_powder_coat" translation="0 0.008 0.18" shapeId="3" nodeId="56" castsShadows="true" receiveShadows="true" materialIds="2"/>
-          <Shape name="drawerPivot_black_oxide" translation="-0.226 0.018 0.107" rotation="-0 -180 -0" shapeId="4" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="drawerPivot_black_oxide" translation="-0.226 0.018 0.107" rotation="-0 -180 -0" shapeId="4" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="3,11"/>
           <Shape name="drawerPivot_brushed_steel" translation="0.015 0.001 -0.017" shapeId="5" nodeId="58" castsShadows="true" receiveShadows="true" materialIds="4"/>
           <Shape name="drawerPivot_foam_insert" translation="0 0.001 0.013" shapeId="6" nodeId="59" castsShadows="true" receiveShadows="true" materialIds="5"/>
           <Shape name="drawerPivot_graphite_hardware" translation="-0.268 0.007 0.005" shapeId="7" nodeId="60" castsShadows="true" receiveShadows="true" materialIds="6"/>
@@ -78,12 +80,12 @@
         <Shape name="fieldService620_red_drawer_release" translation="0.236 0.317 0.2067" shapeId="17" nodeId="70" castsShadows="true" receiveShadows="true" materialIds="10"/>
         <Shape name="fieldService620_white_legends" translation="-0.3141 0.232 0.01" rotation="90 -90 0" shapeId="18" nodeId="71" castsShadows="true" receiveShadows="true" materialIds="11"/>
         <TransformGroup name="latchPivotL" translation="-0.191 0.327 0.192" nodeId="72">
-          <Shape name="latchPivotL_black_oxide" translation="0 0.024 0.012" rotation="90 90 0" shapeId="19" nodeId="73" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="latchPivotL_black_oxide" translation="0 0.024 0.012" rotation="90 90 0" shapeId="19" nodeId="73" castsShadows="true" receiveShadows="true" materialIds="3,4"/>
           <Shape name="latchPivotL_graphite_hardware" translation="0 0.01 0.011" shapeId="20" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="6"/>
           <Shape name="latchPivotL_molded_dark_polymer" translation="0 -0.00599998 0.02" shapeId="21" nodeId="75" castsShadows="true" receiveShadows="true" materialIds="9"/>
         </TransformGroup>
         <TransformGroup name="latchPivotR" translation="0.191 0.327 0.192" nodeId="76">
-          <Shape name="latchPivotR_black_oxide" translation="0 0.024 0.012" rotation="90 90 0" shapeId="22" nodeId="77" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="latchPivotR_black_oxide" translation="0 0.024 0.012" rotation="90 90 0" shapeId="22" nodeId="77" castsShadows="true" receiveShadows="true" materialIds="3,4"/>
           <Shape name="latchPivotR_graphite_hardware" translation="0 0.01 0.011" shapeId="23" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="6"/>
           <Shape name="latchPivotR_molded_dark_polymer" translation="0 -0.00599998 0.02" shapeId="21" nodeId="79" castsShadows="true" receiveShadows="true" materialIds="9"/>
         </TransformGroup>
@@ -97,11 +99,11 @@
         </TransformGroup>
         <TransformGroup name="lowerDrawerPivot" translation="0 0.109 0" nodeId="87">
           <Shape name="casePaint_lowerDrawerPivot_powder_coat" translation="0 0.0055 0.18" shapeId="30" nodeId="88" castsShadows="true" receiveShadows="true" materialIds="2"/>
-          <Shape name="lowerDrawerPivot_black_oxide" translation="-0.2805 -0.053 0.011" shapeId="31" nodeId="89" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="lowerDrawerPivot_black_oxide" translation="-0.2805 -0.053 0.011" shapeId="31" nodeId="89" castsShadows="true" receiveShadows="true" materialIds="3,11"/>
           <Shape name="lowerDrawerPivot_brushed_steel" translation="-0.282 -0.055 0.139" rotation="90 90 0" shapeId="32" nodeId="90" castsShadows="true" receiveShadows="true" materialIds="4"/>
           <Shape name="lowerDrawerPivot_graphite_hardware" translation="-0.268 0.0085 0.005" shapeId="33" nodeId="91" castsShadows="true" receiveShadows="true" materialIds="6"/>
           <Shape name="lowerDrawerPivot_graphite_interior" translation="0 -0.063 0.005" shapeId="34" nodeId="92" castsShadows="true" receiveShadows="true" materialIds="7"/>
-          <TransformGroup name="batteryTesterNode" translation="0 -0.041 0.105" rotation="0 -90 0" nodeId="200"/>
+          <TransformGroup name="batteryTesterNode" translation="0 -0.039 0.105" rotation="0 -90 0" nodeId="200"/>
         </TransformGroup>
         <Shape name="topAccessories_black_oxide" shapeId="35" nodeId="93" castsShadows="true" receiveShadows="true" materialIds="3"/>
         <Shape name="topAccessories_brushed_steel" shapeId="36" nodeId="94" castsShadows="true" receiveShadows="true" materialIds="4"/>

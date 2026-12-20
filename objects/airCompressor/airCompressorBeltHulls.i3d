@@ -15,7 +15,7 @@
   </Materials>
 
 
-  <!-- Box CPU outlines for tension belts (frame, wheels, casters, gun dock, stowed hose), no physics. -->
+  <!-- Low-poly CPU outlines for tension belts (frame, wheels, casters, gun dock, stowed hose), no physics. -->
   <Shapes externalShapesFile="airCompressorBeltHulls.i3d.shapes">
   </Shapes>
 

@@ -815,9 +815,15 @@ local function getGunTargetTank(gun, vehicle, player, fillType, liters, source, 
     local skid = ADS_FieldServiceSkid
     local isSkidSource = skid ~= nil and skid.isStation(source)
     if liters < EPSILON then return nil, isSkidSource and M.GUN_FEEDBACK.SKID_TANK_EMPTY or M.GUN_FEEDBACK.NO_BARREL end
-    if isSkidSource and not skid.canUseSupply(source, player) then return nil, M.GUN_FEEDBACK.NOT_APPLICABLE end
+    if isSkidSource and not skid.canUseToolSupply(gun, player) then return nil, M.GUN_FEEDBACK.NOT_APPLICABLE end
     if diesel then return skid.getDieselFillInfo(vehicle, player, fillType) end
-    if skid ~= nil and skid.isStation(vehicle) then return skid.getGunFillInfo(vehicle, player, source, fillType) end
+    if skid ~= nil and skid.isStation(vehicle) then
+        local tank, reason = skid.getGunFillInfo(vehicle, player, source, fillType)
+        if not skid.isDailyServiceStation(vehicle)
+            or (not isSkidSource and reason ~= M.GUN_FEEDBACK.NO_VEHICLE) then
+            return tank, reason
+        end
+    end
     if verifyReach then
         return nil, getGunFeedback(ADS_Canisters.getPourPointBlockReason(fillType, liters, vehicle, player))
     end
@@ -1036,7 +1042,7 @@ function M.updateGunPourServer(gun, dt)
 
     local skid = ADS_FieldServiceSkid
     local isSkidSource = skid ~= nil and skid.isStation(source)
-    if isSkidSource and not skid.canUseSupply(source, player) then
+    if isSkidSource and not skid.canUseToolSupply(gun, player) then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
         return
     end
@@ -1108,7 +1114,8 @@ function M.requestGunPourStart(gun)
 
     local player = gun:getCarryingPlayer()
     local vehicle = ADS_Canisters.findPourTarget(gun)
-    local reason = M.getGunPourBlockReason(gun, vehicle)
+    local fillType, liters, _, source, _, _, diesel = M.getGunFluid(gun)
+    local tank, reason = getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, false)
     if reason ~= nil then
         M.showGunFeedback(reason)
         return
@@ -1117,7 +1124,7 @@ function M.requestGunPourStart(gun)
     spec.pourRequested = true
     spec.pourRequestVehicle = vehicle
     -- Keep the local HUD style through the last server update after release.
-    spec.pourHudTargetIsSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle)
+    spec.pourHudTargetIsSkid = tank ~= nil and not diesel
     spec.pourAcknowledged = false
     gun:raiseActive()
 
@@ -1185,20 +1192,19 @@ function M.getGunPourHint(gun)
     end
 
     local vehicle = ADS_Canisters.findPourTarget(gun)
-    local reason = M.getGunPourBlockReason(gun, vehicle)
+    local fillType, liters, info, source, _, _, diesel = M.getGunFluid(gun)
+    local tank, reason = getGunTargetTank(gun, vehicle, gun:getCarryingPlayer(), fillType, liters, source, diesel, false)
     if reason == M.GUN_FEEDBACK.SHARED_HYDRAULIC then
         local notice, icon = ADS_Canisters.getPourBlockNotice(ADS_Canisters.FEEDBACK.POUR_SHARED_HYDRAULIC)
         return nil, icon, notice
     elseif reason ~= nil then
         return nil
     end
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle) then
-        return g_i18n:getText("ads_ws_detail_top_up"), "images/icons/workshop/workshop_fluid_top_up.dds"
-    end
-
-    local _, _, info, _, _, _, diesel = M.getGunFluid(gun)
     if diesel then
         return g_i18n:getText("ads_skid_gun_refuel"), "images/icons/hud/hud_fuel_level.dds"
+    end
+    if tank ~= nil then
+        return g_i18n:getText("ads_ws_detail_top_up"), "images/icons/workshop/workshop_fluid_top_up.dds"
     end
     return ADS_Canisters.getPourHintText(info ~= nil and info.consumableKey or nil, vehicle)
 end

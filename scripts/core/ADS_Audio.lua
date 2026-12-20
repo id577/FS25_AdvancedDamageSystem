@@ -255,6 +255,9 @@ local function resolveSample(owner, id, options)
     local samples
     if owner == nil then
         samples = M.samples
+    elseif definition ~= nil and definition.scope == "tool" and owner.adsAudio ~= nil and owner.adsAudio.samples ~= nil then
+        -- A self-propelled service station owns vehicle and tool samples at the same time.
+        samples = owner.adsAudio.samples
     elseif owner.spec_AdvancedDamageSystem ~= nil then
         -- Vehicle samples remain in the legacy specialization table during
         -- migration; loop state is kept separately in owner.adsAudio.
@@ -482,6 +485,7 @@ for _, entry in ipairs({
     {id = "tool.pushCart.airCompressor", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.fieldServiceSkid.switchOn", xmlKey = "fieldServiceSkidSwitchOn", toolKind = "fieldServiceSkid"},
     {id = "tool.fieldServiceSkid.switchOff", xmlKey = "fieldServiceSkidSwitchOff", toolKind = "fieldServiceSkid"},
+    {id = "tool.fieldServiceSkid.crane", xmlKey = "fieldServiceCraneDrive", toolKind = "fieldServiceSkid"},
     {id = "tool.powerOutlet.connect", xmlKey = "powerOutletConnect", toolKind = "powerOutlet"},
     {id = "tool.airCompressor.motor", xmlKey = "airCompressorMotorTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.pushCart.oilDrainCart", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDrainCart"},

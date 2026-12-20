@@ -25,8 +25,8 @@
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>true</canBeReset>
         <components>
-            <!-- Use a gameplay mass that allows a standard player to move the station. -->
-            <component centerOfMass="0 0.34 0" solverIterationCount="10" mass="20"/>
+            <!-- Dry mass of the skid including the frame, crane and service equipment. -->
+            <component centerOfMass="0 0.34 0" solverIterationCount="10" mass="450"/>
         </components>
         <mapHotspot type="TOOL"/>
     </base>
@@ -49,7 +49,6 @@
         <material materialSlotName="adsServiceSkidPaint" materialTemplateUseColorOnly="true"/>
     </baseColorConfigurations>
 
-    <!-- Keep the skid portable even when its service tanks are full. -->
     <handToolHolders>
         <handToolHolder>
             <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
@@ -102,27 +101,27 @@
         <fillUnitConfigurations>
             <fillUnitConfiguration>
                 <fillUnits>
-                    <fillUnit fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM" capacity="60" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM" capacity="60" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidFillMotorOil"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM" capacity="140" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM" capacity="140" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidFillUtto"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM" capacity="100" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM" capacity="100" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidFillHydraulic"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="100" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="100" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidFillCoolant"/>
                     </fillUnit>
-                    <fillUnit fillTypes="DIESEL" capacity="400" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="DIESEL" capacity="400" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidFillDiesel"/>
                         <!-- Detected by vanilla fuel station load triggers. -->
                         <exactFillRootNode node="skidDieselFillRoot"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidWasteOilPort"/>
                     </fillUnit>
-                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="false" updateFillLevelMass="false" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="40" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="skidWasteCoolantPort"/>
                     </fillUnit>
                 </fillUnits>

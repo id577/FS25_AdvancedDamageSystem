@@ -56,6 +56,7 @@
 -- The workshop upgrade state REVERSIBLE_COOLING_FAN owns installation; the
 -- driver can start one cycle manually or configure a per-vehicle interval.
 -- The interval is saved and synchronized; cycle and countdown state is server-only.
+-- Replacing the drive with a standard one retires the cycle and its schedule.
 -- Client dust reuses the independent exhaust renderer, never vehicle meshes.
 -- A hand blower aimed at a loose air filter emits smaller puffs of the same dust.
 -- Each birth captures world position, vehicle motion and weather wind; short
@@ -5233,6 +5234,18 @@ function M.stopRadiatorFanReversal(vehicle)
     state.active = false
     syncRadiatorFanPresentation(vehicle, 0)
     return true
+end
+
+function M.removeRadiatorFanReversal(vehicle)
+    if not vehicle.isServer then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    M.stopRadiatorFanReversal(vehicle)
+    spec.radiatorFanReversal = nil
+    spec.radiatorFanAutoElapsed = 0
+    if (spec.radiatorFanAutoIntervalMinutes or 0) > 0 then
+        spec.radiatorFanAutoIntervalMinutes = 0
+        M.raiseDirty(vehicle)
+    end
 end
 
 --- Starts one blow-out cycle on the server. Returns false and a code

@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="부품 %d개를 %s에 구매하시겠습니까? 상점으로 배송됩니다."/>
         <text name="ads_parts_confirm_vehicle" text="부품 %d개를 %s에 구매하시겠습니까? 차량 옆으로 배송됩니다."/>
         <text name="ads_parts_confirm_workshop" text="부품 %d개를 %s에 구매하시겠습니까? 정비소 &quot;%s&quot;(으)로 배송됩니다."/>
-        <text name="ads_parts_confirm_packaged" text="%d개의 부품을 %s에 구매하시겠습니까? 상점에서 3중 골판지 팔레트에 포장됩니다."/>
+        <text name="ads_parts_confirm_packaged" text="%d개의 부품을 %s에 구매하시겠습니까? 상점에서 부품 팔레트에 포장됩니다."/>
         <text name="ads_parts_delivered" text="부품 %d개가 상점 배송 지점에 도착했습니다."/>
         <text name="ads_parts_delivery" text="배송"/>
         <text name="ads_parts_delivery_store" text="상점에서 수령"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="택배 기사가 부품을 정비소로 가져옵니다(최대 %d개)."/>
         <text name="ads_parts_delivered_vehicle" text="부품 %d개가 차량 옆으로 배송되었습니다."/>
         <text name="ads_parts_delivered_workshop" text="부품 %d개가 정비소 &quot;%s&quot;(으)로 배송되었습니다."/>
-        <text name="ads_parts_delivered_packaged" text="%d개의 부품이 3중 골판지 팔레트에 포장되어 상점 배송 지점에서 기다리고 있습니다."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d개의 부품이 포장되지 않은 채 상점 배송 지점에서 기다리고 있습니다. 3중 골판지 팔레트를 준비할 수 없었습니다. 포장비 %s이(가) 환불되었습니다."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d개의 부품이 상점 배송 지점에서 기다리고 있습니다. %d개는 3중 골판지 팔레트에 포장되었고 %d개는 포장되지 않았습니다. 준비하지 못한 팔레트의 포장비 %s이(가) 환불되었습니다."/>
+        <text name="ads_parts_delivered_packaged" text="%d개의 부품이 부품 팔레트에 포장되어 상점 배송 지점에서 기다리고 있습니다."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d개의 부품이 포장되지 않은 채 상점 배송 지점에서 기다리고 있습니다. 부품 팔레트를 준비할 수 없었습니다. 포장비 %s이(가) 환불되었습니다."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d개의 부품이 상점 배송 지점에서 기다리고 있습니다. %d개는 부품 팔레트에 포장되었고 %d개는 포장되지 않았습니다. 준비하지 못한 팔레트의 포장비 %s이(가) 환불되었습니다."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d개 부품을 배송하지 못했습니다(전체 %d개). %s이(가) 환불되었습니다."/>
         <text name="ads_parts_error_deliveryInvalid" text="이 배송 장소는 사용할 수 없습니다."/>
         <text name="ads_parts_error_deliveryTooLarge" text="배송은 최대 %d개까지 가능합니다."/>
         <text name="ads_parts_error_deliveryNoSpace" text="배송 장소에 빈 공간이 없습니다. 공간을 비우거나 상점 수령을 선택하세요."/>
         <text name="ads_parts_error_storeNoSpace" text="상점 출고 구역에 빈 공간이 없습니다. 공간을 비우거나 주문 수량을 줄이거나 배달을 선택하세요."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="상점 출고 구역에 3중 골판지 팔레트를 놓을 빈 공간이 없습니다. 공간을 비우거나 다른 배송 방법을 선택하세요."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="상점 출고 구역에 부품 팔레트를 놓을 빈 공간이 없습니다. 공간을 비우거나 다른 배송 방법을 선택하세요."/>
         <text name="ads_parts_error_emptyOrder" text="주문이 비어 있습니다."/>
         <text name="ads_parts_error_orderTooLarge" text="한 번에 최대 %d개까지 주문할 수 있습니다."/>
         <text name="ads_parts_error_invalidOrder" text="이 차량에 판매하지 않는 부품이 주문에 포함되어 있습니다."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="그리스 소모 속도"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="엔진이 작동하는 동안 네 지점의 그리스 소모 속도를 조절합니다. 200%에서는 그리스가 절반의 시간 동안, 50%에서는 두 배의 시간 동안 유지됩니다. 엔진이 꺼져 있을 때는 게임 내 달력에 따라 그리스가 줄어듭니다."/>
         <text name="ads_fieldInspectionDuration_label" text="점검 지점당 소요 시간"/>
@@ -2174,10 +2174,64 @@
         <text name="ads_mobile_charger_function" text="바퀴 달린 배터리 충전기 및 시동 보조기"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="공구와 정비 용품을 보관할 수 있는 범용 슬롯 8개가 달린 휴대용 공구함"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Open shutter"/>
+        <text name="ads_daily_shutter_close" text="Close shutter"/>
+        <text name="ads_daily_shutter_busy" text="Return the equipment first"/>
+        <text name="ads_daily_function" text="Mobile workshop with a service crane, fluid dispensers, compressed air, battery charger and tool lockers. Open the shutters on foot. The crane and work light switches sit below the wide shutter ahead of the rear wheel. Each side locker holds 12 items."/>
+        <text name="input_ADS_STATION_REFILL" text="액체 보충"/>
+        <text name="ads_station_refill_title" text="액체 보충"/>
+        <text name="ads_station_refill_fluid" text="액체"/>
+        <text name="ads_station_refill_grade" text="브랜드"/>
+        <text name="ads_station_refill_rate" text="리터당 가격"/>
+        <text name="ads_station_refill_level" text="탱크 잔량"/>
+        <text name="ads_station_refill_add" text="보충량(L)"/>
+        <text name="ads_station_refill_cost" text="비용"/>
+        <text name="ads_station_refill_all" text="모두 채우기"/>
+        <text name="ads_station_refill_total" text="합계"/>
+        <text name="ads_station_refill_buy" text="보충"/>
+        <text name="ads_station_refill_hint" text="보충 할증률은 %d%%입니다. 탱크가 비어 있을 때만 브랜드를 바꿀 수 있습니다."/>
+        <text name="ads_station_refill_failed" text="보충에 실패했습니다. 탱크 잔량, 정비소 이용 권한, 농장 잔액을 확인하세요."/>
+        <text name="ads_station_refill_done" text="%s에 보충을 완료했습니다."/>
+        <text name="ads_station_refill_confirm" text="%s에 보충하시겠습니까?"/>
         <text name="ads_field_service_skid_name" text="ADS 이동식 정비 스테이션"/>
         <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다. 폐유와 폐냉각수도 회수할 수 있습니다. 정차 시 반경 20m 안에서 이동식 정비소로 사용할 수 있습니다. 부품을 들어 올릴 때만 소형 크레인을 펼치세요."/>
         <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS 3중 골판지 부품 팔레트"/>
+        <text name="ads_triwall_pallet_name" text="ADS Field Service 부품 팔레트"/>
         <text name="ads_triwall_pallet_function" text="블록 팔레트 위의 상자로, 양쪽에 부품, 필터, 배터리, 캔을 위한(공구 제외) 12칸 칸이 따로 있습니다. 위에 올려놓은 물품은 자동으로 보관됩니다"/>
         <text name="ads_triwall_pallet_store" text="팔레트의 이쪽에 넣기 (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="부품 팔레트에 있음"/>
@@ -2955,6 +3009,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="공회전 작업 중 유압 부하가 걸리면 엔진 RPM을 자동으로 높입니다.&#10;요청 시 단계적으로 RPM을 올리며 오일이 차가울 때는 제한됩니다.&#10;수동 변속기에서는 정지 상태이거나 클러치를 밟았을 때만 작동합니다."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="도난 방지 시스템"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="표준 냉각 팬 장착"/>
+        <text name="ads_ws_additional_standard_fan_description" text="새 표준 팬 구동부를 장착합니다. 팬을 역회전시켜 라디에이터의 먼지를 불어낼 수 없게 됩니다."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="정비용 공기 키트 제거"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="정비용 공기 키트를 제거합니다. 에어건을 더 이상 연결할 수 없습니다."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="공기 연결구 비활성화"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="에어건용 순정 공기 연결구를 비활성화합니다. 브레이크는 이전과 동일하게 작동합니다."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="공기 연결구 활성화"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="에어건용 순정 공기 연결구를 다시 사용할 수 있게 합니다."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="유압 자동 스로틀 끄기"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="유압 부하 시 엔진 회전수가 자동으로 올라가는 기능을 끕니다. 장비는 그대로 장착되어 있습니다."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="유압 자동 스로틀 켜기"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="이전 유압 자동 스로틀 모드를 복원합니다."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="엔진 블록 히터 제거"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="엔진 블록 히터를 제거합니다. 외부 전원으로 엔진을 예열할 수 없게 됩니다."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="도난 방지 시스템 제거"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="도난 방지 시스템을 제거합니다. 차량의 도난 방지 기능이 사라집니다."/>
+        <text name="ads_ws_additional_disabled" text="비활성화됨"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="기본 설정"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="제조사 공장 변속 전략.&#10;원래 저속 견인력과 최고 속도."/>
         <text name="ads_own_status_hired" text="Hired"/>
@@ -3314,6 +3385,8 @@
         <text name="ads_pointEditor_grease" text="Grease"/>
         <text name="ads_pointEditor_air" text="Air"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_electrical" text="전기"/>
+        <text name="ads_pointEditor_heaterSocket" text="엔진 블록 히터 소켓"/>
         <text name="ads_pointEditor_checkFill" text="Check / fill"/>
         <text name="ads_pointEditor_check" text="Check"/>
         <text name="ads_pointEditor_fill" text="Fill"/>

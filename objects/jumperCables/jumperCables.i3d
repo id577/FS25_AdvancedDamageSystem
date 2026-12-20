@@ -63,6 +63,8 @@
             </Shape>
           </TransformGroup>
         </TransformGroup>
+        <!-- Both ends free. The adaptive leads take over on the first connection. -->
+        <Shape name="stowedLeads" shapeId="5" nodeId="37" castsShadows="true" receiveShadows="true" materialIds="3,8"/>
       </TransformGroup>
       <TransformGroup name="handNode" translation="-0.0117173 0.32997 -7.39185e-05" rotation="-49.3208 13.2875 91.924" nodeId="14">
         <TransformGroup name="raycastNode" translation="0.0728855 0.0142458 -0.0299484" rotation="49.8188 -8.69255 -9.74645" scale="1.01395 1.0149 1.0149" nodeId="15"/>

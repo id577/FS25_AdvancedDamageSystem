@@ -5,6 +5,7 @@ assert(ADS_Config.ENGINE_BLOCK_HEATER.CABLE_LENGTH_M == 20)
 local refreshes, releases = 0, 0
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_Cables.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
 ADS_PowerOutletView = {
     refresh = function() refreshes = refreshes + 1 end,
     release = function() releases = releases + 1 end
@@ -213,6 +214,31 @@ local function connect()
     player.rootNode.x = 8
     assert(M.request(a, "connect", vehicle))
 end
+-- A changed socket can extend or shorten a live connection independent of the vehicle center.
+local socket
+ADS_ServicePointOverrides = {
+    pointId = function() return "electrical/blockHeater/socket" end,
+    resolve = function(_, _, base) return socket or base end
+}
+connect()
+vehicle.rootNode.x = 21
+socket = {-1, 0.3, 0}
+ADS_ServicePoints.resetGeometryCache(vehicle)
+M.update(250)
+assert(connected(vehicle) == a, "socket is still within 20 m")
+vehicle.rootNode.x = 19
+socket = {1.1, 0.3, 0}
+ADS_ServicePoints.resetGeometryCache(vehicle)
+M.update(250)
+assert(connected(vehicle) == nil, "moving the socket beyond 20 m releases the cable")
+player.rootNode.x = 1
+assert(M.request(a, "take"))
+player.rootNode.x = 19
+assert(not M.request(a, "connect", vehicle), "out-of-range socket also blocks connection")
+player.rootNode.x = 1
+assert(M.request(a, "return"))
+ADS_ServicePointOverrides = nil
+ADS_ServicePoints.resetGeometryCache(vehicle)
 connect()
 vehicle.rootNode.x = 20
 M.update(250)

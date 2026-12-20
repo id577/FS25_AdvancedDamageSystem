@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="%d onderdelen kopen voor %s? Ze worden bij de winkel afgeleverd."/>
         <text name="ads_parts_confirm_vehicle" text="%d onderdelen kopen voor %s? Ze worden bij het voertuig afgeleverd."/>
         <text name="ads_parts_confirm_workshop" text="%d onderdelen kopen voor %s? Ze worden in werkplaats &quot;%s&quot; afgeleverd."/>
-        <text name="ads_parts_confirm_packaged" text="%d onderdelen kopen voor %s? Ze worden bij de winkel verpakt in een pallet van driewandig karton."/>
+        <text name="ads_parts_confirm_packaged" text="%d onderdelen kopen voor %s? Ze worden bij de winkel verpakt in een pallet."/>
         <text name="ads_parts_delivered" text="%d onderdelen zijn afgeleverd bij het afleverpunt van de winkel."/>
         <text name="ads_parts_delivery" text="Levering"/>
         <text name="ads_parts_delivery_store" text="Afhalen in de winkel"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Een koerier brengt de onderdelen naar de werkplaats, max. %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d onderdelen zijn bij het voertuig afgeleverd."/>
         <text name="ads_parts_delivered_workshop" text="%d onderdelen zijn in werkplaats &quot;%s&quot; afgeleverd."/>
-        <text name="ads_parts_delivered_packaged" text="%d onderdelen staan verpakt in een pallet van driewandig karton klaar bij het afleverpunt van de winkel."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d onderdelen staan onverpakt klaar bij het afleverpunt van de winkel: de pallet van driewandig karton kon niet worden geleverd. De verpakkingskosten van %s zijn terugbetaald."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d onderdelen staan klaar bij het afleverpunt van de winkel: %d verpakt in pallets van driewandig karton, %d onverpakt. De verpakkingskosten van %s voor de pallets die niet geleverd konden worden zijn terugbetaald."/>
+        <text name="ads_parts_delivered_packaged" text="%d onderdelen staan verpakt in een pallet klaar bij het afleverpunt van de winkel."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d onderdelen staan onverpakt klaar bij het afleverpunt van de winkel: de pallet kon niet worden geleverd. De verpakkingskosten van %s zijn terugbetaald."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d onderdelen staan klaar bij het afleverpunt van de winkel: %d verpakt in pallets, %d onverpakt. De verpakkingskosten van %s voor de pallets die niet geleverd konden worden zijn terugbetaald."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d van %d onderdelen konden niet worden geleverd en %s is terugbetaald."/>
         <text name="ads_parts_error_deliveryInvalid" text="Deze afleverplek is niet beschikbaar."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Een levering omvat hoogstens %d onderdelen."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Er is geen vrije ruimte op de afleverplek. Maak ruimte vrij of kies afhalen in de winkel."/>
         <text name="ads_parts_error_storeNoSpace" text="Er is geen vrije ruimte op de afleverplek van de winkel. Maak ruimte vrij, verklein de bestelling of kies bezorging."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="Er is geen vrije ruimte op de afleverplek van de winkel voor de pallets van driewandig karton. Maak ruimte vrij of kies een andere bezorgoptie."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Er is geen vrije ruimte op de afleverplek van de winkel voor de pallets. Maak ruimte vrij of kies een andere bezorgoptie."/>
         <text name="ads_parts_error_emptyOrder" text="De bestelling is leeg."/>
         <text name="ads_parts_error_orderTooLarge" text="Maximaal %d onderdelen per bestelling."/>
         <text name="ads_parts_error_invalidOrder" text="De bestelling bevat onderdelen die voor dit voertuig niet verkrijgbaar zijn."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Smeervetverbruik"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt het vetverbruik op alle vier de punten bij draaiende motor. Bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang. Met uitgeschakelde motor volgt het vetverlies de spelkalender."/>
         <text name="ads_fieldInspectionDuration_label" text="Tijd per inspectiepunt"/>
@@ -2174,10 +2174,64 @@
         <text name="ads_mobile_charger_function" text="Acculader en starthulp op wielen"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Draagbare koffer met acht universele plekken voor gereedschap en onderhoudsartikelen"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Open shutter"/>
+        <text name="ads_daily_shutter_close" text="Close shutter"/>
+        <text name="ads_daily_shutter_busy" text="Return the equipment first"/>
+        <text name="ads_daily_function" text="Mobile workshop with a service crane, fluid dispensers, compressed air, battery charger and tool lockers. Open the shutters on foot. The crane and work light switches sit below the wide shutter ahead of the rear wheel. Each side locker holds 12 items."/>
+        <text name="input_ADS_STATION_REFILL" text="Vloeistoffen bijvullen"/>
+        <text name="ads_station_refill_title" text="Vloeistoffen bijvullen"/>
+        <text name="ads_station_refill_fluid" text="Vloeistof"/>
+        <text name="ads_station_refill_grade" text="Merk"/>
+        <text name="ads_station_refill_rate" text="Prijs/l"/>
+        <text name="ads_station_refill_level" text="In de tank"/>
+        <text name="ads_station_refill_add" text="Bijvullen, l"/>
+        <text name="ads_station_refill_cost" text="Kosten"/>
+        <text name="ads_station_refill_all" text="Alles vullen"/>
+        <text name="ads_station_refill_total" text="Totaal"/>
+        <text name="ads_station_refill_buy" text="Bijvullen"/>
+        <text name="ads_station_refill_hint" text="Toeslag voor bijvullen: %d%%. Je kunt alleen van merk wisselen als de tank leeg is."/>
+        <text name="ads_station_refill_failed" text="Het station kon niet worden bijgevuld. Controleer het vloeistofpeil, de toegang tot de werkplaats en het saldo van de boerderij."/>
+        <text name="ads_station_refill_done" text="Station bijgevuld voor %s."/>
+        <text name="ads_station_refill_confirm" text="Station bijvullen voor %s?"/>
         <text name="ads_field_service_skid_name" text="Mobiel ADS-servicestation"/>
         <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport. Vangt ook afgewerkte olie en gebruikte koelvloeistof op. Bij stilstand werkt het station als mobiele werkplaats binnen een straal van 20 m. Klap de lichte kraan alleen uit voor hijswerk."/>
         <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS-onderdelenpallet (driewandig karton)"/>
+        <text name="ads_triwall_pallet_name" text="ADS Field Service onderdelenpallet"/>
         <text name="ads_triwall_pallet_function" text="Doos op een blokpallet met aan elke kant een apart vak met 12 plaatsen voor onderdelen, filters, accu's, jerrycans (geen gereedschap). Spullen die je bovenop legt, worden automatisch opgeborgen"/>
         <text name="ads_triwall_pallet_store" text="In deze kant van de pallet leggen (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In onderdelenpallet"/>
@@ -2955,6 +3009,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Verhoogt bij werk op stationair toerental automatisch het motortoerental onder hydraulische belasting.&#10;Getrapte toerentalverhoging op aanvraag, begrensd bij koude olie.&#10;Bij handbakken alleen actief bij stilstand of ingetrapt koppelingspedaal."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Antidiefstalsysteem"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Standaardventilator monteren"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Monteert een nieuwe standaardaandrijving voor de ventilator. Omkeren om stof uit de radiateur te blazen is niet meer mogelijk."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Persluchtset verwijderen"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Verwijdert de persluchtset voor onderhoud. Het blaaspistool kan niet meer worden aangesloten."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Luchtaansluiting uitschakelen"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Schakelt de fabrieksaansluiting voor het blaaspistool uit. De remmen blijven werken zoals voorheen."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Luchtaansluiting inschakelen"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Maakt de fabrieksaansluiting voor het blaaspistool weer bruikbaar."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Automatisch gas uit"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Schakelt de automatische toerentalverhoging onder hydraulische belasting uit. De uitrusting blijft gemonteerd."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Automatisch gas aan"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Herstelt de vorige stand van het automatisch hydrauliekgas."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Blokverwarmer verwijderen"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Verwijdert de motorblokverwarmer. De motor kan niet meer via het lichtnet worden voorverwarmd."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Diefstalbeveiliging verwijderen"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Verwijdert het antidiefstalsysteem. Het voertuig verliest zijn diefstalbeveiliging."/>
+        <text name="ads_ws_additional_disabled" text="Uitgeschakeld"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Standaardinstellingen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Originele schakelstrategie van de fabrikant.&#10;Oorspronkelijke tractie bij lage snelheid en topsnelheid."/>
         <text name="ads_own_status_hired" text="Hired"/>
@@ -3314,6 +3385,8 @@
         <text name="ads_pointEditor_grease" text="Grease"/>
         <text name="ads_pointEditor_air" text="Air"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_electrical" text="Elektrisch"/>
+        <text name="ads_pointEditor_heaterSocket" text="Aansluiting motorverwarming"/>
         <text name="ads_pointEditor_checkFill" text="Check / fill"/>
         <text name="ads_pointEditor_check" text="Check"/>
         <text name="ads_pointEditor_fill" text="Fill"/>

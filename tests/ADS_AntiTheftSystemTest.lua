@@ -138,4 +138,27 @@ equal(scaledQuote.price, baseQuote.price * 2, "service price setting scales inst
 equal(scaledQuote.duration, baseQuote.duration * 3, "service time setting scales installation")
 equal(M.getAdditionalWorkDefinition(workId).description, "", "description awaits Ozz approval")
 
+g_modIsLoaded = {}
+local removeId = "removeAntiTheftSystem"
+local removeProcedure = {type = procedure.type, targetId = removeId}
+equal(M.getAdditionalWorkAction(restored, workId).id, removeId, "installed system offers removal with neither mod loaded")
+equal(handler.validate(restored, removeProcedure), true, "server accepts removal with neither mod loaded")
+equal(M.applyAdditionalWork(updateClient, removeId), false, "client cannot remove the system")
+equal(updateClient:hasBreakdown(stateId), true, "rejected client request retains the system")
+restored.dirty = nil
+equal(M.applyAdditionalWork(restored, removeId), true, "workshop removes the system with neither mod loaded")
+equal(restored:hasBreakdown(stateId), false, "removal clears the equipment mark")
+equal(restored.dirty, true, "removal raises the performance dirty flag")
+equal(handler.validate(restored, removeProcedure), false, "server rejects a stale removal order")
+equal(vehicle:hasBreakdown(stateId), true, "removal only affects the serviced vehicle")
+
+P.saveState(restored, xml, "removed.ads")
+P.loadState(legacy, xml, "removed.ads")
+equal(legacy:hasBreakdown(stateId), false, "removed system stays absent after save/load")
+stream = {values = {}, position = 0}
+P.writeUpdateStream(restored, stream, 1)
+P.readUpdateStream(updateClient, stream)
+equal(updateClient:hasBreakdown(stateId), false, "connected client sees removal")
+equal(stream.position, #stream.values, "removal update consumes all fields")
+
 print(string.format("ADS_AntiTheftSystemTest: PASS (%d checks)", checks))

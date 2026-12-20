@@ -266,6 +266,10 @@
         <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </wheelSeizureGrind>
+    <fieldServiceCraneDrive file="sounds/hydraulicPumpStrain.ogg" linkNode="skidCraneSwitch" innerRadius="3.0" outerRadius="19.0" loops="0" fadeIn="0.09" fadeOut="0.16">
+        <volume indoor="0.32" outdoor="0.64"/>
+        <pitch indoor="0.90" outdoor="0.90"/>
+    </fieldServiceCraneDrive>
     <fieldServiceSkidSwitchOn file="sounds/switchOn.ogg" linkNode="skidLightSwitch" innerRadius="1.5" outerRadius="7.0" volume="1.0" />
     <fieldServiceSkidSwitchOff file="sounds/switchOff.ogg" linkNode="skidLightSwitch" innerRadius="1.5" outerRadius="7.0" volume="1.0" />
     <powerOutletConnect file="sounds/switchOn.ogg" linkNode="endPlug" innerRadius="1.5" outerRadius="7.0" volume="1.0" />

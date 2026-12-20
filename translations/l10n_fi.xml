@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan kauppaan."/>
         <text name="ads_parts_confirm_vehicle" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan ajoneuvolle."/>
         <text name="ads_parts_confirm_workshop" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan korjaamoon &quot;%s&quot;."/>
-        <text name="ads_parts_confirm_packaged" text="Ostetaanko %d osaa hintaan %s? Ne pakataan kaupassa kolmikerroksiseen pahvilavaan."/>
+        <text name="ads_parts_confirm_packaged" text="Ostetaanko %d osaa hintaan %s? Ne pakataan kaupassa varaosalavaan."/>
         <text name="ads_parts_delivered" text="%d varaosaa toimitettiin kaupan toimituspisteeseen."/>
         <text name="ads_parts_delivery" text="Toimitus"/>
         <text name="ads_parts_delivery_store" text="Nouto kaupasta"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Lähetti tuo osat korjaamoon, enintään %d."/>
         <text name="ads_parts_delivered_vehicle" text="%d osaa toimitettiin ajoneuvolle."/>
         <text name="ads_parts_delivered_workshop" text="%d osaa toimitettiin korjaamoon &quot;%s&quot;."/>
-        <text name="ads_parts_delivered_packaged" text="%d osaa odottaa kolmikerroksiseen pahvilavaan pakattuna kaupan toimituspisteessä."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d osaa odottaa pakkaamattomina kaupan toimituspisteessä: kolmikerroksista pahvilavaa ei voitu toimittaa. %s pakkausmaksu hyvitettiin."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d osaa odottaa kaupan toimituspisteessä: %d pakattuna kolmikerroksisiin pahvilavoihin, %d pakkaamattomina. Toimittamatta jääneiden lavojen %s pakkausmaksu hyvitettiin."/>
+        <text name="ads_parts_delivered_packaged" text="%d osaa odottaa varaosalavaan pakattuna kaupan toimituspisteessä."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d osaa odottaa pakkaamattomina kaupan toimituspisteessä: varaosalavaa ei voitu toimittaa. %s pakkausmaksu hyvitettiin."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d osaa odottaa kaupan toimituspisteessä: %d pakattuna varaosalavoihin, %d pakkaamattomina. Toimittamatta jääneiden lavojen %s pakkausmaksu hyvitettiin."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d/%d osaa ei voitu toimittaa, ja %s hyvitettiin."/>
         <text name="ads_parts_error_deliveryInvalid" text="Tämä toimituspaikka ei ole käytettävissä."/>
         <text name="ads_parts_error_deliveryTooLarge" text="Toimitukseen mahtuu enintään %d osaa."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa tai valitse nouto kaupasta."/>
         <text name="ads_parts_error_storeNoSpace" text="Kaupan toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa, pienennä tilausta tai valitse kuljetus."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="Kaupan toimituspaikalla ei ole vapaata tilaa kolmikerroksisille pahvilavoille. Raivaa tilaa tai valitse toinen toimitustapa."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="Kaupan toimituspaikalla ei ole vapaata tilaa varaosalavoille. Raivaa tilaa tai valitse toinen toimitustapa."/>
         <text name="ads_parts_error_emptyOrder" text="Tilaus on tyhjä."/>
         <text name="ads_parts_error_orderTooLarge" text="Enintään %d osaa tilausta kohden."/>
         <text name="ads_parts_error_invalidOrder" text="Tilauksessa on osia, joita ei myydä tähän ajoneuvoon."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
-        <text name="ads_seed_chain_help" text="Lubricate the mechanical drive with the grease gun. Faster work and rain increase grease loss. Low grease speeds up chain drive wear."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rasvan Kulumisnopeus"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Säätää rasvan kulumista kaikissa neljässä kohteessa moottorin käydessä. Asetuksella 200 % rasva kestää puolet ajasta ja asetuksella 50 % kaksi kertaa pidempään. Moottorin ollessa sammutettuna rasvan häviäminen seuraa pelin kalenteria."/>
         <text name="ads_fieldInspectionDuration_label" text="Aika tarkastuskohdetta kohti"/>
@@ -2174,10 +2174,64 @@
         <text name="ads_mobile_charger_function" text="Pyörillä varustettu akunlaturi ja käynnistysavustin"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Kannettava laukku, jossa on kahdeksan yleiskäyttöistä paikkaa työkaluille ja huoltotarvikkeille"/>
+        <text name="ads_daily_cab_paint" text="Cab paint"/>
+        <text name="ads_daily_body_paint" text="Workshop body paint"/>
+        <text name="ads_daily_stripe_paint" text="Accent stripes"/>
+        <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_paint_signal_red" text="Signal red"/>
+        <text name="ads_daily_paint_anthracite" text="Anthracite"/>
+        <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
+        <text name="ads_daily_paint_silver" text="Mist silver"/>
+        <text name="ads_daily_paint_slate" text="Slate grey"/>
+        <text name="ads_daily_paint_carbon" text="Carbon black"/>
+        <text name="ads_daily_paint_blue" text="Steel blue"/>
+        <text name="ads_daily_paint_sand" text="Sandstone"/>
+        <text name="ads_daily_paint_brick" text="Brick red"/>
+        <text name="ads_daily_paint_frost_white" text="Frost white"/>
+        <text name="ads_daily_paint_storm_grey" text="Storm grey"/>
+        <text name="ads_daily_paint_royal_blue" text="Royal blue"/>
+        <text name="ads_daily_paint_pine_green" text="Pine green"/>
+        <text name="ads_daily_paint_burgundy" text="Burgundy"/>
+        <text name="ads_daily_paint_golden_yellow" text="Golden yellow"/>
+        <text name="ads_daily_paint_poppy_red" text="Poppy red"/>
+        <text name="ads_daily_paint_tangerine" text="Tangerine"/>
+        <text name="ads_daily_paint_ocean_blue" text="Ocean blue"/>
+        <text name="ads_daily_paint_turquoise" text="Turquoise"/>
+        <text name="ads_daily_paint_amber" text="Ochre"/>
+        <text name="ads_daily_paint_copper" text="Burnt copper"/>
+        <text name="ads_daily_paint_safety_yellow" text="Safety yellow"/>
+        <text name="ads_daily_paint_signal_orange" text="Signal orange"/>
+        <text name="ads_daily_paint_electric_blue" text="Electric blue"/>
+        <text name="ads_daily_paint_bright_cyan" text="Bright cyan"/>
+        <text name="ads_daily_paint_lime_green" text="Lime green"/>
+        <text name="ads_daily_paint_vivid_violet" text="Vivid violet"/>
+        <text name="ads_daily_paint_rim_silver" text="Satin silver"/>
+        <text name="ads_daily_paint_rim_steel" text="Steel grey"/>
+        <text name="ads_daily_paint_rim_bronze" text="Bronze"/>
+        <text name="ads_daily_shutter_open" text="Open shutter"/>
+        <text name="ads_daily_shutter_close" text="Close shutter"/>
+        <text name="ads_daily_shutter_busy" text="Return the equipment first"/>
+        <text name="ads_daily_function" text="Mobile workshop with a service crane, fluid dispensers, compressed air, battery charger and tool lockers. Open the shutters on foot. The crane and work light switches sit below the wide shutter ahead of the rear wheel. Each side locker holds 12 items."/>
+        <text name="input_ADS_STATION_REFILL" text="Täydennä varastot"/>
+        <text name="ads_station_refill_title" text="Täydennä varastot"/>
+        <text name="ads_station_refill_fluid" text="Neste"/>
+        <text name="ads_station_refill_grade" text="Merkki"/>
+        <text name="ads_station_refill_rate" text="Hinta/l"/>
+        <text name="ads_station_refill_level" text="Säiliössä"/>
+        <text name="ads_station_refill_add" text="Lisää, l"/>
+        <text name="ads_station_refill_cost" text="Hinta"/>
+        <text name="ads_station_refill_all" text="Täytä kaikki"/>
+        <text name="ads_station_refill_total" text="Yhteensä"/>
+        <text name="ads_station_refill_buy" text="Täytä"/>
+        <text name="ads_station_refill_hint" text="Täytön lisämaksu: %d%%. Merkkiä voi vaihtaa vain, kun säiliö on tyhjä."/>
+        <text name="ads_station_refill_failed" text="Aseman täyttö epäonnistui. Tarkista nestemäärät, korjaamon käyttöoikeus ja tilan saldo."/>
+        <text name="ads_station_refill_done" text="Asema täytetty. Hinta %s."/>
+        <text name="ads_station_refill_confirm" text="Täytetäänkö asema hintaan %s?"/>
         <text name="ads_field_service_skid_name" text="ADS-kenttähuoltoasema"/>
         <text name="ads_field_service_skid_function" text="Siirrettävä asema nesteiden täyttöön, dieselin tankkaukseen, paineilmapuhdistukseen ja akkujen lataukseen. Voidaan sitoa liinoilla kuljetusta varten. Kerää myös käytettyä öljyä ja jäähdytysnestettä. Paikallaan oleva asema toimii liikkuvana korjaamona 20 metrin säteellä. Avaa kevyt nosturi vain nostotöitä varten."/>
         <text name="ads_field_service_skid_locker_store" text="Laita aseman kaappiin (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS-varaosalava (kolmikerroksinen pahvi)"/>
+        <text name="ads_triwall_pallet_name" text="ADS Field Service -varaosalava"/>
         <text name="ads_triwall_pallet_function" text="Pahvilaatikko harkkolavalla, jonka kummallakin sivulla on erillinen 12 paikan lokero osille, suodattimille, akuille, kanistereille (ei työkaluille). Päälle pudotetut tavarat varastoidaan automaattisesti"/>
         <text name="ads_triwall_pallet_store" text="Laita lavan tälle puolelle (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Varaosalavalla"/>
@@ -2955,6 +3009,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Nostaa moottorin kierroslukua automaattisesti hydrauliikkakuormituksessa tyhjäkäynnillä työskenneltäessä.&#10;Portaittainen kierrosten nosto tarpeen mukaan, rajoitettuna öljyn ollessa kylmää.&#10;Manuaalivaihteistoissa toimii vain paikallaan tai kytkin painettuna."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Varkaudenestojärjestelmä"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Asenna vakiotuuletin"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Asentaa uuden vakiotuulettimen käyttölaitteen. Pölyä ei enää voi puhaltaa jäähdyttimestä vaihtamalla pyörimissuuntaa."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Poista paineilmasarja"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Poistaa huollon paineilmasarjan. Puhalluspistoolia ei voi enää liittää."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Paineilmaliitäntä pois"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Poistaa puhalluspistoolin tehdasasenteisen paineilmaliitännän käytöstä. Jarrut toimivat kuten ennen."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Paineilmaliitäntä käyttöön"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Palauttaa puhalluspistoolin tehdasasenteisen paineilmaliitännän käyttöön."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Automaattikaasu pois"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Poistaa automaattisen kierrosluvun noston hydraulikuormalla. Laitteisto jää paikalleen."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Automaattikaasu käyttöön"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Palauttaa hydrauliikan automaattikaasun aiemman tilan."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Poista lohkolämmitin"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Poistaa lohkolämmittimen. Moottoria ei enää voi esilämmittää verkkovirralla."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Poista varkaudenesto"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Poistaa varkaudenestojärjestelmän. Ajoneuvo menettää varkaussuojansa."/>
+        <text name="ads_ws_additional_disabled" text="Pois käytöstä"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Vakioasetukset"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Valmistajan tehdasvaihtostrategia.&#10;Alkuperäinen vetokyky matalalla nopeudella ja huippunopeus."/>
         <text name="ads_own_status_hired" text="Hired"/>
@@ -3314,6 +3385,8 @@
         <text name="ads_pointEditor_grease" text="Grease"/>
         <text name="ads_pointEditor_air" text="Air"/>
         <text name="ads_pointEditor_zones" text="Zones"/>
+        <text name="ads_pointEditor_electrical" text="Sähkö"/>
+        <text name="ads_pointEditor_heaterSocket" text="Lohkolämmittimen liitäntä"/>
         <text name="ads_pointEditor_checkFill" text="Check / fill"/>
         <text name="ads_pointEditor_check" text="Check"/>
         <text name="ads_pointEditor_fill" text="Fill"/>

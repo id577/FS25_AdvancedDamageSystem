@@ -1,0 +1,709 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<vehicle type="adsDailyService">
+    <annotation>IVECO Daily 70S18HA8 WX 4x4 Service, 3780 mm</annotation>
+    <storeData>
+        <name>Daily 4x4 Service</name>
+        <year>2024</year>
+        <specs>
+            <power>180</power>
+            <maxSpeed>90</maxSpeed>
+        </specs>
+        <functions>
+            <function>$l10n_ads_daily_function</function>
+        </functions>
+        <image>images/pictures/store/ivecoDaily.dds</image>
+        <!-- EUR 61,900 chassis + 8,100 options + 30,000 service body and installation
+             + 24,900 for the complete ADS station including its crane. -->
+        <price>124900</price>
+        <lifetime>600</lifetime>
+        <rotation>0</rotation>
+        <brand>ADS_IVECO_DAILY</brand>
+        <category>cars</category>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_typeDesc_car</typeDesc>
+        <filename>objects/ivecoDaily/daily.i3d</filename>
+        <size width="2.23" length="6.38" height="3.2" lengthOffset="-2.259"/>
+        <components maxMass="7000">
+            <component centerOfMass="0 0.82 -2.03" solverIterationCount="10" mass="4300"/>
+        </components>
+        <schemaOverlay attacherJointPosition="0 0" name="CAR"/>
+        <mapHotspot type="CAR"/>
+    </base>
+    <wheels>
+        <wheelConfigurations>
+            <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DAILY_DEFAULT">
+                <wheels autoRotateBackSpeed="2.3">
+                    <wheel isLeft="true" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelFLRepr" driveNode="wheelFL" radius="0.43315" width="0.265" mass="0.065" tireType="offRoad" rotSpeed="1" restLoad="1.0" forcePointRatio="0.3" initialCompression="25" suspTravel="0.14" spring="33" damper="5.2" frictionScale="1.7" transRatio="1"/>
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelFRRepr" driveNode="wheelFR" radius="0.43315" width="0.265" mass="0.065" tireType="offRoad" rotSpeed="1" restLoad="1.0" forcePointRatio="0.3" initialCompression="25" suspTravel="0.14" spring="33" damper="5.2" frictionScale="1.7" transRatio="1"/>
+                    </wheel>
+                    <wheel isLeft="true" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelRLRepr" driveNode="wheelRL" radius="0.43315" width="0.265" mass="0.065" tireType="offRoad" restLoad="1.15" forcePointRatio="0.3" initialCompression="25" suspTravel="0.15" spring="37" damper="5.6" frictionScale="1.7"/>
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelRRRepr" driveNode="wheelRR" radius="0.43315" width="0.265" mass="0.065" tireType="offRoad" restLoad="1.15" forcePointRatio="0.3" initialCompression="25" suspTravel="0.15" spring="37" damper="5.6" frictionScale="1.7"/>
+                    </wheel>
+                </wheels>
+            </wheelConfiguration>
+        </wheelConfigurations>
+        <ackermannSteeringConfigurations>
+            <ackermannSteering rotSpeed="45" rotMax="38" rotCenterWheel1="3" rotCenterWheel2="4"/>
+        </ackermannSteeringConfigurations>
+    </wheels>
+    <lights>
+        <states>
+            <state lightTypes="0"/>
+            <state lightTypes="0 3"/>
+            <state lightTypes="0 1"/>
+        </states>
+        <realLights>
+            <low>
+                <light node="dailyFrontLightLeftBasic" lightTypes="0" hasShadows="false" excludedLightTypes="3"/>
+                <light node="dailyFrontLightRightBasic" lightTypes="0" hasShadows="false" excludedLightTypes="3"/>
+                <light node="dailyHighBeamLeftBasic" lightTypes="3" hasShadows="false"/>
+                <light node="dailyHighBeamRightBasic" lightTypes="3" hasShadows="false"/>
+            </low>
+            <high>
+                <brakeLight node="brakeLightLeft"/>
+                <brakeLight node="brakeLightRight"/>
+                <reverseLight node="reverseLight"/>
+                <light node="dailyFrontLightLeftFull" lightTypes="0" hasShadows="false" excludedLightTypes="3" iesProfile="$data/shared/ies/frontLight.ies"/>
+                <light node="dailyFrontLightRightFull" lightTypes="0" hasShadows="false" excludedLightTypes="3" iesProfile="$data/shared/ies/frontLight.ies"/>
+                <light node="dailyHighBeamLeftFull" lightTypes="3" hasShadows="false" iesProfile="$data/shared/ies/highBeam.ies"/>
+                <light node="dailyHighBeamRightFull" lightTypes="3" hasShadows="false" iesProfile="$data/shared/ies/highBeam.ies"/>
+            </high>
+        </realLights>
+        <sounds>
+            <toggleLights template="switch01"/>
+            <turnLight template="switchTurnlight"/>
+        </sounds>
+        <defaultLights>
+            <defaultLight node="taskStrip" toggleVisibility="true" lightTypes="1"/>
+            <defaultLight node="taskFront" toggleVisibility="true" lightTypes="1"/>
+            <defaultLight node="lowBeamOptics" lightTypes="0" intensity="10" excludedLightTypes="3"/>
+            <defaultLight node="highBeamOptics" lightTypes="3" intensity="12"/>
+            <defaultLight node="roofClearance" lightTypes="0 1 3" intensity="4.5" uvSlotIndex="2"/>
+            <defaultLight node="markers" lightTypes="0 1 3" intensity="3.2"/>
+            <defaultLight node="tagLights" lightTypes="0 1 3" intensity="2.4"/>
+        </defaultLights>
+        <brakeLights>
+            <brakeLight node="rearBrakes" toggleVisibility="true"/>
+        </brakeLights>
+        <turnLights>
+            <turnLightLeft node="frontSignalLeft" intensity="14" uvSlotIndex="2"/>
+            <turnLightLeft node="mirrorSignalLeft" intensity="12" uvSlotIndex="2"/>
+            <turnLightLeft node="signalLeft" intensity="14" uvSlotIndex="2"/>
+            <turnLightRight node="frontSignalRight" intensity="14" uvSlotIndex="2"/>
+            <turnLightRight node="mirrorSignalRight" intensity="12" uvSlotIndex="2"/>
+            <turnLightRight node="signalRight" intensity="14" uvSlotIndex="2"/>
+            <turnLightLeft node="ic25Left" intensity="1.4" uvSlotIndex="2"/>
+            <turnLightRight node="ic25Right" intensity="1.4" uvSlotIndex="2"/>
+        </turnLights>
+        <beaconLights>
+            <beaconLight realLight="dailyFlashBarLeft">
+                <staticLight node="roofBeaconBarLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+            </beaconLight>
+            <beaconLight realLight="dailyFlashRearLeft">
+                <staticLight node="roofBeaconRearLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+            </beaconLight>
+            <beaconLight realLight="dailyFlashBarRight">
+                <staticLight node="roofBeaconBarRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+            </beaconLight>
+            <beaconLight realLight="dailyFlashRearRight">
+                <staticLight node="roofBeaconRearRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+            </beaconLight>
+        </beaconLights>
+        <dashboards>
+            <dashboard displayType="EMITTER" valueType="lightState" node="ic25Low" groups="DAILY_IGNITION" lightTypes="0" intensity="1.3" disabledIntensity="0" excludedLightTypes="3"/>
+            <dashboard displayType="EMITTER" valueType="lightState" node="ic25High" groups="DAILY_IGNITION" lightTypes="3" intensity="1.3" disabledIntensity="0"/>
+            <dashboard displayType="EMITTER" valueType="lightState" node="ic25Work" groups="DAILY_IGNITION" lightTypes="1" intensity="1.3" disabledIntensity="0"/>
+            <dashboard displayType="EMITTER" valueType="beaconLight" node="ic25Beacon" groups="DAILY_IGNITION" intensity="1.1" disabledIntensity="0"/>
+        </dashboards>
+    </lights>
+    <enterable isTabbable="true">
+        <enterReferenceNode node="0&gt;"/>
+        <exitPoint node="exitPoint"/>
+        <cameras>
+            <camera node="outdoorCamera" rotatable="true" rotateNode="outdoorCameraTarget" limit="true" useWorldXZRotation="true" rotMinX="-1.4" rotMaxX="1" transMin="4.3" transMax="40">
+                <raycastNode node="frontCameraRaycast"/>
+                <raycastNode node="rearCameraRaycast"/>
+            </camera>
+            <camera node="indoorCamera" rotatable="true" limit="true" rotMinX="-1.1" rotMaxX="0.4" transMin="0" transMax="0" isInside="true" positionSmoothingParameter="0" useMirror="true"/>
+        </cameras>
+        <mirrors>
+            <mirror node="MirrorLeftActive" prio="1"/>
+            <mirror node="MirrorRightActive" prio="1"/>
+        </mirrors>
+        <characterNode node="playerSkin" cameraMinDistance="0.5">
+            <target ikChain="leftArm" targetNode="playerLeftHand" poseId="narrowFingers"/>
+            <target ikChain="rightArm" targetNode="playerRightHand" poseId="narrowFingers"/>
+            <target ikChain="leftFoot" targetNode="playerLeftFoot"/>
+            <target ikChain="rightFoot" targetNode="playerRightFoot"/>
+        </characterNode>
+        <dashboards>
+            <dashboard displayType="TEXT" valueType="time" node="ic25Clock" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0068" textAlignment="CENTER" textMask="00:00" font="GENERIC" emissiveScale="0.85"/>
+            <dashboard displayType="TEXT" valueType="outsideTemperature" node="ic25Outside" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0066" textAlignment="CENTER" textMask="00" font="GENERIC" emissiveScale="0.85"/>
+            <dashboard displayType="TEXT" valueType="operatingTime" node="ic25Hours" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0058" textAlignment="CENTER" textMask="00000.0" font="GENERIC" emissiveScale="0.85"/>
+            <dashboard displayType="TEXT" valueType="time" node="ic25MediaClock" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0062" textAlignment="CENTER" textMask="00:00" font="GENERIC" emissiveScale="0.85"/>
+            <dashboard displayType="TEXT" valueType="outsideTemperature" node="ic25MediaOutside" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0056" textAlignment="CENTER" textMask="00" font="GENERIC" emissiveScale="0.85"/>
+        </dashboards>
+    </enterable>
+    <drivable>
+        <steeringWheel node="steeringWheelSpin" indoorRotation="540" outdoorRotation="540"/>
+    </drivable>
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" showOnHud="false" showInShop="false" fillTypes="diesel" capacity="90" canBeUnloaded="false">
+                        <fillRootNode node="fuelFillPoint"/>
+                        <exactFillRootNode node="exactFuelCollision"/>
+                        <dashboard displayType="TEXT" valueType="fillLevel" node="ic25Litres" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0061" textAlignment="CENTER" textMask="000" font="GENERIC" emissiveScale="0.85"/>
+                        <dashboard displayType="SLIDER" valueType="fillLevel" node="ic25Tank" groups="DAILY_IGNITION" minValueSlider="0" maxValueSlider="90" intensity="0.95"/>
+                        <dashboard displayType="EMITTER" valueType="fillLevelWarning" node="ic25Reserve" groups="DAILY_IGNITION" intensity="1.15" warningThresholdMax="9" disabledIntensity="0"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM" capacity="120" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillMotorOil"/>
+                        <dashboard displayType="TEXT" valueType="fillLevel" node="dailyMeterMotorOil" textSize="0.020" textAlignment="CENTER" textMask="000" textColor="0.76 0.95 1 1" font="GENERIC_BOLD" emissiveScale="0.6"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM" capacity="280" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillUtto"/>
+                        <dashboard displayType="TEXT" valueType="fillLevel" node="dailyMeterUtto" textSize="0.020" textAlignment="CENTER" textMask="000" textColor="0.76 0.95 1 1" font="GENERIC_BOLD" emissiveScale="0.6"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM" capacity="200" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillHydraulic"/>
+                        <dashboard displayType="TEXT" valueType="fillLevel" node="dailyMeterHydraulic" textSize="0.020" textAlignment="CENTER" textMask="000" textColor="0.76 0.95 1 1" font="GENERIC_BOLD" emissiveScale="0.6"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="200" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillCoolant"/>
+                        <dashboard displayType="TEXT" valueType="fillLevel" node="dailyMeterCoolant" textSize="0.020" textAlignment="CENTER" textMask="000" textColor="0.76 0.95 1 1" font="GENERIC_BOLD" emissiveScale="0.6"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="DIESEL" capacity="800" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidFillDiesel"/>
+                        <exactFillRootNode node="skidDieselFillRoot"/>
+                        <dashboard displayType="TEXT" valueType="fillLevel" node="dailyMeterDiesel" textSize="0.020" textAlignment="CENTER" textMask="000" textColor="0.76 0.95 1 1" font="GENERIC_BOLD" emissiveScale="0.6"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="80" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidWasteOilPort"/>
+                    </fillUnit>
+                    <fillUnit fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="80" updateMass="true" updateFillLevelMass="true" ignoreFillLimit="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="skidWasteCoolantPort"/>
+                    </fillUnit>
+                    <!-- Keep the seven service reservoirs at indices 2 through 8 for existing saves. -->
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" showOnHud="false" showInShop="false" showOnInfoHud="false" fillTypes="def" capacity="24" canBeUnloaded="false"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <motorized statsType="car">
+        <consumerConfigurations>
+            <consumerConfiguration>
+                <consumer fillUnitIndex="1" usage="34" fillType="diesel"/>
+                <consumer fillUnitIndex="9" usage="1.7" fillType="def"/>
+            </consumerConfiguration>
+        </consumerConfigurations>
+        <differentialConfigurations>
+            <differentialConfiguration>
+                <differentials>
+                    <differential torqueRatio="0.5" maxSpeedRatio="1.45" wheelIndex1="1" wheelIndex2="2"/>
+                    <differential torqueRatio="0.5" maxSpeedRatio="1.6" wheelIndex1="3" wheelIndex2="4"/>
+                    <differential torqueRatio="0.5" maxSpeedRatio="1.35" differentialIndex1="1" differentialIndex2="2"/>
+                </differentials>
+            </differentialConfiguration>
+        </differentialConfigurations>
+        <motorConfigurations>
+            <motorConfiguration name="F1C 3.0 180 HI-MATIC" vehicleName="Daily 4x4 Service" hp="180" price="0">
+                <motor torqueScale="0.43" minRpm="850" maxRpm="4200" maxForwardSpeed="90" maxBackwardSpeed="19" brakeForce="4.2" lowBrakeForceScale="0.1" dampingRateScale="0.4">
+                    <torque rpm="850" torque="0.58"/>
+                    <torque rpm="1250" torque="0.82"/>
+                    <torque rpm="1600" torque="1"/>
+                    <torque rpm="2700" torque="1"/>
+                    <torque rpm="3000" torque="0.95"/>
+                    <torque rpm="3500" torque="0.839"/>
+                    <torque rpm="4000" torque="0.69"/>
+                    <torque rpm="4200" torque="0.48"/>
+                </motor>
+                <!-- FS25 applies the angular/linear speed conversion in axleRatio (5.13 / 0.43315 m).
+                     Group ratios are the reciprocals of the transfer case reductions. -->
+                <transmission autoGearChangeTime="0.3" gearChangeTime="0.24" name="$l10n_info_transmission_automatic" startGearThreshold="0.3" axleRatio="11.843472">
+                    <directionChange useGear="true"/>
+                    <manualShift gears="false" groups="true"/>
+                    <groups type="DEFAULT" changeTime="0.5">
+                        <group ratio="0.465116" name="L"/>
+                        <group ratio="1.111111" name="H" isDefault="true"/>
+                    </groups>
+                    <backwardGear gearRatio="3.297" name="R"/>
+                    <forwardGear gearRatio="4.696"/>
+                    <forwardGear gearRatio="3.130"/>
+                    <forwardGear gearRatio="2.104"/>
+                    <forwardGear gearRatio="1.667"/>
+                    <forwardGear gearRatio="1.285"/>
+                    <forwardGear gearRatio="1.000"/>
+                    <forwardGear gearRatio="0.839"/>
+                    <forwardGear gearRatio="0.667"/>
+                </transmission>
+            </motorConfiguration>
+        </motorConfigurations>
+        <motorStartDuration>1500</motorStartDuration>
+        <sounds>
+            <motor template="engineSmall" file="$data/vehicles/international/cvSeries/sounds/internationalCV_loop.gls" linkNodeOffset="0 0.85 0.32" volumeScale="1">
+                <volume indoor="0.65" outdoor="1"/>
+            </motor>
+        </sounds>
+        <dashboards>
+            <dashboard displayType="TEXT" valueType="speed" node="ic25Speed" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0192" textAlignment="CENTER" textMask="000" font="GENERIC_BOLD" emissiveScale="0.85"/>
+            <dashboard displayType="TEXT" valueType="rpm" node="ic25Rpm" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0149" textAlignment="CENTER" textMask="0000" font="GENERIC_BOLD" emissiveScale="0.85"/>
+            <dashboard displayType="TEXT" valueType="gear" node="ic25Gear" groups="DAILY_IGNITION" textColor="0.36 0.84 1 1" textSize="0.0067" textAlignment="CENTER" textMask="0" font="GENERIC_BOLD" emissiveScale="0.85"/>
+            <dashboard displayType="TEXT" valueType="motorTemperature" node="ic25Degrees" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0061" textAlignment="CENTER" textMask="000" font="GENERIC" emissiveScale="0.85"/>
+            <dashboard displayType="SLIDER" valueType="speed" node="ic25SpeedArc" groups="DAILY_IGNITION" minValueSlider="0" maxValueSlider="160" intensity="0.95"/>
+            <dashboard displayType="SLIDER" valueType="rpm" node="ic25RpmArc" groups="DAILY_IGNITION" minValueSlider="0" maxValueSlider="5000" intensity="0.95"/>
+            <dashboard displayType="SLIDER" valueType="motorTemperature" node="ic25Coolant" groups="DAILY_IGNITION" minValueSlider="20" maxValueSlider="120" intensity="0.95"/>
+            <dashboard displayType="EMITTER" valueType="motorTemperatureWarning" node="ic25Overheat" groups="DAILY_IGNITION" intensity="1.4" warningThresholdMin="105" disabledIntensity="0"/>
+        </dashboards>
+        <exhaustEffects>
+            <exhaustEffect node="dailyExhaustOutlet" filename="$data/effects/exhaust/exhaust.i3d" minRpmColor="0.9 0.9 0.9 0.1" maxRpmColor="0.9 0.9 0.9 0.4" minRpmScale="0.02" maxRpmScale="0.1" upFactor="0.2"/>
+        </exhaustEffects>
+    </motorized>
+    <honk>
+        <sound template="hornDefault"/>
+    </honk>
+    <wearable wearDuration="480" workMultiplier="5" fieldMultiplier="2"/>
+    <washable dirtDuration="90" washDuration="1" workMultiplier="3" fieldMultiplier="2"/>
+    <dashboard>
+        <groups>
+            <group name="DAILY_IGNITION" electronicsStarting="true" electronicsRunning="true"/>
+        </groups>
+        <default>
+            <dashboard displayType="EMITTER" node="runningFront" intensity="3.4" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="runningRear" intensity="2.5" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="dashboardScreens" intensity="0.9" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="dashboardSwitchPrint" intensity="0.65" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="dashboardAmber" intensity="0.7" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="dashboardCyan" intensity="0.7" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="dashboardIce" intensity="0.65" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="dashboardHazard" intensity="0.5" disabledIntensity="0" groups="DAILY_IGNITION"/>
+        </default>
+    </dashboard>
+    <baseColorConfigurations title="$l10n_ads_daily_cab_paint">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" saveId="graphite" color="0.0725 0.0886 0.1128" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_ivory" saveId="ivory" color="0.730461 0.723055 0.672443"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_silver" saveId="silver" color="0.417885 0.450786 0.473531"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_slate" saveId="slate" color="0.138432 0.174647 0.198069"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_carbon" saveId="carbon" color="0.022174 0.026241 0.031896"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" saveId="navy" color="0.031896 0.061246 0.127438"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_blue" saveId="blue" color="0.078187 0.144128 0.234551"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" saveId="olive" color="0.122139 0.135633 0.074214"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_sand" saveId="sand" color="0.428690 0.323143 0.198069"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_brick" saveId="brick" color="0.250158 0.070360 0.059511"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_frost_white" saveId="frostWhite" color="0.896269 0.904661 0.930111"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_storm_grey" saveId="stormGrey" color="0.057805 0.064803 0.080220"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_royal_blue" saveId="royalBlue" color="0.030713 0.114435 0.361307"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_pine_green" saveId="pineGreen" color="0.030713 0.086500 0.059511"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_burgundy" saveId="burgundy" color="0.165132 0.039546 0.063010"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_golden_yellow" saveId="goldenYellow" color="0.715694 0.417885 0.056128"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_poppy_red" saveId="poppyRed" color="0.651406 0.028426 0.036889"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_tangerine" saveId="tangerine" color="0.887923 0.171441 0.014444"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_ocean_blue" saveId="oceanBlue" color="0.006512 0.212231 0.584078"/>
+        <baseColorConfiguration name="$l10n_ads_daily_paint_turquoise" saveId="turquoise" color="0.008023 0.417885 0.371238"/>
+        <material materialSlotName="daily17_cabPaint" materialTemplateUseColorOnly="true"/>
+    </baseColorConfigurations>
+    <designColorConfigurations title="$l10n_ads_daily_body_paint">
+        <designColorConfiguration name="$l10n_ads_tool_color_graphite" saveId="graphite" color="0.0725 0.0886 0.1128" isDefault="true"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_ivory" saveId="ivory" color="0.730461 0.723055 0.672443"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_silver" saveId="silver" color="0.417885 0.450786 0.473531"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_slate" saveId="slate" color="0.138432 0.174647 0.198069"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_carbon" saveId="carbon" color="0.022174 0.026241 0.031896"/>
+        <designColorConfiguration name="$l10n_ads_tool_color_navy" saveId="navy" color="0.031896 0.061246 0.127438"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_blue" saveId="blue" color="0.078187 0.144128 0.234551"/>
+        <designColorConfiguration name="$l10n_ads_tool_color_olive" saveId="olive" color="0.122139 0.135633 0.074214"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_sand" saveId="sand" color="0.428690 0.323143 0.198069"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_brick" saveId="brick" color="0.250158 0.070360 0.059511"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_frost_white" saveId="frostWhite" color="0.896269 0.904661 0.930111"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_storm_grey" saveId="stormGrey" color="0.057805 0.064803 0.080220"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_royal_blue" saveId="royalBlue" color="0.030713 0.114435 0.361307"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_pine_green" saveId="pineGreen" color="0.030713 0.086500 0.059511"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_burgundy" saveId="burgundy" color="0.165132 0.039546 0.063010"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_golden_yellow" saveId="goldenYellow" color="0.715694 0.417885 0.056128"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_poppy_red" saveId="poppyRed" color="0.651406 0.028426 0.036889"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_tangerine" saveId="tangerine" color="0.887923 0.171441 0.014444"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_ocean_blue" saveId="oceanBlue" color="0.006512 0.212231 0.584078"/>
+        <designColorConfiguration name="$l10n_ads_daily_paint_turquoise" saveId="turquoise" color="0.008023 0.417885 0.371238"/>
+        <material materialSlotName="daily17_boxPaint" materialTemplateUseColorOnly="true"/>
+    </designColorConfigurations>
+    <designColor2Configurations title="$l10n_ads_daily_stripe_paint">
+        <designColor2Configuration name="$l10n_ads_daily_paint_signal_red" saveId="signalRed" color="0.5457 0.0382 0.0395" isDefault="true"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_ivory" saveId="ivory" color="0.730461 0.723055 0.672443"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_silver" saveId="silver" color="0.417885 0.450786 0.473531"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_slate" saveId="slate" color="0.138432 0.174647 0.198069"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_carbon" saveId="carbon" color="0.022174 0.026241 0.031896"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_blue" saveId="blue" color="0.078187 0.144128 0.234551"/>
+        <designColor2Configuration name="$l10n_ads_tool_color_olive" saveId="olive" color="0.122139 0.135633 0.074214"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_sand" saveId="sand" color="0.428690 0.323143 0.198069"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_amber" saveId="amber" color="0.533276 0.296138 0.072272"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_copper" saveId="copper" color="0.396755 0.130136 0.066626"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_safety_yellow" saveId="safetyYellow" color="0.973445 0.768151 0.042311"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_signal_orange" saveId="signalOrange" color="0.930111 0.184475 0.018500"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_electric_blue" saveId="electricBlue" color="0.036889 0.194618 0.814847"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_bright_cyan" saveId="brightCyan" color="0.014444 0.603827 0.745404"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_lime_green" saveId="limeGreen" color="0.371238 0.665387 0.038204"/>
+        <designColor2Configuration name="$l10n_ads_daily_paint_vivid_violet" saveId="vividViolet" color="0.417885 0.116971 0.693872"/>
+        <material materialSlotName="daily17_stripePaint" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="daily17_horizonFade" materialTemplateUseColorOnly="true"/>
+    </designColor2Configurations>
+    <designColor3Configurations title="$l10n_ads_daily_crane_paint">
+        <designColor3Configuration name="$l10n_ads_tool_color_graphite" saveId="graphite" color="0.022174 0.033105 0.046665" isDefault="true"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_ivory" saveId="ivory" color="0.730461 0.723055 0.672443"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_silver" saveId="silver" color="0.417885 0.450786 0.473531"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_slate" saveId="slate" color="0.138432 0.174647 0.198069"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_carbon" saveId="carbon" color="0.022174 0.026241 0.031896"/>
+        <designColor3Configuration name="$l10n_ads_tool_color_navy" saveId="navy" color="0.031896 0.061246 0.127438"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_blue" saveId="blue" color="0.078187 0.144128 0.234551"/>
+        <designColor3Configuration name="$l10n_ads_tool_color_olive" saveId="olive" color="0.122139 0.135633 0.074214"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_sand" saveId="sand" color="0.428690 0.323143 0.198069"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_brick" saveId="brick" color="0.250158 0.070360 0.059511"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_frost_white" saveId="frostWhite" color="0.896269 0.904661 0.930111"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_storm_grey" saveId="stormGrey" color="0.057805 0.064803 0.080220"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_royal_blue" saveId="royalBlue" color="0.030713 0.114435 0.361307"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_pine_green" saveId="pineGreen" color="0.030713 0.086500 0.059511"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_burgundy" saveId="burgundy" color="0.165132 0.039546 0.063010"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_golden_yellow" saveId="goldenYellow" color="0.715694 0.417885 0.056128"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_poppy_red" saveId="poppyRed" color="0.651406 0.028426 0.036889"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_tangerine" saveId="tangerine" color="0.887923 0.171441 0.014444"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_ocean_blue" saveId="oceanBlue" color="0.006512 0.212231 0.584078"/>
+        <designColor3Configuration name="$l10n_ads_daily_paint_turquoise" saveId="turquoise" color="0.008023 0.417885 0.371238"/>
+        <material materialSlotName="daily17_cranePaint" materialTemplateUseColorOnly="true"/>
+    </designColor3Configurations>
+    <rimColorConfigurations title="$l10n_ads_daily_rim_paint">
+        <rimColorConfiguration name="$l10n_ads_daily_paint_anthracite" saveId="anthracite" color="0.036 0.04 0.045" isDefault="true"/>
+        <rimColorConfiguration name="$l10n_ads_daily_paint_rim_silver" saveId="rimSilver" color="0.514918 0.527115 0.539479"/>
+        <rimColorConfiguration name="$l10n_ads_daily_paint_rim_steel" saveId="rimSteel" color="0.184475 0.208637 0.234551"/>
+        <rimColorConfiguration name="$l10n_ads_daily_paint_rim_bronze" saveId="rimBronze" color="0.266356 0.162029 0.080220"/>
+        <rimColorConfiguration name="$l10n_ads_daily_paint_ivory" saveId="ivory" color="0.730461 0.723055 0.672443"/>
+        <rimColorConfiguration name="$l10n_ads_daily_paint_carbon" saveId="carbon" color="0.022174 0.026241 0.031896"/>
+        <rimColorConfiguration name="$l10n_ads_daily_paint_blue" saveId="blue" color="0.078187 0.144128 0.234551"/>
+        <rimColorConfiguration name="$l10n_ads_daily_paint_sand" saveId="sand" color="0.428690 0.323143 0.198069"/>
+        <material materialSlotName="daily17_rimPaint" materialTemplateUseColorOnly="true"/>
+    </rimColorConfigurations>
+    <animations>
+        <animation name="ShutterAir" isKeyframe="true">
+            <part node="ShutterAirHandle" time="0" translation="1.038 0.741 -1.955"/>
+            <part node="ShutterAirHandle" time="0.07" translation="1.038 0.745854 -1.955"/>
+            <part node="ShutterAirHandle" time="0.16" translation="1.038 0.808956 -1.955"/>
+            <part node="ShutterAirHandle" time="0.31" translation="1.038 0.99988 -1.955"/>
+            <part node="ShutterAirHandle" time="1.08" translation="1.038 2.103356 -1.955"/>
+            <part node="ShutterAirHandle" time="1.23" translation="1.038 2.28619 -1.955"/>
+            <part node="ShutterAirHandle" time="1.34" translation="1.038 2.354146 -1.955"/>
+            <part node="ShutterAirHandle" time="1.4" translation="1.038 2.359 -1.955"/>
+            <part node="ShutterAirSlats" time="0" scale="1 1 1"/>
+            <part node="ShutterAirSlats" time="0.07" scale="1 0.997032829 1"/>
+            <part node="ShutterAirSlats" time="0.16" scale="1 0.958459602 1"/>
+            <part node="ShutterAirSlats" time="0.31" scale="1 0.841750864 1"/>
+            <part node="ShutterAirSlats" time="1.08" scale="1 0.167213924 1"/>
+            <part node="ShutterAirSlats" time="1.23" scale="1 0.0554504719 1"/>
+            <part node="ShutterAirSlats" time="1.34" scale="1 0.0139100738 1"/>
+            <part node="ShutterAirSlats" time="1.4" scale="1 0.0109429025 1"/>
+            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterAirHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterAirHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+        </animation>
+        <animation name="ShutterCharge" isKeyframe="true">
+            <part node="ShutterChargeHandle" time="0" translation="-1.038 0.741 -1.955"/>
+            <part node="ShutterChargeHandle" time="0.07" translation="-1.038 0.745854 -1.955"/>
+            <part node="ShutterChargeHandle" time="0.16" translation="-1.038 0.808956 -1.955"/>
+            <part node="ShutterChargeHandle" time="0.31" translation="-1.038 0.99988 -1.955"/>
+            <part node="ShutterChargeHandle" time="1.08" translation="-1.038 2.103356 -1.955"/>
+            <part node="ShutterChargeHandle" time="1.23" translation="-1.038 2.28619 -1.955"/>
+            <part node="ShutterChargeHandle" time="1.34" translation="-1.038 2.354146 -1.955"/>
+            <part node="ShutterChargeHandle" time="1.4" translation="-1.038 2.359 -1.955"/>
+            <part node="ShutterChargeSlats" time="0" scale="1 1 1"/>
+            <part node="ShutterChargeSlats" time="0.07" scale="1 0.997032829 1"/>
+            <part node="ShutterChargeSlats" time="0.16" scale="1 0.958459602 1"/>
+            <part node="ShutterChargeSlats" time="0.31" scale="1 0.841750864 1"/>
+            <part node="ShutterChargeSlats" time="1.08" scale="1 0.167213924 1"/>
+            <part node="ShutterChargeSlats" time="1.23" scale="1 0.0554504719 1"/>
+            <part node="ShutterChargeSlats" time="1.34" scale="1 0.0139100738 1"/>
+            <part node="ShutterChargeSlats" time="1.4" scale="1 0.0109429025 1"/>
+            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterChargeHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterChargeHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+        </animation>
+        <animation name="ShutterFluids" isKeyframe="true">
+            <part node="ShutterFluidsHandle" time="0" translation="0 0.938 -5.208"/>
+            <part node="ShutterFluidsHandle" time="0.07" translation="0 0.942263 -5.208"/>
+            <part node="ShutterFluidsHandle" time="0.16" translation="0 0.997682 -5.208"/>
+            <part node="ShutterFluidsHandle" time="0.31" translation="0 1.16536 -5.208"/>
+            <part node="ShutterFluidsHandle" time="1.08" translation="0 2.134482 -5.208"/>
+            <part node="ShutterFluidsHandle" time="1.23" translation="0 2.295055 -5.208"/>
+            <part node="ShutterFluidsHandle" time="1.34" translation="0 2.354737 -5.208"/>
+            <part node="ShutterFluidsHandle" time="1.4" translation="0 2.359 -5.208"/>
+            <part node="ShutterFluidsSlats" time="0" scale="1 1 1"/>
+            <part node="ShutterFluidsSlats" time="0.07" scale="1 0.997037184 1"/>
+            <part node="ShutterFluidsSlats" time="0.16" scale="1 0.95852057 1"/>
+            <part node="ShutterFluidsSlats" time="0.31" scale="1 0.841983123 1"/>
+            <part node="ShutterFluidsSlats" time="1.08" scale="1 0.168436187 1"/>
+            <part node="ShutterFluidsSlats" time="1.23" scale="1 0.0568367675 1"/>
+            <part node="ShutterFluidsSlats" time="1.34" scale="1 0.0153573374 1"/>
+            <part node="ShutterFluidsSlats" time="1.4" scale="1 0.012394521 1"/>
+            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterFluidsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterFluidsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+        </animation>
+        <animation name="ShutterTools" isKeyframe="true">
+            <part node="ShutterToolsHandle" time="0" translation="1.038 1.29 -3.55"/>
+            <part node="ShutterToolsHandle" time="0.07" translation="1.038 1.293207 -3.55"/>
+            <part node="ShutterToolsHandle" time="0.16" translation="1.038 1.334898 -3.55"/>
+            <part node="ShutterToolsHandle" time="0.31" translation="1.038 1.46104 -3.55"/>
+            <part node="ShutterToolsHandle" time="1.08" translation="1.038 2.190098 -3.55"/>
+            <part node="ShutterToolsHandle" time="1.23" translation="1.038 2.310895 -3.55"/>
+            <part node="ShutterToolsHandle" time="1.34" translation="1.038 2.355793 -3.55"/>
+            <part node="ShutterToolsHandle" time="1.4" translation="1.038 2.359 -3.55"/>
+            <part node="ShutterToolsSlats" time="0" scale="1 1 1"/>
+            <part node="ShutterToolsSlats" time="0.07" scale="1 0.997049227 1"/>
+            <part node="ShutterToolsSlats" time="0.16" scale="1 0.958689173 1"/>
+            <part node="ShutterToolsSlats" time="0.31" scale="1 0.84262542 1"/>
+            <part node="ShutterToolsSlats" time="1.08" scale="1 0.17181627 1"/>
+            <part node="ShutterToolsSlats" time="1.23" scale="1 0.0606704729 1"/>
+            <part node="ShutterToolsSlats" time="1.34" scale="1 0.0193596455 1"/>
+            <part node="ShutterToolsSlats" time="1.4" scale="1 0.0164088721 1"/>
+            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterToolsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterToolsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+        </animation>
+        <animation name="ShutterWeld" isKeyframe="true">
+            <part node="ShutterWeldHandle" time="0" translation="-1.038 1.29 -3.55"/>
+            <part node="ShutterWeldHandle" time="0.07" translation="-1.038 1.293207 -3.55"/>
+            <part node="ShutterWeldHandle" time="0.16" translation="-1.038 1.334898 -3.55"/>
+            <part node="ShutterWeldHandle" time="0.31" translation="-1.038 1.46104 -3.55"/>
+            <part node="ShutterWeldHandle" time="1.08" translation="-1.038 2.190098 -3.55"/>
+            <part node="ShutterWeldHandle" time="1.23" translation="-1.038 2.310895 -3.55"/>
+            <part node="ShutterWeldHandle" time="1.34" translation="-1.038 2.355793 -3.55"/>
+            <part node="ShutterWeldHandle" time="1.4" translation="-1.038 2.359 -3.55"/>
+            <part node="ShutterWeldSlats" time="0" scale="1 1 1"/>
+            <part node="ShutterWeldSlats" time="0.07" scale="1 0.997049227 1"/>
+            <part node="ShutterWeldSlats" time="0.16" scale="1 0.958689173 1"/>
+            <part node="ShutterWeldSlats" time="0.31" scale="1 0.84262542 1"/>
+            <part node="ShutterWeldSlats" time="1.08" scale="1 0.17181627 1"/>
+            <part node="ShutterWeldSlats" time="1.23" scale="1 0.0606704729 1"/>
+            <part node="ShutterWeldSlats" time="1.34" scale="1 0.0193596455 1"/>
+            <part node="ShutterWeldSlats" time="1.4" scale="1 0.0164088721 1"/>
+            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterWeldHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterWeldHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+        </animation>
+    </animations>
+    <handToolHolders>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_MOTOROIL" node="dailyHolder1"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunMotorOil.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_UTTO" node="dailyHolder2"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunUtto.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_HYDRAULIC" node="dailyHolder3"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunHydraulic.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_COOLANT" node="dailyHolder4"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunCoolant.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDGUN_DIESEL" node="dailyHolder5"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidGunDiesel.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSAIRGUN" node="dailyHolder6"/>
+            <spawnedHandToolFilename>objects/airCompressor/compressorAirBlowerSkid.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSCHARGERCABLES" node="dailyHolder7"/>
+            <spawnedHandToolFilename>objects/mobileCharger/chargerJumperCablesSkid.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDWASTE_OIL" node="dailyHolder8"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidWasteOilHose.xml</spawnedHandToolFilename>
+        </handToolHolder>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSSKIDWASTE_COOLANT" node="dailyHolder9"/>
+            <spawnedHandToolFilename>objects/fieldServiceSkid/skidWasteCoolantHose.xml</spawnedHandToolFilename>
+        </handToolHolder>
+    </handToolHolders>
+    <i3dMappings>
+        <i3dMapping id="dailyFrontLightLeftBasic" node="0&gt;2|3"/>
+        <i3dMapping id="dailyFrontLightRightBasic" node="0&gt;2|4"/>
+        <i3dMapping id="dailyHighBeamLeftBasic" node="0&gt;2|5"/>
+        <i3dMapping id="dailyHighBeamRightBasic" node="0&gt;2|6"/>
+        <i3dMapping id="dailyFrontLightLeftFull" node="0&gt;2|7"/>
+        <i3dMapping id="dailyFrontLightRightFull" node="0&gt;2|8"/>
+        <i3dMapping id="dailyHighBeamLeftFull" node="0&gt;2|9"/>
+        <i3dMapping id="dailyHighBeamRightFull" node="0&gt;2|10"/>
+        <i3dMapping id="lowBeamOptics" node="0&gt;6|53"/>
+        <i3dMapping id="highBeamOptics" node="0&gt;6|40"/>
+        <i3dMapping id="roofClearance" node="0&gt;6|63"/>
+        <i3dMapping id="markers" node="0&gt;6|54"/>
+        <i3dMapping id="tagLights" node="0&gt;6|68"/>
+        <i3dMapping id="frontSignalLeft" node="0&gt;6|38"/>
+        <i3dMapping id="mirrorSignalLeft" node="0&gt;6|55"/>
+        <i3dMapping id="signalLeft" node="0&gt;6|66"/>
+        <i3dMapping id="frontSignalRight" node="0&gt;6|39"/>
+        <i3dMapping id="mirrorSignalRight" node="0&gt;6|56"/>
+        <i3dMapping id="signalRight" node="0&gt;6|67"/>
+        <i3dMapping id="runningFront" node="0&gt;6|64"/>
+        <i3dMapping id="runningRear" node="0&gt;6|65"/>
+        <i3dMapping id="dashboardScreens" node="0&gt;6|36"/>
+        <i3dMapping id="dashboardSwitchPrint" node="0&gt;6|37"/>
+        <i3dMapping id="dashboardAmber" node="0&gt;6|32"/>
+        <i3dMapping id="dashboardCyan" node="0&gt;6|33"/>
+        <i3dMapping id="dashboardIce" node="0&gt;6|35"/>
+        <i3dMapping id="dashboardHazard" node="0&gt;6|34"/>
+        <i3dMapping id="roofBeaconBarLeft" node="0&gt;6|59"/>
+        <i3dMapping id="dailyFlashBarLeft" node="0&gt;6|72"/>
+        <i3dMapping id="roofBeaconRearLeft" node="0&gt;6|61"/>
+        <i3dMapping id="dailyFlashRearLeft" node="0&gt;6|73"/>
+        <i3dMapping id="roofBeaconBarRight" node="0&gt;6|60"/>
+        <i3dMapping id="dailyFlashBarRight" node="0&gt;6|74"/>
+        <i3dMapping id="roofBeaconRearRight" node="0&gt;6|62"/>
+        <i3dMapping id="dailyFlashRearRight" node="0&gt;6|75"/>
+        <i3dMapping id="ShutterAirPoint" node="0&gt;6|4|0"/>
+        <i3dMapping id="ShutterChargePoint" node="0&gt;6|6|0"/>
+        <i3dMapping id="ShutterFluidsPoint" node="0&gt;6|8|0"/>
+        <i3dMapping id="ShutterToolsPoint" node="0&gt;6|10|0"/>
+        <i3dMapping id="ShutterWeldPoint" node="0&gt;6|12|0"/>
+        <i3dMapping id="dailyExhaustOutlet" node="0&gt;14"/>
+        <i3dMapping id="skidHoseMotorOil" node="0&gt;6|0|9"/>
+        <i3dMapping id="skidHoseUtto" node="0&gt;6|0|10"/>
+        <i3dMapping id="skidHoseHydraulic" node="0&gt;6|0|11"/>
+        <i3dMapping id="skidHoseCoolant" node="0&gt;6|0|12"/>
+        <i3dMapping id="skidHoseDiesel" node="0&gt;6|0|13"/>
+        <i3dMapping id="skidHoseAirGun" node="0&gt;6|0|14"/>
+        <i3dMapping id="skidCablesStart" node="0&gt;6|0|15"/>
+        <i3dMapping id="skidCablesStartNegative" node="0&gt;6|0|16"/>
+        <i3dMapping id="skidWasteOilPort" node="0&gt;6|0|17"/>
+        <i3dMapping id="skidWasteCoolantPort" node="0&gt;6|0|18"/>
+        <i3dMapping id="dailyHolder1" node="0&gt;6|0|19"/>
+        <i3dMapping id="dailyHolder2" node="0&gt;6|0|20"/>
+        <i3dMapping id="dailyHolder3" node="0&gt;6|0|21"/>
+        <i3dMapping id="dailyHolder4" node="0&gt;6|0|22"/>
+        <i3dMapping id="dailyHolder5" node="0&gt;6|0|23"/>
+        <i3dMapping id="dailyHolder6" node="0&gt;6|0|24"/>
+        <i3dMapping id="dailyHolder7" node="0&gt;6|0|25"/>
+        <i3dMapping id="dailyHolder8" node="0&gt;6|0|26"/>
+        <i3dMapping id="dailyHolder9" node="0&gt;6|0|27"/>
+        <i3dMapping id="skidLightSwitch" node="0&gt;6|0|28"/>
+        <i3dMapping id="skidLockerInteractionLeft" node="0&gt;6|0|29"/>
+        <i3dMapping id="skidLockerInteractionRight" node="0&gt;6|0|30"/>
+        <i3dMapping id="dailyRearPlane" node="0&gt;6|0|31"/>
+        <i3dMapping id="dailyServiceStation" node="0&gt;6|0"/>
+        <i3dMapping id="skidCraneSwitch" node="0&gt;6|0|42"/>
+        <i3dMapping id="skidWorkLights" node="0&gt;6|0|43"/>
+        <i3dMapping id="skidRearLightOff" node="0&gt;6|0|44"/>
+        <i3dMapping id="skidSideLightsOff" node="0&gt;6|0|45"/>
+        <i3dMapping id="craneTurntable" node="0&gt;6|1"/>
+        <i3dMapping id="craneBoom" node="0&gt;6|1|0"/>
+        <i3dMapping id="craneExtension" node="0&gt;6|1|0|0"/>
+        <i3dMapping id="craneHook" node="0&gt;6|1|1"/>
+        <i3dMapping id="craneRam" node="0&gt;6|1|2"/>
+        <i3dMapping id="craneRamRod" node="0&gt;6|1|2|0"/>
+        <i3dMapping id="craneRamTarget" node="0&gt;6|1|0|1"/>
+        <i3dMapping id="craneFeedLine" node="0&gt;6|1|3"/>
+        <i3dMapping id="craneCableStart" node="0&gt;6|1|4"/>
+        <i3dMapping id="craneInnerLine" node="0&gt;6|1|5"/>
+        <i3dMapping id="craneFeedGuide" node="0&gt;6|1|0|2"/>
+        <i3dMapping id="craneCableExit" node="0&gt;6|1|0|0|0"/>
+        <i3dMapping id="craneDropPoint" node="0&gt;6|1|0|0|1"/>
+        <i3dMapping id="craneLine" node="0&gt;6|1|6"/>
+        <i3dMapping id="craneStowedLine" node="0&gt;6|1|0|0|2"/>
+        <i3dMapping id="craneLimitLine" node="0&gt;6|1|0|3"/>
+        <i3dMapping id="craneControlPoint" node="0&gt;6|2"/>
+        <i3dMapping id="dailyParked1" node="0&gt;6|0|0"/>
+        <i3dMapping id="dailyParked2" node="0&gt;6|0|1"/>
+        <i3dMapping id="dailyParked3" node="0&gt;6|0|2"/>
+        <i3dMapping id="dailyParked4" node="0&gt;6|0|3"/>
+        <i3dMapping id="dailyParked5" node="0&gt;6|0|4"/>
+        <i3dMapping id="dailyParked6" node="0&gt;6|0|5"/>
+        <i3dMapping id="dailyParked7" node="0&gt;6|0|6"/>
+        <i3dMapping id="dailyParked8" node="0&gt;6|0|7"/>
+        <i3dMapping id="dailyParked9" node="0&gt;6|0|8"/>
+        <i3dMapping id="wheelFLRepr" node="0&gt;0|0"/>
+        <i3dMapping id="wheelFL" node="0&gt;0|0|0"/>
+        <i3dMapping id="wheelFRRepr" node="0&gt;0|1"/>
+        <i3dMapping id="wheelFR" node="0&gt;0|1|0"/>
+        <i3dMapping id="wheelRLRepr" node="0&gt;0|2"/>
+        <i3dMapping id="wheelRL" node="0&gt;0|2|0"/>
+        <i3dMapping id="wheelRRRepr" node="0&gt;0|3"/>
+        <i3dMapping id="wheelRR" node="0&gt;0|3|0"/>
+        <i3dMapping id="brakeLightLeft" node="0&gt;2|1"/>
+        <i3dMapping id="brakeLightRight" node="0&gt;2|2"/>
+        <i3dMapping id="reverseLight" node="0&gt;2|0"/>
+        <i3dMapping id="taskStrip" node="0&gt;6|70"/>
+        <i3dMapping id="taskFront" node="0&gt;6|69"/>
+        <i3dMapping id="rearBrakes" node="0&gt;6|57"/>
+        <i3dMapping id="ic25Left" node="0&gt;6|44"/>
+        <i3dMapping id="ic25Right" node="0&gt;6|48"/>
+        <i3dMapping id="ic25Low" node="0&gt;6|45"/>
+        <i3dMapping id="ic25High" node="0&gt;6|43"/>
+        <i3dMapping id="ic25Work" node="0&gt;6|52"/>
+        <i3dMapping id="ic25Beacon" node="0&gt;6|41"/>
+        <i3dMapping id="exitPoint" node="0&gt;3"/>
+        <i3dMapping id="outdoorCamera" node="0&gt;1|0|0"/>
+        <i3dMapping id="outdoorCameraTarget" node="0&gt;1|0"/>
+        <i3dMapping id="frontCameraRaycast" node="0&gt;1|2"/>
+        <i3dMapping id="rearCameraRaycast" node="0&gt;1|3"/>
+        <i3dMapping id="indoorCamera" node="0&gt;1|1"/>
+        <i3dMapping id="MirrorLeftActive" node="0&gt;6|23"/>
+        <i3dMapping id="MirrorRightActive" node="0&gt;6|25"/>
+        <i3dMapping id="playerSkin" node="0&gt;7"/>
+        <i3dMapping id="playerLeftHand" node="0&gt;4|0|0"/>
+        <i3dMapping id="playerRightHand" node="0&gt;4|0|1"/>
+        <i3dMapping id="playerLeftFoot" node="0&gt;8"/>
+        <i3dMapping id="playerRightFoot" node="0&gt;9"/>
+        <i3dMapping id="ic25Clock" node="0&gt;6|71|3"/>
+        <i3dMapping id="ic25Outside" node="0&gt;6|71|4"/>
+        <i3dMapping id="ic25Hours" node="0&gt;6|71|5"/>
+        <i3dMapping id="ic25MediaClock" node="0&gt;6|71|8"/>
+        <i3dMapping id="ic25MediaOutside" node="0&gt;6|71|9"/>
+        <i3dMapping id="steeringWheelSpin" node="0&gt;4|0"/>
+        <i3dMapping id="fuelFillPoint" node="0&gt;5"/>
+        <i3dMapping id="exactFuelCollision" node="0&gt;5|0"/>
+        <i3dMapping id="ic25Litres" node="0&gt;6|71|7"/>
+        <i3dMapping id="ic25Tank" node="0&gt;6|51"/>
+        <i3dMapping id="ic25Reserve" node="0&gt;6|47"/>
+        <i3dMapping id="skidFillMotorOil" node="0&gt;6|0|32"/>
+        <i3dMapping id="dailyMeterMotorOil" node="0&gt;6|0|33"/>
+        <i3dMapping id="skidFillUtto" node="0&gt;6|0|34"/>
+        <i3dMapping id="dailyMeterUtto" node="0&gt;6|0|35"/>
+        <i3dMapping id="skidFillHydraulic" node="0&gt;6|0|36"/>
+        <i3dMapping id="dailyMeterHydraulic" node="0&gt;6|0|37"/>
+        <i3dMapping id="skidFillCoolant" node="0&gt;6|0|38"/>
+        <i3dMapping id="dailyMeterCoolant" node="0&gt;6|0|39"/>
+        <i3dMapping id="skidFillDiesel" node="0&gt;6|0|40"/>
+        <i3dMapping id="skidDieselFillRoot" node="0&gt;6|0|40|0"/>
+        <i3dMapping id="dailyMeterDiesel" node="0&gt;6|0|41"/>
+        <i3dMapping id="ic25Speed" node="0&gt;6|71|0"/>
+        <i3dMapping id="ic25Rpm" node="0&gt;6|71|1"/>
+        <i3dMapping id="ic25Gear" node="0&gt;6|71|2"/>
+        <i3dMapping id="ic25Degrees" node="0&gt;6|71|6"/>
+        <i3dMapping id="ic25SpeedArc" node="0&gt;6|50"/>
+        <i3dMapping id="ic25RpmArc" node="0&gt;6|49"/>
+        <i3dMapping id="ic25Coolant" node="0&gt;6|42"/>
+        <i3dMapping id="ic25Overheat" node="0&gt;6|46"/>
+        <i3dMapping id="ShutterAirHandle" node="0&gt;6|4"/>
+        <i3dMapping id="ShutterAirSlats" node="0&gt;6|3"/>
+        <i3dMapping id="ShutterChargeHandle" node="0&gt;6|6"/>
+        <i3dMapping id="ShutterChargeSlats" node="0&gt;6|5"/>
+        <i3dMapping id="ShutterFluidsHandle" node="0&gt;6|8"/>
+        <i3dMapping id="ShutterFluidsSlats" node="0&gt;6|7"/>
+        <i3dMapping id="ShutterToolsHandle" node="0&gt;6|10"/>
+        <i3dMapping id="ShutterToolsSlats" node="0&gt;6|9"/>
+        <i3dMapping id="ShutterWeldHandle" node="0&gt;6|12"/>
+        <i3dMapping id="ShutterWeldSlats" node="0&gt;6|11"/>
+    </i3dMappings>
+</vehicle>

@@ -1,6 +1,7 @@
 --- Shared vehicle characteristics and summary help for inspection, workshop and
 -- maintenance log. The header shows nominal hydraulic specifications and
 -- fitted tuning, with one hover target per upgrade or calibration group.
+-- A switched-off accessory keeps its equipment icon but loses the active badge.
 -- Only installed upgrades and non-stock calibrations get a green badge.
 -- All three dialogs use the same small, prefiltered header icons.
 -- A whole metric row is one hover target, including its icon, label and values.
@@ -109,6 +110,8 @@ local function updateTuning(dialog, details)
             reason, args = ADS_Maintenance.getAdditionalWorkUnavailableReason(vehicle, work.id)
             installed = ADS_Maintenance.isAdditionalWorkInstalledReason(reason)
         end
+        local switchedOff = installed and base.disabledState ~= nil and vehicle:hasBreakdown(base.disabledState)
+        if switchedOff then installed = false end
         if icon.adsTuningWork ~= work then
             icon:setImageFilename(ICON_DIRECTORY .. (slot.icon or work.icon))
             icon.adsTuningWork = work
@@ -118,7 +121,9 @@ local function updateTuning(dialog, details)
             dialog[slot.row .. "Badge"]:setVisible(installed)
             icon.adsTuningInstalled = installed
         end
-        if reason ~= nil then
+        if switchedOff then
+            details[slot.row] = g_i18n:getText("ads_ws_additional_disabled")
+        elseif reason ~= nil then
             details[slot.row] = ADS_Workshop.formatReason(reason, args)
         elseif base.stateId == nil then
             details[slot.row] = g_i18n:getText(work.nameKey)

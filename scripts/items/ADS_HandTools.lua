@@ -33,8 +33,8 @@ local LEGACY_JUMPER_CABLES_FILENAME = string.lower(g_currentModDirectory .. "obj
 -- inserts a matching cartridge; only the finished server request moves grease.
 -- Nearby cartridges and the aimed reload use world points in ADS_ServicePointHud.
 
--- Ordinary jumper leads appear after either pair is connected. Each client
--- derives two adaptive ropes from the existing A/B connection state: a free
+-- The loose handheld leads share one static mesh until the first clamp
+-- pair connects. Each client then draws two adaptive ropes. A free
 -- end follows its clamp sleeve, a connected end follows the cached underbody
 -- anchor shared with the mobile charger. The physical tool's proxy remains
 -- with its carrier while both clamps are connected so they can start the
@@ -710,6 +710,9 @@ local function updateJumperCablesVisibility(handTool)
         setVisibility(spec.rightPairNode, not hideAtSkid
             and (isStored or (not isChargerConnected and spec.connectedVehicleB == nil)))
     end
+    if spec.stowedLeads ~= nil and spec.stowedLeads ~= 0 then
+        setVisibility(spec.stowedLeads, spec.connectedVehicleA == nil and spec.connectedVehicleB == nil)
+    end
 end
 
 local function getMobileChargerSource(handTool)
@@ -842,9 +845,17 @@ local function isMobileChargerInRange(source, vehicle)
     return getObjectDistance(source, vehicle) <= getMobileChargerMaxDistance(source)
 end
 
+-- The integrated Daily charger is an external supply for other batteries.
+local function isDailyChargerSelfTarget(source, vehicle)
+    return source ~= nil and source == vehicle and ADS_FieldServiceSkid ~= nil
+        and ADS_FieldServiceSkid.isDailyServiceStation ~= nil
+        and ADS_FieldServiceSkid.isDailyServiceStation(source)
+end
+
 local function isMobileChargerConnectionValid(handTool, vehicle)
     local source = getMobileChargerSource(handTool)
     if source == nil or source.isDeleted == true or vehicle == nil or vehicle.isDeleted == true
+        or isDailyChargerSelfTarget(source, vehicle)
         or ADS_Electrical == nil or not ADS_Electrical.isValidMobileChargerTarget(vehicle) then
         return false
     end
@@ -989,6 +1000,8 @@ local function getAirBlowerCleanText(isFilter)
 end
 
 local function getJumperCablesHint(handTool, spec, vehicle)
+    if spec.isMobileChargerCables then vehicle = normalizeConnectedVehicle(vehicle) end
+    if vehicle == nil then return nil end
     if vehicle == spec.connectedVehicleA or vehicle == spec.connectedVehicleB then
         return formatHint("ads_hint_jumper_disconnect", vehicle)
     end
@@ -998,8 +1011,8 @@ local function getJumperCablesHint(handTool, spec, vehicle)
             and ADS_Electrical ~= nil
             and ADS_Electrical.isValidMobileChargerTarget(vehicle) then
             local source = getMobileChargerSource(handTool)
-            if source == nil then return nil end
-            if not isMobileChargerInRange(source, normalizeConnectedVehicle(vehicle)) then
+            if source == nil or isDailyChargerSelfTarget(source, vehicle) then return nil end
+            if not isMobileChargerInRange(source, vehicle) then
                 return nil, string.format(g_i18n:getText("ads_charger_cables_too_far"), getMobileChargerMaxDistance(source))
             end
             return formatHint("ads_hint_jumper_connect", vehicle)
@@ -1683,7 +1696,7 @@ local function isAirSupplied(handTool, spec)
     if not spec.isVehicleAirGun then
         local source = getAirCompressor(handTool)
         if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source) then
-            return ADS_FieldServiceSkid.canUseSupply(source, handTool:getCarryingPlayer())
+            return ADS_FieldServiceSkid.canUseToolSupply(handTool, handTool:getCarryingPlayer())
         end
         return true
     end
@@ -1821,7 +1834,10 @@ local function updateAirBlowerHose(handTool, spec)
     local startNode = resolveMappedNode(compressor, "hoseStart")
     local stowed = resolveMappedNode(compressor, "stowedHose")
     local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(compressor)
+    local isDaily = false
     if isSkid then
+        isDaily = ADS_FieldServiceSkid.isDailyServiceStation ~= nil and ADS_FieldServiceSkid.isDailyServiceStation(compressor)
+        if isDaily and ADS_Utils.isHeadlessServer() then return end
         local _, outlet = ADS_FieldServiceSkid.getToolSupply(handTool)
         startNode = outlet
     elseif stowed == nil then
@@ -1831,17 +1847,24 @@ local function updateAirBlowerHose(handTool, spec)
 
     local endNode = spec.airHoseEnd
     local cfg = ADS_Config.HAND_TOOLS.AIR_GUN
-    local diameterScale = cfg.HOSE_DIAMETER_SCALE
-    if isSkid then diameterScale = diameterScale * ADS_Config.FIELD_SERVICE_SKID.HOSE_DIAMETER_MULTIPLIER end
+    local diameterScale, startLeadLength = cfg.HOSE_DIAMETER_SCALE, cfg.HOSE_START_LEAD_LENGTH
+    if isDaily then
+        -- Allow the hose to curve just after the crown of the reel.
+        diameterScale, startLeadLength = 1, 0.10
+    elseif isSkid then
+        diameterScale = diameterScale * ADS_Config.FIELD_SERVICE_SKID.HOSE_DIAMETER_MULTIPLIER
+    end
+    local coiled = not isSkid
     spec.airHoseStowed, spec.airHoseAttempted = stowed, true
-    if stowed ~= nil then setVisibility(stowed, false) end
     spec.airHose = ADS_Cables.createCable({
-        kind = ADS_Cables.KIND.HOSE,
-        adaptive = true,
-        startLeadLength = cfg.HOSE_START_LEAD_LENGTH,
-        endLeadLength = cfg.HOSE_END_LEAD_LENGTH,
-        diameterScale = diameterScale,
-        color = {1, 1, 1}, -- use the black rubber from the hose atlas
+        kind = coiled and ADS_Cables.KIND.COIL or ADS_Cables.KIND.HOSE,
+        adaptive = not coiled,
+        length = coiled and ADS_Config.CABLES.COIL_REST_LENGTH or nil,
+        startLeadLength = coiled and cfg.COIL_START_LEAD or startLeadLength,
+        endLeadLength = coiled and cfg.COIL_END_LEAD or cfg.HOSE_END_LEAD_LENGTH,
+        diameterScale = coiled and 1 or diameterScale,
+        color = coiled and cfg.COIL_COLOR or (isDaily and { 0.01444, 0.01600, 0.01681 } or { 1, 1, 1 }),
+        materialFilename = isDaily and "objects/cables/serviceHoseMaterial.i3d" or nil,
         getFloorIgnoreObjects = function() return compressor end,
         getStartDirection = function() return localDirectionToWorld(startNode, 0, 0, 1) end,
         getEndDirection = function() return localDirectionToWorld(endNode, 0, 0, 1) end,
@@ -1856,6 +1879,7 @@ local function updateAirBlowerHose(handTool, spec)
             end
         end
     })
+    if spec.airHose ~= nil and stowed ~= nil then setVisibility(stowed, false) end
 end
 
 --- Moving upper jaws of the clamps (nodes named "clampJaw" under the pairs).
@@ -1879,6 +1903,7 @@ local function initializeJumperCablesResources(handTool, spec)
     spec.isPhysicalJumperCables = handTool.getCanisterVehicle ~= nil
     spec.leftPairNode = resolveMappedNode(handTool, "leftPair")
     spec.rightPairNode = resolveMappedNode(handTool, "rightPair")
+    spec.stowedLeads = findJumperNode(getObjectRootNode(handTool), "stowedLeads")
     spec.connectedVehicleA = nil
     spec.connectedVehicleB = nil
     spec.clampJaws = {}
@@ -3612,10 +3637,10 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
             resultState = "jumperDisconnected"
         elseif spec.connectedVehicleA ~= nil then
             resultState = "chargerAlreadyConnected"
-        elseif source == nil then
+        elseif source == nil or isDailyChargerSelfTarget(source, vehicle) then
             resultState = "jumperInvalid"
         elseif ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
-            and not ADS_FieldServiceSkid.canUseSupply(source, player) then
+            and not ADS_FieldServiceSkid.canUseToolSupply(self, player) then
             resultState = "jumperNoAccess"
         elseif not ADS_Electrical.isValidMobileChargerTarget(vehicle) then
             resultState = getJumperTargetRejectState(vehicle, true)
@@ -3977,6 +4002,13 @@ function M:onActionCallback(actionName, inputValue)
     local vehicle = getRaycastVehicle(self, getRaycastDistance())
 
     if vehicle ~= nil and spec.toolKind == "jumperCables" then
+        if spec.isMobileChargerCables then
+            local target = normalizeConnectedVehicle(vehicle)
+            if target ~= spec.connectedVehicleA and isDailyChargerSelfTarget(getMobileChargerSource(self), target) then
+                g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_impossible_to_connect"), 2200)
+                return
+            end
+        end
         local isLooseBattery = spec.isMobileChargerCables
             and vehicle.getBatteryChargingState ~= nil and vehicle:getBatteryChargingState() ~= nil
         if vehicle.spec_AdvancedDamageSystem ~= nil or isLooseBattery then

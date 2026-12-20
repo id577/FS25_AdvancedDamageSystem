@@ -249,6 +249,7 @@ ADS_MaintenanceLogDialog = { register = noop }
 ADS_SellItemDialog = { register = noop }
 ADS_WorkOrderConfirmationDialog = { register = noop }
 ADS_ServiceIntervalDialog = { register = noop }
+ADS_StationRefillDialog = { register = noop }
 ADS_EvacuationDialog = { register = noop }
 ADS_RadiatorFanSettingsDialog = { register = noop }
 ADS_InspectionSetupDialog = { register = noop }

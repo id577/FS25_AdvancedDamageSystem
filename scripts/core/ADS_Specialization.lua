@@ -1080,7 +1080,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
 
         log_dbg("Saved condition:", spec.conditionLevel)
     end
-    if spec ~= nil and self.isServer then
+    if spec ~= nil and self.isServer and (ADS_FieldServiceSkid == nil or not ADS_FieldServiceSkid.isStation(self)) then
         ADS_VehicleToolBox.saveState(self, xmlFile, key)
     end
 end
@@ -1160,7 +1160,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
         local adsKey = savegame.key .. ".AdvancedDamageSystem"
         ADS_UsedVehicles.loadState(self, savegame.xmlFile, adsKey)
-        if self.isServer then
+        if self.isServer and (ADS_FieldServiceSkid == nil or not ADS_FieldServiceSkid.isStation(self)) then
             ADS_VehicleToolBox.loadState(self, savegame.xmlFile, adsKey)
         end
     end

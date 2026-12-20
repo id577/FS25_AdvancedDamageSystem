@@ -17,11 +17,31 @@ for path in (ROOT/'translations').glob('l10n_*.xml'):
     entries=ET.parse(path).findall(f'texts/text[@name="{key}"]')
     assert len(entries)==1 and entries[0].get('text'),path
 assert ET.parse(ROOT/'translations/l10n_ru.xml').find(f'texts/text[@name="{key}"]').get('text')=='Обслуживание техники'
+def check_shop_image(filename):
+    if not filename or filename.startswith('$'):
+        return
+    path = ROOT / filename
+    assert path.is_file(), filename
+    if path.suffix.lower() == '.dds':
+        with path.open('rb') as stream:
+            header = stream.read(148)
+        assert header[:4] == b'DDS ', filename
+        if header[84:88] == b'DX10' and int.from_bytes(header[128:132], 'little') in (98, 99):
+            # GIANTS needs channel metadata for BC7 shop overlays.
+            assert header[32:36] == bytes.fromhex('d9e88a28') and header[40] in (8, 12), filename
+
+for brand in desc.findall('brands/brand'):
+    check_shop_image(brand.get('image'))
+
 visible=0
 for entry in desc.findall('storeItems/storeItem'):
     path=ROOT/entry.get('xmlFilename')
     xml=ET.parse(path)
-    if xml.getroot().tag=='placeable':
+    check_shop_image(xml.findtext("storeData/image"))
+    if xml.getroot().get('type')=='adsDailyService':
+        assert path==ROOT/'objects/ivecoDaily/daily.xml'
+        assert xml.findtext('storeData/category')=='cars'
+    elif xml.getroot().tag=='placeable':
         assert xml.findtext('storeData/category')=='placeableMisc'
         assert xml.findtext('storeData/brush/category')=='buildings'
     else:

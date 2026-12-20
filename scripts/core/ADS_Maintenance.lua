@@ -1,6 +1,8 @@
 -- Service state, work orders, history and fleet interval scaling. Interval scaling
 -- preserves elapsed progress using a virtual counter origin and a saved server
 -- wear-rate baseline; the existing streams synchronize the resulting state.
+-- Tuning cards select an explicit installation, removal or switch operation.
+-- Recheck the requested action at completion, never invert a stale order.
 -- Service origins and elapsed intervals use real operating hours. IOT scaling
 -- belongs to presentation only; historical odometer readings stay unchanged.
 -- Manual material use shares the history model and groups by calendar date;
@@ -2700,6 +2702,11 @@ function M.getAdditionalWorkDefinitions()
 end
 
 function M.getAdditionalWorkDefinition(targetId)
+    local config = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    local actions = config ~= nil and config.UPGRADE_ACTIONS or nil
+    if actions ~= nil and actions[targetId] ~= nil then
+        return actions[targetId]
+    end
     for _, definition in ipairs(M.getAdditionalWorkDefinitions()) do
         if definition.id == targetId then
             return definition
@@ -2752,7 +2759,7 @@ end
 -- state is installed. Works without alternatives stay repeatable.
 function M.isAdditionalWorkActive(vehicle, targetId)
     local definition = M.getAdditionalWorkDefinition(targetId)
-    if definition == nil or definition.exclusiveGroup == nil
+    if definition == nil or definition.baseId ~= nil or definition.exclusiveGroup == nil
         or vehicle == nil or vehicle.hasBreakdown == nil then
         return false
     end
@@ -2774,6 +2781,25 @@ function M.isAdditionalWorkInstalledReason(reason)
     return reason == "additionalWorkAlreadyActive"
         or reason == "additionalWorkAirFactoryFitted"
         or reason == "additionalWorkAutoThrottleFactoryFitted"
+end
+
+-- A fitted kit can be removed even when new purchases are disabled. Factory
+-- air only exposes the outlet switch. Both throttle variants retain their mode.
+function M.getAdditionalWorkAction(vehicle, baseId)
+    local work = M.getAdditionalWorkDefinition(baseId)
+    if work == nil or (work.remove == nil and work.disable == nil)
+        or vehicle == nil or vehicle.hasBreakdown == nil then
+        return work
+    end
+    local fitted = vehicle:hasBreakdown(work.stateId)
+    if fitted and work.remove ~= nil then
+        return work.remove
+    end
+    if work.disable ~= nil and (fitted
+        or M.isAdditionalWorkInstalledReason(M.getAdditionalWorkUnavailableReason(vehicle, baseId))) then
+        return vehicle:hasBreakdown(work.disabledState) and work.enable or work.disable
+    end
+    return work
 end
 
 -- Fallback refusal when nothing more specific is known.
@@ -2872,6 +2898,12 @@ function M.getAdditionalWorkUnavailableReason(vehicle, targetId)
         or ADS_Components.getComponentState(vehicle, definition.replacesComponent) == nil) then
         return "additionalWorkComponentMissing", {getComponentReasonName(definition.replacesComponent)}
     end
+    if definition.baseId ~= nil then
+        if M.getAdditionalWorkAction(vehicle, definition.baseId) ~= definition then
+            return ADDITIONAL_WORK_NOT_APPLICABLE
+        end
+        return nil
+    end
     local stateReason, stateReasonArgs = getAdditionalWorkStatesReason(vehicle, definition)
     if stateReason ~= nil then
         return stateReason, stateReasonArgs
@@ -2915,7 +2947,7 @@ function M.applyAdditionalWork(vehicle, targetId, ctx)
     local definition = M.getAdditionalWorkDefinition(targetId)
     if definition == nil then
         return false, "additionalWorkNotFound"
-    elseif vehicle == nil or vehicle.addBreakdown == nil
+    elseif vehicle == nil or vehicle.isServer ~= true or vehicle.addBreakdown == nil
         or vehicle.removeBreakdown == nil then
         return false, "invalidVehicle"
     end
@@ -2923,15 +2955,8 @@ function M.applyAdditionalWork(vehicle, targetId, ctx)
     if unavailableReason ~= nil then
         return false, unavailableReason
     end
-
-    local removalIds = {}
-    for _, stateId in ipairs(getAdditionalWorkStateIds(definition)) do
-        if stateId ~= definition.stateId then
-            removalIds[#removalIds + 1] = stateId
-        end
-    end
-    if #removalIds > 0 then
-        vehicle:removeBreakdown(unpack(removalIds))
+    if (definition.remove ~= nil or definition.disable ~= nil) and M.isAdditionalWorkActive(vehicle, targetId) then
+        return false, "additionalWorkAlreadyActive"
     end
 
     if definition.replacesComponent ~= nil then
@@ -2947,10 +2972,42 @@ function M.applyAdditionalWork(vehicle, targetId, ctx)
         end
     end
 
+    -- Only clear the reversible drive after the OEM replacement succeeded.
+    -- Existing gun and power outlet handlers disconnect on loss of supply.
+    if definition.baseId ~= nil then
+        local base = M.getAdditionalWorkDefinition(definition.baseId)
+        if definition.operation == "disable" then
+            if vehicle:addBreakdown(base.disabledState, {breakdownProgress = 1.0}) ~= true then
+                return false, "additionalWorkInstallFailed"
+            end
+        elseif definition.operation == "enable" then
+            vehicle:removeBreakdown(base.disabledState)
+        else
+            if definition.replacesComponent == "coolingFanDrive" then
+                ADS_Consumables.removeRadiatorFanReversal(vehicle)
+            end
+            vehicle:removeBreakdown(base.stateId)
+        end
+        return true
+    end
+
+    local removalIds = {}
+    for _, stateId in ipairs(getAdditionalWorkStateIds(definition)) do
+        if stateId ~= definition.stateId then
+            removalIds[#removalIds + 1] = stateId
+        end
+    end
+    if #removalIds > 0 then
+        vehicle:removeBreakdown(unpack(removalIds))
+    end
     if definition.stateId ~= nil
         and (vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(definition.stateId)) then
         if vehicle:addBreakdown(definition.stateId, { breakdownProgress = 1.0 }) ~= true then
             return false, "additionalWorkInstallFailed"
+        end
+        -- A model override may have removed previously disabled factory equipment.
+        if definition.disabledState ~= nil and vehicle:hasBreakdown(definition.disabledState) then
+            vehicle:removeBreakdown(definition.disabledState)
         end
     end
     if definition.repaintsVehicle == true
@@ -3000,8 +3057,8 @@ function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
         vehicle
     )
     if definition.replacesComponent ~= nil then
-        -- Priced as a replacement of the stock component with a dearer part
-        -- and longer labor, so it always exceeds the regular replacement.
+        -- Both directions start from the stock price. Only the reversible
+        -- drive adds a part and labor premium.
         if ADS_Components.getComponentState(vehicle, definition.replacesComponent) == nil then
             return nil, "additionalWorkNotApplicable"
         end
@@ -3275,18 +3332,25 @@ local function isExclusiveComponentWork(procedureType)
         or procedureType == M.PROCEDURE_TYPES.QUICK_FIX_COMPONENT
 end
 
-local function hasComponentReplacementConflict(workOrder, procedure)
-    if procedure.type ~= M.PROCEDURE_TYPES.REPAIR_COMPONENT
-        and not isExclusiveComponentWork(procedure.type) then
-        return false
+-- A tuning order may replace the same drive listed in the repair tab.
+local function getComponentWorkTarget(procedure)
+    if procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
+        local work = M.getAdditionalWorkDefinition(procedure.targetId)
+        return work ~= nil and work.replacesComponent or nil, true
+    elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
+        return procedure.targetId, false
+    elseif isExclusiveComponentWork(procedure.type) then
+        return procedure.targetId, true
     end
+end
 
+local function hasComponentReplacementConflict(workOrder, procedure)
+    local component, exclusive = getComponentWorkTarget(procedure)
+    if component == nil then return false end
     for _, existing in ipairs(workOrder.procedures or {}) do
-        if existing.targetId == procedure.targetId and existing.attachmentId == procedure.attachmentId
-            and (existing.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT
-                or isExclusiveComponentWork(existing.type))
-            and (isExclusiveComponentWork(existing.type)
-                or isExclusiveComponentWork(procedure.type)) then
+        local other, otherExclusive = getComponentWorkTarget(existing)
+        if other == component and existing.attachmentId == procedure.attachmentId
+            and (exclusive or otherExclusive) then
             return true
         end
     end

@@ -554,6 +554,14 @@ do
     end
     open(dialog, {"summaryTuningAir"})
     check(bodyText(dialog) == "ads_ws_error_additionalWorkAirFactoryFitted", "factory equipment is identified")
+    fitted.SERVICE_AIR_OUTLET_DISABLED, fitted.HYDRAULIC_AUTO_THROTTLE_DISABLED = true, true
+    M.update(dialog, tick)
+    check(bodyText(dialog) == "ads_ws_additional_disabled" and not dialog.summaryTuningAir.green
+        and not dialog.summaryTuningThrottleBadge.visible, "disabled factory options lose their active badges")
+    fitted.SERVICE_AIR_OUTLET_DISABLED, fitted.HYDRAULIC_AUTO_THROTTLE_DISABLED = nil, nil
+    M.update(dialog, tick)
+    check(dialog.summaryTuningAir.green and dialog.summaryTuningThrottleBadge.visible,
+        "restored factory equipment regains its badges")
     open(dialog, {"summaryTuningHeater"})
     check(dialog.vehicleSummaryTooltipTitle.text == "ads_ws_additional_engine_block_heater_name"
         and bodyText(dialog) == "ads_ws_additional_installed", "upgrade hover names the fitted part")

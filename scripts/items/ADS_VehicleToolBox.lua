@@ -1065,7 +1065,42 @@ function M.saveState(vehicle, xmlFile, key)
     end
 end
 
-function M.loadState(vehicle, xmlFile, key)
+-- Keep both banks independent when a truck's locker layout changes. Reserve
+-- surviving slots first, then use holes on the same side. The existing load
+-- resolver places genuine overflow beside the vehicle instead of deleting it.
+local function resizeLockers(pending, savedWidth, count)
+    local width = count / 2
+    if savedWidth == width then return end
+    local used, overflow = {}, count
+    for _, entry in ipairs(pending) do
+        local right = entry.slot > savedWidth
+        local position = entry.slot - (right and savedWidth or 0)
+        if position <= width then
+            entry.slot = position + (right and width or 0)
+            used[entry.slot] = true
+        else
+            entry.slot = nil
+            entry.first = right and width + 1 or 1
+        end
+    end
+    for _, entry in ipairs(pending) do
+        if entry.slot == nil then
+            for slot = entry.first, entry.first + width - 1 do
+                if not used[slot] then
+                    entry.slot, used[slot] = slot, true
+                    break
+                end
+            end
+            if entry.slot == nil then
+                overflow = overflow + 1
+                entry.slot = overflow
+            end
+            entry.first = nil
+        end
+    end
+end
+
+function M.loadState(vehicle, xmlFile, key, savedWidth)
     if g_server == nil or xmlFile == nil then return end
     local pending = {}
     local index = 0
@@ -1080,6 +1115,7 @@ function M.loadState(vehicle, xmlFile, key)
         index = index + 1
     end
     if #pending > 0 then
+        if savedWidth ~= nil then resizeLockers(pending, savedWidth, M.getSlotCount(vehicle)) end
         local state = getServerState(vehicle, true)
         state.pending, state.pendingMs = pending, 0
     end
@@ -1142,9 +1178,13 @@ local function resolvePending(dt)
                             ADS_Canisters.parkStoredServer(item)
                         end
                         if isLockerStorage and entry.slot > count then
-                            -- Older stations had 16 slots. Make their excess
-                            -- items available in the world at the saved locker.
-                            local x, y, z, rotY = getFallbackPose(vehicle, entry.slot, M.MAX_SLOTS)
+                            -- Center the overflow beside the truck, even for old IDs 25-32.
+                            local x, y, z, rotY
+                            if count > M.MAX_SLOTS then
+                                x, y, z, rotY = getFallbackPose(vehicle, entry.slot - count, M.MAX_STORED_SLOTS - count)
+                            else
+                                x, y, z, rotY = getFallbackPose(vehicle, entry.slot, M.MAX_SLOTS)
+                            end
                             ADS_Canisters.unparkStoredServer(item, x, y, z, rotY)
                         else
                             setSlot(vehicle, entry.slot, item)

@@ -72,13 +72,18 @@
     <Shapes externalShapesFile="canister.i3d.shapes" />
     <Scene>
         <TransformGroup name="canister10HydraulicVisual" nodeId="100">
-            <Shape name="Mesh_0" rotation="-180 90 -180" shapeId="4" objectMask="0xff00ff" nodeId="34" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="24,10">
+            <TransformGroup name="Mesh_0" rotation="-180 90 -180" nodeId="34">
                 <TransformGroup name="labels" objectMask="0xff00ff" nodeId="35">
                     <Shape name="canister_label_lizard" rotation="8.14222e-13 -0 0" shapeId="5" visibility="false" objectMask="0xff00ff" nodeId="45" castsShadows="false" receiveShadows="true" distanceBlending="false" buildNavMeshMask="0x8" materialIds="20" />
                     <Shape name="canister_label_original" rotation="8.14222e-13 -0 0" shapeId="5" visibility="true" objectMask="0xff00ff" nodeId="46" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="21" />
                     <Shape name="canister_label_premium" rotation="8.14222e-13 -0 0" shapeId="5" visibility="false" objectMask="0xff00ff" nodeId="47" castsShadows="false" receiveShadows="true" distanceBlending="false" buildNavMeshMask="0x8" materialIds="22" />
                 </TransformGroup>
-            </Shape>
+                <TransformGroup name="visualLOD" lodDistance="0 4 11" lodBlending="false" nodeId="101">
+                    <Shape name="LOD0" shapeId="4" nodeId="102" objectMask="0xff00ff" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="24,10"/>
+                    <Shape name="LOD1" shapeId="6" nodeId="103" objectMask="0xff00ff" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="24,10"/>
+                    <Shape name="LOD2" shapeId="7" nodeId="104" objectMask="0xff00ff" castsShadows="true" receiveShadows="true" buildNavMeshMask="0x8" materialIds="24,10"/>
+                </TransformGroup>
+            </TransformGroup>
         </TransformGroup>
     </Scene>
 </i3D>

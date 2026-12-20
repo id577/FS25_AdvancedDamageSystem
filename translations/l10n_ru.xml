@@ -205,7 +205,7 @@
         <text name="ads_parts_confirm" text="Купить запчасти (%d шт.) за %s? Они будут доставлены в магазин."/>
         <text name="ads_parts_confirm_vehicle" text="Купить запчасти (%d шт.) за %s? Они будут доставлены к технике."/>
         <text name="ads_parts_confirm_workshop" text="Купить запчасти (%d шт.) за %s? Они будут доставлены в мастерскую «%s»."/>
-        <text name="ads_parts_confirm_packaged" text="Купить %d деталей за %s? Они будут упакованы в магазине в паллету из трёхслойного картона."/>
+        <text name="ads_parts_confirm_packaged" text="Купить %d деталей за %s? Они будут упакованы в магазине в палету."/>
         <text name="ads_parts_delivered" text="Запчасти (%d шт.) доставлены в точку доставки магазина."/>
         <text name="ads_parts_delivery" text="Доставка"/>
         <text name="ads_parts_delivery_store" text="Самовывоз из магазина"/>
@@ -221,15 +221,15 @@
         <text name="ads_parts_delivery_hint_workshop" text="Курьер привезёт запчасти в мастерскую, не больше %d позиций."/>
         <text name="ads_parts_delivered_vehicle" text="Запчасти (%d шт.) доставлены к технике."/>
         <text name="ads_parts_delivered_workshop" text="Запчасти (%d шт.) доставлены в мастерскую «%s»."/>
-        <text name="ads_parts_delivered_packaged" text="%d деталей ждут в пункте выдачи магазина, упакованные в паллету из трёхслойного картона."/>
-        <text name="ads_parts_delivered_packaged_loose" text="%d деталей ждут в пункте выдачи магазина без упаковки: паллету из трёхслойного картона не удалось подготовить. Плата за упаковку %s возвращена."/>
-        <text name="ads_parts_delivered_packaged_partial" text="%d деталей ждут в пункте выдачи магазина: %d упакованы в паллеты из трёхслойного картона, %d без упаковки. Плата за упаковку %s за неподготовленные паллеты возвращена."/>
+        <text name="ads_parts_delivered_packaged" text="%d деталей ждут в пункте выдачи магазина, упакованные в палету."/>
+        <text name="ads_parts_delivered_packaged_loose" text="%d деталей ждут в пункте выдачи магазина без упаковки: палету не удалось подготовить. Плата за упаковку %s возвращена."/>
+        <text name="ads_parts_delivered_packaged_partial" text="%d деталей ждут в пункте выдачи магазина: %d упакованы в палеты, %d без упаковки. Плата за упаковку %s за неподготовленные палеты возвращена."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d из %d деталей не удалось доставить, возвращено %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Это место доставки недоступно."/>
         <text name="ads_parts_error_deliveryTooLarge" text="С доставкой можно заказать не больше %d запчастей."/>
         <text name="ads_parts_error_deliveryNoSpace" text="В месте доставки нет свободного места. Освободите площадку или выберите самовывоз."/>
         <text name="ads_parts_error_storeNoSpace" text="На площадке выдачи магазина нет свободного места. Освободите площадку, уменьшите заказ или выберите доставку."/>
-        <text name="ads_parts_error_storeNoSpacePackaged" text="На площадке выдачи магазина нет свободного места для паллет из трёхслойного картона. Освободите площадку или выберите другой способ доставки."/>
+        <text name="ads_parts_error_storeNoSpacePackaged" text="На площадке выдачи магазина нет свободного места для палет. Освободите площадку или выберите другой способ доставки."/>
         <text name="ads_parts_error_emptyOrder" text="Заказ пуст."/>
         <text name="ads_parts_error_orderTooLarge" text="В одном заказе не больше %d деталей."/>
         <text name="ads_parts_error_invalidOrder" text="В заказе есть детали, которые нельзя купить для этой техники."/>
@@ -386,7 +386,7 @@
         <text name="ads_lubrication_point_seed_chain" text="Цепь привода высевающего аппарата"/>
         <text name="ads_hint_lubricate_seed_chain" text="Смазать цепь привода"/>
         <text name="ads_grease_activity_seed_chain" text="Смазка цепи привода"/>
-        <text name="ads_seed_chain_help" text="Смажьте цепь механического привода шприцом. При высокой скорости работы и под дождём смазка расходуется быстрее. При низком уровне смазки цепной привод изнашивается быстрее."/>
+        <text name="ads_inspection_tip_implementChainLubrication_info" text="Смажьте цепь привода высевающего аппарата шприцом. Высокая скорость работы и дождь увеличивают расход смазки.&#10;Для этой цепи рекомендуется [g=PREMIUM]подшипниковая смазка[/g]. При работе привода [g=LIZARD]универсальная[/g] расходуется быстрее, а [g=ORIGINAL]тяжёлая[/g] — ещё быстрее."/>
         <text name="ads_lubricationDryingSpeed_label" text="Скорость расхода смазки"/>
         <text name="ads_lubricationDryingSpeed_tooltip" text="Регулирует расход смазки во всех четырёх точках при работающем двигателе. При 200% смазки хватает на половину времени, при 50% — вдвое дольше. При заглушённом двигателе смазка теряется по игровому календарю."/>
         <text name="ads_fieldInspectionDuration_label" text="Время осмотра одной точки"/>
@@ -400,8 +400,8 @@
         <text name="ads_exhaustSmoke_tooltip" text="Включает или отключает дым из выхлопной трубы ADS. При отключении остаётся стандартный выхлоп техники."/>
         <text name="ads_usedFluids_label" text="Сбор слитых жидкостей"/>
         <text name="ads_usedFluids_tooltip" text="Управляет автоматическим сбором отработки при сливе через меню и при обслуживании."/>
-        <text name="ads_triWallAutoLoad_label" text="Автозагрузка паллеты для запчастей"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Автоматически убирает предметы, брошенные на крышку паллеты для запчастей, для всех игроков. Выкл.: только через боковые отсеки."/>
+        <text name="ads_triWallAutoLoad_label" text="Автозагрузка палеты для запчастей"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Автоматически убирает предметы, брошенные на крышку палеты для запчастей, для всех игроков. Выкл.: только через боковые отсеки."/>
         <text name="ads_puddleFadeSpeed_label" text="Исчезновение пятен жидкостей"/>
         <text name="ads_puddleFadeSpeed_tooltip" text="Как быстро исчезают пятна масла и ОЖ на земле. Обычный срок зависит от поверхности и идёт по игровому времени: на бетоне и асфальте масло держится днями, на гравии и траве — часами, вспаханное поле впитывает его за час. ОЖ высыхает быстрее. Последний пункт убирает пятна примерно за 10 секунд. Мойка высокого давления смывает пятно примерно за шесть секунд."/>
         <text name="ads_puddleFadeSpeed_instant" text="Почти мгновенно"/>
@@ -2174,13 +2174,67 @@
         <text name="ads_mobile_charger_function" text="Передвижное пуско-зарядное устройство для аккумуляторов техники"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
         <text name="ads_tool_box_function" text="Переносной чемодан с восемью универсальными слотами для инструментов и сервисных предметов"/>
+        <text name="ads_daily_cab_paint" text="Цвет кабины"/>
+        <text name="ads_daily_body_paint" text="Цвет кузова мастерской"/>
+        <text name="ads_daily_stripe_paint" text="Акцентные полосы"/>
+        <text name="ads_daily_crane_paint" text="Цвет крана"/>
+        <text name="ads_daily_rim_paint" text="Цвет колёсных дисков"/>
+        <text name="ads_daily_paint_signal_red" text="Сигнальный красный"/>
+        <text name="ads_daily_paint_anthracite" text="Антрацитовый"/>
+        <text name="ads_daily_paint_ivory" text="Молочно-белый"/>
+        <text name="ads_daily_paint_silver" text="Серебристый"/>
+        <text name="ads_daily_paint_slate" text="Сланцевый серый"/>
+        <text name="ads_daily_paint_carbon" text="Угольно-чёрный"/>
+        <text name="ads_daily_paint_blue" text="Стальной синий"/>
+        <text name="ads_daily_paint_sand" text="Песочный"/>
+        <text name="ads_daily_paint_brick" text="Кирпично-красный"/>
+        <text name="ads_daily_paint_frost_white" text="Холодный белый"/>
+        <text name="ads_daily_paint_storm_grey" text="Тёмно-серый"/>
+        <text name="ads_daily_paint_royal_blue" text="Насыщенный синий"/>
+        <text name="ads_daily_paint_pine_green" text="Хвойный зелёный"/>
+        <text name="ads_daily_paint_burgundy" text="Бордовый"/>
+        <text name="ads_daily_paint_golden_yellow" text="Золотисто-жёлтый"/>
+        <text name="ads_daily_paint_poppy_red" text="Маковый красный"/>
+        <text name="ads_daily_paint_tangerine" text="Мандариновый"/>
+        <text name="ads_daily_paint_ocean_blue" text="Лазурный"/>
+        <text name="ads_daily_paint_turquoise" text="Бирюзовый"/>
+        <text name="ads_daily_paint_amber" text="Охра"/>
+        <text name="ads_daily_paint_copper" text="Тёмно-медный"/>
+        <text name="ads_daily_paint_safety_yellow" text="Ярко-жёлтый"/>
+        <text name="ads_daily_paint_signal_orange" text="Сигнальный оранжевый"/>
+        <text name="ads_daily_paint_electric_blue" text="Ярко-синий"/>
+        <text name="ads_daily_paint_bright_cyan" text="Ярко-бирюзовый"/>
+        <text name="ads_daily_paint_lime_green" text="Салатовый"/>
+        <text name="ads_daily_paint_vivid_violet" text="Ярко-фиолетовый"/>
+        <text name="ads_daily_paint_rim_silver" text="Матовый серебристый"/>
+        <text name="ads_daily_paint_rim_steel" text="Стальной серый"/>
+        <text name="ads_daily_paint_rim_bronze" text="Бронзовый"/>
+        <text name="ads_daily_shutter_open" text="Открыть шторку"/>
+        <text name="ads_daily_shutter_close" text="Закрыть шторку"/>
+        <text name="ads_daily_shutter_busy" text="Сначала верните оборудование"/>
+        <text name="ads_daily_function" text="Мобильная мастерская с краном, раздаточными пистолетами, компрессором, зарядным устройством и ящиками для инструментов. Открывайте шторки пешком. Кнопки крана и освещения находятся под широкой шторкой перед задним колесом. С каждой стороны есть ящик на 12 ячеек."/>
+        <text name="input_ADS_STATION_REFILL" text="Пополнить запасы"/>
+        <text name="ads_station_refill_title" text="Пополнить запасы"/>
+        <text name="ads_station_refill_fluid" text="Жидкость"/>
+        <text name="ads_station_refill_grade" text="Марка"/>
+        <text name="ads_station_refill_rate" text="Цена/л"/>
+        <text name="ads_station_refill_level" text="В баке"/>
+        <text name="ads_station_refill_add" text="Долить, л"/>
+        <text name="ads_station_refill_cost" text="Стоимость"/>
+        <text name="ads_station_refill_all" text="Заполнить всё"/>
+        <text name="ads_station_refill_total" text="Итого"/>
+        <text name="ads_station_refill_buy" text="Заправить"/>
+        <text name="ads_station_refill_hint" text="Наценка за заправку — %d%%. Сменить марку можно только в пустом баке."/>
+        <text name="ads_station_refill_failed" text="Не удалось заправить станцию. Проверьте остатки, доступ к мастерской и баланс фермы."/>
+        <text name="ads_station_refill_done" text="Станция пополнена на сумму %s."/>
+        <text name="ads_station_refill_confirm" text="Заправить станцию за %s?"/>
         <text name="ads_field_service_skid_name" text="Выездная сервисная станция ADS"/>
         <text name="ads_field_service_skid_function" text="Переносная станция для доливки жидкостей, заправки дизелем, продувки и зарядки аккумуляторов. При перевозке крепится ремнями. Принимает отработанное масло, антифриз и смесь. На стоянке работает как мобильная мастерская в радиусе 20 м. Лёгкий кран нужно раскладывать только для подъёма узлов."/>
         <text name="ads_field_service_skid_locker_store" text="Убрать в шкафчик станции (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="Паллета для запчастей ADS (трёхслойный картон)"/>
+        <text name="ads_triwall_pallet_name" text="Палета для запчастей ADS Field Service"/>
         <text name="ads_triwall_pallet_function" text="Короб на блочном поддоне с отдельным отсеком на 12 слотов с каждой стороны для запчастей, фильтров, аккумуляторов, канистр (без инструментов). Предметы, положенные сверху, убираются автоматически"/>
-        <text name="ads_triwall_pallet_store" text="Убрать в эту сторону паллеты (%d/%d)"/>
-        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="В паллете для запчастей"/>
+        <text name="ads_triwall_pallet_store" text="Убрать в эту сторону палеты (%d/%d)"/>
+        <text name="ads_ingame_menu_inv_loc_parts_pallet" text="В палете для запчастей"/>
         <text name="ads_tool_case_contents" text="Комплектация"/>
         <text name="ads_tool_case_empty" text="Пустой"/>
         <text name="ads_tool_case_with_tools" text="С инструментами"/>
@@ -2955,6 +3009,23 @@
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Автоматически повышает обороты двигателя под гидравлической нагрузкой при работе на холостых.&#10;Ступенчатая добавка оборотов по запросу, с ограничением на холодном масле.&#10;На механических КПП работает только на месте или при выжатом сцеплении."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Противоугонная система"/>
         <text name="ads_ws_additional_anti_theft_system_description" text=""/>
+        <text name="ads_ws_additional_standard_fan_name" text="Поставить обычный вентилятор"/>
+        <text name="ads_ws_additional_standard_fan_description" text="Устанавливает новый стандартный привод вентилятора. Продувка радиатора реверсом станет недоступна."/>
+        <text name="ads_ws_additional_remove_air_kit_name" text="Снять пневмокомплект"/>
+        <text name="ads_ws_additional_remove_air_kit_description" text="Снимает сервисный пневмокомплект. Подключить продувочный пистолет больше нельзя."/>
+        <text name="ads_ws_additional_disable_air_outlet_name" text="Отключить пневморазъём"/>
+        <text name="ads_ws_additional_disable_air_outlet_description" text="Отключает штатный разъём продувочного пистолета. Тормоза продолжат работать как прежде."/>
+        <text name="ads_ws_additional_enable_air_outlet_name" text="Включить пневморазъём"/>
+        <text name="ads_ws_additional_enable_air_outlet_description" text="Восстанавливает работу штатного разъёма продувочного пистолета."/>
+        <text name="ads_ws_additional_disable_auto_throttle_name" text="Отключить автогаз гидравлики"/>
+        <text name="ads_ws_additional_disable_auto_throttle_description" text="Отключает автоматическое повышение оборотов под гидравлической нагрузкой. Оборудование остаётся на машине."/>
+        <text name="ads_ws_additional_enable_auto_throttle_name" text="Включить автогаз гидравлики"/>
+        <text name="ads_ws_additional_enable_auto_throttle_description" text="Восстанавливает прежний режим автогаза гидравлики."/>
+        <text name="ads_ws_additional_remove_block_heater_name" text="Снять подогреватель"/>
+        <text name="ads_ws_additional_remove_block_heater_description" text="Снимает подогреватель блока двигателя. Прогреть двигатель от электросети больше нельзя."/>
+        <text name="ads_ws_additional_remove_anti_theft_name" text="Снять противоугонную систему"/>
+        <text name="ads_ws_additional_remove_anti_theft_description" text="Снимает противоугонную систему. Техника лишается защиты от угона."/>
+        <text name="ads_ws_additional_disabled" text="Отключено"/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Штатные настройки"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводская стратегия переключений.&#10;Исходная тяга на малой скорости и максимальная скорость."/>
         <text name="ads_own_status_hired" text="Нанят"/>
@@ -3314,6 +3385,8 @@
         <text name="ads_pointEditor_grease" text="Смазка"/>
         <text name="ads_pointEditor_air" text="Воздух"/>
         <text name="ads_pointEditor_zones" text="Зоны"/>
+        <text name="ads_pointEditor_electrical" text="Электрика"/>
+        <text name="ads_pointEditor_heaterSocket" text="Разъём подогревателя"/>
         <text name="ads_pointEditor_checkFill" text="Проверка / заливка"/>
         <text name="ads_pointEditor_check" text="Проверка"/>
         <text name="ads_pointEditor_fill" text="Заливка"/>

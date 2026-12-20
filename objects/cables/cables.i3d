@@ -5,11 +5,17 @@
   </Asset>
 
   <Files>
-  <File fileId="10" filename="$data/shaders/vehicleShader.xml" /><File fileId="11" filename="$data/shared/white_diffuse.png" /><File fileId="12" filename="$data/shared/connectionHoses/hosesAtlas_normal.png" /><File fileId="13" filename="$data/shared/connectionHoses/hosesAtlas_vmask.png" /><File fileId="14" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_diffuse.png" /><File fileId="15" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_normal.png" /><File fileId="16" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_specular.png" /></Files>
+  <File fileId="10" filename="$data/shaders/vehicleShader.xml" /><File fileId="11" filename="$data/shared/white_diffuse.png" /><File fileId="12" filename="$data/shared/connectionHoses/hosesAtlas_normal.png" /><File fileId="13" filename="$data/shared/connectionHoses/hosesAtlas_vmask.png" /><File fileId="14" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_diffuse.png" /><File fileId="15" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_normal.png" /><File fileId="16" filename="$data/shared/detailLibrary/nonMetallic/rubber/rubber_specular.png" />    <File fileId="17" filename="coilShader.xml"/>
+  </Files>
 
 
   <Materials>
-    <Material name="ads_cable_mat" materialId="1" customShaderId="10" customShaderVariation="localCatmullRom_uvTransform"><CustomParameter name="colorScale" value="0.05 0.05 0.05" /><CustomParameter name="lengthAndDiameter" value="1 1" /><CustomParameter name="porosity" value="0.5" /><Custommap name="detailDiffuse" fileId="14" /><Custommap name="detailNormal" fileId="15" /><Custommap name="detailSpecular" fileId="16" /><Texture fileId="11" /><Normalmap fileId="12" /><Glossmap fileId="13" /></Material></Materials>
+    <Material name="ads_cable_mat" materialId="1" customShaderId="10" customShaderVariation="localCatmullRom_uvTransform"><CustomParameter name="colorScale" value="0.05 0.05 0.05" /><CustomParameter name="lengthAndDiameter" value="1 1" /><CustomParameter name="porosity" value="0.5" /><Custommap name="detailDiffuse" fileId="14" /><Custommap name="detailNormal" fileId="15" /><Custommap name="detailSpecular" fileId="16" /><Texture fileId="11" /><Normalmap fileId="12" /><Glossmap fileId="13" /></Material>
+    <Material name="ads_coiledAirHose" materialId="2" customShaderId="17" diffuseColor="1 1 1 1" specularColor="0.4 1 0">
+      <CustomParameter name="colorScale" value="0.012 0.018 0.024"/>
+      <CustomParameter name="coilArc" value="1 0.1 0.022 1"/>
+    </Material>
+  </Materials>
 
 
   <Shapes externalShapesFile="cables.i3d.shapes">
@@ -17,7 +23,7 @@
 
   <Scene>
     <TransformGroup name="cables" nodeId="5">
-      <Shape name="cableCoil" shapeId="1" clipDistance="60" nodeId="6" castsShadows="true" receiveShadows="true" materialIds="1" />
+      <Shape name="cableCoil" shapeId="1" clipDistance="60" nodeId="6" castsShadows="true" receiveShadows="true" materialIds="2" />
       <Shape name="cableStraight" shapeId="2" clipDistance="60" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1" />
     </TransformGroup>
   </Scene>

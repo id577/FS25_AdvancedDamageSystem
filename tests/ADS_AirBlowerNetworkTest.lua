@@ -338,9 +338,10 @@ do
         shown = visible
     end
     ADS_Cables = {
-        KIND = { HOSE = 1 },
+        KIND = { HOSE = 1, COIL = 2 },
         createCable = function(params)
-            assert(params.adaptive and params.kind == ADS_Cables.KIND.HOSE)
+            assert(not params.adaptive and params.kind == ADS_Cables.KIND.COIL)
+            assert(params.length == ADS_Config.CABLES.COIL_REST_LENGTH and params.diameterScale == 1)
             assert(params.getFloorIgnoreObjects() == holder.parent)
             assert(params.getStart() ~= nil and params.getEnd() ~= nil)
             created = created + 1

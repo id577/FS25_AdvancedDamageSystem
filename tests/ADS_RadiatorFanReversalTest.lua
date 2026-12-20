@@ -387,6 +387,16 @@ equal(restoredSpec.radiatorFanAutoIntervalMinutes, 15, "connected client receive
 M.updateRadiatorFanAutoCycle(restored, interval * 3)
 equal(restoredSpec.radiatorFanReversal, nil, "client does not run a second cycle")
 
+local converted = vehicle(0.5)
+assert(M.setRadiatorFanAutoInterval(converted, 15))
+assert(M.startRadiatorFanReversal(converted))
+M.removeRadiatorFanReversal(converted)
+equal(converted.spec_AdvancedDamageSystem.radiatorFanReversal, nil, "standard drive retires the running cycle")
+local resetStream = {}
+M.writeUpdateStream(converted, resetStream, converted.spec_AdvancedDamageSystem.adsDirtyFlag_consumables)
+M.readUpdateStream(restored, resetStream)
+equal(restoredSpec.radiatorFanAutoIntervalMinutes, 0, "client loses the old fan schedule")
+
 -- Only a valid request from the owning farm can change the server's interval.
 Class = function(event) return {__index = event} end
 Event = {new = function(mt) return setmetatable({}, mt) end}

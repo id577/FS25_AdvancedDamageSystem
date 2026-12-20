@@ -90,6 +90,7 @@
       <Custommap name="detailNormal" fileId="22"/>
       <Custommap name="detailSpecular" fileId="23"/>
     </Material>
+    <Material name="adsDrumZinc" materialId="22" diffuseColor="0.35 0.37 0.38 1" specularColor="0.54 1 0.8"/>
   </Materials>
 
 
@@ -98,9 +99,9 @@
 
   <Scene>
     <TransformGroup name="labels" nodeId="26">
-      <Shape name="barrel_drum_coolant" visibility="false" shapeId="1" clipDistance="250" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="1"/>
-      <Shape name="barrel_drum_motor_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="2"/>
-      <Shape name="barrel_drum_transmission_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="3"/>
+      <Shape name="barrel_drum_coolant" visibility="false" shapeId="1" clipDistance="250" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="1,22"/>
+      <Shape name="barrel_drum_motor_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="2,22"/>
+      <Shape name="barrel_drum_transmission_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="3,22"/>
       <Shape name="barrel_label_coolant_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="4"/>
       <Shape name="barrel_label_coolant_original" visibility="false" shapeId="2" clipDistance="60" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="5"/>
       <Shape name="barrel_label_coolant_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="6"/>
@@ -112,16 +113,16 @@
       <Shape name="barrel_label_transmission_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="12"/>
       <!-- Waste drums: ADS_USED_OIL -> label key "used_oil_waste", paint "used_oil";
            ADS_USED_COOLANT -> "used_coolant_waste", paint "used_coolant" (ADS_OilBarrels.LABEL_PREFIXES). -->
-      <Shape name="barrel_drum_used_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="39" castsShadows="true" receiveShadows="true" materialIds="14"/>
+      <Shape name="barrel_drum_used_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="39" castsShadows="true" receiveShadows="true" materialIds="14,22"/>
       <Shape name="barrel_label_used_oil_waste" visibility="false" shapeId="2" clipDistance="60" nodeId="40" castsShadows="true" receiveShadows="true" materialIds="13"/>
-      <Shape name="barrel_drum_used_coolant" visibility="false" shapeId="1" clipDistance="250" nodeId="41" castsShadows="true" receiveShadows="true" materialIds="16"/>
+      <Shape name="barrel_drum_used_coolant" visibility="false" shapeId="1" clipDistance="250" nodeId="41" castsShadows="true" receiveShadows="true" materialIds="16,22"/>
       <Shape name="barrel_label_used_coolant_waste" visibility="false" shapeId="2" clipDistance="60" nodeId="42" castsShadows="true" receiveShadows="true" materialIds="15"/>
       <!-- HVLP 46: ADS_HYDRAULIC_OIL_<TIER> -> label key "hydraulic_oil_<tier>", paint "hydraulic_oil". -->
-      <Shape name="barrel_drum_hydraulic_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="43" castsShadows="true" receiveShadows="true" materialIds="20"/>
+      <Shape name="barrel_drum_hydraulic_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="43" castsShadows="true" receiveShadows="true" materialIds="20,22"/>
       <Shape name="barrel_label_hydraulic_oil_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="44" castsShadows="true" receiveShadows="true" materialIds="17"/>
       <Shape name="barrel_label_hydraulic_oil_original" visibility="false" shapeId="2" clipDistance="60" nodeId="45" castsShadows="true" receiveShadows="true" materialIds="18"/>
       <Shape name="barrel_label_hydraulic_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="19"/>
-      <Shape name="barrel_drum_waste_paint" visibility="false" shapeId="1" clipDistance="250" nodeId="47" castsShadows="true" receiveShadows="true" materialIds="21"/>
+      <Shape name="barrel_drum_waste_paint" visibility="false" shapeId="1" clipDistance="250" nodeId="47" castsShadows="true" receiveShadows="true" materialIds="21,22"/>
     </TransformGroup>
   </Scene>
 

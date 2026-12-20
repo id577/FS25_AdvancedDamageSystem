@@ -2537,6 +2537,63 @@ assertEqual(removedProviderCalls, 0, "removed provider is absent from the ordere
     ADS_ImplementState = oldImplementState
 end)()
 
+-- Reuse the same rendered slot through installation, disabling and restoring.
+;(function()
+    local vehicle = makeVehicle({hours = 1})
+    function vehicle:hasBreakdown(id) return self._breakdowns[id] == true end
+    local dialog = buildRows(vehicle)
+    dialog.orderSelection, dialog.additionalWorksList = {}, {}
+    local function noop() end
+    dialog.isManageList = function() return false end
+    dialog.syncOrderControls, dialog.refreshOrderSummary = noop, noop
+    dialog.setupServiceLists, dialog.updateHeaderTime = noop, noop
+    local function text()
+        return {textColor = {1, 1, 1, 1}, setText = function(self, value) self.value = value end,
+            setTextColor = noop, setTextFocusedColor = noop, setTextHighlightedColor = noop, setTextSelectedColor = noop}
+    end
+    local button = {setVisible = noop, setSelected = noop,
+        setDisabled = function(self, value) self.disabled = value end}
+    local fields = {Status = text(), Action = text(), Note = text(), Title = text(), [""] = button}
+    local function render()
+        local count = 0
+        for section, group in ipairs(dialog.additionalWorkSections) do
+            for index, row in ipairs(group.items) do
+                for slot, card in ipairs(row.cards) do
+                    if card.definition.exclusiveGroup == "hydraulicAutoThrottle" then
+                        count = count + 1
+                        local cell = {getAttribute = function(_, name)
+                            return fields[name:match("^card" .. slot .. "(.*)$")]
+                        end}
+                        dialog:populateCellForItemInSection(dialog.additionalWorksList, section, index, cell)
+                    end
+                end
+            end
+        end
+        assertEqual(count, 1, "one card per upgrade")
+    end
+    render()
+    assertEqual(button.adsAdditionalWorkId, "hydraulicAutoThrottle", "unfitted card offers installation")
+    vehicle._breakdowns.HYDRAULIC_AUTO_THROTTLE = true
+    dialog:buildServiceData()
+    render()
+    assertEqual(fields.Status.value, "Installed", "fitted kit keeps the installed status")
+    assertEqual(fields.Title.value, "Hydraulic auto-throttle", "card title identifies the equipment")
+    assertEqual(fields.Action.value, "ads_ws_additional_disable_auto_throttle_name", "button names the reverse action")
+    assertTrue(not button.disabled and fields.Note.value:match("^%d") ~= nil, "reverse action is clickable and quoted")
+    dialog:onClickAdditionalWork(button)
+    render()
+    assertTrue(dialog.orderSelection.additional_disableHydraulicAutoThrottle, "cart records the explicit action")
+    assertEqual(fields.Status.value, "In order", "card confirms selection")
+    assertEqual(fields.Action.value, "Remove from order", "a selected action can be undone")
+    dialog:onClickAdditionalWork(button)
+    assertEqual(dialog.orderSelection.additional_disableHydraulicAutoThrottle, false, "clicking again cancels selection")
+    vehicle._breakdowns.HYDRAULIC_AUTO_THROTTLE_DISABLED = true
+    dialog:buildServiceData()
+    render()
+    assertEqual(fields.Status.value, "Disabled", "switching off keeps a distinct status")
+    assertEqual(button.adsAdditionalWorkId, "enableHydraulicAutoThrottle", "disabled card restores the original mode")
+end)()
+
 print("ADS_WorkshopPresentationTest: PASS")
 
 -- ==========================================================

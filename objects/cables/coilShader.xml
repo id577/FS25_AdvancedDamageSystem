@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The source mesh is a 1 m parameter cylinder. Its XY section stays round
+     as the spring opens. The centre follows a circular arc in local YZ. -->
+<CustomShader version="5">
+    <Parameters>
+        <Parameter name="coilArc" target="coilArc" type="float4" group="base" defaultValue="1 0.1 0.022 1" minValue="0 0 0 0" maxValue="100 3.15 1 4" description="Arc length, half angle, winding radius and tube scale"/>
+        <Parameter name="colorScale" target="colorScale" type="float3" group="base" defaultValue="0.012 0.018 0.024" minValue="0 0 0" maxValue="10 10 10"/>
+    </Parameters>
+    <UvUsages/>
+    <LodLevel startDistance="0">
+        <CodeInjections>
+            <CodeInjection position="OBJECT_PARAMETERS">
+<![CDATA[
+    float4 coilArc;
+    float3 colorScale;
+]]>
+            </CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_VS">
+<![CDATA[
+    float3 coilVertex(float3 p, float4 arc, bool normalOnly) {
+        float t = saturate(p.z);
+        float h = max(arc.y, 0.001);
+        float a = (2.0 * t - 1.0) * h;
+        float ca = cos(a);
+        float sa = sin(a);
+        float3 forwardAxis = float3(0, sa, ca);
+        float3 upAxis = float3(0, ca, -sa);
+        float3 sideAxis = float3(1, 0, 0);
+        // Straight tails ease into 72 turns. A smooth radius ramp keeps the
+        // centre of both end rings on the exact fitting axis.
+        float edge = min(t, 1.0 - t);
+        float blend = saturate((edge - 0.0125) * 40.0);
+        float r = arc.z * blend * blend * (3.0 - 2.0 * blend);
+        float dr = arc.z * 240.0 * blend * (1.0 - blend) * (t < 0.5 ? 1.0 : -1.0);
+        float omega = 489.071505;
+        float phase = omega * (t - 0.0375);
+        float c = cos(phase);
+        float s = sin(phase);
+        float3 radial = sideAxis * c + upAxis * s;
+        float3 along = normalize(forwardAxis * (arc.x - 2.0*h*r*s)
+                     + radial * dr + (upAxis*c - sideAxis*s) * (r*omega));
+        float3 across = normalize(radial - along * dot(radial, along));
+        float3 section = across * p.x + cross(along, across) * p.y;
+        if (normalOnly) {
+            return normalize(section);
+        }
+        float3 centre = (arc.x / (2.0*h)) * float3(0, cos(h) - ca, sa + sin(h));
+        return centre + radial * r + section * arc.w;
+    }
+]]>
+            </CodeInjection>
+            <CodeInjection position="GET_POSITION_VS"><![CDATA[
+    return coilVertex(In.position.xyz, object.coilArc, false);
+]]></CodeInjection>
+            <CodeInjection position="GET_PREV_POSITION_VS"><![CDATA[
+    return coilVertex(In.position.xyz, object.coilArc, false);
+]]></CodeInjection>
+            <CodeInjection position="GET_NORMAL_VS"><![CDATA[
+    return coilVertex(In.position.xyz, object.coilArc, true);
+]]></CodeInjection>
+            <CodeInjection position="POST_DIFFUSE_COLOR_FS"><![CDATA[
+    diffuseColor.rgb *= object.colorScale.rgb;
+]]></CodeInjection>
+        </CodeInjections>
+    </LodLevel>
+</CustomShader>
+

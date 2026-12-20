@@ -169,6 +169,24 @@ hands.spec_hands = {}
 equip(hands); click(hands)
 assert(pickups == 1, "ordinary hands retain release-only pickup")
 
+-- A shutter opens on press. Its release must not also pick up an object
+-- after the moving handle has left the reticle.
+local shutterFocus = true
+ADS_DailyShutters = {
+    getFocusTitle = function() return shutterFocus and "openShutter" or nil end,
+    useFocus = function(p)
+        assert(p == player)
+        if not shutterFocus then return false end
+        shutterFocus = false
+        return true
+    end
+}
+HandToolHands.onUpdate(hands)
+assert(events[hands.spec_hands.pickUpActionEventId].text == "openShutter")
+click(hands)
+assert(not shutterFocus and pickups == 1)
+ADS_DailyShutters = nil
+
 local jackTarget, anchored, pumps = {}, false, 0
 local aimedAtJack = jackTarget
 ADS_TractorJack = {

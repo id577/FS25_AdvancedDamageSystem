@@ -2427,9 +2427,9 @@ function M.isVehicleSite(owner)
     return (stations ~= nil and stations[owner] == true) or getCarriedWorkshop(owner) ~= nil
 end
 
---- Every workshop of the map: {owner, point}. The owner is the placeable of
---- a workshop building or the vehicle that carries a workshop.
-function M.getSites()
+--- Workshops of the map: {owner, point}. Pass stationaryOnly to enumerate
+--- building sites without scanning the vehicle fleet.
+function M.getSites(stationaryOnly)
     local sites = {}
     local mission = g_currentMission
     local system = mission ~= nil and mission.placeableSystem or nil
@@ -2440,6 +2440,7 @@ function M.getSites()
             sites[#sites + 1] = {owner = placeable, point = point}
         end
     end
+    if stationaryOnly then return sites end
     local vehicles = mission ~= nil and mission.vehicleSystem ~= nil and mission.vehicleSystem.vehicles or {}
     local fieldServiceSkids = getFieldServiceSkids()
     for _, vehicle in pairs(vehicles) do
