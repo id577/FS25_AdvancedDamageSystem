@@ -14,10 +14,7 @@ The mod includes a temperature model for key systems, advanced battery and alter
 
 Changelog 0.13.2.0:
 - Added the IVECO Daily 4x4 mobile workshop with a full set of service equipment and customizable colors for its modules. Base price: 124,900.
-- Set the IVECO Daily model year to 2024 and adjusted its reliability and maintainability.
-- Fixed dispensing guns protruding through the Daily’s rear shutter in the shop preview.
 - Added a dedicated restocking menu for the IVECO and portable service station at dealers and farm workshops, providing a third way to replenish supplies.
-- Fixed a local purchase issue that could leave the tanks empty and prevent the restocking menu from reopening.
 - All mod models received another optimization pass and visual changes for greater realism.
 - Expanded workshop tuning: factory hydraulic auto-throttle and air outlets can be switched on or off, and selected upgrades can be removed or replaced.
 - Adjusted loader lift limits to prevent premature relief valve operation with loaded tools.
@@ -339,10 +336,7 @@ Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batt
 
 Changelog 0.13.2.0:
 - Mobile Werkstatt IVECO Daily 4x4 mit vollständiger Serviceausrüstung und Farbwahl für verschiedene Module hinzugefügt. Grundpreis: 124.900.
-- Modelljahr des IVECO Daily auf 2024 gesetzt und Zuverlässigkeit und Wartungsfreundlichkeit angepasst.
-- Zapfpistolen ragen in der Shop-Vorschau des Daily nicht mehr durch den hinteren Rollladen.
 - Ein eigenes Menü zum Auffüllen der Vorräte des IVECO und der mobilen Servicestation beim Händler oder in der Hofwerkstatt hinzugefügt. Es bietet eine dritte Möglichkeit zur Versorgung.
-- Ein Fehler bei lokalen Käufen wurde behoben, durch den die Tanks leer bleiben konnten und sich das Menü nicht erneut öffnen ließ.
 - Alle Modelle des Mods wurden erneut optimiert und für mehr Realismus optisch überarbeitet.
 - Werkstatt-Tuning erweitert: Werkseitiges Hydraulik-Autogas und Druckluftanschlüsse lassen sich ein- und ausschalten; ausgewählte Nachrüstungen können entfernt oder ersetzt werden.
 - Hubgrenzen von Ladern angepasst, damit das Druckbegrenzungsventil bei beladenen Werkzeugen nicht zu früh öffnet.
@@ -657,10 +651,7 @@ Le mod comprend un modèle thermique pour les systèmes clés, une simulation av
 
 Changelog 0.13.2.0:
 - Ajout de l’atelier mobile IVECO Daily 4x4 avec un équipement complet d’entretien et des couleurs personnalisables pour ses modules. Prix de base : 124 900.
-- Millésime de l’IVECO Daily fixé à 2024 et ajustement de sa fiabilité et de sa facilité de réparation.
-- Correction des pistolets de distribution qui traversaient le volet arrière du Daily dans l’aperçu du magasin.
 - Ajout d’un menu dédié au réapprovisionnement de l’IVECO et de la station de service portable chez le concessionnaire ou à l’atelier de la ferme : une troisième méthode pour refaire les stocks.
-- Correction d’un problème lors des achats locaux qui pouvait laisser les réservoirs vides et empêcher la réouverture du menu de réapprovisionnement.
 - Tous les modèles du mod ont bénéficié d’une nouvelle optimisation et de modifications visuelles pour plus de réalisme.
 - Réglages d’atelier étendus : activation ou désactivation de l’accélérateur hydraulique automatique et de la prise d’air d’origine, et retrait ou remplacement de certaines améliorations.
 - Ajustement des limites de levage pour éviter l’ouverture prématurée du limiteur de pression avec un outil chargé.
