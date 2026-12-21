@@ -4506,7 +4506,8 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionPoints(rawArgs, ...)
                 "inspection", marker[1], marker[2], marker[3], wx, wy, wz,
                 marker.node ~= nil and "component" or "root"))
         end
-        for _, key in ipairs({"implementJointLubrication", "implementBearingLubrication"}) do
+        for _, key in ipairs(ADS_Consumables.IMPLEMENT_LUBRICATION_KEYS
+            or {"implementJointLubrication", "implementBearingLubrication"}) do
             local grease = ADS_ServicePoints.getLubricationPointOffset(vehicle, key)
             if grease == nil then
                 print(string.format("  %-26s n/a", key))

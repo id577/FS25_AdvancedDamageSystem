@@ -31,8 +31,8 @@ local inlineCount = assert(tonumber(source:match("local FLUID_TOOLTIP_INLINE_COU
 for index = 1, 6 do
     check(xmlIds["fluidConditionTooltipStatus" .. index], "saved XML must provide every colored status")
 end
-for _, name in ipairs({"inspectionReplacementText", "inspectionReplacement", "inspectionHoursAction",
-    "inspectionLevelContainer", "inspectionCapacityText", "inspectionCapacity"}) do
+for _, name in ipairs({"inspectionHoursAction",
+    "inspectionLevelContainer", "inspectionDrainAction", "inspectionDrainIcon", "inspectionRemoveAction", "inspectionRemoveIcon"}) do
     check(xml:find('name="' .. name .. '"', 1, true), "saved XML must provide the reading hover target: " .. name)
 end
 check(not xml:find('name="inspectionConditionHelp"', 1, true), "obsolete question mark must not remain in fluid rows")
@@ -134,6 +134,7 @@ ADS_Utils = {
     COLOR_ORANGE = {0.85, 0.5, 0.15, 1},
     getServiceIntervalDisplayScale = function() return displayScale end,
     applyNameBadges = function() end,
+    centerBadges = function() end,
     getTierBadge = function(kind, tier)
         if kind == "component" then
             return componentTierColors[tier] ~= nil and {color = componentTierColors[tier],
@@ -297,12 +298,10 @@ local fields = {
     tierBadge = element(0.15, 0.02), tierBadgeText = element(0.15, 0.02),
     inspectionCondition = element(0.20, 140 / 1920)
 }
-fields.inspectionReplacementText = element(0.30, 0.03)
-fields.inspectionReplacement = element(0.30, 0.03)
 fields.inspectionHoursAction = element(0.35, 0.03)
 fields.inspectionLevelContainer = element(0.40, 0.20)
-fields.inspectionCapacityText = element(0.65, 0.08)
-fields.inspectionCapacity = element(0.65, 0.08)
+
+fields.inspectionDrainAction = element(0.65, 0.08)
 fields.findingIcon = element(0.01, 0.02)
 fields.findingText = element(0.04, 0.66)
 local cell = {getAttribute = function(_, name) return fields[name] end}
@@ -344,8 +343,8 @@ local function bind(key, hydraulics, supported)
     elseif isGrease then dialog.lubricationData = {row}
     elseif isExternal then dialog.coolingAndAirData = {row}
     elseif isPart then dialog.filtersData = {row} else dialog.technicalFluidsData = {row} end
-    for _, name in ipairs({"tierBadge", "tierBadgeText", "inspectionReplacement", "inspectionReplacementText",
-        "inspectionHoursAction", "inspectionLevelContainer", "inspectionCapacity", "inspectionCapacityText"}) do
+    for _, name in ipairs({"tierBadge", "tierBadgeText",
+        "inspectionHoursAction", "inspectionLevelContainer"}) do
         fields[name]:setVisible(not isExternal)
     end
     dialog.activeTooltipRow = row
@@ -461,12 +460,14 @@ local function hover(name, expectedKind, allowWarning)
         or (name == "tierBadge" or name == "tierBadgeText") and "tiers"
         or (name:find("Replacement") or name:find("Hours")) and "hours"
         or name:find("Level") and "level"
-        or name:find("Capacity") and "volume" or "info"
+        or name == "inspectionDrainAction" and "drain" or "info"
     local row = dialog.activeTooltipRow
     local isExternal = row.target == "radiator" or row.target == "airIntake"
     local isGrease = greaseKeys[row.consumableKey] == true
     local isPart = row.consumableKey ~= "motorOil" and row.consumableKey ~= "transmissionHydraulicOil" and row.consumableKey ~= "coolant"
-    local titleKey = isGrease and kind == "states" and "ads_inspection_tip_title_grease_states"
+    local titleKey = kind == "drain" and "ads_inspection_action_drain"
+        or kind == "remove" and "ads_inspection_action_remove"
+        or isGrease and kind == "states" and "ads_inspection_tip_title_grease_states"
         or kind == "maintenanceQuality" and "ads_ws_detail_quality"
         or kind == "maintenanceFilterCondition" and "ads_ws_tip_title_filter_states"
         or kind == "maintenanceGreaseLevel" and "ads_ws_tip_title_grease_level"
@@ -496,7 +497,7 @@ local function hover(name, expectedKind, allowWarning)
         or kind == "states" and isExternal and "ads_inspection_tip_title_clogging"
         or kind == "states" and isPart and "ads_inspection_tip_title_consumable_states"
         or "ads_inspection_tip_title_" .. kind
-    check(title.text == (kind == "componentInfo" and row.name or g_i18n:getText(titleKey)), "header names the hovered parameter")
+    check(title.text == (isExternal and (kind == "info" or kind == "states") and row.title or kind == "componentInfo" and row.name or g_i18n:getText(titleKey)), "header names the hovered parameter")
     check(math.abs(title.position[1] - 20 / 1920) < 0.00001, "horizontal padding is doubled")
     check(math.abs(popup.size[2] - title.position[2] - title.size[2] - 16 / 1080) < 0.00001, "header top padding is doubled")
     check(math.abs(popup.size[1] - dialog.fluidConditionTooltipSurface.size[1] - 4 / 1920) < 0.00001, "surface leaves a two-pixel border")
@@ -586,13 +587,14 @@ for _, definition in ipairs({
     if definition[1] == "coolant" then
         check(text:find("ads_inspection_tip_coolant_below_minimum", 1, true), "coolant shortage explains cooling")
     end
-    for _, field in ipairs({"inspectionReplacementText", "inspectionReplacement", "inspectionHoursAction"}) do
-        check(hover(field):find("ads_inspection_tip_hours", 1, true), "counter and pencil explain replacement hours")
+    for _, field in ipairs({"inspectionHoursAction"}) do
+        check(hover(field):find("ads_inspection_tip_hours", 1, true), "counter explain replacement hours")
     end
-    for _, field in ipairs({"inspectionCapacityText", "inspectionCapacity"}) do
-        check(hover(field):find("ads_inspection_tip_volume", 1, true), "volume value and pill explain the capacity")
-    end
+    check(hover("inspectionDrainAction"):find("ads_consumable_help_drain_shortcut", 1, true),
+        "the drain icon explains the simplified action")
+    row.capacity = "35.3 / 36.5 L"
     local levelText = hover("inspectionLevelContainer")
+    check(levelText:find("35.3 / 36.5 L", 1, true), "level tooltip shows amount and capacity")
     local previousPosition = assert(levelText:find("ads_inspection_tip_level_intro", 1, true))
     for index, color in ipairs({"green", "yellow", "red"}) do
         local position = levelText:find("ads_inspection_tip_level_" .. color, 1, true)
@@ -668,11 +670,16 @@ for _, definition in ipairs({
             end
         end
     end
-    for _, field in ipairs({"inspectionReplacementText", "inspectionReplacement", "inspectionHoursAction"}) do
-        check(hover(field):find("ads_inspection_tip_consumable_hours", 1, true), "part counter and pencil explain recorded replacement")
+    for _, field in ipairs({"inspectionHoursAction"}) do
+        check(hover(field):find("ads_inspection_tip_consumable_hours", 1, true), "part counter explain recorded replacement")
     end
 end
 
+fields.inspectionRemoveAction = element(0.75, 0.03)
+bind("airFilter", true, true)
+check(hover("inspectionRemoveAction", "remove"):find("ads_consumable_help_remove_shortcut", 1, true),
+    "the removal icon explains how to take the part")
+fields.inspectionRemoveAction = nil
 bind("airFilter", true, true)
 replacementIntervals.airFilter = 2.5
 displayScale = 12
@@ -729,7 +736,7 @@ bind("radiator", true, true)
 dialog.technicalFluidsList:setVisible(true)
 dialog.filtersList:setVisible(true)
 dialog.technicalFluidsList.absPosition[2], dialog.filtersList.absPosition[2] = 0.5, 0.4
-check(hover("inspectionTitle"):find("ads_inspection_tip_radiator_info", 1, true), "other visible lists do not steal radiator hover")
+check(hover("inspectionIcon"):find("ads_inspection_tip_radiator_info", 1, true), "other visible lists do not steal radiator hover")
 bind("airIntake", true, true)
 dialog:updateFluidConditionTooltip(500)
 check(not dialog.fluidConditionTooltipBox.visible, "rebound cooling row resets help")
@@ -914,47 +921,53 @@ check(filterCell.adsFluidTooltipRow == dialog.filtersData[1], "filter rows bind 
 -- Rebinding a visible cell in either mode updates actions and the space they use.
 do
     local columns = {}
-    for _, name in ipairs({"inspectionCondition", "inspectionReplacement", "inspectionReplacementText",
-        "inspectionLevelContainer", "inspectionCapacity", "inspectionCapacityText", "inspectionHoursAction"}) do
+    for _, name in ipairs({"inspectionCondition",
+        "inspectionLevelContainer", "inspectionHoursAction"}) do
         columns[name] = element(0, 0.03)
     end
-    local serviceCell = {size = {1350 / 1920, 37 / 1080}, getAttribute = function(_, name) return columns[name] end}
-    columns.inspectionDrainAction = element(1240 / 1920, 92 / 1920)
-    columns.inspectionLevelContainer:setSize(420 / 1920, nil)
-    columns.inspectionCapacity:setSize(110 / 1920, nil)
-    local function checkVolumeCentered(rightEdge)
-        local level, volume = columns.inspectionLevelContainer, columns.inspectionCapacity
-        local leftGap = volume.position[1] - level.position[1] - level.size[1]
-        local rightGap = rightEdge - volume.position[1] - volume.size[1]
-        check(leftGap > 0 and math.abs(leftGap - rightGap) < 1e-6, "volume is centered past the level bar")
-        check(columns.inspectionCapacityText.position[1] == volume.position[1], "volume label stays inside its pill")
+    local serviceCell = {size = {330 / 1920, 120 / 1080}, getAttribute = function(_, name) return columns[name] end}
+    columns.inspectionDrainAction = element(285 / 1920, 30 / 1920)
+    columns.inspectionLevelContainer = element(15 / 1920, 300 / 1920)
+    columns.inspectionHoursAction = element(231 / 1920, 84 / 1920)
+    local function checkCard()
+        check(columns.inspectionLevelContainer.position[1] == 15 / 1920, "bar stays on its own line")
+        check(columns.inspectionHoursAction.position[1] == 231 / 1920 and columns.inspectionHoursAction.text == "4.2 h", "hours button shows the replacement reading")
     end
-    local fluidRow = {consumableKey = "motorOil", supported = true, showBar = true}
+    local fluidRow = {consumableKey = "motorOil", supported = true, showBar = true, replacement = "4.2 h"}
     dialog.technicalFluidsData = {fluidRow}
     local function bindFluid()
         dialog:populateCellForItemInSection(dialog.technicalFluidsList, 1, 1, serviceCell)
     end
     bindFluid()
-    local capacityX = columns.inspectionCapacity.position[1]
-    local fluidHoursX = columns.inspectionReplacement.position[1]
-    checkVolumeCentered(columns.inspectionDrainAction.position[1])
+    checkCard()
     check(columns.inspectionDrainAction.visible and columns.inspectionHoursAction.visible, "enabled fluid actions")
+    local drained
+    ADS_DrainFluidDialog = {show = function(vehicle, key) drained = {vehicle, key} end}
+    dialog:onClickDrain(columns.inspectionDrainAction)
+    check(drained and drained[1] == dialog.vehicle and drained[2] == "motorOil", "icon opens the correct drain dialog")
+    ADS_DrainFluidDialog = nil
     ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
     bindFluid()
-    check(not columns.inspectionDrainAction.visible and columns.inspectionHoursAction.visible, "manual mode keeps the pencil")
-    checkVolumeCentered(serviceCell.size[1])
-    local manualFluidHoursX = columns.inspectionReplacement.position[1]
-    local manualPencilX = columns.inspectionHoursAction.position[1]
+    check(not columns.inspectionDrainAction.visible and columns.inspectionHoursAction.visible, "manual mode keeps the hours button")
+    checkCard()
     local opened
     ADS_ReplacementHoursDialog = {show = function(vehicle, key) opened = {vehicle, key} end}
     dialog:onClickReplacementHours(columns.inspectionHoursAction)
     check(opened and opened[1] == dialog.vehicle and opened[2] == fluidRow.consumableKey,
-        "the pencil opens replacement hours in manual mode")
+        "the hours button opens replacement hours in manual mode")
+    fluidRow.owner = {}
+    bindFluid()
+    dialog:onClickReplacementHours(columns.inspectionHoursAction)
+    check(opened[1] == fluidRow.owner, "the counter targets the attached implement")
+    fluidRow.owner = nil
+    bindFluid()
+    dialog:onClickReplacementHours(columns.inspectionHoursAction)
+    check(opened[1] == dialog.vehicle, "recycled counter returns to the vehicle")
     ADS_ReplacementHoursDialog = nil
     ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
     fluidRow.supported = false
     bindFluid()
-    check(columns.inspectionCapacity.position[1] == capacityX and not columns.inspectionDrainAction.visible,
+    check(not columns.inspectionDrainAction.visible,
         "restored layout keeps the button hidden for an unsupported fluid")
 
     columns.inspectionDrainAction = nil
@@ -965,20 +978,58 @@ do
         dialog:populateCellForItemInSection(dialog.filtersList, 1, 1, serviceCell)
     end
     bindFilter()
-    check(columns.inspectionReplacement.position[1] == fluidHoursX, "simplified mode aligns replacement hours")
+    check(columns.inspectionHoursAction.position[1] == 528 / 1920, "simplified mode aligns replacement hours")
     check(columns.inspectionRemoveAction.visible and columns.inspectionRemoveAction.adsConsumableKey == "fuelFilter",
         "an installed fuel filter can be removed from the menu")
     ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = true
     bindFilter()
-    check(not columns.inspectionRemoveAction.visible and columns.inspectionHoursAction.visible, "manual filter row keeps the pencil")
-    check(columns.inspectionReplacement.position[1] == manualFluidHoursX
-        and columns.inspectionHoursAction.position[1] == manualPencilX, "manual mode aligns replacement hours and pencils")
+    check(not columns.inspectionRemoveAction.visible and columns.inspectionHoursAction.visible, "manual filter row keeps the hours button")
+    check(columns.inspectionHoursAction.position[1] == 570 / 1920, "manual mode aligns the replacement counter")
     ADS_Config.USED_FLUIDS.MANUAL_DRAIN_ENABLED = false
     filterRow.installed = false
     bindFilter()
-    check(columns.inspectionReplacement.position[1] == fluidHoursX
+    check(columns.inspectionHoursAction.position[1] == 528 / 1920
         and not columns.inspectionRemoveAction.visible and not columns.inspectionHoursAction.visible,
         "rebinding an empty slot restores columns and hides its actions")
+end
+
+-- Reuse one card across reports with different fluid counts. The template
+-- drives list offsets while the bound card owns the actual draw geometry.
+do
+    local oldServicePoints = ADS_ServicePoints
+    dofile("scripts/core/ADS_ServicePoints.lua")
+    local template = element(0, 0)
+    local list = element(0, 1366 / 1920)
+    list.listItemSpacing = 0
+    list.cellDatabase = {technicalFluidsRowTemplate = template}
+    local report = setmetatable({vehicle = {}, technicalFluidsList = list}, {__index = ADS_InspectionDialog})
+    local attrs, card = {}, element(0, 0)
+    local cardXml = assert(xml:match('name="technicalFluidsRowTemplate".-</ListItem>'))
+    for name in cardXml:gmatch('name="([^"]+)"') do attrs[name] = element(0, 0) end
+    card.getAttribute = function(_, name) return attrs[name] end
+    for _, count in ipairs({2, 5, 3, 4, 6}) do
+        report.technicalFluidsData = {}
+        for i = 1, count do
+            report.technicalFluidsData[i] = {consumableKey = "motorOil", showBar = true, value = 0.8, barMode = "dipstick"}
+        end
+        report:updateFluidCardLayout()
+        report:populateCellForItemInSection(list, 1, 1, card)
+        local width = template.size[1]
+        check(math.abs(count * width + (count - 1) * list.listItemSpacing - list.size[1]) < 1e-6,
+            "fluid cards fill the available width")
+        check(math.abs(card.size[1] - width) < 1e-6 and card.size[2] == 120 / 1080
+            and not attrs.fluidSeparator.visible, "first fluid has no leading divider")
+        report:populateCellForItemInSection(list, 1, 2, card)
+        check(attrs.fluidSeparator.visible, "adjacent fluids share a single divider")
+        local bar = attrs.inspectionLevelTrack.size[1]
+        check(math.abs(bar - width + 30 / 1920) < 1e-6
+            and math.abs(attrs.inspectionMinMarker.position[1] + 1 / 1920 - bar * 0.65) < 1e-6
+            and math.abs(attrs.inspectionMaxMarker.position[1] + 1 / 1920 - bar * 0.85) < 1e-6,
+            "scale limits follow the resized track")
+        check(math.abs(attrs.inspectionDrainAction.position[1] + 45 / 1920 - width) < 1e-6
+            and attrs.inspectionHoursAction.position[1] + 84 / 1920 < width, "actions fit the narrowest card")
+    end
+    ADS_ServicePoints = oldServicePoints
 end
 
 -- Workshop Maintenance uses the same content and renderer with its own field names.
@@ -995,7 +1046,7 @@ workshop.maintenanceList.getElementAtScreenPosition = function() return hoveredC
 workshop.overviewList = element(0, 0.9)
 workshop.overviewList.getElementAtScreenPosition = function() return hoveredCell end
 fields.partIcon, fields.partName = fields.inspectionIcon, fields.inspectionTitle
-fields.replacementHours, fields.replacementHoursSurface = fields.inspectionReplacementText, fields.inspectionReplacement
+fields.replacementHours, fields.replacementHoursSurface = element(0.30, 0.03), element(0.30, 0.03)
 fields.statusIcon, fields.partStatus = element(0.78, 0.02), element(0.81, 0.08)
 -- The existing geometry assertions exercise the real workshop hover adapter.
 workshop.updateFluidConditionTooltip = ADS_WorkshopDialog.updateConsumableTooltip
@@ -2027,7 +2078,7 @@ do
                             "all wrapped lines of the change-type note stay orange") end
                     end
                 end
-                check(footerFound, "type change explains the pencil, busy orders and mobile-site restriction")
+                check(footerFound, "type change explains the hours button, busy orders and mobile-site restriction")
             end
         end
     end
@@ -2147,10 +2198,13 @@ do
     compact.inspectionRightPanel.position[2] = 102 / 1080
     compact.inspectionLowerLayout.size[2] = 580 / 1080
     compact.dialogElement.size[2] = 900 / 1080
-    compact.lubricationList.size[1] = 650 / 1920
-    compact.findingsList.size[1] = 1350 / 1920
-    compact.findingsRowElement.position[2] = 5 / 1080
-    compact.visualFindingsIconElement.position[2] = 58 / 1080
+    compact.lubricationList.size[1] = 666 / 1920
+    compact.technicalFluidsList.size[1] = 1366 / 1920
+    compact.technicalFluidsList.listItemSpacing = 0
+    compact.technicalFluidsList.cellDatabase = {technicalFluidsRowTemplate = element(0, 0)}
+    compact.findingsList.size[1] = 1366 / 1920
+    compact.findingsRowElement.position[2] = 10 / 1080
+    compact.inspectionSummaryFindings.setDisabled = function(self, disabled) self.disabled = disabled end
     compact.visualFindingsSectionElement.size[2] = 92 / 1080
 
     local joint = "implementJointLubrication"
@@ -2169,21 +2223,93 @@ do
     ADS_Consumables.getLubricationLevel = function() return 1 end
 
     compact:updateImplementRows()
-    check(compact:updateModeLayout(), "changing modes requests fresh row templates")
+    compact.headerOwner = compact.vehicle
+    check(compact:updateModeLayout(), "a detached header without fluids or filters requests compact templates")
+    do
+        local oldConsumables, oldUtils = ADS_Consumables, ADS_Utils
+        local fitted = {}
+        ADS_Consumables = setmetatable({
+            isConsumableApplicable = function(_, key) return fitted[key] == true end,
+            getFluidRoomLiters = function() return 0, 6, 1 end,
+            getVisualConditionKey = function() return "ads_inspection_status_requires_disassembly" end
+        }, {__index = oldConsumables})
+        ADS_Utils = setmetatable({
+            getConsumableSizeBadge = function() return nil end,
+            formatConsumableReplacementHours = function() return "1.0 h" end
+        }, {__index = oldUtils})
+        ADS_ServicePoints.HEADER_FLUID_KEYS = {"gearOil", "hydraulicOil"}
+        ADS_ServicePoints.getVisualFluidReading = function() return "ads_inspection_status_serviceable" end
+        compact.vehicle.spec_AdvancedDamageSystemImplement = {consumables = {}}
+        for _, count in ipairs({1, 2, 0}) do
+            fitted.gearOil, fitted.hydraulicOil, fitted.hydraulicOilFilter = count > 0, count == 2, count == 2
+            compact:updateImplementRows()
+            compact:appendHeaderRows(compact.vehicle)
+            check(not compact:updateModeLayout() and compact.layoutIsImplement, "all detached headers stay compact")
+            compact:updateLubricationLayout()
+            compact:updateFindingsLayout()
+            check(compact.inspectionFluidsPanel.visible == (count > 0) and not compact.inspectionLeftPanel.visible,
+                "only fitted gauges need a separate panel")
+            check(#compact.technicalFluidsData == count and #compact.filtersData == 0, "no duplicate consumables")
+            if count > 0 then
+                compact:updateFluidCardLayout()
+                check(math.abs(compact.fluidCardWidth * count - 1011) < 0.001, "gauges fill the compact panel")
+                check(compact.inspectionFluidsPanel.position[2] > compact.inspectionRightPanel.size[2]
+                    and compact.visualFindingsSectionElement.position[2] > compact.inspectionFluidsPanel.position[2] + 140 / 1080,
+                    "gauges sit between service rows and findings")
+            end
+            if count == 2 then
+                check(compact.lubricationData[1].consumableKey == "hydraulicOilFilter"
+                    and compact.lubricationData[1].conditionStatusKey == "ads_inspection_status_requires_disassembly"
+                    and compact.lubricationData[2].consumableKey == joint, "filter precedes grease without revealing condition")
+                local template = compact:getCellTypeForItemInSection(compact.lubricationList, 1, 1)
+                local block = assert(xml:match('name="' .. template .. '".-</ListItem>'))
+                local attrs = {}
+                for name in block:gmatch('name="([^"]+)"') do attrs[name] = element(0, 0) end
+                local cell = {getAttribute = function(_, name) return attrs[name] end}
+                compact:populateCellForItemInSection(compact.lubricationList, 1, 1, cell)
+                check(attrs.inspectionRemoveAction.adsVehicle == compact.vehicle
+                    and attrs.inspectionHoursAction.adsConsumableKey == "hydraulicOilFilter",
+                    "shared service list retains filter controls for the correct owner")
+            end
+        end
+        ADS_Consumables, ADS_Utils = oldConsumables, oldUtils
+    end
+    compact.headerOwner = nil
     check(not compact:updateModeLayout(), "same mode keeps its row templates")
     compact:updateLubricationLayout()
     compact:updateFindingsLayout()
     check(compact.dialogElement.size[1] == 1085 / 1920, "window ends at the original hydraulics column")
-    check(math.abs(compact.dialogElement.size[2] - 596 / 1080) < 0.0001, "compact window fits both padded report panels")
+    check(math.abs(compact.dialogElement.size[2] - 596 / 1080) < 0.0001, "compact window keeps its original base height")
     check(compact.inspectionRightPanel.position[1] == 10 / 1920, "grease panel aligns with findings")
-    check(compact.inspectionRightPanel.size[2] == 155 / 1080, "grease heading has room above its icon")
-    check(math.abs(compact.findingsRowElement.position[2] - 16 / 1080) < 0.0001, "findings leave room below the last row")
-    check(math.abs(compact.visualFindingsSectionElement.size[2] - 111 / 1080) < 0.0001, "findings heading has breathing room")
+    compact:updateInspectionSummary()
+    check(compact.inspectionSummary.visible and compact.inspectionSummary.size[1] == 1035 / 1920
+        and compact.inspectionSummaryBorder.size[1] == compact.inspectionSummary.size[1]
+        and compact.inspectionSummarySurface.size[1] == 1031 / 1920, "summary fits the narrow dialog")
+    local toggle = compact.inspectionSummaryFindings
+    check(math.abs(toggle.position[1] + toggle.size[1] - 1015 / 1920) < 1e-6 and not toggle.disabled,
+        "findings counter stays at the compact right margin")
+    check(compact.summaryLevel == "warn" and compact.inspectionSummaryDetail.text == compact.findingsData[1].text,
+        "visible implement symptom is reflected in the assessment")
+    check(compact.inspectionRightPanel.size[2] == 177 / 1080
+        and compact.visualFindingsSectionElement.position[2] == 185 / 1080
+        and compact.inspectionSummary.position[2] == 222 / 1080, "findings sit between summary and service points")
     for _, list in ipairs({compact.lubricationList, compact.findingsList}) do
         local template = compact:getCellTypeForItemInSection(list)
-        check(xml:find('name="' .. template .. '" size="995px 37px"', 1, true),
-            "compact list uses cells matching its current width")
+        local height = list == compact.findingsList and 29 or 37
+        check(xml:find('name="' .. template .. '" size="1011px ' .. height .. 'px"', 1, true)
+            and list.size[1] == 1011 / 1920, "compact list uses cells matching its current width")
+        list.reloadData = function() end
     end
+    compact.hideFluidConditionTooltip = function() end
+    compact:onClickFindings()
+    check(not compact.visualFindingsSectionElement.visible and compact.inspectionRightPanel.size[2] == 214 / 1080,
+        "collapsing findings releases space to service points")
+    for i = 2, 4 do compact.findingsData[i] = {hasSuspiciousSymptoms = true} end
+    compact:onClickFindings()
+    check(compact.findingsSliderBox.visible and compact.findingsList.size[2] == 97 / 1080
+        and compact.findingsSliderBox.position[1] == 991 / 1920, "compact report scrolls after three findings")
+    for i = 4, 2, -1 do compact.findingsData[i] = nil end
+    compact:updateFindingsLayout()
     check(not compact.inspectionFluidsPanel.visible and not compact.coolingAndAirSectionElement.visible
         and not compact.vehicleSummarySpecs.visible, "compact dialog hides engine service panels and hydraulic specs")
     check(compact.vehicleNameElement.adsWarrantyFullWidth == 645 / 1920,
@@ -2325,14 +2451,17 @@ do
 
     points = {}
     compact:updateImplementRows()
-    check(#compact.lubricationData == 1 and compact.lubricationData[1].showCondition == false,
-        "an implement without grease points does not display a grease reading")
+    compact:updateLubricationLayout()
+    check(#compact.lubricationData == 0 and not compact.lubricationList.visible and compact.lubricationEmpty.visible,
+        "an implement without points shows a centered empty state")
     compact.isImplement = false
+    compact.findingsData = {}
     compact:updateModeLayout()
     compact:updateFindingsLayout()
-    check(compact.dialogElement.size[1] == 1440 / 1920 and compact.dialogElement.size[2] == 900 / 1080,
+    check(compact.dialogElement.size[1] == 1440 / 1920 and math.abs(compact.dialogElement.size[2] - 864 / 1080) < 1e-6,
         "motorized dialog returns to the original dimensions")
-    check(compact.lubricationList.size[1] == 650 / 1920 and compact.findingsList.size[1] == 1350 / 1920,
+    check(compact.technicalFluidsList.size[1] == 1366 / 1920
+        and compact.lubricationList.size[1] == 666 / 1920 and compact.findingsList.size[1] == 1366 / 1920,
         "motorized list widths are restored")
     local expectedMotorizedTemplates = {
         {compact.technicalFluidsList, "technicalFluidsRowTemplate"},
@@ -2346,7 +2475,7 @@ do
         check(template == entry[2] and xml:find('name="' .. template .. '"', 1, true) ~= nil,
             "motorized list returns its own XML template: " .. tostring(entry[2]))
     end
-    check(compact.findingsRowElement.position[2] == 5 / 1080, "motorized findings keep the original inset")
+    check(compact.findingsRowElement.position[2] == 0 and xml:find('name="findingsRowTemplate" size="1366px 29px"', 1, true), "motorized findings fill one row")
     check(compact.inspectionFluidsPanel.visible and compact.summaryServiceRow.visible,
         "motorized information is visible after switching back")
 end
@@ -2394,20 +2523,17 @@ end
     for id in pairs(xmlIds) do screen[id] = element(0, 0) end
     screen.dialogElement.size[2] = 900 / 1080
     screen.inspectionRightPanel.size[2] = 278 / 1080
-    screen.lubricationLineElement.position[2] = 102 / 1080
-    screen.coolingAndAirList.position[2] = 149 / 1080
     screen:updateMotorizedRows()
     screen:updateLubricationLayout()
     screen:updateFindingsLayout()
     local rows = screen.lubricationData
     check(#rows == 3 and rows[1].consumableKey == tractorKey and rows[2].consumableKey == "hitchLubrication"
         and rows[3].consumableKey == loaderKey, "native, hitch and attached loader grease have distinct rows")
-    check(math.abs(screen.lubricationList.size[2] - 121 / 1080) < 0.00001
-        and math.abs(screen.lubricationList.position[2] - 18 / 1080) < 0.00001,
-        "all three grease rows fit above the bottom margin without scrolling")
-    check(screen.lubricationLineElement.position[2] > screen.lubricationList.position[2] + screen.lubricationList.size[2]
-        and math.abs(screen.coolingAndAirList.position[2] - 191 / 1080) < 0.00001,
-        "the grease heading and the cooling list move up to clear the added row")
+    check(math.abs(screen.lubricationList.size[2] - 314 / 1080) < 0.00001
+        and math.abs(screen.lubricationList.position[2] - 10 / 1080) < 0.00001,
+        "the grease list reserves room for seven points")
+    check(screen.lubricationList.position[1] == 12 / 1920 and screen.inspectionRightPanel.position[1] == 710 / 1920
+        and screen.coolingAndAirList.position[2] == 0.2, "grease and cooling have independent panels")
     check(rows[1].sizeBadge == nil and rows[3].sizeBadge.text == "MX U410",
         "only the attached loader row has its model badge")
     check(rows[1].greaseOwner == nil and rows[2].greaseOwner == nil and rows[3].greaseOwner == mx,
@@ -2425,11 +2551,33 @@ end
         attrs[name] = element(55 / 1920, 215 / 1920)
     end
     local rowCell = {getAttribute = function(_, name) return attrs[name] end}
+    -- Emulate scrolling text measured against the current (possibly recycled) box.
+    attrs.sizeBadgeText:setSize(40 / 1920, nil)
+    attrs.sizeBadgeText.getTextWidth = function(self)
+        return math.min(#self.text * 6 / 1920, self.size[1])
+    end
     screen:populateCellForItemInSection(screen.lubricationList, 1, 3, rowCell)
     check(attrs.sizeBadge.visible and attrs.sizeBadgeText.text == "MX U410" and attrs.tierBadge.visible,
         "the cell draws the model and grease badges")
     check(rowCell.adsFluidTooltipType == tractorKey and rows[3].iconKey == tractorKey,
         "the attached point uses the front-loader help and icon")
+
+    local point = rows[3]
+    local model, tier, title = point.sizeBadge.text, point.tierBadge, point.title
+    point.sizeBadge.text = "CASE IH 3162 TerraFlex"
+    for _, hasTier in ipairs({true, false}) do
+        point.tierBadge = hasTier and {text = 'HEAVY-DUTY', color = tier.color} or nil
+        point.title = hasTier and "Header joints" or "Bolted connections"
+        screen:populateCellForItemInSection(screen.lubricationList, 1, 3, rowCell)
+        local width = attrs.sizeBadge.size[1] * 1920
+        check(width >= #point.sizeBadge.text * 6 + 8 and width <= #point.sizeBadge.text * 6 + 9
+            and attrs.sizeBadgeText.size[1] == attrs.sizeBadge.size[1],
+            ("header model width %s, expected %s, tier %s"):format(width, #point.sizeBadge.text * 6 + 8, tostring(hasTier)))
+        check(attrs.tierBadge.visible == hasTier, "fasteners release the grease badge space")
+    end
+    point.sizeBadge.text, point.tierBadge, point.title = model, tier, title
+    screen:populateCellForItemInSection(screen.lubricationList, 1, 3, rowCell)
+    check(attrs.sizeBadge.size[1] * 1920 < 52, "short loader model shrinks the recycled badge")
 
     mx.spec_AdvancedDamageSystemImplement.consumables[loaderKey].level = 1
     screen:updateMotorizedRows()
@@ -2441,7 +2589,7 @@ end
     check(attrs.sizeBadgeText.text == quicke:getFullName()
         and screen.lubricationData[3].conditionStatusKey == "ads_inspection_status_lubricant_low",
         "swapping loaders refreshes the model and reading")
-    check(attrs.tierBadge.position[1] + attrs.tierBadge.size[1] <= 270 / 1920,
+    check(attrs.tierBadge.position[1] + attrs.tierBadge.size[1] <= 365 / 1920,
         "a long model badge does not push grease type into the condition column")
     attached.object = nil
     screen:updateMotorizedRows()
@@ -2451,9 +2599,50 @@ end
     check(#screen.lubricationData == 2 and screen.lubricationData[2].consumableKey == "hitchLubrication"
         and not attrs.sizeBadge.visible and not attrs.sizeBadgeText.visible,
         "detaching the loader leaves the hitch visible and clears the recycled model badge")
-    check(math.abs(screen.lubricationList.size[2] - 79 / 1080) < 0.00001
-        and math.abs(screen.coolingAndAirList.position[2] - 149 / 1080) < 0.00001,
-        "detaching the loader restores the two-row layout")
+    screen.lubricationData = {}
+    screen:updateLubricationLayout()
+    check(screen.lubricationEmpty.visible and screen.lubricationSectionElement.visible
+        and screen.rightPanelBorder.visible and not screen.lubricationList.visible,
+        "empty grease section retains its heading and frame")
+    screen:updateFindingsLayout()
+    check(not screen.visualFindingsSectionElement.visible and screen.inspectionFluidsPanel.position[2] == 342 / 1080,
+        "an empty report leaves no blank findings strip")
+    screen.findingsData = {}
+    local previousHeight = screen.dialogElement.size[2]
+    for i = 1, 3 do
+        table.insert(screen.findingsData, {hasSuspiciousSymptoms = true})
+        screen:updateLubricationLayout()
+        screen:updateFindingsLayout()
+        check(screen.findingsList.size[2] == (34 * i - 5) / 1080 and not screen.findingsSliderBox.visible
+            and screen.dialogElement.size[2] > previousHeight, "one full-width row per finding until the third")
+        previousHeight = screen.dialogElement.size[2]
+    end
+    screen.findingsData = {}
+    for i = 1, 10 do
+        table.insert(screen.lubricationData, {})
+        table.insert(screen.findingsData, {hasSuspiciousSymptoms = true})
+    end
+    screen:updateLubricationLayout()
+    screen:updateFindingsLayout()
+    check(not screen.lubricationEmpty.visible and screen.lubricationList.visible, "adding grease points hides the empty hint")
+    check(screen.filtersList.listItemSpacing == screen.lubricationList.listItemSpacing
+        and 7 * 37 / 1080 + 6 * screen.lubricationList.listItemSpacing <= screen.lubricationList.size[2],
+        "seven full rows fit with findings expanded and both columns stay aligned")
+    check(screen.lubricationList.size[2] == 278 / 1080 and screen.findingsList.size[2] == 97 / 1080
+        and screen.findingsSliderBox.visible
+        and screen.coolingAndAirList.position[2] == 0.2 and math.abs(screen.dialogElement.size[2] - 933 / 1080) < 1e-6,
+        "overflow scrolls inside each section without changing the report height")
+    screen.hideFluidConditionTooltip = function() end
+    for _, list in ipairs({screen.filtersList, screen.lubricationList, screen.coolingAndAirList, screen.findingsList}) do
+        list.reloadData = function() end
+    end
+    for _, expanded in ipairs({true, false, true}) do
+        check(screen.visualFindingsSectionElement.visible == expanded
+            and screen.inspectionFluidsPanel.position[2] == (expanded and 306 or 342) / 1080
+            and screen.filtersList.size[2] == (expanded and 278 or 314) / 1080,
+            "the findings toggle moves all service panels without accumulating offsets")
+        screen:onClickFindings()
+    end
 end)()
 
 print("ADS_InspectionFluidTooltipTest: " .. checks .. " checks passed")

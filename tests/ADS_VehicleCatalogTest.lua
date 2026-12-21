@@ -106,6 +106,13 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
                 local value = M.getObjectCatalogValue(object, path)
                 equal(M.validateFeature(path, value), true, "valid seeding field: " .. identity .. " " .. path)
             end
+        elseif group == "header" then
+            local object = {configFileName = identity:gsub("^basegame:", "")}
+            for field, expected in pairs(entry.features.header) do
+                local path = group .. "." .. field
+                equal(M.validateFeature(path, expected), true, "valid header entry " .. identity .. " " .. path)
+                equal(M.getObjectCatalogValue(object, path), expected, "resolved header entry " .. identity .. " " .. path)
+            end
         elseif group == "tillage" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
             local tool = M.getObjectCatalogValue(object, "tillage.workingTool")

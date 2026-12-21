@@ -36,6 +36,27 @@ for holder in holders:
 # FS25 combines tail and stop inputs on one dimmable mesh. Reversing
 # needs visible white LEDs as well as a road light for each graphics profile.
 lights = vehicle.find("lights")
+assert any(set(s.get("lightTypes").split()) == {"0", "2"} for s in lights.findall("states/state"))
+fog = lights.find("defaultLights/defaultLight[@node='fogOptics']")
+assert fog.get("lightTypes") == "2" and float(fog.get("intensity")) > 0
+fog_material = mapped_node("fogOptics").get("materialIds")
+assert model.find(f"Materials/Material[@materialId='{fog_material}']/CustomParameter[@name='lightControl']").get("value") == "0"
+high_state = next(s for s in lights.findall("states/state") if "3" in s.get("lightTypes").split())
+assert "0" in high_state.get("lightTypes").split()
+for key, kind in (("lowBeamOptics", "0"), ("highBeamOptics", "3")):
+    optic = lights.find(f"defaultLights/defaultLight[@node='{key}']")
+    assert optic.get("lightTypes") == kind and not optic.get("excludedLightTypes")
+for profile, quality in (("low", "Basic"), ("high", "Full")):
+    for side in ("Left", "Right"):
+        fog_key = f"fog{side}{quality}"
+        assert lights.find(f"realLights/{profile}/light[@node='{fog_key}']").get("lightTypes") == "2"
+        assert mapped_node(fog_key).tag == "Light"
+        for beam, kind in (("FrontLight", "0"), ("HighBeam", "3")):
+            key = f"daily{beam}{side}{quality}"
+            lamp = lights.find(f"realLights/{profile}/light[@node='{key}']")
+            assert lamp.get("lightTypes") == kind and not lamp.get("excludedLightTypes"), key
+            assert mapped_node(key).tag == "Light"
+
 tail = lights.find("defaultLights/defaultLight[@node='rearBrakes']")
 assert tail.get("lightTypes") == "0"
 assert all("0" in state.get("lightTypes").split() for state in lights.findall("states/state"))

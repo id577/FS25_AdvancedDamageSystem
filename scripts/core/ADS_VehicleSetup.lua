@@ -256,15 +256,34 @@ M.IMPLEMENT_FIELDS = {
     }
 }
 
+local headerFields = {
+    enumField("header.kind", "harvest", {"auger", "draper", "corn", "sunflower", "sorghum", "rotary", "pickup", "disc", "poplar"}),
+    numberField("header.rows", "harvest", 0, 64, 1, nil),
+    booleanField("header.flex", "harvest"),
+    booleanField("header.hasJoints", "harvest"),
+    booleanField("header.hasChains", "harvest"),
+    booleanField("header.chainDrive", "harvest"),
+    booleanField("header.highCut", "harvest"),
+    booleanField("header.beltMonitor", "harvest"),
+    booleanField("header.hasHydraulicDrive", "hydraulics"),
+    booleanField("header.hasOwnHydraulicDrive", "hydraulics"),
+    booleanField("header.hydraulicCylindersUseOwnCircuit", "hydraulics"),
+    booleanField("header.hydraulicLinesUseOwnCircuit", "hydraulics"),
+    numberField("header.gearOilLiters", "fluids", 0, 300, 0.5, "l"),
+    numberField("header.hydraulicOilLiters", "fluids", 0, 500, 0.5, "l"),
+    enumField("header.hydraulicOilType", "fluids", {"utto", "hvlp"}),
+    booleanField("header.hasHydraulicFilter", "fluids")
+}
+
 -- Inactive drive types show zero. Hydraulic types use the simulation's
 -- combined rating or its estimate when the model has no declared flow.
-local seederMotorFlow = numberField("hydraulics.motorFlowLpm", "hydraulics", 1, 1000, 1, "l/min",
+local implementMotorFlow = numberField("hydraulics.motorFlowLpm", "hydraulics", 1, 1000, 1, "l/min",
     function(vehicle)
         local flow, source = ADS_Hydraulic.getDataValue(vehicle, "motorFlowLpm", true)
         return flow or 0, source or "default"
     end)
 
-M.FIELDS_BY_PATH = {[seederMotorFlow.path] = seederMotorFlow}
+M.FIELDS_BY_PATH = {[implementMotorFlow.path] = implementMotorFlow}
 local frontLoaderLiftCapacity = numberField("hydraulics.liftCapacityKg", "hydraulics", 100, 100000, 100, "kg",
     readImplementLiftCapacity)
 frontLoaderLiftCapacity.labelKey = "ads_vs_field_hydraulics_boomLiftCapacityKg"
@@ -273,6 +292,9 @@ local frontLoaderStrokeFlow = numberField("hydraulics.strokeFlowLpm", "hydraulic
     function(vehicle) return ADS_Hydraulic.getImplementCylinderFlowLpm(vehicle) end)
 frontLoaderStrokeFlow.labelKey = "ads_vs_field_hydraulics_implementStrokeFlowLpm"
 for _, field in ipairs(M.FIELDS) do
+    M.FIELDS_BY_PATH[field.path] = field
+end
+for _, field in ipairs(headerFields) do
     M.FIELDS_BY_PATH[field.path] = field
 end
 for _, field in ipairs(M.IMPLEMENT_FIELDS) do
@@ -790,6 +812,9 @@ function M.getFieldStates(vehicle)
     if not isResolvedVehicle(vehicle) then return nil end
     local key = ADS_VehicleProfile.getCatalogKey(vehicle)
     local overrides = M.getOverrides(key) or {}
+    local implement = vehicle.spec_AdvancedDamageSystemImplement
+    local hasHeader = implement ~= nil and implement.implementCapabilities ~= nil
+        and implement.implementCapabilities.header ~= nil
     resolveProfile(vehicle, true)
     local fields = {}
     if isImplementVehicle(vehicle) then
@@ -799,6 +824,12 @@ function M.getFieldStates(vehicle)
             end
             fields[#fields + 1] = frontLoaderLiftCapacity
             fields[#fields + 1] = frontLoaderStrokeFlow
+        elseif hasHeader then
+            for _, field in ipairs(M.IMPLEMENT_FIELDS) do
+                if field.tab == "general" or field.tab == "hydraulics" then fields[#fields + 1] = field end
+            end
+            for _, field in ipairs(headerFields) do fields[#fields + 1] = field end
+            fields[#fields + 1] = implementMotorFlow
         else
             local seeding = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding
             for _, field in ipairs(M.IMPLEMENT_FIELDS) do
@@ -815,7 +846,7 @@ function M.getFieldStates(vehicle)
                 end
                 if include then fields[#fields + 1] = field end
             end
-            if seeding and not seeding.usesFrontHopper then fields[#fields + 1] = seederMotorFlow end
+            if seeding and not seeding.usesFrontHopper then fields[#fields + 1] = implementMotorFlow end
         end
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end

@@ -701,6 +701,7 @@ end
 
 source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Headers.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehiclePerformance.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_GlowPlugs.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_ExhaustPuffs.lua")

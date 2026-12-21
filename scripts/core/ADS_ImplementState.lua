@@ -17,6 +17,8 @@
 -- Marker contact cannot engage the seed bar. Its ground-driven meter may rotate dry,
 -- while powered meters and distribution require the native seed supply or AI purchases.
 -- Mechanical meter drive activity is shared by chain grease loss and component wear.
+-- Header activity separates native drive rotation from confirmed crop processing.
+-- Trailer transport is a frame load, with no harvesting or hydraulic demand.
 -- Tractor front loaders are identified by their own couplings and driven tools.
 -- Their component state belongs to the loader, independently of its carrier.
 -- Their driven tools also supply the grease activity and boom pivot position.
@@ -67,10 +69,10 @@ local cachedGroundTypeNames
 
 --- Single source of truth for implement profiles currently simulated by ADS.
 --- Extend this check when adding new implement categories (trailers,
---- sprayers, balers, headers, etc.) in future releases.
+--- sprayers, balers, etc.) in future releases.
 function M.isSupportedImplementProfile(capabilities)
     return capabilities ~= nil
-        and (capabilities.seeding ~= nil or (capabilities.tillageProfile ~= nil
+        and (capabilities.header ~= nil or capabilities.seeding ~= nil or (capabilities.tillageProfile ~= nil
             and capabilities.tillageProfile ~= M.TILLAGE_PROFILES.NONE))
 end
 
@@ -107,11 +109,12 @@ function M.isDetachedFrontLoader(vehicle)
     return M.isSupportedFrontLoader(vehicle) and not M.isMountedFrontLoader(vehicle)
 end
 
--- Standalone service uses the same interactions as tillage. Front loaders
--- retain their own simulation profile and use the tractor's menu when mounted.
+-- Mounted headers and front loaders use their host's service menu. A header
+-- carried by a trailer still has its own service interactions.
 function M.isStandaloneServiceImplement(vehicle)
     if M.isTractorFrontLoader(vehicle) then return M.isDetachedFrontLoader(vehicle) end
     return M.isSupportedImplement(vehicle)
+        and (ADS_Headers == nil or ADS_Headers.getProfile(vehicle) == nil or ADS_Headers.getCombine(vehicle) == nil)
 end
 
 function M.getAttachedFrontLoader(vehicle)
@@ -266,6 +269,7 @@ function M.initializeState(vehicle)
     end
 
     spec.lastHydraulicMotionTime = nil
+    spec.headerLastHarvestTime, spec.headerLastHarvestLoad = nil, nil
     spec.lastHydraulicMotionSource = nil
     spec.lastFoldAnimTime = nil
     spec.lastHeadingYaw = nil
@@ -345,6 +349,7 @@ function M.resetOperatingState(spec)
     end
 
     spec.lastHydraulicMotionTime = nil
+    spec.headerLastHarvestTime, spec.headerLastHarvestLoad = nil, nil
     spec.lastHydraulicMotionSource = nil
     spec.lastHeadingYaw = nil
     spec.lastHeadingSampleTime = nil
@@ -371,6 +376,8 @@ function M.resetOperatingState(spec)
         state.hasHardSurfaceContact = false
         state.surfaceType = "none"
         state.hasHydraulicMotion = false
+        state.headerDriveActive, state.headerHarvestLoad, state.headerHydraulicMotion = false, 0, 0
+        state.headerTransportActive = false
         state.hydraulicMotionSource = nil
         state.rawSpeedLimitKmh = 0
         state.speedRatio = 0
@@ -850,6 +857,90 @@ local function detectSeedingProfile(vehicle, hasSowingArea, resolve)
     }
 end
 
+local HEADER_WORK_COMPONENTS = {
+    auger = "headerKnife", draper = "headerKnife", corn = "headerCorn",
+    sunflower = "headerKnife", sorghum = "headerDiscs", rotary = "headerDiscs",
+    pickup = "headerPickup", disc = "headerBar", poplar = "headerSaws"
+}
+
+local function getNativeHeaderJoint(vehicle)
+    if AttacherJoints == nil then return nil end
+    local attachable = vehicle.spec_attachable
+    for _, joint in ipairs(attachable ~= nil and attachable.inputAttacherJoints or {}) do
+        if joint.jointType ~= nil and (joint.jointType == AttacherJoints.JOINTTYPE_CUTTER
+            or joint.jointType == AttacherJoints.JOINTTYPE_CUTTERHARVESTER) then
+            return joint.jointType
+        end
+    end
+    return nil
+end
+
+local function detectHeaderKind(vehicle, cutter, jointType)
+    if jointType == nil then return "none", false end
+    for _, area in ipairs(vehicle.spec_workArea ~= nil and vehicle.spec_workArea.workAreas or {}) do
+        if area.functionName == "processPickupCutterArea" then return "pickup", false end
+    end
+    if cutter.fillTypeConverter ~= nil then return "pickup", false end
+
+    local hasBelt, hasReel = false, false
+    for id in pairs(vehicle.i3dMappings or {}) do
+        local name = tostring(id):lower()
+        hasBelt = hasBelt or name:find("draper", 1, true) ~= nil or name:find("conveyorbelt", 1, true) ~= nil
+        hasReel = hasReel or name:find("reel", 1, true) ~= nil
+    end
+
+    local categories = vehicle.xmlFile ~= nil and vehicle.xmlFile.getValue ~= nil
+        and tostring(vehicle.xmlFile:getValue("vehicle.cutter#fruitTypeCategories") or ""):lower() or ""
+    local forage = jointType == AttacherJoints.JOINTTYPE_CUTTERHARVESTER
+    if forage and categories:find("directcutter", 1, true) ~= nil then return "disc", false end
+    if forage and categories:find("maizecutter", 1, true) ~= nil then return "rotary", false end
+    if not forage and categories:find("maizeheader", 1, true) ~= nil then return "corn", false end
+    if not forage and (categories:find("grainheader", 1, true) ~= nil or hasReel) then
+        return hasBelt and "draper" or "auger", hasReel
+    end
+
+    local fruits = cutter.fruitTypeIndices or {}
+    if #fruits == 1 and g_fruitTypeManager ~= nil and g_fruitTypeManager.getFruitTypeByIndex ~= nil then
+        local fruit = g_fruitTypeManager:getFruitTypeByIndex(fruits[1])
+        local name = fruit ~= nil and tostring(fruit.name):lower() or ""
+        if name == "poplar" and forage then return "poplar", false end
+        if (name == "maize" or name == "corn") and not hasReel then return forage and "rotary" or "corn", false end
+        -- A single supported crop cannot distinguish a dedicated sunflower or
+        -- sorghum design from a conventional cutter with the same crop list.
+    end
+    return "none", false
+end
+
+local function detectHeaderProfile(vehicle, resolve)
+    local cutter = vehicle.spec_cutter
+    if cutter == nil or vehicle.spec_motorized ~= nil or vehicle.spec_attachable == nil then return nil end
+    local detected, reel = detectHeaderKind(vehicle, cutter, getNativeHeaderJoint(vehicle))
+    local kind = resolve("header.kind", detected)
+    local work = HEADER_WORK_COMPONENTS[kind]
+    if work == nil then return nil end
+    local gearOil = resolve("header.gearOilLiters", 0)
+    local hydraulicOil = resolve("header.hydraulicOilLiters", 0)
+    local header = {
+        kind = kind, workComponentId = work,
+        gearOilLiters = gearOil > 0 and gearOil or nil,
+        hydraulicOilLiters = hydraulicOil > 0 and hydraulicOil or nil,
+        hydraulicOilType = resolve("header.hydraulicOilType", "hvlp"),
+        hasHydraulicDrive = resolve("header.hasHydraulicDrive", reel and (kind == "auger" or kind == "draper")),
+        hasOwnHydraulicDrive = resolve("header.hasOwnHydraulicDrive", hydraulicOil > 0),
+        hasHydraulicFilter = resolve("header.hasHydraulicFilter", false) and hydraulicOil > 0,
+        hydraulicCylindersUseOwnCircuit = resolve("header.hydraulicCylindersUseOwnCircuit", false) and hydraulicOil > 0,
+        hydraulicLinesUseOwnCircuit = resolve("header.hydraulicLinesUseOwnCircuit", false) and hydraulicOil > 0,
+        hasChains = resolve("header.hasChains", false),
+        chainDrive = resolve("header.chainDrive", false),
+        flex = resolve("header.flex", false),
+        beltMonitor = resolve("header.beltMonitor", false) and kind == "draper",
+        highCut = resolve("header.highCut", kind == "corn" or kind == "sorghum" or kind == "sunflower")
+    }
+    local rows = resolve("header.rows", 0)
+    if rows > 0 then header.rows = rows end
+    return header
+end
+
 function M.detectCapabilities(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil or spec.implementCapabilities == nil then
@@ -911,6 +1002,8 @@ function M.detectCapabilities(vehicle)
             and resolveImplementFeature("tillage.profile", detectedProfile, "construction")
             or M.TILLAGE_PROFILES.NONE
     end
+    local header = detectHeaderProfile(vehicle, resolveImplementFeature)
+    capabilities.header = header
     local supported = M.isSupportedImplementProfile(capabilities)
     capabilities.hasSoilTools = vehicle.spec_plow ~= nil
         or vehicle.spec_cultivator ~= nil
@@ -960,6 +1053,9 @@ function M.detectCapabilities(vehicle)
     end
     if seeding ~= nil and (seeding.fanDrive == "hydraulic" or seeding.meterDrive == "hydraulic") then
         hasHydraulicLines = true
+    end
+    if header ~= nil then
+        hasHydraulicLines = hasHydraulicLines or header.hasHydraulicDrive or header.hasOwnHydraulicDrive
     end
     capabilities.hasHydraulicLines = supported
         and resolveImplementFeature("hydraulics.hasHydraulicLines", hasHydraulicLines, "construction")
@@ -1015,6 +1111,22 @@ function M.detectCapabilities(vehicle)
     capabilities.hasHydraulicCylinders = supported
         and resolveImplementFeature("hydraulics.hasHydraulicCylinders", detectedHydraulicCylinders, "construction")
         or detectedHydraulicCylinders
+
+    if header ~= nil then
+        -- A catalog or Setup exclusion takes precedence over broad native
+        -- hints (e.g. folding support wheels, adjustment links, multi-couplers).
+        capabilities.hasHydraulicLines = resolveImplementFeature("hydraulics.hasHydraulicLines",
+            hasHydraulicLines or capabilities.hasHydraulicCylinders, "construction")
+        capabilities.hasHydraulicCylinders = resolveImplementFeature("hydraulics.hasHydraulicCylinders",
+            detectedHydraulicCylinders, "construction")
+        header.hasJoints = resolveImplementFeature("header.hasJoints",
+            capabilities.hasFoldable or capabilities.hasHydraulicCylinders or header.flex, "construction")
+        capabilities.hasJointLubrication = header.hasJoints
+        capabilities.hasRotatingSoilBearings = false
+        capabilities.hasTransportChassis = false
+        capabilities.isTrailed = false
+        return
+    end
 
     capabilities.isTrailed = hasTrailedJoint(vehicle.spec_attachable, capabilities.hasOwnWheels)
     local detectedRotatingBearings = (seeding ~= nil and (seeding.opener == "disc" or seeding.preparation == "powerHarrow"))
@@ -1399,8 +1511,8 @@ local function detectHydraulicMotion(vehicle, spec, now)
         end
     end
 
-    if vehicle.spec_attachable ~= nil and vehicle.spec_attachable.lowerAnimation ~= nil
-        and vehicle.getIsAnimationPlaying ~= nil
+    if spec.implementCapabilities.header == nil and vehicle.spec_attachable ~= nil
+        and vehicle.spec_attachable.lowerAnimation ~= nil and vehicle.getIsAnimationPlaying ~= nil
         and vehicle:getIsAnimationPlaying(vehicle.spec_attachable.lowerAnimation) == true then
         return true, "lowerAnim"
     end
@@ -1420,6 +1532,60 @@ local function detectHydraulicMotion(vehicle, spec, now)
     end
 
     return false, nil
+end
+
+local function getHeaderActivity(vehicle, spec, now)
+    local combine = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
+    local drive = combine ~= nil and vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true
+        and (combine.getIsMotorStarted == nil or combine:getIsMotorStarted() == true)
+    local lastHarvestTime = spec.headerLastHarvestTime
+    local harvested = drive and lastHarvestTime ~= nil and now >= lastHarvestTime
+        and (now - lastHarvestTime) <= getWorkProcessingWindowMs()
+    -- A successful native work area can arrive before the cutter's load
+    -- statistic for that frame. Keep that first sample active even at zero.
+    local load = harvested and math.clamp(sanitizeFiniteNumber(spec.headerLastHarvestLoad, 0), 0.001, 1) or 0
+    local hydraulic = (combine ~= nil or spec.implementCapabilities.header.hydraulicCylindersUseOwnCircuit)
+        and detectHydraulicMotion(vehicle, spec, now)
+    return drive, load, hydraulic and 1 or 0
+end
+
+function M.getHeaderActivity(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or spec.implementCapabilities == nil or spec.implementCapabilities.header == nil then
+        return false, 0, 0
+    end
+    return getHeaderActivity(vehicle, spec, M.getSimulationTime())
+end
+
+local function updateHeaderOperatingState(vehicle, spec, now, isAttached, speedKmh)
+    local state = spec.operatingState
+    local moving = speedKmh > getMovingSpeedThreshold()
+    local drive, load, hydraulicMotion = getHeaderActivity(vehicle, spec, now)
+    local transporting = isAttached and moving and load == 0
+    local active = transporting or drive or hydraulicMotion > 0
+    local rawLimit = vehicle.getRawSpeedLimit ~= nil and vehicle:getRawSpeedLimit() or vehicle.speedLimit
+    rawLimit = math.max(sanitizeFiniteNumber(rawLimit, 0), 0)
+
+    state.headerDriveActive, state.headerHarvestLoad = drive, load
+    state.headerHydraulicMotion, state.headerTransportActive = hydraulicMotion, transporting
+    state.speedKmh, state.isMoving = speedKmh, moving
+    state.rawSpeedLimitKmh = rawLimit
+    state.speedRatio = rawLimit > 0.1 and speedKmh / rawLimit or 0
+    state.hasHydraulicMotion = hydraulicMotion > 0
+    state.hasWorkContact = load > 0
+    state.workContactSource = load > 0 and "harvest" or nil
+    state.hasHardSurfaceContact = false
+    state.isPtoActive = drive
+    if drive then
+        state.operatingMode = M.OPERATING_MODES.WORK_CONTACT
+    elseif hydraulicMotion > 0 then
+        state.operatingMode = M.OPERATING_MODES.HYDRAULIC_MOTION
+    elseif transporting then
+        state.operatingMode = M.OPERATING_MODES.TRANSPORT
+    else
+        state.operatingMode = M.OPERATING_MODES.STATIC
+    end
+    state.componentWearMode = active and M.WEAR_MODES.ACTIVE or M.WEAR_MODES.PASSIVE
 end
 
 local function getTillageDepthMode(vehicle)
@@ -1758,6 +1924,10 @@ function M.updateOperatingState(vehicle, now, sampleDt)
     now = now or M.getSimulationTime()
     local isAttached = spec.hitchContext ~= nil and spec.hitchContext.isAttached == true
     local speedKmh = getImplementSpeedKmh(vehicle, isAttached)
+    if spec.implementCapabilities ~= nil and spec.implementCapabilities.header ~= nil then
+        updateHeaderOperatingState(vehicle, spec, now, isAttached, speedKmh)
+        return
+    end
     local isMoving = speedKmh > getMovingSpeedThreshold()
     local state = spec.operatingState
     local seeding = spec.implementCapabilities and spec.implementCapabilities.seeding

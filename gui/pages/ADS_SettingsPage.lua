@@ -205,6 +205,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_rescaleServiceIntervals"},
     {"ads_vehicleLifespan"},
     {"ads_passiveWear"},
+    {"ads_headerSkips"},
     {"ads_reinitializeVehicles"},
     {"ads_systemStressRate"},
     {"ads_batteryCapacity"},
@@ -638,6 +639,12 @@ function M:initializeSettingsPageControls(targetPage)
         "onPassiveWearChanged",
         g_i18n:getText("ads_passiveWear_label"),
         g_i18n:getText("ads_passiveWear_tooltip")
+    )
+    page.ads_headerSkips = M:addBinaryOption(
+        page,
+        "onHeaderSkipsChanged",
+        g_i18n:getText("ads_headerSkips_label"),
+        g_i18n:getText("ads_headerSkips_tooltip")
     )
     page.ads_reinitializeVehicles = M:addButtonOption(
         page,
@@ -1073,6 +1080,7 @@ function M:updateADSSettings(currentPage)
     end
     currentPage.ads_parkVehicle:setIsChecked(pending.parkVehicle, false, false)
     currentPage.ads_passiveWear:setIsChecked(pending.passiveWearEnabled, false, false)
+    currentPage.ads_headerSkips:setIsChecked(pending.headerSkipsEnabled, false, false)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
     currentPage.ads_aiOverloadAndOverheatControl:setIsChecked(pending.aiOverloadControl, false, false)
     currentPage.ads_contractVehicleProtection:setIsChecked(pending.contractVehicleProtection, false, false)
@@ -1183,6 +1191,9 @@ end
 
 function M:onPassiveWearChanged(state)
     setPendingValue("passiveWearEnabled", (state == BinaryOptionElement.STATE_RIGHT))
+end
+function M:onHeaderSkipsChanged(state)
+    setPendingValue("headerSkipsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 function M.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)

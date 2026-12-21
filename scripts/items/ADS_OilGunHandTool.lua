@@ -39,6 +39,7 @@ local POUR_SOUND_IDS = {
     motorOil = "tool.canister.pourOil",
     transmissionHydraulicOil = "tool.canister.pourOil",
     hydraulicOil = "tool.canister.pourOil",
+    gearOil = "tool.canister.pourOil",
     coolant = "tool.canister.pourCoolant",
     diesel = "tool.canister.pourCoolant"
 }
@@ -651,7 +652,7 @@ end
 -- ==========================================================
 
 -- Append-only: the index travels in the update stream.
-local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil", "diesel" }
+local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil", "diesel", "gearOil" }
 local CONSUMABLE_KEY_BITS = 3
 
 local function getConsumableKeyIndex(key)

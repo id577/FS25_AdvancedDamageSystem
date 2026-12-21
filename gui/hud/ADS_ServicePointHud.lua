@@ -6,9 +6,11 @@
 -- A mounted front loader shares the tractor's grease selection. Its marker,
 -- reach and service action follow the loader.
 -- Focus and actions use each point's reach, including special exterior access.
--- Projection and aim follow the camera each frame. The case wheel uses the
+-- Draw service markers back to front and clip button text around foreground icons.
+-- Only the area under the reticle affects input.
+-- Input selects targets each frame. HUD drawing reprojects visible world anchors with the render camera. The case wheel uses the
 -- same projected markers and keeps the camera in control during selection.
--- A held modifier plus R toggles bare-hand points; inspection reuses the player inspection lifecycle.
+-- Shift+R toggles all world interaction markers; inspection reuses the player inspection lifecycle.
 -- The player input help reads the mode state to offer Show or Hide independently of focus.
 -- Inspection height follows the player's eyes in world space, never above them.
 -- The vehicle wheel offers automatic/manual inspection, the maintenance log and service dialogs;
@@ -211,6 +213,9 @@ local points = {
     coolant = {label = "ads_service_point_drain_coolant", title = "ads_ws_consumable_coolant"},
     transmissionHydraulicOil = {label = "ads_service_point_drain_utto", title = "ads_ws_consumable_transmission_hydraulic_oil"},
     hydraulicOil = {label = "ads_service_point_drain_hydraulic_oil", title = "ads_ws_consumable_hydraulic_oil"},
+    gearOil = {label = "ads_service_point_drain_gear_oil", title = "ads_ws_consumable_gear_oil",
+        icon = "images/icons/service/consumables/gearOil.dds"},
+    hydraulicOilFilter = {title = "ads_ws_consumable_hydraulic_filter", inspectionPoint = true, filter = true},
     -- Manual-inspection points beyond the fluids; labels are the inspection window's own keys.
     -- ADS_ServicePoints.INSPECTION_POINT_KEYS lists the same keys.
     airFilter = {title = "ads_inspection_air_filter", inspectionPoint = true},
@@ -249,7 +254,7 @@ local function getGreaseKeys(key)
     return keys
 end
 local function getGreaseName(key, target)
-    if key == "implementJointLubrication" then
+    if key == "implementJointLubrication" or (ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil) then
         return ADS_Consumables.getLubricationPointsName(getGreaseKeys(key), target) or "implement_joints"
     end
     local name = greaseNames[key]
@@ -297,6 +302,9 @@ function manualPoints.isFastenerAction(key)
 end
 
 function manualPoints.getOwner(target, key)
+    if points[key] ~= nil and points[key].headerPoint then
+        return ADS_Maintenance.getWorkshopHeader(target)
+    end
     if key == "implementJointLubrication" and target ~= nil and target.spec_AdvancedDamageSystem ~= nil then
         return ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
             and ADS_ImplementState.getAttachedFrontLoader(target) or nil
@@ -304,9 +312,38 @@ function manualPoints.getOwner(target, key)
     return target
 end
 
+function manualPoints.addHeaderKey(keys, header, id, attached)
+    local key = attached and "header:" .. id or id
+    if points[key] == nil then
+        local source = points[id]
+        points[key] = {key = key,
+            headerPoint = true, physicalKey = id,
+            title = source.title, inspectionPoint = source.inspectionPoint, icon = M.getPointIconPath(id, header)}
+    end
+    keys[#keys + 1] = key
+end
+
+function manualPoints.addFindings(keys, target, attached)
+    for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(target)) do
+        local id = FINDING_PREFIX .. finding.componentId
+        local key = attached and "header:" .. id or id
+        if points[key] == nil then
+            local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+                and ADS_Components.getComponentDefinition(finding.componentId) or nil
+            points[key] = {key = key, finding = true, componentId = finding.componentId,
+                headerPoint = attached, physicalKey = id,
+                icon = M.getFindingIconPath(finding.componentId),
+                title = definition ~= nil and definition.name or FINDING_UNKNOWN_TITLE,
+                nextProbe = 0, nextBlockCheck = 0}
+        end
+        keys[#keys + 1] = key
+    end
+end
+
 function manualPoints.buildKeys(target)
     local keys = {}
-    if target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil then
+    local implement = target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil
+    if implement then
         keys[1] = "inspection"
         for _, key in ipairs(manualPoints.implementKeys) do
             if ADS_ServicePoints.getInspectionPointOffset(target, key, true) ~= nil then
@@ -321,25 +358,36 @@ function manualPoints.buildKeys(target)
             keys[#keys + 1] = "implementJointLubrication"
         end
     end
-    for _, finding in ipairs(ADS_InspectionDialog.getVisualFindings(target)) do
-        local key = FINDING_PREFIX .. finding.componentId
-        if points[key] == nil then
-            local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
-                and ADS_Components.getComponentDefinition(finding.componentId) or nil
-            points[key] = {key = key, finding = true, componentId = finding.componentId,
-                icon = M.getFindingIconPath(finding.componentId),
-                title = definition ~= nil and definition.name or FINDING_UNKNOWN_TITLE,
-                nextProbe = 0, nextBlockCheck = 0}
+    local header = ADS_Maintenance ~= nil and ADS_Maintenance.getWorkshopHeader ~= nil and ADS_Maintenance.getWorkshopHeader(target) or nil
+    if header == nil and ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil then header = target end
+    if header ~= nil then
+        local attached = header ~= target
+        for _, id in ipairs(ADS_ServicePoints.HEADER_FLUID_KEYS) do
+            if ADS_ServicePoints.getInspectionFluidOffset(header, id, true) ~= nil then
+                manualPoints.addHeaderKey(keys, header, id, attached)
+            end
         end
-        keys[#keys + 1] = key
+        if ADS_ServicePoints.getInspectionPointOffset(header, "hydraulicOilFilter", true) ~= nil then
+            manualPoints.addHeaderKey(keys, header, "hydraulicOilFilter", attached)
+        end
+        if attached then
+            for _, id in ipairs(manualPoints.implementKeys) do
+                if ADS_ServicePoints.getInspectionPointOffset(header, id, true) ~= nil then
+                    manualPoints.addHeaderKey(keys, header, id, true)
+                end
+            end
+            manualPoints.addFindings(keys, header, true)
+        end
     end
+    manualPoints.addFindings(keys, target, false)
     return keys
 end
 
 local function getManualPointKeys(target)
     if wrench.level ~= nil or wrench.repair then return wrench.getKeys(target) end
     local owner = manualPoints.getOwner(target, "implementJointLubrication")
-    local attachment = owner ~= target and owner or nil
+    local attachment = (ADS_Maintenance ~= nil and ADS_Maintenance.getWorkshopHeader ~= nil and ADS_Maintenance.getWorkshopHeader(target))
+        or (owner ~= target and owner or nil)
     if target == findingVehicle and attachment == manualPoints.keyAttachment
         and g_time < nextFindingRefresh then return currentManualKeys end
     findingVehicle, nextFindingRefresh = target, g_time + FINDING_REFRESH_MS
@@ -354,6 +402,7 @@ function manualPoints.has(target, key)
     if key == "inspection" or point == nil then return false end
     target = manualPoints.getOwner(target, key)
     if target == nil then return false end
+    key = point.physicalKey or key
     if point.finding then return true end
     if point.zone then return ADS_ServicePoints.getInspectionZoneOffset(target, point.zoneId) ~= nil end
     if point.wrenchFilter then return ADS_ServicePoints.getFilterOffset(target, key) ~= nil end
@@ -364,24 +413,23 @@ end
 -- One reading for a timed look and for the automatic reveal: the inspection window's
 -- wording and colours; only fluids carry a dipstick.
 function manualPoints.read(target, point, result)
-    result.inspectionAttachment = nil
+    local owner = manualPoints.getOwner(target, point.key)
+    result.inspectionAttachment = owner ~= target and owner or nil
+    result.conditionKey, result.conditionColor, result.level, result.barMode, result.details = nil, nil, nil, nil, nil
+    if owner == nil then return end
     if point.finding then
-        result.conditionKey, result.conditionColor = ADS_InspectionDialog.getFindingCondition(target, point.componentId)
-        result.level, result.barMode, result.details = nil, nil, nil
+        result.conditionKey, result.conditionColor = ADS_InspectionDialog.getFindingCondition(owner, point.componentId)
     else
-        local owner = manualPoints.getOwner(target, point.key)
-        result.inspectionAttachment = owner ~= target and owner or nil
-        if owner == nil then
-            result.conditionKey, result.conditionColor, result.level, result.barMode, result.details = nil, nil, nil, nil, nil
-            return
-        end
+        local key = point.physicalKey or point.key
         result.conditionKey, result.conditionColor, result.level, result.barMode =
-            ADS_InspectionDialog.getInspectionPointCondition(owner, point.key, point.wrenchFilter == true)
-        -- Grade badges and hours since replacement, as in the inspection window.
-        result.details = ADS_InspectionDialog.getInspectionPointDetails(owner, point.key)
-        if result.inspectionAttachment ~= nil and result.details ~= nil then
-            local badge = ADS_Utils.getVehicleNameBadge(owner)
-            if badge ~= nil then table.insert(result.details.badges, 1, badge) end
+            ADS_InspectionDialog.getInspectionPointCondition(owner, key, point.wrenchFilter == true)
+        result.details = ADS_InspectionDialog.getInspectionPointDetails(owner, key)
+    end
+    if result.inspectionAttachment ~= nil then
+        local badge = ADS_Utils.getVehicleNameBadge(owner)
+        if badge ~= nil then
+            result.details = result.details or {badges = {}}
+            table.insert(result.details.badges, 1, badge)
         end
     end
 end
@@ -422,8 +470,10 @@ local function forEachManualPoint(callback)
     for _, key in ipairs(ADS_Consumables.FIELD_FILTER_KEYS or {}) do
         if points[key] ~= nil and points[key].wrenchFilter then callback(key, points[key]) end
     end
+    if ADS_ServicePoints.HEADER_FLUID_KEYS ~= nil then callback("gearOil", points.gearOil) end
+    if not points.hydraulicOilFilter.wrenchFilter then callback("hydraulicOilFilter", points.hydraulicOilFilter) end
     for key, point in pairs(points) do
-        if point.finding then callback(key, point) end
+        if point.finding or point.headerPoint then callback(key, point) end
     end
 end
 
@@ -534,7 +584,7 @@ end
 local function getPointSharedSource(target, key)
     local owner = manualPoints.getOwner(target, key)
     return owner ~= nil and ADS_Maintenance ~= nil and ADS_Maintenance.getRecordedPointSource ~= nil
-        and ADS_Maintenance.getRecordedPointSource(owner, key) or nil
+        and ADS_Maintenance.getRecordedPointSource(owner, points[key].physicalKey or key) or nil
 end
 
 local function storeManualResult(target, point)
@@ -556,7 +606,7 @@ local function applyManualCache(target)
     forEachManualPoint(function(key, point)
         if point ~= fluidInspection then
             local result = entry ~= nil and entry.results[key] or nil
-            if result ~= nil and key == "implementJointLubrication" then
+            if result ~= nil and (key == "implementJointLubrication" or point.headerPoint) then
                 local owner = manualPoints.getOwner(target, key)
                 if owner == nil or result.inspectionAttachment ~= (owner ~= target and owner or nil) then
                     entry.results[key], result = nil, nil
@@ -630,7 +680,7 @@ end
 function manualPoints.submitObservation(target, key)
     local owner = manualPoints.getOwner(target, key)
     if owner ~= nil and ADS_PreShiftInspectionEvent ~= nil then
-        ADS_PreShiftInspectionEvent.send(owner, key)
+        ADS_PreShiftInspectionEvent.send(owner, points[key].physicalKey or key)
     end
 end
 
@@ -951,7 +1001,7 @@ local function isOccluded(vehicle, cx, cy, cz, x, y, z, exterior, mask, tractor)
     return probe.blocked
 end
 
-local pointLook = {service = {}, store = {}, holder = {}, filler = {}}
+local pointLook = {service = {}, store = {}, holder = {}, filler = {}, layout = {}}
 
 function pointLook.project(camera, x, y, z)
     if camera ~= nil then
@@ -961,7 +1011,7 @@ function pointLook.project(camera, x, y, z)
     local sx, sy, screenDepth = project(x, y, z)
     if sx > 0 and sx < 1 and sy > 0 and sy < 1
         and (screenDepth == nil or (screenDepth >= 0 and screenDepth <= 1)) then
-        return sx, sy
+        return sx, sy, screenDepth
     end
 end
 
@@ -1033,17 +1083,20 @@ local function canTarget(target, player)
         return spec ~= nil and target == spec.vehicle and ADS_ServicePoints.canAccess(target, player)
     end
     if serviceTool == nil then
+        if ADS_Headers ~= nil and ADS_Headers.getCombine(target) ~= nil then return false end
         if wrench.tool ~= nil and (target ~= manualInspectionVehicle or not manualPoints.isPreShiftMode()) then
             return ADS_ServicePoints.canInspect(target, player)
         end
         return ADS_ServicePoints.canOpenVehicleMenu(target, player)
     end
     if pourFluidKey ~= nil then
-        return target ~= nil and target.spec_AdvancedDamageSystem ~= nil
+        return target ~= nil and (target.spec_AdvancedDamageSystem ~= nil
+            or (ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil))
             and ADS_Workshop.canUseServiceTools(target, player)
     end
     return target ~= nil and (target.spec_AdvancedDamageSystem ~= nil
-        or ((usingGrease or usingRatchet or airGun.using) and target.spec_AdvancedDamageSystemImplement ~= nil))
+        or ((usingGrease or usingRatchet or airGun.using) and target.spec_AdvancedDamageSystemImplement ~= nil)
+        or (ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil))
         and ADS_ServicePoints.canAccess(target, player)
 end
 
@@ -1071,6 +1124,20 @@ local function getPointOffset(target, key, player)
     end
     if serviceTool == nil then
         if key == "inspection" then return ADS_ServicePoints.getInspectionOffset(target) end
+        local point = points[key]
+        if point.headerPoint then
+            local header = manualPoints.getOwner(target, key)
+            if header == nil then return nil end
+            local marker, reach
+            if point.finding then
+                marker, reach = ADS_ServicePoints.getFindingOffset(header, point.componentId)
+            elseif point.inspectionPoint then
+                marker, reach = ADS_ServicePoints.getInspectionPointOffset(header, point.physicalKey, true)
+            else
+                marker, reach = ADS_ServicePoints.getInspectionFluidOffset(header, point.physicalKey, true)
+            end
+            return marker, reach, header
+        end
         if M.drainHoseMode then return ADS_DrainHose.getOffset(target, key) end
         -- Wrench filters are inspection points too, placed where the filter pliers work.
         if points[key].wrenchFilter then
@@ -1108,7 +1175,12 @@ local function getPointOffset(target, key, player)
         if ADS_DrainHose ~= nil and ADS_DrainHose.hasHose(target, key) then return nil end
         return ADS_ServicePoints.getDrainInteractionOffset(target, key)
     end
-    if pourFluidKey ~= nil then return ADS_ServicePoints.getInspectionFluidOffset(target, key) end
+    if pourFluidKey ~= nil then
+        local serviceKey = key
+        if ADS_Consumables.getFluidServiceKey ~= nil then serviceKey = ADS_Consumables.getFluidServiceKey(target, key) end
+        if serviceKey ~= nil then return ADS_ServicePoints.getInspectionFluidOffset(target, serviceKey) end
+        return nil
+    end
     local marker, reach = ADS_FieldFilters.getPointOffset(target, key, serviceTool)
     -- Pliers also show a removed filter, as an empty slot; its block key keeps it from being worked.
     if marker == nil and ADS_FieldFilters.isRemovalTool(serviceTool)
@@ -1137,6 +1209,10 @@ local function getPointBlockKey(target, player, key)
             return ADS_ServicePoints.getFastenersBlockKey(target, player, wrench.tool)
         end
         if not canTarget(target, player) then return "ads_service_point_unavailable" end
+        if points[key].headerPoint then
+            local owner = manualPoints.getOwner(target, key)
+            if owner == nil or not ADS_ServicePoints.canInspect(owner, player) then return "ads_service_point_unavailable" end
+        end
         if key == "inspection" and M.setupWheel.vehicle == target then
             if M.setupWheel.back or M.setupWheel.choice == nil then return nil end
             local setupOption = M.getSetupWheelOptions(target)[M.setupWheel.choice]
@@ -1160,7 +1236,9 @@ local function getPointBlockKey(target, player, key)
         if option == inspectionOptions[1] then return wrench.getPreShiftBlock(target, player) end
         -- Opening a container or service dialog does not perform an inspection.
         if option ~= nil and option.action ~= nil then return end
-        if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
+        if (target.getIsMotorStarted ~= nil and target:getIsMotorStarted())
+            or (ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil
+                and ADS_Maintenance.isServiceTargetRunning(target)) then
             return "ads_field_inspection_engine_must_be_stopped"
         end
         if target.getCurrentStatus ~= nil and target:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
@@ -1310,7 +1388,7 @@ local function updateLook(player, held, camera, config, pourKey)
         focus = nil
         wrench.zonePoint = nil
         pointPulseStartedAt = nil
-        for _, point in pairs(points) do point.nextProbe, point.visible = 0, false end
+        for _, point in pairs(points) do point.nextProbe, point.visible, point.coveredAtReticle = 0, false, false end
     end
     if vehicle ~= nil then
         for _, key in ipairs(pointKeys) do
@@ -1370,7 +1448,8 @@ function M.clear(clearPickup)
     boxWheel = {}
     M.setupWheel = {}
     updateMenuHover(pointAudio, nil, nil)
-    for _, point in pairs(points) do point.visible = false end
+    for _, point in pairs(points) do point.visible, point.coveredAtReticle = false, false end
+    storeMarker.coveredAtReticle = false
 end
 
 function M.toggleHands()
@@ -1379,7 +1458,10 @@ function M.toggleHands()
         ADS_Config.HUD.SHOW_SERVICE_POINTS = handsEnabled
         if ADS_Config.saveHudSettings ~= nil then ADS_Config.saveHudSettings() end
     end
-    M.clear()
+    M.clear(true)
+    M.clearCase()
+    storeMarker = {}
+    pointLook.store, pointLook.holder, pointLook.filler = {}, {}, {}
 end
 
 function M.getHandsEnabled()
@@ -2142,7 +2224,9 @@ function wrench.getPreShiftBlock(target, player)
     if player ~= nil and not ADS_ServicePoints.canOpenVehicleMenu(target, player) then
         return "ads_service_point_unavailable"
     end
-    if target.getIsMotorStarted ~= nil and target:getIsMotorStarted() then
+    if (target.getIsMotorStarted ~= nil and target:getIsMotorStarted())
+        or (ADS_Headers ~= nil and ADS_Headers.getProfile(target) ~= nil
+            and ADS_Maintenance.isServiceTargetRunning(target)) then
         return "ads_field_inspection_engine_must_be_stopped"
     end
     if target.getCurrentStatus ~= nil and target:getCurrentStatus() ~= AdvancedDamageSystem.STATUS.READY then
@@ -2171,6 +2255,8 @@ function wrench.startAutoScan(target, player, options)
     wrench.scan, fluidInspection = nil, nil
     wrench.autoScan = {
         vehicle = target, level = wrench.level, preShift = preShift,
+        header = preShift and ADS_Maintenance ~= nil and ADS_Maintenance.getWorkshopHeader ~= nil
+            and ADS_Maintenance.getWorkshopHeader(target) or nil,
         openReportOnComplete = openReport,
         inspectionSound = inspectionSound,
         tasks = tasks, index = 1,
@@ -2238,6 +2324,11 @@ function wrench.updateAutoScan(player, allowFocus)
         auto.nextCheck = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
         local blockKey
         if auto.preShift then
+            if ADS_Maintenance ~= nil and ADS_Maintenance.getWorkshopHeader ~= nil
+                and ADS_Maintenance.getWorkshopHeader(vehicle) ~= auto.header then
+                wrench.stopAutoScan()
+                return
+            end
             blockKey = wrench.getPreShiftBlock(vehicle, player)
         else
             blockKey = wrench.getDepthBlock(vehicle, auto.level)
@@ -2695,12 +2786,15 @@ local function updateStoreMarker(player)
     if target == nil or target.isDeleted or storeMarker.text == nil then return end
     local sx, sy, x, y, z = projectStoreAnchor(target, player, camera)
     if sx == nil then return end
+    storeMarker.worldX, storeMarker.worldY, storeMarker.worldZ = x, y, z
+    storeMarker.drop = 0
     -- With the wrench or manual inspection mode the vehicle marker sits at the same anchor:
     -- the pill goes below it (and below its Back button in manual mode), waiting while the wheel is open.
     if (wrench.tool ~= nil or storeMarker.autoInspect) and target == vehicle and points.inspection.visible then
         if inspectionWheel.progress > 0 then return end
         local drop = STYLE.MAIN_DIAMETER * STYLE.MAIN_RING_SCALE * 0.5 + STYLE.PILL_GAP + STYLE.PILL_HEIGHT * 0.5
         if manualInspectionVehicle == vehicle then drop = drop + STYLE.PILL_HEIGHT * 0.85 + STYLE.PILL_GAP end
+        storeMarker.drop = drop
         sy = sy - drop
     end
     if g_time >= (storeMarker.nextProbe or 0) then
@@ -2740,7 +2834,7 @@ local function getBoxChoiceText(player)
         local option = boxWheel.options ~= nil and boxWheel.options[boxWheel.choice] or nil
         return option ~= nil and option.enabled and option.text or nil
     end
-    if storeMarker.visible and storeMarker.focused and storeMarker.enabled and storeMarker.player == player then
+    if storeMarker.visible and not storeMarker.coveredAtReticle and storeMarker.focused and storeMarker.enabled and storeMarker.player == player then
         return storeMarker.text
     end
 end
@@ -2770,7 +2864,7 @@ local function selectBoxChoice(player)
         updateBoxTransfer(player)
         return
     end
-    if storeMarker.visible and storeMarker.focused and storeMarker.enabled and storeMarker.player == player then
+    if storeMarker.visible and not storeMarker.coveredAtReticle and storeMarker.focused and storeMarker.enabled and storeMarker.player == player then
         local target = storeMarker.target
         if storeMarker.cancelEvacuation then
             storeMarker.focused, storeMarker.needsRelease = false, true
@@ -2887,6 +2981,10 @@ function pointLook.getSkidTarget(player)
 end
 
 function M.updateCase(player)
+    if not isHandsEnabled() then
+        if pendingTransfer ~= nil and player ~= nil then updatePendingTransfer(player) end
+        return
+    end
     if ADS_ToolCase == nil or player == nil or not player.isControlled or player:getIsInVehicle()
         or g_gui:getIsGuiVisible() then
         M.clearCase()
@@ -2921,6 +3019,7 @@ function M.updateCase(player)
         caseWheel.target, caseWheel.player = target, player
     end
     local wasExpanded = caseWheel.expanded
+    caseWheel.worldX, caseWheel.worldY, caseWheel.worldZ = x, y, z
     caseWheel.x, caseWheel.y, caseWheel.choice, caseWheel.returnFocused = sx, sy, nil, false
     local dx, dy = getCaseAim(sx, sy)
     local radius = math.sqrt(dx * dx + dy * dy)
@@ -3067,6 +3166,7 @@ local function projectPoint(point, camera, px, py, pz, checkReach)
     end
     if point.occluded then return end
 
+    point.worldX, point.worldY, point.worldZ = x, y, z
     point.x, point.y, point.visible = sx, sy, true
     local aimX, aimY = (0.5 - sx) * g_screenAspectRatio, 0.5 - sy
     local aim = aimX^2 + aimY^2
@@ -3208,18 +3308,22 @@ end
 function M.update(player, held, allowFocus, pourKey)
     airGun.updatePending(held)
     -- The impact wrench works the vehicle marker and the manual points like bare hands,
-    -- whatever the bare-hand points setting; its own wheel and zones follow wrench.tool.
+    -- with its own wheel and zones. Direct tool targeting remains independent of rendering.
     local wrenchTool = held ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isImpactWrench ~= nil
         and ADS_PlayerWorkshop.isImpactWrench(held)
         and held or nil
+    -- Do not open invisible wheels or rebuild their state every frame.
+    if (held == nil or wrenchTool ~= nil) and not isHandsEnabled() and wrench.autoScan == nil then
+        if vehicle ~= nil or serviceTool ~= nil or wrench.tool ~= nil or M.heldDrainHose ~= nil then M.clear() end
+        return
+    end
     if wrenchTool ~= wrench.tool then
         M.clear()
         wrench.tool = wrenchTool
     end
     if wrenchTool ~= nil then held = nil end
     if M.syncDrainHose(held) then held = nil end
-    if (held == nil and wrenchTool == nil and M.heldDrainHose == nil and not isHandsEnabled() and wrench.autoScan == nil)
-        or not player.isControlled or player:getIsInVehicle()
+    if not player.isControlled or player:getIsInVehicle()
         or player:getAreHandsHoldingObject() or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible() then
         M.clear()
         return
@@ -3309,7 +3413,7 @@ function M.update(player, held, allowFocus, pourKey)
     for _, key in ipairs(pointKeys) do
         local point = points[key]
         local aim = projectPoint(point, camera, px, py, pz, hideZones and point.zone)
-        if aim ~= nil and allowFocus and not (hideZones and point.zone)
+        if aim ~= nil and allowFocus and not point.coveredAtReticle and not (hideZones and point.zone)
             and (aim < bestAim or (aim == bestAim and point.distance < focus.distance)) then
             focus, bestAim = point, aim
         end
@@ -3317,7 +3421,7 @@ function M.update(player, held, allowFocus, pourKey)
     if fluidInspection ~= nil then
         if focus ~= fluidInspection or held ~= nil or not allowFocus then
             fluidInspection = nil
-        elseif fluidInspection.key == "implementJointLubrication"
+        elseif (fluidInspection.key == "implementJointLubrication" or fluidInspection.headerPoint)
             and manualPoints.getOwner(vehicle, fluidInspection.key) ~= (fluidInspection.greaseVehicle or vehicle) then
             fluidInspection = nil
         elseif getPointBlockKey(vehicle, player, fluidInspection.key) ~= nil then
@@ -3370,7 +3474,7 @@ function M.update(player, held, allowFocus, pourKey)
             inspectionWheel.needsRelease = false
         end
         local expand = not inspectionWheel.needsRelease and boxWheel.vehicle == nil and M.setupWheel.vehicle == nil
-            and allowFocus and point.visible and point.withinReach
+            and allowFocus and point.visible and not point.coveredAtReticle and point.withinReach
             and (radius <= STYLE.MAIN_DIAMETER * STYLE.MAIN_RING_SCALE * 0.5
                 or (inspectionWheel.expanded and radius <= CASE_WHEEL_DIAMETER * 0.55))
         if expand ~= inspectionWheel.expanded then
@@ -3464,6 +3568,14 @@ local function getPointLabel(point)
         if point.zone then return point.title end
         -- Inspection points use the window's own titles, never the drain or filter name variants.
         if point.inspectionPoint then
+            if point.headerPoint or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil) then
+                local owner = point.greaseVehicle or vehicle
+                local key = point.physicalKey or point.key
+                if ADS_ServicePoints.isLubricationPointKey(key) then
+                    return ADS_Consumables.getConsumableNameKey(owner, key, "ads_lubrication_point_" .. getGreaseName(key, owner))
+                end
+                return point.title
+            end
             return point.key == "implementJointLubrication" and (point.greaseVehicle ~= nil
                 or (ADS_ImplementState ~= nil and ADS_ImplementState.isTractorFrontLoader(vehicle)))
                 and "ads_inspection_lubrication_loader" or point.title
@@ -3476,6 +3588,9 @@ local function getPointLabel(point)
     if usingPart then return "ads_part_install_action" end
     if pourFluidKey ~= nil then return "ads_canister_pour" end
     if usingGrease then
+        if ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil then
+            return "ads_ws_detail_lubricate"
+        end
         return "ads_hint_lubricate_" .. getGreaseName(point.key, point.greaseVehicle)
     end
     if airGun.using then
@@ -3494,7 +3609,7 @@ local function getPointLabel(point)
 end
 
 function M.getFocus()
-    if focus ~= nil and pourFluidKey == nil then
+    if focus ~= nil and not focus.coveredAtReticle and pourFluidKey == nil then
         return vehicle, focus.blockKey, getPointLabel(focus)
     end
 end
@@ -3551,7 +3666,7 @@ function M.startAction(player)
     end
     local held = player:getHeldHandTool()
     if (wrench.tool ~= nil and held == wrench.tool) or held == M.heldDrainHose then held = nil end
-    if previewPoint ~= nil or focus == nil or held ~= serviceTool then return end
+    if previewPoint ~= nil or focus == nil or focus.coveredAtReticle or held ~= serviceTool then return end
     local target, point = vehicle, focus
     if fluidInspection ~= nil then return end
     if serviceTool == nil and point.key == "inspection" and manualInspectionVehicle ~= nil
@@ -3860,6 +3975,7 @@ function M.getPointIconPath(key, target)
             return FRONT_LOADER_ICON
         end
         local caps = target.spec_AdvancedDamageSystemImplement.implementCapabilities
+        if caps ~= nil and caps.header ~= nil then return "images/icons/vehicles/forage_harvester.dds" end
         if caps ~= nil and caps.seeding ~= nil then return "images/icons/vehicles/seeder.dds" end
         return "images/icons/vehicles/tillagePlow.dds"
     end
@@ -3927,7 +4043,8 @@ local function getPointWarning(point)
     if g_i18n.hasText ~= nil and not g_i18n:hasText(point.blockKey) then return point.blockKey end
     local text = g_i18n:getText(point.blockKey)
     if point.blockKey == GREASE_POINT_FULL then
-        return string.format(text, g_i18n:getText("ads_lubrication_point_" .. getGreaseName(point.key, point.greaseVehicle)))
+        local key = "ads_lubrication_point_" .. getGreaseName(point.key, point.greaseVehicle)
+        return string.format(text, g_i18n:getText(ADS_Consumables.getConsumableNameKey(point.greaseVehicle, point.key, key)))
     end
     return text
 end
@@ -4265,19 +4382,76 @@ local function getMarkerDiameter(point, selected)
     return selected and diameter * STYLE.FOCUS_SCALE or diameter
 end
 
--- An action button: a rounded plaque with an icon and its text, lime-edged when aimed
--- (or red-edged for destructive actions like cancelling active work).
--- Returns its half width and height, so aiming can use the drawn shape.
-local function drawPill(x, y, icon, text, focused, alpha, secondary, danger, highlight)
+-- FS25 can composite text above later overlays. Split only an intersecting
+-- caption into visible spans, keeping the original baseline and glyph spacing.
+function pointLook.drawTextSpan(x, y, size, text, left, bottom, right, top, first, last)
+    for i = first, last do
+        local p = pointLook.layout[i]
+        if p ~= storeMarker then
+            local dy = math.max(bottom - p.drawY, p.drawY - top, 0)
+            local radius = p.clipRadius
+            if dy < radius then
+                local half = math.sqrt(radius * radius - dy * dy) / g_screenAspectRatio
+                local l, r = p.drawX - half, p.drawX + half
+                if l < right and r > left then
+                    if l > left then
+                        pointLook.drawTextSpan(x, y, size, text, left, bottom, l, top, i + 1, last)
+                    end
+                    if r >= right then return end
+                    left = r
+                end
+            end
+        end
+    end
+    setTextClipArea(left, bottom, right, top)
+    renderText(x, y, size, text)
+end
+
+function pointLook.drawPillText(x, y, size, text, right, bottom, top, pxH)
+    local first, last = pointLook.nextMarker, pointLook.lastMarker
+    if first ~= nil and setTextClipArea ~= nil then
+        for i = first, last do
+            local p = pointLook.layout[i]
+            if p ~= storeMarker then
+                local dx = math.max(x - p.drawX, p.drawX - right, 0) * g_screenAspectRatio
+                local dy = math.max(bottom - p.drawY, p.drawY - top, 0)
+                if dx * dx + dy * dy < p.clipRadius * p.clipRadius then
+                    -- Pixel-aligned bands follow the circle. Bound the number of
+                    -- text submissions independently of display resolution.
+                    local row = math.floor(bottom / pxH)
+                    local limit = math.ceil(top / pxH)
+                    local step = math.max(1, math.ceil((limit - row) / 16))
+                    while row < limit do
+                        local nextRow = math.min(row + step, limit)
+                        pointLook.drawTextSpan(x, y, size, text, x, row * pxH, right, nextRow * pxH, i, last)
+                        row = nextRow
+                    end
+                    setTextClipArea(0, 0, 1, 1)
+                    return
+                end
+            end
+        end
+    end
+    renderText(x, y, size, text)
+end
+
+function pointLook.pillSize(text, focused, secondary, measuredWidth)
     local size, height = STYLE.PILL_TEXT_SIZE, STYLE.PILL_HEIGHT
     if secondary then size, height = size * 0.9, height * 0.85 end
     if focused then size, height = size * STYLE.FOCUS_SCALE, height * STYLE.FOCUS_SCALE end
-    local pxW, pxH = getPixelSize()
     local iconSize = height * 0.62
     local iconWidth = iconSize / g_screenAspectRatio
     local pad = height * 0.42 / g_screenAspectRatio
-    local textWidth = getTextWidth(size, text)
-    local width = pad + iconWidth + pad * 0.6 + textWidth + pad * 1.2
+    local width = measuredWidth or (pad + iconWidth + pad * 0.6 + getTextWidth(size, text) + pad * 1.2)
+    return width, height, size, pad, iconWidth, iconSize
+end
+
+-- An action button: a rounded plaque with an icon and its text, lime-edged when aimed
+-- (or red-edged for destructive actions like cancelling active work).
+-- Returns its half width and height, so aiming can use the drawn shape.
+local function drawPill(x, y, icon, text, focused, alpha, secondary, danger, highlight, measuredWidth)
+    local width, height, size, pad, iconWidth, iconSize = pointLook.pillSize(text, focused, secondary, measuredWidth)
+    local pxW, pxH = getPixelSize()
     local left, bottom = x - width * 0.5, y - height * 0.5
     local edge
     local fill
@@ -4296,12 +4470,13 @@ local function drawPill(x, y, icon, text, focused, alpha, secondary, danger, hig
     end
     drawRoundedRect(left, bottom, width, height, height * 0.5, edge[1], edge[2], edge[3], alpha)
     drawRoundedRect(left + 2 * pxW, bottom + 2 * pxH, width - 4 * pxW, height - 4 * pxH,
-        height * 0.5 - 2 * pxH, fill[1], fill[2], fill[3], 0.98 * alpha)
+        height * 0.5 - 2 * pxH, fill[1], fill[2], fill[3], alpha)
     local color = (secondary and not focused) and STYLE.PILL_SECONDARY_TEXT or CREAM
     drawCentered(icon, left + pad + iconWidth * 0.5, y, iconSize, color, alpha)
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextColor(color[1], color[2], color[3], alpha)
-    renderText(left + pad + iconWidth + pad * 0.6, y - size * 0.40, size, text)
+    pointLook.drawPillText(left + pad + iconWidth + pad * 0.6, y - size * 0.40, size, text,
+        left + width - pad * 1.2, bottom, bottom + height, pxH)
     setTextColor(1, 1, 1, 1)
     return width * 0.5, height
 end
@@ -4321,7 +4496,8 @@ local function drawStorageSlot(option, slot, x, y, scale, alpha)
 end
 
 local function drawCase()
-    local x, y = caseWheel.x, caseWheel.y
+    local x, y = pointLook.project(nil, caseWheel.worldX, caseWheel.worldY, caseWheel.worldZ)
+    if x == nil then return end
     local progress = getCaseProgress()
     local waiting = pendingTransfer ~= nil and pendingTransfer.target == caseWheel.target and not pendingTransfer.returning
     if (caseWheel.expanded and progress < 1) or (progress == 0 and not waiting) then
@@ -4445,7 +4621,8 @@ function M.drawSetupWheel(point)
 end
 
 local function drawStoreMarker()
-    local x, y = storeMarker.x, storeMarker.y
+    local x, y = storeMarker.drawX, storeMarker.drawY
+    if x == nil then return end
     local focused = storeMarker.focused
     local alpha = storeMarker.enabled and 1 or 0.70
     local danger = storeMarker.cancelEvacuation == true or storeMarker.cancelWork == true or storeMarker.autoMode == "stop"
@@ -4464,7 +4641,7 @@ local function drawStoreMarker()
         local duration = ADS_Config.SERVICE_POINTS.REPAIR_CART_PULSE_MS
         if elapsed < duration then highlight = math.sin(math.pi * elapsed / duration) end
     end
-    local halfWidth, height = drawPill(x, y, icon, storeMarker.text, focused, alpha, false, danger, highlight)
+    local halfWidth, height = drawPill(x, y, icon, storeMarker.text, focused, alpha, false, danger, highlight, storeMarker.pillWidth)
     -- Aim in updateStoreMarker uses the size drawn last frame.
     storeMarker.halfWidth, storeMarker.height = halfWidth, height
     if focused and storeMarker.warning ~= nil then
@@ -4510,7 +4687,7 @@ local function drawMainMarker(point, diameter, accent, fill, alpha, selected)
     local manual = serviceTool == nil and manualInspectionVehicle ~= nil and manualInspectionVehicle == vehicle
     local ring = diameter * STYLE.MAIN_RING_SCALE
     drawCentered(mainRing, x, y, ring, manual and MARKER_ACCENT_AIMED or accent, (manual and 1 or STYLE.MAIN_RING_ALPHA) * alpha)
-    drawCentered(background, x, y, diameter, fill, 0.98)
+    drawCentered(background, x, y, diameter, fill, 1)
     drawCentered(outline, x, y, diameter, accent, alpha)
     drawCentered(getIcon(point), x, y, diameter * 0.59, CREAM, alpha)
     if manual and wrench.autoScan ~= nil and wrench.autoScan.vehicle == vehicle then
@@ -4622,7 +4799,7 @@ local function drawMarker(point, pulse, pulseStartedAt)
             MARKER_PULSE_PEAK, STYLE.PING_ALPHA * (1 - phase) * (1 - phase))
     end
     wrench.drawPointFlash(point, diameter, point.conditionColor)
-    drawCentered(background, point.x, point.y, diameter, fill, 0.98)
+    drawCentered(background, point.x, point.y, diameter, fill, 1)
     drawCentered(outline, point.x, point.y, diameter, accent, alpha)
     if point.finding and point.conditionKey == nil then
         local glyph = diameter * 0.62
@@ -4658,8 +4835,13 @@ local function drawMarker(point, pulse, pulseStartedAt)
         if point.filter then
             local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(point.key, vehicle))
             title = title .. " · " .. filterName
+        elseif usingGrease and ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil then
+            local name = ADS_Consumables.getConsumableNameKey(point.greaseVehicle, point.key, point.title)
+            title = title .. " · " .. g_i18n:getText(name)
         elseif pourFluidKey ~= nil then
-            local fluidName = ADS_Consumables.getConsumableNameKey(vehicle, point.key,
+            local key = ADS_Consumables.getFluidServiceKey ~= nil
+                and ADS_Consumables.getFluidServiceKey(vehicle, point.key) or point.key
+            local fluidName = ADS_Consumables.getConsumableNameKey(vehicle, key,
                 point.title or "ads_ws_consumable_motor_oil")
             title = title .. " · " .. g_i18n:getText(fluidName)
         elseif serviceTool == nil and M.drainHoseMode then
@@ -4803,7 +4985,7 @@ function wrench.drawZone(point, selected)
     wrench.drawPointFlash(point, diameter, point.conditionColor)
     drawCentered(mainRing, point.x, point.y, diameter * STYLE.MAIN_RING_SCALE, accent,
         (lit and 1 or STYLE.MAIN_RING_ALPHA) * alpha)
-    drawCentered(background, point.x, point.y, diameter, fill, 0.98)
+    drawCentered(background, point.x, point.y, diameter, fill, 1)
     drawCentered(outline, point.x, point.y, diameter, accent, alpha)
     drawCentered(getIcon(point), point.x, point.y, diameter * 0.59, iconColor, alpha)
     if progress ~= nil then drawProgressRing(point.x, point.y, diameter, progress, CREAM, 1) end
@@ -5581,6 +5763,7 @@ function pickup.project(point, camera, recheck)
         point.nextProbe = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
     end
     if point.occluded then return end
+    point.worldX, point.worldY, point.worldZ = x, y, z
     point.x, point.y, point.depth, point.visible = sx, sy, depth, true
     local dx, dy = getCaseAim(sx, sy)
     return dx * dx + dy * dy
@@ -5604,7 +5787,7 @@ function M.clearPickupPoints()
 end
 
 function M.updatePickupPoints(player, aimed)
-    if ADS_Canisters == nil or ADS_Canisters.canUsePickupPoint == nil or not player.isControlled
+    if not isHandsEnabled() or ADS_Canisters == nil or ADS_Canisters.canUsePickupPoint == nil or not player.isControlled
         or player:getIsInVehicle() or player:getHeldHandTool() ~= nil or player:getAreHandsHoldingObject()
         or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible()
         or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown() then
@@ -5708,10 +5891,12 @@ end
 
 function pickup.draw(point)
     if not point.visible or point.item.isDeleted or point.item.markedForDeletion then return end
+    local x, y = pointLook.project(nil, point.worldX, point.worldY, point.worldZ)
+    if x == nil then return end
     local title = pickup.focus == point and (point.label ~= nil and g_i18n:getText(point.label)
         or ADS_Canisters.getTakeInHandText(point.item)) or nil
     local icon = point.caseTile ~= nil and getCaseIcon(point.caseTile) or getPathIcon(point.icon)
-    pickup.drawMarker(point.x, point.y, icon, title)
+    pickup.drawMarker(x, y, icon, title)
 end
 
 local function getOutlinePulse(startedAt)
@@ -5737,7 +5922,7 @@ function M.drawSkidGunPoint(point)
 end
 
 function M.getSkidHolderPoints(player)
-    if ADS_FieldServiceSkid == nil or (g_gui ~= nil and g_gui:getIsGuiVisible())
+    if not isHandsEnabled() or ADS_FieldServiceSkid == nil or (g_gui ~= nil and g_gui:getIsGuiVisible())
         or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown() then return nil end
     return ADS_FieldServiceSkid.getHolderPoints(player, pointLook.getSkidTarget(player))
 end
@@ -5805,38 +5990,100 @@ local function getVisiblePoints(player, held)
     return showCase, showDrain, showStore
 end
 
+-- Project once with the render camera. The list is local to the visible machine
+-- and reused each frame. At equal depth keep the focused marker on top.
+function pointLook.queueMarker(p, x, y, depth)
+    local queue = pointLook.layout
+    p.drawX, p.drawY, p.drawDepth = x, y, depth or 1
+    local i = #queue + 1
+    while i > 1 do
+        local prev = queue[i - 1]
+        if prev.drawDepth > p.drawDepth or (prev.drawDepth == p.drawDepth and prev ~= focus) then break end
+        queue[i] = prev
+        i = i - 1
+    end
+    queue[i] = p
+end
+
+-- A partial overlap away from the crosshair must not disable either action.
+-- Round markers and rounded buttons use the same test in screen-height units.
+function pointLook.underReticle(p)
+    local radius, straight
+    if p == storeMarker then
+        local w, h = pointLook.pillSize(p.text, p.focused)
+        p.pillWidth = w
+        radius = h * 0.5
+        straight = math.max(0, w * g_screenAspectRatio * 0.5 - radius)
+    else
+        radius, straight = getMarkerDiameter(p, p == focus) * 0.5, 0
+        if p.zone then radius = radius * STYLE.ZONE_SCALE end
+        p.clipRadius = radius
+    end
+    local dx = math.max(0, math.abs(p.drawX - 0.5) * g_screenAspectRatio - straight)
+    local dy = p.drawY - 0.5
+    return dx * dx + dy * dy <= radius * radius
+end
+
 local function drawPoints(showCase, showDrain, showStore)
     ensureMarkerOverlays()
-    if showStore then drawStoreMarker() end
+    local queue = pointLook.layout
+    storeMarker.coveredAtReticle = false
+    if showStore then
+        local x, y, depth = pointLook.project(nil, storeMarker.worldX, storeMarker.worldY, storeMarker.worldZ)
+        if x ~= nil then pointLook.queueMarker(storeMarker, x, y - storeMarker.drop, depth) end
+    end
     if showCase then drawCase() end
-    if not showDrain then return end
-    if previewPoint ~= nil then
-        drawPreview(previewPoint)
-        return
-    end
-    -- The open tool box or setup submenu covers the other manual points.
-    local boxShown = isBoxWheelShown() or M.isSetupWheelShown()
-    local pulse
-    for _, key in ipairs(pointKeys) do
-        local point = points[key]
-        if point.visible and point ~= focus and (not boxShown or key == "inspection") then
-            -- Targets pulse: the held tool's points, and the parts the removal mode can take.
-            if (serviceTool ~= nil or dismantleMode or M.drainHoseMode or manualPoints.isFastenerAction(point.key))
-                and pulse == nil then
-                pulse = getOutlinePulse()
+    if showDrain then
+        local boxShown = isBoxWheelShown() or M.isSetupWheelShown()
+        local activeRepair = wrench.repair and wrench.hasActiveRepair()
+        for _, key in ipairs(pointKeys) do
+            local p = points[key]
+            p.coveredAtReticle = false
+            if p.visible and (previewPoint == nil or p == previewPoint) and (not boxShown or key == "inspection") then
+                local x, y, depth = pointLook.project(nil, p.worldX, p.worldY, p.worldZ)
+                if x ~= nil then
+                    -- Open menus and ongoing repairs stay usable until they close.
+                    local active = (key == "inspection" and (boxShown or inspectionWheel.progress > 0))
+                        or (p.zone and ((wrench.component ~= nil and wrench.component.point == p)
+                            or (activeRepair and wrench.getActiveRepair(p) ~= nil)))
+                    pointLook.queueMarker(p, x, y, active and -1 or depth)
+                end
             end
-            drawMarker(point, pulse)
         end
     end
-    if focus ~= nil and focus == fluidInspection then
-        drawPreview(focus)
-    elseif focus ~= nil then
-        if (serviceTool ~= nil or dismantleMode or M.drainHoseMode or manualPoints.isFastenerAction(focus.key))
-            and pulse == nil then
-            pulse = getOutlinePulse()
+    local frontDepth
+    for i = #queue, 1, -1 do
+        local p = queue[i]
+        if pointLook.underReticle(p) then
+            if frontDepth == nil then frontDepth = p.drawDepth end
+            p.coveredAtReticle = p.drawDepth > frontDepth
         end
-        drawMarker(focus, pulse)
     end
+
+    local pulse
+    pointLook.lastMarker = #queue
+    for i = 1, #queue do
+        pointLook.nextMarker = i + 1
+        local p = queue[i]
+        if p == storeMarker then
+            drawStoreMarker()
+        else
+            local inputX, inputY = p.x, p.y
+            p.x, p.y = p.drawX, p.drawY
+            if p == previewPoint or (p == focus and p == fluidInspection) then
+                drawPreview(p)
+            else
+                if pulse == nil and (serviceTool ~= nil or dismantleMode or M.drainHoseMode
+                    or manualPoints.isFastenerAction(p.key)) then
+                    pulse = getOutlinePulse()
+                end
+                drawMarker(p, pulse)
+            end
+            p.x, p.y = inputX, inputY
+        end
+        queue[i] = nil
+    end
+    pointLook.nextMarker, pointLook.lastMarker = nil, nil
 end
 
 local function canDrawCrosshair(player)
@@ -5844,14 +6091,32 @@ local function canDrawCrosshair(player)
 end
 
 function M.draw()
+    local enabled = isHandsEnabled()
     -- ads_inspectionPoints draw on: world gizmos of every point, independent of the mode and of the held tool.
-    if ADS_ServicePoints ~= nil and ADS_ServicePoints.drawDebugPoints ~= nil then ADS_ServicePoints.drawDebugPoints() end
+    if enabled and ADS_ServicePoints ~= nil and ADS_ServicePoints.drawDebugPoints ~= nil then ADS_ServicePoints.drawDebugPoints() end
     local player = g_localPlayer
     if player == nil or g_gui:getIsGuiVisible() or player:getIsInVehicle() then
         M.skidFillerPulseStartedAt = nil
         return
     end
     local held = player:getHeldHandTool()
+    local showReticle
+    if enabled then
+        showReticle = pointLook.drawWorldPoints(player, held)
+    else
+        M.skidFillerPulseStartedAt = nil
+    end
+
+    if not canDrawCrosshair(player) then return end
+    if held == nil and showReticle and nativeHandsDraw ~= nil then
+        nativeHandsDraw(player.hands)
+    elseif held ~= nil and held.typeName ~= nil and held.typeName:find(modTypePrefix, 1, true) == 1 then
+        local spec = player.hands.spec_hands
+        if spec ~= nil and spec.crosshair ~= nil then spec.crosshair:render() end
+    end
+end
+
+function pointLook.drawWorldPoints(player, held)
     local showCase, showDrain, showStore = getVisiblePoints(player, held)
     if showCase or showDrain or showStore then drawPoints(showCase, showDrain, showStore) end
     M.drawSkidHolderPoints(player)
@@ -5878,20 +6143,14 @@ function M.draw()
         if source ~= nil then pickup.drawGreaseReload(source, title, notice, blocked, progress) end
     end
 
-    if not canDrawCrosshair(player) then return end
-    if held == nil and (showCase or showDrain or showStore or showPickup) and nativeHandsDraw ~= nil then
-        nativeHandsDraw(player.hands)
-    elseif held ~= nil and held.typeName ~= nil and held.typeName:find(modTypePrefix, 1, true) == 1 then
-        local spec = player.hands.spec_hands
-        if spec ~= nil and spec.crosshair ~= nil then spec.crosshair:render() end
-    end
+    return showCase or showDrain or showStore or showPickup
 end
 
 if nativeHandsDraw ~= nil then
     function HandToolHands:onDraw(...)
         local player = self:getCarryingPlayer()
         local hud = g_currentMission ~= nil and g_currentMission.hud or nil
-        if player ~= nil and player == g_localPlayer and canDrawCrosshair(player)
+        if player ~= nil and player == g_localPlayer and isHandsEnabled() and canDrawCrosshair(player)
             and hud ~= nil and hud.isVisible and not g_gui:getIsGuiVisible()
             and not player:getIsInVehicle() and player:getHeldHandTool() == nil then
             local showCase, showDrain, showStore = getVisiblePoints(player, nil)

@@ -1393,6 +1393,65 @@ do
         "unexpected forced mounting still cancels the separate running work order safely")
     assertEqual(originalSpec.components[pins].resource, 0.5, "a cancelled standalone job does not replace the part")
 
+    -- A combine order diagnoses the attached header's consumables and
+    -- components, then repairs them before finishing its combine operation.
+    dofile("scripts/core/ADS_Headers.lua")
+    local combine = makeVehicle({consumables = CLEAN_CONSUMABLES})
+    local cutter = makeLoader("vehicleHeader")
+    local cutterSpec = prepareLoader(cutter)
+    cutterSpec.implementCapabilities = {header = {kind = "auger", gearOilLiters = 8, workComponentId = "headerKnife"}}
+    cutterSpec.consumables = nil
+    ADS_Consumables.initializeImplementState(cutter)
+    local oil = ADS_Consumables.getConsumableState(cutter, "gearOil")
+    oil.level, oil.quality = 0.6, 0.65
+    cutter.getIsADSExcluded = function() return false end
+    cutter.getAttacherVehicle = function() return combine end
+    cutter.updateConditionLevel = combine.updateConditionLevel
+    cutter.replaceFluid = ADS_Consumables.replaceFluid
+    combine.spec_combine = {attachedCutters = {[cutter] = true}}
+    cutterSpec.components = {
+        headerKnife = {resource = 0.55, stress = 0.2, efficiency = 1, partType = AdvancedDamageSystem.PART_TYPES.OEM}
+    }
+    local getImplementComponents = ADS_Components.getApplicableComponents
+    ADS_Components.getApplicableComponents = function(vehicle)
+        if vehicle == cutter then return {ADS_Components.getComponentDefinition("headerKnife")} end
+        return getImplementComponents(vehicle)
+    end
+    local headerFailure = "HEADER_KNIFE_FAILURE"
+    cutter._breakdowns = {[headerFailure] = {componentId = "headerKnife", breakdownProgress = 0.55, isVisible = false}}
+    cutterSpec.activeBreakdowns = cutter._breakdowns
+    ADS_VehiclePerformance.ConditionRegistry[headerFailure] = {kind = "COMPONENT", componentId = "headerKnife"}
+
+    local diagnostic, cutterOrder = M.submitWorkOrder(combine, workshop, {inspectionDescriptor},
+        false, REPAIR.NONE, MAINTENANCE.NONE)
+    assertTrue(diagnostic, "combined diagnostic starts (" .. tostring(cutterOrder) .. ")")
+    assertEqual(cutterOrder.procedures[1].attachmentId, cutter.uniqueId, "diagnostic binds the attached cutter")
+    M.processWorkOrder(combine, cutterOrder.procedures[1].duration)
+    local cutterReport = M.getLastInspectionReport(cutter)
+    assertTrue(cutter._breakdowns[headerFailure].isVisible, "combined diagnostic reveals the cutter fault")
+    assertNear(cutterReport.items.consumables.gearOil.fields.level, 0.6, 0.001, "cutter report keeps its gear oil reading")
+    assertNear(cutterReport.items.components.headerKnife.fields.resource, 0.55, 0.001, "cutter report keeps its knife reading")
+    assertNil(M.getLastInspectionReport(combine).items.components.headerKnife,
+        "the combine does not inherit cutter readings")
+
+    local work = {
+        {type = PROCEDURES.REPAIR_COMPONENT, targetId = "headerKnife", attachmentId = cutter.uniqueId},
+        {type = PROCEDURES.REPLACE_FLUID, targetId = "gearOil", attachmentId = cutter.uniqueId},
+        {type = PROCEDURES.REPLACE_FLUID, targetId = "motorOil"}
+    }
+    local started, sharedOrder = M.submitWorkOrder(combine, workshop, work, false)
+    assertTrue(started, "combined repair and fluids start (" .. tostring(sharedOrder) .. ")")
+    M.processWorkOrder(combine, sharedOrder.procedures[1].duration)
+    assertNil(cutter._breakdowns[headerFailure], "combined repair clears the cutter fault")
+    M.processWorkOrder(combine, sharedOrder.procedures[1].duration)
+    assertTrue(oil.level >= 0.9, "combined replacement fills the cutter's own oil")
+    assertEqual(sharedOrder.procedures[1].attachmentId, nil, "only combine work remains")
+    assertTrue(M.getHeaderWorkOrder(cutter) == sharedOrder, "the running combine order still holds its serviced cutter")
+    M.processWorkOrder(combine, sharedOrder.totalDuration)
+    assertNil(M.getHeaderWorkOrder(cutter), "completion releases the cutter and combine")
+    ADS_VehiclePerformance.ConditionRegistry[headerFailure] = nil
+    ADS_Headers = nil
+
     ADS_Components.getApplicableComponents = getApplicableComponents
     ADS_VehiclePerformance.ConditionRegistry[failure] = nil
     AdvancedDamageSystemImplement = oldImplementSpecialization

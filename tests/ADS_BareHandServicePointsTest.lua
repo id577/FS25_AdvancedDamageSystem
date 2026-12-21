@@ -98,8 +98,8 @@ local markerDraws = 0
 local automaticIconDraws, manualIconDraws = 0, 0
 local rendered = {}
 local function findRendered(suffix)
-    for _, item in ipairs(rendered) do
-        if item.path:sub(-#suffix) == suffix then return item end
+    for index, item in ipairs(rendered) do
+        if item.path:sub(-#suffix) == suffix then return item, index end
     end
 end
 Overlay = {new = function(path)
@@ -926,7 +926,7 @@ ADS_Config.HUD.SHOW_SERVICE_POINTS = false
 ADS_ServicePointHud.delete()
 assert(ADS_ServicePointHud.getHandsEnabled() == false, "the next mission restores markers hidden")
 
--- Held fluid highlights one filler even with the bare-hands markers hidden.
+-- Hidden markers preserve direct pouring. Showing them again highlights only the matching filler.
 ADS_Workshop = {canUseServiceTools = function() return true end}
 ADS_Canisters = {
     isPartHandTool = function() return false end,
@@ -946,6 +946,10 @@ end
 ADS_ServicePointHud.update(player, canister, true, canister.fluid)
 assert(ADS_ServicePointHud.getPourTarget(canister) == vehicle, "aiming at the matching filler selects the vehicle")
 rendered = {}
+ADS_ServicePointHud.draw()
+assert(#rendered == 0, "hidden mode also hides held-tool markers")
+ADS_ServicePointHud.toggleHands()
+ADS_ServicePointHud.update(player, canister, true, canister.fluid)
 ADS_ServicePointHud.draw()
 assert(findRendered("consumables/motorOil.dds") and not findRendered("consumables/coolant.dds"),
     "only the fluid in the tool is highlighted")
@@ -1004,6 +1008,29 @@ do
     drawRatchet()
     assert(findRendered("consumables/motorOil.dds") and findRendered("consumables/coolant.dds"),
         "both framed drain plugs draw while selecting a long machine at its front")
+    do
+        local oil, coolant = findRendered("consumables/motorOil.dds"), findRendered("consumables/coolant.dds")
+        -- The camera turns after input and before the HUD pass.
+        screenOffset, rendered = 0.06, {}
+        hud.draw()
+        assert(math.abs(findRendered("consumables/motorOil.dds").x - oil.x - 0.06) < 1e-6
+            and math.abs(findRendered("consumables/coolant.dds").x - coolant.x - 0.06) < 1e-6,
+            "focused and nearby markers follow the draw camera together")
+        screenOffset, rendered = 1, {}
+        hud.draw()
+        assert(not findRendered("consumables/motorOil.dds"), "offscreen marker leaves no stale icon")
+        screenOffset = 0
+        local oldProject = project
+        project = function(x) return 0.5 + x * 0.01, 0.5, x == 0 and 0.7 or 0.2 end
+        rendered = {}
+        hud.draw()
+        local _, frontIndex = findRendered("consumables/coolant.dds")
+        local _, rearIndex = findRendered("consumables/motorOil.dds")
+        assert(frontIndex and rearIndex and frontIndex > rearIndex,
+            "both round markers draw, with the nearer one over the focused rear marker")
+        project = oldProject
+        hud.draw()
+    end
     assert(hud.getFocus() == vehicle, "the near plug is actionable")
     hud.startAction(player)
     assert(startCount == 1)
@@ -1277,6 +1304,23 @@ do
     hud.updatePickupPoints(player)
     rendered = {}
     hud.draw()
+    assert(#rendered == 0 and hud.getPickupFocus(player) == nil and scans == 0,
+        "hidden pickup points neither scan nor intercept clicks")
+    local oldSkid, oldBox = ADS_FieldServiceSkid, ADS_VehicleToolBox
+    local holderCalls = 0
+    ADS_FieldServiceSkid = {getHolderPoints = function()
+        holderCalls = holderCalls + 1
+        return {{x = aimedX, y = 0, z = 0, icon = "stationHolder.dds"}}
+    end}
+    hud.draw()
+    assert(hud.getSkidHolderPoints(player) == nil and holderCalls == 0 and #rendered == 0,
+        "hidden station holders skip drawing and targeting")
+    hud.toggleHands()
+    hud.updatePickupPoints(player)
+    ADS_VehicleToolBox = {getLockerDisplayMarker = function() end}
+    hud.draw()
+    assert(findRendered("stationHolder.dds"), "station holders return with pickup markers")
+    ADS_FieldServiceSkid, ADS_VehicleToolBox = oldSkid, oldBox
     assert(findRendered("badge_used_fluids.dds") and findRendered("airFilter.dds")
         and findRendered("battery.dds") and findRendered("greaseCartridge.dds"))
     assert(hud.getPickupFocus(player) == filters and scans == 1)
@@ -1567,6 +1611,74 @@ do
     hud.draw()
     assert(findRendered("radial/workshopOverview.dds"), "completed scan offers the View report button")
     assert(hud.getCaseChoice(player) == "ads_wrench_view_report", "View report pill is actionable")
+    do
+        local depth, shift, markerY = 0.3, 0, 0.5
+        local oldProject = project
+        project = function(x)
+            if x == 0.6 then return 0.5 + shift, markerY, depth end
+            if x == -0.6 then return 0.8, 0.8, 0.4 end
+            return 0.5, 0.586, 0.5
+        end
+        local oldClip, oldRender = setTextClipArea, renderText
+        local clip, reportClips
+        setTextClipArea = function(l, b, r, t)
+            clip = {l, b, r, t}
+        end
+        renderText = function(x, y, size, text)
+            if text == "ads_wrench_view_report" then
+                reportClips[#reportClips + 1] = clip or {0, 0, 1, 1}
+            end
+            oldRender(x, y, size, text)
+        end
+        local function checkOverlap(pointInFront, reportClickable)
+            reportClips = {}
+            step()
+            hud.updateCase(player)
+            rendered = {}
+            hud.draw()
+            local _, marker = findRendered(hud.getPointIconPath("implementJointLubrication"))
+            local _, report = findRendered("radial/workshopOverview.dds")
+            assert(marker and report and (marker > report) == pointInFront,
+                "both elements draw in camera depth order even on partial overlap")
+            assert((hud.getCaseChoice(player) == "ads_wrench_view_report") == reportClickable,
+                "only the part behind the nearer marker stops accepting clicks")
+            assert(#reportClips > 0, "the exposed part of the caption stays visible")
+            if pointInFront then
+                local left, right = false, false
+                for _, area in ipairs(reportClips) do
+                    local dx = math.max(area[1] - 0.5 - shift, 0.5 + shift - area[3], 0) * g_screenAspectRatio
+                    local dy = math.max(area[2] - markerY, markerY - area[4], 0)
+                    assert(dx * dx + dy * dy >= (0.039 * 0.5)^2 - 1e-8, "clip stays outside the whole marker")
+                    if area[2] <= 0.5 and area[4] > 0.5 then
+                        assert(area[3] < 0.5 + shift or area[1] > 0.5 + shift,
+                            "report text must never paint over the nearer glyph")
+                        left = left or area[3] < 0.5 + shift
+                        right = right or area[1] > 0.5 + shift
+                    end
+                end
+                if shift == 0 then assert(left and right, "caption survives on both sides of the marker") end
+                assert(clip and clip[1] == 0 and clip[2] == 0 and clip[3] == 1 and clip[4] == 1,
+                    "restore the full text clip for the following HUD elements")
+            else
+                assert(#reportClips == 1 and reportClips[1][1] == 0 and reportClips[1][3] == 1,
+                    "a nearer button draws its full caption in one call")
+            end
+        end
+        checkOverlap(true, false)
+        markerY = 0.489 -- lower than the caption, as on the service van
+        checkOverlap(true, false)
+        markerY = 0.5
+        shift = 0.04 -- intersects the end of the pill, away from its centre
+        checkOverlap(true, true)
+        depth = 0.7
+        checkOverlap(false, true)
+        shift = 0
+        checkOverlap(false, true)
+        shift = 0.25
+        checkOverlap(false, true)
+        setTextClipArea, renderText = oldClip, oldRender
+        project = oldProject
+    end
     hud.selectCaseChoice(player)
     assert(implementReports == 5 and completed == 2, "View report opens the cached report without rescanning")
     ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = false
@@ -1631,7 +1743,7 @@ do
     hud.selectCaseChoice(player)
     assert(implementReports == 7 and completed == 4, "opening zero-point View report submits the inspection")
 
-    -- The wrench can keep the standard pre-shift points active with bare-hand markers hidden.
+    -- Hidden wheels must not intercept clicks. Re-enabling restores wrench inspection.
     ADS_ServicePoints.getLubricationPointOffset = getLubricationPointOffset
     ADS_ServicePoints.getImplementFastenersOffset = getFastenersOffset
     ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
@@ -1639,6 +1751,10 @@ do
     local impactWrench = {}
     ADS_PlayerWorkshop.isImpactWrench = function(tool) return tool == impactWrench end
     player.currentHandTool = impactWrench
+    hud.toggleHands()
+    step()
+    hud.updateCase(player)
+    assert(hud.getFocus() == nil and hud.getCaseChoice(player) == nil)
     hud.toggleHands()
     hud.clear()
     openWheel()
@@ -1750,5 +1866,41 @@ do
     step(); step()
     assert(hud.getFocus() == nil and not hud.startPreShiftAutoInspect(vehicle, player),
         "mounting a loader removes its standalone wheel and inspection")
+end
+-- Shared pre-shift inspection caches the selected header by identity.
+do
+    local hud = ADS_ServicePointHud
+    local combine = {spec_AdvancedDamageSystem = {}, getIsMotorStarted = function() return false end}
+    local function makeHeader()
+        return {spec_AdvancedDamageSystemImplement = {implementCapabilities = {header = {kind = "auger"}}}}
+    end
+    local header, spare = makeHeader(), makeHeader()
+    local attached = header
+    ADS_Headers = {getProfile = function(target) return target.spec_AdvancedDamageSystemImplement ~= nil end}
+    ADS_Maintenance.getWorkshopHeader = function(target) if target == combine then return attached end end
+    ADS_ServicePoints.getInspectionFluidOffset = function(target, key)
+        if target == attached and key == "gearOil" then return {0, 0, 0} end
+    end
+    ADS_ServicePoints.getInspectionPointOffset = function(target, key)
+        if target == attached and (key == "hydraulicOilFilter" or key == "implementBearingLubrication"
+            or key == "implementFasteners") then return {0, 0, 0} end
+    end
+    ADS_InspectionDialog.getVisualFindings = function(target)
+        return target == attached and {{componentId = "headerKnife"}} or {}
+    end
+    ADS_InspectionDialog.getInspectionPointCondition = function() return "visible" end
+    ADS_InspectionDialog.getInspectionPointDetails = function() return nil end
+    ADS_InspectionDialog.getFindingCondition = function() return "finding" end
+    ADS_Utils.getVehicleNameBadge = function() return {text = "Test header"} end
+    ADS_PreShiftInspectionEvent = nil
+    ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED = true
+    assert(hud.getRemainingPreShiftPointCount(combine) == 5,
+        "head fluids, filter, grease, fasteners and finding add five timed checks")
+    hud.revealManualPoints(combine)
+    assert(hud.getRemainingPreShiftPointCount(combine) == 0, "combined checks are cached")
+    attached = spare
+    assert(hud.getRemainingPreShiftPointCount(combine) == 5, "a different cutter never inherits the cached readings")
+    attached = nil
+    assert(hud.getRemainingPreShiftPointCount(combine) == 0, "detaching removes all cutter checks")
 end
 print("ADS bare-hand points: marker rendering, focus, toggle and contextual help transitions passed")

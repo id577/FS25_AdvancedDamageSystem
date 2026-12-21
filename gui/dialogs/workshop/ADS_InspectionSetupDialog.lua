@@ -252,13 +252,15 @@ end
 
 -- The follow-up work is decided by the inspection result, so the confirmation
 -- can only quote the work that is already known before the inspection runs.
-local function getFollowUpEstimate(self, inspectionLevel)
+local function getFollowUpEstimate(self, inspectionLevel, attachmentId)
     return ADS_Maintenance.getInspectionFollowUpQuotes(
         self.vehicle,
         toFollowUpLevel(self.repairFollowupState),
         toFollowUpLevel(self.maintenanceFollowupState),
         self.workshopType,
-        inspectionLevel
+        inspectionLevel,
+        nil,
+        attachmentId
     )
 end
 
@@ -345,7 +347,7 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
         -- so the estimate only sums the follow-up procedure quotes.
         local followUpPrice = 0
         local followUpHours = 0
-        for _, followUpQuote in ipairs(getFollowUpEstimate(self, definition.level)) do
+        for _, followUpQuote in ipairs(getFollowUpEstimate(self, definition.level, quote.procedure.attachmentId)) do
             followUpPrice = followUpPrice + math.max(tonumber(followUpQuote.price) or 0, 0)
             followUpHours = followUpHours + math.max(tonumber(followUpQuote.workHours)
                 or ((tonumber(followUpQuote.duration) or 0) / 3600000), 0)
@@ -389,14 +391,12 @@ function ADS_InspectionSetupDialog:onClickStart()
     if self.vehicle == nil or definition == nil then
         return
     end
-    if not getInspectionQuote(self, definition).allowed then
+    local quote = getInspectionQuote(self, definition)
+    if not quote.allowed then
         self:updateContent()
         return
     end
-    local descriptors = {{
-        type = ADS_Maintenance.PROCEDURE_TYPES.INSPECTION,
-        inspectionLevel = definition.level
-    }}
+    local descriptors = {quote.procedure}
     local repairLevel = toFollowUpLevel(self.repairFollowupState)
     local supportsPackages = ADS_Maintenance == nil
         or ADS_Maintenance.supportsServicePackages == nil

@@ -58,23 +58,28 @@
             <state lightTypes="0"/>
             <state lightTypes="0 3"/>
             <state lightTypes="0 1"/>
+            <state lightTypes="0 2"/>
         </states>
         <realLights>
             <low>
                 <reverseLight node="reverseLightBasic" hasShadows="false"/>
-                <light node="dailyFrontLightLeftBasic" lightTypes="0" hasShadows="false" excludedLightTypes="3"/>
-                <light node="dailyFrontLightRightBasic" lightTypes="0" hasShadows="false" excludedLightTypes="3"/>
+                <light node="dailyFrontLightLeftBasic" lightTypes="0" hasShadows="false"/>
+                <light node="dailyFrontLightRightBasic" lightTypes="0" hasShadows="false"/>
                 <light node="dailyHighBeamLeftBasic" lightTypes="3" hasShadows="false"/>
                 <light node="dailyHighBeamRightBasic" lightTypes="3" hasShadows="false"/>
+                <light node="fogLeftBasic" lightTypes="2" hasShadows="false"/>
+                <light node="fogRightBasic" lightTypes="2" hasShadows="false"/>
             </low>
             <high>
                 <brakeLight node="brakeLightLeft"/>
                 <brakeLight node="brakeLightRight"/>
                 <reverseLight node="reverseLight"/>
-                <light node="dailyFrontLightLeftFull" lightTypes="0" hasShadows="false" excludedLightTypes="3" iesProfile="$data/shared/ies/frontLight.ies"/>
-                <light node="dailyFrontLightRightFull" lightTypes="0" hasShadows="false" excludedLightTypes="3" iesProfile="$data/shared/ies/frontLight.ies"/>
+                <light node="dailyFrontLightLeftFull" lightTypes="0" hasShadows="false" iesProfile="$data/shared/ies/frontLight.ies"/>
+                <light node="dailyFrontLightRightFull" lightTypes="0" hasShadows="false" iesProfile="$data/shared/ies/frontLight.ies"/>
                 <light node="dailyHighBeamLeftFull" lightTypes="3" hasShadows="false" iesProfile="$data/shared/ies/highBeam.ies"/>
                 <light node="dailyHighBeamRightFull" lightTypes="3" hasShadows="false" iesProfile="$data/shared/ies/highBeam.ies"/>
+                <light node="fogLeftFull" lightTypes="2" hasShadows="false"/>
+                <light node="fogRightFull" lightTypes="2" hasShadows="false"/>
             </high>
         </realLights>
         <sounds>
@@ -84,8 +89,9 @@
         <defaultLights>
             <defaultLight node="taskStrip" toggleVisibility="true" lightTypes="1"/>
             <defaultLight node="taskFront" toggleVisibility="true" lightTypes="1"/>
-            <defaultLight node="lowBeamOptics" lightTypes="0" intensity="10" excludedLightTypes="3"/>
+            <defaultLight node="lowBeamOptics" lightTypes="0" intensity="10"/>
             <defaultLight node="highBeamOptics" lightTypes="3" intensity="12"/>
+            <defaultLight node="fogOptics" lightTypes="2" intensity="7"/>
             <defaultLight node="roofClearance" lightTypes="0 1 3" intensity="4.5" uvSlotIndex="2"/>
             <defaultLight node="markers" lightTypes="0 1 3" intensity="3.2"/>
             <defaultLight node="tagLights" lightTypes="0 1 3" intensity="2.4"/>
@@ -553,6 +559,11 @@
         <i3dMapping id="dailyHighBeamLeftFull" node="0&gt;2|9"/>
         <i3dMapping id="dailyHighBeamRightFull" node="0&gt;2|10"/>
         <i3dMapping id="lowBeamOptics" node="0&gt;6|53"/>
+        <i3dMapping id="fogOptics" node="0&gt;15"/>
+        <i3dMapping id="fogLeftBasic" node="0&gt;2|12"/>
+        <i3dMapping id="fogRightBasic" node="0&gt;2|13"/>
+        <i3dMapping id="fogLeftFull" node="0&gt;2|14"/>
+        <i3dMapping id="fogRightFull" node="0&gt;2|15"/>
         <i3dMapping id="highBeamOptics" node="0&gt;6|40"/>
         <i3dMapping id="roofClearance" node="0&gt;6|63"/>
         <i3dMapping id="markers" node="0&gt;6|54"/>

@@ -602,7 +602,9 @@ tractor.spec_AdvancedDamageSystem = {}
 ADS_Canisters.FEEDBACK = {}
 ADS_Canisters.getPourPointBlockReason = function() return nil end
 ADS_Canisters.getPourAccessBlockReason = function() return nil end
+ADS_Canisters.isPourTargetEngineRunning = function() return false end
 ADS_Consumables = {getConsumableState = function() return {} end,
+    getFluidServiceKey = function(_, key) return key end,
     getFluidRoomLiters = function() return 10, 20, 0.5 end}
 local used = 0
 ADS_Canisters.pourIntoVehicle = function(_, supply, index, fillType, target, amount, materialLiters)

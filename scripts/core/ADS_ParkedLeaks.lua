@@ -5,7 +5,8 @@
 -- off. The server uses the game clock, debits the affected fluid and adds it
 -- to the stain on the ground. Parking time, pending drops and the residual
 -- oil from pressure-fed parts live with the vehicle. Only fluid levels and
--- the resulting stains need to be sent to clients.
+-- the resulting stains need to be sent to clients. Header gearboxes and
+-- self-contained hydraulic branches debit their own reservoirs.
 
 ADS_ParkedLeaks = ADS_ParkedLeaks or {}
 local M = ADS_ParkedLeaks
@@ -32,9 +33,13 @@ local function isPressurizedByEngine(vehicle, spec, isImplement)
     if not isImplement then
         return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
     end
-    local root = (spec.hitchContext ~= nil and spec.hitchContext.rootVehicle)
-        or (vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle())
-        or nil
+    local root
+    if ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+        root = ADS_Headers.getCombine(vehicle)
+    else
+        root = (spec.hitchContext ~= nil and spec.hitchContext.rootVehicle)
+            or (vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle())
+    end
     return root ~= nil and root ~= vehicle
         and root.getIsMotorStarted ~= nil and root:getIsMotorStarted()
 end
@@ -47,7 +52,7 @@ local function getPlacement(vehicle, definition, fluid, isImplement)
         or (not isImplement and ADS_ServicePoints.getDrainOutletOffset ~= nil
             and ADS_ServicePoints.getDrainOutletOffset(vehicle, fluid))
     local x, y, z
-    if offset ~= nil then x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, offset) end
+    if offset then x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, offset) end
     if x == nil then
         x, y, z = getWorldTranslation(vehicle.rootNode)
         y = y + getConfig().FALLBACK_HEIGHT_METERS
@@ -60,19 +65,21 @@ end
 local function updateLeak(vehicle, leak, definition, progress, hours, config, isImplement)
     leak.parkedHours = leak.parkedHours + hours
     local fluid = definition.fluid or (not isImplement and ADS_Consumables.getHydraulicOilKey(vehicle)) or "hydraulicOil"
+    local hasOwnSupply = not isImplement or fluid == "gearOil"
+        or ADS_Consumables.headerUsesOwnHydraulicCircuit ~= nil
+            and ADS_Consumables.headerUsesOwnHydraulicCircuit(vehicle, definition.componentId)
+    local residual
+    if not hasOwnSupply or not isImplement then residual = definition.residualLiters end
     local available, capacity, level
-    if isImplement then
-        if definition.residualLiters == nil then
-            leak.pendingLiters = 0
-            return
-        end
-        available = math.max(definition.residualLiters - leak.releasedLiters, 0)
-    else
+    if hasOwnSupply then
+        local _
         _, capacity, level = ADS_Consumables.getFluidRoomLiters(vehicle, fluid)
         available = capacity * level
-        if definition.residualLiters ~= nil then
-            available = math.min(available, definition.residualLiters - leak.releasedLiters)
+        if residual ~= nil then
+            available = math.min(available, residual - leak.releasedLiters)
         end
+    else
+        available = math.max((residual or 0) - leak.releasedLiters, 0)
     end
     if available <= 0 then
         leak.pendingLiters = 0
@@ -94,14 +101,15 @@ local function updateLeak(vehicle, leak, definition, progress, hours, config, is
     -- Passive loss leaves the fluid's quality, service history and manual
     -- drain state alone. A capped source retains its used volume if towed.
     local liters = leak.pendingLiters
-    if isImplement then
+    if not hasOwnSupply then
         ADS_Puddles.addLeakServer(fluid, placement, liters)
         leak.pendingLiters = 0
         leak.releasedLiters = leak.releasedLiters + liters
     elseif ADS_Consumables.setFluidLevel(vehicle, fluid, math.max(level - liters / capacity, 0)) then
         ADS_Puddles.addLeakServer(fluid, placement, liters)
         leak.pendingLiters = 0
-        if definition.residualLiters ~= nil then leak.releasedLiters = leak.releasedLiters + liters end
+        if residual ~= nil then leak.releasedLiters = leak.releasedLiters + liters end
+        if isImplement then ADS_Consumables.markImplementDirty(vehicle) end
     end
 end
 
@@ -153,7 +161,9 @@ function M.updateServer(vehicle)
         local failure = failures[definition.failure]
         local progress = failure ~= nil and (tonumber(failure.breakdownProgress) or 0) or -1
         local leak = state.sources[definition.failure]
-        if progress < definition.startProgress then
+        local hasReservoir = failure == nil or definition.fluid ~= "gearOil"
+            or ADS_Consumables.isConsumableApplicable(vehicle, "gearOil")
+        if not hasReservoir or progress < definition.startProgress then
             state.sources[definition.failure] = nil
         elseif leak == nil then
             -- A new fault starts at discovery, including when added to an already parked machine.

@@ -1,0 +1,307 @@
+-- ADS_Headers
+-- Native cutter/harvester association, harvesting interlocks and recoverable
+-- misses outside the combine's wheel tracks where possible. Only the native
+-- cutter mutates the field and credits harvested mass.
+
+ADS_Headers = ADS_Headers or {}
+local M = ADS_Headers
+
+function M.getProfile(header)
+    local spec = header ~= nil and header.spec_AdvancedDamageSystemImplement
+    if not spec or spec.isExcludedByPlayer or header.isDeleted then return nil end
+    return spec.implementCapabilities and spec.implementCapabilities.header
+end
+
+function M.getCombine(header)
+    if M.getProfile(header) == nil or header.getAttacherVehicle == nil then return nil end
+    local host = header:getAttacherVehicle()
+    if host == nil or host.spec_combine == nil or host.isDeleted then return nil end
+    -- Do not use getRootVehicle. A trailer can itself be hitched to the combine.
+    local cutters = host.spec_combine.attachedCutters
+    if cutters ~= nil and cutters[header] == nil then return nil end
+    if host.getIsADSExcluded ~= nil and host:getIsADSExcluded() then return nil end
+    return host
+end
+
+function M.getAttachedHeader(combine)
+    local spec = combine ~= nil and combine.spec_combine
+    if not spec or spec.attachedCutters == nil then return nil end
+    for cutter in pairs(spec.attachedCutters) do
+        if cutter ~= combine and M.getCombine(cutter) == combine then return cutter end
+    end
+    return nil
+end
+
+function M.transportLimit(header, combine)
+    local effect = ADS_VehiclePerformance.resolveEffect(header, "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER")
+    if effect == nil or effect.value >= 0 then return nil end
+    local motor = combine.getMotor ~= nil and combine:getMotor()
+    if not motor or motor.getMaximumForwardSpeed == nil then return nil end
+    local speed = motor:getMaximumForwardSpeed()
+    if speed > 0 then return speed * 3.6 * (1 + effect.value) end
+end
+
+local function missing(components, id)
+    return components[id] ~= nil and components[id].installed == false
+end
+
+-- Only the lines powering a continuous drive can stop harvesting outright.
+-- On a mixed head a failed draper line leaves reel adjustment available.
+function M.hasPoweredLines(profile)
+    if profile.hydraulicLinesUseOwnCircuit then return profile.hasOwnHydraulicDrive == true end
+    return profile.hasHydraulicDrive == true
+end
+
+function M.getDriveModifier(header, profile)
+    if not M.hasPoweredLines(profile) then return 0 end
+    local spec = header.spec_AdvancedDamageSystemImplement
+    if spec.components and missing(spec.components, "implementHydraulicHoses") then return -1 end
+    local vp = ADS_VehiclePerformance
+    if vp.resolveEffect(header, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER") == nil then return 0 end
+    return vp.resolveEffectForComponent(header, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "implementHydraulicHoses")
+end
+
+function M.isBlocked(header, profile)
+    if profile == nil then return false end
+    local components = header.spec_AdvancedDamageSystemImplement.components
+    if components ~= nil and (missing(components, "headerDrive") or missing(components, "headerFeed")
+        or missing(components, profile.workComponentId) or missing(components, "implementFrame")) then
+        return true
+    end
+    local stop = ADS_VehiclePerformance.resolveEffect(header, "HEADER_STOP")
+    return (stop ~= nil and stop.value > 0) or M.getDriveModifier(header, profile) <= -1
+end
+
+local function hasBeltMonitor(combine, profile)
+    if combine == nil or not profile.beltMonitor then return false end
+    local path = (combine.configFileName or ""):lower():gsub("\\", "/")
+    return (path:match("data/vehicles/claas/lexion6900/lexion6900%.xml$")
+        or path:match("data/vehicles/claas/lexion8900/lexion8900%.xml$")) ~= nil
+end
+
+function M.getBlockWarning(header)
+    local profile = M.getProfile(header)
+    if not M.isBlocked(header, profile) then return nil end
+    local combine = M.getCombine(header)
+    if hasBeltMonitor(combine, profile) then
+        local failures = header.spec_AdvancedDamageSystemImplement.activeBreakdowns
+        local feed = failures and failures.HEADER_FEED_FAILURE
+        if feed ~= nil and feed.breakdownProgress >= 1 then
+            return g_i18n:getText("ads_header_belt_stopped")
+        end
+    end
+    return g_i18n:getText("ads_header_work_blocked")
+end
+
+-- Remember a recent command locally so the warning survives the server's
+-- turn-off event arriving in the same update as the terminal fault.
+function M.getWorkingWarning(header, combine)
+    if M.getCombine(header) ~= combine then return nil end
+    local spec = header.spec_AdvancedDamageSystemImplement
+    local time = g_currentMission.time
+    if combine.getIsTurnedOn ~= nil and combine:getIsTurnedOn() then
+        spec.headerLastCommandTime = time
+    end
+    if spec.headerLastCommandTime ~= nil and time - spec.headerLastCommandTime < 1000 then
+        return M.getBlockWarning(header)
+    end
+end
+
+local function stopMechanism(vehicle)
+    if vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() and vehicle.setIsTurnedOn ~= nil then
+        vehicle:setIsTurnedOn(false)
+    end
+end
+
+-- Called on the server's existing implement timer. A road delivery must remain
+-- possible even when the working mechanism is seized.
+function M.stopBlockedWork(header)
+    local profile = M.getProfile(header)
+    if not M.isBlocked(header, profile) then return end
+    local host = M.getCombine(header)
+    if host == nil then return end
+    stopMechanism(host)
+    stopMechanism(header)
+end
+
+function M.isHarvestJob(header)
+    local host = M.getCombine(header)
+    if host == nil then return false end
+    local ad = host.ad and host.ad.stateModule
+    if ad and ad.isActive ~= nil and ad:isActive() then return false end
+    return (host.getIsFieldWorkActive ~= nil and host:getIsFieldWorkActive())
+        or (host.getIsCpFieldWorkActive ~= nil and host:getIsCpFieldWorkActive())
+        or (host.getIsAIActive ~= nil and host:getIsAIActive()
+            and host.getIsTurnedOn ~= nil and host:getIsTurnedOn())
+end
+
+-- Project the same tyre footprints FS25 uses for foliage destruction onto
+-- the cutter's start-to-width axis, including duals and the rear axle.
+local function addTrack(tracks, root, start, span, node, width)
+    if node == nil or node == 0 or width == nil or width <= 0 then return end
+    local x = localToLocal(node, root, 0, 0, 0)
+    local center = (x - start) / span
+    local radius = width * 0.5 / math.abs(span)
+    if center + radius > 0 and center - radius < 1 then
+        tracks[#tracks + 1] = {first = math.max(0, center - radius), last = math.min(1, center + radius)}
+    end
+end
+
+local function trackOrder(a, b)
+    return a.first < b.first
+end
+
+local function findStripCenter(combine, area, rows)
+    local root = combine.rootNode
+    local wheels = combine.spec_wheels and combine.spec_wheels.wheels
+    if root == nil or root == 0 or wheels == nil or localToLocal == nil then return 0.5 end
+    local start = localToLocal(area.start, root, 0, 0, 0)
+    local span = localToLocal(area.width, root, 0, 0, 0) - start
+    if math.abs(span) < 0.001 then return 0.5 end
+
+    local tracks = {}
+    for _, wheel in ipairs(wheels) do
+        local nodes = wheel.destruction and wheel.destruction.destructionNodes
+        if nodes ~= nil and #nodes > 0 then
+            for _, footprint in ipairs(nodes) do
+                addTrack(tracks, root, start, span, footprint.node, footprint.width)
+            end
+        elseif wheel.physics ~= nil then
+            addTrack(tracks, root, start, span, wheel.driveNode, wheel.physics.width)
+        end
+    end
+    table.sort(tracks, trackOrder)
+    -- Place the fault in the widest clear lane so it can grow in place.
+    -- Prefer complete rows on corn heads, then the widest physical gap.
+    local first, bestWidth, bestRows, center = 0, 0, 0, 0.5
+    for i = 1, #tracks + 1 do
+        local track = tracks[i]
+        local last = track and track.first or 1
+        if last > first then
+            local a, b = first, last
+            local count = 0
+            if rows ~= nil then
+                local from, to = math.ceil(first * rows), math.floor(last * rows)
+                if to > from then
+                    count, a, b = to - from, from / rows, to / rows
+                end
+            end
+            if count > bestRows or (count == bestRows and last - first > bestWidth + 0.0001) then
+                bestWidth, bestRows, center = last - first, count, (a + b) * 0.5
+            end
+        end
+        if track ~= nil then first = math.max(first, track.last) end
+    end
+    return center
+end
+
+-- Cache only on the first actual miss per work area. Steering and suspension
+-- movement must not move a broken knife along the bar during a pass.
+local function getStripCenter(spec, combine, area, rows)
+    if spec == nil then return 0.5 end
+    local centers = spec.headerStripCenters
+    if centers == nil or centers.root ~= combine.rootNode then
+        centers = {root = combine.rootNode}
+        spec.headerStripCenters = centers
+    end
+    if centers[area.start] == nil then
+        centers[area.start] = findStripCenter(combine, area, rows)
+    end
+    return centers[area.start]
+end
+
+-- Return the uncut interval and the last usable fraction after frame deformation.
+function M.getCutWindow(profile, edge, progress, time, spec, combine, area)
+    local cfg = ADS_Config.COMPONENTS.HEADER
+    local last = math.clamp(1 - edge, 0, 1)
+    if progress == nil then return last, last, last end
+    local intermittent = profile.kind == "pickup" or profile.kind == "poplar"
+    if intermittent or progress < cfg.STRIP_THRESHOLD then
+        -- Hold frequency steady between severity steps. Tiny changes to the
+        -- divisor would otherwise scramble the phase on high-hour machines.
+        local stage = math.floor(progress * 20) / 20
+        local period = cfg.SKIP_PERIOD_MAX_MS + stage * (cfg.SKIP_PERIOD_MIN_MS - cfg.SKIP_PERIOD_MAX_MS)
+        local duration = cfg.SKIP_DURATION_MIN_MS + progress * (cfg.SKIP_DURATION_MAX_MS - cfg.SKIP_DURATION_MIN_MS)
+        if time % period >= duration then return last, last, last end
+        if intermittent then return 0, last, last end
+    end
+    local t = math.max(0, progress - cfg.STRIP_THRESHOLD) / (1 - cfg.STRIP_THRESHOLD)
+    local width = cfg.STRIP_WIDTH_MIN + t * (cfg.STRIP_WIDTH_MAX - cfg.STRIP_WIDTH_MIN)
+    local rows = profile.kind == "corn" and math.max(1, profile.rows or 8) or nil
+    local center = getStripCenter(spec, combine, area, rows)
+    local left = math.clamp(center - width * 0.5, 0, 1 - width)
+    if rows ~= nil then
+        local count = math.min(rows, 1 + math.floor(t * math.max(1, rows * 0.4)))
+        left = math.clamp(math.floor(center * rows - count * 0.5 + 0.5), 0, rows - count) / rows
+        width = count / rows
+    end
+    return math.min(left, last), math.min(left + width, last), last
+end
+
+-- Some corn heads paint residue through a separate work area looked up by
+-- index inside Cutter. Clip it to the same rows for the native call only.
+local function cutSegment(header, superFunc, area, dt, first, last, ...)
+    local proxy = AdvancedDamageSystemImplement.headerSegment(header, area, first, last)
+    if proxy == nil then return nil end
+    local index = area.chopperAreaIndex
+    local areas = header.spec_workArea and header.spec_workArea.workAreas
+    local chopper = areas and areas[index]
+    if chopper == nil then return superFunc(header, proxy, dt, ...) end
+    local clipped = AdvancedDamageSystemImplement.headerSegment(header, chopper, first, last, true)
+    if clipped == nil then return nil end
+    areas[index] = clipped
+    local ok, amount, total = pcall(superFunc, header, proxy, dt, ...)
+    areas[index] = chopper
+    if not ok then error(amount, 0) end
+    return amount, total
+end
+
+local function cut(header, superFunc, area, dt, left, right, last, ...)
+    if last <= 0 or (left <= 0 and right >= last) then return 0, 0 end
+    if last == 1 and left == right then return superFunc(header, area, dt, ...) end
+    local a, total = cutSegment(header, superFunc, area, dt, left > 0 and 0 or right, left > 0 and left or last, ...)
+    if a == nil then return superFunc(header, area, dt, ...) end
+    if left <= 0 or right >= last then return a, total end
+    -- FS25 converts the entire accumulated area with one fruit type. Never
+    -- let the second half select a different crop on a field boundary.
+    local params = header.spec_cutter.workAreaParameters
+    local fruits = params.fruitTypeIndicesToUse
+    if params.lastFruitType ~= nil and fruits ~= nil and #fruits > 1 then
+        local spec = header.spec_AdvancedDamageSystemImplement
+        spec.headerSegmentFruits = spec.headerSegmentFruits or {}
+        spec.headerSegmentFruits[1] = params.lastFruitType
+        params.fruitTypeIndicesToUse = spec.headerSegmentFruits
+    end
+    local ok, b, other = pcall(cutSegment, header, superFunc, area, dt, right, last, ...)
+    params.fruitTypeIndicesToUse = fruits
+    if not ok then error(b, 0) end
+    if b == nil then return a, total end
+    -- Cutter returns cumulative lastArea, but totalArea is local to each call.
+    return params.lastArea or (a + b), total + other
+end
+
+function M.processArea(header, superFunc, area, dt, ...)
+    local profile = M.getProfile(header)
+    local combine = profile and M.getCombine(header)
+    if combine == nil then return superFunc(header, area, dt, ...) end
+    if M.isBlocked(header, profile) then return 0, 0 end
+    local spec = header.spec_AdvancedDamageSystemImplement
+    local params = header.spec_cutter.workAreaParameters
+    local before = params.lastArea or 0
+    local liters = params.lastLiters or 0
+    local left, right, last = 1, 1, 1
+    if ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED ~= false then
+        local frame = ADS_VehiclePerformance.resolveEffect(header, "IMPLEMENT_WORK_AREA_SKIP")
+        local damage = ADS_VehiclePerformance.resolveEffect(header, "HEADER_WORK_FAILURE")
+        if frame ~= nil or damage ~= nil then
+            left, right, last = M.getCutWindow(profile, frame and frame.value or 0,
+                damage and damage.value, header.operatingTime or g_currentMission.time, spec, combine, area)
+        end
+    end
+    local a, total = cut(header, superFunc, area, dt, left, right, last, ...)
+    if header.isServer and ((params.lastArea or 0) > before or (params.lastLiters or 0) > liters) then
+        spec.headerLastHarvestTime = g_currentMission.time
+        spec.headerLastHarvestLoad = math.clamp(header.getCutterLoad ~= nil and header:getCutterLoad() or 1, 0, 1)
+    end
+    return a, total
+end

@@ -16,6 +16,9 @@ local STANDALONE_BREAKDOWNS = {
 }
 
 local NAMED_COMPONENT_FAILURES = {
+    HEADER_DRIVE_FAILURE = true, HEADER_KNIFE_FAILURE = true, HEADER_CORN_FAILURE = true,
+    HEADER_DISCS_FAILURE = true, HEADER_BAR_FAILURE = true, HEADER_SAWS_FAILURE = true,
+    HEADER_PICKUP_FAILURE = true, HEADER_FEED_FAILURE = true,
     COTTON_PICKING_INTERNAL_FAILURE = true,
     COTTON_MODULE_HANDLING_UNIT_FAILURE = true,
     COTTON_MODULE_UNLOADING_MECHANISM_FAILURE = true,
@@ -167,6 +170,11 @@ function M.effectTicks(vehicle, row)
     for _, effect in ipairs(effects or {}) do
         if effect.id ~= "EMPTY_EFFECT" and ADS_VehiclePerformance.isEntryApplicable(vehicle, effect) then
             local threshold = effectThreshold(effect)
+            if effect.id == "HEADER_WORK_FAILURE" and row.id ~= "HEADER_SAWS_FAILURE"
+                and row.id ~= "HEADER_PICKUP_FAILURE" then
+                local strip = ADS_Config.COMPONENTS.HEADER.STRIP_THRESHOLD
+                ticks[#ticks + 1], seen[strip] = strip, true
+            end
             if threshold <= 1 and not seen[threshold] then
                 -- Wear grows as resource falls. Fault progress grows to the right.
                 ticks[#ticks + 1] = wear and 1 - threshold or threshold

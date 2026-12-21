@@ -541,17 +541,25 @@ function M.setWorkshopVehicles(screenInstance, superFunc, vehicles)
         local servicedThroughTractor = ADS_ImplementState.isSupportedFrontLoader(vehicle)
             and vehicle.getAttacherVehicle ~= nil
             and ADS_Maintenance.getWorkshopFrontLoader(vehicle:getAttacherVehicle()) == vehicle
-        if not servicedThroughTractor then
+        local servicedThroughCombine = ADS_Maintenance.getWorkshopHeader ~= nil
+            and vehicle.getAttacherVehicle ~= nil
+            and ADS_Maintenance.getWorkshopHeader(vehicle:getAttacherVehicle()) == vehicle
+        if not servicedThroughTractor and not servicedThroughCombine then
             visible[#visible + 1] = vehicle
         end
     end
     return superFunc(screenInstance, visible)
 end
 
+local function hasAttachedWorkOrder(object)
+    return ADS_Maintenance.getFrontLoaderWorkOrder(object) ~= nil
+        or (ADS_Maintenance.getHeaderWorkOrder ~= nil and ADS_Maintenance.getHeaderWorkOrder(object) ~= nil)
+end
+
 -- Attach requests reach this function directly on the server, without running
 -- the client's isAttachAllowed check. Savegame restoration uses attachImplement.
 function M.attachImplementFromInfo(vehicle, superFunc, info)
-    if vehicle.isServer and info ~= nil and ADS_Maintenance.getFrontLoaderWorkOrder(info.attachable) ~= nil then
+    if vehicle.isServer and info ~= nil and hasAttachedWorkOrder(info.attachable) then
         return false
     end
     return superFunc(vehicle, info)
@@ -559,7 +567,7 @@ end
 
 -- Reject a stale detach request before the native event starts or relays the animation.
 function M.onStartDetachEvent(event, superFunc, connection)
-    if not connection:getIsServer() and ADS_Maintenance.getFrontLoaderWorkOrder(event.vehicle) ~= nil then
+    if not connection:getIsServer() and hasAttachedWorkOrder(event.vehicle) then
         return
     end
     return superFunc(event, connection)
@@ -567,7 +575,7 @@ end
 
 function M.detachImplementByObject(vehicle, superFunc, object, noEventSend)
     -- Replication and native deletion use noEventSend and must release the joint.
-    if vehicle.isServer and not noEventSend and ADS_Maintenance.getFrontLoaderWorkOrder(object) ~= nil then
+    if vehicle.isServer and not noEventSend and hasAttachedWorkOrder(object) then
         return false
     end
     return superFunc(vehicle, object, noEventSend)

@@ -537,6 +537,7 @@ local FLUID_NAME_KEYS = {
     motorOil = "ads_ws_consumable_motor_oil",
     transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
     hydraulicOil = "ads_ws_consumable_hydraulic_oil",
+    gearOil = "ads_ws_consumable_gear_oil",
     coolant = "ads_ws_consumable_coolant",
     grease = "ads_own_storage_grease"
 }
@@ -572,7 +573,10 @@ end
 
 local function getStorageIcon(entry)
     if entry.group == "parts" then
-        return "components/" .. entry.key .. ".dds"
+        local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition ~= nil
+            and ADS_Components.getComponentDefinition(entry.key) or nil
+        local icon = definition ~= nil and definition.icon ~= nil and definition.icon:match("^images/icons/service/(.+)$")
+        return icon or "components/" .. entry.key .. ".dds"
     end
     if entry.key == "grease" then
         return "consumables/chassisLubrication.dds"

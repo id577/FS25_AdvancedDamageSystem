@@ -15,6 +15,8 @@ local M = ADS_Components
 -- frozen ground does not directly load the seed distributor.
 -- Seeding parts are priced as complete sets. Openers are replacement-only;
 -- the other units use standard repair rules and tool requirements.
+-- Headers reuse the frame and hydraulic components. The fitted working parts
+-- wear at the normal rate during harvest, at an idle rate when running empty.
 -- Fitted tyres use standard component states and vehicle-local definitions.
 -- Their resource is usable tread. Keep them out of the static registry used
 -- for time wear, failures, workshop services, inspection and vehicle pricing.
@@ -103,6 +105,9 @@ M.ACTIVITY_MODES = {
     SEED_DISTRIBUTION_ACTIVE = "seedDistributionActive",
     IMPLEMENT_WORK_CONTACT = "implementWorkContact",
     IMPLEMENT_HYDRAULIC_MOTION = "implementHydraulicMotion",
+    IMPLEMENT_HYDRAULIC_PRESSURE = "implementHydraulicPressure",
+    IMPLEMENT_FRAME_ACTIVE = "implementFrameActive",
+    HEADER_DRIVE_ACTIVE = "headerDriveActive",
     IMPLEMENT_TRANSPORT = "implementTransport",
     IMPLEMENT_MOVING = "implementMoving",
     IMPLEMENT_ACTIVE = "implementActive",
@@ -154,6 +159,7 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle",
     IMPLEMENT_SEEDING = "implementSeeding",
     IMPLEMENT_SEEDER = "implementSeeder",
+    IMPLEMENT_HEADER = "implementHeader",
     SEED_METER = "seedMeter",
     SEED_MECHANICAL_METER_DRIVE = "seedMechanicalMeterDrive",
     SEED_ELECTRIC_METER_DRIVE = "seedElectricMeterDrive",
@@ -168,6 +174,7 @@ M.APPLICABILITY = {
     IMPLEMENT_DISC_HARROW = "implementDiscHarrow",
     IMPLEMENT_ROLLER = "implementRoller",
     IMPLEMENT_ROTATING_SOIL_BEARINGS = "implementRotatingSoilBearings",
+    IMPLEMENT_HYDRAULICS = "implementHydraulics",
     IMPLEMENT_HYDRAULIC_CYLINDERS = "implementHydraulicCylinders",
     IMPLEMENT_HYDRAULIC_LINES = "implementHydraulicLines",
     IMPLEMENT_RUNNING_GEAR = "implementRunningGear"
@@ -566,6 +573,11 @@ local function getImplementCapabilities(vehicle)
     return spec.implementCapabilities
 end
 
+local function getHeaderCapabilities(vehicle)
+    local caps = getImplementCapabilities(vehicle)
+    return caps ~= nil and caps.header or nil
+end
+
 local function supportsImplementComponents(caps)
     if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedImplementProfile ~= nil then
         return ADS_ImplementState.isSupportedImplementProfile(caps)
@@ -757,6 +769,24 @@ M.ACTIVITY_RULES = {
     [M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT] = function(vehicle)
         local state = getActiveImplementOperatingState(vehicle)
         return state ~= nil and state.hasWorkContact == true
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_FRAME_ACTIVE] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        local header = getHeaderCapabilities(vehicle)
+        return state ~= nil and (state.hasWorkContact == true or (header ~= nil
+            and (state.headerTransportActive == true or state.headerDriveActive == true)))
+    end,
+    [M.ACTIVITY_MODES.HEADER_DRIVE_ACTIVE] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        return state ~= nil and state.headerDriveActive == true
+    end,
+    [M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_PRESSURE] = function(vehicle)
+        local state = getActiveImplementOperatingState(vehicle)
+        if state == nil then return false end
+        local header = getHeaderCapabilities(vehicle)
+        return state.hasHydraulicMotion == true or (header ~= nil and state.headerDriveActive == true
+            and (header.hydraulicLinesUseOwnCircuit and header.hasOwnHydraulicDrive
+                or not header.hydraulicLinesUseOwnCircuit and header.hasHydraulicDrive))
     end,
     [M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_MOTION] = function(vehicle)
         local state = getActiveImplementOperatingState(vehicle)
@@ -1055,6 +1085,10 @@ M.APPLICABILITY_RULES = {
         local caps = getImplementCapabilities(vehicle)
         return caps ~= nil and caps.seeding ~= nil
     end,
+    [M.APPLICABILITY.IMPLEMENT_HEADER] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return supportsImplementComponents(caps) and caps.header ~= nil
+    end,
     [M.APPLICABILITY.IMPLEMENT_SEEDER] = function(vehicle)
         return ADS_ImplementState.hasSeedRowUnits(getImplementCapabilities(vehicle))
     end,
@@ -1115,9 +1149,14 @@ M.APPLICABILITY_RULES = {
         local caps = getImplementCapabilities(vehicle)
         return supportsImplementComponents(caps) and caps.hasHydraulicCylinders == true
     end,
-    [M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES] = function(vehicle)
+    [M.APPLICABILITY.IMPLEMENT_HYDRAULICS] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
         return supportsImplementComponents(caps) and (caps.hasHydraulicLines == true or caps.hasHydraulicCylinders == true)
+    end,
+    [M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES] = function(vehicle)
+        local caps = getImplementCapabilities(vehicle)
+        return supportsImplementComponents(caps)
+            and (caps.hasHydraulicLines == true or (caps.header == nil and caps.hasHydraulicCylinders == true))
     end,
     [M.APPLICABILITY.IMPLEMENT_RUNNING_GEAR] = function(vehicle)
         local caps = getImplementCapabilities(vehicle)
@@ -1230,6 +1269,79 @@ local function coldStartingComponent(data, config, overheatFactor, failureId)
         requiredEquipmentLevel = {replacement = 1}
     }
     return component(data)
+end
+
+-- Header mechanisms work at full base wear when they take in crop and at
+-- their component's idle fraction while spinning empty. Service deficiencies
+-- can still accelerate an unloaded moving part.
+local headerConfig = ADS_Config.COMPONENTS.HEADER
+local function headerComponent(data)
+    local id = data.id
+    local isDrive, isFeed = id == "headerDrive", id == "headerFeed"
+    local repairs, replacements = data.repairRequires or {}, data.replacementRequires or {}
+    local wearFactors = {
+        implementWorkOverspeed = isDrive and 3.2 or 2.5,
+        wetCrop = isDrive and 3.0 or 2.0,
+        implementBearingGreaseDeficit = 5.0,
+        implementLooseFasteners = 5.0
+    }
+    local idleWearFactors = {implementBearingGreaseDeficit = true, implementLooseFasteners = true}
+    if isDrive then
+        wearFactors.gearOilLubricationDeficit = 6.0
+        wearFactors.headerDriveHydraulicLubricationDeficit = 4.0
+        idleWearFactors.gearOilLubricationDeficit = true
+        idleWearFactors.headerDriveHydraulicLubricationDeficit = true
+    elseif not isFeed then
+        wearFactors.implementHardSurfaceDrag = 6.0
+        idleWearFactors.implementHardSurfaceDrag = true
+    end
+    if isDrive or isFeed then
+        wearFactors.implementChainGreaseDeficit = 5.5
+        idleWearFactors.implementChainGreaseDeficit = true
+    end
+
+    local wearEffect
+    if id == "headerCorn" then
+        wearEffect = {id = "HEADER_YIELD_LOSS", startProgress = 0.60, curve = "linear",
+            parameters = {value = {min = 0, max = 0.10}}}
+    else
+        local startProgress, maxReduction = 0.60, -0.25
+        if isDrive then startProgress, maxReduction = 0.70, -0.15 end
+        if isFeed then startProgress, maxReduction = 0.65, -0.20 end
+        wearEffect = {id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER", startProgress = startProgress, curve = "linear",
+            parameters = {value = {min = 0, max = maxReduction}}}
+    end
+
+    return component({
+        id = id,
+        name = data.name,
+        icon = "images/icons/service/components/" .. id .. ".dds",
+        applicability = function(vehicle)
+            local header = getHeaderCapabilities(vehicle)
+            return header ~= nil and (isDrive or isFeed or header.workComponentId == id)
+        end,
+        activityMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT,
+        idleMode = M.ACTIVITY_MODES.HEADER_DRIVE_ACTIVE,
+        idleWear = data.idleWear,
+        idleWearFactors = idleWearFactors,
+        passiveWear = headerConfig.PASSIVE_WEAR,
+        nominalLife = data.life,
+        stressMultiplier = headerConfig.STRESS_MULTIPLIER,
+        wearEffects = {wearEffect},
+        wearFactors = wearFactors,
+        eventWearFactors = data.stoneResourceLoss ~= nil
+            and {implementStoneImpact = {resourceLoss = data.stoneResourceLoss, stress = data.stoneStress}} or {},
+        failureModes = {toFailureId(id)},
+        workshop = {
+            requires = {repair = repairs, replacement = replacements},
+            quickFixAllowed = true,
+            diagnosticDifficulty = data.difficulty,
+            laborHours = {repair = data.repairHours, replacement = data.replacementHours},
+            priceRatio = data.priceRatio,
+            usedInInitialHistory = true,
+            requiredEquipmentLevel = {repair = #repairs > 0 and 2 or 1, replacement = 1}
+        }
+    })
 end
 
 M.REGISTRY = {
@@ -3693,7 +3805,39 @@ M.REGISTRY = {
                 }
             })
         }),
-        assembly("implementHydraulics", "ads_component_assembly_implement_hydraulics", M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES, {
+        assembly("headerMechanisms", "ads_component_assembly_header_mechanisms", M.APPLICABILITY.IMPLEMENT_HEADER, {
+            headerComponent({id = "headerDrive", name = "ads_component_header_drive",
+                life = headerConfig.DRIVE_LIFE, idleWear = 0.40, difficulty = 0.22,
+                priceRatio = 0.10, repairHours = 1.2, replacementHours = 1.5}),
+            headerComponent({id = "headerKnife", name = "ads_component_header_knife",
+                life = headerConfig.KNIFE_LIFE, idleWear = 0.25, difficulty = 0.12,
+                priceRatio = 0.08, repairHours = 0.8, replacementHours = 1.2,
+                stoneResourceLoss = 0.00055, stoneStress = 0.009}),
+            headerComponent({id = "headerCorn", name = "ads_component_header_corn",
+                life = headerConfig.CORN_LIFE, idleWear = 0.20, difficulty = 0.12, replacementRequires = {"lightCrane"},
+                priceRatio = 0.16, repairHours = 1.5, replacementHours = 2.0}),
+            headerComponent({id = "headerDiscs", name = "ads_component_header_discs",
+                life = headerConfig.DISCS_LIFE, idleWear = 0.15, difficulty = 0.12,
+                priceRatio = 0.12, repairHours = 1.0, replacementHours = 1.5,
+                stoneResourceLoss = 0.00034, stoneStress = 0.006}),
+            headerComponent({id = "headerBar", name = "ads_component_header_bar",
+                life = headerConfig.BAR_LIFE, idleWear = 0.15, difficulty = 0.17,
+                repairRequires = {"machining"}, replacementRequires = {"lightCrane"},
+                priceRatio = 0.16, repairHours = 1.5, replacementHours = 2.0,
+                stoneResourceLoss = 0.00038, stoneStress = 0.007}),
+            headerComponent({id = "headerSaws", name = "ads_component_header_saws",
+                life = headerConfig.SAWS_LIFE, idleWear = 0.15, difficulty = 0.12,
+                priceRatio = 0.10, repairHours = 0.8, replacementHours = 1.0,
+                stoneResourceLoss = 0.00044, stoneStress = 0.008}),
+            headerComponent({id = "headerPickup", name = "ads_component_header_pickup",
+                life = headerConfig.PICKUP_LIFE, idleWear = 0.25, difficulty = 0.12,
+                priceRatio = 0.10, repairHours = 0.8, replacementHours = 1.2,
+                stoneResourceLoss = 0.00025, stoneStress = 0.005}),
+            headerComponent({id = "headerFeed", name = "ads_component_header_feed",
+                life = headerConfig.FEED_LIFE, idleWear = 0.30, difficulty = 0.14, replacementRequires = {"lightCrane"},
+                priceRatio = 0.12, repairHours = 1.2, replacementHours = 1.8})
+        }),
+        assembly("implementHydraulics", "ads_component_assembly_implement_hydraulics", M.APPLICABILITY.IMPLEMENT_HYDRAULICS, {
             component({
                 id = "implementHydraulicCylinders",
                 name = "ads_component_implement_hydraulic_cylinders",
@@ -3710,6 +3854,7 @@ M.REGISTRY = {
                 wearFactors = {
                     implementVibration = 1.5,
                     implementJointGreaseDeficit = 4.0,
+                    headerCylinderHydraulicLubricationDeficit = 4.0,
                     implementLooseFasteners = 4.5
                 },
                 eventWearFactors = {},
@@ -3740,7 +3885,7 @@ M.REGISTRY = {
                 name = "ads_component_implement_hydraulic_hoses",
                 icon = "images/icons/service/components/implementHydraulicHoses.dds",
                 applicability = M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES,
-                activityMode = M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_MOTION,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_PRESSURE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_OR_TRANSPORT,
                 idleWear = 0.12,
                 applyFactorsInIdle = false,
@@ -3781,7 +3926,7 @@ M.REGISTRY = {
                 name = "ads_component_implement_frame",
                 icon = "images/icons/service/components/implementFrame.dds",
                 applicability = M.APPLICABILITY.IMPLEMENT_TILLAGE,
-                activityMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_CONTACT,
+                activityMode = M.ACTIVITY_MODES.IMPLEMENT_FRAME_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
                 idleWear = 0.18,
                 applyFactorsInIdle = false,
@@ -5636,8 +5781,15 @@ local function addOperationalStress(state, factorId, stress, maintenanceFactors)
     return stress
 end
 
-local function getFactorRate(vehicle, factorId, multiplier, assemblyId)
-    local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil and ADS_Factors.get(vehicle, factorId, assemblyId) or 0
+local function getFactorRate(vehicle, factorId, multiplier, definition)
+    if factorId == "implementChainGreaseDeficit" and definition.assemblyId == "headerMechanisms" then
+        local header = getHeaderCapabilities(vehicle)
+        if header == nil or (definition.id == "headerDrive") ~= header.chainDrive then return 0 end
+    end
+    if factorId == "implementWorkOverspeed" and definition.id == "implementFrame"
+        and getHeaderCapabilities(vehicle) ~= nil then return 0 end
+
+    local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil and ADS_Factors.get(vehicle, factorId, definition.assemblyId) or 0
     return math.max(tonumber(intensity) or 0, 0) * math.max(tonumber(multiplier) or 0, 0)
 end
 
@@ -5745,7 +5897,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
         for factorId, multiplier in pairs(definition.wearFactors or {}) do
             if idleAllowedFactors == nil or idleAllowedFactors[factorId] == true then
-                local factorRate = getFactorRate(vehicle, factorId, multiplier, definition.assemblyId)
+                local factorRate = getFactorRate(vehicle, factorId, multiplier, definition)
                 local oilStressScale = oilStressScales ~= nil and tonumber(oilStressScales[factorId]) or nil
                 if oilStressScale ~= nil then
                     factorRate = factorRate * math.max(oilStressScale, 0) * oilStressAging
@@ -5770,7 +5922,9 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         if not isEventBased and isActive then
             baseActivityRate = 1.0
         elseif not isEventBased and isIdle then
-            baseActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
+            if definition.id ~= "implementHydraulicCylinders" or getHeaderCapabilities(vehicle) == nil then
+                baseActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
+            end
         elseif isPassive then
             baseActivityRate = math.max(tonumber(definition.passiveWear) or 0.05, 0.0)
         end
@@ -5876,7 +6030,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         if useOperatingFactors and definition.breakdownAccelerationFactors ~= nil then
             breakdownFactorRate = 0.0
             for factorId, multiplier in pairs(definition.breakdownAccelerationFactors) do
-                breakdownFactorRate = breakdownFactorRate + getFactorRate(vehicle, factorId, multiplier, definition.assemblyId)
+                breakdownFactorRate = breakdownFactorRate + getFactorRate(vehicle, factorId, multiplier, definition)
             end
         end
         local factorAcceleration = 1.0 + breakdownFactorRate * factorStressGlobalMultiplier

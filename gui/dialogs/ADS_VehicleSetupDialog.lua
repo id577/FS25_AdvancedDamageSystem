@@ -351,9 +351,15 @@ end
 -- while both drives are non-hydraulic so switching back restores it.
 local function getFieldValue(self, state)
     if state.path ~= "hydraulics.motorFlowLpm" then return getShown(self, state) end
-    local fan = getShownByPath(self, "seeding.fanDrive")
-    local meter = getShownByPath(self, "seeding.meterDrive")
-    local flow, source = ADS_Hydraulic.getSeederMotorFlow(self.vehicle, fan, meter, true)
+    local flow, source
+    if findState(self, "header.hasHydraulicDrive") ~= nil then
+        local drive = getShownByPath(self, "header.hasHydraulicDrive")
+        flow, source = ADS_Hydraulic.getHeaderMotorFlow(self.vehicle, drive, true)
+    else
+        local fan = getShownByPath(self, "seeding.fanDrive")
+        local meter = getShownByPath(self, "seeding.meterDrive")
+        flow, source = ADS_Hydraulic.getSeederMotorFlow(self.vehicle, fan, meter, true)
+    end
     if flow == nil then return 0, "constraint" end
     if self.draft[state.path] ~= nil then
         return self.draft[state.path], self.draft[state.path] == self.stored[state.path] and "player" or "pending"
@@ -377,6 +383,7 @@ local function isFieldLocked(self, state)
         local hasCylinders = getShownByPath(self, "hydraulics.hasHydraulicCylinders")
         local hasLines = getShownByPath(self, "hydraulics.hasHydraulicLines")
         if hasCylinders == false and hasLines == false then return true end
+        if getShownByPath(self, "header.hydraulicCylindersUseOwnCircuit") == true then return true end
     end
     if path == SEPARATE_HYDRAULIC_OIL then
         local enabled = getShownByPath(self, HYDRAULICS_SWITCH)

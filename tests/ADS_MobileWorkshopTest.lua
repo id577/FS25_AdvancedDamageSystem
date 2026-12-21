@@ -226,4 +226,72 @@ allowed, reason = quickFixHandler.validate(quickFixVehicle, procedure, mobile)
 assertEqual(reason, "quickFixNoFault", "missing faults retain their own inspection instruction")
 ADS_Components = originalComponents
 
+-- A header is its own quote and record target, including when a combine orders
+-- the work. The networked attachment id prevents the work moving to a swap.
+dofile("scripts/core/ADS_Headers.lua")
+ADS_ImplementState = {isSupportedImplementProfile = function(profile) return profile.header ~= nil end}
+local checkType = AdvancedDamageSystem.WORKSHOP.DEALER
+local orderTypes = ADS_Maintenance.PROCEDURE_TYPES
+local headerSpec = {
+    serverUniqueId = "header-a",
+    maintainability = 1,
+    implementCapabilities = {header = {kind = "draper"}},
+    consumables = {hydraulicOil = {level = 0.6}, gearOil = {level = 0.5}}
+}
+local header = {spec_AdvancedDamageSystemImplement = headerSpec,
+    getOwnerFarmId = function() return 1 end,
+    getActiveBreakdowns = function() return {} end}
+local host = {
+    spec_AdvancedDamageSystem = {maintainability = 1, consumables = {hydraulicOil = {level = 0.7}}},
+    spec_combine = {attachedCutters = {}},
+    getOwnerFarmId = function() return 1 end,
+    getActiveBreakdowns = function() return {} end
+}
+ADS_Consumables = {
+    FLUID_KEYS = {hydraulicOil = true, gearOil = true},
+    isConsumableApplicable = function(target, key)
+        return ADS_Maintenance.getVehicleSpec(target).consumables[key] ~= nil
+    end,
+    getConsumableState = function(target, key) return ADS_Maintenance.getVehicleSpec(target).consumables[key] end,
+    getFluidCapacity = function(target, key)
+        if target == header then return key == "gearOil" and 8 or 40 end
+        return 250
+    end,
+    getFluidMaterialKey = function(target, key)
+        return target == header and key == "hydraulicOil" and "transmissionHydraulicOil" or key
+    end
+}
+local hydraulicService = {type = orderTypes.REPLACE_FLUID, targetId = "hydraulicOil"}
+local standaloneQuote = ADS_Maintenance.quoteProcedure(header, hydraulicService, checkType)
+assertEqual(standaloneQuote.allowed, true, "detached header can get a fluid replacement")
+header.getAttacherVehicle = function() return host end
+host.spec_combine.attachedCutters[header] = true
+assertEqual(ADS_Maintenance.isWorkshopVehicle(header), false, "working cutter uses the combine workshop")
+hydraulicService.attachmentId = "header-a"
+local combinedQuote = ADS_Maintenance.quoteProcedure(host, hydraulicService, checkType)
+assertEqual(combinedQuote.allowed, true, "combined order can change the header's hydraulic oil")
+assertEqual(combinedQuote.quantity, 40, "combined order uses the header tank capacity")
+assertEqual(combinedQuote.price, standaloneQuote.price, "combined order uses header pricing")
+assertEqual(combinedQuote.unitPrice, ADS_Maintenance.getFluidPricePerLiter("transmissionHydraulicOil", "ORIGINAL"),
+    "a separate UTTO system takes UTTO prices")
+
+local stillRunning = {
+    id = 2, status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING,
+    workshopType = checkType,
+    completedProcedures = {combinedQuote.procedure},
+    procedures = {{type = orderTypes.REPLACE_FLUID, targetId = "hydraulicOil"}}
+}
+host.spec_AdvancedDamageSystem.workOrder = ADS_Maintenance.deserializeWorkOrder(
+    ADS_Maintenance.serializeWorkOrder(stillRunning))
+assertEqual(host.spec_AdvancedDamageSystem.workOrder.completedProcedures[1].attachmentId, "header-a",
+    "save format retains the serviced header identity after completion")
+assertEqual(ADS_Maintenance.getHeaderWorkOrder(header), host.spec_AdvancedDamageSystem.workOrder,
+    "header remains occupied while the final combine procedure runs")
+headerSpec.serverUniqueId = "header-b"
+local staleQuote = ADS_Maintenance.quoteProcedure(host, hydraulicService, checkType)
+assertEqual(staleQuote.allowed, false, "re-quoting a stale selection refuses to service a different header")
+assertEqual(staleQuote.reason, "componentNotFound", "stale selection has a recoverable refusal")
+host.spec_combine.attachedCutters[header] = nil
+assertEqual(ADS_Maintenance.getHeaderWorkOrder(header), nil, "a transported header does not inherit the combine order")
+
 print("ADS_MobileWorkshopTest: PASS")

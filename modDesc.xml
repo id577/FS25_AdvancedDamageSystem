@@ -13,10 +13,11 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.2.1:
-- Fixed manual gear selection and neutral on the IVECO Daily, with or without a clutch.
-- Fixed the IVECO Daily's rear position and reversing lights. The red LEDs brighten when braking.
-- Raised or folded implements no longer trigger dragging or soil entry tips.
-- Tutorial tips no longer appear late after a missed event or interrupt another notification.
+- Added wear, failures, servicing and repairs for detachable combine and forage harvester headers. Damage can leave missed strips outside wheel tracks; this effect can be disabled in ADS settings.
+- Improved pre-shift inspection reports, including fluid gauges and a compact report for detached headers.
+- Improved service markers and camera tracking. Shift+R now hides or restores all ADS interaction markers, including those on mobile service stations.
+- Fixed IVECO Daily manual gear selection and lighting; fog lights are now available.
+- Fixed tutorial tips appearing late, interrupting notifications or triggering for raised or folded implements.
 
 Changelog 0.13.2.0:
 - Other vehicle mods can now provide mobile workshops and refill or dispense service fluids.
@@ -343,10 +344,11 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.2.1:
-- Manuelle Gangwahl und Leerlauf beim IVECO Daily mit und ohne Kupplung korrigiert.
-- Schluss- und Rückfahrleuchten des IVECO Daily korrigiert. Die roten LEDs leuchten beim Bremsen heller.
-- Bei angehobenen oder eingeklappten Geräten entfallen die Hinweise zum Schleifen und zum Absenken bei hoher Geschwindigkeit.
-- Tutorialhinweise erscheinen nicht mehr nachträglich und unterbrechen keine anderen Meldungen mehr.
+- Verschleiß, Ausfälle, Wartung und Reparaturen für abnehmbare Erntevorsätze von Mähdreschern und Feldhäckslern hinzugefügt. Schäden können Fehlstellen außerhalb der Fahrspuren verursachen; der Effekt lässt sich in den ADS-Einstellungen abschalten.
+- Vorschicht-Inspektionsberichte mit Flüssigkeitsanzeigen und einem kompakten Bericht für abgekuppelte Erntevorsätze verbessert.
+- Servicemarkierungen und Kameraverfolgung verbessert. Umschalt+R blendet jetzt alle ADS-Interaktionspunkte ein oder aus, auch an mobilen Servicestationen.
+- Manuelle Gangwahl und Beleuchtung des IVECO Daily korrigiert; Nebelscheinwerfer sind jetzt verfügbar.
+- Tutorialhinweise erscheinen nicht mehr verspätet, unterbrechen keine Meldungen und werden nicht für angehobene oder eingeklappte Geräte ausgelöst.
 
 Changelog 0.13.2.0:
 - Andere Fahrzeugmods können jetzt mobile Werkstätten anbieten und Betriebsflüssigkeiten auffüllen oder abgeben.
@@ -666,10 +668,11 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.2.1:
-- Correction de la sélection manuelle des rapports et du point mort sur l’IVECO Daily, avec ou sans embrayage.
-- Correction des feux de position arrière et de recul de l’IVECO Daily. Les LED rouges s’intensifient au freinage.
-- Les outils relevés ou repliés ne déclenchent plus les conseils sur le frottement au sol ou l’abaissement à grande vitesse.
-- Les conseils du tutoriel ne s’affichent plus en différé et n’interrompent plus les autres notifications.
+- Ajout de l’usure, des pannes, de l’entretien et des réparations des équipements de coupe amovibles des moissonneuses-batteuses et ensileuses. Les dommages peuvent laisser des bandes non récoltées hors des traces de roues ; cet effet peut être désactivé dans les paramètres ADS.
+- Amélioration des rapports d’inspection avant prise de poste, avec des jauges de fluides et un rapport compact pour les équipements de coupe dételés.
+- Amélioration des repères d’entretien et de leur suivi de la caméra. Maj+R masque ou réaffiche tous les points d’interaction ADS, y compris ceux des stations de service mobiles.
+- Correction de la sélection manuelle des rapports et de l’éclairage de l’IVECO Daily ; les antibrouillards sont désormais disponibles.
+- Les conseils du tutoriel ne s’affichent plus en retard, n’interrompent plus les notifications et ne se déclenchent plus pour les outils relevés ou repliés.
 
 Changelog 0.13.2.0:
 - Les véhicules d’autres mods peuvent désormais servir d’atelier mobile et recevoir ou distribuer des fluides d’entretien.
@@ -1037,6 +1040,8 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/canister/canister30UttoHand.xml"/>
         <storeItem xmlFilename="objects/canister/canister30HydraulicHand.xml"/>
         <storeItem xmlFilename="objects/canister/canister30CoolantHand.xml"/>
+        <storeItem xmlFilename="objects/canister/canister10GearHand.xml"/>
+        <storeItem xmlFilename="objects/canister/canister30GearHand.xml"/>
         <storeItem xmlFilename="objects/oilDrainCart/oilDrainCart.xml"/>
         <storeItem xmlFilename="objects/drainPan/drainPan.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilDispenser.xml"/>
@@ -1069,15 +1074,18 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/oilBarrel/buy_motorOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/buy_uttoOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/buy_hydraulicOil.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/buy_gearOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/buy_coolant.xml"/>
         <!-- Barrel pallets spawned by buy_*.xml (hidden): one euro pallet for 1-2 drums, double pallet for 3-4. -->
         <storeItem xmlFilename="objects/oilBarrel/motorOilSmall.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/uttoOilSmall.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/hydraulicOilSmall.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/gearOilSmall.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/coolantSmall.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/motorOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/uttoOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/hydraulicOil.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/gearOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/coolant.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/usedOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/usedCoolant.xml"/>
@@ -1107,25 +1115,31 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/canister/items/motorOil30.xml"/>
         <storeItem xmlFilename="objects/canister/items/uttoOil30.xml"/>
         <storeItem xmlFilename="objects/canister/items/hydraulicOil30.xml"/>
+        <storeItem xmlFilename="objects/canister/items/gearOil30.xml"/>
         <storeItem xmlFilename="objects/canister/items/coolant30.xml"/>
         <storeItem xmlFilename="objects/canister/items/uttoOil.xml"/>
         <storeItem xmlFilename="objects/canister/items/hydraulicOil.xml"/>
+        <storeItem xmlFilename="objects/canister/items/gearOil.xml"/>
         <storeItem xmlFilename="objects/canister/items/coolant.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_motorOil.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_uttoOil.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_hydraulicOil.xml"/>
+        <storeItem xmlFilename="objects/canister/multipurchase/buy_gearOil.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_coolant.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_motorOil30.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_uttoOil30.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_hydraulicOil30.xml"/>
+        <storeItem xmlFilename="objects/canister/multipurchase/buy_gearOil30.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_coolant30.xml"/>
         <storeItem xmlFilename="objects/canister/pallets/motorOil10.xml"/>
         <storeItem xmlFilename="objects/canister/pallets/uttoOil10.xml"/>
         <storeItem xmlFilename="objects/canister/pallets/hydraulicOil10.xml"/>
+        <storeItem xmlFilename="objects/canister/pallets/gearOil10.xml"/>
         <storeItem xmlFilename="objects/canister/pallets/coolant10.xml"/>
         <storeItem xmlFilename="objects/canister/pallets/motorOil30.xml"/>
         <storeItem xmlFilename="objects/canister/pallets/uttoOil30.xml"/>
         <storeItem xmlFilename="objects/canister/pallets/hydraulicOil30.xml"/>
+        <storeItem xmlFilename="objects/canister/pallets/gearOil30.xml"/>
         <storeItem xmlFilename="objects/canister/pallets/coolant30.xml"/>
         <storeItem xmlFilename="objects/sparePartsBox/sparePartsBox.xml"/>
         <storeItem xmlFilename="objects/sparePartsBox/sparePartsBoxS.xml"/>

@@ -75,6 +75,22 @@ local M = ADS_VehicleCatalog
 --       | "none" | "unknown", isSpindlePicker = bool,
 --       hasCottonFeedMonitor = bool, hasStoppageMonitor = bool,
 --       inspectionAccess = {<existing component id> = bool}}
+--   header = {kind = "none" | "auger" | "draper" | "corn" | "sunflower" |
+--       "sorghum" | "rotary" | "pickup" | "disc" | "poplar", rows = number,
+--       gearOilLiters = number, hydraulicOilLiters = number,
+--       hydraulicOilType = "utto" | "hvlp", hasHydraulicFilter = bool,
+--       hasHydraulicDrive = bool, hasOwnHydraulicDrive = bool,
+--       hydraulicCylindersUseOwnCircuit = bool, hydraulicLinesUseOwnCircuit = bool,
+--       hasChains = bool, chainDrive = bool, hasJoints = bool, flex = bool,
+--       beltMonitor = bool, highCut = bool}
+--   header.hasHydraulicDrive refers only to motors taking continuous combine
+--   flow. An autonomous motor has its own oil and draws no combine flow.
+--   The same fields can be authored as attributes on a custom vehicle's
+--   <advancedDamageSystem><header ... /></advancedDamageSystem>. That node
+--   also accepts hasHydraulicCylinders and hasHydraulicLines. Player Setup
+--   overrides the vehicle XML; vehicle XML overrides the bundled catalog.
+--   Use zero litres to explicitly remove an oil service. hasChains denotes
+--   manual lubrication only; chainDrive selects drive instead of crop feed.
 --   components = {<existing component id> = bool}
 --       glowPlugSet describes in-cylinder diesel glow plugs. Use false for
 --       intake heaters or ether starting aids. Omit for an unknown system

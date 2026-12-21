@@ -124,6 +124,12 @@ local function serializeForDirtyCheck(breakdowns)
             1.0
         )
         local terminal = breakdown.componentId ~= nil and breakdownProgress == 1.0
+        -- Rounding a progress bucket must not postpone a visible strip or finding.
+        if id:sub(1, 7) == "HEADER_" then
+            local stage = (breakdownProgress >= ADS_Config.COMPONENTS.HEADER.STRIP_THRESHOLD and 1 or 0)
+                + (breakdownProgress >= 0.15 and 2 or 0) + (breakdownProgress >= 0.40 and 4 or 0)
+            id = id .. "/" .. stage
+        end
         breakdownProgress = math.floor(breakdownProgress / syncStep + 0.5) * syncStep
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
@@ -343,7 +349,8 @@ function M.serializeImplementState(spec, preservePrecision)
     end
     local parts = {}
     for _, part in ipairs({
-        ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}, preservePrecision == true),
+        ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}, preservePrecision == true
+            or (spec.implementCapabilities ~= nil and spec.implementCapabilities.header ~= nil)),
         serializeDebugEffects(spec.debugEffects)
     }) do
         if part ~= "" then
@@ -1347,6 +1354,10 @@ M.EffectRegistry = {
     IMPLEMENT_DRAFT_FORCE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 3, nil, nil, "implement"),
     IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -0.8, 0, nil, nil, "implement"),
     IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -0.8, 0, nil, nil, "implement"),
+    HEADER_YIELD_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 0.10, nil, nil, "implement"),
+    HEADER_WORK_FAILURE = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1, nil, nil, "implement"),
+    HEADER_STOP = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1, nil, nil, "implement"),
+    IMPLEMENT_GEAR_OIL_LEAK_RATE = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1, nil, nil, "implement"),
     IMPLEMENT_WORK_AREA_SKIP = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1, {
         status = "IDLE",
         timer = 0,
@@ -1434,7 +1445,8 @@ local EFFECT_REGISTRY_NAMES = {
     "IMPLEMENT_WORK_AREA_SKIP", "IMPLEMENT_SIDE_PULL",
     "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "IMPLEMENT_HYDRAULIC_LEAK_RATE",
     "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER", "IMPLEMENT_SEED_USAGE_MODIFIER",
-    "GLOW_PLUG_HEAT_LOSS", "GLOW_PLUG_DURATION_MODIFIER"
+    "GLOW_PLUG_HEAT_LOSS", "GLOW_PLUG_DURATION_MODIFIER",
+    "HEADER_YIELD_LOSS", "HEADER_WORK_FAILURE", "HEADER_STOP", "IMPLEMENT_GEAR_OIL_LEAK_RATE"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -6233,6 +6245,7 @@ end
 
 do
     local maxReduction = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.CRACK_MAX_SPEED_REDUCTION
+    -- TODO(sound): creak only while a mounted cracked frame is rocking.
     M.ConditionRegistry.IMPLEMENT_FRAME_FAILURE = {
         applicability = "implementTillage",
         effects = {
@@ -6253,6 +6266,54 @@ do
         },
         inspection = {{ startProgress = 0.0, additional = "ads_inspection_finding_implement_frame_crack" }}
     }
+end
+
+-- A drive leak belongs to the same fault and repair as mechanical damage.
+do
+    local config = ADS_Config.COMPONENTS.HEADER
+    local function hasGearbox(vehicle)
+        local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) or nil
+        return header ~= nil and (header.gearOilLiters or 0) > 0
+    end
+
+    local function headerFailure(finding, threshold, maxSpeedLoss, mechanism)
+        local effect = maxSpeedLoss ~= nil and "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER" or "HEADER_WORK_FAILURE"
+        return {
+            applicability = "implementHeader",
+            description = "ads_log_repair_desc_header_" .. (mechanism or finding),
+            effects = {
+                {id = effect, startProgress = 0, curve = "linear", continuous = true,
+                    parameters = {value = {min = maxSpeedLoss and -0.10 or 0, max = maxSpeedLoss or 1}}},
+                {id = "HEADER_STOP", startProgress = 1, activationProgress = 1,
+                    parameters = {value = {min = 1, max = 1}}}
+            },
+            inspection = {{startProgress = threshold, additional = "ads_inspection_finding_header_" .. finding}}
+        }
+    end
+
+    -- TODO(sound): irregular mechanical knock under drive load, silent when stopped.
+    local drive = headerFailure("drive", 0.40, -0.50)
+    drive.effects[3] = {id = "IMPLEMENT_GEAR_OIL_LEAK_RATE", startProgress = 0, continuous = true,
+        curve = "linear", isApplicable = hasGearbox,
+        parameters = {value = {min = config.DRIVE_LEAK_MIN_LPS, max = config.DRIVE_LEAK_MAX_LPS}}}
+    drive.inspection[2] = {startProgress = 0.15, isApplicable = hasGearbox,
+        additional = "ads_inspection_finding_header_leak"}
+    drive.inspection[3] = {startProgress = 0.40, isApplicable = hasGearbox,
+        additional = "ads_inspection_finding_header_drive_leak"}
+    M.ConditionRegistry.HEADER_DRIVE_FAILURE = drive
+    -- TODO(sound): segment clicking in time with knife strokes, one impact at seizure.
+    M.ConditionRegistry.HEADER_KNIFE_FAILURE = headerFailure("knife", 0)
+    -- TODO(sound): uneven roller knock while stalks enter the row units.
+    M.ConditionRegistry.HEADER_CORN_FAILURE = headerFailure("corn", 0.25)
+    -- TODO(sound): blade scrape once per revolution, metallic stop at seizure.
+    M.ConditionRegistry.HEADER_DISCS_FAILURE = headerFailure("discs", 0)
+    M.ConditionRegistry.HEADER_BAR_FAILURE = headerFailure("discs", 0, nil, "bar")
+    -- TODO(sound): intermittent saw screech during stem contact only.
+    M.ConditionRegistry.HEADER_SAWS_FAILURE = headerFailure("discs", 0, nil, "saws")
+    -- TODO(sound): bent pickup fingers brushing the guards while turning.
+    M.ConditionRegistry.HEADER_PICKUP_FAILURE = headerFailure("pickup", 0)
+    -- TODO(sound): irregular slaps or rattling under feed load according to profile.
+    M.ConditionRegistry.HEADER_FEED_FAILURE = headerFailure("feed", 0.25, -0.60)
 end
 
 -- Legacy condition names remain readable without becoming duplicate registry
@@ -6327,6 +6388,14 @@ local COMPONENT_FAILURE_IDS = {
     IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE = "implementHydraulicCylinders",
     IMPLEMENT_HYDRAULIC_HOSES_FAILURE = "implementHydraulicHoses",
     IMPLEMENT_FRAME_FAILURE = "implementFrame",
+    HEADER_DRIVE_FAILURE = "headerDrive",
+    HEADER_KNIFE_FAILURE = "headerKnife",
+    HEADER_CORN_FAILURE = "headerCorn",
+    HEADER_DISCS_FAILURE = "headerDiscs",
+    HEADER_BAR_FAILURE = "headerBar",
+    HEADER_SAWS_FAILURE = "headerSaws",
+    HEADER_PICKUP_FAILURE = "headerPickup",
+    HEADER_FEED_FAILURE = "headerFeed",
     SEED_OPENERS_FAILURE = "seedOpeners",
     SEED_ROW_UNITS_FAILURE = "seedRowUnits",
     SEED_METER_FAILURE = "seedMeter",
@@ -6468,7 +6537,9 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "SEED_METER_FAILURE", "SEED_MECHANICAL_METER_DRIVE_FAILURE",
     "SEED_ELECTRIC_METER_DRIVE_FAILURE", "SEED_HYDRAULIC_METER_DRIVE_FAILURE",
     "SEED_MECHANICAL_FAN_FAILURE", "SEED_HYDRAULIC_FAN_FAILURE",
-    "SEED_DISTRIBUTION_FAILURE", "GLOW_PLUG_FAILURE", "INTAKE_AIR_HEATER_FAILURE"
+    "SEED_DISTRIBUTION_FAILURE", "GLOW_PLUG_FAILURE", "INTAKE_AIR_HEATER_FAILURE",
+    "HEADER_DRIVE_FAILURE", "HEADER_KNIFE_FAILURE", "HEADER_CORN_FAILURE", "HEADER_DISCS_FAILURE",
+    "HEADER_BAR_FAILURE", "HEADER_SAWS_FAILURE", "HEADER_PICKUP_FAILURE", "HEADER_FEED_FAILURE"
 }
 
 local RUNTIME_STATE_REGISTRY_NAMES = {
@@ -8498,6 +8569,8 @@ do
         "implementHydraulicHoses"
     }
     local IMPLEMENT_WORK_BLOCK_COMPONENTS = {
+        "headerDrive", "headerKnife", "headerCorn", "headerDiscs",
+        "headerBar", "headerSaws", "headerPickup", "headerFeed",
         "plowShares",
         "subsoilerShanks",
         "cultivatorTines",
@@ -8730,6 +8803,18 @@ do
     local function hasImplementDisableAiEffect(implement)
         local spec = implement.spec_AdvancedDamageSystemImplement
         if spec == nil or isTargetAdsExcluded(implement, true) then return false end
+        local profile = ADS_Headers ~= nil and ADS_Headers.getProfile(implement) or nil
+        if profile ~= nil then
+            if not ADS_Headers.isHarvestJob(implement) then return false end
+            if ADS_Headers.isBlocked(implement, profile) then return true end
+            -- A cylinder fault can prevent deployment. It does not prevent
+            -- a pass with an already deployed, fixed-height header.
+            local fold = implement.spec_foldable
+            local required = fold ~= nil and fold.hasFoldingParts and fold.allowUnfoldingByAI
+                and ((fold.turnOnFoldDirection > 0 and fold.foldAnimTime > 0)
+                    or (fold.turnOnFoldDirection <= 0 and fold.foldAnimTime < 1))
+            return required == true and M.getImplementHydraulicSpeedModifier(implement) <= -1
+        end
         if isFrontHopper(implement) then
             for componentId, state in pairs(spec.components or {}) do
                 if state.installed == false and not M.isFrontHopperDeliveryComponent(componentId) then return true end
@@ -8775,9 +8860,11 @@ do
         if implement == nil or not implement.isServer or isTargetAdsExcluded(implement, true) then
             return
         end
-        if not hasImplementDisableAiEffect(implement) then
-            return
+        local stopJob = hasImplementDisableAiEffect(implement)
+        if ADS_Headers ~= nil and ADS_Headers.getProfile(implement) ~= nil then
+            ADS_Headers.stopBlockedWork(implement)
         end
+        if not stopJob then return end
         local root = implement.getRootVehicle ~= nil and implement:getRootVehicle() or nil
         if root ~= nil and root ~= implement then
             stopAiOnVehicle(root)
@@ -8789,13 +8876,19 @@ do
             return nil, nil
         end
         for _, implement in ipairs(collectAttachedSupportedImplements(vehicle)) do
-            local dismantledWarning, dismantledComponentId = M.getImplementDismantledBlockWarning(implement)
-            if dismantledWarning ~= nil then
-                return "dismantled:" .. tostring(dismantledComponentId or "component"), dismantledWarning
-            end
-            for _, effectId in ipairs(getImplementEffectIds(implement)) do
-                local message = getImplementResponse(implement, M.resolveEffect(implement, effectId), "message")
-                if message ~= nil then return message, nil end
+            local header = ADS_Headers ~= nil and ADS_Headers.getProfile(implement) or nil
+            if header ~= nil then
+                local warning = ADS_Headers.getWorkingWarning(implement, vehicle)
+                if warning ~= nil then return "headerStopped", warning end
+            else
+                local dismantledWarning, dismantledComponentId = M.getImplementDismantledBlockWarning(implement)
+                if dismantledWarning ~= nil then
+                    return "dismantled:" .. tostring(dismantledComponentId or "component"), dismantledWarning
+                end
+                for _, effectId in ipairs(getImplementEffectIds(implement)) do
+                    local message = getImplementResponse(implement, M.resolveEffect(implement, effectId), "message")
+                    if message ~= nil then return message, nil end
+                end
             end
         end
         return nil, nil
@@ -9198,11 +9291,14 @@ local function isHarvestProcessingBlocked(vehicle)
     return effect ~= nil and (effect.value == true or (tonumber(effect.value) or 0) > 0)
 end
 
--- Headers carry no ADS specialization. Guard their native harvesting entry
+-- Guard native harvesting even for cutters without an ADS specialization
 -- before it removes crop, including the frame before the periodic stop runs.
 -- This hook is installed while modules load, before vehicle types register it.
 function M.processHarvestCutterArea(vehicle, superFunc, ...)
     if isHarvestProcessingBlocked(vehicle) then return 0, 0 end
+    if ADS_Headers ~= nil and vehicle.spec_cutter ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+        return ADS_Headers.processArea(vehicle, superFunc, ...)
+    end
     return superFunc(vehicle, ...)
 end
 
@@ -9562,9 +9658,11 @@ function M.getHarvestWorkSpeedLimit(vehicle, speedLimit)
         return speedLimit
     end
     local effect = M.resolveEffect(vehicle, "HARVEST_WORK_SPEED_MODIFIER")
-    if effect ~= nil then
-        return speedLimit * math.clamp(1 + (tonumber(effect.value) or 0), 0, 1)
-    end
+    local header = ADS_Headers ~= nil and ADS_Headers.getAttachedHeader(vehicle) or nil
+    local limit = header ~= nil and M.resolveEffect(header, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER") or nil
+    local drive = header ~= nil and ADS_Headers.getDriveModifier(header, ADS_Headers.getProfile(header)) or 0
+    local loss = math.min(effect and effect.value or 0, limit and limit.value or 0, drive)
+    if loss < 0 then return speedLimit * math.max(1 + loss, 0) end
     return speedLimit
 end
 
@@ -12692,6 +12790,14 @@ function M.getImplementHydraulicSpeedModifier(vehicle)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil then
         return 0
     end
+    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) or nil
+    if header ~= nil and header.hydraulicCylindersUseOwnCircuit ~= header.hydraulicLinesUseOwnCircuit then
+        local components = vehicle.spec_AdvancedDamageSystemImplement.components
+        local cylinder = components and components.implementHydraulicCylinders
+        if cylinder ~= nil and cylinder.installed == false then return -1 end
+        if M.resolveEffect(vehicle, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER") == nil then return 0 end
+        return M.resolveEffectForComponent(vehicle, "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "implementHydraulicCylinders")
+    end
     if M.hasImplementDismantledHydraulics ~= nil and M.hasImplementDismantledHydraulics(vehicle) then
         return -1.0
     end
@@ -12744,8 +12850,10 @@ function M.getHydraulicAnimationSpeed(vehicle, animationName)
     local functionId = ADS_Hydraulic.getAnimationFunction(vehicle, animationName)
     if functionId == nil then return 1 end
     local rootVehicle = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or vehicle
-    local modifier = M.getHydraulicSpeedModifier(rootVehicle)
-    local flowRatio = getFlowRatio(rootVehicle, functionId)
+    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) or nil
+    local autonomous = header ~= nil and header.hydraulicCylindersUseOwnCircuit
+    local modifier = autonomous and 0 or M.getHydraulicSpeedModifier(rootVehicle)
+    local flowRatio = autonomous and 1 or getFlowRatio(rootVehicle, functionId)
     local implementModifier = M.getImplementHydraulicSpeedModifier(vehicle)
     local channel = functionId == ADS_Hydraulic.FUNCTIONS.FOLD and "foldable"
         or (functionId == ADS_Hydraulic.FUNCTIONS.TURNOVER and "plowRotation" or "animation")
@@ -13901,7 +14009,8 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
     -- can change between frames without an effect revision (shared pump).
     local simulation = ADS_Config.HYDRAULICS.SIMULATION
     local simulated = simulation ~= nil and simulation.ENABLED == true
-    local flowRatio = getFlowRatio(rootVehicle, "cylinders")
+    local autonomous = caps ~= nil and caps.header ~= nil and caps.header.hydraulicCylindersUseOwnCircuit
+    local flowRatio = autonomous and 1 or getFlowRatio(rootVehicle, "cylinders")
     local ads = self.spec_AdvancedDamageSystem
     local cacheable = self == rootVehicle and ads ~= nil and implement == nil
     local cleanup = spec.adsWorkEquipmentInput ~= nil or spec.adsHoldDriftRemainders ~= nil
@@ -13910,7 +14019,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         and ads.neutralCylinderRevision == ads.effectRevision and ads.neutralCylinderSimulated == simulated then
         return superFunc(self, dt, ...)
     end
-    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local hydraulicModifier = autonomous and 0 or M.getHydraulicSpeedModifier(rootVehicle)
     local workModifier = workEquipment and getHydraulicEffectValue(self, "WORK_EQUIPMENT_SPEED_MODIFIER") or 0
     -- Leaking boom cylinders act through the simulation; without it they slow
     -- the boom here (a failed cylinder stops it).
@@ -14048,9 +14157,11 @@ end
 do
 local function getFoldHydraulicPerformance(self)
     local rootVehicle = self:getRootVehicle()
-    local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
+    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(self) or nil
+    local autonomous = header ~= nil and header.hydraulicCylindersUseOwnCircuit
+    local hydraulicModifier = autonomous and 0 or M.getHydraulicSpeedModifier(rootVehicle)
     local implementModifier = M.getImplementHydraulicSpeedModifier(self)
-    local flowRatio = getFlowRatio(rootVehicle, "fold")
+    local flowRatio = autonomous and 1 or getFlowRatio(rootVehicle, "fold")
     if hydraulicModifier == 0 and flowRatio >= 1 and implementModifier == 0 then
         return M.combineImplementHydraulicPerformance(self, 1, 0, "foldable")
     end
@@ -14302,11 +14413,14 @@ function ADS_VehiclePerformance.addCutterAreaOverwrite(vehicle, superFunc, area,
 
     if spec_ads ~= nil then
         local effect = M.resolveEffect(vehicle, "YIELD_REDUCTION_MODIFIER")
-        if effect ~= nil and effect.value ~= nil then
+        local header = ADS_Headers ~= nil and ADS_Headers.getAttachedHeader(vehicle) or nil
+        local loss = header ~= nil and M.resolveEffect(header, "HEADER_YIELD_LOSS") or nil
+        if effect ~= nil or loss ~= nil then
             local spec_combine = vehicle.spec_combine
             if spec_combine ~= nil then
                 local originalScale = spec_combine.threshingScale
-                local currentHarvestRatio = math.max(1 + effect.value, 0)
+                local totalLoss = (loss and loss.value or 0) - (effect and effect.value or 0)
+                local currentHarvestRatio = 1 - math.clamp(totalLoss, 0, getHarvestYieldLossLimit(vehicle))
                 if workprocessDbg ~= nil then
                     workprocessDbg.currentHarvestRatio = currentHarvestRatio
                     workprocessDbg.currentHarvestPercent = currentHarvestRatio * 100

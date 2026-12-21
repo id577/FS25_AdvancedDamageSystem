@@ -68,6 +68,7 @@ M.STREAM_BY_CONSUMABLE = {
     motorOil = "oil",
     transmissionHydraulicOil = "oil",
     hydraulicOil = "oil",
+    gearOil = "oil",
     coolant = "coolant"
 }
 

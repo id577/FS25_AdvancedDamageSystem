@@ -92,5 +92,20 @@
             <economy pricePerLiter="0.01" />
             <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
         </fillType>
+        <fillType name="ADS_GEAR_OIL_LIZARD" title="$l10n_ads_fillType_gear_oil_lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="5.5" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_GEAR_OIL_ORIGINAL" title="$l10n_ads_fillType_gear_oil_original" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="9" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_GEAR_OIL_PREMIUM" title="$l10n_ads_fillType_gear_oil_premium" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_unit_literShort">
+            <physics massPerLiter="0.87" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="13" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
     </fillTypes>
 </map>

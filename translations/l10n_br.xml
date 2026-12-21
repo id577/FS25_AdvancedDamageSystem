@@ -241,9 +241,9 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Inspeção do veículo"/>
-        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Mostrar/ocultar pontos de interação sem ferramenta"/>
-        <text name="ads_service_points_show" text="Mostrar pontos de interação sem ferramenta"/>
-        <text name="ads_service_points_hide" text="Ocultar pontos de interação sem ferramenta"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Mostrar/ocultar pontos de interação"/>
+        <text name="ads_service_points_show" text="Mostrar pontos de interação"/>
+        <text name="ads_service_points_hide" text="Ocultar pontos de interação"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Fechar notificação"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Reabastecer a estação de serviço com tambores"/>
         <text name="input_ADS_FULL_THROTTLE" text="Aceleração máxima"/>
@@ -1625,6 +1625,10 @@
         <text name="ads_inspection_zone_harvest" text="Unidade de colheita"/>
         <text name="ads_inspection_zone_progress" text="Inspecionado: %d de %d"/>
         <text name="ads_service_points_dismantle_parts" text="Remover filtro de ar e bateria"/>
+        <text name="ads_inspection_summary_ok" text="Sem problemas visíveis"/>
+        <text name="ads_inspection_summary_warn" text="Requer atenção"/>
+        <text name="ads_inspection_summary_critical" text="Ação urgente"/>
+        <text name="ads_inspection_no_lubrication_points" text="Não há pontos de lubrificação disponíveis"/>
         <text name="ads_inspection_section_fluids" text="Fluidos técnicos"/>
         <text name="ads_inspection_section_cooling_air" text="Sistema de arrefecimento e admissão de ar"/>
         <text name="ads_inspection_section_lubrication" text="Pontos de lubrificação"/>
@@ -1647,7 +1651,7 @@
         <text name="ads_inspection_tip_title_hours" text="Horas desde a troca"/>
         <text name="ads_inspection_tip_title_level" text="Nível do fluido"/>
         <text name="ads_inspection_tip_title_volume" text="Volume do fluido"/>
-        <text name="ads_inspection_tip_hours" text="Mostra as horas de funcionamento desde a última troca registrada do fluido ou consumível. O registro normalmente é atualizado automaticamente na troca. O botão do lápis permite informar manualmente a leitura de horas da última troca.&#10;O contador não mede a qualidade: trabalho pesado pode exigir uma troca antecipada. Verifique também o estado."/>
+        <text name="ads_inspection_tip_hours" text="Mostra as horas de funcionamento desde a última troca registrada do fluido ou consumível. O registro normalmente é atualizado automaticamente na troca. Na inspeção pré-turno, clique no valor em horas para editar a leitura do horímetro na última troca.&#10;O contador não mede a qualidade: trabalho pesado pode exigir uma troca antecipada. Verifique também o estado."/>
         <text name="ads_inspection_tip_level_intro" text="Mostra o nível em relação a MIN e MAX. Entre essas marcas fica a faixa de operação permitida."/>
         <text name="ads_inspection_tip_level_green" text="Verde — nível normal."/>
         <text name="ads_inspection_tip_level_yellow" text="Amarelo — o nível ainda não causa efeitos negativos, mas recomenda-se completar."/>
@@ -1703,7 +1707,7 @@
         <text name="ads_inspection_tip_service_consumable_unconfigured" text="Com as configurações atuais, não existe intervalo de substituição definido para este consumível. Oriente-se pelseu estado."/>
         <text name="ads_inspection_tip_consumable_note" text="São orientações de manutenção programada, não uma vida útil garantida: o prazo real depende da classe do consumível, carga, temperatura e estado do veículo. As inspeções regulares antes do turno garantem que você conheça o estado atual do consumível."/>
         <text name="ads_inspection_tip_internalFilter_note" text="São orientações de manutenção programada, não uma vida útil garantida: o prazo real depende da classe do consumível, carga, temperatura e estado do veículo. Verifique regularmente as horas desde a substituição; avaliar um filtro interno exige desmontagem."/>
-        <text name="ads_inspection_tip_consumable_hours" text="Mostra as horas de funcionamento desde a última troca registrada do fluido ou consumível. O registro normalmente é atualizado automaticamente na troca. O botão do lápis permite informar manualmente a leitura de horas da última troca.&#10;O contador não mede o estado do consumível: trabalho pesado pode exigir substituição antecipada. Verifique também seu estado."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Mostra as horas de funcionamento desde a última troca registrada do fluido ou consumível. O registro normalmente é atualizado automaticamente na troca. Na inspeção pré-turno, clique no valor em horas para editar a leitura do horímetro na última troca.&#10;O contador não mede o estado do consumível: trabalho pesado pode exigir substituição antecipada. Verifique também seu estado."/>
         <text name="ads_inspection_tip_transmissionOilFilter_info" text="Retém impurezas e partículas de desgaste no óleo dos sistemas correspondentes. O trabalho intensivo acelera a contaminação. Ao obstruir, retém menos impurezas e o óleo perde qualidade mais rápido."/>
         <text name="ads_inspection_tip_title_clogging" text="Sujeira"/>
         <text name="ads_inspection_tip_external_not_applicable" text="A limpeza por sopro do radiador e das entradas de ar não se aplica a este veículo."/>
@@ -4030,6 +4034,215 @@
         <text name="ads_test_lab_tool_inspection" text="Start standard test inspection"/>
         <text name="ads_test_lab_tool_inspection_detail" text="Starts a standard inspection through the own-workshop service rules."/>
         <text name="ads_test_lab_tool_reset_interval" text="Reset the service reminder"/>
+        <text name="ads_component_assembly_header_mechanisms" text="Header mechanisms"/>
+        <text name="ads_factor_gear_oil_lubrication_deficit" text="Insufficient gearbox lubrication"/>
+        <text name="ads_factor_header_drive_hydraulic_lubrication_deficit" text="Header hydraulic motor lubrication"/>
+        <text name="ads_factor_header_cylinder_hydraulic_lubrication_deficit" text="Header cylinder oil lubrication"/>
+        <text name="ads_vs_field_header_kind" text="Header construction"/>
+        <text name="ads_vs_field_header_rows" text="Number of rows"/>
+        <text name="ads_vs_field_header_flex" text="Flexible frame or cutterbar"/>
+        <text name="ads_vs_field_header_hasJoints" text="Serviceable joints"/>
+        <text name="ads_vs_field_header_hasChains" text="Manually lubricated chains"/>
+        <text name="ads_vs_field_header_chainDrive" text="Chains transmit drive power"/>
+        <text name="ads_vs_field_header_highCut" text="High-cut header"/>
+        <text name="ads_vs_field_header_beltMonitor" text="Belt stoppage signal"/>
+        <text name="ads_vs_field_header_hasHydraulicDrive" text="Combine-powered hydraulic motors"/>
+        <text name="ads_vs_field_header_hasOwnHydraulicDrive" text="Own hydraulic motor circuit"/>
+        <text name="ads_vs_field_header_hydraulicCylindersUseOwnCircuit" text="Cylinders use the header's oil"/>
+        <text name="ads_vs_field_header_hydraulicLinesUseOwnCircuit" text="Lines use the header's oil"/>
+        <text name="ads_vs_field_header_gearOilLiters" text="Gearbox oil capacity"/>
+        <text name="ads_vs_field_header_hydraulicOilLiters" text="Header hydraulic reservoir capacity"/>
+        <text name="ads_vs_field_header_hydraulicOilType" text="Header hydraulic fluid"/>
+        <text name="ads_vs_field_header_hasHydraulicFilter" text="Replaceable hydraulic filter"/>
+        <text name="ads_vs_value_auger" text="Grain auger"/>
+        <text name="ads_vs_value_draper" text="Grain draper"/>
+        <text name="ads_vs_value_corn" text="Corn"/>
+        <text name="ads_vs_value_sunflower" text="Sunflower"/>
+        <text name="ads_vs_value_sorghum" text="Sorghum"/>
+        <text name="ads_vs_value_rotary" text="Rotary forage"/>
+        <text name="ads_vs_value_pickup" text="Windrow pickup"/>
+        <text name="ads_vs_value_poplar" text="Poplar"/>
+        <text name="ads_vs_value_utto" text="UTTO"/>
+        <text name="ads_vs_value_hvlp" text="HVLP"/>
+        <text name="ads_component_header_drive" text="Header drive"/>
+        <text name="ads_log_repair_desc_header_drive" text="Repair header drive"/>
+        <text name="ads_ws_tip_component_headerDrive_purpose" text="Transmits power to the header's cutting and feeding mechanisms."/>
+        <text name="ads_ws_tip_component_headerDrive_activity" text="the mechanism wears during harvest and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_headerDrive_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_headerDrive_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_headerDrive_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_headerDrive_factors" text="Excessive harvesting speed, low grease, loose fasteners and poor gearbox or hydraulic oil lubrication accelerate wear. On grain headers, wet crops add load."/>
+        <text name="ads_ws_tip_component_headerDrive_wear" text="from 70% wear, working speed gradually falls by up to 15%."/>
+        <text name="ads_ws_tip_component_headerDrive_failure" text="damage slows harvest by up to 50%. The drive stops at complete failure. Models with a serviceable gearbox can leak oil."/>
+        <text name="ads_ws_tip_component_headerDrive_service" text="Lubricate the applicable points and check gearbox oil where fitted. Hand tools suffice for repair or replacement. Quick repair is available."/>
+        <text name="ads_component_header_knife" text="Cutterbar"/>
+        <text name="ads_log_repair_desc_header_knife" text="Repair cutterbar"/>
+        <text name="ads_ws_tip_component_headerKnife_purpose" text="The knife sections and guards cut the crop across the header."/>
+        <text name="ads_ws_tip_component_headerKnife_activity" text="the mechanism wears during harvest and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_headerKnife_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_headerKnife_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_headerKnife_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_headerKnife_factors" text="Excessive harvesting speed, low grease and loose fasteners accelerate wear. On grain headers, wet crops add load."/>
+        <text name="ads_ws_tip_component_headerKnife_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_headerKnife_failure" text="broken sections leave intermittent skips and then an uncut strip. At complete failure the knife jams and harvesting stops."/>
+        <text name="ads_ws_tip_component_headerKnife_service" text="Grease the applicable bearings and tighten loose fasteners. Hand tools are sufficient for repair and replacement. Quick repair is available."/>
+        <text name="ads_component_header_corn" text="Corn row units"/>
+        <text name="ads_log_repair_desc_header_corn" text="Repair corn row units"/>
+        <text name="ads_ws_tip_component_headerCorn_purpose" text="The snapping rolls and deck plates separate ears from stalks across all the rows."/>
+        <text name="ads_ws_tip_component_headerCorn_activity" text="the mechanism wears during harvest and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_headerCorn_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_headerCorn_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_headerCorn_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_headerCorn_factors" text="Excessive harvesting speed, low grease and loose fasteners accelerate wear. On grain headers, wet crops add load."/>
+        <text name="ads_ws_tip_component_headerCorn_wear" text="from 60% wear, ear losses rise gradually to 10% of the crop actually harvested."/>
+        <text name="ads_ws_tip_component_headerCorn_failure" text="damaged row units miss short stretches and eventually entire rows. At complete failure harvesting stops."/>
+        <text name="ads_ws_tip_component_headerCorn_service" text="Grease the applicable bearings and tighten loose fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_header_discs" text="Cutting discs"/>
+        <text name="ads_log_repair_desc_header_discs" text="Repair cutting discs"/>
+        <text name="ads_ws_tip_component_headerDiscs_purpose" text="Rotating discs cut the standing crop and transfer it to the feed mechanism."/>
+        <text name="ads_ws_tip_component_headerDiscs_activity" text="the mechanism wears during harvest and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_headerDiscs_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_headerDiscs_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_headerDiscs_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_headerDiscs_factors" text="Excessive harvesting speed, low grease and loose fasteners accelerate wear. On grain headers, wet crops add load."/>
+        <text name="ads_ws_tip_component_headerDiscs_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_headerDiscs_failure" text="damage causes short skips and then an uncut strip. At complete failure the discs stop and harvesting ceases."/>
+        <text name="ads_ws_tip_component_headerDiscs_service" text="Grease the applicable bearings and tighten loose fasteners. Hand tools are sufficient for repair and replacement. Quick repair is available."/>
+        <text name="ads_component_header_bar" text="Disc cutterbar"/>
+        <text name="ads_log_repair_desc_header_bar" text="Repair disc cutterbar"/>
+        <text name="ads_ws_tip_component_headerBar_purpose" text="The driven discs cut the crop close to the ground during direct-cut harvesting."/>
+        <text name="ads_ws_tip_component_headerBar_activity" text="the mechanism wears during harvest and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_headerBar_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_headerBar_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_headerBar_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_headerBar_factors" text="Excessive harvesting speed, low grease and loose fasteners accelerate wear. On grain headers, wet crops add load."/>
+        <text name="ads_ws_tip_component_headerBar_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_headerBar_failure" text="damage causes short skips and then an uncut strip. At complete failure the cutterbar stops and harvesting ceases."/>
+        <text name="ads_ws_tip_component_headerBar_service" text="Repair requires machining equipment. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_component_header_saws" text="Circular saws"/>
+        <text name="ads_log_repair_desc_header_saws" text="Repair circular saws"/>
+        <text name="ads_ws_tip_component_headerSaws_purpose" text="The saws cut woody stems close to the ground."/>
+        <text name="ads_ws_tip_component_headerSaws_activity" text="the mechanism wears during harvest and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_headerSaws_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_headerSaws_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_headerSaws_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_headerSaws_factors" text="Excessive harvesting speed, low grease and loose fasteners accelerate wear. On grain headers, wet crops add load."/>
+        <text name="ads_ws_tip_component_headerSaws_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_headerSaws_failure" text="damage leaves increasingly frequent missed sections. At complete failure the saws jam and harvesting stops."/>
+        <text name="ads_ws_tip_component_headerSaws_service" text="Grease the applicable bearings and tighten loose fasteners. Hand tools are sufficient for repair and replacement. Quick repair is available."/>
+        <text name="ads_component_header_pickup" text="Pickup unit"/>
+        <text name="ads_log_repair_desc_header_pickup" text="Repair pickup unit"/>
+        <text name="ads_ws_tip_component_headerPickup_purpose" text="The drum and spring tines lift cut crop out of the windrow."/>
+        <text name="ads_ws_tip_component_headerPickup_activity" text="the mechanism wears during harvest and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_headerPickup_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_headerPickup_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_headerPickup_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_headerPickup_factors" text="Excessive harvesting speed, low grease and loose fasteners accelerate wear. On grain headers, wet crops add load."/>
+        <text name="ads_ws_tip_component_headerPickup_wear" text="from 60% wear, working speed gradually falls by up to 25%."/>
+        <text name="ads_ws_tip_component_headerPickup_failure" text="damaged tines leave progressively longer sections of windrow on the ground. At complete failure pickup stops."/>
+        <text name="ads_ws_tip_component_headerPickup_service" text="Grease the applicable bearings and tighten loose fasteners. Hand tools are sufficient for repair and replacement. Quick repair is available."/>
+        <text name="ads_component_header_feed" text="Header feed system"/>
+        <text name="ads_log_repair_desc_header_feed" text="Repair header feed system"/>
+        <text name="ads_ws_tip_component_headerFeed_purpose" text="The reel, belts, auger, gathering chains or rolls carry crop to the combine, depending on the header."/>
+        <text name="ads_ws_tip_component_headerFeed_activity" text="the mechanism wears during harvest and more slowly when it runs empty."/>
+        <text name="ads_ws_tip_component_headerFeed_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_headerFeed_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_headerFeed_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_headerFeed_factors" text="Excessive harvesting speed, low grease and loose fasteners accelerate wear. On grain headers, wet crops add load."/>
+        <text name="ads_ws_tip_component_headerFeed_wear" text="from 65% wear, working speed gradually falls by up to 20%."/>
+        <text name="ads_ws_tip_component_headerFeed_failure" text="damaged feed parts slow harvesting by 10 to 60%. At complete failure feed and harvest stop."/>
+        <text name="ads_ws_tip_component_headerFeed_service" text="Grease the applicable bearings and tighten loose fasteners. Repair uses hand tools. Replacement requires a light crane. Quick repair is available."/>
+        <text name="ads_lab_breakdown_header_drive_failure" text="Mechanical drive failure"/>
+        <text name="ads_lab_breakdown_header_knife_failure" text="Cutterbar damage"/>
+        <text name="ads_lab_breakdown_header_corn_failure" text="Corn row unit damage"/>
+        <text name="ads_lab_breakdown_header_discs_failure" text="Cutting disc damage"/>
+        <text name="ads_lab_breakdown_header_bar_failure" text="Disc cutterbar damage"/>
+        <text name="ads_lab_breakdown_header_saws_failure" text="Circular saw damage"/>
+        <text name="ads_lab_breakdown_header_pickup_failure" text="Pickup unit damage"/>
+        <text name="ads_lab_breakdown_header_feed_failure" text="Header feed damage"/>
+        <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Carries the header and its mechanisms and transfers their load to the combine."/>
+        <text name="ads_ws_tip_component_implementFrame_header_activity" text="wear continues during harvest, while the drive runs and when the header is being transported."/>
+        <text name="ads_ws_tip_component_implementFrame_header_factors" text="road vibration, low hinge grease and loose fasteners accelerate wear."/>
+        <text name="ads_ws_tip_component_implementFrame_header_wear" text="deformation can leave an unharvested strip along one edge."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="a structural crack limits working and driving speeds while the header is mounted on the combine."/>
+        <text name="ads_ws_tip_component_implementFrame_header_service" text="Lubricate the applicable joints and tighten the fasteners. Repair needs welding. Replacement needs welding and an overhead crane. Quick repair is unavailable."/>
+        <text name="ads_ws_tip_component_implementFrame_header_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_implementFrame_header_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_implementFrame_header_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_purpose" text="Move the header's own mechanisms, including folding sections and reel adjustments where fitted."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_activity" text="cylinders accrue operating wear while their rods move."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_factors" text="road vibration, low hinge grease, loose fasteners and poor lubrication from the supplying hydraulic circuit accelerate wear."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_wear" text="worn cylinders move the affected header mechanisms more slowly."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_failure" text="external leaks reduce the oil level in the supplying circuit. The affected header mechanisms stop moving at complete failure."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_service" text="Grease the applicable pivots and check for leaks during inspection. Repair needs machining equipment. Replacement needs a light crane. Quick repair is unavailable."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_no_passive" text="There is no wear during storage."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_purpose" text="Carry pressurized oil to the header's hydraulic mechanisms."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_activity" text="most wear occurs while the lines are pressurized. Transport vibration also affects the lines."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_factors" text="road vibration increases wear and stress."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_wear" text="worn lines slightly slow the affected hydraulic operations."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_failure" text="a leak reduces the oil level in the damaged branch's supplying circuit. A ruptured line stops the affected hydraulic functions."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_service" text="Check the lines for leaks and protect them from weather during storage. Repair and replacement use hand tools. Quick repair is available."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_no_passive" text="There is no wear during storage."/>
+        <text name="ads_service_point_drain_gear_oil" text="Drain gear oil"/>
+        <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the header's oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
+        <text name="ads_inspection_tip_headerHydraulicOil_info" text="The header has its own hydraulic oil reservoir. Check its level separately from the combine and refill it with the oil grade shown on this card."/>
+        <text name="ads_ws_consumable_gear_oil" text="Gearbox oil"/>
+        <text name="ads_hint_top_up_gear_oil" text="Top up gearbox oil in %s"/>
+        <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
+        <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
+        <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
+        <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
+        <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>
+        <text name="ads_canister_gear_oil_30" text="Gearbox Oil Canister (30 L)"/>
+        <text name="ads_barrel_pallet_gear_oil" text="Gearbox Oil Drum (200 L)"/>
+        <text name="ads_fillType_gear_oil_lizard" text="Gearbox Oil (Lizard)"/>
+        <text name="ads_canister_gear_oil_lizard" text="Gearbox Oil Canister (10 L, Lizard)"/>
+        <text name="ads_barrel_pallet_gear_oil_lizard" text="Gearbox Oil Drum (200 L, Lizard)"/>
+        <text name="ads_fillType_gear_oil_original" text="Gearbox Oil (Original)"/>
+        <text name="ads_canister_gear_oil_original" text="Gearbox Oil Canister (10 L, Original)"/>
+        <text name="ads_barrel_pallet_gear_oil_original" text="Gearbox Oil Drum (200 L, Original)"/>
+        <text name="ads_fillType_gear_oil_premium" text="Gearbox Oil (Premium)"/>
+        <text name="ads_canister_gear_oil_premium" text="Gearbox Oil Canister (10 L, Premium)"/>
+        <text name="ads_barrel_pallet_gear_oil_premium" text="Gearbox Oil Drum (200 L, Premium)"/>
+        <text name="ads_headerSkips_label" text="Missed strips at harvest"/>
+        <text name="ads_headerSkips_tooltip" text="Damaged headers may leave standing crop or sections of a windrow. A second pass can recover them. Disabling misses preserves speed limits, corn losses and failures that stop harvesting."/>
+        <text name="ads_header_work_blocked" text="Harvesting unavailable. Check the header."/>
+        <text name="ads_header_belt_stopped" text="Header feed belt stopped."/>
+        <text name="ads_work_order_header_hitch_blocked" text="Finish or cancel the work order before changing the header."/>
+        <text name="ads_lab_effect_header_yield_loss" text="Corn ear loss"/>
+        <text name="ads_lab_effect_header_work_failure" text="Header cutting or pickup misses"/>
+        <text name="ads_lab_effect_header_stop" text="Header jam"/>
+        <text name="ads_lab_effect_implement_gear_oil_leak_rate" text="Gearbox oil leak (L/s)"/>
+        <text name="ads_inspection_finding_header_drive" text="Visible damage to the header drive."/>
+        <text name="ads_inspection_finding_header_leak" text="Oil traces on the gearbox housing."/>
+        <text name="ads_inspection_finding_header_drive_leak" text="The header drive is damaged and the gearbox housing is oily."/>
+        <text name="ads_inspection_finding_header_knife" text="Damaged knife sections or guards."/>
+        <text name="ads_inspection_finding_header_corn" text="Damaged corn row unit parts."/>
+        <text name="ads_inspection_finding_header_discs" text="Damaged cutting edges."/>
+        <text name="ads_inspection_finding_header_pickup" text="Bent or missing pickup tines."/>
+        <text name="ads_inspection_finding_header_feed" text="Visible damage to the header feed mechanism."/>
+        <text name="ads_lubrication_point_header_joints" text="Header joints"/>
+        <text name="ads_hint_lubricate_header_joints" text="Grease header joints"/>
+        <text name="ads_grease_activity_header_joints" text="Greasing header joints"/>
+        <text name="ads_lubrication_point_header_work" text="Header working parts"/>
+        <text name="ads_hint_lubricate_header_work" text="Grease header working parts"/>
+        <text name="ads_grease_activity_header_work" text="Greasing header working parts"/>
+        <text name="ads_lubrication_point_header_chains" text="Header chains"/>
+        <text name="ads_hint_lubricate_header_chains" text="Grease header chains"/>
+        <text name="ads_grease_activity_header_chains" text="Greasing header chains"/>
+        <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — economical oil that loses quality sooner.&#10;Original — standard oil for routine harvesting.&#10;Premium — retains its quality longer during sustained work."/>
+        <text name="ads_lab_description_header_work_failure" text="Causes uncut strips or missed pickup sections. Saws and pickups keep missing intermittently until they jam."/>
+        <text name="ads_lab_description_header_stop" text="Stops cutting and pickup, while driving and unloading remain available."/>
+        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Gearbox oil lost per second while the header is running."/>
+        <text name="ads_lab_description_header_yield_loss" text="Fraction of harvested corn lost at the row units. Combined losses are capped by the combine setting."/>
+        <text name="ads_lab_preview_gearOilLubrication" text="Gearbox lubrication"/>
+        <text name="ads_lab_preview_headerOilQuality" text="Header oil quality"/>
+        <text name="ads_lab_preview_headerOilDeficit" text="Oil deficit factor under load"/>
     </texts>
 </l10n>
 

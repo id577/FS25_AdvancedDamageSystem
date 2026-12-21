@@ -241,9 +241,9 @@
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Осмотр техники"/>
-        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Показать/скрыть точки взаимодействия без инструмента"/>
-        <text name="ads_service_points_show" text="Показать точки взаимодействия без инструмента"/>
-        <text name="ads_service_points_hide" text="Скрыть точки взаимодействия без инструмента"/>
+        <text name="input_ADS_TOGGLE_SERVICE_POINTS" text="Показать/скрыть точки взаимодействия"/>
+        <text name="ads_service_points_show" text="Показать точки взаимодействия"/>
+        <text name="ads_service_points_hide" text="Скрыть точки взаимодействия"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="Закрыть уведомление"/>
         <text name="input_ADS_SKID_REFILL_FROM_BARREL" text="Пополнить сервисную станцию из бочек"/>
         <text name="input_ADS_FULL_THROTTLE" text="Полный газ"/>
@@ -1625,6 +1625,10 @@
         <text name="ads_inspection_zone_harvest" text="Уборочная часть"/>
         <text name="ads_inspection_zone_progress" text="Осмотрено: %d из %d"/>
         <text name="ads_service_points_dismantle_parts" text="Демонтаж воздушного фильтра и аккумулятора"/>
+        <text name="ads_inspection_summary_ok" text="Видимых проблем нет"/>
+        <text name="ads_inspection_summary_warn" text="Требует внимания"/>
+        <text name="ads_inspection_summary_critical" text="Срочно устранить"/>
+        <text name="ads_inspection_no_lubrication_points" text="Нет доступных точек смазки"/>
         <text name="ads_inspection_section_fluids" text="Технические жидкости"/>
         <text name="ads_inspection_section_cooling_air" text="Охлаждение и воздухозабор"/>
         <text name="ads_inspection_section_lubrication" text="Точки смазки"/>
@@ -1647,7 +1651,7 @@
         <text name="ads_inspection_tip_title_hours" text="Наработка после замены"/>
         <text name="ads_inspection_tip_title_level" text="Уровень жидкости"/>
         <text name="ads_inspection_tip_title_volume" text="Объём жидкости"/>
-        <text name="ads_inspection_tip_hours" text="Показывает, сколько моточасов техника отработала после последней зарегистрированной замены жидкости или расходника. Обычно отметка обновляется автоматически при замене, но вы можете указать моточасы последней замены вручную кнопкой с карандашом.&#10;Счётчик не измеряет качество жидкости: при тяжёлой работе она может потребовать замены раньше. Ориентируйтесь также на её состояние."/>
+        <text name="ads_inspection_tip_hours" text="Показывает, сколько моточасов техника отработала после последней зарегистрированной замены жидкости или расходника. Обычно отметка обновляется автоматически при замене. В предсменном осмотре нажмите на значение моточасов, чтобы изменить показание счётчика на момент последней замены.&#10;Счётчик не измеряет качество жидкости: при тяжёлой работе она может потребовать замены раньше. Ориентируйтесь также на её состояние."/>
         <text name="ads_inspection_tip_level_intro" text="Показывает уровень жидкости относительно отметок MIN и MAX. Между ними находится допустимый рабочий диапазон."/>
         <text name="ads_inspection_tip_level_green" text="Зелёный — нормальный уровень."/>
         <text name="ads_inspection_tip_level_yellow" text="Жёлтый — уровень пока не вызывает негативных последствий, но рекомендуется долив."/>
@@ -1703,7 +1707,7 @@
         <text name="ads_inspection_tip_service_consumable_unconfigured" text="При текущих настройках плановый интервал замены для этого расходника не задан. Ориентируйтесь на его состояние."/>
         <text name="ads_inspection_tip_consumable_note" text="Это ориентиры планового обслуживания, а не гарантированный ресурс: фактический срок зависит от класса расходника, нагрузки, температуры и состояния техники. Проведение регулярных предсменных осмотров гарантирует, что вы будете знать актуальное состояние расходника."/>
         <text name="ads_inspection_tip_internalFilter_note" text="Это ориентиры планового обслуживания, а не гарантированный ресурс: фактический срок зависит от класса расходника, нагрузки, температуры и состояния техники. Регулярно проверяйте наработку после замены; для оценки состояния внутреннего фильтра требуется разборка."/>
-        <text name="ads_inspection_tip_consumable_hours" text="Показывает, сколько моточасов техника отработала после последней зарегистрированной замены жидкости или расходника. Обычно отметка обновляется автоматически при замене, но вы можете указать моточасы последней замены вручную кнопкой с карандашом.&#10;Счётчик не измеряет состояние расходника: при тяжёлой работе замена может потребоваться раньше. Ориентируйтесь также на его состояние."/>
+        <text name="ads_inspection_tip_consumable_hours" text="Показывает, сколько моточасов техника отработала после последней зарегистрированной замены жидкости или расходника. Обычно отметка обновляется автоматически при замене. В предсменном осмотре нажмите на значение моточасов, чтобы изменить показание счётчика на момент последней замены.&#10;Счётчик не измеряет состояние расходника: при тяжёлой работе замена может потребоваться раньше. Ориентируйтесь также на его состояние."/>
         <text name="ads_inspection_tip_transmissionOilFilter_info" text="Задерживает загрязнения и продукты износа в масле соответствующих узлов. Интенсивная работа ускоряет загрязнение. По мере засорения фильтр хуже задерживает примеси, и масло быстрее теряет качество."/>
         <text name="ads_inspection_tip_title_clogging" text="Загрязнение"/>
         <text name="ads_inspection_tip_external_not_applicable" text="На этой технике продувка радиатора и воздухозаборников не применяется."/>
@@ -4030,6 +4034,215 @@
         <text name="ads_test_lab_tool_inspection" text="Начать стандартную проверку"/>
         <text name="ads_test_lab_tool_inspection_detail" text="Запускает стандартную диагностику по правилам собственной мастерской."/>
         <text name="ads_test_lab_tool_reset_interval" text="Сбросить счётчик обслуживания"/>
+        <text name="ads_component_assembly_header_mechanisms" text="Механизмы жатки"/>
+        <text name="ads_factor_gear_oil_lubrication_deficit" text="Недостаточная смазка редуктора"/>
+        <text name="ads_factor_header_drive_hydraulic_lubrication_deficit" text="Смазка гидромоторов жатки"/>
+        <text name="ads_factor_header_cylinder_hydraulic_lubrication_deficit" text="Смазка гидроцилиндров жатки"/>
+        <text name="ads_vs_field_header_kind" text="Конструкция жатки"/>
+        <text name="ads_vs_field_header_rows" text="Число рядов"/>
+        <text name="ads_vs_field_header_flex" text="Гибкая рама или режущий брус"/>
+        <text name="ads_vs_field_header_hasJoints" text="Обслуживаемые шарниры"/>
+        <text name="ads_vs_field_header_hasChains" text="Цепи с ручной смазкой"/>
+        <text name="ads_vs_field_header_chainDrive" text="Цепи передают крутящий момент"/>
+        <text name="ads_vs_field_header_highCut" text="Жатка высокого среза"/>
+        <text name="ads_vs_field_header_beltMonitor" text="Сигнал остановки транспортёра"/>
+        <text name="ads_vs_field_header_hasHydraulicDrive" text="Гидромоторы с питанием от комбайна"/>
+        <text name="ads_vs_field_header_hasOwnHydraulicDrive" text="Собственный контур гидромоторов"/>
+        <text name="ads_vs_field_header_hydraulicCylindersUseOwnCircuit" text="Гидроцилиндры питаются из бака жатки"/>
+        <text name="ads_vs_field_header_hydraulicLinesUseOwnCircuit" text="Гидролинии питаются из бака жатки"/>
+        <text name="ads_vs_field_header_gearOilLiters" text="Объём масла в редукторах"/>
+        <text name="ads_vs_field_header_hydraulicOilLiters" text="Объём гидравлического бака жатки"/>
+        <text name="ads_vs_field_header_hydraulicOilType" text="Гидравлическая жидкость жатки"/>
+        <text name="ads_vs_field_header_hasHydraulicFilter" text="Сменный гидравлический фильтр"/>
+        <text name="ads_vs_value_auger" text="Зерновая шнековая"/>
+        <text name="ads_vs_value_draper" text="Зерновая ленточная"/>
+        <text name="ads_vs_value_corn" text="Кукурузная"/>
+        <text name="ads_vs_value_sunflower" text="Подсолнечниковая"/>
+        <text name="ads_vs_value_sorghum" text="Сорговая"/>
+        <text name="ads_vs_value_rotary" text="Роторная кормоуборочная"/>
+        <text name="ads_vs_value_pickup" text="Подборщик валков"/>
+        <text name="ads_vs_value_poplar" text="Для тополя"/>
+        <text name="ads_vs_value_utto" text="UTTO"/>
+        <text name="ads_vs_value_hvlp" text="HVLP"/>
+        <text name="ads_component_header_drive" text="Привод жатки"/>
+        <text name="ads_log_repair_desc_header_drive" text="Ремонт. Привод жатки"/>
+        <text name="ads_ws_tip_component_headerDrive_purpose" text="Передаёт мощность режущим и подающим механизмам жатки."/>
+        <text name="ads_ws_tip_component_headerDrive_activity" text="механизм изнашивается во время уборки и медленнее при вращении вхолостую."/>
+        <text name="ads_ws_tip_component_headerDrive_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_headerDrive_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_headerDrive_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_headerDrive_factors" text="Превышение рабочей скорости, недостаток смазки, ослабленный крепёж и ухудшение смазывающей способности редукторного или гидравлического масла ускоряют износ. На зерноуборочных жатках влажная культура повышает нагрузку."/>
+        <text name="ads_ws_tip_component_headerDrive_wear" text="с 70% износа рабочая скорость постепенно снижается до 15%."/>
+        <text name="ads_ws_tip_component_headerDrive_failure" text="повреждение снижает рабочую скорость до 50%. При полном отказе привод останавливается. У моделей с обслуживаемым редуктором возможна утечка масла."/>
+        <text name="ads_ws_tip_component_headerDrive_service" text="Смазывайте предусмотренные точки, при наличии редуктора проверяйте его масло. Для ремонта и замены достаточно ручного инструмента. Доступен быстрый ремонт."/>
+        <text name="ads_component_header_knife" text="Режущий аппарат"/>
+        <text name="ads_log_repair_desc_header_knife" text="Ремонт. Режущий аппарат"/>
+        <text name="ads_ws_tip_component_headerKnife_purpose" text="Сегменты ножа и противорежущие пальцы срезают культуру по ширине жатки."/>
+        <text name="ads_ws_tip_component_headerKnife_activity" text="механизм изнашивается во время уборки и медленнее при вращении вхолостую."/>
+        <text name="ads_ws_tip_component_headerKnife_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_headerKnife_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_headerKnife_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_headerKnife_factors" text="Превышение рабочей скорости, недостаток смазки и ослабленный крепёж ускоряют износ. На зерноуборочных жатках влажная культура повышает нагрузку."/>
+        <text name="ads_ws_tip_component_headerKnife_wear" text="с 60% износа рабочая скорость постепенно снижается до 25%."/>
+        <text name="ads_ws_tip_component_headerKnife_failure" text="повреждённые сегменты оставляют отдельные пропуски, затем нескошенную полосу. При полном отказе нож заклинивает и уборка прекращается."/>
+        <text name="ads_ws_tip_component_headerKnife_service" text="Смазывайте обслуживаемые подшипники и протягивайте крепёж. Для ремонта и замены достаточно ручного инструмента. Доступен быстрый ремонт."/>
+        <text name="ads_component_header_corn" text="Початкоотделяющий аппарат"/>
+        <text name="ads_log_repair_desc_header_corn" text="Ремонт. Початкоотделяющий аппарат"/>
+        <text name="ads_ws_tip_component_headerCorn_purpose" text="Вальцы и пластины отделяют початки от стеблей на всех рядах жатки."/>
+        <text name="ads_ws_tip_component_headerCorn_activity" text="механизм изнашивается во время уборки и медленнее при вращении вхолостую."/>
+        <text name="ads_ws_tip_component_headerCorn_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_headerCorn_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_headerCorn_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_headerCorn_factors" text="Превышение рабочей скорости, недостаток смазки и ослабленный крепёж ускоряют износ. На зерноуборочных жатках влажная культура повышает нагрузку."/>
+        <text name="ads_ws_tip_component_headerCorn_wear" text="с 60% износа потери початков постепенно растут до 10% фактически убранного урожая."/>
+        <text name="ads_ws_tip_component_headerCorn_failure" text="повреждённые секции пропускают короткие участки, затем целые ряды. При полном отказе уборка прекращается."/>
+        <text name="ads_ws_tip_component_headerCorn_service" text="Смазывайте обслуживаемые подшипники и протягивайте крепёж. Для ремонта достаточно ручного инструмента, для замены нужен лёгкий кран. Доступен быстрый ремонт."/>
+        <text name="ads_component_header_discs" text="Режущие диски"/>
+        <text name="ads_log_repair_desc_header_discs" text="Ремонт. Режущие диски"/>
+        <text name="ads_ws_tip_component_headerDiscs_purpose" text="Вращающиеся диски срезают культуру и передают её в систему подачи."/>
+        <text name="ads_ws_tip_component_headerDiscs_activity" text="механизм изнашивается во время уборки и медленнее при вращении вхолостую."/>
+        <text name="ads_ws_tip_component_headerDiscs_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_headerDiscs_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_headerDiscs_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_headerDiscs_factors" text="Превышение рабочей скорости, недостаток смазки и ослабленный крепёж ускоряют износ. На зерноуборочных жатках влажная культура повышает нагрузку."/>
+        <text name="ads_ws_tip_component_headerDiscs_wear" text="с 60% износа рабочая скорость постепенно снижается до 25%."/>
+        <text name="ads_ws_tip_component_headerDiscs_failure" text="повреждение оставляет короткие пропуски, затем нескошенную полосу. При полном отказе диски останавливаются и уборка прекращается."/>
+        <text name="ads_ws_tip_component_headerDiscs_service" text="Смазывайте обслуживаемые подшипники и протягивайте крепёж. Для ремонта и замены достаточно ручного инструмента. Доступен быстрый ремонт."/>
+        <text name="ads_component_header_bar" text="Дисковый режущий брус"/>
+        <text name="ads_log_repair_desc_header_bar" text="Ремонт. Дисковый режущий брус"/>
+        <text name="ads_ws_tip_component_headerBar_purpose" text="Приводные диски срезают культуру у земли при прямом скашивании."/>
+        <text name="ads_ws_tip_component_headerBar_activity" text="механизм изнашивается во время уборки и медленнее при вращении вхолостую."/>
+        <text name="ads_ws_tip_component_headerBar_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_headerBar_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_headerBar_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_headerBar_factors" text="Превышение рабочей скорости, недостаток смазки и ослабленный крепёж ускоряют износ. На зерноуборочных жатках влажная культура повышает нагрузку."/>
+        <text name="ads_ws_tip_component_headerBar_wear" text="с 60% износа рабочая скорость постепенно снижается до 25%."/>
+        <text name="ads_ws_tip_component_headerBar_failure" text="повреждение оставляет короткие пропуски, затем нескошенную полосу. При полном отказе режущий брус останавливается и уборка прекращается."/>
+        <text name="ads_ws_tip_component_headerBar_service" text="Для ремонта нужно станочное оборудование, для замены — лёгкий кран. Доступен быстрый ремонт."/>
+        <text name="ads_component_header_saws" text="Дисковые пилы"/>
+        <text name="ads_log_repair_desc_header_saws" text="Ремонт. Дисковые пилы"/>
+        <text name="ads_ws_tip_component_headerSaws_purpose" text="Дисковые пилы срезают стволы у земли."/>
+        <text name="ads_ws_tip_component_headerSaws_activity" text="механизм изнашивается во время уборки и медленнее при вращении вхолостую."/>
+        <text name="ads_ws_tip_component_headerSaws_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_headerSaws_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_headerSaws_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_headerSaws_factors" text="Превышение рабочей скорости, недостаток смазки и ослабленный крепёж ускоряют износ. На зерноуборочных жатках влажная культура повышает нагрузку."/>
+        <text name="ads_ws_tip_component_headerSaws_wear" text="с 60% износа рабочая скорость постепенно снижается до 25%."/>
+        <text name="ads_ws_tip_component_headerSaws_failure" text="повреждённые пилы всё чаще пропускают участки ряда. При полном отказе пилы заклинивают и уборка прекращается."/>
+        <text name="ads_ws_tip_component_headerSaws_service" text="Смазывайте обслуживаемые подшипники и протягивайте крепёж. Для ремонта и замены достаточно ручного инструмента. Доступен быстрый ремонт."/>
+        <text name="ads_component_header_pickup" text="Подбирающий аппарат"/>
+        <text name="ads_log_repair_desc_header_pickup" text="Ремонт. Подбирающий аппарат"/>
+        <text name="ads_ws_tip_component_headerPickup_purpose" text="Барабан и пружинные пальцы поднимают скошенную массу из валка."/>
+        <text name="ads_ws_tip_component_headerPickup_activity" text="механизм изнашивается во время уборки и медленнее при вращении вхолостую."/>
+        <text name="ads_ws_tip_component_headerPickup_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_headerPickup_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_headerPickup_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_headerPickup_factors" text="Превышение рабочей скорости, недостаток смазки и ослабленный крепёж ускоряют износ. На зерноуборочных жатках влажная культура повышает нагрузку."/>
+        <text name="ads_ws_tip_component_headerPickup_wear" text="с 60% износа рабочая скорость постепенно снижается до 25%."/>
+        <text name="ads_ws_tip_component_headerPickup_failure" text="повреждённые пальцы оставляют всё более длинные участки валка. При полном отказе подбор прекращается."/>
+        <text name="ads_ws_tip_component_headerPickup_service" text="Смазывайте обслуживаемые подшипники и протягивайте крепёж. Для ремонта и замены достаточно ручного инструмента. Доступен быстрый ремонт."/>
+        <text name="ads_component_header_feed" text="Система подачи"/>
+        <text name="ads_log_repair_desc_header_feed" text="Ремонт. Система подачи"/>
+        <text name="ads_ws_tip_component_headerFeed_purpose" text="В зависимости от конструкции жатки массу подают мотовило, ленты, шнек, цепи, барабаны или вальцы."/>
+        <text name="ads_ws_tip_component_headerFeed_activity" text="механизм изнашивается во время уборки и медленнее при вращении вхолостую."/>
+        <text name="ads_ws_tip_component_headerFeed_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_headerFeed_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_headerFeed_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_headerFeed_factors" text="Превышение рабочей скорости, недостаток смазки и ослабленный крепёж ускоряют износ. На зерноуборочных жатках влажная культура повышает нагрузку."/>
+        <text name="ads_ws_tip_component_headerFeed_wear" text="с 65% износа рабочая скорость постепенно снижается до 20%."/>
+        <text name="ads_ws_tip_component_headerFeed_failure" text="повреждение системы подачи снижает рабочую скорость на 10–60%. При полном отказе подача и уборка прекращаются."/>
+        <text name="ads_ws_tip_component_headerFeed_service" text="Смазывайте обслуживаемые подшипники и протягивайте крепёж. Для ремонта достаточно ручного инструмента, для замены нужен лёгкий кран. Доступен быстрый ремонт."/>
+        <text name="ads_lab_breakdown_header_drive_failure" text="Неисправность механического привода"/>
+        <text name="ads_lab_breakdown_header_knife_failure" text="Повреждение режущего аппарата"/>
+        <text name="ads_lab_breakdown_header_corn_failure" text="Повреждение початкоотделяющего аппарата"/>
+        <text name="ads_lab_breakdown_header_discs_failure" text="Повреждение режущих дисков"/>
+        <text name="ads_lab_breakdown_header_bar_failure" text="Повреждение дискового режущего бруса"/>
+        <text name="ads_lab_breakdown_header_saws_failure" text="Повреждение дисковых пил"/>
+        <text name="ads_lab_breakdown_header_pickup_failure" text="Повреждение подбирающего аппарата"/>
+        <text name="ads_lab_breakdown_header_feed_failure" text="Повреждение системы подачи"/>
+        <text name="ads_ws_tip_component_implementFrame_header_purpose" text="Несёт жатку и её механизмы, передаёт их нагрузку на комбайн."/>
+        <text name="ads_ws_tip_component_implementFrame_header_activity" text="рама изнашивается при уборке, вращении привода и перевозке жатки."/>
+        <text name="ads_ws_tip_component_implementFrame_header_factors" text="транспортная вибрация, недостаток смазки шарниров и ослабленный крепёж ускоряют износ."/>
+        <text name="ads_ws_tip_component_implementFrame_header_wear" text="деформация может оставить неубранную полосу с одного края."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="трещина ограничивает рабочую и транспортную скорость комбайна с присоединённой жаткой."/>
+        <text name="ads_ws_tip_component_implementFrame_header_service" text="Смазывайте обслуживаемые шарниры и протягивайте крепёж. Для ремонта нужна сварка, для замены — сварка и кран-балка. Быстрый ремонт недоступен."/>
+        <text name="ads_ws_tip_component_implementFrame_header_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_implementFrame_header_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_implementFrame_header_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_purpose" text="Перемещают механизмы самой жатки, например складные секции и регулируемое мотовило."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_activity" text="рабочий износ цилиндров накапливается при движении штоков."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_factors" text="транспортная вибрация, недостаток смазки шарниров, ослабленный крепёж и ухудшение смазывающей способности масла питающего контура ускоряют износ."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_wear" text="изношенные цилиндры замедляют движение соответствующих механизмов жатки."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_failure" text="наружные утечки снижают уровень масла в питающем контуре. При полном отказе затронутые механизмы жатки перестают двигаться."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_service" text="Смазывайте обслуживаемые шарниры и проверяйте цилиндры на утечки. Для ремонта нужно станочное оборудование, для замены — лёгкий кран. Быстрый ремонт недоступен."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_implementHydraulicCylinders_header_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_purpose" text="Подают масло под давлением к гидравлическим механизмам жатки."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_activity" text="основной износ происходит в магистралях под давлением. Транспортная вибрация тоже влияет на их состояние."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_factors" text="транспортная вибрация ускоряет износ и повышает стресс."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_wear" text="изношенные магистрали немного замедляют соответствующие гидравлические операции."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_failure" text="утечка снижает уровень масла в контуре, питающем повреждённую ветвь. Разрыв останавливает затронутые гидравлические функции."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_service" text="Проверяйте магистрали на утечки и храните жатку под укрытием. Для ремонта и замены достаточно ручного инструмента. Доступен быстрый ремонт."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
+        <text name="ads_ws_tip_component_implementHydraulicHoses_header_no_passive" text="При хранении износ отсутствует."/>
+        <text name="ads_service_point_drain_gear_oil" text="Слить редукторное масло"/>
+        <text name="ads_inspection_tip_gearOil_info" text="Редукторное масло смазывает маслонаполненный привод жатки. Работа на старом масле ускоряет износ. При течи уровень масла падает."/>
+        <text name="ads_inspection_tip_headerHydraulicOil_info" text="У жатки собственный бак гидравлического масла. Проверяйте его уровень отдельно от комбайна и доливайте масло, указанное на карточке."/>
+        <text name="ads_ws_consumable_gear_oil" text="Редукторное масло"/>
+        <text name="ads_hint_top_up_gear_oil" text="Долить редукторное масло в %s"/>
+        <text name="ads_ws_consumable_header_work_grease" text="Рабочие органы жатки"/>
+        <text name="ads_ws_consumable_header_joint_grease" text="Шарниры жатки"/>
+        <text name="ads_ws_consumable_header_chain_grease" text="Цепи жатки"/>
+        <text name="ads_ws_consumable_header_hydraulic_utto" text="Гидравлическое масло жатки (UTTO)"/>
+        <text name="ads_hint_top_up_header_hydraulic_utto" text="Долить UTTO в гидробак %s"/>
+        <text name="ads_canister_gear_oil" text="Канистра редукторного масла (10 л)"/>
+        <text name="ads_canister_gear_oil_30" text="Канистра редукторного масла (30 л)"/>
+        <text name="ads_barrel_pallet_gear_oil" text="Бочка редукторного масла (200 л)"/>
+        <text name="ads_fillType_gear_oil_lizard" text="Редукторное масло (Lizard)"/>
+        <text name="ads_canister_gear_oil_lizard" text="Канистра редукторного масла (10 л, Lizard)"/>
+        <text name="ads_barrel_pallet_gear_oil_lizard" text="Бочка редукторного масла (200 л, Lizard)"/>
+        <text name="ads_fillType_gear_oil_original" text="Редукторное масло (Оригинал)"/>
+        <text name="ads_canister_gear_oil_original" text="Канистра редукторного масла (10 л, Оригинал)"/>
+        <text name="ads_barrel_pallet_gear_oil_original" text="Бочка редукторного масла (200 л, Оригинал)"/>
+        <text name="ads_fillType_gear_oil_premium" text="Редукторное масло (Премиум)"/>
+        <text name="ads_canister_gear_oil_premium" text="Канистра редукторного масла (10 л, Премиум)"/>
+        <text name="ads_barrel_pallet_gear_oil_premium" text="Бочка редукторного масла (200 л, Премиум)"/>
+        <text name="ads_headerSkips_label" text="Пропуски при уборке жаткой"/>
+        <text name="ads_headerSkips_tooltip" text="Повреждённая жатка может оставлять нескошенные растения или участки валка. Их можно собрать повторным проходом. При отключении пропусков сохраняются ограничения скорости, потери початков и остановки при заклинивании."/>
+        <text name="ads_header_work_blocked" text="Уборка недоступна. Проверьте жатку."/>
+        <text name="ads_header_belt_stopped" text="Остановилась подающая лента жатки."/>
+        <text name="ads_work_order_header_hitch_blocked" text="Завершите или отмените заказ в мастерской перед сменой жатки."/>
+        <text name="ads_lab_effect_header_yield_loss" text="Потери початков"/>
+        <text name="ads_lab_effect_header_work_failure" text="Пропуски среза или подбора"/>
+        <text name="ads_lab_effect_header_stop" text="Заклинивание жатки"/>
+        <text name="ads_lab_effect_implement_gear_oil_leak_rate" text="Утечка редукторного масла (л/с)"/>
+        <text name="ads_inspection_finding_header_drive" text="Видны повреждения механического привода жатки."/>
+        <text name="ads_inspection_finding_header_leak" text="На корпусе редуктора заметны следы масла."/>
+        <text name="ads_inspection_finding_header_drive_leak" text="Привод жатки повреждён. На корпусе редуктора заметны следы масла."/>
+        <text name="ads_inspection_finding_header_knife" text="Повреждены сегменты ножа или противорежущие пальцы."/>
+        <text name="ads_inspection_finding_header_corn" text="Повреждены рабочие элементы початкоотделяющего аппарата."/>
+        <text name="ads_inspection_finding_header_discs" text="На режущих кромках видны повреждения."/>
+        <text name="ads_inspection_finding_header_pickup" text="Пальцы подборщика погнуты или отсутствуют."/>
+        <text name="ads_inspection_finding_header_feed" text="Видны повреждения подающих механизмов жатки."/>
+        <text name="ads_lubrication_point_header_joints" text="Шарниры жатки"/>
+        <text name="ads_hint_lubricate_header_joints" text="Смазать шарниры жатки"/>
+        <text name="ads_grease_activity_header_joints" text="Смазка шарниров жатки"/>
+        <text name="ads_lubrication_point_header_work" text="Рабочие органы жатки"/>
+        <text name="ads_hint_lubricate_header_work" text="Смазать рабочие органы жатки"/>
+        <text name="ads_grease_activity_header_work" text="Смазка рабочих органов жатки"/>
+        <text name="ads_lubrication_point_header_chains" text="Цепи жатки"/>
+        <text name="ads_hint_lubricate_header_chains" text="Смазать цепи жатки"/>
+        <text name="ads_grease_activity_header_chains" text="Смазка цепей жатки"/>
+        <text name="ads_inspection_tip_headerServiceOil_tiers" text="Lizard — недорогое масло, быстрее теряет качество.&#10;Original — стандартное масло для обычной уборки.&#10;Premium — дольше сохраняет качество при длительной работе."/>
+        <text name="ads_lab_description_header_work_failure" text="Оставляет нескошенные полосы или участки валка. У пил и подборщика пропуски остаются периодическими до заклинивания."/>
+        <text name="ads_lab_description_header_stop" text="Блокирует срез и подбор. Движение и выгрузка остаются доступны."/>
+        <text name="ads_lab_description_implement_gear_oil_leak_rate" text="Расход редукторного масла за секунду при работающем приводе жатки."/>
+        <text name="ads_lab_description_header_yield_loss" text="Доля собранного урожая, потерянная в початкоотделяющем аппарате. Суммарные потери ограничены настройкой комбайна."/>
+        <text name="ads_lab_preview_gearOilLubrication" text="Смазка редуктора"/>
+        <text name="ads_lab_preview_headerOilQuality" text="Качество масла жатки"/>
+        <text name="ads_lab_preview_headerOilDeficit" text="Фактор недостаточной смазки под нагрузкой"/>
     </texts>
 </l10n>
 

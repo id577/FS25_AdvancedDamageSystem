@@ -1,4 +1,4 @@
--- Daily workshop roller shutters. Each pull rail carries its own marker.
+-- Daily workshop roller shutters. Pull rail markers follow the shared Shift+R toggle.
 -- Only this vehicle type owns the state. Native AnimatedVehicle handles
 -- interpolation and positional sounds, including when the truck is parked.
 ADS_DailyShutters = ADS_DailyShutters or {}
@@ -335,7 +335,8 @@ function Request:readStream(streamId, connection)
 end
 
 local function usableContext(player)
-    return player ~= nil and player.isControlled and player.hands ~= nil and player.hands.spec_hands ~= nil
+    return (ADS_ServicePointHud == nil or ADS_ServicePointHud.getHandsEnabled())
+        and player ~= nil and player.isControlled and player.hands ~= nil and player.hands.spec_hands ~= nil
         and player.hands.spec_hands.pickUpActionEventId ~= nil and freeHands(player)
         and not g_gui:getIsGuiVisible() and g_inputBinding:getContextName() == PlayerInputComponent.INPUT_CONTEXT_NAME
         and g_currentMission.hud ~= nil and g_currentMission.hud.isVisible

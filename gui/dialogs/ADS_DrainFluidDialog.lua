@@ -13,6 +13,7 @@ local FLUID_ICONS = {
     motorOil = "images/icons/service/consumables/motorOil.dds",
     transmissionHydraulicOil = "images/icons/service/consumables/transmissionHydraulicOil.dds",
     hydraulicOil = "images/icons/service/consumables/hydraulicOil.dds",
+    gearOil = "images/icons/service/consumables/gearOil.dds",
     coolant = "images/icons/service/consumables/coolant.dds"
 }
 

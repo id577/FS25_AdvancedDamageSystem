@@ -3,6 +3,8 @@
 -- changing pump data, the model profile or the workshop kit.
 -- Seed drills draw continuous flow only for hydraulic fan or meter drives.
 -- The combined motor rating excludes transient folding and hitch demand.
+-- A working header takes steady flow only for motors fed by the combine.
+-- Its own intermittent adjustment strokes share oil with the separate feeder lift.
 -- The result is shown in the debug panel and printed by ads_hydraulicSim. The
 -- speed of the actuators (see Speed below) and the oil heat (transmission oil
 -- or the separate hydraulic oil node, see Heat and Circuit below) follow it.
@@ -254,6 +256,40 @@ function M.getSeederMotorFlow(object, fanDrive, meterDrive, ignoreOverride)
     return (fan and rates.FAN_LPM or 0) + (meter and rates.METER_LPM or 0), "estimate"
 end
 
+local function getHeaderProfile(object)
+    local spec = object ~= nil and object.spec_AdvancedDamageSystemImplement or nil
+    local capabilities = spec ~= nil and spec.implementCapabilities or nil
+    return capabilities ~= nil and capabilities.header or nil, capabilities
+end
+
+-- For a confirmed combine-powered motor without a rating, scale a reel-sized
+-- demand by width. Autonomous drives and passive adjustments never reach it.
+local function estimateReelMotorFlow(object)
+    if object.adsReelMotorFlow ~= nil then return object.adsReelMotorFlow end
+    local R = config().REEL_MOTOR
+    local width = 0
+    for _, area in ipairs(object.spec_workArea ~= nil and object.spec_workArea.workAreas or {}) do
+        width = math.max(width, number(area.workWidth, 0, 0))
+    end
+    if width <= 0 then width = number(object.size ~= nil and object.size.width, R.DEFAULT_WIDTH_M, 0) end
+    object.adsReelMotorFlow = R.BASE_LPM + R.PER_METER_LPM * width
+    return object.adsReelMotorFlow
+end
+
+function M.getReelMotorFlow(object)
+    local header = getHeaderProfile(object)
+    if header == nil or not header.hasHydraulicDrive then return nil end
+    return estimateReelMotorFlow(object)
+end
+
+-- Setup also reads a draft drive selection before committing it.
+function M.getHeaderMotorFlow(object, hasHydraulicDrive, ignoreOverride)
+    if not hasHydraulicDrive then return nil, "constraint" end
+    local flow, source = getDeclaredValue(object, "motorFlowLpm", ignoreOverride)
+    if flow ~= nil then return flow, source end
+    return estimateReelMotorFlow(object), "estimate, reel"
+end
+
 function M.getDataValue(object, field, ignoreOverride)
     if field == "motorFlowLpm" and object ~= nil then
         local spec = object.spec_AdvancedDamageSystemImplement
@@ -261,6 +297,10 @@ function M.getDataValue(object, field, ignoreOverride)
         local seeding = caps ~= nil and caps.seeding or nil
         if seeding ~= nil then
             return M.getSeederMotorFlow(object, seeding.fanDrive, seeding.meterDrive, ignoreOverride)
+        end
+        if object.spec_cutter ~= nil then
+            local header = getHeaderProfile(object)
+            return M.getHeaderMotorFlow(object, header ~= nil and header.hasHydraulicDrive, ignoreOverride)
         end
     end
     return getDeclaredValue(object, field, ignoreOverride)
@@ -1082,6 +1122,7 @@ local function addImplementStrokeConsumer(context, row, object, functionId, anim
     consumer.demand, consumer.flowSource = resolve(object, "strokeFlowLpm",
         strokeFlow(massTonnes * C.IMPLEMENT_CYLINDER_LITERS_PER_TONNE, animationSeconds))
     table.insert(context.consumers, consumer)
+    return consumer
 end
 
 function M.getImplementLiftCapacityKg(object, ownKg)
@@ -1194,38 +1235,7 @@ local function addFoldAndTurnoverConsumers(context, row, object)
     end
 end
 
--- Reel motor of a grain header without data: a cutter for one of the
--- REEL_MOTOR.CROPS has a hydraulically driven reel, its flow grows with the
--- width. Corn and sunflower headers have no reel; draper belts usually run
--- from the header's own gearbox pump, so they are left to catalog data.
--- Fruit types and work areas do not change, so the answer is kept on the object.
-function M.getReelMotorFlow(object)
-    if object.adsReelMotorFlow ~= nil then return object.adsReelMotorFlow or nil end
-    local cutter = object.spec_cutter
-    if cutter == nil or cutter.fruitTypeIndices == nil or g_fruitTypeManager == nil then
-        return nil
-    end
-    local R = config().REEL_MOTOR
-    local crops, hasReel = {}, false
-    for _, name in ipairs(R.CROPS) do crops[name] = true end
-    for _, index in ipairs(cutter.fruitTypeIndices) do
-        local fruit = g_fruitTypeManager:getFruitTypeByIndex(index)
-        if fruit ~= nil and crops[string.upper(tostring(fruit.name))] then hasReel = true break end
-    end
-    local flow = false
-    if hasReel then
-        local width = 0
-        for _, area in ipairs(object.spec_workArea ~= nil and object.spec_workArea.workAreas or {}) do
-            width = math.max(width, number(area.workWidth, 0, 0))
-        end
-        if width <= 0 then width = number(object.size ~= nil and object.size.width, R.DEFAULT_WIDTH_M, 0) end
-        flow = R.BASE_LPM + R.PER_METER_LPM * width
-    end
-    object.adsReelMotorFlow = flow
-    return flow or nil
-end
-
--- A drive excluded by construction cannot fall back to a reel on a hybrid tool.
+-- Only verified combine-powered motors contribute a continuous demand.
 local function addMotorConsumer(context, row, object)
     if object.getIsTurnedOn == nil or not object:getIsTurnedOn() then
         -- Some mod drills engage on lowering and have no separate switch.
@@ -1236,11 +1246,6 @@ local function addMotorConsumer(context, row, object)
         if caps == nil or caps.seeding == nil then return end
     end
     local flow, source = M.getDataValue(object, "motorFlowLpm")
-    if flow == nil then
-        if source == "constraint" then return end
-        flow = M.getReelMotorFlow(object)
-        source = "estimate, reel"
-    end
     if flow == nil then return end
     local consumer = newConsumer(row.name, M.FUNCTIONS.MOTOR, M.DIRECTIONS.NEUTRAL)
     local pressure = M.getDataValue(object, "motorPressureBar")
@@ -1249,6 +1254,16 @@ local function addMotorConsumer(context, row, object)
     consumer.demand, consumer.flowSource = flow, source
     consumer.isActive, consumer.object = true, object
     table.insert(context.consumers, consumer)
+end
+
+local function addHeaderCylinderConsumer(context, row, object)
+    if object.spec_cylindered == nil or #(object.spec_cylindered.movingTools or {}) == 0 then return end
+    local share = getToolMotion(context.cache, object)
+    local consumer = addImplementStrokeConsumer(context, row, object, M.FUNCTIONS.CYLINDERS, nil, share > 0)
+    consumer.object = object
+    if share > 0 then
+        consumer.demand = consumer.demand * math.min(share * config().TOOL_FLOW_SHARE, 1)
+    end
 end
 
 -- ----------------------------------------------------------
@@ -1569,7 +1584,8 @@ function M.collectConsumers(context)
         -- The chain is refreshed every 500 ms; a detached implement can be gone already.
         local object = (context.spec.implementObjects or {})[index]
         if object ~= nil and object.isDeleted ~= true then
-            if row.workSource ~= nil and row.isStrokeSuppressed ~= true then
+            local header, capabilities = getHeaderProfile(object)
+            if header == nil and row.workSource ~= nil and row.isStrokeSuppressed ~= true then
                 addStrokeConsumers(context, index, row)
             end
             local jointDesc = (context.spec.implementJointDescs or {})[index]
@@ -1585,9 +1601,18 @@ function M.collectConsumers(context)
                 or (object == context.vehicle and hasOwnBoom(object))) then
                 addCylinderConsumer(context, row, object, (context.spec.implementParents or {})[index])
             end
-            addFoldAndTurnoverConsumers(context, row, object)
-            addMotorConsumer(context, row, object)
-            addAnimationConsumers(context, row, object)
+            if header == nil then
+                addFoldAndTurnoverConsumers(context, row, object)
+                addMotorConsumer(context, row, object)
+                addAnimationConsumers(context, row, object)
+            elseif ADS_Headers ~= nil and ADS_Headers.getCombine(object) == context.vehicle then
+                addMotorConsumer(context, row, object)
+                if capabilities.hasHydraulicCylinders and not header.hydraulicCylindersUseOwnCircuit then
+                    addFoldAndTurnoverConsumers(context, row, object)
+                    addHeaderCylinderConsumer(context, row, object)
+                    addAnimationConsumers(context, row, object)
+                end
+            end
         end
     end
     -- The lab runs a separate consumer so test loads share available oil and

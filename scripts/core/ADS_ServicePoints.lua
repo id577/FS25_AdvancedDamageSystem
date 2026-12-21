@@ -79,16 +79,19 @@
 -- folding/turnover pivots and ground-driven working organs. Folding points
 -- prefer reachable pivots on the central frame. Offsets follow the support
 -- rather than the rotating part itself.
+-- Headers keep reachable fill, drain, grease, filter and fastener points on
+-- their own frame while the attached combine supplies the inspection menu.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
 local RATCHET_TYPE = (g_currentModName or "") .. ".adsRatchet"
 M.MOTOR_OIL = "motorOil"
 M.DRAIN_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"}
+M.HEADER_FLUID_KEYS = {"gearOil", "hydraulicOil"}
 M.HAND_KEYS = {"inspection"}
 M.IMPLEMENT_FASTENERS_KEY = "implementFasteners"
 M.IMPLEMENT_FASTENERS_KEYS = {"implementFasteners"}
-M.RATCHET_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil", "implementFasteners"}
+M.RATCHET_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil", "gearOil", "implementFasteners"}
 -- The grease gun uses these keys across powered vehicles and tillage implements.
 M.LUBRICATION_POINT_KEYS = {"chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication",
     "implementJointLubrication", "implementBearingLubrication", "implementChainLubrication"}
@@ -102,6 +105,8 @@ for _, key in ipairs(M.DRAIN_KEYS) do
     drainCatalogPaths[key] = "servicePoints." .. key .. "Drain"
     fluidAccessCatalogPaths[key] = "servicePoints." .. key .. "Fill"
 end
+drainCatalogPaths.gearOil = "servicePoints.gearOilDrain"
+fluidAccessCatalogPaths.gearOil = "servicePoints.gearOilFill"
 local pointCatalogPaths = {}
 for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
     pointCatalogPaths[key] = "servicePoints." .. key .. "Marker"
@@ -1719,8 +1724,32 @@ function M.getFuelInteractionOffset(vehicle, node, defaultsOnly)
     return resolveOverride(vehicle, "fuel", "diesel", "fill", offset, defaultsOnly)
 end
 
+-- Header fill and drain points stay near the drive or hydraulic reservoir.
+-- Explicit model nodes take precedence over the central-frame estimates.
+local function getHeaderServiceOffset(vehicle, key, role)
+    if ADS_Headers == nil or ADS_Headers.getProfile(vehicle) == nil or vehicle.isDeleted
+        or vehicle.rootNode == nil or vehicle.rootNode == 0
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
+        or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
+
+    local mapping = vehicle.i3dMappings and vehicle.i3dMappings["ads" .. key:sub(1, 1):upper()
+        .. key:sub(2) .. role]
+    if mapping ~= nil and mapping.nodeId ~= nil and mapping.nodeId ~= 0 then
+        return {0, 0, 0, node = mapping.nodeId}
+    end
+    local limits = getPointLimits(vehicle)
+    local side = key == "gearOil" and -1 or 1
+    local z = key == "hydraulicOilFilter" and limits.centerZ or limits.minZ
+    local height = role == "Drain" and 0.18 or 0.58
+    return {limits.centerX + side * math.min(limits.width * 0.3, 1.5),
+        limits.bottomY + math.min(limits.height * height, 1.25), z}
+end
+
 local function getBaseDrainOffset(vehicle, key)
     key = key or M.MOTOR_OIL
+    if ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+        return drainCatalogPaths[key] ~= nil and getHeaderServiceOffset(vehicle, key, "Drain") or nil
+    end
     local catalogPath = drainCatalogPaths[key]
     if catalogPath == nil or vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0
         or vehicle.spec_AdvancedDamageSystem == nil
@@ -1739,6 +1768,7 @@ local function getBaseDrainMarker(vehicle, key)
     key = key or M.MOTOR_OIL
     local drain = getBaseDrainOffset(vehicle, key)
     if drain == nil then return nil end
+    if ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then return drain, drain end
     local marker = ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker")
     if marker == nil then
         local geometry = getInferredGeometry(vehicle)
@@ -1763,7 +1793,8 @@ function M.getDrainInteractionOffset(vehicle, key, defaultsOnly)
     key = key or M.MOTOR_OIL
     local marker, drain = getBaseDrainMarker(vehicle, key)
     if marker == nil then return end
-    local authored = ADS_VehicleProfile.getCatalogValue(vehicle, drainCatalogPaths[key]) ~= nil
+    local authored = (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil)
+        or ADS_VehicleProfile.getCatalogValue(vehicle, drainCatalogPaths[key]) ~= nil
         or ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker") ~= nil
     marker, drain = resolveInteractionOffset(vehicle, "drain", key, marker, drain, authored)
     return resolveOverride(vehicle, "drain", key, "marker", marker, defaultsOnly),
@@ -1771,6 +1802,9 @@ function M.getDrainInteractionOffset(vehicle, key, defaultsOnly)
 end
 
 local function getBaseFilterOffset(vehicle, key)
+    if ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+        return key == "hydraulicOilFilter" and getHeaderServiceOffset(vehicle, key, "Body") or nil
+    end
     local fallback = ADS_Config.SERVICE_POINTS.FILTER_FALLBACK[key]
     if fallback == nil or vehicle == nil or vehicle.isDeleted or vehicle.rootNode == nil or vehicle.rootNode == 0
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
@@ -1789,7 +1823,8 @@ end
 
 function M.getFilterInteractionOffset(vehicle, key, defaultsOnly)
     local body = getBaseFilterOffset(vehicle, key)
-    local marker, reach = resolveInteractionOffset(vehicle, "filter", key, body, body)
+    local authored = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
+    local marker, reach = resolveInteractionOffset(vehicle, "filter", key, body, body, authored)
     return resolveOverride(vehicle, "filter", key, "marker", marker, defaultsOnly),
         resolveOverride(vehicle, "filter", key, "reach", reach, defaultsOnly)
 end
@@ -1833,6 +1868,10 @@ end
 -- Inspections keep the existing access policy, including sale vehicles and
 -- repair contracts whose hands-on service is still locked.
 function M.canInspect(vehicle, player)
+    local combine = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
+    if combine ~= nil then
+        return M.canInspect(combine, player) and M.canAccess(vehicle, player)
+    end
     if ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle) then
         if ADS_Evacuation ~= nil and ADS_Evacuation.getPending(vehicle) ~= nil then return false end
         if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return true end
@@ -1852,6 +1891,7 @@ end
 
 -- Bare-hand pre-shift inspection shares the main radial point's access rules.
 function M.canOpenVehicleMenu(vehicle, player)
+    if ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) ~= nil then return false end
     if ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle) then
         if ADS_Evacuation ~= nil and ADS_Evacuation.getPending(vehicle) ~= nil then return false end
         if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return true end
@@ -1875,6 +1915,19 @@ local fluidAccessCache = setmetatable({}, {__mode = "k"})
 local getPointEntry
 
 local function getFluidAccessInfo(vehicle, key)
+    if fluidAccessCatalogPaths[key] ~= nil and ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+        local points = fluidAccessCache[vehicle]
+        if points == nil then
+            points = {}
+            fluidAccessCache[vehicle] = points
+        end
+        if points[key] == nil then
+            local marker = getHeaderServiceOffset(vehicle, key, "Fill")
+            if marker == nil then return nil end
+            points[key] = {marker = marker, source = "header"}
+        end
+        return points[key]
+    end
     if fluidAccessCatalogPaths[key] == nil or vehicle == nil or vehicle.isDeleted
         or vehicle.rootNode == nil or vehicle.rootNode == 0 or vehicle.spec_AdvancedDamageSystem == nil
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then return nil end
@@ -1902,8 +1955,8 @@ local function getBaseInspectionFluidOffset(vehicle, key, forInspection)
     if fluidAccessCatalogPaths[key] == nil or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
     local point = getFluidAccessInfo(vehicle, key)
     if point ~= nil then
-        return resolveInteractionOffset(vehicle, "fluid", key, point.marker, point.marker, point.source == "catalog",
-            forInspection and keepsTractorInspectionMarker(vehicle))
+        return resolveInteractionOffset(vehicle, "fluid", key, point.marker, point.marker, (point.source == "catalog" or point.source == "header"),
+            forInspection and point.source ~= "header" and keepsTractorInspectionMarker(vehicle))
     end
 end
 
@@ -1951,6 +2004,7 @@ end
 
 local FLUID_CONDITION_KEYS = {
     motorOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
+    gearOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
     transmissionHydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
     hydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
     coolant = {"ads_inspection_status_coolant_inhibitors_low", "ads_inspection_status_coolant_depleted"}
@@ -1967,7 +2021,8 @@ end
 -- The local plaque retains the combined warning, but shared knowledge stores
 -- only the dipstick band and the separately visible quality class.
 function M.getVisualFluidReading(vehicle, key)
-    local state = (vehicle.spec_AdvancedDamageSystem.consumables or {})[key] or {}
+    local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
+    local state = (spec and spec.consumables or {})[key] or {}
     local keys = FLUID_CONDITION_KEYS[key]
     if keys == nil then return nil end
     local level = tonumber(state.level) or 1
@@ -2016,6 +2071,15 @@ end
 function M.getVisualPointCondition(vehicle, key, opened)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
+        if ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+            if FLUID_CONDITION_KEYS[key] ~= nil then
+                local condition, level = M.getVisualFluidReading(vehicle, key)
+                return condition, level, "dipstick"
+            end
+            if key == "hydraulicOilFilter" and ADS_Consumables.isConsumableApplicable(vehicle, key) then
+                return ADS_Consumables.getVisualConditionKey(key, ADS_Consumables.getConsumableState(vehicle, key) or {})
+            end
+        end
         if key == M.IMPLEMENT_FASTENERS_KEY and M.getImplementFastenersOffset(vehicle) ~= nil
             and ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil then
             local fasteners = ADS_Consumables.getConsumableState(vehicle, key)
@@ -2212,6 +2276,9 @@ function M.getInspectionPointOffset(vehicle, key, forInspection, defaultsOnly)
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
         if key == M.IMPLEMENT_FASTENERS_KEY then
             return M.getImplementFastenersOffset(vehicle, defaultsOnly)
+        end
+        if key == "hydraulicOilFilter" and ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+            return M.getFilterInteractionOffset(vehicle, key, defaultsOnly)
         end
         return M.getLubricationPointOffset(vehicle, key, defaultsOnly)
     end
@@ -2426,6 +2493,20 @@ local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
     local capabilities = spec.implementCapabilities
     if not implementGreaseKeys[key] or spec.isExcludedByPlayer or capabilities == nil
         or vehicle.rootNode == nil or vehicle.rootNode == 0 then return nil end
+    if capabilities.header ~= nil then
+        if not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
+        local offsets = implementGreasePoints[vehicle]
+        if offsets == nil then
+            offsets = {
+                implementJointLubrication = getImplementHingeOffset(vehicle, capabilities),
+                implementBearingLubrication = getImplementBearingOffset(vehicle, capabilities),
+                implementChainLubrication = getHeaderServiceOffset(vehicle, "implementChainLubrication", "Grease")
+            }
+            implementGreasePoints[vehicle] = offsets
+        end
+        local offset = resolveOverride(vehicle, "grease", key, "marker", offsets[key], defaultsOnly)
+        return offset, offset
+    end
     if capabilities.isTractorFrontLoader == true then
         if key ~= "implementJointLubrication" then return nil end
         local offsets = implementGreasePoints[vehicle]
@@ -2486,7 +2567,7 @@ local function isImplementFastenersReady(vehicle)
         or vehicle.rootNode == nil or vehicle.rootNode == 0 then
         return false
     end
-    if spec.implementCapabilities and spec.implementCapabilities.seeding then return true end
+    if spec.implementCapabilities and (spec.implementCapabilities.seeding or spec.implementCapabilities.header) then return true end
     if ADS_ImplementState ~= nil and ADS_ImplementState.isSupportedTillageImplement ~= nil then
         return ADS_ImplementState.isSupportedTillageImplement(vehicle) == true
     end
@@ -3473,7 +3554,8 @@ end
 -- Also checked while an open plug is draining, independently of the player.
 function M.getDrainVehicleBlockKey(vehicle, key)
     if math.abs(vehicle:getLastSpeed()) > ADS_Config.SERVICE_POINTS.MAX_DRAIN_SPEED_KMH
-        or (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()) then
+        or (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted())
+        or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil and ADS_Maintenance.isServiceTargetRunning(vehicle)) then
         return "ads_service_point_park_and_stop"
     end
     if ADS_PlayerWorkshop.hasActiveWork(vehicle) then return "ads_ws_work_status_active" end

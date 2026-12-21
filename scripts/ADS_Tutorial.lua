@@ -360,7 +360,9 @@ local function collectAttachedSupportedImplements(vehicle)
                 local isUEYItem = AdvancedDamageSystem ~= nil
                     and AdvancedDamageSystem.getUEYItem ~= nil
                     and AdvancedDamageSystem.getUEYItem(child) ~= nil
-                if child ~= vehicle and not isUEYItem and ADS_ImplementState.isSupportedImplement(child) then
+                if child ~= vehicle and not isUEYItem and ADS_ImplementState.isSupportedImplement(child)
+                    and (ADS_Headers == nil or ADS_Headers.getProfile(child) == nil
+                        or ADS_Headers.getCombine(child) == vehicle) then
                     result[#result + 1] = child
                 end
                 walk(child)

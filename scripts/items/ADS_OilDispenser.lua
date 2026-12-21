@@ -66,6 +66,7 @@ M.LABEL_PREFIXES = {
     { prefix = "ADS_MOTOR_OIL_", key = "motor_oil_" },
     { prefix = "ADS_UTTO_OIL_", key = "transmission_oil_" },
     { prefix = "ADS_HYDRAULIC_OIL_", key = "hydraulic_oil_" },
+    { prefix = "ADS_GEAR_OIL_", key = "gear_oil_" },
     { prefix = "ADS_COOLANT_", key = "coolant_" },
     { prefix = "ADS_USED_OIL", key = "used_oil_waste" },
     { prefix = "ADS_USED_COOLANT", key = "used_coolant_waste" }
@@ -787,10 +788,6 @@ local function getGunPourRate(consumableKey)
     return tonumber(rates) or DEFAULT_GUN_POUR_LITERS_PER_SECOND
 end
 
-local function isEngineRunning(vehicle)
-    return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
-end
-
 local function getGunFeedback(reason)
     local canisterFeedback = ADS_Canisters.FEEDBACK
     if reason == nil then
@@ -904,7 +901,8 @@ function M.startGunPourServer(player, gun, vehicle, connection)
     spec.pourStepMs = 0
     spec.pourSkidTank = not diesel and tank or nil
     spec.pourDieselTank = diesel and tank or nil
-    spec.pourConsumableKey = diesel and "diesel" or info.consumableKey
+    spec.pourConsumableKey = diesel and "diesel" or (tank ~= nil and info.consumableKey
+        or ADS_Consumables.getFluidServiceKey(vehicle, info.consumableKey))
     spec.pourTier = info ~= nil and info.tier or nil
     local state = tank == nil and ADS_Consumables.getConsumableState(vehicle, spec.pourConsumableKey) or nil
     spec.pourIsReplacement = state ~= nil and state.manualReplacementPending == true
@@ -1065,12 +1063,12 @@ function M.updateGunPourServer(gun, dt)
         return
     end
 
-    if isEngineRunning(target) then
+    if ADS_Canisters.isPourTargetEngineRunning(target) then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.ENGINE_RUNNING)
         return
     end
 
-    if fluid == nil or fluid.consumableKey ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier then
+    if fluid == nil or ADS_Consumables.getFluidServiceKey(target, fluid.consumableKey) ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
         return
     end
