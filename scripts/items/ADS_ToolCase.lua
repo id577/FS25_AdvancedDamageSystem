@@ -275,17 +275,22 @@ function M.request(case, action)
     return true
 end
 
-local function getTargetedCase(player)
+--- The object under the player's cursor (the targeter's closest node or its parents).
+local function getTargetedObject(player)
+    if player == nil or player.targeter == nil or g_currentMission == nil then return nil end
     local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
     while node ~= nil and node ~= 0 and entityExists(node) do
         local object = g_currentMission:getNodeObject(node)
-        if object ~= nil then
-            return getSpec(object) ~= nil and canUse(object, player) and object or nil
-        end
+        if object ~= nil then return object end
         local parent = getParent(node)
         if parent == node then break end
         node = parent
     end
+end
+
+local function getTargetedCase(player)
+    local object = getTargetedObject(player)
+    return object ~= nil and getSpec(object) ~= nil and canUse(object, player) and object or nil
 end
 
 --- The case the player aims at, else a locker whose marker is within reach
@@ -307,8 +312,11 @@ function M.getLookAction(player)
     if case ~= nil and getSpec(case) ~= nil then
         return case, case[SPEC].open and "ads_tool_case_close" or "ads_tool_case_open"
     end
-    local key = case ~= nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.getDrawerTextKey(case, player) or nil
-    if key ~= nil then return case, key end
+    -- Like the case, the service cart's drawer is offered only with the
+    -- cursor on the cart (and within reach of its pull).
+    local cart = ADS_FieldServiceSkid ~= nil and getTargetedObject(player) or nil
+    local key = cart ~= nil and ADS_FieldServiceSkid.getDrawerTextKey(cart, player) or nil
+    if key ~= nil then return cart, key end
 end
 
 function lookActivatable:getIsActivatable()

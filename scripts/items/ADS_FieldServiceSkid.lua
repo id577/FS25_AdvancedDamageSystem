@@ -955,7 +955,8 @@ end
 -- The service cart's drawer slides out of the drawer front, its slide rails
 -- (cartDrawerSlide) half as far. The server owns the open state (not saved:
 -- a loaded cart starts closed); the pose follows it on every machine
--- (onUpdate). Opened and closed within reach of its pull, also with a tool
+-- (onUpdate). Opened and closed with the cursor on the cart (as the 620's
+-- lid, ADS_ToolCase look action) within reach of its pull, also with a tool
 -- in the hands to put away, but not while the cart is pushed. Its interior
 -- (cartDrawerInterior: pan, foam, fixed tools and the pockets) and the rails
 -- are hidden whenever it is fully shut.
