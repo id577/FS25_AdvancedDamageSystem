@@ -384,6 +384,18 @@ do
     assert(not Skid.isDrawerOpen(station) and shown.cartDrawerInterior == false, "shut again")
     Skid.interact(station, function() entered = true end, player)
     assert(entered and Skid.getCanBePickedUp(station, superTrue, {}) == true, "shut drawer: push and lift")
+    -- A registered cart is found for its storage although it is no fluid station.
+    local toolCase = ADS_ToolCase
+    ADS_ToolCase = {addLookClient = noop, removeLookClient = noop}
+    painted.isDeleted, empty.isDeleted, restored.isDeleted = true, true, true -- the carts registered above
+    Skid.onRegistered(station)
+    at(1.0, 0.8, 0)
+    assert(Skid.getNearStorage(player) == station, "registered cart offers its storage")
+    ADS_MobileCharger.removeCables = noop
+    Skid.onDelete(station)
+    assert(Skid.getNearStorage(player) == nil, "deleted cart is forgotten")
+    ADS_ToolCase = toolCase
+    painted.isDeleted, empty.isDeleted, restored.isDeleted = nil, nil, nil
     setVisibility, ADS_MobileCharger, Vehicle = visibility, charger, nil
 end
 

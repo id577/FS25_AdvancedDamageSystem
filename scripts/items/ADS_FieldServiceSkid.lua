@@ -118,6 +118,8 @@ local TANK_DISPLAYS = {"skidDisplayMotorOil", "skidDisplayUtto", "skidDisplayHyd
 local MIN_TRANSFER = 0.001
 local stations = {}
 local workshops = {}
+-- Service carts: storage only, so neither a fluid station nor a workshop.
+local carts = {}
 local driver = {}
 local onFoot = {}
 local toolMounts = {
@@ -393,6 +395,9 @@ end
 function M.getNearStorage(player)
     for station in pairs(stations) do
         if getLockerSide(station, player) ~= nil then return station end
+    end
+    for cart in pairs(carts) do
+        if getLockerSide(cart, player) ~= nil then return cart end
     end
 end
 
@@ -2194,7 +2199,7 @@ function M:onLoad()
     spec.sideLightsOff = getMappedNode(self, "skidSideLightsOff")
     spec.workLightsDirtyFlag = self:getNextDirtyFlag()
     applyWorkLights(self, false)
-    spec.craneSwitch = I3DUtil.indexToObject(self.components, "skidCraneSwitch", self.i3dMappings)
+    spec.craneSwitch = getMappedNode(self, "skidCraneSwitch")
     spec.craneDirtyFlag = self:getNextDirtyFlag()
     spec.craneDeployed, spec.craneReady = false, false
     -- The service cart shares this specialization but has no crane; the Daily has its own.
@@ -2324,6 +2329,7 @@ end
 -- The service cart's drawer: its purchased tool set and its foam pocket looks.
 function M:onRegistered()
     local spec = self[SPEC]
+    if M.isCart(self) then carts[self] = true end
     if spec.spawnToolSet then
         spec.spawnToolSet = false
         ADS_ToolCase.spawnToolSet(self)
@@ -2381,6 +2387,7 @@ function F:onDelete()
 end
 
 function M:onDelete()
+    carts[self] = nil
     M.clearCartVisuals(self)
     if ADS_ToolCase ~= nil then ADS_ToolCase.removeLookClient(self) end
     ADS_MobileCharger.removeCables(self, self[SPEC].chargerLeads)
