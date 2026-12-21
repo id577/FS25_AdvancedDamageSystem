@@ -18,6 +18,8 @@ Changelog 0.13.2.1:
 - Improved service markers and camera tracking. Shift+R now hides or restores all ADS interaction markers, including those on mobile service stations.
 - Fixed IVECO Daily manual gear selection and lighting; fog lights are now available.
 - Fixed tutorial tips appearing late, interrupting notifications or triggering for raised or folded implements.
+- Added the ADS Service Cart: a push cart with a drawer for tools and one storage for spare parts, filters, batteries and 10 L fluid canisters, reached from any side. Open the drawer to reach the tools. Stored tools sit in the drawer's foam pockets, jumper cables on the hook and parts, filters and a battery on the shelves. The cart can be bought with the field service case tools in the drawer. An empty cart can be carried for transport; with parts on board it has to be pushed. It can't be pushed or carried while its drawer is open.
+- Tools stored in the FieldService 620 now show their own colors in the foam pockets.
 
 Changelog 0.13.2.0:
 - Other vehicle mods can now provide mobile workshops and refill or dispense service fluids.
@@ -27,8 +29,6 @@ Changelog 0.13.2.0:
 - Expanded workshop tuning: factory hydraulic auto-throttle and air outlets can be switched on or off, and selected upgrades can be removed or replaced.
 - Adjusted loader lift limits to prevent premature relief valve operation with loaded tools.
 - Moved the inspection marker of the base-game Lizard Dragon next to the cab so cargo on the bed no longer blocks the radial menu.
-- Added the ADS Service Cart: a push cart with a drawer for tools and one storage for spare parts, filters, batteries and 10 L fluid canisters, reached from any side. Open the drawer at its pull to reach the tools. Stored tools sit in the drawer's foam pockets, jumper cables on the hook and parts, filters and a battery on the shelves. The cart comes in one color and can be bought with the field service case tools in the drawer. An empty cart can be carried; with parts on board it weighs 250 kg and has to be pushed. It can't be pushed or carried while its drawer is open.
-- Tools stored in the FieldService 620 now show their own colors in the foam pockets.
 
 Changelog 0.13.1.0:
 - Reworked diesel cold starts and added model-specific glow plugs or intake heaters. Temperature, wear, faults and battery condition affect starting; preheating and residual heat help in the cold.
@@ -351,6 +351,8 @@ Changelog 0.13.2.1:
 - Servicemarkierungen und Kameraverfolgung verbessert. Umschalt+R blendet jetzt alle ADS-Interaktionspunkte ein oder aus, auch an mobilen Servicestationen.
 - Manuelle Gangwahl und Beleuchtung des IVECO Daily korrigiert; Nebelscheinwerfer sind jetzt verfügbar.
 - Tutorialhinweise erscheinen nicht mehr verspätet, unterbrechen keine Meldungen und werden nicht für angehobene oder eingeklappte Geräte ausgelöst.
+- ADS-Servicewagen hinzugefügt: ein Schiebewagen mit Schublade für Werkzeug und einem Lagerplatz für Ersatzteile, Filter, Batterien und 10-l-Flüssigkeitskanister, der von jeder Seite erreichbar ist. Die Schublade öffnen, um an das Werkzeug zu kommen. Eingelagertes Werkzeug liegt in den Schaumstofffächern der Schublade, Starthilfekabel am Haken und Teile, Filter und eine Batterie auf den Ablagen. Der Wagen ist auch mit den Werkzeugen des Servicekoffers in der Schublade erhältlich. Ein leerer Wagen kann zum Transport getragen werden; mit Teilen an Bord muss er geschoben werden. Bei offener Schublade lässt er sich weder schieben noch tragen.
+- Im FieldService 620 eingelagertes Werkzeug zeigt in den Schaumstofffächern jetzt seine eigene Farbe.
 
 Changelog 0.13.2.0:
 - Andere Fahrzeugmods können jetzt mobile Werkstätten anbieten und Betriebsflüssigkeiten auffüllen oder abgeben.
@@ -360,8 +362,6 @@ Changelog 0.13.2.0:
 - Werkstatt-Tuning erweitert: Werkseitiges Hydraulik-Autogas und Druckluftanschlüsse lassen sich ein- und ausschalten; ausgewählte Nachrüstungen können entfernt oder ersetzt werden.
 - Hubgrenzen von Ladern angepasst, damit das Druckbegrenzungsventil bei beladenen Werkzeugen nicht zu früh öffnet.
 - Der Inspektionspunkt des Basisspiel-Lizard Dragon wurde neben die Kabine verlegt, damit Ladung auf der Pritsche das Radialmenü nicht mehr blockiert.
-- ADS-Servicewagen hinzugefügt: ein Schiebewagen mit Schublade für Werkzeug und einem Lagerplatz für Ersatzteile, Filter, Batterien und 10-l-Flüssigkeitskanister, der von jeder Seite erreichbar ist. Die Schublade wird am Griff geöffnet, um an das Werkzeug zu kommen. Eingelagertes Werkzeug liegt in den Schaumstofffächern der Schublade, Starthilfekabel am Haken und Teile, Filter und eine Batterie auf den Ablagen. Der Wagen hat eine Farbe und ist auch mit den Werkzeugen des Servicekoffers in der Schublade erhältlich. Ein leerer Wagen kann getragen werden; mit Teilen an Bord wiegt er 250 kg und muss geschoben werden. Bei offener Schublade lässt er sich weder schieben noch tragen.
-- Im FieldService 620 eingelagertes Werkzeug zeigt in den Schaumstofffächern jetzt seine eigene Farbe.
 
 Changelog 0.13.1.0:
 - Kaltstarts von Dieselmotoren überarbeitet und modellabhängige Glühkerzen oder Ansaugluftheizungen hinzugefügt. Temperatur, Verschleiß, Defekte und Batteriezustand beeinflussen den Start; Vorglühen und Restwärme helfen bei Kälte.
@@ -677,6 +677,8 @@ Changelog 0.13.2.1:
 - Amélioration des repères d’entretien et de leur suivi de la caméra. Maj+R masque ou réaffiche tous les points d’interaction ADS, y compris ceux des stations de service mobiles.
 - Correction de la sélection manuelle des rapports et de l’éclairage de l’IVECO Daily ; les antibrouillards sont désormais disponibles.
 - Les conseils du tutoriel ne s’affichent plus en retard, n’interrompent plus les notifications et ne se déclenchent plus pour les outils relevés ou repliés.
+- Ajout du chariot de service ADS : un chariot à pousser avec un tiroir pour l'outillage et un rangement pour les pièces détachées, filtres, batteries et bidons de fluide de 10 L, accessible de tous les côtés. Ouvrez le tiroir pour atteindre les outils. Les outils rangés reposent dans la mousse du tiroir, les câbles de démarrage sur le crochet et les pièces, filtres et une batterie sur les plateaux. Le chariot peut être acheté avec les outils du coffret d'outils dans le tiroir. Vide, le chariot peut être porté pour le transport ; chargé de pièces, il doit être poussé. Il ne peut être ni poussé ni porté tant que son tiroir est ouvert.
+- Les outils rangés dans le FieldService 620 affichent désormais leurs propres couleurs dans la mousse.
 
 Changelog 0.13.2.0:
 - Les véhicules d’autres mods peuvent désormais servir d’atelier mobile et recevoir ou distribuer des fluides d’entretien.
@@ -686,8 +688,6 @@ Changelog 0.13.2.0:
 - Réglages d’atelier étendus : activation ou désactivation de l’accélérateur hydraulique automatique et de la prise d’air d’origine, et retrait ou remplacement de certaines améliorations.
 - Ajustement des limites de levage pour éviter l’ouverture prématurée du limiteur de pression avec un outil chargé.
 - Le marqueur d’inspection du Lizard Dragon du jeu de base a été déplacé près de la cabine pour que la cargaison sur le plateau ne bloque plus le menu radial.
-- Ajout du chariot de service ADS : un chariot à pousser avec un tiroir pour l'outillage et un rangement pour les pièces détachées, filtres, batteries et bidons de fluide de 10 L, accessible de tous les côtés. Ouvrez le tiroir par sa poignée pour atteindre les outils. Les outils rangés reposent dans la mousse du tiroir, les câbles de démarrage sur le crochet et les pièces, filtres et une batterie sur les plateaux. Le chariot a une seule couleur et peut être acheté avec les outils du coffret d'outils dans le tiroir. Vide, le chariot peut être porté ; chargé de pièces, il pèse 250 kg et doit être poussé. Il ne peut être ni poussé ni porté tant que son tiroir est ouvert.
-- Les outils rangés dans le FieldService 620 affichent désormais leurs propres couleurs dans la mousse.
 
 Changelog 0.13.1.0:
 - Refonte des démarrages à froid diesel et ajout de bougies ou d’une grille chauffante selon le modèle. La température, l’usure, les pannes et l’état de la batterie influencent le démarrage ; le préchauffage et la chaleur résiduelle facilitent les démarrages à froid.
