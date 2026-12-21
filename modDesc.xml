@@ -27,6 +27,8 @@ Changelog 0.13.2.0:
 - Expanded workshop tuning: factory hydraulic auto-throttle and air outlets can be switched on or off, and selected upgrades can be removed or replaced.
 - Adjusted loader lift limits to prevent premature relief valve operation with loaded tools.
 - Moved the inspection marker of the base-game Lizard Dragon next to the cab so cargo on the bed no longer blocks the radial menu.
+- Added the ADS Service Cart: a push cart with a drawer for tools and one storage for spare parts, filters, batteries and 10 L fluid canisters, reached from any side. Open the drawer at its pull to reach the tools. Stored tools sit in the drawer's foam pockets, jumper cables on the hook and parts, filters and a battery on the shelves. The cart comes in one color and can be bought with the field service case tools in the drawer. An empty cart can be carried; with parts on board it weighs 250 kg and has to be pushed. It can't be pushed or carried while its drawer is open.
+- Tools stored in the FieldService 620 now show their own colors in the foam pockets.
 
 Changelog 0.13.1.0:
 - Reworked diesel cold starts and added model-specific glow plugs or intake heaters. Temperature, wear, faults and battery condition affect starting; preheating and residual heat help in the cold.
@@ -50,7 +52,6 @@ Changelog 0.13.0.3:
 - Other mods can now check whether ADS manages engine temperature.
 - Fixed charges for parts that failed to spawn at the shop, implements lifting back up under manual height control and switches reverting in Vehicle Setup.
 - Updated the Czech translation. (Thanks to @SniperKittenCZ)
-- Added the ADS Service Cart: a push cart with a drawer for tools and one storage for spare parts, filters, batteries and 10 L fluid canisters, reached from any side. Open the drawer at its pull to reach the tools. Stored tools sit in the drawer's foam pockets, jumper cables on the hook and parts, filters and a battery on the shelves. The cart comes in one color and can be bought with the field service case tools in the drawer.
 
 Changelog 0.13.0.2:
 - Improved performance and multiplayer synchronization for vehicles, hydraulics and AI helpers.
@@ -359,6 +360,8 @@ Changelog 0.13.2.0:
 - Werkstatt-Tuning erweitert: Werkseitiges Hydraulik-Autogas und Druckluftanschlüsse lassen sich ein- und ausschalten; ausgewählte Nachrüstungen können entfernt oder ersetzt werden.
 - Hubgrenzen von Ladern angepasst, damit das Druckbegrenzungsventil bei beladenen Werkzeugen nicht zu früh öffnet.
 - Der Inspektionspunkt des Basisspiel-Lizard Dragon wurde neben die Kabine verlegt, damit Ladung auf der Pritsche das Radialmenü nicht mehr blockiert.
+- ADS-Servicewagen hinzugefügt: ein Schiebewagen mit Schublade für Werkzeug und einem Lagerplatz für Ersatzteile, Filter, Batterien und 10-l-Flüssigkeitskanister, der von jeder Seite erreichbar ist. Die Schublade wird am Griff geöffnet, um an das Werkzeug zu kommen. Eingelagertes Werkzeug liegt in den Schaumstofffächern der Schublade, Starthilfekabel am Haken und Teile, Filter und eine Batterie auf den Ablagen. Der Wagen hat eine Farbe und ist auch mit den Werkzeugen des Servicekoffers in der Schublade erhältlich. Ein leerer Wagen kann getragen werden; mit Teilen an Bord wiegt er 250 kg und muss geschoben werden. Bei offener Schublade lässt er sich weder schieben noch tragen.
+- Im FieldService 620 eingelagertes Werkzeug zeigt in den Schaumstofffächern jetzt seine eigene Farbe.
 
 Changelog 0.13.1.0:
 - Kaltstarts von Dieselmotoren überarbeitet und modellabhängige Glühkerzen oder Ansaugluftheizungen hinzugefügt. Temperatur, Verschleiß, Defekte und Batteriezustand beeinflussen den Start; Vorglühen und Restwärme helfen bei Kälte.
@@ -382,7 +385,6 @@ Changelog 0.13.0.3:
 - Andere Mods können jetzt abfragen, ob ADS die Motortemperatur steuert.
 - Fehlerhafte Abbuchungen für nicht bereitgestellte Teile beim Händler, ungewolltes Anheben bei manueller Höhensteuerung und zurückspringende Schalter in der Fahrzeugkonfiguration behoben.
 - Tschechische Übersetzung aktualisiert. (Danke an @SniperKittenCZ)
-- ADS-Servicewagen hinzugefügt: ein Schiebewagen mit Schublade für Werkzeug und einem Lagerplatz für Ersatzteile, Filter, Batterien und 10-l-Flüssigkeitskanister, der von jeder Seite erreichbar ist. Die Schublade wird am Griff geöffnet, um an das Werkzeug zu kommen. Eingelagertes Werkzeug liegt in den Schaumstofffächern der Schublade, Starthilfekabel am Haken und Teile, Filter und eine Batterie auf den Ablagen. Der Wagen hat eine Farbe und ist auch mit den Werkzeugen des Servicekoffers in der Schublade erhältlich.
 
 Changelog 0.13.0.2:
 - Leistung und Mehrspieler-Synchronisierung für Fahrzeuge, Hydraulik und KI-Helfer verbessert.
@@ -684,6 +686,8 @@ Changelog 0.13.2.0:
 - Réglages d’atelier étendus : activation ou désactivation de l’accélérateur hydraulique automatique et de la prise d’air d’origine, et retrait ou remplacement de certaines améliorations.
 - Ajustement des limites de levage pour éviter l’ouverture prématurée du limiteur de pression avec un outil chargé.
 - Le marqueur d’inspection du Lizard Dragon du jeu de base a été déplacé près de la cabine pour que la cargaison sur le plateau ne bloque plus le menu radial.
+- Ajout du chariot de service ADS : un chariot à pousser avec un tiroir pour l'outillage et un rangement pour les pièces détachées, filtres, batteries et bidons de fluide de 10 L, accessible de tous les côtés. Ouvrez le tiroir par sa poignée pour atteindre les outils. Les outils rangés reposent dans la mousse du tiroir, les câbles de démarrage sur le crochet et les pièces, filtres et une batterie sur les plateaux. Le chariot a une seule couleur et peut être acheté avec les outils du coffret d'outils dans le tiroir. Vide, le chariot peut être porté ; chargé de pièces, il pèse 250 kg et doit être poussé. Il ne peut être ni poussé ni porté tant que son tiroir est ouvert.
+- Les outils rangés dans le FieldService 620 affichent désormais leurs propres couleurs dans la mousse.
 
 Changelog 0.13.1.0:
 - Refonte des démarrages à froid diesel et ajout de bougies ou d’une grille chauffante selon le modèle. La température, l’usure, les pannes et l’état de la batterie influencent le démarrage ; le préchauffage et la chaleur résiduelle facilitent les démarrages à froid.
@@ -707,7 +711,6 @@ Changelog 0.13.0.3:
 - Les autres mods peuvent désormais vérifier si ADS gère la température du moteur.
 - Correction des débits pour les pièces non livrées au magasin, du relevage intempestif des outils en mode manuel et des options qui se réinitialisaient dans la configuration du véhicule.
 - Mise à jour de la traduction tchèque. (Merci à @SniperKittenCZ)
-- Ajout du chariot de service ADS : un chariot à pousser avec un tiroir pour l'outillage et un rangement pour les pièces détachées, filtres, batteries et bidons de fluide de 10 L, accessible de tous les côtés. Ouvrez le tiroir par sa poignée pour atteindre les outils. Les outils rangés reposent dans la mousse du tiroir, les câbles de démarrage sur le crochet et les pièces, filtres et une batterie sur les plateaux. Le chariot a une seule couleur et peut être acheté avec les outils du coffret d'outils dans le tiroir.
 
 Changelog 0.13.0.2:
 - Amélioration des performances et de la synchronisation multijoueur des véhicules, de l'hydraulique et des ouvriers IA.

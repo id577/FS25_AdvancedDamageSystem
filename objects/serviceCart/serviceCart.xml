@@ -184,47 +184,58 @@
 
     <i3dMappings>
         <i3dMapping id="cartDrawer" node="0&gt;0"/>
-        <i3dMapping id="batteryTesterNode" node="0&gt;0|0"/>
-        <i3dMapping id="cartDrawerHandle" node="0&gt;0|1"/>
+        <i3dMapping id="batteryTesterNode" node="0&gt;0|1|0"/>
+        <i3dMapping id="cartDrawerHandle" node="0&gt;0|0"/>
+        <i3dMapping id="cartDrawerInterior" node="0&gt;0|1"/>
+        <i3dMapping id="cartDrawerInteriorPaint" node="0&gt;0|1|1"/>
         <i3dMapping id="cartDrawerPaint" node="0&gt;0|2"/>
-        <i3dMapping id="filterPliersNode" node="0&gt;0|4"/>
-        <i3dMapping id="ratchetNode" node="0&gt;0|5"/>
-        <i3dMapping id="wrenchNode" node="0&gt;0|6"/>
+        <i3dMapping id="filterPliersNode" node="0&gt;0|1|3"/>
+        <i3dMapping id="ratchetNode" node="0&gt;0|1|4"/>
+        <i3dMapping id="wrenchNode" node="0&gt;0|1|5"/>
         <i3dMapping id="cartDrawerLocker" node="0&gt;1"/>
         <i3dMapping id="cartDrawerSlide" node="0&gt;2"/>
         <i3dMapping id="cartFramePaint" node="0&gt;4"/>
         <i3dMapping id="cartJumperCables" node="0&gt;5"/>
         <i3dMapping id="cartStorageLocker" node="0&gt;6"/>
-        <i3dMapping id="cartDisplayBattery" node="0&gt;8|0"/>
-        <i3dMapping id="cartDisplayLower1" node="0&gt;8|1"/>
-        <i3dMapping id="cartDisplayLower2" node="0&gt;8|2"/>
-        <i3dMapping id="cartDisplayMiddle1" node="0&gt;8|3"/>
-        <i3dMapping id="cartDisplayMiddle2" node="0&gt;8|4"/>
-        <i3dMapping id="cartDisplayMiddle3" node="0&gt;8|5"/>
-        <i3dMapping id="cartDisplayMiddle4" node="0&gt;8|6"/>
-        <i3dMapping id="cartDisplayTop1" node="0&gt;8|7"/>
-        <i3dMapping id="cartDisplayTop2" node="0&gt;8|8"/>
-        <i3dMapping id="cartDisplayTop3" node="0&gt;8|9"/>
-        <i3dMapping id="cartDisplayTop4" node="0&gt;8|10"/>
-        <i3dMapping id="casterSteerLeft" node="0&gt;12|0"/>
-        <i3dMapping id="casterWheelLeft" node="0&gt;12|0|1"/>
-        <i3dMapping id="casterSteerRight" node="0&gt;12|1"/>
-        <i3dMapping id="casterWheelRight" node="0&gt;12|1|1"/>
-        <i3dMapping id="fixedWheelLeft" node="0&gt;12|4"/>
-        <i3dMapping id="fixedWheelRight" node="0&gt;12|5"/>
-        <i3dMapping id="cameraRaycastNode1" node="0&gt;13|0"/>
-        <i3dMapping id="outdoorCameraTarget" node="0&gt;13|1"/>
-        <i3dMapping id="outdoorCamera1" node="0&gt;13|1|0"/>
-        <i3dMapping id="handTargets" node="0&gt;14"/>
-        <i3dMapping id="playerLeftHandTarget" node="0&gt;14|0"/>
-        <i3dMapping id="playerRightHandTarget" node="0&gt;14|1"/>
-        <i3dMapping id="cameraRaycastNode2" node="0&gt;15"/>
-        <i3dMapping id="player" node="0&gt;16|0"/>
-        <i3dMapping id="playerNode" node="0&gt;16|0|0"/>
-        <i3dMapping id="skeleton" node="0&gt;16|0|0|0"/>
-        <i3dMapping id="raycast01" node="0&gt;16|0|1"/>
-        <i3dMapping id="raycast02" node="0&gt;16|0|2"/>
-        <i3dMapping id="exitPoint" node="0&gt;16|1"/>
-        <i3dMapping id="indoorCamera1" node="0&gt;16|2"/>
+        <i3dMapping id="displayBatteryLCollision" node="0&gt;8"/>
+        <i3dMapping id="displayBatteryMCollision" node="0&gt;9"/>
+        <i3dMapping id="displayBatterySCollision" node="0&gt;10"/>
+        <i3dMapping id="displayGreaseGunCollision" node="0&gt;11"/>
+        <i3dMapping id="displayTop1Collision" node="0&gt;12"/>
+        <i3dMapping id="displayTop2Collision" node="0&gt;13"/>
+        <i3dMapping id="displayTop3Collision" node="0&gt;14"/>
+        <i3dMapping id="displayTop4Collision" node="0&gt;15"/>
+        <i3dMapping id="cartDisplayBattery" node="0&gt;16|0"/>
+        <i3dMapping id="cartDisplayGreaseGun" node="0&gt;16|1"/>
+        <i3dMapping id="cartDisplayLower1" node="0&gt;16|2"/>
+        <i3dMapping id="cartDisplayLower2" node="0&gt;16|3"/>
+        <i3dMapping id="cartDisplayMiddle1" node="0&gt;16|4"/>
+        <i3dMapping id="cartDisplayMiddle2" node="0&gt;16|5"/>
+        <i3dMapping id="cartDisplayMiddle3" node="0&gt;16|6"/>
+        <i3dMapping id="cartDisplayMiddle4" node="0&gt;16|7"/>
+        <i3dMapping id="cartDisplayTop1" node="0&gt;16|8"/>
+        <i3dMapping id="cartDisplayTop2" node="0&gt;16|9"/>
+        <i3dMapping id="cartDisplayTop3" node="0&gt;16|10"/>
+        <i3dMapping id="cartDisplayTop4" node="0&gt;16|11"/>
+        <i3dMapping id="casterSteerLeft" node="0&gt;20|0"/>
+        <i3dMapping id="casterWheelLeft" node="0&gt;20|0|1"/>
+        <i3dMapping id="casterSteerRight" node="0&gt;20|1"/>
+        <i3dMapping id="casterWheelRight" node="0&gt;20|1|1"/>
+        <i3dMapping id="fixedWheelLeft" node="0&gt;20|4"/>
+        <i3dMapping id="fixedWheelRight" node="0&gt;20|5"/>
+        <i3dMapping id="cameraRaycastNode1" node="0&gt;21|0"/>
+        <i3dMapping id="outdoorCameraTarget" node="0&gt;21|1"/>
+        <i3dMapping id="outdoorCamera1" node="0&gt;21|1|0"/>
+        <i3dMapping id="handTargets" node="0&gt;22"/>
+        <i3dMapping id="playerLeftHandTarget" node="0&gt;22|0"/>
+        <i3dMapping id="playerRightHandTarget" node="0&gt;22|1"/>
+        <i3dMapping id="cameraRaycastNode2" node="0&gt;23"/>
+        <i3dMapping id="player" node="0&gt;24|0"/>
+        <i3dMapping id="playerNode" node="0&gt;24|0|0"/>
+        <i3dMapping id="skeleton" node="0&gt;24|0|0|0"/>
+        <i3dMapping id="raycast01" node="0&gt;24|0|1"/>
+        <i3dMapping id="raycast02" node="0&gt;24|0|2"/>
+        <i3dMapping id="exitPoint" node="0&gt;24|1"/>
+        <i3dMapping id="indoorCamera1" node="0&gt;24|2"/>
     </i3dMappings>
 </vehicle>

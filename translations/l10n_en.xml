@@ -2240,6 +2240,7 @@
         <text name="ads_service_cart_storage_store" text="Put on the cart (%d/%d)"/>
         <text name="ads_service_cart_drawer_open" text="Open drawer"/>
         <text name="ads_service_cart_drawer_close" text="Close drawer"/>
+        <text name="ads_service_cart_drawer_interlock" text="Close the drawer to push the cart"/>
         <text name="ads_field_service_skid_locker_store" text="Put into the station locker (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS Field Service Parts Pallet"/>
         <text name="ads_triwall_pallet_function" text="Carton on a block pallet with a separate 12-slot compartment on each side for parts, filters, batteries, canisters (no tools). Items dropped on top are stored automatically"/>

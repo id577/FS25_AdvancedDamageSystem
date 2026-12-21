@@ -2240,6 +2240,7 @@
         <text name="ads_service_cart_storage_store" text="Auf den Wagen legen (%d/%d)"/>
         <text name="ads_service_cart_drawer_open" text="Schublade öffnen"/>
         <text name="ads_service_cart_drawer_close" text="Schublade schließen"/>
+        <text name="ads_service_cart_drawer_interlock" text="Schublade schließen, um den Wagen zu schieben"/>
         <text name="ads_field_service_skid_locker_store" text="In den Stationsschrank legen (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS Field Service Teilepalette"/>
         <text name="ads_triwall_pallet_function" text="Karton auf einer Blockpalette mit einem eigenen Fach mit 12 Plätzen auf jeder Seite für Teile, Filter, Batterien, Kanister (keine Werkzeuge). Oben abgelegte Gegenstände werden automatisch eingelagert"/>

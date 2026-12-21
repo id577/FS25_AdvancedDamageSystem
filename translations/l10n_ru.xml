@@ -2240,6 +2240,7 @@
         <text name="ads_service_cart_storage_store" text="Положить на тележку (%d/%d)"/>
         <text name="ads_service_cart_drawer_open" text="Открыть ящик"/>
         <text name="ads_service_cart_drawer_close" text="Закрыть ящик"/>
+        <text name="ads_service_cart_drawer_interlock" text="Закройте ящик, чтобы толкать тележку"/>
         <text name="ads_field_service_skid_locker_store" text="Убрать в шкафчик станции (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Палета для запчастей ADS Field Service"/>
         <text name="ads_triwall_pallet_function" text="Короб на блочном поддоне с отдельным отсеком на 12 слотов с каждой стороны для запчастей, фильтров, аккумуляторов, канистр (без инструментов). Предметы, положенные сверху, убираются автоматически"/>

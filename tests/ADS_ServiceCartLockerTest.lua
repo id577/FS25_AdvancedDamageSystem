@@ -177,17 +177,26 @@ assert(ADS_FieldServiceSkid.setDrawerOpenServer(cart, player, false) and not spe
 local skid = newStation({skidLockerInteractionLeft = "0>0", skidLockerInteractionRight = "0>1"})
 assert(Box.getItemKind(box("M"), skid) == nil and Box.getItemKind(box("S"), skid) ~= nil)
 
--- Display groups: medium boxes on the lower shelf, small boxes and the air
--- filter in the middle, a battery and four loose filters on top; large boxes
--- and canisters are only stored.
+-- Display groups: medium boxes on the lower shelf, small boxes and the small
+-- and medium air filters in the middle, a battery and four loose filters on
+-- top; large boxes, the large air filter and canisters are only stored.
 local group = ADS_FieldServiceSkid.getDisplayGroup
 assert(group(box("M"), Box.KIND.PARTS_BOX) == "lower")
 assert(group(box("S"), Box.KIND.PARTS_BOX) == "middle")
 assert(group(box("L"), Box.KIND.PARTS_BOX) == nil)
 assert(group(filter, Box.KIND.FILTER) == "top", "loose filters stand on the top shelf")
 assert(group(newItem({}), Box.KIND.FILTER) == "middle", "the air filter lies on the middle shelf")
+local savedPack = ADS_ConsumablePack
+ADS_ConsumablePack = {getSelection = function(item) return item.grade end}
+local airFilterL, airFilterM = newItem({}), newItem({})
+airFilterL.grade, airFilterM.grade = 3, 2
+assert(group(airFilterL, Box.KIND.FILTER) == nil, "the large air filter does not fit the middle shelf")
+assert(group(airFilterM, Box.KIND.FILTER) == "middle")
+assert(ADS_FieldServiceSkid.getGradeName(airFilterL) == "L")
+ADS_ConsumablePack = savedPack
 assert(group(newItem({}), Box.KIND.BATTERY) == "battery")
 assert(group(can10, Box.KIND.CANISTER) == nil)
+assert(group(newItem({}), Box.KIND.GREASE_GUN) == "greaseGun", "a drawer grease gun lies on the top")
 
 -- The highest slots of a group win and fill its zones in slot order.
 local assign = ADS_FieldServiceSkid.getDisplayAssignment
@@ -241,5 +250,141 @@ stored = {xmlFile = {}, key = "vehicle"} -- taken out of an object storage
 Skid.onPostLoad(restored, nil)
 register(restored)
 assert(#spawned == 1)
+
+-- Idle refresh: the displays are only rebuilt when the contents change.
+local pocketCalls = 0
+ADS_ToolCase.updatePocketVisuals = function() pocketCalls = pocketCalls + 1 end
+spec.display = {tools = {}, copies = {}, zones = {lower = {}, middle = {}, battery = {}, top = {}, greaseGun = {}},
+    shown = {}, collisions = {}}
+cart.isClient = true
+local isHeadless = ADS_Utils.isHeadlessServer
+ADS_Utils.isHeadlessServer = function() return false end
+Skid.updateCartVisuals(cart)
+assert(pocketCalls == 1, "first refresh builds the displays")
+Skid.updateCartVisuals(cart)
+Skid.updateCartVisuals(cart)
+assert(pocketCalls == 1, "unchanged contents: nothing rebuilt")
+local slots = Box.getSlots(cart)
+local getSlots = Box.getSlots
+Box.getSlots = function() return slots end
+local freeSlot
+for slot = 1, Box.getSlotCount(cart) do if slots[slot] == nil then freeSlot = slot; break end end
+slots[freeSlot] = newItem({tool = true})
+Skid.updateCartVisuals(cart)
+assert(pocketCalls == 2, "a stored item rebuilds the displays")
+slots[freeSlot].isDeleted = true
+Skid.updateCartVisuals(cart)
+assert(pocketCalls == 3, "a deleted item rebuilds the displays")
+slots[freeSlot] = nil
+Skid.updateCartVisuals(cart)
+Skid.updateCartVisuals(cart)
+assert(pocketCalls == 3, "an emptied slot that was already shown as empty changes nothing")
+Box.getSlots = getSlots
+ADS_Utils.isHeadlessServer = isHeadless
+cart.isClient = false
+spec.display = nil
+
+-- The cart stores tools and parts but is no mobile workshop.
+assert(Skid.isCart(painted) and Skid.getWorkshopStations()[painted] == nil)
+
+-- A client loads the cart without touching the skid's crane (no crane nodes).
+do
+    local rotate, isHeadless = setRotation, ADS_Utils.isHeadlessServer
+    setRotation = function(node, ...)
+        assert(node ~= nil, "crane pose on a cart")
+        if rotate ~= nil then return rotate(node, ...) end
+    end
+    ADS_Utils.isHeadlessServer = function() return false end
+    local barrels = ADS_OilBarrels
+    ADS_OilBarrels = {initCollision = function() return {} end, setCollisionEnabled = noop, collectMeter = noop}
+    local station = {id = 2, components = {}, i3dMappings = {cartDrawerLocker = "0>3", cartStorageLocker = "0>4"},
+        isServer = false, isClient = true, rootNode = "cart", getNextDirtyFlag = function() return 1 end,
+        raiseDirtyFlags = noop, raiseActive = noop, getFillUnits = function() return {} end}
+    station["spec_ADS_TEST.adsFieldServiceSkid"] = {}
+    local lookup = I3DUtil.indexToObject
+    -- Only the cart's own mappings resolve, as in the game.
+    I3DUtil.indexToObject = function(_, name, mappings) return mappings ~= nil and mappings[name] ~= nil and name or nil end
+    ADS_FieldServiceSkid.onLoad(station)
+    I3DUtil.indexToObject = lookup
+    assert(station["spec_ADS_TEST.adsFieldServiceSkid"].craneNodes == nil)
+    setRotation, ADS_Utils.isHeadlessServer = rotate, isHeadless
+    ADS_OilBarrels = barrels
+    ADS_FieldServiceSkid.clearCartVisuals(station)
+end
+
+-- Cart load: anything in the storage (not the drawer) puts 150 kg on the
+-- wheels and keeps the cart on the ground; emptying it restores both.
+do
+    local station = newStation({cartDrawerLocker = "0>3", cartStorageLocker = "0>4"})
+    local wheels = {}
+    for i = 1, 4 do wheels[i] = {physics = {mass = 0.01, baseMass = 0.01}} end
+    station.spec_wheels = {wheels = wheels}
+    local slots = {}
+    local getSlots = Box.getSlots
+    Box.getSlots = function() return slots end
+    local charger = ADS_MobileCharger
+    ADS_MobileCharger = {getCanBePickedUp = function(self, superFunc, player) return superFunc(self, player) end}
+    local function superPick() return true end
+    assert(Skid.getCanBePickedUp(station, superPick, {}) == true, "empty cart lifts")
+    slots[1] = newItem({tool = true}) -- drawer
+    Skid.onStorageChanged(station)
+    assert(wheels[1].physics.mass == 0.01 and not Skid.blocksPickup(station), "drawer tools don't count")
+    slots[toolSlots + 1] = newItem({filter = true})
+    Skid.onStorageChanged(station)
+    for _, wheel in ipairs(wheels) do
+        assert(math.abs(wheel.physics.mass - 0.0475) < 1e-9 and wheel.physics.isPositionDirty, "loaded wheel mass")
+    end
+    assert(Skid.blocksPickup(station) and Skid.getCanBePickedUp(station, superPick, {}) == false, "loaded cart is pushed")
+    slots[toolSlots + 1] = nil
+    Skid.onStorageChanged(station)
+    assert(wheels[1].physics.mass == 0.01 and Skid.getCanBePickedUp(station, superPick, {}) == true, "emptied cart lifts")
+    assert(not Skid.blocksPickup(painted) or Skid.hasStoredParts(painted))
+    Box.getSlots = getSlots
+    ADS_MobileCharger = charger
+end
+
+-- Drawer interlock and interior: the shut drawer hides its interior and rails;
+-- an open (or still closing) drawer can't be pushed or lifted, and nobody can
+-- open it while the cart is pushed.
+do
+    local shown = {}
+    local visibility = setVisibility
+    setVisibility = function(node, visible) shown[node] = visible end
+    local station = newStation({cartDrawerLocker = "0>3", cartStorageLocker = "0>4", cartDrawer = "0>2",
+        cartDrawerHandle = "0>2|0", cartDrawerInterior = "0>2|1", cartDrawerSlide = "0>5"})
+    local s = station["spec_ADS_TEST.adsFieldServiceSkid"]
+    assert(shown.cartDrawerInterior == false and shown.cartDrawerSlide == false, "shut drawer hides its interior")
+    local charger = ADS_MobileCharger
+    ADS_MobileCharger = {getCanBePickedUp = function(self, superFunc, player) return superFunc(self, player) end}
+    local function superTrue() return true end
+    local flag = 7
+    Vehicle = {INTERACTION_FLAG_ENTERABLE = flag}
+    station.interactionFlag = flag
+    local controlled = false
+    station.getIsControlled = function() return controlled end
+    at(1.0, 0.8, 0)
+    controlled = true
+    assert(Skid.getDrawerTextKey(station, player) == nil and not Skid.setDrawerOpenServer(station, player, true),
+        "no drawer while pushed")
+    controlled = false
+    assert(Skid.setDrawerOpenServer(station, player, true))
+    Skid.onUpdate(station, 10000)
+    assert(shown.cartDrawerInterior == true and shown.cartDrawerSlide == true, "opening drawer shows its interior")
+    assert(Skid.isDrawerOpen(station) and Skid.blocksPickup(station))
+    assert(Skid.getCanBePickedUp(station, superTrue, {}) == false, "open drawer: no lifting")
+    assert(Skid.getIsEnterableFromMenu(station, superTrue) == false, "open drawer: not from the menu")
+    assert(Skid.getInteractionHelp(station, function() return "push" end) == "ads_service_cart_drawer_interlock")
+    local entered = false
+    Skid.interact(station, function() entered = true end, player)
+    assert(not entered, "open drawer: no pushing")
+    assert(Skid.setDrawerOpenServer(station, player, false))
+    Skid.onUpdate(station, 100)
+    assert(Skid.isDrawerOpen(station) and shown.cartDrawerInterior == true, "still closing")
+    Skid.onUpdate(station, 10000)
+    assert(not Skid.isDrawerOpen(station) and shown.cartDrawerInterior == false, "shut again")
+    Skid.interact(station, function() entered = true end, player)
+    assert(entered and Skid.getCanBePickedUp(station, superTrue, {}) == true, "shut drawer: push and lift")
+    setVisibility, ADS_MobileCharger, Vehicle = visibility, charger, nil
+end
 
 print("ADS_ServiceCartLockerTest passed")

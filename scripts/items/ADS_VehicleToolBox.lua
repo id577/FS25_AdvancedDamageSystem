@@ -792,6 +792,10 @@ local function broadcastState(vehicle)
     if g_server ~= nil and ADS_VehicleToolBoxEvent ~= nil then
         ADS_VehicleToolBoxEvent.broadcastState(vehicle)
     end
+    -- The service cart weighs more and can't be lifted while loaded.
+    if g_server ~= nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.onStorageChanged ~= nil then
+        ADS_FieldServiceSkid.onStorageChanged(vehicle)
+    end
 end
 
 --- Put a stored item back into slot or, failing that, beside the vehicle.

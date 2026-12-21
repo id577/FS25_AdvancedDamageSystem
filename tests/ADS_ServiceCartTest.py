@@ -42,7 +42,8 @@ used = set(re.findall(r'(?:node|repr|driveNode|node1|node2|playerNode|targetNode
 skid_lua = (ROOT / "scripts/items/ADS_FieldServiceSkid.lua").read_text(encoding="utf-8")
 case_lua = (ROOT / "scripts/items/ADS_ToolCase.lua").read_text(encoding="utf-8")
 used |= set(re.findall(r'"(cartDisplay\w+)"', skid_lua))
-used |= {"cartDrawer", "cartDrawerHandle", "cartDrawerSlide", "cartJumperCables", "cartFramePaint", "cartDrawerPaint"}
+used |= {"cartDrawer", "cartDrawerHandle", "cartDrawerSlide", "cartJumperCables", "cartFramePaint", "cartDrawerPaint",
+         "cartDrawerInterior", "cartDrawerInteriorPaint"}
 used |= set(re.findall(r'node = "(\w+Node)"', case_lua))
 missing = sorted(name for name in used if name not in mappings)
 assert not missing, missing
@@ -56,19 +57,38 @@ assert lockers == ["cartDrawerLocker", "cartStorageLocker"], lockers
 assert vector(mappings["cartDrawerLocker"], "rotation")[1] == -90 and vector(mappings["cartDrawerLocker"], "translation")[1] > 0.7
 assert 0.3 < vector(mappings["cartStorageLocker"], "translation")[1] < 0.7
 
-# Drawer: the pockets, pull and drawer paint move with it; it sits in the
-# cabinet under the worktop, the drawer front at i3d +X.
+# Drawer: the pull and the front paint move with it; the pockets and the
+# interior paint sit in its interior group, hidden while it is shut. It sits
+# in the cabinet under the worktop, the drawer front at i3d +X.
 drawer = mappings["cartDrawer"]
-for name in ("wrenchNode", "ratchetNode", "filterPliersNode", "batteryTesterNode", "cartDrawerHandle", "cartDrawerPaint"):
+interior = mappings["cartDrawerInterior"]
+for name in ("cartDrawerHandle", "cartDrawerPaint", "cartDrawerInterior"):
     assert mappings[name] in list(drawer), name
+for name in ("wrenchNode", "ratchetNode", "filterPliersNode", "batteryTesterNode", "cartDrawerInteriorPaint"):
+    assert mappings[name] in list(interior), name
+assert all(abs(v) < 1e-4 for v in vector(interior, "translation") + vector(interior, "rotation"))
+
+# Levels of detail: the heavy meshes are lodDistance groups of three meshes
+# under their mapped name; the drawer interior and rails only draw up close.
+for name in ("cartVisual", "cartDriverSet", "cartJumperCables"):
+    group = next(e for e in i3d.iter("TransformGroup") if e.get("name") == name)
+    assert len(group.get("lodDistance").split()) == 3, name
+    assert [c.get("name") for c in group] == [name + "LOD%d" % i for i in range(3)], name
+for name in ("cartDrawerInterior", "cartDrawerSlide"):
+    group = next(e for e in i3d.iter("TransformGroup") if e.get("name") == name)
+    assert all(float(e.get("clipDistance")) <= 30 for e in group.iter("Shape")), name
 assert 0.75 < vector(drawer, "translation")[1] < 0.85
 
 # Display zones: the lower and middle shelves and the worktop, the battery at
-# the handle end (i3d -Z), unrotated so an item's long side lies across the cart.
+# the handle end (i3d -Z), unrotated so an item's long side lies across the cart;
+# the grease gun at the nose end, turned so its length (its Z) lies across too.
 zones = {m: vector(mappings[m], "translation") for m in mappings if m.startswith("cartDisplay")}
-assert sorted(zones) == sorted(["cartDisplayBattery"] + [f"cartDisplayLower{i}" for i in (1, 2)]
+assert sorted(zones) == sorted(["cartDisplayBattery", "cartDisplayGreaseGun"] + [f"cartDisplayLower{i}" for i in (1, 2)]
                                + [f"cartDisplayMiddle{i}" for i in (1, 2, 3, 4)] + [f"cartDisplayTop{i}" for i in (1, 2, 3, 4)])
-assert all(mappings[m].get("rotation") is None for m in zones)
+assert all(mappings[m].get("rotation") is None for m in zones if m != "cartDisplayGreaseGun")
+assert vector(mappings["cartDisplayGreaseGun"], "rotation") == [0.0, 90.0, 0.0]
+assert zones["cartDisplayGreaseGun"][1] > 0.85
+assert zones["cartDisplayGreaseGun"][2] > max(z[2] for m, z in zones.items() if "Top" in m), "nose end"
 assert all(z[1] < 0.2 for m, z in zones.items() if "Lower" in m)
 assert all(0.45 < z[1] < 0.6 for m, z in zones.items() if "Middle" in m)
 assert all(z[1] > 0.85 for m, z in zones.items() if "Top" in m or "Battery" in m)
@@ -81,11 +101,11 @@ assert all(abs((b - a) - 0.19) < 0.001 for a, b in zip(middle, middle[1:])), mid
 painted = [m for m in i3d.find("Materials") if m.get("name") == "ADS | Paintable panels"]
 assert len(painted) == 1 and painted[0].get("customShaderId") is not None
 assert not any(m.get("emissiveColor") for m in i3d.find("Materials"))
-for node in ("cartFramePaint", "cartDrawerPaint"):
+for node in ("cartFramePaint", "cartDrawerPaint", "cartDrawerInteriorPaint"):
     assert set(mappings[node].get("materialIds").split(",")) == {painted[0].get("materialId")}, node
 assert cart.find("baseColorConfigurations/material").get("materialSlotName") == "adsServiceCartPaint"
 assert cart.find("designColorConfigurations") is None
-assert skid_lua.count('slot = "adsServiceCartPaint"') == 2
+assert skid_lua.count('slot = "adsServiceCartPaint"') == 3
 assert all(c.get("color").startswith("ADS_EQUIPMENT_")
            for c in cart.findall("baseColorConfigurations/baseColorConfiguration"))
 
@@ -114,7 +134,9 @@ for path in (ROOT / "translations").glob("l10n_*.xml"):
 body = i3d.find("Scene/Shape")
 assert body.get("dynamic") == "true" and body.get("compound") == "true" and body.get("nonRenderable") == "true"
 collisions = [s for s in body.findall("Shape") if s.get("name").endswith("Collision")]
-assert sorted(s.get("name") for s in collisions) == ["handleCollision", "hookCollision", "rackCollision"]
+assert sorted(s.get("name") for s in collisions) == sorted(
+    ["handleCollision", "hookCollision", "rackCollision", "displayBatterySCollision", "displayBatteryMCollision",
+     "displayBatteryLCollision", "displayGreaseGunCollision"] + ["displayTop%dCollision" % i for i in range(1, 5)])
 assert all(s.get("compoundChild") == "true" and s.get("nonRenderable") == "true"
            and s.get("collisionFilterGroup") == body.get("collisionFilterGroup") for s in collisions)
 

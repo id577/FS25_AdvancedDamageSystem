@@ -2240,6 +2240,7 @@
         <text name="ads_service_cart_storage_store" text="Op de wagen leggen (%d/%d)"/>
         <text name="ads_service_cart_drawer_open" text="Lade openen"/>
         <text name="ads_service_cart_drawer_close" text="Lade sluiten"/>
+        <text name="ads_service_cart_drawer_interlock" text="Sluit de lade om de kar te duwen"/>
         <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS Field Service onderdelenpallet"/>
         <text name="ads_triwall_pallet_function" text="Doos op een blokpallet met aan elke kant een apart vak met 12 plaatsen voor onderdelen, filters, accu's, jerrycans (geen gereedschap). Spullen die je bovenop legt, worden automatisch opgeborgen"/>

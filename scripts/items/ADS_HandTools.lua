@@ -438,6 +438,11 @@ function M.installToolBoxColorHooks()
                 if ADS_ToolCase ~= nil and ADS_ToolCase.blocksPickup ~= nil and ADS_ToolCase.blocksPickup(object) then
                     return false
                 end
+                -- A loaded service cart has to be pushed, super strength included.
+                if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.blocksPickup ~= nil
+                    and ADS_FieldServiceSkid.blocksPickup(object) then
+                    return false
+                end
                 return superFunc(hands, node)
             end)
     end

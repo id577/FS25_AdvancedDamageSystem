@@ -2240,6 +2240,7 @@
         <text name="ads_service_cart_storage_store" text="Colocar no carrinho (%d/%d)"/>
         <text name="ads_service_cart_drawer_open" text="Abrir gaveta"/>
         <text name="ads_service_cart_drawer_close" text="Fechar gaveta"/>
+        <text name="ads_service_cart_drawer_interlock" text="Feche a gaveta para empurrar o carrinho"/>
         <text name="ads_field_service_skid_locker_store" text="Guardar no armário da estação (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Palete de peças ADS Field Service"/>
         <text name="ads_triwall_pallet_function" text="Caixa de papelão sobre palete de blocos com um compartimento separado de 12 espaços de cada lado para peças, filtros, baterias, galões (sem ferramentas). Itens colocados em cima são guardados automaticamente"/>

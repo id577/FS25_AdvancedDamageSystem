@@ -2240,6 +2240,7 @@
         <text name="ads_service_cart_storage_store" text="카트에 올리기 (%d/%d)"/>
         <text name="ads_service_cart_drawer_open" text="서랍 열기"/>
         <text name="ads_service_cart_drawer_close" text="서랍 닫기"/>
+        <text name="ads_service_cart_drawer_interlock" text="카트를 밀려면 서랍을 닫으세요"/>
         <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS Field Service 부품 팔레트"/>
         <text name="ads_triwall_pallet_function" text="블록 팔레트 위의 상자로, 양쪽에 부품, 필터, 배터리, 캔을 위한(공구 제외) 12칸 칸이 따로 있습니다. 위에 올려놓은 물품은 자동으로 보관됩니다"/>

@@ -4,10 +4,9 @@
 -- The server owns the open state. ADS_VehicleToolBox stores small service
 -- items in eight shared slots and retains the original world objects.
 -- Stored tools are shown in their foam pockets by a visual copy of the hand
--- model in neutral gray. The separately sold battery tester displays its
--- selected trim color in the lower drawer. The same pockets serve the drawer
--- of the service cart (updatePocketVisuals), where every tool shows
--- its own color. The shop configuration adds the three
+-- model in the stored tool's own colors (the battery tester in the lower
+-- drawer). The same pockets serve the drawer of the service cart
+-- (updatePocketVisuals). The shop configuration adds the three
 -- main tools; cases from before physical tools get them once (no #contents).
 -- Guns from older saves occupy slots 5–7 until taken for the first time.
 -- The same wheel serves the lockers (ADS_VehicleToolBox.isLocker: the field
@@ -31,8 +30,8 @@ local SAVE_BASE = "vehicles.vehicle(?)." .. modName .. ".adsToolCase"
 local CONTENTS_VERSION = 2
 -- Pocket of each case tool (caseSlot order). paint: child path, from the hand
 -- model's root, of each painted mesh named in the tool's paintNodes (its
--- hand XML i3dMappings without the leading component); copyPaint: the case
--- paints it too, otherwise only owners that ask for colors do.
+-- hand XML i3dMappings without the leading component). Every pocket copy
+-- takes the colors of the stored tool.
 local TOOL_VISUALS = {
     {i3d = "objects/toolBox/impactWrench.i3d", node = "wrenchNode", holder = 3,
         paint = {body = {1, 0, 0, 0}}},
@@ -40,7 +39,7 @@ local TOOL_VISUALS = {
         paint = {accentUpper = {0, 0, 0, 3}}},
     {i3d = "objects/toolBox/filterPliers.i3d", node = "filterPliersNode", holder = 3,
         paint = {accentLower = {0, 0, 0, 1}, accentUpper = {0, 0, 0, 8}}},
-    {i3d = "objects/batteryTester/batteryTester.i3d", node = "batteryTesterNode", copyPaint = true,
+    {i3d = "objects/batteryTester/batteryTester.i3d", node = "batteryTesterNode",
         paint = {testerBody = {0, 0}}}
 }
 M.TOOL_VISUALS = TOOL_VISUALS
@@ -452,9 +451,8 @@ end
 
 --- Client: display each case tool stored in slots first .. first + count - 1
 --- of owner in its pocket (the owner's i3d mappings of TOOL_VISUALS nodes);
---- visuals is the owner's table of shown copies. allColors: every tool shows
---- its own color, not only those the case paints.
-function M.updatePocketVisuals(owner, visuals, first, count, allColors)
+--- visuals is the owner's table of shown copies; every tool shows its own color.
+function M.updatePocketVisuals(owner, visuals, first, count)
     local tools = {}
     local items = ADS_VehicleToolBox.getSlots(owner)
     for slot = first, first + count - 1 do
@@ -480,12 +478,10 @@ function M.updatePocketVisuals(owner, visuals, first, count, allColors)
                 else
                     link(parent, root)
                 end
-                if definition.copyPaint or allColors then
-                    ADS_Canisters.copyToolItemPaint(item, function(mapping)
-                        local path = definition.paint[mapping]
-                        return path ~= nil and getChildByPath(root, path) or nil
-                    end)
-                end
+                ADS_Canisters.copyToolItemPaint(item, function(mapping)
+                    local path = definition.paint[mapping]
+                    return path ~= nil and getChildByPath(root, path) or nil
+                end)
                 delete(i3dNode)
                 visuals[slot] = {node = root, requestId = requestId, item = item}
             elseif requestId ~= nil then
@@ -501,7 +497,7 @@ function M.updateToolVisuals(case)
     local spec = getSpec(case)
     if spec == nil or spec.toolVisuals == nil or not case.isClient then return end
     local _, count = ADS_VehicleToolBox.getSlots(case)
-    M.updatePocketVisuals(case, spec.toolVisuals, 1, count, false)
+    M.updatePocketVisuals(case, spec.toolVisuals, 1, count)
 end
 
 local function onSetToolLoaded(case, vehicles, loadingState, args)
