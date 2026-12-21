@@ -25,6 +25,7 @@ Changelog 0.13.2.0:
 - All mod models received another optimization pass and visual changes for greater realism.
 - Expanded workshop tuning: factory hydraulic auto-throttle and air outlets can be switched on or off, and selected upgrades can be removed or replaced.
 - Adjusted loader lift limits to prevent premature relief valve operation with loaded tools.
+- Moved the inspection marker of the base-game Lizard Dragon next to the cab so cargo on the bed no longer blocks the radial menu.
 
 Changelog 0.13.1.0:
 - Reworked diesel cold starts and added model-specific glow plugs or intake heaters. Temperature, wear, faults and battery condition affect starting; preheating and residual heat help in the cold.
@@ -354,6 +355,7 @@ Changelog 0.13.2.0:
 - Alle Modelle des Mods wurden erneut optimiert und für mehr Realismus optisch überarbeitet.
 - Werkstatt-Tuning erweitert: Werkseitiges Hydraulik-Autogas und Druckluftanschlüsse lassen sich ein- und ausschalten; ausgewählte Nachrüstungen können entfernt oder ersetzt werden.
 - Hubgrenzen von Ladern angepasst, damit das Druckbegrenzungsventil bei beladenen Werkzeugen nicht zu früh öffnet.
+- Der Inspektionspunkt des Basisspiel-Lizard Dragon wurde neben die Kabine verlegt, damit Ladung auf der Pritsche das Radialmenü nicht mehr blockiert.
 
 Changelog 0.13.1.0:
 - Kaltstarts von Dieselmotoren überarbeitet und modellabhängige Glühkerzen oder Ansaugluftheizungen hinzugefügt. Temperatur, Verschleiß, Defekte und Batteriezustand beeinflussen den Start; Vorglühen und Restwärme helfen bei Kälte.
@@ -676,6 +678,7 @@ Changelog 0.13.2.0:
 - Tous les modèles du mod ont bénéficié d’une nouvelle optimisation et de modifications visuelles pour plus de réalisme.
 - Réglages d’atelier étendus : activation ou désactivation de l’accélérateur hydraulique automatique et de la prise d’air d’origine, et retrait ou remplacement de certaines améliorations.
 - Ajustement des limites de levage pour éviter l’ouverture prématurée du limiteur de pression avec un outil chargé.
+- Le marqueur d’inspection du Lizard Dragon du jeu de base a été déplacé près de la cabine pour que la cargaison sur le plateau ne bloque plus le menu radial.
 
 Changelog 0.13.1.0:
 - Refonte des démarrages à froid diesel et ajout de bougies ou d’une grille chauffante selon le modèle. La température, l’usure, les pannes et l’état de la batterie influencent le démarrage ; le préchauffage et la chaleur résiduelle facilitent les démarrages à froid.
