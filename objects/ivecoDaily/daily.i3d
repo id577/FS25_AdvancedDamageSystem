@@ -474,7 +474,17 @@
       <Custommap name="lightsIntensity" fileId="56"/>
       <CustomParameter name="colorScale" value="0.73 0.151 0.003"/>
     </Material>
-    <Material name="daily17_rearStop" materialId="29" diffuseColor="0.380392 0.00392157 0.00784314 1" emissiveColor="1 0.0117647 0.00392157 1" specularColor="0.780392 1 0.160784">
+    <Material name="daily17_rearStop" materialId="29" specularColor="0.780392 1 0.160784" customShaderId="47" customShaderVariation="staticLight">
+      <Texture fileId="2"/>
+      <CustomParameter name="lightControl" value="0"/>
+      <CustomParameter name="baseColor" value="0.32 0.004 0.008 1"/>
+      <CustomParameter name="emitColor" value="1 0.012 0.004 1"/>
+    </Material>
+    <Material name="dailyReverseLED" materialId="81" specularColor="0.78 1 0.16" customShaderId="47" customShaderVariation="staticLight">
+      <Texture fileId="2"/>
+      <CustomParameter name="lightControl" value="0"/>
+      <CustomParameter name="baseColor" value="0.34 0.36 0.38 1"/>
+      <CustomParameter name="emitColor" value="0.9 0.94 1 1"/>
     </Material>
     <Material name="daily17_rimPaint" materialId="6" customShaderId="5" customShaderVariation="vmaskUV2">
       <Texture fileId="2"/>
@@ -763,6 +773,12 @@
     <Material name="daily_mirrorReflection" materialId="66" diffuseColor="0 0 0 1" specularColor="0.501961 1 0.501961" customShaderId="42">
       <Reflectionmap lodDistanceScaling="0.5" viewDistanceScaling="0.5" type="planar" scaling="1" refractiveIndex="10" bumpScale="0.1" shapesObjectMask="4294967295" lightsObjectMask="4294967295"/>
     </Material>
+    <Material name="dailyFogReflectors" materialId="82" specularColor="0.88 1 0.83" customShaderId="47" customShaderVariation="staticLight">
+      <Texture fileId="2"/>
+      <CustomParameter name="lightControl" value="0"/>
+      <CustomParameter name="baseColor" value="0.4 0.41 0.42 1"/>
+      <CustomParameter name="emitColor" value="1 0.94 0.83 1"/>
+    </Material>
   </Materials>
 
 
@@ -815,6 +831,11 @@
         <Light name="dailyFrontLightRightFull" translation="-0.822 1.355 0.5695" rotation="166 2 180" clipDistance="90" nodeId="224" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="31" coneAngle="72" dropOff="3"/>
         <Light name="dailyHighBeamLeftFull" translation="0.688 1.315 0.713" rotation="175 -0.4 180" clipDistance="90" nodeId="225" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="60" coneAngle="39" dropOff="2.5"/>
         <Light name="dailyHighBeamRightFull" translation="-0.688 1.315 0.713" rotation="175 0.4 180" clipDistance="90" nodeId="226" type="spot" color="0.89 0.91 1" emitDiffuse="true" emitSpecular="true" range="60" coneAngle="39" dropOff="2.5"/>
+        <Light name="reverseLightBasic" translation="0 0.82 -5.48" rotation="-12 0 0" clipDistance="50" nodeId="440" type="spot" color="0.88 0.9 1" emitDiffuse="true" emitSpecular="true" range="7" coneAngle="100" dropOff="3"/>
+        <Light name="fogLeftBasic" translation="0.76 0.85 0.84" rotation="168 -14 180" clipDistance="50" nodeId="443" type="spot" color="0.8 0.75 0.66" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="88" dropOff="3"/>
+        <Light name="fogRightBasic" translation="-0.76 0.85 0.84" rotation="168 14 180" clipDistance="50" nodeId="444" type="spot" color="0.8 0.75 0.66" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="88" dropOff="3"/>
+        <Light name="fogLeftFull" translation="0.76 0.85 0.84" rotation="168 -14 180" clipDistance="50" nodeId="445" type="spot" color="0.8 0.75 0.66" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="88" dropOff="3"/>
+        <Light name="fogRightFull" translation="-0.76 0.85 0.84" rotation="168 14 180" clipDistance="50" nodeId="446" type="spot" color="0.8 0.75 0.66" emitDiffuse="true" emitSpecular="true" range="12" coneAngle="88" dropOff="3"/>
       </TransformGroup>
       <TransformGroup name="exitPoint" translation="1.55 0 -0.73" nodeId="227"/>
       <TransformGroup name="steeringColumnPivot" translation="0.481 1.643 -0.586" rotation="-59.0362 0 0" nodeId="228">
@@ -1060,6 +1081,8 @@
         <Light name="dailyFlashRearLeft" translation="0.854 2.613 -5.297" rotation="-29 -24 0" visibility="false" clipDistance="65" nodeId="429" type="spot" color="1 0.365 0.018" emitDiffuse="true" emitSpecular="true" range="7.5" coneAngle="115" dropOff="4"/>
         <Light name="dailyFlashBarRight" translation="-0.526 2.637 -0.897" rotation="-151 -24 0" visibility="false" clipDistance="65" nodeId="430" type="spot" color="1 0.365 0.018" emitDiffuse="true" emitSpecular="true" range="7.5" coneAngle="115" dropOff="4"/>
         <Light name="dailyFlashRearRight" translation="-0.854 2.613 -5.297" rotation="-29 24 0" visibility="false" clipDistance="65" nodeId="431" type="spot" color="1 0.365 0.018" emitDiffuse="true" emitSpecular="true" range="7.5" coneAngle="115" dropOff="4"/>
+        <Shape name="reverseLeft" translation="0 -0.07 -0.002" shapeId="101" clipDistance="300" nodeId="441" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="81"/>
+        <Shape name="reverseRight" translation="0 -0.07 -0.002" shapeId="102" clipDistance="300" nodeId="442" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="81"/>
       </TransformGroup>
       <TransformGroup name="playerSkin" translation="0.481 1.327 -0.951" nodeId="432"/>
       <TransformGroup name="playerLeftFoot" translation="0.648 1.053 -0.384" rotation="-19 10 0" nodeId="433"/>
@@ -1069,6 +1092,7 @@
       <Shape name="craneCollision" shapeId="108" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="437" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="67"/>
       <Shape name="frameCollision" shapeId="109" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="438" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="67"/>
       <TransformGroup name="dailyExhaustOutlet" translation="1.019 0.395 -3.06" rotation="0 0 -90" nodeId="439"/>
+      <Shape name="fogOptics" shapeId="110" clipDistance="300" nodeId="447" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="82"/>
     </Shape>
   </Scene>
 

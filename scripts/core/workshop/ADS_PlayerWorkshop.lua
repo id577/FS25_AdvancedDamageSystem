@@ -536,7 +536,9 @@ function M.getStockNeed(vehicle, procedure, ctx)
         return grams > STOCK_EPSILON
             and {kind = M.STOCK_KINDS.GREASE, key = GREASE_KEY, tier = quality, amount = grams} or nil
     end
-    local quote = ADS_Maintenance.calculateConsumableProcedure(vehicle, procedure.type,
+    local target = ADS_Maintenance.getComponentProcedureTarget(vehicle, procedure)
+    if target == nil then return nil end
+    local quote = ADS_Maintenance.calculateConsumableProcedure(target, procedure.type,
         procedure.targetId, quality, ctx)
     if quote == nil then
         return nil
@@ -549,8 +551,10 @@ function M.getStockNeed(vehicle, procedure, ctx)
             grade = string.upper(tostring(quote.grade)), amount = 1}
     end
     local liters = tonumber(quote.quantity) or 0
+    local materialKey = ADS_Consumables.getFluidMaterialKey ~= nil
+        and ADS_Consumables.getFluidMaterialKey(target, procedure.targetId) or procedure.targetId
     return liters > STOCK_EPSILON
-        and {kind = M.STOCK_KINDS.FLUID, key = procedure.targetId, tier = quality, amount = liters} or nil
+        and {kind = M.STOCK_KINDS.FLUID, key = materialKey, tier = quality, amount = liters} or nil
 end
 
 local STOCK_TIERS = {"LIZARD", "ORIGINAL", "PREMIUM"}
@@ -1317,6 +1321,7 @@ function M.hasActiveWork(vehicle, ignoreSelfService)
         return spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true
     end
     return running
+        or (ADS_Maintenance.getHeaderWorkOrder ~= nil and ADS_Maintenance.getHeaderWorkOrder(vehicle) ~= nil)
         or (spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true)
         or (AdvancedDamageSystem.STATUS ~= nil and spec.currentState ~= nil
             and spec.currentState == AdvancedDamageSystem.STATUS.INSPECTION)

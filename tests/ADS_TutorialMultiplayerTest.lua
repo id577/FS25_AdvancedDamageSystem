@@ -128,10 +128,17 @@ expectShown("THROTTLE_CONTROL", function(v, s)
     s.acceleratorPedalLimit = 0.95
     tick()
     equal(#notifications, 0, "a saved limit is not a local adjustment")
-    s.throttleTutorialPending = true
     ADS_Tutorial.messageDowntime = 1500
+    ADS_Tutorial:onThrottleAdjustment(v)
+    tick(2000)
+    equal(#notifications, 0, "a missed adjustment never replays after cooldown")
+    menuOpen = true
+    ADS_Tutorial:onThrottleAdjustment(v)
+    menuOpen = false
     tick()
-    equal(#notifications, 0, "the first adjustment respects tutorial cooldown")
+    equal(#notifications, 0, "closing the menu cannot replay an adjustment")
+    ADS_Tutorial:onThrottleAdjustment(v)
+    equal(#notifications, 1, "a new adjustment displays the tip immediately")
 end)
 
 -- Every approved vehicle condition must actually be reachable on a remote client.
@@ -366,10 +373,15 @@ equal(#notifications, 0, "sale item receives no vehicle tip")
 v = fresh("LOW_FUEL")
 v.level, menuOpen = 10, true
 tick()
-equal(#notifications, 0, "menu delays MP notification")
+equal(#notifications, 0, "menu blocks MP notification")
+v.level, menuOpen = 80, false
+tick()
+equal(#notifications, 0, "refueling in the menu leaves no notification")
+v.level, menuOpen = 10, true
+tick()
 menuOpen = false
 tick()
-equal(#notifications, 1, "MP notification resumes after menu")
+equal(#notifications, 1, "still low fuel qualifies after menu")
 fresh("WELCOME")
 ADS_Config._tutorialSettingsLoaded = false
 tick()

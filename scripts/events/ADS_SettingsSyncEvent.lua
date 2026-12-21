@@ -69,7 +69,8 @@ local SETTINGS_SCHEMA = {
     { "instantEvacuation", "bool", { "MAINTENANCE", "EVACUATION", "INSTANT" } },
     { "mainUpdateDelay", "float", { "MAIN", "UPDATE_DELAY" } },
     { "inactiveUpdateDelay", "float", { "MAIN", "INACTIVE_UPDATE_DELAY" } },
-    { "triWallAutoLoad", "bool", { "TRIWALL_PALLET", "AUTO_LOAD_ENABLED" } }
+    { "triWallAutoLoad", "bool", { "TRIWALL_PALLET", "AUTO_LOAD_ENABLED" } },
+    { "headerSkipsEnabled", "bool", { "COMPONENTS", "HEADER_SKIPS_ENABLED" } },
 }
 
 local STREAM_WRITERS = {

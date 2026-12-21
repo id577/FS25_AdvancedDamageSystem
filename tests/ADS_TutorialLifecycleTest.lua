@@ -104,12 +104,12 @@ tick()
 equal(ADS_Config.TUTORIAL.MESSAGES.NEEDS_REPAIR, true, "production HUD accepts a tip")
 equal(hud.notificationPanel.isVisible, true, "accepted notification is visible")
 equal(saves, 1, "accepted display saves history")
-ADS_Tutorial.ptoEngagementShockPending, ADS_Tutorial.byTheWayPending = true, true
+ADS_Tutorial.lastPtoEngagementShockSequence, ADS_Tutorial.byTheWayTimer = 4, 800
 ADS_Tutorial:deleteMap()
 equal(ADS_Tutorial.vehicle, nil, "deleteMap releases selected vehicle")
 equal(ADS_Tutorial.player, nil, "deleteMap releases local player")
-equal(ADS_Tutorial.ptoEngagementShockPending, false, "deleteMap clears vehicle event")
-equal(ADS_Tutorial.byTheWayPending, false, "deleteMap clears scheduled general tip")
+equal(ADS_Tutorial.lastPtoEngagementShockSequence, nil, "deleteMap clears vehicle observations")
+equal(ADS_Tutorial.byTheWayTimer, 0, "deleteMap resets the general tip timer")
 tick()
 equal(saves, 1, "update after deleteMap does nothing")
 
@@ -257,18 +257,26 @@ for _, transition in ipairs({"unload", "newMission", "sameMission"}) do
     equal(saves, writesBefore, "stale callback writes nothing: " .. transition)
 end
 
--- Deferred general tips survive HUD rejection; eligibility stays on the existing timer.
-fresh("PART_TIERS")
-ADS_Config.TUTORIAL.BY_THE_WAY_INTERVAL = 1000
-vehicle = nil
-ADS_Hud.showNotification = function() return false end
-tick()
-equal(ADS_Tutorial.byTheWayPending, true, "rejected general tip retains schedule")
-equal(ADS_Config.TUTORIAL.MESSAGES.PART_TIERS, false, "rejected general tip remains unread")
-ADS_Hud.showNotification = notificationApi
-tick()
-equal(ADS_Tutorial.byTheWayPending, false, "accepted general tip clears schedule")
-equal(saves, 1, "accepted general retry saves once")
+-- A missed interval is consumed, but the tip remains available at the next interval.
+for _, block in ipairs({"rejected", "menu", "cooldown", "busy", "hidden"}) do
+    fresh("PART_TIERS")
+    ADS_Config.TUTORIAL.BY_THE_WAY_INTERVAL = 4000
+    vehicle = nil
+    tick(3000)
+    if block == "rejected" then ADS_Hud.showNotification = function() return false end
+    elseif block == "menu" then menuOpen = true
+    elseif block == "busy" then hud.notificationPanel.isVisible = true
+    elseif block == "hidden" then g_currentMission.hud.isVisible = false
+    else ADS_Tutorial.messageDowntime = 1500 end
+    tick()
+    equal(ADS_Config.TUTORIAL.MESSAGES.PART_TIERS, false, block .. " general tip remains unread")
+    ADS_Hud.showNotification, menuOpen = notificationApi, false
+    hud.notificationPanel.isVisible, g_currentMission.hud.isVisible = false, true
+    tick()
+    equal(saves, 0, block .. " general tip does not replay at the first opportunity")
+    tick(3000)
+    equal(saves, 1, block .. " next general interval can show the tip")
+end
 fresh("PART_TIERS")
 ADS_Tutorial.BY_THE_WAY_TIPS = {{messageId = "PART_TIERS", messageKey = "message", titleKey = "title",
     getIsEligible = function() eligibilityCalls = eligibilityCalls + 1; return true end}}
@@ -287,61 +295,66 @@ ADS_Tutorial.BY_THE_WAY_TIPS = {{messageId = "PART_TIERS", messageKey = "message
 equal(ADS_Tutorial:showByTheWayTip(), false, "direct formatting callback failure contained")
 equal(saves, 0, "failed general tip does not save progress")
 
--- Pending vehicle events survive a temporary HUD rejection but cannot cross drivers.
-local function pendingPtoEvent()
+-- Every observation consumes only the local opportunity, even on HUD rejection.
+local function ptoEvent()
     fresh("PTO_ENGAGEMENT_SHOCK")
     vehicle.isServer = true
     local runtime = {lastPtoEngagement = {sequence = 1}}
     vehicle.spec_AdvancedDamageSystem.factorRuntime = runtime
     tick()
     runtime.lastPtoEngagement.sequence = 2
-    menuOpen = true
-    tick()
-    equal(ADS_Tutorial.ptoEngagementShockPending, true, "menu retains current driver's vehicle event")
-    menuOpen = false
     return runtime
 end
-local runtime = pendingPtoEvent()
-ADS_Hud.showNotification = function() return false end
-tick()
-equal(ADS_Tutorial.ptoEngagementShockPending, true, "rejected vehicle event remains pending")
-equal(ADS_Config.TUTORIAL.MESSAGES.PTO_ENGAGEMENT_SHOCK, false, "rejected vehicle event remains unread")
-ADS_Hud.showNotification = notificationApi
-tick()
-equal(ADS_Tutorial.ptoEngagementShockPending, false, "accepted vehicle event clears local pending state")
-equal(saves, 1, "accepted vehicle event saves once")
-equal(runtime.lastPtoEngagement.sequence, 2, "display never consumes server event sequence")
-pendingPtoEvent()
-g_currentMission.hud.isVisible = false
-tick()
-equal(ADS_Tutorial.ptoEngagementShockPending, true, "hidden HUD retains current driver's event")
-equal(saves, 0, "hidden HUD cannot consume pending vehicle event")
-g_currentMission.hud.isVisible = true
-tick()
-equal(saves, 1, "restored HUD displays pending vehicle event")
-pendingPtoEvent()
+for _, block in ipairs({"menu", "hidden", "busy", "rejected", "cooldown", "missing"}) do
+    local runtime = ptoEvent()
+    if block == "menu" then menuOpen = true
+    elseif block == "hidden" then g_currentMission.hud.isVisible = false
+    elseif block == "busy" then hud.notificationPanel.isVisible = true
+    elseif block == "missing" then ADS_Main.hud = nil
+    elseif block == "rejected" then ADS_Hud.showNotification = function() return false end
+    else ADS_Tutorial.messageDowntime = 1500 end
+    tick()
+    ADS_Main.hud, ADS_Hud.showNotification, menuOpen = hud, notificationApi, false
+    hud.notificationPanel.isVisible, g_currentMission.hud.isVisible = false, true
+    tick()
+    equal(saves, 0, block .. " PTO shock never replays")
+    equal(ADS_Config.TUTORIAL.MESSAGES.PTO_ENGAGEMENT_SHOCK, false, block .. " leaves PTO tip unread")
+    runtime.lastPtoEngagement.sequence = 3
+    tick()
+    equal(saves, 1, block .. " does not suppress a new shock")
+    equal(runtime.lastPtoEngagement.sequence, 3, "display never consumes server event sequence")
+end
+-- The first poll after a cooldown must distinguish events on either side of expiry.
+for _, eventTime in ipairs({10499, 10501}) do
+    local runtime = ptoEvent()
+    ADS_Tutorial.messageDowntime = 500
+    g_currentMission.time = 11000
+    runtime.lastPtoEngagement.time = eventTime
+    tick(1000)
+    equal(saves, eventTime > 10500 and 1 or 0, "PTO shock time relative to cooldown: " .. eventTime)
+end
+ptoEvent()
 g_currentMission.hud.isVisible = false
 local previousVehicle = vehicle
 vehicle = nil
 tick()
-equal(ADS_Tutorial.ptoEngagementShockPending, false, "leaving vehicle while HUD hidden drops old event")
+equal(ADS_Tutorial.lastPtoEngagementShockSequence, nil, "leaving vehicle clears event baseline")
 previousVehicle.spec_AdvancedDamageSystem.factorRuntime.lastPtoEngagement.sequence = 3
 vehicle = previousVehicle
 tick()
 g_currentMission.hud.isVisible = true
 tick()
 equal(saves, 0, "hidden HUD cannot transfer another driver's earlier event")
-pendingPtoEvent()
+ptoEvent()
 g_localPlayer = {getCurrentVehicle = function() return vehicle end}
 tick()
-equal(ADS_Tutorial.ptoEngagementShockPending, false, "replacement player establishes a new event baseline")
-equal(saves, 0, "replacement player cannot inherit pending event")
-pendingPtoEvent()
+equal(saves, 0, "replacement player cannot inherit a prior event")
+ptoEvent()
 vehicle = nil
 tick()
 equal(ADS_Tutorial.vehicle, nil, "deleted/unselected vehicle reference released")
-equal(ADS_Tutorial.ptoEngagementShockPending, false, "deleted/unselected vehicle drops pending event")
-pendingPtoEvent()
+equal(saves, 0, "deleted vehicle drops the event")
+ptoEvent()
 ADS_Config.TUTORIAL.MODE = false
 tick()
 equal(ADS_Tutorial.vehicle, nil, "disabling tutorials releases selected vehicle")

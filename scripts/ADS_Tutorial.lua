@@ -2,8 +2,9 @@
 -- Personal history and display decisions stay on the local client in SP/MP.
 -- Remote clients use only native or already replicated data. Server-derived
 -- conditions remain available to the host, without extending the wire protocol.
--- Only shown messages complete learning. Vehicle events are observed locally,
--- retained through menus/cooldowns and discarded when the player changes vehicle.
+-- Only shown messages complete learning. Sampled event sequences are baselines,
+-- never a queue. Missed events and general tip intervals expire on that tick.
+-- Road drag and soil entry advice requires a moving, lowered, unfolded tool.
 -- Missing presentation waits for readiness; an unexpected failure suspends only
 -- this module until the next map. Dialog callbacks cannot cross map sessions.
 ADS_Tutorial = ADS_Tutorial or {}
@@ -112,13 +113,9 @@ M.BY_THE_WAY_TIPS = {
 
 local function clearVehicleTracking(self)
     self.vehicle = nil
-    self.isCurrentVehicleUEYItem = false
     self.lastPtoEngagementShockSequence = nil
-    self.ptoEngagementShockPending = false
-    self.implementEntryShockSequences = {}
-    self.implementEntryShockPending = false
-    self.implementStoneImpactSequences = {}
-    self.implementStoneImpactPending = false
+    self.implementEntryShockSequences = nil
+    self.implementStoneImpactSequences = nil
 end
 
 local function initializeState(self, isMapLoaded)
@@ -126,8 +123,8 @@ local function initializeState(self, isMapLoaded)
     self.player = nil
     self.timer = 0
     self.messageDowntime = M.INITIAL_MESSAGE_DOWNTIME
+    self.windowOpenedAt = nil
     self.byTheWayTimer = 0
-    self.byTheWayPending = false
     self.isMapLoaded = isMapLoaded
     self.sessionToken = {}
     self.isSuspended = false
@@ -150,7 +147,6 @@ local function suspendAfterError(self, detail)
     self.isSuspended = true
     clearVehicleTracking(self)
     self.player = nil
-    self.byTheWayPending = false
     local message = "[ADS_TUTORIAL] Tutorial disabled for this map after an error: "
         .. (type(detail) == "string" and detail or "unknown failure")
     -- Logging must not let a failed optional subsystem escape into the game loop.
@@ -187,6 +183,7 @@ local function isNotificationReady(requireVisible)
         and (requireVisible == false or mission.hud.isVisible == true)
         and ADS_Hud ~= nil and type(ADS_Hud.showNotification) == "function"
         and hud ~= nil and type(hud.setNotification) == "function" and hud.notificationPanel ~= nil
+        and (requireVisible == false or hud.notificationPanel.isVisible ~= true)
 end
 
 -- ==========================================================
@@ -199,8 +196,7 @@ local function finishTutorialMessage(self)
 end
 
 local function showTutorialNotification(...)
-    -- Abort before progress is changed. A rejected display is temporary and
-    -- retries on the existing tutorial timer, unlike an unexpected exception.
+    -- Rejection leaves history untouched. Only a new eligible observation can try again.
     if not isNotificationReady() or ADS_Hud.showNotification(...) ~= true then
         error(NOTIFICATION_UNAVAILABLE, 0)
     end
@@ -302,8 +298,13 @@ local function hasUnshownByTheWayTip()
     return false
 end
 
+local function canShowTipNow(self)
+    return ADS_Config.TUTORIAL.MODE and ADS_Config.TUTORIAL.MESSAGES.WELCOME
+        and self.messageDowntime <= 0 and isPresentationReady() and isNotificationReady() and not isMenuOpen()
+end
+
 local function showByTheWayTip(self)
-    if not isPresentationReady() or not isNotificationReady() or isMenuOpen() then
+    if not canShowTipNow(self) then
         return false
     end
 
@@ -359,7 +360,9 @@ local function collectAttachedSupportedImplements(vehicle)
                 local isUEYItem = AdvancedDamageSystem ~= nil
                     and AdvancedDamageSystem.getUEYItem ~= nil
                     and AdvancedDamageSystem.getUEYItem(child) ~= nil
-                if child ~= vehicle and not isUEYItem and ADS_ImplementState.isSupportedImplement(child) then
+                if child ~= vehicle and not isUEYItem and ADS_ImplementState.isSupportedImplement(child)
+                    and (ADS_Headers == nil or ADS_Headers.getProfile(child) == nil
+                        or ADS_Headers.getCombine(child) == vehicle) then
                     result[#result + 1] = child
                 end
                 walk(child)
@@ -371,13 +374,27 @@ local function collectAttachedSupportedImplements(vehicle)
     return result
 end
 
-local function findImplementWithFactor(implements, factorId, threshold)
+-- A raised tool can strike the road and incur wear without the driver
+-- having left it lowered. Filter the advice only, never the wear factor.
+local function isMovingInWorkPosition(implement)
+    local spec = implement.spec_AdvancedDamageSystemImplement
+    local hitch = spec and spec.hitchContext
+    local state = spec and spec.operatingState
+    return hitch ~= nil and hitch.isLowered == true
+        and state ~= nil and state.isMoving == true
+        -- The driver may already have lifted the tool since the last sample.
+        and (implement.getIsLowered == nil or implement:getIsLowered(false) == true)
+        and (implement.getIsUnfolded == nil or implement:getIsUnfolded() ~= false)
+end
+
+local function findImplementWithFactor(implements, factorId, threshold, isEligible)
     if ADS_Factors == nil or ADS_Factors.get == nil then
         return nil
     end
 
     for _, impl in ipairs(implements or {}) do
-        if impl.isServer == true and (tonumber(ADS_Factors.get(impl, factorId)) or 0) >= threshold then
+        if impl.isServer == true and (tonumber(ADS_Factors.get(impl, factorId)) or 0) >= threshold
+            and (isEligible == nil or isEligible(impl)) then
             return impl
         end
     end
@@ -417,70 +434,69 @@ local function findImplementWithLooseFasteners(implements, threshold)
     return nil
 end
 
-local function updateVehicleObservations(self, previousVehicle)
-    local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
-    local runtime = spec ~= nil and spec.factorRuntime or nil
-    local engagement = runtime ~= nil and runtime.lastPtoEngagement or nil
-    local sequence = engagement ~= nil and (tonumber(engagement.sequence) or 0) or 0
+local function updateVehicleObservations(self, previousVehicle, earliestEventTime)
+    if self.vehicle == nil or self.vehicle.isServer ~= true then
+        self.lastPtoEngagementShockSequence = nil
+        self.implementEntryShockSequences = nil
+        self.implementStoneImpactSequences = nil
+        return
+    end
+
+    local runtime = self.vehicle.spec_AdvancedDamageSystem.factorRuntime
+    local engagement = runtime and runtime.lastPtoEngagement
+    local sequence = engagement and tonumber(engagement.sequence) or 0
     local previousSequence = self.lastPtoEngagementShockSequence
-    if self.vehicle ~= previousVehicle or (previousSequence ~= nil and sequence < previousSequence) then
-        -- Establish a baseline on entry: another driver's earlier event is not ours.
-        self.ptoEngagementShockPending = false
-    elseif previousSequence ~= nil and sequence > previousSequence then
-        self.ptoEngagementShockPending = true
-    end
-    self.lastPtoEngagementShockSequence = self.vehicle ~= nil and sequence or nil
+    local freshPtoShock = self.vehicle == previousVehicle and previousSequence ~= nil and sequence > previousSequence
+        and (engagement.time == nil or engagement.time >= earliestEventTime)
+        and (engagement.intensity == nil or engagement.intensity > 0)
+    self.lastPtoEngagementShockSequence = sequence
 
-    if self.vehicle ~= previousVehicle then
+    if self.vehicle ~= previousVehicle or self.implementEntryShockSequences == nil then
         self.implementEntryShockSequences = {}
-        self.implementEntryShockPending = false
         self.implementStoneImpactSequences = {}
-        self.implementStoneImpactPending = false
     end
 
-    if self.vehicle ~= nil and self.vehicle.isServer == true then
-        local attachedImplements = collectAttachedSupportedImplements(self.vehicle)
-        local seen = {}
-        for _, implement in ipairs(attachedImplements) do
-            seen[implement] = true
-            local implSpec = implement.spec_AdvancedDamageSystemImplement
-            local implRuntime = implSpec ~= nil and implSpec.factorRuntime or nil
+    local freshEntryShock, freshStoneImpact = false, false
+    local attachedImplements = collectAttachedSupportedImplements(self.vehicle)
+    local seen = {}
+    for _, implement in ipairs(attachedImplements) do
+        seen[implement] = true
+        local implSpec = implement.spec_AdvancedDamageSystemImplement
+        local implRuntime = implSpec ~= nil and implSpec.factorRuntime or nil
 
-            local entryShock = implRuntime ~= nil and implRuntime.lastEntryShock or nil
-            local entrySeq = entryShock ~= nil and (tonumber(entryShock.sequence) or 0) or 0
-            local prevEntrySeq = self.implementEntryShockSequences[implement]
-            if prevEntrySeq ~= nil and entrySeq > prevEntrySeq
-                and (tonumber(entryShock.intensity) or 0) >= 0.65 then
-                self.implementEntryShockPending = true
-            end
-            self.implementEntryShockSequences[implement] = entrySeq
+        local entryShock = implRuntime ~= nil and implRuntime.lastEntryShock or nil
+        local entrySeq = entryShock ~= nil and (tonumber(entryShock.sequence) or 0) or 0
+        local prevEntrySeq = self.implementEntryShockSequences[implement]
+        if prevEntrySeq ~= nil and entrySeq > prevEntrySeq
+            and (entryShock.time == nil or entryShock.time >= earliestEventTime)
+            and (tonumber(entryShock.intensity) or 0) >= 0.65
+            and isMovingInWorkPosition(implement) and implSpec.operatingState.hasWorkContact == true then
+            freshEntryShock = true
+        end
+        self.implementEntryShockSequences[implement] = entrySeq
 
-            local stoneImpact = implRuntime ~= nil and implRuntime.lastStoneImpact or nil
-            local stoneSeq = stoneImpact ~= nil and (tonumber(stoneImpact.sequence) or 0) or 0
-            local prevStoneSeq = self.implementStoneImpactSequences[implement]
-            if prevStoneSeq ~= nil and stoneSeq > prevStoneSeq
-                and (tonumber(stoneImpact.intensity) or 0) > 0 then
-                self.implementStoneImpactPending = true
-            end
-            self.implementStoneImpactSequences[implement] = stoneSeq
+        local stoneImpact = implRuntime ~= nil and implRuntime.lastStoneImpact or nil
+        local stoneSeq = stoneImpact ~= nil and (tonumber(stoneImpact.sequence) or 0) or 0
+        local prevStoneSeq = self.implementStoneImpactSequences[implement]
+        if prevStoneSeq ~= nil and stoneSeq > prevStoneSeq
+            and (stoneImpact.time == nil or stoneImpact.time >= earliestEventTime)
+            and (tonumber(stoneImpact.intensity) or 0) > 0 then
+            freshStoneImpact = true
         end
-
-        for impl in pairs(self.implementEntryShockSequences) do
-            if not seen[impl] then
-                self.implementEntryShockSequences[impl] = nil
-            end
-        end
-        for impl in pairs(self.implementStoneImpactSequences) do
-            if not seen[impl] then
-                self.implementStoneImpactSequences[impl] = nil
-            end
-        end
-    else
-        self.implementEntryShockSequences = {}
-        self.implementEntryShockPending = false
-        self.implementStoneImpactSequences = {}
-        self.implementStoneImpactPending = false
+        self.implementStoneImpactSequences[implement] = stoneSeq
     end
+
+    for impl in pairs(self.implementEntryShockSequences) do
+        if not seen[impl] then
+            self.implementEntryShockSequences[impl] = nil
+        end
+    end
+    for impl in pairs(self.implementStoneImpactSequences) do
+        if not seen[impl] then
+            self.implementStoneImpactSequences[impl] = nil
+        end
+    end
+    return freshPtoShock, freshEntryShock, freshStoneImpact, attachedImplements
 end
 
 local function isStarterIdle(vehicle)
@@ -502,7 +518,6 @@ end
 
 function M:getADSVehicle()
     self.vehicle = nil
-    self.isCurrentVehicleUEYItem = false
 
     local player = g_localPlayer
     if player == nil or player.getCurrentVehicle == nil then
@@ -514,7 +529,6 @@ function M:getADSVehicle()
         and AdvancedDamageSystem ~= nil
         and AdvancedDamageSystem.getUEYItem ~= nil
         and AdvancedDamageSystem.getUEYItem(vehicle) ~= nil
-    self.isCurrentVehicleUEYItem = isUEYItem
 
     if vehicle ~= nil
             and vehicle.spec_AdvancedDamageSystem ~= nil
@@ -529,6 +543,28 @@ end
 --                         TUTORIAL UPDATE
 -- ==========================================================
 
+local function showThrottleTip(self)
+    showTutorialNotification(g_i18n:getText("ads_tutorial_throttle_control_message"), 0,
+        g_i18n:getText("ads_tutorial_throttle_control_title"), true)
+    ADS_Config.TUTORIAL.MESSAGES.THROTTLE_CONTROL = true
+    finishTutorialMessage(self)
+end
+
+-- A wheel step is a local input edge, not a persistent pedal-limit condition.
+local function onThrottleAdjustment(self, vehicle)
+    if ADS_Config.TUTORIAL.MESSAGES.THROTTLE_CONTROL ~= false or not canShowTipNow(self)
+        or vehicle == nil or g_localPlayer.getCurrentVehicle == nil or g_localPlayer:getCurrentVehicle() ~= vehicle
+        or vehicle:getIsADSExcluded() or (AdvancedDamageSystem.getUEYItem ~= nil
+            and AdvancedDamageSystem.getUEYItem(vehicle) ~= nil) then
+        return
+    end
+    showThrottleTip(self)
+end
+
+function M:onThrottleAdjustment(vehicle)
+    return runProtected(self, onThrottleAdjustment, vehicle)
+end
+
 local function updateTutorial(self, dt)
     local mission = g_currentMission
     local isLocalClient = mission ~= nil and mission.getIsClient ~= nil and mission:getIsClient()
@@ -538,11 +574,13 @@ local function updateTutorial(self, dt)
         self.player = nil
         self.timer = 0
         self.byTheWayTimer = 0
-        self.byTheWayPending = false
         return
     end
 
-    if not isPresentationReady() then return end
+    if not isPresentationReady() then
+        clearVehicleTracking(self)
+        return
+    end
     if self.player ~= g_localPlayer then
         clearVehicleTracking(self)
         self.player = g_localPlayer
@@ -550,51 +588,46 @@ local function updateTutorial(self, dt)
 
     local messagedData = ADS_Config.TUTORIAL.MESSAGES
     self.timer = self.timer + dt
-    self.messageDowntime = math.max(self.messageDowntime - dt, 0)
+    if self.messageDowntime > 0 then
+        -- An event can arrive just before the cooldown ends, between two polls.
+        local remaining = self.messageDowntime - dt
+        if remaining <= 0 then self.windowOpenedAt = (mission.time or g_time or 0) + remaining end
+        self.messageDowntime = math.max(remaining, 0)
+    end
+    self.byTheWayTimer = self.byTheWayTimer + dt
 
-    local byTheWayInterval = tonumber(ADS_Config.TUTORIAL.BY_THE_WAY_INTERVAL) or 0
-    if byTheWayInterval > 0 then
-        self.byTheWayTimer = self.byTheWayTimer + dt
-        if self.byTheWayTimer >= byTheWayInterval then
-            self.byTheWayTimer = self.byTheWayTimer % byTheWayInterval
-            self.byTheWayPending = true
-        end
-    else
+    if self.timer < ADS_Config.TUTORIAL.UPDATE_DELAY then return end
+    self.timer = self.timer % ADS_Config.TUTORIAL.UPDATE_DELAY
+
+    local now = mission.time or g_time or 0
+    local earliestEventTime = math.max(now - ADS_Config.TUTORIAL.UPDATE_DELAY, self.windowOpenedAt or 0)
+    local interval = tonumber(ADS_Config.TUTORIAL.BY_THE_WAY_INTERVAL) or 0
+    local generalTipDue = interval > 0 and self.byTheWayTimer >= interval
+    if generalTipDue then
+        self.byTheWayTimer = self.byTheWayTimer % interval
+        generalTipDue = now - self.byTheWayTimer >= earliestEventTime
+    elseif interval <= 0 then
         self.byTheWayTimer = 0
-        self.byTheWayPending = false
     end
 
-    if self.timer < ADS_Config.TUTORIAL.UPDATE_DELAY then
+    if not isNotificationReady(false) then
+        clearVehicleTracking(self)
         return
     end
-
-    self.timer = self.timer % ADS_Config.TUTORIAL.UPDATE_DELAY
-    if not isNotificationReady(false) then return end
-
-    -- Eligibility callbacks and all vehicle reads stay in the existing periodic cycle.
     if not hasUnshownByTheWayTip() then
         self.byTheWayTimer = 0
-        self.byTheWayPending = false
+        generalTipDue = false
     end
 
+    -- Advance baselines even while blocked. Only this tick can use the results.
     local previousVehicle = self.vehicle
     self:getADSVehicle()
-    updateVehicleObservations(self, previousVehicle)
-
-    -- Observe at the same periodic rate while a menu delays message display.
-    if isMenuOpen() then return end
-    -- Keep driver/event observations current while the player hides the HUD.
-    if not isNotificationReady() then return end
+    local freshPtoShock, freshEntryShock, freshStoneImpact, observedImplements =
+        updateVehicleObservations(self, previousVehicle, earliestEventTime)
+    if isMenuOpen() or not isNotificationReady() then return end
 
     if not messagedData.WELCOME then
         showWelcome(self, false, 5000)
-        return
-    end
-
-    if self.isCurrentVehicleUEYItem then
-        if self.byTheWayPending and self.messageDowntime <= 0 then
-            self.byTheWayPending = not showByTheWayTip(self)
-        end
         return
     end
 
@@ -713,7 +746,7 @@ local function updateTutorial(self, dt)
             end
             local lowestLubricationLevel, hasLubricationPoint =
                 ADS_Consumables.getLowestSupportedLubricationLevel(vehicle)
-            local attachedImplements = collectAttachedSupportedImplements(vehicle)
+            local attachedImplements = observedImplements or collectAttachedSupportedImplements(vehicle)
             local implementNeedingLubrication = nil
             if canShowMessage("IMPLEMENT_NEEDS_LUBRICATION") and #attachedImplements > 0 then
                 implementNeedingLubrication = findImplementNeedingLubrication(attachedImplements, 0.50)
@@ -834,18 +867,10 @@ local function updateTutorial(self, dt)
             --                         ENGINE
             -- ----------------------------------------------------------
             elseif canShowMessage("THROTTLE_CONTROL")
-                and (spec.throttleTutorialPending or (engineSystemEnabled and isMotorStarted
-                    and dynamicMotorLoad ~= nil and dynamicMotorLoad >= 0.99
-                    and speed >= 10 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle))) then
-                showTutorialNotification(
-                    g_i18n:getText("ads_tutorial_throttle_control_message"),
-                    0,
-                    g_i18n:getText("ads_tutorial_throttle_control_title"),
-                    true
-                )
-                messagedData.THROTTLE_CONTROL = true
-                spec.throttleTutorialPending = nil
-                finishTutorialMessage(self)
+                and engineSystemEnabled and isMotorStarted
+                and dynamicMotorLoad ~= nil and dynamicMotorLoad >= 0.99
+                and speed >= 10 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+                showThrottleTip(self)
 
             elseif canShowMessage("ENGINE_OVERHEAT") and engineSystemEnabled and isMotorStarted
                 and engineTemperature ~= nil and engineTemperature > 100
@@ -1421,7 +1446,7 @@ local function updateTutorial(self, dt)
                 finishTutorialMessage(self)
 
             elseif canShowMessage("PTO_ENGAGEMENT_SHOCK")
-                and self.ptoEngagementShockPending then
+                and freshPtoShock then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_pto_engagement_shock_message"),
                     0,
@@ -1429,7 +1454,6 @@ local function updateTutorial(self, dt)
                     true
                 )
                 messagedData.PTO_ENGAGEMENT_SHOCK = true
-                self.ptoEngagementShockPending = false
                 finishTutorialMessage(self)
 
             elseif canShowMessage("PTO_LOAD")
@@ -1463,7 +1487,7 @@ local function updateTutorial(self, dt)
             --                         TILLAGE IMPLEMENTS
             -- ----------------------------------------------------------
             elseif canShowMessage("IMPLEMENT_STONE_IMPACT")
-                and self.implementStoneImpactPending then
+                and freshStoneImpact then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_implement_stone_impact_message"),
                     0,
@@ -1471,11 +1495,9 @@ local function updateTutorial(self, dt)
                     true
                 )
                 messagedData.IMPLEMENT_STONE_IMPACT = true
-                self.implementStoneImpactPending = false
                 finishTutorialMessage(self)
 
-            elseif canShowMessage("IMPLEMENT_ENTRY_SHOCK")
-                and self.implementEntryShockPending then
+            elseif canShowMessage("IMPLEMENT_ENTRY_SHOCK") and freshEntryShock and speed > 0 then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_implement_entry_shock_message"),
                     0,
@@ -1483,12 +1505,11 @@ local function updateTutorial(self, dt)
                     true
                 )
                 messagedData.IMPLEMENT_ENTRY_SHOCK = true
-                self.implementEntryShockPending = false
                 finishTutorialMessage(self)
 
             elseif canShowMessage("IMPLEMENT_HARD_SURFACE_DRAG")
-                and hasServerVehicleData
-                and findImplementWithFactor(attachedImplements, "implementHardSurfaceDrag", 0.45) ~= nil then
+                and hasServerVehicleData and speed > 0
+                and findImplementWithFactor(attachedImplements, "implementHardSurfaceDrag", 0.45, isMovingInWorkPosition) ~= nil then
                 showTutorialNotification(
                     g_i18n:getText("ads_tutorial_implement_hard_surface_drag_message"),
                     0,
@@ -1598,8 +1619,8 @@ local function updateTutorial(self, dt)
         end
     end
 
-    if self.byTheWayPending and self.messageDowntime <= 0 then
-        self.byTheWayPending = not showByTheWayTip(self)
+    if generalTipDue and self.messageDowntime <= 0 then
+        showByTheWayTip(self)
     end
 
 end

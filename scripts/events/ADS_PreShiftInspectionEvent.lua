@@ -1,7 +1,7 @@
 -- Client -> server: a finished pre-shift point, or an empty point ID for
 -- the hidden-marker sweep. Implements submit individual observations as well
--- as IMPLEMENT_REPORT on a completed inspection. A mounted loader sends its
--- own point identity under the tractor's inspection rules.
+-- as IMPLEMENT_REPORT on a completed inspection. A working header or a
+-- mounted loader sends its own point identity under the carrier's rules.
 -- Only the server measures and stores observations.
 
 ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport"}
@@ -48,6 +48,13 @@ local function apply(vehicle, pointId, player, farmId)
             or not tractor:getIsSynchronized() then return false end
         inspectionVehicle = tractor
     end
+    local combine = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
+    if combine ~= nil then
+        if pointId == "" or implementReport or not combine:getIsSynchronized()
+            or ADS_Maintenance.getWorkshopHeader(combine) ~= vehicle
+            or not ADS_ServicePoints.canInspect(vehicle, player) then return false end
+        inspectionVehicle = combine
+    end
     local isSupportedImplement = vehicle.spec_AdvancedDamageSystem == nil
         and ADS_ImplementState ~= nil and ADS_ImplementState.isStandaloneServiceImplement(vehicle)
     if implementReport then
@@ -76,9 +83,11 @@ local function apply(vehicle, pointId, player, farmId)
 
     local x, y, z = getWorldTranslation(player.rootNode)
     local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
-    if distance == nil or distance > ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE + DISTANCE_TOLERANCE then
-        return false
+    local maxDistance = ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE + DISTANCE_TOLERANCE
+    if (distance == nil or distance > maxDistance) and combine ~= nil then
+        distance = ADS_Utils.getDistanceToVehicleBounds(combine, x, y, z)
     end
+    if distance == nil or distance > maxDistance then return false end
     if implementReport then
         local recordedKnowledge = ADS_Maintenance.recordPreShiftInspection(vehicle, "")
         local recordedDate = ADS_Maintenance.recordImplementPreShiftInspection(vehicle)

@@ -23,6 +23,7 @@ local M = ADS_VehicleProfile
 
 M.PLAYER_SOURCE = "catalog:player"
 
+M.HEADER_XML_KEY = "vehicle.advancedDamageSystem.header"
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
 M.CONSUMABLE_GRADE_XML_KEY = "vehicle.advancedDamageSystem.consumableGrades"
@@ -185,6 +186,11 @@ local FEATURE_RULES = {
     ["seeding.fanDrive"] = {values = enum("none", "mechanical", "hydraulic")},
     ["seeding.opener"] = {values = enum("disc", "tine")},
     ["seeding.preparation"] = {values = enum("none", "discHarrow", "cultivator", "powerHarrow", "roller")},
+    ["header.kind"] = {values = enum("none", "auger", "draper", "corn", "sunflower", "sorghum", "rotary", "pickup", "disc", "poplar")},
+    ["header.rows"] = {kind = "number", minimum = 0, maximum = 64, integer = true},
+    ["header.gearOilLiters"] = {kind = "number", minimum = 0, maximum = 300},
+    ["header.hydraulicOilLiters"] = {kind = "number", minimum = 0, maximum = 500},
+    ["header.hydraulicOilType"] = {values = enum("utto", "hvlp")},
     ["tillage.profile"] = {values = enum("plow", "subsoiler", "cultivator", "discHarrow", "roller")},
     ["tillage.hasRotatingSoilBearings"] = {kind = "boolean"},
     ["tillage.hasJointLubrication"] = {kind = "boolean"},
@@ -198,6 +204,11 @@ local FEATURE_RULES = {
 }
 for _, key in ipairs({"motorOilLiters", "transmissionHydraulicOilLiters", "hydraulicOilLiters", "coolantLiters"}) do
     FEATURE_RULES["fluidCapacities." .. key] = {kind = "number", minimum = 0, maximum = 2000, exclusiveMinimum = true}
+end
+for _, key in ipairs({"hasHydraulicDrive", "hasOwnHydraulicDrive", "hasHydraulicFilter", "hasChains",
+    "chainDrive", "hasJoints", "flex", "beltMonitor", "hydraulicCylindersUseOwnCircuit",
+    "hydraulicLinesUseOwnCircuit", "highCut"}) do
+    FEATURE_RULES["header." .. key] = {kind = "boolean"}
 end
 for _, key in ipairs(M.GRADED_CONSUMABLES) do
     FEATURE_RULES["consumableGrades." .. key] = {values = enum("S", "M", "L")}
@@ -835,10 +846,38 @@ local function resolveCatalogEntryInto(vehicle, profile)
 end
 
 -- Fills catalogValues/catalogSources/catalogVariants of a profile-like table.
+local function getHeaderXmlKey(path)
+    local headerField = path:match("^header%.(.+)$")
+    if headerField ~= nil then return M.HEADER_XML_KEY .. "#" .. headerField end
+    if path == "hydraulics.hasHydraulicCylinders" or path == "hydraulics.hasHydraulicLines" then
+        return M.HEADER_XML_KEY .. "#" .. path:match("%.([^%.]+)$")
+    end
+    return nil
+end
+
+local function applyHeaderXml(vehicle, profile)
+    local xmlFile = vehicle.spec_cutter ~= nil and vehicle.spec_motorized == nil and vehicle.xmlFile or nil
+    if xmlFile == nil or xmlFile.getValue == nil then return end
+    for path, rule in pairs(FEATURE_RULES) do
+        local key = getHeaderXmlKey(path)
+        if key ~= nil then
+            local value = xmlFile:getValue(key)
+            if value ~= nil then
+                if validFeature(value, rule) then
+                    profile.catalogValues[path], profile.catalogSources[path] = value, "xml"
+                else
+                    M.addProfileWarning(vehicle, "invalid header XML value for " .. path)
+                end
+            end
+        end
+    end
+end
+
 local function resolveCatalogInto(vehicle, profile)
     profile.catalogValues, profile.catalogSources, profile.catalogVariants = {}, {}, {}
     profile.catalogResolved, profile.catalogMatched = true, false
     resolveCatalogEntryInto(vehicle, profile)
+    applyHeaderXml(vehicle, profile)
     applyPlayerLayer(profile)
 end
 
@@ -1572,6 +1611,15 @@ end
 -- ==========================================================
 
 function M.registerXMLPaths(schema)
+    for path, rule in pairs(FEATURE_RULES) do
+        local key = getHeaderXmlKey(path)
+        if key ~= nil then
+            local valueType = rule.kind == "boolean" and XMLValueType.BOOL
+                or rule.kind == "number" and (rule.integer and XMLValueType.INT or XMLValueType.FLOAT)
+                or XMLValueType.STRING
+            schema:register(valueType, key, "ADS header construction override for " .. path)
+        end
+    end
     schema:register(XMLValueType.NODE_INDEX, M.RADIATOR_FAN_DUST_XML_KEY .. "(?)#node",
         "Cooling reference node; a prepared particle emitter is placed nearby")
     schema:register(XMLValueType.VECTOR_3, M.RADIATOR_FAN_DUST_XML_KEY .. "(?)#offset", "Exact outlet position relative to the reference node [m]")

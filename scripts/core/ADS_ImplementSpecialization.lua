@@ -3,7 +3,9 @@
 -- ==========================================================
 -- Coordinates registration, persistence, network sync, and scheduled
 -- simulation for non-motorized implements using ADS_ImplementState
--- and ADS_Factors. Supported soil and seeding profiles share workshop orders and
+-- and ADS_Factors. A directly mounted header shares its combine's work order,
+-- keeps its own component and fluid state, and uses ADS_Headers for cutting.
+-- Supported soil and seeding profiles share workshop orders and
 -- history and condition-based resale with motorized equipment.
 -- A drill consumes only the delivery effects of the front hopper selected by
 -- FS25. Seed and fertilizer failures are independent. Native area processing
@@ -201,8 +203,28 @@ local function getWorkAreaProxyTable(spec, workArea, proxyNodes)
     return proxy
 end
 
+-- Reuse the implement's temporary nodes. Preserve the native depth vector
+-- and all work area attributes without touching the model or the original area.
+function M.headerSegment(self, area, first, last, auxiliary)
+    local spec = self.spec_AdvancedDamageSystemImplement
+    if auxiliary then
+        spec.headerAuxiliaryArea = spec.headerAuxiliaryArea or {}
+        spec = spec.headerAuxiliaryArea
+    end
+    local nodes = ensureWorkAreaProxyNodes(spec)
+    if nodes == nil or getWorldTranslation == nil then return nil end
+    local x, y, z = getWorldTranslation(area.start)
+    local wx, wy, wz = getWorldTranslation(area.width)
+    local hx, hy, hz = getWorldTranslation(area.height)
+    local dx, dy, dz = wx - x, wy - y, wz - z
+    setWorkAreaNodeWorldPos(nodes.start, x + first * dx, y + first * dy, z + first * dz)
+    setWorkAreaNodeWorldPos(nodes.width, x + last * dx, y + last * dy, z + last * dz)
+    setWorkAreaNodeWorldPos(nodes.height, hx + first * dx, hy + first * dy, hz + first * dz)
+    return getWorkAreaProxyTable(spec, area, nodes)
+end
+
 local function isImplementEffectsExcluded(vehicle)
-    -- These hooks apply tillage/seeding effects. Loader effects are handled separately.
+    -- Loader effects are handled separately from other implement profiles.
     if vehicle == nil or ADS_ImplementState.isTractorFrontLoader(vehicle) then
         return true
     end
@@ -614,6 +636,9 @@ function M.registerFunctions(vehicleType)
         ADS_Components.registerWorkshopFunctions(vehicleType)
     end
     if ADS_Consumables ~= nil then
+        SpecializationUtil.registerFunction(vehicleType, "topUpFluid", ADS_Consumables.topUpFluid)
+        SpecializationUtil.registerFunction(vehicleType, "replaceFluid", ADS_Consumables.replaceFluid)
+        SpecializationUtil.registerFunction(vehicleType, "replaceADSConsumable", ADS_Consumables.replaceConsumable)
         SpecializationUtil.registerFunction(vehicleType, "lubricateADSPoint", ADS_Consumables.lubricatePoint)
         SpecializationUtil.registerFunction(vehicleType, "tightenADSFasteners", ADS_Consumables.tightenFasteners)
     end
@@ -758,6 +783,8 @@ function M.getDebugSnapshot(vehicle)
         isLowered = context.isLowered == true,
         workAreaActive = context.workAreaActive == true,
         hasWorkContact = state.hasWorkContact == true,
+        headerDriveActive = state.headerDriveActive == true,
+        headerHarvestLoad = state.headerHarvestLoad,
         workContactSource = state.workContactSource,
         isOnFieldSoil = state.isOnFieldSoil == true,
         hasHardSurfaceContact = state.hasHardSurfaceContact == true,
@@ -803,6 +830,7 @@ function M.getDebugSnapshot(vehicle)
             isStonePicker = caps.isStonePicker == true,
             isTractorFrontLoader = caps.isTractorFrontLoader == true,
             seeding = caps.seeding,
+            header = caps.header,
             tillageProfile = caps.tillageProfile or M.TILLAGE_PROFILES.NONE,
             hasRotatingSoilBearings = caps.hasRotatingSoilBearings == true,
             hasTransportChassis = caps.hasTransportChassis == true
@@ -1097,6 +1125,7 @@ function M:onDelete()
         ADS_Main.unregisterTrackedVehicle(self, spec ~= nil and spec.registeredUniqueId or nil)
     end
     cleanupWorkAreaProxyNodes(spec)
+    if spec ~= nil then cleanupWorkAreaProxyNodes(spec.headerAuxiliaryArea) end
     if spec ~= nil and spec.operationSamples ~= nil then ADS_Audio.releaseOperationSamples(spec) end
     if spec ~= nil then
         spec.adsWorkAreaSkipState = nil
@@ -1147,6 +1176,8 @@ function M:onPostDetach(attacherVehicle, implement)
     if spec == nil then
         return
     end
+    spec.headerStripCenters = nil
+    spec.headerLastCommandTime, spec.headerLastHarvestTime, spec.headerLastHarvestLoad = nil, nil, nil
     spec.frontHopperSupply, spec.workerFertilized = nil, nil
     spec.adsSowingWorkAreaSkipState = nil
     markWorkAreaSkipIdle(spec, true)
@@ -1233,6 +1264,9 @@ function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, opti
     end
     if ADS_Consumables ~= nil and ADS_Consumables.updateImplementLubricationPoints ~= nil then
         ADS_Consumables.updateImplementLubricationPoints(self, dt, options)
+    end
+    if ADS_Consumables ~= nil and ADS_Consumables.updateHeaderFluids ~= nil then
+        ADS_Consumables.updateHeaderFluids(self, dt, options)
     end
     if ADS_Factors ~= nil and ADS_Factors.updateImplement ~= nil then
         ADS_Factors.updateImplement(self, dt, isInactive)
@@ -1623,6 +1657,7 @@ function M:setADSImplementPlayerExcluded(excluded)
     if isExcluded and ADS_Maintenance ~= nil and ADS_Maintenance.getWorkOrder(self) ~= nil then
         ADS_Maintenance.cancelWorkOrder(self)
     end
+    spec.headerLastHarvestTime, spec.headerLastHarvestLoad = nil, nil
     spec.isExcludedByPlayer = isExcluded
     spec.isSimulationInactive = false
     spec.adsUpdateSchedule = nil
@@ -1713,6 +1748,18 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
     end
 
     local spec = self.spec_AdvancedDamageSystemImplement
+    -- The combine applies the strongest work limit once after collecting native limits.
+    if ADS_Headers ~= nil and ADS_Headers.getProfile(self) ~= nil then
+        local combine = ADS_Headers.getCombine(self)
+        if combine == nil or (combine.getIsTurnedOn ~= nil and combine:getIsTurnedOn()) then
+            return speedLimit, doCheckSpeedLimit
+        end
+        if onlyIfWorking then
+            local limit = ADS_Headers.transportLimit(self, combine)
+            if limit ~= nil then return math.min(speedLimit or math.huge, limit), true end
+        end
+        return speedLimit, doCheckSpeedLimit
+    end
     local excluded = isImplementEffectsExcluded(self)
     local implEffectsCfg = ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
         and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS
@@ -1820,6 +1867,10 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
 end
 
 function M:isAttachAllowed(superFunc, farmId, attacherVehicle)
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getHeaderWorkOrder ~= nil
+        and ADS_Maintenance.getHeaderWorkOrder(self) ~= nil then
+        return false, g_i18n:getText("ads_work_order_header_hitch_blocked")
+    end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getFrontLoaderWorkOrder ~= nil
         and ADS_Maintenance.getFrontLoaderWorkOrder(self) ~= nil then
         return false, g_i18n:getText("ads_work_order_loader_hitch_blocked")
@@ -1839,6 +1890,10 @@ function M:isAttachAllowed(superFunc, farmId, attacherVehicle)
 end
 
 function M:isDetachAllowed(superFunc)
+    if ADS_Maintenance ~= nil and ADS_Maintenance.getHeaderWorkOrder ~= nil
+        and ADS_Maintenance.getHeaderWorkOrder(self) ~= nil then
+        return false, g_i18n:getText("ads_work_order_header_hitch_blocked"), true
+    end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getFrontLoaderWorkOrder ~= nil
         and ADS_Maintenance.getFrontLoaderWorkOrder(self) ~= nil then
         return false, g_i18n:getText("ads_work_order_loader_hitch_blocked"), true
@@ -1847,6 +1902,8 @@ function M:isDetachAllowed(superFunc)
 end
 
 function M:getAllowsLowering(superFunc)
+    -- Feederhouse lift belongs to the combine, even with a failed reel cylinder.
+    if ADS_Headers ~= nil and ADS_Headers.getProfile(self) ~= nil then return superFunc(self) end
     if not isImplementEffectsExcluded(self) and ADS_VehiclePerformance ~= nil then
         local attachWarning = ADS_VehiclePerformance.getImplementDismantledAttachWarning ~= nil
             and ADS_VehiclePerformance.getImplementDismantledAttachWarning(self) or nil
@@ -1920,6 +1977,9 @@ function M:getIsMovingToolActive(superFunc, movingTool)
 end
 
 local function getTurnOnBlockWarning(self)
+    if ADS_Headers ~= nil and ADS_Headers.getProfile(self) ~= nil then
+        return ADS_Headers.getBlockWarning(self)
+    end
     if isImplementEffectsExcluded(self) or ADS_VehiclePerformance == nil then return nil end
     if hasCombinedWorkAreas(self.spec_AdvancedDamageSystemImplement) then
         -- These implements engage soil tools by lowering them. The turn-on

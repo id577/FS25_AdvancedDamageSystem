@@ -14,17 +14,64 @@ assert kind.find('specialization[@name="handToolHolders"]') is None, "car alread
 assert kind.find('specialization[@name="adsFieldServiceSkid"]') is not None
 
 # The showroom loads native tools before any ADS registration callback.
-scene = ET.parse(root / "objects/ivecoDaily/daily.i3d").find("Scene")
+model = ET.parse(root / "objects/ivecoDaily/daily.i3d")
+scene = model.find("Scene")
 paths = {m.get("id"): m.get("node") for m in vehicle.findall("i3dMappings/i3dMapping")}
+def mapped_node(key):
+    node = scene
+    for index in paths[key].replace(">", "|").split("|"):
+        node = node[int(index)]
+    assert node.get("name") == key, key
+    return node
+
+
 holders = vehicle.findall("handToolHolders/handToolHolder/holder")
 assert len(holders) == 9
 for holder in holders:
     key = holder.get("node")
-    node = scene
-    for index in paths[key].replace(">", "|").split("|"):
-        node = node[int(index)]
-    assert node.get("name") == key and node.get("visibility") == "false", key
+    node = mapped_node(key)
+    assert node.get("visibility") == "false", key
     assert len(node) == 0, "Parked visuals must stay outside the hidden native holder"
+
+# FS25 combines tail and stop inputs on one dimmable mesh. Reversing
+# needs visible white LEDs as well as a road light for each graphics profile.
+lights = vehicle.find("lights")
+assert any(set(s.get("lightTypes").split()) == {"0", "2"} for s in lights.findall("states/state"))
+fog = lights.find("defaultLights/defaultLight[@node='fogOptics']")
+assert fog.get("lightTypes") == "2" and float(fog.get("intensity")) > 0
+fog_material = mapped_node("fogOptics").get("materialIds")
+assert model.find(f"Materials/Material[@materialId='{fog_material}']/CustomParameter[@name='lightControl']").get("value") == "0"
+high_state = next(s for s in lights.findall("states/state") if "3" in s.get("lightTypes").split())
+assert "0" in high_state.get("lightTypes").split()
+for key, kind in (("lowBeamOptics", "0"), ("highBeamOptics", "3")):
+    optic = lights.find(f"defaultLights/defaultLight[@node='{key}']")
+    assert optic.get("lightTypes") == kind and not optic.get("excludedLightTypes")
+for profile, quality in (("low", "Basic"), ("high", "Full")):
+    for side in ("Left", "Right"):
+        fog_key = f"fog{side}{quality}"
+        assert lights.find(f"realLights/{profile}/light[@node='{fog_key}']").get("lightTypes") == "2"
+        assert mapped_node(fog_key).tag == "Light"
+        for beam, kind in (("FrontLight", "0"), ("HighBeam", "3")):
+            key = f"daily{beam}{side}{quality}"
+            lamp = lights.find(f"realLights/{profile}/light[@node='{key}']")
+            assert lamp.get("lightTypes") == kind and not lamp.get("excludedLightTypes"), key
+            assert mapped_node(key).tag == "Light"
+
+tail = lights.find("defaultLights/defaultLight[@node='rearBrakes']")
+assert tail.get("lightTypes") == "0"
+assert all("0" in state.get("lightTypes").split() for state in lights.findall("states/state"))
+assert lights.find("brakeLights/brakeLight[@node='rearBrakes']").get("toggleVisibility") != "true"
+reverse = {lamp.get("node") for lamp in lights.findall("reverseLights/reverseLight")}
+assert reverse == {"reverseLeft", "reverseRight"}
+for key in reverse | {"rearBrakes"}:
+    mesh = mapped_node(key)
+    mat = model.find(f"Materials/Material[@materialId='{mesh.get('materialIds')}']")
+    assert mat.find("CustomParameter[@name='lightControl']").get("value") == "0"
+    rgb = list(map(float, mat.find("CustomParameter[@name='emitColor']").get("value").split()))[:3]
+    assert min(rgb) > 0.8 if key in reverse else rgb[0] > 0.8 and max(rgb[1:]) < 0.1
+for profile in ("low", "high"):
+    spot = mapped_node(lights.find(f"realLights/{profile}/reverseLight").get("node"))
+    assert spot.tag == "Light" and float(spot.get("translation").split()[2]) < -5
 
 skid = ET.parse(root / "objects/fieldServiceSkid/fieldServiceSkid.xml")
 assert int(vehicle.findtext("storeData/price")) > int(skid.findtext("storeData/price"))
@@ -48,6 +95,11 @@ power, rpm = max(peaks)
 assert rpm == 3500 and round(power) == 132 and round(power / 0.73549875) == 180
 
 gearbox = config.find("transmission")
+# FS25 registers both the numbered gear inputs and their neutral release
+# only when manual gear selection is enabled, independently of L/H.
+manual = gearbox.find("manualShift")
+assert all(manual.get(key) == "true" for key in ("gears", "groups"))
+assert float(gearbox.get("gearChangeTime")) > 0, "zero forces powershift without manual clutch"
 ratios = [float(g.get("gearRatio")) for g in gearbox.findall("forwardGear")]
 assert len(ratios) == 8 and all(a > b > 0 for a, b in zip(ratios, ratios[1:]))
 groups = {g.get("name"): float(g.get("ratio")) for g in gearbox.findall("groups/group")}

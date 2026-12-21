@@ -161,7 +161,8 @@ Skid.onHandToolHolderFinished(station, finish, diesel, {key = "vehicle.handToolH
 assert(#loaded == 0, "an early completion waits for the earlier XML entry")
 Skid.onHandToolHolderFinished(station, finish, motor, {key = "vehicle.handToolHolders.handToolHolder(0)"})
 assert(loaded[1] == motor and loaded[2] == diesel, "native stream and save use XML order")
-Skid.onRegistered(station)
+ADS_MobileServiceWorkshop.onRegistered(station)
+ADS_ServiceFluids.onRegistered(station)
 for index, liters in ipairs(levels) do
     assert(readDisplay(index) == tostring(liters), "initialize each display from its own tank")
 end
@@ -476,7 +477,8 @@ local redSkid = setmetatable({
 Skid.onLoad(redSkid)
 assert(redSkid:getFillUnitSupportsFillType(5, redDiesel) and redSkid:getFillUnitSupportsFillType(5, FillType.DIESEL))
 assert(not redSkid:getFillUnitSupportsFillType(1, redDiesel))
-Skid.onRegistered(redSkid)
+ADS_MobileServiceWorkshop.onRegistered(redSkid)
+ADS_ServiceFluids.onRegistered(redSkid)
 assert(not redSkid:getFillUnitAllowsFillType(5, redDiesel), "a diesel residue cannot be overwritten")
 
 local carrier = {
@@ -604,7 +606,9 @@ tractor.spec_AdvancedDamageSystem = {}
 ADS_Canisters.FEEDBACK = {}
 ADS_Canisters.getPourPointBlockReason = function() return nil end
 ADS_Canisters.getPourAccessBlockReason = function() return nil end
+ADS_Canisters.isPourTargetEngineRunning = function() return false end
 ADS_Consumables = {getConsumableState = function() return {} end,
+    getFluidServiceKey = function(_, key) return key end,
     getFluidRoomLiters = function() return 10, 20, 0.5 end}
 local used = 0
 ADS_Canisters.pourIntoVehicle = function(_, supply, index, fillType, target, amount, materialLiters)

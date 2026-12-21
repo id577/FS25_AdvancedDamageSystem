@@ -260,7 +260,8 @@ do
     }
     daily.rootVehicle = daily
     g_currentMission.vehicleSystem = {vehicles = {tractor, daily}}
-    station.onRegistered(daily)
+    ADS_MobileServiceWorkshop.onRegistered(daily)
+    ADS_ServiceFluids.onRegistered(daily)
     local ctx = W.getContext(T.PLAYER, tractor)
     local half = ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS / 2
     equal(W.getWorkshopSite(tractor), daily, "Daily registered as a workshop")

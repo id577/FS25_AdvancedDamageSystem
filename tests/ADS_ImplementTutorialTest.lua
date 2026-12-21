@@ -1,6 +1,6 @@
 -- Verifies Step 16 tillage-implement tutorial hints, thresholds, event baselines,
 -- real implement lubrication detection (including MP clients), unsupported implement
--- exclusion, and reset behavior.
+-- exclusion, transport guards, immediate soil-entry hints and reset behavior.
 
 local assertions = 0
 local function equal(actual, expected, message)
@@ -155,7 +155,11 @@ local function createImplement(opts)
             implementBearingLubrication = true
         },
         factors = opts.factors or {},
+        unfolded = true,
+        getIsUnfolded = function(self) return self.unfolded end,
         spec_AdvancedDamageSystemImplement = {
+            hitchContext = {isLowered = true},
+            operatingState = {isMoving = true, hasWorkContact = true},
             isExcludedByPlayer = opts.excluded == true,
             implementCapabilities = {
                 tillageProfile = profile,
@@ -279,7 +283,41 @@ for _, case in ipairs(continuousCases) do
     equal(#notifications, 0, "unsupported implement ignored for " .. case.id)
 end
 
--- 4. Event-based IMPLEMENT_ENTRY_SHOCK: pre-existing sequence ignored, < 0.65 ignored, >= 0.65 queued through menu
+-- A raised rotary hoe can register full drag for one simulation step on a bump.
+-- The hint must check the same implement that produced the factor.
+do
+    local tractor = freshScenario("IMPLEMENT_HARD_SURFACE_DRAG", true)
+    local hoe = createImplement({factors = {implementHardSurfaceDrag = 1}})
+    local spec = hoe.spec_AdvancedDamageSystemImplement
+    spec.operatingState.hasWorkContact = false
+    spec.hitchContext.isLowered = false
+    tractor.attached = {{object = hoe}, {object = createImplement()}}
+    tick()
+    equal(#notifications, 0, "raised hoe does not borrow another tool's lowered state")
+    equal(hoe.factors.implementHardSurfaceDrag, 1, "tutorial leaves the wear factor intact")
+    spec.hitchContext.isLowered = true
+    hoe.getIsLowered = function() return false end
+    tick()
+    equal(#notifications, 0, "a live lift overrides the previous lowered sample")
+    hoe.getIsLowered = nil
+    hoe.unfolded = false
+    tick()
+    equal(#notifications, 0, "folded hoe cannot trigger a drag hint")
+    hoe.unfolded = true
+    spec.operatingState.isMoving = false
+    tick()
+    equal(#notifications, 0, "stopped hoe ignores the prior drag sample")
+    spec.operatingState.isMoving = true
+    hoe.factors.implementHardSurfaceDrag = 0
+    tick()
+    equal(#notifications, 0, "transport contact is never replayed")
+    equal(ADS_Config.TUTORIAL.MESSAGES.IMPLEMENT_HARD_SURFACE_DRAG, false, "suppressed hint stays unread")
+    hoe.factors.implementHardSurfaceDrag = 1
+    tick()
+    equal(#notifications, 1, "lowered moving hoe still warns on hard ground")
+end
+
+-- 4. IMPLEMENT_ENTRY_SHOCK is eligible only during the observation of a fresh shock.
 do
     local tractor = freshScenario("IMPLEMENT_ENTRY_SHOCK", true)
     local impl = createImplement({
@@ -297,18 +335,59 @@ do
     tick()
     equal(#notifications, 0, "entry shock intensity 0.64 ignored")
 
-    -- Strong shock >= 0.65 while menu is open stays pending until menu closes
+    -- Blocked shocks must neither queue nor mark the tutorial as learned.
     menuOpen = true
     impl.spec_AdvancedDamageSystemImplement.factorRuntime.lastEntryShock = {sequence = 6, intensity = 0.65}
     tick()
-    equal(#notifications, 0, "entry shock deferred while menu open")
+    equal(#notifications, 0, "entry shock suppressed while menu open")
     menuOpen = false
     tick()
-    equal(#notifications, 1, "queued entry shock shows once menu closes")
+    equal(#notifications, 0, "closing the menu does not replay a shock")
+    local spec = impl.spec_AdvancedDamageSystemImplement
+    local function shock()
+        local event = spec.factorRuntime.lastEntryShock
+        event.sequence = event.sequence + 1
+        tick()
+    end
+    ADS_Tutorial.messageDowntime = 60000
+    shock()
+    tick(59000)
+    equal(#notifications, 0, "cooldown expiry does not replay a shock even during work")
+    g_currentMission.hud.isVisible = false
+    shock()
+    g_currentMission.hud.isVisible = true
+    tick()
+    equal(#notifications, 0, "restoring HUD does not replay a shock")
+    local panel = ADS_Main.hud.notificationPanel
+    ADS_Main.hud.notificationPanel = nil
+    shock()
+    ADS_Main.hud.notificationPanel = panel
+    tick()
+    equal(#notifications, 0, "missing notification panel cannot leave a stale shock")
+    local movingSpeed = tractor.getLastSpeed
+    tractor.getLastSpeed = function() return 0 end
+    shock()
+    tractor.getLastSpeed = movingSpeed
+    tick()
+    equal(#notifications, 0, "stopping after a shock discards the hint")
+    spec.hitchContext.isLowered = false
+    shock()
+    spec.hitchContext.isLowered = true
+    impl.unfolded = false
+    shock()
+    impl.unfolded = true
+    spec.operatingState.hasWorkContact = false
+    shock()
+    spec.operatingState.hasWorkContact = true
+    tick()
+    equal(#notifications, 0, "returning to work cannot revive an obsolete shock")
+    equal(ADS_Config.TUTORIAL.MESSAGES.IMPLEMENT_ENTRY_SHOCK, false, "missed event stays unread")
+    shock()
+    equal(#notifications, 1, "new eligible entry shock at threshold shows immediately")
     equal(notifications[1].title, "ads_tutorial_implement_entry_shock_title", "entry shock title")
     equal(ADS_Config.TUTORIAL.MESSAGES.IMPLEMENT_ENTRY_SHOCK, true, "entry shock learned")
 
-    -- Switching tractor clears pending observation
+    -- Switching tractor establishes a new baseline
     freshScenario("IMPLEMENT_ENTRY_SHOCK", true)
     local implB = createImplement()
     currentVehicle.attached = {{object = implB}}
@@ -335,8 +414,14 @@ do
     tick()
     equal(#notifications, 0, "pre-existing stone impact sequence treated as baseline")
 
-    -- Even slightest impact > 0 triggers
-    impl.spec_AdvancedDamageSystemImplement.factorRuntime.lastStoneImpact = {sequence = 3, intensity = 0.05}
+    local runtime = impl.spec_AdvancedDamageSystemImplement.factorRuntime
+    ADS_Tutorial.messageDowntime = 2000
+    runtime.lastStoneImpact = {sequence = 3, intensity = 0.9}
+    tick()
+    tick()
+    equal(#notifications, 0, "a stone hit during cooldown is discarded")
+    -- Even the slightest fresh impact > 0 triggers.
+    runtime.lastStoneImpact = {sequence = 4, intensity = 0.05}
     tick()
     equal(#notifications, 1, "slightest stone impact > 0 triggers warning")
     equal(notifications[1].title, "ads_tutorial_implement_stone_impact_title", "stone impact title")
@@ -353,6 +438,27 @@ do
     currentVehicle.attached = {{object = impl2}}
     tick()
     equal(#notifications, 0, "reattaching after offline impact re-baselines without false trigger")
+end
+
+-- Two events compete for one display window. The lower-priority one must expire.
+do
+    local tractor = freshScenario("IMPLEMENT_ENTRY_SHOCK", true)
+    ADS_Config.TUTORIAL.MESSAGES.IMPLEMENT_STONE_IMPACT = false
+    local impl = createImplement()
+    tractor.attached = {{object = impl}}
+    local runtime = impl.spec_AdvancedDamageSystemImplement.factorRuntime
+    tick()
+    runtime.lastEntryShock = {sequence = 1, intensity = 1}
+    runtime.lastStoneImpact = {sequence = 1, intensity = 1}
+    tick()
+    equal(#notifications, 1, "one notification per window")
+    equal(notifications[1].title, "ads_tutorial_implement_stone_impact_title", "existing priority preserved")
+    tick(60000)
+    equal(#notifications, 1, "lower-priority shock is discarded")
+    equal(ADS_Config.TUTORIAL.MESSAGES.IMPLEMENT_ENTRY_SHOCK, false, "missed shock remains unread")
+    runtime.lastEntryShock = {sequence = 2, intensity = 1}
+    tick()
+    equal(#notifications, 2, "next fresh shock remains eligible")
 end
 
 -- 6. Real ADS_Consumables.getLowestSupportedLubricationLevel + IMPLEMENT_NEEDS_LUBRICATION (host + remote MP client)

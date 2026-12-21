@@ -395,6 +395,7 @@ ADS_Config = {
     COMPONENTS = {
         VEHICLE_LIFESPAN = 120,
         PASSIVE_WEAR_ENABLED = true,
+        HEADER_SKIPS_ENABLED = true,
         SYSTEM_STRESS_GLOBAL_MULTIPLIER = 0.9
     },
     SPECIALIZATION = { ENABLE_WARNING_MESSAGES = true },
@@ -547,13 +548,18 @@ assertEventRoundTrip(
 local settingsDefaults = ADS_SettingsSyncEvent.emptyNew()
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
-assertEqual(#stream, 51, "settings field count")
+assertEqual(#stream, 52, "settings field count")
 assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
 assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
 assertDeepEqual(stream[45], {"bool", true}, "Contractor setting reads config")
 assertDeepEqual(stream[49], {"float32", ADS_Config.MAIN.UPDATE_DELAY}, "active update delay is appended")
 assertDeepEqual(stream[50], {"float32", ADS_Config.MAIN.INACTIVE_UPDATE_DELAY}, "inactive update delay is appended")
-assertDeepEqual(stream[51], {"bool", true}, "tri-wall auto loading is appended last")
+assertDeepEqual(stream[51], {"bool", true}, "tri-wall auto loading keeps its position")
+assertDeepEqual(stream[52], {"bool", true}, "header misses appended")
+settingsDefaults.headerSkipsEnabled = false
+resetStream()
+settingsDefaults:writeStream(1, serverConnection)
+assertDeepEqual(stream[52], {"bool", false}, "explicitly disabled misses survive serialization")
 
 ADS_SettingsPage:generateAllSteps()
 ADS_SettingsPage:onThermalSensitivityChanged(4)

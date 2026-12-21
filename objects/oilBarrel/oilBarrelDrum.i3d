@@ -24,6 +24,9 @@
     <File fileId="21" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="22" filename="$data/shared/default_normal.dds"/>
     <File fileId="23" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="100" filename="../../images/textures/oilDispenser/labels/label_barrel_gear_oil_lizard.dds"/>
+    <File fileId="101" filename="../../images/textures/oilDispenser/labels/label_barrel_gear_oil_original.dds"/>
+    <File fileId="102" filename="../../images/textures/oilDispenser/labels/label_barrel_gear_oil_premium.dds"/>
   </Files>
 
 
@@ -91,6 +94,17 @@
       <Custommap name="detailSpecular" fileId="23"/>
     </Material>
     <Material name="adsDrumZinc" materialId="22" diffuseColor="0.35 0.37 0.38 1" specularColor="0.54 1 0.8"/>
+    <Material name="mat_barrel_label_gear_oil_lizard" materialId="100" specularColor="0.34902 1 0">
+      <Texture fileId="100"/>
+    </Material>
+    <Material name="mat_barrel_label_gear_oil_original" materialId="101" specularColor="0.34902 1 0">
+      <Texture fileId="101"/>
+    </Material>
+    <Material name="mat_barrel_label_gear_oil_premium" materialId="102" specularColor="0.34902 1 0">
+      <Texture fileId="102"/>
+    </Material>
+    <Material name="mat_drum_gear_oil" materialId="103" diffuseColor="0.37 0.25 0.49 1" specularColor="0.68 1 0.75">
+    </Material>
   </Materials>
 
 
@@ -122,6 +136,10 @@
       <Shape name="barrel_label_hydraulic_oil_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="44" castsShadows="true" receiveShadows="true" materialIds="17"/>
       <Shape name="barrel_label_hydraulic_oil_original" visibility="false" shapeId="2" clipDistance="60" nodeId="45" castsShadows="true" receiveShadows="true" materialIds="18"/>
       <Shape name="barrel_label_hydraulic_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="19"/>
+      <Shape name="barrel_drum_gear_oil" visibility="false" shapeId="1" clipDistance="250" nodeId="100" castsShadows="true" receiveShadows="true" materialIds="103,22"/>
+      <Shape name="barrel_label_gear_oil_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="101" castsShadows="true" receiveShadows="true" materialIds="100"/>
+      <Shape name="barrel_label_gear_oil_original" visibility="false" shapeId="2" clipDistance="60" nodeId="102" castsShadows="true" receiveShadows="true" materialIds="101"/>
+      <Shape name="barrel_label_gear_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="103" castsShadows="true" receiveShadows="true" materialIds="102"/>
       <Shape name="barrel_drum_waste_paint" visibility="false" shapeId="1" clipDistance="250" nodeId="47" castsShadows="true" receiveShadows="true" materialIds="21,22"/>
     </TransformGroup>
   </Scene>

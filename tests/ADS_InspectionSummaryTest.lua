@@ -1,0 +1,128 @@
+-- The pre-shift headline summarizes visible report rows, not hidden diagnosis.
+Class = function(class) return {__index = class} end
+MessageDialog = {}
+getNormalizedScreenValues = function(x, y) return x / 1920, y / 1080 end
+g_currentModDirectory = ""
+g_i18n = {getText = function(_, key) return "[" .. key .. "]" end}
+ADS_ConsumableTooltip = {COLORS = {
+    OK = {0.5, 0.8, 0, 1}, WARN = {1, 0.8, 0, 1}, SEVERE = {1, 0.4, 0, 1},
+    CRITICAL = {1, 0, 0, 1}, MUTED = {0.4, 0.4, 0.4, 1}
+}}
+
+dofile("scripts/core/ADS_ServicePoints.lua")
+dofile("gui/dialogs/ADS_InspectionDialog.lua")
+
+local report = setmetatable({}, {__index = ADS_InspectionDialog})
+local function label()
+    return {
+        setPosition = function(self, x) self.x = x * 1920 end,
+        setSize = function(self, width) self.width = width * 1920 end,
+        getTextWidth = function(self) return #self.text * 6 / 1920 end,
+        setText = function(self, text) self.text = text end,
+        setTextColor = function(self, ...) self.color = {...} end
+    }
+end
+report.coolingAndAirData = {{condition = "Clean"}, {condition = "Clean"}}
+report.coolingAndAirSectionElement = label()
+report.inspectionSummaryDivider = label()
+report.coolingAndAirList = label()
+report.coolingAndAirList.listItemSpacing = 16 / 1920
+report.coolingAndAirList.cellDatabase = {coolingAndAirRowTemplate = label(), airIntakeRowTemplate = label()}
+for _, template in pairs(report.coolingAndAirList.cellDatabase) do
+    template.getAttribute = function() return label() end
+end
+report.inspectionSummaryTitle = label()
+report.inspectionSummaryDetail = label()
+report.inspectionSummaryFindings = label()
+report.inspectionSummaryFindings.setDisabled = function(self, value) self.disabled = value end
+report.inspectionSummaryStripe = {}
+report.inspectionSummaryFade = {setImageColor = function(self, state, ...) self.color = {...} end}
+report.inspectionSummaryIcon = {
+    setImageFilename = function(self, path) self.path = path end,
+    setImageColor = function(self, state, ...) self.color = {...} end
+}
+local function checkSummary(expectedLevel, expectedDetail)
+    local level, detail = report:getInspectionSummary()
+    assert(level == expectedLevel, level .. " ~= " .. expectedLevel)
+    assert(detail == expectedDetail, detail .. " ~= " .. expectedDetail)
+    report:updateInspectionSummary()
+    assert(report.inspectionSummaryTitle.text == "[ads_inspection_summary_" .. expectedLevel .. "]")
+    assert(report.inspectionSummaryDetail.text == (detail ~= "" and detail or "[ads_ws_component_status_normal]"))
+    local fade = report.inspectionSummaryFade.color
+    assert(fade[4] == 1)
+    for channel = 1, 3 do
+        assert(fade[channel] == report.inspectionSummaryStripe.color[channel] * 0.06)
+        assert(report.inspectionSummaryStripe.color[channel] == report.inspectionSummaryIcon.color[channel])
+    end
+end
+
+report.filtersData = {
+    {title = "Internal filter", conditionStatusKey = "ads_inspection_status_requires_disassembly"},
+    {title = "Unsupported part", conditionStatusKey = "ads_inspection_status_dismantled", supported = false}
+}
+report.lubricationData = {
+    {title = "Hidden reading", conditionStatusKey = "ads_inspection_status_critically_dry", showCondition = false}
+}
+report.findingsData = {{text = "No suspicious signs", hasSuspiciousSymptoms = false}}
+checkSummary("ok", "")
+do
+    local section, divider = report.coolingAndAirSectionElement, report.inspectionSummaryDivider
+    local button, list = report.inspectionSummaryFindings, report.coolingAndAirList
+    local start = section.x
+    local function verifySpacing()
+        assert(math.abs(button.x + button.width - 1370) < 0.001)
+        assert(math.abs(section.x + divider.x + 20 - button.x) < 0.001)
+        assert(math.abs(list.width + 20 - divider.x) < 0.001)
+        assert(430 + report.inspectionSummaryDetail.width <= section.x - 15)
+    end
+    verifySpacing()
+    report.coolingAndAirData[1].condition = "Partially clogged"
+    report:updateInspectionSummary()
+    assert(section.x < start and list.cellDatabase.coolingAndAirRowTemplate.width > list.cellDatabase.airIntakeRowTemplate.width)
+    verifySpacing()
+    local translate = g_i18n.getText
+    g_i18n.getText = function() return string.rep("X", 80) end
+    report.coolingAndAirData[2].condition = string.rep("Y", 60)
+    report:updateInspectionSummary()
+    verifySpacing()
+    assert(report.inspectionSummaryDetail.width > 200)
+    g_i18n.getText = translate
+    report.coolingAndAirData = {{condition = "Clean"}, {condition = "Clean"}}
+    report:updateInspectionSummary()
+    assert(section.x == start)
+end
+assert(report.inspectionSummaryFindings.text:match("0$") and report.inspectionSummaryFindings.disabled)
+assert(report.inspectionSummaryIcon.path:find("workshop_status_normal.dds", 1, true))
+
+report.lubricationData[1] = {
+    title = "Hitch grease", conditionStatusKey = "ads_inspection_status_lubricant_low", supported = true
+}
+checkSummary("warn", "Hitch grease – [ads_inspection_status_lubricant_low]")
+
+report.findingsData[1] = {text = "Oil film on the fittings", hasSuspiciousSymptoms = true}
+checkSummary("warn", "Oil film on the fittings")
+assert(report.inspectionSummaryFindings.text:match("1$") and not report.inspectionSummaryFindings.disabled)
+
+local oil = {
+    title = "Engine oil", conditionStatusKey = "ads_inspection_status_oil_degraded", supported = true,
+    showBar = true, barMode = "dipstick", value = ADS_ServicePoints.DIPSTICK_MIN_LEVEL - 0.01
+}
+report.technicalFluidsData = {oil}
+checkSummary("critical", "Engine oil – [ads_inspection_status_below_minimum]")
+
+oil.value = ADS_ServicePoints.DIPSTICK_MAX_LEVEL
+checkSummary("warn", "Engine oil – [ads_inspection_status_oil_degraded]")
+
+oil.conditionStatusKey = "ads_inspection_status_serviceable"
+oil.value = ADS_ServicePoints.DIPSTICK_MAX_LEVEL + 0.01
+checkSummary("warn", "Engine oil – [ads_ws_detail_dipstick_above_maximum]")
+
+report.filtersData[1].conditionStatusKey = "ads_inspection_status_dismantled"
+checkSummary("critical", "Internal filter – [ads_inspection_status_dismantled]")
+
+-- The calculation also tolerates a report with no fluid or filter rows.
+report.technicalFluidsData, report.filtersData = nil, nil
+report.lubricationData[1].conditionStatusKey = "ads_inspection_status_fasteners_loose"
+checkSummary("warn", "Hitch grease – [ads_inspection_status_fasteners_loose]")
+
+print("ADS inspection summary checks passed")

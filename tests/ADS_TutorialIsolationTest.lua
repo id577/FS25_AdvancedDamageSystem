@@ -127,8 +127,7 @@ dofile("scripts/ADS_Tutorial.lua")
 ADS_Tutorial:loadMap()
 local histories = {}
 local function observer()
-    local result = setmetatable({timer = 0, messageDowntime = 0, byTheWayTimer = 0,
-        byTheWayPending = false, ptoEngagementShockPending = false}, {__index = ADS_Tutorial})
+    local result = setmetatable({timer = 0, messageDowntime = 0, byTheWayTimer = 0}, {__index = ADS_Tutorial})
     local history = {}
     for messageId in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do history[messageId] = true end
     history.PTO_ENGAGEMENT_SHOCK = false
@@ -145,18 +144,20 @@ equal(shown, 0, "entry ignores prior driver's event")
 ADS_Factors.recordPtoEngagement(first, 1)
 menuOpen = true
 tick(one); tick(two)
-equal(one.ptoEngagementShockPending, true, "first observer retains event through menu")
-equal(two.ptoEngagementShockPending, true, "second observer independently retains event")
-ADS_Factors.recordPtoEngagement(first, 0.5)
 menuOpen = false
-one.messageDowntime = 60000
 tick(one); tick(two)
-equal(shown, 1, "second observer displays while first waits")
+equal(shown, 0, "neither observer replays an event from the menu")
+one.messageDowntime = 60000
+ADS_Factors.recordPtoEngagement(first, 1)
+tick(one); tick(two)
+equal(shown, 1, "only the observer with a free window sees the event")
 equal(histories[one].PTO_ENGAGEMENT_SHOCK, false, "other observer cannot complete first history")
-equal(one.ptoEngagementShockPending, true, "other display cannot consume pending event")
 tick(one, 60000)
-equal(shown, 2, "first observer displays after cooldown")
-equal(spec.factorRuntime.lastPtoEngagement.sequence, 2, "neither reader clears authoritative sequence")
+equal(shown, 1, "missed event stays discarded after cooldown")
+ADS_Factors.recordPtoEngagement(first, 1)
+tick(one); tick(two)
+equal(shown, 2, "first observer can learn from a fresh event")
+equal(spec.factorRuntime.lastPtoEngagement.sequence, 4, "neither reader clears authoritative sequence")
 tick(one, 60000); tick(two, 60000)
 equal(shown, 2, "shown event not repeated")
 equal(saves, 2, "only shown hints save progress")
@@ -166,11 +167,11 @@ tick(changing)
 ADS_Factors.recordPtoEngagement(first, 1)
 menuOpen = true
 tick(changing)
-equal(changing.ptoEngagementShockPending, true, "new event pending before change")
+equal(shown, 2, "menu blocks shock before changing vehicles")
 currentVehicle = second
 ADS_Factors.recordPtoEngagement(second, 1)
 tick(changing)
-equal(changing.ptoEngagementShockPending, false, "changing vehicle discards former event")
+equal(changing.lastPtoEngagementShockSequence, 1, "changing vehicles establishes a new baseline")
 menuOpen = false
 tick(changing)
 equal(shown, 2, "another vehicle's prior event not displayed")

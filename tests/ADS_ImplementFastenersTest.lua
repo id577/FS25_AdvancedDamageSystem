@@ -1011,7 +1011,7 @@ do
     local drive = ADS_Components.getComponentDefinition("seedMechanicalMeterDrive")
     check(drive.wearFactors[factorId] > 0, "mechanical seed meter drive consumes chain grease factor")
     for id, definition in pairs(ADS_Components.COMPONENTS_BY_ID) do
-        if id ~= drive.id then
+        if id ~= drive.id and id ~= "headerDrive" and id ~= "headerFeed" then
             equal((definition.wearFactors or {})[factorId], nil, "chain grease does not affect " .. id)
         end
     end

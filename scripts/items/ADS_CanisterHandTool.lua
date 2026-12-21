@@ -203,6 +203,7 @@ local POUR_STREAM_NODES = {
     motorOil = "streamMotorOil",
     transmissionHydraulicOil = "streamUtto",
     hydraulicOil = "streamHydraulic",
+    gearOil = "streamUtto",
     coolant = "streamCoolant",
     diesel = "streamDiesel"
 }
@@ -687,6 +688,7 @@ local POUR_SOUND_IDS = {
     motorOil = "tool.canister.pourOil",
     transmissionHydraulicOil = "tool.canister.pourOil",
     hydraulicOil = "tool.canister.pourOil",
+    gearOil = "tool.canister.pourOil",
     coolant = "tool.canister.pourCoolant"
 }
 

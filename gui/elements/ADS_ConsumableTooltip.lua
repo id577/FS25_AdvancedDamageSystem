@@ -3,6 +3,7 @@
 -- Both dialogs use the same localized content, configured service intervals,
 -- colored names, inline section headings and bold hour spans. Callers supply their lists/hover targets;
 -- each dialog supplies its existing status palette for its own state help.
+-- Inspection gauges include the measured amount and capacity in their level help.
 -- Consumable descriptions include the drain or removal method for the vehicle.
 -- Text types follow the circuit: the shared UTTO reads as hydraulicOil or
 -- transmissionOil, the HVLP oil of separate work hydraulics as hvlpOil.
@@ -103,7 +104,8 @@ local FLUID_TOOLTIP_TITLE_KEYS = {
     componentWarranty = "ads_ws_tip_title_component_warranty",
     hours = "ads_inspection_tip_title_hours",
     level = "ads_inspection_tip_title_level",
-    volume = "ads_inspection_tip_title_volume",
+    drain = "ads_inspection_action_drain",
+    remove = "ads_inspection_action_remove",
     findings = "ads_inspection_tip_title_findings",
     workshopType = "ads_ws_workshop_type_overline",
     executor = "ads_ws_executor"
@@ -111,15 +113,15 @@ local FLUID_TOOLTIP_TITLE_KEYS = {
 local FLUID_TOOLTIP_TARGETS = {
     {"tierBadgeText", "tiers"}, {"tierBadge", "tiers"},
     {"inspectionCondition", "states"},
-    {"inspectionReplacementText", "hours"}, {"inspectionReplacement", "hours"},
     {"inspectionHoursAction", "hours"},
     {"inspectionLevelContainer", "level"},
-    {"inspectionCapacityText", "volume"}, {"inspectionCapacity", "volume"},
+    {"inspectionDrainAction", "drain"}, {"inspectionRemoveAction", "remove"},
     {"inspectionIcon", "info"}, {"inspectionTitle", "info"}
 }
 local FINDING_TOOLTIP_TARGETS = {{"findingIcon", "findings"}, {"findingText", "findings"}}
 local FLUID_QUALITY_STATUSES = {
     motorOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
+    gearOil = {"ads_inspection_status_oil_darkened", "ads_inspection_status_oil_degraded"},
     transmissionHydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
     hydraulicOil = {"ads_inspection_status_hydraulic_fluid_cloudy", "ads_inspection_status_hydraulic_fluid_contaminated"},
     coolant = {"ads_inspection_status_coolant_inhibitors_low", "ads_inspection_status_coolant_depleted"}
@@ -203,7 +205,7 @@ end
 function M.getType(vehicle, consumableKey)
     local fluidType = consumableKey
     if fluidType == "hydraulicOil" then
-        fluidType = "hvlpOil"
+        fluidType = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil and "headerHydraulicOil" or "hvlpOil"
     elseif fluidType == "transmissionHydraulicOil" then
         local nameKey = ADS_Consumables.getConsumableNameKey(vehicle,
             fluidType, "ads_inspection_hydraulic_fluid")
@@ -300,7 +302,11 @@ local function getFluidServiceRecommendation(row)
     local isMotorOil = row.consumableKey == "motorOil"
     local filterKey = isMotorOil and "oilFilter"
         or row.consumableKey == "hydraulicOil" and "hydraulicOilFilter" or "transmissionHydraulicOilFilter"
-    local filterHours = formatConsumableServiceHours(filterKey)
+    local filterHours
+    if row.consumableKey ~= "gearOil" and (row.owner == nil
+        or ADS_Consumables.isConsumableApplicable(row.owner, filterKey)) then
+        filterHours = formatConsumableServiceHours(filterKey)
+    end
     if filterHours == nil then
         return string.format(g_i18n:getText("ads_inspection_tip_service_fluid_only"), fluidHours)
     end
@@ -413,6 +419,11 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
     elseif kind == "componentInfo" then
         local componentId = row.componentId
         local prefix = "ads_ws_tip_component_" .. componentId .. "_"
+        if ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
+            and (componentId == "implementFrame" or componentId == "implementHydraulicCylinders"
+                or componentId == "implementHydraulicHoses") then
+            prefix = prefix .. "header_"
+        end
         local function addSection(section, text)
             local heading = g_i18n:getText("ads_ws_tip_component_section_" .. section)
             table.insert(paragraphs, "[h]" .. heading .. ":[/h] " .. text)
@@ -667,14 +678,21 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
                 hours
             ))
         end
-    elseif kind == "hours" or kind == "volume" then
-        local textKey = kind == "hours" and part ~= nil and "ads_inspection_tip_consumable_hours"
-            or "ads_inspection_tip_" .. kind
+    elseif kind == "drain" or kind == "remove" then
+        local shortcut = kind == "drain" and "ads_consumable_help_drain_shortcut" or "ads_consumable_help_remove_shortcut"
+        local action = kind == "drain" and "ads_inspection_action_drain" or "ads_inspection_action_remove"
+        table.insert(paragraphs, string.format(g_i18n:getText(shortcut), g_i18n:getText(action)))
+    elseif kind == "hours" then
+        local textKey = part ~= nil and "ads_inspection_tip_consumable_hours" or "ads_inspection_tip_hours"
         local text = g_i18n:getText(textKey)
         for paragraph in text:gmatch("[^\r\n]+") do
             table.insert(paragraphs, paragraph)
         end
     elseif kind == "level" then
+        if row.supported ~= false and row.capacity ~= nil and row.capacity ~= "-" then
+            table.insert(paragraphs, "[h]" .. g_i18n:getText("ads_inspection_tip_title_volume") .. "[/h] " .. row.capacity)
+            table.insert(paragraphs, "")
+        end
         table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_level_intro"))
         table.insert(paragraphs, "")
         for _, state in ipairs(FLUID_TOOLTIP_LEVEL_STATES) do
@@ -730,6 +748,9 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             table.insert(paragraphs, "")
         end
         local textType = kind == "tiers" and part ~= nil and part.tierType or fluidType
+        if kind == "tiers" and (fluidType == "gearOil" or fluidType == "headerHydraulicOil") then
+            textType = "headerServiceOil"
+        end
         local text = g_i18n:getText("ads_inspection_tip_" .. textType .. "_" .. kind)
         local tierIndex = 0
         -- Translation paragraphs are separated explicitly, including the three tier descriptions.
@@ -925,7 +946,7 @@ function M.update(self, dt, lists, targets, getStatusColor, getProcedureTooltip,
         table.insert(paragraphs, g_i18n:getText(help.noteKey or "ads_ws_tip_fluid_action_note"))
         paragraphLabels, paragraphColors = {}, {}
     else
-        paragraphs, paragraphLabels, paragraphColors = getFluidTooltipParagraphs(row, cell.adsFluidTooltipType, kind, getStatusColor, self.vehicle)
+        paragraphs, paragraphLabels, paragraphColors = getFluidTooltipParagraphs(row, cell.adsFluidTooltipType, kind, getStatusColor, row.owner or self.vehicle)
     end
     if warning ~= nil and warning ~= "" then
         table.insert(paragraphs, "")
@@ -1000,7 +1021,10 @@ function M.update(self, dt, lists, targets, getStatusColor, getProcedureTooltip,
         or kind == "states" and EXTERNAL_TOOLTIP_TARGETS[row.target] == true
         and "ads_inspection_tip_title_clogging" or kind == "states" and PART_TOOLTIPS[row.consumableKey] ~= nil
         and "ads_inspection_tip_title_consumable_states" or FLUID_TOOLTIP_TITLE_KEYS[kind]
-    self.fluidConditionTooltipTitle:setText(kind == "componentInfo" and row.name or help ~= nil and help.title
+    -- The summary shows just a pictogram and condition. Identify the part
+    -- on hover over either half, keeping the corresponding help body.
+    local summaryTitle = EXTERNAL_TOOLTIP_TARGETS[row.target] and (kind == "info" or kind == "states") and row.title
+    self.fluidConditionTooltipTitle:setText(summaryTitle or kind == "componentInfo" and row.name or help ~= nil and help.title
         or g_i18n:getText((help ~= nil and help.titleKey or titleKey) or "ads_ws_detail_available_actions"))
     self.fluidConditionTooltipTitle:setSize(width - iconSize[1] - titleGap, titleSize[2])
     self.fluidConditionTooltipTitle:setPosition(padding[1], popupHeight - padding[2] - titleSize[2])

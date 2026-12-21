@@ -379,4 +379,27 @@ check(ADS_AIWorker.onJobStartWork(job) ~= nil, "critically dry attached implemen
 local reasons = ADS_AIWorker.getRefusalReasons(vehicle)
 check(#reasons == 1 and reasons[1].key == "implementJointLubrication", "refusal reports implementJointLubrication")
 
+-- Even with a combine towing the trailer, only its working cutter is serviced.
+dofile("scripts/core/ADS_Headers.lua")
+reset()
+farmBalance = 100
+local cutter = makeAttachedImplement(0.10, 0.80, 1)
+local cutterSpec = cutter.spec_AdvancedDamageSystemImplement
+cutterSpec.implementCapabilities = {header = {kind = "auger"}}
+vehicle.spec_combine = {attachedCutters = {[cutter] = cutter}}
+vehicle.getAttachedImplements = function() return {{object = cutter}} end
+cutter.getAttacherVehicle = function() return vehicle end
+check(#ADS_AIWorker.getRefusalReasons(vehicle) == 1, "dry mounted header can cause refusal")
+local bill = ADS_AIWorker.serviceVehicle(vehicle)
+near(bill.price, 35 * 0.9 * 0.05, "worker charges one refill, leaves 80 percent point alone")
+near(cutterSpec.consumables.implementJointLubrication.level, 1, "mounted header joint serviced")
+near(cutterSpec.consumables.implementBearingLubrication.level, 0.8, "bearing above trigger preserved")
+cutterSpec.consumables.implementJointLubrication.level = 0.10
+local trailer = {getAttachedImplements = function() return {{object = cutter}} end}
+vehicle.getAttachedImplements = function() return {{object = trailer}} end
+cutter.getAttacherVehicle = function() return trailer end
+check(#ADS_AIWorker.getRefusalReasons(vehicle) == 0, "transported cutter does not cause refusal")
+near(ADS_AIWorker.serviceVehicle(vehicle).price, 0, "carrier never charged for trailered cutter")
+near(cutterSpec.consumables.implementJointLubrication.level, 0.10, "no service on trailer")
+
 print(string.format("ADS_AIWorkerShiftTest: %d assertions passed", assertions))

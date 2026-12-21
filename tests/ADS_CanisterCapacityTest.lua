@@ -81,6 +81,7 @@ ADS_Config.HAND_TOOLS = { CANISTER_POUR_LITERS_PER_SECOND = { motorOil = 1 } }
 local target = { spec_AdvancedDamageSystem = {}, liters = 10,
     getDistanceToNode = function() return 1 end }
 ADS_Consumables = {
+    getFluidServiceKey = function(_, key) return key end,
     getFluidRoomLiters = function(v) return 40 - v.liters, 40, v.liters / 40 end,
     addFluidVolume = function(v, key, amount, tier)
         assert(key == "motorOil" and tier == "ORIGINAL")

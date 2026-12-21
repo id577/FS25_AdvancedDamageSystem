@@ -46,7 +46,7 @@ function Refill.emptyNew()
 end
 
 local function purchase(station, player, order, total, connection)
-    if player == nil or not ADS_FieldServiceSkid.isStation(station)
+    if player == nil or not ADS_FieldServiceSkid.isFluidStation(station)
         or (connection ~= nil and not station:getIsSynchronized())
         or not g_currentMission:getHasPlayerPermission(Farm.PERMISSION.BUY_VEHICLE, connection, station:getOwnerFarmId()) then
         return false, 0

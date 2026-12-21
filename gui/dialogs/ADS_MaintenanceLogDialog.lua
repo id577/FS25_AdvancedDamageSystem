@@ -17,6 +17,7 @@ local CONSUMABLE_NAMES = {
     motorOil = "ads_ws_consumable_motor_oil",
     transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
     hydraulicOil = "ads_ws_consumable_hydraulic_oil",
+    gearOil = "ads_ws_consumable_gear_oil",
     coolant = "ads_ws_consumable_coolant",
     oilFilter = "ads_ws_consumable_oil_filter",
     transmissionHydraulicOilFilter = "ads_ws_consumable_transmission_hydraulic_filter",
@@ -53,7 +54,7 @@ local PROCEDURE_NAME_KEYS = {
 
 local CONSUMABLE_SECTIONS = {
     {id = "fluids", titleKey = "ads_log_section_fluids", ids = {
-        motorOil = true, transmissionHydraulicOil = true, hydraulicOil = true, coolant = true
+        motorOil = true, transmissionHydraulicOil = true, hydraulicOil = true, gearOil = true, coolant = true
     }},
     {id = "filters", titleKey = "ads_log_section_filters_battery", ids = {
         oilFilter = true, transmissionHydraulicOilFilter = true, hydraulicOilFilter = true,
@@ -70,7 +71,7 @@ local CONSUMABLE_SECTIONS = {
 }
 
 local CONSUMABLE_KINDS = {
-    motorOil = "fluid", transmissionHydraulicOil = "fluid", hydraulicOil = "fluid", coolant = "fluid",
+    motorOil = "fluid", transmissionHydraulicOil = "fluid", hydraulicOil = "fluid", gearOil = "fluid", coolant = "fluid",
     oilFilter = "filter", transmissionHydraulicOilFilter = "filter", hydraulicOilFilter = "filter",
     airFilter = "filter", fuelFilter = "filter", battery = "battery",
     workUnitLubrication = "lubrication", chassisLubrication = "lubrication",
@@ -513,7 +514,8 @@ local function buildComponentSections(conditionData, confirmedData)
             local row = {
                 name = getText(definition.name, id),
                 tierBadge = ADS_Utils.getTierBadge("component", state.partType),
-                icon = SERVICE_ICON_DIRECTORY .. "components/" .. id .. ".dds",
+                icon = definition.icon ~= nil and (modDirectory .. definition.icon)
+                    or (SERVICE_ICON_DIRECTORY .. "components/" .. id .. ".dds"),
                 metrics = {
                     createMetric("ads_ws_detail_resource", "Resource", state.resource, false, isExact("resource")),
                     createMetric("ads_ws_detail_efficiency", "Efficiency", state.efficiency, false, isExact("efficiency")),
@@ -581,7 +583,8 @@ local function buildWorkRow(vehicle, entry)
             and getText(component.name, entry.targetId)
             or getText(ADS_Consumables.getConsumableNameKey(vehicle, entry.targetId, consumableKey), entry.targetId),
         icon = component ~= nil
-            and (SERVICE_ICON_DIRECTORY .. "components/" .. entry.targetId .. ".dds")
+            and (component.icon ~= nil and (modDirectory .. component.icon)
+                or (SERVICE_ICON_DIRECTORY .. "components/" .. entry.targetId .. ".dds"))
             or (SERVICE_ICON_DIRECTORY .. "consumables/" .. entry.targetId .. ".dds"),
         workType = workTypeText,
         sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, entry.targetId),

@@ -18,6 +18,7 @@ local DRAFT_EFFECT = "IMPLEMENT_DRAFT_FORCE_MODIFIER"
 
 local CONSUMABLES = {
     {"motorOil", "ads_ws_consumable_motor_oil"},
+    {"gearOil", "ads_ws_consumable_gear_oil"},
     {"engineDeposits", "ads_test_lab_tool_deposits"},
     {"oilFilter", "ads_ws_consumable_oil_filter"},
     {"airFilter", "ads_ws_consumable_air_filter"},
@@ -471,6 +472,21 @@ end
 -- The two inputs compete, so either can independently limit the final reading.
 function M.consumablePreviewContext(vehicle, id)
     local ctx = {modifier = 0, ticks = {}}
+    local impl = vehicle.spec_AdvancedDamageSystemImplement
+    local header = impl and impl.implementCapabilities and impl.implementCapabilities.header
+    if header ~= nil and (id == "gearOil" or id == "hydraulicOil" or id == "hydraulicOilFilter") then
+        -- Autonomous oils have no motorized runtime states, pressure or overfill effects.
+        ctx.header = header
+        local threshold = ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD
+        if id == "gearOil" then
+            local level, quality = ADS_Consumables.getOilInputsForLubrication(id, threshold)
+            addTick(ctx.ticks, "level", level)
+            addTick(ctx.ticks, "quality", quality)
+        elseif id == "hydraulicOil" then
+            addTick(ctx.ticks, "quality", threshold)
+        end
+        return ctx
+    end
     local oil = OIL_READINGS[id]
     local runtime = ADS_Config.RUNTIME_STATES
     local hydraulicKey, filterKey, hasPump
@@ -637,7 +653,22 @@ end
 function M.previewConsumable(vehicle, id, state, ctx, current)
     local result = {effects = {}, impacts = {}, ticks = {}, factors = {}}
     local spec = vehicle.spec_AdvancedDamageSystem
-    if OIL_READINGS[id] ~= nil then
+    if ctx.header ~= nil and (id == "gearOil" or id == "hydraulicOil") then
+        result.label = id == "gearOil" and "gearOilLubrication" or "headerOilQuality"
+        result.reading = id == "gearOil" and ADS_Consumables.calculateOilLubrication(vehicle, id, state) or state.quality
+        result.impacts.headerOilDeficit = ADS_Factors.getDeficitIntensity(result.reading,
+            ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD, 0, false)
+        if state.tier ~= nil then
+            if id == "gearOil" then
+                result.factors.ageingRate = ADS_Config.HEADER_SERVICE.GEAR_OIL_QUALITY_MULTIPLIERS[state.tier]
+            else
+                local cfg = ADS_Config.CONSUMABLES
+                local tiers = ctx.header.hydraulicOilType == "utto" and cfg.HYDRAULIC_OIL_TIERS or cfg.HVLP_OIL_TIERS
+                result.factors.ageingRate = (tiers[state.tier] or tiers.ORIGINAL).QUALITY_DEGRADATION_MULTIPLIER
+            end
+        end
+        return result
+    elseif OIL_READINGS[id] ~= nil then
         previewOil(vehicle, id, state, ctx, result, current)
     elseif ctx.restriction ~= nil then
         local input, states = {}, {}

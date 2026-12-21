@@ -10,7 +10,8 @@
 -- The mod's store category inherits the native pallets category type once it
 -- loads, keeping physical supplies and hand tools together under maintenance.
 -- UTTO serves the transmission (and work hydraulics on a shared circuit), HVLP 46
--- only separate work hydraulics; HVLP at a shared circuit gets its own refusal.
+-- serves separate work hydraulics. A header may specify UTTO for its own tank,
+-- which then accepts the UTTO canister at its hydraulic service point.
 ADS_Canisters = ADS_Canisters or {}
 
 local M = ADS_Canisters
@@ -43,7 +44,10 @@ M.GLOBAL_TEXT_KEYS = {
     "ads_fillType_utto_oil_premium",
     "ads_fillType_hydraulic_oil_lizard",
     "ads_fillType_hydraulic_oil_original",
-    "ads_fillType_hydraulic_oil_premium"
+    "ads_fillType_hydraulic_oil_premium",
+    "ads_fillType_gear_oil_lizard",
+    "ads_fillType_gear_oil_original",
+    "ads_fillType_gear_oil_premium"
 }
 
 --- Every i18n object reachable from the mod's g_i18n: the mod table itself,
@@ -185,6 +189,10 @@ M.FLUIDS = {
     ADS_HYDRAULIC_OIL_ORIGINAL = { consumableKey = "hydraulicOil", tier = "ORIGINAL", bodyNode = "bodyHydraulic", labelNode = "labelHydraulicOriginal" },
     ADS_HYDRAULIC_OIL_PREMIUM = { consumableKey = "hydraulicOil", tier = "PREMIUM", bodyNode = "bodyHydraulic", labelNode = "labelHydraulicPremium" },
 
+    ADS_GEAR_OIL_LIZARD = { consumableKey = "gearOil", tier = "LIZARD", bodyNode = "bodyHydraulic", labelNode = "labelHydraulicLizard" },
+    ADS_GEAR_OIL_ORIGINAL = { consumableKey = "gearOil", tier = "ORIGINAL", bodyNode = "bodyHydraulic", labelNode = "labelHydraulicOriginal" },
+    ADS_GEAR_OIL_PREMIUM = { consumableKey = "gearOil", tier = "PREMIUM", bodyNode = "bodyHydraulic", labelNode = "labelHydraulicPremium" },
+
     ADS_COOLANT_LIZARD = { consumableKey = "coolant", tier = "LIZARD", bodyNode = "bodyCoolant", labelNode = "labelCoolantLizard" },
     ADS_COOLANT_ORIGINAL = { consumableKey = "coolant", tier = "ORIGINAL", bodyNode = "bodyCoolant", labelNode = "labelCoolantOriginal" },
     ADS_COOLANT_PREMIUM = { consumableKey = "coolant", tier = "PREMIUM", bodyNode = "bodyCoolant", labelNode = "labelCoolantPremium" }
@@ -255,6 +263,18 @@ local SHOP_ITEMS = {
     ["objects/oilBarrel/uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/hydraulicOil.xml"] = { consumableKey = "hydraulicOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
+    ["objects/canister/items/gearOil30.xml"] = {
+        consumableKey = "gearOil", capacity = 30,
+        handTool = "objects/canister/canister30GearHand.xml"
+    },
+    ["objects/canister/items/gearOil.xml"] = { consumableKey = "gearOil", handTool = "objects/canister/canister10GearHand.xml" },
+    ["objects/canister/multipurchase/buy_gearOil.xml"] = { consumableKey = "gearOil", isMultiPurchase = true },
+    ["objects/canister/multipurchase/buy_gearOil30.xml"] = { consumableKey = "gearOil", capacity = 30, isMultiPurchase = true },
+    ["objects/canister/pallets/gearOil10.xml"] = { consumableKey = "gearOil", capacity = 10, isMultiPurchase = true },
+    ["objects/canister/pallets/gearOil30.xml"] = { consumableKey = "gearOil", capacity = 30, isMultiPurchase = true },
+    ["objects/oilBarrel/buy_gearOil.xml"] = { consumableKey = "gearOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/gearOilSmall.xml"] = { consumableKey = "gearOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/gearOil.xml"] = { consumableKey = "gearOil", isMultiPurchase = true, liters = 200 },
     -- Fixed-size parts: price per grade x quality from ADS_Maintenance.getGradedConsumablePrice.
     ["objects/battery/battery.xml"] = { gradedTargetId = "battery", isMultiPurchase = true },
     ["objects/airFilterBox/airFilterBox.xml"] = { gradedTargetId = "airFilter", isMultiPurchase = true },
@@ -1464,6 +1484,8 @@ local PRELOAD_I3D_FILES = {
     "objects/canister/canister30UttoHand.i3d",
     "objects/canister/canister30HydraulicHand.i3d",
     "objects/canister/canister30CoolantHand.i3d",
+    "objects/canister/canister10GearHand.i3d",
+    "objects/canister/canister30GearHand.i3d",
     "effects/canister/pourStream.i3d",
     "objects/greaseGun/greaseGun.i3d"
 }
@@ -2100,12 +2122,16 @@ end
 -- Fluids are only added with the engine stopped: a running engine keeps oil
 -- in circulation and a hot cooling system is under pressure.
 local function isEngineRunning(vehicle)
+    vehicle = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or vehicle
     return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
 end
 
+M.isPourTargetEngineRunning = isEngineRunning
+
 local function isPourableVehicle(vehicle)
     return vehicle ~= nil and not vehicle.isDeleted
-        and vehicle.spec_AdvancedDamageSystem ~= nil
+        and (vehicle.spec_AdvancedDamageSystem ~= nil
+            or vehicle.spec_AdvancedDamageSystemImplement ~= nil)
         and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
 end
 
@@ -2113,7 +2139,7 @@ end
 --- circuit) is the right idea with the wrong oil: name the oil to use. UTTO at a
 --- separate circuit needs no rule, it simply tops up the transmission.
 local function getNotApplicableReason(info, vehicle)
-    if info ~= nil and info.consumableKey == "hydraulicOil"
+    if info ~= nil and info.consumableKey == "hydraulicOil" and vehicle.spec_AdvancedDamageSystem ~= nil
         and AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
         and ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil") then
         return M.FEEDBACK.POUR_SHARED_HYDRAULIC
@@ -2139,13 +2165,12 @@ function M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
     end
 
     local info = M.getFluidInfo(fillTypeIndex)
-    if info == nil or not ADS_Consumables.isConsumableApplicable(vehicle, info.consumableKey) then
-        return getNotApplicableReason(info, vehicle)
-    end
+    local key = info ~= nil and ADS_Consumables.getFluidServiceKey(vehicle, info.consumableKey) or nil
+    if key == nil then return getNotApplicableReason(info, vehicle) end
 
     -- MAX does not stop a refill: the system can be overfilled and, past the
     -- overfill ceiling, the fluid spills (see ADS_Consumables.addFluidVolume).
-    local _, capacity = ADS_Consumables.getFluidRoomLiters(vehicle, info.consumableKey)
+    local _, capacity = ADS_Consumables.getFluidRoomLiters(vehicle, key)
     if capacity <= 0 then
         return M.FEEDBACK.POUR_NOT_APPLICABLE
     end
@@ -2243,7 +2268,7 @@ end
 function M.getPourPointBlockReason(fillTypeIndex, liters, vehicle, player)
     local reason = M.getPourBlockReason(fillTypeIndex, liters, vehicle)
     if reason ~= nil then return reason end
-    return M.getPourAccessBlockReason(vehicle, M.getFluidInfo(fillTypeIndex).consumableKey, player)
+    return M.getPourAccessBlockReason(vehicle, ADS_Consumables.getFluidServiceKey(vehicle, M.getFluidInfo(fillTypeIndex).consumableKey), player)
 end
 
 function M.getPourAccessBlockReason(vehicle, key, player)
@@ -2253,6 +2278,8 @@ function M.getPourAccessBlockReason(vehicle, key, player)
     if ADS_RepairContracts ~= nil and ADS_RepairContracts.isWorkLocked(vehicle) then
         return M.FEEDBACK.CONTRACT_LOCKED
     end
+    local carrier = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
+    if carrier ~= nil and ADS_Maintenance.isUnderService(carrier) then return M.FEEDBACK.POUR_NOT_APPLICABLE end
     if not ADS_ServicePoints.isFluidAccessWithinReach(vehicle, key, player) then
         return M.FEEDBACK.POUR_NO_VEHICLE
     end
@@ -2304,9 +2331,9 @@ function M.startPourServer(player, handTool, vehicle, connection)
     spec.pourVehicle = vehicle
     spec.pourPlayer = player
     spec.pourConnection = connection
-    spec.pourConsumableKey = info.consumableKey
+    spec.pourConsumableKey = ADS_Consumables.getFluidServiceKey(vehicle, info.consumableKey)
     spec.pourTier = info.tier
-    local state = ADS_Consumables.getConsumableState(vehicle, info.consumableKey)
+    local state = ADS_Consumables.getConsumableState(vehicle, spec.pourConsumableKey)
     spec.pourIsReplacement = state.manualReplacementPending == true
     spec.pourLogEntry = nil
     spec.pourSyncTimer = 0
@@ -2379,7 +2406,7 @@ function M.updatePourServer(handTool, dt)
     end
 
     local fillTypeIndex, canisterLiters, _, fluid = M.getCanisterFluid(canister)
-    if fluid == nil or fluid.consumableKey ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier then
+    if fluid == nil or ADS_Consumables.getFluidServiceKey(target, fluid.consumableKey) ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier then
         M.stopPourServer(handTool, M.FEEDBACK.POUR_NOT_APPLICABLE)
         return
     end
@@ -2483,7 +2510,8 @@ function M.updatePourClient(handTool)
     if spec.isPouring and not spec.pourAcknowledged then
         spec.pourAcknowledged = true
         if ADS_ServicePointHud ~= nil then
-            ADS_ServicePointHud.invalidateFluidInspection(spec.pourRequestVehicle, M.getHeldPourKey(handTool))
+            local key = ADS_Consumables.getFluidServiceKey(spec.pourRequestVehicle, M.getHeldPourKey(handTool))
+            ADS_ServicePointHud.invalidateFluidInspection(spec.pourRequestVehicle, key)
         end
     elseif not spec.isPouring and spec.pourAcknowledged then
         spec.pourRequested = false
@@ -2519,7 +2547,8 @@ function M.getLocalPourDisplay()
 
     -- The proxy streams the canister's litres while pouring.
     return {
-        consumableKey = spec.pourConsumableKey,
+        consumableKey = spec.pourConsumableKey
+            or ADS_Consumables.getFluidServiceKey(spec.pourRequestVehicle, M.getHeldPourKey(handTool)),
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
         liters = (spec.pourLevel or 0) * spec.pourCapacity,
@@ -2853,6 +2882,7 @@ end
 
 -- Icons are paths relative to the mod directory (ADS_Hud.getModIcon).
 local POUR_HINTS = {
+    gearOil = { textKey = "ads_hint_top_up_gear_oil", icon = "images/icons/service/consumables/gearOil.dds" },
     motorOil = { textKey = "ads_hint_top_up_motor_oil", icon = "images/icons/service/consumables/motorOil.dds" },
     -- separateTextKey: the UTTO only serves the transmission next to separate work hydraulics.
     transmissionHydraulicOil = { textKey = "ads_hint_top_up_transmission_hydraulic_oil", separateTextKey = "ads_hint_top_up_transmission_oil",
@@ -2877,12 +2907,16 @@ end
 --- Client: "Top up <fluid> in <vehicle>" and its icon for a pourable
 --- consumable, or nil. Shared by canisters and the oil dispenser gun.
 function M.getPourHintText(consumableKey, vehicle)
-    local hint = POUR_HINTS[consumableKey or ""]
-    if hint == nil or vehicle == nil or not canLocalPlayerAccess(vehicle) then
+    if vehicle == nil or not canLocalPlayerAccess(vehicle) then return nil end
+    local key = ADS_Consumables.getFluidServiceKey(vehicle, consumableKey)
+    local hint = POUR_HINTS[key or consumableKey or ""]
+    if hint == nil then
         return nil
     end
     local textKey = hint.textKey
-    if hint.separateTextKey ~= nil and ADS_Consumables.hasSeparateHydraulicOil(vehicle) then
+    if key == "hydraulicOil" and ADS_Consumables.getFluidMaterialKey(vehicle, key) == "transmissionHydraulicOil" then
+        textKey = "ads_hint_top_up_header_hydraulic_utto"
+    elseif hint.separateTextKey ~= nil and ADS_Consumables.hasSeparateHydraulicOil(vehicle) then
         textKey = hint.separateTextKey
     end
     return string.format(g_i18n:getText(textKey), getVehicleName(vehicle)), hint.icon

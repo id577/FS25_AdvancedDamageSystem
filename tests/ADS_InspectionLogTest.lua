@@ -70,6 +70,7 @@ local function conditionData()
             implementBearingLubrication = {level = 0.7},
             implementChainLubrication = {level = 0.6},
             hydraulicOil = {level = 0.75, quality = 0.85},
+            gearOil = {level = 0.86, quality = 0.68},
             hydraulicOilFilter = {clogging = 0.25},
             oilFilter = {clogging = 0.27},
             airFilter = {clogging = 0.18},
@@ -233,7 +234,7 @@ for key in pairs(ADS_Consumables.REPLACEABLE_KEYS) do
         equal(visual.selectedEntry.conditionData.consumables[key][field], value, "visual inspection records every consumable field: " .. key .. "." .. field)
     end
 end
-equal(consumableCount, 17, "all replacement consumables are covered")
+equal(consumableCount, 18, "all replacement consumables are covered")
 equal(specFor(visual, "ads_report_vehicle_spec_battery_charge").value,
     specFor(standard, "ads_report_vehicle_spec_battery_charge").value, "known battery charge is also visible in historical specifications")
 

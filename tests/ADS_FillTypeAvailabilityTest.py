@@ -89,7 +89,7 @@ dofile('scripts/items/ADS_Canisters.lua')
 """)
 
 fill_types = ET.parse(ROOT / "objects/canister/ads_fillTypes.xml").findall("fillTypes/fillType")
-assert len(fill_types) == 17
+assert len(fill_types) == 20
 for index, fill_type in enumerate(fill_types, 1):
     lua.globals().registered[fill_type.get("name")] = index
 
@@ -216,6 +216,18 @@ for _, size in ipairs({10, 30}) do
 end
 
 M.validateRequiredFillTypes(); M.resetFillTypeAvailability()
+local gearOriginal = registered.ADS_GEAR_OIL_ORIGINAL
+registered.ADS_GEAR_OIL_ORIGINAL = nil
+for _, path in ipairs({'objects/canister/items/gearOil.xml', 'objects/canister/items/gearOil30.xml',
+    'objects/canister/multipurchase/buy_gearOil.xml', 'objects/canister/multipurchase/buy_gearOil30.xml',
+    'objects/canister/pallets/gearOil10.xml', 'objects/canister/pallets/gearOil30.xml',
+    'objects/oilBarrel/buy_gearOil.xml', 'objects/oilBarrel/gearOilSmall.xml', 'objects/oilBarrel/gearOil.xml'}) do
+    assert(missing(path, 2)[1] == 'ADS_GEAR_OIL_ORIGINAL', path)
+    assert(missing(path, 1) == nil and missing(path, 3) == nil, path)
+end
+assert(missing('objects/oilDispenser/oilDispenser.xml') == nil)
+assert(missing('objects/oilBarrel/buy_uttoOil.xml', 2) == nil)
+registered.ADS_GEAR_OIL_ORIGINAL = gearOriginal
 local count = #getDialogs()
 M.updateFillTypeWarning(); assert(#getDialogs() == count, 'no stale warning after mission teardown')
 registered.ADS_MOTOR_OIL_ORIGINAL = 2

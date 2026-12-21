@@ -20,6 +20,8 @@
 -- enabled for diagnostics, even at zero intensity.
 -- Hydraulic seeders query the carrier's oil using their own motor pressure;
 -- coldHydraulicOil and hydraulicOverheat apply to seedHydraulicMeterDrive and seedHydraulicFan.
+-- Header crop factors take the Cutter result rather than infer contact from
+-- lowered geometry. Hydraulic wear checks the circuit feeding the mechanism.
 -- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
 -- work window as loaderLubrication; no new equipment-load factor is added.
 -- Detachable booms evaluate these same formulas with their own load and grease
@@ -31,7 +33,7 @@
 -- Parked frames have no active factors and leave newly queued events untouched.
 -- Overload and cranking durations recover with the full passive time step.
 -- Operating exposure timers are vehicle diagnostics, independent of personal
--- tutorial history. Engagement sequences are transient observations; readers
+-- tutorial history. Shock times and sequences are transient observations; readers
 -- never clear the authoritative event or another reader's observation.
 -- Native AI, Courseplay and AutoDrive skip player-controlled PTO angle,
 -- engagement shock, stationary steering and repeated-cranking penalties.
@@ -125,7 +127,7 @@ M.DEFINITIONS = {
     { id = "engineDeposits",                        abbreviation = "depos",   group = "engine",      debugName = "Engine deposits" },
     { id = "highFuelDemand",                        abbreviation = "fuelHi",  group = "fuel",        debugName = "Fuel demand" },
     { id = "fuelFilterRestriction",                 abbreviation = "fFilt",   group = "fuel",        debugName = "Fuel filter" },
-    { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess", debugName = "Wet crop" },
+    { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess", debugName = "Wet crop", domain = "shared" },
     { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease" },
     { id = "loaderLubricationDeficit",              abbreviation = "lGrs",    group = "hydraulics",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_loader_lubrication_deficit") or "Loader grease deficit" },
     { id = "implementStoneImpact",                  abbreviation = "STN",     group = "implement",   debugName = "Stone Impact", domain = "implement", isEvent = true },
@@ -140,10 +142,20 @@ M.DEFINITIONS = {
         displayConsumableKey = "implementJointLubrication" },
     { id = "implementBearingGreaseDeficit",         abbreviation = "iBrg",    group = "implement",   debugName = "Bearing grease", domain = "implement",
         displayConsumableKey = "implementBearingLubrication" },
-    { id = "implementChainGreaseDeficit",           abbreviation = "iChn",    group = "implement",   debugName = "Seed meter chain grease", domain = "implement",
+    { id = "implementChainGreaseDeficit",           abbreviation = "iChn",    group = "implement",   debugName = "Chain grease", domain = "implement",
         displayConsumableKey = "implementChainLubrication" },
     { id = "implementLooseFasteners",               abbreviation = "iFst",    group = "implement",   debugName = "Loose fasteners", domain = "implement",
         displayConsumableKey = "implementFasteners" },
+    { id = "gearOilLubricationDeficit",              abbreviation = "gOil",    group = "implement",   debugName = "Gear oil lubrication",
+        domain = "implement", displayConsumableKey = "gearOil" },
+    { id = "headerDriveHydraulicLubricationDeficit", abbreviation = "hdOil",   group = "implement",   debugName = "Header motor oil lubrication",
+        domain = "implement", isDiagnosticApplicable = function(caps)
+            return caps ~= nil and caps.header ~= nil and (caps.header.hasHydraulicDrive or caps.header.hasOwnHydraulicDrive)
+        end },
+    { id = "headerCylinderHydraulicLubricationDeficit", abbreviation = "hcOil", group = "implement",  debugName = "Header cylinder oil lubrication",
+        domain = "implement", isDiagnosticApplicable = function(caps)
+            return caps ~= nil and caps.header ~= nil and caps.hasHydraulicCylinders == true
+        end },
     { id = "implementReverseWork",                  abbreviation = "REV",     group = "implement",   debugName = "Reverse Work", domain = "implement",
         isDiagnosticApplicable = isReverseWorkApplicable }
 }
@@ -206,7 +218,7 @@ M.DIAGNOSTIC_FORMULAS = {
     implementVibration = "I = rootVehicle vibration factor in TRANSPORT mode",
     implementJointGreaseDeficit = "I = linearBelow(implement-joint grease level)",
     implementBearingGreaseDeficit = "I = linearBelow(implement-bearing grease level)",
-    implementChainGreaseDeficit = "I = quadraticBelow(seed meter chain grease level)",
+    implementChainGreaseDeficit = "I = quadraticBelow(chain grease level)",
     implementLooseFasteners = "I = linearBelow(implement fastener tightness level)"
 }
 
@@ -1934,8 +1946,8 @@ local function buildImplementContext(vehicle, dt)
     local hitch = spec.hitchContext or {}
     local caps = spec.implementCapabilities or {}
     local chainGreaseC = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT
-    local chainLubricationState = chainGreaseC.ENABLED and caps.seeding ~= nil
-        and ADS_ImplementState.hasMechanicalSeedMeterDrive(caps)
+    local chainLubricationState = chainGreaseC.ENABLED and ((caps.header ~= nil and caps.header.hasChains)
+        or (caps.seeding ~= nil and ADS_ImplementState.hasMechanicalSeedMeterDrive(caps)))
         and ADS_Consumables ~= nil and ADS_Consumables.getConsumableState ~= nil
         and ADS_Consumables.getConsumableState(vehicle, "implementChainLubrication") or nil
     local reverseWorkApplicable = isReverseWorkApplicable(caps)
@@ -2011,6 +2023,9 @@ local function buildImplementContext(vehicle, dt)
         workAreaOffsetX = sanitizeNumber(state.workAreaOffsetX, 0),
         turnDirectionRelation = tostring(state.turnDirectionRelation or "sym"),
         isPtoActive = state.isPtoActive == true,
+        headerDriveActive = state.headerDriveActive == true,
+        headerHarvestLoad = sanitizeNumber(state.headerHarvestLoad, 0, 0, 1),
+        headerTransportActive = state.headerTransportActive == true,
         rootVibration = (hitch.isAttached == true and hitch.rootVehicle ~= nil)
             and sanitizeNumber(M.get(hitch.rootVehicle, "vibration"), 0, 0, 1)
             or 0,
@@ -2078,6 +2093,60 @@ local function applySeederStoneExposure(frame, context, impact)
         frame.eventImpacts.implementStoneImpact = impact
     end
     impact.weightedKm = context.speedKmh * frame.dt / 3600000 * weight * speedFactor
+end
+
+local GRAIN_HEADER_KINDS = {auger = true, draper = true, corn = true, sorghum = true, sunflower = true}
+
+local function evaluateHeaderFactors(frame, vehicle, context)
+    local header = context.capabilities.header
+    -- TODO(Realistic Harvesting / CombineX): Verify an explicit server overload
+    -- signal at crop intake. Avoid duplicate engine or PTO penalties. Native
+    -- cutter load describes ordinary work, with no overload factor.
+    if context.headerTransportActive then
+        local vibration = ADS_Config.FACTORS.IMPLEMENT_VIBRATION
+        if vibration == nil or vibration.ENABLED ~= false then
+            setFactor(frame, "implementVibration", context.rootVibration)
+        end
+    end
+    if not context.headerDriveActive and not context.hasHydraulicMotion then return end
+
+    local combine = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
+    local combineSpec = combine ~= nil and combine.spec_AdvancedDamageSystem or nil
+    if GRAIN_HEADER_KINDS[header.kind] and context.headerHarvestLoad > 0 then
+        local harvestState = combineSpec ~= nil and combineSpec.harvestState or nil
+        local wetness = sanitizeNumber(harvestState ~= nil and harvestState.groundWetness, 0, 0, 1)
+        setFactor(frame, "wetCrop", wetness * context.headerHarvestLoad)
+    end
+    if ADS_Consumables == nil or ADS_Consumables.getConsumableState == nil then return end
+    if context.headerDriveActive and header.gearOilLiters ~= nil and ADS_Consumables.calculateOilLubrication ~= nil then
+        local gearOil = ADS_Consumables.getConsumableState(vehicle, "gearOil")
+        if gearOil ~= nil then
+            local lubrication = ADS_Consumables.calculateOilLubrication(vehicle, "gearOil", gearOil)
+            setFactor(frame, "gearOilLubricationDeficit", linearBelow(sanitizeNumber(lubrication, 1, 0, 1), ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD, 0))
+        end
+    end
+
+    local function circuitDeficit(own)
+        if own then
+            local oil = ADS_Consumables.getConsumableState(vehicle, "hydraulicOil")
+            return linearBelow(sanitizeNumber(oil ~= nil and oil.quality, 1, 0, 1), ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD, 0)
+        end
+        local config = ADS_Config.FACTORS.HYDRAULIC_LUBRICATION_DEFICIT
+        if combineSpec == nil or config == nil then return 0 end
+        return calculateTransmissionOilLubricationDeficit(
+            sanitizeNumber(combineSpec.hydraulicLubricationLevel, 1, 0, 1), config)
+    end
+
+    if context.headerDriveActive and (header.hasHydraulicDrive or header.hasOwnHydraulicDrive) then
+        -- A mixed drive can be vulnerable in either circuit. Use the strongest
+        -- deficit once for the grouped drive rather than sum the same load twice.
+        local shared = header.hasHydraulicDrive and circuitDeficit(false) or 0
+        local own = header.hasOwnHydraulicDrive and circuitDeficit(true) or 0
+        setFactor(frame, "headerDriveHydraulicLubricationDeficit", math.max(shared, own))
+    end
+    if context.hasHydraulicMotion and context.capabilities.hasHydraulicCylinders then
+        setFactor(frame, "headerCylinderHydraulicLubricationDeficit", circuitDeficit(header.hydraulicCylindersUseOwnCircuit))
+    end
 end
 
 local function evaluateImplementFactors(frame, context, runtime)
@@ -2531,6 +2600,7 @@ function M.updateImplement(vehicle, dt, inactive)
     else
         local context = buildImplementContext(vehicle, dt)
         evaluateImplementFactors(frame, context, runtime)
+        if capabilities ~= nil and capabilities.header ~= nil then evaluateHeaderFactors(frame, vehicle, context) end
         if collectDebug then
             frame.diagnostics = buildImplementDiagnostics(context, runtime, frame)
         end
@@ -2618,7 +2688,7 @@ local function queuePtoEngagement(vehicle, runtime, rpmRatio, intensity, now)
         and runtime.lastPtoEngagement.sequence, 0, 0)
     if intensity > 0 then sequence = sequence + 1 end
     -- Nested diagnostics stay out of the numeric runtime save map and streams.
-    runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity, sequence = sequence}
+    runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity, sequence = sequence, time = now}
     M.recordEvent(vehicle, "ptoEngagementShock", 1)
     if intensity > 0 then
         recordEventDisplayPeak(runtime, "ptoEngagementShock", intensity, now)
@@ -2708,6 +2778,7 @@ function M.recordImplementEntryShock(vehicle, entrySpeedKmh, rawSpeedLimitKmh, n
     end
     -- Nested diagnostics stay out of the numeric runtime save map and streams.
     runtime.lastEntryShock = {
+        time = now or getSimulationTime(),
         speedKmh = resolvedEntrySpeed,
         refSpeedKmh = refSpeed,
         speedRatio = speedRatio,
@@ -2730,6 +2801,12 @@ function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
         or (spec.implementCapabilities ~= nil and spec.implementCapabilities.isStonePicker == true) then
         return false
     end
+
+    -- A header caller must have confirmed working-element contact. Native
+    -- Cutter.stoneLastState is only a density-map reading for the full area.
+    local header = spec.implementCapabilities ~= nil and spec.implementCapabilities.header or nil
+    if header ~= nil and (header.highCut or spec.operatingState == nil
+        or spec.operatingState.headerDriveActive ~= true) then return false end
 
     local config = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
         and ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT or nil
@@ -2766,6 +2843,7 @@ function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
     end
     -- Nested diagnostics stay out of the numeric runtime save map and streams.
     runtime.lastStoneImpact = {
+        time = now or getSimulationTime(),
         level = level,
         speedKmh = resolvedSpeed,
         fullSpeedKmh = fullSpeed,
@@ -2798,6 +2876,11 @@ function M.consumeEventImpact(vehicle, eventId, componentId)
         return impact.weightedKm * math.max(rates[componentId] or rates.DEFAULT, 0)
     end
     local intensity = sanitizeNumber(impact.intensity, 0, 0)
+    if eventId == "implementStoneImpact" then
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        local header = spec ~= nil and spec.implementCapabilities ~= nil and spec.implementCapabilities.header or nil
+        if header ~= nil and componentId ~= header.workComponentId then return 0 end
+    end
     if eventId == "implementEntryShock"
         and (componentId == "seedOpeners" or componentId == "seedRowUnits" or componentId == "implementToolBearings") then
         -- Bearings are shared with tillage tools, including those with optional seed kits.
@@ -2861,6 +2944,12 @@ local function getUsedImplementFactors(vehicle, spec)
 end
 
 local function isImplementDisplayApplicable(vehicle, capabilities, definition, usedFactors)
+    if definition.id == "headerDriveHydraulicLubricationDeficit"
+        or definition.id == "headerCylinderHydraulicLubricationDeficit" then
+        return definition.isDiagnosticApplicable(capabilities)
+    end
+    if capabilities ~= nil and capabilities.header ~= nil and definition.id == "implementStoneImpact"
+        and capabilities.header.highCut then return false end
     if not usedFactors[definition.id] and (definition.isDiagnosticApplicable == nil
         or not definition.isDiagnosticApplicable(capabilities)) then
         return false

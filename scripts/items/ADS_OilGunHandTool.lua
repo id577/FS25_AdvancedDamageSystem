@@ -39,6 +39,7 @@ local POUR_SOUND_IDS = {
     motorOil = "tool.canister.pourOil",
     transmissionHydraulicOil = "tool.canister.pourOil",
     hydraulicOil = "tool.canister.pourOil",
+    gearOil = "tool.canister.pourOil",
     coolant = "tool.canister.pourCoolant",
     diesel = "tool.canister.pourCoolant"
 }
@@ -651,7 +652,7 @@ end
 -- ==========================================================
 
 -- Append-only: the index travels in the update stream.
-local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil", "diesel" }
+local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil", "diesel", "gearOil" }
 local CONSUMABLE_KEY_BITS = 3
 
 local function getConsumableKeyIndex(key)
@@ -832,7 +833,7 @@ function M:onDraw()
     end
     if liters < 0.01 then
         if cart == nil then
-            local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
+            local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(source)
             g_currentMission:addExtraPrintText(g_i18n:getText(isSkid and "ads_skid_gun_tank_empty" or "ads_oil_gun_no_barrel"))
         end
         return

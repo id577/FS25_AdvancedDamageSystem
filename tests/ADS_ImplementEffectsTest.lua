@@ -268,11 +268,13 @@ dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Components.lua")
 dofile("scripts/ADS_Main.lua")
+dofile("scripts/core/ADS_Headers.lua")
 dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("scripts/core/ADS_ImplementState.lua")
 dofile("scripts/core/ADS_VehicleCatalog.lua")
 dofile("scripts/core/catalog/tillage.lua")
 dofile("scripts/core/catalog/seeders.lua")
+dofile("scripts/core/catalog/headers.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/core/ADS_Factors.lua")
@@ -353,6 +355,7 @@ local function makePlow(opts)
         baseSpeedLimit = opts.baseSpeedLimit or 12.0,
         baseDoCheckSpeedLimit = opts.doCheckSpeedLimit ~= false,
         spec_plow = opts.spec_plow ~= false and { rotationPart = { turnAnimation = "turn" } } or nil,
+        spec_cutter = opts.spec_cutter,
         spec_cultivator = opts.spec_cultivator,
         spec_fillUnit = opts.spec_fillUnit,
         spec_sowingMachine = opts.spec_sowingMachine,
@@ -4060,5 +4063,250 @@ local function runCombinedHopperTest()
     near(work(seedArea), 0, "failed shared tines block sowing")
 end
 runCombinedHopperTest()
+
+-- Cutter callbacks have cumulative areas, unlike the seeder/tillage callbacks.
+local function testHeaders()
+    local vp, headers = ADS_VehiclePerformance, ADS_Headers
+    local host = {
+        spec_combine = {attachedCutters = {}, threshingScale = 0.8},
+        spec_motorized = {}, spec_AdvancedDamageSystem = {activeBreakdowns = {}},
+        isServer = true, running = true,
+        getIsTurnedOn = function(self) return self.running end,
+        setIsTurnedOn = function(self, active) self.running = active end,
+        getIsFieldWorkActive = function() return true end,
+        getIsAIActive = function() return true end,
+        stopCurrentAIJob = function(self) self.stopped = true end
+    }
+    local params = {combineVehicle = host, lastArea = 0, lastLiters = 0}
+    local header = makePlow({uniqueId = "header_a", spec_plow = false, workshopMethods = getImplementMethods(),
+        configFileName = "data/vehicles/caseIH/terraFlex3020/terraFlex3020.xml",
+        spec_cutter = {workAreaParameters = params}})
+    local spec = header.spec_AdvancedDamageSystemImplement
+    local profile = headers.getProfile(header)
+    check(profile and profile.kind == "auger", "3020 TerraFlex detected")
+    check(spec.components.headerKnife and spec.components.headerDrive and spec.components.headerFeed,
+        "three header mechanism components")
+    equal(spec.components.headerCorn, nil, "no corn rows on auger platform")
+    header.attacherVehicle = host
+    host.spec_combine.attachedCutters[header] = header
+    equal(headers.getAttachedHeader(host), header, "working attachment")
+    header.operatingTime = 5000
+    header.getCutterLoad = function() return 0.65 end
+    local area = {start = 810, width = 811, height = 812, chopperAreaIndex = 2}
+    local residue = {start = 820, width = 821, height = 822}
+    header.spec_workArea = {workAreas = {area, residue}}
+    setWorldTranslation(820, 0, 0, -1)
+    setWorldTranslation(821, 10, 0, -1)
+    setWorldTranslation(822, 0, 0, -2)
+    setWorldTranslation(810, 0, 0, 1)
+    setWorldTranslation(811, 10, 0, 1)
+    setWorldTranslation(812, 0, 0, 2)
+    local oldLocalToLocal, projections = localToLocal, 0
+    local positions = {[810] = -5, [811] = 5, [831] = -1.3, [832] = 1.3, [833] = -1.1, [834] = 1.1}
+    localToLocal = function(node, root, x, y, z)
+        projections = projections + 1
+        return positions[node] + x, y, z
+    end
+    host.rootNode = 830
+    host.spec_wheels = {wheels = {
+        {destruction = {destructionNodes = {{node = 831, width = 1}}}},
+        {destruction = {destructionNodes = {{node = 832, width = 1}}}},
+        {driveNode = 833, physics = {width = 0.6}},
+        {driveNode = 834, physics = {width = 0.6}}
+    }}
+    local calls = 0
+    local gapStart, gapEnd
+    local function native(self, wa, dt)
+        calls = calls + 1
+        local x = getWorldTranslation(wa.start)
+        local width = getWorldTranslation(wa.width) - x
+        if calls == 1 then gapStart = x + width else gapEnd = x end
+        local chopper = self.spec_workArea.workAreas[wa.chopperAreaIndex]
+        near(getWorldTranslation(chopper.start), x, "chopper starts at matching row")
+        near(getWorldTranslation(chopper.width), x + width, "no residue on missed rows")
+        near(getWorldTranslation(wa.height), x, "preserve cut depth")
+        equal(dt, 16, "native cutter receives dt")
+        params.lastArea = params.lastArea + width
+        return params.lastArea, width
+    end
+    local function work()
+        params.lastArea, calls = 0, 0
+        local result, total = vp.processHarvestCutterArea(header, native, area, 16)
+        equal(header.spec_workArea.workAreas[2], residue, "native residue area restored")
+        near(result, total, "cumulative area counted once")
+        return total
+    end
+    near(work(), 10, "healthy full width")
+    equal(spec.adsWorkAreaProxyNodes, nil, "healthy path allocates no proxy nodes")
+    near(spec.headerLastHarvestLoad, 0.65, "positive crop load sampled")
+    check(header:addBreakdown("HEADER_KNIFE_FAILURE", {breakdownProgress = 0.24}), "add knife fault")
+    near(work(), 10, "early damage between misses")
+    equal(projections, 0, "healthy and inactive skips do not scan wheels")
+    header.operatingTime = 50
+    check(work() < 10 and calls == 2, "early intermittent gap")
+    near(gapEnd - gapStart, 0.55, "early knife miss retains width")
+    near((gapStart + gapEnd) / 2, 1.6, "early gap centered outside wheel tracks")
+    equal(projections, 6, "one projection per cutter endpoint and tyre")
+    header.operatingTime = 5000
+    header:setBreakdownProgress("HEADER_KNIFE_FAILURE", 0.24999, true)
+    local encoded = vp.serializeImplementState(spec, false)
+    local replica = ADS_Utils.deserializeBreakdowns(encoded)
+    check(replica.HEADER_KNIFE_FAILURE.breakdownProgress < 0.25, "no premature continuous strip on join")
+    vp.initializeSyncState(header)
+    spec.activeBreakdowns.HEADER_KNIFE_FAILURE.breakdownProgress = 0.25
+    check(vp.markDirty(header), "crossing 25 percent replicates inside same progress bucket")
+    vp.invalidateResolvedEffects(header)
+    local fruits = {1, 2}
+    params.fruitTypeIndicesToUse = fruits
+    local function boundary(self, wa, dt)
+        local amount, total = native(self, wa, dt)
+        if calls == 1 then
+            params.lastFruitType = 2
+        else
+            equal(#params.fruitTypeIndicesToUse, 1, "one output crop per native pass")
+            equal(params.fruitTypeIndicesToUse[1], 2, "second segment keeps first crop")
+        end
+        return amount, total
+    end
+    calls, params.lastArea = 0, 0
+    vp.processHarvestCutterArea(header, boundary, area, 16)
+    equal(params.fruitTypeIndicesToUse, fruits, "restore all candidate fruits")
+    local failed = pcall(vp.processHarvestCutterArea, header, function(self, wa, dt)
+        if params.fruitTypeIndicesToUse ~= fruits then error("native cut failed") end
+        return native(self, wa, dt)
+    end, area, 16)
+    check(not failed, "native cutter error propagated")
+    equal(params.fruitTypeIndicesToUse, fruits, "restore crop selection after callback failure")
+    equal(header.spec_workArea.workAreas[2], residue, "restore auxiliary area after callback failure")
+    params.lastFruitType = nil
+    local reduced = work()
+    check(reduced < 10 and reduced > 8 and calls == 2, "continuous gap from 25 percent")
+    near((gapStart + gapEnd) / 2, 1.6, "continuous gap stays at the same knife section")
+    equal(projections, 6, "cutting reuses track geometry")
+    localToLocal = oldLocalToLocal
+    spec.components.implementFrame.resource = 0
+    vp.invalidateResolvedEffects(header)
+    near(work(), reduced - 1.8, "frame and knife gaps coexist")
+    ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED = false
+    near(work(), 10, "disable all misses")
+    equal(calls, 1, "native cutter once when disabled")
+    check(header:addBreakdown("HEADER_FEED_FAILURE", {breakdownProgress = 0.60}), "feed fault")
+    near(header:getSpeedLimit(true), 12, "no duplicate implement speed penalty")
+    near(vp.getHarvestWorkSpeedLimit(host, 12), 7.2, "feed reduces speed once")
+    check(not host.stopped, "partial failure does not stop job")
+    header:setBreakdownProgress("HEADER_KNIFE_FAILURE", 1, true)
+    near(work(), 0, "terminal block even with misses off")
+    equal(calls, 0, "blocked before removing crop")
+    equal(AdvancedDamageSystemImplement.getCanBeTurnedOn(header, function() return true end), false, "restart blocked")
+    vp.syncDisableAiWorkersForImplement(header)
+    check(host.stopped and not host.running, "terminal fault stops harvesting job")
+    host.stopped = false
+    host.ad = {stateModule = {isActive = function() return true end}}
+    vp.syncDisableAiWorkersForImplement(header)
+    check(not host.stopped, "AutoDrive delivery stays active")
+    ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED = true
+    header.attacherVehicle = {getRootVehicle = function() return host end}
+    equal(headers.getAttachedHeader(host), nil, "transport carrier excluded even on same root")
+    host.running = true
+    near(vp.getHarvestWorkSpeedLimit(host, 12), 12, "no stale limits on transport")
+    header.attacherVehicle = host
+    header:removeBreakdown()
+    check(header:addBreakdown("HEADER_DRIVE_FAILURE", {breakdownProgress = 0.5}), "drive failure")
+    equal(vp.resolveEffect(header, "IMPLEMENT_GEAR_OIL_LEAK_RATE"), nil, "dry drive cannot leak")
+    profile.gearOilLiters = 2
+    vp.invalidateResolvedEffects(header)
+    check(vp.resolveEffect(header, "IMPLEMENT_GEAR_OIL_LEAK_RATE").value > 0, "fault on oil-filled gearbox leaks")
+    local l, r, last = headers.getCutWindow({kind = "corn", rows = 8}, 0, 0.25, 3000)
+    near(r - l, 1 / 8, "one corn row at 25 percent")
+    l, r, last = headers.getCutWindow({kind = "corn", rows = 8}, 0.43, 0.25, 3000)
+    check(r == last and l < last, "overlap clipped to usable edge")
+    for _, kind in ipairs({"poplar", "pickup"}) do
+        l, r, last = headers.getCutWindow({kind = kind}, 0, 0.6, 100)
+        check(l == 0 and r == last, kind .. " short miss")
+        l, r, last = headers.getCutWindow({kind = kind}, 0, 0.6, 5000)
+        check(l == r and last == 1, kind .. " never continuous")
+    end
+    header:removeBreakdown()
+    host.ad, host.stopped, host.running = nil, false, true
+    header.spec_foldable = {hasFoldingParts = true, allowUnfoldingByAI = true, turnOnFoldDirection = 1, foldAnimTime = 0}
+    check(header:addBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", {breakdownProgress = 1}), "jammed reel")
+    vp.syncDisableAiWorkersForImplement(header)
+    check(not host.stopped and host.running, "deployed header does not need unfolding")
+    header.spec_foldable.foldAnimTime = 0.6
+    vp.syncDisableAiWorkersForImplement(header)
+    check(host.stopped and host.running, "worker blocked only when deployment requires cylinder")
+    header:removeBreakdown()
+    profile.hasOwnHydraulicDrive, profile.hydraulicLinesUseOwnCircuit = true, true
+    check(header:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", {breakdownProgress = 1}), "draper hose burst")
+    check(headers.isBlocked(header, profile), "failed draper lines stop powered belt")
+    near(vp.getImplementHydraulicSpeedModifier(header), 0, "combine-fed cylinder remains operable")
+    header:removeBreakdown()
+    local savedHydraulics = ADS_Hydraulic
+    ADS_Hydraulic = {FUNCTIONS = {FOLD = "fold"}, getAnimationFunction = function() return "fold" end,
+        getFlowRatio = function() return 0 end}
+    near(vp.getHydraulicAnimationSpeed(header, "fold"), 0, "shared fold needs combine flow")
+    profile.hydraulicCylindersUseOwnCircuit = true
+    near(vp.getHydraulicAnimationSpeed(header, "fold"), 1, "autonomous fold independent of combine flow")
+    ADS_Hydraulic = savedHydraulics
+    local original = vp.resolveEffect
+    vp.resolveEffect = function(vehicle, id)
+        if id == "HARVEST_WORK_SPEED_MODIFIER" then return {value = -0.30} end
+        if id == "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER" then return {value = -0.40} end
+        if id == "YIELD_REDUCTION_MODIFIER" then return {value = -0.35} end
+        if id == "HEADER_YIELD_LOSS" then return {value = 0.10} end
+    end
+    near(vp.getHarvestWorkSpeedLimit(host, 12), 7.2, "strongest penalty wins")
+    local output = vp.addCutterAreaOverwrite(host, function(self, a, liters)
+        return self.spec_combine.threshingScale * liters
+    end, 10, 100)
+    near(output, 48, "35 + 10 percent loss capped at 40 on native scale")
+    near(host.spec_combine.threshingScale, 0.8, "restore native scale")
+    vp.resolveEffect = original
+    header:onPostDetach(host, {})
+    equal(spec.headerStripCenters, nil, "detach forgets wheel tracks")
+    header:onDelete()
+end
+testHeaders()
+
+local function testHeaderTracks()
+    local oldLocalToLocal = localToLocal
+    localToLocal = function(node) return node.x, 0, 0 end
+    local function tyre(x, width)
+        return {node = {x = x}, width = width}
+    end
+    local host = {rootNode = 1, spec_wheels = {wheels = {
+        {destruction = {destructionNodes = {tyre(-1.5, 1), tyre(-2.5, 1)}}},
+        {destruction = {destructionNodes = {tyre(1.5, 1), tyre(2.5, 1)}}}
+    }}}
+    local area = {start = {x = 4}, width = {x = -4}}
+    local spec, knife = {}, {kind = "auger"}
+    local function window(progress)
+        return ADS_Headers.getCutWindow(knife, 0, progress, 0, spec, host, area)
+    end
+    local a, b = window(0.25)
+    near(a + b, 1, "duals leave the widest gap at dead center")
+    a, b = window(0.75)
+    check(a >= 0.375 and b <= 0.625, "strip grows between tyres while it fits")
+    a, b = window(1)
+    near(b - a, 0.32, "insufficient clearance does not truncate damage")
+    host.rootNode = 2
+    host.spec_wheels.wheels = {
+        {destruction = {destructionNodes = {tyre(-1.5, 1), tyre(1.5, 1)}}},
+        {destruction = {destructionNodes = {tyre(-1, 0.8), tyre(1.9, 0.8)}}}
+    }
+    a, b = window(0.25)
+    near((a + b) / 2, 0.875, "new combine and reversed area account for rear tyres")
+    local corn = {kind = "corn", rows = 8}
+    for _, progress in ipairs({0.25, 0.55}) do
+        a, b = ADS_Headers.getCutWindow(corn, 0, progress, 0, {}, host, area)
+        check(a >= 0.75 and b <= 1, "corn favors clear rows over wheel tracks")
+        near((b - a) * 8, progress == 0.25 and 1 or 2, "corn keeps whole rows")
+    end
+    host.rootNode, host.spec_wheels = 3, nil
+    a, b = window(0.25)
+    near(a + b, 1, "unknown wheel layout defaults to dead center")
+    localToLocal = oldLocalToLocal
+end
+testHeaderTracks()
 
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

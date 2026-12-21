@@ -377,41 +377,61 @@ do
     verify(drill, 0, "console flow cannot install a hydraulic motor")
 end
 
--- Reel motor of a grain header without data (scoped locals).
+-- Only directly mounted headers with a combine-powered motor draw steady flow.
 do
-local originalFruits = g_fruitTypeManager
-local fruitNames = {"WHEAT", "MAIZE"}
-g_fruitTypeManager = {getFruitTypeByIndex = function(_, index) return {name = fruitNames[index]} end}
+dofile("scripts/core/ADS_Headers.lua")
 local R = C.REEL_MOTOR
-local grainHeader = makeImplement("data/vehicles/test/grainHeader.xml", 2.5,
-    {spec_cutter = {fruitTypeIndices = {1}}, spec_workArea = {workAreas = {{workWidth = 9}}}})
+local function makeHeader(kind, hasHydraulicDrive, width)
+    local header = makeImplement("data/vehicles/test/" .. kind .. ".xml", 2.5, {
+        spec_cutter = {}, spec_AdvancedDamageSystemImplement = {
+            implementCapabilities = {header = {kind = kind, hasHydraulicDrive = hasHydraulicDrive}}
+        },
+        getIsTurnedOn = function() return true end,
+        getAttacherVehicle = function() return rex end
+    })
+    if width ~= nil then header.spec_workArea = {workAreas = {{workWidth = width}}} end
+    return header
+end
+local grainHeader = makeHeader("auger", true, 9)
 near(H.getReelMotorFlow(grainHeader), R.BASE_LPM + R.PER_METER_LPM * 9, 0.001, "a grain header runs its reel")
-local cornHeader = makeImplement("data/vehicles/test/cornHeader.xml", 3,
-    {spec_cutter = {fruitTypeIndices = {2}}, spec_workArea = {workAreas = {{workWidth = 6}}}})
-equal(H.getReelMotorFlow(cornHeader), nil, "a corn header has no reel")
-equal(cornHeader.adsReelMotorFlow, false, "the answer is kept on the header")
-local narrow = makeImplement("data/vehicles/test/noArea.xml", 1, {spec_cutter = {fruitTypeIndices = {1}}})
+local cornHeader = makeHeader("corn", false, 6)
+equal(H.getReelMotorFlow(cornHeader), nil, "a mechanically driven corn header has no reel")
+cornHeader.adsHydraulicXmlValues = {motorFlowLpm = 37}
+H.setOverride(cornHeader, "motorFlowLpm", 80)
+equal(H.getDataValue(cornHeader, "motorFlowLpm"), nil, "a flow override cannot install a motor")
+local narrow = makeHeader("auger", true)
 near(H.getReelMotorFlow(narrow), R.BASE_LPM + R.PER_METER_LPM * R.DEFAULT_WIDTH_M, 0.001,
     "without a work area the default width counts")
 equal(H.getReelMotorFlow(makeImplement("data/vehicles/test/plow.xml", 1)), nil, "no cutter, no reel")
--- In the simulation the turned-on header draws its reel flow as a motor.
+
+rex.spec_combine = {attachedCutters = {[grainHeader] = true, [cornHeader] = true}}
 local headerIndex = attach(rex, grainHeader, {workSource = nil})
-grainHeader.getIsTurnedOn = function() return true end
+local cornIndex = attach(rex, cornHeader, {workSource = nil})
 rex.motorStarted = true
 H.update(rex, 200)
-local reel
-for _, entry in ipairs(H.getState(rex).consumers) do
-    if entry.functionId == "motor" and entry.object == grainHeader then reel = entry end
+local function countMotors(object)
+    local count, motor = 0, nil
+    for _, consumer in ipairs(H.getState(rex).consumers) do
+        if consumer.functionId == "motor" and consumer.object == object then
+            count, motor = count + 1, consumer
+        end
+    end
+    return count, motor
 end
-check(reel ~= nil, "a turned-on grain header draws its reel")
+local count, reel = countMotors(grainHeader)
+equal(count, 1, "a turned-on grain header draws its reel once")
 equal(reel ~= nil and reel.flowSource, "estimate, reel", "the reel flow is marked as an estimate")
--- Detach again: later checks expect the earlier implements only.
+equal(countMotors(cornHeader), 0, "a turned-on mechanical header draws no motor flow")
+grainHeader.getAttacherVehicle = function() return {} end
+H.update(rex, 200)
+equal(countMotors(grainHeader), 0, "a header on a carrier draws no flow from its towing combine")
+
 local rexSpec = rex.spec_AdvancedDamageSystem
 for _, list in ipairs({rexSpec.implements, rexSpec.implementObjects, rexSpec.implementParents, rexSpec.implementJointDescs}) do
-    list[headerIndex] = nil
+    list[headerIndex], list[cornIndex] = nil, nil
 end
+rex.spec_combine = nil
 H.update(rex, 200)
-g_fruitTypeManager = originalFruits
 end
 
 rex.motorStarted = false

@@ -222,17 +222,22 @@ equal(spec.throttleAdjustmentModeActive, false, "release ends the HUD adjustment
 VehicleCamera.zoomSmoothly({vehicle = vehicle})
 equal(zoomCalls, 1, "camera zoom resumes after modifier release")
 
--- Only a driver's own first step below 100% queues the tutorial.
+-- Only a driver's own first step below 100% offers the tutorial immediately.
+local adjustmentTips = 0
+ADS_Tutorial = {onThrottleAdjustment = function(_, target)
+    equal(target, vehicle, "local adjustment targets the controlled vehicle")
+    adjustmentTips = adjustmentTips + 1
+end}
 ADS_Config.TUTORIAL.MODE = true
 ADS_Config.TUTORIAL.MESSAGES.THROTTLE_CONTROL = false
 ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, 1, true)
 ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, 0.95, true)
-equal(spec.throttleTutorialPending, nil, "replication is not local input")
+equal(adjustmentTips, 0, "replication is not local input")
 ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, 1, true)
 spec.throttleAdjustmentPressed = true
 ADS_ThrottleControl.update(vehicle)
-equal(spec.throttleTutorialPending, true, "local adjustment queues the lesson")
-spec.throttleAdjustmentPressed, spec.throttleTutorialPending = false, nil
+equal(adjustmentTips, 1, "local adjustment offers the lesson immediately")
+spec.throttleAdjustmentPressed = false
 
 local warnings, running = 0, false
 g_time = 100

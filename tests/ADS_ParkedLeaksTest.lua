@@ -233,4 +233,28 @@ advance(trailer, 8)
 assert(#puddles.getServerPuddles() == 0 and trailer.spec_AdvancedDamageSystemImplement.parkedLeaks == nil,
     "unsupported implement never forms parked leak puddles")
 
+
+
+-- Own hydraulic supply and the gearbox can keep dripping past the shared
+-- branch residual limit, and debit only their matching on-header tanks.
+puddles.reset()
+local header = makeImplement(true)
+header.fluids = {gearOil = 4, hydraulicOil = 10}
+header.failures.HEADER_DRIVE_FAILURE = {breakdownProgress = 1}
+header.failures.IMPLEMENT_HYDRAULIC_HOSES_FAILURE = {breakdownProgress = 1}
+ADS_Consumables.isConsumableApplicable = function(v, key) return v.fluids[key] ~= nil end
+ADS_Consumables.headerUsesOwnHydraulicCircuit = function(v, component)
+    return v == header and component == "implementHydraulicHoses"
+end
+local fluidSyncs = 0
+ADS_Consumables.markImplementDirty = function() fluidSyncs = fluidSyncs + 1 end
+advance(header, 0)
+advance(header, 2)
+near(header.fluids.gearOil, 3.76, "parked gearbox debit")
+near(header.fluids.hydraulicOil, 9.5, "own reservoir is not capped to oil trapped in the disconnected hose")
+assert(fluidSyncs == 2, "each parked fluid debit is queued for replication")
+local totals = {}
+for _, entry in ipairs(puddles.getServerPuddles()) do totals[entry.key] = entry.liters end
+near(totals.gearOil, 0.24, "gear oil stain matches lost volume")
+near(totals.hydraulicOil, 0.50, "hydraulic stain matches lost volume")
 print("ADS_ParkedLeaksTest: PASS")

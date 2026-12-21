@@ -199,7 +199,7 @@ ADS_Config = {
             SYNC_TIMEOUT_MS = 12300,
             MIN_DURATION_MS = 4500,
             MAX_DURATION_MS = 60000,
-            LITERS_PER_SECOND = {motorOil = 1, coolant = 1.6, transmissionHydraulicOil = 2.8, hydraulicOil = 2.4},
+            LITERS_PER_SECOND = {motorOil = 1, coolant = 1.6, transmissionHydraulicOil = 2.8, hydraulicOil = 2.4, gearOil = 0.7},
             MAX_MOVEMENT_METERS = 0.15,
             MAX_DROP_METERS = 6,
             STREAM_RADIUS = 0.010,
@@ -267,6 +267,8 @@ ADS_Config = {
                     startProgress = 0.35, minRate = 0.05, maxRate = 0.16, residualLiters = 0.20},
                 -- Implement hydraulic lines and cylinder rod seals hold residual oil that
                 -- seeps while parked; recharging requires a running carrier tractor.
+                {failure = "HEADER_DRIVE_FAILURE", fluid = "gearOil", componentId = "headerDrive",
+                    startProgress = 0.15, minRate = 0.006, maxRate = 0.12},
                 {failure = "IMPLEMENT_HYDRAULIC_HOSES_FAILURE", fluid = "hydraulicOil",
                     componentId = "implementHydraulicHoses",
                     startProgress = 0.35, minRate = 0.08, maxRate = 0.25, residualLiters = 0.25},
@@ -902,6 +904,17 @@ ADS_Config = {
         DEFAULT_VEHICLE_LIFESPAN = 100,
         VEHICLE_LIFESPAN = 100,
         PASSIVE_WEAR_ENABLED = true,
+        HEADER_SKIPS_ENABLED = true,
+        HEADER = {
+            DRIVE_LIFE = 0.52, KNIFE_LIFE = 0.22, CORN_LIFE = 0.32,
+            DISCS_LIFE = 0.30, BAR_LIFE = 0.36, SAWS_LIFE = 0.29,
+            PICKUP_LIFE = 0.31, FEED_LIFE = 0.40,
+            PASSIVE_WEAR = 0.025, STRESS_MULTIPLIER = 9.0,
+            STRIP_THRESHOLD = 0.25, STRIP_WIDTH_MIN = 0.055, STRIP_WIDTH_MAX = 0.32,
+            SKIP_PERIOD_MAX_MS = 18000, SKIP_PERIOD_MIN_MS = 3400,
+            SKIP_DURATION_MIN_MS = 850, SKIP_DURATION_MAX_MS = 2400,
+            DRIVE_LEAK_MIN_LPS = 0.0002, DRIVE_LEAK_MAX_LPS = 0.0015
+        },
         -- Safety clamp for COMPONENT_WEAR_RATE_MODIFIER: 1.0 keeps the factory
         -- wear rate, lower values slow a component down and higher values speed
         -- it up. Several sources multiply before the clamp is applied.
@@ -2615,6 +2628,21 @@ ADS_Config = {
 --                      CONSUMABLES
 -- ==========================================================
 
+    HEADER_SERVICE = {
+        -- Operating hours at standard load and the default global wear speed.
+        GREASE_INTERVAL_HOURS = 2.5,
+        GREASE_ROTATION = 0.45,
+        GREASE_SPEED = 0.20,
+        GREASE_LOAD = 0.80,
+        OIL_DEFICIT_THRESHOLD = 0.70,
+        GEAR_OIL_INTERVAL_HOURS = 22,
+        HYDRAULIC_OIL_INTERVAL_HOURS = 30,
+        HYDRAULIC_FILTER_INTERVAL_HOURS = 25,
+        HYDRAULIC_OIL_FILTER_BYPASS_WEAR = 0.35,
+        GEAR_OIL_QUALITY_MULTIPLIERS = {LIZARD = 1.10, ORIGINAL = 1, PREMIUM = 0.85},
+        HYDRAULIC_LEAK_LOSS_PER_RATE = 0.00015 -- Litres per second per hydraulic leak rate point.
+    },
+
     CONSUMABLES = {
         -- Workshop top-up is available only below this fluid level.
         FLUID_TOP_UP_MAX_LEVEL = 0.90,
@@ -3925,6 +3953,8 @@ ADS_Config = {
             MIN_MAINTENANCE_STRESS = 0.10,
             MIN_MAINTENANCE_STRESS_SHARE = 0.25,
             STRESS_FACTORS = {
+                gearOil = {"gearOilLubricationDeficit"},
+                implementChainLubrication = {"implementChainGreaseDeficit"},
                 motorOil = {"engineLubricationDeficit"},
                 oilFilter = {"engineLubricationDeficit"},
                 transmissionHydraulicOil = {"transmissionLubricationStress",
@@ -3934,7 +3964,8 @@ ADS_Config = {
                     "finalDriveLubricationStress", "hydraulicLubricationDeficit", "hydraulicCavitation"},
                 -- Separate work hydraulics: their factors move from the UTTO to
                 -- this oil (ADS_Consumables.getMaintenanceFactorIds).
-                hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation", "hydraulicDryRun"},
+                hydraulicOil = {"hydraulicLubricationDeficit", "hydraulicCavitation", "hydraulicDryRun",
+                    "headerDriveHydraulicLubricationDeficit", "headerCylinderHydraulicLubricationDeficit"},
                 hydraulicOilFilter = {"hydraulicLubricationDeficit", "hydraulicCavitation"},
                 airFilter = {"airRestriction"},
                 fuelFilter = {"fuelFilterRestriction"},
@@ -4168,6 +4199,9 @@ ADS_Config = {
                     {id = "implementWorkingTools", icon = "harrowDiscs", label = "ads_component_assembly_implement_working_tools",
                         assemblies = {"implementWorkingTools"},
                         anchors = {{"implementBearingLubrication", 0.25, 0}, {"inspection", 0.45, -0.65}}},
+                    {id = "headerMechanisms", icon = "harvestDrive", label = "ads_component_assembly_header_mechanisms",
+                        assemblies = {"headerMechanisms"},
+                        anchors = {{"implementBearingLubrication", 0.25, 0}, {"inspection", 0.45, -0.65}}},
                     {id = "seedOpeners", icon = "seedOpeners", label = "ads_component_seed_openers",
                         components = {"seedOpeners"},
                         anchors = {{"seedOpeners", 0, 0}}},
@@ -4328,6 +4362,11 @@ ADS_Config = {
             -- Workshop fluid prices; a 10 l shop canister costs exactly 10 litres
             -- of these (the canister is the retail reference price).
             FLUIDS = {
+                gearOil = {
+                    SERVICE_CLASS = "driveline",
+                    PRICE_PER_LITER = {LIZARD = 5.5, ORIGINAL = 9, PREMIUM = 13},
+                    LABOR_HOURS = {TOP_UP = 0.35, REPLACE = 0.65}
+                },
                 motorOil = {
                     SERVICE_CLASS = "basic",
                     PRICE_PER_LITER = {LIZARD = 4.5, ORIGINAL = 7.5, PREMIUM = 10.5},
@@ -5972,6 +6011,7 @@ ADS_Config = {
         -- far the crosshair reaches a vehicle, and the server-side
         -- player-to-vehicle limit.
         CANISTER_POUR_LITERS_PER_SECOND = {
+            gearOil = 0.8,
             motorOil = 0.8,
             transmissionHydraulicOil = 1.6,
             hydraulicOil = 1.6,
@@ -6026,6 +6066,7 @@ ADS_Config = {
                 motorOil = 0.009,
                 transmissionHydraulicOil = 0.012,
                 hydraulicOil = 0.012,
+                gearOil = 0.008,
                 coolant = 0.012
             }
         },
@@ -6036,6 +6077,7 @@ ADS_Config = {
         -- Dispensing gun of the oil dispenser trolley: pump rate per fluid
         -- (l/s). Reach and vehicle distance follow the canister values above.
         OIL_GUN_POUR_LITERS_PER_SECOND = {
+            gearOil = 1.5,
             motorOil = 1.5,
             transmissionHydraulicOil = 2.5,
             hydraulicOil = 2.5,
@@ -6068,6 +6110,7 @@ ADS_Config = {
                 motorOil = 0.0045,
                 transmissionHydraulicOil = 0.0045,
                 hydraulicOil = 0.0045,
+                gearOil = 0.0045,
                 coolant = 0.0045,
                 diesel = 0.0045
             }
@@ -6620,6 +6663,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
         end,
         getValue = ADS_Config.getConsumablesWearIntervalHours },
     { xmlKey = "VEHICLE_LIFESPAN", valueType = "float", configPath = "COMPONENTS.VEHICLE_LIFESPAN" },
+    { xmlKey = "HEADER_SKIPS_ENABLED", valueType = "bool", configPath = "COMPONENTS.HEADER_SKIPS_ENABLED" },
     { xmlKey = "PASSIVE_WEAR_ENABLED", valueType = "bool", configPath = "COMPONENTS.PASSIVE_WEAR_ENABLED" },
     { xmlKey = "SYSTEM_STRESS_GLOBAL_MULTIPLIER", valueType = "float", configPath = "COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER" },
     { xmlKey = "ENABLE_WARNING_MESSAGES", valueType = "bool", configPath = "SPECIALIZATION.ENABLE_WARNING_MESSAGES" },

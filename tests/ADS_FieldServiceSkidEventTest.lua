@@ -156,7 +156,7 @@ ADS_Utils = {isHeadlessServer = function() return false end}
 local allowed, purchases, receipt = true, 0
 station.getIsSynchronized = function() return true end
 station.getOwnerFarmId = function() return 7 end
-ADS_FieldServiceSkid.isStation = function(s) return s == station end
+ADS_FieldServiceSkid.isFluidStation = function(s) return s == station end
 g_currentMission.getHasPlayerPermission = function(_, permission, connection, farmId)
     assert(permission == 42 and connection == clientConnection and farmId == 7)
     return allowed
