@@ -1234,7 +1234,8 @@ do
         spec_handToolHolders = {handToolHolders = {}}
     }
     g_currentMission.vehicleSystem.vehicles = {tractor, skid}
-    ADS_FieldServiceSkid.onRegistered(skid)
+    ADS_MobileServiceWorkshop.onRegistered(skid)
+    ADS_ServiceFluids.onRegistered(skid)
     local function option(kind)
         return ADS_PlayerWorkshop.getHandWorkOption(tractor, id, kind, {}, nil)
     end

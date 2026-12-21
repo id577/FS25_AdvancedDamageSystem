@@ -211,3 +211,65 @@ After the maintainer merges your work, [sync your fork and start a fresh branch]
 ## Help without writing code
 
 Reproduce a report, test a PR in multiplayer, compare maintenance costs across machines, share equipment specifications with sources, translate a hint, or contribute original models and recordings. For test reports, include the ADS version or commit, vehicle configuration, steps, and observed result. A clear report can save another contributor hours of investigation.
+
+## Mobile service vehicles for other mods
+
+Add ADS as a dependency in your modDesc.xml. Use the specialization names from ADS directly. This example assumes a car parent that already includes fillUnit and handToolHolders.
+
+```xml
+<dependencies>
+    <dependency>FS25_AdvancedDamageSystem</dependency>
+</dependencies>
+<vehicleTypes>
+    <type name="serviceTruck" parent="car" filename="$dataS/scripts/vehicles/Vehicle.lua">
+        <specialization name="FS25_AdvancedDamageSystem.adsMobileServiceWorkshop"/>
+        <specialization name="FS25_AdvancedDamageSystem.adsServiceMaterial"/>
+        <specialization name="FS25_AdvancedDamageSystem.adsServiceFluids"/>
+    </type>
+</vehicleTypes>
+```
+
+For a workshop alone, keep only the first specialization. For fluids alone, keep the last two in that order. If your parent lacks fillUnit or handToolHolders, add the missing native specializations before the fluid pair. ADS handles remaining material cost through adsServiceMaterial. Leave adsFieldServiceSkid off your type because it expects the bundled models and equipment.
+
+### Vehicle XML
+
+Put these elements directly under vehicle. Replace the node IDs with your own I3D mappings. The example uses an existing engine tank at index 1 and a dedicated motor oil tank at index 2.
+
+```xml
+<adsMobileServiceWorkshop node="serviceCenter" radius="12" lightCrane="false"/>
+<adsServiceFluids>
+    <motorOil fillUnitIndex="2" filler="oilInlet" outlet="oilHoseStart"/>
+</adsServiceFluids>
+<handToolHolders>
+    <handToolHolder>
+        <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+        <holder type="ADSSKIDGUN_MOTOROIL" node="oilGunDock"/>
+        <spawnedHandToolFilename>$moddir$FS25_AdvancedDamageSystem/objects/fieldServiceSkid/skidGunMotorOil.xml</spawnedHandToolFilename>
+    </handToolHolder>
+</handToolHolders>
+```
+
+Append this tank to the active fillUnits list after the engine tank. Keep the same indices across selectable configurations.
+
+```xml
+<fillUnit fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM"
+          capacity="120" synchronizeFullFillLevel="true" updateFillLevelMass="true"/>
+```
+
+The workshop is active while parked. By default ADS measures 20 metres from the root to the nearest part of the target vehicle. The node moves the center of this area. No physics trigger is required. Set lightCrane to true for a permanently available light crane. The workshop cannot service itself.
+
+Use one native fill unit per entry. The filler is the target for a drum trolley gun and the reference point for nearby barrels. The outlet anchors the hose. The holder node positions the parked tool and its interaction point. For diesel, configure a native exactFillRootNode on the delivery tank for fuel triggers. Keep the engine consumer separate. For used fluids, the hose handles both collection and transfer to compatible drums.
+
+| XML element | Native fill types | Holder type | File in objects/fieldServiceSkid/ |
+| --- | --- | --- | --- |
+| motorOil | ADS_MOTOR_OIL_* | ADSSKIDGUN_MOTOROIL | skidGunMotorOil.xml |
+| utto | ADS_UTTO_OIL_* | ADSSKIDGUN_UTTO | skidGunUtto.xml |
+| hydraulicOil | ADS_HYDRAULIC_OIL_* | ADSSKIDGUN_HYDRAULIC | skidGunHydraulic.xml |
+| coolant | ADS_COOLANT_* | ADSSKIDGUN_COOLANT | skidGunCoolant.xml |
+| diesel | DIESEL, optionally RED_DIESEL when registered | ADSSKIDGUN_DIESEL | skidGunDiesel.xml |
+| usedOil | ADS_USED_OIL | ADSSKIDWASTE_OIL | skidWasteOilHose.xml |
+| usedCoolant | ADS_USED_COOLANT | ADSSKIDWASTE_COOLANT | skidWasteCoolantHose.xml |
+
+Replace each asterisk with LIZARD, ORIGINAL or PREMIUM. List each accepted grade separately. Omit unused entries. The purchase dialog disables missing supply tanks. See [the Daily](objects/ivecoDaily/daily.xml) for native fill unit and holder examples.
+
+Test the vehicle with ADS enabled. Check the game log for unknown specializations and tool paths. Park and move across the service boundary, buy fluid at a workshop, take and return the gun, dispense into a second vehicle, then reload a copy of the save. Repeat with a remote player and compare tank levels and farm charges after a late join.

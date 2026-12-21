@@ -813,13 +813,13 @@ end
 
 local function getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, verifyReach)
     local skid = ADS_FieldServiceSkid
-    local isSkidSource = skid ~= nil and skid.isStation(source)
+    local isSkidSource = skid ~= nil and skid.isFluidStation(source)
     if liters < EPSILON then return nil, isSkidSource and M.GUN_FEEDBACK.SKID_TANK_EMPTY or M.GUN_FEEDBACK.NO_BARREL end
     if isSkidSource and not skid.canUseToolSupply(gun, player) then return nil, M.GUN_FEEDBACK.NOT_APPLICABLE end
     if diesel then return skid.getDieselFillInfo(vehicle, player, fillType) end
-    if skid ~= nil and skid.isStation(vehicle) then
+    if skid ~= nil and skid.isFluidStation(vehicle) then
         local tank, reason = skid.getGunFillInfo(vehicle, player, source, fillType)
-        if not skid.isDailyServiceStation(vehicle)
+        if (skid.isStation(vehicle) and not skid.isDailyServiceStation(vehicle))
             or (not isSkidSource and reason ~= M.GUN_FEEDBACK.NO_VEHICLE) then
             return tank, reason
         end
@@ -900,7 +900,7 @@ function M.startGunPourServer(player, gun, vehicle, connection)
     spec.pourVehicle = vehicle
     spec.pourPlayer = player
     spec.pourConnection = connection
-    spec.pourStationSource = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
+    spec.pourStationSource = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(source)
     spec.pourStepMs = 0
     spec.pourSkidTank = not diesel and tank or nil
     spec.pourDieselTank = diesel and tank or nil
@@ -1041,7 +1041,7 @@ function M.updateGunPourServer(gun, dt)
     end
 
     local skid = ADS_FieldServiceSkid
-    local isSkidSource = skid ~= nil and skid.isStation(source)
+    local isSkidSource = skid ~= nil and skid.isFluidStation(source)
     if isSkidSource and not skid.canUseToolSupply(gun, player) then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
         return
@@ -1228,7 +1228,7 @@ function M.getLocalPourDisplay()
     end
 
     local _, sourceLiters, _, source, _, sourceCapacity = M.getGunFluid(handTool)
-    local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
+    local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(source)
     return {
         consumableKey = spec.pourConsumableKey,
         level = spec.pourLevel or 0,

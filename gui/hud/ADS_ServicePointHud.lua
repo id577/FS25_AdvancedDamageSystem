@@ -2846,7 +2846,8 @@ end
 function pointLook.canUseSkid(station, player)
     -- The Daily has separate shutters. Its external switches and rear tools
     -- are usable even when both drawer markers are behind closed shutters.
-    if ADS_FieldServiceSkid.isDailyServiceStation ~= nil and ADS_FieldServiceSkid.isDailyServiceStation(station) then
+    if ADS_FieldServiceSkid.isFluidStation ~= nil and ADS_FieldServiceSkid.isFluidStation(station)
+        and (not ADS_FieldServiceSkid.isStation(station) or ADS_FieldServiceSkid.isDailyServiceStation(station)) then
         return ADS_FieldServiceSkid.canUseSupply(station, player)
     end
     return ADS_VehicleToolBox.getLockerDisplayMarker(station, player) ~= nil

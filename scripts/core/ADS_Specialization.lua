@@ -1309,7 +1309,6 @@ function AdvancedDamageSystem:onLeaveVehicle(wasEntered)
 
     spec.throttleAdjustmentPressed = false
     spec.throttleAdjustmentModeActive = false
-    spec.throttleTutorialPending = nil
     spec.fanReversalHoldStart = nil
     spec.glowPlugHoldStart = nil
 end

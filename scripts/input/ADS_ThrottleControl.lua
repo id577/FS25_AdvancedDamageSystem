@@ -1,7 +1,7 @@
 -- Adjustment is independent of pedal input so cruise control stays engaged
 -- and the limit can also be set before moving.
 -- F1 adds the fixed wheel label only at rendering, independently of input handling.
--- Local input drives the zero-limit warning and first-adjustment tutorial.
+-- Local input drives the zero-limit warning and offers the adjustment tip immediately.
 -- Replication and loading a saved setting must never teach another driver.
 ADS_ThrottleControl = {}
 
@@ -119,9 +119,8 @@ function ADS_ThrottleControl.update(vehicle)
     if direction ~= 0 then
         local previous = tonumber(spec.acceleratorPedalLimit) or 1.0
         ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, previous + direction * ADS_ThrottleControl.STEP)
-        if previous >= 0.9999 and direction < 0 and ADS_Config.TUTORIAL.MODE
-            and not ADS_Config.TUTORIAL.MESSAGES.THROTTLE_CONTROL then
-            spec.throttleTutorialPending = true
+        if previous >= 0.9999 and direction < 0 and ADS_Tutorial ~= nil then
+            ADS_Tutorial:onThrottleAdjustment(vehicle)
         end
     end
     -- Check after adjustment so scrolling away from zero never triggers a stale warning.

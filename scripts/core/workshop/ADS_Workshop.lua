@@ -2365,6 +2365,7 @@ function M.getFieldServiceSkidArea(point)
     if stations ~= nil and stations[station] and not station.isDeleted
         and station.rootNode ~= nil and station.rootNode ~= 0
         and ADS_FieldServiceSkid.isWorkshopActive(station) then
+        if ADS_FieldServiceSkid.getWorkshopArea ~= nil then return ADS_FieldServiceSkid.getWorkshopArea(station) end
         return station.rootNode, ADS_Config.FIELD_SERVICE_SKID.WORKSHOP_RADIUS
     end
     return nil

@@ -200,4 +200,49 @@ assert(#payments == 3, "no second charge for a full station")
 g_server, g_client = nil, nil
 confirm("failed")
 
+-- A custom vehicle maps arbitrary native tank indices. Reject a consumer
+-- tank and leave absent rows unorderable, even for a forged client order.
+local custom, units = makeStation(true)
+local key = "spec_ADS_TEST.adsServiceFluids"
+custom[specKey], custom[key] = nil, {}
+custom.getFillUnits = function() return units end
+custom.getConsumerFillUnitIndex = function() return 1 end
+local values = {
+    ["vehicle.adsServiceFluids.motorOil#fillUnitIndex"] = 2,
+    ["vehicle.adsServiceFluids.diesel#fillUnitIndex"] = 1,
+    ["vehicle.adsServiceFluids.utto#fillUnitIndex"] = 2
+}
+custom.xmlFile = {getValue = function(_, path) return values[path] end}
+local warnings = 0
+Logging = {xmlWarning = function() warnings = warnings + 1 end}
+ADS_ServiceFluids.onLoad(custom)
+assert(warnings == 2)
+local rows = Station.getRefillRows(custom)
+assert(rows[1].index == 2 and #rows[1].options == 3)
+for slot = 2, 5 do assert(rows[slot].capacity == 0 and #rows[slot].options == 0) end
+local purchase = emptyOrder()
+purchase[5] = {fillType = 1, liters = 1}
+assert(not Station.purchaseRefill(custom, driver, purchase, dieselPrice))
+purchase = emptyOrder()
+purchase[1] = {fillType = 12, liters = 2}
+assert(Station.purchaseRefill(custom, driver, purchase, 2 * motorPrice))
+assert(units[1].level == 10 and units[2].level == 2 and Station.getMaterialLiters(custom) == 2)
+close(ADS_ServiceMaterial.getCost(custom), 25 + 2 * motorPrice)
+
+-- A second diesel tank must not change DEF. Preserve the engine callback.
+values["vehicle.adsServiceFluids.diesel#fillUnitIndex"] = 6
+custom[key], custom.spec_motorized = {}, {}
+custom.getFillUnitExactFillRootNode = function(_, index) assert(index == 6) return 101 end
+local forwarded
+Motorized = {onFillUnitFillLevelChanged = function(_, index) forwarded = index end}
+SpecializationUtil = {removeEventListener = function(vehicle, event, owner)
+    assert(vehicle == custom and event == "onFillUnitFillLevelChanged" and owner == Motorized)
+end}
+ADS_ServiceFluids.onLoad(custom)
+assert(Station.getRefillRows(custom)[5].index == 6)
+ADS_ServiceFluids.onFillUnitFillLevelChanged(custom, 6, 12, FillType.DIESEL)
+assert(forwarded == nil)
+ADS_ServiceFluids.onFillUnitFillLevelChanged(custom, 1, 12, FillType.DIESEL)
+assert(forwarded == 1)
+
 print("ADS_StationPurchaseTest: PASS")

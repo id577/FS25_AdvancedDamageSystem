@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.2.0</version>
+    <version>0.13.2.1</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,7 +12,14 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.13.2.1:
+- Fixed manual gear selection and neutral on the IVECO Daily, with or without a clutch.
+- Fixed the IVECO Daily's rear position and reversing lights. The red LEDs brighten when braking.
+- Raised or folded implements no longer trigger dragging or soil entry tips.
+- Tutorial tips no longer appear late after a missed event or interrupt another notification.
+
 Changelog 0.13.2.0:
+- Other vehicle mods can now provide mobile workshops and refill or dispense service fluids.
 - Added the IVECO Daily 4x4 mobile workshop with a full set of service equipment and customizable colors for its modules. Base price: 124,900.
 - Added a dedicated restocking menu for the IVECO and portable service station at dealers and farm workshops, providing a third way to replenish supplies.
 - All mod models received another optimization pass and visual changes for greater realism.
@@ -334,7 +341,14 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.2.1:
+- Manuelle Gangwahl und Leerlauf beim IVECO Daily mit und ohne Kupplung korrigiert.
+- Schluss- und Rückfahrleuchten des IVECO Daily korrigiert. Die roten LEDs leuchten beim Bremsen heller.
+- Bei angehobenen oder eingeklappten Geräten entfallen die Hinweise zum Schleifen und zum Absenken bei hoher Geschwindigkeit.
+- Tutorialhinweise erscheinen nicht mehr nachträglich und unterbrechen keine anderen Meldungen mehr.
+
 Changelog 0.13.2.0:
+- Andere Fahrzeugmods können jetzt mobile Werkstätten anbieten und Betriebsflüssigkeiten auffüllen oder abgeben.
 - Mobile Werkstatt IVECO Daily 4x4 mit vollständiger Serviceausrüstung und Farbwahl für verschiedene Module hinzugefügt. Grundpreis: 124.900.
 - Ein eigenes Menü zum Auffüllen der Vorräte des IVECO und der mobilen Servicestation beim Händler oder in der Hofwerkstatt hinzugefügt. Es bietet eine dritte Möglichkeit zur Versorgung.
 - Alle Modelle des Mods wurden erneut optimiert und für mehr Realismus optisch überarbeitet.
@@ -649,7 +663,14 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.13.2.1:
+- Correction de la sélection manuelle des rapports et du point mort sur l’IVECO Daily, avec ou sans embrayage.
+- Correction des feux de position arrière et de recul de l’IVECO Daily. Les LED rouges s’intensifient au freinage.
+- Les outils relevés ou repliés ne déclenchent plus les conseils sur le frottement au sol ou l’abaissement à grande vitesse.
+- Les conseils du tutoriel ne s’affichent plus en différé et n’interrompent plus les autres notifications.
+
 Changelog 0.13.2.0:
+- Les véhicules d’autres mods peuvent désormais servir d’atelier mobile et recevoir ou distribuer des fluides d’entretien.
 - Ajout de l’atelier mobile IVECO Daily 4x4 avec un équipement complet d’entretien et des couleurs personnalisables pour ses modules. Prix de base : 124 900.
 - Ajout d’un menu dédié au réapprovisionnement de l’IVECO et de la station de service portable chez le concessionnaire ou à l’atelier de la ferme : une troisième méthode pour refaire les stocks.
 - Tous les modèles du mod ont bénéficié d’une nouvelle optimisation et de modifications visuelles pour plus de réalisme.
@@ -1134,6 +1155,8 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <specialization name="adsMobileCharger" className="ADS_MobileCharger" filename="scripts/items/ADS_MobileCharger.lua"/>
         <specialization name="adsTractorJack" className="ADS_TractorJack" filename="scripts/items/ADS_TractorJack.lua"/>
         <specialization name="adsDailyShutters" className="ADS_DailyShutters" filename="scripts/items/ADS_DailyShutters.lua"/>
+        <specialization name="adsMobileServiceWorkshop" className="ADS_MobileServiceWorkshop" filename="scripts/items/ADS_FieldServiceSkid.lua"/>
+        <specialization name="adsServiceFluids" className="ADS_ServiceFluids" filename="scripts/items/ADS_FieldServiceSkid.lua"/>
         <specialization name="adsFieldServiceSkid" className="ADS_FieldServiceSkid" filename="scripts/items/ADS_FieldServiceSkid.lua"/>
         <specialization name="adsTriWallPallet" className="ADS_TriWallPallet" filename="scripts/items/ADS_TriWallPallet.lua"/>
     </specializations>
@@ -1142,12 +1165,16 @@ Versions antérieures 0.8.4.5-0.8.5.3:
             <specialization name="adsDailyShutters"/>
             <!-- The car parent already provides handToolHolders. -->
             <specialization name="adsFieldServiceSkid"/>
+            <specialization name="adsMobileServiceWorkshop"/>
             <specialization name="adsServiceMaterial"/>
+            <specialization name="adsServiceFluids"/>
         </type>
         <type name="adsFieldServiceSkid" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="handToolHolders"/>
             <specialization name="adsFieldServiceSkid"/>
+            <specialization name="adsMobileServiceWorkshop"/>
             <specialization name="adsServiceMaterial"/>
+            <specialization name="adsServiceFluids"/>
         </type>
         <!-- Parts storage pallet with a compartment on each side. -->
         <type name="adsTriWallPallet" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">

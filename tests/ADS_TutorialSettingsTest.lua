@@ -229,6 +229,8 @@ equal(files[localPath][root .. ".mode"], false, "welcome disable persisted")
 ADS_Config.setTutorialMode(true)
 for key in pairs(ADS_Config.TUTORIAL.MESSAGES) do ADS_Config.TUTORIAL.MESSAGES[key] = true end
 ADS_Config.TUTORIAL.MESSAGES.PART_TIERS = false
+equal(ADS_Tutorial:showByTheWayTip(), false, "direct tip cannot bypass startup delay")
+ADS_Tutorial.messageDowntime = 0
 equal(ADS_Tutorial:showByTheWayTip(), true, "show sole unlearned general tip")
 equal(value("PART_TIERS"), true, "general tip persisted on display")
 local shownWrites = writes

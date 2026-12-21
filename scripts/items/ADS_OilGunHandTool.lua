@@ -832,7 +832,7 @@ function M:onDraw()
     end
     if liters < 0.01 then
         if cart == nil then
-            local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
+            local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(source)
             g_currentMission:addExtraPrintText(g_i18n:getText(isSkid and "ads_skid_gun_tank_empty" or "ads_oil_gun_no_barrel"))
         end
         return

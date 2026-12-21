@@ -31,7 +31,7 @@
 -- Parked frames have no active factors and leave newly queued events untouched.
 -- Overload and cranking durations recover with the full passive time step.
 -- Operating exposure timers are vehicle diagnostics, independent of personal
--- tutorial history. Engagement sequences are transient observations; readers
+-- tutorial history. Shock times and sequences are transient observations; readers
 -- never clear the authoritative event or another reader's observation.
 -- Native AI, Courseplay and AutoDrive skip player-controlled PTO angle,
 -- engagement shock, stationary steering and repeated-cranking penalties.
@@ -2618,7 +2618,7 @@ local function queuePtoEngagement(vehicle, runtime, rpmRatio, intensity, now)
         and runtime.lastPtoEngagement.sequence, 0, 0)
     if intensity > 0 then sequence = sequence + 1 end
     -- Nested diagnostics stay out of the numeric runtime save map and streams.
-    runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity, sequence = sequence}
+    runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity, sequence = sequence, time = now}
     M.recordEvent(vehicle, "ptoEngagementShock", 1)
     if intensity > 0 then
         recordEventDisplayPeak(runtime, "ptoEngagementShock", intensity, now)
@@ -2708,6 +2708,7 @@ function M.recordImplementEntryShock(vehicle, entrySpeedKmh, rawSpeedLimitKmh, n
     end
     -- Nested diagnostics stay out of the numeric runtime save map and streams.
     runtime.lastEntryShock = {
+        time = now or getSimulationTime(),
         speedKmh = resolvedEntrySpeed,
         refSpeedKmh = refSpeed,
         speedRatio = speedRatio,
@@ -2766,6 +2767,7 @@ function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
     end
     -- Nested diagnostics stay out of the numeric runtime save map and streams.
     runtime.lastStoneImpact = {
+        time = now or getSimulationTime(),
         level = level,
         speedKmh = resolvedSpeed,
         fullSpeedKmh = fullSpeed,

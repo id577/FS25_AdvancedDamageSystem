@@ -61,6 +61,7 @@
         </states>
         <realLights>
             <low>
+                <reverseLight node="reverseLightBasic" hasShadows="false"/>
                 <light node="dailyFrontLightLeftBasic" lightTypes="0" hasShadows="false" excludedLightTypes="3"/>
                 <light node="dailyFrontLightRightBasic" lightTypes="0" hasShadows="false" excludedLightTypes="3"/>
                 <light node="dailyHighBeamLeftBasic" lightTypes="3" hasShadows="false"/>
@@ -88,10 +89,16 @@
             <defaultLight node="roofClearance" lightTypes="0 1 3" intensity="4.5" uvSlotIndex="2"/>
             <defaultLight node="markers" lightTypes="0 1 3" intensity="3.2"/>
             <defaultLight node="tagLights" lightTypes="0 1 3" intensity="2.4"/>
+            <!-- All driving light states include type 0. FS25 merges the brake input on this same mesh. -->
+            <defaultLight node="rearBrakes" lightTypes="0" intensity="6"/>
         </defaultLights>
         <brakeLights>
-            <brakeLight node="rearBrakes" toggleVisibility="true"/>
+            <brakeLight node="rearBrakes" intensity="6"/>
         </brakeLights>
+        <reverseLights>
+            <reverseLight node="reverseLeft" intensity="12"/>
+            <reverseLight node="reverseRight" intensity="12"/>
+        </reverseLights>
         <turnLights>
             <turnLightLeft node="frontSignalLeft" intensity="14" uvSlotIndex="2"/>
             <turnLightLeft node="mirrorSignalLeft" intensity="12" uvSlotIndex="2"/>
@@ -230,7 +237,7 @@
                      Group ratios are the reciprocals of the transfer case reductions. -->
                 <transmission autoGearChangeTime="0.3" gearChangeTime="0.24" name="$l10n_info_transmission_automatic" startGearThreshold="0.3" axleRatio="11.843472">
                     <directionChange useGear="true"/>
-                    <manualShift gears="false" groups="true"/>
+                    <manualShift gears="true" groups="true"/>
                     <groups type="DEFAULT" changeTime="0.5">
                         <group ratio="0.465116" name="L"/>
                         <group ratio="1.111111" name="H" isDefault="true"/>
@@ -643,6 +650,9 @@
         <i3dMapping id="brakeLightLeft" node="0&gt;2|1"/>
         <i3dMapping id="brakeLightRight" node="0&gt;2|2"/>
         <i3dMapping id="reverseLight" node="0&gt;2|0"/>
+        <i3dMapping id="reverseLightBasic" node="0&gt;2|11"/>
+        <i3dMapping id="reverseLeft" node="0&gt;6|76"/>
+        <i3dMapping id="reverseRight" node="0&gt;6|77"/>
         <i3dMapping id="taskStrip" node="0&gt;6|70"/>
         <i3dMapping id="taskFront" node="0&gt;6|69"/>
         <i3dMapping id="rearBrakes" node="0&gt;6|57"/>
