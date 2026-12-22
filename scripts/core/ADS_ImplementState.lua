@@ -17,8 +17,11 @@
 -- Marker contact cannot engage the seed bar. Its ground-driven meter may rotate dry,
 -- while powered meters and distribution require the native seed supply or AI purchases.
 -- Mechanical meter drive activity is shared by chain grease loss and component wear.
+-- Uncatalogued grain headers can identify drapers by the reel and paired feed belts.
 -- Header activity separates native drive rotation from confirmed crop processing.
 -- Trailer transport is a frame load, with no harvesting or hydraulic demand.
+-- A dynamic mount supplies transport speed and a vibration source only.
+-- The trailer and its tractor never enter the header's working hitch context.
 -- Tractor front loaders are identified by their own couplings and driven tools.
 -- Their component state belongs to the loader, independently of its carrier.
 -- Their driven tools also supply the grease activity and boom pivot position.
@@ -349,6 +352,7 @@ function M.resetOperatingState(spec)
     end
 
     spec.lastHydraulicMotionTime = nil
+    spec.headerTransportRoot = nil
     spec.headerLastHarvestTime, spec.headerLastHarvestLoad = nil, nil
     spec.lastHydraulicMotionSource = nil
     spec.lastHeadingYaw = nil
@@ -883,10 +887,13 @@ local function detectHeaderKind(vehicle, cutter, jointType)
     if cutter.fillTypeConverter ~= nil then return "pickup", false end
 
     local hasBelt, hasReel = false, false
+    local hasCenterBelt, hasMainOrSideBelt = false, false
     for id in pairs(vehicle.i3dMappings or {}) do
         local name = tostring(id):lower()
         hasBelt = hasBelt or name:find("draper", 1, true) ~= nil or name:find("conveyorbelt", 1, true) ~= nil
         hasReel = hasReel or name:find("reel", 1, true) ~= nil
+        hasCenterBelt = hasCenterBelt or name == "beltcenter"
+        hasMainOrSideBelt = hasMainOrSideBelt or name == "beltmain" or name == "beltsides"
     end
 
     local categories = vehicle.xmlFile ~= nil and vehicle.xmlFile.getValue ~= nil
@@ -895,8 +902,11 @@ local function detectHeaderKind(vehicle, cutter, jointType)
     if forage and categories:find("directcutter", 1, true) ~= nil then return "disc", false end
     if forage and categories:find("maizecutter", 1, true) ~= nil then return "rotary", false end
     if not forage and categories:find("maizeheader", 1, true) ~= nil then return "corn", false end
-    if not forage and (categories:find("grainheader", 1, true) ~= nil or hasReel) then
-        return hasBelt and "draper" or "auger", hasReel
+    local grain = categories:find("grainheader", 1, true) ~= nil
+    if not forage and (grain or hasReel) then
+        -- A single belt may just transmit power on an auger header.
+        local pairedBelts = grain and hasReel and hasCenterBelt and hasMainOrSideBelt
+        return (hasBelt or pairedBelts) and "draper" or "auger", hasReel
     end
 
     local fruits = cutter.fruitTypeIndices or {}
@@ -1534,6 +1544,19 @@ local function detectHydraulicMotion(vehicle, spec, now)
     return false, nil
 end
 
+-- FS25 leaves a dynamically carried header as its own root vehicle. Confirm
+-- both sides of the mount, excluding objects merely inside the trigger.
+local function getHeaderTransportTrailer(vehicle)
+    if vehicle.getDynamicMountObject == nil then return nil end
+    local trailer = vehicle:getDynamicMountObject()
+    if trailer == nil or trailer == vehicle or trailer.isDeleted or trailer.isDeleting then return nil end
+    local mount = trailer.spec_dynamicMountAttacher
+    if mount and mount.dynamicMountedObjects and mount.dynamicMountedObjects[vehicle] then
+        return trailer
+    end
+    return nil
+end
+
 local function getHeaderActivity(vehicle, spec, now)
     local combine = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
     local drive = combine ~= nil and vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true
@@ -1554,14 +1577,27 @@ function M.getHeaderActivity(vehicle)
     if spec == nil or spec.implementCapabilities == nil or spec.implementCapabilities.header == nil then
         return false, 0, 0
     end
+    if (vehicle.getAttacherVehicle == nil or vehicle:getAttacherVehicle() == nil)
+        and getHeaderTransportTrailer(vehicle) ~= nil then return false, 0, 0 end
     return getHeaderActivity(vehicle, spec, M.getSimulationTime())
 end
 
-local function updateHeaderOperatingState(vehicle, spec, now, isAttached, speedKmh)
+local function updateHeaderOperatingState(vehicle, spec, now, isAttached)
     local state = spec.operatingState
+    local trailer = not isAttached and getHeaderTransportTrailer(vehicle) or nil
+    local speedKmh = getImplementSpeedKmh(trailer or vehicle, isAttached or trailer ~= nil)
     local moving = speedKmh > getMovingSpeedThreshold()
-    local drive, load, hydraulicMotion = getHeaderActivity(vehicle, spec, now)
-    local transporting = isAttached and moving and load == 0
+    local drive, load, hydraulicMotion = false, 0, 0
+    spec.headerTransportRoot = nil
+    if trailer == nil then
+        drive, load, hydraulicMotion = getHeaderActivity(vehicle, spec, now)
+    elseif moving and trailer.getRootVehicle ~= nil then
+        local root = trailer:getRootVehicle()
+        if root and root ~= vehicle and root.spec_motorized and not root.isDeleted and not root.isDeleting then
+            spec.headerTransportRoot = root
+        end
+    end
+    local transporting = (isAttached or trailer ~= nil) and moving and load == 0
     local active = transporting or drive or hydraulicMotion > 0
     local rawLimit = vehicle.getRawSpeedLimit ~= nil and vehicle:getRawSpeedLimit() or vehicle.speedLimit
     rawLimit = math.max(sanitizeFiniteNumber(rawLimit, 0), 0)
@@ -1923,11 +1959,11 @@ function M.updateOperatingState(vehicle, now, sampleDt)
 
     now = now or M.getSimulationTime()
     local isAttached = spec.hitchContext ~= nil and spec.hitchContext.isAttached == true
-    local speedKmh = getImplementSpeedKmh(vehicle, isAttached)
     if spec.implementCapabilities ~= nil and spec.implementCapabilities.header ~= nil then
-        updateHeaderOperatingState(vehicle, spec, now, isAttached, speedKmh)
+        updateHeaderOperatingState(vehicle, spec, now, isAttached)
         return
     end
+    local speedKmh = getImplementSpeedKmh(vehicle, isAttached)
     local isMoving = speedKmh > getMovingSpeedThreshold()
     local state = spec.operatingState
     local seeding = spec.implementCapabilities and spec.implementCapabilities.seeding

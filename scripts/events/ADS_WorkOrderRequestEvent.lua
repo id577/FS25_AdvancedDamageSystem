@@ -1,3 +1,5 @@
+-- Orders keep the carrier as the network object. Shared procedures qualify
+-- their target with the implement's synchronized server ID in the same string.
 ADS_WorkOrderRequestEvent = {}
 local ADS_WorkOrderRequestEvent_mt = Class(ADS_WorkOrderRequestEvent, Event)
 
@@ -7,12 +9,6 @@ InitEventClass(ADS_WorkOrderRequestEvent, "ADS_WorkOrderRequestEvent")
 -- picked by a client travels as a network object ID, since Vehicle.uniqueId
 -- is local. The server resolves it to its persistent box ID before quoting.
 local PART_BOX_OBJECT_PREFIX = "object:"
-local LOADER_LUBRICATION_TARGET = "implementJointLubrication"
-
-local function canQualifyTarget(procedureType, targetId)
-    return targetId == LOADER_LUBRICATION_TARGET or procedureType == "repairComponent"
-        or procedureType == "replaceComponent" or procedureType == "inspection"
-end
 
 ADS_WorkOrderResultEvent = {}
 local ADS_WorkOrderResultEvent_mt = Class(ADS_WorkOrderResultEvent, Event)
@@ -106,12 +102,17 @@ function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
     streamWriteUInt16(streamId, math.min(#self.descriptors, 128))
     for index = 1, math.min(#self.descriptors, 128) do
         local descriptor = self.descriptors[index]
-        streamWriteString(streamId, descriptor.type or "")
-        -- The synchronized loader ID qualifies the target in the existing string field.
+        local procedureType = descriptor.type or ""
         local targetId = descriptor.targetId or ""
-        if descriptor.attachmentId ~= nil and canQualifyTarget(descriptor.type, targetId) then
-            targetId = targetId .. "@" .. descriptor.attachmentId
+        if descriptor.attachmentId ~= nil then
+            if ADS_Maintenance.ATTACHMENT_TARGET_KINDS[procedureType] ~= nil then
+                targetId = targetId .. "@" .. descriptor.attachmentId
+            else
+                -- Reject the entire draft instead of silently ordering carrier work.
+                procedureType = ""
+            end
         end
+        streamWriteString(streamId, procedureType)
         streamWriteString(streamId, targetId)
         streamWriteString(streamId, descriptor.partType or "")
         streamWriteString(streamId, descriptor.consumableQuality or "")
@@ -141,6 +142,7 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
     self.resetServiceInterval = streamReadBool(streamId)
     self.descriptors = {}
     self.hasMissingPartBox = false
+    self.hasInvalidAttachment = false
     local count = math.min(streamReadUInt16(streamId), 128)
     for _ = 1, count do
         local descriptor = {
@@ -151,10 +153,16 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
             inspectionLevel = streamReadUInt8(streamId),
             partBoxId = streamReadString(streamId)
         }
-        local targetId, attachmentId = string.match(descriptor.targetId, "^([^@]*)@(.+)$")
-        if attachmentId ~= nil and canQualifyTarget(descriptor.type, targetId) then
-            descriptor.targetId = targetId
-            descriptor.attachmentId = attachmentId
+        -- Leave custom operation IDs intact. An empty suffix must not bind
+        -- an inspection to whichever implement is attached at receipt time.
+        local targetId, attachmentId = string.match(descriptor.targetId, "^([^@]*)@(.*)$")
+        if attachmentId ~= nil and ADS_Maintenance.ATTACHMENT_TARGET_KINDS[descriptor.type] ~= nil then
+            if attachmentId == "" then
+                self.hasInvalidAttachment = true
+            else
+                descriptor.targetId = targetId
+                descriptor.attachmentId = attachmentId
+            end
         end
         if descriptor.partType == "" then
             descriptor.partType = nil
@@ -227,6 +235,9 @@ function ADS_WorkOrderRequestEvent:submit(connection, farmId)
     end
     if self.hasMissingPartBox then
         return false, "playerPartRequired"
+    end
+    if self.hasInvalidAttachment then
+        return false, "actionNotFound"
     end
     return self.vehicle:submitWorkOrder(
         workshopType,

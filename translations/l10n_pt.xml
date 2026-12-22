@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Levantamento na loja"/>
         <text name="ads_parts_delivery_vehicle" text="No veículo: %s"/>
         <text name="ads_parts_delivery_workshop" text="Oficina: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Levantamento na loja (embalado)"/>
+        <text name="ads_parts_packaging" text="Embalagem"/>
         <text name="ads_parts_delivery_workshop_default" text="Oficina"/>
-        <text name="ads_parts_delivery_limit" text="Uma entrega leva no máximo %d peças: remova algumas ou escolha o levantamento."/>
+        <text name="ads_parts_delivery_limit" text="Máximo de %d peças soltas. Ativa a embalagem para remover este limite."/>
         <text name="ads_parts_delivery_fee" text="Entrega"/>
         <text name="ads_parts_section_options" text="Opções"/>
         <text name="ads_parts_delivery_hint_store" text="As peças aguardam no ponto de entrega da loja."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Um estafeta leva as peças ao veículo, no máximo %d."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Um estafeta leva as peças à oficina, no máximo %d."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Máximo de %d peças soltas. Ativa a embalagem para remover este limite."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Máximo de %d peças soltas. Ativa a embalagem para remover este limite."/>
         <text name="ads_parts_delivered_vehicle" text="%d peças foram entregues no veículo."/>
         <text name="ads_parts_delivered_workshop" text="%d peças foram entregues na oficina &quot;%s&quot;."/>
         <text name="ads_parts_delivered_packaged" text="%d peças aguardam no ponto de entrega da loja, embaladas numa palete."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d peças aguardam no ponto de entrega da loja: %d embaladas em paletes, %d sem embalagem. A taxa de embalagem de %s das paletes não fornecidas foi reembolsada."/>
         <text name="ads_parts_delivered_packaged_failed" text="Não foi possível entregar %d de %d peças e foram reembolsados %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Este local de entrega não está disponível."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="Uma entrega leva no máximo %d peças."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Máximo de %d peças soltas. Ativa a embalagem para remover este limite."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Não há espaço livre no local de entrega. Liberte a área ou escolha o levantamento na loja."/>
         <text name="ads_parts_error_storeNoSpace" text="Não há espaço livre no ponto de entrega da loja. Liberte espaço, reduza a encomenda ou escolha a entrega."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="Não há espaço livre no ponto de entrega da loja para as paletes. Liberte espaço ou escolha outra opção de entrega."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Pré-aquecer motor diesel"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Ativar velas de incandescência"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Pré-aquecer o ar de admissão"/>
+        <text name="ads_preheat_not_equipped" text="Este veículo não tem sistema de pré-aquecimento do motor."/>
         <text name="ads_glow_plug_temperature" text="O pré-aquecimento só é necessário quando a temperatura do motor é inferior a %d °C."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="PRONTO"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Registo de manutenção"/>
         <text name="ads_ingame_menu_row_exclude" text="Excluir do ADS"/>
         <text name="ads_ingame_menu_row_include" text="Incluir no ADS"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="Excluir %s do ADS? O ADS deixará de simular o desgaste e o estado. Pode voltar a incluí-lo em Outros veículos."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Excluir %s do ADS? O ADS deixará de simular o desgaste e o estado. Os cabos de arranque e os carregadores ligados serão desligados. Pode voltar a incluí-lo em Outros veículos."/>
         <text name="ads_ingame_menu_empty_active" text="Não há veículos ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Não há veículos em serviço"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Velocidade de Consumo da Massa Lubrificante"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Ajusta o consumo de massa lubrificante nos quatro pontos com o motor ligado. A 200%, a massa dura metade do tempo; a 50%, o dobro. Com o motor desligado, a perda de massa segue o calendário do jogo."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Regula o consumo de graxa com o motor ligado. A 200%, a graxa dura metade do tempo. A 50%, dura o dobro. Com o motor desligado, a graxa envelhece conforme o calendário do jogo."/>
         <text name="ads_fieldInspectionDuration_label" text="Tempo por ponto de inspeção"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Tempo para verificar cada ponto na inspeção antes do turno. A duração da inspeção automática depende do número de pontos ainda por verificar."/>
         <text name="ads_fieldInspectionDuration_instant" text="Instantâneo"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Ajusta a capacidade máxima utilizável da bateria. Valores próximos de 150 Ah são mais realistas, mas nesse nível quase não encontrará problemas de descarga da bateria."/>
         <text name="ads_alternatorMaxOutput_label" text="Corrente Máxima do Alternador"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Define a corrente máxima de saída do alternador. Valores mais altos permitem que o alternador recarregue a bateria mais depressa."/>
-        <text name="ads_idleCurrent_label" text="Corrente em Repouso"/>
-        <text name="ads_idleCurrent_tooltip" text="Define a corrente de descarga da bateria com o motor desligado. Por exemplo, com 0,5 A, uma bateria de 15 Ah demoraria cerca de 30 horas reais a descarregar totalmente, antes de considerar os efeitos da temperatura."/>
+        <text name="ads_storageDischarge_label" text="Descarga da bateria em repouso"/>
+        <text name="ads_storageDischarge_tooltip" text="Com o motor desligado e durante o armazenamento, a autodescarga depende da temperatura do ar. Com a ignição desligada, o consumo em repouso depende do equipamento. A 0%, só os dispositivos ligados consomem energia."/>
         <text name="ads_thermalSensitivity_tooltip" text="Ajusta o comportamento do modelo térmico. Configurações mais altas tornam o motor e a transmissão mais sensíveis à carga, temperatura ambiente e entupimento do radiador, gerando assim mais calor nas mesmas condições."/>
         <text name="ads_temperatureChangeSpeed_label" text="Velocidade do Modelo Térmico"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Define a rapidez com que as temperaturas do motor e da transmissão mudam. Valores mais baixos abrandam o aquecimento e o arrefecimento; valores mais altos aceleram ambos. O valor predefinido é 1.4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Filtro hidráulico"/>
         <text name="ads_ws_consumable_air_filter" text="Filtro de ar"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtro de combustível"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Acionamento de trabalho"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Lubrificação do acionamento de trabalho"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Unidade de processamento da colheita"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Lubrificação da unidade de processamento"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Mecanismo de descarga"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Lubrificação do mecanismo de descarga"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Acionamento de trabalho"/>
+        <text name="ads_grease_activity_harvestDrive" text="Lubrificação em curso — Acionamento de trabalho"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="A graxa protege os rolamentos dos veios e os apoios do acionamento. Com o acionamento ligado, há consumo mesmo nas manobras na cabeceira. A carga aumenta o consumo. Use [g=PREMIUM]Graxa para rolamentos[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Unidade de debulha e separação"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Lubrificação em curso — Unidade de debulha e separação"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="A graxa protege os rolamentos do tambor ou do rotor e os mecanismos de separação. Quanto mais produto passar pela máquina, mais frequente deve ser a lubrificação. Use [g=PREMIUM]Graxa para rolamentos[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Sem-fim de descarga"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Lubrificação em curso — Sem-fim de descarga"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="A graxa protege os rolamentos do sem-fim e a articulação do tubo. O sem-fim consome graxa enquanto roda, sobretudo sob carga. Dobrar e desdobrar o tubo também consome graxa. Use [g=LIZARD]Graxa universal[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Unidade de corte de forragem"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Lubrificação em curso — Unidade de corte de forragem"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="A graxa protege os rolamentos do tambor de corte e dos rolos de alimentação. O tambor consome graxa mesmo a trabalhar em vazio. A passagem do produto aumenta o consumo. Use [g=PREMIUM]Graxa para rolamentos[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Unidade de expulsão de forragem"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Lubrificação em curso — Unidade de expulsão de forragem"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="A graxa protege os rolamentos do acelerador de descarga e as articulações do tubo. O acelerador funciona com o acionamento principal, mesmo sem reboque. A rotação do tubo também consome graxa. Use [g=PREMIUM]Graxa para rolamentos[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Transportador de descarga"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Lubrificação em curso — Transportador de descarga"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="A graxa protege os rolamentos do transportador. O transportador do depósito consome graxa sobretudo durante a descarga. Se alimentar diretamente o reboque, consome graxa ao longo de toda a colheita. Use [g=LIZARD]Graxa universal[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Unidade de limpeza de raízes e tubérculos"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Lubrificação em curso — Unidade de limpeza de raízes e tubérculos"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="A graxa protege os rolamentos dos mecanismos de limpeza. Inspecione-os com mais frequência quando passar muito produto ou ao trabalhar em solo húmido. Use [g=LIZARD]Graxa universal[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Unidade de colheita e limpeza de hortaliças"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Lubrificação em curso — Unidade de colheita e limpeza de hortaliças"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="A graxa protege as peças móveis dos mecanismos de colheita e limpeza. A passagem de grandes quantidades de produto e o tempo húmido aumentam o consumo. Use [g=LIZARD]Graxa universal[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Unidade de corte e picagem de cana-de-açúcar"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Lubrificação em curso — Unidade de corte e picagem de cana-de-açúcar"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="A graxa protege os rolamentos dos mecanismos de corte e de picagem. A alimentação contínua de cana e a humidade do produto aumentam o consumo. Use [g=PREMIUM]Graxa para rolamentos[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Unidade de agitação"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Lubrificação em curso — Unidade de agitação"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="A graxa protege as articulações do agitador. Estas movem-se a cada ciclo, mesmo entre plantas. A chuva remove mais depressa a graxa das articulações expostas. Use [g=ORIGINAL]Graxa de alta carga (MoS2)[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Unidade de colheita de algodão"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Lubrificação em curso — Unidade de colheita de algodão"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="A graxa protege os rolamentos e os acionamentos das unidades de colheita. Os mecanismos consomem graxa enquanto rodam e gastam mais à medida que o algodão entra na máquina. Use [g=PREMIUM]Graxa para rolamentos[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Mecanismo de basculamento do depósito"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Lubrificação em curso — Mecanismo de basculamento do depósito"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="A graxa protege as articulações do depósito quando este sobe e desce. Quanto maior for a carga, mais graxa se consome ao elevar o depósito. Use [g=ORIGINAL]Graxa de alta carga (MoS2)[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Unidade de formação e descarga de módulos"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Lubrificação em curso — Unidade de formação e descarga de módulos"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="A graxa protege as articulações do sistema de formação e descarga de módulos. A compactação do algodão e a ejeção de um módulo pronto aumentam o consumo. Use [g=ORIGINAL]Graxa de alta carga (MoS2)[/g].&#10;Abaixo de 50% de graxa, o componente desgasta-se mais depressa."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Lubrificação do conjunto de trabalho"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Lubrificação do eixo e da direção"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Lubrificação do carregador"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Lubrificação do engate e do cardan da TDF"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Lubrificação do engate traseiro"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Lubrificação do cardan da TDF"/>
         <text name="ads_ws_consumable_battery" text="Bateria"/>
         <text name="ads_ws_work_status_active" text="Trabalho em curso..."/>
         <text name="ads_ws_work_status_current_operation" text="Operação atual: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="principalmente com a tomada de força em funcionamento. O desgaste continua mais lentamente com a tomada desligada e o motor a funcionar."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Continua a haver um ligeiro desgaste em estacionamento ao ar livre, mesmo com o motor desligado; o armazenamento sob cobertura protege contra esse desgaste."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Não há desgaste em estacionamento com o motor desligado, mesmo ao ar livre."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="carga elevada na tomada de força, ligação a alta rotação, ângulo grande do cardan, vibrações fortes, lubrificação insuficiente das articulações do engate e do cardan e óleo da transmissão insuficiente ou degradado."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="carga elevada na tomada de força, ligação a alta rotação, ângulo grande do cardan, vibrações fortes, lubrificação insuficiente das articulações do cardan e óleo da transmissão insuficiente ou degradado."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="um desgaste elevado piora a transmissão de binário à alfaia."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="as desligagens tornam-se mais frequentes e a alfaia trabalha de forma pouco fiável. Uma avaria total para a tomada de força e impede usar a alfaia através dela."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="lubrifique a tempo as articulações do engate e do cardan, evite ângulos grandes em funcionamento e a ligação a alta rotação. Uma inspeção pode revelar estrias ou proteção danificadas. O veio avariado pode ser reparado ou substituído."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="lubrifique a tempo as articulações do cardan, evite ângulos grandes em funcionamento e a ligação a alta rotação. Uma inspeção pode revelar estrias ou proteção danificadas. O veio avariado pode ser reparado ou substituído."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Abrandam e param o veículo, transformando a energia do movimento em calor."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="Com as definições atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A duração real depende da fiabilidade do veículo, classe da peça e condições de utilização."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="principalmente durante a travagem. Em andamento sem travar ou parado com o motor a funcionar, o desgaste continua [b]muito mais lentamente[/b]."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Unidade de trabalho"/>
         <text name="ads_inspection_lubrication_chassis" text="Eixo e direção"/>
         <text name="ads_inspection_lubrication_loader" text="Carregador"/>
-        <text name="ads_inspection_lubrication_hitch" text="Engate"/>
+        <text name="ads_inspection_lubrication_hitch" text="Engate traseiro de três pontos"/>
+        <text name="ads_inspection_lubrication_pto" text="Cardan da TDF"/>
         <text name="ads_inspection_status_clean" text="Limpo"/>
         <text name="ads_inspection_tip_title_info" text="Função"/>
         <text name="ads_inspection_tip_title_states" text="Estado do fluido"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Protege rolamentos, correntes e peças móveis do conjunto de trabalho. Consome-se durante o uso; carga e humidade aceleram o consumo.&#10;Recomenda-se [g=PREMIUM]massa para rolamentos[/g] em mecanismos rápidos. A [g=LIZARD]universal[/g] exige manutenção mais frequente; a de [g=ORIGINAL]cargas pesadas[/g] consome-se ainda mais aqui."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protege pivôs e articulações do eixo dianteiro e da direção. No campo consome-se mais depressa; a água arrasta-a.&#10;Recomenda-se [g=ORIGINAL]massa para cargas pesadas com MoS2[/g]. A [g=LIZARD]universal[/g] consome-se mais no campo; a de [g=PREMIUM]rolamentos[/g] é menos adequada a estas cargas e exige ainda mais reposições."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protege pinos e casquilhos do braço e equipamento. Movimentos, cargas pesadas e chuva aceleram o consumo.&#10;Recomenda-se [g=ORIGINAL]massa para cargas pesadas com MoS2[/g]. A [g=LIZARD]universal[/g] exige mais reposições; a de [g=PREMIUM]rolamentos[/g] consome-se mais sob carga e é menos adequada a estas articulações."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Protege articulações do engate e cardan. Elevação, carga e rotação aumentam o consumo; a chuva acelera a lavagem.&#10;Recomenda-se [g=LIZARD]massa universal[/g] como escolha equilibrada. A de [g=ORIGINAL]cargas pesadas[/g] dura mais no engate carregado, mas consome-se mais com o cardan a rodar. A de [g=PREMIUM]rolamentos[/g] serve para o cardan, mas consome-se mais nas articulações carregadas do engate."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="A massa lubrificante é consumida mais depressa ao levantar, transportar ou trabalhar com uma alfaia montada atrás. A chuva acelera a lavagem. A falta de massa acelera o desgaste do engate traseiro.&#10;A [g=ORIGINAL]massa para cargas pesadas[/g] dura mais. A [g=LIZARD]massa universal[/g] também serve. A [g=PREMIUM]massa para rolamentos[/g] consome-se mais depressa."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="O ponto de lubrificação fica na traseira do trator e serve as duas tomadas de força. A massa é consumida quando o cardan dianteiro ou traseiro ligado roda, mais depressa sob carga e com ângulos elevados. A falta de massa acelera o desgaste do cardan.&#10;A [g=PREMIUM]massa para rolamentos[/g] dura mais. A [g=LIZARD]massa universal[/g] também serve. A [g=ORIGINAL]massa para cargas pesadas[/g] consome-se mais depressa."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Inspeção exterior dos componentes"/>
@@ -2099,7 +2148,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Patinagem das rodas"/>
         <text name="ads_tutorial_wheel_slip_message" text="Parece que as suas rodas estão a patinar bastante. Talvez até esteja atolado agora e sem muita paciência para conselhos, mas lembre-se disto: a patinagem das rodas é um dos fatores mais destrutivos para a transmissão e vai aproximar bastante a sua próxima visita à oficina."/>
         <text name="ads_tutorial_battery_low_title" text="Bateria fraca"/>
-        <text name="ads_tutorial_battery_low_message" text="A tensão no motor de arranque pode ser insuficiente para ligar o motor. Isto pode ser causado por um longo período parada, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Arrancador auxiliar ou substitua a bateria.&#10;&#10;Se a máquina ficar parada por muito tempo, desligue os terminais no submenu radial de configuração do veículo para evitar que a bateria descarregue. Volte a ligá-los antes de arrancar."/>
+        <text name="ads_tutorial_battery_low_message" text="A tensão no motor de arranque pode ser insuficiente para ligar o motor. Isto pode ser causado por um longo período parada, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Arrancador auxiliar ou substitua a bateria.&#10;&#10;Se a máquina ficar parada por muito tempo, desligue os terminais no submenu radial de configuração do veículo para interromper o consumo de corrente do veículo. A bateria continuará a descarregar-se lentamente por si própria. Volte a ligar os terminais antes de arrancar."/>
         <text name="ads_tutorial_throttle_control_title" text="Controlo do acelerador"/>
         <text name="ads_tutorial_throttle_control_message" text="Limite o curso do acelerador para reduzir a carga do motor ao acelerar.&#10;&#10;Por predefinição, mantenha Alt esquerdo premido e rode a roda do rato para ajustar o limite com o veículo parado ou em andamento.&#10;&#10;O limite aplica-se ao pedal e ao controlo de velocidade. É guardado por veículo e aparece junto à carga do motor.&#10;&#10;A 0% o acelerador fica bloqueado. Defina 100% para remover o limite.&#10;&#10;Na condução manual, mantenha Ctrl premido ao acelerar para obter temporariamente a aceleração máxima."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Curvas com alfaia descida"/>
@@ -2181,7 +2230,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Proteção frontal"/>
+        <text name="ads_daily_guard_paint" text="Cor da proteção frontal"/>
+        <text name="ads_daily_guard_lights" text="Luzes da proteção frontal"/>
+        <text name="ads_daily_guard_lights_none" text="Sem luzes adicionais"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Iluminação no tejadilho"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Pala de sol"/>
+        <text name="ads_daily_visor_none" text="Sem pala"/>
+        <text name="ads_daily_visor_smoked" text="Acrílico fumado"/>
+        <text name="ads_daily_grille" text="Grelha do radiador"/>
+        <text name="ads_daily_emblem" text="Emblema IVECO"/>
+        <text name="ads_daily_finish_chrome" text="Cromado"/>
+        <text name="ads_daily_finish_black" text="Preto"/>
+        <text name="ads_daily_guard_none" text="Sem proteção"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="Todo-o-terreno (A/T)"/>
+        <text name="ads_daily_tire_road" text="Estrada (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Lama (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2394,21 +2469,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Lubrificar as articulações do chassis"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Lubrificar os rolamentos dos órgãos de trabalho"/>
         <text name="ads_hint_lubricate_front_axle" text="Engraxar eixo e direção"/>
-        <text name="ads_hint_lubricate_hitch" text="Engraxar engate e cardan da TDF"/>
+        <text name="ads_hint_lubricate_hitch" text="Lubrificar o engate traseiro"/>
+        <text name="ads_hint_lubricate_pto" text="Lubrificar o cardan da TDF"/>
         <text name="ads_hint_lubricate_loader" text="Engraxar braço"/>
         <text name="ads_hint_lubricate_work_unit" text="Engraxar conjunto de trabalho"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Engraxar braço e conjunto de trabalho"/>
         <text name="ads_grease_activity_implement_joints" text="Lubrificação das articulações do chassis"/>
         <text name="ads_grease_activity_implement_bearings" text="Lubrificação dos rolamentos dos órgãos de trabalho"/>
         <text name="ads_grease_activity_front_axle" text="Engraxagem do eixo e da direção"/>
-        <text name="ads_grease_activity_hitch" text="Engraxagem do engate e do cardan da TDF"/>
+        <text name="ads_grease_activity_hitch" text="A lubrificar o engate traseiro"/>
+        <text name="ads_grease_activity_pto" text="A lubrificar o cardan da TDF"/>
         <text name="ads_grease_activity_loader" text="Engraxagem do braço"/>
         <text name="ads_grease_activity_work_unit" text="Engraxagem do conjunto de trabalho"/>
         <text name="ads_grease_activity_loader_work_unit" text="Engraxagem do braço e do conjunto de trabalho"/>
         <text name="ads_lubrication_point_implement_joints" text="Articulações do chassis"/>
         <text name="ads_lubrication_point_implement_bearings" text="Rolamentos dos órgãos de trabalho"/>
         <text name="ads_lubrication_point_front_axle" text="Eixo e direção"/>
-        <text name="ads_lubrication_point_hitch" text="Engate e cardan da TDF"/>
+        <text name="ads_lubrication_point_hitch" text="Engate traseiro de três pontos"/>
+        <text name="ads_lubrication_point_pto" text="Cardan da TDF"/>
         <text name="ads_lubrication_point_loader" text="Braço"/>
         <text name="ads_lubrication_point_work_unit" text="Conjunto de trabalho"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Braço e conjunto de trabalho"/>
@@ -2808,6 +2886,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Este melhoramento já não está planeado."/>
         <text name="ads_ws_hold_own_bay" text="À espera de um posto livre"/>
         <text name="ads_ws_hold_part_storage" text="À espera de uma peça: não está no armazém da oficina"/>
+        <text name="ads_ws_stock_waiting" text="Em espera — %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Necessário: %s · Disponível: %s · Em falta: %s"/>
         <text name="ads_ws_hold_stock_storage" text="À espera de material: insuficiente no armazém da oficina"/>
         <text name="ads_ws_hold_part_lost" text="À espera de uma peça: a caixa perdeu-se"/>
         <text name="ads_ws_badge_own_garage" text="garagem: sem pessoal"/>
@@ -3287,6 +3367,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Engate de três pontos"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Equipamento de trabalho próprio (lança)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Tamanho da bateria"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Terminal na cabina"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Compressor de bordo"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Capacidade de óleo do motor"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Capacidade de óleo da transmissão"/>
@@ -4201,6 +4282,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="A corrente de acionamento da plataforma consome graxa sempre que está em movimento, mesmo a trabalhar em vazio. A chuva aumenta o consumo.&#10;Use [g=PREMIUM]graxa para rolamentos[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="A corrente de alimentação da plataforma consome menos graxa em vazio e mais à medida que aumenta o fluxo de material colhido. A chuva aumenta o consumo.&#10;Use [g=PREMIUM]graxa para rolamentos[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

@@ -159,11 +159,306 @@ local function upvalue(fn, wanted)
     error("missing upvalue " .. wanted)
 end
 local sample = upvalue(ADS_VehicleState.updateVehicleStateSnapshot, "updateHarvestState")
+
+do
+    local oldFillTypeManager, oldFruitTypeManager, oldAttacherJoints = g_fillTypeManager, g_fruitTypeManager, AttacherJoints
+    local grainHeader, forageHeader = 101, 102
+    AttacherJoints = {JOINTTYPE_CUTTER = grainHeader, JOINTTYPE_CUTTERHARVESTER = forageHeader}
+    local names = {"WHEAT", "MAIZE", "CHAFF", "CARROT", "GREENBEAN", "MAP_CROP", "COTTON"}
+    g_fillTypeManager = {getFillTypeNameByIndex = function(_, index) return names[index] end}
+    g_fruitTypeManager = {getFruitTypeNameByIndex = function(_, index) return names[index] end}
+    local function prepare(subject)
+        AdvancedDamageSystem.initializeVehicleCapabilities(subject)
+        C.finalizeLoadedState(subject)
+        return subject.spec_AdvancedDamageSystem.adsVehicleCapabilities.harvestProfile
+    end
+    local function modMachine(category, supported, jointType, direct)
+        local subject = vehicle(category, true, true, direct)
+        subject.customEnvironment = "FS25_HarvestFixture"
+        subject.spec_turnOnVehicle = {}
+        subject.spec_attacherJoints = {attacherJoints = {{jointType = jointType}}}
+        subject.getFillUnitSupportedFillTypes = function(_, index)
+            equal(index, 1, "derive profile from the primary crop fill unit")
+            return supported
+        end
+        subject.getFillUnitFillLevel = function() error("profile must not read live hopper contents") end
+        subject.getFillUnitFillType = function() error("profile must not read the crop currently being harvested") end
+        return subject
+    end
+
+    local generic = modMachine("misc", {[6] = true})
+    local profile = prepare(generic)
+    equal(profile.id, "generic", "unknown crop and generic intake keep unconfirmed mechanisms out")
+    equal(profile.hasHarvestDrive, true, "native switched drive confirms the generic drive")
+    equal(generic.spec_AdvancedDamageSystem.adsVehicleCapabilities.hasHarvestProcessingSystem, false,
+        "generic drive does not expose a processor diagnostic")
+    equal(C.getSystemComponentCount(generic, "harvest"), 1, "generic harvester has exactly one component")
+    sample(generic)
+    equal(C.isComponentActive(generic, "harvestDrive"), true, "generic drive tracks engagement")
+    equal(generic:addBreakdown("HARVEST_PROCESSING_SYSTEM_WEAR"), false, "generic processor fault rejected")
+    equal(generic:addBreakdown("HARVEST_DRIVE_FAILURE"), true, "generic drive fault accepted")
+    generic.spec_AdvancedDamageSystem.activeBreakdowns.HARVEST_DRIVE_FAILURE.breakdownProgress = 1
+    P.invalidateResolvedEffects(generic)
+    equal(P.getCanBeTurnedOnOverwrite(generic, function() return true end), false, "generic drive failure blocks engagement")
+    equal(C.replaceComponent(generic, "harvestDrive", "OEM", {defectMultiplier = 0}), true, "generic drive uses existing workshop replacement")
+    equal(P.getCanBeTurnedOnOverwrite(generic, function() return true end), true, "replacing generic drive restores engagement")
+
+    local grain = modMachine("misc", {[1] = true, [2] = true, [6] = true}, grainHeader)
+    grain.spec_pipe = {dischargeNodeIndex = 1}
+    profile = prepare(grain)
+    equal(profile.id, "grain", "empty main grain hopper, grain coupling and linked pipe identify grain combine")
+    equal(profile.unloading, "auger", "grain pipe linked to main crop")
+    equal(C.hasComponent(grain, "threshingSeparationUnit"), true, "inferred grain processor installed")
+    equal(C.hasComponent(grain, "unloadingAuger"), true, "inferred grain auger installed")
+    grain.spec_attacherJoints.attachedImplements = {{object = {spec_cutter = {fruitTypeIndices = {3}}}}}
+    equal(prepare(grain).id, "grain", "changing a mounted header does not change construction")
+
+    local forage = modMachine("misc", {[3] = true}, forageHeader, true)
+    forage.spec_pipe = {dischargeNodeIndex = 1}
+    profile = prepare(forage)
+    equal(profile.id, "forage", "forage coupling, chopped product and direct linked discharge identify chopper")
+    equal(profile.unloading, "blower", "direct forage pipe identifies the blower")
+    equal(C.hasComponent(forage, "forageDischargeUnit"), true, "inferred chopper blower installed")
+    forage.spec_attacherJoints.attacherJoints = {}
+    forage.spec_cutter = {fruitTypeIndices = {2}, fruitTypeConverters = {[2] = {fillTypeIndex = 3}}}
+    equal(prepare(forage).id, "forage", "integrated maize-to-chaff conversion confirms forage without a detachable header")
+
+    -- A stale shop category cannot prove a drum on a direct-discharge chopper.
+    -- An unknown map product also cannot prove that the machine chops its input.
+    local mapped = modMachine("harvesters", {[6] = true}, forageHeader, true)
+    mapped.spec_pipe = {dischargeNodeIndex = 1}
+    profile = prepare(mapped)
+    equal(profile.id, "generic", "opposing hardware rules out the shop's grain profile")
+    equal(C.getSystemComponentCount(mapped, "harvest"), 1, "only the confirmed drive remains")
+    equal(C.hasComponent(mapped, "threshingSeparationUnit"), false, "no fictional drum")
+    equal(ADS_Consumables.getHarvestLubricationComponent(mapped, "harvestProcessingLubrication"), nil,
+        "no grease point for an unconfirmed processor")
+    mapped.xmlFile = {getValue = function(_, key)
+        if key == ADS_VehicleProfile.HARVEST_XML_KEY .. "#id" then return "forage" end
+    end}
+    equal(prepare(mapped).unloading, "blower", "author can identify a custom chopped product")
+
+    local rice = modMachine("riceHarvesters", {[6] = true}, forageHeader, true)
+    rice.spec_pipe = {dischargeNodeIndex = 1}
+    equal(prepare(rice).id, "generic", "rice threshing also requires compatible hardware")
+    rice.spec_dischargeable.dischargeNodes[1].fillUnitIndex = 2
+    equal(prepare(rice).id, "rice", "an auxiliary pipe alone cannot contradict the category")
+    equal(C.hasComponent(rice, "unloadingAuger"), false, "auxiliary pipe does not add a rice auger")
+
+    local stale = modMachine("harvesters", {[3] = true}, forageHeader, true)
+    stale.spec_pipe = {dischargeNodeIndex = 1}
+    equal(prepare(stale).id, "forage", "chaff and direct forage hardware override a stale grain category")
+    equal(C.hasComponent(stale, "forageChoppingUnit"), true, "confirmed processor installed")
+    equal(C.hasComponent(stale, "forageDischargeUnit"), true, "confirmed blower installed")
+    stale.spec_attacherJoints.attacherJoints = {}
+    stale.spec_cutter = {fruitTypeIndices = {2}, fruitTypeConverters = {[2] = {fillTypeIndex = 3}}}
+    equal(prepare(stale).id, "forage", "built-in conversion can also disprove the shop category")
+    stale.spec_dischargeable.dischargeNodes[1].fillUnitIndex = 2
+    equal(prepare(stale).id, "generic", "auxiliary pipe cannot confirm the opposing profile")
+
+    local reversed = modMachine("forageHarvesters", {[1] = true}, grainHeader, false)
+    reversed.spec_pipe = {dischargeNodeIndex = 1}
+    equal(prepare(reversed).id, "grain", "wheat and a grain hopper override a stale forage category")
+    equal(C.hasComponent(reversed, "unloadingAuger"), true, "only the main grain auger is installed")
+    equal(C.hasComponent(reversed, "forageChoppingUnit"), false, "no fictional chopper")
+
+    -- A baler processing a secondary product must not decide the main crop.
+    local straw = modMachine("harvesters", {[1] = true}, grainHeader)
+    straw.spec_cutter = {}
+    straw.spec_baler = {fillUnitIndex = 2, buffer = {fillUnitIndex = 3}}
+    straw.spec_pipe = {dischargeNodeIndex = 1}
+    profile = prepare(straw)
+    equal(profile.id, "grain", "secondary baler preserves the grain profile")
+    equal(profile.unloading, "auger", "secondary baler preserves the main outlet")
+    equal(C.hasComponent(straw, "threshingSeparationUnit"), true, "drum remains serviceable")
+    equal(C.hasComponent(straw, "cottonPickingUnit"), false, "no picker for a straw baler")
+    equal(ADS_Consumables.getHarvestLubricationComponent(straw, "harvestProcessingLubrication"),
+        "threshingSeparationUnit", "processor grease still belongs to the drum")
+
+    local custom = modMachine("misc", {[6] = true})
+    custom.spec_cutter = {}
+    custom.spec_baler = {fillUnitIndex = 2}
+    equal(prepare(custom).id, "generic", "secondary baler cannot identify an unknown map product")
+    equal(C.getSystemComponentCount(custom, "harvest"), 1, "only the drive is confirmed")
+    custom.spec_baler.fillUnitIndex = 1
+    equal(prepare(custom).id, "generic", "baling an unknown product alone does not establish cotton")
+
+    local picker = modMachine("misc", {[7] = true})
+    picker.spec_cutter = {}
+    picker.spec_baler = {fillUnitIndex = 1}
+    equal(prepare(picker).unloading, "module", "cotton fed directly to the chamber")
+    picker.spec_baler = {fillUnitIndex = 2, buffer = {fillUnitIndex = 1}}
+    equal(prepare(picker).unloading, "module", "cotton fed through a dedicated buffer")
+    equal(C.hasComponent(picker, "cottonModuleHandlingUnit"), true, "buffered module unit installed")
+    picker.spec_baler.buffer.fillUnitIndex = 3
+    equal(prepare(picker).id, "generic", "unrelated baler cannot prove an integrated cotton picker")
+    picker.xmlFile = {getValue = function(_, key)
+        if key == ADS_VehicleProfile.HARVEST_XML_KEY .. "#id" then return "cotton" end
+    end}
+    profile = prepare(picker)
+    equal(profile.id, "cotton", "author can identify a picker independently of the press")
+    equal(profile.cottonModule, nil, "secondary press animations stay outside the cotton profile")
+    equal(C.hasComponent(picker, "cottonModuleHandlingUnit"), false, "no module unit for an unrelated press")
+
+    local dual = vehicle("harvesters")
+    local node = {fillUnitIndex = 2}
+    dual.getCurrentDischargeNode = function() return node end
+    local function transfer() return 20, true, false end
+    ADS_VehicleState.discharge(dual, transfer, node, 20)
+    sample(dual)
+    local hs = dual.spec_AdvancedDamageSystem.harvestState
+    equal(hs.isUnloadingActive, false, "secondary tank cannot engage main outlet")
+    equal(hs.isUnloading, false, "secondary tank cannot report crop flow")
+    node.fillUnitIndex = 1
+    ADS_VehicleState.discharge(dual, transfer, node, 20)
+    sample(dual)
+    equal(hs.isUnloadingActive, true, "main outlet engaged")
+    equal(hs.isUnloading, true, "main outlet crop flow")
+
+    local auxiliary = modMachine("misc", {[1] = true}, grainHeader)
+    auxiliary.spec_dischargeable.dischargeNodes[1].fillUnitIndex = 2
+    auxiliary.spec_pipe = {dischargeNodeIndex = 1}
+    profile = prepare(auxiliary)
+    equal(profile.id, "generic", "auxiliary outlet cannot identify grain harvesting")
+    equal(profile.unloading, "none", "an outlet on another fill unit does not unload the crop")
+
+    -- A crop conveyor is identifiable even when the map crop and processor are unknown.
+    local belt = modMachine("misc", {[6] = true})
+    belt.spec_dischargeable.dischargeNodes = {{fillUnitIndex = 2}, {fillUnitIndex = 1}}
+    belt.spec_conveyorBelt = {dischargeNodeIndex = 2}
+    profile = prepare(belt)
+    equal(profile.id, "generic", "conveyor does not identify a processor")
+    equal(profile.unloading, "conveyor", "belt outlet points at the main crop unit")
+    equal(C.getSystemComponentCount(belt, "harvest"), 2, "only drive and conveyor installed")
+    equal(C.hasComponent(belt, "unloadingConveyor"), true, "conveyor is serviceable")
+    local grease = ADS_Consumables
+    local driveKey, processorKey, outletKey = unpack(grease.HARVEST_LUBRICATION_KEYS)
+    grease.initializeState(belt)
+    local points = belt.spec_AdvancedDamageSystem.consumables
+    equal(points[processorKey], nil, "no invented processing grease")
+    equal(points[outletKey].tier, "LIZARD", "standard conveyor material")
+    equal(grease.isConsumableApplicable(belt, "workUnitLubrication"), false, "no duplicate work-unit grease")
+    belt.getCurrentDischargeNode = function(self) return self.spec_dischargeable.dischargeNodes[2] end
+    sample(belt)
+    equal(C.isComponentActive(belt, "unloadingConveyor"), true, "main hopper discharge engages conveyor")
+    grease.updateWorkUnitLubrication(belt, 0.01, {isUnderRoof = true})
+    assert(points[outletKey].level < 1, "engaged belt consumes its own grease")
+    belt.spec_conveyorBelt.dischargeNodeIndex = 1
+    equal(prepare(belt).unloading, "unknown", "a different main outlet cannot validate an auxiliary belt")
+    grease.reconcileHarvestLubrication(belt)
+    equal(C.hasComponent(belt, "unloadingConveyor"), false, "no component for an auxiliary conveyor")
+    equal(points[outletKey], nil, "no auxiliary belt grease")
+    assert(points[driveKey], "changing the outlet preserves the drive")
+    belt.spec_conveyorBelt = nil
+    equal(prepare(belt).unloading, "unknown", "a plain discharge node does not prove a conveyor")
+    belt.xmlFile = {getValue = function(_, key)
+        if key == ADS_VehicleProfile.HARVEST_CONVEYOR_XML_KEY then return true end
+    end}
+    equal(prepare(belt).unloading, "conveyor", "declared custom conveyor on the main crop outlet")
+    belt.spec_dischargeable.dischargeNodes[2] = nil
+    equal(prepare(belt).unloading, "none", "a conveyor declaration still needs a main crop outlet")
+
+    local directBelt = modMachine("misc", {[6] = true}, nil, true)
+    directBelt.spec_conveyorBelt = {dischargeNodeIndex = 1}
+    directBelt.spec_dischargeable.currentDischargeState = Dischargeable.DISCHARGE_STATE_OFF
+    prepare(directBelt)
+    sample(directBelt)
+    equal(C.isComponentActive(directBelt, "unloadingConveyor"), true, "direct belt runs with the harvest drive")
+    equal(directBelt:addBreakdown("UNLOADING_CONVEYOR_FAILURE"), true, "confirmed belt can fail")
+    equal(C.replaceComponent(directBelt, "unloadingConveyor", "OEM", {defectMultiplier = 0}), true,
+        "confirmed belt uses the standard replacement procedure")
+
+    local conflicting = modMachine("harvesters", {[1] = true, [3] = true}, grainHeader)
+    conflicting.spec_pipe = {dischargeNodeIndex = 1}
+    equal(prepare(conflicting).id, "generic", "conflicting primary products override the generic shop category")
+    equal(C.getSystemComponentCount(conflicting, "harvest"), 1, "only independent drive evidence survives conflict")
+
+    local root = modMachine("misc", {[6] = true})
+    root.spec_cutter = {fruitTypeIndices = {4}, fruitTypeConverters = {[4] = {fillTypeIndex = 6}}}
+    equal(prepare(root).id, "rootCrop", "built-in root cutter conversion identifies an unknown map product")
+    equal(C.hasComponent(root, "unloadingConveyor"), false, "outlet alone is insufficient conveyor evidence")
+    root.spec_conveyorBelt = {dischargeNodeIndex = 1}
+    equal(prepare(root).unloading, "conveyor", "conveyor attached to primary crop outlet")
+    equal(C.hasComponent(root, "unloadingConveyor"), true, "inferred conveyor component installed")
+    root.spec_conveyorBelt = nil
+    root.spec_trailer = {tipSides = {{dischargeNodeIndex = 1, animation = {name = "tipCrop"}}}}
+    equal(prepare(root).unloading, "tipper", "main crop hopper tip animation confirms mechanical unloading")
+    equal(C.hasComponent(root, "hopperUnloadingMechanism"), true, "existing tipper component applies to root-crop machine")
+
+    generic.xmlFile = {getValue = function(_, key)
+        if key == ADS_VehicleProfile.HARVEST_XML_KEY .. "#hasHarvestDrive" then return false end
+    end}
+    equal(prepare(generic).hasHarvestDrive, false, "explicit author exclusion removes the generic drive")
+    equal(C.getSystemComponentCount(generic, "harvest"), 0, "excluded drive leaves no generic system")
+    generic.spec_conveyorBelt = {dischargeNodeIndex = 1}
+    equal(prepare(generic).unloading, "conveyor", "main belt is independent of the drive override")
+    equal(C.getSystemComponentCount(generic, "harvest"), 1, "only the conveyor remains")
+    grease.initializeState(generic)
+    equal(grease.isConsumableApplicable(generic, driveKey), false, "no grease for the excluded drive")
+    equal(grease.isConsumableApplicable(generic, outletKey), true, "standalone conveyor can be greased")
+    equal(grease.isConsumableApplicable(generic, "workUnitLubrication"), false, "standalone belt replaces legacy grease")
+
+    g_fillTypeManager, g_fruitTypeManager, AttacherJoints = oldFillTypeManager, oldFruitTypeManager, oldAttacherJoints
+end
+
 for _, category in ipairs({"harvesters", "riceHarvesters", "forageHarvesters", "potatoHarvesting", "sugarcaneHarvesters", "grapeHarvesters", "cottonHarvesters", "misc"}) do
     local v = vehicle(category)
     for _, id in ipairs(ids) do
         equal(C.hasComponent(v, id), category == "harvesters" or category == "riceHarvesters" or ((category == "forageHarvesters" or category == "potatoHarvesting" or category == "sugarcaneHarvesters" or category == "grapeHarvesters" or category == "cottonHarvesters") and id == "harvestDrive"), category .. " scope " .. id)
     end
+end
+do
+    local grease, profile = ADS_Consumables, ADS_VehicleProfile
+    local combine = vehicle("harvesters")
+    local weight = {componentMass = 21.845, configurations = {[2] = 18}, fillUnitMassData = {mass = 1}}
+    stores.harvesters.specs = {weight = weight}
+    combine.configurations = {component = 1}
+    function combine:getTotalMass() return self.loadedMass end
+    -- First access after loading a save with 20,000 L of wheat must also be safe.
+    for _, mass in ipairs({37.445, 21.845, 37.445, 21.845}) do
+        combine.loadedMass = mass
+        for i, key in ipairs(grease.HARVEST_LUBRICATION_KEYS) do
+            near(grease.getLubricationPointGrams(combine, key), ({60, 90, 30})[i] * math.sqrt(21.845 / 8),
+                "crop-independent capacity " .. key)
+        end
+        near(profile.getOwnMassTons(combine), mass, "existing non-grease sizing is unchanged")
+    end
+    combine.configurations.component = 2
+    weight.wheelMassDefaultConfig = 0.5
+    profile.refreshCatalog(combine)
+    near(profile.getGreaseMassTons(combine), 18.5, "selected store components and fallback wheels in tonnes")
+
+    -- FS25 includes configured ballast in getDefaultMass, but only the server adds wheels to the field.
+    for _, server in ipairs({true, false}) do
+        local reads = 0
+        combine.isServer, combine.defaultMass = server, server and 20 or 19
+        combine.finishedLoading = false
+        function combine:getDefaultMass() return self.finishedLoading and 19 or 18 end
+        combine.spec_wheels = {wheels = {}}
+        profile.refreshCatalog(combine)
+        near(profile.getGreaseMassTons(combine), 18, "provisional mass before native post-load")
+        combine.finishedLoading = true
+        local function wheelMass() reads = reads + 1; return 0.5 end
+        combine.spec_wheels = {wheels = {{getMass = wheelMass}, {getMass = wheelMass}}}
+        for i = 1, 3 do near(profile.getGreaseMassTons(combine), 20, "selected wheels counted once on both peers") end
+        equal(reads, 2, "one wheel scan per profile")
+        combine.spec_wheels.wheels[2].getMass = function() return 1 end
+        profile.refreshCatalog(combine)
+        near(grease.getLubricationPointGrams(combine, "harvestDriveLubrication"), 60 * math.sqrt(20.5 / 8),
+            "new wheel package resizes the point")
+    end
+    local implement = {spec_AdvancedDamageSystemImplement = {}, configFileName = "testHeader",
+        getTotalMass = function() error("grease must never sample live payload") end}
+    stores.testHeader = {specs = {weight = 4250}}
+    near(profile.getGreaseMassTons(implement), 4.25, "numeric implement weight in kilograms")
+    implement.configurations = {design = 2}
+    implement.spec_wheels = combine.spec_wheels
+    stores.testHeader.specs.weight = {storeDataMin = 4250, storeDataConfigs = {{name = "design", index = 2, value = 5}}}
+    profile.refreshCatalog(implement)
+    near(profile.getGreaseMassTons(implement), 5, "complete store configuration already includes wheels")
+    stores.testHeader = nil
+    profile.refreshCatalog(implement)
+    near(profile.getGreaseMassTons(implement), 1, "missing dry weight uses a stable default")
 end
 local header = vehicle("headers", false)
 for _, id in ipairs(ids) do equal(C.hasComponent(header, id), false, "header excludes " .. id) end
@@ -264,7 +559,7 @@ P.invalidateResolvedEffects(v)
 equal(P.getIsDischargeNodeActiveOverwrite(v, function() return true end, {}), false, "auger failure blocks unloading")
 equal(P.getCanBeTurnedOnOverwrite(v, function() return true end), true, "auger failure leaves harvesting available")
 
-local function step(id, active, running, roof, vibration)
+local function step(id, active, running, roof, vibration, greaseFactor)
     local subject = vehicle("harvesters")
     local state = subject.spec_AdvancedDamageSystem
     state.components = {[id] = {resource = 1, stress = 0, partType = "OEM"}}
@@ -273,9 +568,11 @@ local function step(id, active, running, roof, vibration)
     state.harvestState.isUnloadingActive = active
     state.isUnderRoof = roof
     state.factorFrame = {values = {vibration = vibration or 0}}
+    if greaseFactor ~= nil then state.factorFrame.values[greaseFactor] = 1 end
     C.update(subject, 1000)
     return 1 - state.components[id].resource, state.components[id].stress
 end
+local splitFactors = {"harvestDriveLubricationDeficit", "harvestProcessingLubricationDeficit", "harvestUnloadingLubricationDeficit"}
 for i, id in ipairs(ids) do
     local activeLoss = step(id, true, true, false)
     near(step(id, false, true, false) / activeLoss, ({0.12, 0.07, 0.07})[i], "exclusive idle rate " .. id)
@@ -290,6 +587,11 @@ for i, id in ipairs(ids) do
     local activeVibLoss, activeVibStress = step(id, true, true, false, 1)
     equal(activeVibLoss > activeLoss, true, "active accepts vibration")
     equal(activeVibStress > 0, true, "active vibration creates stress")
+    for j, factor in ipairs(splitFactors) do
+        local loss, stress = step(id, true, true, false, 0, factor)
+        near(loss / activeLoss, i == j and ({7, 9, 7})[i] or 1, "isolated active grease penalty " .. id .. " " .. factor)
+        equal(stress > 0, i == j, "isolated grease stress " .. id .. " " .. factor)
+    end
 end
 for i, id in ipairs(ids) do
     local stressed = vehicle("harvesters")
@@ -305,18 +607,60 @@ v.spec_combine.lastCuttersAreaTime = g_currentMission.time
 sample(v)
 near(spec.harvestState.groundWetness, 0.8, "cached native ground wetness")
 near(spec.harvestState.cropLoad, 0.5, "ordinary crop load")
+do
+    local subject = vehicle("harvesters")
+    local state = subject.spec_AdvancedDamageSystem
+    ADS_Consumables.initializeState(subject)
+    local point = state.consumables.harvestProcessingLubrication
+    local function loss(processing, signal, motor)
+        local reads = 0
+        subject.getCombineLoadPercentage = nil
+        if signal ~= "absent" then
+            function subject:getCombineLoadPercentage()
+                reads = reads + 1
+                return signal
+            end
+        end
+        subject.spec_combine.lastCuttersAreaTime = processing and g_currentMission.time or -10000
+        state.dynamicMotorLoad = motor
+        sample(subject)
+        equal(state.harvestState.isProcessing, processing, "crop event gates the load estimate")
+        point.level = 1
+        ADS_Consumables.updateWorkUnitLubrication(subject, 0.1 / ADS_Config.getConsumablesWearIntervalHours(),
+            {isUnderRoof = true})
+        equal(reads, processing and signal ~= "absent" and 1 or 0, "only the snapshot queries cutter load")
+        ADS_Factors.update(subject, 250, false)
+        local wetLoad = type(signal) == "number" and signal or 1
+        near(ADS_Factors.get(subject, "wetCrop"), processing and 0.8 * wetLoad or 0, "wet crop wear is unchanged")
+        return 1 - point.level
+    end
+    local light = loss(true, 0, 0.2)
+    near(loss(true, nil, 0.2), light, "nil signal uses the same motor estimate as zero")
+    near(loss(true, "absent", 0.2), light, "missing method uses motor load")
+    local heavy = loss(true, 0.8, 0.2)
+    equal(heavy > light, true, "valid positive cutter load takes precedence")
+    near(loss(true, nil, 0.8), heavy, "fallback follows changing motor load")
+    local idle = loss(false, nil, 0.2)
+    equal(idle < light, true, "idle drive has no processing load")
+    near(loss(false, nil, 0.9), idle, "uphill without crop ignores high motor load")
+    near(loss(false, 0, 0.9), idle, "zero signal without crop")
+    near(loss(false, 0.8, 0.9), idle, "positive signal without crop")
+    near(loss(false, "absent", 0.9), idle, "missing method without crop")
+end
 local greaseMode = upvalue(ADS_Consumables.updateWorkUnitLubrication, "calculateWorkUnitLubricationMultipliers")
-v.turnedOn = false
-spec.harvestState.isDriveActive, spec.harvestState.isProcessing, spec.isHarvesting = false, false, false
-spec.harvestState.isUnloadingActive, spec.harvestState.isUnloading = true, false
-local _, rate, _, _, _, working, mode = greaseMode(v, spec, {isUnderRoof = true})
+local legacyHarvester = vehicle("misc")
+local legacyState = legacyHarvester.spec_AdvancedDamageSystem
+legacyHarvester.turnedOn = false
+legacyState.harvestState.isDriveActive, legacyState.harvestState.isProcessing, legacyState.isHarvesting = false, false, false
+legacyState.harvestState.isUnloadingActive, legacyState.harvestState.isUnloading = true, false
+local _, rate, _, _, _, working = greaseMode(legacyHarvester, legacyState, {isUnderRoof = true})
 near(rate, ADS_Config.CONSUMABLES.WORK_UNIT_LUBRICATION.RUNNING, "enabled empty auger consumes running grease")
 equal(working, false, "empty auger has no crop-flow grease rate")
-spec.harvestState.isUnloading = true
-_, rate, _, _, _, working = greaseMode(v, spec, {isUnderRoof = true})
+legacyState.harvestState.isUnloading = true
+_, rate, _, _, _, working = greaseMode(legacyHarvester, legacyState, {isUnderRoof = true})
 equal(working, true, "actual discharge activates working grease rate")
-spec.harvestState.isUnloadingActive, spec.harvestState.isUnloading = false, false
-_, rate = greaseMode(v, spec, {isUnderRoof = true})
+legacyState.harvestState.isUnloadingActive, legacyState.harvestState.isUnloading = false, false
+_, rate = greaseMode(legacyHarvester, legacyState, {isUnderRoof = true})
 near(rate, ADS_Config.CONSUMABLES.WORK_UNIT_LUBRICATION.IDLE, "disabled unloading returns to grease idle")
 local evaluate = upvalue(ADS_Factors.update, "evaluateWorkProcessFactors")
 local frame = {values = {}}
@@ -333,6 +677,50 @@ near(frame.values.workUnitLubricationDeficit, 1, "empty grease full deficit")
 context.workUnitLubricationLevel = 0.5
 frame = {values = {}}; evaluate(frame, context)
 near(frame.values.workUnitLubricationDeficit or 0, 0, "half-full grease protected")
+context.capabilities.harvestProfile = spec.adsVehicleCapabilities.harvestProfile
+context.hasSplitHarvestGrease = true
+context.workUnitLubricationLevel = 0
+context.harvestDriveLubricationLevel = 0.25
+context.harvestProcessingLubricationLevel = 0
+context.harvestUnloadingLubricationLevel = 0.5
+frame = {values = {}}; evaluate(frame, context)
+equal(frame.values.workUnitLubricationDeficit, nil, "legacy grease level does not affect a split profile")
+near(frame.values.harvestDriveLubricationDeficit, 0.5, "drive has its own level")
+near(frame.values.harvestProcessingLubricationDeficit, 1, "empty processing grease has full penalty")
+near(frame.values.harvestUnloadingLubricationDeficit or 0, 0, "half-full unloading grease protected")
+
+-- A saved work-unit level remains in storage when the last split point is disabled.
+do
+    local subject = vehicle("harvesters")
+    local state = subject.spec_AdvancedDamageSystem
+    local catalog = state.vehicleProfile.catalogValues
+    local grease, factors = ADS_Consumables, ADS_Factors
+    for _, id in ipairs({"harvestDrive", "threshingSeparationUnit", "unloadingAuger"}) do
+        catalog["components." .. id] = false
+    end
+    grease.initializeState(subject)
+    state.consumables.workUnitLubrication.level = 0
+    equal(grease.isConsumableApplicable(subject, "workUnitLubrication"), false, "legacy point remains hidden")
+    for _, key in ipairs(grease.HARVEST_LUBRICATION_KEYS) do
+        equal(state.consumables[key], nil, "disabled point absent: " .. key)
+    end
+    factors.update(subject, 250, false)
+    near(factors.get(subject, "workUnitLubricationDeficit"), 0, "no deficit from the hidden legacy point")
+    for _, factor in ipairs(splitFactors) do near(factors.get(subject, factor), 0, "disabled " .. factor) end
+
+    catalog["components.harvestDrive"] = true
+    grease.reconcileHarvestLubrication(subject)
+    state.consumables.harvestDriveLubrication.level = 0.25
+    factors.update(subject, 250, false)
+    near(factors.get(subject, "harvestDriveLubricationDeficit"), 0.5, "only the restored drive contributes")
+    near(factors.get(subject, "workUnitLubricationDeficit"), 0, "restored drive does not revive legacy grease")
+
+    grease.initializeState(legacyHarvester)
+    equal(grease.isConsumableApplicable(legacyHarvester, "workUnitLubrication"), true, "ordinary shared point")
+    legacyState.consumables.workUnitLubrication.level = 0
+    factors.update(legacyHarvester, 250, false)
+    near(factors.get(legacyHarvester, "workUnitLubricationDeficit"), 1, "an applicable empty point keeps its deficit")
+end
 
 reset()
 for i, id in ipairs(ids) do spec.components[id].resource = 0.30 + i * 0.1; spec.components[id].stress = i * 0.1 end
@@ -518,7 +906,7 @@ context.capabilities.harvestProfile = {id = "forage"}
 context.isHarvesting = true; context.workUnitLubricationLevel = 0
 frame = {values = {}}; evaluate(frame, context)
 near(frame.values.wetCrop or 0, 0, "normally wet forage has no wet-crop factor")
-near(frame.values.workUnitLubricationDeficit, 1, "forage grease remains active")
+near(frame.values.harvestProcessingLubricationDeficit, 1, "forage grease remains active")
 context.capabilities.harvestProfile = {id = "grain"}
 frame = {values = {}}; evaluate(frame, context)
 near(frame.values.wetCrop, 0.4, "grain wet-crop factor preserved")
@@ -818,7 +1206,9 @@ local function newStep(category, id, active, running, roof, vibration, grease)
     subject.tipperMoving = active
     subject.spec_dischargeable.currentDischargeState = active and 1 or 0
     sample(subject); state.isUnderRoof = roof
-    state.factorFrame = {values = {vibration = vibration or 0, workUnitLubricationDeficit = grease or 0}}
+    local isUnloading = id == "unloadingConveyor" or id == "hopperUnloadingMechanism"
+    local factor = isUnloading and "harvestUnloadingLubricationDeficit" or "harvestProcessingLubricationDeficit"
+    state.factorFrame = {values = {vibration = vibration or 0, [factor] = grease or 0}}
     C.update(subject, 1000)
     return 1 - state.components[id].resource, state.components[id].stress
 end
@@ -854,7 +1244,7 @@ for _, id in ipairs({"rootCrop", "vegetable", "sugarcane", "vine"}) do
     context.capabilities.harvestProfile = {id = id}; context.isHarvesting = true
     frame = {values = {}}; evaluate(frame, context)
     near(frame.values.wetCrop or 0, 0, "ground wetness cannot become root/vegetable crop moisture")
-    near(frame.values.workUnitLubricationDeficit, 1, "root/vegetable grease deficit remains active")
+    near(frame.values.harvestProcessingLubricationDeficit, 1, "root/vegetable grease deficit remains active")
 end
 -- Existing serializers carry new component IDs/progress on save, join and dirty update.
 for _, case in ipairs({rootCase, vegCase, sugarCase}) do

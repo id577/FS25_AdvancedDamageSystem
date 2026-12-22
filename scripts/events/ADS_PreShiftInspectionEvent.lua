@@ -8,9 +8,6 @@ ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport"}
 local ADS_PreShiftInspectionEvent_mt = Class(ADS_PreShiftInspectionEvent, Event)
 InitEventClass(ADS_PreShiftInspectionEvent, "ADS_PreShiftInspectionEvent")
 
--- Same position-lag allowance as the impact-wrench zone request.
-local DISTANCE_TOLERANCE = 1
-
 function ADS_PreShiftInspectionEvent.emptyNew()
     return Event.new(ADS_PreShiftInspectionEvent_mt)
 end
@@ -81,13 +78,7 @@ local function apply(vehicle, pointId, player, farmId)
         return false
     end
 
-    local x, y, z = getWorldTranslation(player.rootNode)
-    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
-    local maxDistance = ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE + DISTANCE_TOLERANCE
-    if (distance == nil or distance > maxDistance) and combine ~= nil then
-        distance = ADS_Utils.getDistanceToVehicleBounds(combine, x, y, z)
-    end
-    if distance == nil or distance > maxDistance then return false end
+    if not ADS_ServicePoints.isWithinInspectionReach(vehicle, player, combine) then return false end
     if implementReport then
         local recordedKnowledge = ADS_Maintenance.recordPreShiftInspection(vehicle, "")
         local recordedDate = ADS_Maintenance.recordImplementPreShiftInspection(vehicle)

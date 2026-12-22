@@ -317,6 +317,19 @@ dofile("gui/hud/ADS_Hud.lua")
 dofile("scripts/ADS_Main.lua")
 dofile("scripts/ADS_ConsoleCommands.lua")
 
+do
+    local daily = {i3dMappings = {dailyServiceStation = {}}, size = {height = 3.2, lengthOffset = -2.259}}
+    local screen = {previewVehicles = {daily}, focusY = 0.638, workshopWorldPosition = {0, 0, 7}}
+    ADS_Main.onShopPreviewLoaded(screen)
+    ADS_Main.onShopPreviewLoaded(screen)
+    assert(screen.focusY == 1.6 and screen.workshopWorldPosition[3] == 7)
+    for _, previews in ipairs({{}, {daily, {}}, {{i3dMappings = {}, size = daily.size}}}) do
+        screen.previewVehicles, screen.focusY = previews, 0.8
+        ADS_Main.onShopPreviewLoaded(screen)
+        assert(screen.focusY == 0.8)
+    end
+end
+
 -- Run onStartMission hook to register g_storeManager wearable override
 ADS_Config.loadTutorialSettings = noop
 ADS_Main.loadGuiProfiles = noop

@@ -39,11 +39,25 @@ ADS_Config = {
         EXTERIOR_ACCESS = {
             MIN_DEPTH = 1.5, -- resolve points at least this far inside the estimated side
             USE_DISTANCE = 1.5, -- horizontal reach from the local surface
-            MARKER_CLEARANCE = 0.12, -- in front of the surface
+            MARKER_CLEARANCE = 0.12, -- legacy reach anchor only, cancelled when measuring distance
             MIN_HEIGHT = 0.65, MAX_HEIGHT = 1.85, -- marker height above the body bottom
             LOWER_PROBE_HEIGHT = 0.45, -- also leave room beside wheels and tracks at leg height
             PROBE_MARGIN = 0.35, -- start outside the size box
             PROBE_STEPS = {0, -0.45, 0.45} -- adjacent positions along the same service bay
+        },
+        HARVEST_LUBRICATION_ACCESS = {
+            HEIGHTS = {1.35, 1.65, 1.90}, -- ground-level hand heights
+            LONGITUDINAL_STEPS = {0, -0.50, 0.50, -1.0, 1.0},
+            MIN_GREASE_SEPARATION = 0.45,
+            PANEL_INSET = 0.01,
+            MAX_APPROACH_OVERHANG = 0.40,
+            -- Fractions of the chassis length, from its centre, used to search for solid panels.
+            SEARCH_POSITIONS = {
+                grain = {0.32, 0.02, -0.22}, rice = {0.32, 0.02, -0.22}, forage = {0.32, 0.04, -0.05},
+                rootCrop = {0.29, -0.06, -0.26}, vegetable = {0.29, 0, -0.24},
+                sugarcane = {0.31, 0.02, -0.24}, vine = {0.26, 0, -0.28}, cotton = {0.32, 0.10, -0.34},
+                generic = {0.28, 0, -0.22}
+            }
         },
         AIM_RADIUS = 0.047, -- fraction of screen height, corrected for aspect ratio
         OUTLINE_PULSE_PERIOD_MS = 1600,
@@ -70,7 +84,7 @@ ADS_Config = {
             POUR_DISTANCE = 2.1 -- m from the player's feet to the filler
         },
         -- Manual-inspection points beyond the fluids (air filter, battery, radiator, air intake and the
-        -- four lubrication units). Fractions of the body size, like INSPECTION_FLUID_OFFSETS:
+        -- lubrication points). Fractions of the body size, like INSPECTION_FLUID_OFFSETS:
         -- {width, height above the body bottom, length} measured from the body centre.
         -- Starting values; the inferred families (stages 1-5) take over where they have geometry.
         POINT_FALLBACK = {
@@ -114,7 +128,8 @@ ADS_Config = {
             differentialFinalDrive = {"transmissionHydraulicOil", 0.35, 0},
             finalReductionSet = {"transmissionHydraulicOil", 0.35, -0.40},
             brakeMechanisms = {"transmissionHydraulicOil", -0.10, 0.40},
-            ptoDriveShaft = {"hitchLubrication", -0.30, 0},
+            -- Internal drives keep their prior inspection position without adding a grease point.
+            ptoDriveShaft = {"ptoLubrication", 0, 0, fallback = {"hitchLubrication", -0.30, 0}},
             hitchLiftCylinders = {"hitchLubrication", 0.40, 0},
             threePointHitch = {"hitchLubrication", 0, -0.35},
             hydraulicHoses = {"hydraulicOil", 0.40, 0},
@@ -339,7 +354,7 @@ ADS_Config = {
             },
             POINT_RADIATOR_INSET = 0.10, -- m behind the cooling reference: the grille face, not the hood centre
             POINT_HITCH_SIDE_OFFSET = 0.30, -- m beside the hitch centre, where the lift arm pins are
-            POINT_HITCH_FALLBACK_REAR_RADIUS_RATIO = 0.60 -- without a rear implement joint: behind the rear axle
+            POINT_HITCH_FALLBACK_REAR_RADIUS_RATIO = 0.60 -- without a lower-link pivot: behind the rear axle
         },
         HARVESTER_GEOMETRY = {
             DEFAULT_WIDTH = 3.5, DEFAULT_HEIGHT = 4, DEFAULT_LENGTH = 8,
@@ -1067,7 +1082,7 @@ ADS_Config = {
             DRIVE = {
                 NOMINAL_LIFE = 0.70, IDLE_WEAR = 0.12, PASSIVE_WEAR = 0.10,
                 STRESS_MULTIPLIER = 9.60,
-                WEAR_FACTORS = { wetCrop = 0.30, workUnitLubricationDeficit = 6.0, vibration = 4.0 },
+                WEAR_FACTORS = { wetCrop = 0.30, harvestDriveLubricationDeficit = 6.0, vibration = 4.0 },
                 PRICE_RATIO = 0.010, REPAIR_HOURS = 1.5, REPLACEMENT_HOURS = 1.0,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 1, QUICK_FIX_ALLOWED = true,
                 WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.15 },
@@ -1076,7 +1091,7 @@ ADS_Config = {
             THRESHING = {
                 NOMINAL_LIFE = 1.10, IDLE_WEAR = 0.07, PASSIVE_WEAR = 0.05,
                 STRESS_MULTIPLIER = 8.00,
-                WEAR_FACTORS = { wetCrop = 0.50, workUnitLubricationDeficit = 8.0, vibration = 6.0 },
+                WEAR_FACTORS = { wetCrop = 0.50, harvestProcessingLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.040, REPAIR_HOURS = 4.0, REPLACEMENT_HOURS = 3.0,
                 DIAGNOSTIC_DIFFICULTY = 0.45, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.12 },
@@ -1087,7 +1102,7 @@ ADS_Config = {
             UNLOADING = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.07, PASSIVE_WEAR = 0.05,
                 STRESS_MULTIPLIER = 8.00,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 3.0 },
+                WEAR_FACTORS = { harvestUnloadingLubricationDeficit = 6.0, vibration = 3.0 },
                 PRICE_RATIO = 0.015, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
                 WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
@@ -1097,7 +1112,7 @@ ADS_Config = {
             FORAGE_CHOPPING = {
                 NOMINAL_LIFE = 0.80, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
                 STRESS_MULTIPLIER = 11.20,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 8.0 },
+                WEAR_FACTORS = { harvestProcessingLubricationDeficit = 8.0, vibration = 8.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
@@ -1107,7 +1122,7 @@ ADS_Config = {
             FORAGE_DISCHARGE = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.08, PASSIVE_WEAR = 0.06,
                 STRESS_MULTIPLIER = 8.00,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 5.0 },
+                WEAR_FACTORS = { harvestUnloadingLubricationDeficit = 6.0, vibration = 5.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
@@ -1117,7 +1132,7 @@ ADS_Config = {
             ROOT_CROP = {
                 NOMINAL_LIFE = 0.90, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
                 STRESS_MULTIPLIER = 9.60,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 7.0 },
+                WEAR_FACTORS = { harvestProcessingLubricationDeficit = 8.0, vibration = 7.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.30, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
@@ -1129,7 +1144,7 @@ ADS_Config = {
             VEGETABLE = {
                 NOMINAL_LIFE = 0.85, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
                 STRESS_MULTIPLIER = 9.60,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 6.0 },
+                WEAR_FACTORS = { harvestProcessingLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
@@ -1141,7 +1156,7 @@ ADS_Config = {
             SUGARCANE = {
                 NOMINAL_LIFE = 0.75, IDLE_WEAR = 0.12, PASSIVE_WEAR = 0.10,
                 STRESS_MULTIPLIER = 11.20,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 8.0 },
+                WEAR_FACTORS = { harvestProcessingLubricationDeficit = 8.0, vibration = 8.0 },
                 PRICE_RATIO = 0.035, REPAIR_HOURS = 3.5, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
@@ -1155,7 +1170,7 @@ ADS_Config = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
                 STRESS_MULTIPLIER = 11.20,
                 -- Grease protects joints and mounts, not the flexible rods themselves.
-                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, vibration = 6.0 },
+                WEAR_FACTORS = { harvestProcessingLubricationDeficit = 8.0, vibration = 6.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.15 },
@@ -1168,7 +1183,7 @@ ADS_Config = {
             HOPPER_TIPPER = {
                 NOMINAL_LIFE = 1.20, IDLE_WEAR = 0.08, PASSIVE_WEAR = 0.06,
                 STRESS_MULTIPLIER = 8.00,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
+                WEAR_FACTORS = { harvestUnloadingLubricationDeficit = 6.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.0, REPLACEMENT_HOURS = 1.5,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
                 WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
@@ -1177,7 +1192,7 @@ ADS_Config = {
             COTTON_PICKING = {
                 NOMINAL_LIFE = 0.90, IDLE_WEAR = 0.10, PASSIVE_WEAR = 0.08,
                 STRESS_MULTIPLIER = 11.20,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 10.0, vibration = 6.0 },
+                WEAR_FACTORS = { harvestProcessingLubricationDeficit = 10.0, vibration = 6.0 },
                 PRICE_RATIO = 0.040, REPAIR_HOURS = 4.0, REPLACEMENT_HOURS = 3.0,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
@@ -1189,7 +1204,7 @@ ADS_Config = {
             COTTON_MODULE = {
                 NOMINAL_LIFE = 1.10, IDLE_WEAR = 0.09, PASSIVE_WEAR = 0.07,
                 STRESS_MULTIPLIER = 9.60,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 8.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
+                WEAR_FACTORS = { harvestUnloadingLubricationDeficit = 8.0, hydraulicLubricationDeficit = 3.0, vibration = 4.0 },
                 PRICE_RATIO = 0.030, REPAIR_HOURS = 3.0, REPLACEMENT_HOURS = 2.5,
                 DIAGNOSTIC_DIFFICULTY = 0.35, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = false,
                 WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.15 },
@@ -1201,7 +1216,7 @@ ADS_Config = {
             CONVEYOR = {
                 NOMINAL_LIFE = 1.00, IDLE_WEAR = 0.09, PASSIVE_WEAR = 0.07,
                 STRESS_MULTIPLIER = 8.00,
-                WEAR_FACTORS = { workUnitLubricationDeficit = 6.0, vibration = 5.0 },
+                WEAR_FACTORS = { harvestUnloadingLubricationDeficit = 6.0, vibration = 5.0 },
                 PRICE_RATIO = 0.020, REPAIR_HOURS = 2.5, REPLACEMENT_HOURS = 2.0,
                 DIAGNOSTIC_DIFFICULTY = 0.25, EQUIPMENT_LEVEL = 2, QUICK_FIX_ALLOWED = true,
                 WEAR_EFFECT = { START_PROGRESS = 0.65, MIN_VALUE = 0.00, MAX_VALUE = -0.25 },
@@ -1755,6 +1770,11 @@ ADS_Config = {
             FULL_EFFECT_RPM = 1.0,
             RPM_MAXIMUM_INFLUENCE = 0.5,
             MINIMUM_OPERATING_INFLUENCE = 0.25
+        },
+
+        PTO_GREASE_DEFICIT = {
+            LUBRICATION_THRESHOLD = 0.5,
+            FULL_EFFECT_LUBRICATION_LEVEL = 0.0
         },
 
         HITCH_GREASE_DEFICIT = {
@@ -2634,6 +2654,11 @@ ADS_Config = {
         GREASE_ROTATION = 0.45,
         GREASE_SPEED = 0.20,
         GREASE_LOAD = 0.80,
+        -- Share of rotation loss that follows crop flow on feed chains.
+        FEED_CHAIN_FLOW_SHARE = 0.50,
+        -- PICK UP 300 / N3003: 4.37 L/m² of grass raked from 9.7 m at 15 km/h ≈ 177 L/s.
+        -- Reference for the grease curve, not a limit on harvested volume.
+        PICKUP_FULL_LOAD_LPS = 180,
         OIL_DEFICIT_THRESHOLD = 0.70,
         GEAR_OIL_INTERVAL_HOURS = 22,
         HYDRAULIC_OIL_INTERVAL_HOURS = 30,
@@ -3184,6 +3209,41 @@ ADS_Config = {
             RAIN_MULTIPLIER = 3.0
         },
 
+        -- Independent harvester groups. Grams at 8 t, in drive / processing /
+        -- discharge order. Hours to half full at the reference load with the
+        -- recommended grease. Intermittent outlets count engaged hours only.
+        HARVEST_GREASE = {
+            GRAMS = {
+                grain = {60, 90, 30}, rice = {60, 90, 30}, forage = {60, 80, 40},
+                rootCrop = {50, 90, 40}, vegetable = {50, 90, 40}, sugarcane = {60, 80, 40},
+                vine = {50, 70, 30}, cotton = {50, 90, 40}, generic = {60, 0, 40}
+            },
+            -- Bearing loads still act on rotating surfaces. Universal grease
+            -- suits mixed joints and bearings, MoS2 suits sliding surfaces.
+            LOAD_SHARE = {PREMIUM = 0.08, LIZARD = 0.50, ORIGINAL = 0.92},
+            REFERENCE_LOAD = 0.80, WET_CROP = 0.12, OPEN_RAIN = 0.30,
+            MIN_WASHOUT_PER_INTERVAL = 0.02,
+            -- Fraction of a full point per end-to-end stroke, not per tick.
+            PIPE_STROKE = 0.001, SPOUT_STROKE = 0.0004,
+            TIP_UP = 0.0035, TIP_LOADED = 0.005, TIP_DOWN = 0.0025, TIP_MOVING_HOURS = 75,
+            MODULE_MAX_RATE = 1.15,
+            GROUPS = {
+                harvestDrive = {tier="PREMIUM", hours=2.7, rotation=0.60, crop=0.35, movement=0.05},
+                threshingSeparationUnit = {tier="PREMIUM", hours=2.7, rotation=0.35, crop=0.60, movement=0.05, wet=true},
+                forageChoppingUnit = {tier="PREMIUM", hours=2.3, rotation=0.45, crop=0.50, movement=0.05, wet=true},
+                rootCropCleaningUnit = {tier="LIZARD", hours=2.6, rotation=0.25, crop=0.65, movement=0.10, wet=true, open=true},
+                vegetableHarvestingUnit = {tier="LIZARD", hours=2.6, rotation=0.30, crop=0.60, movement=0.10, wet=true, open=true},
+                sugarcaneChoppingUnit = {tier="PREMIUM", hours=2.5, rotation=0.40, crop=0.55, movement=0.05, wet=true},
+                vineShakingUnit = {tier="ORIGINAL", hours=2.6, rotation=0.45, crop=0.45, movement=0.10, open=true},
+                cottonPickingUnit = {tier="PREMIUM", hours=2.6, rotation=0.45, crop=0.50, movement=0.05, open=true},
+                forageDischargeUnit = {tier="PREMIUM", hours=2.8, rotation=0.60, crop=0.35, movement=0.05},
+                unloadingAuger = {tier="LIZARD", hours=1.6, rotation=0.45, crop=0.55, movement=0},
+                unloadingConveyor = {tier="LIZARD", hours=2.8, hopperHours=1.1, rotation=0.45, crop=0.55, movement=0, open=true},
+                hopperUnloadingMechanism = {tier="ORIGINAL", open=true},
+                cottonModuleHandlingUnit = {tier="ORIGINAL", hours=3.8, rotation=0.45, crop=0.50, movement=0.05}
+            }
+        },
+
         -- Work-unit grease (threshing drive, chains, cutter bars, harvester
         -- head): loss per interval at WORK_UNIT_LUBRICATION mode x weather
         -- multiplier 1.0. Moderate combine use (10% standing, 15% driving,
@@ -3257,29 +3317,23 @@ ADS_Config = {
             -- Rain with the engine running.
             RAIN = 1.3
         },
-        -- Hitch grease (three-point links, PTO shaft joints): loss per
-        -- interval at HITCH_LUBRICATION mode x weather multiplier 1.0.
-        -- Moderate use (20% standing or pulling a trailer, 15% transport with
-        -- a raised implement, 35% work without PTO, 30% work with PTO)
-        -- averages x0.79 and reaches the 50% threshold in about 3.2 h.
+        -- Rear linkage only. With heavy-duty grease a lowered implement
+        -- reaches half in 3.5 h at the default five-hour service interval.
         HITCH_LUBRICATION_REDUCE_RATE = 1.0,
         HITCH_LUBRICATION = {
-            -- Speed [km/h] above which the vehicle counts as driving.
-            MOVING_SPEED = 0.5,
-            -- Engine running, the three-point hitch empty or only a trailer.
-            IDLE = 0.2,
-            -- Driving with a raised mounted implement: weight and swaying.
-            LIFTED = 0.7,
-            -- Driving with a lowered mounted implement: draft through the links.
-            LOWERED = 0.8,
-            -- The hitch raising or lowering an implement (standing or driving):
-            -- the whole weight swings on the pins under the lift cylinders.
-            -- The strongest mode; a few seconds per headland turn.
+            MOVING_SPEED = 0.5, -- km/h
+            LIFTED = 1.05,
+            LOWERED = 1.2,
             MOVING = 3.0,
-            -- Added while the PTO drives a connected shaft (cross joints).
-            PTO = 0.4,
-            -- Rain with the engine running.
             RAIN = 1.3
+        },
+        -- One shaft service on the carrier covers both external PTO outputs.
+        -- At half rated power and a shallow angle, bearing grease lasts
+        -- about 2.8 h to half. Use the existing sharp-angle thresholds.
+        PTO_LUBRICATION = {
+            ROTATING = 1.35,
+            LOAD_BONUS = 0.30,
+            ANGLE_BONUS = 0.55
         },
         -- Implement frame-joint grease (folding hinges, plow turnover): loss per
         -- interval in work/transport/hydraulic modes (CONSUMABLES.IMPLEMENT_JOINT_LUBRICATION).
@@ -3362,7 +3416,8 @@ ADS_Config = {
         -- Grease the factory fills and the workshop uses by default.
         GREASE_RECOMMENDED_TYPES = {
             chassisLubrication = "ORIGINAL",
-            hitchLubrication = "LIZARD",
+            hitchLubrication = "ORIGINAL",
+            ptoLubrication = "PREMIUM",
             loaderLubrication = "ORIGINAL",
             workUnitLubrication = "PREMIUM",
             implementJointLubrication = "ORIGINAL",
@@ -3379,7 +3434,8 @@ ADS_Config = {
         -- The work unit of a harvesting machine has many more grease nipples.
         GREASE_POINT_GRAMS = {
             chassisLubrication = 40,
-            hitchLubrication = 30,
+            hitchLubrication = 20,
+            ptoLubrication = 10,
             loaderLubrication = 50,
             workUnitLubrication = 60,
             implementJointLubrication = 35,
@@ -3392,7 +3448,7 @@ ADS_Config = {
         GREASE_HARVEST_WORK_UNIT_MULTIPLIER = 3,
 
         CLOGGING_SPEED = 1.0,
-        -- Shared grease loss multiplier for all four points while the engine runs.
+        -- Shared grease loss multiplier for all lubrication points while the engine runs.
         LUBRICATION_DRYING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,
         -- Simulation milliseconds; cooldown is measured from cycle start.
@@ -3828,9 +3884,13 @@ ADS_Config = {
                         "consumable_oilFilter_replace",
                         "consumable_airFilter_replace",
                         "consumable_workUnitLubrication_lubricate",
+                        "consumable_harvestDriveLubrication_lubricate",
+                        "consumable_harvestProcessingLubrication_lubricate",
+                        "consumable_harvestUnloadingLubrication_lubricate",
                         "consumable_chassisLubrication_lubricate",
                         "consumable_loaderLubrication_lubricate",
-                        "consumable_hitchLubrication_lubricate"
+                        "consumable_hitchLubrication_lubricate",
+                        "consumable_ptoLubrication_lubricate"
                     }
                 },
                 {
@@ -3846,9 +3906,13 @@ ADS_Config = {
                         "consumable_oilFilter_replace",
                         "consumable_airFilter_replace",
                         "consumable_workUnitLubrication_lubricate",
+                        "consumable_harvestDriveLubrication_lubricate",
+                        "consumable_harvestProcessingLubrication_lubricate",
+                        "consumable_harvestUnloadingLubrication_lubricate",
                         "consumable_chassisLubrication_lubricate",
                         "consumable_loaderLubrication_lubricate",
                         "consumable_hitchLubrication_lubricate",
+                        "consumable_ptoLubrication_lubricate",
                         "consumable_fuelFilter_replace",
                         "consumable_transmissionHydraulicOilFilter_replace",
                         "consumable_hydraulicOilFilter_replace"
@@ -3873,9 +3937,13 @@ ADS_Config = {
                         "consumable_airFilter_replace",
                         "consumable_fuelFilter_replace",
                         "consumable_workUnitLubrication_lubricate",
+                        "consumable_harvestDriveLubrication_lubricate",
+                        "consumable_harvestProcessingLubrication_lubricate",
+                        "consumable_harvestUnloadingLubrication_lubricate",
                         "consumable_chassisLubrication_lubricate",
                         "consumable_loaderLubrication_lubricate",
-                        "consumable_hitchLubrication_lubricate"
+                        "consumable_hitchLubrication_lubricate",
+                        "consumable_ptoLubrication_lubricate"
                     }
                 }
             }
@@ -3970,9 +4038,13 @@ ADS_Config = {
                 airFilter = {"airRestriction"},
                 fuelFilter = {"fuelFilterRestriction"},
                 workUnitLubrication = {"workUnitLubricationDeficit"},
+                harvestDriveLubrication = {"harvestDriveLubricationDeficit"},
+                harvestProcessingLubrication = {"harvestProcessingLubricationDeficit"},
+                harvestUnloadingLubrication = {"harvestUnloadingLubricationDeficit"},
                 chassisLubrication = {"steeringAxleGreaseDeficit"},
                 loaderLubrication = {"loaderLubricationDeficit"},
                 hitchLubrication = {"hitchGreaseDeficit"},
+                ptoLubrication = {"ptoGreaseDeficit"},
                 implementJointLubrication = {"implementJointGreaseDeficit"},
                 implementBearingLubrication = {"implementBearingGreaseDeficit"},
                 implementFasteners = {"implementLooseFasteners"}
@@ -3986,6 +4058,8 @@ ADS_Config = {
             -- Existing component wear factors define which parts depend on
             -- each consumable; overlapping dependencies are charged once.
             COMPONENT_FACTORS = {
+                gearOil = {"gearOilLubricationDeficit"},
+                implementChainLubrication = {"implementChainGreaseDeficit"},
                 motorOil = {"engineLubricationDeficit"},
                 oilFilter = {"engineLubricationDeficit"},
                 transmissionHydraulicOil = {"transmissionLubricationStress",
@@ -4002,8 +4076,12 @@ ADS_Config = {
                 coolant = {"coolantLevelDeficit", "coolantQualityDeficit", "engineOverheat"},
                 chassisLubrication = {"steeringAxleGreaseDeficit"},
                 hitchLubrication = {"hitchGreaseDeficit"},
+                ptoLubrication = {"ptoGreaseDeficit"},
                 loaderLubrication = {"loaderLubricationDeficit"},
                 workUnitLubrication = {"workUnitLubricationDeficit"},
+                harvestDriveLubrication = {"harvestDriveLubricationDeficit"},
+                harvestProcessingLubrication = {"harvestProcessingLubricationDeficit"},
+                harvestUnloadingLubrication = {"harvestUnloadingLubricationDeficit"},
                 implementJointLubrication = {"implementJointGreaseDeficit"},
                 implementBearingLubrication = {"implementBearingGreaseDeficit"},
                 implementFasteners = {"implementLooseFasteners"}
@@ -4502,11 +4580,8 @@ ADS_Config = {
                     MATERIAL_PRICE = 2,
                     LABOR_HOURS = 0.20
                 },
-                hitchLubrication = {
-                    SERVICE_CLASS = "basic",
-                    MATERIAL_PRICE = 1,
-                    LABOR_HOURS = 0.10
-                },
+                hitchLubrication = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 1, LABOR_HOURS = 0.06},
+                ptoLubrication = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 1, LABOR_HOURS = 0.04},
                 chassisLubrication = {
                     SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 2,
@@ -4517,6 +4592,9 @@ ADS_Config = {
                     MATERIAL_PRICE = 3,
                     LABOR_HOURS = 0.25
                 },
+                harvestDriveLubrication = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 2, LABOR_HOURS = 0.15},
+                harvestProcessingLubrication = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 2, LABOR_HOURS = 0.15},
+                harvestUnloadingLubrication = {SERVICE_CLASS = "basic", MATERIAL_PRICE = 2, LABOR_HOURS = 0.10},
                 workUnitLubrication = {
                     SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 5,
@@ -5587,8 +5665,10 @@ ADS_Config = {
         -- A half-life part returns 10% of new price; at 20% only 0.64%.
         SELL_PRICE_RATIO = 0.8,
         SELL_RESOURCE_EXPONENT = 3,
-        -- Parts menu: most parts in one order (scripts/core/ADS_PartsShop.lua).
-        MAX_ORDER_UNITS = 20
+        -- Allow a full parts pallet in the cart. Loose pickup still needs
+        -- one shop spawn location per part.
+        MAX_ORDER_UNITS = 24,
+        MAX_LOOSE_PICKUP_UNITS = 20
     },
 
 -- ==========================================================
@@ -5605,6 +5685,7 @@ ADS_Config = {
     },
 
     FIELD_SERVICE_SKID = {
+        DAILY_GLASS_RECOVERY = {BASE = 0.25, RAIN = 0.35}, -- fraction of ambient wetness restored per second
         WORKSHOP_RADIUS = 20, -- m to the vehicle bounds with the crane deployed
         CRANE_REACH = 3.0, -- from the player's feet to the switch on a loaded pickup
         CRANE_DURATION_MS = 3000,
@@ -5673,10 +5754,9 @@ ADS_Config = {
         -- the vehicle body) use the parts and materials in the compartments:
         -- a part is taken out and put down beside the vehicle when it is used.
         SUPPLY_RADIUS = 15,
-        -- Parts orders for a vehicle or a workshop can be picked up at the
-        -- shop packed in tri-wall pallets: extra charge per pallet (24 parts).
+        -- Optional packing at any destination, charged per pallet (24 parts).
         -- Such a pallet sells for this amount too.
-        PACKAGED_FEE = 50,
+        PACKAGED_FEE = 10,
     },
 
     OIL_DRAIN_CART = {
@@ -6347,13 +6427,45 @@ ADS_Config = {
         MAX_SYSTEM_VOLTAGE = 14.4,
         MIN_SYSTEM_VOLTAGE = 9.0,
         -- Ordinary consumer currents for the reference 150 Ah vehicle.
-        RUNNING_BASE_CURRENT_A = 18,
-        LIGHTS_CURRENT_PER_LEVEL_A = 20 / 3,
+        -- The 18 A reference includes the fitted ECU, instruments and terminal.
+        -- The remaining 13.3 A includes the running vehicle's standby circuits.
+        RUNNING_BASE_CURRENT_A = 13.3,
+        ECU_CURRENT_A = 2,
+        INSTRUMENT_CURRENT_A = 1.2,
+        TERMINAL_CURRENT_A = 1.5,
+        -- These switched circuits use the replicated bus (12 V equivalent).
+        INSTRUMENT_POWER = {failV = 9, recoverV = 11},
+        TERMINAL_POWER = {failV = 10, recoverV = 11.5},
+        LIGHTS_CURRENT_PER_LEVEL_A = 20 / 3, -- per independently switched group
+        BEACON_CURRENT_A = 3,
+        TURN_SIDE_CURRENT_A = 3.5,
+        TURN_DUTY = 0.5, -- average over the native flashing cycle
+        BRAKE_LIGHT_CURRENT_A = 3.5,
+        REVERSE_LIGHT_CURRENT_A = 3,
+        REVERSE_ALARM_CURRENT_A = 0.5,
+        DAYTIME_LIGHT_CURRENT_A = 1,
+        WIPER_MIN_SPEED_FACTOR = 0.5,
+        INTERIOR_LIGHT_CURRENT_A = 0.5,
+        HORN_CURRENT_A = 7,
+        WIPERS_CURRENT_A = 4,
+        DEAD_CHARGE_THRESHOLD = 0.001,
         CAB_FAN_CURRENT_A = 12,
         WINTER_HEATER_CURRENT_A = 20,
         PULSE_BASE_CURRENT_A = 2,
         PULSE_PEAK_CURRENT_A = 20,
-        IDLE_CURRENT_A = 0.3,
+        IDLE_CURRENT_A = 0.3, -- ignition-on base load with the engine stopped
+        STORAGE_DISCHARGE_FACTOR = 1,
+        STORAGE_BASE_MA = 5,
+        STORAGE_ECU_MA = 10,
+        STORAGE_TERMINAL_MA = 10,
+        STORAGE_HOURS_PER_MONTH = 720,
+        STORAGE_WEAR_MULTIPLIER = 2.5,
+        LOOSE_BATTERY_STORAGE_UPDATE_INTERVAL_MS = 5000,
+        STORAGE_WEATHER_INTERVAL_MS = 250,
+        -- Monthly self-discharge fraction by ambient air temperature in Celsius.
+        STORAGE_SELF_DISCHARGE = {
+            {-20, 0.005}, {-10, 0.01}, {0, 0.015}, {10, 0.02}, {20, 0.03}, {30, 0.05}, {40, 0.08}
+        },
         -- Let the bus recover after starting before judging running consumers.
         START_GATE_MS = 5000,
         -- Voltages use the internal 12 V reference, including 24 V vehicles.
@@ -6650,6 +6762,14 @@ function ADS_Config.normalizeSimulationUpdateDelay(key, value)
         - definition.min) / definition.step + 0.5) * definition.step
 end
 
+function ADS_Config.normalizeStorageDischargeFactor(value)
+    value = tonumber(value)
+    if value == nil or value ~= value or value == math.huge or value == -math.huge then
+        return ADS_Config.getDefaultSettingValue("ELECTRICAL.STORAGE_DISCHARGE_FACTOR")
+    end
+    return math.floor(math.clamp(value, 0, 2) * 2 + 0.5) / 2
+end
+
 local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "VER", valueType = "float", getValue = function() return ADS_Config.VER end },
     { xmlKey = "MAIN_UPDATE_DELAY", valueType = "float", configPath = "MAIN.UPDATE_DELAY",
@@ -6715,7 +6835,8 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "COOLING_SLOWDOWN_POWER", valueType = "float", configPath = "THERMAL.COOLING_SLOWDOWN_POWER" },
     { xmlKey = "BATTERY_USABLE_CAPACITY_FACTOR", valueType = "float", configPath = "ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR" },
     { xmlKey = "ALT_MAX_OUTPUT", valueType = "float", configPath = "ELECTRICAL.ALT_MAX_OUTPUT" },
-    { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
+    { xmlKey = "STORAGE_DISCHARGE_FACTOR", valueType = "float", configPath = "ELECTRICAL.STORAGE_DISCHARGE_FACTOR",
+        normalize = ADS_Config.normalizeStorageDischargeFactor },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
     { xmlKey = "LUBRICATION_DRYING_SPEED", valueType = "float", configPath = "CONSUMABLES.LUBRICATION_DRYING_SPEED" },
     { xmlKey = "PUDDLE_FADE_SPEED", valueType = "float", configPath = "SERVICE_POINTS.FIELD_DRAIN.PUDDLE_FADE_SPEED",
@@ -6851,7 +6972,7 @@ local function canSaveSettings()
     return g_currentMission ~= nil and g_currentMission:getIsServer()
 end
 
-local function writeSettingsDocument(fileName)
+local function writeSettingsDocument(fileName, storageExposure)
     traceSettingsOperation("write", fileName)
     local document = createXMLFile(CONFIG_XML_ROOT, fileName, CONFIG_XML_ROOT)
     if document == nil or document == 0 then
@@ -6867,6 +6988,10 @@ local function writeSettingsDocument(fileName)
             value = getConfigPathValue(field.configPath)
         end
         setXMLValue(document, CONFIG_XML_ROOT .. "." .. field.xmlKey, field.valueType, value)
+    end
+
+    if storageExposure ~= nil then
+        setXMLFloat(document, CONFIG_XML_ROOT .. ".batteryStorageExposure", storageExposure)
     end
 
     saveXMLFile(document)
@@ -6887,7 +7012,7 @@ function ADS_Config.saveSharedSettingsToXMLFile()
     return writeSettingsDocument(ADS_Config.getSharedSettingsFilePath())
 end
 
-function ADS_Config.saveToXMLFile()
+function ADS_Config.saveToXMLFile(savingWorld)
     ADS_Config.saveTutorialSettings()
     if not canSaveSettings() then
         return false
@@ -6899,8 +7024,17 @@ function ADS_Config.saveToXMLFile()
         return false
     end
 
+    -- Apply rebuilds the settings file without saving any of the batteries.
+    -- Its clock must stay paired with the snapshots from the last world save.
+    local exposure = g_currentMission.adsSavedStorageExposure
+    if savingWorld == true and ADS_Electrical ~= nil and ADS_Electrical.getStorageExposure ~= nil then
+        exposure = ADS_Electrical.getStorageExposure() or exposure
+    end
+    local savegameWritten = writeSettingsDocument(savegamePath, exposure)
+    if savegameWritten and savingWorld == true then
+        g_currentMission.adsSavedStorageExposure = exposure
+    end
     -- Always attempt the shared write, even if the savegame file cannot be created.
-    local savegameWritten = writeSettingsDocument(savegamePath)
     local sharedWritten = ADS_Config.saveSharedSettingsToXMLFile()
     return savegameWritten and sharedWritten
 end
@@ -7145,7 +7279,7 @@ local function migrateLegacyMaxDirtInfluence(value)
     return math.min(math.floor((v + 0.30) * 10 + 0.5) / 10, 0.80)
 end
 
-local function readSettingsDocument(fileName)
+local function readSettingsDocument(fileName, isSavegame)
     traceSettingsOperation("read", fileName)
     local document = loadXMLFile(CONFIG_XML_ROOT, fileName)
     if document == nil or document == 0 then
@@ -7164,6 +7298,12 @@ local function readSettingsDocument(fileName)
 
     for index = 2, #CONFIG_PERSISTENCE_FIELDS do
         loadPersistentConfigField(document, CONFIG_XML_ROOT, CONFIG_PERSISTENCE_FIELDS[index])
+    end
+
+    if isSavegame and canSaveSettings() and ADS_Electrical ~= nil and ADS_Electrical.setStorageExposure ~= nil then
+        local exposure = getXMLFloat(document, CONFIG_XML_ROOT .. ".batteryStorageExposure") or 0
+        g_currentMission.adsSavedStorageExposure = exposure
+        ADS_Electrical.setStorageExposure(exposure)
     end
 
     -- One-shot migration for VER < 138: map old 0..50% (default 20%) radiator
@@ -7197,7 +7337,7 @@ function ADS_Config.loadFromXMLFile()
         traceSettingsOperation("read skipped", "no settings document")
         return
     end
-    if not readSettingsDocument(fileName) then
+    if not readSettingsDocument(fileName, fileName == savegamePath) then
         return
     end
 

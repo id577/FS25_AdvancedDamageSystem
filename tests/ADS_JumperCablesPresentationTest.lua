@@ -207,4 +207,84 @@ assert(migrations == 1 and oldTool.canBeSaved)
 migrationCallback({{}}, VehicleLoadingState.OK)
 assert(not oldTool.canBeSaved and retired == 1)
 
+-- Exclusion releases selected clamps as well as complete power connections.
+local updates, pairClears, chargerClears = {}, 0, 0
+g_server = {}
+ADS_JumperCablesEvent = {
+    broadcastState = function(handTool, state, _, first, second)
+        updates[#updates + 1] = {tool = handTool, state = state, first = first, second = second}
+    end
+}
+a.isServer, b.isServer = true, true
+a.spec_AdvancedDamageSystem, b.spec_AdvancedDamageSystem = {}, {}
+a.getIsADSExcluded = function(self) return self.excluded == true end
+a.establishExternalPowerConnection = function(self, other)
+    self.spec_AdvancedDamageSystem.externalPowerConnection = other
+    other.spec_AdvancedDamageSystem.externalPowerConnection = self
+    return true
+end
+ADS_Electrical = {
+    isValidPowerPair = function() return true end,
+    clearExternalPowerConnection = function(first, second)
+        pairClears = pairClears + 1
+        first.spec_AdvancedDamageSystem.externalPowerConnection = nil
+        second.spec_AdvancedDamageSystem.externalPowerConnection = nil
+    end,
+    isValidMobileChargerTarget = function() return true end,
+    establishMobileChargerConnection = function(target, source)
+        target.chargerSource = source
+        return true
+    end,
+    clearMobileChargerConnection = function(target, source)
+        assert(target.chargerSource == source)
+        target.chargerSource = nil
+        chargerClears = chargerClears + 1
+    end
+}
+local leads = {isServer = true, [key] = {toolKind = "jumperCables"}, raiseActive = function() end}
+assert(M.handleJumperCablesActionServer(leads, "jumperInteract", a))
+M.disconnectVehiclePower(a)
+assert(pairClears == 0 and leads[key].connectedVehicleA == nil)
+assert(updates[#updates].state == "jumperSync" and updates[#updates].first == nil)
+a.excluded = true
+assert(not M.handleJumperCablesActionServer(leads, "jumperInteract", a))
+assert(leads[key].connectedVehicleA == nil, "first clamp cannot select an excluded vehicle")
+a.excluded = false
+assert(M.handleJumperCablesActionServer(leads, "jumperInteract", a))
+assert(M.handleJumperCablesActionServer(leads, "jumperInteract", b))
+M.disconnectVehiclePower(b)
+assert(pairClears == 1 and leads[key].connectedVehicleA == nil and leads[key].connectedVehicleB == nil)
+assert(a.spec_AdvancedDamageSystem.externalPowerConnection == nil and b.spec_AdvancedDamageSystem.externalPowerConnection == nil)
+
+getWorldTranslation = function(id) return localToWorld(id, 0, 0, 0) end
+MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end}
+local charger = vehicle(12)
+charger.isServer = true
+local chargerLeads = {
+    isServer = true, [key] = {toolKind = "jumperCables", isMobileChargerCables = true},
+    spec_tethered = {attachedHolder = {parent = charger, getHandTool = function() return nil end}},
+    getCarryingPlayer = function() return {rootNode = charger.rootNode} end,
+    raiseActive = function() end
+}
+a.getDistanceToNode = function() return 0 end
+assert(M.handleJumperCablesActionServer(chargerLeads, "jumperInteract", a))
+M.disconnectVehiclePower(a)
+assert(chargerClears == 1 and a.chargerSource == nil and chargerLeads[key].connectedVehicleA == nil)
+assert(updates[#updates].tool == chargerLeads and updates[#updates].state == "jumperSync")
+local count = #updates
+M.disconnectVehiclePower(a)
+assert(#updates == count, "excluding the same vehicle again sends no duplicate cable state")
+a.excluded = true
+assert(not M.handleJumperCablesActionServer(chargerLeads, "jumperInteract", a))
+
+local battery = vehicle(12)
+battery.getIsADSExcluded = function() return true end
+charger.getIsADSExcluded = function() return true end
+ADS_ConsumablePack = {isPack = function(vehicle) return vehicle == battery end}
+assert(M.handleJumperCablesActionServer(chargerLeads, "jumperInteract", battery))
+M.disconnectVehiclePower(a)
+assert(chargerLeads[key].connectedVehicleA == battery, "an unrelated loose battery continues charging")
+M.disconnectVehiclePower(charger)
+assert(chargerClears == 2 and battery.chargerSource == nil and chargerLeads[key].connectedVehicleA == nil)
+
 print("ADS_JumperCablesPresentationTest: PASS")

@@ -436,13 +436,17 @@ input.inputNode = {angle = math.rad(50)}
 local hydraulic = implement(root)
 hydraulic.getInputPowerTakeOffs = nil
 root.attachedImplements = {{object = object, jointDescIndex = 1}, {object = hydraulic, jointDescIndex = 2}}
+root.spec_AdvancedDamageSystem.adsVehicleCapabilities = {ptoLubricationEnabled = true}
+input.connectedOutput = {connectedInput = input, outputNode = {angle = 0}, connectedVehicle = object}
+root.spec_AdvancedDamageSystem.externalPtoOutputs = {[input.connectedOutput] = true}
 root.getOutputPowerTakeOffsByJointDescIndex = function(_, index)
-    return index == 1 and {{connectedInput = input, outputNode = {angle = 0}}} or {}
+    return index == 1 and {input.connectedOutput} or {}
 end
 turnOn(hydraulic, nativeTurnOn, true)
 sampleImplements(root)
 tick(root)
 check(root.spec_AdvancedDamageSystem.hasConnectedPto, "idle mechanical branch is still connected")
+check(not root.spec_AdvancedDamageSystem.isPtoShaftActive, "an idle shaft does not work its grease")
 check(not root.spec_AdvancedDamageSystem.isPtoActive, "hydraulic branch cannot activate the idle mechanical branch")
 near(root.spec_AdvancedDamageSystem.maxConnectedPtoAngleDeg, 0, "idle shaft does not supply the active angle")
 near(ADS_Factors.getEventCount(root, "ptoEngagementShock"), 0, "a neighboring shaft does not authorize startup damage")
@@ -451,6 +455,8 @@ sampleImplements(root)
 tick(root)
 check(root.spec_AdvancedDamageSystem.isPtoActive, "real connected consumer activates PTO")
 near(root.spec_AdvancedDamageSystem.maxConnectedPtoAngleDeg, 50, "active shaft angle is sampled")
+check(root.spec_AdvancedDamageSystem.isPtoShaftActive, "linked shaft works its grease")
+near(root.spec_AdvancedDamageSystem.ptoShaftAngleDeg, 50, "working angle reaches the shaft grease calculation")
 near(ADS_Factors.getEventCount(root, "ptoEngagementShock"), 1, "real connected consumer still triggers startup shock")
 check(ADS_VehicleState.getIsPtoActive(root), "live failure check finds the mechanical branch")
 check(ADS_VehicleState.disengagePtoConsumers(root), "failure disables a mechanical consumer")
@@ -508,10 +514,24 @@ root = rootVehicle(1)
 local adapter = implement(root)
 object = implement(root)
 object:getInputPowerTakeOffs()[1].connectedVehicle = adapter
-root.attachedImplements = {{object = adapter}}
-adapter.getAttachedImplements = function() return {{object = object}} end
+root.attachedImplements = {{object = adapter, jointDescIndex = 1}}
+adapter.getAttachedImplements = function() return {{object = object, jointDescIndex = 1}} end
+local function attachShaft(parent, child, degrees)
+    local link = child:getInputPowerTakeOffs()[1]
+    link.inputNode = {angle = math.rad(degrees)}
+    link.connectedOutput = {connectedInput = link, outputNode = {angle = 0}, connectedVehicle = child}
+    parent.getOutputPowerTakeOffsByJointDescIndex = function() return {link.connectedOutput} end
+    return link.connectedOutput
+end
+local rootOutput = attachShaft(root, adapter, 5)
+attachShaft(adapter, object, 50)
+root.spec_AdvancedDamageSystem.externalPtoOutputs = {[rootOutput] = true}
 turnOn(object, nativeTurnOn, true)
 check(ADS_VehicleState.getIsPtoActive(root), "a connected adapter transmits PTO activity")
+sampleImplements(root)
+check(root.spec_AdvancedDamageSystem.isPtoShaftActive, "a driven adapter works the tractor shaft")
+near(root.spec_AdvancedDamageSystem.ptoShaftAngleDeg, 5, "adapter's second shaft cannot consume tractor grease")
+near(root.spec_AdvancedDamageSystem.maxConnectedPtoAngleDeg, 50, "the chain-wide angle is still available")
 adapter:getInputPowerTakeOffs()[1].connectedOutput = nil
 check(not ADS_VehicleState.getIsPtoActive(root), "an upstream disconnection breaks the mechanical drive")
 check(not ADS_VehicleState.disengagePtoConsumers(root), "disconnected downstream equipment is not disabled")

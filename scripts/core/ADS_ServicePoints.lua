@@ -57,12 +57,17 @@
 -- as given. Fluid access points avoid these locations. The result is cached per vehicle.
 -- The grease gun reads the same lubrication points
 -- (getLubricationPointOffset) and the server measures reach from them.
--- Tractors infer them from the axle regions (spec section 3); name hints for battery,
+-- Tractor hitch grease follows the fixed lower-link pivot on the rear frame.
+-- Tractor PTO grease follows the tractor's output coupling on its own frame.
+-- Tractors infer other points from the axle regions (spec section 3); name hints for battery,
 -- air filter and air intake choose side and length only. Inferred points are settled
 -- (body, height, separation) in construction space, before an articulated tractor's
 -- points become half-frame-local, so steering at first use cannot shift them.
 -- Harvesters place them in the root frame from the engine-side bank, the steered
--- axle and the front axle (feeder house). Loaders keep them on the engine frame (boom
+-- axle and the front axle (feeder house). Separate harvester grease groups use
+-- authored markers or confirmed body panels, with a ground approach per panel.
+-- The approach follows the signed tyre envelope, including offset duals.
+-- Loaders keep their points on the engine frame (boom
 -- pins on the front frame of an articulated loader); telehandlers use the root frame.
 -- Trucks and light vehicles place them in the root frame around their service bays.
 -- Other machines and forestry keep them on the drains' service frame (a rotating
@@ -71,6 +76,9 @@
 -- or, without one, the engine-side body side; it exists only on machines with service air.
 -- The block heater uses a root-local socket. Only the automatic position needs
 -- a client-side chassis probe. Edited positions also determine cable reach.
+-- Deep inferred markers follow the panel at their own height, or stay at the
+-- inferred part on a miss. Only ground reach follows tyres and the size envelope.
+-- Single-offset consumers also get the reach anchor via marker.exteriorReach.
 -- Deep inferred points can expose a separate interaction anchor at the accessible
 -- side of the machine. On tractors with inferred axle geometry, visual checks keep
 -- their marker at the service bay and can also use the side anchor for reach.
@@ -81,6 +89,9 @@
 -- rather than the rotating part itself.
 -- Headers keep reachable fill, drain, grease, filter and fastener points on
 -- their own frame while the attached combine supplies the inspection menu.
+-- Working-part grease follows a mapped shaft support or a catalog position
+-- independently of the rotating soil bearings on tillage implements.
+-- Inspection requests and simplified header drains share the same bounds check.
 
 ADS_ServicePoints = ADS_ServicePoints or {}
 local M = ADS_ServicePoints
@@ -94,9 +105,18 @@ M.IMPLEMENT_FASTENERS_KEYS = {"implementFasteners"}
 M.RATCHET_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil", "gearOil", "implementFasteners"}
 -- The grease gun uses these keys across powered vehicles and tillage implements.
 M.LUBRICATION_POINT_KEYS = {"chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication",
-    "implementJointLubrication", "implementBearingLubrication", "implementChainLubrication"}
-M.INSPECTION_POINT_KEYS = {"airFilter", "battery", "radiator", "airIntake",
+    "implementJointLubrication", "implementBearingLubrication", "implementChainLubrication", "ptoLubrication"}
+local standardPointKeys = {"airFilter", "battery", "radiator", "airIntake",
     "chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
+local harvestGreaseKeys = {"harvestDriveLubrication", "harvestProcessingLubrication", "harvestUnloadingLubrication"}
+local harvestGreaseIndex = {}
+M.INSPECTION_POINT_KEYS = {unpack(standardPointKeys)}
+M.INSPECTION_POINT_KEYS[#M.INSPECTION_POINT_KEYS + 1] = "ptoLubrication"
+for index, key in ipairs(harvestGreaseKeys) do
+    M.LUBRICATION_POINT_KEYS[#M.LUBRICATION_POINT_KEYS + 1] = key
+    M.INSPECTION_POINT_KEYS[#M.INSPECTION_POINT_KEYS + 1] = key
+    harvestGreaseIndex[key] = index
+end
 -- Cooling and intake rows exist only where the machine needs blow-out cleaning,
 -- exactly as in the inspection window.
 local blowOutPointKeys = {radiator = true, airIntake = true}
@@ -126,6 +146,28 @@ local function isTractor(vehicle, family)
     return family == "tractor" or family == "heavyTractor"
         or AdvancedDamageSystem.hasStoreCategory(AdvancedDamageSystem.getVehicleCapabilities(vehicle),
             "tractorsS", "tractorsM", "tractorsL")
+end
+
+local function getTractorPtoOutlet(vehicle, references)
+    local spec = vehicle.spec_powerTakeOffs
+    local root = vehicle.rootNode
+    local outlet, rearZ
+    local outputs = vehicle.spec_AdvancedDamageSystem.externalPtoOutputs
+    for _, output in ipairs(spec ~= nil and spec.outputPowerTakeOffs or {}) do
+        local node = output.outputNode
+        if node ~= nil and node ~= 0 and (not outputs or outputs[output]) then
+            local component = vehicle.getParentComponent ~= nil and vehicle:getParentComponent(node) or root
+            if component ~= nil and component ~= 0 then
+                local x, y, z = localToLocal(node, component, 0, 0, 0)
+                local ref = references ~= nil and references[component] or nil
+                local _, _, rootZ = localToLocal(ref or component, ref ~= nil and references[root] or root, x, y, z)
+                if rearZ == nil or rootZ < rearZ then
+                    outlet, rearZ = {x, y, z, node = component}, rootZ
+                end
+            end
+        end
+    end
+    return outlet
 end
 
 -- ==========================================================
@@ -183,7 +225,7 @@ local function settleInferredPoints(vehicle, points, occupied, limits)
     limits = limits or getPointLimits(vehicle)
     local separation = ADS_Config.SERVICE_POINTS.POINT_MIN_SEPARATION
     local minSquared = separation * separation
-    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+    for _, key in ipairs(standardPointKeys) do
         local point = points[key]
         if point ~= nil then
             local x = math.max(limits.minX, math.min(point[1], limits.maxX))
@@ -340,32 +382,48 @@ local function inferTractorPoints(vehicle, references, f)
     points.chassisLubrication = {sideOf(nil, d[2]) * math.abs(d[2]) * f.halfTrack,
         f.frontY + f.frontRadius * d[4], f.frontZ}
 
-    -- Rear implement joint (three-point hitch) if there is one; its height follows the
-    -- rear axle, so a raised or lowered hitch at first use does not move the point.
-    d = definitions.hitchLubrication
-    local hitchZ
+    -- The implement coupling is between the moving hook ends. Use it only to
+    -- select the rear linkage, then locate the pin in the construction pose.
+    local function hitchPosition(node)
+        if node == nil or node == 0 then return end
+        if references == nil then return localToLocal(node, root, 0, 0, 0) end
+        local component = vehicle.getParentComponent and vehicle:getParentComponent(node)
+        if references[component] ~= nil then
+            return localToLocal(references[component], refRoot, localToLocal(node, component, 0, 0, 0))
+        end
+    end
+    local hitchZ, arm
     local joints = vehicle.spec_attacherJoints ~= nil and vehicle.spec_attacherJoints.attacherJoints or nil
     local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
     if type(joints) == "table" and implementType ~= nil then
         for _, joint in ipairs(joints) do
-            local transform = joint.jointTransform
-            if joint.jointType == implementType and transform ~= nil and transform ~= 0 then
-                local z
-                if references == nil then
-                    z = select(3, localToLocal(transform, root, 0, 0, 0))
-                elseif vehicle.getParentComponent ~= nil then
-                    local component = vehicle:getParentComponent(transform)
-                    if component ~= nil and references[component] ~= nil then
-                        local x, y, lz = localToLocal(transform, component, 0, 0, 0)
-                        z = select(3, localToLocal(references[component], refRoot, x, y, lz))
-                    end
+            if joint.jointType == implementType then
+                local _, _, z = hitchPosition(joint.jointTransform)
+                if z ~= nil and z < midZ and (hitchZ == nil or z < hitchZ) then
+                    hitchZ, arm = z, joint.bottomArm
                 end
-                if z ~= nil and z < midZ and (hitchZ == nil or z < hitchZ) then hitchZ = z end
             end
         end
     end
-    points.hitchLubrication = {config.POINT_HITCH_SIDE_OFFSET, f.rearY + f.rearRadius * d[4],
-        hitchZ or (f.rearZ - f.rearRadius * config.POINT_HITCH_FALLBACK_REAR_RADIUS_RATIO)}
+    -- Without reference nodes the game adjusts arm width by translation.
+    -- In that case use the common hinge axis and the configured pin spacing.
+    local pin
+    if arm ~= nil then
+        local x, y, z
+        if arm.armLeftReferenceNode and arm.armRightReferenceNode then
+            x, y, z = hitchPosition(arm.armLeft)
+        end
+        if z == nil then
+            x, y, z = hitchPosition(arm.rotationNode)
+            if x ~= nil then x = x + config.POINT_HITCH_SIDE_OFFSET end
+        end
+        if z ~= nil and z < midZ then pin = {x, y, z, hitchPivot = true, shifts = {}} end
+    end
+    if pin == nil then
+        local z = f.rearZ - f.rearRadius * config.POINT_HITCH_FALLBACK_REAR_RADIUS_RATIO
+        points.hitchLubrication = {config.POINT_HITCH_SIDE_OFFSET, f.rearY + f.rearRadius * definitions.hitchLubrication[4],
+            hitchZ and math.max(z, hitchZ) or z}
+    end
 
     -- Loader bracket: middle of the wheelbase, on the side away from the battery.
     d = definitions.loaderLubrication
@@ -374,7 +432,9 @@ local function inferTractorPoints(vehicle, references, f)
 
     local occupied = {}
     for _, marker in pairs(f.markers) do occupied[#occupied + 1] = {marker[1], marker[2], marker[3]} end
+    if pin ~= nil then occupied[#occupied + 1] = pin end
     settleInferredPoints(vehicle, points, occupied)
+    if pin ~= nil then points.hitchLubrication = pin end
     return points
 end
 
@@ -484,6 +544,7 @@ local function inferGeometry(vehicle, references)
         -- Fillers use the same housing width as the drains and filters. Store it
         -- after the conversion loop, which visits only groups of point offsets.
         geometry.tractorBodyHalfWidth = halfWidth
+        geometry.ptoOutlet = getTractorPtoOutlet(vehicle, references)
         return geometry
     end
 end
@@ -506,7 +567,7 @@ local function buildFluidAccessPoints(vehicle, geometry, references, inspectionP
     local function add(point)
         occupied[#occupied + 1] = point
     end
-    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+    for _, key in ipairs(standardPointKeys) do
         local entry = inspectionPoints and inspectionPoints[key]
         local offset
         if entry ~= nil then
@@ -1620,12 +1681,13 @@ local function findExteriorSurface(vehicle, x, y, z, side, edgeX, limits, config
         if probe.distance ~= math.huge then return (startX * side) - probe.distance end
     end
 
-    local best, bestZ
+    local panel, best, bestZ
     for _, step in ipairs(config.PROBE_STEPS) do
         local sampleZ = z + step
         if step == 0 or (sampleZ >= limits.minZ and sampleZ <= limits.maxZ) then
             local surface = measure(y, sampleZ)
             if surface ~= nil then
+                if step == 0 then panel = surface end
                 local lower = measure(limits.bottomY + config.LOWER_PROBE_HEIGHT, sampleZ)
                 local approach = math.max(surface, lower or surface)
                 -- Keep the original bay position unless a nearby lane clears a protrusion.
@@ -1635,7 +1697,7 @@ local function findExteriorSurface(vehicle, x, y, z, side, edgeX, limits, config
             end
         end
     end
-    if best ~= nil then return best * side, bestZ end
+    if best ~= nil then return panel and panel * side, best * side, bestZ end
 end
 
 local function buildExteriorOffset(vehicle, marker, heightLimit)
@@ -1652,24 +1714,30 @@ local function buildExteriorOffset(vehicle, marker, heightLimit)
     local tooHigh = heightLimit ~= nil and y - limits.bottomY > heightLimit
     if not tooHigh and (edgeX - x) * side < config.MIN_DEPTH then return end
     -- A high filler may overhang the lower body. Probe through the service bay at hand height.
-    if tooHigh then
-        x = limits.centerX
-        z = math.max(limits.minZ, math.min(z, limits.maxZ))
-    end
-    y = limits.bottomY + math.max(config.MIN_HEIGHT, math.min(config.MAX_HEIGHT, y - limits.bottomY))
-    local surfaceX, accessZ = findExteriorSurface(vehicle, x, y, z, side, edgeX, limits, config)
-    -- Keep existing points which already sit close to the real surface.
-    if not tooHigh and surfaceX ~= nil and (surfaceX - x) * side <= ADS_Config.SERVICE_POINTS.POINT_BODY_INSET then return end
+    local probeX = tooHigh and limits.centerX or x
+    if tooHigh then z = math.max(limits.minZ, math.min(z, limits.maxZ)) end
+    local handY = limits.bottomY + math.max(config.MIN_HEIGHT, math.min(config.MAX_HEIGHT, y - limits.bottomY))
+    local panelX, approachX, accessZ = findExteriorSurface(vehicle, probeX, handY, z, side, edgeX, limits, config)
+    if not tooHigh and approachX ~= nil and (approachX - x) * side <= ADS_Config.SERVICE_POINTS.POINT_BODY_INSET
+        and (panelX == nil or (panelX - x) * side <= ADS_Config.SERVICE_POINTS.POINT_BODY_INSET) then return end
     local geometry = inferredGeometry[vehicle]
     -- Wide tractor tyres can make the size box much wider than its service housing.
-    if not tooHigh and surfaceX == nil and geometry and geometry.tractorBodyHalfWidth ~= nil then return end
-    local markerX = (surfaceX or edgeX) + side * config.MARKER_CLEARANCE
-    local offset = {markerX, y, accessZ or z, exteriorSide = side}
-    if marker.node ~= nil and marker.node ~= vehicle.rootNode then
-        offset[1], offset[2], offset[3] = localToLocal(vehicle.rootNode, marker.node, offset[1], offset[2], offset[3])
-        offset.node = marker.node
+    if not tooHigh and approachX == nil and geometry and geometry.tractorBodyHalfWidth ~= nil then return end
+
+    local function offsetAt(ox, oy, oz)
+        local offset = {ox, oy, oz, exteriorSide = side}
+        if marker.node ~= nil and marker.node ~= vehicle.rootNode then
+            offset[1], offset[2], offset[3] = localToLocal(vehicle.rootNode, marker.node, ox, oy, oz)
+            offset.node = marker.node
+        end
+        return offset
     end
-    return offset
+    -- Preserve the reach coordinate convention used by existing editor profiles.
+    -- Neither a neighbouring lane nor a lower collision locates the actual part.
+    local visual = offsetAt(panelX or x, (panelX or tooHigh) and handY or y, z)
+    visual.onPanel = panelX ~= nil
+    visual.exteriorReach = offsetAt((approachX or edgeX) + side * config.MARKER_CLEARANCE, handY, accessZ or z)
+    return visual
 end
 
 local function getExteriorOffsets(vehicle, kind)
@@ -1699,7 +1767,8 @@ local function resolveInteractionOffset(vehicle, kind, key, marker, reach, autho
         exterior = buildExteriorOffset(vehicle, marker) or false
         points[key] = exterior
     end
-    return keepMarker and marker or exterior or marker, exterior or reach
+    if not exterior then return marker, reach end
+    return keepMarker and marker or exterior, exterior.exteriorReach
 end
 
 local function resolveOverride(vehicle, family, key, role, offset, defaultsOnly)
@@ -1844,6 +1913,7 @@ function M.getDrainOutletOffset(vehicle, key, defaultsOnly)
 end
 
 function M.isExteriorWithinReach(vehicle, offset, px, py, pz, tolerance)
+    offset = offset.exteriorReach or offset
     tolerance = tolerance or 0
     local config = ADS_Config.SERVICE_POINTS.EXTERIOR_ACCESS
     local lx, ly, lz = worldToLocal(vehicle.rootNode, px, py, pz)
@@ -1863,6 +1933,17 @@ end
 
 function M.isDrainWithinReach(vehicle, offset, px, py, pz)
     return isOffsetWithinReach(vehicle, offset, px, py, pz, ADS_Config.SERVICE_POINTS.USE_DISTANCE)
+end
+
+-- Same one-metre position-lag allowance as the impact-wrench zone request.
+function M.isWithinInspectionReach(vehicle, player, combine)
+    local x, y, z = getWorldTranslation(player.rootNode)
+    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+    local maxDistance = ADS_Config.SERVICE_POINTS.INSPECTION_USE_DISTANCE + 1
+    if (distance == nil or distance > maxDistance) and combine ~= nil then
+        distance = ADS_Utils.getDistanceToVehicleBounds(combine, x, y, z)
+    end
+    return distance ~= nil and distance <= maxDistance
 end
 
 -- Inspections keep the existing access policy, including sale vehicles and
@@ -1963,15 +2044,15 @@ end
 function M.getInspectionFluidOffset(vehicle, key, forInspection, defaultsOnly)
     local marker, reach = getBaseInspectionFluidOffset(vehicle, key, forInspection)
     local role = forInspection and "check" or "fill"
-    marker = resolveOverride(vehicle, "fluid", key, role, marker, defaultsOnly)
-    if not forInspection then reach = resolveOverride(vehicle, "fluid", key, role, reach, defaultsOnly) end
-    return marker, reach
+    local edited = resolveOverride(vehicle, "fluid", key, role, marker, defaultsOnly)
+    if not forInspection and edited ~= marker then return edited, edited end
+    return edited, reach
 end
 
 function M.isFluidAccessWithinReach(vehicle, key, player)
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle() then return false end
-    local offset = M.getInspectionFluidOffset(vehicle, key)
+    local _, offset = M.getInspectionFluidOffset(vehicle, key)
     if offset == nil then return false end
     local px, py, pz = getWorldTranslation(player.rootNode)
     return isOffsetWithinReach(vehicle, offset, px, py, pz, ADS_Config.SERVICE_POINTS.FLUID_ACCESS.POUR_DISTANCE)
@@ -1992,11 +2073,11 @@ local function clamp01(value, default)
     return math.clamp(tonumber(value) or default, 0, 1)
 end
 
-local function getConditionKey(value, goodKey, warningKey, overdueKey)
+local function getConditionKey(value, goodKey, warningKey, overdueKey, bands)
     value = clamp01(value, 1)
-    if value > 0.65 then
+    if value > (bands and bands.CONSUMABLE_STATUS_NORMAL_CONDITION or 0.65) then
         return goodKey
-    elseif value > 0.50 then
+    elseif value > (bands and bands.CONSUMABLE_STATUS_CRITICAL_CONDITION or 0.50) then
         return warningKey
     end
     return overdueKey
@@ -2043,7 +2124,8 @@ function M.getLubricationCondition(level)
         level,
         "ads_inspection_status_lubricated",
         "ads_inspection_status_lubricant_low",
-        "ads_inspection_status_lubrication_required"
+        "ads_inspection_status_lubrication_required",
+        ADS_Config.MAINTENANCE
     )
 end
 
@@ -2052,7 +2134,8 @@ function M.getFastenersCondition(level)
         level,
         "ads_inspection_status_fasteners_tight",
         "ads_inspection_status_fasteners_slightly_loose",
-        "ads_inspection_status_fasteners_loose"
+        "ads_inspection_status_fasteners_loose",
+        ADS_Config.MAINTENANCE
     )
 end
 
@@ -2195,6 +2278,33 @@ local function isPointApplicable(vehicle, key)
     return ADS_Consumables.isConsumableApplicable(vehicle, key)
 end
 
+local function buildTractorPtoPoint(vehicle, geometry, hitch)
+    if not isPointApplicable(vehicle, "ptoLubrication") then return nil end
+    local marker = ADS_VehicleProfile.getCatalogValue(vehicle, pointCatalogPaths.ptoLubrication)
+    local source, shifts = "catalog", {}
+    if marker == nil then
+        local outlet = geometry and geometry.ptoOutlet or getTractorPtoOutlet(vehicle)
+        if outlet == nil then return nil end
+        marker = {outlet[1], outlet[2], outlet[3], node = outlet.node}
+        source = "inferred"
+        if hitch.applicable then
+            -- Keep any necessary separation lateral, so the point stays at shaft height
+            -- and at the outlet even on a tractor with shallow rear bodywork.
+            local x, y, z = localToLocal(hitch.marker.node or vehicle.rootNode, marker.node,
+                hitch.marker[1], hitch.marker[2], hitch.marker[3])
+            local gap = ADS_Config.SERVICE_POINTS.POINT_MIN_SEPARATION
+            local dx, dy, dz = marker[1] - x, marker[2] - y, marker[3] - z
+            if dx * dx + dy * dy + dz * dz < gap * gap then
+                local side = dx <= 0 and -1 or 1
+                local clearX = x + side * math.sqrt(gap * gap - dy * dy - dz * dz)
+                shifts.separation = math.abs(clearX - marker[1])
+                marker[1] = clearX
+            end
+        end
+    end
+    return {marker = marker, reach = marker, source = source, applicable = true, shifts = shifts}
+end
+
 -- Built once per vehicle. Retain the original service-bay anchors for the spacing
 -- of non-fluid points, so a relocated filler cannot move a grease or cleaning point.
 local function buildPointEntry(vehicle)
@@ -2215,7 +2325,7 @@ local function buildPointEntry(vehicle)
     end
 
     local entry = {}
-    for _, key in ipairs(M.INSPECTION_POINT_KEYS) do
+    for _, key in ipairs(standardPointKeys) do
         local source = "catalog"
         local marker = ADS_VehicleProfile.getCatalogValue(vehicle, pointCatalogPaths[key])
         if marker == nil then
@@ -2234,7 +2344,7 @@ local function buildPointEntry(vehicle)
             separation = inferred.separation, separationFailed = inferred.separationFailed}
         -- Catalog markers are authored positions. Component-local inferred points are
         -- bounded by the inferring family in their own frame; both skip the passes below.
-        if source ~= "catalog" and resolved.node == nil then
+        if source ~= "catalog" and not marker.hitchPivot and resolved.node == nil then
             local x = math.max(minX, math.min(resolved[1], maxX))
             local y = math.min(resolved[2], maxY)
             local z = math.max(minZ, math.min(resolved[3], maxZ))
@@ -2250,6 +2360,7 @@ local function buildPointEntry(vehicle)
         if applicable then occupied[#occupied + 1] = {getRootPosition(vehicle, resolved)} end
         entry[key] = {marker = resolved, reach = resolved, source = source, applicable = applicable, shifts = shifts}
     end
+    entry.ptoLubrication = buildTractorPtoPoint(vehicle, geometry, entry.hitchLubrication)
     return entry
 end
 
@@ -2266,9 +2377,327 @@ end
 -- Pure geometry, no mode or applicability checks: marker, then the point reach is
 -- measured from (the marker itself unless a family needs a separate reach point).
 function M.getPointOffset(vehicle, key)
+    if harvestGreaseIndex[key] ~= nil then return M.getLubricationPointOffset(vehicle, key) end
     local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
     local point = entry ~= nil and entry[key] or nil
     if point ~= nil then return point.marker, point.reach end
+end
+
+function M.isHarvestLubricationPointKey(key)
+    return harvestGreaseIndex[key] ~= nil
+end
+
+local buildHarvestGreasePoints, getHarvestGreaseApproach
+
+do
+    local function getHitFrame(node, probe)
+        while node ~= nil and node ~= 0 do
+            if probe.moving[node] then return nil, true end
+            if probe.frames[node] then return node end
+            node = getParent(node)
+        end
+    end
+
+    local function onPanelHit(probe, actor, x, y, z, distance, nx, ny, nz, subShape, shape)
+        if distance >= probe.distance then return true end
+        if getHasTrigger ~= nil and ((actor ~= nil and actor ~= 0 and getHasTrigger(actor))
+            or (shape ~= nil and shape ~= 0 and getHasTrigger(shape))) then return true end
+        local frame, moving = getHitFrame(shape, probe)
+        if frame == nil and not moving then frame = getHitFrame(actor, probe) end
+        if frame ~= nil then probe.distance, probe.frame = distance, frame end
+        return true
+    end
+
+    local function rayToPanel(vehicle, probe, side, y, z)
+        if raycastAll == nil or localDirectionToWorld == nil or getParent == nil
+            or CollisionFlag == nil or CollisionFlag.VEHICLE == nil then return end
+        local root, limits = vehicle.rootNode, probe.limits
+        local startX = limits.centerX + side * (probe.outerWidth + ADS_Config.SERVICE_POINTS.EXTERIOR_ACCESS.PROBE_MARGIN)
+        local wx, wy, wz = localToWorld(root, startX, y, z)
+        local dx, dy, dz = localDirectionToWorld(root, -side, 0, 0)
+        probe.distance, probe.frame = math.huge, nil
+        raycastAll(wx, wy, wz, dx, dy, dz, probe.outerWidth, "hit", probe, CollisionFlag.VEHICLE, false, true)
+        if probe.frame ~= nil then return startX - side * probe.distance, probe.frame end
+    end
+
+    local function makeOffset(vehicle, frame, x, y, z)
+        if frame == nil or frame == vehicle.rootNode then return {x, y, z} end
+        local offset = {localToLocal(vehicle.rootNode, frame, x, y, z)}
+        offset.node = frame
+        return offset
+    end
+
+    local function approachX(vehicle, probe, side, x, y, z)
+        local exterior = ADS_Config.SERVICE_POINTS.EXTERIOR_ACCESS
+        local panel = rayToPanel(vehicle, probe, side, y, z)
+        local lower = rayToPanel(vehicle, probe, side, probe.limits.bottomY + exterior.LOWER_PROBE_HEIGHT, z)
+        local outer = math.max(x * side, (panel or x) * side, (lower or x) * side)
+        -- Wheel shapes are not included in every vehicle collision ray. Use their
+        -- physical dimensions for the approach only, including the outer duals.
+        for _, wheel in ipairs(probe.wheels) do
+            local centerX = wheel.shapeX or wheel.x
+            if centerX * side > probe.limits.centerX * side and math.abs(z - (wheel.shapeZ or wheel.z)) <= wheel.radius then
+                outer = math.max(outer, centerX * side + wheel.halfWidth)
+            end
+        end
+        return outer * side
+    end
+
+    local function makeReach(vehicle, marker, side, x, y, z)
+        local clearance = ADS_Config.SERVICE_POINTS.EXTERIOR_ACCESS.MARKER_CLEARANCE
+        local reach = makeOffset(vehicle, marker.node, x + side * clearance, y, z)
+        reach.exteriorSide = side
+        return reach
+    end
+
+    getHarvestGreaseApproach = function(vehicle, marker, probe)
+        local x, y, z = getRootPosition(vehicle, marker)
+        local side = x < probe.limits.centerX and -1 or 1
+        return makeReach(vehicle, marker, side, approachX(vehicle, probe, side, x, y, z), y, z)
+    end
+
+    local function createProbe(vehicle, limits, header)
+        local probe = {frames = {[vehicle.rootNode] = true}, moving = {}, wheels = {},
+            limits = limits, outerWidth = limits.width * 0.5, hit = onPanelHit}
+        for _, component in ipairs(vehicle.components or {}) do probe.frames[component.node] = true end
+        if header ~= nil and header.rootNode ~= nil and header.rootNode ~= 0 then
+            probe.frames[header.rootNode] = "header"
+            for _, component in ipairs(header.components or {}) do probe.frames[component.node] = "header" end
+            local x = localToLocal(header.rootNode, vehicle.rootNode, 0, 0, 0)
+            probe.outerWidth = math.max(probe.outerWidth, math.abs(x - limits.centerX) + ((header.size or {}).width or 0) * 0.5)
+        end
+        local pipe = vehicle.spec_pipe or {}
+        local animated = vehicle.spec_animatedVehicle
+        local animation = animated ~= nil and (animated.animations or {})[pipe.animation and pipe.animation.name]
+        for _, list in ipairs({pipe.nodes or {}, animation and animation.parts or {}}) do
+            for _, part in ipairs(list) do
+                if part.node ~= nil and part.node ~= 0 and not probe.frames[part.node] then
+                    probe.moving[part.node] = true
+                end
+            end
+        end
+        local wheelRegions = {}
+        for _, wheel in ipairs(vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels or {}) do
+            if wheel.repr ~= nil and not probe.frames[wheel.repr] then probe.moving[wheel.repr] = true end
+            local physics = wheel.physics
+            if physics ~= nil and physics.positionZ ~= nil and physics.radius ~= nil and wheel.node ~= nil and wheel.node ~= 0 then
+                local px, py, pz = physics.positionX or 0, physics.positionY or 0, physics.positionZ
+                local x, _, z = localToLocal(wheel.node, vehicle.rootNode, px, py, pz)
+                local halfWidth = (physics.wheelShapeWidth or physics.width or 0) * 0.5
+                local region = {x = x, z = z, halfWidth = halfWidth, radius = physics.radius}
+                -- FS25 already mirrors this offset along the wheel axle. Keep the
+                -- drive node as the reference for crawler links and the feeder house.
+                local offset = physics.wheelShapeWidthOffset or 0
+                if offset ~= 0 then
+                    region.shapeX, _, region.shapeZ = localToLocal(wheel.node, vehicle.rootNode,
+                        px + offset * (physics.axleX or 1), py + offset * (physics.axleY or 0),
+                        pz + offset * (physics.axleZ or 0))
+                end
+                probe.wheels[#probe.wheels + 1] = region
+                wheelRegions[wheel] = region
+                probe.outerWidth = math.max(probe.outerWidth, math.abs((region.shapeX or x) - limits.centerX) + halfWidth)
+            end
+        end
+        for _, crawler in ipairs(vehicle.spec_crawlers ~= nil and vehicle.spec_crawlers.crawlers or {}) do
+            if crawler.linkNode ~= nil and not probe.frames[crawler.linkNode] then probe.moving[crawler.linkNode] = true end
+            local minZ, maxZ, x, halfWidth
+            for _, entry in ipairs(crawler.wheels or {}) do
+                local wheel = wheelRegions[entry.wheel]
+                if wheel ~= nil then
+                    minZ = math.min(minZ or math.huge, wheel.z - wheel.radius)
+                    maxZ = math.max(maxZ or -math.huge, wheel.z + wheel.radius)
+                    x = wheel.x
+                    halfWidth = math.max(halfWidth or 0, wheel.halfWidth)
+                end
+            end
+            if minZ ~= nil then
+                halfWidth = math.max(halfWidth, (crawler.trackWidth or 1) * 0.5)
+                probe.wheels[#probe.wheels + 1] = {x = x, z = (minZ + maxZ) * 0.5,
+                    halfWidth = halfWidth, radius = (maxZ - minZ) * 0.5}
+                probe.outerWidth = math.max(probe.outerWidth, math.abs(x - limits.centerX) + halfWidth)
+            end
+        end
+        return probe
+    end
+
+    local function findPanel(vehicle, probe, z, side, occupied)
+        local config = ADS_Config.SERVICE_POINTS.HARVEST_LUBRICATION_ACCESS
+        local limits = probe.limits
+        for _, step in ipairs(config.LONGITUDINAL_STEPS) do
+            local candidateZ = z + step
+            if candidateZ >= limits.minZ and candidateZ <= limits.maxZ then
+                for _, height in ipairs(config.HEIGHTS) do
+                    local y = limits.bottomY + height
+                    local x, frame = rayToPanel(vehicle, probe, side, y, candidateZ)
+                    if x ~= nil and probe.frames[frame] == true then
+                        local clear = true
+                        for _, point in ipairs(occupied) do
+                            if (x - point[1])^2 + (y - point[2])^2 + (candidateZ - point[3])^2 < point.separation^2 then
+                                clear = false
+                                break
+                            end
+                        end
+                        if clear then
+                            local outer = approachX(vehicle, probe, side, x, y, candidateZ)
+                            if (outer - x) * side <= config.MAX_APPROACH_OVERHANG then
+                                local marker = makeOffset(vehicle, frame, x - side * config.PANEL_INSET, y, candidateZ)
+                                marker.onBodyPanel = true
+                                return marker, makeReach(vehicle, marker, side, outer, y, candidateZ)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    buildHarvestGreasePoints = function(vehicle, cache, header)
+        local config = ADS_Config.SERVICE_POINTS
+        local limits = getPointLimits(vehicle)
+        local root = vehicle.rootNode
+        local probe = createProbe(vehicle, limits, header)
+        local layout = config.HARVEST_LUBRICATION_ACCESS
+        local caps = vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities
+        local profile = caps.harvestProfile or {}
+        local positions = layout.SEARCH_POSITIONS[profile.id] or layout.SEARCH_POSITIONS.generic
+        local engineX
+        if ADS_VehicleProfile.getHarvesterServicePosition ~= nil then
+            engineX = ADS_VehicleProfile.getHarvesterServicePosition(vehicle, "engine")
+        end
+        local bank = (engineX or 0) > limits.centerX and -1 or 1
+        local pipe = vehicle.spec_pipe or {}
+        local pipeX, pipeZ
+        -- Use only an outer pivot attached directly to the stationary component;
+        -- the downstream tip changes position as the auger or spout moves.
+        if getParent ~= nil then
+            local animated = vehicle.spec_animatedVehicle
+            local animation = animated ~= nil and (animated.animations or {})[pipe.animation and pipe.animation.name]
+            for _, list in ipairs({animation and animation.parts or {}, pipe.nodes or {}}) do
+                for _, part in ipairs(list) do
+                    if part.node ~= nil and part.node ~= 0 and probe.frames[getParent(part.node)] == true then
+                        local x, _, z = localToLocal(part.node, root, 0, 0, 0)
+                        pipeX, pipeZ = x, z
+                        break
+                    end
+                end
+                if pipeX ~= nil then break end
+            end
+        end
+        local frontAxleZ
+        for _, wheel in ipairs(probe.wheels) do frontAxleZ = math.max(frontAxleZ or wheel.z, wheel.z) end
+        local feederZ
+        if AttacherJoints ~= nil and vehicle.spec_attacherJoints ~= nil then
+            for _, joint in ipairs(vehicle.spec_attacherJoints.attacherJoints or {}) do
+                if joint.jointType ~= nil and (joint.jointType == AttacherJoints.JOINTTYPE_CUTTER
+                    or joint.jointType == AttacherJoints.JOINTTYPE_CUTTERHARVESTER)
+                    and joint.jointTransform ~= nil and joint.jointTransform ~= 0 then
+                    local _, _, z = localToLocal(joint.jointTransform, root, 0, 0, 0)
+                    feederZ = math.max(feederZ or z, z)
+                end
+            end
+        end
+        local occupied, points = {}, {}
+        local function occupy(marker, separation)
+            if marker == nil then return end
+            local point = {getRootPosition(vehicle, marker)}
+            point.separation = separation or config.POINT_MIN_SEPARATION
+            occupied[#occupied + 1] = point
+        end
+        for _, key in ipairs(standardPointKeys) do occupy((M.getInspectionPointOffset(vehicle, key, true))) end
+        for _, key in ipairs(M.DRAIN_KEYS) do
+            occupy((M.getInspectionFluidOffset(vehicle, key, true)))
+            occupy((M.getInspectionFluidOffset(vehicle, key, false)))
+        end
+        for _, key in ipairs(ADS_Consumables.FIELD_FILTER_KEYS or {}) do occupy((M.getFilterInteractionOffset(vehicle, key))) end
+        for _, key in ipairs(harvestGreaseKeys) do
+            if isPointApplicable(vehicle, key) then
+                local authored = ADS_VehicleProfile.getCatalogValue(vehicle, pointCatalogPaths[key])
+                if authored ~= nil then
+                    local marker = {authored[1], authored[2], authored[3], node = authored.node, onBodyPanel = true}
+                    points[key] = {marker = marker, reach = getHarvestGreaseApproach(vehicle, marker, probe), source = "catalog"}
+                    occupy(marker, layout.MIN_GREASE_SEPARATION)
+                end
+            end
+        end
+        for index, key in ipairs(harvestGreaseKeys) do
+            if points[key] == nil and isPointApplicable(vehicle, key) then
+                local categoryZ = limits.centerZ + positions[index] * limits.length
+                local hintZ, side = categoryZ, bank
+                if index == 1 then
+                    hintZ = feederZ and (feederZ - 0.45) or (frontAxleZ and math.max(categoryZ, frontAxleZ + 0.45) or categoryZ)
+                elseif index == 2 and frontAxleZ ~= nil then
+                    hintZ = math.min(categoryZ, frontAxleZ - 0.75)
+                elseif index == 3 and pipeX ~= nil then
+                    hintZ = pipeZ
+                    if math.abs(pipeX - limits.centerX) > config.POINT_BODY_INSET then
+                        side = pipeX < limits.centerX and -1 or 1
+                    end
+                end
+                hintZ = math.max(limits.minZ, math.min(hintZ, limits.maxZ))
+                local marker, reach = findPanel(vehicle, probe, hintZ, side, occupied)
+                if marker == nil and categoryZ ~= hintZ then
+                    marker, reach = findPanel(vehicle, probe, categoryZ, side, occupied)
+                end
+                if marker == nil and index == 2 and points.harvestDriveLubrication ~= nil
+                    and points.harvestDriveLubrication.marker ~= nil then
+                    local x, _, z = getRootPosition(vehicle, points.harvestDriveLubrication.marker)
+                    local driveSide = x < limits.centerX and -1 or 1
+                    marker, reach = findPanel(vehicle, probe, z - layout.MIN_GREASE_SEPARATION, driveSide, occupied)
+                end
+                if marker == nil then marker, reach = findPanel(vehicle, probe, categoryZ, -side, occupied) end
+                local editorAnchor = {limits.centerX + side * limits.width * 0.4,
+                    limits.bottomY + layout.HEIGHTS[1], hintZ, onBodyPanel = true}
+                points[key] = {marker = marker, reach = reach, editorAnchor = editorAnchor, source = "panel"}
+                occupy(marker, layout.MIN_GREASE_SEPARATION)
+            end
+        end
+        cache.points, cache.probe = points, probe
+    end
+end
+
+local function getHarvestGreaseOffset(vehicle, key, defaultsOnly, forEditor)
+    if not isPointVehicleReady(vehicle) or vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities.harvestProfile == nil
+        or not isPointApplicable(vehicle, key) then return nil end
+    local cache = getExteriorOffsets(vehicle, "harvestGrease")
+    if cache.base == nil then
+        -- The editor's saved frame must stay the same when a cutter is added
+        -- or removed, even if the automatic marker moves to another section.
+        cache.base = {}
+        buildHarvestGreasePoints(vehicle, cache.base)
+    end
+    local point = cache.base.points[key]
+    if point == nil then return nil end
+    local marker = point.marker or point.editorAnchor
+    local edited = resolveOverride(vehicle, "grease", key, "marker", marker, defaultsOnly)
+    if forEditor then return edited end
+
+    local cutters = vehicle.spec_combine and vehicle.spec_combine.attachedCutters
+    local header = cutters ~= nil and next(cutters) or nil
+    if header == vehicle then header = nil end
+    local headerNode = header ~= nil and header.rootNode or nil
+    if cache.headerNode ~= headerNode then
+        -- Recheck the approach when a mounted cutter changes the front service bay.
+        cache.headerNode = headerNode
+        cache.mounted, cache.editedReach = nil, nil
+        if headerNode ~= nil then
+            cache.mounted = {}
+            buildHarvestGreasePoints(vehicle, cache.mounted, header)
+        end
+    end
+    local geometry = cache.mounted or cache.base
+    if edited ~= marker then
+        if cache.editedReach == nil then cache.editedReach = {} end
+        if cache.editedReach[edited] == nil then
+            cache.editedReach[edited] = getHarvestGreaseApproach(vehicle, edited, geometry.probe)
+        end
+        return edited, cache.editedReach[edited], "override"
+    end
+    point = geometry.points[key]
+    if point ~= nil then return point.marker, point.reach, point.source end
+end
+
+function M.getEditableHarvestGreaseOffset(vehicle, key, defaultsOnly)
+    if harvestGreaseIndex[key] ~= nil then return getHarvestGreaseOffset(vehicle, key, defaultsOnly, true) end
 end
 
 -- Applicable service points, with the original tractor marker for visual checks.
@@ -2282,18 +2711,23 @@ function M.getInspectionPointOffset(vehicle, key, forInspection, defaultsOnly)
         end
         return M.getLubricationPointOffset(vehicle, key, defaultsOnly)
     end
+    if harvestGreaseIndex[key] ~= nil then return getHarvestGreaseOffset(vehicle, key, defaultsOnly) end
     local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
     local point = entry ~= nil and entry[key] or nil
     if point ~= nil and point.applicable then
         local marker, reach = resolveInteractionOffset(vehicle, "manual", key, point.marker, point.reach,
-            point.source == "catalog", forInspection and keepsTractorInspectionMarker(vehicle))
+            point.source == "catalog" or key == "ptoLubrication"
+                or (key == "hitchLubrication" and keepsTractorInspectionMarker(vehicle)))
         if M.isLubricationPointKey(key) then
             -- A tractor can have a separate, accessible grease nipple beside the
             -- inspection marker. The gun and the reach check must use the same edit.
-            local grease = resolveOverride(vehicle, "grease", key, "marker", reach, defaultsOnly)
-            if not forInspection then return grease, grease end
-            return resolveOverride(vehicle, "grease", key, "check", marker, defaultsOnly), grease
+            local grease = resolveOverride(vehicle, "grease", key, "marker", marker, defaultsOnly)
+            if grease ~= marker then reach = grease end
+            if not forInspection then return grease, reach end
+            if keepsTractorInspectionMarker(vehicle) then marker = point.marker end
+            return resolveOverride(vehicle, "grease", key, "check", marker, defaultsOnly), reach
         end
+        if forInspection and keepsTractorInspectionMarker(vehicle) then marker = point.marker end
         local edited = resolveOverride(vehicle, "manual", key, "marker", marker, defaultsOnly)
         if edited ~= marker then return edited, edited end
         return marker, reach
@@ -2488,6 +2922,33 @@ local function getFrontLoaderGreaseOffset(vehicle, spec)
     return {x, y, z, node = frame}
 end
 
+local function getHeaderBearingOffset(vehicle)
+    local mappings = vehicle.i3dMappings or {}
+    local authored = mappings.adsGreaseToolBearings or mappings.adsImplementBearingLubricationGrease
+    local node = authored and authored.nodeId
+    if node ~= nil and node ~= 0 and (entityExists == nil or entityExists(node)) then
+        return {0, 0, 0, node = node}
+    end
+
+    local name = ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.implementBearingLubricationNode")
+    local pivot = name and mappings[name]
+    node = pivot and pivot.nodeId
+    if node ~= nil and node ~= 0 and (entityExists == nil or entityExists(node)) then
+        -- Keep the shaft centre in its carrier frame. Editor adjustments then
+        -- follow reel lift or wing flex without spinning with the shaft.
+        local x, y, z = getTranslation(node)
+        return {x, y, z, node = getParent(node)}
+    end
+    local marker = ADS_VehicleProfile.getObjectCatalogValue(vehicle, "servicePoints.implementBearingLubricationMarker")
+    if marker ~= nil then return marker end
+
+    -- Unmapped implements: use the outer side of the frame, away from the
+    -- central hitch and the rear row of chain and fluid service points.
+    local limits = getPointLimits(vehicle)
+    return {limits.minX, limits.bottomY + math.min(limits.height * 0.45,
+        ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE.MAX_HEIGHT_ABOVE_GROUND), limits.centerZ}
+end
+
 local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
     local spec = vehicle.spec_AdvancedDamageSystemImplement
     local capabilities = spec.implementCapabilities
@@ -2499,7 +2960,7 @@ local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
         if offsets == nil then
             offsets = {
                 implementJointLubrication = getImplementHingeOffset(vehicle, capabilities),
-                implementBearingLubrication = getImplementBearingOffset(vehicle, capabilities),
+                implementBearingLubrication = getHeaderBearingOffset(vehicle),
                 implementChainLubrication = getHeaderServiceOffset(vehicle, "implementChainLubrication", "Grease")
             }
             implementGreasePoints[vehicle] = offsets
@@ -2545,6 +3006,7 @@ function M.getLubricationPointOffset(vehicle, key, defaultsOnly)
     if vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
         return getImplementGreaseOffset(vehicle, key, defaultsOnly)
     end
+    if harvestGreaseIndex[key] ~= nil then return getHarvestGreaseOffset(vehicle, key, defaultsOnly) end
     if not lubricationPointKeys[key] or not isPointVehicleReady(vehicle)
         or AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") ~= true then
         return nil
@@ -2882,6 +3344,11 @@ end
 -- Debug: applicability, source (catalog / inferred / fallback), the point and the
 -- shifts the body, height and separation rules applied.
 function M.getPointInfo(vehicle, key)
+    if harvestGreaseIndex[key] ~= nil then
+        local marker, reach, source = getHarvestGreaseOffset(vehicle, key)
+        if marker ~= nil then return {applicable = true, marker = marker, reach = reach, source = source} end
+        return nil
+    end
     local entry = pointCatalogPaths[key] ~= nil and getPointEntry(vehicle) or nil
     return entry ~= nil and entry[key] or nil
 end
@@ -3146,6 +3613,7 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
     if rootY + lift > limits.maxY then lift = -math.abs(lift) end
     offset[2], offset[3] = offset[2] + lift, offset[3] + (anchor[3] or 0)
     local seedPoint = placed.seedMarkers ~= nil and placed.seedMarkers[anchor[1]] ~= nil
+    local anchorOffset = offset
     if not keepMarker and not seedPoint then offset = buildExteriorOffset(vehicle, offset) or offset end
 
     -- Apart from the visible points and the points placed before, by moving up or down.
@@ -3167,6 +3635,7 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
         end
     end
     if placed.seedMarkers ~= nil then
+        occupied[#occupied + 1] = {getRootPosition(vehicle, M.getInspectionOffset(vehicle))}
         local chain = M.getLubricationPointOffset(vehicle, "implementChainLubrication")
         local fasteners = M.getImplementFastenersOffset(vehicle)
         if chain ~= nil then occupied[#occupied + 1] = {getRootPosition(vehicle, chain)} end
@@ -3187,7 +3656,8 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
         lateralSteps = {0, gap, -gap, 2 * gap, -2 * gap}
     elseif offset.exteriorSide ~= nil then
         local access = config.EXTERIOR_ACCESS
-        lateralSteps, minY, maxY = {0}, limits.bottomY + access.MIN_HEIGHT, limits.bottomY + access.MAX_HEIGHT
+        if offset.onPanel then lateralSteps = {0} end
+        minY, maxY = limits.bottomY + access.MIN_HEIGHT, limits.bottomY + access.MAX_HEIGHT
     end
     local found = false
     for _, lateral in ipairs(lateralSteps) do
@@ -3205,8 +3675,15 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
         if found then break end
     end
     if not found then offset[1], offset[2], offset[3] = baseX, baseY, baseZ end
+    -- A sloping panel may have a different depth after vertical separation.
+    -- Re-probe from the original part only for a moved, projected point.
+    if offset.onPanel and offset[2] ~= baseY then
+        anchorOffset[2] = offset[2]
+        offset = buildExteriorOffset(vehicle, anchorOffset) or anchorOffset
+    end
     placed.list[#placed.list + 1] = offset
-    return offset, keepMarker and buildExteriorOffset(vehicle, offset) or offset
+    local exterior = keepMarker and buildExteriorOffset(vehicle, offset) or offset
+    return offset, exterior.exteriorReach or offset
 end
 
 local findingAnchorLists = {}
@@ -3260,7 +3737,7 @@ local function getBaseFindingOffset(vehicle, componentId)
         local anchor = anchors[componentId] or anchors.DEFAULT
         list = findingAnchorLists[anchor]
         if list == nil then
-            list = {anchor}
+            list = {anchor, anchor.fallback}
             findingAnchorLists[anchor] = list
         end
     end
@@ -3317,7 +3794,8 @@ function M.getInspectionZoneOffset(vehicle, zoneId, defaultsOnly)
             placed.byId[zone.id] = placeBesideAnchor(vehicle, getZoneAnchors(zone.definition), placed)
         end
     end
-    return resolveOverride(vehicle, "zone", zoneId, "marker", placed.byId[zoneId], defaultsOnly)
+    local marker = resolveOverride(vehicle, "zone", zoneId, "marker", placed.byId[zoneId], defaultsOnly)
+    if marker ~= nil then return marker, marker.exteriorReach or marker end
 end
 
 -- Resolve a persisted ID against the actual vehicle. Server requests cannot
@@ -3348,6 +3826,10 @@ function M.getEditableOffset(vehicle, id)
             return M.getInspectionPointOffset(vehicle, key, true, true)
         end
     elseif family == "grease" and M.isLubricationPointKey(key) then
+        if harvestGreaseIndex[key] ~= nil then
+            if role == "marker" then return M.getEditableHarvestGreaseOffset(vehicle, key, true) end
+            return nil
+        end
         if role == "marker" then return M.getLubricationPointOffset(vehicle, key, true) end
         if role == "check" and pointCatalogPaths[key] ~= nil then
             return M.getInspectionPointOffset(vehicle, key, true, true)
@@ -3492,6 +3974,11 @@ function M.drawDebugPoints()
                 point.applicable and "" or " n/a"))
         end
     end
+    for _, key in ipairs(harvestGreaseKeys) do
+        local marker, reach = M.getLubricationPointOffset(vehicle, key)
+        if marker ~= nil then drawPointGizmo(vehicle, marker, key) end
+        if reach ~= nil then drawPointGizmo(vehicle, reach, key .. " [reach]") end
+    end
     local airSupply = M.getAirSupplyOffset(vehicle)
     if airSupply ~= nil then drawPointGizmo(vehicle, airSupply, "airSupply [" .. tostring(airSupply.source) .. "]") end
     local zones = M.getBlowOutZones(vehicle)
@@ -3553,9 +4040,13 @@ end
 
 -- Also checked while an open plug is draining, independently of the player.
 function M.getDrainVehicleBlockKey(vehicle, key)
+    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
+    if header and vehicle.spec_attachable ~= nil and vehicle.spec_attachable.detachingInProgress then
+        return "ads_service_point_unavailable"
+    end
     if math.abs(vehicle:getLastSpeed()) > ADS_Config.SERVICE_POINTS.MAX_DRAIN_SPEED_KMH
         or (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted())
-        or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil and ADS_Maintenance.isServiceTargetRunning(vehicle)) then
+        or (header and ADS_Maintenance.isServiceTargetRunning(vehicle)) then
         return "ads_service_point_park_and_stop"
     end
     if ADS_PlayerWorkshop.hasActiveWork(vehicle) then return "ads_ws_work_status_active" end

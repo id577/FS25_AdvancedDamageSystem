@@ -1050,6 +1050,8 @@ do
     assertEqual(specCfg.multipleItemPurchaseAmount, 1, "getNewPartSpawnSpec uses single-part amount config")
     local filterFile, filterCfg = ADS_ConsumablePack.getNewPartSpawnSpec("airFilter", "S", "LIZARD")
     assertEqual(filterFile, "objects/airFilterBox/airFilterBox.xml", "getNewPartSpawnSpec resolves airFilter XML")
+    assertEqual(ADS_ConsumablePack.getNewPartSpawnSpec("airFilter", "S", "LIZARD", true),
+        "objects/airFilter/airFilter.xml", "used stock returns without a new box")
     assertEqual(filterCfg.design, 1, "getNewPartSpawnSpec maps airFilter grade S")
     assertEqual(filterCfg.design2, 1, "getNewPartSpawnSpec maps airFilter quality LIZARD")
     assertEqual(filterCfg.multipleItemPurchaseAmount, 1, "airFilter uses single-part amount config")
@@ -1082,6 +1084,144 @@ do
     VehicleLoadingData = prevLoadingData
     Logging = prevLogging
     ADS_Canisters = prevCanisters
+end
+
+-- Loose batteries use the same stored state through lockers, a hand proxy,
+-- native storage snapshots, the charger, and the vehicle streams.
+do
+    local exposure, clockReads = nil, 0
+    ADS_Electrical.getStorageExposure = function()
+        clockReads = clockReads + 1
+        return exposure
+    end
+    ADS_Electrical.getExposedBatterySoc = function(soc, health, elapsedExposure)
+        return math.max(0, soc - elapsedExposure * (2 - health))
+    end
+    local function expectSoc(vehicle, expected, message)
+        local soc = ADS_ConsumablePack.getPartState(vehicle).soc
+        assert(math.abs(soc - expected) < 1e-8, message .. ": " .. tostring(soc))
+    end
+    local function loadLooseBattery(saved)
+        local battery = loadVehicle("battery", saved or {}, {isServer = true, isPallet = false})
+        ADS_ConsumablePack.onLoadFinished(battery)
+        return battery
+    end
+    local function saveBattery(battery)
+        local saved = {}
+        ADS_ConsumablePack.saveToXMLFile(battery, {
+            setValue = function(_, key, value) saved[key] = value end
+        }, saveKey)
+        return saved
+    end
+
+    local exposureKey = saveKey .. "#batteryStorageExposure"
+    assert(registered["vehicles.vehicle(?).FS25_AdvancedDamageSystem.adsConsumablePack#batteryStorageExposure"])
+    local battery = loadLooseBattery({[saveKey .. "#soc"] = 0.8, [saveKey .. "#health"] = 0.75})
+    assertEqual(saveBattery(battery)[exposureKey], nil, "missing clock leaves the legacy baseline unset")
+    exposure = 0.4
+    expectSoc(battery, 0.8, "legacy battery adopts the first available stamp")
+    exposure = 0.4005
+    expectSoc(battery, 0.799375, "a server read settles small losses exactly")
+    assertEqual(battery.dirtyRaised, nil, "sub-threshold loss does not trigger replication")
+    exposure = 0.401
+    expectSoc(battery, 0.79875, "successive reads accumulate sub-threshold losses")
+    assertEqual(battery.dirtyRaised, true, "accumulated loss triggers replication")
+    expectSoc(battery, 0.79875, "multiple reads at the same clock do not repeat losses")
+
+    local isParked = ADS_Canisters.isParked
+    ADS_Canisters.isParked = function(item) return item.testParked end
+    battery.testParked = true
+    exposure = 0.441
+    local readsBefore = clockReads
+    local interval = ADS_Config.ELECTRICAL.LOOSE_BATTERY_STORAGE_UPDATE_INTERVAL_MS or 5000
+    ADS_ConsumablePack.updateStoredBatteries(interval - 1)
+    assertEqual(clockReads, readsBefore, "the periodic update does not poll each frame")
+    ADS_ConsumablePack.updateStoredBatteries(1)
+    assertEqual(clockReads, readsBefore + 1, "the periodic update samples a shared clock")
+    assert(math.abs(battery[SPEC].state.soc - 0.74875) < 1e-8, "parked battery loses charge in the locker or grip")
+    assertEqual(ADS_ConsumablePack.getBatteryChargingState(battery), nil, "parked battery cannot take clamps")
+    battery.testParked = false
+    ADS_Canisters.isParked = isParked
+
+    local chargedAt = 0.461
+    exposure = chargedAt
+    for _, grade in ipairs(battery[SPEC].grades) do grade.chargerClamps = false end
+    ADS_ConsumablePack.setChargerSource(battery, {})
+    expectSoc(battery, 0.72375, "attaching clamps settles earlier self-discharge")
+    assertEqual(ADS_ConsumablePack.setBatteryChargeServer(battery, 0.85), true, "charger writes current SOC")
+    exposure = 0.5
+    ADS_ConsumablePack.setChargerSource(battery, nil)
+    expectSoc(battery, 0.85, "disconnecting clamps retains the attained charge")
+
+    exposure = 0.54
+    local saved = saveBattery(battery)
+    assertEqual(saved[exposureKey], exposure, "save and storage snapshot retain the exposure stamp")
+    assert(math.abs(saved[saveKey .. "#soc"] - 0.8) < 1e-8, "save settles elapsed loss")
+    ADS_ConsumablePack.onDelete(battery)
+    local reloaded = loadLooseBattery(saved)
+    expectSoc(reloaded, 0.8, "same-time reload does not discharge again")
+    ADS_ConsumablePack.onDelete(reloaded)
+
+    local objectStorage = ADS_ObjectStorage
+    local shelfDisplay = true
+    ADS_ObjectStorage = {
+        getSavegame = function(vehicle, save)
+            vehicle.testDisplay = shelfDisplay
+            vehicle.adsObjectStorageSavegame = save
+            return save
+        end,
+        isDisplayCopy = function(vehicle) return vehicle.testDisplay end
+    }
+    exposure = 0.58
+    local display = loadLooseBattery(saved)
+    expectSoc(display, 0.8, "shelf display never changes the snapshot charge")
+    shelfDisplay = false
+    local withdrawn = loadLooseBattery(saved)
+    expectSoc(withdrawn, 0.75, "withdrawn battery settles exposure while stored as a snapshot")
+    local legacyShelf = loadLooseBattery({[saveKey .. "#soc"] = 1, [saveKey .. "#health"] = 1})
+    expectSoc(legacyShelf, 0.42, "pre-upgrade snapshot uses exposure since feature introduction")
+    ADS_ObjectStorage = objectStorage
+
+    local previewBattery = makeVehicle(2, 1, false, "battery")
+    previewBattery.propertyState = VehiclePropertyState.SHOP_CONFIG
+    ADS_ConsumablePack.onLoadFinished(previewBattery)
+    local pallet = makeVehicle(2, 1, true, "battery")
+    ADS_ConsumablePack.onLoadFinished(pallet)
+    exposure = 0.6
+    ADS_ConsumablePack.updateStoredBatteries(interval)
+    expectSoc(previewBattery, 0.8, "shop preview charge stays unchanged")
+    expectSoc(pallet, 0.8, "pallet charge stays unchanged even with one part left")
+
+    local peer = makeVehicle(2, 1, false, "battery")
+    peer.isServer = false
+    stream, readIndex = {}, 1
+    ADS_ConsumablePack.onWriteStream(withdrawn, 1, clientConnection)
+    ADS_ConsumablePack.onReadStream(peer, 1, serverConnection)
+    expectSoc(peer, 0.725, "joining client receives settled charge")
+    assertEqual(#stream, 3, "initial stream layout remains count, health and charge")
+    exposure = 0.62
+    expectSoc(peer, 0.725, "clients do not apply their own storage loss")
+    ADS_ConsumablePack.updateStoredBatteries(interval)
+    stream, readIndex = {}, 1
+    ADS_ConsumablePack.onWriteUpdateStream(withdrawn, 1, clientConnection, 16)
+    ADS_ConsumablePack.onReadUpdateStream(peer, 1, 0, serverConnection)
+    expectSoc(peer, 0.7, "remote client receives changed charge")
+    assertEqual(readIndex, #stream + 1, "charge update preserves stream symmetry")
+
+    ADS_ServiceMaterial.consumeCost = function() return 55 end
+    ADS_ServiceMaterial.setCost = function(part, cost) part.cost = cost end
+    withdrawn.delete = function(self) self.isDeleted = true end
+    exposure = 0.66
+    local issued, cost = ADS_ConsumablePack.takePartServer(withdrawn)
+    assert(withdrawn.isDeleted and issued.sourceFarmId == 7 and cost == 55)
+    assertEqual(issued.batteryStorageExposure, exposure, "stock issue starts at settled exposure")
+    assert(math.abs(issued.soc - 0.65) < 1e-8, "stock issue includes loss until withdrawal")
+    local restored = loadLooseBattery()
+    assert(ADS_ConsumablePack.setPartState(restored, issued, cost))
+    expectSoc(restored, 0.65, "returned battery retains its charge")
+    assertEqual(restored.cost, 55, "uninstalled stock retains cost")
+    ADS_ConsumablePack.setPartState(restored, issued)
+    assertEqual(restored.cost, 0, "a dismantled part is still expensed")
 end
 
 print("ADS_ConsumablePackRuntimeTest: PASS")

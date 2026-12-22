@@ -5,6 +5,7 @@
 -- response before accepting a save or reset. Every row carries all its persisted
 -- roles. A draft is submitted as a whole. Exports confirmed positions.
 -- The electrical filter exposes the cable socket on vehicles with a block heater.
+-- Header grease points use the same mechanism names as the inspection report.
 ADS_PointEditor = ADS_PointEditor or {}
 local M = ADS_PointEditor
 local screenMt = Class(M, ScreenElement)
@@ -31,7 +32,11 @@ local POINT_NAMES = {
     airFilter = "ads_inspection_air_filter", battery = "ads_inspection_section_battery",
     radiator = "ads_inspection_radiator", airIntake = "ads_inspection_air_duct",
     chassisLubrication = "ads_inspection_lubrication_chassis", hitchLubrication = "ads_inspection_lubrication_hitch",
+    ptoLubrication = "ads_inspection_lubrication_pto",
     loaderLubrication = "ads_inspection_lubrication_loader", workUnitLubrication = "ads_inspection_lubrication_work_unit",
+    harvestDriveLubrication = "ads_lubrication_point_harvest_drive",
+    harvestProcessingLubrication = "ads_lubrication_point_harvest_processing",
+    harvestUnloadingLubrication = "ads_lubrication_point_harvest_unloading",
     implementJointLubrication = "ads_lubrication_point_implement_joints",
     implementBearingLubrication = "ads_lubrication_point_implement_bearings",
     implementChainLubrication = "ads_lubrication_point_seed_chain",
@@ -151,9 +156,17 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
         local check = service.getInspectionPointOffset(vehicle, key, true, defaultsOnly)
         local icon = hud.getPointIconPath(key)
         if group == "grease" then
-            local grease = service.getLubricationPointOffset(vehicle, key, defaultsOnly)
-            addRoles(group, text(POINT_NAMES[key]), icon, "grease", key,
-                {{"check", check}, {"marker", grease, "reach"}})
+            if service.isHarvestLubricationPointKey ~= nil and service.isHarvestLubricationPointKey(key) then
+                -- A model without a confirmed panel can still be authored in the
+                -- editor. This seed is never exposed as an in-world service point.
+                local label = ADS_Consumables.getConsumableNameKey(vehicle, key, POINT_NAMES[key])
+                local marker = service.getEditableHarvestGreaseOffset(vehicle, key, defaultsOnly)
+                addRoles(group, text(label), icon, "grease", key, {{"marker", marker}})
+            else
+                local grease = service.getLubricationPointOffset(vehicle, key, defaultsOnly)
+                addRoles(group, text(POINT_NAMES[key]), icon, "grease", key,
+                    {{"check", check}, {"marker", grease, "reach"}})
+            end
         else
             addRoles(group, text(POINT_NAMES[key]), icon, "manual", key, {{"marker", check}})
         end
@@ -164,6 +177,9 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
             local loader = key == "implementJointLubrication" and ADS_ImplementState ~= nil
                 and ADS_ImplementState.isDetachedFrontLoader(vehicle)
             local label = loader and "ads_inspection_lubrication_loader" or POINT_NAMES[key] or key
+            if grease ~= nil and ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+                label = ADS_Consumables.getConsumableNameKey(vehicle, key, label)
+            end
             local icon = loader and "images/icons/service/consumables/loaderLubrication.dds" or hud.getPointIconPath(key)
             addRoles("grease", text(label), icon, "grease", key, {{"marker", grease}})
         end

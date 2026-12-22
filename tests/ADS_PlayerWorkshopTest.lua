@@ -376,7 +376,12 @@ do
         "inspected low-resource component surfaces worn repair restriction even without breakdown")
 
     mockStatus = ADS_Maintenance.COMPONENT_STATUS.FAULT
-    tractor.getActiveBreakdowns = function() return {b1 = {componentId = "radiator"}} end
+    local radiatorFault = {componentId = "radiator", isVisible = false}
+    tractor.getActiveBreakdowns = function() return {b1 = radiatorFault} end
+    mockResource = nil
+    local stale = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, {}, {})
+    equal(stale.reason, "ads_ws_detail_no_faults", "a stale fault status does not confirm a new hidden fault")
+    radiatorFault.isVisible = true
     local faultWorn = P.getHandWorkOption(tractor, "radiator", T.REPAIR_COMPONENT, {}, {})
     equal(faultWorn.reason, "ads_ws_tip_block_component_worn",
         "faulted low-resource component surfaces worn repair restriction")

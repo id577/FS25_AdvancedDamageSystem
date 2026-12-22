@@ -1,9 +1,4 @@
--- Hitch grease tests (scripts/core/ADS_Consumables.lua): the loss follows the
--- work of the three-point hitch (empty, raised or lowered implement), a
--- running PTO shaft and rain; moderate use reaches the 50% threshold in
--- just over three hours.
--- Run with a Lua 5.1+ host: dofile("tests/ADS_HitchGreaseTest.lua")
-
+-- Independent linkage and external shaft cycles with the default five-hour service interval.
 local function assertTrue(condition, message)
     if not condition then
         error(message)
@@ -74,11 +69,15 @@ local function hoursToHalf(cycle, options)
     options = options or {}
     ADS_Main.currentWeather = options.rain and WeatherType.RAIN or WeatherType.SUN
     local phase = PHASES.parked
+    local shaft = options.shaft
+    local key = shaft and "ptoLubrication" or "hitchLubrication"
+    local tier = options.tier or M.getRecommendedGreaseType(key)
     local spec = {
+        ptoShaftAngleDeg = options.angle or 0,
         isUnderRoof = options.roof == true,
-        debugData = {lubricationPoints = {hitch = {}}},
+        debugData = {lubricationPoints = {hitch = {}, pto = {}}},
         consumables = {
-            hitchLubrication = {level = 1.0, greaseShares = {LIZARD = 1}, tier = "LIZARD"}
+            [key] = {level = 1.0, greaseShares = {[tier] = 1}, tier = tier}
         }
     }
     local vehicle = {
@@ -88,17 +87,19 @@ local function hoursToHalf(cycle, options)
     }
     local stepMultiplier = 60 * 1000 / (ADS_Config.getConsumablesWearIntervalHours() * 3600 * 1000)
     local minutes = 0
-    while minutes < 200 * 60 do
+    while minutes < 10 * 60 do
         for _, part in ipairs(cycle) do
             phase = PHASES[part[1]]
             spec.implements = phase.implements
             spec.isPtoActive = phase.pto
             spec.hasConnectedPto = phase.pto
+            spec.isPtoShaftActive = phase.pto
             for _ = 1, part[2] do
-                if spec.consumables.hitchLubrication.level <= 0.5 then
+                if spec.consumables[key].level <= 0.5 then
                     return minutes / 60
                 end
-                M.updateHitchLubrication(vehicle, stepMultiplier)
+                if shaft then M.updatePtoLubrication(vehicle, stepMultiplier, nil, options.load or 0.5)
+                else M.updateHitchLubrication(vehicle, stepMultiplier) end
                 minutes = minutes + 1
             end
         end
@@ -121,28 +122,35 @@ end
 local hLifting = hoursToHalf({{"lifting", 60}})
 local hPloughHeadlands = hoursToHalf(withHeadlands("plough"))
 local hTrailerHitchMoving = hoursToHalf({{"trailerHitchMoving", 60}})
-local hPlough = hoursToHalf({{"idle", 6}, {"plough", 54}})
-local hMower = hoursToHalf({{"idle", 6}, {"mower", 54}})
-local hMowerRain = hoursToHalf({{"idle", 6}, {"mower", 54}}, {rain = true})
-local hRaised = hoursToHalf({{"idle", 6}, {"raised", 54}})
+local hPlough = hoursToHalf({{"plough", 60}})
+local hMower = hoursToHalf({{"mower", 60}})
+local hMowerRain = hoursToHalf({{"mower", 60}}, {rain = true})
+local hRaised = hoursToHalf({{"raised", 60}})
 local hTrailer = hoursToHalf({{"trailer", 60}})
 local hBaler = hoursToHalf({{"baler", 60}})
 local hTrailedCultivator = hoursToHalf({{"trailedCultivator", 60}})
 print(string.format("hitch grease hours to 50%%: moderate %.2f plough %.2f mower %.2f mower+rain %.2f raised %.2f trailer %.1f baler %.2f",
     hModerate, hPlough, hMower, hMowerRain, hRaised, hTrailer, hBaler))
 
-assertNear(hModerate, 3.2, 0.1, "moderate use gives over three hours before the grease reaches half")
-assertTrue(hPlough > 3.25 and hPlough < 3.50, "ploughing loads the links")
-assertTrue(hMower > 2.15 and hMower < 2.40, "a PTO implement also works the shaft joints")
-assertTrue(hMowerRain > 1.65 and hMowerRain < 1.90, "rain washes the open joints out")
-assertTrue(hRaised > 3.7 and hRaised < 4.0, "transport with a raised implement is lighter")
-assertNear(hTrailer, 12.5, 0.2, "a trailer does not load the three-point hitch")
-assertNear(hTrailedCultivator, 12.5, 0.2, "a trailed implement pulls through the drawbar")
-assertNear(hBaler, 2.5 / 0.6, 0.1, "a trailed baler only works the PTO shaft")
-
-print(string.format("hitch grease: lifting non-stop %.2f h, plough with headlands %.2f h", hLifting, hPloughHeadlands))
-assertNear(hLifting, 2.5 / 3.0, 0.05, "raising and lowering is the hardest work for the hitch")
-assertTrue(hPloughHeadlands < hPlough and hPloughHeadlands > 2.5, "headland turns add to the field work")
-assertNear(hTrailerHitchMoving, 12.5, 0.2, "a moving trailer joint is not the three-point hitch")
-
+assertTrue(hPlough > 3 and hPlough < 4, "rear linkage interval on heavy-duty grease")
+assertNear(hMower, hPlough, 0.001, "a running shaft cannot consume rear lift grease")
+assertTrue(hMowerRain < hMower and hRaised > hPlough and hModerate > hPlough, "weather and road cycles")
+assertTrue(hPloughHeadlands < hPlough and hLifting < hPloughHeadlands, "headland lifts accelerate grease use")
+assertTrue(hTrailer == 10 and hTrailedCultivator == 10 and hTrailerHitchMoving == 10 and hBaler == 10,
+    "a drawbar does not work the rear lift even with a running PTO")
+local function shaftHours(phase, load, angle, tier)
+    return hoursToHalf({{phase, 60}}, {shaft = true, load = load, angle = angle, tier = tier})
+end
+local shaft = shaftHours("mower")
+assertTrue(shaft > 2.5 and shaft < 3, "shaft interval on bearing grease")
+assertNear(shaftHours("baler"), shaft, 0.001, "mounting type cannot consume shaft grease")
+assertTrue(shaftHours("plough") == 10 and shaftHours("lifting") == 10, "hitch work leaves shaft untouched")
+assertTrue(shaftHours("baler", 1) < shaft and shaftHours("baler", 0) > shaft, "external power load")
+assertTrue(shaftHours("baler", 0.5, 50) < shaft and shaftHours("baler", 0.5, 30) == shaft, "shaft angle")
+assertTrue(shaftHours("mower", nil, nil, "ORIGINAL") < shaftHours("mower", nil, nil, "LIZARD")
+    and shaftHours("mower", nil, nil, "LIZARD") < shaft, "bearing grease protects rotating joints best")
+assertTrue(hoursToHalf({{"plough", 60}}, {tier = "PREMIUM"}) < hoursToHalf({{"plough", 60}}, {tier = "LIZARD"})
+    and hoursToHalf({{"plough", 60}}, {tier = "LIZARD"}) < hPlough, "heavy duty grease protects lift arms best")
+print(string.format("hours to half: linkage %.2f, headlands %.2f, raised %.2f, PTO %.2f, heavy PTO %.2f, angled PTO %.2f",
+    hPlough, hPloughHeadlands, hRaised, shaft, shaftHours("mower", 1), shaftHours("mower", 0.5, 50)))
 print("ADS_HitchGreaseTest: PASS")

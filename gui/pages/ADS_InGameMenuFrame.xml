@@ -127,7 +127,7 @@
                     <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
                 </GuiElement>
 
-                <SmoothList profile="ads_menuVehicleList" id="serviceVehicleList">
+                <SmoothList profile="ads_menuVehicleList" id="serviceVehicleList" absoluteSizeOffset="0px 64px">
                     <ListItem profile="ads_menuTableListItem" id="serviceVehicleTemplate" name="serviceVehicleTemplate" size="1550px 37px">
                         <RoundCorner profile="ads_menuTableRowSurface"/>
                         <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
@@ -137,7 +137,7 @@
                         <Text profile="ads_menuTableRowCellCenter" position="606px 0px" size="81px 37px" name="workingHoursText"/>
                         <Text profile="ads_menuTableRowCellCenter" position="693px 0px" size="260px 37px" name="procedureText" textLayoutMode="scrolling"/>
                         <Text profile="ads_menuTableRowCellCenter" position="959px 0px" size="172px 37px" name="remainingTimeText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1137px 0px" size="172px 37px" name="finishTimeText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1137px 0px" size="172px 37px" name="finishTimeText" textLayoutMode="scrolling"/>
                         <Text profile="ads_menuTableRowCellCenter" position="1315px 0px" size="228px 37px" name="serviceCostText"/>
                         <Bitmap profile="ads_menuTableRowDivider"/>
                     </ListItem>
@@ -149,6 +149,7 @@
                     </ThreePartBitmap>
                 </ThreePartBitmap>
                 <GuiElement profile="ads_menuFooterBox" id="serviceTableFooter">
+                    <Text profile="ads_menuTableRowCellCenter" id="serviceStockHint" size="1550px 30px" visible="false"/>
                     <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
                 </GuiElement>
                 <Text profile="ads_textHeaderGrey" id="serviceEmptyTableText" text="$l10n_ads_ingame_menu_empty_service" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>

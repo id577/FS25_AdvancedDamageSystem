@@ -458,6 +458,8 @@ end
 -- ==========================================================
 
 function M:onStartMission()
+    if g_server ~= nil then ADS_Electrical.updateStorageWeather() end
+    if ADS_DailyShutters ~= nil then ADS_DailyShutters.registerStoreYear() end
     ADS_Canisters.validateRequiredFillTypes()
     ADS_Config.loadTutorialSettings()
     M.loadGuiProfiles()
@@ -534,16 +536,15 @@ function M.onCustomRepairClick(screenInstance)
 end
 
 -- The native selling point already filters by area and ownership. Hide a
--- loader's separate row only when ADS services it through the carrier.
+-- loader or header row only when ADS services it through the carrier.
 function M.setWorkshopVehicles(screenInstance, superFunc, vehicles)
     local visible = {}
     for _, vehicle in ipairs(vehicles or {}) do
         local servicedThroughTractor = ADS_ImplementState.isSupportedFrontLoader(vehicle)
             and vehicle.getAttacherVehicle ~= nil
             and ADS_Maintenance.getWorkshopFrontLoader(vehicle:getAttacherVehicle()) == vehicle
-        local servicedThroughCombine = ADS_Maintenance.getWorkshopHeader ~= nil
-            and vehicle.getAttacherVehicle ~= nil
-            and ADS_Maintenance.getWorkshopHeader(vehicle:getAttacherVehicle()) == vehicle
+        local carrier = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) or nil
+        local servicedThroughCombine = carrier ~= nil and ADS_Maintenance.getWorkshopHeader(carrier) == vehicle
         if not servicedThroughTractor and not servicedThroughCombine then
             visible[#visible + 1] = vehicle
         end
@@ -739,6 +740,19 @@ function M.updateShopPartsButton(screen)
     button:setDisabled(not available)
     if screen.buttonsPanel ~= nil then
         screen.buttonsPanel:invalidateLayout()
+    end
+end
+
+-- The native shop centres X/Z via base.size offsets. Once it has sized the
+-- preview, aim halfway up the Daily including its crane. Leave user pan alone.
+function M.onShopPreviewLoaded(screen)
+    if ADS_DailyShutters ~= nil then ADS_DailyShutters.orderGuardPaint(screen) end
+    local previews = screen.previewVehicles
+    if type(previews) ~= "table" or #previews ~= 1 or type(screen.focusY) ~= "number" then return end
+    local vehicle = previews[1]
+    if vehicle and vehicle.i3dMappings and vehicle.i3dMappings.dailyServiceStation ~= nil
+        and vehicle.size and (vehicle.size.height or 0) > 0 then
+        screen.focusY = vehicle.size.height * 0.5
     end
 end
 
@@ -1279,6 +1293,11 @@ function M:update(dt)
     end
     if g_server ~= nil then ADS_FieldFilters.updateServer() end
     if g_server ~= nil then ADS_Canisters.updateGroundRescueServer(dt) end
+    if g_server ~= nil then
+        -- Sample air temperature even if every battery is on a native shelf.
+        ADS_Electrical.updateStorageWeather(dt)
+        ADS_ConsumablePack.updateStoredBatteries(dt)
+    end
 
     if not g_currentMission:getIsServer() or self.numVehicles == 0 then
         self.previousKey = nil
@@ -1449,11 +1468,8 @@ local function installHooks()
     )
     FSBaseMission.saveSavegame = Utils.appendedFunction(
         FSBaseMission.saveSavegame,
-        ADS_Config.saveToXMLFile
-    )
-    FSBaseMission.saveSavegame = Utils.appendedFunction(
-        FSBaseMission.saveSavegame,
         function()
+            ADS_Config.saveToXMLFile(true)
             if ADS_WorkshopState ~= nil then
                 ADS_WorkshopState.saveToXMLFile()
             end
@@ -1525,6 +1541,18 @@ local function installHooks()
         ShopConfigScreen.processAttributeData,
         M.processAttributeData
     )
+    if type(ShopConfigScreen.updateConfigOptionsDisplay) == "function" then
+        ShopConfigScreen.updateConfigOptionsDisplay = Utils.appendedFunction(
+            ShopConfigScreen.updateConfigOptionsDisplay, function(screen, storeItem)
+                if ADS_DailyShutters ~= nil then ADS_DailyShutters.orderGuardPaint(screen, storeItem) end
+            end
+        )
+    end
+    if type(ShopConfigScreen.onFinishedLoading) == "function" then
+        ShopConfigScreen.onFinishedLoading = Utils.appendedFunction(
+            ShopConfigScreen.onFinishedLoading, M.onShopPreviewLoaded
+        )
+    end
     if ShopConfigScreen.updateButtons ~= nil then
         ShopConfigScreen.updateButtons = Utils.appendedFunction(
             ShopConfigScreen.updateButtons,

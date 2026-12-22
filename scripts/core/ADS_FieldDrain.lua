@@ -5,6 +5,8 @@
 -- a tray into its fill unit. Client snapshots drive the gravity stream and
 -- floor stain. Consumable and cart levels use their existing sync and saving;
 -- open drains are transient. Each vehicle's points drain independently.
+-- A header plug reserves its point during the turn and retains the original
+-- mount and flow until confirmation, including early network confirmations.
 -- Catalog-declared service hoses use ADS_DrainHose's moving held outlet and
 -- can also intercept a purchased waste drum through ADS_OilDrainCart.
 -- Their short pressure arc and the vertical catch column share the same
@@ -85,9 +87,18 @@ function M.getStainPlacement(x, y, z, cartDrop)
     return stainX, floorY, stainZ, nx, ny, nz, object
 end
 
-function M.isActive(vehicle, key)
+local function isPlugPending(vehicle, key, exceptPlayer)
+    for other, work in pairs(pendingPlugs) do
+        if other ~= exceptPlayer and work.vehicle == vehicle and work.key == key
+            and g_time < work.expiresAt then return true end
+    end
+    return false
+end
+
+function M.isActive(vehicle, key, includePending)
     local flows, visuals = serverFlows[vehicle], clientFlows[vehicle]
     if key ~= nil then
+        if includePending and isPlugPending(vehicle, key) then return true end
         local visual = visuals ~= nil and visuals[key] or nil
         return (flows ~= nil and flows[key] ~= nil) or (visual ~= nil and visual.active) or false
     end
@@ -213,16 +224,25 @@ end
 function M.beginPlugServer(vehicle, key, player)
     if vehicle == nil or not vehicle.isServer or getConfig().LITERS_PER_SECOND[key] == nil
         or ADS_ServicePoints.getDrainBlockKey(vehicle, player, key) ~= nil then return false end
+    local mount = ADS_Headers ~= nil and ADS_Headers.getServiceMount(vehicle) or nil
+    if mount ~= nil and isPlugPending(vehicle, key, player) then return false end
     local config = ADS_Config.SERVICE_POINTS.RATCHET
     -- An open plug is screwed back in (a short turn) instead of opened.
-    local closing = serverFlows[vehicle] ~= nil and serverFlows[vehicle][key] ~= nil
+    local flow = serverFlows[vehicle] and serverFlows[vehicle][key]
+    local closing = flow ~= nil
     local readyAt = g_time + (closing and ADS_Config.getRatchetCloseDurationMs() or config.DURATION_MS)
     pendingPlugs[player] = {vehicle = vehicle, key = key, tool = player:getHeldHandTool(), closing = closing,
+        headerMount = mount, headerFlow = mount ~= nil and flow or nil,
         readyAt = readyAt, expiresAt = readyAt + config.FINISH_GRACE_MS, nextCheck = g_time}
     return true
 end
 
 local function isPlugWorkValid(player, pending)
+    if pending.headerMount ~= nil then
+        local flows = serverFlows[pending.vehicle]
+        if not ADS_Headers.isServiceMountCurrent(pending.vehicle, pending.headerMount)
+            or (flows and flows[pending.key]) ~= pending.headerFlow then return false end
+    end
     return g_time < pending.expiresAt and not player.isDeleted and player:getHeldHandTool() == pending.tool
         and ADS_ServicePoints.getDrainBlockKey(pending.vehicle, player, pending.key) == nil
 end

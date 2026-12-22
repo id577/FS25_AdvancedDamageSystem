@@ -97,6 +97,10 @@ equal(estimate(v).totalPrice, 0, "runtime effects and malformed failures are exc
 v.faults = {A = {componentId = "radiator", breakdownProgress = 0.2}, B = {componentId = "radiator", breakdownProgress = 0.7}}
 result = estimate(v)
 equal(#result.components, 1, "multiple failures count once")
+equal(quote(v, P.REPAIR_COMPONENT, "radiator").allowed, false,
+    "pricing undisclosed damage does not authorize an order")
+equal(M.quoteProcedure(v, result.components[1].procedure, AdvancedDamageSystem.WORKSHOP.DEALER,
+    {recoveryEstimate = true}).allowed, false, "an estimate descriptor and client options cannot authorize repair")
 equal(result.components[1].procedure.type, P.REPAIR_COMPONENT, "repair selected")
 near(result.totalPrice, quote(v, P.REPAIR_COMPONENT, "radiator").price, "same price as workshop")
 equal(result.warrantyCoverage, 0, "uninitialized warranty is not invented")

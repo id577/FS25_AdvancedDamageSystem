@@ -2036,8 +2036,16 @@ local function buildConsumableDebugView(vehicle, spec)
         end
 
         checkLubPoint("frontAxleSteeringLubricationEnabled", "chassisLubrication", "chassis", "Chassis")
-        checkLubPoint("hitchLubricationEnabled", "hitchLubrication", "hitch", "Hitch & PTO")
-        checkLubPoint("workUnitLubricationEnabled", "workUnitLubrication", "workUnit", "Work Unit")
+        checkLubPoint("hitchLubricationEnabled", "hitchLubrication", "hitch", "Rear Hitch")
+        checkLubPoint("ptoLubricationEnabled", "ptoLubrication", "pto", "PTO Driveshaft")
+        if capabilities.harvestProfile and ADS_Consumables.hasSplitHarvestGrease(vehicle) then
+            for _, key in ipairs(ADS_Consumables.HARVEST_LUBRICATION_KEYS) do
+                local component = ADS_Consumables.getHarvestLubricationComponent(vehicle, key)
+                if component then checkLubPoint("workUnitLubricationEnabled", key, key, component) end
+            end
+        else
+            checkLubPoint("workUnitLubricationEnabled", "workUnitLubrication", "workUnit", "Work Unit")
+        end
         checkLubPoint("loaderEquipmentLubricationEnabled", "loaderLubrication", "loader", "Loader")
 
         if #lubSection.entries > 0 then
@@ -5915,7 +5923,7 @@ function M.drawActiveVehicleHUD(self)
         local actDesc = dbg.mode or (dbg.isActive and "act" or "idle")
         addLine(lines, string.format(
             "lvl: %.1f%% (-%.2f%%/h) | base: %.2f | m: x%.2f (%s, %s)",
-            asPercent(spec[levelKey] or 1),
+            asPercent(consumables[levelKey] and consumables[levelKey].level or 1),
             perHourPercent(dbg.levelToReducePerInterval),
             tonumber(dbg.baseRate) or 0,
             tonumber(dbg.totalMultiplier) or 1,
@@ -5925,10 +5933,18 @@ function M.drawActiveVehicleHUD(self)
         table.insert(lubricationPointSections, {title = title, lines = lines, group = "consumables"})
     end
 
-    addLubricationPointSection("Work Unit Grease", "workUnitLubricationEnabled", "workUnitLubricationLevel", "workUnit", "work")
-    addLubricationPointSection("Chassis Grease", "frontAxleSteeringLubricationEnabled", "chassisLubricationLevel", "chassis", "chassis")
-    addLubricationPointSection("Loader Grease", "loaderEquipmentLubricationEnabled", "loaderLubricationLevel", "loader", "exposed")
-    addLubricationPointSection("Hitch Grease", "hitchLubricationEnabled", "hitchLubricationLevel", "hitch", "exposed")
+    if vehicleCapabilities.harvestProfile and ADS_Consumables.hasSplitHarvestGrease(vehicle) then
+        for _, key in ipairs(ADS_Consumables.HARVEST_LUBRICATION_KEYS) do
+            local component = ADS_Consumables.getHarvestLubricationComponent(vehicle, key)
+            if component then addLubricationPointSection(component .. " Grease", "workUnitLubricationEnabled", key, key, "work") end
+        end
+    else
+        addLubricationPointSection("Work Unit Grease", "workUnitLubricationEnabled", "workUnitLubrication", "workUnit", "work")
+    end
+    addLubricationPointSection("Chassis Grease", "frontAxleSteeringLubricationEnabled", "chassisLubrication", "chassis", "chassis")
+    addLubricationPointSection("Loader Grease", "loaderEquipmentLubricationEnabled", "loaderLubrication", "loader", "exposed")
+    addLubricationPointSection("Rear Hitch Grease", "hitchLubricationEnabled", "hitchLubrication", "hitch", "exposed")
+    addLubricationPointSection("PTO Driveshaft Grease", "ptoLubricationEnabled", "ptoLubrication", "pto", "exposed")
 
     local drivetrainView = isSectionExpanded("drivetrain")
         and buildDrivetrainDebugView(vehicle) or {rows = {}, lineCount = 0}

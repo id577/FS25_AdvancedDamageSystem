@@ -21,7 +21,7 @@ local M = ADS_MobileWorkshop
 -- next order starts right away without a fee. A vehicle scoped state module
 -- remembers the last finished mobile work.
 -- A workshop type with the "quickFix" feature or own mobile staff at a stopped
--- Field Service Skid offers the quick fix of a component fault. Each active
+-- Field Service Skid offers the quick fix of a component fault. Each visible active
 -- fault of the component loses part of its breakdown progress, once per fault, for a
 -- share of the repair price. A vehicle scoped state module remembers the
 -- faults that already had their quick fix; the server forgets a fault once
@@ -276,14 +276,15 @@ local function getFixedBreakdowns(vehicle)
     return ADS_WorkshopState.get(M.STATE_MODULE, key) or {}
 end
 
--- Active faults of a component, sorted by id, with their progress.
+-- A hidden fault on the same component cannot unlock another visit or
+-- consume its one quick fix when a different fault has been diagnosed.
 local function getComponentBreakdowns(vehicle, componentId)
     local breakdowns = {}
     if vehicle == nil or vehicle.getActiveBreakdowns == nil then
         return breakdowns
     end
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-        if type(breakdown) == "table" and breakdown.componentId == componentId then
+        if ADS_Maintenance.isConfirmedComponentFault(breakdownId, breakdown, componentId) then
             breakdowns[#breakdowns + 1] = {
                 id = breakdownId,
                 progress = math.clamp(tonumber(breakdown.breakdownProgress) or 0, 0, 1)
@@ -308,9 +309,9 @@ local function getOpenBreakdowns(vehicle, componentId)
     return open
 end
 
---- Whether every active fault of the component already had its quick fix.
+--- Whether every confirmed active fault of the component already had its quick fix.
 function M.isQuickFixUsed(vehicle, componentId)
-    return #getComponentBreakdowns(vehicle, componentId) > 0
+    return ADS_Maintenance.hasConfirmedComponentFault(vehicle, componentId)
         and #getOpenBreakdowns(vehicle, componentId) == 0
 end
 
@@ -335,11 +336,10 @@ ADS_Maintenance.registerProcedureType(QUICK_FIX, {
             or ADS_Components.getComponentState(vehicle, procedure.targetId) == nil then
             return false, "componentNotFound"
         end
-        if #getComponentBreakdowns(vehicle, procedure.targetId) == 0 then
-            return false, "quickFixNoFault"
-        end
         if definition.workshop == nil or definition.workshop.quickFixAllowed == false then
             return false, "quickFixNotAllowed"
+        elseif not ADS_Maintenance.hasConfirmedComponentFault(vehicle, procedure.targetId) then
+            return false, "quickFixNoFault"
         elseif ADS_Maintenance.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
             -- Preserve the public code while identifying the exact refusal for help.
             return false, "quickFixNotAllowed", {quickFixRestriction = "quickFixTerminalDamage"}

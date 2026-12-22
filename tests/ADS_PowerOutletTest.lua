@@ -80,6 +80,31 @@ assert(cx == 8.5 and cy == 0.4 and cz == -1, "cable length uses the offset under
 vehicle.size = {width = 2, length = 10}
 vehicle.rootNode.y = -ADS_Config.HAND_TOOLS.MOBILE_CHARGER.FALLBACK_CLIP_HEIGHT
 
+-- The Daily's service supply is usable with the engine running, but
+-- neither the truck itself nor a closed or moving source can be used.
+local daily = outlet(2)
+daily.adsGetIsDailyServiceBayOpen = function(self, bay) return bay == 2 and self.open end
+daily.getLastSpeed = vehicle.getLastSpeed
+daily.raiseActive = function(self) self.awake = true end
+function getChildAt(node, index) assert(index == 0) return node end
+M.mountOnDaily(daily, daily.rootNode)
+M.onFinalizePlacement(daily)
+assert(not M.request(daily, "take"))
+daily.open = true
+assert(M.request(daily, "take") and daily.awake)
+assert(not M.request(daily, "connect", daily))
+player.rootNode.x = 8
+assert(M.request(daily, "connect", vehicle) and connected(vehicle) == daily)
+daily.speed = 5
+M.update(250)
+assert(connected(vehicle) == nil and not M.activeOutlets[daily])
+player.rootNode.x = 1
+assert(not M.request(daily, "take"))
+daily.speed = 0
+assert(M.request(daily, "take"))
+M.onDelete(daily)
+assert(M.getHeldOutlet(player) == nil and not M.outlets[daily])
+
 assert(not M.request(a, "take"), "shop preview is not an outlet")
 M.onFinalizePlacement(a)
 M.onFinalizePlacement(b)

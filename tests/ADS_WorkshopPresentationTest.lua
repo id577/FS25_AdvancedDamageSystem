@@ -270,6 +270,7 @@ dofile("scripts/core/ADS_Electrical.lua")
 
 ADS_Consumables = {
     getConsumableNameKey = function(_, _, defaultKey) return defaultKey end,
+    getHarvestLubricationIcon = function() return nil end,
     OIL_TIERS = {
         LIZARD = 1, ORIGINAL = 2, PREMIUM = 3,
         [1] = "LIZARD", [2] = "ORIGINAL", [3] = "PREMIUM"

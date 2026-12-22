@@ -47,6 +47,7 @@ ADS_TestLabDialog = {t = function(key) return texts[key] or key end}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
+dofile("scripts/core/ADS_Electrical.lua")
 dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("scripts/core/ADS_Components.lua")
 dofile("scripts/core/ADS_Maintenance.lua")

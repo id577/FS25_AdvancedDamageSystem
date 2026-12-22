@@ -7,6 +7,11 @@ local M = ADS_PlayerWorkshop
 -- ==========================================================
 --
 -- Built on the workshop API only (ADS_Config.MAINTENANCE.PLAYER_WORKSHOP).
+-- Staff holds carry the matching stock count for the next operation so
+-- clients can explain a shortage without scanning the workshop themselves.
+-- Issued batteries and air filters retain their condition and source farm
+-- until installation or return after an unfinished order.
+-- Wrench repairs use the workshop's shared component diagnosis rules.
 -- A workshop type with the "selfService" feature is the player doing the
 -- work in person (type PLAYER in WORKSHOP.TYPES). Its pricing is plain type
 -- data: no labor, no shop supplies, no part price (a component comes from
@@ -493,6 +498,14 @@ end
 -- Detachable loader grease is taken only after the lubrication succeeds.
 
 M.STOCK_KINDS = {FLUID = "fluid", GREASE = "grease", PACK = "pack"}
+M.STOCK_NAME_KEYS = {
+    motorOil = "ads_ws_consumable_motor_oil",
+    transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
+    hydraulicOil = "ads_ws_consumable_hydraulic_oil",
+    gearOil = "ads_ws_consumable_gear_oil",
+    coolant = "ads_ws_consumable_coolant",
+    grease = "ads_own_storage_grease"
+}
 local STOCK_EPSILON = 0.01
 local DRUM_LITERS = 200
 local GREASE_KEY = "grease"
@@ -720,6 +733,46 @@ function M.getStockSources(need, inventory, usedPartsMode)
     return sources
 end
 
+-- A compact, language-independent snapshot doubles as the change key for
+-- partially replenished orders. Only compatible, usable stock counts.
+local function stockShortage(need, available)
+    return string.format("%s:%s:%s:%s:%.2f:%.2f", need.kind, need.key, need.tier,
+        need.grade or "", need.amount, available)
+end
+
+local function formatStockQuantity(kind, amount)
+    if kind == M.STOCK_KINDS.PACK then
+        return string.format(g_i18n:getText("ads_own_storage_pieces"), amount)
+    end
+    local unit = kind == M.STOCK_KINDS.GREASE and "ads_unit_gram_short" or "ads_ws_liters_unit"
+    local number = string.format("%.2f", amount):gsub("0+$", ""):gsub("%.$", "")
+    return number .. " " .. g_i18n:getText(unit)
+end
+
+function M.formatStockShortage(snapshot)
+    local kind, key, tier, grade, required, available = snapshot:match(
+        "^([^:]+):([^:]+):([^:]+):([^:]*):([%d.]+):([%d.]+)$")
+    required, available = tonumber(required), tonumber(available)
+    if required == nil or available == nil or required <= available then return nil end
+    local nameKey = M.STOCK_NAME_KEYS[key]
+    if kind == M.STOCK_KINDS.PACK then
+        local part = ADS_PartsShop.getGradedPart(key) or ADS_PartsShop.getConsumablePart(key)
+        nameKey = part ~= nil and part.nameKey or nil
+    end
+    if nameKey == nil then return nil end
+    local name = g_i18n:getText(nameKey)
+    local quality = g_i18n:getText("ads_ws_quality_" .. string.lower(tier))
+    if kind == M.STOCK_KINDS.GREASE then
+        name = g_i18n:getText("ads_grease_type_" .. string.lower(tier))
+    end
+    if grade ~= "" then name = name .. " " .. grade end
+    local short = string.format(g_i18n:getText("ads_ws_stock_waiting"), name)
+    local detail = string.format(g_i18n:getText("ads_ws_stock_shortage"), name, quality,
+        formatStockQuantity(kind, required), formatStockQuantity(kind, available),
+        formatStockQuantity(kind, required - available))
+    return short, detail
+end
+
 --- How much of a need the storage holds.
 function M.getStockAmount(need, inventory, usedPartsMode)
     local total = 0
@@ -930,6 +983,92 @@ function M.takeProcedureStock(ctx, vehicle, procedure, apply)
     procedure.stockPartState = partState
     procedure.stockPartPosition = partPosition
     return true
+end
+
+-- ----------------------------------------------------------
+--                  UNFITTED STOCK RETURNS
+-- ----------------------------------------------------------
+-- A cancelled order may be replaced or its vehicle sold while FS loads the
+-- item. Keep the claim in the mission until the physical part is ready.
+local STOCK_RETURNS = "unfittedStockReturns"
+local loadingReturns = setmetatable({}, {__mode = "k"})
+if ADS_WorkshopState ~= nil and ADS_WorkshopState.registerModule ~= nil then
+    ADS_WorkshopState.registerModule(STOCK_RETURNS, {
+        serverOnly = true,
+        shouldKeep = function(_, queue) return queue == nil or #queue > 0 end
+    })
+end
+
+local function removeStockReturn(item)
+    local removed = false
+    local updated = ADS_WorkshopState.update(STOCK_RETURNS, nil, function(queue)
+        for i, entry in ipairs(queue) do
+            if entry == item then
+                table.remove(queue, i)
+                removed = true
+                return
+            end
+        end
+    end)
+    return updated and removed
+end
+
+local function dispatchStockReturn(item)
+    if loadingReturns[item] then return end
+    local request = {}
+    loadingReturns[item] = request
+    local mission = g_currentMission
+    local state = item.state
+    local started = ADS_ConsumablePack.spawnNewPartServer(item.key, state.grade, state.quality, {
+        farmId = item.farmId, position = item.position, cost = item.cost,
+        unboxed = item.key == "airFilter" and (state.isUsed or ADS_Consumables.isUsedAirFilter(state)),
+        callback = function(part)
+            if loadingReturns[item] ~= request then return end
+            loadingReturns[item] = nil
+            if part == nil or part.isDeleted then return end
+            if mission ~= g_currentMission then
+                part:delete()
+                return
+            end
+            local restored = ADS_Utils.deepCopy(state)
+            if item.key == "battery" then ADS_Electrical.settleStockBattery(restored) end
+            if not ADS_ConsumablePack.setPartState(part, restored, item.cost) or not removeStockReturn(item) then
+                part:delete()
+            end
+        end
+    })
+    if not started then loadingReturns[item] = nil end
+end
+
+-- Reserve the return before refunding. A rejected refund leaves the part
+-- with the running order. Only unfinished procedures can still own stock.
+function M.prepareStockReturns(vehicle, order)
+    local returns
+    for _, procedure in ipairs(order.procedures or {}) do
+        local state = procedure.stockPartState
+        local key = state ~= nil and state.targetId or procedure.targetId
+        if state ~= nil and procedure.status ~= ADS_Maintenance.PROCEDURE_STATUS.COMPLETED
+            and procedure.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE
+            and (key == "battery" or key == "airFilter") then
+            local farmId = state.sourceFarmId or ((order.guestProviderFarmId or 0) > 0 and order.guestProviderFarmId)
+                or ((order.mechanicFarmId or 0) > 0 and order.mechanicFarmId) or vehicle:getOwnerFarmId()
+            local position = procedure.stockPartPosition or {ADS_Utils.getDropPositionBesideVehicle(vehicle)}
+            returns = returns or {}
+            returns[#returns + 1] = {
+                key = key, state = ADS_Utils.deepCopy(state), farmId = farmId,
+                position = position, cost = procedure.stockCost or 0
+            }
+        end
+    end
+    if returns == nil then return nil end
+    if not ADS_WorkshopState.update(STOCK_RETURNS, nil, function(queue)
+        for _, item in ipairs(returns) do queue[#queue + 1] = item end
+    end) then return false end
+    return function(cancelled)
+        for _, item in ipairs(returns) do
+            if cancelled then dispatchStockReturn(item) else removeStockReturn(item) end
+        end
+    end
 end
 
 ADS_Workshop.registerRule("staffStockMaterial", {priority = 31, check = function(ctx, vehicle, procedure, requirements, options)
@@ -1950,15 +2089,25 @@ ADS_Workshop.registerProgressRule("physicalParts", {priority = 21, check = funct
         -- The material of the next procedure must be on the shelves (D1).
         if procedure ~= nil and procedure.stockCost == nil and M.usesStockMaterials(ctx, vehicle) then
             local need = M.getStockNeed(vehicle, procedure, ctx)
-            if need ~= nil and M.getStockAmount(need, M.scanParts(vehicle), M.getUsedPartsMode(ctx)) < need.amount - STOCK_EPSILON then
-                return false, "stockNotInStorage", {labelKey = "ads_ws_hold_stock_storage"}
+            if need ~= nil then
+                local available = M.getStockAmount(need, M.scanParts(vehicle), M.getUsedPartsMode(ctx))
+                if available < need.amount - STOCK_EPSILON then
+                    return false, "stockNotInStorage", {labelKey = "ads_ws_hold_stock_storage",
+                        shortage = stockShortage(need, available)}
+                end
             end
         end
         return true
     end
     local lost = partReason == M.STOP_REASONS.LOST
-    return false, lost and "partLost" or "partNotInStorage",
-        {labelKey = lost and "ads_ws_hold_part_lost" or "ads_ws_hold_part_storage"}
+    local hold = {labelKey = lost and "ads_ws_hold_part_lost" or "ads_ws_hold_part_storage"}
+    -- A boxed filter needs one compatible box. Both the reservation and
+    -- substitution have already failed, so none is available for this job.
+    if procedure.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
+        hold.shortage = stockShortage({kind = M.STOCK_KINDS.PACK, key = procedure.targetId,
+            tier = procedure.consumableQuality or "ORIGINAL", amount = 1}, 0)
+    end
+    return false, lost and "partLost" or "partNotInStorage", hold
 end})
 
 -- The box of a completed procedure is used up.
@@ -3803,6 +3952,10 @@ function M.updateServer(dt)
     end
     sweepElapsed = 0
     M.releaseStaleReservations()
+    -- Retry failed loads and resume pending returns after a savegame reload.
+    -- A synchronous callback may remove the current item during iteration.
+    local queue = ADS_WorkshopState.get(STOCK_RETURNS)
+    for i = #queue, 1, -1 do dispatchStockReturn(queue[i]) end
 end
 
 -- ==========================================================
@@ -4348,15 +4501,7 @@ function M.getHandWorkOption(vehicle, componentId, procedureType, report, invent
         end
         -- As the window: a confirmed fault still active on the vehicle, or a revealed load.
         local statusId, _, confirmedResource = ADS_Maintenance.getConfirmedComponentStatus(report, componentId)
-        local activeFault = false
-        for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-            if type(breakdown) == "table" and breakdown.componentId == componentId then
-                activeFault = true
-                break
-            end
-        end
-        local hasRepairTarget = (statusId == ADS_Maintenance.COMPONENT_STATUS.FAULT and activeFault)
-            or ADS_Maintenance.hasRevealedStressFinding(vehicle, componentId, report)
+        local hasRepairTarget = ADS_Maintenance.hasComponentRepairTarget(vehicle, componentId, report)
         if not hasRepairTarget then
             -- Show low-resource refusal only once inspection already revealed the low resource.
             local minimumRepairResource = tonumber(

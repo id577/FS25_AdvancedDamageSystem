@@ -1,3 +1,5 @@
+-- Rear linkage and shaft grease deficits affect their own components only.
+-- Split harvest profiles ignore stored work-unit grease even when all individual points are disabled.
 -- PTO load compares nominal consumer demand with fixed engine power;
 -- intensity rises quadratically from 75% to 100% and is capped at one.
 -- Cooling demand is exclusive to the fan drive and follows actual fan speed,
@@ -21,7 +23,12 @@
 -- Hydraulic seeders query the carrier's oil using their own motor pressure;
 -- coldHydraulicOil and hydraulicOverheat apply to seedHydraulicMeterDrive and seedHydraulicFan.
 -- Header crop factors take the Cutter result rather than infer contact from
--- lowered geometry. Hydraulic wear checks the circuit feeding the mechanism.
+-- lowered geometry. Header motors and cylinders use their own reservoir
+-- or the carrier's working oil film (shared UTTO or separate hydraulic oil).
+-- Keep both drive contributions for maintenance attribution before taking
+-- their maximum for the physical load.
+-- A carried header reads the towing vehicle's existing chassis vibration
+-- through its transport root without treating it as the working tractor.
 -- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
 -- work window as loaderLubrication; no new equipment-load factor is added.
 -- Detachable booms evaluate these same formulas with their own load and grease
@@ -105,6 +112,7 @@ M.DEFINITIONS = {
     { id = "ptoLoad",                               abbreviation = "ptoLoad", group = "drivetrain",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_load") or "PTO load" },
     { id = "ptoEngagementShock",                    abbreviation = "ptoShock", group = "drivetrain", debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_engagement_shock") or "PTO engagement", isEvent = true, domain = "shared",
         isDiagnosticApplicable = isPtoEngagementApplicable },
+    { id = "ptoGreaseDeficit",                      abbreviation = "pGrs",    group = "drivetrain",  debugName = "PTO shaft grease" },
     { id = "hitchGreaseDeficit",                    abbreviation = "hGrs",    group = "hydraulics",  debugName = "Hitch grease" },
     { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling",     debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_cooling_fan_speed") or "Cooling fan speed" },
     { id = "coolantQualityDeficit",                 abbreviation = "coolQ",   group = "cooling",     debugName = "Coolant quality" },
@@ -128,7 +136,8 @@ M.DEFINITIONS = {
     { id = "highFuelDemand",                        abbreviation = "fuelHi",  group = "fuel",        debugName = "Fuel demand" },
     { id = "fuelFilterRestriction",                 abbreviation = "fFilt",   group = "fuel",        debugName = "Fuel filter" },
     { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess", debugName = "Wet crop", domain = "shared" },
-    { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease" },
+    { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease",
+        displayConsumableKey = "workUnitLubrication" },
     { id = "loaderLubricationDeficit",              abbreviation = "lGrs",    group = "hydraulics",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_loader_lubrication_deficit") or "Loader grease deficit" },
     { id = "implementStoneImpact",                  abbreviation = "STN",     group = "implement",   debugName = "Stone Impact", domain = "implement", isEvent = true },
     { id = "implementTurnInSoil",                   abbreviation = "TRN",     group = "implement",   debugName = "Turn in Soil", domain = "implement" },
@@ -157,7 +166,13 @@ M.DEFINITIONS = {
             return caps ~= nil and caps.header ~= nil and caps.hasHydraulicCylinders == true
         end },
     { id = "implementReverseWork",                  abbreviation = "REV",     group = "implement",   debugName = "Reverse Work", domain = "implement",
-        isDiagnosticApplicable = isReverseWorkApplicable }
+        isDiagnosticApplicable = isReverseWorkApplicable },
+    { id = "harvestDriveLubricationDeficit", abbreviation = "hDrv", group = "workprocess", debugName = "Harvest drive grease",
+        displayConsumableKey = "harvestDriveLubrication" },
+    { id = "harvestProcessingLubricationDeficit", abbreviation = "hPrc", group = "workprocess", debugName = "Harvest processing grease",
+        displayConsumableKey = "harvestProcessingLubrication" },
+    { id = "harvestUnloadingLubricationDeficit", abbreviation = "hOut", group = "workprocess", debugName = "Harvest unloading grease",
+        displayConsumableKey = "harvestUnloadingLubrication" }
 }
 
 M.DIAGNOSTIC_FORMULAS = {
@@ -186,6 +201,7 @@ M.DIAGNOSTIC_FORMULAS = {
     ptoLoad = "I = min(quadraticAbove(PTO demand / fixed engine power), 1), without virtual scaling",
     ptoEngagementShock = "Event I = clamp(((pre-engagement RPM ratio - 0.60) / 0.40)^2, 0, 1), zero below threshold",
     hitchGreaseDeficit = "I = linearBelow(hitch grease level)",
+    ptoGreaseDeficit = "I = linearBelow(PTO shaft grease level)",
     coolingDemand = "I = quadraticAbove(normalized cooling fan speed)",
     coolantQualityDeficit = "I = linearBelow(coolant quality)",
     coolantLevelDeficit = "I = linearBelow(coolant level)",
@@ -206,6 +222,9 @@ M.DIAGNOSTIC_FORMULAS = {
     fuelFilterRestriction = "I = filter-clogging severity x fuel-usage influence",
     wetCrop = "I = harvesting state x configured weather intensity",
     workUnitLubricationDeficit = "I = linearBelow(work-unit grease level)",
+    harvestDriveLubricationDeficit = "I = linearBelow(harvest drive grease level)",
+    harvestProcessingLubricationDeficit = "I = linearBelow(harvest processing grease level)",
+    harvestUnloadingLubricationDeficit = "I = linearBelow(harvest unloading grease level)",
     loaderLubricationDeficit = "I = loader work window x linearBelow(loader grease level)",
     implementStoneImpact = "Event I = weight(lvl: 0/0.25/0.60/1.00) * clamp(spd / 15, 0, 1)",
     implementTurnInSoil = "quadraticAbove(curv, 1.6, 6.0) * depthK * dirK * (0.70 + 0.30 * clamp(spd / 12, 0, 1))",
@@ -606,7 +625,7 @@ local function getHydraulicLubricationLevel(vehicle, spec)
         and spec.hydraulicLubricationLevel or spec.transmissionHydraulicLubricationLevel, 1, 0, 1)
 end
 
-local function buildContext(vehicle, dt)
+local function buildContext(vehicle, dt, ptoLoadData)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
     local dynamicMotorLoad = sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 2)
@@ -632,8 +651,8 @@ local function buildContext(vehicle, dt)
     local trailerMass = sanitizeNumber(brakeState.trailerMass, 0, 0)
     local hpTrailerMassRatio = sanitizeNumber(brakeState.hpTrailerMassRatio or brakeState.hpMassRatio, 100, 0)
     local hpGrossMassRatio = sanitizeNumber(brakeState.hpGrossMassRatio, 100, 0)
-    local ptoLoadData = ADS_VehicleState ~= nil and ADS_VehicleState.getPtoLoadData ~= nil
-        and ADS_VehicleState.getPtoLoadData(vehicle) or {}
+    ptoLoadData = ptoLoadData or (ADS_VehicleState ~= nil and ADS_VehicleState.getPtoLoadData ~= nil
+        and ADS_VehicleState.getPtoLoadData(vehicle)) or {}
 
     local jointLubricationApplicable = ADS_Consumables ~= nil
         and ADS_Consumables.isConsumableApplicable ~= nil
@@ -683,9 +702,14 @@ local function buildContext(vehicle, dt)
         coolantQuality = getNestedNumber(spec, "consumables", "coolant", "quality", 1),
         coolantLevel = getNestedNumber(spec, "consumables", "coolant", "level", 1),
         fuelFilterClogging = getNestedNumber(spec, "consumables", "fuelFilter", "clogging", 0),
+        ptoLubricationLevel = getNestedNumber(spec, "consumables", "ptoLubrication", "level", 1),
         hitchLubricationLevel = getNestedNumber(spec, "consumables", "hitchLubrication", "level", 1),
         chassisLubricationLevel = getNestedNumber(spec, "consumables", "chassisLubrication", "level", 1),
+        hasSplitHarvestGrease = capabilities.harvestProfile ~= nil and ADS_Consumables.hasSplitHarvestGrease(vehicle),
         workUnitLubricationLevel = getNestedNumber(spec, "consumables", "workUnitLubrication", "level", 1),
+        harvestDriveLubricationLevel = spec.consumables and spec.consumables.harvestDriveLubrication and spec.consumables.harvestDriveLubrication.level,
+        harvestProcessingLubricationLevel = spec.consumables and spec.consumables.harvestProcessingLubrication and spec.consumables.harvestProcessingLubrication.level,
+        harvestUnloadingLubricationLevel = spec.consumables and spec.consumables.harvestUnloadingLubrication and spec.consumables.harvestUnloadingLubrication.level,
         loaderLubricationLevel = getNestedNumber(spec, "consumables", "loaderLubrication", "level", 1),
         isLoaderEquipmentActive = capabilities.hasWorkEquipment == true
             and ADS_Consumables.isLoaderEquipmentActive(vehicle),
@@ -726,7 +750,9 @@ local function buildContext(vehicle, dt)
         engineDepositLevel = getNestedNumber(spec, "consumables", "engineDeposits", "level", 0),
         isTurnedOn = vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true,
         isHarvesting = spec.isHarvesting == true,
-        harvestCropLoad = sanitizeNumber(spec.harvestState ~= nil and spec.harvestState.cropLoad, 0, 0, 1),
+        -- Preserve the wet-crop factor's original full-width assumption for an unavailable reading.
+        harvestCropLoad = sanitizeNumber(spec.harvestState ~= nil and spec.harvestState.cropLoad,
+            spec.isHarvesting and 1 or 0, 0, 1),
         harvestGroundWetness = sanitizeNumber(spec.harvestState ~= nil and spec.harvestState.groundWetness, 0, 0, 1),
         weatherIntensity = getWeatherIntensity(spec),
         alternatorLoad = getAlternatorLoad(vehicle, rpmRatio),
@@ -802,6 +828,7 @@ local function buildDiagnostics(context, runtime)
         hydraulicOverheat = describeHydraulicOverheat(context),
         ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
         ptoLoad = string.format("%.1f/%.1fkW L%.2f", context.ptoDemandPower, context.ptoRatedPower, context.ptoLoad),
+        ptoGreaseDeficit = string.format("grease%.2f", context.ptoLubricationLevel),
         hitchGreaseDeficit = string.format("grease%.2f", context.hitchLubricationLevel),
         coolingDemand = string.format("fan%.2f", context.coolingFanSpeed),
         coolantQualityDeficit = string.format("quality%.2f", context.coolantQuality),
@@ -825,6 +852,9 @@ local function buildDiagnostics(context, runtime)
         fuelFilterRestriction = string.format("clog%.2f x use%.2f", context.fuelFilterClogging, context.fuelUsageRatio),
         wetCrop = string.format("harv%d x wet%.2f", context.isHarvesting and 1 or 0, context.weatherIntensity),
         workUnitLubricationDeficit = string.format("grease%.2f", context.workUnitLubricationLevel),
+        harvestDriveLubricationDeficit = string.format("grease%.2f", context.harvestDriveLubricationLevel or 1),
+        harvestProcessingLubricationDeficit = string.format("grease%.2f", context.harvestProcessingLubricationLevel or 1),
+        harvestUnloadingLubricationDeficit = string.format("grease%.2f", context.harvestUnloadingLubricationLevel or 1),
         loaderLubricationDeficit = string.format("work%d grease%.2f", context.isLoaderEquipmentActive and 1 or 0, context.loaderLubricationLevel)
     }
 end
@@ -1591,6 +1621,11 @@ local function evaluateHydraulicFactors(frame, context, vehicle)
         setFactor(frame, "ptoSharpAngle", angleSeverity * operatingInfluence)
     end
 
+    if context.capabilities.ptoLubricationEnabled then
+        local shaft = F.PTO_GREASE_DEFICIT
+        setFactor(frame, "ptoGreaseDeficit", linearBelow(context.ptoLubricationLevel,
+            shaft.LUBRICATION_THRESHOLD, shaft.FULL_EFFECT_LUBRICATION_LEVEL))
+    end
     if context.capabilities.hitchLubricationEnabled == true then
         local hitchGreaseC = F.HITCH_GREASE_DEFICIT
         setFactor(frame, "hitchGreaseDeficit", linearBelow(
@@ -1900,14 +1935,12 @@ local function evaluateWorkProcessFactors(frame, context)
     -- normalize it to 0..1; leave the factor at zero when RH is unavailable.
     -- Vanilla cutter load describes ordinary work, not overload. Do not infer
     -- overload from it or duplicate engine/PTO load penalties.
-    if not context.isMotorStarted or context.isElectric then
-        return
-    end
-
+    if not context.isMotorStarted then return end
     local harvestProfile = context.capabilities.harvestProfile
+    if context.isElectric and not harvestProfile then return end
     -- Ground wetness is only the grain/rice wet-crop proxy. It cannot
     -- describe abnormal loads for fresh forage, root crops or vegetables.
-    if context.isHarvesting and (harvestProfile == nil
+    if not context.isElectric and context.isHarvesting and (harvestProfile == nil
         or harvestProfile.id == "grain" or harvestProfile.id == "rice") then
         setFactor(frame, "wetCrop", context.harvestGroundWetness * context.harvestCropLoad)
     end
@@ -1915,8 +1948,15 @@ local function evaluateWorkProcessFactors(frame, context)
     -- Unloading can rotate independently of the main harvesting switch.
     if context.capabilities.workUnitLubricationEnabled == true then
         local config = ADS_Config.FACTORS.WORK_UNIT_LUBRICATION_DEFICIT
-        setFactor(frame, "workUnitLubricationDeficit", linearBelow(context.workUnitLubricationLevel,
-            config.LEVEL_THRESHOLD, config.FULL_EFFECT_LEVEL))
+        if context.hasSplitHarvestGrease then
+            local threshold, full = config.LEVEL_THRESHOLD, config.FULL_EFFECT_LEVEL
+            setFactor(frame, "harvestDriveLubricationDeficit", linearBelow(context.harvestDriveLubricationLevel, threshold, full))
+            setFactor(frame, "harvestProcessingLubricationDeficit", linearBelow(context.harvestProcessingLubricationLevel, threshold, full))
+            setFactor(frame, "harvestUnloadingLubricationDeficit", linearBelow(context.harvestUnloadingLubricationLevel, threshold, full))
+        else
+            setFactor(frame, "workUnitLubricationDeficit", linearBelow(context.workUnitLubricationLevel,
+                config.LEVEL_THRESHOLD, config.FULL_EFFECT_LEVEL))
+        end
     end
 end
 
@@ -1945,6 +1985,10 @@ local function buildImplementContext(vehicle, dt)
     local state = spec.operatingState or {}
     local hitch = spec.hitchContext or {}
     local caps = spec.implementCapabilities or {}
+    local vibrationSource = hitch.isAttached and hitch.rootVehicle or nil
+    if caps.header and state.headerTransportActive and not hitch.isAttached then
+        vibrationSource = spec.headerTransportRoot
+    end
     local chainGreaseC = ADS_Config.FACTORS.IMPLEMENT_CHAIN_GREASE_DEFICIT
     local chainLubricationState = chainGreaseC.ENABLED and ((caps.header ~= nil and caps.header.hasChains)
         or (caps.seeding ~= nil and ADS_ImplementState.hasMechanicalSeedMeterDrive(caps)))
@@ -2026,8 +2070,8 @@ local function buildImplementContext(vehicle, dt)
         headerDriveActive = state.headerDriveActive == true,
         headerHarvestLoad = sanitizeNumber(state.headerHarvestLoad, 0, 0, 1),
         headerTransportActive = state.headerTransportActive == true,
-        rootVibration = (hitch.isAttached == true and hitch.rootVehicle ~= nil)
-            and sanitizeNumber(M.get(hitch.rootVehicle, "vibration"), 0, 0, 1)
+        rootVibration = vibrationSource ~= nil
+            and sanitizeNumber(M.get(vibrationSource, "vibration"), 0, 0, 1)
             or 0,
         isAutomationActive = isAutomationActive(vehicle)
             or (hitch.rootVehicle ~= nil and isAutomationActive(hitch.rootVehicle)),
@@ -2126,26 +2170,33 @@ local function evaluateHeaderFactors(frame, vehicle, context)
         end
     end
 
-    local function circuitDeficit(own)
-        if own then
-            local oil = ADS_Consumables.getConsumableState(vehicle, "hydraulicOil")
-            return linearBelow(sanitizeNumber(oil ~= nil and oil.quality, 1, 0, 1), ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD, 0)
-        end
-        local config = ADS_Config.FACTORS.HYDRAULIC_LUBRICATION_DEFICIT
-        if combineSpec == nil or config == nil then return 0 end
-        return calculateTransmissionOilLubricationDeficit(
-            sanitizeNumber(combineSpec.hydraulicLubricationLevel, 1, 0, 1), config)
+    -- Sample each active circuit once, including when the reel moves while harvesting.
+    local suppliedDrive = context.headerDriveActive and header.hasHydraulicDrive
+    local ownDrive = context.headerDriveActive and header.hasOwnHydraulicDrive
+    local cylinders = context.hasHydraulicMotion and context.capabilities.hasHydraulicCylinders
+    local ownCylinders = header.hydraulicCylindersUseOwnCircuit
+    local supplied, own = 0, 0
+    local config = ADS_Config.FACTORS.HYDRAULIC_LUBRICATION_DEFICIT
+    if combineSpec ~= nil and config ~= nil and (suppliedDrive or (cylinders and not ownCylinders)) then
+        supplied = calculateTransmissionOilLubricationDeficit(getHydraulicLubricationLevel(combine, combineSpec), config)
+    end
+    if ownDrive or (cylinders and ownCylinders) then
+        local oilKey = ADS_Consumables.getHydraulicOilKey(vehicle)
+        local oil = ADS_Consumables.getConsumableState(vehicle, oilKey)
+        own = linearBelow(sanitizeNumber(oil ~= nil and oil.quality, 1, 0, 1),
+            ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD, 0)
     end
 
-    if context.headerDriveActive and (header.hasHydraulicDrive or header.hasOwnHydraulicDrive) then
+    if suppliedDrive or ownDrive then
         -- A mixed drive can be vulnerable in either circuit. Use the strongest
         -- deficit once for the grouped drive rather than sum the same load twice.
-        local shared = header.hasHydraulicDrive and circuitDeficit(false) or 0
-        local own = header.hasOwnHydraulicDrive and circuitDeficit(true) or 0
-        setFactor(frame, "headerDriveHydraulicLubricationDeficit", math.max(shared, own))
+        frame.headerDriveSupplyDeficit = suppliedDrive and supplied or 0
+        frame.headerDriveOwnDeficit = ownDrive and own or 0
+        setFactor(frame, "headerDriveHydraulicLubricationDeficit",
+            math.max(frame.headerDriveSupplyDeficit, frame.headerDriveOwnDeficit))
     end
-    if context.hasHydraulicMotion and context.capabilities.hasHydraulicCylinders then
-        setFactor(frame, "headerCylinderHydraulicLubricationDeficit", circuitDeficit(header.hydraulicCylindersUseOwnCircuit))
+    if cylinders then
+        setFactor(frame, "headerCylinderHydraulicLubricationDeficit", ownCylinders and own or supplied)
     end
 end
 
@@ -2431,7 +2482,7 @@ local function evaluatePtoEngagement(frame, runtime, collectDebug)
     end
 end
 
-function M.update(vehicle, dt, inactive)
+function M.update(vehicle, dt, inactive, ptoLoadData)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer or vehicle:getIsADSExcluded() then
         return spec ~= nil and spec.factorFrame or nil
@@ -2454,7 +2505,7 @@ function M.update(vehicle, dt, inactive)
             dt = sanitizeNumber(dt, 0, 0), values = createEmptyValues("motorized"), diagnostics = {}, events = {}, eventImpacts = {}}
         return spec.factorFrame
     end
-    local context = buildContext(vehicle, dt)
+    local context = buildContext(vehicle, dt, ptoLoadData)
     local frame = {
         version = M.FRAME_VERSION,
         generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
@@ -2974,8 +3025,11 @@ function M.getDisplayEntries(vehicle, now)
         if definitionMatchesDomain(definition, domain, capabilities)
             and (definition.diagnosticComponent == nil or ADS_Components ~= nil
                 and ADS_Components.isComponentInstalled(vehicle, definition.diagnosticComponent))
+            and (domain ~= "motorized" or definition.displayConsumableKey == nil
+                or (ADS_Consumables and ADS_Consumables.isConsumableApplicable
+                    and ADS_Consumables.isConsumableApplicable(vehicle, definition.displayConsumableKey)))
             and (usedFactors == nil
-            or isImplementDisplayApplicable(vehicle, capabilities, definition, usedFactors)) then
+                or isImplementDisplayApplicable(vehicle, capabilities, definition, usedFactors)) then
             local intensity, isPeakHold = M.getDisplayIntensity(vehicle, definition.id, now)
             table.insert(entries, {
                 id = definition.id,

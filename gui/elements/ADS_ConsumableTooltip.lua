@@ -7,6 +7,7 @@
 -- Consumable descriptions include the drain or removal method for the vehicle.
 -- Text types follow the circuit: the shared UTTO reads as hydraulicOil or
 -- transmissionOil, the HVLP oil of separate work hydraulics as hvlpOil.
+-- Harvester grease help follows the serviced component and header chain role.
 ADS_ConsumableTooltip = ADS_ConsumableTooltip or {}
 local M = ADS_ConsumableTooltip
 
@@ -185,7 +186,8 @@ local PART_TOOLTIPS = {
 local EXTERNAL_TOOLTIP_STATUSES = {"clean", "slightly_dirty", "dirty", "critically_clogged"}
 local EXTERNAL_TOOLTIP_TARGETS = {radiator = true, airIntake = true}
 local GREASE_TOOLTIP_TARGETS = {
-    workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true,
+    workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true, ptoLubrication = true,
+    harvestDriveLubrication = true, harvestProcessingLubrication = true, harvestUnloadingLubrication = true,
     implementJointLubrication = true, implementBearingLubrication = true, implementChainLubrication = true
 }
 local GREASE_TOOLTIP_STATUSES = {"lubricated", "lubricant_low", "lubrication_required"}
@@ -331,6 +333,39 @@ local function getGreaseTooltipColor(tier)
     -- of the grease cartridge label bands used by the existing chips.
     local badge = ADS_Utils.getTierBadge("consumable", tier)
     return badge ~= nil and badge.color or TEXT_COLOR
+end
+
+local function getHarvestLubricationInfo(vehicle, key)
+    if key == "implementChainLubrication" and ADS_Headers ~= nil then
+        local header = ADS_Headers.getProfile(vehicle)
+        if header ~= nil then
+            return g_i18n:getText(header.chainDrive and "ads_inspection_tip_headerDriveChain_info"
+                or "ads_inspection_tip_headerFeedChain_info")
+        end
+    end
+    if ADS_Consumables.getHarvestLubricationComponent == nil then return nil end
+    local componentId = ADS_Consumables.getHarvestLubricationComponent(vehicle, key)
+    if componentId == nil then return nil end
+    local textKey = "ads_inspection_tip_" .. componentId .. "_lubrication_info"
+    if g_i18n.hasText == nil or g_i18n:hasText(textKey) then
+        return g_i18n:getText(textKey)
+    end
+    return g_i18n:getText("ads_ws_tip_grease_level")
+end
+
+local function appendHarvestGreaseMixture(paragraphs, vehicle, key)
+    local shares = ADS_Consumables.getGreaseShares(vehicle, {key})
+    local types = {}
+    for _, tier in ipairs(FLUID_TOOLTIP_TIERS) do
+        if shares[tier] >= 0.005 then
+            types[#types + 1] = "[g=" .. tier .. "]"
+                .. g_i18n:getText("ads_grease_type_" .. string.lower(tier)) .. "[/g]"
+        end
+    end
+    if #types > 1 then
+        paragraphs[#paragraphs + 1] = ""
+        paragraphs[#paragraphs + 1] = table.concat(types, " / ")
+    end
 end
 
 local function appendServiceInstructions(paragraphs, row, part, vehicle)
@@ -517,6 +552,13 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             table.insert(paragraphs, paragraph)
         end
         if kind == "lubricate" then
+            local harvestInfo = getHarvestLubricationInfo(vehicle, row.consumableKey)
+            if harvestInfo ~= nil then
+                table.insert(paragraphs, "")
+                for paragraph in harvestInfo:gmatch("[^\r\n]+") do
+                    table.insert(paragraphs, paragraph)
+                end
+            end
             table.insert(paragraphs, "")
             table.insert(paragraphs, g_i18n:getText("ads_ws_tip_grease_selection"))
             table.insert(paragraphs, "")
@@ -644,8 +686,13 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             end
             table.insert(paragraphs, "")
             table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_grease_mixing"))
+            if row.harvestLubrication then
+                appendHarvestGreaseMixture(paragraphs, vehicle, row.consumableKey)
+            end
         else
-            for paragraph in g_i18n:getText("ads_inspection_tip_" .. fluidType .. "_info"):gmatch("[^\r\n]+") do
+            local info = getHarvestLubricationInfo(vehicle, row.consumableKey)
+                or g_i18n:getText("ads_inspection_tip_" .. fluidType .. "_info")
+            for paragraph in info:gmatch("[^\r\n]+") do
                 table.insert(paragraphs, paragraph)
             end
             table.insert(paragraphs, "")

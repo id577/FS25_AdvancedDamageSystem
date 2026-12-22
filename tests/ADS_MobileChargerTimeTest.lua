@@ -111,6 +111,8 @@ assertNear(blockedFast.batteryChargeAh, blockedNormal.batteryChargeAh, 1e-12,
     "no accelerated charge when output is exhausted by loads")
 local empty = update(makeVehicle(0, true, false, true), 250, 10000)
 assertNear(empty.batterySoc, 0, 1e-12, "empty battery stays bounded during unsupported cranking")
+assertNear(empty.debugData.battery.localBatteryCurrentA, 0, 1e-12, "empty battery cannot supplement the charger")
+assertNear(empty.busUnservedA, empty.iLoads - 100, 1e-12, "starter demand above the charger limit stays unserved")
 ADS_Config.ELECTRICAL.MOBILE_CHARGER_CRANK_CURRENT_A = crankLimit
 
 -- Compare a coarse high-speed update with a fine trajectory across each taper.

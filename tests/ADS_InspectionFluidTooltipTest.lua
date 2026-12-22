@@ -257,7 +257,7 @@ local function element(x, width)
         setVisible = function(self, value) self.visible = value end,
         setText = function(self, value) self.text = value end,
         setTextColor = function(self, r, g, b, a) self.textColor = {r, g, b, a} end,
-        setImageFilename = function() end,
+        setImageFilename = function(self, filename) self.imageFilename = filename end,
         setImageColor = function() end,
         getTextWidth = function(self) return #self.text * 6 * (self.textBold and 1.1 or 1) / 1920 end,
         clone = function(self, parent, includeId, suppressOnCreate)
@@ -313,7 +313,8 @@ dialog.lubricationList.getElementAtScreenPosition = function() return hoveredCel
 dialog.findingsList.getElementAtScreenPosition = function() return hoveredCell end
 g_gui.currentListener = {target = dialog}
 
-local greaseKeys = {workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true, implementChainLubrication = true}
+local greaseKeys = {workUnitLubrication = true, chassisLubrication = true, loaderLubrication = true, hitchLubrication = true, ptoLubrication = true, implementChainLubrication = true}
+greaseKeys.harvestProcessingLubrication = true
 local filterKeys = {airFilter = true, oilFilter = true, fuelFilter = true, transmissionHydraulicOilFilter = true}
 local buildFindings
 for index = 1, 50 do
@@ -512,7 +513,8 @@ local function hover(name, expectedKind, allowWarning)
             if (kind ~= "info" and kind ~= "componentInfo") or row.supported == false or isExternal then
                 check(not line.textBold, "bold service hours never leak to another tooltip")
                 check((line.textColor[1] == 1 and line.textColor[2] == 1 and line.textColor[3] == 1)
-                    or (allowWarning and line.textColor[1] == ADS_Utils.COLOR_ORANGE[1]),
+                    or (allowWarning and line.textColor[1] == ADS_Utils.COLOR_ORANGE[1])
+                    or (row.harvestLubrication and kind == "tiers"),
                     "orange service note never leaks to another tooltip")
             end
         end
@@ -744,7 +746,7 @@ dialog:updateFluidConditionTooltip(500)
 check(popupText():find("ads_inspection_tip_airIntake_info", 1, true), "rebound cooling row explains the new target")
 dialog.technicalFluidsList.absPosition[2], dialog.filtersList.absPosition[2] = 0.2, 0.2
 
-for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "implementChainLubrication"}) do
+for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "ptoLubrication", "implementChainLubrication"}) do
     local row = bind(key, true, true)
     check(cell.adsFluidTooltipRow == row and cell.adsFluidTooltipType == key, "lubrication rows bind their current point")
     for _, field in ipairs({"inspectionIcon", "inspectionTitle"}) do
@@ -795,6 +797,36 @@ for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubric
             end
         end
     end
+end
+
+do
+    local previous = ADS_Headers
+    ADS_Headers = {getProfile = function(vehicle) return vehicle.headerProfile end}
+    for _, drive in ipairs({true, false}) do
+        dialog.vehicle.headerProfile = {chainDrive = drive}
+        bind("implementChainLubrication", true, true)
+        local text = hover("inspectionTitle")
+        local name = drive and "headerDriveChain" or "headerFeedChain"
+        check(text:find("ads_inspection_tip_" .. name .. "_info", 1, true), "header chain help follows its role")
+        check(not text:find("implementChainLubrication_info", 1, true), "no meter drive help on a header")
+    end
+    dialog.vehicle.headerProfile, ADS_Headers = nil, previous
+end
+
+do
+    ADS_Consumables.getHarvestLubricationComponent = function(vehicle, key)
+        if key == "harvestProcessingLubrication" then return vehicle.processingComponent end
+    end
+    ADS_Consumables.getGreaseShares = function() return {PREMIUM = 0.8, LIZARD = 0.2, ORIGINAL = 0} end
+    dialog.vehicle.processingComponent = "threshingSeparationUnit"
+    local row = bind("harvestProcessingLubrication", true, true)
+    row.harvestLubrication = true
+    check(hover("inspectionTitle"):find("ads_inspection_tip_threshingSeparationUnit_lubrication_info", 1, true),
+        "inspection explains the current harvester's processing component")
+    local mixture = hover("tierBadge")
+    check(mixture:find("ads_grease_type_premium", 1, true) and mixture:find("ads_grease_type_lizard", 1, true),
+        "inspection names the two actual greases in the mixture")
+    check(not mixture:find("ads_grease_type_original", 1, true), "inspection omits grease outside the mixture")
 end
 
 -- Other lists stay visible in the real dialog; they must not steal the final panel's hover.
@@ -1105,6 +1137,13 @@ local function bindWorkshop(key, hydraulics, expanded, page)
     return row
 end
 
+for _, page in ipairs({"maintenance", "overview"}) do
+    workshop.vehicle.processingComponent = "forageChoppingUnit"
+    bindWorkshop("harvestProcessingLubrication", true, false, page)
+    check(hover("partName"):find("ads_inspection_tip_forageChoppingUnit_lubrication_info", 1, true),
+        "workshop help follows the processing component even when the point key is shared")
+end
+
 -- Both menus show service instructions on the name and icon, using the
 -- vehicle's drain equipment and the current shortcut setting.
 do
@@ -1181,7 +1220,8 @@ for _, definition in ipairs({
     {"transmissionHydraulicOilFilter", true, "hydraulicOilFilter"},
     {"transmissionHydraulicOilFilter", false, "transmissionOilFilter"}, {"battery", true, "battery"},
     {"workUnitLubrication", true, "workUnitLubrication"}, {"chassisLubrication", true, "chassisLubrication"},
-    {"loaderLubrication", true, "loaderLubrication"}, {"hitchLubrication", true, "hitchLubrication"}
+    {"loaderLubrication", true, "loaderLubrication"}, {"hitchLubrication", true, "hitchLubrication"},
+    {"ptoLubrication", true, "ptoLubrication"}
 }) do
     for _, expanded in ipairs({false, true}) do
         for _, page in ipairs({"maintenance", "overview"}) do
@@ -1410,7 +1450,7 @@ end
 tooltipQuote = {allowed = false, reason = "playerPartRequired", blockedByWorkshop = true}
 check(hover("primaryAction", "replaceBattery", true):find("ads_ws_tip_block_parts", 1, true), "battery replacement retains the orange shortage explanation")
 tooltipQuote = {allowed = true}
-for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "implementChainLubrication"}) do
+for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "ptoLubrication", "implementChainLubrication"}) do
     for _, page in ipairs({"maintenance", "overview"}) do
         for _, expanded in ipairs({false, true}) do
             local row = bindFluidHelp(key, true, expanded, page)
@@ -2231,6 +2271,7 @@ do
         ADS_Consumables = setmetatable({
             isConsumableApplicable = function(_, key) return fitted[key] == true end,
             getFluidRoomLiters = function() return 0, 6, 1 end,
+            getStateTier = function(state) return state and state.tier end,
             getVisualConditionKey = function() return "ads_inspection_status_requires_disassembly" end
         }, {__index = oldConsumables})
         ADS_Utils = setmetatable({
@@ -2599,6 +2640,15 @@ end
     check(#screen.lubricationData == 2 and screen.lubricationData[2].consumableKey == "hitchLubrication"
         and not attrs.sizeBadge.visible and not attrs.sizeBadgeText.visible,
         "detaching the loader leaves the hitch visible and clears the recycled model badge")
+    tractor.spec_AdvancedDamageSystem.consumables.ptoLubrication = {level = 0.1, tier = "PREMIUM"}
+    screen:updateMotorizedRows()
+    screen:populateCellForItemInSection(screen.lubricationList, 1, 3, rowCell)
+    check(#screen.lubricationData == 3 and screen.lubricationData[3].consumableKey == "ptoLubrication"
+        and screen.lubricationData[3].conditionStatusKey == "ads_inspection_status_lubrication_required"
+        and screen.lubricationData[2].conditionStatusKey == "ads_inspection_status_lubricant_low",
+        "PTO and rear hitch retain independent visual conditions")
+    check(attrs.inspectionIcon.imageFilename == "images/icons/service/components/ptoDriveShaft.dds",
+        "PTO grease row displays the driveshaft icon")
     screen.lubricationData = {}
     screen:updateLubricationLayout()
     check(screen.lubricationEmpty.visible and screen.lubricationSectionElement.visible
@@ -2643,6 +2693,94 @@ end
             "the findings toggle moves all service panels without accumulating offsets")
         screen:onClickFindings()
     end
+end)()
+
+-- Keep the report open across local service, replacement of streamed state and header swaps.
+;(function()
+    dofile("scripts/core/ADS_ServicePoints.lua")
+    local drive, bearing, joint = "harvestDriveLubrication", "implementBearingLubrication", "implementJointLubrication"
+    local function makeHeader(name, level)
+        return {getFullName = function() return name end, spec_AdvancedDamageSystemImplement = {
+            consumables = {[bearing] = {level = level, tier = "ORIGINAL"}, [joint] = {level = 1, tier = "PREMIUM"},
+                implementFasteners = {level = 0.1}}}}
+    end
+    local header = makeHeader("FD250", 0.2)
+    local motor = {[drive] = {level = 0.2, tier = "ORIGINAL"}}
+    local combine = {spec_AdvancedDamageSystem = {adsVehicleCapabilities = {}, consumables = motor}}
+    ADS_Headers = {getCombine = function() return nil end}
+    ADS_Maintenance.getWorkshopHeader = function() return header end
+    ADS_InspectionDialog.superClass = function() return {update = function() end} end
+    ADS_VehicleSummaryTooltip = {update = function() end}
+    ADS_Consumables.LUBRICATION_KEYS = {[drive] = true, [bearing] = true, [joint] = true}
+    ADS_ServicePoints.LUBRICATION_POINT_KEYS = {bearing, joint}
+    ADS_ServicePoints.HEADER_FLUID_KEYS = {}
+    ADS_ServicePoints.getLubricationPointOffset = function() return {} end
+    ADS_ServicePoints.getFastenersCondition = function() return "loose" end
+    ADS_ServicePoints.getVisualFindings = function() return {} end
+    local redraws, builds, summaries = 0, 0, 0
+    local list = {viewOffset = 0.08, updateView = function(_, updateSlider, repopulate)
+        check(not updateSlider and repopulate, "refresh visible grease cells without moving the slider")
+        redraws = redraws + 1
+    end}
+    local screen = setmetatable({vehicle = combine, isImplement = false, lubricationList = list,
+        updateInspectionSummary = function(_, readingsOnly)
+            check(readingsOnly, "a live reading keeps the summary layout")
+            summaries = summaries + 1
+        end,
+        updateFluidConditionTooltip = function() end}, {__index = ADS_InspectionDialog})
+    function screen:updateScreen()
+        builds = builds + 1
+        self.headerOwner = header
+        self:updateMotorizedRows()
+        if header then self:appendHeaderRows(header) end
+    end
+    screen:updateScreen()
+    local rows = screen.lubricationData
+    local points = header.spec_AdvancedDamageSystemImplement.consumables
+    screen:update(250)
+    check(redraws == 0, "fresh header rows have the correct initial grease type")
+    points[bearing].level = 1
+    screen:update(249)
+    check(redraws == 0, "use the existing report timer")
+    screen:update(1)
+    check(rows[2].conditionStatusKey == "ads_inspection_status_lubricated" and redraws == 1,
+        "local header service updates the bearing without changing the drive")
+    points[bearing].tier = "PREMIUM"
+    screen:update(250)
+    check(rows[2].tierBadge.color == ADS_Utils.TIER_BADGES.grease.PREMIUM.color and redraws == 2,
+        "a grease type change alone updates the badge")
+    header.spec_AdvancedDamageSystemImplement.consumables = makeHeader("FD250", 0.1).spec_AdvancedDamageSystemImplement.consumables
+    motor[drive].level = 1
+    screen:update(250)
+    check(rows[1].conditionStatusKey == "ads_inspection_status_lubricated"
+        and rows[2].conditionStatusKey == "ads_inspection_status_lubrication_required"
+        and rows[2].tierBadge.color == ADS_Utils.TIER_BADGES.grease.ORIGINAL.color
+        and rows[4].conditionStatusKey == "loose" and redraws == 3, "one redraw reads both owners after stream reset")
+    motor[drive].level = 0.99
+    for i = 1, 20 do screen:update(250) end
+    check(redraws == 3 and builds == 1 and list.viewOffset == 0.08, "same status preserves the scrolled report")
+    motor[drive] = nil
+    header = makeHeader("375 Plus", 1)
+    screen:update(250)
+    check(builds == 2 and screen.lubricationData[1].owner == header, "header swap replaces the old owner")
+    header.spec_AdvancedDamageSystemImplement.consumables[bearing].level = 0.1
+    screen:update(250)
+    check(redraws == 4 and screen.lubricationData[1].conditionStatusKey == "ads_inspection_status_lubrication_required",
+        "header rows refresh even when no combine grease points are present")
+    header = nil
+    screen:update(250)
+    check(builds == 3 and #screen.lubricationData == 0, "detachment drops the header rows")
+
+    local detached = makeHeader("FD250", 1)
+    screen.vehicle, screen.headerOwner, screen.isImplement = detached, detached, true
+    screen.inspectionStateRevision = ADS_Workshop.getRevision()
+    screen:updateImplementRows()
+    screen:appendHeaderRows(detached)
+    detached.spec_AdvancedDamageSystemImplement.consumables[bearing].level = 0.5
+    screen:update(250)
+    check(redraws == 5 and screen.lubricationData[1].conditionStatusKey == "ads_inspection_status_lubrication_required",
+        "compact report reads the detached header at the exact service threshold")
+    check(summaries == 5, "one summary refresh per batch of changed readings")
 end)()
 
 print("ADS_InspectionFluidTooltipTest: " .. checks .. " checks passed")

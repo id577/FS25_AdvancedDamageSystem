@@ -135,6 +135,7 @@ function localRotationToLocal() return 0, 0, 0 end
 local source = {configFileName = "tractor.xml", rootNode = 1,
     components = {{node = 1}, {node = 3}}, configurations = {wheel = 2}}
 local preview = {rootNode = 11, components = {{node = 11}, {node = 13}},
+    size = {widthOffset = 0.1, lengthOffset = -2.259},
     removeFromPhysics = function(self) self.physicsRemoved = true end,
     setVisibility = function(self, visible) self.visible = visible end,
     delete = function(self, immediate)
@@ -153,6 +154,7 @@ assert(loadRequest.data.setPropertyState[1] == VehiclePropertyState.SHOP_CONFIG)
 assert(loadRequest.data.setIsRegistered[1] == false and loadRequest.data.setIsSaved[1] == false)
 assert(loadRequest.data.setAddToPhysics[1] == false)
 loadRequest.finish({preview})
+assert(previewScene.target[1] == 0.1 and previewScene.target[3] == -2.259)
 assert(not previewScene.loading and previewScene.preview == preview and previewScene.camera == 21)
 assert(preview.physicsRemoved and preview.visible and linked[11] == 20 and linked[13] == 20)
 assert(linked[22] == 20 and coordinates[20][2] == -100)

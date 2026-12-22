@@ -32,8 +32,8 @@ local M = ADS_WorkshopState
 --         end
 --     })
 --
--- Reading works on the server and on the clients; mutating is server only
--- and carries the change to the clients. The returned tables are shared
+-- Mutations run on the server and replicate to clients unless the module
+-- is serverOnly (e.g. pending stock returns). The returned tables are shared
 -- state and must never be mutated by a reader:
 --
 --     local data = ADS_WorkshopState.get("ownWorkshop", farmId)
@@ -624,6 +624,7 @@ end
 --- change on the server and on the clients; shouldKeep(scopeKey, data) can
 --- keep records the default pruning would drop at save time.
 --- persistent = false excludes a derived snapshot from save/load only.
+--- serverOnly = true keeps pending server operations out of both sync paths.
 function M.registerModule(id, definition)
     definition = type(definition) == "table" and definition or {}
     if id == nil then
@@ -642,6 +643,7 @@ function M.registerModule(id, definition)
         migrate = definition.migrate,
         onChanged = definition.onChanged,
         persistent = definition.persistent ~= false,
+        serverOnly = definition.serverOnly == true,
         shouldKeep = definition.shouldKeep
     }
     return stateModules[id]
@@ -780,7 +782,7 @@ function M.update(moduleId, scopeKey, mutate)
     entry.version = module.version
     runOnChanged(module, key, entry.data)
     ADS_Workshop.invalidateContexts()
-    queueSync(moduleId, entry, key)
+    if not module.serverOnly then queueSync(moduleId, entry, key) end
     return true
 end
 
@@ -835,7 +837,7 @@ function M.applySync(moduleId, scope, scopeKey, version, payload)
     return true
 end
 
---- Sends every stored record to one connecting client.
+--- Sends every replicated record to one connecting client.
 function M.synchronize(connection)
     if connection == nil or not getIsServer() then
         return
@@ -844,7 +846,8 @@ function M.synchronize(connection)
         local moduleStore = store[moduleId]
         for _, key in ipairs(sortedKeys(moduleStore)) do
             local entry = moduleStore[key]
-            local payload = getEntryPayload(moduleId, key, entry)
+            local module = stateModules[moduleId]
+            local payload = not (module and module.serverOnly) and getEntryPayload(moduleId, key, entry) or nil
             if payload ~= nil then
                 connection:sendEvent(ADS_WorkshopStateSyncEvent.new(
                     moduleId,

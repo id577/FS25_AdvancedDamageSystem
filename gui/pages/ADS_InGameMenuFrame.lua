@@ -1,3 +1,4 @@
+-- The service footer explains the hovered or selected order's material shortage.
 ADS_InGameMenuFrame = ADS_InGameMenuFrame or {}
 
 local M = ADS_InGameMenuFrame
@@ -400,9 +401,11 @@ local function buildServiceRow(vehicle)
 
     baseRow.procedure = currentState ~= nil and g_i18n:getText(currentState) or ""
     baseRow.remainingTime = ADS_Utils.formatDuration(duration)
-    baseRow.finishTime = workOrder ~= nil and workOrder.hold ~= nil
-        and ADS_Workshop.formatHoldStatus(workOrder.hold)
-        or ADS_Utils.formatFinishTime(finishTime, daysToAdd)
+    if workOrder ~= nil and workOrder.hold ~= nil then
+        baseRow.finishTime, baseRow.stockHint = ADS_Workshop.formatHoldStatus(workOrder.hold)
+    else
+        baseRow.finishTime = ADS_Utils.formatFinishTime(finishTime, daysToAdd)
+    end
     -- Self-service work runs in real time only while the player works.
     local selfServiceSeconds = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getRemainingRealSeconds(vehicle) or nil
     if selfServiceSeconds ~= nil then
@@ -838,6 +841,20 @@ function M:onFrameClose()
     M:superClass().onFrameClose(self)
 end
 
+-- SmoothList tracks the hovered cell independently of keyboard/controller
+-- selection. Rows already contain the server snapshot from the last refresh.
+function M:updateServiceStockHint()
+    if self.serviceStockHint == nil or self.serviceVehicleList == nil then return end
+    local cell = self.serviceVehicleList.inputOverElement
+    local row = self.serviceRows[cell ~= nil and cell.indexInSection or self.selectedServiceRowIndex]
+    local hint = row ~= nil and row.stockHint or nil
+    if self.lastStockHint ~= hint then
+        self.lastStockHint = hint
+        self.serviceStockHint:setText(hint or "")
+        self.serviceStockHint:setVisible(hint ~= nil)
+    end
+end
+
 function M:update(dt)
     M:superClass().update(self, dt)
     self:updateScreenEdgeSliders()
@@ -850,6 +867,9 @@ function M:update(dt)
     if self.refreshTimerMs <= 0 then
         self.refreshTimerMs = M.REFRESH_INTERVAL_MS
         self:reloadRows()
+    end
+    if self:getCurrentSubCategory() == M.SUB_CATEGORY.SERVICE then
+        self:updateServiceStockHint()
     end
 end
 

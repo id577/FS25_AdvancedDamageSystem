@@ -589,4 +589,57 @@ do
     equal(stateByPath(S.getFieldStates(unknown), heaterPath), nil, "petrol hides the heater again")
 end
 
+-- A model loaded without the processor has no grease state for it. Restoring
+-- defaults must make the next parked tick safe, including on the server.
+do
+    switchMission("C:/harvest", true, true, true)
+    local C = ADS_Consumables
+    local drive, processor, outlet = unpack(C.HARVEST_LUBRICATION_KEYS)
+    local combine = makeVehicle({
+        configFileName = "data/vehicles/test/harvester.xml", isServer = true,
+        type = {name = "combineDrivable"}, spec_combine = {fillUnitIndex = 1, isBufferCombine = false},
+        spec_dischargeable = {dischargeNodes = {{fillUnitIndex = 1}}}, spec_pipe = {dischargeNodeIndex = 1}
+    })
+    local model = P.getCatalogKey(combine)
+    items[combine.configFileName].categoryName = "harvesters"
+    g_currentMission.vehicleSystem.vehicles = {combine}
+    local disabled = {["components.threshingSeparationUnit"] = false}
+    S.applyModelValues(model, disabled)
+    ADS_Main.vehicles[combine.uniqueId] = combine
+    ADS_Components.initializeState(combine)
+    ADS_Components.finalizeLoadedState(combine)
+    C.initializeState(combine)
+    C.finalizeLoadedState(combine)
+    ADS_VehicleState.initializeState(combine)
+    local s = spec(combine)
+    local points = s.consumables
+    equal(points[processor], nil, "no processor grease at load")
+    local retained = assert(points[drive])
+    retained.level, retained.lastReplacementOperatingHours = 0, 17.25
+    retained.greaseShares.PREMIUM, retained.greaseShares.ORIGINAL = 0.7, 0.3
+    points[outlet].level = 0.35
+    local flags = 0
+    s.adsDirtyFlag_consumables = 2
+    function combine:raiseDirtyFlags(flag)
+        if flag == 2 then flags = flags + 1 end
+    end
+    C.initializeSyncState(combine)
+    S.applyModelValues(model, {})
+    assert(s.components.threshingSeparationUnit)
+    C.updateWorkUnitLubrication(combine, 0.01, {isUnderRoof = true, parkedMonths = 0})
+    equal(points[processor].level, 1, "restored processor starts full")
+    equal(points[processor].greaseShares.PREMIUM, 1, "restored processor uses the recommended grease")
+    equal(flags, 1, "restoring a point replicates the change once")
+    S.applyModelValues(model, {year = 2000})
+    equal(flags, 1, "other model edits do not resend consumables")
+    S.applyModelValues(model, disabled)
+    equal(points[processor], nil, "disabled processor leaves the stream and save state")
+    equal(flags, 2, "removal replicates once")
+    equal(points[drive], retained, "existing drive state retained")
+    equal(retained.level, 0, "empty point stays empty")
+    equal(retained.greaseShares.ORIGINAL, 0.3, "mixture preserved")
+    equal(retained.lastReplacementOperatingHours, 17.25, "service history preserved")
+    equal(points[outlet].level, 0.35, "auger level preserved")
+end
+
 print("ADS_VehicleSetupTest: PASS (" .. checks .. " checks)")

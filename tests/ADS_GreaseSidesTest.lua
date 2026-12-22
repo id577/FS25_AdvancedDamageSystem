@@ -93,7 +93,7 @@ assert(near(consumables.workUnitLubrication.level, 1) and near(consumables.loade
 assert(near(used, 0.1 * 60 + 0.6 * 50), "only the grams that fit are used")
 
 -- point size: machine mass and the harvest work unit
-ADS_VehicleProfile = { getOwnMassTons = function(v) return v.massTons end }
+ADS_VehicleProfile = { getGreaseMassTons = function(v) return v.massTons end }
 local bigCombine = newVehicle({ workUnitLubricationEnabled = true, hasHarvestProcessingSystem = true },
   { workUnitLubrication = 0 })
 bigCombine.massTons = 18

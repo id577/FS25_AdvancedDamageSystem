@@ -7,7 +7,7 @@
             <function>$l10n_ads_triwall_pallet_function</function>
         </functions>
         <image>images/pictures/store/triWallPallet.dds</image>
-        <price>100</price>
+        <price>10</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>
         <lifetime>1000</lifetime>

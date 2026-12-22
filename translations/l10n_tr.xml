@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Mağazadan teslim alma"/>
         <text name="ads_parts_delivery_vehicle" text="Araca: %s"/>
         <text name="ads_parts_delivery_workshop" text="Atölye: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Mağazadan teslim al (paketli)"/>
+        <text name="ads_parts_packaging" text="Paketleme"/>
         <text name="ads_parts_delivery_workshop_default" text="Atölye"/>
-        <text name="ads_parts_delivery_limit" text="Bir teslimat en fazla %d parça alır: bazılarını çıkarın veya teslim almayı seçin."/>
+        <text name="ads_parts_delivery_limit" text="Ambalajsız en fazla %d parça sipariş edilebilir. Bu sınırı kaldırmak için ambalajlamayı açın."/>
         <text name="ads_parts_delivery_fee" text="Teslimat"/>
         <text name="ads_parts_section_options" text="Seçenekler"/>
         <text name="ads_parts_delivery_hint_store" text="Parçalar mağazanın teslimat noktasında bekler."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Kurye parçaları araca getirir, en fazla %d."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Kurye parçaları atölyeye getirir, en fazla %d."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Ambalajsız en fazla %d parça sipariş edilebilir. Bu sınırı kaldırmak için ambalajlamayı açın."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Ambalajsız en fazla %d parça sipariş edilebilir. Bu sınırı kaldırmak için ambalajlamayı açın."/>
         <text name="ads_parts_delivered_vehicle" text="%d parça araca teslim edildi."/>
         <text name="ads_parts_delivered_workshop" text="%d parça &quot;%s&quot; atölyesine teslim edildi."/>
         <text name="ads_parts_delivered_packaged" text="%d parça, bir palete paketlenmiş olarak mağazanın teslim noktasında bekliyor."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d parça mağazanın teslim noktasında bekliyor: %d tanesi paletlere paketlendi, %d tanesi paketlenmedi. Hazırlanamayan paletlerin %s paketleme ücreti iade edildi."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d parça teslim edilemedi (toplam %d) ve %s iade edildi."/>
         <text name="ads_parts_error_deliveryInvalid" text="Bu teslimat yeri kullanılamıyor."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="Bir teslimat en fazla %d parça alır."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Ambalajsız en fazla %d parça sipariş edilebilir. Bu sınırı kaldırmak için ambalajlamayı açın."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Teslimat yerinde boş alan yok. Yer açın veya mağazadan teslim almayı seçin."/>
         <text name="ads_parts_error_storeNoSpace" text="Mağaza teslimat noktasında boş alan yok. Yer açın, siparişi azaltın veya kurye teslimatını seçin."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="Mağaza teslimat noktasında paletler için boş alan yok. Yer açın veya başka bir teslimat seçeneği seçin."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dizel ön ısıtma"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Kızdırma bujilerini çalıştır"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Emme havasını önceden ısıt"/>
+        <text name="ads_preheat_not_equipped" text="Bu araçta motor ön ısıtma sistemi yok."/>
         <text name="ads_glow_plug_temperature" text="Ön ısıtma yalnızca motor sıcaklığı %d °C'nin altındayken gerekir."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="HAZIR"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Bakım kaydı"/>
         <text name="ads_ingame_menu_row_exclude" text="ADS'den çıkar"/>
         <text name="ads_ingame_menu_row_include" text="ADS'ye dahil et"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="%s ADS'den çıkarılsın mı? ADS aşınmasını ve durumunu simüle etmeyi bırakır. Diğer Araçlar bölümünden yeniden dahil edebilirsiniz."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="%s ADS'den çıkarılsın mı? ADS aşınmasını ve durumunu simüle etmeyi bırakır. Bağlı takviye kabloları ve şarj cihazları çıkarılacak. Diğer Araçlar bölümünden yeniden dahil edebilirsiniz."/>
         <text name="ads_ingame_menu_empty_active" text="Mevcut GHS aracı yok"/>
         <text name="ads_ingame_menu_empty_service" text="Şu anda hizmet veren araç bulunmamaktadır"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Gres Tüketim Hızı"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Motor çalışırken dört yağlama noktasındaki gres tüketimini ayarlar. %200 ayarında gres yarı süre, %50 ayarında iki kat süre dayanır. Motor kapalıyken gres kaybı oyun içi takvime göre hesaplanır."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Motor çalışırken gres tüketimini ayarlar. %200 ayarında gres yarı sürede tükenir. %50 ayarında iki kat daha uzun süre dayanır. Motor kapalıyken gres oyun takvimine göre eskir."/>
         <text name="ads_fieldInspectionDuration_label" text="Kontrol noktası başına süre"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi kontrolde tek bir noktaya ayrılan süre. Otomatik kontrolün süresi, kontrol edilecek kalan nokta sayısına bağlıdır."/>
         <text name="ads_fieldInspectionDuration_instant" text="Anında"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Kullanılabilir maksimum pil kapasitesini ayarlar. 150 Ah’ye yakın değerler daha gerçekçidir, ancak bu seviyede pil boşalması sorunlarıyla neredeyse hiç karşılaşmayabilirsiniz."/>
         <text name="ads_alternatorMaxOutput_label" text="Alternatörün Maksimum Çıkış Gücü"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Alternatörün maksimum çıkış akımını ayarlar. Daha yüksek değerler, alternatörün aküyü daha hızlı şarj etmesini sağlar."/>
-        <text name="ads_idleCurrent_label" text="Bekleme Akımı"/>
-        <text name="ads_idleCurrent_tooltip" text="Motor dururken aküden çekilen akımı ayarlar. Örneğin, 0,5 A değerinde, 15 Ah’lık bir akünün sıcaklık etkileri hesaba katılmadan tamamen boşalması yaklaşık 30 gerçek saat sürer."/>
+        <text name="ads_storageDischarge_label" text="Depolamada Akü Deşarjı"/>
+        <text name="ads_storageDischarge_tooltip" text="Motor kapalıyken ve depolama sırasında akünün kendiliğinden boşalması hava sıcaklığına bağlıdır. Kontak kapalıyken bekleme akımını donanım belirler. %0 değerinde yalnızca açık cihazlar güç tüketir."/>
         <text name="ads_thermalSensitivity_tooltip" text="Termal modelin davranışını ayarlar. Daha yüksek ayarlar, motor ve şanzımanın yüke, ortam sıcaklığına ve radyatördeki kirlenmeye karşı daha duyarlı hale gelmesini sağlar; bu da aynı koşullar altında daha fazla ısı üretilmesine yol açar."/>
         <text name="ads_temperatureChangeSpeed_label" text="Termal Model Hızı"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Motor ve şanzıman sıcaklıklarının değişim hızını ayarlar. Düşük değerler ısınma ve soğumayı yavaşlatır, yüksek değerler her ikisini de hızlandırır. Varsayılan değer 1.4x'tir."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Hidrolik filtresi"/>
         <text name="ads_ws_consumable_air_filter" text="Hava filtresi"/>
         <text name="ads_ws_consumable_fuel_filter" text="Yakıt filtresi"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Çalışma tahriki"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Çalışma tahriki yağlaması"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Ürün işleme ünitesi"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Ürün işleme ünitesi yağlaması"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Boşaltma mekanizması"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Boşaltma mekanizması yağlaması"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Çalışma tahriki"/>
+        <text name="ads_grease_activity_harvestDrive" text="Gresleniyor — Çalışma tahriki"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="Gres, mil rulmanlarını ve tahrik desteklerini korur. Tahrik devredeyken tarla başı dönüşlerinde bile gres tüketilir. Yük arttıkça tüketim artar. [g=PREMIUM]Rulman gresi[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Harmanlama ve ayırma ünitesi"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Gresleniyor — Harmanlama ve ayırma ünitesi"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="Gres, harman tamburu veya rotor rulmanlarını ve ayırma mekanizmalarını korur. Ürün akışı arttıkça daha sık gresleme gerekir. [g=PREMIUM]Rulman gresi[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Boşaltma helezonu"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Gresleniyor — Boşaltma helezonu"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="Gres, helezon rulmanlarını ve boşaltma borusunun mafsalını korur. Helezon dönerken, özellikle yük altındayken gres tüketir. Boruyu açıp kapamak da gres tüketir. [g=LIZARD]Evrensel gres[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Yem kıyma ünitesi"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Gresleniyor — Yem kıyma ünitesi"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="Gres, kıyıcı tamburunun ve besleme merdanelerinin rulmanlarını korur. Tambur boşta dönerken bile gres tüketir. Ürün akışı tüketimi artırır. [g=PREMIUM]Rulman gresi[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Yem fırlatma ünitesi"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Gresleniyor — Yem fırlatma ünitesi"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="Gres, hızlandırıcı rulmanlarını ve boşaltma borusunun mafsallarını korur. Hızlandırıcı, römork olmasa bile ana tahrikle birlikte çalışır. Borunun dönmesi de gres tüketir. [g=PREMIUM]Rulman gresi[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Boşaltma konveyörü"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Gresleniyor — Boşaltma konveyörü"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="Gres, konveyör rulmanlarını korur. Depo konveyörü gresi ağırlıklı olarak boşaltma sırasında tüketir. Ürünü doğrudan römorka aktaran konveyör ise hasat boyunca gres tüketir. [g=LIZARD]Evrensel gres[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Kök bitki temizleme ünitesi"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Gresleniyor — Kök bitki temizleme ünitesi"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="Gres, temizleme mekanizmalarının rulmanlarını korur. Ürün akışı yüksek olduğunda veya ıslak toprakta çalışırken rulmanları daha sık kontrol edin. [g=LIZARD]Evrensel gres[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Sebze hasat ve temizleme ünitesi"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Gresleniyor — Sebze hasat ve temizleme ünitesi"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="Gres, hasat ve temizleme mekanizmalarının hareketli parçalarını korur. Yoğun ürün akışı ve yağışlı hava tüketimi artırır. [g=LIZARD]Evrensel gres[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Şeker kamışı kesme ve kıyma ünitesi"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Gresleniyor — Şeker kamışı kesme ve kıyma ünitesi"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="Gres, kesme ve kıyma mekanizmalarının rulmanlarını korur. Sürekli kamış beslemesi ve nemli ürün tüketimi artırır. [g=PREMIUM]Rulman gresi[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Silkeleme ünitesi"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Gresleniyor — Silkeleme ünitesi"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="Gres, sarsıcı mafsallarını korur. Mafsallar bitkiler arasında bile her salınımda hareket eder. Yağmur, açıkta kalan mafsallardaki gresi daha hızlı yıkar. [g=ORIGINAL]Ağır hizmet gresi (MoS2)[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Pamuk toplama ünitesi"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Gresleniyor — Pamuk toplama ünitesi"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="Gres, toplama ünitelerinin rulmanlarını ve tahriklerini korur. Mekanizmalar dönerken gres tüketir. Makineye pamuk girdikçe tüketim artar. [g=PREMIUM]Rulman gresi[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Hazne devirme mekanizması"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Gresleniyor — Hazne devirme mekanizması"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="Gres, depo kaldırılıp indirilirken mafsallarını korur. Depo kaldırılırken yük ne kadar ağırsa gres tüketimi o kadar artar. [g=ORIGINAL]Ağır hizmet gresi (MoS2)[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Modül oluşturma ve boşaltma ünitesi"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Gresleniyor — Modül oluşturma ve boşaltma ünitesi"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="Gres, modül oluşturma ve boşaltma sisteminin mafsallarını korur. Pamuğun sıkıştırılması ve hazır modülün dışarı çıkarılması tüketimi artırır. [g=ORIGINAL]Ağır hizmet gresi (MoS2)[/g] kullanın.&#10;Gres seviyesi %50&apos;nin altına düştüğünde bu bileşen daha hızlı aşınır."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="İş ünitesi yağlaması"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Aks ve direksiyon yağlaması"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Yükleyici yağlaması"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Askı ve PTO kardan mili yağlaması"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Arka askı yağlaması"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="PTO kardan mili yağlaması"/>
         <text name="ads_ws_consumable_battery" text="Akü"/>
         <text name="ads_ws_work_status_active" text="İş devam ediyor..."/>
         <text name="ads_ws_work_status_current_operation" text="Mevcut işlem: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="esas aşınma PTO çalışırken olur. PTO kapalı fakat motor çalışıyorsa aşınma daha yavaş sürer."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Açık havada park edildiğinde motor kapalı olsa bile hafif aşınma sürer; çatı altında saklamak buna karşı korur."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Motor kapalıyken park halinde açık havada bile aşınma olmaz."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="yüksek PTO yükü, yüksek devirde devreye alma, büyük şaft açısı, güçlü titreşim, askı ve şaft mafsallarında yetersiz yağlama ve kötü durumdaki veya yetersiz şanzıman yağıdır."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="yüksek PTO yükü, yüksek devirde devreye alma, büyük şaft açısı, güçlü titreşim, şaft mafsallarında yetersiz yağlama ve kötü durumdaki veya yetersiz şanzıman yağıdır."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="ileri aşınma ekipmana tork aktarımını zayıflatır."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="PTO daha sık kapanır ve ekipmanın çalışması güvenilmez olur. Tam arıza PTO tahrikini durdurur ve bağlı ekipmanın PTO üzerinden kullanımını engeller."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="askı ve şaft mafsallarını zamanında yağlayın, PTO çalışırken büyük açılardan ve yüksek devirde devreye almaktan kaçının. İnceleme hasarlı kanalları veya koruyucuyu ortaya çıkarabilir. Arızalı şaft onarılabilir veya değiştirilebilir."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="şaft mafsallarını zamanında yağlayın, PTO çalışırken büyük açılardan ve yüksek devirde devreye almaktan kaçının. İnceleme hasarlı kanalları veya koruyucuyu ortaya çıkarabilir. Arızalı şaft onarılabilir veya değiştirilebilir."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Hareket enerjisini ısıya dönüştürerek aracı yavaşlatır ve durdurur."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="Mevcut ayarlarda temel koşullardaki yeni orijinal parça için yaklaşık [b]%s saat aktif çalışmadır[/b]. Gerçek ömür araç güvenilirliğine, parça sınıfına ve kullanım koşullarına bağlıdır."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="esas aşınma frenleme sırasında olur. Fren yapmadan sürerken veya motor çalışır halde dururken aşınma [b]çok daha yavaş[/b] devam eder."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="İş ünitesi"/>
         <text name="ads_inspection_lubrication_chassis" text="Aks ve direksiyon"/>
         <text name="ads_inspection_lubrication_loader" text="Yükleyici"/>
-        <text name="ads_inspection_lubrication_hitch" text="Askı"/>
+        <text name="ads_inspection_lubrication_hitch" text="Arka üç nokta askısı"/>
+        <text name="ads_inspection_lubrication_pto" text="PTO kardan mili"/>
         <text name="ads_inspection_status_clean" text="Temiz"/>
         <text name="ads_inspection_tip_title_info" text="İşlev"/>
         <text name="ads_inspection_tip_title_states" text="Sıvı durumu"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="İş ünitesinin rulmanlarını, zincirlerini ve hareketli parçalarını korur. Çalışırken tüketilir; yük ve nem tüketimi hızlandırır.&#10;Hızlı mekanizmalar için [g=PREMIUM]rulman gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık bakım ister; [g=ORIGINAL]ağır hizmet[/g] burada daha da çabuk tüketilir."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Ön aks ve direksiyonun pimlerini ve hareketli bağlantılarını korur. Tarla işi tüketimi, nem yıkanmayı artırır.&#10;[g=ORIGINAL]MoS2 içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] tarlada daha çabuk tüketilir; [g=PREMIUM]rulman[/g] bu yüklere daha az uygundur ve daha da sık tamamlama ister."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Bom ve ekipmanın pim ve burçlarını korur. Hareket, ağır yük ve yağmur tüketimi hızlandırır.&#10;[g=ORIGINAL]MoS2 içeren ağır hizmet gresi[/g] önerilir. [g=LIZARD]Üniversal[/g] daha sık tamamlama ister; [g=PREMIUM]rulman[/g] yük altında daha çabuk tüketilir ve bu mafsallara daha az uygundur."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Askı ve kardanın hareketli bağlantılarını korur. Kaldırma, yük ve dönüş tüketimi; yağmur yıkanmayı artırır.&#10;Dengeli seçim olarak [g=LIZARD]üniversal gres[/g] önerilir. [g=ORIGINAL]Ağır hizmet[/g] yüklü askıda daha uzun dayanır, kardan dönerken daha çabuk tüketilir. [g=PREMIUM]Rulman[/g] kardana uygundur, ancak yüklü askı mafsallarında daha çabuk tüketilir."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Arkaya takılı ekipmanı kaldırmak, taşımak ve çalıştırmak gres tüketimini artırır. Yağmur gresin yıkanmasını hızlandırır. Gres eksikliği arka askının aşınmasını hızlandırır.&#10;[g=ORIGINAL]Ağır hizmet gresi[/g] en uzun süre dayanır. [g=LIZARD]Üniversal gres[/g] de uygundur. [g=PREMIUM]Rulman gresi[/g] daha hızlı tükenir."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Gresleme noktası traktörün arkasındadır ve her iki PTO için kullanılır. Bağlı ön veya arka kardan mili dönerken gres tüketilir, yük altında ve büyük açılarda daha hızlı tükenir. Gres eksikliği kardan milinin aşınmasını hızlandırır.&#10;[g=PREMIUM]Rulman gresi[/g] en uzun süre dayanır. [g=LIZARD]Üniversal gres[/g] de uygundur. [g=ORIGINAL]Ağır hizmet gresi[/g] daha hızlı tükenir."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Bileşenlerin dış muayenesi"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Tekerlek Kayması"/>
         <text name="ads_tutorial_wheel_slip_message" text="Görünüşe göre tekerlekleriniz ciddi şekilde kayıyor. Şu anda sıkışmış durumda olabilirsiniz ve tavsiye dinleyecek havada olmayabilirsiniz, ancak şunu unutmayın: Tekerlek kayması, şanzıman için en yıkıcı faktörlerden biridir ve bir sonraki servis ziyaretinizi çok daha yakına çekecektir."/>
         <text name="ads_tutorial_battery_low_title" text="Pil Zayıf"/>
-        <text name="ads_tutorial_battery_low_message" text="Marş motorundaki voltaj motoru çalıştırmak için yetersiz olabilir. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin.&#10;&#10;Makine uzun süre park halinde kalacaksa akünün boşalmaması için araç ayarları halka alt menüsünden kutup başlarını ayır. Motoru çalıştırmadan önce tekrar bağla."/>
+        <text name="ads_tutorial_battery_low_message" text="Marş motorundaki voltaj motoru çalıştırmak için yetersiz olabilir. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin.&#10;&#10;Makine uzun süre park halinde kalacaksa aracın aküden akım çekmesini durdurmak için araç ayarları halka alt menüsünden kutup başlarını ayır. Akü kendiliğinden yavaşça boşalmaya devam eder. Motoru çalıştırmadan önce kutup başlarını tekrar bağla."/>
         <text name="ads_tutorial_throttle_control_title" text="Gaz kontrolü"/>
         <text name="ads_tutorial_throttle_control_message" text="Hızlanırken motor yükünü azaltmak için gaz pedalının hareketini sınırlayabilirsiniz.&#10;&#10;Varsayılan olarak dururken veya sürüş sırasında sol Alt tuşunu basılı tutup fare tekerleğini çevirerek sınırı ayarlayın.&#10;&#10;Sınır gaz pedalı ve hız sabitleyici için geçerlidir. Her araç için ayrı kaydedilir ve motor yükünün yanında gösterilir.&#10;&#10;%0 değerinde gaz tamamen engellenir. Sınırı kaldırmak için %100 olarak ayarlayın.&#10;&#10;Manuel sürüşte geçici olarak tam gaz vermek için gaz verirken Ctrl tuşunu basılı tutun."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Ekipman İnikken Dönüş"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Ön koruma barı"/>
+        <text name="ads_daily_guard_paint" text="Koruma barı rengi"/>
+        <text name="ads_daily_guard_lights" text="Koruma barı aydınlatması"/>
+        <text name="ads_daily_guard_lights_none" text="Ek aydınlatma yok"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Tavan aydınlatması"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Güneş siperliği"/>
+        <text name="ads_daily_visor_none" text="Siperlik yok"/>
+        <text name="ads_daily_visor_smoked" text="Füme akrilik"/>
+        <text name="ads_daily_grille" text="Radyatör ızgarası"/>
+        <text name="ads_daily_emblem" text="IVECO amblemi"/>
+        <text name="ads_daily_finish_chrome" text="Krom"/>
+        <text name="ads_daily_finish_black" text="Siyah"/>
+        <text name="ads_daily_guard_none" text="Korumasız"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="Her zemine uygun (A/T)"/>
+        <text name="ads_daily_tire_road" text="Yol (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Çamur (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Şasi mafsallarını gresle"/>
         <text name="ads_hint_lubricate_implement_bearings" text="İş elemanlarının rulmanlarını gresle"/>
         <text name="ads_hint_lubricate_front_axle" text="Aks ve direksiyonu gresle"/>
-        <text name="ads_hint_lubricate_hitch" text="Askı ve PTO milini gresle"/>
+        <text name="ads_hint_lubricate_hitch" text="Arka askıyı gresle"/>
+        <text name="ads_hint_lubricate_pto" text="PTO kardan milini gresle"/>
         <text name="ads_hint_lubricate_loader" text="Kolu gresle"/>
         <text name="ads_hint_lubricate_work_unit" text="İş ünitesini gresle"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Kolu ve iş ünitesini gresle"/>
         <text name="ads_grease_activity_implement_joints" text="Şasi mafsalları gresleniyor"/>
         <text name="ads_grease_activity_implement_bearings" text="İş elemanlarının rulmanları gresleniyor"/>
         <text name="ads_grease_activity_front_axle" text="Aks ve direksiyon gresleniyor"/>
-        <text name="ads_grease_activity_hitch" text="Askı ve PTO mili gresleniyor"/>
+        <text name="ads_grease_activity_hitch" text="Arka askı gresleniyor"/>
+        <text name="ads_grease_activity_pto" text="PTO kardan mili gresleniyor"/>
         <text name="ads_grease_activity_loader" text="Kol gresleniyor"/>
         <text name="ads_grease_activity_work_unit" text="İş ünitesi gresleniyor"/>
         <text name="ads_grease_activity_loader_work_unit" text="Kol ve iş ünitesi gresleniyor"/>
         <text name="ads_lubrication_point_implement_joints" text="Şasi mafsalları"/>
         <text name="ads_lubrication_point_implement_bearings" text="İş elemanlarının rulmanları"/>
         <text name="ads_lubrication_point_front_axle" text="Aks ve direksiyon"/>
-        <text name="ads_lubrication_point_hitch" text="Askı ve PTO mili"/>
+        <text name="ads_lubrication_point_hitch" text="Arka üç nokta askısı"/>
+        <text name="ads_lubrication_point_pto" text="PTO kardan mili"/>
         <text name="ads_lubrication_point_loader" text="Kol"/>
         <text name="ads_lubrication_point_work_unit" text="İş ünitesi"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Kol ve iş ünitesi"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Bu yükseltme artık planlanmıyor."/>
         <text name="ads_ws_hold_own_bay" text="Boş istasyon bekleniyor"/>
         <text name="ads_ws_hold_part_storage" text="Parça bekleniyor: atölye deposunda yok"/>
+        <text name="ads_ws_stock_waiting" text="Bekleniyor — %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Gerekli: %s · Mevcut: %s · Eksik: %s"/>
         <text name="ads_ws_hold_stock_storage" text="Malzeme bekleniyor: atölye deposunda yetersiz"/>
         <text name="ads_ws_hold_part_lost" text="Parça bekleniyor: kutu kayboldu"/>
         <text name="ads_ws_badge_own_garage" text="garaj: personel yok"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Üç nokta askı"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Kendi iş ekipmanı (bom)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Akü boyutu"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Kabin terminali"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Araç kompresörü"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Motor yağı kapasitesi"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Şanzıman yağı kapasitesi"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Hasat tablasının tahrik zinciri çalıştığı sürece, ürün olmasa bile gres tüketir. Yağmur tüketimi artırır.&#10;[g=PREMIUM]Rulman gresi[/g] kullanın."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Hasat tablasının besleme zinciri boşta daha az gres tüketir. Ürün akışı arttıkça tüketim artar. Yağmur tüketimi artırır.&#10;[g=PREMIUM]Rulman gresi[/g] kullanın."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

@@ -80,15 +80,15 @@
                 </ThreePartBitmap>
             </RoundCorner>
 
-            <!-- Options: delivery (pickup at the shop, the vehicle or an own
-                 workshop) with a hint on where the parts go. Shown with a part
-                 in the order. -->
-            <RoundCorner profile="adsPartsSectionBorder" id="optionsSection" position="15px 102px" size="850px 110px" visible="false">
-                <RoundCorner profile="adsPartsSectionSurface" size="846px 106px"/>
-                <Text profile="adsPartsSectionTitle" position="20px 73px" text="$l10n_ads_parts_section_options"/>
-                <Bitmap profile="adsPartsSectionDivider" position="20px 69px"/>
-                <Text profile="adsPartsDeliveryLabel" text="$l10n_ads_parts_delivery"/>
-                <MultiTextOption profile="adsPartsDeliveryOption" id="deliveryOption" onClick="onClickDelivery" texts="-"/>
+            <!-- Destination and packaging are independent order options. -->
+            <RoundCorner profile="adsPartsSectionBorder" id="optionsSection" position="15px 102px" size="850px 144px" visible="false">
+                <RoundCorner profile="adsPartsSectionSurface" size="846px 140px"/>
+                <Text profile="adsPartsSectionTitle" position="20px 107px" text="$l10n_ads_parts_section_options"/>
+                <Bitmap profile="adsPartsSectionDivider" position="20px 103px"/>
+                <Text profile="adsPartsDeliveryLabel" position="20px 65px" text="$l10n_ads_parts_delivery"/>
+                <MultiTextOption profile="adsPartsDeliveryOption" position="480px 64px" id="deliveryOption" onClick="onClickDelivery" texts="-"/>
+                <Text profile="adsPartsDeliveryLabel" text="$l10n_ads_parts_packaging"/>
+                <MultiTextOption profile="adsPartsDeliveryOption" id="packagingOption" onClick="onClickPackaging" texts="-"/>
                 <Text profile="adsPartsDeliveryHint" id="deliveryHintText" text=""/>
             </RoundCorner>
 
@@ -103,6 +103,11 @@
                     <Bitmap profile="adsPartsSummaryIcon" id="deliveryFeeIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_delivery_fee"/>
                     <Text profile="adsPartsSummaryValue" id="deliveryFeeText" text="-"/>
+                </GuiElement>
+                <GuiElement profile="adsPartsSummaryRow" id="packagingFeeRow" position="0px 35px" visible="false">
+                    <Bitmap profile="adsPartsSummaryIcon" id="packagingFeeIcon"/>
+                    <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_packaging"/>
+                    <Text profile="adsPartsSummaryValue" id="packagingFeeText" text="-"/>
                 </GuiElement>
                 <GuiElement profile="adsPartsSummaryRow" id="totalRow" position="0px 4px">
                     <Bitmap profile="adsPartsSummaryIcon" id="totalIcon"/>

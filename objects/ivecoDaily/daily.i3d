@@ -36,6 +36,7 @@
     <File fileId="45" filename="textures/pressure32_diffuse.dds"/>
     <File fileId="14" filename="textures/tyre_diffuse.dds"/>
     <File fileId="15" filename="textures/tyre_normal.dds"/>
+    <File fileId="59" filename="textures/visor_diffuse.dds"/>
   </Files>
 
 
@@ -779,6 +780,83 @@
       <CustomParameter name="baseColor" value="0.4 0.41 0.42 1"/>
       <CustomParameter name="emitColor" value="1 0.94 0.83 1"/>
     </Material>
+    <Material name="dailyGuardPaint" materialId="83" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.036 0.04 0.045"/>
+      <CustomParameter name="smoothnessScale" value="0.56"/>
+      <CustomParameter name="metalnessScale" value="0.44"/>
+    </Material>
+    <Material name="dailySmokedAcrylic" materialId="84" alphaBlending="true" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="59"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="32"/>
+      <Custommap name="detailNormal" fileId="16"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.017 0.024 0.036"/>
+      <CustomParameter name="smoothnessScale" value="0.84"/>
+      <CustomParameter name="metalnessScale" value="0.08"/>
+      <CustomParameter name="clearCoatIntensity" value="0.12"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.79"/>
+      <CustomParameter name="alphaBlendingClipThreshold" value="0"/>
+    </Material>
+    <Material name="dailyGrilleEdge" materialId="85" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="17"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="16"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="1 1 1"/>
+      <CustomParameter name="smoothnessScale" value="0.859673"/>
+      <CustomParameter name="metalnessScale" value="0.926594"/>
+      <CustomParameter name="clearCoatIntensity" value="0.129346"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.85"/>
+    </Material>
+    <Material name="dailyEmblemEdge" materialId="86" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="17"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="16"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="1 1 1"/>
+      <CustomParameter name="smoothnessScale" value="0.859673"/>
+      <CustomParameter name="metalnessScale" value="0.926594"/>
+      <CustomParameter name="clearCoatIntensity" value="0.129346"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.85"/>
+    </Material>
+    <Material name="dailyGrilleFace" materialId="87" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="17"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="16"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="1 1 1"/>
+      <CustomParameter name="smoothnessScale" value="0.783501"/>
+      <CustomParameter name="metalnessScale" value="0.828809"/>
+      <CustomParameter name="clearCoatIntensity" value="0.142938"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.870525"/>
+    </Material>
+    <Material name="dailyEmblemFace" materialId="88" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="17"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="16"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="1 1 1"/>
+      <CustomParameter name="smoothnessScale" value="0.783501"/>
+      <CustomParameter name="metalnessScale" value="0.828809"/>
+      <CustomParameter name="clearCoatIntensity" value="0.142938"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.870525"/>
+    </Material>
   </Materials>
 
 
@@ -790,24 +868,36 @@
       <TransformGroup name="wheels" nodeId="194">
         <TransformGroup name="wheelFLRepr" translation="0.7825 0.43315 0" nodeId="195">
           <TransformGroup name="wheelFL" translation="0.08 0 0" nodeId="196">
-            <Shape name="WheelFrontLeft" shapeId="2" clipDistance="300" nodeId="197" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="6,12,13,19,51,52,53,58,62,63"/>
+            <Shape name="WheelFrontLeft" shapeId="2" clipDistance="300" nodeId="197" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="6,19,51,52,53,58,62,63"/>
+            <Shape name="treadATFL" shapeId="154" clipDistance="300" nodeId="720" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
+            <Shape name="treadHTFL" shapeId="158" clipDistance="300" nodeId="721" visibility="false" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
+            <Shape name="treadMTFL" shapeId="159" clipDistance="300" nodeId="722" visibility="false" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
           </TransformGroup>
           <Shape name="SteeringCarrierLeft" shapeId="3" clipDistance="300" nodeId="198" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="7,51,52,59,62"/>
         </TransformGroup>
         <TransformGroup name="wheelFRRepr" translation="-0.7825 0.43315 0" nodeId="199">
           <TransformGroup name="wheelFR" translation="-0.08 0 0" nodeId="200">
-            <Shape name="WheelFrontRight" shapeId="4" clipDistance="300" nodeId="201" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="6,12,13,19,51,52,53,58,62,63"/>
+            <Shape name="WheelFrontRight" shapeId="4" clipDistance="300" nodeId="201" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="6,19,51,52,53,58,62,63"/>
+            <Shape name="treadATFR" shapeId="155" clipDistance="300" nodeId="723" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
+            <Shape name="treadHTFR" shapeId="158" clipDistance="300" nodeId="724" visibility="false" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
+            <Shape name="treadMTFR" shapeId="159" clipDistance="300" nodeId="725" visibility="false" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
           </TransformGroup>
           <Shape name="SteeringCarrierRight" shapeId="5" clipDistance="300" nodeId="202" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="7,51,52,59,62"/>
         </TransformGroup>
         <TransformGroup name="wheelRLRepr" translation="0.8565 0.43315 -3.78" nodeId="203">
           <TransformGroup name="wheelRL" nodeId="204">
-            <Shape name="WheelRearLeft" shapeId="6" clipDistance="300" nodeId="205" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="6,12,13,19,51,52,53,58,62,63"/>
+            <Shape name="WheelRearLeft" shapeId="6" clipDistance="300" nodeId="205" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="6,19,51,52,53,58,62,63"/>
+            <Shape name="treadATRL" shapeId="156" clipDistance="300" nodeId="726" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
+            <Shape name="treadHTRL" shapeId="158" clipDistance="300" nodeId="727" visibility="false" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
+            <Shape name="treadMTRL" shapeId="159" clipDistance="300" nodeId="728" visibility="false" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
           </TransformGroup>
         </TransformGroup>
         <TransformGroup name="wheelRRRepr" translation="-0.8565 0.43315 -3.78" nodeId="206">
           <TransformGroup name="wheelRR" nodeId="207">
-            <Shape name="WheelRearRight" shapeId="7" clipDistance="300" nodeId="208" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="6,12,13,19,51,52,53,58,62,63"/>
+            <Shape name="WheelRearRight" shapeId="7" clipDistance="300" nodeId="208" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="6,19,51,52,53,58,62,63"/>
+            <Shape name="treadATRR" shapeId="157" clipDistance="300" nodeId="729" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
+            <Shape name="treadHTRR" shapeId="158" clipDistance="300" nodeId="730" visibility="false" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
+            <Shape name="treadMTRR" shapeId="159" clipDistance="300" nodeId="731" visibility="false" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="12,13"/>
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>
@@ -1007,15 +1097,15 @@
           <TransformGroup name="ShutterWeldPoint" translation="-0.0637656 0.00160213 0.718849" nodeId="357"/>
           <Shape name="ShutterWeldHandleMesh" shapeId="47" clipDistance="300" nodeId="358" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="48,52,53,56,58,65"/>
         </TransformGroup>
-        <Shape name="CabExterior" shapeId="48" clipDistance="300" nodeId="359" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,56,60,64,75,76"/>
-        <Shape name="CabExterior_2" shapeId="49" clipDistance="300" nodeId="360" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="5,47,48"/>
+        <Shape name="CabExterior" shapeId="48" clipDistance="300" nodeId="359" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,56,60,75,76,64,85,86"/>
+        <Shape name="CabExterior_2" shapeId="49" clipDistance="300" nodeId="360" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="5,47,48,87,88"/>
         <Shape name="CabExterior_3" shapeId="50" clipDistance="300" nodeId="361" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="1,50,54,59,61"/>
         <Shape name="CabExterior_glass" shapeId="51" clipDistance="300" nodeId="362" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="16,17,18,23"/>
         <Shape name="CabHorizon" shapeId="52" clipDistance="300" nodeId="363" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" materialIds="71,73"/>
         <Shape name="CabInterior" shapeId="53" clipDistance="300" nodeId="364" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="8,20,44,45,46,47,53,60"/>
         <Shape name="CabInterior_2" shapeId="54" clipDistance="300" nodeId="365" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="9,10,11,21,43,48,49,50,55,58,65"/>
         <Shape name="CabInterior_glass" shapeId="55" clipDistance="300" nodeId="366" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="23"/>
-        <Shape name="Chassis" shapeId="56" clipDistance="300" nodeId="367" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="7,46,48,51,52,53,54,56,58,59,62,63"/>
+        <Shape name="Chassis" shapeId="56" clipDistance="300" nodeId="367" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="7,46,51,52,53,56,58,62,63"/>
         <Shape name="MirrorLeft" translation="1.101 1.801 -0.221" rotation="-90 16.9 0" shapeId="57" clipDistance="300" objectMask="0xff007f" nodeId="368" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="8"/>
         <Shape name="MirrorLeftActive" translation="1.09347 1.86331 -0.246979" rotation="-85.4939 16.5535 0" shapeId="58" clipDistance="30" objectMask="0xff007f" nodeId="369" castsShadows="false" receiveShadows="true" decalLayer="1" materialIds="66"/>
         <Shape name="MirrorRight" translation="-1.101 1.801 -0.221" rotation="-90 -29.8 0" shapeId="59" clipDistance="300" objectMask="0xff007f" nodeId="370" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="8"/>
@@ -1093,6 +1183,225 @@
       <Shape name="frameCollision" shapeId="109" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="438" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="67"/>
       <TransformGroup name="dailyExhaustOutlet" translation="1.019 0.395 -3.06" rotation="0 0 -90" nodeId="439"/>
       <Shape name="fogOptics" shapeId="110" clipDistance="300" nodeId="447" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="82"/>
+      <TransformGroup name="indicatorLever" nodeId="448" translation="0.53 1.642 -0.503">
+        <Shape name="indicatorLeverCabInterior" shapeId="111" clipDistance="300" nodeId="461" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45" translation="-0.53 -1.642 0.503"/>
+        <Shape name="indicatorLeverCabInterior_2" shapeId="115" clipDistance="300" nodeId="465" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="55,65" translation="-0.53 -1.642 0.503"/>
+      </TransformGroup>
+      <TransformGroup name="pedalGas" nodeId="449" translation="0.364 1.28 -0.276">
+        <Shape name="pedalGasCabInterior" shapeId="112" clipDistance="300" nodeId="462" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,47,53" translation="-0.364 -1.28 0.276"/>
+        <TransformGroup name="footGas" translation="0 -0.208 -0.061" rotation="-27 -5 0" nodeId="469"/>
+      </TransformGroup>
+      <TransformGroup name="pedalBrake" nodeId="450" translation="0.479 1.28 -0.276">
+        <Shape name="pedalBrakeCabInterior" shapeId="113" clipDistance="300" nodeId="463" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,47,53" translation="-0.479 -1.28 0.276"/>
+        <TransformGroup name="footBrake" translation="0 -0.175 -0.061" rotation="-27 -5 0" nodeId="470"/>
+      </TransformGroup>
+      <TransformGroup name="gearSelector" nodeId="451" translation="0.173 1.418 -0.502">
+        <Shape name="gearSelectorCabInterior" shapeId="114" clipDistance="300" nodeId="464" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="46,47" translation="-0.173 -1.418 0.502"/>
+        <Shape name="gearSelectorCabInterior_2" shapeId="116" clipDistance="300" nodeId="466" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="50,58" translation="-0.173 -1.418 0.502"/>
+        <Shape name="selectorPrint" shapeId="117" clipDistance="300" nodeId="467" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="39" translation="-0.173 -1.418 0.502"/>
+        <Shape name="selectorPark" shapeId="118" clipDistance="300" nodeId="468" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="42" translation="-0.173 -1.418 0.502"/>
+        <TransformGroup name="playerRightHandShift" translation="0.008 0.105 -0.037" rotation="159 76 -24" nodeId="637"/>
+        <TransformGroup name="gearSelectorShiftTrigger" nodeId="638"/>
+      </TransformGroup>
+      <Shape name="wipeGlass1" shapeId="119" nodeId="501" materialIds="16" clipDistance="300" castsShadows="false" receiveShadows="false" doubleSided="true" />
+      <Shape name="wipeGlass2" shapeId="120" nodeId="502" materialIds="16" clipDistance="300" castsShadows="false" receiveShadows="false" doubleSided="true" />
+      <Shape name="wipeGlass3" shapeId="121" nodeId="503" materialIds="16" clipDistance="300" castsShadows="false" receiveShadows="false" doubleSided="true" />
+      <Shape name="wipeGlass4" shapeId="122" nodeId="504" materialIds="16" clipDistance="300" castsShadows="false" receiveShadows="false" doubleSided="true" />
+      <Shape name="wipeGlass5" shapeId="123" nodeId="505" materialIds="16" clipDistance="300" castsShadows="false" receiveShadows="false" doubleSided="true" />
+      <Shape name="wipeGlass6" shapeId="124" nodeId="506" materialIds="16" clipDistance="300" castsShadows="false" receiveShadows="false" doubleSided="true" />
+      <TransformGroup name="wiperLeftBase" nodeId="540" translation="0.715 1.753686 0.075644357" rotation="-45 0 0">
+        <TransformGroup name="wiperLeft" nodeId="541">
+          <Shape name="wiperLeftArm" shapeId="125" nodeId="507" materialIds="45" clipDistance="180" castsShadows="false" receiveShadows="true" doubleSided="true" rotation="0 12.706091 0" />
+          <Shape name="wiperLeftInner" shapeId="126" nodeId="508" materialIds="45" clipDistance="180" castsShadows="false" receiveShadows="true" doubleSided="true" rotation="0 8.4495384 0" translation="-0.385 0.079 0.086806504" />
+          <Shape name="wiperLeftOuter" shapeId="127" nodeId="509" materialIds="45" clipDistance="180" castsShadows="false" receiveShadows="true" doubleSided="true" rotation="0 2.204847 0" translation="-0.385 0.079 0.086806504" />
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="wiperRightBase" nodeId="550" translation="0.004 1.7643693 0.17542317" rotation="-45 0 0">
+        <TransformGroup name="wiperRight" nodeId="551">
+          <Shape name="wiperRightArm" shapeId="125" nodeId="510" materialIds="45" clipDistance="180" castsShadows="false" receiveShadows="true" doubleSided="true" rotation="0 -0.52123099 0" />
+          <Shape name="wiperRightInner" shapeId="128" nodeId="511" materialIds="45" clipDistance="180" castsShadows="false" receiveShadows="true" doubleSided="true" rotation="0 -3.1625702 0" translation="-0.385 0.079 -0.0035025175" />
+          <Shape name="wiperRightOuter" shapeId="129" nodeId="512" materialIds="45" clipDistance="180" castsShadows="false" receiveShadows="true" doubleSided="true" rotation="0 -11.168994 0" translation="-0.385 0.079 -0.0035025175" />
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="passengerSeats" nodeId="600">
+        <TransformGroup name="passengerSeatRight" translation="-0.481 1.355 -0.951" nodeId="601">
+          <Camera name="passengerIndoorCamera" translation="0 0.72 -0.007" rotation="-8 180 0" nodeId="602" fov="68" nearClip="0.055" farClip="5000" orthographicHeight="1"/>
+          <TransformGroup name="passengerPlayerSkin" translation="0 -0.028 0" rotation="-5 0 0" nodeId="603"/>
+          <TransformGroup name="passengerLeftHand" translation="0.12 0.31 0.33" rotation="0 -90 0" nodeId="604"/>
+          <TransformGroup name="passengerRightHand" translation="-0.13 0.31 0.33" rotation="0 90 0" nodeId="605"/>
+          <TransformGroup name="passengerLeftFoot" translation="0.146 -0.306 0.496" rotation="0 10 0" nodeId="606"/>
+          <TransformGroup name="passengerRightFoot" translation="-0.139 -0.281 0.426" rotation="0 -10 0" nodeId="607"/>
+          <TransformGroup name="passengerExitPoint" translation="-1.069 -1.355 0.221" nodeId="608"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="licensePlateFront" translation="0 0.7 0.929" nodeId="630"/>
+      <TransformGroup name="licensePlateBack" translation="0 0.768 -5.256" rotation="0 180 0" nodeId="631"/>
+      <TransformGroup name="trailerAttacherJointBackLow" translation="0 0.432 -5.416" rotation="0 90 0" nodeId="632"/>
+      <TransformGroup name="electricBack" translation="0.161 0.365 -5.337" nodeId="633"/>
+      <TransformGroup name="dailyPowerOutlet" translation="-0.913 1.52 -2.3687" nodeId="634">
+        <TransformGroup name="plugMount" translation="0 -0.0025 0.0289" nodeId="635"/>
+        <TransformGroup name="endPlug" visibility="false" nodeId="636"/>
+      </TransformGroup>
+      <TransformGroup name="chassisMotion" nodeId="641">
+        <TransformGroup name="liveAxle" nodeId="642" translation="0 0.43315 -3.78">
+          <Shape name="liveAxleMesh" nodeId="676" materialIds="7,51,52,56,59,62,63" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="130"/>
+        </TransformGroup>
+        <TransformGroup name="forwardProp" nodeId="643" translation="0.124 0.458 -0.263" rotation="-0 180 0">
+          <TransformGroup name="forwardPropAxis" nodeId="644" rotation="0 -90 0">
+            <TransformGroup name="forwardPropSpin" nodeId="645">
+              <Shape name="forwardPropMesh" nodeId="677" materialIds="7,51,52,54,62,63" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="131"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="intermediateProp" nodeId="646" translation="0.099 0.458 -1.435" rotation="-0.57517631 -177.29558 0">
+          <TransformGroup name="intermediatePropAxis" nodeId="647" rotation="0 -90 0">
+            <TransformGroup name="intermediatePropSpin" nodeId="648">
+              <Shape name="intermediatePropMesh" nodeId="678" materialIds="7,51,52,54,62,63" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="132"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="aftProp" nodeId="649" translation="0.052 0.468 -2.43" rotation="1.9297954 -177.11823 0">
+          <TransformGroup name="aftPropAxis" nodeId="650" rotation="0 -90 0">
+            <TransformGroup name="aftPropSpin" nodeId="651">
+              <Shape name="aftPropMesh" nodeId="679" materialIds="7,51,52,54,62,63" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="133"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="knuckleL" nodeId="652" translation="0.7825 0.43315 0">
+          <Shape name="knuckleLMesh" nodeId="680" materialIds="51,56,59" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="134"/>
+        </TransformGroup>
+        <TransformGroup name="driveL" nodeId="653" translation="0.226 0.43315 0" rotation="-0 90 0">
+          <TransformGroup name="driveLAxis" nodeId="654" rotation="0 -90 0">
+            <TransformGroup name="driveLSpin" nodeId="655">
+              <Shape name="driveLMesh" nodeId="681" materialIds="7,51,59" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="135"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="lowerL" nodeId="656" translation="0.35 0.417 0" rotation="8.547442 90 0">
+          <Shape name="lowerLMesh" nodeId="682" materialIds="51,56" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="136"/>
+        </TransformGroup>
+        <TransformGroup name="upperL" nodeId="657" translation="0.407 0.578 0" rotation="10.683001 90 0">
+          <Shape name="upperLMesh" nodeId="683" materialIds="51" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="137"/>
+        </TransformGroup>
+        <TransformGroup name="tieL" nodeId="658" translation="0.356 0.5 0.249" rotation="3.765485 114.57163 0">
+          <Shape name="tieLMesh" nodeId="684" materialIds="51" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="138"/>
+        </TransformGroup>
+        <TransformGroup name="shockL" nodeId="659" translation="0.49 0.693 -0.16" rotation="88.004439 0 0">
+          <Shape name="shockLMesh" nodeId="685" materialIds="7,48,51,52,56,62" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="139"/>
+        </TransformGroup>
+        <TransformGroup name="rearShockL" nodeId="660" translation="0.294 0.638 -4.136" rotation="45.581073 0 0">
+          <Shape name="rearShockLMesh" nodeId="686" materialIds="7,48,51,52,56,62" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="140"/>
+        </TransformGroup>
+        <TransformGroup name="dropL" nodeId="661" translation="0.545 0.676 -4.09" rotation="85.584378 180 0">
+          <Shape name="dropLMesh" nodeId="687" materialIds="52" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="141"/>
+        </TransformGroup>
+        <TransformGroup name="leafFrontL" nodeId="662" translation="0.482 0.55 -3.78">
+          <Shape name="leafFrontLMesh" nodeId="688" materialIds="7,51,52" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="142"/>
+        </TransformGroup>
+        <TransformGroup name="leafBackL" nodeId="663" translation="0.482 0.55 -3.78">
+          <Shape name="leafBackLMesh" nodeId="689" materialIds="7,51,52" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="143"/>
+        </TransformGroup>
+        <TransformGroup name="knuckleR" nodeId="664" translation="-0.7825 0.43315 0">
+          <Shape name="knuckleRMesh" nodeId="690" materialIds="51,56,59" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="144"/>
+        </TransformGroup>
+        <TransformGroup name="driveR" nodeId="665" translation="-0.184 0.43315 0" rotation="-0 -90 0">
+          <TransformGroup name="driveRAxis" nodeId="666" rotation="0 -90 0">
+            <TransformGroup name="driveRSpin" nodeId="667">
+              <Shape name="driveRMesh" nodeId="691" materialIds="7,51,59" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="145"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="lowerR" nodeId="668" translation="-0.35 0.417 0" rotation="8.547442 -90 0">
+          <Shape name="lowerRMesh" nodeId="692" materialIds="51,56" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="146"/>
+        </TransformGroup>
+        <TransformGroup name="upperR" nodeId="669" translation="-0.407 0.578 0" rotation="10.683001 -90 0">
+          <Shape name="upperRMesh" nodeId="693" materialIds="51" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="147"/>
+        </TransformGroup>
+        <TransformGroup name="tieR" nodeId="670" translation="-0.356 0.5 0.249" rotation="3.765485 -114.57163 0">
+          <Shape name="tieRMesh" nodeId="694" materialIds="51" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="148"/>
+        </TransformGroup>
+        <TransformGroup name="shockR" nodeId="671" translation="-0.49 0.693 -0.16" rotation="88.004439 0 0">
+          <Shape name="shockRMesh" nodeId="695" materialIds="7,48,51,52,56,62" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="149"/>
+        </TransformGroup>
+        <TransformGroup name="rearShockR" nodeId="672" translation="-0.294 0.638 -4.136" rotation="45.581073 0 0">
+          <Shape name="rearShockRMesh" nodeId="696" materialIds="7,48,51,52,56,62" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="150"/>
+        </TransformGroup>
+        <TransformGroup name="dropR" nodeId="673" translation="-0.545 0.676 -4.09" rotation="85.584378 180 0">
+          <Shape name="dropRMesh" nodeId="697" materialIds="52" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="151"/>
+        </TransformGroup>
+        <TransformGroup name="leafFrontR" nodeId="674" translation="-0.482 0.55 -3.78">
+          <Shape name="leafFrontRMesh" nodeId="698" materialIds="7,51,52" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="152"/>
+        </TransformGroup>
+        <TransformGroup name="leafBackR" nodeId="675" translation="-0.482 0.55 -3.78">
+          <Shape name="leafBackRMesh" nodeId="699" materialIds="7,51,52" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" shapeId="153"/>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="guardExpedition" shapeId="160" nodeId="732" materialIds="83,48,71,52" visibility="false" clipDistance="300" castsShadows="true" receiveShadows="true"/>
+      <Shape name="guardHeavyDuty" shapeId="161" nodeId="733" materialIds="83,48,71,52" visibility="false" clipDistance="300" castsShadows="true" receiveShadows="true"/>
+      <Shape name="guardClassic" shapeId="162" nodeId="734" materialIds="83,48,52" visibility="false" clipDistance="300" castsShadows="true" receiveShadows="true"/>
+      <TransformGroup name="guardLighting" nodeId="735" visibility="false">
+        <TransformGroup name="guardSpots" nodeId="736" visibility="false">
+          <Shape name="guardSpotCaseLeft" nodeId="739" shapeId="163" materialIds="48,52" translation="0.181 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="guardSpotHaloLeft" nodeId="740" shapeId="164" materialIds="69" translation="0.181 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="guardSpotBeamLeft" nodeId="741" shapeId="165" materialIds="69" translation="0.181 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="guardSpotCaseRight" nodeId="744" shapeId="163" materialIds="48,52" translation="-0.181 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="guardSpotHaloRight" nodeId="745" shapeId="164" materialIds="69" translation="-0.181 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="guardSpotBeamRight" nodeId="746" shapeId="165" materialIds="69" translation="-0.181 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Light name="guardSpotRoadBasic" nodeId="752" translation="0 0.128 0.14" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="78" coneAngle="27" dropOff="2.5"/>
+          <Light name="guardSpotRoadFull" nodeId="753" translation="0 0.128 0.14" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="78" coneAngle="27" dropOff="2.5"/>
+        </TransformGroup>
+        <TransformGroup name="guardLinear" nodeId="737" visibility="false">
+          <Shape name="guardBarCase" nodeId="749" shapeId="166" materialIds="48,52" translation="0 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="guardBarBeam" nodeId="750" shapeId="167" materialIds="69" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="guardBarHalo" nodeId="751" shapeId="168" materialIds="69" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Light name="guardBarRoadBasic" nodeId="754" translation="0 0.086 0.13" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="64" coneAngle="48" dropOff="2.5"/>
+          <Light name="guardBarRoadFull" nodeId="755" translation="0 0.086 0.13" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="64" coneAngle="48" dropOff="2.5"/>
+        </TransformGroup>
+        <TransformGroup name="guardStrobes" nodeId="738" visibility="false">
+          <Shape name="guardFlashCaseLeft" nodeId="742" shapeId="169" materialIds="48,52" translation="0.34 0 -0.008" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="guardFlashLensLeft" nodeId="743" shapeId="170" materialIds="35" translation="0.34 0 -0.008" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="guardFlashCaseRight" nodeId="747" shapeId="169" materialIds="48,52" translation="-0.34 0 -0.008" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="guardFlashLensRight" nodeId="748" shapeId="170" materialIds="35" translation="-0.34 0 -0.008" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="roofLighting" nodeId="756">
+        <TransformGroup name="roofSlim" nodeId="757" visibility="false">
+          <Shape name="roofSlimCase" nodeId="758" shapeId="171" materialIds="48,52" translation="0 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="roofSlimBeam" nodeId="759" shapeId="172" materialIds="69" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Light name="roofSlimRoadBasic" nodeId="760" translation="0 2.479 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="78" coneAngle="36" dropOff="2.5"/>
+          <Light name="roofSlimRoadFull" nodeId="761" translation="0 2.479 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="78" coneAngle="36" dropOff="2.5"/>
+        </TransformGroup>
+        <TransformGroup name="roofTwin" nodeId="762" visibility="false">
+          <Shape name="roofTwinCase" nodeId="763" shapeId="173" materialIds="48,52" translation="0 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="roofTwinBeam" nodeId="764" shapeId="174" materialIds="69" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Light name="roofTwinRoadBasic" nodeId="765" translation="0 2.528 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="76" coneAngle="42" dropOff="2.5"/>
+          <Light name="roofTwinRoadFull" nodeId="766" translation="0 2.528 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="76" coneAngle="42" dropOff="2.5"/>
+        </TransformGroup>
+        <TransformGroup name="roofHeavyDuty" nodeId="767" visibility="false">
+          <Shape name="roofHeavyDutyCase" nodeId="768" shapeId="175" materialIds="48,52" translation="0 0 0" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="roofHeavyDutyBeam" nodeId="769" shapeId="177" materialIds="69" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="roofHeavyDutyAccent" nodeId="770" shapeId="176" materialIds="71" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Light name="roofHeavyDutyRoadBasic" nodeId="771" translation="0 2.502 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="44" dropOff="2.5"/>
+          <Light name="roofHeavyDutyRoadFull" nodeId="772" translation="0 2.502 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="82" coneAngle="44" dropOff="2.5"/>
+        </TransformGroup>
+        <TransformGroup name="roofExpedition" nodeId="773" visibility="false">
+          <Shape name="roofLowRail" nodeId="774" shapeId="178" materialIds="48" translation="0 0 0" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="roofRoundCase1" nodeId="775" shapeId="179" materialIds="48,52" translation="-0.405 2.487 -0.496" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="roofRoundBeam1" nodeId="776" shapeId="180" materialIds="69" translation="-0.405 2.487 -0.496" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="roofRoundCase2" nodeId="777" shapeId="179" materialIds="48,52" translation="-0.135 2.487 -0.496" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="roofRoundBeam2" nodeId="778" shapeId="180" materialIds="69" translation="-0.135 2.487 -0.496" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="roofRoundCase3" nodeId="779" shapeId="179" materialIds="48,52" translation="0.135 2.487 -0.496" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="roofRoundBeam3" nodeId="780" shapeId="180" materialIds="69" translation="0.135 2.487 -0.496" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Shape name="roofRoundCase4" nodeId="781" shapeId="179" materialIds="48,52" translation="0.405 2.487 -0.496" clipDistance="130" castsShadows="true" receiveShadows="true"/>
+          <Shape name="roofRoundBeam4" nodeId="782" shapeId="180" materialIds="69" translation="0.405 2.487 -0.496" clipDistance="130" castsShadows="false" receiveShadows="true"/>
+          <Light name="roofExpeditionRoadBasic" nodeId="783" translation="0 2.487 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="92" coneAngle="28" dropOff="2.5"/>
+          <Light name="roofExpeditionRoadFull" nodeId="784" translation="0 2.487 -0.454" rotation="176 0 180" clipDistance="100" type="spot" color="0.76 0.85 1" emitDiffuse="true" emitSpecular="true" range="92" coneAngle="28" dropOff="2.5"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="dailySunVisor" nodeId="785" visibility="false">
+        <Shape name="visorHardware" nodeId="786" shapeId="182" materialIds="48,52" clipDistance="130" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+        <Shape name="visorAcrylic" nodeId="787" shapeId="181" materialIds="84" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true"/>
+      </TransformGroup>
     </Shape>
   </Scene>
 

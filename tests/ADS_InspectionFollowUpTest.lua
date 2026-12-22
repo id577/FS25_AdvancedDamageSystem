@@ -612,7 +612,8 @@ assertEqual(
 -- ==========================================================
 
 local basic = M.getServicePackageDescriptors("basic")
-assertEqual(#basic, 7, "the basic package carries seven procedures")
+assertEqual(#basic, 11, "the basic package includes separate shaft and harvester grease points")
+assertTrue(findDescriptor(basic, PROCEDURES.LUBRICATE, "ptoLubrication") ~= nil, "basic service includes PTO grease")
 assertEqual(basic[1].targetId, "motorOil", "the basic package starts with the engine oil")
 assertEqual(basic[1].type, PROCEDURES.REPLACE_FLUID, "the engine oil is replaced")
 assertEqual(basic[2].targetId, "oilFilter", "the basic package replaces the oil filter")
@@ -620,6 +621,72 @@ assertEqual(basic[2].type, PROCEDURES.REPLACE_CONSUMABLE, "the oil filter is a c
 assertEqual(basic[3].targetId, "airFilter", "the basic package replaces the air filter")
 assertEqual(basic[3].type, PROCEDURES.REPLACE_CONSUMABLE, "the air filter is a consumable")
 assertEqual(basic[4].type, PROCEDURES.LUBRICATE, "the basic package lubricates the remaining points")
+
+do
+    local consumables = ADS_Utils.deepCopy(FINDING_CONSUMABLES)
+    local points = {
+        {key = "harvestDriveLubrication", tier = "PREMIUM", grams = 60, hours = 0.15},
+        {key = "harvestProcessingLubrication", tier = "PREMIUM", grams = 90, hours = 0.15},
+        {key = "harvestUnloadingLubrication", tier = "LIZARD", grams = 30, hours = 0.10}
+    }
+    for _, point in ipairs(points) do
+        consumables[point.key] = {level = 0.3, tier = "ORIGINAL", greaseShares = {ORIGINAL = 1}}
+    end
+    local vehicle = makeVehicle({consumables = consumables})
+    vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities = {
+        workUnitLubricationEnabled = true, harvestProfile = {id = "grain", unloading = "auger"}
+    }
+    local workshop = AdvancedDamageSystem.WORKSHOP.DEALER
+    local quotes = M.getInspectionFollowUpQuotes(vehicle, REPAIR.ALL, MAINTENANCE.BASIC,
+        workshop, M.INSPECTION_LEVELS.COMPONENTS)
+    assertNil(findQuote(quotes, PROCEDURES.LUBRICATE, "workUnitLubrication"),
+        "no quote is made for the old combined point of a split harvester")
+    local hours = 0
+    for _, point in ipairs(points) do
+        local quote, count = findQuote(quotes, PROCEDURES.LUBRICATE, point.key)
+        assertEqual(count, 1, "recommended and package work quote the same point once")
+        assertEqual(quote.descriptor.consumableQuality, point.tier, "automatic work uses the point's recommended grease")
+        assertNear(quote.materialPrice, point.grams * M.getGreasePricePerGram(point.tier), 0.000001,
+            "automatic work charges a full refill even when the point contains grease")
+        local explicit = M.quoteProcedure(vehicle,
+            {type = PROCEDURES.LUBRICATE, targetId = point.key, consumableQuality = "ORIGINAL"}, workshop)
+        assertTrue(explicit.allowed, "each point can be ordered separately")
+        assertEqual(explicit.procedure.consumableQuality, "ORIGINAL", "an explicit grease type takes precedence")
+        assertNear(explicit.laborHours, point.hours, 0.000001, "each point has its own normative labor")
+        hours = hours + explicit.laborHours
+    end
+    assertNear(hours, 0.4, 0.000001, "the three points take 24 minutes of normative labor")
+    vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities.harvestProfile.unloading = nil
+    quotes = M.getInspectionFollowUpQuotes(vehicle, REPAIR.ALL, MAINTENANCE.BASIC,
+        workshop, M.INSPECTION_LEVELS.COMPONENTS)
+    assertNil(findQuote(quotes, PROCEDURES.LUBRICATE, "harvestUnloadingLubrication"),
+        "automatic orders skip a missing unloading point")
+end
+
+do
+    local points = ADS_Utils.deepCopy(FINDING_CONSUMABLES)
+    points.hitchLubrication = {level = 0.1, tier = "LIZARD"}
+    points.ptoLubrication = {level = 0.2, tier = "LIZARD"}
+    local tractor = makeVehicle({consumables = points, capabilities = {
+        hitchLubricationEnabled = true, ptoLubricationEnabled = true}})
+    local function quotes()
+        return M.getInspectionFollowUpQuotes(tractor, REPAIR.ALL, MAINTENANCE.BASIC,
+            AdvancedDamageSystem.WORKSHOP.DEALER, M.INSPECTION_LEVELS.COMPONENTS)
+    end
+    local work = quotes()
+    local hitch, hitchCount = findQuote(work, PROCEDURES.LUBRICATE, "hitchLubrication")
+    local shaft, shaftCount = findQuote(work, PROCEDURES.LUBRICATE, "ptoLubrication")
+    assertEqual(hitchCount, 1, "one automatic linkage service")
+    assertEqual(shaftCount, 1, "one automatic shaft service")
+    assertEqual(hitch.descriptor.consumableQuality, "ORIGINAL", "load grease on rear links")
+    assertEqual(shaft.descriptor.consumableQuality, "PREMIUM", "bearing grease on shaft")
+    local function labor(quote)
+        return M.quoteProcedure(tractor, quote.descriptor, AdvancedDamageSystem.WORKSHOP.DEALER).laborHours
+    end
+    assertNear(labor(hitch) + labor(shaft), 0.1, 0.000001, "same total workshop labor")
+    tractor._capabilities.ptoLubricationEnabled = false
+    assertNil(findQuote(quotes(), PROCEDURES.LUBRICATE, "ptoLubrication"), "no shaft service without an outlet")
+end
 
 local full = M.getServicePackageDescriptors("full")
 assertTrue(
@@ -1141,8 +1208,8 @@ end
 
 dofile("scripts/events/ADS_WorkOrderRequestEvent.lua")
 
--- Only the serialization is round-tripped here; the server handling is
--- covered by the work order tests above.
+-- Serialization checks bypass dispatch. The header tests also run the server.
+local runRequest = ADS_WorkOrderRequestEvent.run
 ADS_WorkOrderRequestEvent.run = function()
 end
 
@@ -1422,6 +1489,46 @@ do
     cutterSpec.activeBreakdowns = cutter._breakdowns
     ADS_VehiclePerformance.ConditionRegistry[headerFailure] = {kind = "COMPONENT", componentId = "headerKnife"}
 
+    local function testUndiagnosedHeader()
+        local descriptor = {type = PROCEDURES.REPAIR_COMPONENT, targetId = "headerKnife", attachmentId = cutter.uniqueId}
+        local hidden = cutter._breakdowns[headerFailure]
+        cutter._breakdowns[headerFailure] = nil
+        local healthy = M.quoteProcedure(combine, descriptor, workshop)
+        assertEqual(healthy.reason, "componentAlreadyRepaired", "no confirmed repair target")
+        cutter._breakdowns[headerFailure] = hidden
+        for _, progress in ipairs({0.55, 1}) do
+            hidden.breakdownProgress = progress
+            local quote = M.quoteProcedure(combine, descriptor, workshop)
+            assertEqual(quote.allowed, false, "hidden header failure cannot be ordered")
+            assertEqual(quote.reason, healthy.reason, "refusal does not disclose hidden damage")
+        end
+        hidden.breakdownProgress = 0.55
+        local state = cutterSpec.components.headerKnife
+        state.stressBaseline, state.maintenanceStressBaseline = 0, 0
+        state.totalStress, state.maintenanceStress = 0.4, 0.3
+        assertTrue(ADS_Components.getComponentMaintenanceAssessment(cutter, "headerKnife").requiresRepair,
+            "fixture has a physical maintenance deficit")
+        assertEqual(M.quoteProcedure(combine, descriptor, workshop).allowed, false,
+            "unreported maintenance stress cannot reveal the hidden fault")
+        state.totalStress, state.maintenanceStress = nil, nil
+        state.stressBaseline, state.maintenanceStressBaseline = nil, nil
+        local balance = currentFarm.balance
+        local accepted, reason = M.submitWorkOrder(combine, workshop, {inspectionDescriptor, descriptor},
+            false, REPAIR.ALL, MAINTENANCE.NONE)
+        assertEqual(accepted, false, "requesting a future diagnosis is not a diagnosis")
+        assertEqual(reason, healthy.reason, "mixed order refuses the hidden repair")
+        assertEqual(currentFarm.balance, balance, "rejected mixed order costs nothing")
+        assertNil(M.getWorkOrder(combine), "no draft after refusal")
+        assertEqual(hidden.isVisible, false, "refusal does not reveal the fault")
+        local parent = cutter.getAttacherVehicle
+        cutter.getAttacherVehicle = function() return nil end
+        descriptor.attachmentId = nil
+        assertEqual(M.quoteProcedure(cutter, descriptor, workshop).reason, healthy.reason,
+            "detaching the header cannot bypass diagnosis")
+        cutter.getAttacherVehicle = parent
+    end
+    testUndiagnosedHeader()
+
     local diagnostic, cutterOrder = M.submitWorkOrder(combine, workshop, {inspectionDescriptor},
         false, REPAIR.NONE, MAINTENANCE.NONE)
     assertTrue(diagnostic, "combined diagnostic starts (" .. tostring(cutterOrder) .. ")")
@@ -1449,6 +1556,245 @@ do
     assertTrue(M.getHeaderWorkOrder(cutter) == sharedOrder, "the running combine order still holds its serviced cutter")
     M.processWorkOrder(combine, sharedOrder.totalDuration)
     assertNil(M.getHeaderWorkOrder(cutter), "completion releases the cutter and combine")
+
+    local function testHeaderRequests()
+        local E = ADS_WorkOrderRequestEvent
+        local function writeRequest(list, price, shop, followUp)
+            streamBuffer, streamCursor = {}, 1
+            E.new(combine, shop or workshop, list, false, followUp or 0, 0, price):writeStream(nil, nil)
+        end
+        -- Client-local IDs can differ from the synchronized identity.
+        local serverId = cutter.uniqueId
+        cutter.uniqueId, cutterSpec.serverUniqueId = "clientOnly", serverId
+        local _, id = M.getWorkshopHeader(combine)
+        assertEqual(id, serverId, "dialog uses server identity")
+        local function job(kind, key)
+            return {type = kind, targetId = key, attachmentId = id}
+        end
+        local jobs = {
+            job(PROCEDURES.INSPECTION, ""),
+            job(PROCEDURES.REPAIR_COMPONENT, "headerKnife"),
+            job(PROCEDURES.REPLACE_COMPONENT, "headerKnife"),
+            job(PROCEDURES.QUICK_FIX_COMPONENT, "headerKnife"),
+            job(PROCEDURES.LUBRICATE, "implementJointLubrication"),
+            job(PROCEDURES.LUBRICATE, "implementBearingLubrication"),
+            job(PROCEDURES.LUBRICATE, "implementChainLubrication"),
+            job(PROCEDURES.TIGHTEN_FASTENERS, "implementFasteners"),
+            job(PROCEDURES.TOP_UP_FLUID, "gearOil"),
+            job(PROCEDURES.REPLACE_FLUID, "gearOil"),
+            job(PROCEDURES.TOP_UP_FLUID, "hydraulicOil"),
+            job(PROCEDURES.REPLACE_FLUID, "hydraulicOil"),
+            job(PROCEDURES.REPLACE_CONSUMABLE, "hydraulicOilFilter"),
+            {type = PROCEDURES.REPLACE_FLUID, targetId = "hydraulicOil"},
+            {type = PROCEDURES.ADDITIONAL_WORK, targetId = "custom@operation"}
+        }
+        writeRequest(jobs)
+        local decoded = E.emptyNew()
+        decoded:readStream(nil, nil)
+        assertEqual(streamCursor, #streamBuffer + 1, "request consumed all fields")
+        for index, expected in ipairs(jobs) do
+            local actual = decoded.descriptors[index]
+            local label = expected.type .. "/" .. expected.targetId
+            assertEqual(actual.type, expected.type, label .. " action")
+            assertEqual(actual.targetId, expected.targetId, label .. " target")
+            assertEqual(actual.attachmentId, expected.attachmentId, label .. " attachment")
+        end
+
+        cutter.uniqueId, cutterSpec.serverUniqueId = serverId, nil
+
+        -- Exercise the real network event, including permissions, billing and execution.
+        local oldUser, oldFarm = g_currentMission.userManager, g_farmManager.getFarmByUserId
+        g_currentMission.userManager = {getUserIdByConnection = function(_, peer) return peer.userId end}
+        g_farmManager.getFarmByUserId = function(_, userId) return {farmId = userId} end
+        combine.submitWorkOrder = M.submitWorkOrder
+        combine.getIsSynchronized = function() return true end
+        local function receive(reason, farm)
+            local balance = currentFarm.balance
+            local result
+            local peer = {userId = farm or 1, getIsServer = function() return false end,
+                sendEvent = function(_, event) result = event end}
+            local incoming = E.emptyNew()
+            incoming.run = runRequest
+            incoming:readStream(nil, peer)
+            assertEqual(result.errorCode, reason or "", "server result")
+            assertEqual(result.success, reason == nil, "server acceptance")
+            local order = M.getVehicleSpec(combine).workOrder
+            if reason then
+                assertEqual(currentFarm.balance, balance, "rejected request never charges")
+            else
+                assertNear(balance - currentFarm.balance, order.totalPrice, 0.001, "one charge for the order")
+            end
+            return order
+        end
+        local function total(list, shop)
+            local quotes = {}
+            local ctx = ADS_Workshop.getContext(shop or workshop, combine)
+            for i, descriptor in ipairs(list) do
+                quotes[i] = M.quoteProcedure(combine, descriptor, ctx)
+                assertTrue(quotes[i].allowed, "local quote " .. tostring(quotes[i].reason))
+            end
+            return M.calculateOrderTotals(combine, ctx, quotes, {ids = {}}).totalPrice
+        end
+        -- A new, hidden failure after service is not covered by the old finding.
+        local knifeRepair = job(PROCEDURES.REPAIR_COMPONENT, "headerKnife")
+        writeRequest({knifeRepair})
+        assertNil(receive("componentAlreadyRepaired"), "healthy cutter has no target")
+        local blade = {componentId = "headerKnife", breakdownProgress = 0.55, isVisible = false}
+        cutter._breakdowns[headerFailure] = blade
+        writeRequest({knifeRepair}, nil, nil, REPAIR.ALL)
+        assertNil(receive("componentAlreadyRepaired"), "remote repair rejected before charging")
+        assertEqual(blade.isVisible, false, "no diagnostic side effect on rejection")
+        local diagnosticJob = job(PROCEDURES.INSPECTION, "")
+        diagnosticJob.inspectionLevel = inspectionDescriptor.inspectionLevel
+        writeRequest({diagnosticJob}, nil, nil, REPAIR.CRITICAL)
+        local automatic = receive()
+        M.processWorkOrder(combine, automatic.procedures[1].duration)
+        assertTrue(blade.isVisible, "completed diagnosis reveals the new fault")
+        assertEqual(automatic.procedures[1].type, PROCEDURES.REPAIR_COMPONENT, "automatic repair after diagnosis")
+        assertEqual(automatic.procedures[1].attachmentId, id, "automatic repair targets the cutter")
+        M.processWorkOrder(combine, automatic.procedures[1].duration)
+        assertNil(cutter._breakdowns[headerFailure], "automatic repair resolves the diagnosed fault")
+        local replacement = job(PROCEDURES.REPLACE_COMPONENT, "headerKnife")
+        replacement.partType = AdvancedDamageSystem.PART_TYPES.OEM
+        assertTrue(M.quoteProcedure(combine, replacement, workshop).allowed,
+            "a known resource reading still permits preventive replacement without a fault")
+
+        -- Both machines have a tank with the same key.
+        local oldHydraulic = ADS_Hydraulic
+        ADS_Hydraulic = {hasSeparateCircuit = function(v) return v == combine end}
+        local carrierOil = {level = 0.35, quality = 0.4, tier = "ORIGINAL"}
+        local spec = M.getVehicleSpec(combine)
+        spec.consumables.hydraulicOil = carrierOil
+        local profile = cutterSpec.implementCapabilities.header
+        profile.hydraulicOilLiters = 12
+        ADS_Consumables.initializeImplementState(cutter)
+        local headerOil = ADS_Consumables.getConsumableState(cutter, "hydraulicOil")
+        headerOil.level, headerOil.quality = 0.45, 0.55
+        local change = job(PROCEDURES.REPLACE_FLUID, "hydraulicOil")
+        local both = {change, {type = PROCEDURES.REPLACE_FLUID, targetId = "hydraulicOil"}}
+        combine.replaceFluid = ADS_Consumables.replaceFluid
+        local price = total(both)
+        local wrong = job(PROCEDURES.REPLACE_FLUID, "implementBearingLubrication")
+        assertEqual(M.quoteProcedure(combine, wrong, workshop).allowed, false, "grease is not a fluid replacement")
+        writeRequest({wrong})
+        receive("componentNotFound")
+        writeRequest({{type = PROCEDURES.INSPECTION, attachmentId = "",
+            inspectionLevel = inspectionDescriptor.inspectionLevel}})
+        receive("actionNotFound")
+        writeRequest({job(PROCEDURES.REPLACE_CONSUMABLE, "hydraulicOilFilter")})
+        receive("componentNotFound")
+
+        writeRequest({change})
+        receive("permissionDenied", 2)
+        writeRequest({change})
+        local owner = cutter.getOwnerFarmId
+        cutter.getOwnerFarmId = function() return 2 end
+        receive("componentNotFound")
+        cutter.getOwnerFarmId = owner
+        writeRequest({change})
+        cutter.spec_attachable = {detachingInProgress = true}
+        receive("componentNotFound")
+        cutter.spec_attachable = nil
+        writeRequest(both, price)
+        local other = makeLoader("otherHeader")
+        other.spec_AdvancedDamageSystemImplement.implementCapabilities = {header = profile}
+        other.getAttacherVehicle = cutter.getAttacherVehicle
+        combine.spec_combine.attachedCutters = {[other] = true}
+        receive("componentNotFound")
+        combine.spec_combine.attachedCutters = {[cutter] = true}
+        writeRequest(both, price + 10)
+        receive("priceChanged")
+        writeRequest({change, change})
+        receive("duplicateProcedure")
+        assertNil(spec.workOrder, "no draft retained on rejection")
+        assertEqual(headerOil.level, 0.45, "rejection leaves header oil alone")
+        assertEqual(carrierOil.level, 0.35, "rejection leaves combine oil alone")
+        writeRequest(both, price)
+        local order = receive()
+        assertEqual(order.procedures[1].attachmentId, id, "header tank first")
+        assertNil(order.procedures[2].attachmentId, "combine tank second")
+        writeRequest(both, price)
+        assertEqual(receive("vehicleAlreadyServiced"), order, "second request keeps current job")
+        M.processWorkOrder(combine, order.procedures[1].duration)
+        assertTrue(headerOil.level >= 0.9, "first operation serviced the header")
+        assertEqual(carrierOil.level, 0.35, "first operation did not touch combine tank")
+        M.processWorkOrder(combine, order.totalDuration)
+        assertNil(M.getHeaderWorkOrder(cutter), "header released after order")
+        assertTrue(carrierOil.level >= 0.9, "second operation serviced the combine")
+
+        -- Reuse the same remote client and header ID behind a mounted Combine.
+        local receiver = {
+            spec_combine = combine.spec_combine, spec_attachable = {}, spec_AdvancedDamageSystemImplement = {},
+            getAttacherVehicle = function() return combine end, getOwnerFarmId = function(self) return self.farm end,
+            farm = 1, getIsADSExcluded = function() return true end
+        }
+        local oldMotor, oldJoints, oldParent = combine.spec_motorized, combine.spec_attacherJoints, cutter.getAttacherVehicle
+        combine.spec_combine, combine.spec_motorized = nil, {}
+        combine.spec_attacherJoints = {attachedImplements = {{object = receiver}}}
+        cutter.getAttacherVehicle = function() return receiver end
+        headerOil.level, headerOil.quality = 0.45, 0.55
+        writeRequest({change})
+        receiver.farm = 2
+        receive("componentNotFound")
+        receiver.farm = 1
+        writeRequest({change})
+        receiver.spec_attachable.detachingInProgress = true
+        receive("componentNotFound")
+        receiver.spec_attachable.detachingInProgress = false
+        writeRequest({change}, total({change}))
+        local mountedOrder = receive()
+        assertEqual(M.getHeaderWorkOrder(receiver), mountedOrder, "carrier order holds the intermediate hitch")
+        assertEqual(M.getHeaderWorkOrder(cutter), mountedOrder, "carrier order holds the cutter")
+        assertEqual(mountedOrder.procedures[1].attachmentId, id, "remote service retains cutter identity")
+        M.processWorkOrder(combine, mountedOrder.totalDuration)
+        assertTrue(headerOil.level >= 0.9, "tractor order reaches mounted header")
+        assertNil(M.getHeaderWorkOrder(receiver), "completion releases intermediate hitch")
+        combine.spec_combine, combine.spec_motorized, combine.spec_attacherJoints = receiver.spec_combine, oldMotor, oldJoints
+        cutter.getAttacherVehicle = oldParent
+        spec.consumables.hydraulicOil = nil
+        ADS_Hydraulic = oldHydraulic
+
+        -- A mobile quick fix must affect the cutter's own breakdown and history.
+        local oldServer = g_currentMission.getIsServer
+        cutter._breakdowns[headerFailure] = {componentId = "headerKnife", breakdownProgress = 0.55, isVisible = true}
+
+        dofile("scripts/core/workshop/ADS_WorkshopState.lua")
+        local oldListener = addModEventListener
+        addModEventListener = function() end
+        dofile("scripts/core/workshop/ADS_MobileWorkshop.lua")
+        addModEventListener = oldListener
+        local quick = {job(PROCEDURES.QUICK_FIX_COMPONENT, "headerKnife")}
+        local mobile = AdvancedDamageSystem.WORKSHOP.MOBILE
+        combine.uniqueId = "combine"
+        g_currentMission.getIsServer = function() return true end
+        cutter.setBreakdownProgress = function(self, key, progress) self._breakdowns[key].breakdownProgress = progress end
+        local fault = cutter._breakdowns[headerFailure]
+        fault.isVisible = false
+        for _, progress in ipairs({0.55, 1}) do
+            fault.breakdownProgress = progress
+            writeRequest(quick, nil, mobile)
+            assertNil(receive("quickFixNoFault"), "no mobile order or call-out charge for an unknown fault")
+            assertEqual(fault.breakdownProgress, progress, "denied quick fix preserves damage")
+        end
+        fault.isVisible, fault.breakdownProgress = true, 0.55
+        local secondFault = {componentId = "headerKnife", breakdownProgress = 0.35, isVisible = false}
+        ADS_VehiclePerformance.ConditionRegistry.otherKnifeFault = ADS_VehiclePerformance.ConditionRegistry[headerFailure]
+        cutter._breakdowns.otherKnifeFault = secondFault
+        writeRequest(quick, total(quick, mobile), mobile)
+        receive()
+        assertTrue(M.forceFinishService(combine), "complete mobile order")
+        assertTrue(cutter._breakdowns[headerFailure].breakdownProgress < 0.55, "quick fix reaches header")
+        assertTrue(ADS_MobileWorkshop.isQuickFixUsed(cutter, "headerKnife"), "header quick fix recorded")
+        assertEqual(secondFault.breakdownProgress, 0.35, "quick fix does not touch an unknown fault on the same part")
+        writeRequest(quick, nil, mobile)
+        assertNil(receive("quickFixAlreadyApplied"), "a hidden fault does not unlock another visit")
+        secondFault.isVisible = true
+        assertTrue(M.quoteProcedure(combine, quick[1], mobile).allowed, "newly visible fault retains its quick fix")
+        ADS_VehiclePerformance.ConditionRegistry.otherKnifeFault = nil
+        g_currentMission.getIsServer = oldServer
+        g_currentMission.userManager, g_farmManager.getFarmByUserId = oldUser, oldFarm
+    end
+    testHeaderRequests()
     ADS_VehiclePerformance.ConditionRegistry[headerFailure] = nil
     ADS_Headers = nil
 

@@ -13,8 +13,8 @@ local modDirectory = g_currentModDirectory
 -- base configuration (ADS_PartsShop model target). The catalog,
 -- the prices and the order total come from ADS_PartsShop only; this dialog
 -- keeps the order (one quality and a count per part) and sends it with the
--- total it shows. The server charges the farm and delivers the parts to the
--- shop.
+-- total it shows. The server charges the farm and delivers loose or packed parts
+-- to the chosen destination.
 --
 -- The catalog row picks a quality with a switch (colored quality chip, as in
 -- the workshop cart) and puts the part in the order with Add; an ordered row
@@ -28,9 +28,10 @@ local HEADER_ICON = "badge_spare_parts.dds"
 local REMOVE_ICON = "workshop_cart.dds"
 local EMPTY_ORDER_ICON = "workshop_cart_empty.dds"
 local SUMMARY_ICONS = {
-    unitsIcon = "workshop_part_replacement.dds",
-    deliveryFeeIcon = "workshop_call_out.dds",
-    totalIcon = "workshop_total_cost.dds"
+    unitsIcon = WORKSHOP_ICON_DIRECTORY .. "workshop_part_replacement.dds",
+    packagingFeeIcon = "images/icons/service/radial/parts.dds",
+    deliveryFeeIcon = WORKSHOP_ICON_DIRECTORY .. "workshop_call_out.dds",
+    totalIcon = WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds"
 }
 local COMPONENT_ICON_DIRECTORY = "images/icons/service/components/"
 local CONSUMABLE_ICON_DIRECTORY = "images/icons/service/consumables/"
@@ -54,7 +55,7 @@ local SUMMARY_PADDING = 8
 local SECTION_GAP = 10
 local SECTION_X = 15
 local SECTION_WIDTH = 850
-local OPTIONS_HEIGHT = 110
+local OPTIONS_HEIGHT = 144
 local CATALOG_HEIGHT = 272
 local HEADER_ICON_ABOVE = 13
 local HEADER_ICON_SIZE = 54
@@ -159,8 +160,6 @@ local function getDeliveryText(option, vehicle)
         return string.format(getText("ads_parts_delivery_vehicle", "To the vehicle: %s"), getVehicleName(vehicle))
     elseif option.kind == kinds.WORKSHOP then
         return string.format(getText("ads_parts_delivery_workshop", "Workshop: %s"), tostring(option.name))
-    elseif option.kind == kinds.PACKAGED then
-        return getText("ads_parts_delivery_packaged", "Pickup at the shop (packaged)")
     end
     return getText("ads_parts_delivery_store", "Pickup at the shop")
 end
@@ -174,7 +173,7 @@ local function getConfirmText(delivery, units, total)
     elseif delivery ~= nil and delivery.kind == kinds.WORKSHOP then
         return string.format(getText("ads_parts_confirm_workshop",
             "Buy %d parts for %s? They will be delivered to the workshop \"%s\"."), units, priceText, tostring(delivery.name))
-    elseif delivery ~= nil and delivery.kind == kinds.PACKAGED then
+    elseif delivery ~= nil and delivery.packaged then
         return string.format(getText("ads_parts_confirm_packaged",
             "Buy %d parts for %s? They will be packed in a tri-wall pallet at the shop."), units, priceText)
     end
@@ -338,7 +337,7 @@ function ADS_PartsDialog.register()
     end
     for id, filename in pairs(SUMMARY_ICONS) do
         if dialog[id] ~= nil then
-            dialog[id]:setImageFilename(modDirectory .. WORKSHOP_ICON_DIRECTORY .. filename)
+            dialog[id]:setImageFilename(modDirectory .. filename)
         end
     end
     rawset(ADS_PartsDialog, "INSTANCE", dialog)
@@ -386,6 +385,11 @@ local function open(vehicle, shopTarget, name, requestedParts, repairCart)
     -- Delivery: pickup at the shop by default, the vehicle, own workshops.
     dialog.deliveryOptions = ADS_PartsShop.getDeliveryOptions(shopTarget == nil and vehicle or nil,
         getBuyerFarmId(vehicle, shopTarget ~= nil))
+    dialog.packaged = false
+    if dialog.packagingOption ~= nil then
+        dialog.packagingOption:setTexts({getText("ads_ws_option_no"), getText("ads_ws_option_yes")})
+        dialog.packagingOption:setState(1)
+    end
     dialog.deliveryIndex = 1
     if dialog.deliveryOption ~= nil then
         local texts = {}
@@ -545,8 +549,15 @@ function ADS_PartsDialog:layoutSections()
     local lines = #(self.orderLines or {})
     local hasOrder = lines > 0
 
-    -- Summary rows from the bottom: total, delivery fee, parts count.
+    -- Summary rows from the bottom: total, packaging, delivery, parts count.
     local rows = {self.totalRow}
+    local showPackaging = hasOrder and self.packaged == true
+    if self.packagingFeeRow ~= nil then
+        self.packagingFeeRow:setVisible(showPackaging)
+        if showPackaging then
+            rows[#rows + 1] = self.packagingFeeRow
+        end
+    end
     local hasFee = hasOrder and self:getDelivery().kind ~= ADS_PartsShop.DELIVERY.STORE
     if self.deliveryFeeRow ~= nil then
         self.deliveryFeeRow:setVisible(hasFee)
@@ -596,30 +607,26 @@ function ADS_PartsDialog:layoutSections()
     self.layoutHeight = iconY + HEADER_ICON_SIZE + DIALOG_FRAME_HEIGHT
 end
 
---- The chosen delivery {kind, placeable}.
+--- Snapshot both choices for the purchase confirmation.
 function ADS_PartsDialog:getDelivery()
     local option = (self.deliveryOptions or {})[self.deliveryIndex or 1]
-    return option or {kind = ADS_PartsShop.DELIVERY.STORE}
+    return {kind = option and option.kind or ADS_PartsShop.DELIVERY.STORE,
+        name = option and option.name, placeable = option and option.placeable, packaged = self.packaged == true}
 end
 
---- Whether the order is too large for the chosen delivery (the shop takes
---- any order, packaged too; the vehicle and a workshop at most DELIVERY_MAX_UNITS items).
+--- Keep the draft intact when changing delivery or switching packing off.
 function ADS_PartsDialog:isOverDeliveryLimit(units)
-    local kind = self:getDelivery().kind
-    return kind ~= ADS_PartsShop.DELIVERY.STORE and kind ~= ADS_PartsShop.DELIVERY.PACKAGED
-        and (units or self:getOrderUnits()) > ADS_PartsShop.DELIVERY_MAX_UNITS
+    local limit = ADS_PartsShop.getLooseOrderLimit(self:getDelivery())
+    return limit ~= nil and (units or self:getOrderUnits()) > limit, limit
 end
 
--- Under the delivery switch only a warning: red when the order is too large
--- for a delivery; otherwise the line stays empty.
-function ADS_PartsDialog:updateDeliveryHint(overLimit)
+function ADS_PartsDialog:updateDeliveryHint(overLimit, limit)
     if self.deliveryHintText == nil then
         return
     end
-    local limit = ADS_PartsShop.DELIVERY_MAX_UNITS
     if overLimit then
         self.deliveryHintText:setText(string.format(getText("ads_parts_delivery_limit",
-            "A delivery takes at most %d items: remove some or choose pickup."), limit))
+            "Up to %d loose parts. Enable packaging to remove this limit."), limit))
         self.deliveryHintText:setTextColor(unpack(NEGATIVE_COLOR))
         return
     end
@@ -633,39 +640,44 @@ function ADS_PartsDialog:onClickDelivery(state)
     self:updateSummary()
 end
 
---- Order total with the delivery fee: total, parts total, fee (nil for an
---- invalid order or delivery place).
+function ADS_PartsDialog:onClickPackaging(state)
+    self.packaged = state == 2
+    self:layoutSections()
+    self:updateSummary()
+end
+
+--- Total, parts, courier and packaging charges, or nil for an invalid order.
 function ADS_PartsDialog:getOrderTotal(items)
     items = items or self:getOrderItems()
     if #items == 0 then
-        return 0, 0, 0
+        return 0, 0, 0, 0
     end
     local partsTotal, _, units = ADS_PartsShop.quoteOrder(self.vehicle, items, self.shopTarget)
     if partsTotal == nil then
         return nil
     end
-    local fee = 0
-    if ADS_PartsShop.getDeliveryFee ~= nil then
-        fee = ADS_PartsShop.getDeliveryFee(self:getDelivery(), self.shopTarget == nil and self.vehicle or nil,
-            getBuyerFarmId(self.vehicle, self.shopTarget ~= nil), units)
-    end
+    local fee, packagingFee = ADS_PartsShop.getOrderFees(self:getDelivery(),
+        self.shopTarget == nil and self.vehicle or nil, getBuyerFarmId(self.vehicle, self.shopTarget ~= nil), units)
     if fee == nil then
         return nil
     end
-    return partsTotal + fee, partsTotal, fee
+    return partsTotal + fee + packagingFee, partsTotal, fee, packagingFee
 end
 
 function ADS_PartsDialog:updateSummary()
     local units = self:getOrderUnits()
-    local total, _, fee = self:getOrderTotal()
+    local total, _, fee, packagingFee = self:getOrderTotal()
     local balance = getFarmBalance(self.vehicle, self.shopTarget ~= nil)
-    local overLimit = self:isOverDeliveryLimit(units)
+    local overLimit, limit = self:isOverDeliveryLimit(units)
     self.unitsText:setText(string.format(getText("ads_parts_units"), units))
     self.unitsText:setTextColor(unpack(overLimit and NEGATIVE_COLOR or TEXT_COLOR))
     if self.deliveryFeeText ~= nil then
         self.deliveryFeeText:setText(formatMoney(fee or 0))
     end
-    self:updateDeliveryHint(overLimit)
+    if self.packagingFeeText ~= nil then
+        self.packagingFeeText:setText(formatMoney(packagingFee or 0))
+    end
+    self:updateDeliveryHint(overLimit, limit)
     self.totalText:setText(formatMoney(total or 0))
     local affordable = balance == nil or (total or 0) <= balance
     self.totalText:setTextColor(unpack(affordable and TEXT_COLOR or NEGATIVE_COLOR))
@@ -827,11 +839,16 @@ end
 
 function ADS_PartsDialog:onClickBuy()
     local items = self:getOrderItems()
-    local total = self:getOrderTotal(items)
+    local total, _, _, packagingFee = self:getOrderTotal(items)
     if total == nil or self.requestPending or self:isOverDeliveryLimit() then
         return
     end
     local delivery = self:getDelivery()
+    local confirmation = getConfirmText(delivery, self:getOrderUnits(), total)
+    if delivery.packaged and delivery.kind ~= ADS_PartsShop.DELIVERY.STORE then
+        confirmation = confirmation .. "\n" .. getText("ads_parts_packaging") .. " +"
+            .. formatMoney(packagingFee)
+    end
     YesNoDialog.show(function(target, yes)
         if not yes or target.vehicle == nil then
             return
@@ -842,9 +859,8 @@ function ADS_PartsDialog:onClickBuy()
         local shopTarget = target.shopTarget
         target.pendingDelivery = delivery
         target.pendingRepairCart = target.repairCart
-        ADS_PartsPurchaseEvent.send(shopTarget == nil and target.vehicle or nil, items, total, shopTarget,
-            {kind = delivery.kind, placeable = delivery.placeable})
-    end, self, getConfirmText(delivery, self:getOrderUnits(), total),
+        ADS_PartsPurchaseEvent.send(shopTarget == nil and target.vehicle or nil, items, total, shopTarget, delivery)
+    end, self, confirmation,
         getText("ads_parts_title"))
 end
 
@@ -893,19 +909,18 @@ function ADS_PartsDialog.onPurchaseResult(success, errorCode, units, failedUnits
     end
     if success then
         local kinds = ADS_PartsShop.DELIVERY
-        if delivery ~= nil and delivery.kind == kinds.VEHICLE then
+        if delivery ~= nil and delivery.packaged and (tonumber(failedUnits) or 0) > 0 then
+            InfoDialog.show(string.format(getText("ads_parts_delivered_packaged_failed",
+                "%d of %d parts could not be delivered and %s was refunded."),
+                failedUnits, units, formatMoney(refund)))
+        elseif delivery ~= nil and delivery.kind == kinds.VEHICLE then
             InfoDialog.show(string.format(getText("ads_parts_delivered_vehicle", "%d parts delivered to the vehicle"), units))
         elseif delivery ~= nil and delivery.kind == kinds.WORKSHOP then
             InfoDialog.show(string.format(getText("ads_parts_delivered_workshop", "%d parts delivered to %s"),
                 units, tostring(delivery.name)))
-        elseif delivery ~= nil and delivery.kind == kinds.PACKAGED then
-            failedUnits = math.min(tonumber(failedUnits) or 0, units)
-            unpackedUnits = math.min(tonumber(unpackedUnits) or 0, units - failedUnits)
-            if failedUnits > 0 then
-                InfoDialog.show(string.format(getText("ads_parts_delivered_packaged_failed",
-                    "%d of %d parts could not be delivered and %s was refunded."),
-                    failedUnits, units, formatMoney(refund)))
-            elseif unpackedUnits <= 0 then
+        elseif delivery ~= nil and delivery.packaged then
+            unpackedUnits = math.min(tonumber(unpackedUnits) or 0, units)
+            if unpackedUnits <= 0 then
                 InfoDialog.show(string.format(getText("ads_parts_delivered_packaged",
                     "%d parts are waiting at the shop, packed in a tri-wall pallet."), units))
             elseif unpackedUnits >= units then
@@ -922,11 +937,11 @@ function ADS_PartsDialog.onPurchaseResult(success, errorCode, units, failedUnits
         end
     else
         local limit = errorCode == ADS_PartsShop.ERRORS.DELIVERY_TOO_LARGE
-            and ADS_PartsShop.DELIVERY_MAX_UNITS or ADS_PartsShop.getMaxOrderUnits()
+            and ADS_PartsShop.getLooseOrderLimit(delivery) or ADS_PartsShop.getMaxOrderUnits()
         local key = "ads_parts_error_" .. tostring(errorCode)
         -- A packaged pickup cannot shrink to fit: its pallets need whole places.
         if errorCode == ADS_PartsShop.ERRORS.STORE_NO_SPACE and delivery ~= nil
-            and delivery.kind == ADS_PartsShop.DELIVERY.PACKAGED then
+            and delivery.packaged then
             key = "ads_parts_error_storeNoSpacePackaged"
         end
         InfoDialog.show(string.format(getText(key, errorCode), limit))

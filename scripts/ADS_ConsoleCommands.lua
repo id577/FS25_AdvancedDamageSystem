@@ -364,7 +364,7 @@ function AdvancedDamageSystem.ConsoleCommands:aiWorker(rawArgs)
     for key in pairs(ADS_Consumables.LUBRICATION_KEYS) do
         local state = ADS_Consumables.getConsumableState(vehicle, key)
         if state ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, key) then
-            local tier = ADS_Consumables.getRecommendedGreaseType(key)
+            local tier = ADS_Consumables.getRecommendedGreaseType(key, vehicle)
             local grams = ADS_Consumables.getLubricationPointGrams(vehicle, key) * (1 - (state.level or 1))
             print(string.format("  grease %s: level=%.1f%% (service below %.0f%%) | recommended=%s | fill=%.0f g = %.2f",
                 key, (state.level or 1) * 100, (config.LUBRICATION_LEVEL or 0) * 100, tostring(tier),
@@ -1369,11 +1369,12 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
         tostring(capabilities.steeringLinkageBreakdowns == true)
     ))
     print(string.format(
-        "Lubrication points: workUnits=%s, frontAxleSteering=%s, loaderEquipment=%s, hitches=%s",
+        "Lubrication points: workUnits=%s, frontAxleSteering=%s, loaderEquipment=%s, rearHitch=%s, ptoDriveshaft=%s",
         tostring(capabilities.workUnitLubricationEnabled == true),
         tostring(capabilities.frontAxleSteeringLubricationEnabled == true),
         tostring(capabilities.loaderEquipmentLubricationEnabled == true),
-        tostring(capabilities.hitchLubricationEnabled == true)
+        tostring(capabilities.hitchLubricationEnabled == true),
+        tostring(capabilities.ptoLubricationEnabled == true)
     ))
     print(string.format(
         "Exclusion: default=%s, player=%s, effective=%s",

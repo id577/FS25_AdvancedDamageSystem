@@ -32,7 +32,7 @@ function M.getReturnBlockKey(tool, player)
     if spec == nil or player == nil or tool:getCarryingPlayer() ~= player
         or player:getHeldHandTool() ~= tool or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle() then return "ads_service_point_unavailable" end
-    local offset = M.getOffset(spec.vehicle, spec.key)
+    local _, offset = M.getOffset(spec.vehicle, spec.key)
     if offset == nil or not ADS_ServicePoints.canAccess(spec.vehicle, player) then return "ads_service_point_unavailable" end
     local px, py, pz = getWorldTranslation(player.rootNode)
     if not ADS_ServicePoints.isDrainWithinReach(spec.vehicle, offset, px, py, pz) then
@@ -92,7 +92,7 @@ function M.isPourPoseReady(vehicle, key)
 end
 
 function M.getTakeBlockKey(vehicle, player, key)
-    local offset = M.getOffset(vehicle, key)
+    local _, offset = M.getOffset(vehicle, key)
     if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
         or player:getIsInVehicle() or player:getIsHoldingHandTool() or player:getAreHandsHoldingObject()
         or offset == nil or not ADS_ServicePoints.canAccess(vehicle, player) then

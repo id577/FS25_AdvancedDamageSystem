@@ -43,6 +43,16 @@ S.resetGeometryCache()
 
 -- Fallback: every point is inside the body, below the height cap and clear of the others.
 local minSeparation = config.POINT_MIN_SEPARATION
+local fallbackKeys = {}
+for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
+    if S.isHarvestLubricationPointKey(key) then
+        assert(S.getInspectionPointOffset(blowOut, key) == nil, key .. " requires a harvester profile")
+    elseif key == "ptoLubrication" then
+        assert(S.getInspectionPointOffset(blowOut, key) == nil, key .. " requires a tractor with a PTO")
+    else
+        fallbackKeys[#fallbackKeys + 1] = key
+    end
+end
 local function check(vehicle, label)
     local positions = {}
     for _, key in ipairs(S.DRAIN_KEYS) do
@@ -50,7 +60,7 @@ local function check(vehicle, label)
         if marker then positions[#positions + 1] = {key, marker} end
     end
     local fluidCount = #positions
-    for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
+    for _, key in ipairs(fallbackKeys) do
         local info = S.getPointInfo(vehicle, key)
         assert(info ~= nil and info.marker ~= nil, label .. ": " .. key .. " has a marker")
         assert(info.source == "fallback", label .. ": " .. key .. " uses the fallback")
@@ -88,7 +98,7 @@ assert(S.getPointInfo(tall, "airFilter").shifts.height < 0, "height shift is rep
 
 -- Tiny body: points stay in the body even when separation cannot be met.
 local tiny = newVehicle({width = 0.4, height = 1, length = 0.6, widthOffset = 0, heightOffset = 0, lengthOffset = 0}, true)
-for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
+for _, key in ipairs(fallbackKeys) do
     local m = S.getPointInfo(tiny, key).marker
     assert(math.abs(m[1]) <= 0.2 + 1e-9 and math.abs(m[3]) <= 0.3 + 1e-9, "tiny body clamp " .. key)
 end

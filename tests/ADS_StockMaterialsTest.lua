@@ -190,3 +190,80 @@ equal(P.isStockProcedure({type = types.REPLACE_CONSUMABLE, targetId = "oilFilter
 equal(P.isStockProcedure({type = types.REPAIR_COMPONENT, targetId = "radiator"}), false, "repair")
 equal(P.isPartShortageReason("stockMaterialMissing"), true, "planning allowed when short")
 print("ADS_StockMaterials: procedures passed")
+
+-- The server records only matching stock and refreshes the same hold on a
+-- partial refill. The save and multiplayer stream use this same serializer.
+dofile("scripts/core/ADS_PartsShop.lua")
+local W = ADS_Workshop
+local procedure = {type = types.REPLACE_FLUID, targetId = "motorOil", consumableQuality = "ORIGINAL",
+    need = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 25}}
+local job = {status = M.WORK_ORDER_STATUS.RUNNING, procedures = {procedure}, completedProcedures = {}}
+vehicle.spec_AdvancedDamageSystem = {workOrder = job}
+local dirty = 0
+M.raiseDirty = function() dirty = dirty + 1 end
+W.isOpen = function() return true end
+P.usesPhysicalParts = function() return true end
+P.canBuyMissingParts = function() return false end
+P.getStockNeed = function(_, step) return step.need end
+P.scanParts = function() return inv2 end
+local strings = {
+    ads_ws_hold_part_lost = "Box lost",
+    ads_ws_stock_waiting = "Waiting for %s", ads_ws_stock_shortage = "%s (%s) %s / %s / %s",
+    ads_ws_consumable_motor_oil = "Engine oil", ads_ws_quality_original = "Original",
+    ads_ws_liters_unit = "L", ads_unit_gram_short = "g", ads_own_storage_pieces = "%d pcs.",
+    ads_grease_type_premium = "Bearing grease", ads_ws_quality_premium = "Premium",
+    ads_ws_consumable_air_filter = "Air filter", ads_ws_consumable_oil_filter = "Oil filter"
+}
+g_i18n.getText = function(_, key) return strings[key] or key end
+M.processWorkOrder(vehicle, 100)
+equal(dirty, 1, "first hold")
+M.processWorkOrder(vehicle, 100)
+equal(dirty, 1, "unchanged shortage")
+inv2.stock[1].amount = 18
+inv2.stock[2] = {object = premium, kind = "fluid", key = "motorOil", tier = "PREMIUM", amount = 50}
+M.processWorkOrder(vehicle, 100)
+equal(dirty, 2, "partial refill")
+local restored = M.deserializeWorkOrder(M.serializeWorkOrder(job))
+local short, detail = W.formatHoldStatus(restored.hold)
+equal(short, "Waiting for Engine oil", "fleet label")
+equal(detail, "Engine oil (Original) 25 L / 18 L / 7 L", "only compatible oil")
+inv2.stock[1].amount = 25
+equal(W.canProgressWorkOrder({}, vehicle, job), true, "refilled")
+procedure.type, procedure.targetId = types.LUBRICATE, "chassisLubrication"
+procedure.need = {kind = "grease", key = "grease", tier = "PREMIUM", amount = 12.25}
+M.processWorkOrder(vehicle, 100)
+equal(select(2, W.formatHoldStatus(job.hold)), "Bearing grease (Premium) 12.25 g / 0 g / 12.25 g", "grease")
+procedure.type, procedure.targetId = types.REPLACE_CONSUMABLE, "airFilter"
+procedure.need = {kind = "pack", key = "airFilter", tier = "ORIGINAL", grade = "M", amount = 1}
+M.processWorkOrder(vehicle, 100)
+equal(select(2, W.formatHoldStatus(job.hold)), "Air filter M (Original) 1 pcs. / 0 pcs. / 1 pcs.", "graded filter")
+procedure.targetId = "oilFilter"
+M.processWorkOrder(vehicle, 100)
+equal(select(2, W.formatHoldStatus(job.hold)), "Oil filter (Original) 1 pcs. / 0 pcs. / 1 pcs. · Box lost",
+    "boxed filter preserves the reason")
+job.hold = {labelKey = "ads_ws_hold_stock_storage"}
+equal(W.formatHoldStatus(M.deserializeWorkOrder(M.serializeWorkOrder(job)).hold),
+    "ads_ws_hold_stock_storage", "older order fallback")
+
+-- The workshop card and the fleet hint use the same localized details.
+Class = function() return {} end
+dofile("gui/pages/ADS_InGameMenuFrame.lua")
+local hint = {
+    setText = function(self, value) self.text = value end,
+    setVisible = function(self, value) self.visible = value end
+}
+local frame = {serviceRows = {{stockHint = detail}, {}}, selectedServiceRowIndex = 1,
+    serviceVehicleList = {}, serviceStockHint = hint}
+ADS_InGameMenuFrame.updateServiceStockHint(frame)
+equal(hint.text, detail, "controller selection")
+frame.serviceVehicleList.inputOverElement = {indexInSection = 2}
+ADS_InGameMenuFrame.updateServiceStockHint(frame)
+equal(hint.visible, false, "hovering another job clears the hint")
+frame.serviceVehicleList.inputOverElement = nil
+ADS_InGameMenuFrame.updateServiceStockHint(frame)
+equal(hint.visible, true, "return to selected job")
+dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
+vehicle.getWorkOrder = function() return restored end
+local dialog = {vehicle = vehicle}
+ADS_WorkshopDialog.updateServiceProgressText(dialog)
+equal(dialog.workProgressOperationValue, detail, "workshop card")

@@ -200,14 +200,11 @@ end
 -- ==========================================================
 --                     ORDER DELIVERY
 -- ==========================================================
--- A parts order picked up at the shop packaged (ADS_PartsShop.DELIVERY
--- .PACKAGED, PACKAGED_FEE per pallet) arrives packed in parts pallets
--- (one per full storage). Pallets follow the shop pickup of loose parts: the
--- shop reserves one shop delivery place per pallet before charging
--- (reserveDeliveryPlaces) and refuses the order when they do not all fit;
--- each pallet then loads on its reserved place. A pallet that fails to load
--- unpacks its parts (the caller places each on a free shop place of its own
--- or refunds it) and is reported so the caller refunds its fee.
+-- A packaged parts order uses one pallet per full storage. Shop pickup
+-- reserves a shop delivery place per pallet before charging; courier
+-- delivery checks a pallet-sized spot at the destination. If a pallet
+-- fails to load, the caller tries loose shop pickup for a shop order
+-- and refunds the undelivered parts for a courier order.
 
 --- Server: reserves one shop delivery place per pallet for count pallets
 --- (ADS_Utils.reserveStoreDeliveryPlaces, deferred): spots {x, y, z, rotY}
@@ -242,10 +239,12 @@ local function onDeliveryPalletLoaded(_, vehicles, loadingState, arguments)
     end
     M.setDeliveredWithOrder(pallet)
     local x, y, z = getWorldTranslation(pallet.rootNode)
-    -- Each part loads above the pallet and goes straight into its slot; one
-    -- that cannot be stored falls onto the lid, and the loading zone takes it.
+    -- At courier destinations the checked space can be under a low ceiling.
+    -- Spawn just above the lid, within the headroom checked by ADS_PartsShop.
+    -- At the shop a loose part can fall into the loading zone from above.
+    local partY = y + (arguments.courier and 1.5 or 2.5)
     for slot, part in ipairs(arguments.parts) do
-        part.spawn({x, y + 2.5, z}, function(item)
+        part.spawn({x, partY, z}, function(item)
             if not item.isDeleted and M.isPallet(pallet) then
                 ADS_VehicleToolBox.storeItemServer(pallet, slot, item)
             end
@@ -255,11 +254,11 @@ local function onDeliveryPalletLoaded(_, vehicles, loadingState, arguments)
 end
 
 --- Server: deliver the parts of an order packed in parts pallets on the
---- places reserved by reserveDeliveryPlaces. parts: one {spawn(position,
---- onStored(item)), unpack()} per part; spots: {x, y, z, rotY} per pallet.
---- onPallet(loaded) runs once per pallet; a pallet without a spot or that
---- fails to load unpacks its parts. Returns false (nothing done) when there are
---- no parts or pallets cannot be loaded at all.
+--- given spots: one {x, y, z, rotY, courier = true for courier delivery}
+--- per pallet. parts: one {spawn(position, onStored(item)), unpack()} per
+--- part. onPallet(loaded) runs once per pallet; a pallet without a spot or
+--- that fails to load delegates the part outcome to unpack(). Returns false
+--- (nothing done) when there are no parts or pallets cannot be loaded at all.
 function M.deliverPartsServer(farmId, parts, spots, onPallet)
     if g_server == nil or #parts == 0 or VehicleLoadingData == nil then
         return false
@@ -286,7 +285,7 @@ function M.deliverPartsServer(farmId, parts, spots, onPallet)
             end
             data:setPropertyState(VehiclePropertyState.OWNED)
             data:setOwnerFarmId(farmId)
-            data:load(onDeliveryPalletLoaded, M, {parts = chunk, onPallet = onPallet})
+            data:load(onDeliveryPalletLoaded, M, {parts = chunk, onPallet = onPallet, courier = spot.courier})
         end
     end
     return true

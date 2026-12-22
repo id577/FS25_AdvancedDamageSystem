@@ -25,9 +25,13 @@ local CONSUMABLE_NAMES = {
     airFilter = "ads_ws_consumable_air_filter",
     fuelFilter = "ads_ws_consumable_fuel_filter",
     workUnitLubrication = "ads_ws_consumable_work_unit_lubrication",
+    harvestDriveLubrication = "ads_ws_consumable_harvest_drive_lubrication",
+    harvestProcessingLubrication = "ads_ws_consumable_harvest_processing_lubrication",
+    harvestUnloadingLubrication = "ads_ws_consumable_harvest_unloading_lubrication",
     chassisLubrication = "ads_ws_consumable_chassis_lubrication",
     loaderLubrication = "ads_ws_consumable_loader_lubrication",
     hitchLubrication = "ads_ws_consumable_hitch_lubrication",
+    ptoLubrication = "ads_ws_consumable_pto_lubrication",
     implementJointLubrication = "ads_lubrication_point_implement_joints",
     implementBearingLubrication = "ads_lubrication_point_implement_bearings",
     implementChainLubrication = "ads_lubrication_point_seed_chain",
@@ -62,7 +66,8 @@ local CONSUMABLE_SECTIONS = {
     }},
     {id = "lubrication", titleKey = "ads_log_section_lubrication", ids = {
         workUnitLubrication = true, chassisLubrication = true,
-        loaderLubrication = true, hitchLubrication = true,
+        harvestDriveLubrication = true, harvestProcessingLubrication = true, harvestUnloadingLubrication = true,
+        loaderLubrication = true, hitchLubrication = true, ptoLubrication = true,
         implementJointLubrication = true, implementBearingLubrication = true, implementChainLubrication = true
     }},
     {id = "other", titleKey = "ads_ws_section_other", ids = {
@@ -75,7 +80,9 @@ local CONSUMABLE_KINDS = {
     oilFilter = "filter", transmissionHydraulicOilFilter = "filter", hydraulicOilFilter = "filter",
     airFilter = "filter", fuelFilter = "filter", battery = "battery",
     workUnitLubrication = "lubrication", chassisLubrication = "lubrication",
-    loaderLubrication = "lubrication", hitchLubrication = "lubrication",
+    harvestDriveLubrication = "lubrication", harvestProcessingLubrication = "lubrication",
+    harvestUnloadingLubrication = "lubrication",
+    loaderLubrication = "lubrication", hitchLubrication = "lubrication", ptoLubrication = "lubrication",
     implementJointLubrication = "lubrication", implementBearingLubrication = "lubrication",
     implementChainLubrication = "lubrication",
     implementFasteners = "fasteners"
@@ -450,7 +457,8 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
                 state, kind, id)
             local iconFilename = kind == "fasteners"
                 and (SERVICE_ICON_DIRECTORY .. "components/implementFrame.dds")
-                or (SERVICE_ICON_DIRECTORY .. "consumables/" .. id .. ".dds")
+                or (SERVICE_ICON_DIRECTORY .. (ADS_Consumables.getHarvestLubricationIcon(vehicle, id)
+                    or "consumables/" .. id .. ".dds"))
             local row = {
                 name = getText(ADS_Consumables.getConsumableNameKey(vehicle, id, CONSUMABLE_NAMES[id]), id),
                 sizeBadge = kind ~= "fasteners" and ADS_Utils.getConsumableSizeBadge(vehicle, id) or nil,
@@ -585,7 +593,8 @@ local function buildWorkRow(vehicle, entry)
         icon = component ~= nil
             and (component.icon ~= nil and (modDirectory .. component.icon)
                 or (SERVICE_ICON_DIRECTORY .. "components/" .. entry.targetId .. ".dds"))
-            or (SERVICE_ICON_DIRECTORY .. "consumables/" .. entry.targetId .. ".dds"),
+            or (SERVICE_ICON_DIRECTORY .. (ADS_Consumables.getHarvestLubricationIcon(vehicle, entry.targetId)
+                or "consumables/" .. entry.targetId .. ".dds")),
         workType = workTypeText,
         sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, entry.targetId),
         tierBadge = ADS_Utils.getTierBadge(

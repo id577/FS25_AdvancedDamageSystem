@@ -74,13 +74,16 @@ local dailyPath = "C:/Mods/FS25_AdvancedDamageSystem/objects/ivecoDaily/daily.xm
 local dailyKey = M.getCatalogKey({configFileName = dailyPath})
 for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
     for group in pairs(entry.features or {}) do
-        if identity:lower() == dailyKey and group == "year" then
-            equal(M.validateFeature(group, entry.features[group]), true, "valid Daily year")
-        elseif identity:lower() == dailyKey then
+        if group == "year" then
+            equal(M.validateFeature(group, entry.features[group]), true, "valid catalog year: " .. identity)
+        elseif identity:lower() == dailyKey or group == "fluidCapacities"
+            or (group == "equipment" and identity:match("^[Ff][Ss]25_")) then
+            local filename = identity:gsub("^basegame:", ""):gsub("^([Ff][Ss]25_[^:]+):", "C:/Mods/%1/")
+            local object = {configFileName = filename}
             for field, expected in pairs(entry.features[group]) do
                 local path = group .. "." .. field
-                equal(M.validateFeature(path, expected), true, "valid Daily feature " .. path)
-                equal(M.getObjectCatalogValue({configFileName = dailyPath}, path), expected, "Daily " .. path)
+                equal(M.validateFeature(path, expected), true, "valid feature " .. identity .. " " .. path)
+                equal(M.getObjectCatalogValue(object, path), expected, "resolved feature " .. identity .. " " .. path)
             end
         elseif group == "servicePoints" then
             local object = {configFileName = identity:gsub("^basegame:", "")}
@@ -140,8 +143,12 @@ for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
             elseif group == "equipment" then
                 equal(type(variant.features.equipment.hasAirCompressor), "boolean",
                     "bundled variant declares air supply: " .. identity)
-            elseif group == "seeding" or group == "servicePoints" or group == "components" then
-                local object = {configFileName = identity:gsub("^basegame:", ""), configurations = variant.configurations}
+            elseif group == "year" then
+                equal(M.validateFeature(group, variant.features.year), true, "valid variant year: " .. identity)
+            elseif group == "seeding" or group == "servicePoints" or group == "components"
+                or group == "fluidCapacities" or group == "cooling" then
+                local filename = identity:gsub("^basegame:", ""):gsub("^([Ff][Ss]25_[^:]+):", "C:/Mods/%1/")
+                local object = {configFileName = filename, configurations = variant.configurations}
                 for key in pairs(variant.features[group]) do
                     local path = group .. "." .. key
                     equal(M.validateFeature(path, M.getObjectCatalogValue(object, path)), true,
@@ -331,6 +338,20 @@ do
     equal(data(premium, "pumpFlowLpm", 1), 110, "Premium PFC flow does not follow horsepower")
     equal(data("FS25_Fendt_Favorit600_LS_LSA:xml/FendtFavorit600.xml", "pumpType"), "gear",
         "Favorit LS model suffix is not evidence of load sensing")
+    for _, suffix in ipairs({"", "_real"}) do
+        local identity = "FS25_Fendt_Favorit600_LS_LSA:xml/FendtFavorit600" .. suffix .. ".xml"
+        local tractor = modObject(identity, 6)
+        equal(M.getObjectCatalogValue(tractor, "year"), 1993, "612 LSA late model")
+        equal(M.getObjectCatalogValue(tractor, "components.highPressureFuelPump"), true, "mechanical injection pump")
+        equal(M.getObjectCatalogValue(tractor, "engine.electronicControl"), false, "mechanical governor")
+        equal(M.getObjectCatalogValue(tractor, "fluidCapacities.transmissionHydraulicOilLiters"), 45, "shared sump")
+        equal(data(identity, "sharedTransmissionCircuit", 6), true, "612 inherits shared working oil")
+        equal(data(identity, "pumpFlowLpm", 6), 72, "612 inherits combined working flow")
+        equal(data(identity, "steeringFlowLpm", 6), 21, "steering has its own pump")
+        for _, index in ipairs({1, 2, 3, 4, 5, 7, 8, 9}) do
+            equal(M.getObjectCatalogValue(modObject(identity, index), "year"), nil, "612 LSA only")
+        end
+    end
     equal(data("FS25_JD4755:JD_4755_2WD.xml", "pumpFlowLpm"), 114,
         "local parent-derived 2WD store item has an explicit identity")
     local pumaEP = "FS25_FD_Puma_CVX_EP:xml/puma_oldTop.xml"
@@ -444,6 +465,37 @@ equal(M.getTransmissionType(baseline), "manual", "ordinary transmission")
 equal(M.getThermostatType(baseline), "electronic", "ordinary thermostat")
 equal(caps(baseline).hasTurbocharger, true, "ordinary turbo")
 equal(M.getHasAirCompressor(baseline), false, "no evidence of onboard air")
+do
+    local machine = makeVehicle()
+    local calls = 0
+    machine.spec_dashboard = {numDashboards = 0}
+    machine.xmlFile = {
+        iterator = function(_, path)
+            local pending = path == "vehicle.dashboard.compounds.compound"
+            if pending then calls = calls + 1 end
+            if path:find("configurationDependency", 1, true) then pending = true end
+            return function() if pending then pending = false return 0, path .. "(0)" end end
+        end,
+        getValue = function(_, key)
+            if key:find("#configName", 1, true) then return "design" end
+            if key:find("#configIndex", 1, true) then return 1 end
+            return true
+        end,
+        getString = function(_, key) if key:find("#filename", 1, true) then return "shared/oneDisplays.xml" end end
+    }
+    M.refreshCatalog(machine)
+    equal(M.getHasCabTerminal(machine), true, "server finds shared display without visual instances")
+    equal(M.getHasCabTerminal(machine), true, "display detection cached")
+    equal(calls, 1, "no repeated XML scan")
+    M.refreshCatalog(machine)
+    machine.configurations.design = 2
+    equal(M.getHasCabTerminal(machine), false, "unequipped optional display draws no power")
+    machine.configurations.design = 1
+    M.refreshCatalog(machine)
+    profile(machine).catalogValues["equipment.hasCabTerminal"] = false
+    profile(machine).catalogSources["equipment.hasCabTerminal"] = M.PLAYER_SOURCE
+    equal(M.getHasCabTerminal(machine), false, "explicit equipment override after profile rebuild")
+end
 local modWithAir = makeVehicle({
     configFileName = "C:/Mods/FS25_A/data/vehicles/fendt/vario200/vario200.xml",
     spec_connectionHoses = {targetNodesByType = {airDoubleRed = {{}}}}

@@ -74,7 +74,7 @@ close(readings.batteryEffectiveAh, coldCapacityAh, "nominal capacity and the col
 close(readings.batteryChargeAh, 0.5 * coldCapacityAh, "test capacity changes preserve state of charge")
 close(readings.batteryTempC, -40, "effective temperature remains forced through thermal updates")
 assert(spec.batteryTempC >= 25, "underlying temperature continues to evolve from ambient and current")
-close(readings.loadA, 100 + config.IDLE_CURRENT_A * 2, "fixed extra current drains the connected parked bus")
+close(readings.loadA, 100, "fixed extra current drains the connected parked bus")
 close(readings.batteryCurrentA, -readings.loadA, "current still flows while charge is frozen")
 close(readings.batterySoc, 0.5, "frozen SOC survives parked electrical loads")
 close(E.getConsumerState(vehicle, "STARTER").circuitDropV, 400 * config.CONSUMERS.STARTER.circuitOhm / 2,
@@ -138,7 +138,9 @@ assert(#stream == 0 and not E.areBatteryTerminalsDisconnected(client) and client
 assert(E.getLabTelemetry(client).batteryTempC == nil)
 assert(type(E.getLabReading(client, "batteryTempC")) == "number")
 readings = advance(vehicle, 1000, true)
-assert(readings.batterySoc < 0.5 and readings.batteryTempC >= 25)
+close(readings.batterySoc, 0.5, "no parked discharge without elapsed calendar time")
+E.updateBatteryChargingModel(vehicle, 1000, true, 0.01)
+assert(spec.batterySoc < 0.5 and readings.batteryTempC >= 25)
 
 spec.batteryTerminalsDisconnected = true
 assert(E.setLabOverride(vehicle, "terminalsDisconnected", 0))
@@ -185,6 +187,72 @@ readings = advance(preheating, 1000)
 close(readings.externalCurrentA, config.MOBILE_CHARGER_MAX_OUTPUT_A, "charger supplies what it can")
 close(readings.batteryCurrentA, readings.externalCurrentA - readings.loadA, "battery covers remaining glow demand")
 preheatingSpec.externalPowerConnection = nil
+
+-- Change the real temperature between solves. A lab override would rescale
+-- charge on its own and hide losses during a natural cold/warm cycle.
+do
+    local parked, battery = makeVehicle(true)
+    battery.batteryTerminalsDisconnected = true
+    battery.rawEngineTemperature = 25
+    close(advance(parked, 3600000, true).batteryTempC, 25, "cold engine adds no heat at ambient")
+    battery.rawEngineTemperature = 75
+    assert(advance(parked, 60000, true).batteryTempC > 25, "residual engine heat still warms a parked battery")
+
+    local forecast = g_currentMission.environment.weather.forecast
+    local normalWeather = forecast.getCurrentWeather
+    for _, initialSoc in ipairs({1, 0.5}) do
+        local machine, state = makeVehicle(true)
+        state.batterySoc = initialSoc
+        local warm = advance(machine, 1000, true)
+        forecast.getCurrentWeather = function() return {temperature = -15} end
+        state.batteryTempC = -15
+        local cold = advance(machine, 1000, true)
+        forecast.getCurrentWeather = normalWeather
+        assert(cold.batteryEffectiveAh < warm.batteryEffectiveAh and cold.internalResistanceOhm > warm.internalResistanceOhm)
+        close(cold.batterySoc, warm.batterySoc - cold.loadA / 3600 / warm.batteryEffectiveAh,
+            "cooling keeps SOC except for actual discharge")
+        state.batteryTempC = 25
+        local thawed = advance(machine, 1000, true)
+        close(thawed.batteryChargeAh, cold.batterySoc * warm.batteryEffectiveAh - thawed.loadA / 3600,
+            "warming restores availability without refunding real loads")
+    end
+end
+
+do
+    local originalResolve = ADS_VehiclePerformance.resolveEffect
+    ADS_VehiclePerformance.resolveEffect = function(machine, id)
+        if id == "ALTERNATOR_OUTPUT_MODIFIER" then return {value = machine.outputScale - 1} end
+    end
+    local machine, state = makeVehicle(true)
+    machine.started, machine.outputScale = true, 0.14
+    state.consumables.battery.installed = false
+    local weak = advance(machine, 250)
+    close(weak.alternatorDeliveredA, 14, "weak alternator still delivers current")
+    assert(state.rawSystemVoltageV > 0 and state.rawSystemVoltageV < config.ALTERNATOR_MIN_REGULATED_VOLTAGE,
+        "weak alternator supports a reduced bus voltage without a battery")
+    local weakV = state.rawSystemVoltageV
+    assert(E.setLabOverride(machine, "extraLoadA", 250))
+    advance(machine, 250)
+    assert(state.rawSystemVoltageV > 0 and state.rawSystemVoltageV < weakV,
+        "excess demand lowers the voltage without erasing a live source")
+    assert(E.setLabOverride(machine, "extraLoadA", nil))
+    machine.outputScale = 0
+    advance(machine, 250)
+    close(state.rawSystemVoltageV, 0, "total failure leaves no bus supply")
+
+    local function jumpVoltage(stoppedScale)
+        local running, a = makeVehicle(true)
+        local stopped, b = makeVehicle(true)
+        running.started, running.outputScale, stopped.outputScale = true, 0.5, stoppedScale
+        a.externalPowerConnection, b.externalPowerConnection = stopped, running
+        advance(stopped, 250)
+        close(b.iAltAvail, 0, "stopped alternator supplies no current")
+        close(a.rawSystemVoltageV, b.rawSystemVoltageV, "both ends of the leads share one voltage")
+        return a.rawSystemVoltageV
+    end
+    close(jumpVoltage(1), jumpVoltage(0), "stopped alternator condition cannot regulate jumper voltage")
+    ADS_VehiclePerformance.resolveEffect = originalResolve
+end
 
 local function solveJumpPair(preheatMs)
     local receiver, receiverSpec = makeVehicle(true)

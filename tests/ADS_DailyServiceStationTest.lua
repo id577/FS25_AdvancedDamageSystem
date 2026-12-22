@@ -165,6 +165,12 @@ assert(not Station.canCloseServiceBay(truck, 5) and Station.canCloseServiceBay(t
 assert(Station.canUseToolSupply(oil, player) and not Station.canUseToolSupply(air, player))
 assert(Station.transferHolderTool(truck, player, 1, false))
 assert(visibility.dailyParked1 == true and Station.canCloseServiceBay(truck, 5))
+truck.adsPowerOutlet = {holder = player}
+assert(not Station.canCloseServiceBay(truck, 2) and Station.canCloseServiceBay(truck, 5))
+truck.adsPowerOutlet = {vehicle = {}}
+assert(not Station.canCloseServiceBay(truck, 2))
+truck.adsPowerOutlet = {}
+assert(Station.canCloseServiceBay(truck, 2))
 charger[handSpecKey].connectedVehicleA = {}
 assert(not Station.canCloseServiceBay(truck, 2), "parked chassis leads keep their shutter open")
 

@@ -1,3 +1,4 @@
+-- A paused order reports the server-confirmed shortage for its next operation.
 -- Seeder repair sections separate soil tools, shared hardware and seed equipment.
 -- Consumable rows share inspection's live replacement-hour counter between name and status.
 -- Maintenance and Overview share consumable names, type and replacement-hour help.
@@ -7,6 +8,7 @@
 -- Consumable metrics, entire action cards and compact buttons share parameter help.
 -- Component readings, status, class badges and procedure cards share their help with Overview.
 -- Warranty chips and claim denials explain coverage and temporary repairs name each refusal.
+-- Component repair actions use the same confirmed findings as server validation.
 -- Otherwise available action cards name a closed workshop in the shared orange warning.
 -- Approved component purpose help uses nominal life from the component API and current wear settings.
 -- The workshop type plate and executor block share the styled popup and hover lifecycle.
@@ -186,9 +188,13 @@ local CONSUMABLE_CATALOG = {
     {id = "airFilter", nameKey = "ads_ws_consumable_air_filter", name = "Air filter", sectionId = "filters"},
     {id = "fuelFilter", nameKey = "ads_ws_consumable_fuel_filter", name = "Fuel filter", sectionId = "filters"},
     {id = "workUnitLubrication", nameKey = "ads_ws_consumable_work_unit_lubrication", name = "Work unit lubrication", fluid = true, sectionId = "lubrication"},
+    {id = "harvestDriveLubrication", nameKey = "ads_ws_consumable_harvest_drive_lubrication", name = "Harvest drive lubrication", fluid = true, sectionId = "lubrication"},
+    {id = "harvestProcessingLubrication", nameKey = "ads_ws_consumable_harvest_processing_lubrication", name = "Crop processing lubrication", fluid = true, sectionId = "lubrication"},
+    {id = "harvestUnloadingLubrication", nameKey = "ads_ws_consumable_harvest_unloading_lubrication", name = "Unloading lubrication", fluid = true, sectionId = "lubrication"},
     {id = "chassisLubrication", nameKey = "ads_ws_consumable_chassis_lubrication", name = "Chassis lubrication", fluid = true, sectionId = "lubrication"},
     {id = "loaderLubrication", nameKey = "ads_ws_consumable_loader_lubrication", name = "Loader lubrication", fluid = true, sectionId = "lubrication"},
-    {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication", name = "Hitch and PTO driveshaft lubrication", fluid = true, sectionId = "lubrication"},
+    {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication", name = "Rear hitch lubrication", fluid = true, sectionId = "lubrication"},
+    {id = "ptoLubrication", nameKey = "ads_ws_consumable_pto_lubrication", name = "PTO driveshaft lubrication", fluid = true, sectionId = "lubrication", icon = "components/ptoDriveShaft.dds"},
     {id = "implementJointLubrication", nameKey = "ads_lubrication_point_implement_joints", name = "Frame joints", fluid = true, sectionId = "lubrication"},
     {id = "implementBearingLubrication", nameKey = "ads_lubrication_point_implement_bearings", name = "Working bearings", fluid = true, sectionId = "lubrication"},
     {id = "implementChainLubrication", nameKey = "ads_lubrication_point_seed_chain", name = "Meter drive chain", fluid = true, sectionId = "lubrication"},
@@ -861,7 +867,7 @@ end
 local function getDefaultQualityForType(self, qualityType, item)
     if item ~= nil and item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE
         and item.targetId ~= nil and ADS_Consumables.getRecommendedGreaseType ~= nil then
-        return ADS_Consumables.getRecommendedGreaseType(item.targetId)
+        return ADS_Consumables.getRecommendedGreaseType(item.targetId, self.vehicle)
     end
     if qualityType == QUALITY_TYPE_COMPONENT then
         return self.defaultComponentQuality or AdvancedDamageSystem.PART_TYPES.OEM
@@ -2461,8 +2467,8 @@ function ADS_WorkshopDialog:updateServiceProgressText()
             ))
         end
         if workOrder.hold ~= nil then
-            local holdText = ADS_Workshop.formatHoldStatus(workOrder.hold)
-            setWorkProgressStatus(self, holdText, holdText)
+            local holdText, detail = ADS_Workshop.formatHoldStatus(workOrder.hold)
+            setWorkProgressStatus(self, holdText, detail or holdText)
         elseif getIsWorkshopOpen(self) then
             setWorkProgressStatus(
                 self,
@@ -2740,7 +2746,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
                 attachmentId = attachmentId,
-                consumableQuality = ADS_Consumables.getRecommendedGreaseType(definition.id)
+                consumableQuality = ADS_Consumables.getRecommendedGreaseType(definition.id, target)
             }, workshopContext)
             lubricationItem = registerOrderItem({
                 id = lubricationId,
@@ -2748,6 +2754,8 @@ function ADS_WorkshopDialog:buildServiceData()
                 price = lubricationQuote.price or 0,
                 hours = lubricationQuote.workHours or 0,
                 icon = isLoaderLubrication and "consumables/loaderLubrication.dds"
+                    or definition.icon
+                    or ADS_Consumables.getHarvestLubricationIcon(target, definition.id)
                     or "consumables/" .. definition.id .. ".dds",
                 qualityType = QUALITY_TYPE_CONSUMABLE,
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
@@ -3107,24 +3115,7 @@ function ADS_WorkshopDialog:buildServiceData()
             attachmentId = attachmentId,
             partType = AdvancedDamageSystem.PART_TYPES.OEM
         }, workshopContext)
-        -- A repair is only offered for a confirmed fault that still has an
-        -- active breakdown on the server, or for an accumulated load the
-        -- workshop has already revealed to the player. The active check never
-        -- widens the offer, so it cannot reveal a hidden fault.
-        local hasActiveComponentFault = false
-        for _, activeBreakdown in pairs(target:getActiveBreakdowns() or {}) do
-            if type(activeBreakdown) == "table"
-                and activeBreakdown.componentId == definition.id then
-                hasActiveComponentFault = true
-                break
-            end
-        end
-        local hasRepairTarget = (hasFault and hasActiveComponentFault)
-            or ADS_Maintenance.hasRevealedStressFinding(
-                target,
-                definition.id,
-                inspectionReport
-            )
+        local hasRepairTarget = ADS_Maintenance.hasComponentRepairTarget(target, definition.id, inspectionReport)
         local repairAllowed = repairQuote.allowed and hasRepairTarget
         local handWorkText
         if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(workshopContext) then
@@ -3186,7 +3177,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 targetId = definition.id,
                 attachmentId = attachmentId
             }, workshopContext)
-            local hasConfirmedFault = hasFault and hasActiveComponentFault
+            local hasConfirmedFault = ADS_Maintenance.hasConfirmedComponentFault(target, definition.id)
             local quickFixReason = nil
             if definition.workshop ~= nil and definition.workshop.quickFixAllowed == false then
                 quickFixReason = ADS_Workshop.formatReason("quickFixNotAllowed")
@@ -6185,7 +6176,8 @@ function ADS_WorkshopDialog:update(dt)
     -- A hold that starts or ends switches the status card between awaiting
     -- and work in progress.
     local holdKey = workOrder ~= nil and workOrder.hold ~= nil
-        and (tostring(workOrder.hold.labelKey) .. ":" .. tostring(workOrder.hold.untilHours))
+        and (tostring(workOrder.hold.labelKey) .. ":" .. tostring(workOrder.hold.untilHours)
+            .. ":" .. (workOrder.hold.shortage or ""))
         or ""
     if holdKey ~= self.lastObservedHoldKey then
         self.lastObservedHoldKey = holdKey

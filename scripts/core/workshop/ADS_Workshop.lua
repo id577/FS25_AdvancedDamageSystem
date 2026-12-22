@@ -1703,9 +1703,19 @@ function M.getAbsoluteHours()
 end
 
 --- Localized hold label, optionally followed by its absolute release time.
+--- Stock holds also return the full breakdown for the service list and dialog.
 function M.formatHoldStatus(hold)
     if type(hold) ~= "table" or hold.labelKey == nil then
         return ""
+    end
+    if hold.shortage ~= nil and ADS_PlayerWorkshop ~= nil and g_i18n ~= nil then
+        local short, detail = ADS_PlayerWorkshop.formatStockShortage(hold.shortage)
+        if short ~= nil then
+            if hold.labelKey == "ads_ws_hold_part_lost" then
+                detail = detail .. " · " .. g_i18n:getText(hold.labelKey)
+            end
+            return short, detail
+        end
     end
     local label = g_i18n ~= nil and g_i18n:getText(hold.labelKey)
         or tostring(hold.labelKey)

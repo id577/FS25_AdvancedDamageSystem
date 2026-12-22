@@ -100,6 +100,7 @@ function C:getXMLFilename() return self.filename end
 function C.canStoreObject(_, vehicle) return vehicle.nativeAllowed ~= false, "native reason" end
 function C:addToStorage(_, vehicle)
     self.filename, self.nativeFill, self.nativeConfiguration = vehicle.configFileName, vehicle.nativeFill, vehicle.nativeConfiguration
+    self.palletAttributes = {configFileName = self.filename, fillLevel = self.nativeFill}
     vehicle.isDeleted = true
     return "stored", nil, 7
 end
@@ -113,6 +114,7 @@ function C.loadFromXMLFile(storage, file, key)
     local object = C.new()
     object.filename = file:getValue(key .. "#filename")
     object.nativeFill = file:getValue(key .. "#nativeFill")
+    object.palletAttributes = {configFileName = object.filename, fillLevel = object.nativeFill}
     object.nativeConfiguration = file:getValue(key .. "#nativeConfiguration")
     table.insert(storage.spec_objectStorage.storedObjects, object)
     return object, "loaded"
@@ -141,6 +143,7 @@ end
 function C.readStream(stream)
     local object = C.new()
     object.filename = streamReadString(stream)
+    object.palletAttributes = {configFileName = object.filename}
     return object, "native storage reader"
 end
 PlaceableObjectStorage = {ABSTRACT_OBJECTS_BY_CLASS_NAME = {Vehicle = C}}
@@ -195,6 +198,26 @@ local function roundTrip(object)
     equal(result, "loaded", "native load result")
     file:delete()
     return restored
+end
+
+-- A physical tool has neither a fill unit nor an ADS snapshot. Native
+-- records may omit both fill fields on storage, reload and client join.
+do
+    local cables = item("objects/jumperCables/jumperCablesItem.xml")
+    cables.nativeFill = nil
+    local stored = put(cables)
+    local packet = {}
+    stored:writeStream(packet)
+    for _, record in ipairs({stored, roundTrip(stored), (C.readStream(packet))}) do
+        equal(record.palletAttributes.fillLevel, 0, "inventory mods skip tools without contents")
+        equal(record.palletAttributes.fillType, nil, "no artificial commodity")
+    end
+    local foreign = item("otherMod/objects/tool.xml")
+    foreign.nativeFill = nil
+    equal(put(foreign).palletAttributes.fillLevel, nil, "foreign pallet unchanged")
+    local filled = put(item("objects/canister.xml"))
+    equal(filled.palletAttributes.fillLevel, 37.25, "native inventory amount retained")
+    equal(roundTrip(filled).palletAttributes.fillLevel, 37.25, "loaded amount retained")
 end
 local function queue(object)
     local first, middle, last = object:removeFromStorage({})
@@ -298,6 +321,33 @@ reserved.reserved, reserved.parked = false, true
 equal(C.canStoreObject({}, reserved), false, "held proxy items cannot enter storage")
 reserved.parked, reserved.nativeAllowed = false, false
 equal(C.canStoreObject({}, reserved), false, "native restrictions are retained")
+-- The shed may check a world pallet before the tool box's first update.
+do
+    dofile("scripts/items/ADS_VehicleToolBox.lua")
+    local box = ADS_VehicleToolBox
+    local previousServer = g_server
+    g_server = {}
+    local harvester, replacement = {}, {}
+    local cables = item("objects/jumperCables/jumperCablesItem.xml")
+    local loose = item(cables.configFileName)
+    cables.uniqueId, loose.uniqueId = 42, 43
+    local key = "vehicle.toolBox.item(0)"
+    local file = xml({[key .. "#slot"] = 1, [key .. "#uniqueId"] = "42"})
+    file.hasProperty = function(_, path) return path == key end
+    box.loadState(harvester, file, "vehicle")
+    equal(C.canStoreObject({}, cables), false, "shed cannot take an unresolved tool")
+    equal(C.canStoreObject({}, loose), true, "identical loose tool is still eligible")
+    box.loadState(replacement, file, "vehicle")
+    box.onVehicleDelete(harvester)
+    equal(C.canStoreObject({}, cables), false, "replacement still owns the claim")
+    box.onVehicleDelete(replacement)
+    equal(C.canStoreObject({}, cables), true, "last owner removed")
+    box.loadState(harvester, file, "vehicle")
+    box.reset()
+    equal(C.canStoreObject({}, cables), true, "no claim survives a mission reset")
+    file:delete()
+    g_server = previousServer
+end
 local foreign = item("otherMod/objects/battery.xml", battery)
 equal(put(foreign).adsItemState, nil, "foreign vehicles have no ADS snapshot")
 

@@ -373,6 +373,7 @@ ADS_Config = {
     SERVICE_POINTS = realConfig.SERVICE_POINTS,
     normalizeExhaustSmokeSetting = realConfig.normalizeExhaustSmokeSetting,
     normalizeSimulationUpdateDelay = realConfig.normalizeSimulationUpdateDelay,
+    normalizeStorageDischargeFactor = realConfig.normalizeStorageDischargeFactor,
     getDefaultSettingValue = realConfig.getDefaultSettingValue,
     MAINTENANCE = {
         CONSUMABLES_WEAR_MULTIPLIER = 7,
@@ -421,7 +422,8 @@ ADS_Config = {
     ELECTRICAL = {
         BATTERY_USABLE_CAPACITY_FACTOR = 0.2,
         ALT_MAX_OUTPUT = 110,
-        IDLE_CURRENT_A = 0.7
+        IDLE_CURRENT_A = 0.3,
+        STORAGE_DISCHARGE_FACTOR = 1.5
     },
     CONSUMABLES = {
         CLOGGING_SPEED = 1.4,
@@ -551,6 +553,7 @@ settingsDefaults:writeStream(1, serverConnection)
 assertEqual(#stream, 52, "settings field count")
 assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
 assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
+assertDeepEqual(stream[30], {"float32", 1.5}, "storage discharge reuses the old standby-current slot")
 assertDeepEqual(stream[45], {"bool", true}, "Contractor setting reads config")
 assertDeepEqual(stream[49], {"float32", ADS_Config.MAIN.UPDATE_DELAY}, "active update delay is appended")
 assertDeepEqual(stream[50], {"float32", ADS_Config.MAIN.INACTIVE_UPDATE_DELAY}, "inactive update delay is appended")
@@ -562,6 +565,11 @@ settingsDefaults:writeStream(1, serverConnection)
 assertDeepEqual(stream[52], {"bool", false}, "explicitly disabled misses survive serialization")
 
 ADS_SettingsPage:generateAllSteps()
+assertDeepEqual(ADS_SettingsPage.steps.storageDischarge.values, {0, 0.5, 1, 1.5, 2}, "storage discharge options")
+assertDeepEqual(ADS_SettingsPage.steps.storageDischarge.texts, {"0%", "50%", "100%", "150%", "200%"},
+    "storage discharge labels")
+ADS_SettingsPage:onStorageDischargeChanged(1)
+assertEqual(ADS_SettingsPage.pendingConfig.storageDischargeFactor, 0, "disabling storage discharge is pending")
 ADS_SettingsPage:onThermalSensitivityChanged(4)
 local pendingThermalConfig = ADS_SettingsPage.pendingConfig
 assertEqual(pendingThermalConfig.engineMaxHeat, 1.1, "thermal sensitivity sets engine heat ceiling")
@@ -577,8 +585,10 @@ assertEqual(#vehicle.spec_AdvancedDamageSystem.maintenanceLog, 0, "unauthorized 
 local oldWearMultiplier = ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER
 local unauthorizedSettings = ADS_SettingsSyncEvent.new()
 unauthorizedSettings.consumablesWearMultiplier = 999
+unauthorizedSettings.storageDischargeFactor = 0
 unauthorizedSettings:run(unauthorizedConnection)
 assertEqual(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, oldWearMultiplier, "unauthorized settings rejected")
+assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 1.5, "unauthorized storage discharge setting rejected")
 
 ADS_ConsoleCommandEvent.new("setCondition", "0.1", nil, vehicle):run(unauthorizedConnection)
 assertEqual(commandCalls, 0, "unauthorized console command rejected")
@@ -615,10 +625,18 @@ ADS_Config.saveToXMLFile = function() saveCalls = saveCalls + 1 end
 local settingsRequest = ADS_SettingsSyncEvent.new()
 settingsRequest.consumablesWearMultiplier = 9
 settingsRequest.batteryUsableCapacityFactor = 0.25
+settingsRequest.storageDischargeFactor = 0
+local settledFactors = {}
+ADS_Electrical.flushStorageDischarge = function()
+    table.insert(settledFactors, ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR)
+end
 broadcastCalls = {}
 settingsRequest:run(ownerConnection)
 assertEqual(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, 9, "authorized settings applied")
 assertEqual(ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR, 0.25, "battery setting applied")
+assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 0, "authorized admin can disable storage discharge")
+assertDeepEqual(settledFactors, {1.5}, "the server settles storage at the prior factor")
+assertEqual(ADS_Config.ELECTRICAL.IDLE_CURRENT_A, 0.3, "settings leave ignition-on draw unchanged")
 assertEqual(settingsSideEffectCalls > 0, true, "settings side effects applied")
 assertEqual(batteryRescaleCalls, 1, "battery state rescaled")
 assertEqual(batteryDirtyCalls, 1, "battery state marked dirty")
@@ -626,6 +644,14 @@ assertEqual(saveCalls, 1, "authorized settings saved")
 assertEqual(#broadcastCalls, 1, "authorized settings rebroadcast")
 assertEqual(broadcastCalls[1].ignoreConnection, ownerConnection, "settings rebroadcast excludes sender")
 assertEqual(workshopUpdateCalls > 0, true, "workshop availability refreshed")
+
+for _, unsupportedFactor in ipairs({0.3, -1, 2.5, math.huge, 0 / 0}) do
+    local unsupportedRequest = ADS_SettingsSyncEvent.new()
+    unsupportedRequest.storageDischargeFactor = unsupportedFactor
+    unsupportedRequest:run(ownerConnection)
+    assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 0, "unsupported storage discharge settings are ignored")
+end
+assertEqual(#settledFactors, 1, "ignored settings do not settle storage again")
 
 AdvancedDamageSystem.ConsoleCommands.setCondition = function(self)
     assertEqual(self._overrideVehicle, vehicle, "console override vehicle during command")

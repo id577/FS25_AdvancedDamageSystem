@@ -3,7 +3,7 @@
 -- ==========================================================
 -- Native hands move the lowered jack. The server anchors the chassis
 -- while the lifting assembly moves through the authored animation.
--- Paint slots are authored per model, with a fallback for the AJ-10 HC.
+-- Both jacks share paint slot names but use different meshes and material indices.
 -- Every client hears a pump stroke and the pressure release when a motion starts.
 
 ADS_TractorJack = ADS_TractorJack or {}
@@ -183,7 +183,17 @@ function M:onLoad(savegame)
     spec.anchored, spec.lowering, spec.stroke = false, false, 0
     spec.lowerStart = 0
 
-    -- The original AJ-10 HC mesh needs its paint slots named at load time.
+    -- FS-30: powder-coated frame and painted extension sleeve.
+    local frame = getMappedNode(self, "frameMesh")
+    local ram = getMappedNode(self, "ramMesh")
+    if frame ~= nil and frame ~= 0 then
+        setMaterialSlotName(frame, 7, "adsJackFrame")
+    end
+    if ram ~= nil and ram ~= 0 then
+        setMaterialSlotName(ram, 5, "adsJackLiftArm")
+    end
+
+    -- AJ-10 HC
     local chassis = getMappedNode(self, "chassisMesh")
     local arm = getMappedNode(self, "liftArmMesh")
     local handle = getMappedNode(self, "pumpHandleMesh")

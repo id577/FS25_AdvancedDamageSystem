@@ -30,13 +30,14 @@ ADS_Consumables = {
         stock = stock - taken
         return taken > 0, taken
     end}
+local approach = {2, 1, 0}
 ADS_ServicePoints = {
     DRAIN_KEYS = {"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"},
-    getDrainInteractionOffset = function() return offset, offset end,
+    getDrainInteractionOffset = function() return offset, approach end,
     getDrainOutletOffset = function() return offset end,
     getDrainPosition = function() return 0, 1, 0 end,
     getOffsetPosition = function(_, point) return unpack(point) end,
-    isDrainWithinReach = function() return true end,
+    isDrainWithinReach = function(_, point) assert(point == approach) return true end,
     canAccess = function() return allowed end,
     getDrainVehicleBlockKey = function() return running and "engineRunning" or nil end,
     getDrainBlockKey = function() return "ratchetRequired" end}

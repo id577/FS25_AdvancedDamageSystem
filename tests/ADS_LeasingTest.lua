@@ -269,6 +269,11 @@ assert(M.getReturnBreakdown(priorOwner).raw.preventiveRepairs > 0, "only this le
 local leaseRepair = ADS_Maintenance.quoteProcedure(priorOwner, {type = types.REPAIR_COMPONENT,
     targetId = "cylinderPistonCranktrain"}, AdvancedDamageSystem.WORKSHOP.DEALER)
 equal(leaseRepair.allowed, true, "player can complete the required preventive repair before returning")
+priorOwner.faults.FAIL = {componentId = "cylinderPistonCranktrain", breakdownProgress = 0.55, isVisible = false}
+equal(M.getReturnBreakdown(priorOwner).raw.preventiveRepairs, 0, "a failure supersedes the preventive charge")
+equal(ADS_Maintenance.quoteProcedure(priorOwner, leaseRepair.procedure, AdvancedDamageSystem.WORKSHOP.DEALER).allowed,
+    false, "an old preventive quote cannot authorize a hidden failure")
+priorOwner.faults.FAIL = nil
 local leasePayload = ADS_WorkshopState.serializeData(M.getServiceRecord(priorOwner))
 local serverPreventive = M.getReturnBreakdown(priorOwner).raw.preventiveRepairs
 g_currentMission.server, priorOwner.isServer = false, false

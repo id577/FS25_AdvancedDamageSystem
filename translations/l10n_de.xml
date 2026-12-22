@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Abholung im Shop"/>
         <text name="ads_parts_delivery_vehicle" text="Zum Fahrzeug: %s"/>
         <text name="ads_parts_delivery_workshop" text="Werkstatt: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Abholung im Shop (verpackt)"/>
+        <text name="ads_parts_packaging" text="Verpackung"/>
         <text name="ads_parts_delivery_workshop_default" text="Werkstatt"/>
-        <text name="ads_parts_delivery_limit" text="Eine Lieferung umfasst höchstens %d Teile: entferne welche oder wähle Abholung."/>
+        <text name="ads_parts_delivery_limit" text="Maximal %d lose Teile. Wähle die Verpackung, um diese Grenze aufzuheben."/>
         <text name="ads_parts_delivery_fee" text="Lieferung"/>
         <text name="ads_parts_section_options" text="Optionen"/>
         <text name="ads_parts_delivery_hint_store" text="Die Teile warten am Lieferpunkt des Shops."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Ein Kurier bringt die Teile zum Fahrzeug, höchstens %d Teile."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Ein Kurier bringt die Teile in die Werkstatt, höchstens %d Teile."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Maximal %d lose Teile. Wähle die Verpackung, um diese Grenze aufzuheben."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Maximal %d lose Teile. Wähle die Verpackung, um diese Grenze aufzuheben."/>
         <text name="ads_parts_delivered_vehicle" text="%d Teile wurden zum Fahrzeug geliefert."/>
         <text name="ads_parts_delivered_workshop" text="%d Teile wurden in die Werkstatt „%s“ geliefert."/>
         <text name="ads_parts_delivered_packaged" text="%d Teile warten verpackt in einer Teilepalette am Lieferpunkt des Shops."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d Teile warten am Lieferpunkt des Shops: %d verpackt in Teilepaletten, %d unverpackt. Die Verpackungsgebühr von %s für die nicht bereitgestellten Paletten wurde erstattet."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d von %d Teilen konnten nicht geliefert werden, %s wurden erstattet."/>
         <text name="ads_parts_error_deliveryInvalid" text="Dieser Lieferort ist nicht verfügbar."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="Eine Lieferung umfasst höchstens %d Teile."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Maximal %d lose Teile. Wähle die Verpackung, um diese Grenze aufzuheben."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Am Lieferort ist kein Platz frei. Schaffe Platz oder wähle Abholung im Shop."/>
         <text name="ads_parts_error_storeNoSpace" text="Am Auslieferungsbereich des Shops ist kein Platz frei. Schaffe Platz, verkleinere die Bestellung oder wähle Lieferung."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="Am Auslieferungsbereich des Shops ist kein Platz für die Teilepaletten frei. Schaffe Platz oder wähle eine andere Lieferoption."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dieselmotor vorwärmen"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Vorglühen"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Ansaugluft vorwärmen"/>
+        <text name="ads_preheat_not_equipped" text="Dieses Fahrzeug hat keine Vorglühanlage."/>
         <text name="ads_glow_plug_temperature" text="Vorwärmen ist nur bei einer Motortemperatur unter %d °C nötig."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="BEREIT"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Wartungsprotokoll"/>
         <text name="ads_ingame_menu_row_exclude" text="Aus ADS ausschließen"/>
         <text name="ads_ingame_menu_row_include" text="In ADS aufnehmen"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="%s aus ADS ausschließen? ADS simuliert Verschleiß und Zustand dann nicht mehr. Unter Andere Fahrzeuge kann es wieder aufgenommen werden."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="%s aus ADS ausschließen? ADS simuliert Verschleiß und Zustand dann nicht mehr. Angeschlossene Starthilfekabel und Ladegeräte werden getrennt. Unter Andere Fahrzeuge kann es wieder aufgenommen werden."/>
         <text name="ads_ingame_menu_empty_active" text="Keine ADS-Fahrzeuge vorhanden"/>
         <text name="ads_ingame_menu_empty_service" text="Keine Fahrzeuge im Service"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Schmiere die Antriebskette des Dosierers mit der Fettpresse. Hohe Arbeitsgeschwindigkeit und Regen erhöhen den Fettverbrauch.&#10;Für diese Kette wird [g=PREMIUM]Lagerfett[/g] empfohlen. Bei laufendem Antrieb wird [g=LIZARD]Universalfett[/g] schneller verbraucht, [g=ORIGINAL]Hochlastfett[/g] am schnellsten."/>
         <text name="ads_lubricationDryingSpeed_label" text="Schmierfettverbrauch"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt den Schmierfettverbrauch an allen vier Stellen bei laufendem Motor. Bei 200 % hält das Fett halb so lange, bei 50 % doppelt so lange. Bei abgestelltem Motor richtet sich der Fettverlust nach dem Spielkalender."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Passt den Schmierfettverbrauch bei laufendem Motor an. Bei 200 % hält das Fett halb so lange, bei 50 % doppelt so lange. Bei ausgeschaltetem Motor altert das Fett nach dem Spielkalender."/>
         <text name="ads_fieldInspectionDuration_label" text="Zeit pro Prüfpunkt"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Zeit für einen Prüfpunkt bei der Inspektion vor Schichtbeginn. Die Dauer der automatischen Inspektion hängt von der Anzahl der noch zu prüfenden Punkte ab."/>
         <text name="ads_fieldInspectionDuration_instant" text="Sofort"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Passt die maximal nutzbare Batteriekapazität an. Werte nahe 150 Ah sind realistischer, allerdings treten bei diesem Niveau Entladeprobleme der Batterie kaum noch auf."/>
         <text name="ads_alternatorMaxOutput_label" text="Max. Lichtmaschinenstrom"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Legt den maximalen Ausgangsstrom der Lichtmaschine fest. Hoehere Werte erlauben es der Lichtmaschine, die Batterie schneller nachzuladen."/>
-        <text name="ads_idleCurrent_label" text="Ruhestrom"/>
-        <text name="ads_idleCurrent_tooltip" text="Legt den Entladestrom der Batterie bei abgestelltem Motor fest. Bei 0,5 A wuerde eine 15-Ah-Batterie zum Beispiel etwa 30 Echtzeitstunden bis zur vollstaendigen Entladung benoetigen, bevor Temperatureffekte beruecksichtigt werden."/>
+        <text name="ads_storageDischarge_label" text="Batterieentladung bei Standzeit"/>
+        <text name="ads_storageDischarge_tooltip" text="Bei stehendem Motor und bei Lagerung hängt die Selbstentladung von der Lufttemperatur ab. Bei ausgeschalteter Zündung bestimmt die Ausstattung den Ruhestrom. Bei 0 % verbrauchen nur eingeschaltete Geräte Strom."/>
         <text name="ads_thermalSensitivity_tooltip" text="Passt das Verhalten des thermischen Modells an. Höhere Einstellungen machen Motor und Getriebe empfindlicher gegenüber Last, Umgebungstemperatur und Kühlerverschmutzung und erzeugen unter gleichen Bedingungen mehr Wärme."/>
         <text name="ads_temperatureChangeSpeed_label" text="Geschwindigkeit Des Thermomodells"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Bestimmt, wie schnell sich Motor- und Getriebetemperaturen ändern. Niedrigere Werte verlangsamen Erwärmung und Abkühlung, höhere Werte beschleunigen beides. Standard ist 1.4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Hydraulikfilter"/>
         <text name="ads_ws_consumable_air_filter" text="Luftfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Kraftstofffilter"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Arbeitsantrieb"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Schmierung des Arbeitsantriebs"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Erntegutverarbeitung"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Schmierung der Erntegutverarbeitung"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Entlademechanismus"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Schmierung des Entlademechanismus"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Arbeitsantrieb"/>
+        <text name="ads_grease_activity_harvestDrive" text="Abschmieren — Arbeitsantrieb"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="Schmierfett schützt die Wellenlager und die Lagerstellen des Antriebs. Solange der Antrieb eingeschaltet ist, verbraucht er auch beim Wenden am Vorgewende Schmierfett. Unter Last steigt der Verbrauch. Verwende [g=PREMIUM]Lagerfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Dresch- und Abscheideeinheit"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Abschmieren — Dresch- und Abscheideeinheit"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="Schmierfett schützt die Lager der Dreschtrommel oder des Rotors und die Abscheidemechanismen. Bei höherem Erntegutdurchsatz muss häufiger abgeschmiert werden. Verwende [g=PREMIUM]Lagerfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Entladeschnecke"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Abschmieren — Entladeschnecke"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="Schmierfett schützt die Schneckenlager und das Schwenkgelenk des Rohrs. Die Schnecke verbraucht beim Drehen Schmierfett, besonders unter Last. Auch das Ein- und Ausklappen des Rohrs verbraucht Schmierfett. Verwende [g=LIZARD]Universalfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Häckseleinheit"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Abschmieren — Häckseleinheit"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="Schmierfett schützt die Lager der Häckseltrommel und der Einzugswalzen. Die Häckseltrommel verbraucht auch im Leerlauf Schmierfett. Der Erntegutstrom erhöht den Verbrauch. Verwende [g=PREMIUM]Lagerfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Erntegut-Auswurfeinheit"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Abschmieren — Erntegut-Auswurfeinheit"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="Schmierfett schützt die Lager des Auswurfbeschleunigers und die Gelenke des Auswurfkrümmers. Der Beschleuniger läuft auch ohne Anhänger mit dem Hauptantrieb. Beim Schwenken des Auswurfkrümmers wird ebenfalls Schmierfett verbraucht. Verwende [g=PREMIUM]Lagerfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Entladeförderer"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Abschmieren — Entladeförderer"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="Schmierfett schützt die Lager des Förderers. Ein Bunkerförderer verbraucht vor allem beim Entladen Schmierfett. Ein Förderer, der direkt in einen Anhänger fördert, verbraucht während der gesamten Ernte Schmierfett. Verwende [g=LIZARD]Universalfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Hackfrucht-Reinigungseinheit"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Abschmieren — Hackfrucht-Reinigungseinheit"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="Schmierfett schützt die Lager der Reinigungsmechanismen. Prüfe sie bei hohem Erntegutdurchsatz oder auf nassem Boden häufiger. Verwende [g=LIZARD]Universalfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Gemüse-Ernte- und Reinigungseinheit"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Abschmieren — Gemüse-Ernte- und Reinigungseinheit"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="Schmierfett schützt die beweglichen Teile der Ernte- und Reinigungsmechanismen. Hoher Erntegutdurchsatz und feuchtes Wetter erhöhen den Verbrauch. Verwende [g=LIZARD]Universalfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Zuckerrohr-Schneid- und Häckseleinheit"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Abschmieren — Zuckerrohr-Schneid- und Häckseleinheit"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="Schmierfett schützt die Lager des Schneidwerks und des Häckslers. Die kontinuierliche Zufuhr von Zuckerrohr und feuchtes Erntegut erhöhen den Verbrauch. Verwende [g=PREMIUM]Lagerfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Schütteleinheit"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Abschmieren — Schütteleinheit"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="Schmierfett schützt die Gelenke der Schütteleinheit. Sie bewegen sich bei jedem Hub, auch zwischen den Pflanzen. Regen wäscht das Fett aus ungeschützten Gelenken schneller aus. Verwende [g=ORIGINAL]Hochdruckfett (MoS2)[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Baumwollpflückeinheit"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Abschmieren — Baumwollpflückeinheit"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="Schmierfett schützt die Lager und Antriebe der Pflückeinheiten. Die Mechanismen verbrauchen beim Drehen Schmierfett. Wenn Baumwolle in die Maschine gelangt, steigt der Verbrauch. Verwende [g=PREMIUM]Lagerfett[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Kippmechanismus des Erntebehälters"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Abschmieren — Kippmechanismus des Erntebehälters"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="Schmierfett schützt die Kippgelenke des Erntebehälters beim Anheben und Absenken. Je schwerer die Ladung, desto mehr Fett wird beim Anheben verbraucht. Verwende [g=ORIGINAL]Hochdruckfett (MoS2)[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Modulbildungs- und Entladeeinheit"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Abschmieren — Modulbildungs- und Entladeeinheit"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="Schmierfett schützt die Gelenke des Modulbildungs- und Entladesystems. Beim Verdichten der Baumwolle und beim Auswerfen eines fertigen Moduls steigt der Verbrauch. Verwende [g=ORIGINAL]Hochdruckfett (MoS2)[/g].&#10;Bei einem Schmierfettstand unter 50 % verschleißt dieses Bauteil schneller."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Schmierung der Arbeitsvorrichtung"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Schmierung von Achse und Lenkung"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Schmierung des Frontladers"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Schmierung von Zapfen und Zapfwellenkardan"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Schmierung des Heckdreipunkts"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Schmierung der Zapfwellen-Gelenkwelle"/>
         <text name="ads_ws_consumable_battery" text="Batterie"/>
         <text name="ads_ws_work_status_active" text="Arbeit läuft..."/>
         <text name="ads_ws_work_status_current_operation" text="Aktueller Vorgang: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="hauptsächlich bei laufender Zapfwelle. Bei ausgeschalteter Zapfwelle und laufendem Motor setzt sich der Verschleiß langsamer fort."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Beim Parken im Freien tritt auch bei abgestelltem Motor geringer Verschleiß auf; Lagerung unter einem Dach schützt davor."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Beim Parken mit abgestelltem Motor tritt kein Verschleiß auf, auch nicht im Freien."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="hohe Zapfwellenlast, Einschalten bei hoher Drehzahl, große Gelenkwellenwinkel, starke Vibrationen, mangelnde Schmierung an Hubwerk und Gelenkwelle sowie schlechtes oder zu wenig Getriebeöl beschleunigen den Ressourcenverlust und den Stressaufbau."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="hohe Zapfwellenlast, Einschalten bei hoher Drehzahl, große Gelenkwellenwinkel, starke Vibrationen, mangelnde Schmierung an der Gelenkwelle sowie schlechtes oder zu wenig Getriebeöl beschleunigen den Ressourcenverlust und den Stressaufbau."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="bei starkem Verschleiß verschlechtert sich die Drehmomentübertragung zum Gerät."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="die Zapfwelle schaltet sich häufiger ab und die Gerätearbeit wird unzuverlässig. Ein Totalausfall stoppt den Zapfwellenantrieb; das angeschlossene Gerät kann nicht mehr über die Zapfwelle betrieben werden."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="Verbindungen an Hubwerk und Gelenkwelle rechtzeitig schmieren, große Winkel bei laufender Zapfwelle und Einschalten bei hoher Drehzahl vermeiden. Eine Untersuchung kann beschädigte Verzahnungen oder Schutzrohre zeigen. Eine defekte Welle kann repariert oder ersetzt werden."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="Verbindungen an der Gelenkwelle rechtzeitig schmieren, große Winkel bei laufender Zapfwelle und Einschalten bei hoher Drehzahl vermeiden. Eine Untersuchung kann beschädigte Verzahnungen oder Schutzrohre zeigen. Eine defekte Welle kann repariert oder ersetzt werden."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Verlangsamen und stoppen das Fahrzeug, indem sie Bewegungsenergie in Wärme umwandeln."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="Bei den aktuellen Einstellungen etwa [b]%s Stunden aktiven Betriebs[/b] für ein neues Originalteil unter Grundbedingungen. Die tatsächliche Lebensdauer hängt von Fahrzeugzuverlässigkeit, Teileklasse und Einsatzbedingungen ab."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="hauptsächlich beim Bremsen. Beim Fahren ohne Bremsen und im Stand mit laufendem Motor setzt sich der Verschleiß [b]deutlich langsamer[/b] fort."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Arbeitsgerät"/>
         <text name="ads_inspection_lubrication_chassis" text="Achse und Lenkung"/>
         <text name="ads_inspection_lubrication_loader" text="Frontlader"/>
-        <text name="ads_inspection_lubrication_hitch" text="Zapfen"/>
+        <text name="ads_inspection_lubrication_hitch" text="Heckdreipunkt"/>
+        <text name="ads_inspection_lubrication_pto" text="Zapfwellen-Gelenkwelle"/>
         <text name="ads_inspection_status_clean" text="Sauber"/>
         <text name="ads_inspection_tip_title_info" text="Verwendungszweck"/>
         <text name="ads_inspection_tip_title_states" text="Flüssigkeitszustand"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Schützt Lager, Ketten und bewegliche Teile des Arbeitsaggregats. Wird im Betrieb verbraucht; hohe Last und Nässe erhöhen den Verbrauch.&#10;[g=PREMIUM]Lagerfett[/g] wird für schnell bewegte Mechanismen empfohlen. [g=LIZARD]Universalfett[/g] erfordert häufigere Wartung; [g=ORIGINAL]Hochlastfett[/g] wird hier noch schneller verbraucht."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Schützt Achsschenkel und bewegliche Verbindungen von Vorderachse und Lenkung. Feldarbeit erhöht den Verbrauch, Nässe wäscht Fett aus.&#10;Empfohlen wird [g=ORIGINAL]MoS2-Hochlastfett[/g] für belastete, wassergefährdete Gelenke. [g=LIZARD]Universalfett[/g] wird im Feld schneller verbraucht; [g=PREMIUM]Lagerfett[/g] passt weniger zu diesen Lasten und erfordert noch häufigeres Nachschmieren."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Schützt Bolzen und Buchsen von Ausleger und Arbeitsgerät. Bewegungen, schwere Lasten und Regen erhöhen den Verbrauch.&#10;Empfohlen wird [g=ORIGINAL]MoS2-Hochlastfett[/g] für belastete Gelenke. [g=LIZARD]Universalfett[/g] erfordert häufigeres Nachschmieren; [g=PREMIUM]Lagerfett[/g] wird unter Last schneller verbraucht und passt weniger zu diesen Gelenken."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Schützt bewegliche Verbindungen von Hubwerk und Gelenkwelle. Heben, Last und Wellendrehung erhöhen den Verbrauch. Regen beschleunigt das Auswaschen.&#10;Empfohlen wird [g=LIZARD]Universalfett[/g] als ausgewogene Wahl für Hubwerk und Welle. [g=ORIGINAL]Hochlastfett[/g] hält im belasteten Hubwerk länger, wird bei Wellendrehung aber schneller verbraucht. [g=PREMIUM]Lagerfett[/g] passt zur Welle, wird in belasteten Hubwerksgelenken aber schneller verbraucht."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Beim Heben, Transportieren und Arbeiten mit einem Heckanbaugerät steigt der Fettverbrauch. Regen beschleunigt das Auswaschen. Fettmangel beschleunigt den Verschleiß des Heckdreipunkts.&#10;[g=ORIGINAL]Hochlastfett[/g] hält hier am längsten. [g=LIZARD]Universalfett[/g] eignet sich ebenfalls. [g=PREMIUM]Lagerfett[/g] wird schneller verbraucht."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Die Schmierstelle am Traktorheck versorgt Front- und Heckzapfwelle. Fett wird verbraucht, wenn die angekuppelte Gelenkwelle vorn oder hinten dreht, bei Last und großen Winkeln schneller. Fettmangel beschleunigt den Verschleiß der Gelenkwelle.&#10;[g=PREMIUM]Lagerfett[/g] hält hier am längsten. [g=LIZARD]Universalfett[/g] eignet sich ebenfalls. [g=ORIGINAL]Hochlastfett[/g] wird schneller verbraucht."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Äußere Bauteilprüfung"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Radschlupf"/>
         <text name="ads_tutorial_wheel_slip_message" text="Ihre Räder scheinen stark durchzudrehen. Vielleicht stecken Sie gerade sogar fest und haben wenig Lust auf Hinweise, aber behalten Sie das im Kopf: Radschlupf gehört zu den zerstörerischsten Belastungen für das Getriebe und bringt Ihren nächsten Werkstattbesuch deutlich näher."/>
         <text name="ads_tutorial_battery_low_title" text="Schwache Batterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Die Spannung am Anlasser reicht möglicherweise nicht aus, um den Motor zu starten. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus.&#10;&#10;Trennen Sie bei längerer Standzeit die Batterieklemmen im Radial-Untermenü „Fahrzeug-Setup“, damit sich die Batterie nicht entlädt. Schließen Sie sie vor dem Start wieder an."/>
+        <text name="ads_tutorial_battery_low_message" text="Die Spannung am Anlasser reicht möglicherweise nicht aus, um den Motor zu starten. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus.&#10;&#10;Trennen Sie bei längerer Standzeit die Batterieklemmen im Radial-Untermenü „Fahrzeug-Setup“, damit das Fahrzeug keinen Strom mehr aus der Batterie zieht. Die Batterie entlädt sich weiterhin langsam selbst. Schließen Sie die Klemmen vor dem Start wieder an."/>
         <text name="ads_tutorial_throttle_control_title" text="Gasbegrenzung"/>
         <text name="ads_tutorial_throttle_control_message" text="Begrenze den Gaspedalweg, um den Motor beim Beschleunigen zu entlasten.&#10;&#10;Halte standardmäßig die linke Alt-Taste gedrückt und drehe das Mausrad, um den Grenzwert im Stand oder während der Fahrt einzustellen.&#10;&#10;Die Begrenzung gilt für Gaspedal und Tempomat. Sie wird pro Fahrzeug gespeichert und neben der Motorlast angezeigt.&#10;&#10;Bei 0 % ist das Gas gesperrt. Mit 100 % hebst du die Begrenzung auf.&#10;&#10;Halte bei manueller Fahrt beim Gasgeben Strg gedrückt, um vorübergehend Vollgas zu geben."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Wenden mit abgesenktem Gerät"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Frontschutzbügel"/>
+        <text name="ads_daily_guard_paint" text="Farbe des Frontschutzbügels"/>
+        <text name="ads_daily_guard_lights" text="Beleuchtung am Frontbügel"/>
+        <text name="ads_daily_guard_lights_none" text="Ohne Zusatzlicht"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Dachbeleuchtung"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Sonnenblende"/>
+        <text name="ads_daily_visor_none" text="Ohne Sonnenblende"/>
+        <text name="ads_daily_visor_smoked" text="Getöntes Acrylglas"/>
+        <text name="ads_daily_grille" text="Kühlergrill"/>
+        <text name="ads_daily_emblem" text="IVECO-Emblem"/>
+        <text name="ads_daily_finish_chrome" text="Chrom"/>
+        <text name="ads_daily_finish_black" text="Schwarz"/>
+        <text name="ads_daily_guard_none" text="Ohne Frontschutz"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="All-Terrain (A/T)"/>
+        <text name="ads_daily_tire_road" text="Straßenreifen (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Geländereifen für Schlamm (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Rahmengelenke abschmieren"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Arbeitslager abschmieren"/>
         <text name="ads_hint_lubricate_front_axle" text="Achse und Lenkung abschmieren"/>
-        <text name="ads_hint_lubricate_hitch" text="Dreipunkt und Gelenkwelle abschmieren"/>
+        <text name="ads_hint_lubricate_hitch" text="Heckdreipunkt abschmieren"/>
+        <text name="ads_hint_lubricate_pto" text="Zapfwellen-Gelenkwelle abschmieren"/>
         <text name="ads_hint_lubricate_loader" text="Ausleger abschmieren"/>
         <text name="ads_hint_lubricate_work_unit" text="Arbeitsaggregat abschmieren"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Ausleger und Arbeitsaggregat abschmieren"/>
         <text name="ads_grease_activity_implement_joints" text="Rahmengelenke werden abgeschmiert"/>
         <text name="ads_grease_activity_implement_bearings" text="Arbeitslager werden abgeschmiert"/>
         <text name="ads_grease_activity_front_axle" text="Abschmieren: Achse und Lenkung"/>
-        <text name="ads_grease_activity_hitch" text="Abschmieren: Dreipunkt und Gelenkwelle"/>
+        <text name="ads_grease_activity_hitch" text="Heckdreipunkt wird abgeschmiert"/>
+        <text name="ads_grease_activity_pto" text="Zapfwellen-Gelenkwelle wird abgeschmiert"/>
         <text name="ads_grease_activity_loader" text="Abschmieren: Ausleger"/>
         <text name="ads_grease_activity_work_unit" text="Abschmieren: Arbeitsaggregat"/>
         <text name="ads_grease_activity_loader_work_unit" text="Abschmieren: Ausleger und Arbeitsaggregat"/>
         <text name="ads_lubrication_point_implement_joints" text="Rahmengelenke"/>
         <text name="ads_lubrication_point_implement_bearings" text="Arbeitslager"/>
         <text name="ads_lubrication_point_front_axle" text="Achse und Lenkung"/>
-        <text name="ads_lubrication_point_hitch" text="Dreipunkt und Gelenkwelle"/>
+        <text name="ads_lubrication_point_hitch" text="Heckdreipunkt"/>
+        <text name="ads_lubrication_point_pto" text="Zapfwellen-Gelenkwelle"/>
         <text name="ads_lubrication_point_loader" text="Ausleger"/>
         <text name="ads_lubrication_point_work_unit" text="Arbeitsaggregat"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Ausleger und Arbeitsaggregat"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Dieses Upgrade ist nicht mehr geplant."/>
         <text name="ads_ws_hold_own_bay" text="Wartet auf einen freien Arbeitsplatz"/>
         <text name="ads_ws_hold_part_storage" text="Wartet auf ein Teil: nicht im Werkstattlager"/>
+        <text name="ads_ws_stock_waiting" text="Wartet auf %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Benötigt: %s · Verfügbar: %s · Fehlt: %s"/>
         <text name="ads_ws_hold_stock_storage" text="Wartet auf Material: zu wenig im Werkstattlager"/>
         <text name="ads_ws_hold_part_lost" text="Wartet auf ein Teil: die Kiste ist verloren"/>
         <text name="ads_ws_badge_own_garage" text="Garage: kein Personal"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Dreipunktaufhängung"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Eigene Arbeitsausrüstung (Ausleger)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Batteriegröße"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Bedienterminal in der Kabine"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Bordkompressor"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Motorölmenge"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Getriebeölmenge"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Die Antriebskette des Schneidwerks verbraucht Schmierfett, solange sie läuft, auch ohne Erntegut. Regen erhöht den Verbrauch.&#10;Verwende [g=PREMIUM]Lagerfett[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Die Einzugskette des Schneidwerks verbraucht im Leerlauf weniger Schmierfett. Mit dem Erntegutdurchsatz steigt der Verbrauch. Regen erhöht den Verbrauch.&#10;Verwende [g=PREMIUM]Lagerfett[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

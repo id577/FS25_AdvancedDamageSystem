@@ -311,6 +311,8 @@ local function resolveRecord(context, vehicle, id, offset, saved, source)
         -- Preserve the distinct anchor for validation when reopening the editor.
         resolved.node, resolved.saveAnchor = vehicle.rootNode, saved.anchor
     end
+    -- A saved position replaces the automatic approach for single-role points.
+    resolved.exteriorReach = nil
     if resolved.exteriorSide ~= nil then
         local x = resolved[1]
         if resolved.node ~= nil and resolved.node ~= vehicle.rootNode then

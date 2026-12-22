@@ -119,6 +119,35 @@ local engineJoints = AttacherJoints
 AttacherJoints = nil
 equal(ADS_VehicleProfile.detectHasThreePointHitch(vehicles["CLAAS ARION"]), false, "missing engine constants")
 AttacherJoints = engineJoints
+do
+    local tractor = makeVehicle("tractor", "tractorsM", {implement, trailer})
+    local spec = tractor.spec_AdvancedDamageSystem
+    local native = localToLocal
+    localToLocal = function(node) return 0, 0, node end
+    tractor.rootNode = 100
+    local lift = tractor.spec_attacherJoints.attacherJoints[1]
+    lift.jointTransform = 2
+    local front = {outputNode = 2, attacherJointIndices = {[1] = true}}
+    local rear = {outputNode = -2, attacherJointIndices = {[2] = true}}
+    tractor.spec_powerTakeOffs = {outputPowerTakeOffs = {front, rear}}
+    local caps = AdvancedDamageSystem.initializeVehicleCapabilities(tractor)
+    equal(caps.hitchLubricationEnabled, false, "front-only lift cannot add rear grease")
+    equal(caps.ptoLubricationEnabled, true, "drawbar PTO without rear linkage")
+    equal(spec.externalPtoOutputs[front] and spec.externalPtoOutputs[rear], true, "both genuine outputs qualify")
+    lift.jointTransform = -2
+    caps = AdvancedDamageSystem.initializeVehicleCapabilities(tractor)
+    ADS_Consumables.finalizeLoadedState(tractor)
+    equal(caps.hitchLubricationEnabled, true, "rear lift has its own grease")
+    equal(#ADS_Consumables.getLubricationKeysForSide(tractor, ADS_Consumables.LUBRICATION_SIDES.REAR), 2,
+        "both shaft outputs share one point alongside the lift")
+    tractor.spec_powerTakeOffs = {localPowerTakeOffs = {{}}, inputPowerTakeOffs = {{}},
+        outputPowerTakeOffs = {{skipToInputAttacherIndex = 1}}}
+    caps = AdvancedDamageSystem.initializeVehicleCapabilities(tractor)
+    equal(caps.ptoLubricationEnabled, false, "internal and pass-through drives do not create a service point")
+    equal(spec.externalPtoOutputs, nil, "configuration changes drop stale output identities")
+    localToLocal = native
+end
+
 local jcb = vehicles["JCB 541-70"]
 jcb.spec_AdvancedDamageSystem.adsVehicleCapabilities.hitchLubricationEnabled = true
 equal(ADS_Components.isApplicable(jcb, ADS_Components.APPLICABILITY.THREE_POINT_HITCH),

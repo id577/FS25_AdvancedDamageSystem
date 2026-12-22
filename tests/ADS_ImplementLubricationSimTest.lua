@@ -150,6 +150,8 @@ ADS_VehicleProfile = {
     getTransmissionType = function() return 1 end
 }
 
+ADS_VehicleProfile.getGreaseMassTons = ADS_VehicleProfile.getOwnMassTons
+
 g_terrainNode = 1
 local mockWetness = 0
 local mockTemperature = 15
@@ -698,7 +700,9 @@ do
     mockWeatherType = WeatherType.SUN
     g_currentMission.environment.dayTime = 0
     local payloadMass = 3.5
-    ADS_VehicleState = {getHitchLoadMass = function() return 1 + payloadMass end, isUnderRoof = function() return false end}
+    dofile("scripts/core/ADS_VehicleState.lua")
+    ADS_VehicleState.getHitchLoadMass = function() return 1 + payloadMass end
+    ADS_VehicleState.isUnderRoof = function() return false end
     local loader = makeLoader({uniqueId = "frontLoaderGrease"})
     AdvancedDamageSystemImplement.onLoadEnd(loader, nil)
     check(ADS_Main.vehicles[loader.uniqueId] == loader, "detached front loader joins the implement schedule")

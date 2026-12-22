@@ -1151,10 +1151,23 @@ do
             equal(motorizedEntries[definition.id], nil, "motorized excludes " .. definition.id)
         elseif definition.diagnosticComponent ~= nil then
             equal(motorizedEntries[definition.id], nil, "motorized excludes the missing component's " .. definition.id)
+        elseif definition.displayConsumableKey ~= nil then
+            equal(motorizedEntries[definition.id], nil, "no grease diagnostics without a fitting " .. definition.id)
         else
             check(motorizedEntries[definition.id] ~= nil, "motorized retains " .. definition.id)
         end
     end
+    points.harvestDriveLubrication, points.harvestProcessingLubrication = true, true
+    motorizedEntries = entriesById(ADS_Factors.getDisplayEntries(motorizedVehicle))
+    check(motorizedEntries.harvestDriveLubricationDeficit and motorizedEntries.harvestProcessingLubricationDeficit,
+        "harvester exposes installed grease groups")
+    equal(motorizedEntries.harvestUnloadingLubricationDeficit, nil, "no imaginary outlet")
+    equal(motorizedEntries.workUnitLubricationDeficit, nil, "no duplicate work-unit grease")
+    points.harvestDriveLubrication, points.harvestProcessingLubrication = nil, nil
+    points.workUnitLubrication = true
+    check(entriesById(ADS_Factors.getDisplayEntries(motorizedVehicle)).workUnitLubricationDeficit,
+        "legacy equipment retains the common grease diagnostic")
+    points.workUnitLubrication = nil
     motorizedVehicle.spec_AdvancedDamageSystem.components = {glowPlugSet = {installed = true}}
     motorizedEntries = entriesById(ADS_Factors.getDisplayEntries(motorizedVehicle))
     check(motorizedEntries.glowOverheat ~= nil, "motorized exposes heating events for fitted glow plugs")

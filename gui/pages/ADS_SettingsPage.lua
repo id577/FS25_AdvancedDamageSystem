@@ -210,7 +210,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_systemStressRate"},
     {"ads_batteryCapacity"},
     {"ads_alternatorMaxOutput"},
-    {"ads_idleCurrent"},
+    {"ads_storageDischarge"},
     {"ads_instantInspection"},
     {"ads_parkVehicle"},
     {"ads_maintenancePrice"},
@@ -833,12 +833,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_alternatorMaxOutput_label"),
         g_i18n:getText("ads_alternatorMaxOutput_tooltip")
     )
-    page.ads_idleCurrent = M:addMultiTextOption(
+    page.ads_storageDischarge = M:addMultiTextOption(
         page,
-        "onIdleCurrentChanged",
-        M.steps.idleCurrent.texts,
-        g_i18n:getText("ads_idleCurrent_label"),
-        g_i18n:getText("ads_idleCurrent_tooltip")
+        "onStorageDischargeChanged",
+        M.steps.storageDischarge.texts,
+        g_i18n:getText("ads_storageDischarge_label"),
+        g_i18n:getText("ads_storageDischarge_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -1046,7 +1046,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_systemStressRate, steps.systemStressRate.values, pending.systemStressGlobalMultiplier)
     setIndex(currentPage.ads_batteryCapacity, steps.batteryCapacity.values, pending.batteryUsableCapacityFactor)
     setIndex(currentPage.ads_alternatorMaxOutput, steps.alternatorMaxOutput.values, pending.alternatorMaxOutput)
-    setIndex(currentPage.ads_idleCurrent, steps.idleCurrent.values, pending.idleCurrentA)
+    setIndex(currentPage.ads_storageDischarge, steps.storageDischarge.values, pending.storageDischargeFactor)
     setIndex(currentPage.ads_consumablesWear, steps.consumablesWear.values, pending.consumablesWearMultiplier)
     setIndex(currentPage.ads_vehicleLifespan, steps.vehicleLifespan.values, pending.vehicleLifespan)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
@@ -1345,8 +1345,8 @@ function M:onAlternatorMaxOutputChanged(state)
     setPendingValue("alternatorMaxOutput", M.steps.alternatorMaxOutput.values[state])
 end
 
-function M:onIdleCurrentChanged(state)
-    setPendingValue("idleCurrentA", M.steps.idleCurrent.values[state])
+function M:onStorageDischargeChanged(state)
+    setPendingValue("storageDischargeFactor", M.steps.storageDischarge.values[state])
 end
 
 function M:onThermalSensitivityChanged(state)
@@ -1784,15 +1784,9 @@ function M:generateAllSteps()
         return string.format("%d A", v)
     end)
 
-    do
-        local data = { values = {0.0}, texts = {g_i18n:getText("ads_option_none")} }
-        for tenths = 1, 20 do
-            local value = tenths / 10
-            table.insert(data.values, value)
-            table.insert(data.texts, string.format("%.1f A", value))
-        end
-        self.steps.idleCurrent = data
-    end
+    self.steps.storageDischarge = createSteps(0, 5, 0.5, function(v)
+        return string.format("%.0f%%", v * 100)
+    end)
 
     self.steps.ownWorkshopSalary = createSteps(0, 31, 10, function(v)
         return v == 0 and g_i18n:getText("ads_ownWorkshopSalary_zero") or string.format("%.0f%%", v)

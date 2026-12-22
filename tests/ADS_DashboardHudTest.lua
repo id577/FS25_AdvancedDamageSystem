@@ -640,6 +640,18 @@ assert(hud.dashboardStartupProgress == nil and hud.hydraulicIndicators.hydraulic
     "running engine restores actual pressure and discards the test timer")
 g_time, motorState = 14000, 2; draw()
 assert(hud.dashboardStartupProgress == 0, "a repeated start restarts the sweep")
+g_time = 24000; draw()
+assert(hud.dashboardStartupProgress == nil and #texts > 0, "holding ignition finishes one lamp check")
+draw()
+assert(hud.dashboardStartupProgress == nil, "lamp check does not restart with the key held")
+spec.instrumentsOff = true; draw()
+assert(statusText == nil and #texts == 0 and not wasRendered(hud.dashboardHalo), "no lamps or digits with an unpowered key")
+motorState = 4; draw()
+assert(#texts == 0, "engine running alone does not power the cluster")
+spec.instrumentsOff = false; draw()
+assert(hud.dashboardStartupProgress == 0, "power recovery reboots a running cluster")
+g_time = 30000; draw()
+assert(hud.dashboardStartupProgress == nil and #texts > 0, "recovery test ends")
 motorState, g_time = 4, nil; draw()
 spec.engineTemperature = 20; draw()
 assert(hud.indicators.coolant.icon.color[3] == ADS_VehiclePerformance.COLORS.COOL[3],
@@ -694,14 +706,10 @@ do
         temperatureState = state; draw()
         checkIconColours(ADS_Hud.DASHBOARD_ARC.inactiveColor)
         checkSegments(ADS_VehiclePerformance.COLORS.WARNING, {})
-        for i = 5, 7 do
-            assert(texts[i].color[1] == 1 and texts[i].color[2] == 1 and texts[i].color[3] == 1,
-                "hydraulic readings stay white after shutdown")
-        end
+        assert(#texts == 0 and #demandTexts == 0 and statusText == nil,
+            "off keeps instrument faces but blanks readings and status")
         assert(not wasRendered(hud.hydraulicIndicators.hydraulicFlow.ringFill)
             and not wasRendered(hud.hydraulicIndicators.hydraulicPressure.ringFill), "pump rings go dark after shutdown")
-        assert(#demandTexts == 1 and demandTexts[1].text == "0",
-            "flow ring centre shows 0 when the engine is off")
     end
     samplePressure, sampleDemand = savedPressure, savedDemand
 end
@@ -823,7 +831,7 @@ assert(preheatSignals == 3 and statusText.color[4] == 1, "shortest cycle include
 g_time = 4999; draw()
 assert(preheatSignals == 3 and statusText.color[4] < 1, "last tone finishes before three seconds")
 isPreheating = false; draw()
-assert(statusText.text == "GENERAL" and not wasRendered(hud.preheatIcon), "the preheat panel clears when the cycle ends")
+assert(statusText == nil and not wasRendered(hud.preheatIcon), "the preheat panel clears when the cycle ends")
 isPreheating = true; draw()
 assert(preheatSignals == 4 and statusText.color[4] == 1, "a new cycle starts with a new signal")
 motorState, g_time = 3, 6200; draw()
@@ -854,7 +862,7 @@ motorState = 1; draw()
 assert(statusText.text == localizedPreheatReady and preheatSignals == 6, "returning to readiness stays silent")
 isPreheatReady = false
 draw()
-assert(statusText.text == "GENERAL" and not wasRendered(hud.preheatIcon) and preheatSignals == 6,
+assert(statusText == nil and not wasRendered(hud.preheatIcon) and preheatSignals == 6,
     "the ready lamp clears when readiness expires")
 ADS_GlowPlugs = nil
 g_i18n.getText, motorState, g_time = getText, 4, previousTime

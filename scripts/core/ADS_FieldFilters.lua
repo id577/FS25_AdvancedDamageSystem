@@ -5,6 +5,8 @@
 -- filter beside the player; the inspection shortcut hands it to the player.
 -- Installation uses the loose-part hand proxy. A service partner can take
 -- away the filter they removed.
+-- Timed header work is exclusive per slot and tied to the initial mount
+-- through the asynchronous spawn of the removed part.
 
 ADS_FieldFilters = ADS_FieldFilters or {}
 local M = ADS_FieldFilters
@@ -138,6 +140,10 @@ local function getDropPosition(vehicle, key, player)
     return x, y, z
 end
 
+local function hasSameMount(work)
+    return work.headerMount == nil or ADS_Headers.isServiceMountCurrent(work.vehicle, work.headerMount)
+end
+
 local function removeFilter(work, player)
     local vehicle, key, tool = work.vehicle, work.key, work.tool
     if not vehicle.isServer or removing[vehicle] ~= nil then return false end
@@ -159,7 +165,8 @@ local function removeFilter(work, player)
             end
             removing[vehicle] = nil
             -- The player's farm or the grant may have changed during loading.
-            if filter ~= nil and ADS_Consumables.getRemovedPartFarmId(vehicle, player) ~= farmId then
+            if filter ~= nil and (not hasSameMount(work)
+                or ADS_Consumables.getRemovedPartFarmId(vehicle, player) ~= farmId) then
                 filter:delete()
                 filter = nil
             end
@@ -197,7 +204,8 @@ end
 
 -- ADS_ConsumablePack validates the inspection request before loading the loose filter.
 function M.removeToHandsServer(vehicle, key, player, connection)
-    return removeFilter({vehicle = vehicle, key = key, connection = connection}, player)
+    return removeFilter({vehicle = vehicle, key = key, connection = connection,
+        headerMount = ADS_Headers ~= nil and ADS_Headers.getServiceMount(vehicle) or nil}, player)
 end
 
 local function finishWork(player, work)
@@ -221,9 +229,16 @@ function M.requestServer(vehicle, key, player, begin, connection)
 
     if begin then
         if removing[vehicle] ~= nil then return false end
+        local mount = ADS_Headers ~= nil and ADS_Headers.getServiceMount(vehicle) or nil
+        if mount ~= nil then
+            for other, work in pairs(pending) do
+                if other ~= player and work.vehicle == vehicle and work.key == key
+                    and g_time <= work.expiresAt then return false end
+            end
+        end
         local duration = isPliers(tool) and config().REMOVE_MS or config().INSTALL_MS
         pending[player] = {
-            vehicle = vehicle, key = key, tool = tool, connection = connection,
+            vehicle = vehicle, key = key, tool = tool, connection = connection, headerMount = mount,
             readyAt = g_time + duration, expiresAt = g_time + duration + config().FINISH_GRACE_MS
         }
         return true
@@ -232,6 +247,10 @@ function M.requestServer(vehicle, key, player, begin, connection)
     local work = pending[player]
     if work == nil or work.vehicle ~= vehicle or work.key ~= key or work.tool ~= tool
         or g_time > work.expiresAt then return false end
+    if not hasSameMount(work) then
+        pending[player] = nil
+        return false
+    end
     if g_time >= work.readyAt then return finishWork(player, work) end
     work.finished = true
     return true
@@ -241,7 +260,8 @@ function M.updateServer()
     if next(pending) == nil or (nextServerCheck ~= nil and g_time < nextServerCheck) then return end
     nextServerCheck = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
     for player, work in pairs(pending) do
-        if g_time > work.expiresAt or M.getPointBlockKey(work.vehicle, player, work.key, work.tool) ~= nil then
+        if g_time > work.expiresAt or not hasSameMount(work)
+            or M.getPointBlockKey(work.vehicle, player, work.key, work.tool) ~= nil then
             pending[player] = nil
         elseif work.finished and g_time >= work.readyAt then
             finishWork(player, work)

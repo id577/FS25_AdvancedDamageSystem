@@ -58,6 +58,11 @@
 --  streamed) and the battery cannot be taken into the firm grip.
 --  Native pallet storage restores this specialization's saved state through
 --  ADS_ObjectStorage before counts, condition and visuals are initialized.
+--  A loose battery self-discharges in calendar time, including in storage
+--  and in the player's hands. The server settles its charge before use or
+--  save and periodically synchronizes meaningful changes on the same stream.
+--  Workshop issue snapshots ownership and storage exposure before deletion.
+--  Cancelled orders return the original condition and unallocated cost.
 --  ADS_ServiceMaterial carries unallocated purchase cost from a pallet to
 --  each new part; a part taken out of a vehicle has no new purchase cost.
 --  All remaining parts use the shared resale curve, including removed loose
@@ -76,6 +81,10 @@ local LOOSE_PART_MIN_PHYSICS_MASS_KG = 12
 local TIER_SUFFIXES = { LIZARD = "lizard", ORIGINAL = "original", PREMIUM = "premium" }
 local CONDITION_SHADER_PARAMETER = "scratches_dirt_snow_wetness"
 local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsCanisterHandTool"
+local BATTERY_STORAGE_SOC_SYNC_STEP = 0.001
+local storedBatteries = {}
+local batteryStorageUpdateMs = 0
+local lastBatteryStorageExposure
 
 -- State carried by one part, per part kind. The field order is the savegame
 -- and stream order and must stay symmetrical.
@@ -126,6 +135,7 @@ function ADS_ConsumablePack.initSpecialization()
     Vehicle.xmlSchemaSavegame:register(XMLValueType.INT, stateKey .. "#remainingCount", "Parts remaining on this item")
     Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#health", "Condition of the single part (battery)")
     Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#soc", "Charge of the single part (battery)")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#batteryStorageExposure", "Self-discharge exposure at the last loose battery charge update")
     Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#clogging", "Clogging of the single part (air filter)")
     Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#permanentClogging", "Permanent clogging of the single part (air filter)")
 end
@@ -324,6 +334,64 @@ local function sanitizeStateValue(value, fallback)
 end
 
 -- ==========================================================
+--                     LOOSE BATTERY STORAGE
+-- ==========================================================
+
+local function isStoredBattery(vehicle, spec)
+    return vehicle.isServer and spec.targetId == "battery" and not spec.isPallet
+        and spec.remainingCount == 1
+        and (VehiclePropertyState == nil or vehicle.propertyState ~= VehiclePropertyState.SHOP_CONFIG)
+        and not (ADS_ObjectStorage ~= nil and ADS_ObjectStorage.isDisplayCopy ~= nil
+            and ADS_ObjectStorage.isDisplayCopy(vehicle))
+end
+
+local function getBatteryStorageExposure()
+    if ADS_Electrical ~= nil and ADS_Electrical.getStorageExposure ~= nil then
+        return ADS_Electrical.getStorageExposure()
+    end
+end
+
+local function settleBatteryStorage(vehicle, spec, exposure)
+    if exposure == nil then return end
+    local lastExposure = spec.batteryStorageExposure
+    spec.batteryStorageExposure = exposure
+    local state = spec.state
+    if lastExposure == nil or exposure <= lastExposure or state.soc <= 0 or spec.chargerSource ~= nil then
+        return
+    end
+
+    local soc = ADS_Electrical.getExposedBatterySoc(state.soc, state.health, exposure - lastExposure)
+    if soc == state.soc then return end
+    local syncedSoc = spec.batteryStorageSyncedSoc or state.soc
+    state.soc = soc
+    if soc <= 0 or math.abs(syncedSoc - soc) >= BATTERY_STORAGE_SOC_SYNC_STEP then
+        spec.batteryStorageSyncedSoc = soc
+        vehicle:raiseDirtyFlags(spec.dirtyFlag)
+    end
+end
+
+local function settleLooseBattery(vehicle, spec)
+    if isStoredBattery(vehicle, spec) then
+        settleBatteryStorage(vehicle, spec, getBatteryStorageExposure())
+    end
+end
+
+--- Server update. This registry includes held and parked world items.
+function ADS_ConsumablePack.updateStoredBatteries(dt)
+    local electrical = ADS_Config ~= nil and ADS_Config.ELECTRICAL or nil
+    local intervalMs = electrical ~= nil and electrical.LOOSE_BATTERY_STORAGE_UPDATE_INTERVAL_MS or 5000
+    batteryStorageUpdateMs = batteryStorageUpdateMs + dt
+    if batteryStorageUpdateMs < intervalMs then return end
+    batteryStorageUpdateMs = batteryStorageUpdateMs % intervalMs
+    local exposure = getBatteryStorageExposure()
+    if exposure == nil or exposure == lastBatteryStorageExposure then return end
+    lastBatteryStorageExposure = exposure
+    for vehicle, spec in pairs(storedBatteries) do
+        settleBatteryStorage(vehicle, spec, exposure)
+    end
+end
+
+-- ==========================================================
 --                     CONDITION VISUALS
 -- ==========================================================
 
@@ -406,14 +474,28 @@ local function loadPartState(vehicle, xmlFile, key)
         spec.state[field] = sanitizeStateValue(xmlFile:getValue(key .. "#" .. field), fallback)
     end
     if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
+    if isStoredBattery(vehicle, spec) then
+        local exposure = xmlFile:getValue(key .. "#batteryStorageExposure")
+        if type(exposure) == "number" and exposure >= 0 and exposure < math.huge then
+            spec.batteryStorageExposure = exposure
+        elseif vehicle.adsObjectStorageSavegame ~= nil then
+            -- A pre-upgrade shelf snapshot has been stored since the new
+            -- savegame clock began. Do not lose that time on first withdrawal.
+            spec.batteryStorageExposure = 0
+        end
+    end
 end
 
 local function savePartState(vehicle, xmlFile, key)
     local spec = vehicle[SPEC]
+    settleLooseBattery(vehicle, spec)
     if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
     xmlFile:setValue(key .. "#remainingCount", spec.remainingCount)
     for _, field in ipairs(getStateFields(spec)) do
         xmlFile:setValue(key .. "#" .. field, spec.state[field])
+    end
+    if spec.batteryStorageExposure ~= nil then
+        xmlFile:setValue(key .. "#batteryStorageExposure", spec.batteryStorageExposure)
     end
 end
 
@@ -542,9 +624,16 @@ function ADS_ConsumablePack:onLoadFinished(savegame)
             and ADS_ObjectStorage.isDisplayCopy(self)) then
         ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
     end
+    local spec = self[SPEC]
+    if isStoredBattery(self, spec) then
+        spec.batteryStorageExposure = spec.batteryStorageExposure or getBatteryStorageExposure()
+        spec.batteryStorageSyncedSoc = spec.state.soc
+        storedBatteries[self] = spec
+    end
 end
 
 function ADS_ConsumablePack:onDelete()
+    storedBatteries[self] = nil
     ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, self)
     local spec = self[SPEC]
     if spec ~= nil and spec.colliderNodeObjects ~= nil and g_currentMission ~= nil then
@@ -908,7 +997,8 @@ end
 
 --- Server: the own workshop staff takes one part from the workshop storage
 --- (D1). A pallet loses one part, a single loose part is used up. Returns the
---- part state and the purchase cost carried with it, or nil.
+--- part state with its source farm and battery clock, plus the outstanding
+--- purchase cost, or nil.
 function ADS_ConsumablePack.takePartServer(vehicle)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
     if spec == nil or spec.looseItemFilename ~= nil or not vehicle.isServer
@@ -916,6 +1006,11 @@ function ADS_ConsumablePack.takePartServer(vehicle)
         return nil
     end
     local state = ADS_ConsumablePack.getPartState(vehicle)
+    if state == nil then return nil end
+    state.sourceFarmId = vehicle:getOwnerFarmId()
+    if spec.targetId == "battery" then
+        state.batteryStorageExposure = getBatteryStorageExposure()
+    end
     if spec.isPallet then
         local cost = ADS_ServiceMaterial.consumeCost(vehicle, 1, spec.remainingCount)
         spec.remainingCount = spec.remainingCount - 1
@@ -1248,10 +1343,10 @@ local function onNewPartLoaded(_, vehicles, loadingState, arguments)
     end
 end
 
---- Store XML filename and configurations of one new loose graded part, or nil.
-function ADS_ConsumablePack.getNewPartSpawnSpec(consumableKey, grade, quality)
-    local filename = PART_ITEM_FILENAMES[consumableKey] ~= nil
-        and Utils.getFilename(PART_ITEM_FILENAMES[consumableKey], MOD_DIRECTORY) or nil
+--- Store XML filename and configurations of one loose graded part, or nil.
+function ADS_ConsumablePack.getNewPartSpawnSpec(consumableKey, grade, quality, unboxed)
+    local item = unboxed and REMOVED_PART_ITEM_FILENAMES[consumableKey] or PART_ITEM_FILENAMES[consumableKey]
+    local filename = item ~= nil and Utils.getFilename(item, MOD_DIRECTORY) or nil
     if filename == nil or indexOf(ADS_Canisters.QUALITY_BY_FILL_UNIT_CONFIG, quality) == nil then
         return nil
     end
@@ -1262,8 +1357,8 @@ function ADS_ConsumablePack.getNewPartSpawnSpec(consumableKey, grade, quality)
     return filename, configurations
 end
 
---- Server only: delivers one new loose part (battery, air filter) of a size
---- grade and quality, as bought from the parts menu. options: farmId, cost
+--- Server only: delivers one loose part (battery, air filter) of a size
+--- grade and quality. Options: unboxed (returned filter), farmId, cost
 --- (purchase cost carried by the part, ADS_ServiceMaterial), atStore (a free
 --- shop delivery place, falling back to position), position {x, y, z[, rotY]},
 --- callback(part or nil) once loaded. The caller charges the farm. Returns false
@@ -1273,7 +1368,7 @@ function ADS_ConsumablePack.spawnNewPartServer(consumableKey, grade, quality, op
     if g_server == nil then
         return false
     end
-    local filename, configurations = ADS_ConsumablePack.getNewPartSpawnSpec(consumableKey, grade, quality)
+    local filename, configurations = ADS_ConsumablePack.getNewPartSpawnSpec(consumableKey, grade, quality, options.unboxed)
     if filename == nil then
         return false
     end
@@ -1348,6 +1443,7 @@ function ADS_ConsumablePack.getBatteryChargingState(vehicle)
         or (ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(vehicle)) then
         return nil
     end
+    settleLooseBattery(vehicle, spec)
     return spec.state
 end
 
@@ -1359,7 +1455,9 @@ function ADS_ConsumablePack.setBatteryChargeServer(vehicle, soc)
     soc = sanitizeStateValue(soc, state.soc)
     if soc == state.soc then return false end
     state.soc = soc
-    vehicle:raiseDirtyFlags(vehicle[SPEC].dirtyFlag)
+    local spec = vehicle[SPEC]
+    spec.batteryStorageSyncedSoc = soc
+    vehicle:raiseDirtyFlags(spec.dirtyFlag)
     return true
 end
 
@@ -1389,6 +1487,7 @@ end
 function ADS_ConsumablePack.setChargerSource(vehicle, source)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
     if spec == nil or spec.targetId ~= "battery" then return end
+    if spec.chargerSource ~= source then settleLooseBattery(vehicle, spec) end
     spec.chargerSource = source
     local gradeIndex = ADS_ConsumablePack.getSelection(vehicle)
     for i, grade in ipairs(spec.grades) do
@@ -1480,6 +1579,7 @@ function ADS_ConsumablePack.getPartState(vehicle)
     if spec == nil or spec.looseItemFilename ~= nil then
         return nil
     end
+    settleLooseBattery(vehicle, spec)
     local gradeIndex, quality = ADS_ConsumablePack.getSelection(vehicle)
     return {
         targetId = spec.targetId,
@@ -1495,7 +1595,7 @@ function ADS_ConsumablePack.getPartState(vehicle)
 end
 
 --- Applies a part state and synchronizes it. Only the server changes state.
-function ADS_ConsumablePack.setPartState(vehicle, state)
+function ADS_ConsumablePack.setPartState(vehicle, state, remainingCost)
     if vehicle == nil or state == nil or not vehicle.isServer then
         return false
     end
@@ -1503,13 +1603,15 @@ function ADS_ConsumablePack.setPartState(vehicle, state)
     if spec == nil then
         return false
     end
+    settleLooseBattery(vehicle, spec)
     for _, field in ipairs(getStateFields(spec)) do
         local fallback = field == "permanentClogging" and state.clogging or spec.state[field]
         spec.state[field] = sanitizeStateValue(state[field], fallback)
     end
     if spec.targetId == "airFilter" then ADS_Consumables.normalizeAirFilterState(spec.state) end
-    -- This item came out of a vehicle; its purchase was already allocated.
-    ADS_ServiceMaterial.setCost(vehicle, 0)
+    if spec.targetId == "battery" then spec.batteryStorageSyncedSoc = spec.state.soc end
+    -- Removed parts have already been expensed. Unfitted stock keeps its cost.
+    ADS_ServiceMaterial.setCost(vehicle, remainingCost or 0)
     vehicle:raiseDirtyFlags(spec.dirtyFlag)
     applyConditionVisuals(vehicle)
     return true
@@ -1526,6 +1628,7 @@ function ADS_ConsumablePack:saveToXMLFile(xmlFile, key)
 end
 
 function ADS_ConsumablePack:onWriteStream(streamId, connection)
+    settleLooseBattery(self, self[SPEC])
     writeState(self, streamId)
 end
 

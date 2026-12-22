@@ -148,6 +148,102 @@ assert(pos == #entries)
 assert(clientSpec.consumables.gearOil.tier == "PREMIUM")
 assert(clientSpec.consumables.gearOil.manualReplacementPending)
 assert(clientSpec.consumables.hydraulicOilFilter.installed == false)
+
+-- A small level change alone must reach the client when it changes gameplay.
+do
+    dofile("scripts/core/ADS_ServicePoints.lua")
+    local writeFloat = streamWriteFloat32
+    streamWriteFloat32 = function(id, value) return writeFloat(id, ADS_Utils.toFloat32(value)) end
+    local server, state = header(equipped)
+    local flag = state.adsDirtyFlag_consumables
+    bitAND = function(mask, bit) return mask == bit and bit or 0 end
+    function server:raiseDirtyFlags(mask)
+        assert(mask == flag)
+        self.dirty = self.dirty + 1
+    end
+    local function checkClient(key, level)
+        local received = clientSpec.consumables[key].level
+        local fasteners = key == M.IMPLEMENT_FASTENERS_KEY
+        local inspect = fasteners and ADS_ServicePoints.getFastenersCondition or ADS_ServicePoints.getLubricationCondition
+        local full = fasteners and ADS_Config.SERVICE_POINTS.FASTENERS.FULL_LEVEL or M.LUBRICATION_LEVEL_FULL
+        local maintenance = ADS_Config.MAINTENANCE
+        assert(math.abs(received - level) < 1e-7)
+        assert(inspect(received) == inspect(level))
+        for _, threshold in ipairs({maintenance.CONSUMABLE_STATUS_NORMAL_CONDITION,
+            maintenance.CONSUMABLE_STATUS_CRITICAL_CONDITION, maintenance.CONDITION_MONITOR.MIN_CONDITION,
+            ADS_Config.AI_WORKER.SELF_SERVICE.LUBRICATION_LEVEL, full, 1}) do
+            assert((received < threshold) == (level < threshold), key .. " threshold " .. threshold)
+        end
+        local serverViolation = M.getMaintenanceCondition(server, key, true).severity > 0
+        assert((M.getMaintenanceCondition(client, key, true).severity > 0) == serverViolation)
+        assert((received == 0) == (level == 0))
+        assert((received > 0.85) == (level > 0.85))
+    end
+    local function transition(key, from, to, expected)
+        local point = state.consumables[key]
+        point.level = from
+        M.initializeImplementSyncState(server)
+        M.writeImplementStream(server, 1)
+        M.readImplementStream(client, 1)
+        checkClient(key, from)
+        local count = server.dirty
+        point.level = to
+        assert(M.markDirty(server) == expected, key .. ": " .. from .. " -> " .. to)
+        assert(not M.markImplementDirty(server), "unchanged level sent twice")
+        assert(server.dirty == count + (expected and 1 or 0))
+        M.writeImplementUpdateStream(server, 1, expected and flag or 0)
+        M.readImplementUpdateStream(client, 1)
+        assert(pos == #entries and point.level == to)
+        checkClient(key, expected and to or from)
+    end
+    local function bothWays(key, a, b, expected)
+        transition(key, a, b, expected)
+        transition(key, b, a, expected)
+    end
+    local keys = {unpack(M.IMPLEMENT_LUBRICATION_KEYS)}
+    keys[#keys + 1] = M.IMPLEMENT_FASTENERS_KEY
+    local delta = 1e-9
+    for _, key in ipairs(keys) do
+        local full = key == M.IMPLEMENT_FASTENERS_KEY and 0.99 or 0.999
+        bothWays(key, 0.502, 0.499, true)
+        -- The refusal check ignores floating-point noise just below its limit.
+        bothWays(key, 0.4 - 1e-10, 0.4, false)
+        bothWays(key, 0.4 - 1e-10, 0.4 - delta, true)
+        for _, limit in ipairs({0.4, 0.5, 0.65, 0.8, full, 1}) do
+            bothWays(key, limit - delta, limit, true)
+            if limit < 1 then
+                bothWays(key, limit, limit + delta, limit == 0.5 or limit == 0.65)
+            end
+        end
+        bothWays(key, 0, 0.0001, true)
+        bothWays(key, 0.6501, 0.6502, false)
+        bothWays(key, 0.85, 0.85 + delta, false)
+        ADS_RepairContracts = {isContractVehicle = function(v) return v == server end}
+        bothWays(key, 0.85, 0.85 + delta, true)
+        ADS_RepairContracts = nil
+    end
+    local cfg = ADS_Config.SERVICE_POINTS.FASTENERS
+    cfg.FULL_LEVEL = 0.97
+    bothWays(M.IMPLEMENT_FASTENERS_KEY, 0.97 - delta, 0.97, true)
+    bothWays(M.IMPLEMENT_FASTENERS_KEY, 0.9899, 0.99, false)
+    cfg.FULL_LEVEL = 0.99
+    local bands = ADS_Config.MAINTENANCE
+    bands.CONSUMABLE_STATUS_NORMAL_CONDITION = 0.68
+    bothWays("implementJointLubrication", 0.68, 0.68 + delta, true)
+    bothWays("implementJointLubrication", 0.65, 0.65 + delta, false)
+    bands.CONSUMABLE_STATUS_NORMAL_CONDITION = 0.65
+    streamWriteFloat32 = writeFloat
+    local bearing = state.consumables.implementBearingLubrication
+    bearing.level = 0.75
+    M.initializeImplementSyncState(server)
+    for i = 1, 6 do
+        bearing.level = bearing.level - 0.0009
+        assert(M.markImplementDirty(server) == (i == 6), "accumulate from last replicated level")
+    end
+    for i = 1, 300 do assert(not M.markImplementDirty(server)) end
+    assert(not M.markImplementDirty(client) and client.dirty == 0)
+end
+
 assert(M.addFluidVolume(restored, "gearOil", 3, "LIZARD") == 3)
 local replaced = restoredSpec.consumables.gearOil
 assert(not replaced.manualReplacementPending and replaced.tier == "LIZARD")
@@ -172,3 +268,44 @@ for _, load in ipairs({0.50, 0.70, 0.85, 1}) do
     assert(minutes >= 120 and minutes <= 180, "grease service interval in minutes: " .. tostring(minutes))
 end
 assert(minutesUntilService(0) > 180, "idle drive lasts longer than active harvesting")
+
+-- Identical headers apart from the chain's job. Compare the chain point
+-- directly so the bearing service interval cannot hide a change.
+do
+    local oldWeather = WeatherType
+    WeatherType = {SUN = 1, RAIN = 2, SNOW = 3}
+    local function loss(driveChain, load, shares, options, stopped, moving)
+        local tool, data = header({hasChains = true, chainDrive = driveChain})
+        local state, chain = data.operatingState, data.consumables.implementChainLubrication
+        state.headerDriveActive, state.isMoving, state.headerHarvestLoad = not stopped, moving ~= false, load
+        if shares then chain.greaseShares = shares end
+        M.updateImplementLubricationPoints(tool, 3600000, options)
+        return 1 - chain.level, 1 - data.consumables.implementBearingLubrication.level
+    end
+    local rain = {weather = WeatherType.RAIN}
+    local reference = ADS_Config.CONSUMABLES.HARVEST_GREASE.REFERENCE_LOAD
+    for _, load in ipairs({0, 0.25, 0.5, reference, 1}) do
+        local drive, bearing = loss(true, load)
+        local feed, otherBearing = loss(false, load)
+        near(drive, 0.119 + 0.096 * load)
+        near(bearing, drive)
+        near(otherBearing, bearing)
+        if load < reference then assert(feed > 0 and feed < drive)
+        elseif load > reference then assert(feed > drive)
+        else near(feed, drive) end
+        near(loss(false, load, nil, rain), feed * 2.8)
+    end
+    for _, mixture in ipairs({
+        {LIZARD = 1, ORIGINAL = 0, PREMIUM = 0}, {LIZARD = 0, ORIGINAL = 1, PREMIUM = 0},
+        {LIZARD = 0.2, ORIGINAL = 0.3, PREMIUM = 0.5}
+    }) do
+        near(loss(false, reference, mixture), loss(true, reference, mixture))
+        near(loss(false, reference, mixture, rain), loss(true, reference, mixture, rain))
+    end
+    for _, driveChain in ipairs({true, false}) do
+        near(loss(driveChain, 1, nil, nil, true, false), 0)
+        near(loss(driveChain, 1, nil, nil, true, true), 0.005)
+        near(loss(driveChain, 0, nil, {inactive = true, parkedMonths = 1, isUnderRoof = true}), 0.04)
+    end
+    WeatherType = oldWeather
+end

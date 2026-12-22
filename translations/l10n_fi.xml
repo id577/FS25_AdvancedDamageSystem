@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Nouto kaupasta"/>
         <text name="ads_parts_delivery_vehicle" text="Ajoneuvolle: %s"/>
         <text name="ads_parts_delivery_workshop" text="Korjaamo: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Nouto kaupasta (pakattuna)"/>
+        <text name="ads_parts_packaging" text="Pakkaus"/>
         <text name="ads_parts_delivery_workshop_default" text="Korjaamo"/>
-        <text name="ads_parts_delivery_limit" text="Toimitukseen mahtuu enintään %d osaa: poista osia tai valitse nouto."/>
+        <text name="ads_parts_delivery_limit" text="Enintään %d irrallista osaa. Poista rajoitus valitsemalla pakkaus."/>
         <text name="ads_parts_delivery_fee" text="Toimitus"/>
         <text name="ads_parts_section_options" text="Asetukset"/>
         <text name="ads_parts_delivery_hint_store" text="Osat odottavat kaupan toimituspisteessä."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Lähetti tuo osat ajoneuvolle, enintään %d."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Lähetti tuo osat korjaamoon, enintään %d."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Enintään %d irrallista osaa. Poista rajoitus valitsemalla pakkaus."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Enintään %d irrallista osaa. Poista rajoitus valitsemalla pakkaus."/>
         <text name="ads_parts_delivered_vehicle" text="%d osaa toimitettiin ajoneuvolle."/>
         <text name="ads_parts_delivered_workshop" text="%d osaa toimitettiin korjaamoon &quot;%s&quot;."/>
         <text name="ads_parts_delivered_packaged" text="%d osaa odottaa varaosalavaan pakattuna kaupan toimituspisteessä."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d osaa odottaa kaupan toimituspisteessä: %d pakattuna varaosalavoihin, %d pakkaamattomina. Toimittamatta jääneiden lavojen %s pakkausmaksu hyvitettiin."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d/%d osaa ei voitu toimittaa, ja %s hyvitettiin."/>
         <text name="ads_parts_error_deliveryInvalid" text="Tämä toimituspaikka ei ole käytettävissä."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="Toimitukseen mahtuu enintään %d osaa."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Enintään %d irrallista osaa. Poista rajoitus valitsemalla pakkaus."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa tai valitse nouto kaupasta."/>
         <text name="ads_parts_error_storeNoSpace" text="Kaupan toimituspaikalla ei ole vapaata tilaa. Raivaa tilaa, pienennä tilausta tai valitse kuljetus."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="Kaupan toimituspaikalla ei ole vapaata tilaa varaosalavoille. Raivaa tilaa tai valitse toinen toimitustapa."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Esilämmitä dieselmoottori"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Kytke hehkutus"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Esilämmitä imuilma"/>
+        <text name="ads_preheat_not_equipped" text="Tässä ajoneuvossa ei ole moottorin esilämmitysjärjestelmää."/>
         <text name="ads_glow_plug_temperature" text="Esilämmitystä tarvitaan vain moottorin lämpötilan ollessa alle %d °C."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="VALMIS"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Huoltoloki"/>
         <text name="ads_ingame_menu_row_exclude" text="Poista ADS:stä"/>
         <text name="ads_ingame_menu_row_include" text="Lisää ADS:ään"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="Poistetaanko %s ADS:stä? ADS lakkaa simuloimasta sen kulumista ja kuntoa. Voit lisätä sen takaisin kohdassa Muut ajoneuvot."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Poistetaanko %s ADS:stä? ADS lakkaa simuloimasta sen kulumista ja kuntoa. Kytketyt apukäynnistyskaapelit ja laturit irrotetaan. Voit lisätä sen takaisin kohdassa Muut ajoneuvot."/>
         <text name="ads_ingame_menu_empty_active" text="Ei ADS-ajoneuvoja saatavilla"/>
         <text name="ads_ingame_menu_empty_service" text="Yhtään ajoneuvoa ei ole tällä hetkellä huollossa"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rasvan Kulumisnopeus"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Säätää rasvan kulumista kaikissa neljässä kohteessa moottorin käydessä. Asetuksella 200 % rasva kestää puolet ajasta ja asetuksella 50 % kaksi kertaa pidempään. Moottorin ollessa sammutettuna rasvan häviäminen seuraa pelin kalenteria."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Säätää rasvan kulutusta moottorin käydessä. Asetuksella 200 % rasva kestää puolet normaalista ajasta ja asetuksella 50 % kaksi kertaa niin kauan. Moottorin ollessa sammutettuna rasva vanhenee pelikalenterin mukaan."/>
         <text name="ads_fieldInspectionDuration_label" text="Aika tarkastuskohdetta kohti"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Yhden kohteen tarkastusaika vuoron aloitustarkastuksessa. Automaattisen tarkastuksen kesto riippuu jäljellä olevien kohteiden määrästä."/>
         <text name="ads_fieldInspectionDuration_instant" text="Heti"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Säätää maksimikäyttökelpoista akun kapasiteettia. Arvot lähellä 150 Ah ovat realistisempia, mutta akun tyhjenemisongelmia kohtaa harvoin tuolla tasolla."/>
         <text name="ads_alternatorMaxOutput_label" text="Laturin Maksimiteho"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Asettaa laturin maksimilatausvirran. Suuremmat arvot mahdollistavat akun nopeamman latauksen."/>
-        <text name="ads_idleCurrent_label" text="Valmiustilan Virta"/>
-        <text name="ads_idleCurrent_tooltip" text="Asettaa akun purkausvirran moottorin ollessa sammutettuna. Esimerkiksi 0,5 A:lla 15 Ah:n akku tyhjenisi täyteen noin 30 reaaliaikaisessa tunnissa ennen lämpötilavaikutusten huomioimista."/>
+        <text name="ads_storageDischarge_label" text="Akun purkautuminen säilytyksessä"/>
+        <text name="ads_storageDischarge_tooltip" text="Kun moottori on sammutettu tai akku varastossa, itsepurkautuminen riippuu ilman lämpötilasta. Kun virta on katkaistu, lepovirta riippuu varustelusta. Arvolla 0 % vain päälle kytketyt laitteet kuluttavat virtaa."/>
         <text name="ads_thermalSensitivity_tooltip" text="Säätää lämpömallin käyttäytymistä. Suuremmat asetukset tekevät moottorista ja vaihteistosta herkempiä kuormalle, ympäristön lämpötilalle ja jäähdyttimen likaantumiselle — tuottaen enemmän lämpöä samoissa olosuhteissa."/>
         <text name="ads_temperatureChangeSpeed_label" text="Lämpömallin Nopeus"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Säätää moottorin ja vaihteiston lämpötilojen muutosnopeutta. Pienemmät arvot hidastavat lämpenemistä ja jäähtymistä, suuremmat nopeuttavat molempia. Oletusarvo on 1.4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Hydrauliikkasuodatin"/>
         <text name="ads_ws_consumable_air_filter" text="Ilmansuodatin"/>
         <text name="ads_ws_consumable_fuel_filter" text="Polttoainesuodatin"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Työkoneiston voimansiirto"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Työkoneiston voimansiirron voitelu"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Sadonkäsittely-yksikkö"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Sadonkäsittely-yksikön voitelu"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Tyhjennysmekanismi"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Tyhjennysmekanismin voitelu"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Työkoneiston voimansiirto"/>
+        <text name="ads_grease_activity_harvestDrive" text="Voitelu — Työkoneiston voimansiirto"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="Rasva suojaa akselien laakereita ja voimansiirron tukia. Kytketty voimansiirto kuluttaa rasvaa myös päistekäännöksissä. Kuormitus lisää kulutusta. Suositeltu rasva on [g=PREMIUM]laakerirasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Puinti- ja erotusyksikkö"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Voitelu — Puinti- ja erotusyksikkö"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="Rasva suojaa puintikelan tai roottorin laakereita sekä erotusmekanismeja. Mitä enemmän satoa kulkee puintikoneiston läpi, sitä useammin yksikkö on voideltava. Suositeltu rasva on [g=PREMIUM]laakerirasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Tyhjennysruuvi"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Voitelu — Tyhjennysruuvi"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="Rasva suojaa tyhjennysruuvin laakereita ja tyhjennysputken niveltä. Rasvaa kuluu ruuvin pyöriessä, varsinkin kuormitettuna, sekä putkea avattaessa ja suljettaessa. Suositeltu rasva on [g=LIZARD]yleisrasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Silppuriyksikkö"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Voitelu — Silppuriyksikkö"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="Rasva suojaa silppurirummun ja syöttötelojen laakereita. Rumpu kuluttaa rasvaa myös tyhjänä pyöriessään. Rehumassan syöttö lisää kulutusta. Suositeltu rasva on [g=PREMIUM]laakerirasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Rehumassan puhallusyksikkö"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Voitelu — Rehumassan puhallusyksikkö"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="Rasva suojaa puhalluskiihdyttimen laakereita ja torven niveliä. Kiihdytin pyörii työkoneiston mukana myös ilman perävaunua. Torven kääntäminen kuluttaa myös rasvaa. Suositeltu rasva on [g=PREMIUM]laakerirasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Tyhjennyskuljetin"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Voitelu — Tyhjennyskuljetin"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="Rasva suojaa kuljettimen laakereita. Säiliöllisessä koneessa rasvaa kuluu pääasiassa tyhjennyksen aikana. Suoraan perävaunuun syöttävä kuljetin kuluttaa sitä koko korjuun ajan. Suositeltu rasva on [g=LIZARD]yleisrasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Juurikasvien puhdistusyksikkö"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Voitelu — Juurikasvien puhdistusyksikkö"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="Rasva suojaa puhdistusmekanismien laakereita. Tarkista ne useammin, kun juurikasveja käsitellään paljon tai maa on märkää. Suositeltu rasva on [g=LIZARD]yleisrasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Vihannesten korjuu- ja puhdistusyksikkö"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Voitelu — Vihannesten korjuu- ja puhdistusyksikkö"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="Rasva suojaa korjuu- ja puhdistusmekanismien liikkuvia osia. Runsas vihannesten syöttö ja kostea sää lisäävät kulutusta. Suositeltu rasva on [g=LIZARD]yleisrasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Sokeriruo’on leikkuu- ja silppuriyksikkö"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Voitelu — Sokeriruo’on leikkuu- ja silppuriyksikkö"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="Rasva suojaa leikkuu- ja silppurimekanismien laakereita. Jatkuva sokeriruo’on syöttö ja kostean massan käsittely lisäävät kulutusta. Suositeltu rasva on [g=PREMIUM]laakerirasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Ravistusyksikkö"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Voitelu — Ravistusyksikkö"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="Rasva suojaa ravistusmekanismin niveliä. Nivelet liikkuvat jokaisella iskulla, myös kasvien välissä. Sade huuhtoo rasvaa paljaista nivelistä tavallista nopeammin. Suositeltu rasva on [g=ORIGINAL]raskaan käytön rasva (MoS2)[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Puuvillan keruuyksikkö"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Voitelu — Puuvillan keruuyksikkö"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="Rasva suojaa keruuyksiköiden laakereita ja voimansiirtoa. Rasvaa kuluu mekanismien pyöriessä, ja puuvillan syöttö lisää kulutusta. Suositeltu rasva on [g=PREMIUM]laakerirasva[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Säiliön kippausmekanismi"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Voitelu — Säiliön kippausmekanismi"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="Rasva suojaa säiliön niveliä noston ja laskun aikana. Mitä täydempi säiliö on sitä nostettaessa, sitä enemmän rasvaa kuluu. Suositeltu rasva on [g=ORIGINAL]raskaan käytön rasva (MoS2)[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Moduulin muodostus- ja purkuyksikkö"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Voitelu — Moduulin muodostus- ja purkuyksikkö"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="Rasva suojaa moduulin muodostus- ja purkumekanismin niveliä. Puuvillan tiivistäminen ja valmiin moduulin purku lisäävät kulutusta. Suositeltu rasva on [g=ORIGINAL]raskaan käytön rasva (MoS2)[/g].&#10;Kun rasvaa on jäljellä alle 50 %, yksikkö kuluu nopeammin."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Työkoneen voitelu"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Akselin ja ohjauksen voitelu"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Kuormaimen voitelu"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Kiinnityksen ja voimanottoakselin voitelu"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Takanostolaitteen rasvaus"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Voimanoton nivelakselin rasvaus"/>
         <text name="ads_ws_consumable_battery" text="Akku"/>
         <text name="ads_ws_work_status_active" text="Työ käynnissä..."/>
         <text name="ads_ws_work_status_current_operation" text="Nykyinen vaihe: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="pääasiassa voimanoton käydessä. Voimanoton ollessa pois päältä ja moottorin käydessä kuluminen jatkuu hitaammin."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Ulkona pysäköitynä esiintyy vähäistä kulumista myös moottorin ollessa sammutettuna; katettu säilytys suojaa siltä."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Moottorin ollessa sammutettuna pysäköity kone ei kulu tältä osin, ei myöskään ulkona."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="suuri voimanottokuorma, kytkentä korkeilla kierroksilla, suuri nivelakselin kulma, voimakas tärinä, nostolaitteen ja nivelakselin nivelten puutteellinen voitelu sekä vaihteistoöljyn huono kunto tai vähäinen määrä."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="suuri voimanottokuorma, kytkentä korkeilla kierroksilla, suuri nivelakselin kulma, voimakas tärinä, nivelakselin nivelten puutteellinen voitelu sekä vaihteistoöljyn huono kunto tai vähäinen määrä."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="voimakas kuluminen heikentää vääntömomentin välitystä työkoneeseen."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="voimanotto kytkeytyy pois useammin ja työkoneen toiminta muuttuu epävarmaksi. Täydellinen vika pysäyttää voimanoton eikä kytkettyä työkonetta voi enää käyttää sen kautta."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="voitele nostolaitteen ja nivelakselin nivelet ajoissa, vältä suuria kulmia käynnin aikana ja kytkentää korkeilla kierroksilla. Tarkastus voi paljastaa vaurioituneet uritukset tai suojan. Viallinen akseli voidaan korjata tai vaihtaa."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="voitele nivelakselin nivelet ajoissa, vältä suuria kulmia käynnin aikana ja kytkentää korkeilla kierroksilla. Tarkastus voi paljastaa vaurioituneet uritukset tai suojan. Viallinen akseli voidaan korjata tai vaihtaa."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Hidastavat ja pysäyttävät koneen muuttamalla liike-energian lämmöksi."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="Nykyisillä asetuksilla noin [b]%s tuntia aktiivista käyttöä[/b] uudelle alkuperäisosalle perusolosuhteissa. Todellinen kesto riippuu ajoneuvon luotettavuudesta, osan luokasta ja käyttöolosuhteista."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="pääasiassa jarrutettaessa. Ajettaessa ilman jarrutusta tai paikallaan moottorin käydessä kuluminen jatkuu [b]huomattavasti hitaammin[/b]."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Työkone"/>
         <text name="ads_inspection_lubrication_chassis" text="Akseli ja ohjaus"/>
         <text name="ads_inspection_lubrication_loader" text="Kuormain"/>
-        <text name="ads_inspection_lubrication_hitch" text="Kiinnitys"/>
+        <text name="ads_inspection_lubrication_hitch" text="Takakolmipistenostolaite"/>
+        <text name="ads_inspection_lubrication_pto" text="Voimanoton nivelakseli"/>
         <text name="ads_inspection_status_clean" text="Puhdas"/>
         <text name="ads_inspection_tip_title_info" text="Käyttötarkoitus"/>
         <text name="ads_inspection_tip_title_states" text="Nesteen kunto"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Suojaa työyksikön laakereita, ketjuja ja liikkuvia osia. Kuluu käytössä; kuorma ja kosteus nopeuttavat kulutusta.&#10;Suositus on [g=PREMIUM]laakerirasva[/g] nopeisiin mekanismeihin. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää huoltoa; [g=ORIGINAL]raskaan kuorman rasva[/g] kuluu tässä vielä nopeammin."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Suojaa etuakselin ja ohjauksen olkatappeja ja niveliä. Peltotyö lisää kulutusta, kosteus huuhtoutumista.&#10;Suositus on [g=ORIGINAL]MoS2-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] kuluu pellolla nopeammin; [g=PREMIUM]laakerirasva[/g] sopii huonommin näihin kuormiin ja vaatii vielä tiheämpää täyttöä."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Suojaa puomin ja työvarusteiden tappeja ja holkkeja. Liikkeet, raskaat kuormat ja sade nopeuttavat kulutusta.&#10;Suositus on [g=ORIGINAL]MoS2-rasva raskaalle kuormalle[/g]. [g=LIZARD]Yleisrasva[/g] vaatii tiheämpää täyttöä; [g=PREMIUM]laakerirasva[/g] kuluu kuormituksessa nopeammin ja sopii huonommin näihin niveliin."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Suojaa nostolaitteen ja nivelakselin niveliä. Nostaminen, kuorma ja pyöriminen lisäävät kulutusta; sade huuhtoutumista.&#10;Suositus on [g=LIZARD]yleisrasva[/g] tasapainoisena valintana. [g=ORIGINAL]Raskaan kuorman rasva[/g] kestää kuormitetussa nostolaitteessa pidempään, mutta kuluu akselin pyöriessä nopeammin. [g=PREMIUM]Laakerirasva[/g] sopii akselille, mutta kuluu nopeammin kuormitetuissa nostolaitteen nivelissä."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Rasvan kulutus kasvaa, kun taakse kiinnitettyä työkonetta nostetaan, kuljetetaan tai käytetään. Sade nopeuttaa huuhtoutumista. Rasvan puute nopeuttaa takanostolaitteen kulumista.&#10;[g=ORIGINAL]Raskaan kuorman rasva[/g] kestää pisimpään. [g=LIZARD]Yleisrasva[/g] sopii myös. [g=PREMIUM]Laakerirasva[/g] kuluu nopeammin."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Rasvauspiste on traktorin takana ja palvelee molempia voimanottoja. Rasvaa kuluu, kun kytketty etu- tai takanivelakseli pyörii, ja nopeammin kuormitettuna tai suuressa kulmassa. Rasvan puute nopeuttaa nivelakselin kulumista.&#10;[g=PREMIUM]Laakerirasva[/g] kestää pisimpään. [g=LIZARD]Yleisrasva[/g] sopii myös. [g=ORIGINAL]Raskaan kuorman rasva[/g] kuluu nopeammin."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Osien ulkoinen tarkastus"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Pyörän luistaminen"/>
         <text name="ads_tutorial_wheel_slip_message" text="Näyttää siltä, että pyörät luistavat pahasti. Olet ehkä jumiutunut juuri nyt eikä sinua huvita neuvot, mutta pidä tämä mielessä: pyörän luistaminen on yksi tuhoisimmista tekijöistä vaihteistolle ja tuo seuraavan huoltokäynnin paljon lähemmäksi."/>
         <text name="ads_tutorial_battery_low_title" text="Heikko akku"/>
-        <text name="ads_tutorial_battery_low_message" text="Käynnistysmoottorin jännite saattaa olla liian alhainen moottorin käynnistämiseen. Syynä voi olla pitkä seisonta, kylmä sää, akun kuluminen tai sähkövika.&#10;&#10;Jos moottori ei käynnisty, käynnistä kone toisesta ajoneuvosta käynnistyskaapeleilla, käytä käynnistysavustinta tai vaihda akku.&#10;&#10;Jos kone jää pitkäksi aikaa seisomaan, irrota akun navat ajoneuvon asetusten säteittäisestä alivalikosta, jotta akku ei purkaudu. Kytke navat ennen käynnistystä."/>
+        <text name="ads_tutorial_battery_low_message" text="Käynnistysmoottorin jännite saattaa olla liian alhainen moottorin käynnistämiseen. Syynä voi olla pitkä seisonta, kylmä sää, akun kuluminen tai sähkövika.&#10;&#10;Jos moottori ei käynnisty, käynnistä kone toisesta ajoneuvosta käynnistyskaapeleilla, käytä käynnistysavustinta tai vaihda akku.&#10;&#10;Jos kone jää pitkäksi aikaa seisomaan, irrota akun navat ajoneuvon asetusten säteittäisestä alivalikosta, jotta ajoneuvo ei ota virtaa akusta. Akun varaus purkautuu edelleen hitaasti itsestään. Kytke navat ennen käynnistystä."/>
         <text name="ads_tutorial_throttle_control_title" text="Kaasun hallinta"/>
         <text name="ads_tutorial_throttle_control_message" text="Rajoita kaasupolkimen liikettä vähentääksesi moottorin kuormitusta kiihdytyksessä.&#10;&#10;Oletuksena voit säätää rajaa paikallaan tai ajon aikana pitämällä vasenta Alt-näppäintä painettuna ja vierittämällä hiiren rullaa.&#10;&#10;Raja koskee kaasupoljinta ja vakionopeudensäädintä. Se tallennetaan ajoneuvokohtaisesti ja näkyy moottorin kuormituksen vieressä.&#10;&#10;Kun raja on 0 %, kaasua ei voi antaa. Poista rajoitus asettamalla arvoksi 100 %.&#10;&#10;Kun ajat itse, saat tilapäisesti täyden kaasun pitämällä Ctrl-näppäintä painettuna kaasuttaessasi."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Kääntyminen työkone alhaalla"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Karjapuskuri"/>
+        <text name="ads_daily_guard_paint" text="Karjapuskurin väri"/>
+        <text name="ads_daily_guard_lights" text="Karjapuskurin lisävalot"/>
+        <text name="ads_daily_guard_lights_none" text="Ei lisävaloja"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Kattovalot"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Aurinkolippa"/>
+        <text name="ads_daily_visor_none" text="Ei aurinkolippaa"/>
+        <text name="ads_daily_visor_smoked" text="Savuakryyli"/>
+        <text name="ads_daily_grille" text="Jäähdyttimen säleikkö"/>
+        <text name="ads_daily_emblem" text="IVECO-tunnus"/>
+        <text name="ads_daily_finish_chrome" text="Kromi"/>
+        <text name="ads_daily_finish_black" text="Musta"/>
+        <text name="ads_daily_guard_none" text="Ei karjapuskuria"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="Yleismaasto (A/T)"/>
+        <text name="ads_daily_tire_road" text="Maantie (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Mutamaasto (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Rasvaa rungon nivelet"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Rasvaa työelinten laakerit"/>
         <text name="ads_hint_lubricate_front_axle" text="Rasvaa akseli ja ohjaus"/>
-        <text name="ads_hint_lubricate_hitch" text="Rasvaa kiinnitys ja voimanottoakseli"/>
+        <text name="ads_hint_lubricate_hitch" text="Rasvaa takanostolaite"/>
+        <text name="ads_hint_lubricate_pto" text="Rasvaa nivelakseli"/>
         <text name="ads_hint_lubricate_loader" text="Rasvaa puomi"/>
         <text name="ads_hint_lubricate_work_unit" text="Rasvaa työkone"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Rasvaa puomi ja työkone"/>
         <text name="ads_grease_activity_implement_joints" text="Rungon nivelten rasvaus"/>
         <text name="ads_grease_activity_implement_bearings" text="Työelinten laakerien rasvaus"/>
         <text name="ads_grease_activity_front_axle" text="Akselin ja ohjauksen rasvaus"/>
-        <text name="ads_grease_activity_hitch" text="Kiinnityksen ja voimanottoakselin rasvaus"/>
+        <text name="ads_grease_activity_hitch" text="Takanostolaitetta rasvataan"/>
+        <text name="ads_grease_activity_pto" text="Nivelakselia rasvataan"/>
         <text name="ads_grease_activity_loader" text="Puomin rasvaus"/>
         <text name="ads_grease_activity_work_unit" text="Työkoneen rasvaus"/>
         <text name="ads_grease_activity_loader_work_unit" text="Puomin ja työkoneen rasvaus"/>
         <text name="ads_lubrication_point_implement_joints" text="Rungon nivelet"/>
         <text name="ads_lubrication_point_implement_bearings" text="Työelinten laakerit"/>
         <text name="ads_lubrication_point_front_axle" text="Akseli ja ohjaus"/>
-        <text name="ads_lubrication_point_hitch" text="Kiinnitys ja voimanottoakseli"/>
+        <text name="ads_lubrication_point_hitch" text="Takakolmipistenostolaite"/>
+        <text name="ads_lubrication_point_pto" text="Voimanoton nivelakseli"/>
         <text name="ads_lubrication_point_loader" text="Puomi"/>
         <text name="ads_lubrication_point_work_unit" text="Työkone"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Puomi ja työkone"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Tätä parannusta ei enää suunnitella."/>
         <text name="ads_ws_hold_own_bay" text="Odottaa vapaata paikkaa"/>
         <text name="ads_ws_hold_part_storage" text="Odottaa osaa: ei korjaamon varastossa"/>
+        <text name="ads_ws_stock_waiting" text="Odotetaan — %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Tarve: %s · Saatavilla: %s · Puuttuu: %s"/>
         <text name="ads_ws_hold_stock_storage" text="Odottaa materiaalia: korjaamon varastossa liian vähän"/>
         <text name="ads_ws_hold_part_lost" text="Odottaa osaa: laatikko on kadonnut"/>
         <text name="ads_ws_badge_own_garage" text="halli: ei henkilökuntaa"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Kolmipistenostolaite"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Oma työlaite (puomi)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Akun koko"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Ohjaamon näyttöpääte"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Ajoneuvon kompressori"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Moottoriöljyn määrä"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Vaihteistoöljyn määrä"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Leikkuupöydän käyttöketju kuluttaa rasvaa aina pyöriessään, myös ilman kasvustoa. Sade lisää kulutusta.&#10;Käytä [g=PREMIUM]laakerirasvaa[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Leikkuupöydän syöttöketju kuluttaa vähemmän rasvaa tyhjänä käydessään. Kulutus kasvaa, kun syötettävää kasvustoa on enemmän. Sade lisää kulutusta.&#10;Käytä [g=PREMIUM]laakerirasvaa[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

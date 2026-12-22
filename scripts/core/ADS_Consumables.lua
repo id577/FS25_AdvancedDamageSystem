@@ -1,7 +1,24 @@
+-- The carrier owns separate grease for its rear linkage and external PTO shafts.
+-- Hand installation and staff installation share the part transfer. Only the
+-- owning running order may fit an issued stock part during workshop service.
+-- A pre-split save seeds both points from the same mixture and service hours.
+-- Harvester grease is split by confirmed mechanism. Other machines keep a shared work unit.
+-- Only confirmed crop processing can use motor load in place of a missing or zero cutter reading.
+-- Pickups share measured windrow flow with the harvester for grease only.
+-- A confirmed output conveyor keeps its own point even without a drive or processor.
+-- Live model edits add or remove only the affected harvest points on the server.
+-- Grease capacity follows the configured machine size regardless of current fill levels.
+-- Vehicles and implements replicate grease threshold crossings even below the usual sync delta.
+-- Implement grease and fastener levels preserve service eligibility across Float32 rounding.
 -- Derived oil and air readings also accept unsaved Test Lab inputs.
+-- Feed chains depend more on crop flow than drive chains, with the same
+-- grease interval at the harvester's reference load.
 -- Header grease uses drive, harvest load and joint motion. Header oils and
--- filter belong to the implement; only connected shared hydraulic leaks debit
--- the combine. Full manual changes use the same drain/refill history as tractors.
+-- filter belong to the implement. First handover and save loading create
+-- the tanks declared by its resolved profile. Only connected shared hydraulic
+-- leaks debit the combine. Manual changes use the same history as tractors.
+-- Header warranty evidence follows the oil supply of each mechanism. An
+-- active leak excludes the loss of level, but not independently degraded oil.
 -- Implement fasteners use the current load, vibration and dragging factors, including
 -- hard surface contact while a native work area is outside the field.
 -- Consumable state and service rules. Full manual fluid drains stay pending
@@ -113,7 +130,8 @@ M.FLUID_KEYS = {
     workUnitLubrication = true,
     chassisLubrication = true,
     loaderLubrication = true,
-    hitchLubrication = true
+    hitchLubrication = true,
+    ptoLubrication = true
 }
 
 M.REPLACEABLE_KEYS = {
@@ -132,6 +150,7 @@ M.REPLACEABLE_KEYS = {
     chassisLubrication = true,
     loaderLubrication = true,
     hitchLubrication = true,
+    ptoLubrication = true,
     implementJointLubrication = true,
     implementBearingLubrication = true,
     implementChainLubrication = true
@@ -177,11 +196,74 @@ M.LUBRICATION_KEYS = {
     workUnitLubrication = true,
     chassisLubrication = true,
     loaderLubrication = true,
-    hitchLubrication = true
+    hitchLubrication = true,
+    ptoLubrication = true
 }
 for _, key in ipairs(M.IMPLEMENT_LUBRICATION_KEYS) do
     implementLubricationKeys[key] = true
     M.LUBRICATION_KEYS[key] = true
+end
+
+-- A point exists only on a machine with the corresponding harvest mechanism.
+-- Keep these IDs in wire order. The legacy work unit stays on other machines.
+M.HARVEST_LUBRICATION_KEYS = {"harvestDriveLubrication", "harvestProcessingLubrication", "harvestUnloadingLubrication"}
+M.HARVEST_GREASE_INDEX = {}
+for i, key in ipairs(M.HARVEST_LUBRICATION_KEYS) do
+    M.HARVEST_GREASE_INDEX[key] = i
+    M.LUBRICATION_KEYS[key], M.REPLACEABLE_KEYS[key], M.FLUID_KEYS[key] = true, true, true
+end
+
+do
+    local processors = {
+        grain = "threshingSeparationUnit", rice = "threshingSeparationUnit",
+        forage = "forageChoppingUnit", rootCrop = "rootCropCleaningUnit",
+        vegetable = "vegetableHarvestingUnit", sugarcane = "sugarcaneChoppingUnit",
+        vine = "vineShakingUnit", cotton = "cottonPickingUnit"
+    }
+    local outlets = {
+        auger = "unloadingAuger", blower = "forageDischargeUnit", conveyor = "unloadingConveyor",
+        tipper = "hopperUnloadingMechanism", module = "cottonModuleHandlingUnit"
+    }
+
+    local componentPaths = {harvestDrive = "components.harvestDrive"}
+    for _, id in pairs(processors) do componentPaths[id] = "components." .. id end
+    for _, id in pairs(outlets) do componentPaths[id] = "components." .. id end
+
+    local componentIcons = {}
+    for id in pairs(componentPaths) do componentIcons[id] = "components/" .. id .. ".dds" end
+
+    function M.getHarvestLubricationIcon(vehicle, key)
+        return componentIcons[M.getHarvestLubricationComponent(vehicle, key)]
+    end
+
+    local function getSplitHarvestProfile(vehicle)
+        local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+        local caps = spec and spec.adsVehicleCapabilities
+        local profile = caps and caps.harvestProfile
+        if profile and caps.workUnitLubricationEnabled and (processors[profile.id] ~= nil
+            or profile.hasHarvestDrive == true or profile.unloading == "conveyor") then
+            return profile
+        end
+        return nil
+    end
+
+    function M.hasSplitHarvestGrease(vehicle)
+        return getSplitHarvestProfile(vehicle) ~= nil
+    end
+
+    function M.getHarvestLubricationComponent(vehicle, key)
+        local index = M.HARVEST_GREASE_INDEX[key]
+        if index == nil then return nil end
+        local profile = getSplitHarvestProfile(vehicle)
+        if profile == nil then return nil end
+        local id
+        if index == 1 and profile.hasHarvestDrive ~= false then id = "harvestDrive"
+        elseif index == 2 then id = processors[profile.id]
+        elseif index == 3 then id = outlets[profile.unloading] end
+        if id and ADS_VehicleProfile and ADS_VehicleProfile.getCatalogValue
+            and ADS_VehicleProfile.getCatalogValue(vehicle, componentPaths[id]) == false then return nil end
+        return id
+    end
 end
 
 M.DISMANTLE_KEYS = {
@@ -287,7 +369,8 @@ M.APPLICABILITY_BY_KEY = {
     workUnitLubrication = { capability = "workUnitLubricationEnabled" },
     chassisLubrication = { capability = "frontAxleSteeringLubricationEnabled" },
     loaderLubrication = { capability = "loaderEquipmentLubricationEnabled" },
-    hitchLubrication = { capability = "hitchLubricationEnabled" }
+    hitchLubrication = { capability = "hitchLubricationEnabled" },
+    ptoLubrication = { capability = "ptoLubricationEnabled" }
 }
 
 -- ==========================================================
@@ -320,9 +403,13 @@ M.DEBUG_CATALOG = {
     {id = "radiator", group = "cooling", debugName = "Radiator", stateSource = "radiatorClogging", debugKey = "radiator", inverted = true, capability = "requiresBlowOut"},
     {id = "battery", group = "electrical", debugName = "Battery", stateField = "health", rateField = "healthToReducePerInterval", rateSign = -1, debugKey = "batteryConsumable"},
     {id = "workUnitLubrication", group = "lubrication", debugName = "Work-unit grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "workUnit"},
+    {id = "harvestDriveLubrication", group = "lubrication", debugName = "Harvest drive grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "harvestDriveLubrication"},
+    {id = "harvestProcessingLubrication", group = "lubrication", debugName = "Harvest processing grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "harvestProcessingLubrication"},
+    {id = "harvestUnloadingLubrication", group = "lubrication", debugName = "Harvest unloading grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "harvestUnloadingLubrication"},
     {id = "chassisLubrication", group = "lubrication", debugName = "Chassis grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "chassis"},
     {id = "loaderLubrication", group = "lubrication", debugName = "Loader grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "loader"},
-    {id = "hitchLubrication", group = "lubrication", debugName = "Hitch grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "hitch"}
+    {id = "hitchLubrication", group = "lubrication", debugName = "Hitch grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "hitch"},
+    {id = "ptoLubrication", group = "lubrication", debugName = "PTO shaft grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "pto"}
 }
 
 M.DEBUG_CATALOG_BY_ID = {}
@@ -622,6 +709,19 @@ local GREASE_POINT_KEYS = {
     "hitchLubrication"
 }
 
+-- Optional points share the presence-tagged stream tail. Clients can read
+-- it before resolving the vehicle profile. Keep the order stable.
+local OPTIONAL_GREASE_KEYS = {unpack(M.HARVEST_LUBRICATION_KEYS)}
+OPTIONAL_GREASE_KEYS[#OPTIONAL_GREASE_KEYS + 1] = "ptoLubrication"
+
+local function hasOptionalGreasePoint(vehicle, key)
+    if key == "ptoLubrication" then
+        local caps = vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities
+        return caps ~= nil and caps.ptoLubricationEnabled == true
+    end
+    return M.getHarvestLubricationComponent(vehicle, key) ~= nil
+end
+
 -- Savegame attribute of the share of each grease type.
 local GREASE_SHARE_ATTRIBUTES = {
     LIZARD = "greaseLizard",
@@ -692,8 +792,10 @@ end
 
 --- Grease type the factory fills and the workshop uses by default for a
 --- lubrication point (CONSUMABLES.GREASE_RECOMMENDED_TYPES).
-function M.getRecommendedGreaseType(consumableKey)
+function M.getRecommendedGreaseType(consumableKey, vehicle)
     local consumables = ADS_Config ~= nil and ADS_Config.CONSUMABLES or nil
+    local component = M.getHarvestLubricationComponent(vehicle, consumableKey)
+    if component ~= nil then return consumables.HARVEST_GREASE.GROUPS[component].tier end
     local recommended = consumables ~= nil and consumables.GREASE_RECOMMENDED_TYPES or nil
     return normalizeGreaseType(recommended ~= nil and recommended[consumableKey] or nil)
 end
@@ -703,8 +805,8 @@ local function setGreaseShares(state, shares)
     state.tier = getDominantGreaseType(state.greaseShares)
 end
 
-local function createLubricationState(consumableKey)
-    local greaseType = M.getRecommendedGreaseType(consumableKey)
+local function createLubricationState(consumableKey, vehicle)
+    local greaseType = M.getRecommendedGreaseType(consumableKey, vehicle)
     return {
         level = M.DEFAULTS.LEVEL,
         greaseShares = createGreaseShares(greaseType),
@@ -714,8 +816,8 @@ local function createLubricationState(consumableKey)
     }
 end
 
-local function createConsumablesState()
-    return {
+local function createConsumablesState(vehicle)
+    local result = {
         motorOil = createOilState(),
         engineDeposits = createEngineDepositsState(),
         transmissionHydraulicOil = createOilState(),
@@ -732,6 +834,14 @@ local function createConsumablesState()
         loaderLubrication = createLubricationState("loaderLubrication"),
         hitchLubrication = createLubricationState("hitchLubrication")
     }
+    if vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities ~= nil then
+        for _, key in ipairs(OPTIONAL_GREASE_KEYS) do
+            if hasOptionalGreasePoint(vehicle, key) then
+                result[key] = createLubricationState(key, vehicle)
+            end
+        end
+    end
+    return result
 end
 
 local function createImplementConsumablesState()
@@ -892,6 +1002,9 @@ M.LUBRICATION_SIDES = {
 -- unit share the left and right sides; on forestry machines that have both,
 -- one side greases both of them.
 local LUBRICATION_POINTS = {
+    {consumableKey = "harvestDriveLubrication", debugKey = "harvestDriveLubrication"},
+    {consumableKey = "harvestProcessingLubrication", debugKey = "harvestProcessingLubrication"},
+    {consumableKey = "harvestUnloadingLubrication", debugKey = "harvestUnloadingLubrication"},
     {
         capability = "workUnitLubricationEnabled",
         consumableKey = "workUnitLubrication",
@@ -914,6 +1027,12 @@ local LUBRICATION_POINTS = {
         capability = "hitchLubricationEnabled",
         consumableKey = "hitchLubrication",
         debugKey = "hitch",
+        side = M.LUBRICATION_SIDES.REAR
+    },
+    {
+        capability = "ptoLubricationEnabled",
+        consumableKey = "ptoLubrication",
+        debugKey = "pto",
         side = M.LUBRICATION_SIDES.REAR
     }
 }
@@ -1247,6 +1366,14 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.battery#health", "Battery health")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.battery#tier", "Battery tier")
     schemaSavegame:register(XMLValueType.BOOL, baseKey .. ".consumables.battery#installed", "Battery installed on the vehicle")
+    for _, key in ipairs(OPTIONAL_GREASE_KEYS) do
+        local path = baseKey .. ".consumables." .. key
+        schemaSavegame:register(XMLValueType.FLOAT, path .. "#level", "Lubrication point level")
+        schemaSavegame:register(XMLValueType.FLOAT, path .. "#replacementHours", "Last service in operating hours")
+        for _, name in ipairs(M.GREASE_TYPES) do
+            schemaSavegame:register(XMLValueType.FLOAT, path .. "#" .. GREASE_SHARE_ATTRIBUTES[name], "Grease share")
+        end
+    end
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.workUnitLubrication#level", "Harvest work unit lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.chassisLubrication#level", "Front axle and steering lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.loaderLubrication#level", "Loader equipment lubrication level")
@@ -1425,7 +1552,7 @@ function M.initializeState(vehicle)
 
     spec.engineLubricationLevel = M.DEFAULTS.LEVEL
     spec.engineAirSupplyLevel = M.DEFAULTS.LEVEL
-    spec.consumables = createConsumablesState()
+    spec.consumables = createConsumablesState(vehicle)
     applyInitialFluidLevels(spec.consumables)
     spec.airIntakeClogging = M.DEFAULTS.CLOGGING
     spec.radiatorClogging = M.DEFAULTS.CLOGGING
@@ -1522,7 +1649,7 @@ local function initializeGreasePointFromHistory(vehicle, spec, key, history, con
     if state == nil then
         return
     end
-    local recommended = M.getRecommendedGreaseType(key)
+    local recommended = M.getRecommendedGreaseType(key, vehicle)
     local tier = recommended
     if history.maturity > 0 and history.random() > history.pattern.RECOMMENDED_GREASE_CHANCE then
         tier = "LIZARD"
@@ -1568,8 +1695,8 @@ function M.initializeFromHistory(vehicle, history)
 
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil and vehicle.spec_AdvancedDamageSystem == nil then
         local implSpec = vehicle.spec_AdvancedDamageSystemImplement
-        implSpec.consumables = createImplementConsumablesState()
-        ensureImplementDebugData(implSpec)
+        -- First handover runs after capability detection, including on new and leased headers.
+        M.initializeImplementState(vehicle)
         for _, key in ipairs(M.IMPLEMENT_LUBRICATION_KEYS) do
             initializeGreasePointFromHistory(vehicle, implSpec, key, history, config, interval)
         end
@@ -1580,7 +1707,7 @@ function M.initializeFromHistory(vehicle, history)
 
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then return false end
-    spec.consumables = createConsumablesState()
+    spec.consumables = createConsumablesState(vehicle)
     spec.fieldInspection = createFieldInspectionState()
     local groups = {}
     for _, target in ipairs(INITIAL_DAMAGE_TARGETS) do
@@ -1632,6 +1759,9 @@ function M.initializeFromHistory(vehicle, history)
     for _, key in ipairs(GREASE_POINT_KEYS) do
         initializeGreasePointFromHistory(vehicle, spec, key, history, config, interval)
     end
+    for _, key in ipairs(OPTIONAL_GREASE_KEYS) do
+        initializeGreasePointFromHistory(vehicle, spec, key, history, config, interval)
+    end
     spec.consumables.engineDeposits.level = config.MAX_DEPOSITS * history.neglect * history.random()
     spec.airIntakeClogging = config.MAX_EXTERNAL_CLOGGING * history.neglect * history.random()
     spec.radiatorClogging = config.MAX_EXTERNAL_CLOGGING * history.neglect * history.random()
@@ -1677,7 +1807,7 @@ end
 
 function M.normalizeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    local defaults = createConsumablesState()
+    local defaults = createConsumablesState(vehicle)
     spec.consumables = spec.consumables or defaults
     local consumables = spec.consumables
 
@@ -1793,6 +1923,23 @@ function M.finalizeLoadedState(vehicle)
     M.normalizeState(vehicle)
 end
 
+-- Called after resolving a live model edit. Keep existing mixtures and service
+-- hours intact. A returning mechanism must not inherit its old motion sample.
+function M.reconcileHarvestLubrication(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not vehicle.isServer or spec == nil or spec.consumables == nil then return false end
+    local changed = false
+    for _, key in ipairs(M.HARVEST_LUBRICATION_KEYS) do
+        local installed = M.getHarvestLubricationComponent(vehicle, key) ~= nil
+        if installed ~= (spec.consumables[key] ~= nil) then
+            spec.consumables[key] = installed and createLubricationState(key, vehicle) or nil
+            spec.debugData.lubricationPoints[key] = createLubricationPointDebugData()
+            changed = true
+        end
+    end
+    return changed
+end
+
 -- ----------------------------------------------------------
 --                     STATE MUTATION
 -- ----------------------------------------------------------
@@ -1850,6 +1997,8 @@ local HEADER_CONSUMABLE_NAMES = {
 }
 
 function M.getConsumableNameKey(vehicle, consumableKey, defaultKey)
+    local component = M.getHarvestLubricationComponent(vehicle, consumableKey)
+    if component then return "ads_lubrication_point_" .. component end
     local header = getHeaderProfile(vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement)
     if header ~= nil then
         if consumableKey == "hydraulicOil" and header.hydraulicOilType == "utto" then
@@ -1909,6 +2058,12 @@ function M.isConsumableApplicable(vehicle, consumableKey)
     if vehicle.spec_AdvancedDamageSystemImplement ~= nil
         or implementLubricationKeys[consumableKey] or M.FASTENERS_KEYS[consumableKey] == true then
         return true
+    end
+    if M.HARVEST_GREASE_INDEX[consumableKey] then
+        return M.getHarvestLubricationComponent(vehicle, consumableKey) ~= nil
+    end
+    if consumableKey == "workUnitLubrication" and M.hasSplitHarvestGrease(vehicle) then
+        return false
     end
     local rule = M.APPLICABILITY_BY_KEY[consumableKey]
     if rule == nil then
@@ -1982,6 +2137,17 @@ function M.getMaintenanceComponentHours(vehicle, componentId)
     return sanitizeNumber(hours[componentId], 0, 0)
 end
 
+local function maintenanceMinimum(config, tolerance)
+    return math.max(sanitizeNumber(config.MIN_CONDITION, 0.5, 0.001, 1) - tolerance, 0.001)
+end
+
+-- Filter condition uses 1 - clogging. Roundoff at the threshold must not
+-- start a violation, including when deciding whether to replicate a change.
+local function maintenanceSeverity(condition, minimum)
+    local severity = (minimum - condition) / minimum
+    return severity >= 1e-9 and severity or 0
+end
+
 --- Shared eligibility and severity thresholds. Missing parts are
 --- fully severe; simultaneous defects of a consumable use their maximum.
 --- Operating thresholds are lower than return requirements by the tolerance.
@@ -1994,7 +2160,7 @@ function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
     local kind = M.getConsumableKind(consumableKey)
     local tolerance = forOperation
         and sanitizeNumber(config.OPERATING_THRESHOLD_TOLERANCE, 0.10, 0, 1) or 0
-    local minimum = math.max(sanitizeNumber(config.MIN_CONDITION, 0.5, 0.001, 1) - tolerance, 0.001)
+    local minimum = maintenanceMinimum(config, tolerance)
     local condition = 1
     if kind == "fluid" then
         condition = sanitizeNumber(state.quality, 1, 0, 1)
@@ -2003,22 +2169,19 @@ function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
     else
         condition = sanitizeNumber(state.level, 1, 0, 1)
     end
-    local severity = math.max((minimum - condition) / minimum, 0)
+    local severity = maintenanceSeverity(condition, minimum)
     local operation = kind == "lubrication" and "lubricate"
         or kind == "fasteners" and "tighten"
         or "replace"
     if kind == "fluid" then
         local level = sanitizeNumber(state.level, 1, 0, 1)
         local minimumLevel = math.max(sanitizeNumber(config.MIN_FLUID_LEVEL, 0.8, 0.001, 1) - tolerance, 0.001)
-        severity = math.max(severity, (minimumLevel - level) / minimumLevel)
+        severity = math.max(severity, maintenanceSeverity(level, minimumLevel))
         if condition >= minimum and state.installed ~= false then operation = "topUp" end
     end
     if state.installed == false then
         severity, operation = 1, "replace"
     end
-    -- Filter condition is calculated as 1 - clogging: floating-point noise
-    -- at the exact threshold must not start a violation.
-    if severity < 1e-9 then severity = 0 end
     return {severity = math.clamp(severity, 0, 1), operation = operation, kind = kind}
 end
 
@@ -2039,27 +2202,6 @@ function M.getMaintenanceFactorIds(vehicle, consumableKey, factorLists)
     local result = {}
     for _, factorId in ipairs(factorIds) do
         if not moved[factorId] then result[#result + 1] = factorId end
-    end
-    return result
-end
-
-function M.getMaintenanceStressFactors(vehicle, oilSource)
-    local result = {}
-    local factorLists = getMaintenanceConfig().STRESS_FACTORS or {}
-    local oilKey = oilSource ~= nil and M.getHydraulicOilKey(oilSource) or nil
-    for key in pairs(factorLists) do
-        local owner, conditionKey = vehicle, key
-        if oilSource ~= nil then
-            if key == "loaderLubrication" then
-                conditionKey = "implementJointLubrication"
-            else
-                owner = key == oilKey and oilSource or nil
-            end
-        end
-        local condition = owner ~= nil and M.getMaintenanceCondition(owner, conditionKey, true) or nil
-        if condition ~= nil and condition.severity > 0 then
-            for _, factorId in ipairs(M.getMaintenanceFactorIds(owner, key, factorLists)) do result[factorId] = true end
-        end
     end
     return result
 end
@@ -2432,7 +2574,7 @@ end
 --- of the pre-shift inspection from the right reading. A record can never lie
 --- in the future: a value above the current reading is clamped to it.
 function M.setReplacementHours(vehicle, consumableKey, hours)
-    if vehicle == nil or (REPLACEMENT_HOURS_SET[consumableKey] ~= true and not implementLubricationKeys[consumableKey] and consumableKey ~= "gearOil") then
+    if vehicle == nil or (REPLACEMENT_HOURS_SET[consumableKey] ~= true and not M.LUBRICATION_KEYS[consumableKey] and consumableKey ~= "gearOil") then
         return false
     end
 
@@ -2573,6 +2715,7 @@ function M.getRemovedPartFarmId(vehicle, player)
     return vehicle:getOwnerFarmId()
 end
 
+do
 --- Size grade of a graded consumable (battery, air filter) on this vehicle.
 local function getPartGrade(vehicle, consumableKey)
     if ADS_VehicleProfile == nil or ADS_VehicleProfile.getConsumableGrade == nil then
@@ -2649,10 +2792,7 @@ local function getPartWorkBlockReason(vehicle, player)
     return nil
 end
 
---- Why a part cannot be installed on this vehicle, or nil when the install is
---- allowed. The same rules run on the client (presentation) and on the
---- server (validation). player: the acting player (required on a server).
-function M.getPartInstallBlockReason(vehicle, consumableKey, partState, player)
+local function getPartFitBlockReason(vehicle, consumableKey, partState)
     if vehicle == nil or type(partState) ~= "table" or not canTransferPart(consumableKey)
         or (partState.targetId ~= nil and partState.targetId ~= consumableKey)
         or not M.isConsumableApplicable(vehicle, consumableKey) then
@@ -2665,8 +2805,11 @@ function M.getPartInstallBlockReason(vehicle, consumableKey, partState, player)
     if normalizePartGrade(partState.grade) ~= normalizePartGrade(getPartGrade(vehicle, consumableKey)) then
         return M.PART_BLOCK_REASONS.WRONG_GRADE
     end
+end
 
-    return getPartWorkBlockReason(vehicle, player)
+--- Hand fitting requires access to a stopped vehicle outside workshop service.
+function M.getPartInstallBlockReason(vehicle, consumableKey, partState, player)
+    return getPartFitBlockReason(vehicle, consumableKey, partState) or getPartWorkBlockReason(vehicle, player)
 end
 
 --- Why the installed part cannot be removed, or nil when it can. Same work
@@ -2692,6 +2835,9 @@ function M.extractPartState(vehicle, consumableKey)
         return nil
     end
 
+    if consumableKey == "battery" and vehicle.isServer and ADS_Electrical.flushVehicleStorage ~= nil then
+        ADS_Electrical.flushVehicleStorage(vehicle)
+    end
     if consumableKey == "airFilter" then M.normalizeAirFilterState(state) end
     local spec = vehicle.spec_AdvancedDamageSystem
     return {
@@ -2705,30 +2851,22 @@ function M.extractPartState(vehicle, consumableKey)
     }
 end
 
---- Server: installs a part together with its carried state; the previously
---- installed part is simply lost ("the old one is destroyed").
---- player: the requesting player, used for the access check.
---- Returns true, or false and a PART_BLOCK_REASONS code.
-function M.installPart(vehicle, consumableKey, partState, player)
-    if vehicle == nil or not vehicle.isServer or not canTransferPart(consumableKey)
-        or type(partState) ~= "table" then
-        return false, M.PART_BLOCK_REASONS.NOT_APPLICABLE
-    end
-    local reason = M.getPartInstallBlockReason(vehicle, consumableKey, partState, player)
-    if reason ~= nil then
-        return false, reason
-    end
-
+local function installPartState(vehicle, consumableKey, partState)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil then
         return false
     end
-    if consumableKey == "airFilter" then
+    if consumableKey == "airFilter" or consumableKey == "battery" then
         if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
             AdvancedDamageSystem.flushInactiveSimulation(vehicle)
         end
         state.installed = true
         state.tier = normalizeOilTier(partState.quality)
+        if consumableKey == "battery" then
+            state.health = M.DEFAULTS.BATTERY_HEALTH
+            if state.manualReplacementPending ~= nil then state.manualReplacementPending = false end
+            recordReplacementTime(vehicle, state)
+        end
     elseif fieldFilterNameKeys[consumableKey] ~= nil and partState.isUsed == true then
         M.setConsumableInstalled(vehicle, consumableKey, true)
         state.tier = normalizeOilTier(partState.quality)
@@ -2765,6 +2903,40 @@ function M.installPart(vehicle, consumableKey, partState, player)
         ADS_Electrical.markDirty(vehicle)
     end
     return true
+end
+
+--- Server: the hand action retains all player and workshop access checks.
+function M.installPart(vehicle, consumableKey, partState, player)
+    if vehicle == nil or not vehicle.isServer then return false, M.PART_BLOCK_REASONS.NOT_APPLICABLE end
+    local reason = M.getPartInstallBlockReason(vehicle, consumableKey, partState, player)
+    if reason ~= nil then return false, reason end
+    return installPartState(vehicle, consumableKey, partState)
+end
+
+--- Server only. The caller cannot supply a different part or a bypass flag.
+function M.installWorkshopPart(vehicle, order, procedure)
+    local maintenance = ADS_Maintenance
+    local spec = maintenance.getVehicleSpec(vehicle)
+    if spec == nil or not vehicle.isServer or order == nil or procedure == nil or spec.workOrder ~= order
+        or order.status ~= maintenance.WORK_ORDER_STATUS.RUNNING or order.procedures == nil or order.procedures[1] ~= procedure
+        or procedure.type ~= maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE
+        or procedure.status ~= maintenance.PROCEDURE_STATUS.RUNNING or procedure.stockCost == nil
+        or (tonumber(procedure.remainingTime) or 1) > 0 then
+        return false
+    end
+    local key, part = procedure.targetId, procedure.stockPartState
+    if (key ~= "battery" and key ~= "airFilter") or getPartFitBlockReason(vehicle, key, part) ~= nil
+        or normalizePartGrade(part.grade) == nil or M.getTierIndex(part.quality) == nil then
+        return false
+    end
+    if key == "battery" then
+        if part.health == nil or part.soc == nil then return false end
+        ADS_Electrical.settleStockBattery(part)
+    elseif part.clogging == nil then
+        return false
+    end
+    return installPartState(vehicle, key, part)
+end
 end
 
 --- Server: takes the installed part out and returns its state (for the loose
@@ -2805,8 +2977,20 @@ function M.lubricatePoint(vehicle, consumableKey, quality)
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
     local greaseType = quality ~= nil and normalizeGreaseType(quality)
-        or M.getRecommendedGreaseType(consumableKey)
+        or M.getRecommendedGreaseType(consumableKey, vehicle)
 
+    -- A paid, queued order from before the split still covers the full unit.
+    if consumableKey == "workUnitLubrication" and M.hasSplitHarvestGrease(vehicle) then
+        for _, key in ipairs(M.HARVEST_LUBRICATION_KEYS) do
+            if M.isConsumableApplicable(vehicle, key) then
+                local point = M.getConsumableState(vehicle, key)
+                point.level = 1.0
+                setGreaseShares(point, createGreaseShares(greaseType))
+            end
+        end
+        M.raiseDirty(vehicle)
+        return true
+    end
     state.level = 1.0
     setGreaseShares(state, createGreaseShares(greaseType))
     M.raiseDirty(vehicle)
@@ -2932,10 +3116,15 @@ function M.restoreAfterMaintenance(vehicle)
 
     spec.radiatorClogging = M.DEFAULTS.CLOGGING
     spec.airIntakeClogging = M.DEFAULTS.CLOGGING
+    for _, key in ipairs(OPTIONAL_GREASE_KEYS) do
+        if hasOptionalGreasePoint(vehicle, key) then
+            spec.consumables[key] = createLubricationState(key, vehicle)
+        end
+    end
     spec.consumables.workUnitLubrication = createLubricationState()
     spec.consumables.chassisLubrication = createLubricationState()
     spec.consumables.loaderLubrication = createLubricationState()
-    spec.consumables.hitchLubrication = createLubricationState()
+    spec.consumables.hitchLubrication = createLubricationState("hitchLubrication")
     M.restoreEngineConsumables(vehicle)
     M.restoreTransmissionHydraulicConsumables(vehicle)
     M.restoreFuelFilter(vehicle)
@@ -3011,6 +3200,19 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#radiatorClogging", math.max(spec.radiatorClogging or 0, 0))
     xmlFile:setValue(key .. "#radiatorFanAutoIntervalMinutes", spec.radiatorFanAutoIntervalMinutes or 0)
     xmlFile:setValue(key .. "#airIntakeClogging", math.max(spec.airIntakeClogging or 0, 0))
+    for _, id in ipairs(OPTIONAL_GREASE_KEYS) do
+        local state = consumables[id]
+        if state and M.isConsumableApplicable(vehicle, id) then
+            local path = consumablesKey .. "." .. id
+            xmlFile:setValue(path .. "#level", state.level)
+            if state.lastReplacementOperatingHours ~= nil then
+                xmlFile:setValue(path .. "#replacementHours", state.lastReplacementOperatingHours)
+            end
+            for _, name in ipairs(M.GREASE_TYPES) do
+                xmlFile:setValue(path .. "#" .. GREASE_SHARE_ATTRIBUTES[name], state.greaseShares[name])
+            end
+        end
+    end
     xmlFile:setValue(consumablesKey .. ".workUnitLubrication#level", sanitizeNumber(consumables.workUnitLubrication.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".chassisLubrication#level", sanitizeNumber(consumables.chassisLubrication.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".loaderLubrication#level", sanitizeNumber(consumables.loaderLubrication.level, 1.0, 0.0, 1.0))
@@ -3123,6 +3325,22 @@ function M.loadState(vehicle, xmlFile, key)
     spec.radiatorFanAutoIntervalMinutes = M.isRadiatorFanAutoIntervalValid(fanInterval) and fanInterval or 0
     spec.radiatorFanAutoElapsed = 0
     spec.airIntakeClogging = math.max(xmlFile:getValue(key .. "#airIntakeClogging", spec.airIntakeClogging), 0)
+    -- A missing harvest group starts with factory grease. The former
+    -- shared hitch state is migrated after reading its legacy fields below.
+    for _, id in ipairs(OPTIONAL_GREASE_KEYS) do
+        if hasOptionalGreasePoint(vehicle, id) then
+            local state = createLubricationState(id, vehicle)
+            local path = consumablesKey .. "." .. id
+            state.level = sanitizeNumber(xmlFile:getValue(path .. "#level"), 1, 0, 1)
+            state.lastReplacementOperatingHours = xmlFile:getValue(path .. "#replacementHours")
+            local shares = {}
+            for _, name in ipairs(M.GREASE_TYPES) do
+                shares[name] = xmlFile:getValue(path .. "#" .. GREASE_SHARE_ATTRIBUTES[name])
+            end
+            setGreaseShares(state, shares)
+            consumables[id] = state
+        end
+    end
     consumables.workUnitLubrication.level = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".workUnitLubrication#level", M.DEFAULTS.LEVEL),
         M.DEFAULTS.LEVEL,
@@ -3324,6 +3542,14 @@ function M.loadState(vehicle, xmlFile, key)
             consumables[consumableKey].lastReplacementOperatingHours = math.max(replacementHours, 0)
         end
     end
+    local shaft = consumables.ptoLubrication
+    if shaft and xmlFile:getValue(consumablesKey .. ".ptoLubrication#level") == nil
+        and xmlFile:getValue(consumablesKey .. ".hitchLubrication#level") ~= nil then
+        local hitch = consumables.hitchLubrication
+        shaft.level = hitch.level
+        shaft.lastReplacementOperatingHours = hitch.lastReplacementOperatingHours
+        setGreaseShares(shaft, hitch.greaseShares)
+    end
     repairZeroReplacementHours(vehicle)
     for _, consumableKey in ipairs(MANUAL_FLUID_KEYS) do
         consumables[consumableKey].manualReplacementPending = xmlFile:getValue(
@@ -3379,7 +3605,10 @@ function M.loadImplementState(vehicle, xmlFile, key)
     if spec == nil or xmlFile == nil then
         return
     end
-    local consumables = ensureImplementConsumables(spec)
+    -- onLoad creates the base grease slots before the header profile exists.
+    -- Resolve optional oil and filter slots before reading their saved fields.
+    M.normalizeImplementState(vehicle)
+    local consumables = spec.consumables
     local consumablesKey = key .. ".consumables"
     for _, consumableKey in ipairs(implementGreaseKeys(vehicle)) do
         local state = consumables[consumableKey]
@@ -3426,7 +3655,6 @@ function M.loadImplementState(vehicle, xmlFile, key)
             end
         end
     end
-    M.normalizeImplementState(vehicle)
 end
 
 -- ==========================================================
@@ -3511,6 +3739,24 @@ function M.writeStream(vehicle, streamId)
         streamWriteBool(streamId, consumables[consumableKey].manualReplacementPending == true)
     end
     streamWriteUInt8(streamId, spec.radiatorFanAutoIntervalMinutes or 0)
+    -- One presence bit on the rest of the fleet. Explicit optional groups
+    -- keep the reader aligned even before it finishes resolving the profile.
+    local split = consumables.harvestDriveLubrication ~= nil or consumables.harvestProcessingLubrication ~= nil
+        or consumables.harvestUnloadingLubrication ~= nil or consumables.ptoLubrication ~= nil
+    streamWriteBool(streamId, split)
+    if split then
+        for _, id in ipairs(OPTIONAL_GREASE_KEYS) do
+            local state = consumables[id]
+            streamWriteBool(streamId, state ~= nil)
+            if state ~= nil then
+                streamWriteFloat32(streamId, state.level)
+                for _, name in ipairs(M.GREASE_TYPES) do
+                    streamWriteFloat32(streamId, state.greaseShares[name])
+                end
+                streamWriteFloat32(streamId, state.lastReplacementOperatingHours or -1)
+            end
+        end
+    end
 end
 
 function M.readStream(vehicle, streamId)
@@ -3574,6 +3820,22 @@ function M.readStream(vehicle, streamId)
         consumables[consumableKey].manualReplacementPending = streamReadBool(streamId)
     end
     local fanInterval = streamReadUInt8(streamId)
+    local split = streamReadBool(streamId)
+    for _, id in ipairs(OPTIONAL_GREASE_KEYS) do
+        if split and streamReadBool(streamId) then
+            local state = consumables[id] or createLubricationState(id, vehicle)
+            state.level = sanitizeNumber(streamReadFloat32(streamId), 1, 0, 1)
+            for _, name in ipairs(M.GREASE_TYPES) do
+                state.greaseShares[name] = streamReadFloat32(streamId)
+            end
+            state.tier = getDominantGreaseType(state.greaseShares)
+            local hours = streamReadFloat32(streamId)
+            state.lastReplacementOperatingHours = hours >= 0 and hours or nil
+            consumables[id] = state
+        else
+            consumables[id] = nil
+        end
+    end
     spec.radiatorFanAutoIntervalMinutes = M.isRadiatorFanAutoIntervalValid(fanInterval) and fanInterval or 0
     updateDerivedOilState(vehicle)
 end
@@ -3635,6 +3897,57 @@ local function readHeaderConsumables(streamId, consumables)
     end
 end
 
+-- Inspection treats equality as the lower band, while workshop recommendations
+-- use strict '<'. Reaching the boundary itself can therefore change one of them.
+local function implementLevelChanged(key, a, b, vehicle)
+    if a == b then return false end
+    if a == nil or b == nil or math.abs(a - b) > M.SYNC_EPSILON then return true end
+    local maintenance = ADS_Config.MAINTENANCE
+    local normal = maintenance.CONSUMABLE_STATUS_NORMAL_CONDITION
+    local critical = maintenance.CONSUMABLE_STATUS_CRITICAL_CONDITION
+    local monitor = getMaintenanceConfig()
+    local operating = maintenanceMinimum(monitor, sanitizeNumber(monitor.OPERATING_THRESHOLD_TOLERANCE, 0.10, 0, 1))
+    local worker = ADS_Config.AI_WORKER.SELF_SERVICE.LUBRICATION_LEVEL
+    local fasteners = key == M.IMPLEMENT_FASTENERS_KEY
+    local full = fasteners and ADS_Config.SERVICE_POINTS.FASTENERS.FULL_LEVEL or M.LUBRICATION_LEVEL_FULL
+    local serviced = ADS_Config.REPAIR_CONTRACTS.SERVICED
+    local contract = fasteners and serviced.FASTENERS_LEVEL or serviced.LUBRICATION_LEVEL
+    local minimum = maintenanceMinimum(monitor, 0)
+    return (a < normal) ~= (b < normal) or (a > normal) ~= (b > normal)
+        or (a < critical) ~= (b < critical) or (a > critical) ~= (b > critical)
+        or (a < minimum) ~= (b < minimum)
+        or (maintenanceSeverity(a, operating) > 0) ~= (maintenanceSeverity(b, operating) > 0)
+        or (a < worker) ~= (b < worker) or (a < full) ~= (b < full)
+        or (a == 0) ~= (b == 0) or (a == 1) ~= (b == 1)
+        -- Only look up workshop state on a crossing. Encode the boundary even
+        -- during initial sync, when the contract record can arrive separately.
+        or ((a > contract) ~= (b > contract) and (vehicle == nil
+            or (ADS_RepairContracts ~= nil and ADS_RepairContracts.isContractVehicle(vehicle))))
+end
+
+-- Reserve the nearest Float32 for exact equality at the two shared boundaries.
+-- Both initial and incremental streams use the same encoding and field layout.
+local function restoreImplementLevel(level)
+    local maintenance = ADS_Config.MAINTENANCE
+    local normal = maintenance.CONSUMABLE_STATUS_NORMAL_CONDITION
+    local critical = maintenance.CONSUMABLE_STATUS_CRITICAL_CONDITION
+    if math.abs(level - normal) < 2^-24 and level == ADS_Utils.toFloat32(normal) then return normal end
+    if math.abs(level - critical) < 2^-24 and level == ADS_Utils.toFloat32(critical) then return critical end
+    return level
+end
+
+local function writeImplementLevel(streamId, key, level)
+    level = sanitizeNumber(level, M.DEFAULTS.LEVEL, 0, 1)
+    if level > 0 and level < 1 then
+        local rounded = restoreImplementLevel(ADS_Utils.toFloat32(level))
+        if implementLevelChanged(key, level, rounded) then
+            -- One Float32 step at full scale is enough to get off the boundary.
+            level = math.clamp(level + (level > rounded and 2^-24 or -2^-24), 0, 1)
+        end
+    end
+    streamWriteFloat32(streamId, level)
+end
+
 function M.writeImplementStream(vehicle, streamId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if spec == nil then
@@ -3643,7 +3956,7 @@ function M.writeImplementStream(vehicle, streamId)
     local consumables = ensureImplementConsumables(spec)
     for _, consumableKey in ipairs(implementGreaseKeys(vehicle)) do
         local state = consumables[consumableKey]
-        streamWriteFloat32(streamId, sanitizeNumber(state.level, M.DEFAULTS.LEVEL, 0.0, 1.0))
+        writeImplementLevel(streamId, consumableKey, state.level)
         local shares = normalizeGreaseShares(state.greaseShares, state.tier)
         for _, greaseType in ipairs(M.GREASE_TYPES) do
             streamWriteFloat32(streamId, shares[greaseType])
@@ -3651,7 +3964,7 @@ function M.writeImplementStream(vehicle, streamId)
         streamWriteFloat32(streamId, sanitizeNumber(state.lastReplacementOperatingHours, -1, -1))
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
-    streamWriteFloat32(streamId, sanitizeNumber(fastenersState.level, M.DEFAULTS.LEVEL, 0.0, 1.0))
+    writeImplementLevel(streamId, M.IMPLEMENT_FASTENERS_KEY, fastenersState.level)
     streamWriteFloat32(streamId, sanitizeNumber(fastenersState.lastReplacementOperatingHours, -1, -1))
     if getHeaderProfile(spec) ~= nil then writeHeaderConsumables(streamId, consumables) end
 end
@@ -3664,7 +3977,7 @@ function M.readImplementStream(vehicle, streamId)
     local consumables = ensureImplementConsumables(spec)
     for _, consumableKey in ipairs(implementGreaseKeys(vehicle)) do
         local state = consumables[consumableKey]
-        state.level = sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0.0, 1.0)
+        state.level = restoreImplementLevel(sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0.0, 1.0))
         local shares = {}
         for _, greaseType in ipairs(M.GREASE_TYPES) do
             shares[greaseType] = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
@@ -3674,7 +3987,7 @@ function M.readImplementStream(vehicle, streamId)
         state.lastReplacementOperatingHours = replacementHours >= 0 and replacementHours or nil
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
-    fastenersState.level = sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0.0, 1.0)
+    fastenersState.level = restoreImplementLevel(sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.LEVEL, 0.0, 1.0))
     local fastenersReplacementHours = sanitizeNumber(streamReadFloat32(streamId), -1, -1)
     fastenersState.lastReplacementOperatingHours =
         fastenersReplacementHours >= 0 and fastenersReplacementHours or nil
@@ -3724,6 +4037,17 @@ function M.initializeSyncState(vehicle)
     consumables._lastSync = syncState
     syncState.radiatorClogging = spec.radiatorClogging
     syncState.airIntakeClogging = spec.airIntakeClogging
+    for _, id in ipairs(OPTIONAL_GREASE_KEYS) do
+        local state = consumables[id]
+        if state then
+            local saved = syncState[id] or {}
+            syncState[id] = saved
+            saved.level, saved.hours = state.level, state.lastReplacementOperatingHours
+            for _, name in ipairs(M.GREASE_TYPES) do saved[name] = state.greaseShares[name] end
+        else
+            syncState[id] = nil
+        end
+    end
     syncState.workUnitLubricationLevel = consumables.workUnitLubrication.level
     syncState.chassisLubricationLevel = consumables.chassisLubrication.level
     syncState.loaderLubricationLevel = consumables.loaderLubrication.level
@@ -3844,6 +4168,15 @@ local function greaseSharesChanged(syncState, consumables)
     return false
 end
 
+local function greaseLevelChanged(a, b)
+    if a == nil or b == nil then return a ~= b end
+    return syncFloatChanged(a, b, M.SYNC_EPSILON)
+        or (a < 0.4) ~= (b < 0.4) or (a <= 0.5) ~= (b <= 0.5) or (a < 0.5) ~= (b < 0.5)
+        or (a > 0.65) ~= (b > 0.65) or (a < 0.8) ~= (b < 0.8)
+        or (a >= M.LUBRICATION_LEVEL_FULL) ~= (b >= M.LUBRICATION_LEVEL_FULL)
+        or (a == 0) ~= (b == 0) or (a == 1) ~= (b == 1)
+end
+
 function M.markImplementDirty(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
     if not canRaiseDirtyFlag(vehicle, spec) then
@@ -3853,7 +4186,7 @@ function M.markImplementDirty(vehicle)
     local syncState = consumables._lastSync or {}
     for _, consumableKey in ipairs(implementGreaseKeys(vehicle)) do
         local state = consumables[consumableKey]
-        if syncFloatChanged(syncState[consumableKey .. "Level"], state.level, M.SYNC_EPSILON)
+        if implementLevelChanged(consumableKey, syncState[consumableKey .. "Level"], state.level, vehicle)
             or syncReplacementHoursChanged(syncState[consumableKey .. "ReplacementHours"], state.lastReplacementOperatingHours) then
             return M.raiseDirty(vehicle)
         end
@@ -3865,7 +4198,7 @@ function M.markImplementDirty(vehicle)
         end
     end
     local fastenersState = consumables[M.IMPLEMENT_FASTENERS_KEY]
-    if syncFloatChanged(syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"], fastenersState.level, M.SYNC_EPSILON)
+    if implementLevelChanged(M.IMPLEMENT_FASTENERS_KEY, syncState[M.IMPLEMENT_FASTENERS_KEY .. "Level"], fastenersState.level, vehicle)
         or syncReplacementHoursChanged(
             syncState[M.IMPLEMENT_FASTENERS_KEY .. "ReplacementHours"],
             fastenersState.lastReplacementOperatingHours
@@ -3913,6 +4246,24 @@ function M.markDirty(vehicle)
             return M.raiseDirty(vehicle)
         end
     end
+    if consumables.ptoLubrication or syncState.ptoLubrication
+        or consumables.harvestDriveLubrication or syncState.harvestDriveLubrication
+        or consumables.harvestProcessingLubrication or syncState.harvestProcessingLubrication
+        or consumables.harvestUnloadingLubrication or syncState.harvestUnloadingLubrication then
+        for _, id in ipairs(OPTIONAL_GREASE_KEYS) do
+            local state, saved = consumables[id], syncState[id]
+            if (state == nil) ~= (saved == nil) then return M.raiseDirty(vehicle) end
+            if state then
+                local a, b = saved.level, state.level
+                if greaseLevelChanged(a, b) or saved.hours ~= state.lastReplacementOperatingHours then
+                    return M.raiseDirty(vehicle)
+                end
+                for _, name in ipairs(M.GREASE_TYPES) do
+                    if saved[name] ~= state.greaseShares[name] then return M.raiseDirty(vehicle) end
+                end
+            end
+        end
+    end
     if syncFloatChanged(syncState.radiatorClogging, spec.radiatorClogging, M.SYNC_EPSILON)
         or greaseSharesChanged(syncState, consumables)
         or syncFloatChanged(
@@ -3935,11 +4286,7 @@ function M.markDirty(vehicle)
             consumables.loaderLubrication.level,
             M.SYNC_EPSILON
         )
-        or syncFloatChanged(
-            syncState.hitchLubricationLevel,
-            consumables.hitchLubrication.level,
-            M.SYNC_EPSILON
-        )
+        or greaseLevelChanged(syncState.hitchLubricationLevel, consumables.hitchLubrication.level)
         or syncFloatChanged(syncState.motorOilLevel, motorOil.level, M.SYNC_EPSILON)
         or syncFloatChanged(syncState.motorOilQuality, motorOil.quality, M.SYNC_EPSILON)
         or syncState.motorOilTier ~= motorOil.tier
@@ -4668,6 +5015,120 @@ local function getHeaderHydraulicLeakRate(vehicle, effect, ownCircuit)
         end
     end
     return math.min(rate, 50)
+end
+
+do
+    local function hasSupplyLeak(header, carrier, oilKey)
+        if getHydraulicOilLeakModifier(carrier) > 0
+            or getLeakEffectValue(carrier, "HYDRAULIC_OIL_BURST_LOSS") > 0
+            or (oilKey == "transmissionHydraulicOil"
+                and getLeakEffectValue(carrier, "TRANSMISSION_OIL_CONSUMPTION_MODIFIER") > 0) then
+            return true
+        end
+        local effect = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.resolveEffect ~= nil
+            and ADS_VehiclePerformance.resolveEffect(header, "IMPLEMENT_HYDRAULIC_LEAK_RATE") or nil
+        return getHeaderHydraulicLeakRate(header, effect, false) > 0
+    end
+
+    -- Only charge the part of the measured deficit supported by the oil
+    -- condition. A leak can lower the level while oil quality is also poor.
+    local function attributableDeficit(header, owner, key, measured)
+        if owner == nil or measured <= 0 then return 0 end
+        local condition = M.getMaintenanceCondition(owner, key, true)
+        if condition == nil or condition.severity <= 0 then return 0 end
+        if owner == header and key ~= "gearOil" then
+            -- The header tank's own wear factor uses quality alone.
+            return condition.operation == "topUp" and 0 or measured
+        end
+        local gear = key == "gearOil"
+        local leaking = gear and getLeakEffectValue(header, "IMPLEMENT_GEAR_OIL_LEAK_RATE") > 0
+            or (not gear and hasSupplyLeak(header, owner, key))
+        if leaking and condition.operation == "topUp" then return 0 end
+        if gear and not leaking then return measured end
+        -- Bound the evidence by the oil actually supplying this circuit,
+        -- even when the carrier's cached lubrication reading differs.
+        local film, _, quality = M.calculateOilLubrication(owner, key, M.getConsumableState(owner, key))
+        local threshold = gear and ADS_Config.HEADER_SERVICE.OIL_DEFICIT_THRESHOLD
+            or ADS_Config.FACTORS.HYDRAULIC_LUBRICATION_DEFICIT.LUBRICATION_THRESHOLD
+        return math.min(measured, ADS_Factors.getDeficitIntensity(leaking and quality or film, threshold, 0))
+    end
+
+    local function recordShare(result, id, actual, eligible)
+        if eligible > 0 then result[id] = eligible >= actual or eligible / actual end
+    end
+
+    local function getHeaderMaintenanceStressFactors(vehicle, profile, factorLists)
+        local result = {}
+        for _, key in ipairs(M.IMPLEMENT_CONSUMABLE_KEYS) do
+            if implementLubricationKeys[key] or M.FASTENERS_KEYS[key] then
+                local condition = M.getMaintenanceCondition(vehicle, key, true)
+                if condition ~= nil and condition.severity > 0 and factorLists[key] ~= nil then
+                    for _, id in ipairs(factorLists[key]) do result[id] = true end
+                end
+            end
+        end
+        local frame = vehicle.spec_AdvancedDamageSystemImplement.factorFrame
+        if frame == nil or frame.values == nil then return result end
+        local gear = frame.values.gearOilLubricationDeficit or 0
+        if gear > 0 then
+            recordShare(result, "gearOilLubricationDeficit", gear, attributableDeficit(vehicle, vehicle, "gearOil", gear))
+        end
+        local drive = frame.values.headerDriveHydraulicLubricationDeficit or 0
+        local cylinder = frame.values.headerCylinderHydraulicLubricationDeficit or 0
+        if drive <= 0 and cylinder <= 0 then return result end
+
+        -- The two motors share a single stress contribution. Attribute at
+        -- most the stronger eligible source, never their sum.
+        local own = frame.headerDriveOwnDeficit or 0
+        local supply = frame.headerDriveSupplyDeficit or 0
+        local localCylinders = profile.hydraulicCylindersUseOwnCircuit
+        local ownDeficit = math.max(own, localCylinders and cylinder or 0)
+        local supplyDeficit = math.max(supply, not localCylinders and cylinder or 0)
+        local ownCredit, supplyCredit = 0, 0
+        if ownDeficit > 0 then
+            ownCredit = attributableDeficit(vehicle, vehicle, M.getHydraulicOilKey(vehicle), ownDeficit)
+        end
+        if supplyDeficit > 0 then
+            local carrier = ADS_Headers.getCombine(vehicle)
+            if carrier ~= nil then
+                supplyCredit = attributableDeficit(vehicle, carrier, M.getHydraulicOilKey(carrier), supplyDeficit)
+            end
+        end
+        if drive > 0 then
+            recordShare(result, "headerDriveHydraulicLubricationDeficit", drive,
+                math.max(math.min(own, ownCredit), math.min(supply, supplyCredit)))
+        end
+        if cylinder > 0 then
+            recordShare(result, "headerCylinderHydraulicLubricationDeficit", cylinder,
+                localCylinders and ownCredit or supplyCredit)
+        end
+        return result
+    end
+
+    function M.getMaintenanceStressFactors(vehicle, oilSource)
+        local factorLists = getMaintenanceConfig().STRESS_FACTORS or {}
+        local header = getHeaderProfile(vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement)
+        if header ~= nil then
+            return getHeaderMaintenanceStressFactors(vehicle, header, factorLists)
+        end
+        local result = {}
+        local oilKey = oilSource ~= nil and M.getHydraulicOilKey(oilSource) or nil
+        for key in pairs(factorLists) do
+            local owner, conditionKey = vehicle, key
+            if oilSource ~= nil then
+                if key == "loaderLubrication" then
+                    conditionKey = "implementJointLubrication"
+                else
+                    owner = key == oilKey and oilSource or nil
+                end
+            end
+            local condition = owner ~= nil and M.getMaintenanceCondition(owner, conditionKey, true) or nil
+            if condition ~= nil and condition.severity > 0 then
+                for _, factorId in ipairs(M.getMaintenanceFactorIds(owner, key, factorLists)) do result[factorId] = true end
+            end
+        end
+        return result
+    end
 end
 
 -- Sums IMPLEMENT_HYDRAULIC_LEAK_RATE across all attached ADS implements sharing
@@ -6343,7 +6804,15 @@ end
 -- by the shares of the types.
 function M.getGreaseTypeFactors(lubrication)
     local types = ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.GREASE_TYPES or {}
-    local shares = normalizeGreaseShares(lubrication.greaseShares, lubrication.tier)
+    -- State creation, service and loading already normalize the mixture.
+    -- Keep accepting partial shares from legacy states and external callers.
+    local shares = lubrication.greaseShares
+    if not (type(shares) == "table" and type(shares.LIZARD) == "number"
+        and type(shares.ORIGINAL) == "number" and type(shares.PREMIUM) == "number"
+        and shares.LIZARD >= 0 and shares.ORIGINAL >= 0 and shares.PREMIUM >= 0
+        and math.abs(shares.LIZARD + shares.ORIGINAL + shares.PREMIUM - 1) < 1e-7) then
+        shares = normalizeGreaseShares(shares, lubrication.tier)
+    end
     local loadFactor, speedFactor, waterFactor = 0, 0, 0
     for _, greaseType in ipairs(M.GREASE_TYPES) do
         local factors = types[greaseType] or {}
@@ -6388,13 +6857,27 @@ local function applyLubricationReduction(spec, consumableKey, baseRate, envMulti
         mult = mult * sanitizeNumber(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1.0, 0.0)
     end
     local lossPerStepUnit = rate * mult
+    if isWet and channels.minWashout then
+        -- Rain can also wash exposed, stationary joints on a running machine.
+        -- Apply only the greater of passive and in-motion washout.
+        local dry = rate * activeMultiplier * ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED
+        lossPerStepUnit = math.max(lossPerStepUnit, dry + channels.minWashout * waterFactor
+            * ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED)
+    end
     local levelToReduce = lossPerStepUnit * elapsed
     lubrication.level = math.max(
         sanitizeNumber(lubrication.level, M.DEFAULTS.LEVEL, 0.0, 1.0) - levelToReduce,
         0.0
     )
 
-    dbg.mode = string.format("%s | %s", tostring(dbg.mode or "-"), formatGreaseShares(shares))
+    -- A parked fleet normally repeats the same mode and mixture every tick.
+    if dbg.lastMode ~= dbg.mode or dbg.lastLizard ~= shares.LIZARD or dbg.lastOriginal ~= shares.ORIGINAL
+        or dbg.lastPremium ~= shares.PREMIUM or dbg.formattedMode == nil then
+        dbg.lastMode = dbg.mode
+        dbg.lastLizard, dbg.lastOriginal, dbg.lastPremium = shares.LIZARD, shares.ORIGINAL, shares.PREMIUM
+        dbg.formattedMode = string.format("%s | %s", tostring(dbg.mode or "-"), formatGreaseShares(shares))
+    end
+    dbg.mode = dbg.formattedMode
     dbg.baseRate = rate
     dbg.envMultiplier = envMultiplier
     dbg.activeMultiplier = activeMultiplier
@@ -6468,7 +6951,8 @@ local function calculateWorkUnitLubricationMultipliers(vehicle, spec, options)
     local isWorking = false
     if spec.isHarvesting == true or hasTree or (harvestState ~= nil and harvestState.isUnloading == true) then
         isWorking = true
-    elseif isTurnedOn and not AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") then
+    elseif isTurnedOn and not (spec.adsVehicleCapabilities and spec.adsVehicleCapabilities.harvestProfile)
+        and not AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") then
         -- Mowers, balers, planters: driving on the field with the working
         -- part lowered (vehicles without lowering count as lowered).
         local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
@@ -6499,7 +6983,173 @@ local function calculateWorkUnitLubricationMultipliers(vehicle, spec, options)
     return envMultiplier, modeMultiplier, envMultiplier * modeMultiplier, isUnderRoof, isWet, isWorking, mode, channels
 end
 
+-- ==========================================================
+--              SELF-PROPELLED HARVESTER GREASE
+-- ==========================================================
+-- Run on the ordinary consumables clock. These samples are intentionally
+-- transient: loading a save with an extended pipe is not a folding stroke.
+do
+    local function pipeStroke(vehicle, sample, isSpout)
+        local pipe = vehicle.spec_pipe
+        if pipe == nil then return 0 end
+        local stroke = 0
+        local animation = pipe.animation and pipe.animation.name
+        if animation and vehicle.getAnimationTime then
+            local time = vehicle:getAnimationTime(animation)
+            if time ~= nil then
+                stroke = math.abs(time - (sample.pipeTime or time))
+                sample.pipeTime = time
+            end
+        end
+        -- Forage pipes can split yaw and elevation over the first two
+        -- pivots (FR780). Ignore the outlet flap and telescopic sections.
+        for i = 1, isSpout and 2 or 1 do
+            local pivot = pipe.nodes and pipe.nodes[i]
+            local angles = pivot and pivot.curRotation
+            if angles then
+                for axis = 1, 3 do
+                    local angle = angles[axis]
+                    if angle then
+                        local slot = (i - 1) * 3 + axis
+                        local delta = math.abs(angle - (sample[slot] or angle)) % (2 * math.pi)
+                        stroke = math.max(stroke, math.min(delta, 2 * math.pi - delta) / math.pi)
+                        sample[slot] = angle
+                    end
+                end
+            end
+        end
+        return stroke
+    end
+
+    local function tipLoss(vehicle, profile, sample, cfg)
+        if not vehicle.getAnimationTime or not profile.tipperAnimations then return 0 end
+        local up, down = 0, 0
+        sample.tips = sample.tips or {}
+        for name in pairs(profile.tipperAnimations) do
+            local time = vehicle:getAnimationTime(name)
+            if time ~= nil then
+                local delta = time - (sample.tips[name] or time)
+                sample.tips[name] = time
+                up, down = math.max(up, delta), math.max(down, -delta)
+            end
+        end
+        local fill = 0
+        local index = vehicle.spec_combine and vehicle.spec_combine.fillUnitIndex
+        if up > 0 and index and vehicle.getFillUnitFillLevelPercentage then
+            fill = sanitizeNumber(vehicle:getFillUnitFillLevelPercentage(index), 0, 0, 1)
+        end
+        return up * (cfg.TIP_UP + cfg.TIP_LOADED * fill) + down * cfg.TIP_DOWN
+    end
+
+    local function pointLoss(vehicle, profile, state, dbg, component, group, cfg, hours, moving, load, wet)
+        local active, duration = state.isDriveActive, group.hours
+        local travel = moving and (group.movement or 0) or 0
+        local movementLoss = 0
+        if component == "unloadingAuger" or (component == "unloadingConveyor" and not profile.isDirectDischarge) then
+            active = state.isUnloadingActive or state.isUnloading
+            load = state.isUnloading and 1 or 0
+            duration = group.hopperHours or duration
+            travel = 0
+        elseif component == "hopperUnloadingMechanism" then
+            local loss = tipLoss(vehicle, profile, dbg, cfg)
+            return loss + (moving and hours * 0.5 / cfg.TIP_MOVING_HOURS or 0), loss > 0
+        elseif component == "cottonModuleHandlingUnit" then
+            active = state.isModuleFormingActive or state.isUnloadingActive
+            -- Opening, platform travel and closing may be separate phases.
+            -- Charge their actual duration once, even during compaction.
+            if state.isCompacting or state.isUnloadingActive then load = 1 end
+        end
+        if (component == "unloadingAuger" or component == "forageDischargeUnit") and profile.hasCropPipe ~= false then
+            local spout = component == "forageDischargeUnit"
+            movementLoss = pipeStroke(vehicle, dbg, spout) * (spout and cfg.SPOUT_STROKE or cfg.PIPE_STROKE)
+        end
+
+        local reference = group.rotation + group.crop * cfg.REFERENCE_LOAD + group.movement
+        if component == "unloadingAuger" or (group.hopperHours and not profile.isDirectDischarge) then reference = 1 end
+        local mass = group.crop * load
+        -- An exposed unit already pays the washout penalty in rain.
+        if group.wet and not wet then
+            mass = mass * (1 + cfg.WET_CROP * (state.groundWetness or 0))
+        end
+        local work = active and group.rotation + mass or 0
+        local rate = (work + travel) / reference
+        if component == "cottonModuleHandlingUnit" then rate = math.min(rate, cfg.MODULE_MAX_RATE) end
+        return movementLoss + hours * 0.5 * rate / duration, active or movementLoss > 0
+    end
+
+    local function getHarvestGreaseLoad(vehicle, spec, state, cfg)
+        local cutters = vehicle.spec_combine and vehicle.spec_combine.attachedCutters
+        if cutters ~= nil and ADS_Headers ~= nil then
+            -- Preserve Combine's mean for multiple cutters. A measured zero
+            -- must not fall through to engine load during a gap in the row.
+            local sum, count, hasPickup = 0, 0, false
+            for cutter in pairs(cutters) do
+                local flow = ADS_Headers.getPickupGreaseLoad(cutter)
+                if flow ~= nil then
+                    sum, hasPickup = sum + flow, true
+                elseif vehicle.spec_combine.numAttachedCutters ~= 1 and cutter.getCutterLoad ~= nil then
+                    sum = sum + cutter:getCutterLoad()
+                end
+                count = count + 1
+            end
+            if hasPickup then return math.clamp(sum / count, 0, 1) end
+        end
+        if (state.cropLoad or 0) > 0 then return state.cropLoad end
+        return sanitizeNumber(spec.dynamicMotorLoad, cfg.REFERENCE_LOAD, 0, 1)
+    end
+
+    function M.updateHarvestLubrication(vehicle, dtMultiplier, options)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local profile = spec.adsVehicleCapabilities.harvestProfile
+        local state = spec.harvestState
+        local cfg = ADS_Config.CONSUMABLES.HARVEST_GREASE
+        local roof = getIsVehicleUnderRoof(vehicle, spec, options)
+        local rain = not roof and getIsWetWeather(options)
+        local parked = (options and options.inactive) or not vehicle:getIsMotorStarted()
+        local moving = not parked and vehicle.getLastSpeed ~= nil
+            and math.abs(vehicle:getLastSpeed()) > ADS_Config.CONSUMABLES.WORK_UNIT_LUBRICATION.MOVING_SPEED
+        local hours = dtMultiplier * ADS_Config.getConsumablesWearIntervalHours()
+        local load = 0
+        if not parked and state.isProcessing then
+            load = getHarvestGreaseLoad(vehicle, spec, state, cfg)
+        end
+        for _, key in ipairs(M.HARVEST_LUBRICATION_KEYS) do
+            -- A profile update can arrive before the corresponding point state.
+            local component = spec.consumables[key] and M.getHarvestLubricationComponent(vehicle, key)
+            if component then
+                local dbg = spec.debugData.lubricationPoints[key]
+                local group = cfg.GROUPS[component]
+                local wet = rain and group.open == true
+                if parked then
+                    dbg.pipeTime, dbg.tips = nil, nil
+                    if dbg[1] or dbg[4] then
+                        for i = 1, 6 do dbg[i] = nil end
+                    end
+                    local env, activity, _, _, _, _, mode, channels = getParkedPointMultipliers(roof, wet)
+                    dbg.mode = mode
+                    applyLubricationReduction(spec, key, 1, env, activity, roof, wet, false, dtMultiplier, dbg, channels, options)
+                elseif hours > 0 then
+                    local loss, active = pointLoss(vehicle, profile, state, dbg, component, group, cfg, hours, moving, load, wet)
+                    -- Crop throughput loads both rolling and sliding contacts.
+                    -- Calibrate to the recommended mixture, then let the shared
+                    -- grease model charge the actual mixture in the fitting.
+                    local share = cfg.LOAD_SHARE[group.tier]
+                    local grease = ADS_Config.CONSUMABLES.GREASE_TYPES[group.tier]
+                    local reference = share * grease.LOAD + (1 - share) * grease.SPEED
+                    local rate = loss / hours * ADS_Config.MAINTENANCE.DEFAULT_INTERVAL / reference
+                    dbg.mode = active and "working" or (moving and "transport" or "idle")
+                    dbg.channels = dbg.channels or {load = share, speed = 1 - share,
+                        minWashout = group.open and cfg.MIN_WASHOUT_PER_INTERVAL or nil}
+                    applyLubricationReduction(spec, key, rate, wet and 1 + cfg.OPEN_RAIN or 1,
+                        1, roof, wet, active, dtMultiplier, dbg, dbg.channels, options)
+                end
+            end
+        end
+    end
+end
+
 function M.updateWorkUnitLubrication(self, dtMultiplier, options)
+    if M.hasSplitHarvestGrease(self) then return M.updateHarvestLubrication(self, dtMultiplier, options) end
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
     local dbg = spec.debugData.lubricationPoints.workUnit
@@ -6721,77 +7371,62 @@ function M.updateFrontLoaderLubrication(vehicle, dt, options)
     M.markImplementDirty(vehicle)
 end
 
--- Hitch grease: the work of the three-point hitch (empty, raised or lowered
--- implement) sets the loss, a running PTO shaft adds to it, rain washes the
--- open joints out (CONSUMABLES.HITCH_LUBRICATION).
-local function calculateHitchLubricationMultipliers(vehicle, spec, options)
-    local C = ADS_Config.CONSUMABLES
-    local modes = C.HITCH_LUBRICATION or {}
-    local function setting(name, default)
-        return math.max(tonumber(modes[name]) or default, 0)
-    end
-
-    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec, options)
-    local isWet = not isUnderRoof and getIsWetWeather(options)
-    local isMotorStarted = not (options ~= nil and options.inactive == true)
-        and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
-
-    if not isMotorStarted then
-        return getParkedPointMultipliers(isUnderRoof, isWet)
-    end
-
-    local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
-    local isMoving = speed > setting("MOVING_SPEED", 0.5)
-    local hasLowered, hasRaised, isHitchMoving = ADS_VehicleState.getThreePointImplementState(vehicle)
-    local isPtoDriving = spec.isPtoActive == true and spec.hasConnectedPto == true
-
-    local mode, modeMultiplier
-    if isHitchMoving then
-        mode, modeMultiplier = "lifting", setting("MOVING", 3.0)
-    elseif isMoving and hasLowered then
-        mode, modeMultiplier = "lowered", setting("LOWERED", 0.8)
-    elseif isMoving and hasRaised then
-        mode, modeMultiplier = "raised", setting("LIFTED", 0.7)
-    else
-        mode, modeMultiplier = "idle", setting("IDLE", 0.2)
-    end
-    local channels = {load = mode ~= "idle" and modeMultiplier or 0, speed = 0}
-    if isPtoDriving then
-        mode = mode .. "+pto"
-        channels.speed = setting("PTO", 0.4)
-        modeMultiplier = modeMultiplier + channels.speed
-    end
-
-    local envMultiplier = isWet and setting("RAIN", 1.3) or 1.0
-    local isActive = mode ~= "idle"
-    return envMultiplier, modeMultiplier, envMultiplier * modeMultiplier, isUnderRoof, isWet, isActive, mode, channels
-end
-
+-- Only the rear lift arms work the hitch grease. A drawbar load or an
+-- implement on the front lift leaves the rear joints at rest.
 function M.updateHitchLubrication(self, dtMultiplier, options)
     local spec = self.spec_AdvancedDamageSystem
-    local C = ADS_Config.CONSUMABLES
     local dbg = spec.debugData.lubricationPoints.hitch
-    local envMultiplier, activeMultiplier, _, isUnderRoof, isWet, isActive, mode, channels =
-        calculateHitchLubricationMultipliers(self, spec, options)
-    dbg.mode = mode
-
-    applyLubricationReduction(
-        spec,
-        "hitchLubrication",
-        C.HITCH_LUBRICATION_REDUCE_RATE,
-        envMultiplier,
-        activeMultiplier,
-        isUnderRoof,
-        isWet,
-        isActive,
-        dtMultiplier,
-        dbg,
-        channels,
-        options
-    )
+    local cfg = ADS_Config.CONSUMABLES.HITCH_LUBRICATION
+    local roof = getIsVehicleUnderRoof(self, spec, options)
+    local wet = not roof and getIsWetWeather(options)
+    local env, rate, active, channels
+    if (options and options.inactive) or not self:getIsMotorStarted() then
+        local _, mode
+        env, rate, _, _, _, active, mode, channels = getParkedPointMultipliers(roof, wet)
+        dbg.mode = mode
+    else
+        dbg.mode = ADS_VehicleState.getRearHitchWorkMode(self)
+        rate = dbg.mode == "lifting" and cfg.MOVING or dbg.mode == "lowered" and cfg.LOWERED
+            or dbg.mode == "raised" and cfg.LIFTED or 0
+        env, active = wet and cfg.RAIN or 1, rate > 0
+        dbg.channels = dbg.channels or {}
+        channels = dbg.channels
+        channels.load = rate
+    end
+    applyLubricationReduction(spec, "hitchLubrication", ADS_Config.CONSUMABLES.HITCH_LUBRICATION_REDUCE_RATE,
+        env, rate, roof, wet, active, dtMultiplier, dbg, channels, options)
 end
 
-function M.updateLubricationPoints(self, dt, options)
+-- One set of guarded shaft joints on the carrier. Rotation is counted once
+-- even with two mowers, with their combined demand and steepest working angle.
+function M.updatePtoLubrication(self, dtMultiplier, options, shaftLoad)
+    local spec = self.spec_AdvancedDamageSystem
+    local dbg = spec.debugData.lubricationPoints.pto
+    local roof = getIsVehicleUnderRoof(self, spec, options)
+    local rate, channels, active = 0, NO_GREASE_CHANNELS, false
+    if (options and options.inactive) or not self:getIsMotorStarted() then
+        local _, mode
+        _, rate, _, _, _, _, mode, channels = getParkedPointMultipliers(roof, false)
+        dbg.mode = mode
+    elseif spec.isPtoShaftActive then
+        local cfg = ADS_Config.CONSUMABLES.PTO_LUBRICATION
+        local angles = ADS_Config.FACTORS.PTO_SHARP_ANGLE
+        local angle = math.clamp(((spec.ptoShaftAngleDeg or 0) - angles.ANGLE_THRESHOLD_DEGREES)
+            / math.max(angles.FULL_EFFECT_ANGLE_DEGREES - angles.ANGLE_THRESHOLD_DEGREES, 0.001), 0, 1)
+        local load = math.clamp(shaftLoad or 0, 0, 1)
+        rate = cfg.ROTATING + cfg.LOAD_BONUS * load + cfg.ANGLE_BONUS * angle
+        dbg.channels = dbg.channels or {}
+        channels = dbg.channels
+        channels.speed = rate
+        dbg.mode, active = "rotating", true
+    else
+        dbg.mode = "idle"
+    end
+    applyLubricationReduction(spec, "ptoLubrication", 1, 1, rate, roof, false, active,
+        dtMultiplier, dbg, channels, options)
+end
+
+function M.updateLubricationPoints(self, dt, options, shaftLoad)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or (self.getIsADSExcluded ~= nil and self:getIsADSExcluded()) then
         return
@@ -6810,6 +7445,9 @@ function M.updateLubricationPoints(self, dt, options)
     end
     if AdvancedDamageSystem.getVehicleCapability(self, "hitchLubricationEnabled") then
         self:updateHitchLubrication(dtMultiplier, options)
+    end
+    if spec.consumables.ptoLubrication and AdvancedDamageSystem.getVehicleCapability(self, "ptoLubricationEnabled") then
+        M.updatePtoLubrication(self, dtMultiplier, options, shaftLoad)
     end
 end
 
@@ -6975,6 +7613,9 @@ local function updateHeaderLubrication(vehicle, spec, profile, dtMultiplier, opt
     local underRoof = getIsVehicleUnderRoof(vehicle, spec, options)
     local wet = not underRoof and getIsWetWeather(options)
     local parked = options ~= nil and options.inactive == true
+    if not parked and drive and profile.kind == "pickup" then
+        load = ADS_Headers.getPickupGreaseLoad(vehicle) or load
+    end
     local cfg = ADS_Config.CONSUMABLES
     local rate = ADS_Config.MAINTENANCE.DEFAULT_INTERVAL * 0.5 / settings.GREASE_INTERVAL_HOURS
     local dbgPoints = spec.debugData.lubricationPoints
@@ -6992,6 +7633,11 @@ local function updateHeaderLubrication(vehicle, spec, profile, dtMultiplier, opt
                 active = (joint and (motion > 0 or (profile.flex and drive))) or (not joint and drive)
                 local loadPart = joint and (motion + (profile.flex and drive and (0.25 + 0.55 * load) or 0)) or 0
                 local rotation = not joint and drive and settings.GREASE_ROTATION or 0
+                if drive and key == "implementChainLubrication" and not profile.chainDrive then
+                    -- Keep the grease mixture's speed and washout response intact.
+                    local relativeFlow = load / cfg.HARVEST_GREASE.REFERENCE_LOAD
+                    rotation = rotation * (1 + settings.FEED_CHAIN_FLOW_SHARE * (relativeFlow - 1))
+                end
                 local speedPart = not joint and drive and (settings.GREASE_SPEED + settings.GREASE_LOAD * load) or 0
                 activity = rotation + loadPart + speedPart + (moving and (joint and 0.12 or 0.025) or 0)
                 env = wet and open and cfg.PARKED_LUBRICATION.RAIN_MULTIPLIER or 1
@@ -7260,7 +7906,7 @@ function M.applyHydraulicBurstLoss(vehicle, dt)
     end
 end
 
-function M.updateConsumableSystems(self, dt, options)
+function M.updateConsumableSystems(self, dt, options, shaftLoad)
     if self:getIsOperating() and self.propertyState ~= 4 then
         self:updateRadiatorClogging(dt)
     elseif self.spec_AdvancedDamageSystem ~= nil and self.spec_AdvancedDamageSystem.debugData ~= nil
@@ -7281,7 +7927,7 @@ function M.updateConsumableSystems(self, dt, options)
     M.applyHydraulicBurstLoss(self, dt)
     self:updateFuelFilterConsumable(dt)
     self:updateCoolantConsumable(dt)
-    self:updateLubricationPoints(dt, options)
+    self:updateLubricationPoints(dt, options, shaftLoad)
 end
 
 function M.getLowestSupportedLubricationLevel(vehicle)
@@ -7310,7 +7956,9 @@ function M.getLowestSupportedLubricationLevel(vehicle)
     local lowestLevel = 1.0
     local hasLubricationPoint = false
     for _, point in ipairs(LUBRICATION_POINTS) do
-        if capabilities[point.capability] == true then
+        local id = point.consumableKey
+        if (M.HARVEST_GREASE_INDEX[id] and spec.consumables[id] ~= nil and M.getHarvestLubricationComponent(vehicle, id))
+            or (capabilities[point.capability] == true and (id ~= "workUnitLubrication" or not M.hasSplitHarvestGrease(vehicle))) then
             lowestLevel = math.min(
                 lowestLevel,
                 sanitizeNumber(spec.consumables[point.consumableKey].level, 1.0, 0.0, 1.0)
@@ -7352,8 +8000,12 @@ M.GREASE_BLOCK_REASONS = {
 local LUBRICATION_POINT_NAMES = {
     chassisLubrication = "front_axle",
     hitchLubrication = "hitch",
+    ptoLubrication = "pto",
     loaderLubrication = "loader",
     workUnitLubrication = "work_unit",
+    harvestDriveLubrication = "harvest_drive",
+    harvestProcessingLubrication = "harvest_processing",
+    harvestUnloadingLubrication = "harvest_unloading",
     implementJointLubrication = "implement_joints",
     implementChainLubrication = "seed_chain",
     implementBearingLubrication = "implement_bearings"
@@ -7419,7 +8071,8 @@ function M.getLubricationKeysForSide(vehicle, side)
     end
 
     for _, point in ipairs(LUBRICATION_POINTS) do
-        if point.side == side and capabilities[point.capability] == true then
+        if point.side == side and capabilities[point.capability] == true
+            and (point.consumableKey ~= "workUnitLubrication" or not M.hasSplitHarvestGrease(vehicle)) then
             table.insert(keys, point.consumableKey)
         end
     end
@@ -7447,7 +8100,10 @@ function M.getLubricationPointsName(keys, vehicle)
     if keys == nil or #keys == 0 then
         return nil
     end
+    local component = M.getHarvestLubricationComponent(vehicle, keys[1])
+    if component then return component end
     if #keys > 1 then
+        if keys[1] == "hitchLubrication" then return "hitch" end
         return COMBINED_SIDE_POINT_NAME
     end
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
@@ -7615,8 +8271,13 @@ function M.getLubricationPointGrams(vehicle, consumableKey)
         and "loaderLubrication" or consumableKey
     local grams = tonumber(baseGrams[sizingKey]) or 40
 
-    local massTons = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getOwnMassTons ~= nil
-        and ADS_VehicleProfile.getOwnMassTons(vehicle) or nil
+    local index = M.HARVEST_GREASE_INDEX[consumableKey]
+    if index and M.getHarvestLubricationComponent(vehicle, consumableKey) then
+        local profile = vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities.harvestProfile
+        grams = ADS_Config.CONSUMABLES.HARVEST_GREASE.GRAMS[profile.id][index]
+    end
+    local massTons = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getGreaseMassTons ~= nil
+        and ADS_VehicleProfile.getGreaseMassTons(vehicle) or nil
     local referenceTons = math.max(tonumber(getConsumableSetting("GREASE_REFERENCE_MASS_TONS", 8)) or 8, 0.1)
     local sizeFactor = math.sqrt(math.max(tonumber(massTons) or referenceTons, 0.1) / referenceTons)
     sizeFactor = math.clamp(
@@ -7626,7 +8287,9 @@ function M.getLubricationPointGrams(vehicle, consumableKey)
     )
 
     if consumableKey == "workUnitLubrication"
-        and AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") == true then
+        and (AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") == true
+            or (vehicle.spec_AdvancedDamageSystem and vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities
+                and vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities.harvestProfile)) then
         grams = grams * (tonumber(getConsumableSetting("GREASE_HARVEST_WORK_UNIT_MULTIPLIER", 3)) or 3)
     end
 

@@ -2,6 +2,7 @@
 -- Both show READY. Only the intake grid pulses, and only before the first crank.
 -- glowPlugActive tracks the two visible phases. Electrical cutoff and residual
 -- heat have independent deadlines that survive a quick stop and restart.
+-- Unequipped vehicles listen for a hold without advertising preheat in F1.
 -- The F1 action remains visible even when the engine is too warm. The server removes
 -- the cold-start state as soon as the stored heat covers its entire delay.
 -- Only the server keeps the heat and electrical samples.
@@ -45,8 +46,12 @@ function M.isReady(vehicle)
     return spec ~= nil and spec.glowPlugActive == true and spec.glowPlugReady == true
 end
 
+function M.hasPreheater(vehicle)
+    return M.hasGlowPlugs(vehicle) or M.hasIntakeHeater(vehicle)
+end
+
 local function isStopped(vehicle)
-    return (M.hasGlowPlugs(vehicle) or M.hasIntakeHeater(vehicle)) and not vehicle:getIsADSExcluded()
+    return not vehicle:getIsADSExcluded()
         and not vehicle:getIsMotorStarted() and not vehicle:isUnderService()
 end
 
@@ -54,7 +59,7 @@ local function powerWarning(vehicle, spec)
     if ADS_Electrical.areBatteryTerminalsDisconnected(vehicle) then
         return "ads_battery_terminals_disconnected_warning"
     end
-    if spec.externalPowerConnection ~= nil then return nil end
+    if spec.externalPowerConnection ~= nil and ADS_Electrical.hasExternalStartPower(vehicle) then return nil end
     if not ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
         return "ads_jumper_cables_no_battery"
     end
@@ -76,6 +81,7 @@ end
 
 function M.canStart(vehicle)
     if not M.hasInput(vehicle) or M.isActive(vehicle) then return false end
+    if not M.hasPreheater(vehicle) then return false, "ads_preheat_not_equipped" end
     local warning = powerWarning(vehicle, vehicle.spec_AdvancedDamageSystem)
     if warning ~= nil then return false, warning end
     local deficit, diesel = ADS_VehiclePerformance.getColdStartDeficit(vehicle)

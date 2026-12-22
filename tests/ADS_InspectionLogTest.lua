@@ -64,8 +64,12 @@ local function conditionData()
             coolant = {level = 0.91, quality = 0.62},
             chassisLubrication = {level = 0.3},
             workUnitLubrication = {level = 0.55},
+            harvestDriveLubrication = {level = 0.35},
+            harvestProcessingLubrication = {level = 0.45},
+            harvestUnloadingLubrication = {level = 0.78},
             loaderLubrication = {level = 0.76},
             hitchLubrication = {level = 0.9},
+            ptoLubrication = {level = 0.6},
             implementJointLubrication = {level = 0.8},
             implementBearingLubrication = {level = 0.7},
             implementChainLubrication = {level = 0.6},
@@ -234,7 +238,7 @@ for key in pairs(ADS_Consumables.REPLACEABLE_KEYS) do
         equal(visual.selectedEntry.conditionData.consumables[key][field], value, "visual inspection records every consumable field: " .. key .. "." .. field)
     end
 end
-equal(consumableCount, 18, "all replacement consumables are covered")
+equal(consumableCount, 22, "all replacement consumables are covered")
 equal(specFor(visual, "ads_report_vehicle_spec_battery_charge").value,
     specFor(standard, "ads_report_vehicle_spec_battery_charge").value, "known battery charge is also visible in historical specifications")
 
@@ -278,7 +282,7 @@ for _, key in ipairs({"oilFilter", "airFilter", "fuelFilter", "transmissionHydra
 end
 changed.consumables.battery.charge = 0.01
 changed.consumables.battery.health = 0.22
-for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication"}) do
+for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "ptoLubrication"}) do
     changed.consumables[key].level = 0.01
 end
 changed.components.radiator.resource = 0.01
@@ -303,7 +307,7 @@ end
 equal(refreshed.items.consumables.battery.fields.charge, 0.01, "visual inspection refreshes battery charge")
 equal(refreshed.items.consumables.battery.fields.health, 0.22, "visual inspection refreshes battery condition")
 equal(M.isConfirmedFieldExact(refreshed.items.consumables.battery, "health"), false, "visual battery readings remain approximate like standard readings")
-for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication"}) do
+for _, key in ipairs({"workUnitLubrication", "chassisLubrication", "loaderLubrication", "hitchLubrication", "ptoLubrication"}) do
     equal(refreshed.items.consumables[key].fields.level, 0.01, "visual inspection refreshes every grease point: " .. key)
     equal(refreshed.items.consumables[key].sources.level.level, L.BREAKDOWNS, "grease level uses the latest visual source: " .. key)
 end

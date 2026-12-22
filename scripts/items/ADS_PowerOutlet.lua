@@ -1,6 +1,6 @@
 -- ==========================================================
 --                       POWER OUTLET
--- A placed outlet can hold one lead. The server validates
+-- A placed or truck-mounted outlet can hold one lead. The server validates
 -- player requests and releases the lead when either end is
 -- invalid. Only occupied outlets need periodic checks.
 -- A connected outlet saves the vehicle's persistent ID. At mission
@@ -111,7 +111,15 @@ local function setEnds(placeable, holder, vehicle, pendingId, pendingIsVehicle)
     if M.outlets[placeable] then refreshView(placeable) end
 end
 
+-- The truck carries its own service supply. Only the receiving engine must be off.
+local function sourceReady(state)
+    local truck = state.mobile
+    return truck == nil or (truck:adsGetIsDailyServiceBayOpen(2)
+        and math.abs(truck:getLastSpeed()) <= ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD)
+end
+
 local function canSupply(state, vehicle)
+    if state.mobile == vehicle or not sourceReady(state) then return false end
     if not ADS_VehicleProfile.hasEngineBlockHeater(vehicle) then return false, "ads_outlet_no_heater" end
     return isParked(vehicle)
         and inRange(state.node, ADS_Config.ENGINE_BLOCK_HEATER.CABLE_LENGTH_M, M.getVehiclePosition(vehicle))
@@ -128,7 +136,7 @@ function M.canRequest(placeable, player, action, vehicle)
         or not placeable:getIsSynchronized() or not isOnFoot(player) then return false end
 
     local state = placeable.adsPowerOutlet
-    if state.pendingObjectId ~= nil then return false end
+    if state.pendingObjectId ~= nil or not sourceReady(state) or placeable == vehicle then return false end
     local reach = config.REACH_M
     if action == "connect" then
         if state.holder ~= player or not hasFreeHands(player) or not canAccess(placeable, player)
@@ -146,6 +154,11 @@ function M.canRequest(placeable, player, action, vehicle)
     end
     if not canAccess(placeable, player)
         or not inRange(state.node, reach, getWorldTranslation(player.rootNode)) then return false end
+    -- The reach sphere extends through the body to the opposite shutter.
+    if state.mobile ~= nil then
+        local x = worldToLocal(state.mobile.rootNode, getWorldTranslation(player.rootNode))
+        if x >= 0 then return false end
+    end
     if action == "take" then
         return state.holder == nil and state.vehicle == nil and heldOutlets[player] == nil and hasFreeHands(player)
     elseif action == "return" then
@@ -154,17 +167,22 @@ function M.canRequest(placeable, player, action, vehicle)
     return action == "disconnect" and state.vehicle ~= nil
 end
 
+local function markChanged(placeable)
+    if placeable.adsPowerOutlet.mobile ~= nil then placeable:raiseActive() end
+    placeable:raiseDirtyFlags(placeable.adsPowerOutlet.dirtyFlag)
+end
+
 local function retract(placeable)
     local state = placeable.adsPowerOutlet
     if state.vehicle ~= nil then ADS_Thermal.disconnectEngineBlockHeater(state.vehicle, placeable) end
     setEnds(placeable, nil, nil)
-    placeable:raiseDirtyFlags(state.dirtyFlag)
+    markChanged(placeable)
 end
 
 local function connectVehicle(placeable, vehicle)
     if not ADS_Thermal.connectEngineBlockHeater(vehicle, placeable) then return false end
     setEnds(placeable, nil, vehicle)
-    placeable:raiseDirtyFlags(placeable.adsPowerOutlet.dirtyFlag)
+    markChanged(placeable)
     return true
 end
 
@@ -176,11 +194,12 @@ local function playInteraction(placeable, previousHolder)
     if state.holder ~= nil and state.holder == g_localPlayer and previousHolder ~= state.holder then
         ADS_Audio.play2D("ui.toolCase.take")
     elseif previousHolder ~= nil and state.vehicle ~= nil and state.endPlug ~= nil and state.endPlug ~= 0 then
-        if placeable.adsAudio == nil then
-            placeable.adsAudioToolKind = "powerOutlet"
-            ADS_Audio.loadToolSamples(placeable)
+        local owner = state.audioOwner or placeable
+        if owner.adsAudio == nil then
+            owner.adsAudioToolKind = "powerOutlet"
+            ADS_Audio.loadToolSamples(owner)
         end
-        ADS_Audio.play(placeable, "tool.powerOutlet.connect")
+        ADS_Audio.play(owner, "tool.powerOutlet.connect")
     end
 end
 
@@ -189,7 +208,7 @@ function M.requestServer(placeable, player, action, vehicle)
     local previousHolder = placeable.adsPowerOutlet.holder
     if action == "take" then
         setEnds(placeable, player, nil)
-        placeable:raiseDirtyFlags(placeable.adsPowerOutlet.dirtyFlag)
+        markChanged(placeable)
     elseif action == "connect" then
         if not connectVehicle(placeable, vehicle) then return false end
     else
@@ -242,7 +261,7 @@ function M.update(dt)
         local state = placeable.adsPowerOutlet
         if placeable.isServer then
             local vehicle = state.vehicle
-            if not config.ENABLED or not isUsable(placeable)
+            if not config.ENABLED or not isUsable(placeable) or not sourceReady(state)
                 or (state.holder ~= nil and not canKeepHolding(placeable, state, config))
                 or (vehicle ~= nil and not hasLiveConnection(placeable, vehicle)) then
                 retract(placeable)
@@ -507,6 +526,16 @@ function M:onLoad()
     self.adsPowerOutlet = state
 end
 
+function M.mountOnDaily(truck, anchor, directory)
+    local state = {mobile = truck, node = getChildAt(anchor, 0), dirtyFlag = truck:getNextDirtyFlag()}
+    truck.adsPowerOutlet = state
+    if truck.isClient and not ADS_Utils.isHeadlessServer() then
+        -- Keep plug sounds independent of the vehicle's workshop samples.
+        state.audioOwner = {isClient = true, components = truck.components, i3dMappings = truck.i3dMappings}
+        ADS_PowerOutletView.mountOnDaily(state, anchor, directory)
+    end
+end
+
 function M:onFinalizePlacement()
     if self.adsPowerOutlet.node == nil or self.adsPowerOutlet.node == 0 then return end
     M.outlets[self] = true
@@ -532,7 +561,9 @@ function M:onDelete()
         setEnds(self, nil, nil)
     end
     if self.isClient and not ADS_Utils.isHeadlessServer() then
-        if self.adsAudio ~= nil and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
+        local owner = state and state.audioOwner or self
+        if owner.adsAudio ~= nil and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(owner) end
+        if state ~= nil and state.requestId ~= nil then g_i3DManager:releaseSharedI3DFile(state.requestId) end
         if ADS_PowerOutletView ~= nil then ADS_PowerOutletView.release(self) end
     end
 end

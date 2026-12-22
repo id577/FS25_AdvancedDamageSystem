@@ -1,3 +1,4 @@
+-- Automatic service uses the recommended grease separately for the rear links and PTO shaft.
 -- Service state, work orders, history and fleet interval scaling. Interval scaling
 -- preserves elapsed progress using a virtual counter origin and a saved server
 -- wear-rate baseline; the existing streams synchronize the resulting state.
@@ -7,6 +8,8 @@
 -- belongs to presentation only; historical odometer readings stay unchanged.
 -- Manual material use shares the history model and groups by calendar date;
 -- its price allocates an existing purchase and never charges the farm again.
+-- A graded part issued to staff travels with the active procedure, including
+-- its original farm and battery storage exposure. Only unissued jobs buy new.
 -- Planned consumable replacement intervals follow the configured service packages
 -- and current wear setting; UI clock scaling is applied only by the caller.
 -- Manual receipts confirm only the serviced consumable fields; they never
@@ -20,9 +23,11 @@
 -- Physical component replacements read condition from the reserved box at
 -- completion; workshop-supplied parts generate their condition normally.
 -- Successful physical replacements return the removed part through the
--- player workshop API. Stock part condition and source position survive saves.
+-- player workshop API. Stock part condition, source position and the server's
+-- current material shortage survive saves and use the same work order stream.
 -- Loader lubrication uses the loader's labor norm and grease volume even when
 -- the order belongs to its tractor. It draws storage grease at completion.
+-- Automatic harvester lubrication uses the recommendation of each assembly.
 -- History timestamps include completed legacy inspections without measured data.
 -- Finish forecasts use the clock sampled with the remaining service time.
 -- Historical reports reuse field confirmations within the selected visit,
@@ -57,7 +62,10 @@
 -- Save readers discard retired seed-meter service entries and inspection readings.
 -- The carrier owns shared loader and header orders and receipts. Attached
 -- implements retain their own component observations and service history.
--- A header stays busy for the entire running combine order.
+-- Quotes and network requests share the same attachment target rules.
+-- A header and its mounted harvester stay busy for the entire carrier order.
+-- Targeted repair requires a live visible fault or a disclosed preventive
+-- finding on the actual component owner. Recovery estimates price physical damage.
 -- Workshop cards and vehicle summaries share the installed-equipment reasons.
 
 ADS_Maintenance = ADS_Maintenance or {}
@@ -790,7 +798,9 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, conditionKey .. "#components", "Components snapshot")
 end
 
-local STOCK_PART_STATE_FIELDS = {"grade", "quality", "health", "soc", "clogging", "permanentClogging"}
+-- Keep the six original values in place for orders saved before stock tracking.
+local STOCK_PART_STATE_FIELDS = {"grade", "quality", "health", "soc", "clogging", "permanentClogging",
+    "batteryStorageExposure", "sourceFarmId", "targetId", "isUsed"}
 
 local function serializeStockPartState(state)
     local fields = {}
@@ -809,13 +819,15 @@ local function deserializeStockPartState(serialized)
         index = index + 1
         local field = STOCK_PART_STATE_FIELDS[index]
         if field == nil then return nil end
-        if field == "grade" or field == "quality" then
+        if field == "grade" or field == "quality" or field == "targetId" then
             state[field] = value ~= "" and value or nil
+        elseif field == "isUsed" then
+            state[field] = value == "true"
         else
             state[field] = tonumber(value)
         end
     end
-    return index == #STOCK_PART_STATE_FIELDS and state or nil
+    return (index == 6 or index == #STOCK_PART_STATE_FIELDS) and state or nil
 end
 
 local function serializeProcedure(procedure)
@@ -1004,11 +1016,17 @@ local function serializeWorkOrderHold(hold)
     if type(hold) ~= "table" or hold.labelKey == nil then
         return ""
     end
-    return table.concat({
+    local fields = {
         ADS_Utils.encodeDelimitedString(hold.labelKey),
         hold.untilHours ~= nil and string.format("%.6f", tonumber(hold.untilHours) or 0) or "",
         hold.explicit == true and "1" or "0"
-    }, ",")
+    }
+    -- Optional suffix inside the existing hold field. Older orders and
+    -- unrelated holds keep their original representation.
+    if hold.shortage ~= nil then
+        fields[4] = ADS_Utils.encodeDelimitedString(hold.shortage)
+    end
+    return table.concat(fields, ",")
 end
 
 local function deserializeWorkOrderHold(serialized)
@@ -1029,7 +1047,8 @@ local function deserializeWorkOrderHold(serialized)
     return {
         labelKey = labelKey,
         untilHours = untilHours ~= nil and untilHours ~= "" and tonumber(untilHours) or nil,
-        explicit = fields[3] == "1"
+        explicit = fields[3] == "1",
+        shortage = fields[4] ~= nil and ADS_Utils.decodeDelimitedString(fields[4]) or nil
     }
 end
 
@@ -1043,7 +1062,8 @@ local function copyWorkOrderHold(hold)
     return {
         labelKey = hold.labelKey,
         untilHours = hold.untilHours ~= nil and tonumber(hold.untilHours) or nil,
-        explicit = hold.explicit == true
+        explicit = hold.explicit == true,
+        shortage = hold.shortage
     }
 end
 
@@ -1494,6 +1514,13 @@ function M.loadState(vehicle, xmlFile, key)
     spec.nextWorkshopReceiptSequence = math.max(xmlFile:getValue(key .. "#nextWorkshopReceiptSequence", 1), 1)
     if spec.workOrder ~= nil then
         spec.workOrder.receiptPayerFarmId = xmlFile:getValue(key .. "#workshopReceiptPayerFarmId")
+        -- Older orders have no issue date. Count only time after this save.
+        for _, procedure in ipairs(spec.workOrder.procedures) do
+            local part = procedure.stockPartState
+            if procedure.targetId == "battery" and part ~= nil and part.batteryStorageExposure == nil then
+                part.batteryStorageExposure = g_currentMission ~= nil and g_currentMission.adsSavedStorageExposure or 0
+            end
+        end
     end
     spec.lastInspectionSnapshot = ADS_Utils.decodeDelimitedString(
         xmlFile:getValue(key .. "#lastInspectionSnapshot", "")
@@ -2474,8 +2501,14 @@ end
 -- Shared orders keep the implement's stable identity, even after the
 -- operation that named it has completed.
 function M.getWorkshopHeader(vehicle, expectedAttachmentId)
-    local header = ADS_Headers ~= nil and ADS_Headers.getAttachedHeader(vehicle) or nil
+    if ADS_Headers == nil then return nil end
+    local header, receiver = ADS_Headers.getAttachedHeader(vehicle)
     if header == nil then return nil end
+    if receiver ~= vehicle then
+        if receiver.spec_attachable.detachingInProgress then return nil end
+        if vehicle.getOwnerFarmId ~= nil and receiver.getOwnerFarmId ~= nil
+            and vehicle:getOwnerFarmId() ~= receiver:getOwnerFarmId() then return nil end
+    end
     if header.spec_attachable ~= nil and header.spec_attachable.detachingInProgress then return nil end
     if vehicle.getOwnerFarmId ~= nil and header.getOwnerFarmId ~= nil
         and vehicle:getOwnerFarmId() ~= header:getOwnerFarmId() then return nil end
@@ -2517,18 +2550,43 @@ function M.isFrontLoaderLubrication(vehicle, procedure)
             and M.getWorkshopFrontLoader(vehicle, procedure.attachmentId) ~= nil))
 end
 
+-- The request can be decoded before the server resolves the actual implement.
+-- Its capabilities, owner and current connection are checked again at quote time.
+M.ATTACHMENT_TARGET_KINDS = {
+    [M.PROCEDURE_TYPES.INSPECTION] = "inspection",
+    [M.PROCEDURE_TYPES.REPAIR_COMPONENT] = "component",
+    [M.PROCEDURE_TYPES.REPLACE_COMPONENT] = "component",
+    [M.PROCEDURE_TYPES.QUICK_FIX_COMPONENT] = "component",
+    [M.PROCEDURE_TYPES.LUBRICATE] = "lubrication",
+    [M.PROCEDURE_TYPES.TIGHTEN_FASTENERS] = "fasteners",
+    [M.PROCEDURE_TYPES.TOP_UP_FLUID] = "fluid",
+    [M.PROCEDURE_TYPES.REPLACE_FLUID] = "fluid",
+    [M.PROCEDURE_TYPES.REPLACE_CONSUMABLE] = "filter"
+}
+
+local function matchesAttachmentTarget(kind, targetId)
+    if kind == nil then return false end
+    if kind == "inspection" then return targetId == nil or targetId == "" end
+    if kind == "component" then return targetId ~= nil and targetId ~= "" end
+    for _, key in ipairs(ADS_Consumables.IMPLEMENT_CONSUMABLE_KEYS) do
+        if key == targetId then return ADS_Consumables.getConsumableKind(key) == kind end
+    end
+    return false
+end
+
 function M.getComponentProcedureTarget(vehicle, procedure)
     if procedure.attachmentId == nil then return vehicle end
+    local kind = M.ATTACHMENT_TARGET_KINDS[procedure.type]
+    if not matchesAttachmentTarget(kind, procedure.targetId) then return nil end
     local types = M.PROCEDURE_TYPES
-    if procedure.type == types.INSPECTION or procedure.type == types.LUBRICATE then return vehicle end
+    -- These handlers need the carrier and resolve the named implement themselves.
+    if kind == "inspection" or kind == "lubrication" then return vehicle end
     local header = M.getWorkshopHeader(vehicle, procedure.attachmentId)
     if header ~= nil then
-        if procedure.type == types.REPAIR_COMPONENT or procedure.type == types.REPLACE_COMPONENT
-            or procedure.type == types.QUICK_FIX_COMPONENT then
+        if kind == "component" then
             if ADS_Components.hasComponent(header, procedure.targetId) then return header end
-        elseif procedure.type == types.TOP_UP_FLUID or procedure.type == types.REPLACE_FLUID
-            or procedure.type == types.REPLACE_CONSUMABLE or procedure.type == types.TIGHTEN_FASTENERS then
-            if ADS_Consumables.isConsumableApplicable(header, procedure.targetId) then return header end
+        elseif ADS_Consumables.isConsumableApplicable(header, procedure.targetId) then
+            return header
         end
         return nil
     end
@@ -3463,8 +3521,7 @@ function M.hasTerminalComponentBreakdown(vehicle, componentId)
     return getMaxComponentBreakdownProgress(vehicle, componentId) >= 1.0
 end
 
--- The second reason to repair a component (besides an active fault) is an
--- accumulated load the workshop has already revealed to the player: the full
+-- Accumulated load can justify repair once revealed to the player. The full
 -- diagnostics must have measured the stress and the workshop must show the
 -- finding as a recommendation. A basic inspection never measures component
 -- load, so it neither shows such a recommendation nor unlocks the repair.
@@ -3481,6 +3538,39 @@ function M.hasRevealedStressFinding(vehicle, componentId, report)
         return false
     end
     return M.getComponentRecommendation(statusId) ~= nil
+end
+
+-- A completed diagnosis promotes the actual failure to visible. A stale
+-- report for an earlier failure on the same component cannot do that.
+function M.isConfirmedComponentFault(breakdownId, breakdown, componentId)
+    return type(breakdown) == "table" and breakdown.componentId == componentId
+        and breakdown.isVisible == true and (ADS_VehiclePerformance == nil
+            or ADS_VehiclePerformance.isComponentBreakdown == nil
+            or ADS_VehiclePerformance.isComponentBreakdown(breakdownId))
+end
+
+-- The second result includes hidden damage for valuation. Lease return
+-- charges a failed component once, never as a separate preventive repair.
+function M.hasConfirmedComponentFault(vehicle, componentId)
+    if vehicle == nil or vehicle.getActiveBreakdowns == nil then return false, false end
+    local active = false
+    for id, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        if type(breakdown) == "table" and breakdown.componentId == componentId then
+            active = true
+            if M.isConfirmedComponentFault(id, breakdown, componentId) then return true, true end
+        end
+    end
+    return false, active
+end
+
+function M.hasComponentRepairTarget(vehicle, componentId, report)
+    -- A preventive charge for the current lease is an independent reason
+    -- to service the part before return. It never authorizes a quick fix.
+    local confirmed, active = M.hasConfirmedComponentFault(vehicle, componentId)
+    return confirmed
+        or M.hasRevealedStressFinding(vehicle, componentId, report)
+        or (not active and ADS_Leasing ~= nil
+            and ADS_Leasing.getComponentMaintenanceAssessment(vehicle, componentId).requiresRepair)
 end
 
 -- Early-response pricing: a component repair is cheaper the earlier the
@@ -3657,20 +3747,6 @@ local FOLLOW_UP_COMPONENT_PROCEDURES = {
     [M.COMPONENT_STATUS.DISMOUNTED] = M.PROCEDURE_TYPES.REPLACE_COMPONENT
 }
 
-local function hasVisibleComponentFault(vehicle, componentId)
-    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-        if type(breakdown) == "table"
-            and breakdown.isVisible == true
-            and breakdown.componentId == componentId
-            and ADS_VehiclePerformance ~= nil
-            and ADS_VehiclePerformance.isComponentBreakdown ~= nil
-            and ADS_VehiclePerformance.isComponentBreakdown(breakdownId) then
-            return true
-        end
-    end
-    return false
-end
-
 local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
     recommendation, statusKind)
     if recommendation == "critical" then
@@ -3841,7 +3917,7 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
                         statusId = M.getComponentStatusId(
                             inspectionLevel,
                             true,
-                            hasVisibleComponentFault(target, definition.id),
+                            M.hasConfirmedComponentFault(target, definition.id),
                             resource,
                             ADS_Components.getComponentStressRatio(state)
                         )
@@ -4850,7 +4926,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
     getCategory = function(procedure)
         return ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
     end,
-    validate = function(vehicle, procedure, ctx)
+    validate = function(vehicle, procedure, ctx, recoveryEstimate)
         if procedure.attachmentId ~= nil and ADS_PlayerWorkshop ~= nil
             and ADS_PlayerWorkshop.isSelfService ~= nil and ADS_PlayerWorkshop.isSelfService(ctx) then
             return false, "workshopServiceUnavailable"
@@ -4863,13 +4939,6 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         if state.installed == false then
             return false, "componentDismantled"
         end
-        local hasBreakdown = false
-        for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-            if type(breakdown) == "table" and breakdown.componentId == procedure.targetId then
-                hasBreakdown = true
-                break
-            end
-        end
         local minimumRepairResource = tonumber(
             ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
         ) or 0.40
@@ -4879,14 +4948,10 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
             return false, "repairNotAllowed", {repairRestriction = "componentNotRepairable"}
         elseif (tonumber(state.resource) or 0) < minimumRepairResource then
             return false, "repairNotAllowed", {repairRestriction = "componentTooWorn"}
+        elseif not recoveryEstimate and not M.hasComponentRepairTarget(vehicle, procedure.targetId) then
+            return false, "componentAlreadyRepaired"
         elseif M.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
             return false, "repairNotAllowed", {repairRestriction = "componentTerminalDamage"}
-        elseif not hasBreakdown
-            and not M.hasRevealedStressFinding(vehicle, procedure.targetId)
-            and not ADS_Components.getComponentMaintenanceAssessment(vehicle, procedure.targetId).requiresRepair
-            and not (ADS_Leasing ~= nil
-                and ADS_Leasing.getComponentMaintenanceAssessment(vehicle, procedure.targetId).requiresRepair) then
-            return false, "componentAlreadyRepaired"
         end
         return true
     end,
@@ -5308,11 +5373,10 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_CONSUMABLE, {
     end,
     quote = quoteConsumableProcedure,
     apply = function(vehicle, workOrder, procedure)
-        -- A part from the workshop storage keeps its own state (D1).
-        local partState = procedure.stockPartState
-        if partState ~= nil and ADS_Consumables.installPart ~= nil
-            and ADS_Consumables.installPart(vehicle, procedure.targetId, partState, nil) then
-            return true
+        -- An issued part must either be fitted or returned by cancellation.
+        -- A zero stock cost alone can also mean a prepaid purchase.
+        if procedure.stockPartState ~= nil or procedure.stockPartPosition ~= nil then
+            return ADS_Consumables.installWorkshopPart(vehicle, workOrder, procedure)
         end
         return vehicle:replaceADSConsumable(procedure.targetId, procedure.consumableQuality)
     end,
@@ -5326,11 +5390,15 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
     getCategory = function(procedure)
         return ADS_Workshop.WORK_CATEGORIES.LUBRICATION
     end,
-    normalize = function(procedure)
-        -- Orders from before the grease qualities carry no quality: Original.
-        procedure.consumableQuality = M.normalizeConsumableQuality(
-            procedure.consumableQuality
-        )
+    normalize = function(procedure, vehicle)
+        local quality = procedure.consumableQuality
+        if quality == nil and (procedure.targetId == "ptoLubrication" or procedure.targetId == "hitchLubrication"
+            or (ADS_Consumables.getHarvestLubricationComponent ~= nil
+                and ADS_Consumables.getHarvestLubricationComponent(vehicle, procedure.targetId) ~= nil)) then
+            quality = ADS_Consumables.getRecommendedGreaseType(procedure.targetId, vehicle)
+        end
+        -- Other existing procedures retain the Original default.
+        procedure.consumableQuality = M.normalizeConsumableQuality(quality)
     end,
     validate = function(vehicle, procedure, ctx)
         if procedure.consumableQuality == nil then
@@ -5530,7 +5598,7 @@ end
 --- The quote is priced whenever the price is computable, even for blocked
 --- positions, so the UI can show the price of unavailable work. The options
 --- table carries selected order options to quote adjusters.
-function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
+local function quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options, recoveryEstimate)
     local quote = {
         allowed = false,
         reason = nil,
@@ -5561,7 +5629,7 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         return quote
     end
     if handler.normalize ~= nil then
-        handler.normalize(quote.procedure)
+        handler.normalize(quote.procedure, vehicle)
     end
     local ctx = ADS_Workshop.resolveContext(workshopTypeOrCtx, vehicle)
     local target = M.getComponentProcedureTarget(vehicle, quote.procedure)
@@ -5595,7 +5663,7 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
     elseif target == nil then
         valid, reason = false, "componentNotFound"
     elseif handler.validate ~= nil then
-        valid, reason, reasonArgs = handler.validate(target, quote.procedure, ctx)
+        valid, reason, reasonArgs = handler.validate(target, quote.procedure, ctx, recoveryEstimate)
     end
     -- Replacement, dismantling and installation must share availability.
     if valid == true and quote.requirements.category == ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT then
@@ -5736,6 +5804,10 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
     return quote
 end
 
+function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
+    return quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
+end
+
 --- Read-only dealer estimate of current component failures, using the current
 --- synchronized warranty record. Does not refresh warranty or create an order.
 --- Returns {basePrice, warrantyCoverage, totalPrice, components}; basePrice is
@@ -5807,7 +5879,10 @@ end
 --- return estimates. Quotes never apply work or reset the assessment period.
 function M.getComponentRecoveryQuote(vehicle, componentId, workshopTypeOrCtx)
     local descriptor = {type = M.PROCEDURE_TYPES.REPAIR_COMPONENT, targetId = componentId}
-    local quote = M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx)
+    -- This read-only valuation is never selected by a descriptor or order option.
+    local _, physicalDamage = M.hasConfirmedComponentFault(vehicle, componentId)
+    local quote = quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, nil, physicalDamage
+        or ADS_Components.getComponentMaintenanceAssessment(vehicle, componentId).requiresRepair)
     if quote.reason == "repairNotAllowed" then
         local coveredPartType
         if ADS_Warranty ~= nil then
@@ -7191,9 +7266,14 @@ function M.getFrontLoaderWorkOrder(loader)
     end
 end
 
--- The header and combine stay together through the last operation.
+-- FS25 asks only the selected implement for hitch permission. Both the
+-- cutter and any intermediate harvester must stay through the last operation.
 function M.getHeaderWorkOrder(header)
-    if ADS_Headers == nil or ADS_Headers.getProfile(header) == nil then return nil end
+    if ADS_Headers == nil then return nil end
+    if ADS_Headers.getProfile(header) == nil then
+        header = ADS_Headers.getMountedCutter(header)
+        if header == nil then return nil end
+    end
     local order = M.getWorkOrder(header)
     if order ~= nil and order.status == M.WORK_ORDER_STATUS.RUNNING then return order end
     order = M.getWorkOrder(ADS_Headers.getCombine(header))
@@ -8307,7 +8387,7 @@ function M.cancelWorkOrder(vehicle)
         return false, "workOrderNotCancellable"
     end
 
-    local refund = 0
+    local refund, finishReturns = 0, nil
     if workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
         for _, procedure in ipairs(workOrder.procedures) do
             if procedure.paid and procedure.status ~= M.PROCEDURE_STATUS.COMPLETED then
@@ -8323,12 +8403,18 @@ function M.cancelWorkOrder(vehicle)
         if (workOrder.guestProviderFarmId or 0) > 0 then
             refund = math.min(refund, workOrder.paidAmount)
         end
+        if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.prepareStockReturns ~= nil then
+            finishReturns = ADS_PlayerWorkshop.prepareStockReturns(vehicle, workOrder)
+            if finishReturns == false then return false, "refundFailed" end
+        end
         if refund > 0 and not changeWorkOrderBalance(vehicle, refund, workOrder) then
+            if finishReturns ~= nil then finishReturns(false) end
             return false, "refundFailed"
         end
         for _, procedure in ipairs(workOrder.procedures) do
             if procedure.status ~= M.PROCEDURE_STATUS.COMPLETED then
                 procedure.paid = false
+                procedure.stockPartState, procedure.stockPartPosition = nil, nil
             end
         end
         workOrder.paidAmount = math.max(workOrder.paidAmount - refund, 0)
@@ -8338,6 +8424,7 @@ function M.cancelWorkOrder(vehicle)
         ADS_PlayerWorkshop.releaseOrderParts(vehicle, workOrder)
     end
     finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.CANCELLED, refund)
+    if finishReturns ~= nil then finishReturns(true) end
     return true, refund
 end
 
@@ -8346,6 +8433,7 @@ local function workOrderHoldEquals(first, second)
         return first == second
     end
     return first.labelKey == second.labelKey
+        and first.shortage == second.shortage
         and tonumber(first.untilHours) == tonumber(second.untilHours)
         and (first.explicit == true) == (second.explicit == true)
 end

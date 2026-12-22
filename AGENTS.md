@@ -4,6 +4,16 @@ These rules apply to everyone working on this mod — human contributors and AI 
 
 Before making changes, review neighboring files and follow the existing architecture and visual style. The goal of the project is not only working code, but also a clear, cohesive, modular mod that is easy to extend and maintain.
 
+## Codex chat titles
+
+In this project, use the chat rename tool when available as soon as the main task is clear. Choose one prefix by the user's primary activity:
+
+- `[PR]` for reviewing a pull request, including a bug fix or feature PR. Example: `[PR] Service Cart #321`.
+- `[BUG]` for investigating or fixing a bug. Example: `[BUG] Утечка масла #323`.
+- `[FEAT]` for developing a new mod feature. Example: `[FEAT] Мобильная мастерская`.
+
+Keep the topic short and specific. Preserve recognizable English names. Append the relevant GitHub number as ` #123` only when known, using the PR number for reviews and the issue number for bugs or features. Add it if learned later. For other tasks, use a short title without a prefix. Respect manually chosen titles.
+
 ## Mod Philosophy
 
 ADS makes vehicle ownership more meaningful: players learn to notice a machine's condition, operate it properly, maintain it, and plan repairs. Depth comes from understandable causes and interconnected consequences, while players choose how much work to perform themselves. Apply the following principles when designing or extending mechanics.

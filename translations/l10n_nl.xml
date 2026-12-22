@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Afhalen in de winkel"/>
         <text name="ads_parts_delivery_vehicle" text="Naar het voertuig: %s"/>
         <text name="ads_parts_delivery_workshop" text="Werkplaats: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Ophalen bij de winkel (verpakt)"/>
+        <text name="ads_parts_packaging" text="Verpakking"/>
         <text name="ads_parts_delivery_workshop_default" text="Werkplaats"/>
-        <text name="ads_parts_delivery_limit" text="Een levering omvat max. %d onderdelen: verwijder er enkele of kies afhalen."/>
+        <text name="ads_parts_delivery_limit" text="Maximaal %d losse onderdelen. Schakel verpakking in om deze limiet op te heffen."/>
         <text name="ads_parts_delivery_fee" text="Levering"/>
         <text name="ads_parts_section_options" text="Opties"/>
         <text name="ads_parts_delivery_hint_store" text="De onderdelen wachten bij het afleverpunt van de winkel."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Een koerier brengt de onderdelen naar het voertuig, max. %d."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Een koerier brengt de onderdelen naar de werkplaats, max. %d."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Maximaal %d losse onderdelen. Schakel verpakking in om deze limiet op te heffen."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Maximaal %d losse onderdelen. Schakel verpakking in om deze limiet op te heffen."/>
         <text name="ads_parts_delivered_vehicle" text="%d onderdelen zijn bij het voertuig afgeleverd."/>
         <text name="ads_parts_delivered_workshop" text="%d onderdelen zijn in werkplaats &quot;%s&quot; afgeleverd."/>
         <text name="ads_parts_delivered_packaged" text="%d onderdelen staan verpakt in een pallet klaar bij het afleverpunt van de winkel."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d onderdelen staan klaar bij het afleverpunt van de winkel: %d verpakt in pallets, %d onverpakt. De verpakkingskosten van %s voor de pallets die niet geleverd konden worden zijn terugbetaald."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d van %d onderdelen konden niet worden geleverd en %s is terugbetaald."/>
         <text name="ads_parts_error_deliveryInvalid" text="Deze afleverplek is niet beschikbaar."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="Een levering omvat hoogstens %d onderdelen."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Maximaal %d losse onderdelen. Schakel verpakking in om deze limiet op te heffen."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Er is geen vrije ruimte op de afleverplek. Maak ruimte vrij of kies afhalen in de winkel."/>
         <text name="ads_parts_error_storeNoSpace" text="Er is geen vrije ruimte op de afleverplek van de winkel. Maak ruimte vrij, verklein de bestelling of kies bezorging."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="Er is geen vrije ruimte op de afleverplek van de winkel voor de pallets. Maak ruimte vrij of kies een andere bezorgoptie."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Dieselmotor voorverwarmen"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Gloeibougies inschakelen"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Inlaatlucht voorverwarmen"/>
+        <text name="ads_preheat_not_equipped" text="Dit voertuig heeft geen voorgloeisysteem."/>
         <text name="ads_glow_plug_temperature" text="Voorverwarmen is alleen nodig bij een motortemperatuur onder %d °C."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="GEREED"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Onderhoudslogboek"/>
         <text name="ads_ingame_menu_row_exclude" text="Uitsluiten van ADS"/>
         <text name="ads_ingame_menu_row_include" text="Opnemen in ADS"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="%s uitsluiten van ADS? ADS simuleert dan geen slijtage en staat meer. Je kunt het weer opnemen onder Overige voertuigen."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="%s uitsluiten van ADS? ADS simuleert dan geen slijtage en staat meer. Aangesloten startkabels en acculaders worden losgekoppeld. Je kunt het weer opnemen onder Overige voertuigen."/>
         <text name="ads_ingame_menu_empty_active" text="Geen ADS-voertuigen beschikbaar"/>
         <text name="ads_ingame_menu_empty_service" text="Er zijn momenteel geen voertuigen in onderhoud"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Smeervetverbruik"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Regelt het vetverbruik op alle vier de punten bij draaiende motor. Bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang. Met uitgeschakelde motor volgt het vetverlies de spelkalender."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Past het smeervetverbruik aan zolang de motor draait. Bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang. Met uitgeschakelde motor veroudert het vet volgens de spelkalender."/>
         <text name="ads_fieldInspectionDuration_label" text="Tijd per inspectiepunt"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Tijd voor één punt tijdens de inspectie vóór de dienst. De duur van de automatische inspectie hangt af van het aantal punten dat nog gecontroleerd moet worden."/>
         <text name="ads_fieldInspectionDuration_instant" text="Direct"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Past de maximale bruikbare accucapaciteit aan. Waarden rond 150 Ah zijn realistischer, maar dan zul je nauwelijks problemen met een lege accu tegenkomen."/>
         <text name="ads_alternatorMaxOutput_label" text="Maximale Dynamostroom"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Stelt de maximale uitgangsstroom van de dynamo in. Hogere waarden laten de dynamo de accu sneller opladen."/>
-        <text name="ads_idleCurrent_label" text="Ruststroom"/>
-        <text name="ads_idleCurrent_tooltip" text="Stelt de ontlaadstroom van de accu in terwijl de motor uit staat. Bij 0,5 A duurt het bijvoorbeeld ongeveer 30 echte uren voordat een accu van 15 Ah volledig leeg is, nog vóór temperatuurinvloeden."/>
+        <text name="ads_storageDischarge_label" text="Accuontlading tijdens opslag"/>
+        <text name="ads_storageDischarge_tooltip" text="Bij stilstaande motor en tijdens opslag hangt de zelfontlading af van de luchttemperatuur. Bij uitgeschakeld contact hangt de ruststroom af van de uitrusting. Bij 0% verbruiken alleen ingeschakelde apparaten stroom."/>
         <text name="ads_thermalSensitivity_tooltip" text="Past het gedrag van het thermische model aan. Hogere instellingen maken motor en transmissie gevoeliger voor belasting, buitentemperatuur en vervuiling van de radiateur, waardoor ze onder dezelfde omstandigheden meer warmte produceren."/>
         <text name="ads_temperatureChangeSpeed_label" text="Snelheid Thermisch Model"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Bepaalt hoe snel de temperaturen van motor en transmissie veranderen. Lagere waarden vertragen zowel opwarmen als afkoelen; hogere waarden versnellen ze. De standaardwaarde is 1,4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Hydraulisch filter"/>
         <text name="ads_ws_consumable_air_filter" text="Luchtfilter"/>
         <text name="ads_ws_consumable_fuel_filter" text="Brandstoffilter"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Werkaandrijving"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Smering van de werkaandrijving"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Gewasverwerkingseenheid"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Smering van de gewasverwerkingseenheid"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Losmechanisme"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Smering van het losmechanisme"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Werkaandrijving"/>
+        <text name="ads_grease_activity_harvestDrive" text="Smeren — Werkaandrijving"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="Smeervet beschermt de aslagers en de lagerpunten van de aandrijving. Zolang de aandrijving is ingeschakeld, verbruikt ze ook bij het keren op de kopakker vet. Belasting verhoogt het verbruik. Gebruik [g=PREMIUM]lagervet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Dors- en scheidingseenheid"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Smeren — Dors- en scheidingseenheid"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="Smeervet beschermt de lagers van de dorstrommel of rotor en de scheidingsmechanismen. Bij een grotere gewasdoorvoer moet je vaker smeren. Gebruik [g=PREMIUM]lagervet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Losvijzel"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Smeren — Losvijzel"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="Smeervet beschermt de lagers van de losvijzel en het draaipunt van de lospijp. De vijzel verbruikt vet zolang hij draait, vooral onder belasting. Ook het in- en uitklappen van de pijp kost vet. Gebruik [g=LIZARD]universeel vet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Hakselunit"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Smeren — Hakselunit"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="Smeervet beschermt de lagers van de hakseltrommel en de invoerrollen. De hakseltrommel verbruikt ook zonder gewas vet. Gewasdoorvoer verhoogt het verbruik. Gebruik [g=PREMIUM]lagervet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Gewasuitwerpeenheid"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Smeren — Gewasuitwerpeenheid"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="Smeervet beschermt de lagers van de uitwerpversneller en de draaipunten van de uitwerppijp. De versneller draait mee met de hoofdaandrijving, ook zonder aanhanger. Het draaien van de uitwerppijp kost ook vet. Gebruik [g=PREMIUM]lagervet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Losband"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Smeren — Losband"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="Smeervet beschermt de lagers van de losband. Een band uit de bunker verbruikt vooral vet tijdens het lossen. Een band die rechtstreeks in een aanhanger lost, verbruikt tijdens de hele oogst vet. Gebruik [g=LIZARD]universeel vet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Reinigingseenheid voor wortelgewassen"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Smeren — Reinigingseenheid voor wortelgewassen"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="Smeervet beschermt de lagers van de reinigingsmechanismen. Controleer ze vaker bij een grote gewasdoorvoer of op natte grond. Gebruik [g=LIZARD]universeel vet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Oogst- en reinigingseenheid voor groenten"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Smeren — Oogst- en reinigingseenheid voor groenten"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="Smeervet beschermt de bewegende delen van de oogst- en reinigingsmechanismen. Een grote gewasdoorvoer en nat weer verhogen het verbruik. Gebruik [g=LIZARD]universeel vet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Snij- en hakseleenheid voor suikerriet"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Smeren — Snij- en hakseleenheid voor suikerriet"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="Smeervet beschermt de lagers van het snijwerk en de hakselaar. Een continue aanvoer van suikerriet en vochtig gewas verhogen het verbruik. Gebruik [g=PREMIUM]lagervet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Schudeenheid"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Smeren — Schudeenheid"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="Smeervet beschermt de scharnieren van de schudder. Ze bewegen bij elke slag, ook tussen de planten. Regen spoelt vet sneller weg uit onbeschermde scharnieren. Gebruik [g=ORIGINAL]vet voor zware belasting (MoS2)[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Katoenplukeenheid"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Smeren — Katoenplukeenheid"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="Smeervet beschermt de lagers en aandrijvingen van de plukeenheden. De mechanismen verbruiken vet zolang ze draaien en verbruiken meer wanneer er katoen door de machine gaat. Gebruik [g=PREMIUM]lagervet[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Kantelmechanisme van de bunker"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Smeren — Kantelmechanisme van de bunker"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="Smeervet beschermt de draaipunten van de bunker tijdens het heffen en zakken. Bij een zwaardere lading wordt tijdens het heffen meer vet verbruikt. Gebruik [g=ORIGINAL]vet voor zware belasting (MoS2)[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Modulevormings- en loseenheid"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Smeren — Modulevormings- en loseenheid"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="Smeervet beschermt de scharnieren van het vorm- en lossysteem voor modules. Het samenpersen van katoen en het uitwerpen van een afgewerkte module verhogen het verbruik. Gebruik [g=ORIGINAL]vet voor zware belasting (MoS2)[/g].&#10;Bij minder dan 50% smeervet slijt dit onderdeel sneller."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Smering werkeenheid"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Smering as en besturing"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Smering voorlader"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Smering hefinrichting en aftakas"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Smering van de achterhefinrichting"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Smering van de cardanas"/>
         <text name="ads_ws_consumable_battery" text="Accu"/>
         <text name="ads_ws_work_status_active" text="Werk in uitvoering..."/>
         <text name="ads_ws_work_status_current_operation" text="Huidige handeling: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="de meeste slijtage treedt op met draaiende aftakas. Met uitgeschakelde aftakas en draaiende motor gaat de slijtage langzamer door."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Bij buiten parkeren treedt ook met uitgeschakelde motor lichte slijtage op; overdekte opslag beschermt hiertegen."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Geparkeerd met uitgeschakelde motor is er geen slijtage, ook niet buiten."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="hoge aftakasbelasting, inschakelen bij hoog toerental, grote cardanhoek, sterke trillingen, onvoldoende smering van hef- en cardanverbindingen en slechte of onvoldoende transmissieolie."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="hoge aftakasbelasting, inschakelen bij hoog toerental, grote cardanhoek, sterke trillingen, onvoldoende smering van cardanverbindingen en slechte of onvoldoende transmissieolie."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="sterke slijtage verslechtert de koppeloverdracht naar het werktuig."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="de aftakas schakelt vaker uit en het werktuig werkt onbetrouwbaar. Volledige uitval stopt de aftakasaandrijving en verhindert gebruik van het aangesloten werktuig via de aftakas."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="smeer hef- en cardanverbindingen op tijd, vermijd grote hoeken met draaiende aftakas en inschakelen bij hoog toerental. Inspectie kan beschadigde spiebanen of een beschadigde kap tonen. Een defecte as kan worden gerepareerd of vervangen."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="smeer cardanverbindingen op tijd, vermijd grote hoeken met draaiende aftakas en inschakelen bij hoog toerental. Inspectie kan beschadigde spiebanen of een beschadigde kap tonen. Een defecte as kan worden gerepareerd of vervangen."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Vertragen en stoppen het voertuig door bewegingsenergie in warmte om te zetten."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="Met de huidige instellingen ongeveer [b]%s uur actieve werking[/b] voor een nieuw origineel onderdeel onder basisomstandigheden. De werkelijke levensduur hangt af van voertuigbetrouwbaarheid, onderdeelklasse en gebruiksomstandigheden."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="voornamelijk tijdens het remmen. Tijdens rijden zonder remmen en stilstaand met draaiende motor gaat de slijtage [b]aanzienlijk langzamer[/b] door."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Werkeenheid"/>
         <text name="ads_inspection_lubrication_chassis" text="As en besturing"/>
         <text name="ads_inspection_lubrication_loader" text="Voorlader"/>
-        <text name="ads_inspection_lubrication_hitch" text="Hefinrichting"/>
+        <text name="ads_inspection_lubrication_hitch" text="Achterste driepuntshefinrichting"/>
+        <text name="ads_inspection_lubrication_pto" text="Cardanas van de aftakas"/>
         <text name="ads_inspection_status_clean" text="Schoon"/>
         <text name="ads_inspection_tip_title_info" text="Functie"/>
         <text name="ads_inspection_tip_title_states" text="Vloeistoftoestand"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Beschermt lagers, kettingen en bewegende delen van de werkeenheid. Verbruikt tijdens gebruik; belasting en vocht versnellen dit.&#10;[g=PREMIUM]Lagervet[/g] wordt aanbevolen voor snelle mechanismen. [g=LIZARD]Universeel[/g] vereist vaker onderhoud; vet voor [g=ORIGINAL]zware belasting[/g] wordt hier nog sneller verbruikt."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Beschermt fusees en verbindingen van vooras en stuurinrichting. Veldwerk versnelt verbruik, vocht spoelt vet uit.&#10;[g=ORIGINAL]MoS2-vet voor zware belasting[/g] wordt aanbevolen. [g=LIZARD]Universeel[/g] wordt in het veld sneller verbruikt; [g=PREMIUM]lagervet[/g] past minder bij deze belasting en vereist nog vaker bijvullen."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Beschermt pennen en bussen van giek en uitrusting. Bewegingen, zware lasten en regen verhogen het verbruik.&#10;[g=ORIGINAL]MoS2-vet voor zware belasting[/g] wordt aanbevolen. [g=LIZARD]Universeel[/g] vereist vaker bijvullen; [g=PREMIUM]lagervet[/g] wordt onder belasting sneller verbruikt en past minder bij deze scharnieren."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Beschermt verbindingen van hefinrichting en aftakas. Heffen, belasting en asrotatie verhogen verbruik; regen versnelt uitspoelen.&#10;[g=LIZARD]Universeel vet[/g] wordt aanbevolen als evenwichtige keuze. Vet voor [g=ORIGINAL]zware belasting[/g] gaat langer mee in de belaste hefinrichting, maar korter bij asrotatie. [g=PREMIUM]Lagervet[/g] past bij de as, maar wordt sneller verbruikt in belaste hefverbindingen."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Het vetverbruik stijgt bij het heffen, vervoeren en gebruiken van een achteraan gemonteerd werktuig. Regen versnelt het uitspoelen. Een tekort aan vet versnelt slijtage van de achterhefinrichting.&#10;[g=ORIGINAL]Vet voor zware belasting[/g] gaat het langst mee. [g=LIZARD]Universeel vet[/g] is ook geschikt. [g=PREMIUM]Lagervet[/g] wordt sneller verbruikt."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Het smeerpunt zit achter op de trekker en bedient beide aftakassen. Het vet wordt verbruikt als de aangesloten voorste of achterste cardanas draait, sneller onder belasting en bij een grote hoek. Een tekort aan vet versnelt de slijtage van de cardanas.&#10;[g=PREMIUM]Lagervet[/g] gaat het langst mee. [g=LIZARD]Universeel vet[/g] is ook geschikt. [g=ORIGINAL]Vet voor zware belasting[/g] wordt sneller verbruikt."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Uitwendige onderdeleninspectie"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Wielslip"/>
         <text name="ads_tutorial_wheel_slip_message" text="Het lijkt erop dat je wielen flink slippen. Misschien zit je nu zelfs vast en heb je geen zin in advies, maar onthoud dit: wielslip is een van de meest schadelijke factoren voor de hele aandrijflijn en brengt je volgende onderhoudsbeurt een stuk dichterbij."/>
         <text name="ads_tutorial_battery_low_title" text="Zwakke accu"/>
-        <text name="ads_tutorial_battery_low_message" text="De spanning op de startmotor is mogelijk te laag om de motor te starten. Dit kan komen door lang stilstaan, koud weer, accuslijtage of een elektrische storing.&#10;&#10;Als de motor niet start, start hem dan met Startkabels vanaf een ander voertuig, gebruik een Mobiele starthulp of vervang de accu.&#10;&#10;Koppel bij langdurige stilstand de accuklemmen los via het radiale submenu voor voertuiginstellingen om ontlading te voorkomen. Sluit ze vóór het starten weer aan."/>
+        <text name="ads_tutorial_battery_low_message" text="De spanning op de startmotor is mogelijk te laag om de motor te starten. Dit kan komen door lang stilstaan, koud weer, accuslijtage of een elektrische storing.&#10;&#10;Als de motor niet start, start hem dan met Startkabels vanaf een ander voertuig, gebruik een Mobiele starthulp of vervang de accu.&#10;&#10;Koppel bij langdurige stilstand de accuklemmen los via het radiale submenu voor voertuiginstellingen, zodat het voertuig geen stroom meer uit de accu trekt. De accu blijft zichzelf langzaam ontladen. Sluit de klemmen vóór het starten weer aan."/>
         <text name="ads_tutorial_throttle_control_title" text="Gascontrole"/>
         <text name="ads_tutorial_throttle_control_message" text="Beperk de slag van het gaspedaal om de motor tijdens het optrekken minder te belasten.&#10;&#10;Houd standaard linker Alt ingedrukt en draai aan het muiswiel om de limiet stilstaand of tijdens het rijden aan te passen.&#10;&#10;De limiet geldt voor het gaspedaal en de cruisecontrol. Hij wordt per voertuig opgeslagen en naast de motorbelasting weergegeven.&#10;&#10;Bij 0% is het gas geblokkeerd. Stel 100% in om de beperking op te heffen.&#10;&#10;Houd bij handmatig rijden Ctrl ingedrukt terwijl je gas geeft om tijdelijk vol gas te geven."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Draaien met neergelaten werktuig"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Frontbeugel"/>
+        <text name="ads_daily_guard_paint" text="Kleur frontbeugel"/>
+        <text name="ads_daily_guard_lights" text="Verlichting op frontbeugel"/>
+        <text name="ads_daily_guard_lights_none" text="Geen extra verlichting"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Dakverlichting"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Zonneklep"/>
+        <text name="ads_daily_visor_none" text="Geen zonneklep"/>
+        <text name="ads_daily_visor_smoked" text="Rookkleurig acryl"/>
+        <text name="ads_daily_grille" text="Radiatorgrille"/>
+        <text name="ads_daily_emblem" text="IVECO-embleem"/>
+        <text name="ads_daily_finish_chrome" text="Chroom"/>
+        <text name="ads_daily_finish_black" text="Zwart"/>
+        <text name="ads_daily_guard_none" text="Zonder frontbeugel"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="All-terrain (A/T)"/>
+        <text name="ads_daily_tire_road" text="Wegbanden (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Modderbanden (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Framescharnieren smeren"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Lagers van werkorganen smeren"/>
         <text name="ads_hint_lubricate_front_axle" text="As en besturing invetten"/>
-        <text name="ads_hint_lubricate_hitch" text="Hefinrichting en aftakas invetten"/>
+        <text name="ads_hint_lubricate_hitch" text="Achterhefinrichting invetten"/>
+        <text name="ads_hint_lubricate_pto" text="Cardanas invetten"/>
         <text name="ads_hint_lubricate_loader" text="Laderarm invetten"/>
         <text name="ads_hint_lubricate_work_unit" text="Werkeenheid invetten"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Laderarm en werkeenheid invetten"/>
         <text name="ads_grease_activity_implement_joints" text="Framescharnieren worden gesmeerd"/>
         <text name="ads_grease_activity_implement_bearings" text="Lagers van werkorganen worden gesmeerd"/>
         <text name="ads_grease_activity_front_axle" text="As en besturing invetten"/>
-        <text name="ads_grease_activity_hitch" text="Hefinrichting en aftakas invetten"/>
+        <text name="ads_grease_activity_hitch" text="Achterhefinrichting invetten"/>
+        <text name="ads_grease_activity_pto" text="Cardanas invetten"/>
         <text name="ads_grease_activity_loader" text="Laderarm invetten"/>
         <text name="ads_grease_activity_work_unit" text="Werkeenheid invetten"/>
         <text name="ads_grease_activity_loader_work_unit" text="Laderarm en werkeenheid invetten"/>
         <text name="ads_lubrication_point_implement_joints" text="Framescharnieren"/>
         <text name="ads_lubrication_point_implement_bearings" text="Lagers van werkorganen"/>
         <text name="ads_lubrication_point_front_axle" text="As en besturing"/>
-        <text name="ads_lubrication_point_hitch" text="Hefinrichting en aftakas"/>
+        <text name="ads_lubrication_point_hitch" text="Achterste driepuntshefinrichting"/>
+        <text name="ads_lubrication_point_pto" text="Cardanas van de aftakas"/>
         <text name="ads_lubrication_point_loader" text="Laderarm"/>
         <text name="ads_lubrication_point_work_unit" text="Werkeenheid"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Laderarm en werkeenheid"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Deze uitbreiding staat niet meer gepland."/>
         <text name="ads_ws_hold_own_bay" text="Wacht op een vrije werkplek"/>
         <text name="ads_ws_hold_part_storage" text="Wacht op een onderdeel: niet in het werkplaatsmagazijn"/>
+        <text name="ads_ws_stock_waiting" text="Wacht op %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Nodig: %s · Beschikbaar: %s · Tekort: %s"/>
         <text name="ads_ws_hold_stock_storage" text="Wacht op materiaal: te weinig in het werkplaatsmagazijn"/>
         <text name="ads_ws_hold_part_lost" text="Wacht op een onderdeel: de doos is kwijt"/>
         <text name="ads_ws_badge_own_garage" text="garage: geen personeel"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Driepuntshef"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Eigen werkuitrusting (giek)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Accugrootte"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Cabineterminal"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Boordcompressor"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Inhoud motorolie"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Inhoud transmissieolie"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="De aandrijfketting van het maaibord verbruikt vet zolang hij draait, ook zonder gewas. Regen verhoogt het verbruik.&#10;Gebruik [g=PREMIUM]lagervet[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="De invoerketting van het maaibord verbruikt minder vet als hij leeg draait en meer naarmate hij meer gewas verwerkt. Regen verhoogt het verbruik.&#10;Gebruik [g=PREMIUM]lagervet[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

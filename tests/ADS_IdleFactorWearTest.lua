@@ -164,6 +164,7 @@ do
         componentIds = {"threePointHitch", "hitchLiftCylinders", "ptoDriveShaft", "ptoClutch"},
         factors = {
             hitchGreaseDeficit = 1.0,
+            ptoGreaseDeficit = 1.0,
             transmissionLubricationStress = 1.0,
             hydraulicLubricationDeficit = 1.0,
             vibration = 1.0
@@ -185,12 +186,13 @@ end
 do
     local v = makeVehicle({
         componentIds = {"threePointHitch", "hitchLiftCylinders", "ptoDriveShaft", "ptoClutch"},
-        isPtoActive = true,
+        isPtoActive = true, speed = 10,
         implements = {
             {isHead = false, jointTypeId = AttacherJoints.JOINTTYPE_IMPLEMENT, isLowered = false, isMoving = false}
         },
         factors = {
             hitchGreaseDeficit = 1.0,
+            ptoGreaseDeficit = 1.0,
             transmissionLubricationStress = 1.0,
             hydraulicLubricationDeficit = 1.0
         }
@@ -203,6 +205,21 @@ do
         equal(M.doesComponentApplyFactors(v, id), true, id .. " applies factors when active")
         assertTrue(dbg.factorWearRate > 0, id .. " has positive factorWearRate when active")
         assertTrue(st.stress > 0, id .. " accumulates stress when active")
+    end
+end
+
+-- Drive both mechanisms but give just one point a deficit.
+for _, key in ipairs({"hitchGreaseDeficit", "ptoGreaseDeficit"}) do
+    local v = makeVehicle({componentIds = {"threePointHitch", "ptoDriveShaft", "ptoClutch", "hitchLiftCylinders"},
+        speed = 10, isPtoActive = true, implements = {{jointTypeId = AttacherJoints.JOINTTYPE_IMPLEMENT}},
+        factors = {[key] = 1}})
+    local spec = v.spec_AdvancedDamageSystem
+    spec.adsVehicleCapabilities.ptoLubricationEnabled, spec.isPtoShaftActive = true, true
+    M.update(v, 10000)
+    local affected = key == "hitchGreaseDeficit" and "threePointHitch" or "ptoDriveShaft"
+    for id, state in pairs(spec.components) do
+        equal(spec.componentDebug[id].factorWearRate > 0, id == affected, key .. " wear on " .. id)
+        equal(state.stress > 0, id == affected, key .. " stress on " .. id)
     end
 end
 
@@ -267,7 +284,7 @@ do
             {isHead = false, jointTypeId = AttacherJoints.JOINTTYPE_IMPLEMENT, isLowered = true, isMoving = false}
         }
     })
-    equal(M.isComponentActive(loweredRoad, "threePointHitch"), false, "lowered implement off field is idle")
+    equal(M.isComponentActive(loweredRoad, "threePointHitch"), true, "motion with a lowered implement still works its linkage")
 
     local loweredField = makeVehicle({
         speed = 10,
@@ -304,7 +321,7 @@ do
     equal(M.isComponentActive(trailerChain, "hitchLiftCylinders"), false,
         "trailer-mounted three-point implement does not activate tractor hitch cylinders")
 
-    -- Direct front/rear three-point implement owned by the tractor itself activates it.
+    -- A stationary load works the cylinders but does not rub the pins.
     local ownHitch = makeVehicle({
         speed = 0,
         onField = false,
@@ -315,8 +332,10 @@ do
         }
     })
     ownHitch.spec_AdvancedDamageSystem.implementParents = {nil, ownHitch}
-    equal(M.isComponentActive(ownHitch, "threePointHitch"), true,
-        "own raised three-point implement activates tractor hitch")
+    equal(M.isComponentActive(ownHitch, "threePointHitch"), false, "stationary lift pins")
+    equal(M.isComponentActive(ownHitch, "hitchLiftCylinders"), true, "cylinders hold the load")
+    ownHitch.speed = 8
+    equal(M.isComponentActive(ownHitch, "threePointHitch"), true, "transport works the linkage")
 
     -- Semi-mounted implement resting on its own support wheels does not count as raised load on standstill.
     local semiMounted = makeVehicle({
@@ -448,22 +467,32 @@ do
         s.batteryRemoved = false
         s.consumables.hitchLubrication.level = greaseLevels.hitch or 1.0
         s.consumables.loaderLubrication.level = greaseLevels.loader or 1.0
-        s.consumables.workUnitLubrication.level = greaseLevels.workUnit or 1.0
+        if s.consumables.harvestDriveLubrication then s.consumables.harvestDriveLubrication.level = greaseLevels.workUnit or 1.0 end
         s.consumables.chassisLubrication.level = greaseLevels.chassis or 1.0
         return v
     end
 
-    -- Hitch grease: low level while idle -> no violation; with raised 3-pt implement or PTO -> violation.
+    -- Neither a dry hitch nor a dry shaft counts against the other one.
     local hitchV = makeMaintVehicle(
-        {hydraulicsEnabled = true, hasThreePointHitch = true, hitchLubricationEnabled = true},
+        {hydraulicsEnabled = true, hasThreePointHitch = true, hitchLubricationEnabled = true, ptoLubricationEnabled = true},
         {hitch = 0.1},
         {componentIds = {"threePointHitch", "ptoDriveShaft"}, hasPto = true}
     )
     equal(ADS_Consumables.hasMaintenanceViolation(hitchV), false,
         "low hitch grease in idle triggers no maintenance violation")
-    hitchV.spec_AdvancedDamageSystem.isPtoActive = true
-    equal(ADS_Consumables.hasMaintenanceViolation(hitchV), true,
-        "low hitch grease with active PTO triggers maintenance violation")
+    local hs = hitchV.spec_AdvancedDamageSystem
+    hs.isPtoActive, hs.isPtoShaftActive = true, true
+    equal(ADS_Consumables.hasMaintenanceViolation(hitchV), false, "working shaft ignores dry hitch")
+    hs.consumables.ptoLubrication.level = 0.1
+    equal(ADS_Consumables.hasMaintenanceViolation(hitchV), true, "working dry shaft")
+    hs.isPtoShaftActive = false
+    equal(ADS_Consumables.hasMaintenanceViolation(hitchV), false, "internal PTO alone cannot work a dry shaft")
+    hs.implements = {{jointTypeId = AttacherJoints.JOINTTYPE_IMPLEMENT, isMoving = true, isFrontHitch = true}}
+    equal(ADS_Consumables.hasMaintenanceViolation(hitchV), false, "front lift ignores rear linkage grease")
+    hs.implements[1].isFrontHitch = nil
+    equal(ADS_Consumables.hasMaintenanceViolation(hitchV), true, "working dry rear lift")
+    hs.consumables.hitchLubrication.level = 1
+    equal(ADS_Consumables.hasMaintenanceViolation(hitchV), false, "working rear lift ignores dry shaft")
 
     -- Loader grease: low level while idle -> no violation; while loader active -> violation.
     local loaderV = makeMaintVehicle(

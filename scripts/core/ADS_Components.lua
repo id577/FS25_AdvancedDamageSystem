@@ -2,6 +2,7 @@ ADS_Components = ADS_Components or {}
 
 local M = ADS_Components
 
+-- Only an engaged external shaft can incur wear from poor shaft lubrication.
 -- Severe pump, injector and starter wear prolongs every manual start.
 -- Starter current draw increases earlier and feeds the loaded voltage model.
 -- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
@@ -26,6 +27,7 @@ local M = ADS_Components
 -- Track tensioners use cached belt motion, including stationary turns.
 -- Tracked vehicles have no front driven axle unless explicitly declared.
 -- Harvest work units follow engagement; hopper unloading is independent.
+-- A main crop conveyor can be the only confirmed harvest component.
 -- Vineyard tippers wear during commanded motion, not stationary gravity flow.
 -- Direct-discharge conveyors rotate with the main drive. Engine-running idle allows vibration factors;
 -- outdoor passive wear never creates factor stress.
@@ -39,7 +41,11 @@ local M = ADS_Components
 -- or grease. Assessment baselines restart after installation/proper repair;
 -- lifetime history stays intact. The first unresolved failure freezes its
 -- pre-failure assessment, so later operation cannot revoke that claim.
+-- Header oil attribution can cover part of a shared drive factor. The
+-- physical stress and its history always use the full contribution once.
 -- Small changes sync immediately if the lease return assessment changes.
+-- Header breakdown progress refreshes local effects and uses the effects
+-- stream. Wear effects still need the component resource on remote clients.
 -- Exhausted parts sync terminal failures only when created or advanced.
 -- Save and network records preserve which side of the repair limit a part is on.
 -- Boxed parts retain their resource and stress at installation. Removed parts
@@ -90,6 +96,7 @@ M.ACTIVITY_MODES = {
     CRANKING = "cranking",
     ELECTRICAL_ACTIVE = "electricalActive",
     PTO_ACTIVE = "ptoActive",
+    PTO_SHAFT_ACTIVE = "ptoShaftActive",
     HYDRAULICS_ACTIVE = "hydraulicsActive",
     WORK_EQUIPMENT_ACTIVE = "workEquipmentActive",
     HARVEST_DRIVE_ACTIVE = "harvestDriveActive",
@@ -97,6 +104,7 @@ M.ACTIVITY_MODES = {
     HARVEST_MODULE_ACTIVE = "harvestModuleActive",
     HARVEST_CONVEYOR_ACTIVE = "harvestConveyorActive",
     HITCH_ACTIVE = "hitchActive",
+    HITCH_LINKS_ACTIVE = "hitchLinksActive",
     BRAKING = "braking",
     STEERING_ACTIVE = "steeringActive",
     VEHICLE_MOVING_OR_STEERING = "vehicleMovingOrSteering",
@@ -137,6 +145,7 @@ M.APPLICABILITY = {
     HYDRAULICS = "hydraulics",
     WORK_EQUIPMENT = "workEquipment",
     HARVEST_MACHINE = "harvestMachine",
+    HARVEST_DRIVE = "harvestDrive",
     THRESHING_HARVESTER = "threshingHarvester",
     FORAGE_HARVESTER = "forageHarvester",
     FORAGE_DISCHARGE = "forageDischarge",
@@ -667,6 +676,13 @@ M.ACTIVITY_RULES = {
             and (tonumber(vehicle:getLightsTypesMask()) or 0) > 0
         return motorRunning or lightsActive
     end,
+    [M.ACTIVITY_MODES.PTO_SHAFT_ACTIVE] = function(vehicle)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec and spec.adsVehicleCapabilities and spec.adsVehicleCapabilities.ptoLubricationEnabled then
+            return spec.isPtoShaftActive == true
+        end
+        return M.ACTIVITY_RULES[M.ACTIVITY_MODES.PTO_ACTIVE](vehicle)
+    end,
     [M.ACTIVITY_MODES.PTO_ACTIVE] = function(vehicle)
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
         return spec ~= nil and spec.isPtoActive == true
@@ -724,6 +740,9 @@ M.ACTIVITY_RULES = {
         local mode = profile ~= nil and profile.isDirectDischarge
             and M.ACTIVITY_MODES.HARVEST_DRIVE_ACTIVE or M.ACTIVITY_MODES.HARVEST_UNLOADING_ACTIVE
         return M.ACTIVITY_RULES[mode](vehicle)
+    end,
+    [M.ACTIVITY_MODES.HITCH_LINKS_ACTIVE] = function(vehicle)
+        return isEngineRunning(vehicle) and ADS_VehicleState.getRearHitchWorkMode(vehicle) ~= "idle"
     end,
     [M.ACTIVITY_MODES.HITCH_ACTIVE] = function(vehicle)
         if not isEngineRunning(vehicle) then
@@ -966,8 +985,14 @@ M.APPLICABILITY_RULES = {
     end,
     [M.APPLICABILITY.HARVEST_MACHINE] = function(vehicle)
         local profile = getCapabilities(vehicle).harvestProfile
-        return profile ~= nil and (profile.id == "grain" or profile.id == "rice" or profile.id == "forage"
+        return profile ~= nil and (profile.hasHarvestDrive == true or profile.unloading == "conveyor"
+            or profile.id == "grain" or profile.id == "rice" or profile.id == "forage"
             or profile.id == "rootCrop" or profile.id == "vegetable" or profile.id == "sugarcane" or profile.id == "vine" or profile.id == "cotton")
+    end,
+    [M.APPLICABILITY.HARVEST_DRIVE] = function(vehicle)
+        local profile = getCapabilities(vehicle).harvestProfile
+        return profile ~= nil and profile.hasHarvestDrive ~= false
+            and M.APPLICABILITY_RULES[M.APPLICABILITY.HARVEST_MACHINE](vehicle)
     end,
     [M.APPLICABILITY.FORAGE_HARVESTER] = function(vehicle)
         local profile = getCapabilities(vehicle).harvestProfile
@@ -1012,12 +1037,11 @@ M.APPLICABILITY_RULES = {
     end,
     [M.APPLICABILITY.HARVEST_TIPPER] = function(vehicle)
         local profile = getCapabilities(vehicle).harvestProfile
-        return profile ~= nil and profile.id == "vine" and profile.unloading == "tipper"
+        return profile ~= nil and profile.unloading == "tipper"
     end,
     [M.APPLICABILITY.HARVEST_CONVEYOR] = function(vehicle)
         local profile = getCapabilities(vehicle).harvestProfile
-        return profile ~= nil and (profile.id == "rootCrop" or profile.id == "vegetable" or profile.id == "sugarcane" or profile.id == "vine")
-            and profile.unloading == "conveyor"
+        return profile ~= nil and profile.unloading == "conveyor"
     end,
     [M.APPLICABILITY.FINITE_HARVEST_HOPPER] = function(vehicle)
         local profile = getCapabilities(vehicle).harvestProfile
@@ -2865,7 +2889,7 @@ M.REGISTRY = {
             component({
                 id = "ptoDriveShaft",
                 name = "ads_component_pto_drive_shaft",
-                activityMode = M.ACTIVITY_MODES.PTO_ACTIVE,
+                activityMode = M.ACTIVITY_MODES.PTO_SHAFT_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 idleWear = 0.10,
                 passiveWear = 0.04,
@@ -2875,7 +2899,7 @@ M.REGISTRY = {
                     ptoLoad = 1.00,
                     ptoSharpAngle = 8.00,
                     vibration = 16.00,
-                    hitchGreaseDeficit = 4.00,
+                    ptoGreaseDeficit = 4.00,
                     transmissionLubricationStress = 3.00
                 },
                 eventWearFactors = {
@@ -3256,7 +3280,7 @@ M.REGISTRY = {
             component({
                 id = "threePointHitch",
                 name = "ads_component_three_point_hitch",
-                activityMode = M.ACTIVITY_MODES.HITCH_ACTIVE,
+                activityMode = M.ACTIVITY_MODES.HITCH_LINKS_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 idleWear = 0.10,
                 passiveWear = 0.05,
@@ -3491,7 +3515,7 @@ M.REGISTRY = {
         assembly("harvestDriveAssembly", "ads_component_assembly_harvest_drive", nil, {
             harvestComponent("harvestDrive", "ads_component_harvest_drive", ADS_Config.COMPONENTS.HARVEST.DRIVE,
                 "HARVEST_WORK_SPEED_MODIFIER", "HARVEST_DRIVE_FAILURE", false,
-                {repair = {}, replacement = {}}, M.APPLICABILITY.HARVEST_MACHINE)
+                {repair = {}, replacement = {}}, M.APPLICABILITY.HARVEST_DRIVE)
         }),
         assembly("harvestProcessing", "ads_component_assembly_harvest_processing", nil, {
             harvestComponent("threshingSeparationUnit", "ads_component_threshing_separation_unit", ADS_Config.COMPONENTS.HARVEST.THRESHING,
@@ -5775,8 +5799,9 @@ local function addOperationalStress(state, factorId, stress, maintenanceFactors)
     factorId = aliases[factorId] or factorId
     state.stressHistory[factorId] = (state.stressHistory[factorId] or 0) + stress
     state.totalStress = state.totalStress + stress
-    if maintenanceFactors ~= nil and maintenanceFactors[factorId] == true then
-        state.maintenanceStress = state.maintenanceStress + stress
+    local share = maintenanceFactors and maintenanceFactors[factorId]
+    if share then
+        state.maintenanceStress = state.maintenanceStress + (share == true and stress or stress * share)
     end
     return stress
 end
@@ -6131,8 +6156,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
 
     local resolvedEffectsChanged = breakdownEffectsChanged or wearEffectsChanged
     local lifecycleChanged = breakdownLifecycleChanged or wearLifecycleChanged
+    -- A progressing header failure can change every tick without changing
+    -- any component threshold. New failures and exhausted parts still carry
+    -- component history or a terminal resource, and wear depends on resource.
+    local forceComponentSync = wearEffectsChanged or wearLifecycleChanged or failureTriggered or failureProgressed
+        or (breakdownEffectsChanged and getHeaderCapabilities(vehicle) == nil)
     if not collectDebug then
-        return nil, resolvedEffectsChanged, lifecycleChanged
+        return nil, resolvedEffectsChanged, lifecycleChanged, forceComponentSync
     end
 
     -- Display click damage separately from ongoing hourly stress rates.
@@ -6176,7 +6206,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         lifecycleChanged = lifecycleChanged,
         wearEffectsChanged = wearEffectsChanged,
         wearLifecycleChanged = wearLifecycleChanged
-    }, resolvedEffectsChanged, lifecycleChanged
+    }, resolvedEffectsChanged, lifecycleChanged, forceComponentSync
 end
 
 function M.update(vehicle, dt, options)
@@ -6201,11 +6231,14 @@ function M.update(vehicle, dt, options)
 
     local resolvedEffectsChanged = false
     local lifecycleChanged = false
+    local forceComponentSync = false
     local usePerformance = ADS_VehiclePerformance ~= nil
     local oilSource = options ~= nil and options.oilSourceVehicle or nil
     local maintenanceFactors = not isUnderService and ADS_Consumables ~= nil
         and ADS_Consumables.getMaintenanceStressFactors ~= nil
-        and (domain == "motorized" or (oilSource ~= nil and ADS_Consumables.isLoaderEquipmentActive(vehicle)))
+        and (domain == "motorized"
+            or (getHeaderCapabilities(vehicle) ~= nil and not (options and options.inactive))
+            or (oilSource ~= nil and ADS_Consumables.isLoaderEquipmentActive(vehicle)))
         and ADS_Consumables.getMaintenanceStressFactors(vehicle, oilSource) or nil
     if usePerformance and ADS_VehiclePerformance.beginEffectUpdateBatch ~= nil then
         ADS_VehiclePerformance.beginEffectUpdateBatch(vehicle)
@@ -6216,7 +6249,7 @@ function M.update(vehicle, dt, options)
             state = normalizeComponentState(componentId, state)
             spec.components[componentId] = state
             if state.installed ~= false then
-                local componentDebug, compResolvedChanged, compLifecycleChanged = updateComponent(
+                local componentDebug, compResolvedChanged, compLifecycleChanged, compSync = updateComponent(
                     vehicle,
                     definition,
                     state,
@@ -6232,6 +6265,7 @@ function M.update(vehicle, dt, options)
                 end
                 resolvedEffectsChanged = resolvedEffectsChanged or compResolvedChanged == true
                 lifecycleChanged = lifecycleChanged or compLifecycleChanged == true
+                forceComponentSync = forceComponentSync or compSync == true
             end
         end
     end
@@ -6240,7 +6274,7 @@ function M.update(vehicle, dt, options)
     end
 
     M.recalculateSystemResources(vehicle)
-    if resolvedEffectsChanged or lifecycleChanged then
+    if forceComponentSync then
         M.raiseDirty(vehicle)
     else
         M.markDirty(vehicle)
@@ -7051,7 +7085,7 @@ local function getConsumableAppraisal(vehicle)
         if ADS_Consumables.isConsumableApplicable(vehicle, key) then
             local state = ADS_Consumables.getConsumableState(vehicle, key)
             local isGrease = ADS_Consumables.LUBRICATION_KEYS[key] == true
-            local referenceTier = isGrease and ADS_Consumables.getRecommendedGreaseType(key) or "ORIGINAL"
+            local referenceTier = isGrease and ADS_Consumables.getRecommendedGreaseType(key, vehicle) or "ORIGINAL"
             reference = reference + ADS_Maintenance.getConsumableMaterialPrice(vehicle, key, referenceTier)
             local value = ADS_Maintenance.getConsumableMaterialPrice(vehicle, key, state.tier or "ORIGINAL")
             if isGrease then

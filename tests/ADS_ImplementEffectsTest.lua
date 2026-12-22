@@ -1,6 +1,7 @@
 -- Base implement effects tests: registry/schemas, PowerConsumer draft force,
 -- working speed limit, WorkArea strip/bounce skip + proxy node lifecycle,
 -- lateral side pull force, network stream sync, console commands, and DebugPanel.
+-- Header ownership, service contracts and workshop completion use catalog profiles.
 -- Run: python tests/run_tests.py ADS_ImplementEffectsTest.lua
 
 local checks = 0
@@ -343,7 +344,7 @@ local function makePlow(opts)
         isClient = opts.isClient == true,
         isRegistered = true,
         isVehicleSaved = true,
-        propertyState = VehiclePropertyState.OWNED,
+        propertyState = opts.propertyState or VehiclePropertyState.OWNED,
         ownerFarmId = 1,
         uniqueId = opts.uniqueId or "plow_1",
         configFileName = opts.configFileName or "xml/mounted_plow.xml",
@@ -434,7 +435,11 @@ local function makePlow(opts)
     for name, fn in pairs(opts.workshopMethods or {}) do obj[name] = fn end
     vehiclesByUniqueId[obj.uniqueId] = obj
     obj:onLoad()
-    obj:onPostLoad({ xmlFile = opts.xmlFile or makeXml(), key = "vehicles.vehicle(0)", resetVehicles = false })
+    if opts.firstHandover then
+        obj:onPostLoad(nil)
+    else
+        obj:onPostLoad({ xmlFile = opts.xmlFile or makeXml(), key = "vehicles.vehicle(0)", resetVehicles = false })
+    end
     obj:onLoadEnd()
     return obj
 end
@@ -2114,6 +2119,9 @@ do
     }
     local shares = ADS_Components.getComponentState(tool, "plowShares")
     shares.resource = 0.12
+    local premature, reason = tool:submitWorkOrder(dealer, requested, false)
+    check(not premature and reason == "componentAlreadyRepaired", "a planned inspection cannot unlock hidden frame damage")
+    tool:setBreakdownVisible("IMPLEMENT_FRAME_FAILURE", true)
     local started, order = tool:submitWorkOrder(dealer, requested, false)
     check(started, "dealer accepts inspection, welding and parts for a plow: " .. tostring(order))
     check(farm.money < 100000, "dealer work charges the owning farm")
@@ -2178,6 +2186,10 @@ do
     check(tool:addBreakdown("PLOW_SHARES_FAILURE", {breakdownProgress = 0.5}), "plow needs a mobile quick fix")
     local patch = {type = types.QUICK_FIX_COMPONENT, targetId = "plowShares"}
     local previousBalance = farm.money
+    local earlyVisit, refusal = tool:submitWorkOrder(mobile, {patch}, false)
+    check(not earlyVisit and refusal == "quickFixNoFault", "hidden share failure cannot call out a mechanic")
+    equal(farm.money, previousBalance, "no visit fee before diagnosis")
+    tool:setBreakdownVisible("PLOW_SHARES_FAILURE", true)
     local mobileStarted, mobileOrder = tool:submitWorkOrder(mobile, {patch}, false)
     check(mobileStarted, "mobile accepts quick fix for the plow: " .. tostring(mobileOrder))
     check(previousBalance - farm.money >= ADS_MobileWorkshop.getCallOutFee(), "owning farm pays for the visit")
@@ -4268,6 +4280,380 @@ local function testHeaders()
 end
 testHeaders()
 
+-- The FD250's draper lines and reel cylinders have separate oil supplies.
+-- Exercise real removal, replication and reinstallation on both circuit layouts.
+do
+    local impl, vp = AdvancedDamageSystemImplement, ADS_VehiclePerformance
+    local function allowed() return true end
+    local function denied() return false, "native" end
+    local function verifyHydraulics(path, separate)
+        local function makeHeader(server)
+            return makePlow({uniqueId = path .. tostring(server), isServer = server, isClient = not server,
+                spec_plow = false, spec_cutter = {}, workshopMethods = getImplementMethods(),
+                configFileName = "data/vehicles/" .. path .. ".xml"})
+        end
+        local header, client = makeHeader(true), makeHeader(false)
+        local cylinders, hoses = "implementHydraulicCylinders", "implementHydraulicHoses"
+        local function verify(missing, canHarvest)
+            local update = makeStream()
+            header:onWriteUpdateStream(update, s2cConn, header.spec_AdvancedDamageSystemImplement.adsDirtyFlag_components)
+            client:onReadUpdateStream(update, 0, c2sConn)
+            equal(update.index, #update, "hydraulic component update consumed")
+            for _, h in ipairs({header, client}) do
+                local motion = missing == nil
+                equal(impl.getIsMovingToolActive(h, allowed, {}), motion, path .. " reel adjustment")
+                local fold, warning = impl.getIsFoldAllowed(h, allowed, 1, false)
+                equal(fold, motion, path .. " fold control")
+                local reason, component = vp.getImplementDismantledHydraulicWarning(h)
+                equal(component, missing, path .. " correct circuit in hydraulic warning")
+                equal(warning, reason, path .. " fold returns hydraulic warning")
+                equal(vp.getImplementHydraulicSpeedModifier(h), motion and 0 or -1, path .. " cylinder speed")
+                equal(impl.getAllowsLowering(h, allowed), true, "combine still controls feederhouse")
+                equal(impl.getCanBeTurnedOn(h, allowed), canHarvest, path .. " drive permission")
+                equal(impl.getTurnedOnNotAllowedWarning(h), not canHarvest and g_i18n:getText("ads_header_work_blocked")
+                    or nil, path .. " work warning follows drive")
+                if motion then
+                    equal(impl.getIsMovingToolActive(h, denied, {}), false, "native axis restriction retained")
+                    local ok, message = impl.getIsFoldAllowed(h, denied, 1, false)
+                    check(not ok and message == "native", "native folding restriction and message retained")
+                end
+            end
+        end
+        local removed, lines = ADS_Components.dismantleComponent(header, hoses)
+        check(removed, "remove hydraulic lines")
+        verify(not separate and hoses or nil, false)
+        local removedCylinders, rams = ADS_Components.dismantleComponent(header, cylinders)
+        check(removedCylinders, "remove reel cylinders")
+        verify(cylinders, false)
+        check(ADS_Components.replaceComponent(header, hoses, lines.partType, {partState = lines}), "restore lines")
+        verify(cylinders, true)
+        check(ADS_Components.replaceComponent(header, cylinders, rams.partType, {partState = rams}), "restore cylinders")
+        verify(nil, true)
+        header:onDelete()
+        client:onDelete()
+    end
+    verifyHydraulics("macDon/fd250/fd250", true)
+    verifyHydraulics("caseIH/terraFlex3020/terraFlex3020", false)
+end
+
+-- A small change within one progress bucket can switch the entire cutting
+-- window. Exercise the actual implement join and effects-only update streams.
+do
+    local vp = ADS_VehiclePerformance
+    local function verifyPattern(path, id, before, boundary, time, oldWidth, newWidth)
+        local function makeHeader(server)
+            return makePlow({uniqueId = id .. tostring(server), isServer = server, isClient = not server,
+                spec_plow = false, spec_cutter = {}, workshopMethods = getImplementMethods(),
+                configFileName = "data/vehicles/" .. path .. ".xml"})
+        end
+        local host, remote = makeHeader(true), makeHeader(false)
+        local spec = host.spec_AdvancedDamageSystemImplement
+        local function width(header)
+            local damage = vp.resolveEffect(header, "HEADER_WORK_FAILURE")
+            local left, right = ADS_Headers.getCutWindow(ADS_Headers.getProfile(header), 0, damage.value, time)
+            return right - left
+        end
+        check(host:addBreakdown(id, {breakdownProgress = before}), id .. " initial damage")
+        local join = makeStream()
+        host:onWriteStream(join, s2cConn)
+        remote:onReadStream(join, c2sConn)
+        equal(join.index, #join, id .. " exact join read")
+        near(width(remote), oldWidth, id .. " pre-transition window on join")
+        host.dirtyFlagsRaised = {}
+        local function advance(progress, expected)
+            check(host:setBreakdownProgress(id, progress), id .. " progress changed")
+            equal(#host.dirtyFlagsRaised, 1, id .. " one update at transition")
+            local mask = host.dirtyFlagsRaised[1]
+            equal(mask, spec.adsDirtyFlag_effects, id .. " effects only")
+            local update = makeStream()
+            host:onWriteUpdateStream(update, s2cConn, mask)
+            remote:onReadUpdateStream(update, 0, c2sConn)
+            equal(update.index, #update, id .. " exact update read")
+            near(width(host), expected, id .. " server window")
+            near(width(remote), expected, id .. " client window")
+            host.dirtyFlagsRaised = {}
+            check(not vp.markDirty(host), id .. " unchanged state stays clean")
+        end
+        advance(boundary, newWidth)
+        check(host:setBreakdownProgress(id, boundary + 0.00001), id .. " within-step wear")
+        equal(#host.dirtyFlagsRaised, 0, id .. " no extra update inside step")
+        advance(before, oldWidth)
+        host:onDelete()
+        remote:onDelete()
+    end
+    verifyPattern("claas/pickUp300/pickUp300", "HEADER_PICKUP_FAILURE", 0.49999, 0.5, 10700, 0, 1)
+    verifyPattern("newHolland/fb130/fb130", "HEADER_SAWS_FAILURE", 0.49999, 0.5, 10700, 0, 1)
+    verifyPattern("caseIH/terraFlex3020/terraFlex3020", "HEADER_KNIFE_FAILURE", 0.19999, 0.2, 15080, 0, 0.055)
+    verifyPattern("johnDeere/headerC16F/headerC16F", "HEADER_CORN_FAILURE", 0.36718, 0.3671875, 5000, 1/16, 2/16)
+
+    local function verifyQuiet(path, id)
+        local header = makePlow({uniqueId = "quiet_" .. id, spec_plow = false, spec_cutter = {},
+            workshopMethods = getImplementMethods(), configFileName = "data/vehicles/" .. path .. ".xml"})
+        check(header:addBreakdown(id, {breakdownProgress = 0.49999}), id .. " quiet baseline")
+        header.dirtyFlagsRaised = {}
+        check(header:setBreakdownProgress(id, 0.5), id .. " crosses 50 percent")
+        equal(#header.dirtyFlagsRaised, 0, id .. " no pattern change")
+        header:onDelete()
+    end
+    verifyQuiet("claas/pickUp300/pickUp300", "HEADER_FEED_FAILURE")
+    verifyQuiet("johnDeere/headerC16F/headerC16F", "HEADER_CORN_FAILURE")
+    ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED = false
+    verifyQuiet("claas/pickUp300/pickUp300", "HEADER_PICKUP_FAILURE")
+    ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED = true
+end
+
+-- Continuous damage changes the server's cached effect every step. Only
+-- the effects stream carries that progress, including the last fraction.
+do
+    local components, vp = ADS_Components, ADS_VehiclePerformance
+    local oldTime, oldDebug, oldServer = g_time, ADS_Config.DEBUG, g_dedicatedServer
+    g_time, ADS_Config.DEBUG, g_dedicatedServer = 10000, false, {}
+    local function pickup(server)
+        return makePlow({uniqueId = "sync_pickup_" .. tostring(server), isServer = server, isClient = not server,
+            spec_plow = false, spec_cutter = {}, workshopMethods = getImplementMethods(),
+            configFileName = "data/vehicles/claas/pickUp300/pickUp300.xml"})
+    end
+    local host, remote = pickup(true), pickup(false)
+    local spec = host.spec_AdvancedDamageSystemImplement
+    local id = "HEADER_PICKUP_FAILURE"
+    local function join()
+        local stream = makeStream()
+        host:onWriteStream(stream, s2cConn)
+        remote:onReadStream(stream, c2sConn)
+        equal(stream.index, #stream, "pickup full snapshot consumed")
+    end
+    local function step()
+        host.dirtyFlagsRaised = {}
+        g_time = g_time + 250
+        components.update(host, 250)
+        local parts, effects = 0, 0
+        for _, flag in ipairs(host.dirtyFlagsRaised) do
+            if flag == spec.adsDirtyFlag_components then parts = parts + 1 end
+            if flag == spec.adsDirtyFlag_effects then effects = effects + 1 end
+        end
+        return parts, effects
+    end
+    local function sendEffects(parts)
+        local update = makeStream()
+        local mask = spec.adsDirtyFlag_effects + (parts > 0 and spec.adsDirtyFlag_components or 0)
+        host:onWriteUpdateStream(update, s2cConn, mask)
+        remote:onReadUpdateStream(update, 0, c2sConn)
+        equal(update.index, #update, "pickup update consumed")
+        near(vp.resolveEffect(remote, "HEADER_WORK_FAILURE").value,
+            spec.activeBreakdowns[id].breakdownProgress, "client refreshes cached pickup damage", 1e-12)
+    end
+    spec.operatingState.hasWorkContact, spec.operatingState.headerDriveActive = true, true
+    check(host:addBreakdown(id, {breakdownProgress = 0.49999}), "progressing pickup failure")
+    components.initializeSyncState(host)
+    vp.initializeSyncState(host)
+    join()
+    near(vp.resolveEffect(remote, "HEADER_WORK_FAILURE").value, 0.49999, "initial pickup damage", 1e-12)
+    local snapshots, updates = 0, 0
+    for i = 1, 240 do
+        local parts, effects = step()
+        snapshots, updates = snapshots + parts, updates + effects
+        near(vp.resolveEffect(host, "HEADER_WORK_FAILURE").value,
+            spec.activeBreakdowns[id].breakdownProgress, "server tracks continuous pickup damage", 1e-12)
+        if i == 1 then
+            equal(effects, 1, "period change syncs immediately")
+            equal(parts, 1, "first failure stress jump syncs immediately")
+        end
+        if effects > 0 then sendEffects(parts) end
+    end
+    equal(snapshots, 1, "only the initial stress jump sends all components")
+    equal(spec.componentDebug, nil, "dedicated server skips debug collection")
+    equal(updates, 2, "one period change and one ordinary progress step")
+    equal(step(), 0, "small wear accumulates from the first step after the stress jump")
+    equal(step(), 1, "small wear still flushes at the component staleness limit")
+
+    -- Feed wear starts affecting speed at 65%, inside one resource band.
+    ADS_Config.DEBUG = true
+    spec.components.headerFeed.resource = 0.350000001
+    components.initializeSyncState(host)
+    equal(step(), 1, "simultaneous wear effect still sends component state in debug mode")
+    check(spec.components.headerFeed.resource < 0.35, "feed crossed its wear threshold")
+    host:setBreakdownProgress(id, 0.999999, true)
+    join()
+    check(not ADS_Headers.isBlocked(remote, ADS_Headers.getProfile(remote)), "nearly seized on join")
+    local parts, effects = step()
+    equal(parts, 0, "terminal breakdown alone needs no component snapshot")
+    equal(effects, 1, "terminal breakdown updates immediately")
+    sendEffects(parts)
+    check(ADS_Headers.isBlocked(remote, ADS_Headers.getProfile(remote)), "client sees seized pickup")
+    spec.components.headerFeed.resource = 0.000000001
+    components.initializeSyncState(host)
+    parts, effects = step()
+    check(parts > 0 and effects > 0, "exhausting a second part sends component and new failure")
+    join()
+    local joined = remote.spec_AdvancedDamageSystemImplement
+    equal(joined.components.headerFeed.resource, 0, "late join gets exhausted feed")
+    equal(joined.activeBreakdowns.HEADER_FEED_FAILURE.breakdownProgress, 1, "late join gets terminal failure")
+    host:onDelete()
+    remote:onDelete()
+    g_time, ADS_Config.DEBUG, g_dedicatedServer = oldTime, oldDebug, oldServer
+end
+
+-- A spinning cutter can be raised. Its road cap must not become an input
+-- to the work penalty or the hydraulic motor's flow multiplier.
+do
+    local vp, savedHydraulics = ADS_VehiclePerformance, ADS_Hydraulic
+    ADS_Hydraulic = nil
+    dofile("scripts/core/ADS_Hydraulic.lua")
+    local header = makePlow({uniqueId = "speed_fd250", spec_plow = false, spec_cutter = {},
+        configFileName = "data/vehicles/macDon/fd250/fd250.xml", workshopMethods = getImplementMethods()})
+    local motor = {getMaximumForwardSpeed = function() return 40 / 3.6 end}
+    local host = {spec_motorized = {}, spec_AdvancedDamageSystem = {activeBreakdowns = {}},
+        spec_combine = {attachedCutters = {[header] = true}}, getMotor = function() return motor end,
+        getIsTurnedOn = function(self) return self.running end}
+    header.attacherVehicle = host
+    header.doCheckSpeedLimit = function(self) return host.running and self:getIsLowered() end
+    local function cutterLimit(self, onlyIfWorking)
+        local active = self:doCheckSpeedLimit()
+        return (onlyIfWorking == nil or (onlyIfWorking and active)) and 12 or math.huge, active
+    end
+    header.getSpeedLimit = Utils.overwrittenFunction(cutterLimit, AdvancedDamageSystemImplement.getSpeedLimit)
+    local otherLimit
+    local function native(_, onlyIfWorking)
+        local speed, active = header:getSpeedLimit(onlyIfWorking)
+        if otherLimit then return math.min(speed, otherLimit), true end
+        return speed, active
+    end
+    local function verify(running, lowered, expected, label)
+        host.running, header.isLoweredFlag = running, lowered
+        local speed, active = vp.getSpeedLimitOverwrite(host, native, true)
+        equal(active, expected ~= math.huge, label .. " flag")
+        if expected == math.huge then
+            equal(speed, math.huge, label .. " native unlimited sentinel")
+        else
+            near(speed, expected, label)
+        end
+        near(math.min(speed, 40), math.min(expected, 40), label .. " motor bound")
+    end
+    verify(true, false, math.huge, "healthy headland")
+    check(header:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 1}), "cracked header")
+    for _, server in ipairs({true, false}) do
+        host.isServer = server
+        verify(false, false, 16, "parked drive")
+        verify(true, true, 4.8, "one work penalty")
+        verify(true, false, 16, "one transport cap while spinning")
+        otherLimit = 9
+        verify(true, false, 9, "a stricter implement keeps its limit")
+        otherLimit = nil
+    end
+    equal(vp.getSpeedLimitOverwrite(host, native, false), math.huge, "no road cap in a false query")
+    host.isServer = true
+    local motorId = ADS_Hydraulic.FUNCTIONS.MOTOR
+    host.spec_AdvancedDamageSystem.hydraulicState = {flowRatios = {[motorId] = 0},
+        consumers = {{object = header, functionId = motorId}}}
+    verify(true, false, 16, "starved reel does not scale a road cap")
+    verify(true, true, math.min(4.8, 12 * ADS_Hydraulic.getMotorSpeedFactor(0)), "working hydraulic limit")
+    host.spec_AdvancedDamageSystem.hydraulicState = nil
+    check(header:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", {breakdownProgress = 1}), "burst draper hose")
+    verify(true, true, 0, "burst hose stops work")
+    verify(true, false, 16, "lifting a stopped drive retains the road cap")
+    header:removeBreakdown("IMPLEMENT_FRAME_FAILURE")
+    verify(true, false, math.huge, "burst hose before shutdown")
+    otherLimit = 9
+    verify(true, false, 9, "burst hose cannot stop another implement")
+    otherLimit = nil
+    check(header:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 1}), "restore crack")
+    header.attacherVehicle = {getRootVehicle = function() return host end}
+    verify(true, false, math.huge, "trailer with the same root")
+    host.spec_combine.attachedCutters[header], header.attacherVehicle = nil, nil
+    verify(false, false, math.huge, "detached cutter")
+    header:onDelete()
+    ADS_Hydraulic = savedHydraulics
+end
+
+local function testMountedHarvester()
+    local headers, vp = ADS_Headers, ADS_VehiclePerformance
+    local tractor = {
+        spec_motorized = {}, spec_AdvancedDamageSystem = {}, spec_attacherJoints = {attachedImplements = {}},
+        getIsAIActive = function() return true end,
+        stopCurrentAIJob = function(self) self.stopped = true end
+    }
+    local receiver = {
+        spec_combine = {attachedCutters = {}}, spec_attachable = {}, spec_AdvancedDamageSystemImplement = {},
+        getAttacherVehicle = function(self) return self.parent end, parent = tractor,
+        getIsADSExcluded = AdvancedDamageSystemImplement.getIsADSExcluded,
+        getIsTurnedOn = function(self) return self.running end, running = true,
+        setIsTurnedOn = function(self, active) self.running = active end
+    }
+    local header = makePlow({uniqueId = "kemper", spec_plow = false, workshopMethods = getImplementMethods(),
+        configFileName = "data/vehicles/kemper/plus345/plus345.xml",
+        spec_cutter = {workAreaParameters = {combineVehicle = receiver}}})
+    header.getRootVehicle = function() return tractor end
+    header.attacherVehicle = receiver
+    receiver.spec_combine.attachedCutters[header] = header
+    equal(headers.getAttachedHeader(tractor), nil, "empty tractor before hitching")
+    tractor.spec_attacherJoints.attachedImplements[1] = {object = receiver}
+    headers.onImplementAttached(receiver, tractor)
+    check(receiver:getIsADSExcluded(), "LH II has no independent ADS simulation")
+    equal(headers.getCombine(header), tractor, "mounted harvester uses tractor power")
+    equal(headers.getAttachedHeader(tractor), header, "tractor finds registered Kemper")
+    local function rows(_, vehicles) return vehicles end
+    local visible = ADS_Main.setWorkshopVehicles({}, rows, {tractor, receiver, header})
+    equal(#visible, 2, "one workshop entry for tractor and cutter, LH II remains independent")
+    equal(visible[2], receiver, "do not hide the intermediate implement")
+    tractor.isServer, receiver.isServer = true, true
+    local order = {status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING}
+    tractor.spec_AdvancedDamageSystem.workOrder = order
+    local function allow() return true end
+    for _, hitch in ipairs({receiver, header}) do
+        equal(AdvancedDamageSystemImplement.isDetachAllowed(hitch, allow), false, "local hitch locked")
+        equal(ADS_Main.detachImplementByObject(hitch:getAttacherVehicle(), allow, hitch, false), false, "server hitch locked")
+    end
+    tractor.spec_AdvancedDamageSystem.workOrder = nil
+    equal(ADS_Main.detachImplementByObject(tractor, allow, receiver, false), true, "order releases LH II")
+    local mount = headers.getServiceMount(header)
+    check(header:addBreakdown("HEADER_FEED_FAILURE", {breakdownProgress = 0.6}), "partial Kemper feed failure")
+    near(header:getSpeedLimit(true), 12, "native cutter limit preserved")
+    near(vp.getHarvestWorkSpeedLimit(receiver, 12), 12, "no penalty at LH II")
+    near(vp.getHarvestWorkSpeedLimit(tractor, 12), 7.2, "penalty applied at tractor")
+    near(vp.getHarvestWorkSpeedLimit(tractor, 10), 6, "Kemper nominal speed")
+    dofile("scripts/core/ADS_AIWorker.lua")
+    near(ADS_AIWorker.getAiWorkerImplementSpeedLimit(tractor), 7.2, "worker includes second hitch once")
+    tractor.getMotor = function() return {getMaximumForwardSpeed = function() return 40 / 3.6 end} end
+    check(header:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 1}), "mounted frame cracked")
+    header.doCheckSpeedLimit = function(self) return receiver.running and self:getIsLowered() end
+    header.isLoweredFlag = false
+    near(ADS_AIWorker.getAiWorkerImplementSpeedLimit(tractor), 16, "raised Kemper caps the tractor through LH II")
+    header.isLoweredFlag = true
+    near(ADS_AIWorker.getAiWorkerImplementSpeedLimit(tractor), 4.8, "Kemper uses the strongest work limit once")
+    header:removeBreakdown("IMPLEMENT_FRAME_FAILURE")
+    receiver.running = false
+    near(vp.getHarvestWorkSpeedLimit(tractor, 12), 12, "transport ignores feed failure")
+    receiver.running = true
+    check(header:addBreakdown("HEADER_DISCS_FAILURE", {breakdownProgress = 1}), "seized Kemper discs")
+    local calls = 0
+    local function native() calls = calls + 1 return 7, 7 end
+    near(headers.processArea(header, native, {}, 16), 0, "seized before crop removal")
+    equal(calls, 0, "native cutter untouched")
+    check(headers.getWorkingWarning(header, tractor), "command comes from LH II")
+    vp.syncDisableAiWorkersForImplement(header)
+    check(tractor.stopped and not receiver.running, "stop tractor job and mounted mechanism")
+    receiver.running = true
+    receiver.parent = nil
+    header.spec_AdvancedDamageSystemImplement.workOrder = order
+    equal(ADS_Main.attachImplementFromInfo(tractor, allow, {attachable = receiver}), false, "header order blocks hitching LH II")
+    header.spec_AdvancedDamageSystemImplement.workOrder = nil
+    check(not headers.isServiceMountCurrent(header, mount), "dropping LH II cancels pending field work")
+    equal(headers.getCombine(header), nil, "unpowered adapter")
+    receiver.parent = tractor
+    receiver.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = true
+    equal(headers.getCombine(header), nil, "explicit exclusion respected")
+    receiver.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = false
+    receiver.spec_combine.attachedCutters[header] = nil
+    equal(headers.getCombine(header), nil, "registration required")
+    receiver.spec_combine.attachedCutters[header] = header
+    header.attacherVehicle = {getAttacherVehicle = function() return tractor end}
+    equal(headers.getAttachedHeader(tractor), nil, "trailer cannot inherit stale cutter registration")
+    near(vp.getHarvestWorkSpeedLimit(tractor, 12), 12, "transport on same tractor")
+    tractor.spec_attacherJoints.attachedImplements[1] = nil
+    equal(headers.getAttachedHeader(tractor), nil, "no retained harvester after detachment")
+end
+testMountedHarvester()
+
 local function testHeaderTracks()
     local oldLocalToLocal = localToLocal
     localToLocal = function(node) return node.x, 0, 0 end
@@ -4308,5 +4694,158 @@ local function testHeaderTracks()
     localToLocal = oldLocalToLocal
 end
 testHeaderTracks()
+
+-- A first handover runs ownership generation after the profile is resolved.
+-- A reload starts with the generic implement state before reading vehicle XML.
+local function testHeaderHandover()
+    dofile("scripts/ADS_UsedVehicles.lua")
+    local methods = getImplementMethods()
+    local M = ADS_Consumables
+    local prefix = "vehicles.vehicle(0).ADSImplement.consumables."
+    local sequence = 0
+    local function load(path, xml, property)
+        sequence = sequence + 1
+        local header = makePlow({uniqueId = "handover_" .. sequence, spec_plow = false, spec_cutter = {},
+            configFileName = path, workshopMethods = methods, xmlFile = xml, firstHandover = xml == nil, propertyState = property})
+        local spec = header.spec_AdvancedDamageSystemImplement
+        check(spec._hasLoadedADSState, path .. " registered and initialized")
+        return header, spec.consumables
+    end
+    local fd = "data/vehicles/macDon/fd250/fd250.xml"
+    local header, state = load(fd, nil, VehiclePropertyState.LEASED)
+    equal(M.getFluidCapacity(header, "gearOil"), 6, "MacDon gearbox capacity")
+    equal(M.getFluidCapacity(header, "hydraulicOil"), 95, "MacDon hydraulic capacity")
+    check(state.gearOil and state.hydraulicOil and state.hydraulicOilFilter, "FD250 handover keeps oils and filter")
+    local saved = makeXml()
+    state.gearOil.level = 0.62
+    state.hydraulicOil.quality = 0.71
+    state.hydraulicOilFilter.clogging = 0.35
+    header:saveToXMLFile(saved, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+    near(saved.data[prefix .. "gearOil#level"], 0.62, "first save contains gearbox level")
+    header:onDelete()
+    local loaded, restored = load(fd, saved)
+    near(restored.gearOil.level, 0.62, "reload gearbox level")
+    near(restored.hydraulicOil.quality, 0.71, "reload hydraulic quality")
+    near(restored.hydraulicOilFilter.clogging, 0.35, "reload hydraulic filter")
+    loaded:onDelete()
+
+    -- Early saves only recorded grease and fasteners. Retain the old values
+    -- and supply factory defaults for the missing header equipment.
+    local legacy = makeXml()
+    legacy.data[prefix .. "implementBearingLubrication#level"] = 0.43
+    legacy.data[prefix .. "implementFasteners#level"] = 0.87
+    local recovered, defaults = load(fd, legacy, VehiclePropertyState.LEASED)
+    near(defaults.implementBearingLubrication.level, 0.43, "legacy grease preserved")
+    near(defaults.implementFasteners.level, 0.87, "legacy fasteners preserved")
+    near(defaults.gearOil.level, 1, "legacy gearbox starts full")
+    near(defaults.hydraulicOil.level, 1, "legacy hydraulic tank starts full")
+    check(defaults.hydraulicOilFilter.installed, "legacy hydraulic filter installed")
+    recovered:onDelete()
+
+    local count = 0
+    for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
+        local profile = entry.features and entry.features.header
+        if profile ~= nil then
+            local path = identity:gsub("^basegame:", "")
+            local machine, fluids = load(path)
+            local xml = makeXml()
+            local expected = {gearOil = profile.gearOilLiters or 0, hydraulicOil = profile.hydraulicOilLiters or 0}
+            for key, liters in pairs(expected) do
+                equal(M.getFluidCapacity(machine, key), liters, identity .. " capacity " .. key)
+                equal(M.isConsumableApplicable(machine, key), liters > 0, identity .. " applicable " .. key)
+                if liters > 0 then fluids[key].level = 0.68 end
+            end
+            local filter = expected.hydraulicOil > 0 and profile.hasHydraulicFilter == true
+            equal(M.isConsumableApplicable(machine, "hydraulicOilFilter"), filter, identity .. " filter")
+            if filter then fluids.hydraulicOilFilter.installed = false end
+            machine:saveToXMLFile(xml, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
+            machine:onDelete()
+            local copy, reloaded = load(path, xml)
+            for key, liters in pairs(expected) do
+                local level = liters > 0 and 0.68 or nil
+                equal(xml.data[prefix .. key .. "#level"], level, identity .. " saved " .. key)
+                equal(reloaded[key] and reloaded[key].level, level, identity .. " restored " .. key)
+            end
+            equal(xml.data[prefix .. "hydraulicOilFilter#installed"] ~= nil, filter, identity .. " filter saved")
+            equal(reloaded.hydraulicOilFilter ~= nil, filter, identity .. " filter restored")
+            if filter then equal(reloaded.hydraulicOilFilter.installed, false, identity .. " removed filter") end
+            copy:onDelete()
+            count = count + 1
+        end
+    end
+    check(count >= 48, "all stock header variants covered")
+end
+testHeaderHandover()
+
+local function testHeaderContracts()
+    dofile("scripts/core/workshop/ADS_RepairContracts.lua")
+    local contracts, maintenance = ADS_RepairContracts, ADS_Maintenance
+    local types, dealer = maintenance.PROCEDURE_TYPES, AdvancedDamageSystem.WORKSHOP.DEALER
+    local oil, chain = "gearOil", "implementChainLubrication"
+    local fd = "data/vehicles/macDon/fd250/fd250.xml"
+    local freeFlow = "data/vehicles/masseyFerguson/freeFlow25FT/freeFlow25FT.xml"
+    local function header(path, id)
+        local machine = makePlow({uniqueId = "contract_" .. id, configFileName = path,
+            spec_plow = false, spec_cutter = {}, firstHandover = true, workshopMethods = getImplementMethods()})
+        machine.getLastSpeed = function() return 0 end
+        machine.getIsOperating = function() return false end
+        machine.getPrice = function() return path == fd and 144500 or 42500 end
+        return machine
+    end
+    local dispose = ADS_UsedFluids.disposeServiceFluidServer
+    ADS_UsedFluids.disposeServiceFluidServer = noop
+    local function service(path, key, seed, expected, label)
+        local machine = header(path, expected)
+        local ok, reason = contracts.prepareVehicle(machine, {kind = "maintenance", severity = 2,
+            seed = seed, targets = {{consumable = key}}})
+        check(ok, "prepare " .. key .. " contract: " .. tostring(reason))
+        local quote = contracts.getQuote(machine)
+        equal(#quote.items, 1, "only the requested header service is quoted")
+        local item = quote.items[1]
+        equal(item.consumableId, key, "contract names the correct consumable")
+        equal(item.nameKey, label, "header service label")
+        equal(item.procedure, expected, "contract selects the service from the actual deficit")
+        local work = {type = item.procedure, targetId = item.consumableId}
+        equal(maintenance.quoteProcedure(machine, work, dealer).reason, contracts.WORK_LOCK_REASON,
+            "service requires customer approval")
+        check(contracts.authorize(machine), "authorize header work")
+        local state = ADS_WorkshopState
+        local payload = assert(state.serializeData(contracts.getContract(machine)))
+        check(state.applySync(contracts.STATE_MODULE, "vehicle", machine.uniqueId, 1, payload), "contract state round-trip")
+        equal(contracts.getStatus(machine).state, "open", "service pending after sync")
+        local started, order = maintenance.submitWorkOrder(machine, dealer, {work}, false)
+        check(started, "accept quoted header procedure: " .. tostring(order))
+        check(item.price > 0, "header service is priced")
+        near(order.totalPrice, quote.marketPrice, "dealer charge matches the contract estimate")
+        check(maintenance.forceFinishService(machine), "complete the actual workshop procedure")
+        equal(contracts.getStatus(machine).state, "done", "service satisfies contract thresholds")
+        equal(contracts.getQuote(machine).price, quote.price, "original offer remains fixed")
+        check(contracts.release(machine), "release serviced header")
+        machine:onDelete()
+    end
+    service(fd, oil, 203, types.TOP_UP_FLUID, "ads_ws_consumable_gear_oil")
+    service(fd, oil, 9, types.REPLACE_FLUID, "ads_ws_consumable_gear_oil")
+    service(freeFlow, chain, 203, types.LUBRICATE, "ads_ws_consumable_header_chain_grease")
+    ADS_UsedFluids.disposeServiceFluidServer = dispose
+
+    for path, key in pairs({[fd] = oil, [freeFlow] = chain}) do
+        local machine = header(path, key)
+        local operatingTime = machine.operatingTime
+        local missing = key == oil and chain or oil
+        local ok, reason = contracts.prepareVehicle(machine, {kind = "maintenance", seed = 203,
+            targets = {{consumable = key}, {consumable = missing}}})
+        check(not ok and reason == "targetNotApplicable", "reject a missing header option")
+        equal(machine.operatingTime, operatingTime, "rejection precedes history generation")
+        check(not contracts.isContractVehicle(machine), "no partial maintenance contract")
+        check(contracts.prepareVehicle(machine, {kind = "maintenance", severity = 3, seed = 204}),
+            "random header service")
+        local seen = {}
+        for _, item in ipairs(contracts.getQuote(machine).items) do seen[item.id] = true end
+        check(seen[key] and not seen[missing], "random maintenance respects header equipment")
+        contracts.release(machine)
+        machine:onDelete()
+    end
+end
+testHeaderContracts()
 
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

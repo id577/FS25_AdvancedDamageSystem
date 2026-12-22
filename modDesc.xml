@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.2.1</version>
+    <version>0.13.3.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,18 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.13.3.0:
+- Expanded the electrical simulation: ignition and vehicle equipment draw battery power, and low voltage affects instruments, lights and engine controls.
+- Parked and removed batteries discharge over time according to temperature and condition. Disconnecting terminals stops standby draw.
+- Separated rear hitch and PTO lubrication and added individual grease points for harvester drives, processing and unloading.
+- Improved wear, lubrication, servicing and multiplayer synchronization for headers and modded harvesters. Feed chains use less grease when running empty.
+- Expanded the IVECO Daily with a passenger seat, trailer electrics, AI support, automatic wipers, sounds and new animations. Added tire, guard, lighting and appearance options.
+- Workshop supplies now show required, available and missing quantities. Used batteries and filters are installed in their actual condition.
+- Up to 24 parts can now be packaged for pickup or delivery; pallet and packing costs have been reduced.
+- Added compatibility with Time Saving Stock Check and Net Worth Tracker for ADS tools in pallet storage.
+- Updated ModHub Fendt Favorit 612 LSA and Fendt 800 Vario S4 profiles.
+- Fixed battery charging and jump-starting, workshop repair eligibility, header service state and service marker placement.
 
 Changelog 0.13.2.1:
 - Added wear, failures, servicing and repairs for detachable combine and forage harvester headers. Damage can leave missed strips outside wheel tracks; this effect can be disabled in ADS settings.
@@ -345,6 +357,18 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.3.0:
+- Elektriksimulation erweitert: Zündung und Fahrzeugausstattung verbrauchen Batteriestrom; Unterspannung beeinflusst Instrumente, Beleuchtung und Motorsteuerung.
+- Batterien in abgestellten Fahrzeugen und ausgebaute Batterien entladen sich abhängig von Temperatur und Zustand. Abklemmen stoppt den Ruhestrom.
+- Schmierung von Heckdreipunkt und Gelenkwelle getrennt und separate Schmierstellen für Antrieb, Verarbeitung und Entladung von Erntemaschinen hinzugefügt.
+- Verschleiß, Schmierung, Wartung und Mehrspieler-Synchronisierung für Erntevorsätze und Erntemaschinen aus Mods verbessert. Förderketten verbrauchen im Leerlauf weniger Schmierfett.
+- IVECO Daily um Beifahrersitz, Anhängerelektrik, KI-Unterstützung, automatische Scheibenwischer, Geräusche und Animationen erweitert. Neue Reifen-, Schutzbügel-, Beleuchtungs- und Optikoptionen hinzugefügt.
+- Bei Werkstattmaterial werden benötigte, verfügbare und fehlende Mengen angezeigt. Gebrauchte Batterien und Filter werden in ihrem tatsächlichen Zustand eingebaut.
+- Bis zu 24 Ersatzteile können für Abholung oder Lieferung verpackt werden; Paletten- und Verpackungskosten wurden gesenkt.
+- Kompatibilität mit Time Saving Stock Check und Net Worth Tracker für ADS-Werkzeuge im Palettenlager hinzugefügt.
+- Profile für den Fendt Favorit 612 LSA und den Fendt 800 Vario S4 aus dem ModHub aktualisiert.
+- Batterieladung und Starthilfe, Reparaturfreigabe in Werkstätten, Wartungszustand von Erntevorsätzen und Servicemarkierungen korrigiert.
+
 Changelog 0.13.2.1:
 - Verschleiß, Ausfälle, Wartung und Reparaturen für abnehmbare Erntevorsätze von Mähdreschern und Feldhäckslern hinzugefügt. Schäden können Fehlstellen außerhalb der Fahrspuren verursachen; der Effekt lässt sich in den ADS-Einstellungen abschalten.
 - Vorschicht-Inspektionsberichte mit Flüssigkeitsanzeigen und einem kompakten Bericht für abgekuppelte Erntevorsätze verbessert.
@@ -670,6 +694,18 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.13.3.0:
+- Simulation électrique étendue : le contact et les équipements consomment la batterie ; une tension insuffisante affecte les instruments, les feux et la commande moteur.
+- Les batteries des véhicules à l’arrêt et les batteries déposées se déchargent selon leur température et leur état. Débrancher les bornes coupe la consommation de veille.
+- Séparation du graissage du relevage arrière et du cardan, avec des points distincts pour l’entraînement, le traitement et le déchargement des récolteuses.
+- Amélioration de l’usure, du graissage, de l’entretien et de la synchronisation multijoueur des équipements de coupe et des récolteuses de mods. Les chaînes d’alimentation consomment moins de graisse à vide.
+- IVECO Daily enrichi d’une place passager, d’une prise de remorque, de la conduite IA, d’essuie-glaces automatiques, de sons et d’animations. Ajout d’options de pneus, pare-buffles, éclairages et apparence.
+- L’atelier indique les quantités de fournitures requises, disponibles et manquantes. Les batteries et filtres d’occasion sont montés dans leur état réel.
+- Jusqu’à 24 pièces peuvent être emballées pour le retrait ou la livraison ; le coût des palettes et de l’emballage a été réduit.
+- Compatibilité avec Time Saving Stock Check et Net Worth Tracker pour les outils ADS dans les entrepôts de palettes.
+- Mise à jour des profils des Fendt Favorit 612 LSA et Fendt 800 Vario S4 du ModHub.
+- Correction de la charge des batteries, du démarrage avec câbles, des réparations en atelier, de l’état d’entretien des équipements de coupe et des repères de service.
 
 Changelog 0.13.2.1:
 - Ajout de l’usure, des pannes, de l’entretien et des réparations des équipements de coupe amovibles des moissonneuses-batteuses et ensileuses. Les dommages peuvent laisser des bandes non récoltées hors des traces de roues ; cet effet peut être désactivé dans les paramètres ADS.
@@ -1179,6 +1215,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <specialization name="adsMobileCharger" className="ADS_MobileCharger" filename="scripts/items/ADS_MobileCharger.lua"/>
         <specialization name="adsTractorJack" className="ADS_TractorJack" filename="scripts/items/ADS_TractorJack.lua"/>
         <specialization name="adsDailyShutters" className="ADS_DailyShutters" filename="scripts/items/ADS_DailyShutters.lua"/>
+        <specialization name="adsDailyChassis" className="ADS_DailyChassis" filename="scripts/items/ADS_DailyChassis.lua"/>
         <specialization name="adsMobileServiceWorkshop" className="ADS_MobileServiceWorkshop" filename="scripts/items/ADS_FieldServiceSkid.lua"/>
         <specialization name="adsServiceFluids" className="ADS_ServiceFluids" filename="scripts/items/ADS_FieldServiceSkid.lua"/>
         <specialization name="adsFieldServiceSkid" className="ADS_FieldServiceSkid" filename="scripts/items/ADS_FieldServiceSkid.lua"/>
@@ -1187,6 +1224,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
     <vehicleTypes>
         <type name="adsDailyService" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="car">
             <specialization name="adsDailyShutters"/>
+            <specialization name="adsDailyChassis"/>
             <!-- The car parent already provides handToolHolders. -->
             <specialization name="adsFieldServiceSkid"/>
             <specialization name="adsMobileServiceWorkshop"/>

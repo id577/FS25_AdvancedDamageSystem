@@ -8,6 +8,9 @@
 -- Compact implements share the expandable findings and overall assessment.
 -- Detached headers add one or two fluid gauges when fitted. Their hydraulic
 -- filter precedes lubrication points and fasteners in the shared service list.
+-- Open reports refresh combine grease and header service rows from their current owners.
+-- Service and log events can precede the vehicle stream. The attachment check
+-- runs before any row refresh, including the periodic check for stream-only changes.
 -- An attached front loader contributes its own grease reading to the tractor's report.
 -- Grease updates refresh the loader row even when the report belongs to its tractor.
 -- Separate work hydraulics add an HVLP card and a hydraulic filter where applicable.
@@ -20,6 +23,7 @@
 -- this dialog owns only their colors and the presentation of the MIN/MAX scale.
 -- Radiator and exterior intake help covers clogging, manual cleaning and CleanFix.
 -- Grease points explain suitability and mixtures, with type names colored in prose.
+-- Powered harvesters list their applicable drive, processing and unloading points separately.
 -- Finding icons/text explain the limits of external component inspection.
 ADS_InspectionDialog = {}
 ADS_InspectionDialog.INSTANCE = nil
@@ -117,9 +121,13 @@ local ROW_ICONS = {
     radiator = "summaryRadiator.dds",
     airIntake = "summaryIntake.dds",
     workUnitLubrication = "consumables/workUnitLubrication.dds",
+    harvestDriveLubrication = "consumables/harvestDriveLubrication.dds",
+    harvestProcessingLubrication = "consumables/harvestProcessingLubrication.dds",
+    harvestUnloadingLubrication = "consumables/harvestUnloadingLubrication.dds",
     chassisLubrication = "consumables/chassisLubrication.dds",
     loaderLubrication = "consumables/loaderLubrication.dds",
     hitchLubrication = "consumables/hitchLubrication.dds",
+    ptoLubrication = "components/ptoDriveShaft.dds",
     implementJointLubrication = "consumables/implementJointLubrication.dds",
     implementBearingLubrication = "consumables/implementBearingLubrication.dds",
     implementChainLubrication = "consumables/implementChainLubrication.dds",
@@ -169,26 +177,14 @@ local STATUS_PRIORITY = {
 }
 
 local LUBRICATION_POINTS = {
-    {
-        capability = "workUnitLubricationEnabled",
-        consumableKey = "workUnitLubrication",
-        titleKey = "ads_inspection_lubrication_work_unit"
-    },
-    {
-        capability = "frontAxleSteeringLubricationEnabled",
-        consumableKey = "chassisLubrication",
-        titleKey = "ads_inspection_lubrication_chassis"
-    },
-    {
-        capability = "loaderEquipmentLubricationEnabled",
-        consumableKey = "loaderLubrication",
-        titleKey = "ads_inspection_lubrication_loader"
-    },
-    {
-        capability = "hitchLubricationEnabled",
-        consumableKey = "hitchLubrication",
-        titleKey = "ads_inspection_lubrication_hitch"
-    },
+    {consumableKey = "workUnitLubrication", titleKey = "ads_inspection_lubrication_work_unit"},
+    {consumableKey = "harvestDriveLubrication", titleKey = "ads_lubrication_point_harvest_drive", harvestLubrication = true},
+    {consumableKey = "harvestProcessingLubrication", titleKey = "ads_lubrication_point_harvest_processing", harvestLubrication = true},
+    {consumableKey = "harvestUnloadingLubrication", titleKey = "ads_lubrication_point_harvest_unloading", harvestLubrication = true},
+    {consumableKey = "chassisLubrication", titleKey = "ads_inspection_lubrication_chassis"},
+    {consumableKey = "loaderLubrication", titleKey = "ads_inspection_lubrication_loader"},
+    {consumableKey = "hitchLubrication", titleKey = "ads_inspection_lubrication_hitch"},
+    {consumableKey = "ptoLubrication", titleKey = "ads_inspection_lubrication_pto"},
     {
         attachedFrontLoader = true,
         consumableKey = "implementJointLubrication",
@@ -584,6 +580,101 @@ function ADS_InspectionDialog.onFrontLoaderGreaseChanged(loader)
     end
 end
 
+function ADS_InspectionDialog.onServiceDataChanged(vehicle, entry)
+    local dialog = ADS_InspectionDialog.INSTANCE
+    if dialog == nil or not dialog.isDialogOpen or vehicle == nil then return end
+    if vehicle == dialog.headerOwner then
+        -- Component work can change the findings in a standalone inspection.
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        if entry and vehicle == dialog.vehicle and spec and spec.consumables
+            and spec.consumables[entry.targetId] == nil then
+            dialog:updateScreen()
+            return
+        end
+        -- Coalesce the action and its receipt. Never keep a reference to the sender.
+        dialog.headerRefreshPending = true
+    elseif vehicle == dialog.vehicle then
+        dialog:updateScreen()
+    end
+end
+
+-- Used both when building a header card and when updating its visible fields.
+-- An installed internal filter still reveals no clogging or diagnostic reading.
+local function updateHeaderConsumable(row, header, consumables)
+    local key = row.consumableKey
+    local state = consumables[key] or {}
+    local filter = key == "hydraulicOilFilter"
+    local installed = state.installed ~= false
+    local level = not filter and (tonumber(state.level) or 1) or nil
+    local status = filter and ADS_Consumables.getVisualConditionKey(key, state)
+        or ADS_ServicePoints.getVisualFluidReading(header, key)
+    local tier = ADS_Consumables.getStateTier(state)
+    if row.conditionStatusKey == status and row.value == level and row.installed == installed
+        and row.headerTier == tier and row.replacementHours == state.lastReplacementOperatingHours then
+        return false
+    end
+    if not filter and row.value ~= level then row.capacity = getFluidVolumeText(header, key) end
+    row.value, row.conditionStatusKey, row.installed = level, status, installed
+    row.headerTier, row.tierBadge = tier, ADS_Utils.getTierBadge("consumable", tier, key)
+    row.replacementHours = state.lastReplacementOperatingHours
+    row.replacement = ADS_Utils.formatConsumableReplacementHours(header, state)
+    return true
+end
+
+local function refreshServiceRow(self, row, headerConsumables)
+    local key = row.consumableKey
+    local consumables
+    if row.harvestLubrication then
+        consumables = self.vehicle.spec_AdvancedDamageSystem.consumables
+    elseif headerConsumables and (row.owner or self.vehicle) == self.headerOwner then
+        consumables = headerConsumables
+    end
+    local state = consumables and consumables[key]
+    if state == nil then return false end
+    if key == "implementFasteners" then
+        local status = ADS_ServicePoints.getFastenersCondition(state.level)
+        local hoursChanged = self.isImplement and row.replacementHours ~= state.lastReplacementOperatingHours
+        if status == row.conditionStatusKey and not hoursChanged then return false end
+        row.conditionStatusKey = status
+        if hoursChanged then
+            row.replacementHours = state.lastReplacementOperatingHours
+            row.replacement = ADS_Utils.formatConsumableReplacementHours(self.headerOwner, state)
+        end
+    elseif row.harvestLubrication or ADS_Consumables.LUBRICATION_KEYS[key] then
+        local status = ADS_ServicePoints.getLubricationCondition(state.level)
+        if status == row.conditionStatusKey and state.tier == row.greaseTier then return false end
+        row.conditionStatusKey, row.greaseTier = status, state.tier
+        row.tierBadge = getConsumableTierBadge(consumables, key)
+    else
+        return updateHeaderConsumable(row, self.headerOwner, consumables)
+    end
+    return true
+end
+
+local function refreshServiceList(self, rows, list, headerConsumables)
+    local changed = false
+    for _, row in ipairs(rows) do
+        if refreshServiceRow(self, row, headerConsumables) then
+            if self.hoveredFluidConditionRow == row then self:hideFluidConditionTooltip() end
+            changed = true
+        end
+    end
+    -- Repopulate visible cells once, preserving the scroll offset and templates.
+    if changed then list:updateView(false, true) end
+    return changed
+end
+
+local function refreshHarvestRows(self)
+    local spec = self.headerOwner and self.headerOwner.spec_AdvancedDamageSystemImplement
+    local headerConsumables = spec and spec.consumables
+    local changed = refreshServiceList(self, self.lubricationData, self.lubricationList, headerConsumables)
+    if headerConsumables then
+        changed = refreshServiceList(self, self.technicalFluidsData, self.technicalFluidsList, headerConsumables) or changed
+        changed = refreshServiceList(self, self.filtersData, self.filtersList, headerConsumables) or changed
+    end
+    if changed then self:updateInspectionSummary(true) end
+end
+
 function ADS_InspectionDialog:updateVehicleSummary()
     local vehicle = self.vehicle
     local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
@@ -916,6 +1007,7 @@ function ADS_InspectionDialog:updateImplementRows()
                 greaseOwner = frontLoader and vehicle or nil,
                 iconKey = frontLoader and "loaderLubrication" or key,
                 tooltipConsumableKey = frontLoader and "loaderLubrication" or nil,
+                greaseTier = consumables[key] and consumables[key].tier,
                 tierBadge = getConsumableTierBadge(consumables, key),
                 title = g_i18n:getText(ADS_Consumables.getConsumableNameKey(vehicle, key, "ads_lubrication_point_" .. name)),
                 conditionStatusKey = ADS_ServicePoints.getLubricationCondition(ADS_Consumables.getLubricationLevel(vehicle, keys)),
@@ -932,6 +1024,7 @@ function ADS_InspectionDialog:updateImplementRows()
             tierBadge = nil,
             title = g_i18n:getText("ads_fasteners_point_implement"),
             conditionStatusKey = ADS_ServicePoints.getFastenersCondition(fastenersState.level),
+            replacementHours = fastenersState.lastReplacementOperatingHours,
             replacement = ADS_Utils.formatConsumableReplacementHours(vehicle, fastenersState),
             supported = true
         }
@@ -950,32 +1043,26 @@ function ADS_InspectionDialog:appendHeaderRows(header)
     local consumables = header.spec_AdvancedDamageSystemImplement.consumables or {}
     for _, key in ipairs(ADS_ServicePoints.HEADER_FLUID_KEYS) do
         if ADS_Consumables.isConsumableApplicable(header, key) then
-            local state = consumables[key] or {}
             local titleKey = key == "gearOil" and "ads_ws_consumable_gear_oil" or "ads_inspection_hydraulic_oil"
-            self.technicalFluidsData[#self.technicalFluidsData + 1] = {
+            local row = {
                 owner = header, target = key, consumableKey = key, iconKey = key,
-                sizeBadge = badge, tierBadge = getConsumableTierBadge(consumables, key),
+                sizeBadge = badge,
                 title = g_i18n:getText(ADS_Consumables.getConsumableNameKey(header, key, titleKey)),
-                value = tonumber(state.level) or 1,
-                conditionStatusKey = ADS_InspectionDialog.getFluidCondition(header, key),
-                replacement = ADS_Utils.formatConsumableReplacementHours(header, state),
-                capacity = getFluidVolumeText(header, key),
                 supported = true, higherIsBetter = true, barMode = "dipstick", showBar = true
             }
+            updateHeaderConsumable(row, header, consumables)
+            self.technicalFluidsData[#self.technicalFluidsData + 1] = row
         end
     end
     local filter = "hydraulicOilFilter"
     if ADS_Consumables.isConsumableApplicable(header, filter) then
-        local state = consumables[filter] or {}
         local filterRow = {
             owner = header, target = filter, consumableKey = filter, iconKey = filter,
             sizeBadge = badge or ADS_Utils.getConsumableSizeBadge(header, filter),
-            tierBadge = getConsumableTierBadge(consumables, filter),
             title = g_i18n:getText("ads_ws_consumable_hydraulic_filter"),
-            conditionStatusKey = ADS_Consumables.getVisualConditionKey(filter, state),
-            replacement = ADS_Utils.formatConsumableReplacementHours(header, state),
-            installed = state.installed ~= false, supported = true
+            supported = true
         }
+        updateHeaderConsumable(filterRow, header, consumables)
         if combined then
             self.filtersData[#self.filtersData + 1] = filterRow
         else
@@ -989,6 +1076,7 @@ function ADS_InspectionDialog:appendHeaderRows(header)
                 local titleKey = ADS_Consumables.getConsumableNameKey(header, key, defaultTitle)
                 self.lubricationData[#self.lubricationData + 1] = {
                     owner = header, consumableKey = key, iconKey = key, sizeBadge = badge,
+                    greaseTier = consumables[key] and consumables[key].tier,
                     tierBadge = getConsumableTierBadge(consumables, key), title = g_i18n:getText(titleKey),
                     conditionStatusKey = ADS_ServicePoints.getLubricationCondition((consumables[key] or {}).level),
                     supported = true
@@ -1022,6 +1110,7 @@ function ADS_InspectionDialog:updateScreen()
         return
     end
 
+    self.headerRefreshPending = false
     self.headerOwner = self.isImplement and ADS_Headers ~= nil and ADS_Headers.getProfile(self.vehicle) ~= nil
         and self.vehicle or (ADS_Maintenance.getWorkshopHeader ~= nil and ADS_Maintenance.getWorkshopHeader(self.vehicle))
     self.showServiceActions = ADS_Config.isSimplifiedServiceEnabled()
@@ -1179,6 +1268,7 @@ function ADS_InspectionDialog:updateMotorizedRows()
     }
 
     self.lubricationData = {}
+    self.hasHarvestLubrication = false
     local loader = ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil
         and ADS_ImplementState.getAttachedFrontLoader(vehicle) or nil
     for _, point in ipairs(LUBRICATION_POINTS) do
@@ -1186,19 +1276,21 @@ function ADS_InspectionDialog:updateMotorizedRows()
         if point.attachedFrontLoader then
             owner = loader
             grease = loader ~= nil and loader.spec_AdvancedDamageSystemImplement.consumables or nil
-        elseif capabilities[point.capability] ~= true then
-            owner = nil
         end
         if owner ~= nil and grease ~= nil and ADS_Consumables.isConsumableApplicable(owner, point.consumableKey) then
+            local state = grease[point.consumableKey] or {}
+            self.hasHarvestLubrication = self.hasHarvestLubrication or point.harvestLubrication == true
             table.insert(self.lubricationData, {
                 consumableKey = point.consumableKey,
                 greaseOwner = point.attachedFrontLoader and owner or nil,
-                title = g_i18n:getText(point.titleKey),
+                harvestLubrication = point.harvestLubrication,
+                greaseTier = state.tier,
+                title = g_i18n:getText(ADS_Consumables.getConsumableNameKey(owner, point.consumableKey, point.titleKey)),
                 sizeBadge = point.attachedFrontLoader and ADS_Utils.getVehicleNameBadge(owner) or nil,
                 -- The badge shows the dominant grease type in the current mixture.
                 tierBadge = getConsumableTierBadge(grease, point.consumableKey),
                 conditionStatusKey = ADS_ServicePoints.getLubricationCondition(
-                    (grease[point.consumableKey] or {}).level
+                    state.level
                 ),
                 iconKey = point.attachedFrontLoader and "loaderLubrication" or point.consumableKey,
                 tooltipConsumableKey = point.attachedFrontLoader and "loaderLubrication" or nil,
@@ -1306,7 +1398,8 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
     end
 
     local iconElement = cell:getAttribute("inspectionIcon")
-    local iconFilename = ROW_ICONS[row.iconKey]
+    local iconFilename = row.harvestLubrication and ADS_Consumables.getHarvestLubricationIcon(self.vehicle, row.consumableKey)
+        or ROW_ICONS[row.iconKey]
     if iconElement ~= nil and iconFilename ~= nil then
         local directory = list == self.coolingAndAirList and INSPECTION_ICONS or ROW_ICON_DIRECTORY
         iconElement:setImageFilename(modDirectory .. directory .. iconFilename)
@@ -1521,19 +1614,21 @@ local function layoutSummaryReadings(self)
     self.inspectionSummaryDetail:setSize((left - 430 - 16) * pixel, nil)
 end
 
-function ADS_InspectionDialog:updateInspectionSummary()
+function ADS_InspectionDialog:updateInspectionSummary(readingsOnly)
     local level, detail = self:getInspectionSummary()
     local style = SUMMARY_STYLES[level]
     local color = style.color
     self.inspectionSummaryTitle:setText(g_i18n:getText(style.key))
     self.inspectionSummaryTitle:setTextColor(unpack(color))
     self.inspectionSummaryDetail:setText(detail ~= "" and detail or g_i18n:getText("ads_ws_component_status_normal"))
-    -- The all-clear placeholder is a real list item, but not a finding.
-    local count = getFindingCount(self)
-    self.inspectionSummaryFindings:setSize(getNormalizedScreenValues(270, 0), nil)
-    self.inspectionSummaryFindings:setText(g_i18n:getText("ads_inspection_section_additional") .. " · " .. count)
-    self.inspectionSummaryFindings:setDisabled(count == 0)
-    layoutSummaryReadings(self)
+    if not readingsOnly then
+        -- The all-clear placeholder is a real list item, but not a finding.
+        local count = getFindingCount(self)
+        self.inspectionSummaryFindings:setSize(getNormalizedScreenValues(270, 0), nil)
+        self.inspectionSummaryFindings:setText(g_i18n:getText("ads_inspection_section_additional") .. " · " .. count)
+        self.inspectionSummaryFindings:setDisabled(count == 0)
+        layoutSummaryReadings(self)
+    end
     if self.summaryLevel ~= level then
         self.summaryLevel = level
         self.inspectionSummaryIcon:setImageFilename(modDirectory .. WORKSHOP_ICON_DIRECTORY .. style.icon)
@@ -1557,6 +1652,8 @@ function ADS_InspectionDialog:onClose()
     self:hideFluidConditionTooltip()
     self.isDialogOpen = false
     self.vehicle = nil
+    self.headerOwner, self.headerRefreshPending, self.headerRefreshElapsed = nil, false, 0
+    self.technicalFluidsData, self.filtersData = {}, {}
     self.lubricationData = {}
     ADS_InspectionDialog:superClass().onClose(self)
 end
@@ -1584,14 +1681,18 @@ function ADS_InspectionDialog:update(dt)
         self:updateInspectionDate()
     end
     self.headerRefreshElapsed = (self.headerRefreshElapsed or 0) + dt
-    if self.vehicle ~= nil and self.headerRefreshElapsed >= 250 and ADS_Headers ~= nil then
+    if self.vehicle ~= nil and (self.headerRefreshPending or self.headerRefreshElapsed >= 250) then
+        self.headerRefreshPending = false
         self.headerRefreshElapsed = 0
-        local combine = self.isImplement and ADS_Headers.getCombine(self.vehicle) or nil
+        local combine = self.isImplement and ADS_Headers ~= nil and ADS_Headers.getCombine(self.vehicle) or nil
         if combine ~= nil then
             self.vehicle, self.isImplement = combine, false
             self:updateScreen()
-        elseif not self.isImplement and ADS_Maintenance.getWorkshopHeader(self.vehicle) ~= self.headerOwner then
+        elseif not self.isImplement and ADS_Headers ~= nil
+            and ADS_Maintenance.getWorkshopHeader(self.vehicle) ~= self.headerOwner then
             self:updateScreen()
+        elseif self.headerOwner or (not self.isImplement and self.hasHarvestLubrication) then
+            refreshHarvestRows(self)
         end
     end
     ADS_VehicleSummaryTooltip.update(self, dt)

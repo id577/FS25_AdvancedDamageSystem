@@ -2,6 +2,12 @@
 -- Native cutter/harvester association, harvesting interlocks and recoverable
 -- misses outside the combine's wheel tracks where possible. Only the native
 -- cutter mutates the field and credits harvested mass.
+-- Field work and multiplayer change detection share the same skip pattern.
+-- A mounted harvester receives the crop and controls the cutter. Its tractor
+-- supplies power, hydraulics, speed limits and shared service.
+-- Hose damage and removal affect cylinder controls only on a shared circuit.
+-- Server-side windrow flow drives grease use on both machines. Native
+-- cutter coverage and the successful-work timestamp retain their other uses.
 
 ADS_Headers = ADS_Headers or {}
 local M = ADS_Headers
@@ -12,23 +18,95 @@ function M.getProfile(header)
     return spec.implementCapabilities and spec.implementCapabilities.header
 end
 
-function M.getCombine(header)
-    if M.getProfile(header) == nil or header.getAttacherVehicle == nil then return nil end
-    local host = header:getAttacherVehicle()
-    if host == nil or host.spec_combine == nil or host.isDeleted then return nil end
-    -- Do not use getRootVehicle. A trailer can itself be hitched to the combine.
-    local cutters = host.spec_combine.attachedCutters
-    if cutters ~= nil and cutters[header] == nil then return nil end
-    if host.getIsADSExcluded ~= nil and host:getIsADSExcluded() then return nil end
-    return host
+local function isMountedHarvester(vehicle)
+    return vehicle ~= nil and vehicle.spec_combine ~= nil and vehicle.spec_motorized == nil
+        and vehicle.spec_attachable ~= nil and vehicle.getAttacherVehicle ~= nil
 end
 
-function M.getAttachedHeader(combine)
-    local spec = combine ~= nil and combine.spec_combine
-    if not spec or spec.attachedCutters == nil then return nil end
-    for cutter in pairs(spec.attachedCutters) do
-        if cutter ~= combine and M.getCombine(cutter) == combine then return cutter end
+-- Remember both couplings for pending field work, even on an unpowered LH II.
+function M.getServiceMount(header)
+    if M.getProfile(header) == nil then return nil end
+    local mount = header.getAttacherVehicle ~= nil and header:getAttacherVehicle() or header
+    if isMountedHarvester(mount) then return {receiver = mount, tractor = mount:getAttacherVehicle()} end
+    return mount
+end
+
+function M.isServiceMountCurrent(header, original)
+    if M.getProfile(header) == nil then return false end
+    local mount = header.getAttacherVehicle ~= nil and header:getAttacherVehicle() or header
+    if isMountedHarvester(mount) then
+        return original.receiver == mount and original.tractor == mount:getAttacherVehicle()
+            and not mount.spec_attachable.detachingInProgress and not mount.isDeleted
     end
+    return original == mount
+end
+
+-- The first result is the powered ADS vehicle. The second is the native
+-- Combine used by Cutter. Never infer a working hitch from getRootVehicle.
+function M.getCombine(header)
+    if M.getProfile(header) == nil or header.getAttacherVehicle == nil then return nil end
+    local receiver = header:getAttacherVehicle()
+    if receiver == nil or receiver.spec_combine == nil or receiver.isDeleted then return nil end
+    local cutters = receiver.spec_combine.attachedCutters
+    if cutters ~= nil and cutters[header] == nil then return nil end
+    local host = receiver
+    if isMountedHarvester(receiver) then
+        -- Unsupported implements report getIsADSExcluded() even when the
+        -- player has not excluded them. Require positive cutter registration.
+        local spec = receiver.spec_AdvancedDamageSystemImplement
+        if cutters == nil or spec == nil or spec.isExcludedByPlayer then return nil end
+        host = receiver:getAttacherVehicle()
+        if host == nil or host.isDeleted or host.spec_motorized == nil or host.spec_AdvancedDamageSystem == nil then
+            return nil
+        end
+    end
+    if host.getIsADSExcluded ~= nil and host:getIsADSExcluded() then return nil end
+    return host, receiver
+end
+
+local function findHeader(receiver, host)
+    local cutters = receiver.spec_combine.attachedCutters
+    if cutters == nil then return nil end
+    for cutter in pairs(cutters) do
+        if cutter ~= receiver then
+            -- An unhitched harvester can still carry a header under repair.
+            if host == nil and M.getProfile(cutter) ~= nil and cutter.getAttacherVehicle ~= nil
+                and cutter:getAttacherVehicle() == receiver then return cutter end
+            local carrier, target = M.getCombine(cutter)
+            if carrier == host and target == receiver then return cutter, receiver end
+        end
+    end
+    return nil
+end
+
+function M.getMountedCutter(implement)
+    if isMountedHarvester(implement) then return findHeader(implement, nil) end
+end
+
+-- Speed is queried every frame. Skip ordinary tractors after the first
+-- lookup until a harvester attaches. Never cache a vehicle or eligibility.
+function M.onImplementAttached(implement, host)
+    if isMountedHarvester(implement) and host ~= nil and host.spec_AdvancedDamageSystem ~= nil then
+        host.spec_AdvancedDamageSystem.noMountedHarvester = nil
+    end
+end
+
+function M.getAttachedHeader(host)
+    if host == nil then return nil end
+    if host.spec_combine ~= nil then return findHeader(host, host) end
+    local spec = host.spec_AdvancedDamageSystem
+    if spec == nil or host.spec_motorized == nil or spec.noMountedHarvester then return nil end
+    local implements = host.spec_attacherJoints and host.spec_attacherJoints.attachedImplements
+    if implements == nil then return nil end
+    local found = false
+    for _, implement in ipairs(implements) do
+        if isMountedHarvester(implement.object) then
+            found = true
+            local header = findHeader(implement.object, host)
+            if header ~= nil then return header, implement.object end
+        end
+    end
+    spec.noMountedHarvester = not found
     return nil
 end
 
@@ -43,6 +121,11 @@ end
 
 local function missing(components, id)
     return components[id] ~= nil and components[id].installed == false
+end
+
+function M.hasSeparateCylinderCircuit(header)
+    local profile = M.getProfile(header)
+    return profile ~= nil and profile.hydraulicCylindersUseOwnCircuit ~= profile.hydraulicLinesUseOwnCircuit
 end
 
 -- Only the lines powering a continuous drive can stop harvesting outright.
@@ -96,10 +179,11 @@ end
 -- Remember a recent command locally so the warning survives the server's
 -- turn-off event arriving in the same update as the terminal fault.
 function M.getWorkingWarning(header, combine)
-    if M.getCombine(header) ~= combine then return nil end
+    local host, receiver = M.getCombine(header)
+    if host == nil or host ~= combine then return nil end
     local spec = header.spec_AdvancedDamageSystemImplement
     local time = g_currentMission.time
-    if combine.getIsTurnedOn ~= nil and combine:getIsTurnedOn() then
+    if receiver.getIsTurnedOn ~= nil and receiver:getIsTurnedOn() then
         spec.headerLastCommandTime = time
     end
     if spec.headerLastCommandTime ~= nil and time - spec.headerLastCommandTime < 1000 then
@@ -118,21 +202,21 @@ end
 function M.stopBlockedWork(header)
     local profile = M.getProfile(header)
     if not M.isBlocked(header, profile) then return end
-    local host = M.getCombine(header)
+    local host, receiver = M.getCombine(header)
     if host == nil then return end
-    stopMechanism(host)
+    stopMechanism(receiver)
     stopMechanism(header)
 end
 
 function M.isHarvestJob(header)
-    local host = M.getCombine(header)
+    local host, receiver = M.getCombine(header)
     if host == nil then return false end
     local ad = host.ad and host.ad.stateModule
     if ad and ad.isActive ~= nil and ad:isActive() then return false end
     return (host.getIsFieldWorkActive ~= nil and host:getIsFieldWorkActive())
         or (host.getIsCpFieldWorkActive ~= nil and host:getIsCpFieldWorkActive())
         or (host.getIsAIActive ~= nil and host:getIsAIActive()
-            and host.getIsTurnedOn ~= nil and host:getIsTurnedOn())
+            and receiver.getIsTurnedOn ~= nil and receiver:getIsTurnedOn())
 end
 
 -- Project the same tyre footprints FS25 uses for foliage destruction onto
@@ -210,30 +294,45 @@ local function getStripCenter(spec, combine, area, rows)
     return centers[area.start]
 end
 
--- Return the uncut interval and the last usable fraction after frame deformation.
-function M.getCutWindow(profile, edge, progress, time, spec, combine, area)
+-- A nil period means a continuous strip. A nil width means a full-width
+-- interruption. Only the period and whole row count change in discrete steps.
+function M.getSkipPattern(profile, progress)
     local cfg = ADS_Config.COMPONENTS.HEADER
-    local last = math.clamp(1 - edge, 0, 1)
-    if progress == nil then return last, last, last end
     local intermittent = profile.kind == "pickup" or profile.kind == "poplar"
+    local period
     if intermittent or progress < cfg.STRIP_THRESHOLD then
         -- Hold frequency steady between severity steps. Tiny changes to the
         -- divisor would otherwise scramble the phase on high-hour machines.
         local stage = math.floor(progress * 20) / 20
-        local period = cfg.SKIP_PERIOD_MAX_MS + stage * (cfg.SKIP_PERIOD_MIN_MS - cfg.SKIP_PERIOD_MAX_MS)
-        local duration = cfg.SKIP_DURATION_MIN_MS + progress * (cfg.SKIP_DURATION_MAX_MS - cfg.SKIP_DURATION_MIN_MS)
-        if time % period >= duration then return last, last, last end
-        if intermittent then return 0, last, last end
+        period = cfg.SKIP_PERIOD_MAX_MS + stage * (cfg.SKIP_PERIOD_MIN_MS - cfg.SKIP_PERIOD_MAX_MS)
+        if intermittent then return period end
     end
     local t = math.max(0, progress - cfg.STRIP_THRESHOLD) / (1 - cfg.STRIP_THRESHOLD)
-    local width = cfg.STRIP_WIDTH_MIN + t * (cfg.STRIP_WIDTH_MAX - cfg.STRIP_WIDTH_MIN)
-    local rows = profile.kind == "corn" and math.max(1, profile.rows or 8) or nil
-    local center = getStripCenter(spec, combine, area, rows)
-    local left = math.clamp(center - width * 0.5, 0, 1 - width)
-    if rows ~= nil then
+    if profile.kind == "corn" then
+        local rows = math.max(1, profile.rows or 8)
         local count = math.min(rows, 1 + math.floor(t * math.max(1, rows * 0.4)))
+        return period, count / rows, rows, count
+    end
+    return period, cfg.STRIP_WIDTH_MIN + t * (cfg.STRIP_WIDTH_MAX - cfg.STRIP_WIDTH_MIN)
+end
+
+-- Return the uncut interval and the last usable fraction after frame deformation.
+function M.getCutWindow(profile, edge, progress, time, spec, combine, area)
+    local last = math.clamp(1 - edge, 0, 1)
+    if progress == nil then return last, last, last end
+    local period, width, rows, count = M.getSkipPattern(profile, progress)
+    if period ~= nil then
+        local cfg = ADS_Config.COMPONENTS.HEADER
+        local duration = cfg.SKIP_DURATION_MIN_MS + progress * (cfg.SKIP_DURATION_MAX_MS - cfg.SKIP_DURATION_MIN_MS)
+        if time % period >= duration then return last, last, last end
+        if width == nil then return 0, last, last end
+    end
+    local center = getStripCenter(spec, combine, area, rows)
+    local left
+    if rows ~= nil then
         left = math.clamp(math.floor(center * rows - count * 0.5 + 0.5), 0, rows - count) / rows
-        width = count / rows
+    else
+        left = math.clamp(center - width * 0.5, 0, 1 - width)
     end
     return math.min(left, last), math.min(left + width, last), last
 end
@@ -280,6 +379,45 @@ local function cut(header, superFunc, area, dt, left, right, last, ...)
     return params.lastArea or (a + b), total + other
 end
 
+-- Windrow cutterLoad only indicates contact at a given speed. Smooth the
+-- native litres over simulated time instead. Decay gaps lazily so an empty
+-- pass needs no updates and neither consumer drains the other's sample.
+local function recordPickupFlow(spec, now, dt, before, after)
+    if after <= before or dt == nil or dt <= 0 then
+        -- Area-only mod cutters still have a usable native load.
+        spec.headerPickupFlow = nil
+        return
+    end
+    local elapsed = spec.headerLastHarvestTime and now - spec.headerLastHarvestTime
+    local window = ADS_Config.IMPLEMENT.WORK_PROCESSING_WINDOW_MS
+    local previous = spec.headerPickupFlow or 0
+    -- Detach, exclusion and load clear the work timestamp, invalidating
+    -- the previous flow even when the next pass starts immediately.
+    if elapsed == nil or elapsed < 0 or elapsed - dt > window then
+        previous = 0
+    elseif elapsed > dt then
+        previous = previous * math.exp(-(elapsed - dt) / window)
+    end
+    local weight = 1 - math.exp(-dt / window)
+    -- Multiple areas in one tick contribute volume but share elapsed time.
+    if elapsed ~= 0 or before == 0 then previous = previous * (1 - weight) end
+    spec.headerPickupFlow = previous + weight * (after - before) * 1000 / dt
+end
+
+function M.getPickupGreaseLoad(header)
+    local profile = M.getProfile(header)
+    if profile == nil or profile.kind ~= "pickup" then return nil end
+    local spec = header.spec_AdvancedDamageSystemImplement
+    if spec.headerLastHarvestTime == nil then return 0 end
+    if spec.headerPickupFlow == nil then return nil end
+    local age = g_currentMission.time - spec.headerLastHarvestTime
+    local window = ADS_Config.IMPLEMENT.WORK_PROCESSING_WINDOW_MS
+    if age < 0 or age > window then return 0 end
+    local flow = spec.headerPickupFlow
+    if age > 0 then flow = flow * math.exp(-age / window) end
+    return math.min(flow / ADS_Config.HEADER_SERVICE.PICKUP_FULL_LOAD_LPS, 1)
+end
+
 function M.processArea(header, superFunc, area, dt, ...)
     local profile = M.getProfile(header)
     local combine = profile and M.getCombine(header)
@@ -300,6 +438,9 @@ function M.processArea(header, superFunc, area, dt, ...)
     end
     local a, total = cut(header, superFunc, area, dt, left, right, last, ...)
     if header.isServer and ((params.lastArea or 0) > before or (params.lastLiters or 0) > liters) then
+        if profile.kind == "pickup" then
+            recordPickupFlow(spec, g_currentMission.time, dt, liters, params.lastLiters or 0)
+        end
         spec.headerLastHarvestTime = g_currentMission.time
         spec.headerLastHarvestLoad = math.clamp(header.getCutterLoad ~= nil and header:getCutterLoad() or 1, 0, 1)
     end

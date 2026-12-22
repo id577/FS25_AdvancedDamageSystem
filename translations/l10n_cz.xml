@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Osobní odběr v obchodě"/>
         <text name="ads_parts_delivery_vehicle" text="K vozidlu: %s"/>
         <text name="ads_parts_delivery_workshop" text="Dílna: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Vyzvednutí v obchodě (zabaleno)"/>
+        <text name="ads_parts_packaging" text="Balení"/>
         <text name="ads_parts_delivery_workshop_default" text="Dílna"/>
-        <text name="ads_parts_delivery_limit" text="Doručení zahrnuje nejvýše %d dílů: odeberte některé nebo zvolte osobní odběr."/>
+        <text name="ads_parts_delivery_limit" text="Bez balení lze objednat nejvýše %d dílů. Zapnutím balení tento limit zrušíte."/>
         <text name="ads_parts_delivery_fee" text="Doručení"/>
         <text name="ads_parts_section_options" text="Možnosti"/>
         <text name="ads_parts_delivery_hint_store" text="Díly čekají na výdejním místě obchodu."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Kurýr přiveze díly k vozidlu, nejvýše %d."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Kurýr přiveze díly do dílny, nejvýše %d."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Bez balení lze objednat nejvýše %d dílů. Zapnutím balení tento limit zrušíte."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Bez balení lze objednat nejvýše %d dílů. Zapnutím balení tento limit zrušíte."/>
         <text name="ads_parts_delivered_vehicle" text="%d dílů bylo doručeno k vozidlu."/>
         <text name="ads_parts_delivered_workshop" text="%d dílů bylo doručeno do dílny „%s“."/>
         <text name="ads_parts_delivered_packaged" text="%d dílů čeká zabalených v paletě na výdejním místě obchodu."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d dílů čeká na výdejním místě obchodu: %d zabalených v paletách, %d nezabalených. Poplatek za balení %s za palety, které se nepodařilo připravit, byl vrácen."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d z %d dílů nebylo možné doručit, vráceno bylo %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Toto místo doručení není dostupné."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="Doručení zahrnuje nejvýše %d dílů."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Bez balení lze objednat nejvýše %d dílů. Zapnutím balení tento limit zrušíte."/>
         <text name="ads_parts_error_deliveryNoSpace" text="V místě doručení není volné místo. Uvolněte prostor nebo zvolte osobní odběr."/>
         <text name="ads_parts_error_storeNoSpace" text="Na výdejním místě obchodu není volné místo. Uvolněte prostor, snižte počet dílů nebo zvolte doručení."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="Na výdejním místě obchodu není volné místo pro palety. Uvolněte prostor nebo zvolte jiný způsob doručení."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Předehřev motoru"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Zapnout žhavení"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Předehřát nasávaný vzduch"/>
+        <text name="ads_preheat_not_equipped" text="Toto vozidlo nemá systém předehřevu motoru."/>
         <text name="ads_glow_plug_temperature" text="Předehřev je potřeba při teplotě motoru nižší než %d °C."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="PŘIPRAVENO"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Servisní deník"/>
         <text name="ads_ingame_menu_row_exclude" text="Vyřadit z ADS"/>
         <text name="ads_ingame_menu_row_include" text="Zařadit do ADS"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="Vyřadit %s z ADS? ADS přestane simulovat jeho opotřebení a stav. Znovu ho můžete zařadit v části Ostatní vozidla."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Vyřadit %s z ADS? ADS přestane simulovat jeho opotřebení a stav. Připojené startovací kabely a nabíječky se odpojí. Znovu ho můžete zařadit v části Ostatní vozidla."/>
         <text name="ads_ingame_menu_empty_active" text="Nejsou k dispozici žádná ADS vozidla"/>
         <text name="ads_ingame_menu_empty_service" text="V servisu aktuálně nejsou žádná vozidla"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventář"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Rychlost Úbytku Maziva"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Upravuje úbytek maziva ve všech čtyřech bodech při běžícím motoru. Při 200 % mazivo vydrží polovinu času, při 50 % dvojnásobek. Při vypnutém motoru se úbytek řídí herním kalendářem."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Upravuje spotřebu maziva při běžícím motoru. Při 200 % vydrží mazivo polovinu obvyklé doby, při 50 % dvojnásobek. Když je motor vypnutý, mazivo stárne podle herního kalendáře."/>
         <text name="ads_fieldInspectionDuration_label" text="Čas na jeden kontrolní bod"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Doba kontroly jednoho bodu při předsměnové kontrole. Doba automatické kontroly závisí na počtu bodů, které zbývá zkontrolovat."/>
         <text name="ads_fieldInspectionDuration_instant" text="Okamžitě"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Upravuje maximální využitelnou kapacitu baterie. Hodnoty kolem 150 Ah jsou realističtější, ale na této úrovni se s problémy s vybíjením baterie téměř nesetkáte."/>
         <text name="ads_alternatorMaxOutput_label" text="Max. Výkon Alternátoru"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Nastavuje maximální výstupní proud alternátoru. Vyšší hodnoty umožňují alternátoru dobíjet baterii rychleji."/>
-        <text name="ads_idleCurrent_label" text="Proud v Pohotovostním Režimu"/>
-        <text name="ads_idleCurrent_tooltip" text="Nastavuje odběr proudu z baterie při vypnutém motoru. Například při 0,5 A by se 15 Ah baterie plně vybila za přibližně 30 reálných hodin (před započtením vlivu teploty)."/>
+        <text name="ads_storageDischarge_label" text="Vybíjení baterie při odstavení"/>
+        <text name="ads_storageDischarge_tooltip" text="Při vypnutém motoru a během skladování závisí samovybíjení na teplotě vzduchu. Při vypnutém zapalování závisí klidový odběr na výbavě. Při 0 % odebírají proud jen zapnuté spotřebiče."/>
         <text name="ads_thermalSensitivity_tooltip" text="Upravuje chování tepelného modelu. Vyšší nastavení činí motor a převodovku citlivější na zatížení, okolní teplotu a znečištění chladiče – generují více tepla za stejných podmínek."/>
         <text name="ads_temperatureChangeSpeed_label" text="Rychlost Tepelného Modelu"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Určuje, jak rychle se mění teplota motoru a převodovky. Nižší hodnoty zpomalují zahřívání i chladnutí, vyšší hodnoty obojí zrychlují. Výchozí hodnota je 1.4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Hydraulický filtr"/>
         <text name="ads_ws_consumable_air_filter" text="Vzduchový filtr"/>
         <text name="ads_ws_consumable_fuel_filter" text="Palivový filtr"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Pracovní pohon"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Mazání pracovního pohonu"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Jednotka zpracování plodiny"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Mazání jednotky zpracování plodiny"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Vyprazdňovací mechanismus"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Mazání vyprazdňovacího mechanismu"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Pracovní pohon"/>
+        <text name="ads_grease_activity_harvestDrive" text="Mazání — Pracovní pohon"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="Mazivo chrání ložiska hřídelí a uložení převodů. Zapnutý pohon spotřebovává mazivo i při otáčení na souvrati. Při zatížení spotřeba roste. Použijte [g=PREMIUM]ložiskové mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Mláticí a separační jednotka"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Mazání — Mláticí a separační jednotka"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="Mazivo chrání ložiska bubnu nebo rotoru a separační mechanismy. Čím více hmoty prochází mláticím ústrojím, tím častěji je potřeba mazat. Použijte [g=PREMIUM]ložiskové mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Vyprazdňovací šnek"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Mazání — Vyprazdňovací šnek"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="Mazivo chrání ložiska šneku a kloub vyprazdňovací trubky. Spotřebovává se při otáčení šneku, zejména pod zatížením, i při sklápění a vyklápění trubky. Použijte [g=LIZARD]univerzální mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Řezací jednotka"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Mazání — Řezací jednotka"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="Mazivo chrání ložiska řezacího bubnu a podávacích válců. Buben spotřebovává mazivo i naprázdno. Při přísunu hmoty spotřeba roste. Použijte [g=PREMIUM]ložiskové mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Jednotka výhozu hmoty"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Mazání — Jednotka výhozu hmoty"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="Mazivo chrání ložiska urychlovače a klouby výhozového komínu. Urychlovač běží s pracovním pohonem i bez přívěsu. Mazivo se spotřebovává také při otáčení komínu. Použijte [g=PREMIUM]ložiskové mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Vyprazdňovací dopravník"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Mazání — Vyprazdňovací dopravník"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="Mazivo chrání ložiska dopravníku. U stroje se zásobníkem se spotřebovává hlavně při vyprazdňování. Při přímém plnění přívěsu se spotřebovává po celou dobu sklizně. Použijte [g=LIZARD]univerzální mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Čisticí jednotka okopanin"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Mazání — Čisticí jednotka okopanin"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="Mazivo chrání ložiska čisticích mechanismů. Při velkém průtoku okopanin nebo při práci v mokré půdě je kontrolujte častěji. Použijte [g=LIZARD]univerzální mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Sklízecí a čisticí jednotka zeleniny"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Mazání — Sklízecí a čisticí jednotka zeleniny"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="Mazivo chrání pohyblivé části sklízecího a čisticího mechanismu. Velký průtok zeleniny a vlhké počasí zvyšují spotřebu. Použijte [g=LIZARD]univerzální mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Řezací a sekací jednotka cukrové třtiny"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Mazání — Řezací a sekací jednotka cukrové třtiny"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="Mazivo chrání ložiska řezacího a sekacího ústrojí. Při nepřetržitém přísunu třtiny a zpracování vlhké hmoty spotřeba roste. Použijte [g=PREMIUM]ložiskové mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Setřásací jednotka"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Mazání — Setřásací jednotka"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="Mazivo chrání klouby setřásacího mechanismu. Pohybují se při každém kmitu, i mezi rostlinami. Déšť vymývá mazivo z odkrytých kloubů rychleji. Použijte [g=ORIGINAL]vysokotlaké mazivo (MoS2)[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Jednotka sklizně bavlny"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Mazání — Jednotka sklizně bavlny"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="Mazivo chrání ložiska a pohony sklízecích jednotek. Spotřebovává se při jejich otáčení a při přísunu bavlny spotřeba roste. Použijte [g=PREMIUM]ložiskové mazivo[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Mechanismus vyklápění zásobníku"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Mazání — Mechanismus vyklápění zásobníku"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="Mazivo chrání klouby zásobníku při zvedání a spouštění. Čím je zásobník při zvedání plnější, tím více maziva se spotřebuje. Použijte [g=ORIGINAL]vysokotlaké mazivo (MoS2)[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Jednotka tvorby a vykládání modulů"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Mazání — Jednotka tvorby a vykládání modulů"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="Mazivo chrání klouby mechanismu tvorby a vykládání modulů. Při lisování bavlny a vykládání hotového modulu spotřeba roste. Použijte [g=ORIGINAL]vysokotlaké mazivo (MoS2)[/g].&#10;Při množství maziva pod 50 % se tato součást opotřebovává rychleji."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Mazání pracovního ústrojí"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Mazání nápravy a řízení"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Mazání nakladače"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Mazání závěsu a kardanu vývodového hřídele"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Mazání zadního závěsu"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Mazání kloubového hřídele"/>
         <text name="ads_ws_consumable_battery" text="Baterie"/>
         <text name="ads_ws_work_status_active" text="Práce probíhá..."/>
         <text name="ads_ws_work_status_current_operation" text="Aktuální operace: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="hlavně při práci vývodového hřídele. S vypnutým vývodovým hřídelem a běžícím motorem opotřebení pokračuje pomaleji."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Při parkování pod širým nebem přetrvává mírné opotřebení i s vypnutým motorem; uskladnění pod střechou před ním chrání."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Při parkování s vypnutým motorem nedochází k opotřebení, ani pod širým nebem."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="vysoké zatížení vývodového hřídele, zapínání ve vysokých otáčkách, velký úhel kardanu, silné vibrace, nedostatečné mazání kloubů závěsu a kardanu a špatný stav nebo nedostatek převodového oleje."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="vysoké zatížení vývodového hřídele, zapínání ve vysokých otáčkách, velký úhel kardanu, silné vibrace, nedostatečné mazání kloubů kardanu a špatný stav nebo nedostatek převodového oleje."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="silné opotřebení zhoršuje přenos točivého momentu na nářadí."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="vypínání vývodového hřídele je častější a práce nářadí nespolehlivá. Úplné selhání zastaví pohon vývodového hřídele a znemožní jeho využití pro připojené nářadí."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="včas mažte klouby závěsu a kardanu, vyhýbejte se velkým úhlům za chodu a zapínání ve vysokých otáčkách. Prohlídka může odhalit poškozené drážkování nebo kryt. Vadný hřídel lze opravit nebo vyměnit."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="včas mažte klouby kardanu, vyhýbejte se velkým úhlům za chodu a zapínání ve vysokých otáčkách. Prohlídka může odhalit poškozené drážkování nebo kryt. Vadný hřídel lze opravit nebo vyměnit."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Zpomalují a zastavují stroj přeměnou energie pohybu na teplo."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="Při aktuálním nastavení přibližně [b]%s hodin aktivní práce[/b] pro nový originální díl v základních podmínkách. Skutečná životnost závisí na spolehlivosti vozidla, třídě dílu a provozních podmínkách."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="hlavně při brzdění. Při jízdě bez brzdění a při stání s běžícím motorem opotřebení pokračuje [b]výrazně pomaleji[/b]."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Pracovní ústrojí"/>
         <text name="ads_inspection_lubrication_chassis" text="Náprava a řízení"/>
         <text name="ads_inspection_lubrication_loader" text="Nakladač"/>
-        <text name="ads_inspection_lubrication_hitch" text="Závěs"/>
+        <text name="ads_inspection_lubrication_hitch" text="Zadní tříbodový závěs"/>
+        <text name="ads_inspection_lubrication_pto" text="Kloubový hřídel vývodového pohonu"/>
         <text name="ads_inspection_status_clean" text="Čistý"/>
         <text name="ads_inspection_tip_title_info" text="Účel"/>
         <text name="ads_inspection_tip_title_states" text="Stav kapaliny"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Chrání ložiska, řetězy a pohyblivé části pracovního uzlu. Spotřebovává se při práci; zatížení a vlhko spotřebu urychlují.&#10;Doporučuje se [g=PREMIUM]ložiskové mazivo[/g] pro rychlé mechanismy. [g=LIZARD]Univerzální[/g] vyžaduje častější údržbu, mazivo [g=ORIGINAL]pro vysoké zatížení[/g] se zde spotřebuje ještě rychleji."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Chrání čepy a spoje přední nápravy a řízení. Na poli se spotřebovává rychleji a vlhko ho vymývá.&#10;Doporučuje se [g=ORIGINAL]mazivo pro vysoké zatížení s MoS2[/g]. [g=LIZARD]Univerzální[/g] se na poli spotřebuje rychleji; [g=PREMIUM]ložiskové[/g] těmto zátěžím vyhovuje méně a vyžaduje ještě častější doplňování."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Chrání čepy a pouzdra výložníku a příslušenství. Pohyb, těžká břemena a déšť urychlují spotřebu.&#10;Doporučuje se [g=ORIGINAL]mazivo pro vysoké zatížení s MoS2[/g]. [g=LIZARD]Univerzální[/g] potřebuje častější doplnění; [g=PREMIUM]ložiskové[/g] se pod zátěží spotřebovává rychleji a je pro tyto spoje méně vhodné."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Chrání klouby závěsu a kloubového hřídele. Zvedání, zatížení a otáčení hřídele zvyšují spotřebu; déšť vymývání.&#10;Doporučuje se [g=LIZARD]univerzální mazivo[/g] jako vyvážená volba. Mazivo [g=ORIGINAL]pro vysoké zatížení[/g] vydrží déle v zatíženém závěsu, ale rychleji se spotřebuje při otáčení hřídele. [g=PREMIUM]Ložiskové[/g] vyhovuje hřídeli, ale rychleji se spotřebuje v zatížených kloubech závěsu."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Spotřeba maziva roste při zvedání, přepravě a práci s nářadím neseným vzadu. Déšť urychluje vymývání. Nedostatek maziva urychluje opotřebení zadního závěsu.&#10;Nejdéle vydrží [g=ORIGINAL]mazivo pro vysoké zatížení[/g]. Vhodné je i [g=LIZARD]univerzální mazivo[/g]. [g=PREMIUM]Ložiskové mazivo[/g] se spotřebuje rychleji."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Mazací místo je vzadu na traktoru a slouží pro oba vývody pohonu. Mazivo se spotřebovává při otáčení připojeného předního nebo zadního kardanu, rychleji pod zatížením a při velkém úhlu. Nedostatek maziva urychluje opotřebení kardanu.&#10;Nejdéle vydrží [g=PREMIUM]ložiskové mazivo[/g]. Vhodné je i [g=LIZARD]univerzální mazivo[/g]. [g=ORIGINAL]Mazivo pro vysoké zatížení[/g] se spotřebuje rychleji."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Vnější prohlídka součástí"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Prokluz kol"/>
         <text name="ads_tutorial_wheel_slip_message" text="Vypadá to, že vám kola silně prokluzují. Možná jste zrovna zapadli a nemáte na rady náladu, ale pamatujte na tohle: prokluz kol je jedním z nejničivějších faktorů pro převodovku a výrazně vám přiblíží příští návštěvu servisu."/>
         <text name="ads_tutorial_battery_low_title" text="Slabá baterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Napětí na startéru může být pro nastartování motoru příliš nízké. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte.&#10;&#10;Při delším odstavení odpojte svorky v kruhové podnabídce nastavení vozidla, aby se baterie nevybíjela. Před nastartováním je opět připojte."/>
+        <text name="ads_tutorial_battery_low_message" text="Napětí na startéru může být pro nastartování motoru příliš nízké. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte.&#10;&#10;Při delším odstavení odpojte svorky v kruhové podnabídce nastavení vozidla, aby vozidlo neodebíralo proud z baterie. Baterie se bude dál pomalu samovolně vybíjet. Před nastartováním svorky opět připojte."/>
         <text name="ads_tutorial_throttle_control_title" text="Ovládání plynu"/>
         <text name="ads_tutorial_throttle_control_message" text="Omezením chodu plynového pedálu snížíte zatížení motoru při zrychlování.&#10;&#10;Ve výchozím nastavení podržte levý Alt a otáčejte kolečkem myši při stání nebo za jízdy.&#10;&#10;Limit platí pro pedál i tempomat. Ukládá se pro každé vozidlo zvlášť a zobrazuje se vedle zatížení motoru.&#10;&#10;Při 0 % je plyn zablokovaný. Nastavením na 100 % omezení zrušíte.&#10;&#10;Při ručním řízení podržte při přidávání plynu Ctrl pro dočasný plný plyn."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Otáčení se spuštěným nářadím"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Přední ochranný rám"/>
+        <text name="ads_daily_guard_paint" text="Barva ochranného rámu"/>
+        <text name="ads_daily_guard_lights" text="Osvětlení ochranného rámu"/>
+        <text name="ads_daily_guard_lights_none" text="Bez přídavných světel"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Střešní osvětlení"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Sluneční clona"/>
+        <text name="ads_daily_visor_none" text="Bez clony"/>
+        <text name="ads_daily_visor_smoked" text="Kouřový akrylát"/>
+        <text name="ads_daily_grille" text="Mřížka chladiče"/>
+        <text name="ads_daily_emblem" text="Znak IVECO"/>
+        <text name="ads_daily_finish_chrome" text="Chrom"/>
+        <text name="ads_daily_finish_black" text="Černá"/>
+        <text name="ads_daily_guard_none" text="Bez rámu"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="Univerzální (A/T)"/>
+        <text name="ads_daily_tire_road" text="Silniční (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Do bláta (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Namazat klouby rámu"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Namazat ložiska pracovních orgánů"/>
         <text name="ads_hint_lubricate_front_axle" text="Namazat nápravu a řízení"/>
-        <text name="ads_hint_lubricate_hitch" text="Namazat závěs a kardan vývodového hřídele"/>
+        <text name="ads_hint_lubricate_hitch" text="Namazat zadní závěs"/>
+        <text name="ads_hint_lubricate_pto" text="Namazat kloubový hřídel"/>
         <text name="ads_hint_lubricate_loader" text="Namazat rameno"/>
         <text name="ads_hint_lubricate_work_unit" text="Namazat pracovní ústrojí"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Namazat rameno a pracovní ústrojí"/>
         <text name="ads_grease_activity_implement_joints" text="Mazání kloubů rámu"/>
         <text name="ads_grease_activity_implement_bearings" text="Mazání ložisek pracovních orgánů"/>
         <text name="ads_grease_activity_front_axle" text="Mazání nápravy a řízení"/>
-        <text name="ads_grease_activity_hitch" text="Mazání závěsu a kardanu vývodového hřídele"/>
+        <text name="ads_grease_activity_hitch" text="Mazání zadního závěsu"/>
+        <text name="ads_grease_activity_pto" text="Mazání kloubového hřídele"/>
         <text name="ads_grease_activity_loader" text="Mazání ramene"/>
         <text name="ads_grease_activity_work_unit" text="Mazání pracovního ústrojí"/>
         <text name="ads_grease_activity_loader_work_unit" text="Mazání ramene a pracovního ústrojí"/>
         <text name="ads_lubrication_point_implement_joints" text="Klouby rámu"/>
         <text name="ads_lubrication_point_implement_bearings" text="Ložiska pracovních orgánů"/>
         <text name="ads_lubrication_point_front_axle" text="Náprava a řízení"/>
-        <text name="ads_lubrication_point_hitch" text="Závěs a kardan vývodového hřídele"/>
+        <text name="ads_lubrication_point_hitch" text="Zadní tříbodový závěs"/>
+        <text name="ads_lubrication_point_pto" text="Kloubový hřídel vývodového pohonu"/>
         <text name="ads_lubrication_point_loader" text="Rameno"/>
         <text name="ads_lubrication_point_work_unit" text="Pracovní ústrojí"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Rameno a pracovní ústrojí"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Toto vylepšení už není v plánu."/>
         <text name="ads_ws_hold_own_bay" text="Čeká na volné stání"/>
         <text name="ads_ws_hold_part_storage" text="Čeká na díl: není ve skladu dílny"/>
+        <text name="ads_ws_stock_waiting" text="Čekání — %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Potřeba: %s · K dispozici: %s · Chybí: %s"/>
         <text name="ads_ws_hold_stock_storage" text="Čeká na materiál: ve skladu dílny ho není dost"/>
         <text name="ads_ws_hold_part_lost" text="Čeká na díl: krabice se ztratila"/>
         <text name="ads_ws_badge_own_garage" text="garáž: bez personálu"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Tříbodový závěs"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Vlastní pracovní zařízení (výložník)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Velikost baterie"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Terminál v kabině"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Palubní kompresor"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Objem motorového oleje"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Objem převodového oleje"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Hnací řetěz žacího adaptéru spotřebovává mazivo vždy, když běží, i naprázdno. Déšť zvyšuje spotřebu.&#10;Použijte [g=PREMIUM]ložiskové mazivo[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Podávací řetěz žacího adaptéru spotřebovává naprázdno méně maziva. S rostoucím průtokem sklízené hmoty spotřeba stoupá. Déšť zvyšuje spotřebu.&#10;Použijte [g=PREMIUM]ložiskové mazivo[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

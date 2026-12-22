@@ -271,10 +271,11 @@ do
         reports[#reports + 1] = {units = units, failedUnits = failedUnits, refund = refund,
             unpackedUnits = unpackedUnits}
     end
-    local packagedDelivery = {kind = M.DELIVERY.PACKAGED}
-    equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 3), 50, "packaging fee")
-    equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 24), 50, "one pallet holds 24 parts")
-    equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 25), 100, "fee per pallet")
+    local packagedDelivery = {kind = M.DELIVERY.STORE, packaged = true}
+    equal(M.getDeliveryFee(packagedDelivery, vehicle, 1, 3), 0, "pickup remains free")
+    equal(select(2, M.getOrderFees(packagedDelivery, vehicle, 1, 3)), 10, "packaging fee")
+    equal(M.getPackagedFee(24), 10, "one pallet holds 24 parts")
+    equal(M.getPackagedFee(25), 20, "fee per pallet")
     farm.money = 10000
     packed = nil
     equal(M.purchase(vehicle, order, 1, 900 * 2 + 2400), true, "pickup order bought")
@@ -286,18 +287,18 @@ do
     -- Shop full: refused before charging, nothing spawned.
     storeSpaceFull = true
     local chargeCount = #charges
-    equal(select(2, M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 50, nil, packagedDelivery, onPackaged)),
+    equal(select(2, M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 10, nil, packagedDelivery, onPackaged)),
         M.ERRORS.STORE_NO_SPACE, "full shop refuses a packaged pickup")
     equal(#charges, chargeCount, "not charged when the shop is full")
     equal(#reports, 0, "no packaged result when refused")
     storeSpaceFull = false
-    local bought, boughtUnits, deferred = M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 50, nil,
+    local bought, boughtUnits, deferred = M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 10, nil,
         packagedDelivery, onPackaged)
     equal(bought, true, "packed order bought")
     equal(boughtUnits, 3, "parts count")
     equal(deferred, true, "the result waits for the pallets")
     equal(reservedPallets, 1, "one shop place reserved for one pallet")
-    equal(charges[#charges].amount, -4250, "parts and packaging charged")
+    equal(charges[#charges].amount, -4210, "parts and packaging charged")
     equal(#packed.parts, 3, "one part entry per part")
     equal(packed.farmId, 1, "pallet for the buyer")
     equal(#packed.spots, 1, "one reserved spot per pallet")
@@ -327,7 +328,7 @@ do
     local function buyTwoPallets()
         farm.money = 100000
         reports = {}
-        equal(M.purchase(vehicle, bigOrder, 1, 900 * 30 + 100, nil, packagedDelivery, onPackaged), true,
+        equal(M.purchase(vehicle, bigOrder, 1, 900 * 30 + 20, nil, packagedDelivery, onPackaged), true,
             "two pallets bought")
         equal(reservedPallets, 2, "two shop places reserved")
         equal(#packed.spots, 2, "two spots for two pallets")
@@ -350,7 +351,7 @@ do
     equal(reports[1].units, 30, "all parts reported")
     equal(reports[1].failedUnits, 0, "every part delivered")
     equal(reports[1].unpackedUnits, 6, "six parts unpacked")
-    equal(reports[1].refund, 50, "only the failed pallet's fee refunded")
+    equal(reports[1].refund, 10, "only the failed pallet's fee refunded")
     -- Same, with the shop full: the unpacked parts are refunded too.
     buyTwoPallets()
     storeSpaceFull = true
@@ -359,13 +360,13 @@ do
     packed.onPallet(false)
     equal(#spawned, before, "nothing unpacked without a shop place")
     equal(reports[1].failedUnits, 6, "failed parts reported")
-    equal(reports[1].refund, 50 + 6 * 900, "pallet fee and its parts refunded")
+    equal(reports[1].refund, 10 + 6 * 900, "pallet fee and its parts refunded")
     equal(#charges - chargeCount, 7, "one refund per failed part and the pallet fee")
     M.getMaxOrderUnits = savedMaxUnits
     -- A part that fails inside a loaded pallet is refunded on its own.
     farm.money = 10000
     reports = {}
-    equal(M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 50, nil, packagedDelivery, onPackaged), true, "bought")
+    equal(M.purchase(vehicle, order, 1, 900 * 2 + 2400 + 10, nil, packagedDelivery, onPackaged), true, "bought")
     packed.onPallet(true)
     before = #spawned
     for _, part in ipairs(packed.parts) do part.spawn({0, 0, 0}) end
@@ -381,13 +382,13 @@ do
     ADS_Utils.reserveStoreDeliveryPlaces = function() return nil end
     reports = {}
     chargeCount = #charges
-    equal(M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 1}}, 1, 950, nil, packagedDelivery,
+    equal(M.purchase(vehicle, {{componentId = "alternator", tier = "OEM", count = 1}}, 1, 910, nil, packagedDelivery,
         onPackaged), true, "bought, then nothing loads")
     equal(reports[1].failedUnits, 1, "reported failed")
-    equal(reports[1].refund, 950, "parts and packaging refunded")
+    equal(reports[1].refund, 910, "parts and packaging refunded")
     local refunded = 0
     for i = chargeCount + 2, #charges do refunded = refunded + charges[i].amount end
-    equal(refunded, 950, "the whole charge came back")
+    equal(refunded, 910, "the whole charge came back")
     ADS_Utils.reserveStoreDeliveryPlaces = savedReserve
     ADS_TriWallPallet = nil
     print("ADS_PartsShop: tri-wall pallet delivery passed")
@@ -597,11 +598,8 @@ print("ADS_PartsShop: catalog, order and purchase passed")
     equal(#M.getDeliveryOptions(nil, 2), 1, "shop model of another farm: pickup only")
     ADS_TriWallPallet = {deliverPartsServer = function() return true end}
     local packagedOptions = M.getDeliveryOptions(vehicle, 1)
-    if vehicle.components ~= nil then
-        equal(packagedOptions[2].kind, M.DELIVERY.PACKAGED, "packaged pickup after pickup")
-        equal(#packagedOptions, #options + 1, "one more option")
-    end
-    equal(#M.getDeliveryOptions(nil, 1), 2, "vehicle shop: no packaging (only shop and workshop)")
+    equal(#packagedOptions, #options, "packing is independent of the destination")
+    equal(#M.getDeliveryOptions(nil, 1), 2, "preview model offers shop and workshop")
     ADS_TriWallPallet = nil
 
     local delivery = {kind = M.DELIVERY.WORKSHOP, placeable = workshopPlaceable}
@@ -708,6 +706,68 @@ print("ADS_PartsShop: catalog, order and purchase passed")
     spots = M.findDeliverySpots(delivery, vehicle, 1, 3)
     equal(#spots, 3, "workshop delivery under the roof")
     equal(spots[1][2], 1.15, "workshop delivery on the raised floor")
+
+    local packedSpots, failPallet
+    ADS_TriWallPallet = {deliverPartsServer = function(_, parts, places, onPallet)
+        packedSpots = places
+        if failPallet then return false end
+        onPallet(true)
+        for _, part in ipairs(parts) do part.spawn(places[1]) end
+        return true
+    end}
+    for _, destination in ipairs({vehicleDelivery, delivery}) do
+        local packed = {kind = destination.kind, placeable = destination.placeable, packaged = true}
+        local cost = partsTotal + M.getDeliveryFee(destination, vehicle, 1, 3) + 10
+        local result
+        local function report(_, failed, refund) result = {failed, refund} end
+        spawned, delivered, charges = {}, {}, {}
+        farm.money = 10000
+        equal(select(2, M.purchase(vehicle, deliveryOrder, 1, cost - 10, nil, packed)), M.ERRORS.PRICE_CHANGED,
+            "courier order must include packaging")
+        equal(M.purchase(vehicle, deliveryOrder, 1, cost, nil, packed, report), true, "packed courier order")
+        equal(#packedSpots, 1, "one spot for three packed parts")
+        equal(packedSpots[1].courier, true, "courier loading under roof")
+        equal(packedSpots[1][2], 1.15, "pallet on raised floor")
+        equal(charges[1].amount, -cost, "both fees charged once")
+        spawned[1].options.callback({})
+        spawned[2].options.callback({})
+        delivered[1].options.callback({})
+        equal(result[1], 0, "all parts delivered")
+        failPallet = true
+        equal(M.purchase(vehicle, deliveryOrder, 1, cost, nil, packed, report), true, "failed pallet reported")
+        equal(result[1], 3, "no rerouting to shop")
+        equal(result[2], cost, "failed courier pallet refunds parts and both fees")
+        failPallet = false
+        ceilingY = 2.2
+        equal(select(2, M.purchase(vehicle, deliveryOrder, 1, cost, nil, packed)), M.ERRORS.DELIVERY_NO_SPACE,
+            "ceiling too low for a pallet")
+        ceilingY = 3
+    end
+    local config = ADS_Config.SPARE_PARTS_BOX
+    local previousMax = config.MAX_ORDER_UNITS
+    config.MAX_ORDER_UNITS = 24
+    local bulk = {{componentId = "alternator", tier = "OEM", count = 24}}
+    farm.money = 100000
+    for _, destination in ipairs({vehicleDelivery, delivery}) do
+        bulk[1].count = 7
+        equal(select(2, M.purchase(vehicle, bulk, 1, nil, nil, destination)), M.ERRORS.DELIVERY_TOO_LARGE,
+            "seven loose parts refused")
+        bulk[1].count = 24
+        local packed = {kind = destination.kind, placeable = destination.placeable, packaged = true}
+        local price = 24 * 900 + M.getDeliveryFee(destination, vehicle, 1, 24) + 10
+        spawned = {}
+        equal(M.purchase(vehicle, bulk, 1, price, nil, packed), true, "full pallet accepted")
+        equal(#packedSpots, 1, "24 parts take one spot")
+        equal(#spawned, 24, "all parts loaded")
+        for _, part in ipairs(spawned) do part.options.callback({}) end
+        bulk[1].count = 25
+        equal(select(2, M.purchase(vehicle, bulk, 1, nil, nil, packed)), M.ERRORS.TOO_LARGE,
+            "cart cap still applies")
+    end
+    bulk[1].count = 21
+    equal(select(2, M.purchase(vehicle, bulk, 1)), M.ERRORS.DELIVERY_TOO_LARGE, "loose pickup keeps its cap")
+    config.MAX_ORDER_UNITS = previousMax
+    ADS_TriWallPallet = nil
 
     -- Triggers, downward-facing ceilings and vertical wall faces cannot
     -- replace the floor. A later terrain hit must not overwrite that floor.

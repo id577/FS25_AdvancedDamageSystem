@@ -189,7 +189,7 @@ do
     AdvancedDamageSystem.getVehicleCapability = function() return true end
     local points = {
         workUnit = "workUnitLubrication", chassis = "chassisLubrication",
-        loader = "loaderLubrication", hitch = "hitchLubrication"
+        loader = "loaderLubrication", hitch = "hitchLubrication", pto = "ptoLubrication"
     }
     local function simulate(setting, wet, inactive, steps)
         ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED = setting
@@ -206,7 +206,10 @@ do
         vehicle.updateHitchLubrication = M.updateHitchLubrication
         local spec = vehicle.spec_AdvancedDamageSystem
         spec.isHarvesting, spec.dynamicMotorLoad = true, 0.7
-        spec.implements = {{isHead = true, mass = 8, isCylinderedMoving = true}}
+        spec.implements = {{isHead = true, mass = 8, isCylinderedMoving = true}, {jointTypeId = 1, isLowered = true}}
+        spec.adsVehicleCapabilities = {ptoLubricationEnabled = true}
+        spec.isPtoShaftActive = true
+        M.finalizeLoadedState(vehicle)
         for _, key in pairs(points) do
             spec.consumables[key].level = 0.9
             spec.consumables[key].greaseShares = {LIZARD = 0.5, ORIGINAL = 0.5}

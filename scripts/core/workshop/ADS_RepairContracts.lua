@@ -26,6 +26,8 @@ local M = ADS_RepairContracts
 --   maintenance - a service: worn fluids, filters, grease, fasteners, battery;
 --                 no faults. Done when every listed consumable meets the
 --                 thresholds of ADS_Config.REPAIR_CONTRACTS.SERVICED.
+--                 Equipped detachable headers also accept gearOil and
+--                 implementChainLubrication as explicit or random targets.
 --
 -- Faults are hidden: an inspection finds them. The quote is an estimate at a
 -- reference workshop (dealer, or the mobile workshop for a call-out), fixed
@@ -180,13 +182,19 @@ local CONSUMABLE_ITEMS = {
     {id = "airFilter", nameKey = "ads_ws_consumable_air_filter"},
     {id = "fuelFilter", nameKey = "ads_ws_consumable_fuel_filter"},
     {id = "workUnitLubrication", nameKey = "ads_ws_consumable_work_unit_lubrication"},
+    {id = "harvestDriveLubrication", nameKey = "ads_ws_consumable_harvest_drive_lubrication"},
+    {id = "harvestProcessingLubrication", nameKey = "ads_ws_consumable_harvest_processing_lubrication"},
+    {id = "harvestUnloadingLubrication", nameKey = "ads_ws_consumable_harvest_unloading_lubrication"},
     {id = "chassisLubrication", nameKey = "ads_ws_consumable_chassis_lubrication"},
     {id = "loaderLubrication", nameKey = "ads_ws_consumable_loader_lubrication"},
     {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication"},
+    {id = "ptoLubrication", nameKey = "ads_ws_consumable_pto_lubrication"},
     {id = "implementJointLubrication", nameKey = "ads_lubrication_point_implement_joints"},
     {id = "implementBearingLubrication", nameKey = "ads_lubrication_point_implement_bearings"},
     {id = "implementFasteners", nameKey = "ads_fasteners_point_implement"},
-    {id = "battery", nameKey = "ads_ws_consumable_battery"}
+    {id = "battery", nameKey = "ads_ws_consumable_battery"},
+    {id = "gearOil", nameKey = "ads_ws_consumable_gear_oil"},
+    {id = "implementChainLubrication", nameKey = "ads_ws_consumable_header_chain_grease"}
 }
 
 local listeners = {}
@@ -671,6 +679,19 @@ end
 --- quality, grease and fasteners by level, filters and the battery by
 --- condition. A dismantled filter or battery is not serviced.
 function M.isConsumableServiced(vehicle, consumableId)
+    if consumableId == "workUnitLubrication"
+        and not ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
+        -- An existing contract can still name the combined point after the
+        -- machine has switched to separate drive, processing and unloading.
+        local hasReplacement = false
+        for _, key in ipairs(ADS_Consumables.HARVEST_LUBRICATION_KEYS or {}) do
+            if ADS_Consumables.isConsumableApplicable(vehicle, key) then
+                hasReplacement = true
+                if not M.isConsumableServiced(vehicle, key) then return false end
+            end
+        end
+        if hasReplacement then return true end
+    end
     local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
     if state == nil then
         return false
@@ -692,10 +713,17 @@ function M.isConsumableServiced(vehicle, consumableId)
     return 1 - (tonumber(state.clogging) or 0) > thresholds.condition
 end
 
+local function isContractConsumableApplicable(vehicle, consumableId)
+    -- Mechanical seed drills share this key. Keep their seeded work list intact.
+    if consumableId == "implementChainLubrication"
+        and (ADS_Headers == nil or ADS_Headers.getProfile(vehicle) == nil) then return false end
+    return ADS_Consumables.isConsumableApplicable(vehicle, consumableId)
+end
+
 local function getApplicableConsumables(vehicle)
     local result = {}
     for _, item in ipairs(CONSUMABLE_ITEMS) do
-        if ADS_Consumables.isConsumableApplicable(vehicle, item.id) then
+        if isContractConsumableApplicable(vehicle, item.id) then
             result[#result + 1] = item.id
         end
     end
@@ -1016,9 +1044,8 @@ local function captureBaseline(vehicle)
     -- The quality tier of every consumable, for getFittedParts.
     baseline.tiers = {}
     for _, item in ipairs(CONSUMABLE_ITEMS) do
-        local state = ADS_Consumables.getConsumableState(vehicle, item.id)
-        if state ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, item.id) then
-            baseline.tiers[item.id] = ADS_Consumables.getStateTier(state)
+        if isContractConsumableApplicable(vehicle, item.id) then
+            baseline.tiers[item.id] = ADS_Consumables.getStateTier(ADS_Consumables.getConsumableState(vehicle, item.id))
         end
     end
     return baseline
@@ -1127,7 +1154,7 @@ function M.prepareVehicle(vehicle, request)
     end
     -- Before the history: a target the vehicle hasn't got leaves it untouched.
     for _, consumableId in ipairs(normalized.targets or {}) do
-        if not ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
+        if not isContractConsumableApplicable(vehicle, consumableId) then
             return false, "targetNotApplicable"
         end
     end
@@ -1409,7 +1436,7 @@ function M.getFittedParts(vehicle)
     local tiers = record.baseline ~= nil and record.baseline.tiers or {}
     for _, item in ipairs(CONSUMABLE_ITEMS) do
         local acceptedTier = tiers[item.id]
-        local state = ADS_Consumables.getConsumableState(vehicle, item.id)
+        local state = acceptedTier ~= nil and ADS_Consumables.getConsumableState(vehicle, item.id) or nil
         local tier = state ~= nil and ADS_Consumables.getStateTier(state) or nil
         if acceptedTier ~= nil and tier ~= nil and tier ~= acceptedTier then
             parts[#parts + 1] = {kind = "consumable", id = item.id,

@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="상점에서 수령"/>
         <text name="ads_parts_delivery_vehicle" text="차량으로: %s"/>
         <text name="ads_parts_delivery_workshop" text="정비소: %s"/>
-        <text name="ads_parts_delivery_packaged" text="상점에서 수령 (포장)"/>
+        <text name="ads_parts_packaging" text="포장"/>
         <text name="ads_parts_delivery_workshop_default" text="정비소"/>
-        <text name="ads_parts_delivery_limit" text="배송은 최대 %d개까지입니다: 일부를 빼거나 상점 수령을 선택하세요."/>
+        <text name="ads_parts_delivery_limit" text="포장하지 않으면 최대 %d개까지 주문할 수 있습니다. 이 제한을 해제하려면 포장을 선택하세요."/>
         <text name="ads_parts_delivery_fee" text="배송비"/>
         <text name="ads_parts_section_options" text="옵션"/>
         <text name="ads_parts_delivery_hint_store" text="부품은 상점 배송 지점에서 기다립니다."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="택배 기사가 부품을 차량 옆으로 가져옵니다(최대 %d개)."/>
-        <text name="ads_parts_delivery_hint_workshop" text="택배 기사가 부품을 정비소로 가져옵니다(최대 %d개)."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="포장하지 않으면 최대 %d개까지 주문할 수 있습니다. 이 제한을 해제하려면 포장을 선택하세요."/>
+        <text name="ads_parts_delivery_hint_workshop" text="포장하지 않으면 최대 %d개까지 주문할 수 있습니다. 이 제한을 해제하려면 포장을 선택하세요."/>
         <text name="ads_parts_delivered_vehicle" text="부품 %d개가 차량 옆으로 배송되었습니다."/>
         <text name="ads_parts_delivered_workshop" text="부품 %d개가 정비소 &quot;%s&quot;(으)로 배송되었습니다."/>
         <text name="ads_parts_delivered_packaged" text="%d개의 부품이 부품 팔레트에 포장되어 상점 배송 지점에서 기다리고 있습니다."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d개의 부품이 상점 배송 지점에서 기다리고 있습니다. %d개는 부품 팔레트에 포장되었고 %d개는 포장되지 않았습니다. 준비하지 못한 팔레트의 포장비 %s이(가) 환불되었습니다."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d개 부품을 배송하지 못했습니다(전체 %d개). %s이(가) 환불되었습니다."/>
         <text name="ads_parts_error_deliveryInvalid" text="이 배송 장소는 사용할 수 없습니다."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="배송은 최대 %d개까지 가능합니다."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="포장하지 않으면 최대 %d개까지 주문할 수 있습니다. 이 제한을 해제하려면 포장을 선택하세요."/>
         <text name="ads_parts_error_deliveryNoSpace" text="배송 장소에 빈 공간이 없습니다. 공간을 비우거나 상점 수령을 선택하세요."/>
         <text name="ads_parts_error_storeNoSpace" text="상점 출고 구역에 빈 공간이 없습니다. 공간을 비우거나 주문 수량을 줄이거나 배달을 선택하세요."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="상점 출고 구역에 부품 팔레트를 놓을 빈 공간이 없습니다. 공간을 비우거나 다른 배송 방법을 선택하세요."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="디젤 엔진 예열"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: 예열 플러그 작동"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: 흡기 예열"/>
+        <text name="ads_preheat_not_equipped" text="이 차량에는 엔진 예열 장치가 없습니다."/>
         <text name="ads_glow_plug_temperature" text="엔진 온도가 %d °C 미만일 때만 예열이 필요합니다."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="준비 완료"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="정비 기록"/>
         <text name="ads_ingame_menu_row_exclude" text="ADS에서 제외"/>
         <text name="ads_ingame_menu_row_include" text="ADS에 포함"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="%s을(를) ADS에서 제외하시겠습니까? ADS가 마모와 상태를 더 이상 시뮬레이션하지 않습니다. 기타 차량에서 다시 포함할 수 있습니다."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="%s을(를) ADS에서 제외하시겠습니까? ADS가 마모와 상태를 더 이상 시뮬레이션하지 않습니다. 연결된 점프 케이블과 충전기가 분리됩니다. 기타 차량에서 다시 포함할 수 있습니다."/>
         <text name="ads_ingame_menu_empty_active" text="ADS 차량이 없습니다"/>
         <text name="ads_ingame_menu_empty_service" text="현재 정비 중인 차량이 없습니다"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="그리스 소모 속도"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="엔진이 작동하는 동안 네 지점의 그리스 소모 속도를 조절합니다. 200%에서는 그리스가 절반의 시간 동안, 50%에서는 두 배의 시간 동안 유지됩니다. 엔진이 꺼져 있을 때는 게임 내 달력에 따라 그리스가 줄어듭니다."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="엔진이 작동하는 동안 그리스 소모량을 조절합니다. 200%에서는 그리스가 절반의 시간만 유지되고, 50%에서는 두 배 오래 유지됩니다. 엔진이 꺼져 있으면 게임 내 달력에 따라 그리스가 노화됩니다."/>
         <text name="ads_fieldInspectionDuration_label" text="점검 지점당 소요 시간"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="작업 시작 전 점검에서 지점 하나를 확인하는 데 걸리는 시간입니다. 자동 점검의 소요 시간은 남은 점검 지점 수에 따라 달라집니다."/>
         <text name="ads_fieldInspectionDuration_instant" text="즉시"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="최대 사용 가능한 배터리 용량을 조정합니다. 150 Ah에 가까운 값이 현실적이지만, 이 수준에서는 배터리 방전 문제를 거의 겪지 않을 수 있습니다."/>
         <text name="ads_alternatorMaxOutput_label" text="발전기 최대 출력 전류"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="발전기의 최대 출력 전류를 설정합니다. 값이 높을수록 배터리를 더 빠르게 충전할 수 있습니다."/>
-        <text name="ads_idleCurrent_label" text="대기 전류"/>
-        <text name="ads_idleCurrent_tooltip" text="엔진이 꺼져 있을 때 배터리 방전 전류를 설정합니다. 예를 들어 0.5A라면 15Ah 배터리는 온도 영향을 제외하고 약 30시간의 실제 시간 후 완전히 방전됩니다."/>
+        <text name="ads_storageDischarge_label" text="보관 중 배터리 방전"/>
+        <text name="ads_storageDischarge_tooltip" text="시동이 꺼져 있거나 배터리를 따로 보관할 때는 기온에 따라 자연 방전 속도가 달라집니다. 점화 장치가 꺼져 있을 때의 대기 전류는 장착된 장비에 따라 달라집니다. 0%에서는 켜져 있는 장치만 전력을 소비합니다."/>
         <text name="ads_thermalSensitivity_tooltip" text="열 모델 동작을 조정합니다. 설정이 높을수록 엔진과 변속기가 부하, 주변 온도, 라디에이터 오염에 더 민감하게 반응하여 동일 조건에서 더 많은 열을 발생시킵니다."/>
         <text name="ads_temperatureChangeSpeed_label" text="열 모델 속도"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="엔진과 변속기 온도가 변하는 속도를 조정합니다. 낮은 값은 가열과 냉각을 모두 늦추고, 높은 값은 모두 빠르게 합니다. 기본값은 1.4x입니다."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="유압 필터"/>
         <text name="ads_ws_consumable_air_filter" text="에어 필터"/>
         <text name="ads_ws_consumable_fuel_filter" text="연료 필터"/>
+        <text name="ads_lubrication_point_harvest_drive" text="작업 구동부"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="작업 구동부 윤활"/>
+        <text name="ads_lubrication_point_harvest_processing" text="작물 처리 장치"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="작물 처리 장치 윤활"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="배출 기구"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="배출 기구 윤활"/>
+        <text name="ads_lubrication_point_harvestDrive" text="작업 구동부"/>
+        <text name="ads_grease_activity_harvestDrive" text="작업 구동부 그리스 주입 중"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="그리스는 축 베어링과 구동부 지지대를 보호합니다. 구동부가 작동 중이면 밭머리에서 방향을 바꿀 때도 그리스가 소모됩니다. 부하가 크면 소모량이 늘어납니다. [g=PREMIUM]베어링 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="탈곡 및 분리 장치"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="탈곡 및 분리 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="그리스는 탈곡 드럼이나 로터의 베어링과 분리 기구를 보호합니다. 작물 처리량이 많을수록 더 자주 그리스를 주입해야 합니다. [g=PREMIUM]베어링 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="배출 오거"/>
+        <text name="ads_grease_activity_unloadingAuger" text="배출 오거 그리스 주입 중"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="그리스는 오거 베어링과 배출관의 회전축을 보호합니다. 오거가 돌 때 그리스가 소모되며 부하가 걸리면 더 많이 소모됩니다. 배출관을 접거나 펼칠 때도 그리스가 소모됩니다. [g=LIZARD]범용 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="사료 절단 장치"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="사료 절단 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="그리스는 절단 드럼과 공급 롤러의 베어링을 보호합니다. 절단 드럼은 빈 상태에서 돌아갈 때도 그리스를 소모합니다. 작물이 통과하면 소모량이 늘어납니다. [g=PREMIUM]베어링 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="사료 배출 장치"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="사료 배출 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="그리스는 가속기 베어링과 배출관의 회전부를 보호합니다. 가속기는 트레일러가 없어도 주 구동부와 함께 작동합니다. 배출관을 돌릴 때도 그리스가 소모됩니다. [g=PREMIUM]베어링 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="배출 컨베이어"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="배출 컨베이어 그리스 주입 중"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="그리스는 컨베이어 베어링을 보호합니다. 호퍼 컨베이어는 주로 배출 중에 그리스를 소모합니다. 트레일러에 직접 공급하는 컨베이어는 수확하는 내내 그리스를 소모합니다. [g=LIZARD]범용 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="뿌리작물 세척 장치"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="뿌리작물 세척 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="그리스는 세척 기구의 베어링을 보호합니다. 작물 처리량이 많거나 젖은 토양에서 작업할 때는 베어링을 더 자주 점검하세요. [g=LIZARD]범용 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="채소 수확 및 세척 장치"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="채소 수확 및 세척 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="그리스는 수확 및 세척 기구의 가동 부품을 보호합니다. 작물 처리량이 많거나 날씨가 습하면 소모량이 늘어납니다. [g=LIZARD]범용 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="사탕수수 절단 및 파쇄 장치"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="사탕수수 절단 및 파쇄 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="그리스는 절단기와 파쇄기의 베어링을 보호합니다. 사탕수수가 연속으로 공급되거나 작물이 젖어 있으면 소모량이 늘어납니다. [g=PREMIUM]베어링 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="진동 수확 장치"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="진동 수확 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="그리스는 진동 수확 장치의 관절을 보호합니다. 관절은 작물 사이를 지날 때도 진동할 때마다 움직입니다. 비가 오면 노출된 관절에서 그리스가 더 빨리 씻겨 나갑니다. [g=ORIGINAL]고하중 그리스 (MoS2)[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="목화 수확 장치"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="목화 수확 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="그리스는 수확 유닛의 베어링과 구동부를 보호합니다. 기구가 회전하면 그리스가 소모되고 목화가 기계에 들어오면 소모량이 늘어납니다. [g=PREMIUM]베어링 그리스[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="호퍼 기울임 장치"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="호퍼 기울임 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="그리스는 호퍼를 올리거나 내릴 때 회전부를 보호합니다. 적재량이 많을수록 호퍼를 들어 올릴 때 그리스가 더 많이 소모됩니다. [g=ORIGINAL]고하중 그리스 (MoS2)[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="목화 모듈 성형 및 배출 장치"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="목화 모듈 성형 및 배출 장치 그리스 주입 중"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="그리스는 모듈 성형 및 배출 장치의 관절을 보호합니다. 목화를 압축하거나 완성된 모듈을 배출하면 소모량이 늘어납니다. [g=ORIGINAL]고하중 그리스 (MoS2)[/g]를 사용하세요.&#10;그리스 잔량이 50% 미만이면 이 부품이 더 빨리 마모됩니다."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="작업 장치 윤활"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="차축 및 조향 윤활"/>
         <text name="ads_ws_consumable_loader_lubrication" text="적재기 윤활"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="링크와 PTO 드라이브 샤프트 윤활"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="후방 히치 윤활"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="PTO 구동축 윤활"/>
         <text name="ads_ws_consumable_battery" text="배터리"/>
         <text name="ads_ws_work_status_active" text="작업 진행 중..."/>
         <text name="ads_ws_work_status_current_operation" text="현재 작업: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="주로 PTO가 작동할 때입니다. PTO를 꺼도 엔진이 가동 중이면 더 느린 속도로 마모가 계속됩니다."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="야외에 주차하면 엔진을 꺼도 약한 마모가 계속됩니다. 지붕 아래에 보관하면 이를 막을 수 있습니다."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="엔진을 끄고 주차하면 야외에서도 마모되지 않습니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="높은 PTO 부하, 높은 회전수에서의 체결, 큰 구동축 각도, 강한 진동, 히치와 구동축 연결부의 윤활 부족, 부족하거나 상태가 나쁜 변속기 오일입니다."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="높은 PTO 부하, 높은 회전수에서의 체결, 큰 구동축 각도, 강한 진동, 구동축 연결부의 윤활 부족, 부족하거나 상태가 나쁜 변속기 오일입니다."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="심한 마모는 작업기로 전달되는 토크를 저하시킵니다."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="PTO가 더 자주 꺼지고 작업기 작동이 불안정해집니다. 완전히 고장 나면 PTO 구동이 멈춰 연결된 작업기를 PTO로 사용할 수 없습니다."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="히치와 구동축 연결부를 제때 윤활하고 PTO 작동 중 큰 축 각도와 높은 회전수에서의 체결을 피하세요. 점검으로 스플라인이나 보호 덮개 손상을 발견할 수 있습니다. 고장 난 축은 수리하거나 교체할 수 있습니다."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="구동축 연결부를 제때 윤활하고 PTO 작동 중 큰 축 각도와 높은 회전수에서의 체결을 피하세요. 점검으로 스플라인이나 보호 덮개 손상을 발견할 수 있습니다. 고장 난 축은 수리하거나 교체할 수 있습니다."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="운동 에너지를 열로 바꾸어 장비를 감속하고 정지시킵니다."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="현재 설정에서 기본 조건의 새 순정 부품은 약 [b]%s시간의 실제 작동[/b]입니다. 실제 수명은 차량 신뢰성, 부품 등급 및 운용 조건에 따라 달라집니다."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="주로 제동할 때입니다. 제동하지 않고 주행하거나 엔진을 켜고 정차해 있을 때도 마모는 계속되지만 [b]훨씬 느리게[/b] 진행됩니다."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="작업 장치"/>
         <text name="ads_inspection_lubrication_chassis" text="차축 및 조향"/>
         <text name="ads_inspection_lubrication_loader" text="적재기 장비"/>
-        <text name="ads_inspection_lubrication_hitch" text="링크"/>
+        <text name="ads_inspection_lubrication_hitch" text="후방 3점 히치"/>
+        <text name="ads_inspection_lubrication_pto" text="PTO 구동축"/>
         <text name="ads_inspection_status_clean" text="청결"/>
         <text name="ads_inspection_tip_title_info" text="용도"/>
         <text name="ads_inspection_tip_title_states" text="유체 상태"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="작업 장치의 베어링, 체인, 움직이는 부품을 보호합니다. 작동 중 소모되며 부하와 습기가 소모를 가속합니다.&#10;빠른 장치에는 [g=PREMIUM]베어링 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 정비해야 하며 [g=ORIGINAL]고하중용[/g]은 여기서 더욱 빨리 소모됩니다."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="앞차축과 조향 장치의 킹핀과 관절을 보호합니다. 밭일에서 빨리 소모되고 물에 씻겨 나갑니다.&#10;[g=ORIGINAL]MoS2 함유 고하중 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 밭에서 더 빨리 소모됩니다. [g=PREMIUM]베어링용[/g]은 이 부하에 덜 적합해 더욱 자주 보충해야 합니다."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="붐과 작업 장비의 핀과 부싱을 보호합니다. 움직임, 무거운 하중, 비가 소모를 가속합니다.&#10;[g=ORIGINAL]MoS2 함유 고하중 그리스[/g]를 권장합니다. [g=LIZARD]범용[/g]은 더 자주 보충해야 합니다. [g=PREMIUM]베어링용[/g]은 부하에서 빨리 소모되어 이 관절에 덜 적합합니다."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="히치와 PTO 샤프트의 움직이는 조인트를 보호합니다. 인양, 부하, 회전은 소모를 늘리며 비는 씻김을 가속합니다.&#10;균형 잡힌 선택으로 [g=LIZARD]범용 그리스[/g]를 권장합니다. [g=ORIGINAL]고하중용[/g]은 하중을 받는 히치에서 오래가지만 샤프트 회전 시 빨리 소모됩니다. [g=PREMIUM]베어링용[/g]은 샤프트에 적합하지만 하중을 받는 히치 조인트에서 빨리 소모됩니다."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="뒤에 장착한 작업기를 들어 올리거나 운반하거나 작동하면 그리스 소모가 늘어납니다. 비가 오면 그리스가 더 빨리 씻겨 나갑니다. 그리스가 부족하면 후방 히치가 더 빨리 마모됩니다.&#10;[g=ORIGINAL]고하중용 그리스[/g]가 가장 오래갑니다. [g=LIZARD]범용 그리스[/g]도 적합합니다. [g=PREMIUM]베어링용 그리스[/g]는 더 빨리 소모됩니다."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="그리스 주입 지점은 트랙터 뒤에 있으며 전방과 후방 PTO에 공통으로 사용됩니다. 연결된 전방 또는 후방 구동축이 회전하면 그리스가 소모되며, 하중이 걸리거나 축 각도가 크면 더 빨리 소모됩니다. 그리스가 부족하면 구동축이 더 빨리 마모됩니다.&#10;[g=PREMIUM]베어링용 그리스[/g]가 가장 오래갑니다. [g=LIZARD]범용 그리스[/g]도 적합합니다. [g=ORIGINAL]고하중용 그리스[/g]는 더 빨리 소모됩니다."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="부품 외관 점검"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="휠 슬립"/>
         <text name="ads_tutorial_wheel_slip_message" text="바퀴가 심하게 헛돌고 있는 것 같습니다. 지금 이미 빠져서 조언을 들을 기분이 아닐 수도 있지만, 이것만은 기억하세요. 휠 슬립은 변속기에 가장 치명적인 요인 중 하나이며, 다음 정비소 방문 시점을 훨씬 앞당기게 됩니다."/>
         <text name="ads_tutorial_battery_low_title" text="배터리 약함"/>
-        <text name="ads_tutorial_battery_low_message" text="시동 모터에 공급되는 전압이 낮아 엔진 시동이 어려울 수 있습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요.&#10;&#10;차량을 오래 세워 둘 때는 방전을 막기 위해 차량 설정 원형 하위 메뉴에서 배터리 단자를 분리하세요. 시동을 걸기 전에 다시 연결하세요."/>
+        <text name="ads_tutorial_battery_low_message" text="시동 모터에 공급되는 전압이 낮아 엔진 시동이 어려울 수 있습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요.&#10;&#10;차량을 오래 세워 둘 때는 차량 설정 원형 하위 메뉴에서 배터리 단자를 분리하면 차량이 배터리 전력을 사용하지 않습니다. 배터리의 자연 방전은 계속됩니다. 시동을 걸기 전에 단자를 다시 연결하세요."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
         <text name="ads_tutorial_throttle_control_message" text="가속 페달의 작동 범위를 제한하면 가속 시 엔진 부하를 줄일 수 있습니다.&#10;&#10;기본 설정에서는 정차 중이나 주행 중에 왼쪽 Alt를 누른 채 마우스 휠을 돌려 한도를 조절합니다.&#10;&#10;한도는 가속 페달과 크루즈 컨트롤에 적용되며 차량별로 저장됩니다. 설정값은 엔진 부하 옆에 표시됩니다.&#10;&#10;0%에서는 가속이 차단됩니다. 제한을 해제하려면 100%로 설정하세요.&#10;&#10;수동 운전 중 가속할 때 Ctrl을 누르고 있으면 일시적으로 최대 가속이 가능합니다."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="작업기를 내린 상태에서의 회전"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="전면 보호대"/>
+        <text name="ads_daily_guard_paint" text="보호대 색상"/>
+        <text name="ads_daily_guard_lights" text="보호대 조명"/>
+        <text name="ads_daily_guard_lights_none" text="추가 조명 없음"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="지붕 조명"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="선바이저"/>
+        <text name="ads_daily_visor_none" text="선바이저 없음"/>
+        <text name="ads_daily_visor_smoked" text="스모크 아크릴"/>
+        <text name="ads_daily_grille" text="라디에이터 그릴"/>
+        <text name="ads_daily_emblem" text="IVECO 엠블럼"/>
+        <text name="ads_daily_finish_chrome" text="크롬"/>
+        <text name="ads_daily_finish_black" text="검정"/>
+        <text name="ads_daily_guard_none" text="보호대 없음"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="전천후 (A/T)"/>
+        <text name="ads_daily_tire_road" text="도로용 (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="진흙 지형용 (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="프레임 관절에 그리스 주입"/>
         <text name="ads_hint_lubricate_implement_bearings" text="작업부 베어링에 그리스 주입"/>
         <text name="ads_hint_lubricate_front_axle" text="차축 및 조향에 그리스 주입"/>
-        <text name="ads_hint_lubricate_hitch" text="링크와 PTO 샤프트에 그리스 주입"/>
+        <text name="ads_hint_lubricate_hitch" text="후방 히치에 그리스 주입"/>
+        <text name="ads_hint_lubricate_pto" text="PTO 구동축에 그리스 주입"/>
         <text name="ads_hint_lubricate_loader" text="붐에 그리스 주입"/>
         <text name="ads_hint_lubricate_work_unit" text="작업 장치에 그리스 주입"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="붐과 작업 장치에 그리스 주입"/>
         <text name="ads_grease_activity_implement_joints" text="프레임 관절에 그리스 주입 중"/>
         <text name="ads_grease_activity_implement_bearings" text="작업부 베어링에 그리스 주입 중"/>
         <text name="ads_grease_activity_front_axle" text="차축 및 조향 그리스 주입"/>
-        <text name="ads_grease_activity_hitch" text="링크와 PTO 샤프트 그리스 주입"/>
+        <text name="ads_grease_activity_hitch" text="후방 히치 그리스 주입 중"/>
+        <text name="ads_grease_activity_pto" text="PTO 구동축 그리스 주입 중"/>
         <text name="ads_grease_activity_loader" text="붐 그리스 주입"/>
         <text name="ads_grease_activity_work_unit" text="작업 장치 그리스 주입"/>
         <text name="ads_grease_activity_loader_work_unit" text="붐과 작업 장치 그리스 주입"/>
         <text name="ads_lubrication_point_implement_joints" text="프레임 관절"/>
         <text name="ads_lubrication_point_implement_bearings" text="작업부 베어링"/>
         <text name="ads_lubrication_point_front_axle" text="차축 및 조향"/>
-        <text name="ads_lubrication_point_hitch" text="링크와 PTO 샤프트"/>
+        <text name="ads_lubrication_point_hitch" text="후방 3점 히치"/>
+        <text name="ads_lubrication_point_pto" text="PTO 구동축"/>
         <text name="ads_lubrication_point_loader" text="붐"/>
         <text name="ads_lubrication_point_work_unit" text="작업 장치"/>
         <text name="ads_lubrication_point_loader_work_unit" text="붐과 작업 장치"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="이 업그레이드는 더 이상 계획에 없습니다."/>
         <text name="ads_ws_hold_own_bay" text="비어 있는 작업 공간 대기 중"/>
         <text name="ads_ws_hold_part_storage" text="부품 대기 중: 정비소 창고에 없습니다"/>
+        <text name="ads_ws_stock_waiting" text="%s 대기 중"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — 필요량: %s · 보유량: %s · 부족량: %s"/>
         <text name="ads_ws_hold_stock_storage" text="재료 대기 중: 작업장 창고에 부족합니다"/>
         <text name="ads_ws_hold_part_lost" text="부품 대기 중: 상자를 잃어버렸습니다"/>
         <text name="ads_ws_badge_own_garage" text="정비소: 직원 없음"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="3점 히치"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="자체 작업 장비 (붐)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="배터리 크기"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="운전실 단말기"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="탑재 압축기"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="엔진 오일 용량"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="변속기 오일 용량"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="헤더 구동 체인은 작물이 들어오지 않아도 작동하는 동안 그리스가 소모됩니다. 비가 오면 소모량이 늘어납니다.&#10;[g=PREMIUM]베어링 그리스[/g]를 사용하세요."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="헤더 이송 체인은 빈 상태로 작동할 때 그리스 소모량이 적고, 작물 유입량이 늘면 소모량도 늘어납니다. 비가 오면 소모량이 늘어납니다.&#10;[g=PREMIUM]베어링 그리스[/g]를 사용하세요."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

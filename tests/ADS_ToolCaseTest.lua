@@ -585,10 +585,28 @@ assert(storage.getMenuOptions(tractor, player)[1].icon == cableIcon, "the vehicl
 local tractorKey = "vehicles.vehicle(1).ADS_TEST"
 storage.saveState(tractor, xml, tractorKey)
 storage.reset()
+cables.stored = false
 storage.loadState(tractor, xml, tractorKey)
+assert(storage.isPendingItem(cables), "saved cables protected before parking")
 storage.update(0)
 assert(storage.getSlots(tractor)[1] == cables, "the saved slot resolves to the original cables")
+assert(cables.stored and not storage.isPendingItem(cables), "parking replaces the temporary claim")
 assert(storage.requestServer(tractor, player, 1) and player.held == cables.proxy)
+
+do
+    local previousLogging = Logging
+    local missingId
+    Logging = {warning = function(_, _, id) missingId = id end}
+    storage.reset()
+    cables.isDeleted = true
+    storage.loadState(tractor, xml, tractorKey)
+    storage.update(ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.RESOLVE_TIMEOUT_MS - 1)
+    assert(storage.isPendingItem(cables), "a late item remains protected until timeout")
+    storage.update(1)
+    assert(missingId == cables.uniqueId and not storage.isPendingItem(cables), "missing item claim expires")
+    cables.isDeleted = nil
+    Logging = previousLogging
+end
 
 -- A single grease cartridge fits both tool boxes and comes back into the firm grip.
 local cartridge = {uniqueId = "10", rootNode = 110, getFullName = function() return "Grease cartridge" end,

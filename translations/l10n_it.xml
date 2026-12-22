@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Ritiro al negozio"/>
         <text name="ads_parts_delivery_vehicle" text="Al veicolo: %s"/>
         <text name="ads_parts_delivery_workshop" text="Officina: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Ritiro al negozio (imballato)"/>
+        <text name="ads_parts_packaging" text="Imballaggio"/>
         <text name="ads_parts_delivery_workshop_default" text="Officina"/>
-        <text name="ads_parts_delivery_limit" text="Una consegna comprende max %d ricambi: rimuovine alcuni o scegli il ritiro."/>
+        <text name="ads_parts_delivery_limit" text="Massimo %d ricambi sfusi. Attiva l’imballaggio per rimuovere questo limite."/>
         <text name="ads_parts_delivery_fee" text="Consegna"/>
         <text name="ads_parts_section_options" text="Opzioni"/>
         <text name="ads_parts_delivery_hint_store" text="I ricambi attendono al punto di consegna del negozio."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Un corriere porta i ricambi al veicolo, max %d."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Un corriere porta i ricambi in officina, max %d."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Massimo %d ricambi sfusi. Attiva l’imballaggio per rimuovere questo limite."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Massimo %d ricambi sfusi. Attiva l’imballaggio per rimuovere questo limite."/>
         <text name="ads_parts_delivered_vehicle" text="%d ricambi sono stati consegnati al veicolo."/>
         <text name="ads_parts_delivered_workshop" text="%d ricambi sono stati consegnati all'officina «%s»."/>
         <text name="ads_parts_delivered_packaged" text="%d ricambi ti aspettano al punto di consegna del negozio, imballati in un pallet."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d ricambi ti aspettano al punto di consegna del negozio: %d imballati in pallet, %d non imballati. La tariffa di imballaggio di %s dei pallet non preparati è stata rimborsata."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d ricambi su %d non sono stati consegnati e sono stati rimborsati %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Questo luogo di consegna non è disponibile."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="Una consegna comprende al massimo %d ricambi."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Massimo %d ricambi sfusi. Attiva l’imballaggio per rimuovere questo limite."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Non c'è spazio libero nel luogo di consegna. Libera l'area o scegli il ritiro al negozio."/>
         <text name="ads_parts_error_storeNoSpace" text="Non c'è spazio libero al punto di consegna del negozio. Libera l'area, riduci l'ordine o scegli la consegna."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="Non c'è spazio libero al punto di consegna del negozio per i pallet. Libera l'area o scegli un'altra opzione di consegna."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Preriscalda il diesel"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Attiva le candelette"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Preriscalda l’aria di aspirazione"/>
+        <text name="ads_preheat_not_equipped" text="Questo veicolo non dispone di un sistema di preriscaldamento."/>
         <text name="ads_glow_plug_temperature" text="Il preriscaldo serve solo se la temperatura del motore è inferiore a %d °C."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="PRONTO"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Registro manutenzione"/>
         <text name="ads_ingame_menu_row_exclude" text="Escludi da ADS"/>
         <text name="ads_ingame_menu_row_include" text="Includi in ADS"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="Escludere %s da ADS? ADS smetterà di simularne usura e condizioni. Puoi includerlo di nuovo in Altri veicoli."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Escludere %s da ADS? ADS smetterà di simularne usura e condizioni. Gli eventuali cavi di avviamento e caricabatterie collegati verranno scollegati. Puoi includerlo di nuovo in Altri veicoli."/>
         <text name="ads_ingame_menu_empty_active" text="Nessun veicolo ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Nessun veicolo in manutenzione"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Velocità di Consumo del Grasso"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Regola il consumo di grasso nei quattro punti a motore acceso. Al 200% il grasso dura la metà, al 50% il doppio. A motore spento, la perdita di grasso segue il calendario di gioco."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Regola il consumo di grasso a motore acceso. Al 200% il grasso dura la metà, al 50% dura il doppio. A motore spento, il grasso invecchia secondo il calendario di gioco."/>
         <text name="ads_fieldInspectionDuration_label" text="Tempo per punto di ispezione"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Tempo dedicato a ciascun punto nell’ispezione prima del turno. La durata dell’ispezione automatica dipende dal numero di punti ancora da controllare."/>
         <text name="ads_fieldInspectionDuration_instant" text="Istantaneo"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Regola la capacità massima effettivamente utilizzabile della batteria. Valori vicini a 150 Ah sono più realistici, ma a quel livello difficilmente incontrerai problemi di scarica della batteria."/>
         <text name="ads_alternatorMaxOutput_label" text="Corrente Max Alternatore"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Imposta la corrente massima in uscita dell'alternatore. Valori piu alti permettono all'alternatore di ricaricare la batteria piu velocemente."/>
-        <text name="ads_idleCurrent_label" text="Corrente a Riposo"/>
-        <text name="ads_idleCurrent_tooltip" text="Imposta la corrente di scarica della batteria a motore spento. Per esempio, con 0,5 A una batteria da 15 Ah impiegherebbe circa 30 ore reali a scaricarsi completamente, prima di considerare gli effetti della temperatura."/>
+        <text name="ads_storageDischarge_label" text="Scarica della batteria a riposo"/>
+        <text name="ads_storageDischarge_tooltip" text="A motore spento e durante lo stoccaggio, l’autoscarica dipende dalla temperatura dell’aria. A quadro spento, l’assorbimento a riposo dipende dalla dotazione. Allo 0% consumano solo i dispositivi accesi."/>
         <text name="ads_thermalSensitivity_tooltip" text="Regola il comportamento del modello termico. Impostazioni piu elevate rendono motore e trasmissione piu sensibili al carico, alla temperatura ambiente e all'imbrattamento del radiatore, generando piu calore nelle stesse condizioni."/>
         <text name="ads_temperatureChangeSpeed_label" text="Velocità del Modello Termico"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Regola la velocità con cui cambiano le temperature di motore e trasmissione. Valori più bassi rallentano riscaldamento e raffreddamento; valori più alti accelerano entrambi. Il valore predefinito è 1.4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Filtro idraulico"/>
         <text name="ads_ws_consumable_air_filter" text="Filtro aria"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtro carburante"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Azionamento di lavoro"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Lubrificazione dell’azionamento di lavoro"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Unità di lavorazione del raccolto"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Lubrificazione dell’unità di lavorazione del raccolto"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Meccanismo di scarico"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Lubrificazione del meccanismo di scarico"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Azionamento di lavoro"/>
+        <text name="ads_grease_activity_harvestDrive" text="Grassaggio — Azionamento di lavoro"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="Il grasso protegge i cuscinetti degli alberi e i supporti dell’azionamento. Quando è inserito, l’azionamento consuma grasso anche nelle svolte in capezzagna. Il carico aumenta il consumo. Usa [g=PREMIUM]grasso per cuscinetti[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Unità di trebbiatura e separazione"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Grassaggio — Unità di trebbiatura e separazione"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="Il grasso protegge i cuscinetti del battitore o del rotore e i meccanismi di separazione. Con una maggiore portata di raccolto occorre ingrassare più spesso. Usa [g=PREMIUM]grasso per cuscinetti[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Coclea di scarico"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Grassaggio — Coclea di scarico"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="Il grasso protegge i cuscinetti della coclea e il perno di rotazione del tubo. La coclea consuma grasso quando gira, soprattutto sotto carico. Anche l’apertura e la chiusura del tubo consumano grasso. Usa [g=LIZARD]grasso universale[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Unità di trinciatura"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Grassaggio — Unità di trinciatura"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="Il grasso protegge i cuscinetti del tamburo trinciante e dei rulli di alimentazione. Il tamburo consuma grasso anche a vuoto. Il flusso di raccolto aumenta il consumo. Usa [g=PREMIUM]grasso per cuscinetti[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Unità di espulsione del foraggio"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Grassaggio — Unità di espulsione del foraggio"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="Il grasso protegge i cuscinetti dell’acceleratore di lancio e le articolazioni del tubo di scarico. L’acceleratore gira con l’azionamento principale anche senza rimorchio. Anche ruotare il tubo consuma grasso. Usa [g=PREMIUM]grasso per cuscinetti[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Trasportatore di scarico"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Grassaggio — Trasportatore di scarico"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="Il grasso protegge i cuscinetti del trasportatore. Il trasportatore della tramoggia consuma grasso soprattutto durante lo scarico. Un trasportatore che alimenta direttamente un rimorchio ne consuma per tutta la raccolta. Usa [g=LIZARD]grasso universale[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Unità di pulizia delle colture da radice"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Grassaggio — Unità di pulizia delle colture da radice"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="Il grasso protegge i cuscinetti dei meccanismi di pulizia. Controllali più spesso quando la portata di raccolto è elevata o il terreno è bagnato. Usa [g=LIZARD]grasso universale[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Unità di raccolta e pulizia degli ortaggi"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Grassaggio — Unità di raccolta e pulizia degli ortaggi"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="Il grasso protegge le parti mobili dei meccanismi di raccolta e pulizia. Una portata di raccolto elevata e il tempo umido aumentano il consumo. Usa [g=LIZARD]grasso universale[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Unità di taglio e trinciatura della canna da zucchero"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Grassaggio — Unità di taglio e trinciatura della canna da zucchero"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="Il grasso protegge i cuscinetti degli organi di taglio e trinciatura. L’alimentazione continua di canna da zucchero e il raccolto umido aumentano il consumo. Usa [g=PREMIUM]grasso per cuscinetti[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Unità di scuotimento"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Grassaggio — Unità di scuotimento"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="Il grasso protegge le articolazioni dello scuotitore. Si muovono a ogni corsa, anche tra una pianta e l’altra. La pioggia dilava più rapidamente il grasso dalle articolazioni esposte. Usa [g=ORIGINAL]grasso alta pressione (MoS2)[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Unità di raccolta del cotone"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Grassaggio — Unità di raccolta del cotone"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="Il grasso protegge i cuscinetti e gli azionamenti delle unità di raccolta. I meccanismi consumano grasso quando girano e ne consumano di più quando il cotone entra nella macchina. Usa [g=PREMIUM]grasso per cuscinetti[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Meccanismo di ribaltamento della tramoggia"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Grassaggio — Meccanismo di ribaltamento della tramoggia"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="Il grasso protegge i perni della tramoggia durante il sollevamento e l’abbassamento. Un carico più pesante aumenta il consumo di grasso durante il sollevamento. Usa [g=ORIGINAL]grasso alta pressione (MoS2)[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Unità di formazione e scarico dei moduli"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Grassaggio — Unità di formazione e scarico dei moduli"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="Il grasso protegge le articolazioni del sistema di formazione e scarico dei moduli. La compattazione del cotone e l’espulsione di un modulo finito aumentano il consumo. Usa [g=ORIGINAL]grasso alta pressione (MoS2)[/g].&#10;Sotto il 50% di grasso, questo componente si usura più rapidamente."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Lubrificazione unità di lavoro"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Lubrificazione assale e sterzo"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Lubrificazione caricatore"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Lubrificazione attacco e albero PTO"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Ingrassaggio dell’attacco posteriore"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Ingrassaggio dell’albero cardanico"/>
         <text name="ads_ws_consumable_battery" text="Batteria"/>
         <text name="ads_ws_work_status_active" text="Lavoro in corso..."/>
         <text name="ads_ws_work_status_current_operation" text="Operazione corrente: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="principalmente con la presa di forza in funzione. L’usura continua più lentamente con la presa disattivata e il motore acceso."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="All’aperto una lieve usura continua anche in sosta a motore spento; il rimessaggio al coperto protegge da questa usura."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="In sosta a motore spento non si verifica usura, nemmeno all’aperto."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="carico elevato sulla presa di forza, inserimento ad alti regimi, grande angolo del cardano, forti vibrazioni, lubrificazione insufficiente degli snodi del sollevatore e del cardano e olio della trasmissione insufficiente o degradato."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="carico elevato sulla presa di forza, inserimento ad alti regimi, grande angolo del cardano, forti vibrazioni, lubrificazione insufficiente degli snodi del cardano e olio della trasmissione insufficiente o degradato."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="un’usura elevata peggiora la trasmissione della coppia all’attrezzo."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="i disinserimenti diventano più frequenti e l’attrezzo lavora in modo poco affidabile. Un guasto completo arresta la presa di forza e impedisce di azionare l’attrezzo tramite essa."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="ingrassa per tempo gli snodi del sollevatore e del cardano, evita angoli elevati durante il funzionamento e l’inserimento ad alti regimi. Un’ispezione può rivelare scanalature o protezioni danneggiate. L’albero difettoso può essere riparato o sostituito."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="ingrassa per tempo gli snodi del cardano, evita angoli elevati durante il funzionamento e l’inserimento ad alti regimi. Un’ispezione può rivelare scanalature o protezioni danneggiate. L’albero difettoso può essere riparato o sostituito."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Rallentano e fermano il veicolo trasformando l’energia del movimento in calore."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="Con le impostazioni attuali, circa [b]%s ore di funzionamento attivo[/b] per un ricambio originale nuovo in condizioni di riferimento. La durata effettiva dipende da affidabilità del veicolo, classe del pezzo e condizioni d’uso."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="principalmente durante la frenata. In marcia senza frenare o da fermi con il motore acceso, l’usura continua [b]molto più lentamente[/b]."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Unità di lavoro"/>
         <text name="ads_inspection_lubrication_chassis" text="Assale e sterzo"/>
         <text name="ads_inspection_lubrication_loader" text="Caricatore"/>
-        <text name="ads_inspection_lubrication_hitch" text="Attacco"/>
+        <text name="ads_inspection_lubrication_hitch" text="Attacco a tre punti posteriore"/>
+        <text name="ads_inspection_lubrication_pto" text="Albero cardanico della PDF"/>
         <text name="ads_inspection_status_clean" text="Pulito"/>
         <text name="ads_inspection_tip_title_info" text="Funzione"/>
         <text name="ads_inspection_tip_title_states" text="Stato del liquido"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Protegge cuscinetti, catene e parti mobili del gruppo di lavoro. Si consuma durante l’uso; carico e umidità accelerano il consumo.&#10;Si consiglia [g=PREMIUM]grasso per cuscinetti[/g] per meccanismi veloci. L’[g=LIZARD]universale[/g] richiede più manutenzione; quello per [g=ORIGINAL]carichi pesanti[/g] si consuma ancora più rapidamente qui."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protegge perni e giunti dell’assale anteriore e dello sterzo. Il lavoro nei campi accelera il consumo e l’acqua lo dilava.&#10;Si consiglia [g=ORIGINAL]grasso per carichi pesanti al MoS2[/g]. L’[g=LIZARD]universale[/g] si consuma prima nei campi; quello per [g=PREMIUM]cuscinetti[/g] è meno adatto a questi carichi e richiede rabbocchi ancora più frequenti."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protegge perni e boccole di braccio e attrezzature. Movimenti, carichi pesanti e pioggia accelerano il consumo.&#10;Si consiglia [g=ORIGINAL]grasso per carichi pesanti al MoS2[/g]. L’[g=LIZARD]universale[/g] richiede più rabbocchi; quello per [g=PREMIUM]cuscinetti[/g] si consuma prima sotto carico ed è meno adatto a questi giunti."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Protegge giunti di attacco e albero cardanico. Sollevamento, carico e rotazione aumentano il consumo; la pioggia il dilavamento.&#10;Si consiglia [g=LIZARD]grasso universale[/g] come scelta equilibrata. Quello per [g=ORIGINAL]carichi pesanti[/g] dura di più nell’attacco caricato, ma meno con il cardano in rotazione. Quello per [g=PREMIUM]cuscinetti[/g] va bene per il cardano, ma si consuma prima nei giunti caricati dell’attacco."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Il grasso si consuma di più durante il sollevamento, il trasporto e l’uso di un attrezzo montato dietro. La pioggia accelera il dilavamento. Il grasso insufficiente accelera l’usura dell’attacco posteriore.&#10;Il [g=ORIGINAL]grasso per carichi pesanti[/g] dura più a lungo. Il [g=LIZARD]grasso universale[/g] va bene. Il [g=PREMIUM]grasso per cuscinetti[/g] si consuma prima."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Il punto d’ingrassaggio è sul retro del trattore e serve entrambe le prese di forza. Il grasso si consuma quando gira il cardano anteriore o posteriore collegato, più rapidamente sotto carico e a grandi angoli. Il grasso insufficiente accelera l’usura del cardano.&#10;Il [g=PREMIUM]grasso per cuscinetti[/g] dura più a lungo. Il [g=LIZARD]grasso universale[/g] va bene. Il [g=ORIGINAL]grasso per carichi pesanti[/g] si consuma prima."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Ispezione esterna dei componenti"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Slittamento ruote"/>
         <text name="ads_tutorial_wheel_slip_message" text="Sembra che le tue ruote stiano pattinando parecchio. Potresti anche essere bloccato in questo momento e poco disposto ad ascoltare consigli, ma tienilo a mente: lo slittamento delle ruote è uno dei fattori più distruttivi per la trasmissione e avvicinerà sensibilmente la tua prossima visita in officina."/>
         <text name="ads_tutorial_battery_low_title" text="Batteria debole"/>
-        <text name="ads_tutorial_battery_low_message" text="La tensione al motorino di avviamento potrebbe essere insufficiente per avviare il motore. Può dipendere da un lungo periodo di inattività, dal freddo, dall'usura della batteria o da un guasto elettrico.&#10;&#10;Se il motore non parte, avvialo da un altro veicolo con i Cavi di avviamento, usa un Avviatore d'emergenza o sostituisci la batteria.&#10;&#10;In caso di sosta prolungata, scollega i morsetti nel sottomenu radiale di configurazione del veicolo per evitare che la batteria si scarichi. Ricollegali prima di avviare il motore."/>
+        <text name="ads_tutorial_battery_low_message" text="La tensione al motorino di avviamento potrebbe essere insufficiente per avviare il motore. Può dipendere da un lungo periodo di inattività, dal freddo, dall'usura della batteria o da un guasto elettrico.&#10;&#10;Se il motore non parte, avvialo da un altro veicolo con i Cavi di avviamento, usa un Avviatore d'emergenza o sostituisci la batteria.&#10;&#10;In caso di sosta prolungata, scollega i morsetti nel sottomenu radiale di configurazione del veicolo per interrompere l’assorbimento di corrente del veicolo. La batteria continuerà ad autoscaricarsi lentamente. Ricollega i morsetti prima di avviare il motore."/>
         <text name="ads_tutorial_throttle_control_title" text="Controllo dell’acceleratore"/>
         <text name="ads_tutorial_throttle_control_message" text="Limita la corsa dell’acceleratore per ridurre il carico del motore durante l’accelerazione.&#10;&#10;Per impostazione predefinita, tieni premuto Alt sinistro e gira la rotellina del mouse da fermo o in movimento.&#10;&#10;Il limite vale per il pedale e il cruise control. Viene salvato per ogni veicolo e mostrato accanto al carico del motore.&#10;&#10;Allo 0% l’acceleratore è bloccato. Imposta il 100% per rimuovere il limite.&#10;&#10;Durante la guida manuale, tieni premuto Ctrl mentre acceleri per avere temporaneamente la massima accelerazione."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Svolte con attrezzo abbassato"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Bull bar anteriore"/>
+        <text name="ads_daily_guard_paint" text="Colore del bull bar"/>
+        <text name="ads_daily_guard_lights" text="Luci sul bull bar"/>
+        <text name="ads_daily_guard_lights_none" text="Senza luci supplementari"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Luci sul tetto"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Visiera parasole"/>
+        <text name="ads_daily_visor_none" text="Senza visiera"/>
+        <text name="ads_daily_visor_smoked" text="Acrilico fumé"/>
+        <text name="ads_daily_grille" text="Griglia del radiatore"/>
+        <text name="ads_daily_emblem" text="Emblema IVECO"/>
+        <text name="ads_daily_finish_chrome" text="Cromato"/>
+        <text name="ads_daily_finish_black" text="Nero"/>
+        <text name="ads_daily_guard_none" text="Senza bull bar"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="Tutti i terreni (A/T)"/>
+        <text name="ads_daily_tire_road" text="Stradali (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Da fango (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Ingrassare gli snodi del telaio"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Ingrassare i cuscinetti degli organi di lavoro"/>
         <text name="ads_hint_lubricate_front_axle" text="Grassa l'assale e lo sterzo"/>
-        <text name="ads_hint_lubricate_hitch" text="Grassa l&apos;attacco e l&apos;albero della presa di forza"/>
+        <text name="ads_hint_lubricate_hitch" text="Ingrassare l’attacco posteriore"/>
+        <text name="ads_hint_lubricate_pto" text="Ingrassare l’albero cardanico"/>
         <text name="ads_hint_lubricate_loader" text="Grassa il braccio"/>
         <text name="ads_hint_lubricate_work_unit" text="Grassa l&apos;attrezzo di lavoro"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Grassa il braccio e l&apos;attrezzo di lavoro"/>
         <text name="ads_grease_activity_implement_joints" text="Ingrassaggio degli snodi del telaio"/>
         <text name="ads_grease_activity_implement_bearings" text="Ingrassaggio dei cuscinetti degli organi di lavoro"/>
         <text name="ads_grease_activity_front_axle" text="Grassaggio dell'assale e dello sterzo"/>
-        <text name="ads_grease_activity_hitch" text="Grassaggio dell&apos;attacco e dell&apos;albero della presa di forza"/>
+        <text name="ads_grease_activity_hitch" text="Ingrassaggio dell’attacco posteriore"/>
+        <text name="ads_grease_activity_pto" text="Ingrassaggio dell’albero cardanico"/>
         <text name="ads_grease_activity_loader" text="Grassaggio del braccio"/>
         <text name="ads_grease_activity_work_unit" text="Grassaggio dell&apos;attrezzo di lavoro"/>
         <text name="ads_grease_activity_loader_work_unit" text="Grassaggio del braccio e dell&apos;attrezzo di lavoro"/>
         <text name="ads_lubrication_point_implement_joints" text="Snodi del telaio"/>
         <text name="ads_lubrication_point_implement_bearings" text="Cuscinetti degli organi di lavoro"/>
         <text name="ads_lubrication_point_front_axle" text="Assale e sterzo"/>
-        <text name="ads_lubrication_point_hitch" text="Attacco e albero della presa di forza"/>
+        <text name="ads_lubrication_point_hitch" text="Attacco a tre punti posteriore"/>
+        <text name="ads_lubrication_point_pto" text="Albero cardanico della PDF"/>
         <text name="ads_lubrication_point_loader" text="Braccio"/>
         <text name="ads_lubrication_point_work_unit" text="Attrezzo di lavoro"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Braccio e attrezzo di lavoro"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Questo potenziamento non è più previsto."/>
         <text name="ads_ws_hold_own_bay" text="In attesa di una postazione libera"/>
         <text name="ads_ws_hold_part_storage" text="In attesa di un ricambio: non è nel magazzino dell'officina"/>
+        <text name="ads_ws_stock_waiting" text="In attesa — %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Necessario: %s · Disponibile: %s · Mancante: %s"/>
         <text name="ads_ws_hold_stock_storage" text="In attesa di materiale: insufficiente nel magazzino dell'officina"/>
         <text name="ads_ws_hold_part_lost" text="In attesa di un ricambio: la scatola è persa"/>
         <text name="ads_ws_badge_own_garage" text="garage: nessun personale"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Attacco a tre punti"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Attrezzatura di lavoro propria (braccio)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Dimensione della batteria"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Terminale in cabina"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Compressore di bordo"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Capacità olio motore"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Capacità olio trasmissione"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="La catena di trasmissione della testata consuma grasso ogni volta che gira, anche a vuoto. La pioggia aumenta il consumo.&#10;Usa [g=PREMIUM]grasso per cuscinetti[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="La catena di alimentazione della testata consuma meno grasso a vuoto e di più con l’aumentare del flusso di prodotto. La pioggia aumenta il consumo.&#10;Usa [g=PREMIUM]grasso per cuscinetti[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

@@ -1,5 +1,6 @@
 -- Hired worker (vanilla helper, Courseplay, AutoDrive) on an ADS vehicle.
 -- Overload/overheat control: PID on the cruise speed, specialization timer.
+-- The work limit includes a cutter carried by a mounted harvester.
 -- Optional shift rules, server only, both on by default:
 --   self-service greases the points below the threshold with the recommended
 --   grease (paid at the cartridge price per gram, free on contract vehicles),
@@ -216,7 +217,7 @@ function M.getAiWorkerImplementSpeedLimit(vehicle)
         end
     end
 
-    return ADS_VehiclePerformance.getHarvestWorkSpeedLimit(vehicle, speedLimit)
+    return ADS_VehiclePerformance.getHarvestWorkSpeedLimit(vehicle, speedLimit, true)
 end
 
 -- ==========================================================
@@ -498,8 +499,10 @@ local CONTRACT_PROPERTY_STATE = 4
 local LUBRICATION_ORDER = {
     "chassisLubrication",
     "hitchLubrication",
+    "ptoLubrication",
     "loaderLubrication",
-    "workUnitLubrication"
+    "workUnitLubrication",
+    "harvestDriveLubrication", "harvestProcessingLubrication", "harvestUnloadingLubrication"
 }
 
 -- A reversible-fan cycle that cannot start for these reasons is retried at
@@ -635,7 +638,7 @@ local function greasePoints(vehicle, config, result)
             if state ~= nil and ADS_Consumables.isConsumableApplicable(target, key)
                 and sanitize(state.level, 1, 0, 1) < threshold then
                 local level = sanitize(state.level, 1, 0, 1)
-                local tier = ADS_Consumables.getRecommendedGreaseType(key)
+                local tier = ADS_Consumables.getRecommendedGreaseType(key, target)
                 local pricePerGram = isContract and 0 or (ADS_Maintenance.getGreasePricePerGram(tier) or 0)
                 local grams = ADS_Consumables.getLubricationPointGrams(target, key) * (1 - level)
                 if grams * pricePerGram > balance then

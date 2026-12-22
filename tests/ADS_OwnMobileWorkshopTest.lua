@@ -308,7 +308,7 @@ equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "folded skid p
 equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "staff also need to deploy the crane")
 local quickFix = {type = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT, targetId = "radiator"}
 local previousComponents = ADS_Components
-local fault = {componentId = quickFix.targetId, breakdownProgress = 0.5}
+local fault = {componentId = quickFix.targetId, breakdownProgress = 0.5, isVisible = false}
 tractor.getActiveBreakdowns = function() return {fault = fault} end
 ADS_Components = {
     getComponentDefinition = function()
@@ -320,6 +320,9 @@ ADS_Components = {
 equal(ADS_MobileWorkshop.isQuickFixOffered(ownMobileCtx), true, "staff offer a quick fix with the crane folded")
 equal(ADS_MobileWorkshop.isQuickFixOffered(fieldCtx), false, "self-service does not offer a quick fix")
 local quickFixQuote = ADS_Maintenance.quoteProcedure(tractor, quickFix, ownMobileCtx)
+equal(quickFixQuote.reason, "quickFixNoFault", "own mobile staff also require a visible fault")
+fault.isVisible = true
+quickFixQuote = ADS_Maintenance.quoteProcedure(tractor, quickFix, ownMobileCtx)
 equal(quickFixQuote.allowed, true, "staff can quote a quick fix")
 equal(quickFixQuote.price, 0, "the own staff's quick fix keeps the usual free labor")
 equal(ADS_MobileWorkshop.getArrivalHours(ownMobileCtx, tractor), 0, "own staff have no call-out delay")

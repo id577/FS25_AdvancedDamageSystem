@@ -1,15 +1,29 @@
--- Electrical currents, discharge and temperature use real time. Only charge
--- received from a mobile charger uses mission time, integrated in bounded SOC
--- steps so accelerated time still follows the existing charge acceptance curve.
+-- Active circuits, alternator output and battery heating use real time.
+-- A mobile charger integrates charge in bounded SOC steps over mission time.
+-- Parked batteries lose charge by calendar month, independently of the active
+-- capacity setting. All batteries share the same sampled air temperature history.
+-- A battery issued to workshop staff stays in storage until installed or returned.
+-- Battery body temperature still governs active capacity, charging and starting.
 -- Parked interval context excludes newly enabled lights, starter and external sources.
+-- Currents change SOC against reference capacity. Only available Ah follow
+-- battery temperature, so warming after a jumper transfer cannot create charge.
+-- Both ends of the leads share one elapsed interval, split at source changes.
+-- Only alternators supplying current regulate a shared bus.
 -- The mobile charger also charges a loose battery part (ADS_ConsumablePack)
 -- with the same charge current and acceptance curve, at the ambient temperature.
+-- Switched instruments, ECU and cab displays draw only when fitted and awake.
+-- The two display cutoffs use bus hysteresis. Native electrical indicators
+-- get an extra visibility group, never a change to the motor or input state.
+-- Native lights, horn and wipers use the same supply on the host and peers.
+-- Exclusion releases native equipment and external power connections. Returning
+-- to ADS starts a new electrical interval without billing the excluded time.
+-- Signal lamps use mean flash current; short horn presses accumulate between solves.
 -- Consumer circuits share the existing current budget and expose terminal voltage
 -- to undervoltage states; the starter uses its prospective cranking voltage.
 -- Glow plugs and intake heaters draw from this bus only while powered, including
 -- partial intervals and the grid's maintenance pulses before cranking.
 -- Disconnected terminals isolate the installed battery from the vehicle bus
--- and parked current draw while the battery keeps its charge and temperature model.
+-- and parked current draw. Chemical self-discharge continues in isolation.
 -- Test Lab overrides run in the same electrical solve. They belong to the live
 -- vehicle session and are replicated separately from its saved battery state.
 ADS_Electrical = ADS_Electrical or {}
@@ -71,6 +85,23 @@ end
 
 local function getMissionTimeMs()
     return (g_currentMission ~= nil and tonumber(g_currentMission.time)) or tonumber(g_time) or 0
+end
+
+local function isExcluded(vehicle)
+    return vehicle ~= nil and vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()
+end
+
+-- Standby, switched loads and undervoltage effects must agree even when a
+-- catalog declaration overrides the year. Only unresolved profiles need the
+-- component owner's hardware fallback.
+function M.hasElectronicEngineControl(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local profile = spec and spec.vehicleProfile
+    if profile ~= nil and profile.electronicEngineControl ~= nil then
+        return profile.electronicEngineControl
+    end
+    return spec ~= nil and ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getHasElectronicEngineControl ~= nil
+        and ADS_VehicleProfile.getHasElectronicEngineControl(vehicle) == true
 end
 
 -- Shared with the Test Lab. These factors isolate battery condition from
@@ -357,11 +388,10 @@ function M.getDebugDisplayEntry(vehicle)
     )
     local batterySizeScale = getBatterySizeScale(spec)
     local baseMaximumA = math.max(
-        tonumber(C.RUNNING_BASE_CURRENT_A) or 18,
+        C.RUNNING_BASE_CURRENT_A,
         tonumber(C.IDLE_CURRENT_A) or 0.5
     ) * batterySizeScale
-    local lightsMaximumA = (tonumber(C.LIGHTS_CURRENT_PER_LEVEL_A) or (20 / 3))
-        * 4 * batterySizeScale
+    local lightsMaximumA = math.max(C.LIGHTS_CURRENT_PER_LEVEL_A * 4 * batterySizeScale, dbg.lightsLoadA or 0)
     local fanMaximumA = (tonumber(C.CAB_FAN_CURRENT_A) or 12) * batterySizeScale
     local heaterMaximumA = math.max(
         (tonumber(C.WINTER_HEATER_CURRENT_A) or 20) * batterySizeScale,
@@ -391,7 +421,7 @@ function M.getDebugDisplayEntry(vehicle)
     -- "12.3 A @13.62 V": demand of the circuit and the voltage at its consumer.
     local function consumerText(consumerId, currentA)
         local text = string.format("%.1f A", tonumber(currentA) or 0)
-        local consumerV = M.getConsumerVoltage(vehicle, consumerId)
+        local consumerV = consumerId ~= nil and M.getConsumerVoltage(vehicle, consumerId) or spec.systemVoltageV
         if consumerV ~= nil then
             text = text .. string.format(" @%.2f V", M.toDisplayVoltage(vehicle, consumerV))
         end
@@ -430,7 +460,11 @@ function M.getDebugDisplayEntry(vehicle)
         },
         consumers = {
             createDebugMetric("base systems", dbg.baseLoadA or 0, 0, baseMaximumA, consumerText("ECU", dbg.baseLoadA), "load"),
+            createDebugMetric("engine ECU", dbg.ecuA or 0, 0, C.ECU_CURRENT_A * batterySizeScale, consumerText("ECU", dbg.ecuA), "load"),
+            createDebugMetric("instruments", dbg.instrumentA or 0, 0, C.INSTRUMENT_CURRENT_A * batterySizeScale, consumerText(nil, dbg.instrumentA), "load"),
+            createDebugMetric("cab terminal", dbg.terminalA or 0, 0, C.TERMINAL_CURRENT_A * batterySizeScale, consumerText(nil, dbg.terminalA), "load"),
             createDebugMetric("lights", dbg.lightsLoadA or 0, 0, lightsMaximumA, consumerText("LIGHTS", dbg.lightsLoadA), "load"),
+            createDebugMetric("horn / wipers / alarm", dbg.accessoryA or 0, 0, C.HORN_CURRENT_A + C.WIPERS_CURRENT_A + C.REVERSE_ALARM_CURRENT_A, consumerText("CAB", dbg.accessoryA), "load"),
             createDebugMetric("cab fan", dbg.cabFanA or 0, 0, fanMaximumA, consumerText("CAB", dbg.cabFanA), "load"),
             createDebugMetric("winter heater", dbg.winterHeaterA or 0, 0, heaterMaximumA, consumerText("CAB", dbg.winterHeaterA), "load"),
             createDebugMetric("current pulse", dbg.peakPulseA or 0, 0, pulseMaximumA, consumerText("VALVES", dbg.peakPulseA), "load"),
@@ -505,7 +539,7 @@ function M.initializeState(vehicle)
     spec.iAltRaw = M.DEFAULTS.CURRENT
     spec.iLoads = M.DEFAULTS.CURRENT
     spec.externalPowerConnection = nil
-    spec._externalPowerSolveStamp = nil
+    spec._electricalSettledUntil = nil
     spec.debugData = spec.debugData or {}
     spec.debugData.battery = createBatteryDebugData()
     spec.debugData.externalPower = createExternalPowerDebugData()
@@ -562,8 +596,30 @@ function M.normalizeState(vehicle)
     spec.debugData.externalPower = spec.debugData.externalPower or createExternalPowerDebugData()
 end
 
+-- Dedicated servers do not load audio samples. Read the same base and
+-- selected motor definitions as Motorized:loadSounds once after loading.
+local function hasReverseAlarm(vehicle, key)
+    if vehicle.xmlFile:hasProperty(key) then return true end
+    return vehicle.externalSoundsFile ~= nil
+        and vehicle.externalSoundsFile:hasProperty(Vehicle.xmlSchemaSounds:replaceRootName(key))
+end
+
 function M.finalizeLoadedState(vehicle, restoreBatteryChargeFromSoc)
-    ensureBatteryDebugData(vehicle.spec_AdvancedDamageSystem)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    ensureBatteryDebugData(spec)
+    if vehicle.isServer and vehicle.spec_motorized ~= nil and vehicle.xmlFile ~= nil then
+        local motor = vehicle.configurations and vehicle.configurations.motor
+        if hasReverseAlarm(vehicle, "vehicle.motorized.sounds.reverseDrive") or (motor ~= nil and
+            hasReverseAlarm(vehicle, string.format("vehicle.motorized.motorConfigurations.motorConfiguration(%d).sounds.reverseDrive", motor - 1))) then
+            spec.reverseAlarmThreshold = vehicle.xmlFile:getValue("vehicle.motorized.reverseDriveSound#threshold", 4)
+        end
+    end
+    if vehicle.isServer and vehicle.getIsMotorStarted ~= nil and not vehicle:getIsMotorStarted() and (spec.batteryTerminalsDisconnected
+        or spec.batterySoc < ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD
+        or (spec.consumables and spec.consumables.battery and spec.consumables.battery.installed == false)) then
+        spec.rawSystemVoltageV, spec.systemVoltageV = 0, 0
+        M.syncEquipmentPower(vehicle)
+    end
     if restoreBatteryChargeFromSoc then
         M.rescaleBatteryChargeFromSoc(vehicle)
         return true
@@ -583,6 +639,11 @@ function M.setChargeState(vehicle, batterySoc, batteryChargeAh)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.batterySoc = batterySoc
     spec.batteryChargeAh = batteryChargeAh
+    if vehicle.isServer and batterySoc < ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD
+        and not M.hasExternalStartPower(vehicle) and vehicle.getIsMotorStarted ~= nil and not vehicle:getIsMotorStarted() then
+        spec.rawSystemVoltageV, spec.systemVoltageV = 0, 0
+        M.syncEquipmentPower(vehicle)
+    end
 end
 
 function M.areBatteryTerminalsDisconnected(vehicle)
@@ -694,6 +755,7 @@ function M.setFullyCharged(vehicle)
     if not M.areBatteryTerminalsDisconnected(vehicle) then
         spec.rawSystemVoltageV = fullVoltage
         spec.systemVoltageV = fullVoltage
+        M.syncEquipmentPower(vehicle)
     end
     M.markDirty(vehicle)
 
@@ -817,6 +879,7 @@ local function readElectricalStream(vehicle, streamId)
         end
     end
     spec.electricalLabOverrides = overrides
+    M.syncEquipmentPower(vehicle)
 end
 
 function M.writeStream(vehicle, streamId)
@@ -879,7 +942,17 @@ function M.markDirty(vehicle)
         return false
     end
 
-    if syncFloatChanged(spec._lastSyncElectrical_batterySoc, spec.batterySoc, M.SYNC_EPSILON)
+    local previous, current = spec._lastSyncElectrical_systemVoltage, spec.systemVoltageV
+    local C = ADS_Config.ELECTRICAL
+    local circuits = C.CONSUMERS
+    local crossed = previous ~= nil and current ~= nil and (
+        (previous <= C.INSTRUMENT_POWER.failV) ~= (current <= C.INSTRUMENT_POWER.failV)
+        or (previous >= C.INSTRUMENT_POWER.recoverV) ~= (current >= C.INSTRUMENT_POWER.recoverV)
+        or (previous <= C.TERMINAL_POWER.failV) ~= (current <= C.TERMINAL_POWER.failV)
+        or (previous >= C.TERMINAL_POWER.recoverV) ~= (current >= C.TERMINAL_POWER.recoverV)
+        or (previous <= circuits.CAB.failV) ~= (current <= circuits.CAB.failV)
+        or (previous <= circuits.LIGHTS.failV) ~= (current <= circuits.LIGHTS.failV))
+    if crossed or syncFloatChanged(spec._lastSyncElectrical_batterySoc, spec.batterySoc, M.SYNC_EPSILON)
         or syncFloatChanged(
             spec._lastSyncElectrical_batteryChargeAh,
             spec.batteryChargeAh,
@@ -970,6 +1043,230 @@ local function getEnvironmentTemperatureC(vehicle)
 
     return environmentTemp
 end
+
+-- ==========================================================
+--                    BATTERY STORAGE
+-- ==========================================================
+
+local function getMonthlyLoss(tempC)
+    local curve = ADS_Config.ELECTRICAL.STORAGE_SELF_DISCHARGE
+    if tempC <= curve[1][1] then return curve[1][2] end
+    for i = 2, #curve do
+        local right = curve[i]
+        if tempC <= right[1] then
+            local left = curve[i - 1]
+            local t = (tempC - left[1]) / (right[1] - left[1])
+            return left[2] + t * (right[2] - left[2])
+        end
+    end
+    return curve[#curve][2]
+end
+
+local function storageWear(health)
+    return 1 + ADS_Config.ELECTRICAL.STORAGE_WEAR_MULTIPLIER * (1 - health) ^ 2
+end
+
+local function getAmbientStorageLoss()
+    local env = g_currentMission and g_currentMission.environment
+    local weather = env and env.weather
+    local air = weather and weather.getCurrentTemperature and weather:getCurrentTemperature()
+    return getMonthlyLoss(tonumber(air) or getEnvironmentTemperatureC())
+end
+
+-- One bounded history per mission covers the longest parked interval plus
+-- scheduler jitter. Only the accumulated exposure survives a world save.
+local function newStorageHistory(now)
+    local c = ADS_Config.ELECTRICAL
+    local window = ADS_Config.MAIN.INACTIVE_UPDATE_DELAY_TUNING.max + 2 * ADS_Config.MAIN.UPDATE_DELAY_TUNING.max
+    return {times = {now}, rates = {getAmbientStorageLoss()}, last = 1,
+        size = math.ceil(window / c.STORAGE_WEATHER_INTERVAL_MS) + 2}
+end
+
+function M.setStorageExposure(value)
+    local mission = g_currentMission
+    if mission == nil then return end
+    mission.adsStorageExposure = sanitizeNumber(value, 0, 0)
+    mission.adsStorageCalendarTime = nil
+    mission.adsStorageHistory = nil
+end
+
+local function advanceStorageClock(sampleWeather)
+    local mission = g_currentMission
+    if mission == nil or AdvancedDamageSystem.getStorageCalendarTime == nil then return nil end
+    local now = AdvancedDamageSystem.getStorageCalendarTime()
+    if now == nil then return nil end
+    local last, history = mission.adsStorageCalendarTime, mission.adsStorageHistory
+    mission.adsStorageCalendarTime = now
+    if history == nil or last == nil or now < last then
+        mission.adsStorageHistory = newStorageHistory(now)
+        return mission.adsStorageExposure or 0
+    end
+
+    -- Close elapsed time at the previously observed rate. Reading an item
+    -- must never assign the weather at withdrawal to the entire interval.
+    local index = (history.last - 1) % history.size + 1
+    local loss = history.rates[index]
+    if now > last then
+        local elapsed = (now - last) * ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR
+        mission.adsStorageExposure = (mission.adsStorageExposure or 0) - math.log(1 - loss) * elapsed
+    end
+    if sampleWeather then
+        local nextLoss = getAmbientStorageLoss()
+        if nextLoss ~= loss then
+            if history.times[index] ~= now then
+                history.last = history.last + 1
+                index = index % history.size + 1
+            end
+            history.times[index], history.rates[index] = now, nextLoss
+        end
+    end
+    return mission.adsStorageExposure or 0
+end
+
+function M.updateStorageWeather(dt)
+    local mission = g_currentMission
+    if dt ~= nil then
+        local interval = ADS_Config.ELECTRICAL.STORAGE_WEATHER_INTERVAL_MS
+        local elapsed = (mission.adsStorageWeatherMs or 0) + dt
+        mission.adsStorageWeatherMs = elapsed % interval
+        if elapsed < interval then return end
+    end
+    advanceStorageClock(true)
+end
+
+function M.getStorageExposure()
+    return advanceStorageClock(false)
+end
+
+function M.getExposedBatterySoc(soc, health, exposure)
+    return soc * math.exp(-exposure * storageWear(health))
+end
+
+-- A stock snapshot has no physical item to tick. Settle just the exposure
+-- since issue, without a standby load or a second per-vehicle timer.
+function M.settleStockBattery(part)
+    local now = M.getStorageExposure()
+    if now == nil then return end
+    local last = part.batteryStorageExposure
+    if last ~= nil and now > last then
+        part.soc = M.getExposedBatterySoc(part.soc, part.health, now - last)
+    end
+    part.batteryStorageExposure = now
+end
+
+local function hasIgnition(vehicle, spec)
+    if spec.isCranking then return true end
+    local state = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    return MotorState ~= nil and state ~= nil and (state == MotorState.IGNITION or state == MotorState.STARTING)
+end
+
+local function hasExternalSupply(connection)
+    if connection == nil then return false end
+    if connection.kind == "mobileCharger" then return true end
+    -- Leads between two stopped machines do not provide charging power.
+    local other = connection.object or connection
+    return other.getIsMotorStarted ~= nil and other:getIsMotorStarted()
+end
+
+-- Fractional iteration of SOC' = SOC * retention - draw. Standby is a
+-- constant Ah load, so successive weather segments must stay in time order.
+local function dischargeSegment(soc, wear, draw, rate, elapsed)
+    local retention = (1 - rate) ^ wear
+    local remaining = retention ^ elapsed
+    local periods = retention < 1 and (1 - remaining) / (1 - retention) or elapsed
+    return soc * remaining - draw * periods
+end
+
+local function storedCharge(soc, wear, draw, months, endTime)
+    local factor = ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR
+    local history = g_currentMission and g_currentMission.adsStorageHistory
+    if history == nil or endTime == nil then
+        return dischargeSegment(soc, wear, draw, getAmbientStorageLoss(), months * factor)
+    end
+    local from = endTime - months
+    local size, last = history.size, history.last
+    local first = last
+    while first > math.max(1, last - size + 1) and history.times[(first - 1) % size + 1] > from do
+        first = first - 1
+    end
+    for i = first, last do
+        local untilTime = i == last and endTime or math.min(endTime, history.times[i % size + 1])
+        soc = dischargeSegment(soc, wear, draw, history.rates[(i - 1) % size + 1], (untilTime - from) * factor)
+        if untilTime >= endTime or soc <= 0 then break end
+        from = untilTime
+    end
+    return soc
+end
+
+local function applyStorageDischarge(vehicle, spec, months, inactive, endTime)
+    local c = ADS_Config.ELECTRICAL
+    if months == nil or months <= 0 or not vehicle.isServer or c.STORAGE_DISCHARGE_FACTOR <= 0
+        or spec.batterySoc <= 0 or getLabOverride(spec, "freezeCharge") == 1
+        or (not inactive and (hasExternalSupply(spec.externalPowerConnection) or spec.isCranking or spec.glowPlugActive
+            or (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted())))
+        or (VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG)
+        or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
+        return
+    end
+
+    local health = math.clamp(spec.consumables.battery.health or 1, 0.0001, 1)
+    local draw = 0
+    local isolated = M.areBatteryTerminalsDisconnected(vehicle)
+    if not isolated and (inactive or not hasIgnition(vehicle, spec)) then
+        local profile = spec.vehicleProfile
+        local milliamps = c.STORAGE_BASE_MA
+        if M.hasElectronicEngineControl(vehicle) then milliamps = milliamps + c.STORAGE_ECU_MA end
+        if profile and profile.hasCabTerminal then milliamps = milliamps + c.STORAGE_TERMINAL_MA end
+        local tier = getBatteryTierConfig(spec)
+        local capacity = (getBatteryNominalCapacityAh(spec) or c.BATTERY_NOMINAL_CAPACITY)
+            * (tier.CAPACITY_MULTIPLIER or 1) * M.getBatteryCapacityFactor(health)
+        draw = milliamps * 0.001 * c.STORAGE_HOURS_PER_MONTH / math.max(capacity, 0.01)
+    end
+    spec.batterySoc = math.max(storedCharge(spec.batterySoc, storageWear(health), draw, months, endTime), 0)
+end
+
+-- Settle only this battery before a transfer, save or change of settings.
+-- The main scheduler subtracts the settled interval from its next update.
+local function flushSingleStorage(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local schedule = spec and spec.adsUpdateSchedule
+    if schedule == nil or schedule.updating or not vehicle.isServer then return end
+    local now = AdvancedDamageSystem.getStorageCalendarTime()
+    local last = schedule.batterySettledUntil or schedule.lastUpdateCalendarTime
+    if now == nil or last == nil or now <= last then return end
+    schedule.batterySettledUntil = now
+    if ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
+        local before = spec.batterySoc
+        applyStorageDischarge(vehicle, spec, now - last, schedule.slow, now)
+        if before ~= spec.batterySoc then
+            M.rescaleBatteryChargeFromSoc(vehicle)
+            M.markDirty(vehicle)
+        end
+    end
+end
+
+function M.flushVehicleStorage(vehicle)
+    flushSingleStorage(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local other = spec and spec.externalPowerConnection
+    if other ~= nil and other.kind ~= "mobileCharger" then
+        flushSingleStorage(other.object or other)
+    end
+end
+
+function M.flushStorageDischarge()
+    M.getStorageExposure()
+    if ADS_Main == nil or ADS_Main.vehicles == nil then return end
+    for _, vehicle in pairs(ADS_Main.vehicles) do
+        if vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+            flushSingleStorage(vehicle)
+        end
+    end
+end
+
+-- ==========================================================
+--                   ALTERNATOR AND LOADS
+-- ==========================================================
 
 local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batteryState, batteryBacked)
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -1104,6 +1401,70 @@ local function maintenanceOnMs(elapsed)
     return math.floor(elapsed / interval) * on + math.max(elapsed % interval - (interval - on), 0)
 end
 
+-- Only the manual bits describe independent lamp groups. FS adds top/bottom
+-- variants and automatic signals above this mask, even for an input of zero.
+local function getLightingCurrent(vehicle, C, sizeScale, running)
+    local lights = vehicle.spec_lights
+    if lights == nil then return 0 end
+    local mask = vehicle.getLightsTypesMask ~= nil and vehicle:getLightsTypesMask() or 0
+    local limit = lights.maxLightStateMask or 0
+    if limit > 0 then mask = mask % (limit + 1) end
+    local groups = 0
+    while mask > 0 do
+        groups = groups + mask % 2
+        mask = math.floor(mask / 2)
+    end
+    local amps = groups * C.LIGHTS_CURRENT_PER_LEVEL_A * sizeScale
+    if running and lights.staticLights ~= nil and lights.staticLights.dayTimeLights ~= nil
+        and #lights.staticLights.dayTimeLights > 0 then amps = amps + C.DAYTIME_LIGHT_CURRENT_A end
+    if lights.beaconLightsActive or M.hasAutomaticBeacon(vehicle) then
+        amps = amps + C.BEACON_CURRENT_A
+    end
+    local turn = lights.turnLightState
+    if turn ~= nil and turn ~= Lights.TURNLIGHT_OFF then
+        amps = amps + C.TURN_SIDE_CURRENT_A * C.TURN_DUTY * (turn == Lights.TURNLIGHT_HAZARD and 2 or 1)
+    end
+    if lights.brakeLightsVisibility then amps = amps + C.BRAKE_LIGHT_CURRENT_A end
+    if lights.reverseLightsVisibility then amps = amps + C.REVERSE_LIGHT_CURRENT_A end
+    if lights.interiorLightsAvailable and vehicle.getIsActiveForInteriorLights ~= nil
+        and vehicle:getIsActiveForInteriorLights() then
+        -- Brightness follows FS dawn/dusk. Avoid mutating the client cache
+        -- via getInteriorLightBrightness(true) from the server simulation.
+        local env = g_currentMission.environment
+        local hour = env.currentHour + env.currentMinute / 60
+        amps = amps + C.INTERIOR_LIGHT_CURRENT_A * math.clamp(math.max(10 - hour, hour - 16) / 2, 0, 1)
+    end
+    return amps
+end
+
+local function getAccessoryCurrent(vehicle, spec, C, dtS, running)
+    local amps = 0
+    if running and spec.reverseAlarmThreshold ~= nil and vehicle:getLastSpeed() > spec.reverseAlarmThreshold
+        and vehicle.movingDirection ~= (vehicle.getReverserDirection == nil and 1 or vehicle:getReverserDirection()) then
+        amps = C.REVERSE_ALARM_CURRENT_A
+    end
+    local hornMs = spec.hornElapsedMs or 0
+    if spec.hornStartedMs ~= nil then
+        local now = getMissionTimeMs()
+        hornMs = hornMs + math.max(now - spec.hornStartedMs, 0)
+        spec.hornStartedMs = now
+    end
+    if hornMs > 0 then
+        amps = amps + C.HORN_CURRENT_A * math.min(hornMs / (dtS * 1000), 1)
+        spec.hornElapsedMs = nil
+    end
+    local wipers = vehicle.spec_wipers
+    if wipers ~= nil and wipers.hasWipers then
+        for _, wiper in pairs(wipers.wipers) do
+            if vehicle:getIsAnimationPlaying(wiper.animName) then
+                amps = amps + C.WIPERS_CURRENT_A
+                break
+            end
+        end
+    end
+    return amps
+end
+
 local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inactive, dtS)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -1116,11 +1477,23 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
         and AdvancedDamageSystem ~= nil
         and AdvancedDamageSystem.getUEYItem ~= nil
         and AdvancedDamageSystem.getUEYItem(vehicle) ~= nil
-    local baseLoadA = isUEYStock and 0 or (
-        isMotorStarted
-            and (tonumber(C.RUNNING_BASE_CURRENT_A) or 18)
-            or (tonumber(C.IDLE_CURRENT_A) or 0.5)
-    ) * batterySizeScale
+    -- Key-off standby is already charged in calendar time. Never bill it
+    -- again through the real-time solve, even with lamps or beacons on.
+    local baseLoadA = 0
+    local ecuA, instrumentA, terminalA = 0, 0, 0
+    if not inactive and not isUEYStock then
+        if isMotorStarted or hasIgnition(vehicle, spec) then
+            baseLoadA = (isMotorStarted and C.RUNNING_BASE_CURRENT_A or C.IDLE_CURRENT_A) * batterySizeScale
+            local profile = spec.vehicleProfile
+            if M.hasElectronicEngineControl(vehicle) and spec.systemVoltageV > C.CONSUMERS.ECU.failV then
+                ecuA = C.ECU_CURRENT_A * batterySizeScale
+            end
+            if not spec.instrumentsOff then instrumentA = C.INSTRUMENT_CURRENT_A * batterySizeScale end
+            if profile ~= nil and profile.hasCabTerminal and not spec.cabTerminalOff then
+                terminalA = C.TERMINAL_CURRENT_A * batterySizeScale
+            end
+        end
+    end
 
     local cabFanA = isMotorStarted
         and (tonumber(C.CAB_FAN_CURRENT_A) or 12) * batterySizeScale or 0
@@ -1133,32 +1506,8 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
 
     end
 
-    local lightsLoadA = 0
-    if not inactive and vehicle.spec_lights ~= nil and vehicle.getLightsTypesMask ~= nil then
-        local lightsSpec = vehicle.spec_lights
-        local lightsMask = tonumber(vehicle:getLightsTypesMask()) or 0
-        local maxLightStateMask = tonumber(lightsSpec.maxLightStateMask) or 0
-        local activeMainLightsMask = lightsMask
-
-        if maxLightStateMask > 0 and bitAND ~= nil then
-            activeMainLightsMask = bitAND(lightsMask, maxLightStateMask)
-        end
-
-        if activeMainLightsMask > 0 then
-            local lightStateLevel = 1
-            if activeMainLightsMask == 1 then
-                    lightStateLevel = 1
-            elseif activeMainLightsMask == 3 then
-                    lightStateLevel = 2
-            elseif activeMainLightsMask == 7 then
-                    lightStateLevel = 3
-            elseif activeMainLightsMask == 23 then
-                lightStateLevel = 4
-            end
-            lightsLoadA = (tonumber(C.LIGHTS_CURRENT_PER_LEVEL_A) or (20 / 3))
-                * lightStateLevel * batterySizeScale
-        end
-    end
+    local lightsLoadA = not inactive and not spec.signalLightsOff and getLightingCurrent(vehicle, C, batterySizeScale, isMotorStarted) or 0
+    local accessoryA = not inactive and not spec.accessoriesOff and getAccessoryCurrent(vehicle, spec, C, dtS, isMotorStarted) or 0
 
     local crankingA = 0
     if not inactive and spec.isCranking ~= nil and spec.isCranking then
@@ -1184,6 +1533,7 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
     -- ELECTRICAL_CONSUMER_LOAD_MODIFIER (1.0 = full draw).
     local loadScales = getConsumerLoadScales(vehicle)
     baseLoadA = baseLoadA * (loadScales.base or 1)
+    ecuA = ecuA * (loadScales.base or 1)
     lightsLoadA = lightsLoadA * (loadScales.lights or 1)
     cabFanA = cabFanA * (loadScales.cab or 1)
     winterHeaterA = winterHeaterA * (loadScales.cab or 1)
@@ -1215,18 +1565,20 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
     end
     if not isMotorStarted and M.areBatteryTerminalsDisconnected(vehicle) then
         baseLoadA, lightsLoadA, cabFanA, winterHeaterA, pulseA, crankingA = 0, 0, 0, 0, 0, 0
-        extraLoadA = 0
+        extraLoadA, accessoryA = 0, 0
+        ecuA, instrumentA, terminalA = 0, 0, 0
         glowPlugA = 0
     end
 
-    local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA + extraLoadA + glowPlugA
+    local baseSystemsA = baseLoadA + ecuA + instrumentA + terminalA
+    local iLoads = baseSystemsA + lightsLoadA + accessoryA + cabFanA + winterHeaterA + crankingA + pulseA + extraLoadA + glowPlugA
 
     -- Per-circuit demand for the consumer registry (ELECTRICAL.CONSUMERS).
     spec.loadComponentsA = spec.loadComponentsA or {}
     local components = spec.loadComponentsA
-    components.base = baseLoadA
+    components.base = baseSystemsA
     components.lights = lightsLoadA
-    components.cab = cabFanA + winterHeaterA
+    components.cab = cabFanA + winterHeaterA + accessoryA
     components.pulse = pulseA
     components.starter = crankingA
     components.lab = extraLoadA
@@ -1235,7 +1587,9 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp, inacti
         local dbg = spec.debugData.battery
         dbg.iLoads = iLoads
         dbg.baseLoadA = baseLoadA
+        dbg.ecuA, dbg.instrumentA, dbg.terminalA = ecuA, instrumentA, terminalA
         dbg.lightsLoadA = lightsLoadA
+        dbg.accessoryA = accessoryA
         dbg.cabFanA = cabFanA
         dbg.winterHeaterA = winterHeaterA
         dbg.peakPulseA = pulseA
@@ -1352,7 +1706,8 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
     alternatorOutputScale = math.clamp(alternatorOutputScale or 1.0, 0.0, 1.0)
 
     if not isMotorStarted then
-        return batteryTerminalV, batteryTerminalV, 0, 0, 0, 1, 0, 0, 1
+        local ratio = batterySupportK or (batteryTerminalV > 0 and 1 or 0)
+        return batteryTerminalV, batteryTerminalV, 0, 0, 0, 1, 0, iLoads * (1 - ratio), ratio
     end
 
     local supportK = 1
@@ -1382,7 +1737,9 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
     local rawSystemV
     -- Voltage the consumers would see if every one of them were fully supplied.
     local suppliedV = regulatedV
-    if iAltAvail <= 0.01 or regulationHealth <= 0 then
+    -- Below the regulation threshold the setpoint stays at the minimum.
+    -- A weak alternator still supplies its current-limited share.
+    if iAltAvail <= 0 then
         rawSystemV = batteryTerminalV
         suppliedV = batteryTerminalV
     elseif iAltAvail >= iLoads then
@@ -1418,7 +1775,9 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
         servedRatio = math.clamp((iAltAvail + batteryCoverA) / iLoads, 0, 1)
         local loadExponent = math.max(sanitizeNumber(C.LOAD_VOLTAGE_EXPONENT, 1.0, 0.1, 5), 0.1)
         local limitedV = math.max(suppliedV, 0) * servedRatio ^ (1 / loadExponent)
-        rawSystemV = math.clamp(math.min(rawSystemV, limitedV), 0, maxSystemV)
+        -- With no battery the served fraction already accounts for all unmet
+        -- demand. Applying sag for the full requested load can erase a live bus.
+        rawSystemV = math.clamp(skipBatterySupport and limitedV or math.min(rawSystemV, limitedV), 0, maxSystemV)
     end
 
     return rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV, unservedA, servedRatio
@@ -1493,11 +1852,7 @@ local function integrateMobileChargerCharge(ctx, isCranking, dtS)
             break
         end
 
-        -- A real-time deficit below empty must be covered before SOC can rise.
-        -- Acceptance stays at empty SOC throughout that deficit, so consume it
-        -- in the same step without adding iterations proportional to elapsed time.
-        local stepLimitAh = maxStepAh + math.max(-ctx.chargeAh, 0)
-        local stepAh = math.min(chargeCurrentA * remainingHours, stepLimitAh, capacityAh - ctx.chargeAh)
+        local stepAh = math.min(chargeCurrentA * remainingHours, maxStepAh, capacityAh - ctx.chargeAh)
         local nextChargeAh = math.min(ctx.chargeAh + stepAh, capacityAh)
         if nextChargeAh <= ctx.chargeAh then
             break
@@ -1529,7 +1884,7 @@ function M.updateBatteryTemperatureC(vehicle, dtS, ambientC, engineC, iBatteryA,
     local kEngine = cfg.ENGINE_BAY_COUPLING or 0.30
     kEngine = math.clamp(kEngine, 0, 1)
 
-    local couplingC = kEngine * engineC
+    local couplingC = kEngine * math.max(engineC - ambientC, 0)
 
     local targetC = ambientC + couplingC
 
@@ -1594,26 +1949,21 @@ local function buildBatteryContext(vehicle, dtS, inactive)
 
     spec.batteryTempC = sanitizeNumber(spec.batteryTempC, environmentTemp, -80, 85)
     local batteryTempC = getBatteryTemperatureC(spec)
-    local capF, rintF = getBatteryTempFactors(batteryTempC)
+    local _, rintF = getBatteryTempFactors(batteryTempC)
     local iLoads = sanitizeNumber(calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp, inactive, dtS), 0, 0, 10000)
 
     local nominalCapacityAh = sanitizeNumber(getBatteryNominalCapacityAh(spec),
         ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 1, 1, 10000)
     local batteryHealth = sanitizeNumber(spec.consumables.battery.health, 1.0, 0.0001, 1.0)
-    local effectiveCapacityAh, usableCapacityAh, tierConfig, batteryTier, tierCapMult =
-        getBatteryCapacityAtTemperature(spec, nominalCapacityAh, capF, batteryHealth)
+    local referenceAh, usableCapacityAh, tierConfig, batteryTier, tierCapMult =
+        getBatteryCapacityAtTemperature(spec, nominalCapacityAh, 1, batteryHealth)
     local tierRintMult = tonumber(tierConfig.INTERNAL_RESISTANCE_MULTIPLIER) or 1.0
 
     spec.batterySoc = sanitizeNumber(spec.batterySoc, 1.0, 0, 1)
     local freezeCharge = getLabOverride(spec, "freezeCharge") == 1
-    local chargeAh = AdvancedDamageSystem.isFiniteNumber(tonumber(spec.batteryChargeAh)) and tonumber(spec.batteryChargeAh) or nil
-    if freezeCharge or chargeAh == nil then
-        chargeAh = math.clamp(spec.batterySoc * effectiveCapacityAh, 0, effectiveCapacityAh)
-    else
-        chargeAh = sanitizeNumber(chargeAh, spec.batterySoc * effectiveCapacityAh, 0, effectiveCapacityAh)
-    end
-
-    local soc = sanitizeNumber(chargeAh / effectiveCapacityAh, spec.batterySoc, 0, 1)
+    -- One transferred Ah must have the same value at both ends of the leads.
+    local soc = spec.batterySoc
+    local chargeAh = soc * referenceAh
 
     local cfg = ADS_Config.ELECTRICAL or {}
     local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001) / getBatterySizeScale(spec)
@@ -1640,12 +1990,11 @@ local function buildBatteryContext(vehicle, dtS, inactive)
         tierCapMult = tierCapMult,
         tierRintMult = tierRintMult,
 
-        capF = capF,
         rintF = rintF,
 
         nominalCapacityAh = nominalCapacityAh,
         usableCapacityAh = usableCapacityAh,
-        capacityAh = effectiveCapacityAh,
+        capacityAh = referenceAh,
 
         chargeAh = chargeAh,
         soc = soc,
@@ -1802,7 +2151,11 @@ local function applyBatteryBalanceCurrent(consumerCtx, donorCtx, balanceCurrentA
         return consumerCtx, donorCtx
     end
 
-    local dAhBalance = (balanceCurrentA * dtS) / 3600
+    -- On long steps stop at equal SOC. Independent clipping at 0/100% would
+    -- let the receiving battery store more than the donor actually supplied.
+    local equalizingAh = (donorCtx.soc - consumerCtx.soc) / (1 / consumerCtx.capacityAh + 1 / donorCtx.capacityAh)
+    local dAhBalance = math.clamp(balanceCurrentA * dtS / 3600, math.min(0, equalizingAh), math.max(0, equalizingAh))
+    balanceCurrentA = dAhBalance * 3600 / dtS
 
     if not consumerCtx.freezeCharge then
         consumerCtx.chargeAh = math.clamp(
@@ -1890,6 +2243,27 @@ local function isValidConnectionObject(object)
 end
 
 M.isMobileChargerConnection = isMobileChargerConnection
+
+-- A stopped donor can supply the starter even though the pair still incurs
+-- calendar losses. Check the source itself, never the shared bus voltage.
+function M.hasExternalStartPower(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local connection = spec and spec.externalPowerConnection
+    if connection == nil or M.areBatteryTerminalsDisconnected(vehicle) then return false end
+    local other = normalizeExternalPowerConnection(connection)
+    if not isValidConnectionObject(other) or other == vehicle then return false end
+    local c = ADS_Config.ELECTRICAL
+    if isMobileChargerConnection(connection) then
+        return connection.object ~= nil and c.MOBILE_CHARGER_SOURCE_VOLTAGE_V > 0 and c.MOBILE_CHARGER_CRANK_CURRENT_A > 0
+    end
+    local donor = other.spec_AdvancedDamageSystem
+    if donor == nil or isExcluded(other) or M.areBatteryTerminalsDisconnected(other) then return false end
+    if (donor.batterySoc or 0) >= c.DEAD_CHARGE_THRESHOLD and ADS_Consumables.isConsumableInstalled(other, "battery") then
+        return true
+    end
+    return other.getIsMotorStarted ~= nil and other:getIsMotorStarted()
+        and M.getNominalAlternatorCurrent(other) > 0 and getEffectiveAlternatorOutputScale(other) > 0
+end
 
 -- ==========================================================
 --                    CONSUMER REGISTRY
@@ -1991,6 +2365,7 @@ local function updateConsumerSupply(vehicle, spec, unservedA, servedRatio)
         end
         spec.electricalConsumers[consumerId] = state
     end
+    M.syncEquipmentPower(vehicle)
 end
 
 -- Voltage at the consumer terminals, or nil when the consumer is unknown or
@@ -2017,9 +2392,12 @@ local function commitBatteryContext(vehicle, ctx, dt)
     local spec = ctx.spec
     local dbg = ensureBatteryDebugData(spec)
 
-    local capacityAh = sanitizeNumber(ctx.capacityAh, 0.01, 0.01, 10000)
-    spec.batteryChargeAh = sanitizeNumber(ctx.chargeAh, 0, 0, capacityAh)
+    -- The thermal step ran after the current balance. Publish available Ah
+    -- at the end of the interval, including on slower parked updates.
+    local capF = getBatteryTempFactors(getBatteryTemperatureC(spec))
+    local availableAh = math.max(ctx.capacityAh * capF, 0.01)
     spec.batterySoc = sanitizeNumber(ctx.soc, 0, 0, 1)
+    spec.batteryChargeAh = spec.batterySoc * availableAh
     spec.iAltAvail = sanitizeNumber(ctx.iAltAvail, 0, 0, 10000)
     spec.iAltRaw = sanitizeNumber(ctx.iAltRaw, spec.iAltAvail, 0, 10000)
     spec.iLoads = sanitizeNumber(ctx.iLoads, 0, 0, 10000)
@@ -2048,12 +2426,20 @@ local function commitBatteryContext(vehicle, ctx, dt)
         30
     )
 
+    -- An exhausted battery retains open-circuit voltage but cannot energize
+    -- the bus. Keep the meter reading separate from the replicated supply.
+    if spec.batterySoc < C.DEAD_CHARGE_THRESHOLD and spec.iAltRaw <= 0 and not ctx.externalSupply then
+        spec.rawSystemVoltageV, spec.systemVoltageV = 0, 0
+        ctx.crankOcvV = 0
+        ctx.busServedRatio, ctx.busUnservedA = 0, spec.iLoads
+    end
+
     dbg.soc = spec.batterySoc or 0
     dbg.chargeAh = spec.batteryChargeAh or 0
     dbg.capacityNominalAh = ctx.nominalCapacityAh or spec.batteryCapacityAh or 0
-    dbg.capacityFactor = ctx.capF or 1
-    dbg.capacityUsableAh = ctx.usableCapacityAh or ctx.capacityAh or 0
-    dbg.capacityEffectiveAh = ctx.capacityAh or 0
+    dbg.capacityFactor = capF
+    dbg.capacityUsableAh = math.max(ctx.usableCapacityAh * capF, 0.01)
+    dbg.capacityEffectiveAh = availableAh
     dbg.batteryHealth = ctx.batteryHealth or spec.consumables.battery.health or 0
     dbg.batteryTier = ctx.batteryTier
     dbg.tierCapMult = ctx.tierCapMult
@@ -2128,21 +2514,28 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     local networkMotorStarted = consumerCtx.isMotorStarted or donorCtx.isMotorStarted
     -- The joined batteries cover a running deficit only while they still hold
     -- charge; the rest of the deficit stays unserved.
-    local networkSupportK = networkMotorStarted and getBatterySupportK(compositeCtx.soc) or 1
+    local threshold = ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD
+    local hasCharge = consumerCtx.soc >= threshold or donorCtx.soc >= threshold
+    local networkSupportK = networkMotorStarted and getBatterySupportK(compositeCtx.soc) or (hasCharge and 1 or 0)
     local networkDeficitA = math.max(totalLoadsA - totalAltA, 0)
+    if networkDeficitA > 0 then
+        networkSupportK = math.min(networkSupportK, compositeCtx.chargeAh * 3600 / (dtS * networkDeficitA))
+    end
     local networkCoverA = networkDeficitA * networkSupportK
     local commonNetA = networkDeficitA > 0 and -networkCoverA or (totalAltA - totalLoadsA)
-    local dAhCommon = commonNetA * dtS / 3600
+    local dAhCommon = math.min(commonNetA * dtS / 3600, compositeCtx.capacityAh - compositeCtx.chargeAh)
+    commonNetA = dAhCommon * 3600 / dtS
 
     local totalConductance = math.max(
         (compositeCtx.conductanceConsumer or 0) + (compositeCtx.conductanceDonor or 0),
         0.0001
     )
     local consumerShare = (compositeCtx.conductanceConsumer or 0) / totalConductance
-    local donorShare = (compositeCtx.conductanceDonor or 0) / totalConductance
-
-    local dAhConsumerCommon = dAhCommon * consumerShare
-    local dAhDonorCommon = dAhCommon * donorShare
+    -- If one battery is empty or full, its partner covers the remainder.
+    local dAhConsumerCommon = math.clamp(dAhCommon * consumerShare,
+        math.max(-consumerCtx.chargeAh, dAhCommon - (donorCtx.capacityAh - donorCtx.chargeAh)),
+        math.min(consumerCtx.capacityAh - consumerCtx.chargeAh, dAhCommon + donorCtx.chargeAh))
+    local dAhDonorCommon = dAhCommon - dAhConsumerCommon
 
     if not consumerCtx.freezeCharge then
         consumerCtx.chargeAh = math.clamp(
@@ -2167,6 +2560,7 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     compositeCtx = buildCompositeBatteryContext(consumerCtx, donorCtx)
     local balanceCurrentA = calculateBatteryBalanceCurrent(consumerCtx, donorCtx, compositeCtx)
     consumerCtx, donorCtx = applyBatteryBalanceCurrent(consumerCtx, donorCtx, balanceCurrentA, dtS)
+    balanceCurrentA = consumerCtx.balanceCurrentA
 
     local dAhConsumerTotal = dAhConsumerCommon + (consumerCtx.balanceDeltaAh or 0)
     local dAhDonorTotal = dAhDonorCommon + (donorCtx.balanceDeltaAh or 0)
@@ -2206,13 +2600,16 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
         )
 
     local networkAlternatorOutputScale = math.max(
-        getEffectiveAlternatorOutputScale(consumerCtx.vehicle),
-        getEffectiveAlternatorOutputScale(donorCtx.vehicle)
+        consumerCtx.iAltAvail > 0 and getEffectiveAlternatorOutputScale(consumerCtx.vehicle) or 0,
+        donorCtx.iAltAvail > 0 and getEffectiveAlternatorOutputScale(donorCtx.vehicle) or 0
     )
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV, unservedA, servedRatio =
         getSystemVoltage(networkMotorStarted, batteryTerminalV, totalAltA, totalLoadsA, networkAlternatorOutputScale, false, networkSupportK)
 
+    local networkPowered = totalAltA > 0 or consumerCtx.soc >= ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD
+        or donorCtx.soc >= ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD
+    consumerCtx.externalSupply, donorCtx.externalSupply = networkPowered, networkPowered
     consumerCtx.rawBatteryTerminalVoltageV = batteryTerminalV
     consumerCtx.rawSystemVoltageV = rawSystemV
     donorCtx.rawBatteryTerminalVoltageV = batteryTerminalV
@@ -2242,8 +2639,8 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
 
     consumerCtx.iNetA = commonNetA
     donorCtx.iNetA = commonNetA
-    consumerCtx.localBatteryCurrentA = commonNetA * consumerShare + (consumerCtx.balanceCurrentA or 0)
-    donorCtx.localBatteryCurrentA = commonNetA * donorShare - (donorCtx.balanceCurrentA or 0)
+    consumerCtx.localBatteryCurrentA = dAhConsumerTotal * 3600 / dtS
+    donorCtx.localBatteryCurrentA = dAhDonorTotal * 3600 / dtS
     consumerCtx.externalCurrentA = consumerCtx.localBatteryCurrentA
         + consumerCtx.iLoads * (servedRatio or 1) - consumerCtx.iAltAvail
     donorCtx.externalCurrentA = -consumerCtx.externalCurrentA
@@ -2354,13 +2751,16 @@ function M.getLabReading(vehicle, id)
 end
 
 -- Shared by the real terminal interaction and the temporary test override.
-local function refreshTerminalConnectionState(vehicle, spec, disconnected)
+local function refreshTerminalConnectionState(vehicle, spec, disconnected, sourceVoltageV)
     if not vehicle:getIsMotorStarted() then
-        local voltage = disconnected and 0 or getBatteryOpenCircuitVoltage(spec.batterySoc)
+        local voltage = (disconnected or spec.batterySoc < ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD)
+            and 0 or getBatteryOpenCircuitVoltage(spec.batterySoc)
+        voltage = sourceVoltageV or voltage
         spec.rawSystemVoltageV, spec.systemVoltageV = voltage, voltage
     end
     spec.crankSourceOcvV, spec.crankSourceRintOhm = nil, nil
-    updateConsumerSupply(vehicle, spec, nil, spec.systemVoltageV > 0 and 1 or 0)
+    local powered = spec.systemVoltageV > 0
+    updateConsumerSupply(vehicle, spec, powered and 0 or spec.iLoads, powered and 1 or 0)
 end
 
 local function finishLabOverrideChange(vehicle, spec, wasDisconnected, refreshCapacity)
@@ -2397,6 +2797,7 @@ function M.setLabOverride(vehicle, id, value)
         return true
     end
 
+    M.flushVehicleStorage(vehicle)
     local wasDisconnected = M.areBatteryTerminalsDisconnected(vehicle)
     local overrides = spec.electricalLabOverrides or {}
     overrides[id] = value
@@ -2410,6 +2811,7 @@ function M.clearLabOverrides(vehicle)
     if spec == nil or not vehicle.isServer or spec.electricalLabOverrides == nil then
         return false
     end
+    M.flushVehicleStorage(vehicle)
     local wasDisconnected = M.areBatteryTerminalsDisconnected(vehicle)
     local overrides = spec.electricalLabOverrides
     spec.electricalLabOverrides = nil
@@ -2484,9 +2886,24 @@ end
 --                    ELECTRICAL PROCESSING
 -- ==========================================================
 
-function M.updateBatterySystems(self, dt, inactive)
-    self:updateBatteryChargingModel(dt, inactive)
+function M.updateBatterySystems(self, dt, inactive, parkedMonths, endTime)
+    self:updateBatteryChargingModel(dt, inactive, parkedMonths, endTime)
     self:updateBatteryConsumable(dt, inactive)
+end
+
+-- Settle the old circuit before switching ignition, loads or sources. Only
+-- electrical time advances here. Wear and all other systems keep their tick.
+function M.flushElectricalInterval(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local schedule = spec and spec.adsUpdateSchedule
+    if schedule == nil or schedule.updating or not vehicle.isServer then return end
+    local now = getMissionTimeMs()
+    local last = spec._electricalSettledUntil or schedule.lastUpdateTime
+    M.flushVehicleStorage(vehicle)
+    if last ~= nil and now > last and vehicle.updateBatteryChargingModel ~= nil then
+        vehicle:updateBatteryChargingModel(now - last, false)
+        M.markDirty(vehicle)
+    end
 end
 
 local function getExternalPowerBusVoltage(vehicle)
@@ -2549,9 +2966,7 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
             spec.rawEngineTemperature or spec.engineTemperature, 0, rintF)
         rawBatteryTerminalV = getBatteryOpenCircuitVoltage(spec.batterySoc)
         spec.batteryTerminalVoltageV = rawBatteryTerminalV
-        if getLabOverride(spec, "freezeCharge") == 1 then
-            M.rescaleBatteryChargeFromSoc(vehicle)
-        end
+        M.rescaleBatteryChargeFromSoc(vehicle)
         dbg.soc = spec.batterySoc
         dbg.chargeAh = spec.batteryChargeAh
         dbg.batteryTempC = getBatteryTemperatureC(spec)
@@ -2626,13 +3041,31 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec, inact
     updateConsumerSupply(vehicle, spec, unservedA, servedRatio)
 end
 
-function M.updateBatteryChargingModel(self, dt, inactive)
+function M.updateBatteryChargingModel(self, dt, inactive, parkedMonths, endTime)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
     end
 
+    local solveStamp = getMissionTimeMs()
+    if inactive then
+        -- A passive step may end at an earlier scheduler sample.
+        spec._electricalSettledUntil = nil
+    elseif spec.adsUpdateSchedule ~= nil or spec.externalPowerConnection ~= nil then
+        local last = spec._electricalSettledUntil
+        if last ~= nil and last <= solveStamp then
+            dt = solveStamp - last
+        elseif spec.externalPowerConnection ~= nil and solveStamp > 0 then
+            dt = math.min(dt, solveStamp)
+        end
+        -- Reserve this interval before equipment callbacks can re-enter.
+        spec._electricalSettledUntil = solveStamp
+    end
+
     local batteryInstalled = ADS_Consumables.isConsumableInstalled(self, "battery")
+    if batteryInstalled and parkedMonths ~= nil then
+        applyStorageDischarge(self, spec, parkedMonths, inactive, endTime)
+    end
     local batteryIsolated = M.areBatteryTerminalsDisconnected(self)
     if not batteryInstalled or batteryIsolated then
         updateBatteryChargingModelWithoutBattery(self, dt, spec, inactive, batteryInstalled and batteryIsolated)
@@ -2646,17 +3079,12 @@ function M.updateBatteryChargingModel(self, dt, inactive)
 
     ensureBatteryDebugData(spec)
 
-    local solveStamp = (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
-    if not inactive and spec._externalPowerSolveStamp == solveStamp then
-        return
-    end
-
     resetExternalPowerDebug(spec)
 
     local externalConnection = not inactive and spec.externalPowerConnection or nil
     if externalConnection ~= nil and ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self) then
         if self.isServer then
-            M.clearExternalPowerConnection(self)
+            M.clearExternalPowerConnection(self, nil, true)
         end
         externalConnection = nil
     end
@@ -2677,12 +3105,23 @@ function M.updateBatteryChargingModel(self, dt, inactive)
                 local isCranking = spec.isCranking ~= nil and spec.isCranking
                 local sourceVoltageV, supportCurrentA, chargeCurrentA =
                     getMobileChargerSupport(ctx, isCranking, acceptK)
-                local batteryNetA = (ctx.iAltAvail or 0) + supportCurrentA + chargeCurrentA - (ctx.iLoads or 0)
                 local initialChargeAh = ctx.chargeAh or 0
-                local realTimeDeltaAh = ((ctx.iAltAvail or 0) + supportCurrentA - (ctx.iLoads or 0)) * dtS / 3600
+                -- Once the charger reaches its output limit, only stored
+                -- charge can cover the remaining starter or accessory load.
+                local realTimeNetA = ctx.iAltAvail + supportCurrentA - ctx.iLoads
+                local unservedA = 0
+                if realTimeNetA < 0 then
+                    local availableA = initialChargeAh * 3600 / dtS
+                    if ctx.soc < ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD then availableA = 0 end
+                    unservedA = math.max(-realTimeNetA - availableA, 0)
+                    realTimeNetA = realTimeNetA + unservedA
+                end
+                local batteryNetA = realTimeNetA + chargeCurrentA
+                ctx.busUnservedA = unservedA
+                ctx.busServedRatio = ctx.iLoads > 0 and 1 - unservedA / ctx.iLoads or 1
 
                 if not ctx.freezeCharge then
-                    ctx.chargeAh = initialChargeAh + realTimeDeltaAh
+                    ctx.chargeAh = math.max(initialChargeAh + realTimeNetA * dtS / 3600, 0)
                     ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
                     integrateMobileChargerCharge(ctx, isCranking, dtS)
                     ctx.chargeAh = math.clamp(ctx.chargeAh, 0, math.max(ctx.capacityAh or 0.01, 0.01))
@@ -2701,7 +3140,7 @@ function M.updateBatteryChargingModel(self, dt, inactive)
                 )
 
                 local batterySupplyA = (ctx.iAltAvail or 0) + chargeCurrentA
-                local batteryLoadsA = math.max((ctx.iLoads or 0) - supportCurrentA, 0)
+                local batteryLoadsA = math.max(ctx.iLoads - supportCurrentA - unservedA, 0)
                 local batteryTerminalV, loadDropV, chargeRiseV, iDischargeA, iChargeA =
                     getBatteryTerminalVoltage(ctx.ocvV, batterySupplyA, batteryLoadsA, isCranking, ctx.rIntOhm)
                 local alternatorOutputScale = getEffectiveAlternatorOutputScale(self)
@@ -2720,6 +3159,7 @@ function M.updateBatteryChargingModel(self, dt, inactive)
                 if not ctx.isMotorStarted and (supportCurrentA > 0 or chargeCurrentA > 0) then
                     batteryTerminalV = math.max(batteryTerminalV, sourceVoltageV)
                     rawSystemV = math.max(rawSystemV, sourceVoltageV)
+                    ctx.externalSupply = sourceVoltageV > 0
                 end
 
                 ctx.rawBatteryTerminalVoltageV = batteryTerminalV
@@ -2757,7 +3197,6 @@ function M.updateBatteryChargingModel(self, dt, inactive)
                 dbg.externalCommonDeltaAh = dAh
                 dbg.termIsCranking = isCranking and 1 or 0
 
-                spec._externalPowerSolveStamp = solveStamp
                 return
             end
         end
@@ -2766,10 +3205,10 @@ function M.updateBatteryChargingModel(self, dt, inactive)
     local connectionVehicle = not inactive and normalizeExternalPowerConnection(spec.externalPowerConnection) or nil
     local connectionSpec = connectionVehicle ~= nil and connectionVehicle.spec_AdvancedDamageSystem or nil
 
-    if connectionVehicle ~= nil and ADS_UsedVehicles ~= nil
-        and (ADS_UsedVehicles.isVehicleForSale(self) or ADS_UsedVehicles.isVehicleForSale(connectionVehicle)) then
+    if connectionVehicle ~= nil and (isExcluded(connectionVehicle) or (ADS_UsedVehicles ~= nil
+        and (ADS_UsedVehicles.isVehicleForSale(self) or ADS_UsedVehicles.isVehicleForSale(connectionVehicle)))) then
         if self.isServer then
-            M.clearExternalPowerConnection(self, connectionVehicle)
+            M.clearExternalPowerConnection(self, connectionVehicle, true)
         end
         connectionVehicle, connectionSpec = nil, nil
     end
@@ -2782,7 +3221,7 @@ function M.updateBatteryChargingModel(self, dt, inactive)
         local selfSpeed = math.abs(tonumber(self.getLastSpeed ~= nil and self:getLastSpeed() or 0) or 0)
         local connectionSpeed = math.abs(tonumber(connectionVehicle.getLastSpeed ~= nil and connectionVehicle:getLastSpeed() or 0) or 0)
         if self.isServer and (selfSpeed > 1 or connectionSpeed > 1) then
-            self:clearExternalPowerConnection(connectionVehicle)
+            M.clearExternalPowerConnection(self, connectionVehicle, true)
             connectionVehicle = nil
             connectionSpec = nil
         end
@@ -2796,6 +3235,9 @@ function M.updateBatteryChargingModel(self, dt, inactive)
         ensureBatteryDebugData(connectionSpec)
         resetExternalPowerDebug(connectionSpec)
 
+        -- Both vehicles share this solve, including when their scheduled
+        -- updates land in the same frame. Account for the other battery first.
+        flushSingleStorage(connectionVehicle)
         local selfCtx = buildBatteryContext(self, dtS)
         local connectionCtx = buildBatteryContext(connectionVehicle, dtS)
 
@@ -2804,8 +3246,10 @@ function M.updateBatteryChargingModel(self, dt, inactive)
             consumerCtx, donorCtx = solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
 
             if consumerCtx ~= nil and donorCtx ~= nil then
+                connectionSpec._electricalSettledUntil = solveStamp
                 commitBatteryContext(consumerCtx.vehicle, consumerCtx, dt)
                 commitBatteryContext(donorCtx.vehicle, donorCtx, dt)
+                M.markDirty(connectionVehicle)
 
                 local selfIsConsumer = consumerCtx.vehicle == self
                 local selfExt = selfIsConsumer and consumerCtx.externalPowerDebug or donorCtx.externalPowerDebug
@@ -2846,8 +3290,6 @@ function M.updateBatteryChargingModel(self, dt, inactive)
                     connectionDbg.externalAltAfterA = connectionExt.altAfterA or 0
                 end
 
-                spec._externalPowerSolveStamp = solveStamp
-                connectionSpec._externalPowerSolveStamp = solveStamp
                 return
             end
         end
@@ -2861,7 +3303,11 @@ function M.updateBatteryChargingModel(self, dt, inactive)
     -- While the engine runs the battery covers a deficit only as far as its
     -- remaining charge allows (getBatterySupportK); the rest stays unserved.
     local deficitA = math.max((ctx.iLoads or 0) - (ctx.iAltAvail or 0), 0)
-    local batterySupportK = ctx.isMotorStarted and getBatterySupportK(ctx.soc) or 1
+    local batterySupportK = ctx.isMotorStarted and getBatterySupportK(ctx.soc)
+        or (ctx.soc >= ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD and 1 or 0)
+    if deficitA > 0 and not ctx.freezeCharge then
+        batterySupportK = math.min(batterySupportK, ctx.chargeAh * 3600 / (dtS * deficitA))
+    end
     local batteryCoverA = deficitA * batterySupportK
     local batteryNetA = deficitA > 0 and -batteryCoverA or ((ctx.iAltAvail or 0) - (ctx.iLoads or 0))
     batteryNetA = sanitizeNumber(batteryNetA, 0, -10000, 10000)
@@ -2975,7 +3421,8 @@ function M.isValidPowerPair(vehicleA, vehicleB)
         return false, 'FOR_SALE'
     end
 
-    if vehicleA.spec_AdvancedDamageSystem == nil or vehicleB.spec_AdvancedDamageSystem == nil then
+    if vehicleA.spec_AdvancedDamageSystem == nil or vehicleB.spec_AdvancedDamageSystem == nil
+        or isExcluded(vehicleA) or isExcluded(vehicleB) then
         return false, 'NO_ADS'
     end
     if M.areBatteryTerminalsDisconnected(vehicleA) or M.areBatteryTerminalsDisconnected(vehicleB) then
@@ -3040,6 +3487,7 @@ function M.isValidMobileChargerTarget(vehicle)
     if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
         vehicle = vehicle:getRootVehicle()
     end
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and isExcluded(vehicle) then return false end
     return not M.areBatteryTerminalsDisconnected(vehicle) and M.isValidBatteryTesterTarget(vehicle)
 end
 
@@ -3073,14 +3521,27 @@ function M.establishMobileChargerConnection(vehicle, sourceObject)
         sanitizeNumber(C.OCV_FULL_V, 12.7, 0, 30)
     )
     spec.externalPowerConnection = {kind = "mobileCharger", object = sourceObject}
+    spec._electricalSettledUntil = getMissionTimeMs()
 
     -- Starting logic reads these values before the next electrical tick.
     spec.rawBatteryTerminalVoltageV = voltageV
     spec.batteryTerminalVoltageV = voltageV
-    spec.rawSystemVoltageV = voltageV
-    spec.systemVoltageV = voltageV
+    refreshTerminalConnectionState(vehicle, spec, false, voltageV)
     M.markDirty(vehicle)
     return true
+end
+
+local function restoreLocalSupply(vehicle, spec)
+    spec.externalPowerConnection = nil
+    resetExternalPowerDebug(spec)
+    spec.debugData.battery.externalCurrentA = 0
+    if vehicle.isDeleted or vehicle.getIsMotorStarted == nil then return end
+    if not vehicle:getIsMotorStarted() then
+        local voltage = getBatteryOpenCircuitVoltage(spec.batterySoc)
+        spec.rawBatteryTerminalVoltageV, spec.batteryTerminalVoltageV = voltage, voltage
+    end
+    refreshTerminalConnectionState(vehicle, spec, M.areBatteryTerminalsDisconnected(vehicle))
+    M.markDirty(vehicle)
 end
 
 function M.clearMobileChargerConnection(vehicle, sourceObject)
@@ -3105,7 +3566,7 @@ function M.clearMobileChargerConnection(vehicle, sourceObject)
     if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
-    spec.externalPowerConnection = nil
+    restoreLocalSupply(vehicle, spec)
     return true
 end
 
@@ -3246,6 +3707,18 @@ function M.getMobileChargerReadout(vehicle)
     }
 end
 
+local function refreshJumperSupply(vehicle, spec, partner)
+    if vehicle:getIsMotorStarted() then return end
+    local voltage
+    if M.hasExternalStartPower(vehicle) then
+        voltage = partner:getIsMotorStarted() and partner.spec_AdvancedDamageSystem.systemVoltageV
+            or getBatteryOpenCircuitVoltage(partner.spec_AdvancedDamageSystem.batterySoc)
+        voltage = math.max(voltage, getBatteryOpenCircuitVoltage(spec.batterySoc))
+    end
+    refreshTerminalConnectionState(vehicle, spec, false, voltage)
+    M.markDirty(vehicle)
+end
+
 function M.establishExternalPowerConnection(self, externalConnection)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not self.isServer then
@@ -3266,8 +3739,12 @@ function M.establishExternalPowerConnection(self, externalConnection)
     end
     if isValid then
         spec.externalPowerConnection = otherVehicle
+        spec._electricalSettledUntil = getMissionTimeMs()
         if otherSpec ~= nil then
             otherSpec.externalPowerConnection = self
+            otherSpec._electricalSettledUntil = spec._electricalSettledUntil
+            refreshJumperSupply(self, spec, otherVehicle)
+            refreshJumperSupply(otherVehicle, otherSpec, self)
         end
         return true
     else
@@ -3279,7 +3756,7 @@ function M.establishExternalPowerConnection(self, externalConnection)
     end
 end
 
-function M.clearExternalPowerConnection(self, otherVehicle)
+function M.clearExternalPowerConnection(self, otherVehicle, duringSolve)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not self.isServer then
         return false
@@ -3299,11 +3776,13 @@ function M.clearExternalPowerConnection(self, otherVehicle)
         normalizedOther = currentConnection
     end
 
-    if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+    -- Automatic disconnection is already inside the electrical update.
+    -- Neither end can start another solve of this pair from here.
+    if not duringSolve and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(self)
         AdvancedDamageSystem.flushInactiveSimulation(normalizedOther)
     end
-    spec.externalPowerConnection = nil
+    restoreLocalSupply(self, spec)
 
     local otherSpec = normalizedOther ~= nil and normalizedOther.spec_AdvancedDamageSystem or nil
     if otherSpec ~= nil then
@@ -3313,12 +3792,360 @@ function M.clearExternalPowerConnection(self, otherVehicle)
         end
 
         if reverseConnection == self then
-            otherSpec.externalPowerConnection = nil
+            restoreLocalSupply(normalizedOther, otherSpec)
         end
     end
 
     return true
 end
+
+-- Disconnect while the previous circuit can still settle both endpoints.
+-- Tools also own single clamps, ropes and peer updates. A connection made
+-- directly by another mod may have no tool to release it.
+function M.disconnectVehiclePower(vehicle)
+    if not vehicle.isServer then return end
+    if adsHandTools ~= nil and adsHandTools.disconnectVehiclePower ~= nil then
+        adsHandTools.disconnectVehiclePower(vehicle)
+    end
+    local connection = vehicle.spec_AdvancedDamageSystem.externalPowerConnection
+    if isMobileChargerConnection(connection) then
+        M.clearMobileChargerConnection(vehicle, connection.object)
+    elseif connection ~= nil then
+        M.clearExternalPowerConnection(vehicle)
+    end
+end
+
+-- ==========================================================
+--                  NATIVE ELECTRICAL EQUIPMENT
+-- ==========================================================
+
+-- The server sees remote occupants through getIsControlled, not getIsEntered.
+function M.hasAutomaticBeacon(vehicle)
+    local lights = vehicle.spec_lights
+    return lights ~= nil and lights.alwaysActiveBeaconLights ~= nil and #lights.alwaysActiveBeaconLights > 0
+        and vehicle.getIsControlled ~= nil and vehicle:getIsControlled()
+        and not (vehicle.spec_AdvancedDamageSystem and vehicle.spec_AdvancedDamageSystem.signalLightsOff)
+end
+
+function M.setDaytimeLights(vehicle, active)
+    local lights = vehicle.spec_lights
+    if lights == nil or lights.staticLights == nil or lights.staticLights.dayTimeLights == nil
+        or not vehicle.isClient or ADS_Utils.isHeadlessServer() then return end
+    for _, lamp in ipairs(lights.staticLights.dayTimeLights) do lamp:setState(active) end
+end
+
+local function setSignalPower(vehicle, spec, off)
+    local lights = vehicle.spec_lights
+    spec.signalLightsOff = off
+    if lights == nil or vehicle.setLightsTypesMask == nil or vehicle.getLightsTypesMask == nil then return end
+    M.setDaytimeLights(vehicle, not off and vehicle:getIsMotorStarted())
+    if off then
+        spec.savedSignalMask = vehicle:getLightsTypesMask()
+        spec.savedBeacon = lights.beaconLightsActive
+        spec.savedTurn = lights.turnLightState
+        spec.savedBrake = lights.brakeLightsVisibility
+        spec.savedReverse = lights.reverseLightsVisibility
+        -- FS rebuilds automatic bits on every mask write. Clear their sources
+        -- first and let the native attachment callbacks propagate each change.
+        spec.cuttingLights = true
+        if spec.savedBeacon then vehicle:setBeaconLightsVisibility(false, true, true) end
+        if spec.savedTurn ~= nil and spec.savedTurn ~= Lights.TURNLIGHT_OFF then
+            vehicle:setTurnLightState(Lights.TURNLIGHT_OFF, true, true)
+        end
+        if spec.savedBrake then vehicle:setBrakeLightsVisibility(false) end
+        if spec.savedReverse then vehicle:setReverseLightsVisibility(false) end
+        if lights.interiorLightsVisibility then vehicle:setInteriorLightsVisibility(false) end
+        -- A zero mask can still have an active FS light of type -1.
+        vehicle:setLightsTypesMask(0, true, true)
+        spec.cuttingLights = nil
+    else
+        local silent = not vehicle.isServer
+        vehicle:setLightsTypesMask(spec.savedSignalMask or 0, true, silent or spec.savedSignalMask == 0)
+        if spec.savedBeacon then vehicle:setBeaconLightsVisibility(true, true, silent) end
+        if spec.savedTurn ~= nil and spec.savedTurn ~= Lights.TURNLIGHT_OFF then
+            vehicle:setTurnLightState(spec.savedTurn, true, silent)
+        end
+        if spec.savedBrake then vehicle:setBrakeLightsVisibility(true) end
+        if spec.savedReverse then vehicle:setReverseLightsVisibility(true) end
+        spec.savedSignalMask, spec.savedBeacon, spec.savedTurn = nil, nil, nil
+        spec.savedBrake, spec.savedReverse = nil, nil
+    end
+end
+
+-- ----------------------------------------------------------
+--             INSTRUMENT AND TERMINAL SUPPLIES
+-- ----------------------------------------------------------
+
+-- FS mixes pedals, keys and selectors with electronic instruments in the
+-- same groups. Add a private AND condition only to the actual readouts.
+-- It is deliberately absent from the native rotating group update list.
+local electricalGauges = {
+    speed = true, rpm = true, load = true, motorTemperature = true,
+    fillLevel = true, fillLevelPct = true, battery = true
+}
+
+local function terminalUsesPanel(spec)
+    return spec.vehicleProfile ~= nil and spec.vehicleProfile.hasCabTerminal == false
+end
+
+local function loadPoweredDashboard(self, superFunc, xml, key, dashboard, ...)
+    local loaded = superFunc(self, xml, key, dashboard, ...)
+    local spec = self.spec_AdvancedDamageSystem
+    if not loaded or spec == nil or not self.isClient or ADS_Utils.isHeadlessServer()
+        or self.adsPointEditorPreview or dashboard.groups == nil then return loaded end
+    local electrical, daily = false, false
+    for _, group in ipairs(dashboard.groups) do
+        if group.electronicsStarting or group.electronicsRunning then
+            electrical, daily = true, group.name == "DAILY_IGNITION"
+            break
+        end
+    end
+    if not electrical then return loaded end
+
+    local kind = dashboard.displayTypeIndex
+    local types = Dashboard.TYPES
+    local node = xml:getString(key .. "#node") or ""
+    -- The Daily shares one FS group between exterior running lights, the
+    -- cluster and the media screen. Each still follows its own ADS supply.
+    local runningLight = daily and (node == "runningFront" or node == "runningRear")
+    local compound = key:match("^(dashboardCompounds%.dashboardCompound%(%d+%))")
+    local screen = ADS_VehicleProfile.isCabScreenNode(node) or compound ~= nil
+        or (daily and (node == "ic25MediaClock" or node == "ic25MediaOutside"))
+    if compound ~= nil then
+        local name = string.lower(xml:getString(compound .. "#name") or "")
+        -- A digital cluster may share its compound file with a GPS terminal.
+        if name:find("dashboard", 1, true) or name:find("apillar", 1, true) then screen = false end
+    end
+    local gauge = (kind == types.SLIDER or kind == types.ROT) and dashboard.valueType ~= nil
+        and electricalGauges[dashboard.valueType.name] == true
+    if not gauge and kind ~= types.TEXT and kind ~= types.NUMBER and kind ~= types.EMITTER
+        and not (kind == types.VISIBILITY and (compound ~= nil or screen or dashboard.valueType ~= nil))
+        and not (kind == types.MULTI_STATE and compound ~= nil) then return loaded end
+
+    local field = runningLight and "runningLightGroup" or screen and "terminalGroup" or "instrumentGroup"
+    local group = spec[field]
+    if group == nil then
+        local off = spec.instrumentsOff or (screen and not terminalUsesPanel(spec) and spec.cabTerminalOff)
+        if runningLight then off = spec.signalLightsOff end
+        group = {isActive = not off, entries = {}}
+        spec[field] = group
+    end
+    table.insert(dashboard.groups, group)
+    table.insert(group.entries, dashboard)
+    return loaded
+end
+
+local function setDashboardGroup(vehicle, group, powered)
+    if group == nil or group.isActive == powered then return end
+    group.isActive = powered
+    -- Group-only and event-driven entries otherwise retain their last image.
+    vehicle:updateDashboards(group.entries, 0, true)
+end
+
+local function displayCut(voltage, limits, wasOff)
+    return voltage <= limits.failV or (wasOff == true and voltage < limits.recoverV)
+end
+
+function M.refreshTerminalGroup(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.terminalGroup ~= nil then
+        local off = spec.instrumentsOff or (not terminalUsesPanel(spec) and spec.cabTerminalOff)
+        setDashboardGroup(vehicle, spec.terminalGroup, not off)
+    end
+end
+
+function M.syncDisplayPower(vehicle, snapshot, excluded)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or spec.systemVoltageV == nil then return end
+    local C = ADS_Config.ELECTRICAL
+    local instruments, terminal = spec.instrumentsOff, spec.cabTerminalOff
+    -- The same voltage can describe two states inside the recovery band.
+    -- Late joiners start with the server's last cutoff, then follow bus updates.
+    if snapshot ~= nil then
+        instruments, terminal = snapshot == 2, snapshot ~= 0
+    end
+    local panelOff = displayCut(spec.systemVoltageV, C.INSTRUMENT_POWER, instruments)
+    local screenOff = panelOff or displayCut(spec.systemVoltageV, C.TERMINAL_POWER, terminal)
+    if excluded ~= nil then
+        setDashboardGroup(vehicle, spec.runningLightGroup, excluded or not spec.signalLightsOff)
+    end
+    if excluded ~= true and panelOff == (spec.instrumentsOff == true) and screenOff == (spec.cabTerminalOff == true) then return end
+    if excluded or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        panelOff, screenOff = false, false
+    end
+    spec.instrumentsOff, spec.cabTerminalOff = panelOff, screenOff
+    setDashboardGroup(vehicle, spec.instrumentGroup, not panelOff)
+    M.refreshTerminalGroup(vehicle)
+    -- Multiple solves may coalesce before a peer receives the voltage.
+    -- Send the latch in the existing optional performance record on edges
+    -- only, so a dip followed by partial recovery cannot be lost.
+    if vehicle.isServer and spec.adsDirtyFlag_breakdowns ~= nil and excluded == nil then
+        ADS_VehiclePerformance.raiseDirty(vehicle)
+    end
+end
+
+
+-- Use the solved bus, including a generator or a connected donor. A battery
+-- tester can still show open-circuit voltage when the vehicle bus is dead.
+function M.syncEquipmentPower(vehicle, excluded)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or spec.systemVoltageV == nil then return end
+    if excluded == nil and isExcluded(vehicle) then return end
+    M.syncDisplayPower(vehicle, nil, excluded)
+    local circuits = ADS_Config.ELECTRICAL.CONSUMERS
+    local dark = not excluded and (spec.systemVoltageV <= circuits.LIGHTS.failV or spec.lightsBrownoutShed == true)
+    -- DEAD_BATTERY may still own LIGHTS_FAILURE on the first powered
+    -- solve. Keep the switches until its lifecycle permits the restore.
+    if not excluded and not dark and spec.signalLightsOff and ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect ~= nil then
+        dark = ADS_VehiclePerformance.resolveEffect(vehicle, "LIGHTS_FAILURE") ~= nil
+    end
+    local off = not excluded and spec.systemVoltageV <= circuits.CAB.failV
+    if dark == (spec.signalLightsOff == true) and off == (spec.accessoriesOff == true) then return end
+    if dark ~= (spec.signalLightsOff == true) then
+        setSignalPower(vehicle, spec, dark)
+        setDashboardGroup(vehicle, spec.runningLightGroup, not dark)
+    end
+    if off == (spec.accessoriesOff == true) then return end
+    spec.accessoriesOff = off
+    if vehicle.isClient and not ADS_Utils.isHeadlessServer() then
+        local motor = vehicle.spec_motorized
+        if motor ~= nil and motor.samples ~= nil and motor.samples.reverseDrive ~= nil then
+            -- Motorized checks this threshold every frame. Suppress its own
+            -- restart while the alarm is unpowered without detaching the sample.
+            if off then
+                spec.savedReverseThreshold = motor.reverseDriveThreshold
+                motor.reverseDriveThreshold = math.huge
+                g_soundManager:stopSample(motor.samples.reverseDrive)
+            elseif spec.savedReverseThreshold ~= nil then
+                motor.reverseDriveThreshold, spec.savedReverseThreshold = spec.savedReverseThreshold, nil
+            end
+        end
+    end
+    if off and vehicle.spec_honk ~= nil and vehicle.spec_honk.isPlaying then
+        vehicle:playHonk(false, true)
+    end
+    if off then spec.hornStartedMs, spec.hornElapsedMs = nil, nil end
+    local wipers = vehicle.spec_wipers
+    if wipers ~= nil and wipers.hasWipers then
+        for _, wiper in pairs(wipers.wipers) do
+            local name = wiper.animName
+            if off and vehicle:getIsAnimationPlaying(name) then
+                wiper.adsPausedSpeed = vehicle:getAnimationSpeed(name)
+                vehicle:stopAnimation(name, true)
+                wiper.nextStartTime = nil
+            elseif not off and wiper.adsPausedSpeed ~= nil then
+                vehicle:playAnimation(name, wiper.adsPausedSpeed, vehicle:getAnimationTime(name), true)
+                wiper.adsPausedSpeed = nil
+            end
+        end
+    end
+end
+
+function M.onExclusionChanged(vehicle, excluded)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec._electricalSettledUntil = nil
+    spec.hornStartedMs, spec.hornElapsedMs = nil, nil
+    if excluded then
+        -- Restore the switches even if the brownout effect is still active
+        -- until the specialization reconciles its effect handlers.
+        spec.lightsBrownoutShed, spec.lightsBrownoutMaskBackup = nil, nil
+    elseif vehicle.isServer then
+        spec._electricalSettledUntil = getMissionTimeMs()
+        if vehicle.spec_honk ~= nil and vehicle.spec_honk.isPlaying then
+            spec.hornStartedMs = spec._electricalSettledUntil
+        end
+    end
+    M.syncEquipmentPower(vehicle, excluded)
+end
+
+local function switchedLight(field, saved)
+    return function(self, superFunc, value, force, noEventSend)
+        local spec = self.spec_AdvancedDamageSystem
+        if spec ~= nil and spec.signalLightsOff and not spec.cuttingLights then
+            -- Automatic brake/reverse requests can change while the bus is down.
+            if saved == "savedBrake" or saved == "savedReverse" or (saved ~= nil and noEventSend and not self.isServer) then
+                spec[saved] = value
+            end
+            return false
+        end
+        if self.isServer and saved ~= nil and not (spec ~= nil and spec.cuttingLights)
+            and self.spec_lights[field] ~= value and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(self)
+            if spec ~= nil and spec.signalLightsOff and not spec.cuttingLights then return false end
+        end
+        return superFunc(self, value, force, noEventSend)
+    end
+end
+
+local function activeForLights(self, superFunc, ...)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.signalLightsOff then return false end
+    return superFunc(self, ...)
+end
+
+local function playHonk(self, superFunc, playing, noEventSend)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec ~= nil and not isExcluded(self) then
+        if playing and spec.accessoriesOff then return end
+        if self.isServer and self.spec_honk.isPlaying ~= playing then
+            if playing then
+                if AdvancedDamageSystem.flushInactiveSimulation ~= nil then AdvancedDamageSystem.flushInactiveSimulation(self) end
+                if spec.accessoriesOff then return end
+                spec.hornStartedMs = getMissionTimeMs()
+            elseif spec.hornStartedMs ~= nil then
+                spec.hornElapsedMs = (spec.hornElapsedMs or 0) + math.max(getMissionTimeMs() - spec.hornStartedMs, 0)
+                spec.hornStartedMs = nil
+            end
+        end
+    end
+    return superFunc(self, playing, noEventSend)
+end
+
+local function activeForWipers(self, superFunc)
+    local spec = self.spec_AdvancedDamageSystem
+    return not (spec ~= nil and spec.accessoriesOff) and superFunc(self)
+end
+
+-- stopAnimation itself fires onFinishAnimation. At the end of a sweep FS
+-- immediately asks for the return stroke, even if power just disappeared.
+local function playPoweredAnimation(self, superFunc, name, speed, ...)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.systemVoltageV ~= nil and self.spec_wipers ~= nil then
+        local cab = ADS_Config.ELECTRICAL.CONSUMERS.CAB
+        if (spec.accessoriesOff or spec.systemVoltageV < cab.degradeV) and not isExcluded(self) then
+            for _, wiper in pairs(self.spec_wipers.wipers) do
+                if wiper.animName == name then
+                    if spec.accessoriesOff then return end
+                    if speed ~= nil and wiper.adsPausedSpeed == nil then
+                        speed = speed * math.clamp((spec.systemVoltageV - cab.failV) / (cab.degradeV - cab.failV),
+                            ADS_Config.ELECTRICAL.WIPER_MIN_SPEED_FACTOR, 1)
+                    end
+                    break
+                end
+            end
+        end
+    end
+    return superFunc(self, name, speed, ...)
+end
+
+function M.registerOverwrittenFunctions(vehicleType)
+    local register = SpecializationUtil.registerOverwrittenFunction
+    register(vehicleType, "loadDashboardFromXML", loadPoweredDashboard)
+    register(vehicleType, "getIsActiveForLights", activeForLights)
+    register(vehicleType, "getCanToggleLight", activeForLights)
+    register(vehicleType, "setBeaconLightsVisibility", switchedLight("beaconLightsActive", "savedBeacon"))
+    register(vehicleType, "setTurnLightState", switchedLight("turnLightState", "savedTurn"))
+    register(vehicleType, "setBrakeLightsVisibility", switchedLight("brakeLightsVisibility", "savedBrake"))
+    register(vehicleType, "setReverseLightsVisibility", switchedLight("reverseLightsVisibility", "savedReverse"))
+    register(vehicleType, "setInteriorLightsVisibility", switchedLight("interiorLightsVisibility"))
+    register(vehicleType, "playHonk", playHonk)
+    register(vehicleType, "getIsActiveForWipers", activeForWipers)
+    if vehicleType.functions ~= nil and vehicleType.functions.getIsActiveForWipers ~= nil then
+        register(vehicleType, "playAnimation", playPoweredAnimation)
+    end
+end
+
 
 -- ==========================================================
 --                         REGISTRATION

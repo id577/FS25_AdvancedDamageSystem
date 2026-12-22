@@ -139,6 +139,25 @@ local function removeCable(visual)
     end
 end
 
+-- Mount only the two visual branches. The placeable selection collider
+-- would otherwise interfere with the truck and the shutter interaction.
+function M.mountOnDaily(state, anchor, directory)
+    local root, requestId = g_i3DManager:loadSharedI3DFile(directory .. "objects/powerOutlets/wallOutletPlaceable.i3d", false, false)
+    state.requestId = requestId
+    if root == nil or root == 0 then return end
+    local group = getChildAt(root, 0)
+    local mount, loosePlug = getChildAt(group, 0), getChildAt(group, 1)
+    state.lid = getChildAt(mount, 2)
+    state.plug = getChildAt(getChildAt(mount, 3), 0)
+    state.cableAttach = getChildAt(state.plug, 0)
+    state.endPlug = getChildAt(anchor, 1)
+    state.endCableAttach = getChildAt(loosePlug, 0)
+    link(anchor, mount)
+    link(state.endPlug, loosePlug)
+    setVisibility(loosePlug, true)
+    delete(root)
+end
+
 function M.release(placeable)
     local visual = active[placeable]
     if visual ~= nil then

@@ -78,7 +78,8 @@ for _, consumable in ipairs({
     "workUnitLubrication",
     "chassisLubrication",
     "loaderLubrication",
-    "hitchLubrication"
+    "hitchLubrication",
+    "ptoLubrication"
 }) do
     assertTrue(full.byConsumable[consumable] ~= nil,
         "full service does not renew " .. consumable)

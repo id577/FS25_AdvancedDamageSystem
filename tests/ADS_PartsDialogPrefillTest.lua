@@ -15,8 +15,12 @@ local catalog = {
 ADS_PartsShop = {TIERS = {"AFTERMARKET", "OEM", "PREMIUM"},
     supportsVehicle = function(vehicle) return vehicle.spec_AdvancedDamageSystem ~= nil end,
     getMaxOrderUnits = function() return 5 end,
+    getLooseOrderLimit = function(delivery)
+        if not delivery.packaged then return delivery.kind == 1 and 20 or 6 end
+    end,
     DELIVERY = {STORE = 1, VEHICLE = 2, WORKSHOP = 3}, DELIVERY_MAX_UNITS = 6,
     ERRORS = {DELIVERY_TOO_LARGE = "deliveryTooLarge", STORE_NO_SPACE = "storeNoSpace"},
+    getOrderFees = function(delivery) return 0, delivery.packaged and 10 or 0 end,
     getDeliveryOptions = function() return {{kind = 1}} end,
     getCatalog = function() return catalog end}
 g_gui = {showDialog = function(_, name) equal(name, "ADS_PartsDialog", "opens parts menu") end}
@@ -98,9 +102,8 @@ do
         ads_parts_error_storeNoSpacePackaged = " packaged", ads_parts_error_storeNoSpace = " plain"}
     g_i18n = {getText = function(_, key) return key .. (formats[key] or "") end,
         formatMoney = function(_, value) return "$" .. tostring(value) end}
-    ADS_PartsShop.DELIVERY.PACKAGED = 4
     local function reply(units, failedUnits, refund, unpackedUnits)
-        dialog.pendingDelivery = {kind = 4}
+        dialog.pendingDelivery = {kind = 1, packaged = true}
         ADS_PartsDialog.onPurchaseResult(true, nil, units, failedUnits, refund, unpackedUnits)
         return shown
     end
@@ -116,13 +119,12 @@ do
     equal(failed:find("ads_parts_delivered_packaged_failed 6|30|$5450", 1, true) ~= nil, true,
         "failed parts name the refund")
     -- A full shop refuses a packaged pickup with its own wording.
-    dialog.pendingDelivery = {kind = 4}
+    dialog.pendingDelivery = {kind = 1, packaged = true}
     ADS_PartsDialog.onPurchaseResult(false, ADS_PartsShop.ERRORS.STORE_NO_SPACE, 0)
     equal(shown, "ads_parts_error_storeNoSpacePackaged packaged", "packaged pickup names its own no-space text")
     dialog.pendingDelivery = {kind = ADS_PartsShop.DELIVERY.STORE}
     ADS_PartsDialog.onPurchaseResult(false, ADS_PartsShop.ERRORS.STORE_NO_SPACE, 0)
     equal(shown, "ads_parts_error_storeNoSpace plain", "plain pickup keeps id577's text")
-    ADS_PartsShop.DELIVERY.PACKAGED = nil
     print("ADS_PartsDialog: packaged result message passed")
 end
 
@@ -145,7 +147,7 @@ end
         {__index = ADS_PartsDialog})
     for _, name in ipairs({"optionsSection", "orderSection", "orderSurface", "orderTitle", "orderDivider",
         "orderList", "orderSliderBox", "orderSlider", "catalogSection", "catalogSliderBox",
-        "summarySurface", "totalRow", "unitsRow", "deliveryFeeRow",
+        "summarySurface", "totalRow", "unitsRow", "deliveryFeeRow", "packagingFeeRow",
         "headerIcon", "titleText", "vehicleNameText", "dialogElement"}) do
         d[name] = element()
     end
@@ -174,6 +176,14 @@ end
     equal(d.orderSliderBox.visible, true, "order scrollbar shown above five lines")
     equal(d.orderSliderBox.h, d.orderList.h - 8, "order scrollbar stays within list bounds")
     equal(d.headerIcon.y, d.catalogSection.y + 272 + 13, "header above the catalog")
+    d.packaged = true
+    d:layoutSections()
+    equal(d.packagingFeeRow.visible, true, "packing shown with courier")
+    equal(d.summarySurface.h, 4 * 31 + 8, "four summary rows")
+    d.deliveryIndex = 1
+    d:layoutSections()
+    equal(d.deliveryFeeRow.visible, false, "packing does not charge delivery")
+    equal(d.packagingFeeRow.visible, true, "packing retained for pickup")
     print("ADS_PartsDialog: dynamic layout passed")
 end)()
 
@@ -304,5 +314,67 @@ end)()
     d.deliveryIndex = 3
     d:onClickBuy()
     equal(shownText, "Workshop 1 $100 Main Yard", "workshop confirmation names workshop")
+    d.packaged = true
+    d:onClickBuy()
+    equal(shownText, "Workshop 1 $110 Main Yard\nads_parts_packaging +$10", "packing included in total")
     print("ADS_PartsDialog: delivery-specific confirmation text passed")
+end)()
+
+-- Changing packaging clears the warning and restores purchase without
+-- losing the quantity, including when switching back to loose delivery.
+do
+    local function field()
+        return {setText = function(self, text) self.text = text end, setTextColor = function() end,
+            setDisabled = function(self, disabled) self.disabled = disabled end}
+    end
+    g_i18n.getText = function(_, key) return key .. " %d" end
+    local d = setmetatable({order = {radiator = {count = 7}}, deliveryOptions = {{kind = 2}, {kind = 1}},
+        deliveryIndex = 1, unitsText = field(), deliveryHintText = field(), totalText = field(),
+        buyButton = field(), requestPending = false, layoutSections = function() end,
+        getOrderTotal = function() return 100 end}, {__index = ADS_PartsDialog})
+    equal(d:isOverDeliveryLimit(6), false, "six loose parts allowed")
+    d:onClickPackaging(1)
+    equal(d.deliveryHintText.text, "ads_parts_delivery_limit 6", "warning names loose limit")
+    equal(d.buyButton.disabled, true, "loose courier blocked")
+    d:onClickPackaging(2)
+    equal(d.deliveryHintText.text, "", "packing removes warning")
+    equal(d.buyButton.disabled, false, "packing restores purchase")
+    d:onClickPackaging(1)
+    equal(d:getOrderUnits(), 7, "quantity preserved")
+    equal(d.buyButton.disabled, true, "limit reapplied")
+    d:onClickDelivery(2)
+    equal(d.deliveryHintText.text, "", "pickup has no six-part warning")
+end
+
+-- The original one-byte delivery field carries both choices. Only a
+-- workshop destination is followed by a placeable reference.
+;(function()
+    Class = function(class) return {__index = class} end
+    Event = {new = function(mt) return setmetatable({}, mt) end}
+    InitEventClass = function() end
+    local function write(stream, value) table.insert(stream, value) end
+    local function read(stream) return table.remove(stream, 1) end
+    streamWriteBool, streamWriteString, streamWriteUInt8, streamWriteUInt16, streamWriteFloat32 =
+        write, write, write, write, write
+    streamReadBool, streamReadString, streamReadUInt8, streamReadUInt16, streamReadFloat32 =
+        read, read, read, read, read
+    NetworkUtil = {writeNodeObject = write, readNodeObject = read}
+    dofile("scripts/events/ADS_PartsPurchaseEvent.lua")
+    local workshop = {}
+    for kind = 1, 3 do
+        for _, packed in ipairs({false, true}) do
+            local dest = {kind = kind, packaged = packed, placeable = kind == 3 and workshop or nil}
+            local request = ADS_PartsPurchaseEvent.new(vehicle, {{componentId = "radiator", count = 1}}, 110, nil, dest)
+            local stream = {}
+            request:writeStream(stream)
+            equal(stream[9], kind + (packed and 3 or 0), "delivery byte")
+            local received = ADS_PartsPurchaseEvent.emptyNew()
+            received.run = function() end
+            received:readStream(stream)
+            equal(received.deliveryKind, kind, "destination round trip")
+            equal(received.packaged, packed, "packing round trip")
+            equal(received.deliveryPlaceable, dest.placeable, "workshop round trip")
+            equal(#stream, 0, "complete stream consumed")
+        end
+    end
 end)()

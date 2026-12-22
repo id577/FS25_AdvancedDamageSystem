@@ -28,6 +28,7 @@ function getRootNode() return 0 end
 function link() end
 AttacherJoints = {JOINTTYPE_IMPLEMENT = 3, JOINTTYPE_TRAILER = 1}
 AdvancedDamageSystem = {
+    getVehicleCapability = function(_, key) return key == "requiresLubrication" end,
     getVehicleCapabilities = function(v) return v.capabilities end,
     hasStoreCategory = function(c, ...)
         for _, actual in ipairs(c ~= nil and c.storeCategories or {}) do
@@ -40,7 +41,9 @@ local hints = {}
 ADS_VehicleProfile = {
     getFluidCapacityFamily = function(v) return v.family or "tractor" end,
     getFrontCoolingPosition = function() end,
-    getCatalogValue = function() return nil end,
+    getCatalogValue = function(v, path)
+        if path == "servicePoints.ptoLubricationMarker" then return v.authoredPto end
+    end,
     getLoaderServicePosition = function() end,
     -- Hints are given in the scanned frame, like the real scan.
     getTractorServicePosition = function(v, root, service, minZ, maxZ)
@@ -51,7 +54,9 @@ ADS_VehicleProfile = {
         return x, y, z
     end
 }
-ADS_Consumables = {isConsumableApplicable = function() return true end}
+ADS_Consumables = {isConsumableApplicable = function(v, key)
+    return key ~= "ptoLubrication" or not v.disablePto
+end}
 dofile("scripts/core/ADS_ServicePoints.lua")
 local S = ADS_ServicePoints
 local config = ADS_Config.SERVICE_POINTS
@@ -69,9 +74,11 @@ local function rigidTractor(withHitch)
     if withHitch then
         local transform = node(0, 0.55, -2.0)
         v.spec_attacherJoints = {attacherJoints = {
-            {jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, jointTransform = node(0, 0.5, 2.3)}, -- front hitch
+            {jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, jointTransform = node(0, 0.5, 2.3), bottomArm = {rotationNode = node(0, 1, 1.8)}}, -- front hitch
             {jointType = AttacherJoints.JOINTTYPE_TRAILER, jointTransform = node(0, 0.4, -2.4)},
-            {jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, jointTransform = transform}}}
+            {jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, jointTransform = transform,
+                bottomArm = {rotationNode = node(0, 0.72, -1.55), armLeft = node(0.34, 0.71, -1.56),
+                    armLeftReferenceNode = node(0.45, 0.55, -2), armRightReferenceNode = node(-0.45, 0.55, -2)}}}}
     end
     return v
 end
@@ -116,8 +123,56 @@ assert(p("battery")[1] * S.getFilterOffset(v, "fuelFilter")[1] < 0, "battery opp
 assert(p("battery")[3] < 1.4 and p("battery")[3] > -1.1, "battery between the axles by default")
 assert(math.abs(p("chassisLubrication")[3] - 1.4) < 0.31 and math.abs(math.abs(p("chassisLubrication")[1]) - 0.72) < 1e-6,
     "chassis grease at the front kingpin")
-assert(math.abs(p("hitchLubrication")[3] - -2.0) < 0.31, "hitch grease at the rear implement joint, not the front hitch or drawbar")
-assert(math.abs(p("hitchLubrication")[2] - (0.9 + 0.9 * 0.30)) < 1e-6, "hitch height follows the rear axle, not the joint pose")
+local pin = p("hitchLubrication")
+assert(pin[1] == 0.34 and pin[2] == 0.71 and pin[3] == -1.56, "grease follows the rear lower link pin")
+assert(S.getLubricationPointOffset(v, "ptoLubrication") == nil, "a tractor without a PTO has no grease point")
+
+local withPto = rigidTractor(true)
+withPto.spec_powerTakeOffs = {outputPowerTakeOffs = {
+    {outputNode = node(0, 0.85, 2.4)},
+    {outputNode = 0},
+    {outputNode = node(0.35, 0.71, -1.56)},
+    {skipToInputAttacherIndex = 3}}}
+local pto, ptoReach = S.getLubricationPointOffset(withPto, "ptoLubrication")
+assert(pto == ptoReach and pto == S.getInspectionPointOffset(withPto, "ptoLubrication", true),
+    "manual inspection and the grease gun share the accessible PTO outlet")
+assert(pto[2] == 0.71 and pto[3] == -1.56 and distance(pto, pin) >= config.POINT_MIN_SEPARATION - 1e-6,
+    "the rear outlet takes priority and moves aside only enough to clear the lower link pin")
+assert(distance(pin, S.getPointInfo(withPto, "hitchLubrication").marker) < 1e-6, "the hitch stays at its own pivot")
+assert(S.getEditableOffset(withPto, "grease/ptoLubrication/marker") == pto
+    and S.getEditableOffset(withPto, "grease/ptoLubrication/check") == pto,
+    "both editor roles can resolve the real PTO point")
+
+local frontPto = rigidTractor(false)
+frontPto.spec_wheels = nil
+frontPto.spec_powerTakeOffs = {outputPowerTakeOffs = {{outputNode = node(0, 0.8, 2.4)}}}
+assert(distance(S.getLubricationPointOffset(frontPto, "ptoLubrication"), {0, 0.8, 2.4}) < 1e-6,
+    "a front-only PTO remains available even without supported wheel geometry")
+local authored = rigidTractor(true)
+authored.spec_powerTakeOffs = withPto.spec_powerTakeOffs
+authored.authoredPto = {-0.22, 0.9, -1.9}
+assert(S.getLubricationPointOffset(authored, "ptoLubrication") == authored.authoredPto,
+    "the catalog can position the PTO point explicitly")
+local passthrough = rigidTractor(true)
+passthrough.spec_powerTakeOffs = {outputPowerTakeOffs = {{skipToInputAttacherIndex = 3}}}
+assert(S.getEditableOffset(passthrough, "grease/ptoLubrication/marker") == nil,
+    "a passthrough alone has no output to service")
+local disabled = rigidTractor(true)
+disabled.spec_powerTakeOffs = withPto.spec_powerTakeOffs
+disabled.disablePto = true
+assert(S.getInspectionPointOffset(disabled, "ptoLubrication", true) == nil,
+    "the PTO point respects applicability")
+
+local raised = rigidTractor(true)
+local joint = raised.spec_attacherJoints.attacherJoints[3]
+setTranslation(joint.jointTransform, 0, 1.3, -1.9)
+joint.bottomArm.armLeftReferenceNode = nil
+local axis = S.getInspectionPointOffset(raised, "hitchLubrication", true)
+assert(axis[1] == config.TRACTOR_GEOMETRY.POINT_HITCH_SIDE_OFFSET and axis[2] == 0.72 and axis[3] == -1.55,
+    "width-adjustable links use the hinge axis regardless of hook height")
+local missing = rigidTractor(true)
+missing.spec_attacherJoints.attacherJoints[3].bottomArm = nil
+assert(S.getInspectionPointOffset(missing, "hitchLubrication")[3] > -1.9, "fallback stays inboard of the hooks")
 assert(p("loaderLubrication")[1] * p("battery")[1] < 0, "loader bracket away from the battery")
 checkApart(v, "wheeled")
 
@@ -149,8 +204,10 @@ for _, key in ipairs({"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter
         "powered custom tractor preserves " .. key .. " placement")
 end
 for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
-    assert(distance(S.getPointInfo(custom, key).marker, S.getPointInfo(v, key).marker) < 1e-6,
-        "powered custom tractor preserves manual-inspection " .. key .. " placement")
+    if key ~= "ptoLubrication" and not S.isHarvestLubricationPointKey(key) then
+        assert(distance(S.getPointInfo(custom, key).marker, S.getPointInfo(v, key).marker) < 1e-6,
+            "powered custom tractor preserves manual-inspection " .. key .. " placement")
+    end
 end
 
 -- Without a rear implement joint the hitch point sits behind the rear axle.
@@ -173,7 +230,7 @@ local function articulated(angle)
     local a = {rootNode = front, rear = rear, size = {width = 3, height = 3.6, length = 7.5, widthOffset = 0, heightOffset = 0, lengthOffset = -1},
         capabilities = {}, spec_AdvancedDamageSystem = spec(), spec_motorized = {},
         getIsADSExcluded = function() return false end,
-        getParentComponent = function(self, n) return n == self.hitchNode and rear or front end,
+        getParentComponent = function(self, n) return (n == self.hitchNode or n == self.pivot or n == self.ptoOutlet) and rear or front end,
         components = {
             {node = front, originalTranslation = {0, 0, 0}, originalRotation = {0, 0, 0}},
             {node = rear, originalTranslation = {0, 0, -1.6}, originalRotation = {0, 0, 0}}},
@@ -188,11 +245,16 @@ local function articulated(angle)
     local hx, hy, hz = localToWorld(rear, 0, 0.6, -3.2)
     setTranslation(a.hitchNode, hx, hy, hz)
     nodes[a.hitchNode].yaw = nodes[rear].yaw
-    a.spec_attacherJoints = {attacherJoints = {{jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, jointTransform = a.hitchNode}}}
+    a.pivot = node(localToWorld(rear, 0, 0.85, -2.05))
+    a.ptoOutlet = node(localToWorld(rear, 0, 0.9, -2.1))
+    a.spec_powerTakeOffs = {outputPowerTakeOffs = {
+        {outputNode = node(localToWorld(front, 0, 0.8, 2.1))}, {outputNode = a.ptoOutlet}}}
+    a.spec_attacherJoints = {attacherJoints = {{jointType = AttacherJoints.JOINTTYPE_IMPLEMENT,
+        jointTransform = a.hitchNode, bottomArm = {rotationNode = a.pivot}}}}
     return a
 end
 local straight, steered = articulated(0), articulated(0.55)
-for _, key in ipairs({"airFilter", "battery", "radiator", "airIntake", "chassisLubrication", "hitchLubrication", "loaderLubrication"}) do
+for _, key in ipairs({"airFilter", "battery", "radiator", "airIntake", "chassisLubrication", "hitchLubrication", "loaderLubrication", "ptoLubrication"}) do
     local m1, m2 = S.getPointInfo(straight, key).marker, S.getPointInfo(steered, key).marker
     assert(m1.node ~= nil and m2.node ~= nil, key .. " is component-local on an articulated tractor")
     assert((m1.node == straight.rootNode) == (m2.node == steered.rootNode), key .. " keeps its half-frame")
@@ -201,16 +263,20 @@ for _, key in ipairs({"airFilter", "battery", "radiator", "airIntake", "chassisL
     end
 end
 assert(S.getPointInfo(steered, "hitchLubrication").marker.node == steered.rear, "hitch grease on the rear half")
+local steeredPto = S.getLubricationPointOffset(steered, "ptoLubrication")
+assert(steeredPto.node == steered.rear, "PTO grease on the rear half")
 assert(S.getPointInfo(steered, "chassisLubrication").marker.node == steered.rootNode, "front axle grease on the front half")
 assert(S.getPointInfo(steered, "radiator").marker.node == steered.rootNode, "radiator on the front half")
 local hitchLocal = S.getPointInfo(steered, "hitchLubrication").marker
-assert(math.abs(hitchLocal[3] - -3.2) < 0.31, "hitch point follows the rear joint in the rear frame")
+assert(math.abs(hitchLocal[3] - -2.05) < 1e-6, "hitch point follows the rear joint in the rear frame")
 -- Steering later carries points with their half-frame.
 local before = {S.getOffsetPosition(steered, S.getPointInfo(steered, "hitchLubrication").marker)}
+local beforePto = {S.getOffsetPosition(steered, steeredPto)}
 setRotation(steered.rear, 0, nodes[steered.rootNode].yaw - 0.4, 0)
 local after = {S.getOffsetPosition(steered, S.getPointInfo(steered, "hitchLubrication").marker)}
 local rx, ry, rz = worldToLocal(steered.rear, after[1], after[2], after[3])
 assert(math.abs(rz - hitchLocal[3]) < 1e-6 and distance(before, after) > 0.1, "rear point moves with the rear half")
+assert(distance(beforePto, {S.getOffsetPosition(steered, steeredPto)}) > 0.1, "the PTO outlet moves with the rear frame")
 
 -- Tracked tractor (two crawlers): the same rules work from the crawler supports.
 local root = node(0, 0, 0)
@@ -239,16 +305,20 @@ function raycastAll(x, y, z, dx, _, _, length, callback, probe)
     end
 end
 
+local gun, reach = S.getLubricationPointOffset(wide, "hitchLubrication")
+assert(gun == S.getInspectionPointOffset(wide, "hitchLubrication", true) and gun[1] == pin[1] and gun[3] == pin[3],
+    "dual tyres cannot project the rear pin onto a side panel")
+assert(S.isDrainWithinReach(wide, reach, 0, 0, -3.0), "the pin is reachable on foot behind the tractor")
 local radiator, radiatorReach = S.getInspectionPointOffset(wideBody, "radiator", true)
 assert(radiator == S.getPointInfo(wideBody, "radiator").marker and radiator[1] == 0,
     "the radiator stays visible at the grille")
 assert(radiatorReach.exteriorSide == 1 and radiatorReach ~= radiator,
     "the radiator can still be checked from the side")
-local filler = S.getInspectionFluidOffset(wideBody, "motorOil")
+local filler, fillReach = S.getInspectionFluidOffset(wideBody, "motorOil")
 local oilCheck, oilReach = S.getInspectionFluidOffset(wideBody, "motorOil", true)
 assert(oilCheck == S.getFluidAccessOffset(wideBody, "motorOil") and oilCheck ~= filler,
     "the manual oil check keeps its original marker")
-assert(filler.exteriorSide == 1 and oilReach == filler,
+assert(filler.exteriorSide == 1 and oilReach == fillReach and filler ~= fillReach and math.abs(filler[1] - 0.8) < 1e-6,
     "pouring and side access still use the reachable filler position")
 
 print("ADS tractor inspection points: wheeled, hints, hitch, articulated steering and tracked passed")

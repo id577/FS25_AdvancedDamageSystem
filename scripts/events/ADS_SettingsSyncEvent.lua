@@ -48,7 +48,7 @@ local SETTINGS_SCHEMA = {
     { "coolingSlowdownPower", "float", { "THERMAL", "COOLING_SLOWDOWN_POWER" } },
     { "batteryUsableCapacityFactor", "float", { "ELECTRICAL", "BATTERY_USABLE_CAPACITY_FACTOR" } },
     { "alternatorMaxOutput", "float", { "ELECTRICAL", "ALT_MAX_OUTPUT" } },
-    { "idleCurrentA", "float", { "ELECTRICAL", "IDLE_CURRENT_A" } },
+    { "storageDischargeFactor", "float", { "ELECTRICAL", "STORAGE_DISCHARGE_FACTOR" } },
     { "cloggingSpeed", "float", { "CONSUMABLES", "CLOGGING_SPEED" } },
     { "lubricationDryingSpeed", "float", { "CONSUMABLES", "LUBRICATION_DRYING_SPEED" } },
     { "fieldInspectionDuration", "float", { "CONSUMABLES", "PRESHIFT_INSPECTION_POINT_MS" } },
@@ -126,6 +126,16 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
         return
     end
 
+    local oldStorageFactor = ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR
+    local storageFactor = values.storageDischargeFactor
+    if storageFactor ~= ADS_Config.normalizeStorageDischargeFactor(storageFactor) then
+        storageFactor = oldStorageFactor
+    end
+    if storageFactor ~= oldStorageFactor and g_server ~= nil and ADS_Electrical ~= nil
+        and ADS_Electrical.flushStorageDischarge ~= nil then
+        ADS_Electrical.flushStorageDischarge()
+    end
+
     for _, definition in ipairs(SETTINGS_SCHEMA) do
         local value = values[definition[1]]
         if definition[3][1] == "MAIN" then
@@ -133,6 +143,9 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
         end
         if definition[3][2] == "EXHAUST_SMOKE" and definition[2] == "float" then
             value = ADS_Config.normalizeExhaustSmokeSetting(definition[3][3], value)
+        end
+        if definition[1] == "storageDischargeFactor" then
+            value = storageFactor
         end
         if definition[2] == "float" and definition[3][2] == "OWN_WORKSHOP" then
             value = tonumber(value) or 1

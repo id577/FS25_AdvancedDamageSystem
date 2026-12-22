@@ -743,6 +743,9 @@ end
 
 function M.canCloseServiceBay(station, bay)
     if not isDaily(station) then return true end
+    local outlet = station.adsPowerOutlet
+    if bay == CHARGER_BAY and outlet ~= nil and (outlet.holder ~= nil or outlet.vehicle ~= nil
+        or outlet.pendingObjectId ~= nil or outlet.savedVehicleId ~= nil) then return false end
     for index, holder in pairs(station[SPEC].toolHolders) do
         if (toolMounts[index].bay or REAR_BAY) == bay then
             local tool = holder:getSpawnedHandTool()
@@ -1822,7 +1825,8 @@ function M.getDieselPoint(gun, vehicle)
     if x == nil then return nil end
     local aimed = reachable and getAimOffset(player, x, y, z) <= ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_AIM_RADIUS
     return {vehicle = vehicle, x = x, y = y, z = z, aimed = aimed,
-        fillType = station:getFillUnitFillType(tank), exterior = offset.exteriorSide ~= nil}
+        fillType = station:getFillUnitFillType(tank), exterior = offset.exteriorSide ~= nil,
+        onBody = offset.exteriorReach ~= nil}
 end
 
 function M.getDieselFillInfo(vehicle, player, fillType)

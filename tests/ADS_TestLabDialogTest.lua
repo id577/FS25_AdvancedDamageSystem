@@ -151,6 +151,7 @@ Event = {}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_VehicleProfile.lua")
+dofile("scripts/core/ADS_Electrical.lua")
 dofile("scripts/core/ADS_VehiclePerformance.lua")
 dofile("scripts/core/ADS_Components.lua")
 dofile("scripts/core/ADS_Maintenance.lua")
@@ -480,7 +481,6 @@ dofile("scripts/core/ADS_Consumables.lua")
 dofile("scripts/core/ADS_Factors.lua")
 dofile("scripts/core/ADS_Thermal.lua")
 dofile("scripts/core/ADS_Hydraulic.lua")
-dofile("scripts/core/ADS_Electrical.lua")
 dofile("scripts/core/ADS_TestLabTools.lua")
 ADS_Components.hasComponentSystem = function() return true end
 spec.consumables = {
@@ -568,12 +568,18 @@ assert(spec.batterySoc == 0.4 and spec.consumables.battery.tier == "PREMIUM")
 assert(spec.resolvedEffectCache == cached and (not cached or cached.ALTERNATOR_OUTPUT_MODIFIER == alt))
 spec.externalPowerConnection = {}
 dialog:onConsumableSlider(1, dialog.consumableSlider2)
+assert(change("ENGINE_FAILURE") and change("LIGHTS_FAILURE"), "a cable alone provides no power")
+spec.externalPowerConnection = {kind = "mobileCharger", object = {}}
+dialog:onConsumableSlider(1, dialog.consumableSlider2)
 assert(not change("ENGINE_FAILURE") and not change("LIGHTS_FAILURE"))
 spec.externalPowerConnection = nil
 spec.activeBreakdowns.INSUFFICIENT_AIR_SUPPLY = {breakdownProgress = 0.5}
 spec.consumables.airFilter = {clogging = 0.75, permanentClogging = 0.2, tier = "ORIGINAL"}
 spec.consumables.hitchLubrication = {level = 0.4, tier = "ORIGINAL", greaseShares = {ORIGINAL = 1}}
-AdvancedDamageSystem.getVehicleCapability = function(_, key) return key == "hitchLubricationEnabled" end
+spec.consumables.ptoLubrication = {level = 0.3, tier = "PREMIUM", greaseShares = {PREMIUM = 1}}
+AdvancedDamageSystem.getVehicleCapability = function(_, key)
+    return key == "hitchLubricationEnabled" or key == "ptoLubricationEnabled"
+end
 dialog.searchBox:setText("airFilter")
 dialog:onRefresh()
 assert(dialog.consumableHint.visible and dialog.consumableInput2.text == "20")
@@ -651,7 +657,7 @@ near(preview("coolant", {level=1, quality=1, tier="PREMIUM"}).impacts.coolingLos
 near(preview("engineDeposits", {level=0.5}).impacts.oilContaminationIncrease,
     ADS_Config.CONSUMABLES.ENGINE_DEPOSITS.MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_MAXIMUM_INCREASE * 0.5)
 near(preview("airIntakeClogging", {clogging=0.96}).reading, 0.04)
-for _, key in ipairs({"chassisLubrication", "hitchLubrication", "workUnitLubrication", "loaderLubrication",
+for _, key in ipairs({"chassisLubrication", "hitchLubrication", "ptoLubrication", "workUnitLubrication", "loaderLubrication",
     "implementJointLubrication", "implementBearingLubrication", "implementChainLubrication", "implementFasteners"}) do
     local factor = key == "implementFasteners" and "looseFastenersFactor" or "greaseWearFactor"
     local low = preview(key, {level=0, tier="PREMIUM"})
@@ -693,6 +699,10 @@ near(dialog.consumable.current.factors.greaseLoad, 0.7)
 dialog:onTierChoice(3)
 assert(change("greaseLoad").direction == 1 and change("greaseSpeed").direction == -1)
 assert(spec.consumables.hitchLubrication.greaseShares.ORIGINAL == 0.75)
+dialog.searchBox:setText("ptoLubrication")
+dialog:onSearch()
+assert(cell.rowIcon.filename == "images/icons/service/components/ptoDriveShaft.dds")
+assert(cell.rowValue.text == "Lubrication  30%")
 AdvancedDamageSystem.getVehicleCapability = function(_, key) return key == "requiresBlowOut" end
 spec.radiatorClogging = 0.96
 dialog.searchBox:setText("radiatorClogging")

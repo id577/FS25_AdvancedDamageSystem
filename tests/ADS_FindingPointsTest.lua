@@ -88,6 +88,9 @@ local tractor = {rootNode = root, capabilities = {}, spec_motorized = {}, getIsA
     spec_AdvancedDamageSystem = {consumables = {}, adsVehicleCapabilities = {requiresBlowOut = true}},
     spec_wheels = {wheels = {wheel(root, -0.9, 0.6, 1.4, 0.6), wheel(root, 0.9, 0.6, 1.4, 0.6),
         wheel(root, -1.0, 0.9, -1.1, 0.9), wheel(root, 1.0, 0.9, -1.1, 0.9)}}}
+local internal = S.getFindingOffset(tractor, "ptoDriveShaft")
+local rear = S.getPointInfo(tractor, "hitchLubrication").marker
+assert(math.abs(internal[3] - rear[3]) < 0.001, "a shaft without an external PTO retains its rear finding")
 local placed = {}
 for component, anchor in pairs(config.FINDING_ANCHORS) do
     if component ~= "DEFAULT" then

@@ -69,7 +69,11 @@ local feeder = p("workUnitLubrication").marker
 assert(math.abs(feeder[3] - (1.0 + 0.9 * H.FEEDER_PIVOT_FRONT_RADIUS_RATIO)) < 0.31
     and math.abs(feeder[2] - (0.9 + 0.9 * H.FEEDER_PIVOT_HEIGHT_RADIUS_RATIO)) < 1e-6, "feeder pivot ahead of and above the front axle")
 for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
-    assert(p(key).marker[2] <= config.POINT_MAX_HEIGHT_ABOVE_GROUND + 1e-9, key .. " within hand reach")
+    if key == "ptoLubrication" then
+        assert(p(key) == nil, "a harvester does not expose a tractor PTO point")
+    elseif not S.isHarvestLubricationPointKey(key) then
+        assert(p(key).marker[2] <= config.POINT_MAX_HEIGHT_ABOVE_GROUND + 1e-9, key .. " within hand reach")
+    end
 end
 apart(v, "combine")
 
@@ -91,7 +95,7 @@ do
     v.size.width, v.size.widthOffset = 8, 0.4
     local outlet = assert(S.getDrainOutletOffset(v, "motorOil"))
     local probes, hitsAvailable = 0, true
-    local panelX = 2.7
+    local panelX, continuousTyre, adjacentOnly = 2.7, false, false
     CollisionFlag = {VEHICLE = 1}
     getParent = function() return 0 end
     worldToLocal = localToWorld
@@ -106,46 +110,70 @@ do
         if not hitsAvailable then return end
         local side = -dx
         -- A tyre sticks out on the direct approach at leg height.
-        if math.abs(z - outlet[3]) < 0.1 and y < 0.5 then hit(v.rootNode, side * 4.1) end
+        if adjacentOnly and math.abs(z - outlet[3]) < 0.1 then return end
+        if (continuousTyre or math.abs(z - outlet[3]) < 0.1) and y < 0.5 then hit(v.rootNode, side * 4.1) end
         hit(v.rootNode, side * panelX)
     end
 
     local marker, reach = S.getDrainInteractionOffset(v, "motorOil")
     local access = config.EXTERIOR_ACCESS
-    assert(marker == reach and math.abs(marker[1] - panelX - access.MARKER_CLEARANCE) < 1e-6)
-    assert(marker[3] < outlet[3], "choose an adjacent approach around the tyre")
+    assert(marker ~= reach and math.abs(marker[1] - panelX) < 1e-6 and marker[3] == outlet[3])
+    assert(reach[3] < outlet[3], "choose an adjacent approach around the tyre")
     assert(S.getDrainOutletOffset(v, "motorOil") == outlet, "the access marker leaves the drain outlet in place")
-    assert(S.isDrainWithinReach(v, reach, panelX + 1.49, 0, marker[3]), "the point is reachable from beside the hull")
-    assert(not S.isDrainWithinReach(v, reach, panelX + 1.51, 0, marker[3]), "the outside distance is measured from the hull")
-    assert(not S.isDrainWithinReach(v, reach, panelX - 0.2, 0, marker[3]), "the interaction area stays outside")
+    assert(S.isDrainWithinReach(v, reach, panelX + 1.49, 0, reach[3]), "the point is reachable from beside the hull")
+    assert(not S.isDrainWithinReach(v, reach, panelX + 1.51, 0, reach[3]), "the outside distance is measured from the hull")
+    assert(not S.isDrainWithinReach(v, reach, panelX - 0.2, 0, reach[3]), "the interaction area stays outside")
     local afterFirstLookup = probes
     assert(S.getDrainInteractionOffset(v, "motorOil") == marker and probes == afterFirstLookup,
         "repeated lookups do not cast more rays")
 
     local rawFiller = S.getFluidAccessOffset(v, "motorOil")
-    local filler = S.getInspectionFluidOffset(v, "motorOil")
+    local filler, fillerReach = S.getInspectionFluidOffset(v, "motorOil")
     assert(filler.exteriorSide == 1
         and S.getFluidAccessOffset(v, "motorOil") == rawFiller, "liquid access is separate from the spill origin")
     local playerX = panelX + 1.49
-    getWorldTranslation = function() return playerX, 0, filler[3] end
+    getWorldTranslation = function() return playerX, 0, fillerReach[3] end
     local player = {rootNode = 2, getIsInVehicle = function() return false end}
     assert(S.isFluidAccessWithinReach(v, "motorOil", player), "pour validation uses the exterior filler")
     playerX = panelX + 1.51
     assert(not S.isFluidAccessWithinReach(v, "motorOil", player), "pour validation uses the same reach as the marker")
     assert(S.getFilterInteractionOffset(v, "oilFilter").exteriorSide == 1, "the filter is reachable from the engine side")
     local driveMarker = S.getDrainInteractionOffset(v, "transmissionHydraulicOil")
-    assert(driveMarker.exteriorSide == -1 and driveMarker[1] < -panelX, "opposite-bank points keep their side")
+    assert(driveMarker.exteriorSide == -1 and math.abs(driveMarker[1] + panelX) < 1e-6, "opposite-bank points keep their side")
     assert(S.isDrainWithinReach(v, driveMarker, -panelX - 1.49, 0, driveMarker[3]), "reach is symmetric on the left side")
     ADS_Maintenance = {getInspectionZones = function()
         return {{id = "engine", definition = {anchors = {{"motorOil", 0.5, 0}}}}}
     end}
     local zone = assert(S.getInspectionZoneOffset(v, "engine"))
-    assert(zone.exteriorSide == 1 and zone[1] > panelX, "wrench inspection zones are accessible from the same side")
+    assert(zone.exteriorSide == 1 and math.abs(zone[1] - panelX) < 1e-6, "wrench inspection zones are accessible from the same side")
 
+    continuousTyre = true
+    S.resetGeometryCache(v)
+    marker, reach = S.getDrainInteractionOffset(v, "motorOil")
+    assert(math.abs(marker[1] - panelX) < 1e-6 and reach[1] > 4.1, "a continuous tyre only affects reach")
+    assert(S.isDrainWithinReach(v, marker, 5.59, 0, reach[3]), "single-offset checks use the approach")
+    assert(not S.isDrainWithinReach(v, reach, 5.61, 0, reach[3]))
+    local fillMarker, fillReach = S.getInspectionFluidOffset(v, "motorOil")
+    assert(math.abs(fillMarker[1] - panelX) < 1e-6 and fillReach[1] > 4.1)
+    playerX, fillerReach = 5.59, fillReach
+    assert(S.isFluidAccessWithinReach(v, "motorOil", player), "pouring is validated beside the tyre")
+    local filter, filterReach = S.getFilterInteractionOffset(v, "oilFilter")
+    assert(math.abs(filter[1] - panelX) < 1e-6 and filterReach[1] > 4.1)
+    local finding, findingReach = S.getFindingOffset(v, "engine")
+    assert(finding ~= findingReach and math.abs(math.abs(finding[1]) - panelX) < 1e-6)
+    local grease, greaseReach = S.getInspectionPointOffset(v, "chassisLubrication")
+    assert(math.abs(math.abs(grease[1]) - panelX) < 1e-6 and math.abs(greaseReach[1]) > 4.1)
+    adjacentOnly = true
+    S.resetGeometryCache(v)
+    marker, reach = S.getDrainInteractionOffset(v, "motorOil")
+    assert(marker[1] == outlet[1] and marker[3] == outlet[3] and reach[3] ~= marker[3],
+        "an adjacent panel is not the surface of the part")
     hitsAvailable = false
     S.resetGeometryCache(v)
-    marker = S.getDrainInteractionOffset(v, "motorOil")
-    assert(math.abs(marker[1] - 4.4 - access.MARKER_CLEARANCE) < 1e-6, "bounds are the fallback for missing collision")
+    marker, reach = S.getDrainInteractionOffset(v, "motorOil")
+    assert(marker[1] == outlet[1] and marker[2] == outlet[2] and marker[3] == outlet[3],
+        "a missed probe preserves the inferred part")
+    assert(math.abs(reach[1] - 4.4 - access.MARKER_CLEARANCE) < 1e-6, "only reach uses the bounds")
     local authored = {2.1, 1.2, -1.4}
     ADS_VehicleProfile.getCatalogValue = function(_, path)
         if path == "servicePoints.airFilterMarker" or path == "servicePoints.motorOilFill" then return authored end
@@ -155,5 +183,128 @@ do
     assert(S.getInspectionPointOffset(v, "airFilter")[1] == authored[1]
         and S.getInspectionFluidOffset(v, "motorOil") == authored and probes == afterFirstLookup,
         "explicit catalog coordinates are used directly")
+end
+
+-- Harvester-specific grease uses independently placed body panels. Authoring remains
+-- possible when a custom model has no matching chassis collision.
+do
+    local driveKey = "harvestDriveLubrication"
+    local processKey = "harvestProcessingLubrication"
+    local unloadKey = "harvestUnloadingLubrication"
+    local points = {[driveKey] = true, [processKey] = true, [unloadKey] = true}
+    ADS_Consumables.isConsumableApplicable = function(_, key) return points[key] == true end
+    ADS_VehicleProfile.getCatalogValue = function() return nil end
+    v = combine(true)
+    v.spec_AdvancedDamageSystem.adsVehicleCapabilities = {harvestProfile = {id = "grain"}}
+    v.spec_combine = {attachedCutters = {}}
+    v.spec_pipe = {nodes = {{node = 3}}}
+    v.components = {{node = 1}, {node = 2}}
+    getParent = function(node) return ({[3] = 1, [21] = 2, [30] = 3})[node] or 0 end
+    local probes, ownSurface, header = 0, true, {rootNode = 4, size = {width = 6}}
+    raycastAll = function(x, y, z, dx, _, _, length, callback, probe)
+        probes = probes + 1
+        local side = -dx
+        local function hit(actor, shape, surfaceX)
+            local distance = (surfaceX - x) / dx
+            if distance >= 0 and distance <= length then
+                probe[callback](probe, actor, surfaceX, y, z, distance, dx, 0, 0, 0, shape)
+            end
+        end
+        hit(99, 99, side * 1.9) -- Nearby vehicles never place the point.
+        hit(1, 30, side * 1.6) -- The pipe is moving and cannot hold a grease panel.
+        if v.spec_combine.attachedCutters[header] ~= nil and z > 1.9 then hit(4, 4, side * 2.3) end
+        if ownSurface then
+            if y < 0.6 then hit(2, 21, side * 1.45) end
+            hit(2, 21, side * 1.3)
+        end
+    end
+    local drive, reach = S.getLubricationPointOffset(v, driveKey)
+    assert(drive ~= nil and drive.node == 2, "auto panel follows the supporting frame")
+    assert(S.getInspectionPointOffset(v, driveKey, true) == drive, "inspection and grease share the same marker")
+    assert(drive.onBodyPanel and math.abs(math.abs(drive[1]) - 1.29) < 1e-6,
+        "marker is just inside the chassis panel, independent of the lower overhang")
+    assert(reach ~= nil and math.abs(reach[1]) > 1.45)
+    assert(S.isLubricationPointWithinReach(v, driveKey, reach[1], 0, reach[3]))
+    assert(not S.isLubricationPointWithinReach(v, driveKey, -reach[1], 0, reach[3]))
+    local processing = assert(S.getLubricationPointOffset(v, processKey))
+    local unloading = assert(S.getLubricationPointOffset(v, unloadKey))
+    assert(drive[3] > processing[3] and processing[3] > unloading[3])
+    assert(processing ~= drive and unloading ~= processing)
+    local initialProbes = probes
+    assert(S.getLubricationPointOffset(v, driveKey) == drive and probes == initialProbes, "lookup uses cached geometry")
+
+    v.spec_combine.attachedCutters[header] = header
+    local attached = assert(S.getLubricationPointOffset(v, driveKey))
+    assert(attached ~= drive and attached[3] <= 1.9 and probes > initialProbes,
+        "a mounted cutter relocates the blocked drive marker to a body panel")
+    assert(S.getEditableHarvestGreaseOffset(v, driveKey) == drive,
+        "the player's edit keeps the same original anchor across cutter changes")
+    v.spec_combine.attachedCutters[header] = nil
+    points[unloadKey] = false
+    S.resetGeometryCache(v)
+    assert(S.getLubricationPointOffset(v, unloadKey) == nil)
+    assert(S.getEditableOffset(v, "grease/" .. unloadKey .. "/marker") == nil, "inapplicable mechanisms are not editable")
+
+    ownSurface = false
+    S.resetGeometryCache(v)
+    assert(S.getLubricationPointOffset(v, driveKey) == nil, "a box edge or moving pipe is never a runtime panel")
+    local id = "grease/" .. driveKey .. "/marker"
+    assert(S.getEditableOffset(v, id) ~= nil, "the editor still offers a starting coordinate")
+    assert(S.getEditableOffset(v, "grease/" .. driveKey .. "/check") == nil, "inspection shares the edited marker")
+    ADS_VehicleProfile.getCatalogValue = function(_, path)
+        if path == "servicePoints." .. driveKey .. "Marker" then return {-1.25, 1.4, 2.65} end
+    end
+    S.resetGeometryCache(v)
+    assert(S.getLubricationPointOffset(v, driveKey)[1] == -1.25, "model-supplied marker takes precedence over probing")
+    ADS_ServicePointOverrides = {
+        pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
+        resolve = function(_, editId, offset, defaultsOnly)
+            if editId == id and not defaultsOnly then return {-1.22, 1.35, 2.3, onBodyPanel = true} end
+            return offset
+        end
+    }
+    local edited, editedReach = S.getLubricationPointOffset(v, driveKey)
+    assert(edited[1] == -1.22 and editedReach[3] == edited[3],
+        "the player's single edit overrides the catalog and moves the separate approach")
+    assert(S.getInspectionPointOffset(v, driveKey, true)[1] == edited[1])
+
+    -- CR11 TWIN_FRONT: two 710 mm tyres with a 200 mm gap. The tyre
+    -- envelope is offset from the drive node, mirrored on the opposite side.
+    ADS_ServicePointOverrides = nil
+    ownSurface = true
+    for _, side in ipairs({1, -1}) do
+        local front = v.spec_wheels.wheels[side == 1 and 2 or 1]
+        local physics = front.physics
+        ADS_VehicleProfile.getCatalogValue = function(_, path)
+            if path == "servicePoints." .. driveKey .. "Marker" then return {side * 1.29, 1.35, 1} end
+        end
+        local function checkAccess(edge, label)
+            S.resetGeometryCache(v)
+            local panel, access = S.getLubricationPointOffset(v, driveKey)
+            assert(panel[1] == side * 1.29 and panel[3] == 1, label .. " preserves the body marker")
+            assert(math.abs(access[1] * side - edge - config.EXTERIOR_ACCESS.MARKER_CLEARANCE) < 1e-6,
+                label .. " approach follows the outer edge on side " .. side)
+            local count = probes
+            local limit = edge + config.EXTERIOR_ACCESS.USE_DISTANCE
+            assert(S.isLubricationPointWithinReach(v, driveKey, side * (limit - 0.01), 0, 1), label .. " inside")
+            assert(not S.isLubricationPointWithinReach(v, driveKey, side * (limit + 0.01), 0, 1), label .. " outside")
+            assert(probes == count, "reach checks reuse cached geometry")
+        end
+        physics.width = 0.71
+        checkAccess(1.755, "single tyre")
+        physics.wheelShapeWidth, physics.wheelShapeWidthOffset = 1.62, side * 0.455
+        checkAccess(2.665, "dual tyres")
+        physics.axleX, physics.wheelShapeWidthOffset = -1, -side * 0.455
+        checkAccess(2.665, "reversed axle")
+        physics.axleX = nil
+        physics.wheelShapeWidthOffset = -side * 0.1
+        checkAccess(2.11, "inward offset")
+        physics.wheelShapeWidth, physics.wheelShapeWidthOffset = 0.76, 0
+        v.spec_crawlers = {crawlers = {{wheels = {{wheel = front}}, trackWidth = 1.3}}}
+        checkAccess(2.05, "crawler")
+        physics.wheelShapeWidthOffset = side * 0.1
+        checkAccess(2.05, "crawler belt stays centred on the drive node")
+        v.spec_crawlers = nil
+    end
 end
 print("ADS harvester inspection points: engine bank, hints, steered axle and feeder house passed")

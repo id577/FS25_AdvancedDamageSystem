@@ -544,7 +544,7 @@ do
     local point = Skid.getDieselPoint(dieselGun, combine)
     assert(point ~= nil and point.vehicle == combine and point.exterior and point.aimed,
         "a high filler has an aimed refueling point reachable from the ground")
-    assert(math.abs(point.x - edge - geometry.MARKER_CLEARANCE) < 1e-6 and point.y == geometry.MAX_HEIGHT)
+    assert(point.x == position.combineFiller[1] and point.y == geometry.MAX_HEIGHT)
     ADS_ServicePoints.resetGeometryCache(combine)
     assert(Skid.getDieselFillInfo(combine, player, redDiesel) == 2, "outside reach validates the original fuel unit")
     position.player[1] = edge + 1.51
@@ -578,10 +578,14 @@ do
     RaycastUtil = {raycastClosest = function() return direct end}
     CollisionFlag.STATIC_OBJECT, CollisionFlag.BUILDING, CollisionFlag.TERRAIN = 2, 4, 8
     CollisionFlag.TREE, CollisionFlag.VEHICLE = 16, 32
-    raycastAll = noop
+    -- Hitting the machine itself at the embedded filler must not hide the target.
+    raycastAll = function(_, _, _, _, _, _, _, callback, probe)
+        probe[callback](probe, combine.rootNode)
+    end
     player.getLookRay = function() return player.targeter:getLastLookRay() end
     g_currentMission.getNodeObject = function(_, node) if node == combine.rootNode then return combine end end
     assert(hud.getPourTarget(dieselGun) == combine, "the selected fuel point can be used from its reachable side")
+    raycastAll = noop
     direct, screenX = nil, 0.8
     g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
     assert(hud.getSkidGunPoint(dieselGun, false).vehicle == combine,

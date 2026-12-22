@@ -3,6 +3,8 @@
 -- ==========================================================
 -- Maintenance state includes the persistent shared vehicle observations.
 -- Held cab input selects glow plugs on a stopped diesel and fan reversal while running.
+-- Parked lubrication and battery storage share the same fractional calendar.
+-- Player exclusion closes the current power interval before releasing native controls.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -324,6 +326,7 @@ function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
         hasWorkEquipment = false,
         hasThreePointHitch = false,
         hitchLubricationEnabled = false,
+        ptoLubricationEnabled = false,
         hydraulicsEnabled = true,
         workProcessEnabled = false,
         ptoSharpAngleWearEnabled = true,
@@ -362,15 +365,15 @@ function AdvancedDamageSystem.fillGeneralMechanicCapabilities(capabilities)
         capabilities.hydraulicsEnabled = false
     end
 
-    if capabilities.harvestProfile ~= nil then
+    local harvestProfile = capabilities.harvestProfile
+    if harvestProfile ~= nil then
         capabilities.requiresLubrication = true
         capabilities.workProcessEnabled = true
         capabilities.ptoSharpAngleWearEnabled = false
-        capabilities.hasHarvestProcessingSystem = true
+        capabilities.hasHarvestProcessingSystem = harvestProfile.processing ~= "unknown"
     end
 
-    capabilities.hasUnloadingAuger = capabilities.harvestProfile ~= nil
-        and capabilities.harvestProfile.unloading == "auger"
+    capabilities.hasUnloadingAuger = harvestProfile ~= nil and harvestProfile.unloading == "auger"
 
     if resolvedVehicleType == "balerDrivable"
         or resolvedVehicleType == "selfPropelledMower"
@@ -422,8 +425,9 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
 
     local baseVehicleType = capabilities.baseVehicleType
 
-    -- Harvesters: the work unit and the steered axle (kingpins).
-    if capabilities.hasHarvestProcessingSystem == true then
+    -- The work-unit flag is also the master switch for split harvester
+    -- points. Unknown harvesters retain the legacy point if no split applies.
+    if capabilities.harvestProfile ~= nil then
         AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
         AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
     end
@@ -644,6 +648,7 @@ function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
         or capabilities.frontAxleSteeringLubricationEnabled == true
         or capabilities.loaderEquipmentLubricationEnabled == true
         or capabilities.hitchLubricationEnabled == true
+        or capabilities.ptoLubricationEnabled == true
     AdvancedDamageSystem.fillExclusionCapabilities(vehicle, capabilities)
 
     spec.adsVehicleCapabilities = capabilities
@@ -808,10 +813,14 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
     end
 
     AdvancedDamageSystem.flushInactiveSimulation(self)
+    if requestedValue and self.isServer then
+        ADS_Electrical.disconnectVehiclePower(self)
+    end
     spec.adsUpdateSchedule = nil
     spec.adsUpdateInactiveOnLoad = false
     spec.isExcludedByPlayer = requestedValue
     AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
+    ADS_Electrical.onExclusionChanged(self, self:getIsADSExcluded())
 
     if self:getIsADSExcluded() then
         spec.parkedLeaks = nil
@@ -901,6 +910,7 @@ end
 
 function AdvancedDamageSystem.registerOverwrittenFunctions(vehicleType)
     ADS_Evacuation.registerOverwrittenFunctions(vehicleType)
+    ADS_Electrical.registerOverwrittenFunctions(vehicleType)
     ADS_VehiclePerformance.registerOverwrittenFunctions(vehicleType)
     ADS_VehicleState.registerOverwrittenFunctions(vehicleType)
     ADS_Components.registerOverwrittenFunctions(vehicleType)
@@ -1458,7 +1468,7 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
         if actionEventId ~= nil and actionEventId ~= "" then
             spec.glowPlugActionEventId = actionEventId
             spec.glowPlugActionAvailable = available
-            spec.glowPlugHelpVisible = available and not ADS_GlowPlugs.isActive(self)
+            spec.glowPlugHelpVisible = available and not ADS_GlowPlugs.isActive(self) and ADS_GlowPlugs.hasPreheater(self)
             spec.preheatIntakeHint = ADS_GlowPlugs.hasIntakeHeater(self)
             g_inputBinding:setActionEventText(actionEventId, g_i18n:getText(
                 spec.preheatIntakeHint and "ads_intake_heater_preheat_hint" or "ads_glow_plug_preheat_hint"))
@@ -1589,7 +1599,7 @@ function AdvancedDamageSystem.updateGlowPlugActionEvents(self, isActiveForInput)
     end
     -- Still receive key-up during the automatic cycle. A continuous hold
     -- must never launch a second cycle when the lamp goes out.
-    local visible = available and not cycling
+    local visible = available and not cycling and ADS_GlowPlugs.hasPreheater(self)
     if visible then
         local intake = ADS_GlowPlugs.hasIntakeHeater(self)
         if intake ~= spec.preheatIntakeHint then
@@ -1926,7 +1936,7 @@ local function getSimulationTime()
 end
 
 -- Fractional periods keep the same loss per month on every days-per-month setting.
-local function getLubricationCalendarTime()
+function AdvancedDamageSystem.getStorageCalendarTime()
     local environment = g_currentMission ~= nil and g_currentMission.environment or nil
     if environment == nil or environment.dayTime == nil then return nil end
     local days = math.max(tonumber(environment.daysPerPeriod) or 1, 1)
@@ -1970,6 +1980,14 @@ local function runScheduledSimulation(vehicle, schedule, elapsed, inactive, cale
         options = options or {isUnderRoof = vehicle.spec_AdvancedDamageSystem.isUnderRoof == true,
             weather = getParkedWeather(getSimulationTime())}
         options.parkedMonths = math.max(calendarTime - (schedule.lastUpdateCalendarTime or calendarTime), 0)
+        -- A battery transfer or setting change can settle just the battery
+        -- between scheduled updates. Leave the lubrication interval intact.
+        options.batteryMonths = math.max(calendarTime - (schedule.batterySettledUntil
+            or schedule.lastUpdateCalendarTime or calendarTime), 0)
+        options.batteryCalendarTime = calendarTime
+    end
+    if schedule.batterySettledUntil ~= nil and calendarTime ~= nil and calendarTime >= schedule.batterySettledUntil then
+        schedule.batterySettledUntil = nil
     end
     schedule.lastUpdateCalendarTime = calendarTime
     local ok, message = xpcall(function()
@@ -1984,10 +2002,16 @@ end
 function AdvancedDamageSystem.flushInactiveSimulation(vehicle, keepSlow)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local schedule = spec ~= nil and spec.adsUpdateSchedule or nil
-    if vehicle == nil or not vehicle.isServer or schedule == nil or not schedule.slow
+    if vehicle == nil or not vehicle.isServer or schedule == nil
         or schedule.updating or vehicle:getIsADSExcluded() then return end
+    if not schedule.slow then
+        if ADS_Electrical ~= nil and ADS_Electrical.flushElectricalInterval ~= nil then
+            ADS_Electrical.flushElectricalInterval(vehicle)
+        end
+        return
+    end
     local now = getSimulationTime()
-    local calendarTime = getLubricationCalendarTime()
+    local calendarTime = AdvancedDamageSystem.getStorageCalendarTime()
     runScheduledSimulation(vehicle, schedule, math.max(now - schedule.lastUpdateTime, 0), true, calendarTime)
     schedule.lastUpdateTime, schedule.lastSampleTime = now, now
     schedule.lastSampleCalendarTime = calendarTime
@@ -1997,7 +2021,7 @@ end
 function AdvancedDamageSystem.updateScheduledSimulation(vehicle, initialDt)
     local spec = vehicle.spec_AdvancedDamageSystem
     local now = getSimulationTime()
-    local calendarTime = getLubricationCalendarTime()
+    local calendarTime = AdvancedDamageSystem.getStorageCalendarTime()
     local inactive = ADS_VehicleState.getIsSimulationInactive(vehicle)
     local schedule = spec.adsUpdateSchedule
     if schedule == nil or now < schedule.lastSampleTime then
@@ -2109,7 +2133,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
     if not inactive then ADS_VehicleState.updateOperatingTime(self, dt) end
 
     self:updateThermalSystems(dt, inactive)
-    self:updateBatterySystems(dt, inactive)
+    self:updateBatterySystems(dt, inactive, options and options.batteryMonths, options and options.batteryCalendarTime)
     if spec.glowPlugActive then ADS_GlowPlugs.update(self) end
 
     if spec.radiatorFanReversal ~= nil then
@@ -2119,6 +2143,7 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
         ADS_Consumables.updateRadiatorFanAutoCycle(self, dt)
     end
 
+    local ptoLoadData
     if inactive then
         -- Open grease points still dry out or lose grease in wet weather.
         self:updateLubricationPoints(dt, options)
@@ -2127,12 +2152,17 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
         if self:isUnderService() then
             self:processService(dt, options)
         else
-            self:updateConsumableSystems(dt, options)
+            -- Share this step's load with the wear factors. The demand
+            -- calculation walks the implement chain and must run only once.
+            if spec.isPtoShaftActive and spec.consumables.ptoLubrication then
+                ptoLoadData = ADS_VehicleState.getPtoLoadData(self)
+            end
+            self:updateConsumableSystems(dt, options, ptoLoadData and ptoLoadData.shaftLoad)
             self:updateBreakdownSystems(dt)
         end
     end
 
-    self:updateFactors(dt, inactive)
+    self:updateFactors(dt, inactive, ptoLoadData)
     -- Establish the lease's own period before this step generates stress.
     if self.isServer then ADS_Leasing.refreshService(self) end
     local componentsUpdated = self:updateComponents(dt, options)

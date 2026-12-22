@@ -205,7 +205,7 @@ ADS_Components = {
 }
 local quickFixVehicle = {uniqueId = "quick-fix-restrictions", isServer = true,
     spec_AdvancedDamageSystem = {}, getActiveBreakdowns = function()
-        return hasFault and {testFault = {componentId = "radiator", breakdownProgress = faultProgress}} or {}
+        return hasFault and {testFault = {componentId = "radiator", breakdownProgress = faultProgress, isVisible = true}} or {}
     end}
 local quickFixHandler = ADS_Maintenance.getProcedureTypeHandler(ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT)
 local procedure = {targetId = "radiator"}
@@ -229,13 +229,15 @@ ADS_Components = originalComponents
 -- A header is its own quote and record target, including when a combine orders
 -- the work. The networked attachment id prevents the work moving to a swap.
 dofile("scripts/core/ADS_Headers.lua")
+dofile("scripts/core/ADS_Consumables.lua")
 ADS_ImplementState = {isSupportedImplementProfile = function(profile) return profile.header ~= nil end}
 local checkType = AdvancedDamageSystem.WORKSHOP.DEALER
 local orderTypes = ADS_Maintenance.PROCEDURE_TYPES
 local headerSpec = {
     serverUniqueId = "header-a",
     maintainability = 1,
-    implementCapabilities = {header = {kind = "draper"}},
+    implementCapabilities = {header = {kind = "draper", hydraulicOilLiters = 40,
+        hydraulicOilType = "utto", gearOilLiters = 8}},
     consumables = {hydraulicOil = {level = 0.6}, gearOil = {level = 0.5}}
 }
 local header = {spec_AdvancedDamageSystemImplement = headerSpec,
@@ -247,21 +249,11 @@ local host = {
     getOwnerFarmId = function() return 1 end,
     getActiveBreakdowns = function() return {} end
 }
-ADS_Consumables = {
-    FLUID_KEYS = {hydraulicOil = true, gearOil = true},
-    isConsumableApplicable = function(target, key)
-        return ADS_Maintenance.getVehicleSpec(target).consumables[key] ~= nil
-    end,
-    getConsumableState = function(target, key) return ADS_Maintenance.getVehicleSpec(target).consumables[key] end,
-    getFluidCapacity = function(target, key)
-        if target == header then return key == "gearOil" and 8 or 40 end
-        return 250
-    end,
-    getFluidMaterialKey = function(target, key)
-        return target == header and key == "hydraulicOil" and "transmissionHydraulicOil" or key
-    end
-}
+ADS_Hydraulic = {hasSeparateCircuit = function(target) return target == host end}
+ADS_VehicleProfile = {getFluidCapacity = function() return 250 end}
 local hydraulicService = {type = orderTypes.REPLACE_FLUID, targetId = "hydraulicOil"}
+assertEqual(ADS_Maintenance.quoteProcedure(host, hydraulicService, checkType).quantity, 250,
+    "unqualified oil replacement uses the carrier tank")
 local standaloneQuote = ADS_Maintenance.quoteProcedure(header, hydraulicService, checkType)
 assertEqual(standaloneQuote.allowed, true, "detached header can get a fluid replacement")
 header.getAttacherVehicle = function() return host end

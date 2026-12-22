@@ -373,10 +373,11 @@ end
 -- ==========================================================
 
 -- Workshop service icons use the consumable key except for exterior
--- readings, deposits, frame fasteners and the loader's shared grease point.
+-- readings, deposits, frame fasteners, PTO grease and the loader's shared grease point.
 local CONSUMABLE_ICONS = {
     radiatorClogging = "components/radiator.dds",
     airIntakeClogging = "consumables/airFilter.dds",
+    ptoLubrication = "components/ptoDriveShaft.dds",
     engineDeposits = "components/cylinderPistonCranktrain.dds",
     implementFasteners = "components/implementFrame.dds"
 }
@@ -392,7 +393,8 @@ local function sourceRows(vehicle, tab)
         for _, row in ipairs(rows) do
             local key = loader and row.id == "implementJointLubrication" and "loaderLubrication" or row.id
             if key ~= row.id then row.name = t("ads_ws_consumable_loader_lubrication") end
-            row.icon = "images/icons/service/" .. (CONSUMABLE_ICONS[key] or ("consumables/" .. key .. ".dds"))
+            row.icon = "images/icons/service/" .. (CONSUMABLE_ICONS[key]
+                or ADS_Consumables.getHarvestLubricationIcon(vehicle, key) or "consumables/" .. key .. ".dds")
         end
     elseif tab == "vehicle" then
         for _, row in ipairs(rows) do row.group = t("section_" .. row.section) end

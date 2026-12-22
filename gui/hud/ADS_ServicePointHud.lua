@@ -225,8 +225,15 @@ local points = {
     airIntake = {title = "ads_inspection_air_duct", inspectionPoint = true, icon = ICON_DIRECTORY .. "airFilter.dds"},
     chassisLubrication = {title = "ads_inspection_lubrication_chassis", inspectionPoint = true},
     hitchLubrication = {title = "ads_inspection_lubrication_hitch", inspectionPoint = true},
+    ptoLubrication = {title = "ads_inspection_lubrication_pto", inspectionPoint = true},
     loaderLubrication = {title = "ads_inspection_lubrication_loader", inspectionPoint = true},
     workUnitLubrication = {title = "ads_inspection_lubrication_work_unit", inspectionPoint = true},
+    harvestDriveLubrication = {title = "ads_lubrication_point_harvest_drive", inspectionPoint = true, harvestGrease = true,
+        icon = "images/icons/service/components/harvestDrive.dds"},
+    harvestProcessingLubrication = {title = "ads_lubrication_point_harvest_processing", inspectionPoint = true, harvestGrease = true,
+        icon = "images/icons/service/components/threshingSeparationUnit.dds"},
+    harvestUnloadingLubrication = {title = "ads_lubrication_point_harvest_unloading", inspectionPoint = true, harvestGrease = true,
+        icon = "images/icons/service/components/unloadingAuger.dds"},
     implementJointLubrication = {title = "ads_lubrication_point_implement_joints", inspectionPoint = true},
     implementBearingLubrication = {title = "ads_lubrication_point_implement_bearings", inspectionPoint = true},
     implementChainLubrication = {title = "ads_lubrication_point_seed_chain", inspectionPoint = true},
@@ -276,7 +283,8 @@ local fluidInspection
 -- Powered vehicles check fluids first. Implements check their grease points and exterior findings.
 local manualPointKeys = {"inspection", "motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil",
     "airFilter", "battery", "radiator", "airIntake",
-    "chassisLubrication", "hitchLubrication", "loaderLubrication", "workUnitLubrication"}
+    "chassisLubrication", "hitchLubrication", "ptoLubrication", "loaderLubrication", "workUnitLubrication",
+    "harvestDriveLubrication", "harvestProcessingLubrication", "harvestUnloadingLubrication"}
 
 -- Manual mode adds one point per visual finding (ADS_InspectionDialog.getVisualFindings)
 -- to the fixed points; the list follows breakdowns as they appear or are repaired.
@@ -991,12 +999,15 @@ function probe:hit(actor)
     return false
 end
 
-local function isOccluded(vehicle, cx, cy, cz, x, y, z, exterior, mask, tractor)
+local function isOccluded(vehicle, cx, cy, cz, x, y, z, exterior, mask, tractor, onBodyPanel)
     local dx, dy, dz = x - cx, y - cy, z - cz
     local length = math.sqrt(dx * dx + dy * dy + dz * dz)
     if length < 0.01 then return false end
     probe.vehicle, probe.tractor, probe.blocked = not exterior and vehicle or nil, tractor, false
-    raycastAll(cx, cy, cz, dx / length, dy / length, dz / length, length, "hit", probe, mask or getSolidMask(), false, true)
+    -- A panel marker is slightly inset. Stop just before the point so the
+    -- supporting panel does not hide it, while tyres and other panels still can.
+    local rayLength = onBodyPanel and math.max(0, length - 0.06) or length
+    raycastAll(cx, cy, cz, dx / length, dy / length, dz / length, rayLength, "hit", probe, mask or getSolidMask(), false, true)
     probe.vehicle, probe.tractor = nil, nil
     return probe.blocked
 end
@@ -1015,13 +1026,13 @@ function pointLook.project(camera, x, y, z)
     end
 end
 
-function pointLook.markerAim(target, camera, x, y, z, bestAim, exterior, tractor)
+function pointLook.markerAim(target, camera, x, y, z, bestAim, exterior, tractor, onBodyPanel)
     local sx, sy = pointLook.project(camera, x, y, z)
     if sx == nil then return end
     local aim = ((0.5 - sx) * g_screenAspectRatio)^2 + (0.5 - sy)^2
     if aim >= bestAim then return end
     local cx, cy, cz = getWorldTranslation(camera)
-    if not isOccluded(target, cx, cy, cz, x, y, z, exterior, nil, tractor) then return aim end
+    if not isOccluded(target, cx, cy, cz, x, y, z, exterior, nil, tractor, onBodyPanel) then return aim end
 end
 
 function pointLook.isNearby(target, px, py, pz, range)
@@ -1311,8 +1322,9 @@ local function getVisibleAnchorAim(target, player, camera, bestAim)
         if offset ~= nil then
             local owner = greaseVehicle or target
             local x, y, z = getAnchorPosition(owner, offset, key == "inspection")
-            local aim = pointLook.markerAim(owner, camera, x, y, z, bestAim, offset.exteriorSide ~= nil,
-                owner ~= target and target or nil)
+            local aim = pointLook.markerAim(owner, camera, x, y, z, bestAim,
+                offset.onBodyPanel or (offset.exteriorSide ~= nil and offset.exteriorReach == nil),
+                owner ~= target and target or nil, offset.onBodyPanel)
             if aim ~= nil then match, bestAim = aim, aim end
         end
     end
@@ -1402,6 +1414,9 @@ local function updateLook(player, held, camera, config, pourKey)
                     point.inspectedAt, point.conditionKey, point.conditionColor = nil, nil, nil
                     point.level, point.barMode, point.details, point.inspectionAttachment = nil, nil, nil, nil
                 end
+            end
+            if point.harvestGrease then
+                point.harvestIcon = offset and M.getPointIconPath(key, vehicle) or nil
             end
             point.offset, point.drainOffset, point.greaseVehicle = offset, reach, greaseVehicle
             point.partMissing = key ~= "inspection"
@@ -3141,7 +3156,7 @@ end
 function pointLook.isWithinReach(point, px, py, pz)
     local config = ADS_Config.SERVICE_POINTS
     local offset, reach = point.offset, point.drainOffset
-    if offset.exteriorSide ~= nil then
+    if offset.onBodyPanel or offset.exteriorSide ~= nil then
         return ADS_ServicePoints.isDrainWithinReach(point.greaseVehicle or vehicle, reach or offset, px, py, pz)
     end
     if pourFluidKey ~= nil then return point.distance <= config.FLUID_ACCESS.POUR_DISTANCE end
@@ -3167,8 +3182,9 @@ local function projectPoint(point, camera, px, py, pz, checkReach)
 
     if g_time >= (point.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
-        point.occluded = isOccluded(owner, cx, cy, cz, x, y, z, offset.exteriorSide ~= nil, nil,
-            owner ~= vehicle and vehicle or nil)
+        point.occluded = isOccluded(owner, cx, cy, cz, x, y, z,
+            offset.onBodyPanel or (offset.exteriorSide ~= nil and offset.exteriorReach == nil), nil,
+            owner ~= vehicle and vehicle or nil, offset.onBodyPanel)
         point.nextProbe = g_time + config.OCCLUSION_INTERVAL_MS
     end
     if point.occluded then return end
@@ -3220,7 +3236,7 @@ function M.getSkidGunPoint(handTool, aimOnly)
             function(target) return pointLook.getFillerPoint(target, handTool) ~= nil end,
             function(target, _, _, bestAim)
                 local point = pointLook.getFillerPoint(target, handTool)
-                return pointLook.markerAim(target, camera, point.x, point.y, point.z, bestAim, point.exterior)
+                return pointLook.markerAim(target, camera, point.x, point.y, point.z, bestAim, point.exterior and not point.onBody)
             end, config.VEHICLE_AIM_RADIUS)
     end
     if look.target == nil then return nil end
@@ -3234,7 +3250,7 @@ function M.getSkidGunPoint(handTool, aimOnly)
     if skidGunProbe.target ~= target or skidGunProbe.fillType ~= point.fillType
         or g_time >= (skidGunProbe.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
-        skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z, point.exterior)
+        skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z, point.exterior and not point.onBody)
         skidGunProbe.target, skidGunProbe.fillType = target, point.fillType
         skidGunProbe.nextProbe = g_time + config.OCCLUSION_INTERVAL_MS
     end
@@ -3575,6 +3591,9 @@ local function getPointLabel(point)
         if point.zone then return point.title end
         -- Inspection points use the window's own titles, never the drain or filter name variants.
         if point.inspectionPoint then
+            if point.harvestGrease then
+                return ADS_Consumables.getConsumableNameKey(vehicle, point.key, point.title)
+            end
             if point.headerPoint or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil) then
                 local owner = point.greaseVehicle or vehicle
                 local key = point.physicalKey or point.key
@@ -3595,7 +3614,7 @@ local function getPointLabel(point)
     if usingPart then return "ads_part_install_action" end
     if pourFluidKey ~= nil then return "ads_canister_pour" end
     if usingGrease then
-        if ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil then
+        if point.harvestGrease or (ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil) then
             return "ads_ws_detail_lubricate"
         end
         return "ads_hint_lubricate_" .. getGreaseName(point.key, point.greaseVehicle)
@@ -3987,6 +4006,10 @@ function M.getPointIconPath(key, target)
         return "images/icons/vehicles/tillagePlow.dds"
     end
     local point = points[key]
+    if point and point.harvestGrease then
+        local icon = ADS_Consumables.getHarvestLubricationIcon(target, key)
+        if icon then return "images/icons/service/" .. icon end
+    end
     return (point ~= nil and point.icon) or (ICON_DIRECTORY .. key .. ".dds")
 end
 
@@ -4008,6 +4031,7 @@ local function getIcon(point)
     if point == points.inspection and vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
         return getPathIcon(M.getPointIconPath("inspection", vehicle))
     end
+    if point.harvestIcon then return getPathIcon(point.harvestIcon) end
     if point.caseTile ~= nil then return getCaseIcon(point.caseTile) end
     if point.overlay == nil then
         point.overlay = Overlay.new(modDirectory .. (point.icon or (ICON_DIRECTORY .. point.key .. ".dds")), 0, 0, 0, 0)
@@ -4050,7 +4074,8 @@ local function getPointWarning(point)
     if g_i18n.hasText ~= nil and not g_i18n:hasText(point.blockKey) then return point.blockKey end
     local text = g_i18n:getText(point.blockKey)
     if point.blockKey == GREASE_POINT_FULL then
-        local key = "ads_lubrication_point_" .. getGreaseName(point.key, point.greaseVehicle)
+        local key = point.harvestGrease and point.title
+            or "ads_lubrication_point_" .. getGreaseName(point.key, point.greaseVehicle)
         return string.format(text, g_i18n:getText(ADS_Consumables.getConsumableNameKey(point.greaseVehicle, point.key, key)))
     end
     return text
@@ -4842,7 +4867,7 @@ local function drawMarker(point, pulse, pulseStartedAt)
         if point.filter then
             local filterName = g_i18n:getText(ADS_Consumables.getFieldFilterNameKey(point.key, vehicle))
             title = title .. " · " .. filterName
-        elseif usingGrease and ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil then
+        elseif usingGrease and (point.harvestGrease or (ADS_Headers ~= nil and ADS_Headers.getProfile(point.greaseVehicle) ~= nil)) then
             local name = ADS_Consumables.getConsumableNameKey(point.greaseVehicle, point.key, point.title)
             title = title .. " · " .. g_i18n:getText(name)
         elseif pourFluidKey ~= nil then
@@ -4859,6 +4884,14 @@ local function drawMarker(point, pulse, pulseStartedAt)
         end
         local warning, warningColor = getPointWarning(point), nil
         if warning == nil then warning, warningColor = M.getDrainForecast(point) end
+        if warning == nil and usingGrease and point.harvestGrease then
+            local tier = ADS_Consumables.getRecommendedGreaseType(point.key, point.greaseVehicle)
+            if tier ~= nil then
+                warning = g_i18n:getText("ads_spec_state_recommended") .. " · " ..
+                    g_i18n:getText("ads_grease_type_" .. string.lower(tier))
+                warningColor = CREAM
+            end
+        end
         local badges = usingGrease and point.key == "implementJointLubrication" and ADS_ImplementState ~= nil
             and ADS_ImplementState.isTractorFrontLoader ~= nil
             and ADS_ImplementState.isTractorFrontLoader(point.greaseVehicle)
@@ -5725,6 +5758,7 @@ function pickup.getLeadTarget(player)
     local vehicle = node ~= nil and node ~= 0 and g_currentMission:getNodeObject(node) or nil
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then return end
     local held = ADS_PowerOutlet.getHeldOutlet(player)
+    if held == vehicle then return end
     if held ~= nil then return vehicle, held, "connect" end
     local outlet = ADS_PowerOutlet.getConnectedOutlet(vehicle)
     if outlet ~= nil then return vehicle, outlet, "disconnect" end
@@ -5755,6 +5789,7 @@ function pickup.project(point, camera, recheck)
     if point.outlet ~= nil then
         local state = point.outlet.adsPowerOutlet
         if state == nil or point.outlet.isDeleted or state.node == nil or state.node == 0 then return end
+        if state.mobile and not point.outlet:adsGetIsDailyServiceBayOpen(2) then return end
         x, y, z = getWorldTranslation(state.node)
     else
         if item.rootNode == nil or item.rootNode == 0 or ADS_Canisters.isParked(item) then return end

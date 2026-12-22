@@ -132,6 +132,7 @@ connectPto(harvester, adapter)
 connectPto(adapter, header)
 harvester.attachedImplements = {{object = adapter}}
 assertNear(ADS_VehicleState.getPtoLoadData(harvester).demandPower, 60, "own and nested consumers sum power at their own RPM")
+assertNear(ADS_VehicleState.getPtoLoadData(harvester).shaftLoad, 0.68, "internal consumer excluded from shaft grease load")
 assertNear(ADS_VehicleState.getPtoLoadData(harvester).load, 0.816, "harvester demand is relative to its own engine")
 assertTrue(intensity(harvester) > 0, "an internal harvester consumer does not require an external PTO joint")
 
@@ -167,6 +168,25 @@ for _, case in ipairs({{"ptoClutch", 1.05}, {"ptoDriveShaft", 1.00}}) do
     local definition = ADS_Components.getComponentDefinition(case[1])
     assertNear(definition.wearFactors.ptoLoad, case[2], "agreed PTO coefficient for " .. case[1])
     assertTrue(definition.wearFactors.engineLoad == nil, "engine load is removed from " .. case[1])
+end
+-- The grease sample and factor frame share a single traversal of the consumers.
+do
+    local tractor = vehicle(200, consumer(100 / 1.36, 540))
+    local spec = tractor.spec_AdvancedDamageSystem
+    spec.adsVehicleCapabilities = {ptoLubricationEnabled = true, hitchLubricationEnabled = true}
+    spec.consumables = {hitchLubrication = {level = 0.5}, ptoLubrication = {level = 0.25}}
+    local sample = ADS_VehicleState.getPtoLoadData(tractor)
+    local original = ADS_VehicleState.getPtoLoadData
+    ADS_VehicleState.getPtoLoadData = function() error("demand already sampled") end
+    local values = ADS_Factors.update(tractor, 250, false, sample).values
+    assertNear(sample.shaftLoad, 0.5, "a driven external shaft reports its load")
+    assertNear(values.ptoGreaseDeficit, 0.5, "shaft deficit below half")
+    assertNear(values.hitchGreaseDeficit, 0, "linkage at the threshold")
+    spec.consumables.hitchLubrication.level, spec.consumables.ptoLubrication.level = 0, 0.8
+    values = ADS_Factors.update(tractor, 250, false, sample).values
+    assertNear(values.hitchGreaseDeficit, 1, "full deficit at zero linkage grease")
+    assertNear(values.ptoGreaseDeficit, 0, "healthy shaft independent of linkage")
+    ADS_VehicleState.getPtoLoadData = original
 end
 local generation = large.spec_AdvancedDamageSystem.factorFrame.generation
 large.isServer = false

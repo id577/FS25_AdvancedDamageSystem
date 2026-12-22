@@ -126,7 +126,7 @@ local expectedFields = {
     TRANS_PS_MAX_HEAT = "float", TRANS_PS_MIN_HEAT = "float",
     TEMPERATURE_CHANGE_SPEED = "float", MAX_DIRT_INFLUENCE = "float",
     WARMING_BOOST_POWER = "float", COOLING_SLOWDOWN_POWER = "float",
-    BATTERY_USABLE_CAPACITY_FACTOR = "float", ALT_MAX_OUTPUT = "float", IDLE_CURRENT_A = "float",
+    BATTERY_USABLE_CAPACITY_FACTOR = "float", ALT_MAX_OUTPUT = "float", STORAGE_DISCHARGE_FACTOR = "float",
     CLOGGING_SPEED = "float", LUBRICATION_DRYING_SPEED = "float",
     PRESHIFT_INSPECTION_POINT_MS = "float", PRESHIFT_INSPECTION_CACHE = "bool",
     MAIN_UPDATE_DELAY = "float", INACTIVE_UPDATE_DELAY = "float", PUDDLE_FADE_SPEED = "float",
@@ -150,6 +150,8 @@ ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE = false
 ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED = 4
 assertEqual(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1, "grease drying defaults to 100 percent")
 ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED = 2
+assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 1, "storage discharge defaults to 100 percent")
+ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR = 0
 assertTrue(ADS_Config.saveToXMLFile(), "server save succeeds")
 
 local savegameFile = files["savegame/advancedDamageSystem.xml"]
@@ -168,6 +170,8 @@ assertEqual(floatCount, 39, "float field count")
 assertEqual(boolCount, 19, "bool field count")
 assertEqual(savegameFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to savegame")
 assertEqual(sharedFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to shared settings")
+assertEqual(savegameFile.values[scalarPath("STORAGE_DISCHARGE_FACTOR")].value, 0, "writes disabled storage discharge to savegame")
+assertEqual(sharedFile.values[scalarPath("STORAGE_DISCHARGE_FACTOR")].value, 0, "writes disabled storage discharge to shared settings")
 assertEqual(savegameFile.values[scalarPath("EXHAUST_SMOKE_ENABLED")].value, false, "savegame writes disabled smoke")
 assertEqual(sharedFile.values[scalarPath("EXHAUST_SMOKE_ENABLED")].value, false, "shared defaults write disabled smoke")
 assertEqual(savegameFile.values[scalarPath("EXHAUST_SMOKE_LIFESPAN")].value, 1, "writes smoke lifespan")
@@ -199,6 +203,7 @@ assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.SIZE, 0.5, "smoke size 
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE, 2, "smoke rate survives save/load")
 assertEqual(ADS_Config.CONSUMABLES.SEED_METER_DIRT_MULTIPLIER, nil, "obsolete setting is ignored on load")
 assertEqual(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 2, "grease drying survives save/load")
+assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 0, "disabled storage discharge survives save/load")
 
 resetFiles()
 reloadConfig()
@@ -215,6 +220,7 @@ files["savegame/advancedDamageSystem.xml"] = makeFile({
     [scalarPath("RAYCAST_DISTANCE")] = { value = 0 },
     [scalarPath("JUMPER_CABLES_RAYCAST_DISTANCE")] = { value = 12 },
     [scalarPath("TEMPERATURE_CHANGE_SPEED")] = { value = 3 },
+    [scalarPath("IDLE_CURRENT_A")] = { value = 0.8 },
     ["advancedDamageSystem.tutorialMessages.WELCOME"] = { value = false }
 })
 ADS_Config.VER = 136
@@ -222,6 +228,8 @@ ADS_Config.TUTORIAL.MODE = false
 ADS_Config.TUTORIAL.MESSAGES.WELCOME = true
 ADS_Config.loadFromXMLFile()
 assertTrue(ADS_Config._loaded, "valid version marks loaded")
+assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 1, "old standby current is not used as storage discharge")
+assertEqual(ADS_Config.ELECTRICAL.IDLE_CURRENT_A, 0.3, "old standby current does not overwrite ignition-on load")
 assertEqual(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1, "old saves keep the default grease drying speed")
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.ENABLED, true, "old settings without smoke toggle keep enabled default")
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.LIFESPAN, 3.5, "old settings use smoke lifespan default")
@@ -364,5 +372,49 @@ ADS_Config.loadFromXMLFile()
 assertEqual(ADS_Config._loaded, nil, "no mission info leaves load pending")
 assertTrue(ADS_Config.saveSharedSettingsToXMLFile(), "shared save needs no savegame information")
 mission.missionInfo = missionInfo
+
+resetFiles()
+reloadConfig()
+local exposure = 0.125
+ADS_Electrical = {
+    getStorageExposure = function() return exposure end,
+    setStorageExposure = function(value) exposure = value end
+}
+assertTrue(ADS_Config.saveToXMLFile(true), "world save with battery storage exposure succeeds")
+local exposureKey = scalarPath("batteryStorageExposure")
+savegameFile = files["savegame/advancedDamageSystem.xml"]
+sharedFile = files[ADS_Config.getSharedSettingsFilePath()]
+assertEqual(savegameFile.values[exposureKey].value, 0.125, "battery storage exposure is written to the savegame")
+assertEqual(sharedFile.values[exposureKey], nil, "battery storage exposure is omitted from shared settings")
+exposure = 0.225
+ADS_Config.MAIN.UPDATE_DELAY = 500
+assertTrue(ADS_Config.saveToXMLFile(), "apply settings after unsaved time")
+savegameFile = files["savegame/advancedDamageSystem.xml"]
+assertEqual(savegameFile.values[exposureKey].value, 0.125, "Apply keeps the last world clock")
+assertEqual(savegameFile.values[scalarPath("MAIN_UPDATE_DELAY")].value, 500, "Apply still persists settings")
+assertEqual(exposure, 0.225, "Apply does not rewind the running simulation")
+exposure = 0
+savegameFile.values[scalarPath("STORAGE_DISCHARGE_FACTOR")] = {value = 1.65}
+reloadConfig()
+ADS_Config.loadFromXMLFile()
+assertEqual(exposure, 0.125, "battery storage exposure survives reload")
+assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 1.5, "off-step stored factor is normalized")
+exposure = 0.325
+assertTrue(ADS_Config.saveToXMLFile(), "Apply after reloading the saved clock")
+assertEqual(files["savegame/advancedDamageSystem.xml"].values[exposureKey].value, 0.125, "reload restores saved baseline")
+assertTrue(ADS_Config.saveToXMLFile(true), "next world save")
+savegameFile = files["savegame/advancedDamageSystem.xml"]
+assertEqual(savegameFile.values[exposureKey].value, 0.325, "world save advances baseline")
+savegameFile.values[exposureKey] = nil
+savegameFile.values[scalarPath("STORAGE_DISCHARGE_FACTOR")] = {value = 20}
+reloadConfig()
+ADS_Config.loadFromXMLFile()
+assertEqual(exposure, 0, "old savegame starts with zero battery storage exposure")
+assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 2, "out-of-range stored factor is clamped")
+files["savegame/advancedDamageSystem.xml"] = nil
+sharedFile.values[exposureKey] = {value = 5}
+reloadConfig()
+ADS_Config.loadFromXMLFile()
+assertEqual(exposure, 0, "shared defaults cannot set battery storage exposure")
 
 print("ADS_ConfigPersistenceTest: PASS")

@@ -269,6 +269,8 @@ g_currentMission = {
 local function makeElectricalRuntimeVehicle(grade, started, cranking, ueyStock)
     local vehicle = makeVehicle({categories = {runtimeCategoryByGrade[grade]}})
     local spec = vehicle.spec_AdvancedDamageSystem
+    spec.vehicleProfile = spec.vehicleProfile or {}
+    spec.vehicleProfile.electronicEngineControl, spec.vehicleProfile.hasCabTerminal = true, true
     spec.extraCurrentPeak = 10
     spec.isCranking = cranking == true
     spec.debugData = {}
@@ -298,7 +300,10 @@ for _, grade in ipairs(GRADES) do
     local spec = vehicle.spec_AdvancedDamageSystem
     local dbg = spec.debugData.battery
     local scale = expectedScale[grade]
-    assertNear(dbg.baseLoadA, 18 * scale, grade .. " running base load")
+    assertNear(dbg.baseLoadA, 13.3 * scale, grade .. " running base load")
+    assertNear(dbg.ecuA, 2 * scale, grade .. " ECU")
+    assertNear(dbg.instrumentA, 1.2 * scale, grade .. " instruments")
+    assertNear(dbg.terminalA, 1.5 * scale, grade .. " terminal")
     assertNear(dbg.lightsLoadA, 20 * scale, grade .. " level-three lights")
     assertNear(dbg.cabFanA, 12 * scale, grade .. " cab fan")
     assertNear(dbg.winterHeaterA, 20 * scale, grade .. " winter heater")
@@ -308,7 +313,7 @@ for _, grade in ipairs(GRADES) do
     local consumers = ADS_Electrical.getDebugDisplayEntry(vehicle).consumers
     local consumerSum = 0
     local expectedMaximum = {
-        ["base systems"] = 18 * scale,
+        ["base systems"] = 13.3 * scale,
         lights = (80 / 3) * scale,
         ["cab fan"] = 12 * scale,
         ["winter heater"] = 20 * scale,
@@ -346,8 +351,8 @@ for _, grade in ipairs(GRADES) do
     local stoppedVehicle = makeElectricalRuntimeVehicle(grade, false, false, false)
     function stoppedVehicle:getLightsTypesMask() return 0 end
     ADS_Electrical.updateBatteryChargingModel(stoppedVehicle, 100)
-    assertNear(stoppedVehicle.spec_AdvancedDamageSystem.iLoads, 0.3 * scale,
-        grade .. " stopped idle load")
+    assertNear(stoppedVehicle.spec_AdvancedDamageSystem.iLoads, 0,
+        grade .. " no additional real-time idle load")
 
     local ueyVehicle = makeElectricalRuntimeVehicle(grade, false, false, true)
     function ueyVehicle:getLightsTypesMask() return 0 end

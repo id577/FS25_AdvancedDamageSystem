@@ -27,7 +27,8 @@
 -- (hidden, out of physics, skipped by every parked-aware scan), so its whole
 -- state (fill, tier, condition, cost, reservation) is kept without a copy.
 -- The server keeps the slots; the vehicle saves the items' uniqueIds and
--- resolves them again after loading. While stored, an item is moved beside
+-- resolves them again after loading. Pending IDs block pallet storage until
+-- the item is parked or the slot is discarded. While stored, an item is moved beside
 -- its vehicle from time to time: that is where it lands if the vehicle is
 -- sold or removed, and where it would appear if this logic were missing.
 --
@@ -95,6 +96,8 @@ local SAVE_ITEM_KEY = ".toolBox.item(%d)"
 
 -- Server: [vehicle] = {slots = {[i] = item}, pending = {{slot, uniqueId}}, pendingMs, fallbackX, fallbackZ}
 local serverStates = {}
+-- A reset can briefly leave two containers claiming the same saved item.
+local pendingClaims = {}
 -- Server: [item] = vehicle
 local storedBy = setmetatable({}, { __mode = "k" })
 -- Server: items of deleted vehicles, put beside the old position next frame
@@ -1139,6 +1142,25 @@ local function resizeLockers(pending, savedWidth, count)
     end
 end
 
+local function setPending(state, entries)
+    if state.pending ~= nil then
+        for _, entry in ipairs(state.pending) do
+            local count = pendingClaims[entry.uniqueId] - 1
+            pendingClaims[entry.uniqueId] = count > 0 and count or nil
+        end
+    end
+    state.pending = entries
+    if entries ~= nil then
+        for _, entry in ipairs(entries) do
+            pendingClaims[entry.uniqueId] = (pendingClaims[entry.uniqueId] or 0) + 1
+        end
+    end
+end
+
+function M.isPendingItem(item)
+    return item.uniqueId ~= nil and pendingClaims[tostring(item.uniqueId)] ~= nil
+end
+
 function M.loadState(vehicle, xmlFile, key, savedWidth)
     if g_server == nil or xmlFile == nil then return end
     local pending = {}
@@ -1156,7 +1178,8 @@ function M.loadState(vehicle, xmlFile, key, savedWidth)
     if #pending > 0 then
         if savedWidth ~= nil then resizeLockers(pending, savedWidth, M.getSlotCount(vehicle)) end
         local state = getServerState(vehicle, true)
-        state.pending, state.pendingMs = pending, 0
+        setPending(state, pending)
+        state.pendingMs = 0
     end
 end
 
@@ -1169,6 +1192,7 @@ function M.onVehicleDelete(vehicle)
         clientStates[NetworkUtil.getObjectId(vehicle) or -1] = nil
     end
     if state == nil then return end
+    setPending(state, nil)
     local count = 0
     for slot in pairs(state.slots) do count = math.max(count, slot) end
     for slot, item in pairs(state.slots) do
@@ -1189,7 +1213,7 @@ local function resolvePending(dt)
     for vehicle, state in pairs(serverStates) do
         if state.pending ~= nil then
             if vehicle.isDeleted then
-                state.pending = nil
+                setPending(state, nil)
             else
                 if byUniqueId == nil then
                     byUniqueId = {}
@@ -1238,7 +1262,9 @@ local function resolvePending(dt)
                             vehicle:getFullName(), entry.uniqueId)
                     end
                 end
-                state.pending = #remaining > 0 and remaining or nil
+                if #remaining < #state.pending then
+                    setPending(state, #remaining > 0 and remaining or nil)
+                end
                 if changed then broadcastState(vehicle) end
             end
         end
@@ -1349,6 +1375,7 @@ end
 
 function M.reset()
     serverStates, clientStates, orphans = {}, {}, {}
+    pendingClaims = {}
     storedBy = setmetatable({}, { __mode = "k" })
     fallbackElapsed, clientElapsed = 0, 0
 end

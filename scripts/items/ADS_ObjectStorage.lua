@@ -6,6 +6,9 @@
 -- using the existing specialization writers and readers: parts
 -- identity/condition, battery/filter state, counts and material cost.
 -- Stock fill-based items (grease, fluids and tools) keep their native path.
+-- Stored ADS pallets without a fill level report zero to inventory mods
+-- (Time Saving Stock Check and Net Worth Tracker), including legacy saves.
+-- Saved tool box items are reserved before the first server update can park them.
 -- Snapshots contain only ADS specialization nodes, never scene positions,
 -- farm ownership or network/holder ids. Native storage still owns spawning.
 -- Grouping: equal-looking items (same XML, fill and configurations) are one
@@ -117,15 +120,27 @@ local function canStoreObject(storage, original, vehicle, ...)
         if vehicle.getIsInUse ~= nil and vehicle:getIsInUse() then return false end
         if ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil
             and ADS_Canisters.isParked(vehicle) then return false end
+        if ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.isPendingItem(vehicle) then return false end
     end
     return original(storage, vehicle, ...)
+end
+
+local function ensurePalletFillLevel(object)
+    local attributes = type(object) == "table" and object.palletAttributes
+    -- Tools such as jumper cables have no fill unit. Leave the type unset
+    -- so the storage does not treat them as a particular commodity.
+    if attributes and attributes.fillLevel == nil and isModItem(attributes) then
+        attributes.fillLevel = 0
+    end
 end
 
 local function addToStorage(object, original, storage, vehicle, ...)
     -- Capture before vanilla deletes the world item. Each abstract object
     -- owns its state even when native storage groups equal-looking pallets.
     object.adsItemState = captureState(vehicle)
-    return original(object, storage, vehicle, ...)
+    local results = pack(original(object, storage, vehicle, ...))
+    ensurePalletFillLevel(object)
+    return unpackValues(results, 1, results.n)
 end
 
 local function saveToXMLFile(object, original, storage, xmlFile, key, ...)
@@ -141,6 +156,9 @@ local function loadFromXMLFile(storage, original, xmlFile, key, ...)
     local firstNewIndex = #objects + 1
     local results = pack(original(storage, xmlFile, key, ...))
     local object = objects[firstNewIndex]
+    for i = firstNewIndex, #objects do
+        ensurePalletFillLevel(objects[i])
+    end
     local state = xmlFile:getValue(key .. SAVE_SUFFIX)
     if object ~= nil and type(state) == "string" and state ~= "" then
         object.adsItemState = state
@@ -193,6 +211,7 @@ local function readStream(original, streamId, connection, ...)
     local results = pack(original(streamId, connection, ...))
     local state = streamReadBool(streamId) and streamReadString(streamId) or nil
     local object = results[1]
+    ensurePalletFillLevel(object)
     if type(object) == "table" and state ~= nil and state ~= "" then
         object.adsItemState = state
     end

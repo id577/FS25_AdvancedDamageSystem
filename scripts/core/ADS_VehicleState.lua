@@ -16,6 +16,8 @@
 -- PTO activity, engagement and nominal load require a connected mechanical
 -- drive to this engine, or its own internal consumer. Hydraulic/electric tools
 -- may use the native PowerConsumer API without engaging the tractor's PTO.
+-- Shaft grease follows active, physically connected outputs only. The rear
+-- hitch snapshot excludes front and downstream implement joints.
 -- Native turn-on restrictions also gate PTO state: a source tank switched on
 -- for a folded sprayer is cancelled by TurnOnVehicle, not a working engagement.
 -- Work-equipment payload mass is derived live from boom attachments and held
@@ -52,6 +54,7 @@
 -- Harvest drive, crop input and unloading are separate server-side caches in
 -- the 200 ms group. Native Combine input includes vine and pickup harvesters;
 -- successful discharge events bridge frames without sampling tank deltas.
+-- During processing, nil crop load means the combine supplied no reading.
 -- These caches and their event timestamps have no save or network payload.
 -- Component wear follows mechanism engagement, independently of actual flow.
 -- Vineyard tipping uses the selected crop-hopper animations, not gravity flow.
@@ -94,6 +97,11 @@ function M.getIsSimulationInactive(vehicle)
         if object.getIsAIActive ~= nil and object:getIsAIActive() then return false end
         if object.getIsOperating ~= nil and object:getIsOperating() then return false end
         if object.getIsTurnedOn ~= nil and object:getIsTurnedOn() then return false end
+        local lights = object.spec_lights
+        if lights ~= nil and (lights.beaconLightsActive or (lights.alwaysActiveBeaconLights ~= nil
+            and ADS_Electrical.hasAutomaticBeacon(object)) or (lights.turnLightState ~= nil
+            and lights.turnLightState ~= Lights.TURNLIGHT_OFF)) then return false end
+        if object.spec_honk ~= nil and object.spec_honk.isPlaying then return false end
         if object.getLightsTypesMask ~= nil and (tonumber(object:getLightsTypesMask()) or 0) ~= 0 then
             return false
         end
@@ -261,7 +269,8 @@ function M.getThreePointImplementState(vehicleOrSpec)
     for index, implement in ipairs(spec.implements or {}) do
         local parent = implementParents ~= nil and implementParents[index] or nil
         local isOwnHitch = vehicle == nil or implementParents == nil or parent == vehicle
-        if isOwnHitch and implement.isHead ~= true and implement.jointTypeId == implementJointType then
+        if isOwnHitch and implement.isHead ~= true and implement.jointTypeId == implementJointType
+            and implement.isFrontHitch ~= true then
             if implement.isMoving == true then
                 isHitchMoving = true
             end
@@ -275,11 +284,24 @@ function M.getThreePointImplementState(vehicleOrSpec)
     return hasLowered, hasRaised, isHitchMoving
 end
 
+-- Holding a raised load still works the lift cylinders, but a stationary
+-- pin has no sliding motion. Use the same rule for grease loss and wear.
+function M.getRearHitchWorkMode(vehicle)
+    local lowered, raised, moving = M.getThreePointImplementState(vehicle)
+    if moving then return "lifting" end
+    if (lowered or raised) and vehicle.getLastSpeed
+        and math.abs(vehicle:getLastSpeed() or 0) > ADS_Config.CONSUMABLES.HITCH_LUBRICATION.MOVING_SPEED then
+        return lowered and "lowered" or "raised"
+    end
+    return "idle"
+end
+
 -- ==========================================================
 --                      PTO POWER DEMAND
 -- ==========================================================
 
 local function getNominalPtoDemandPower(vehicle)
+    local internalPower = 0
     local function sumConsumers(object)
         local totalTorque, totalPower = 0, 0
         if object.getConsumedPtoTorque ~= nil then
@@ -297,6 +319,7 @@ local function getNominalPtoDemandPower(vehicle)
                 end
                 -- Each consumer defines torque at its own nominal shaft rpm.
                 totalPower = torque * rpm * math.pi / 30
+                if object == vehicle then internalPower = totalPower end
             end
         end
         if object.getAttachedImplements ~= nil then
@@ -323,14 +346,14 @@ local function getNominalPtoDemandPower(vehicle)
     end
     -- Preserve the aggregate torque modifier applied by ADS to PTO demand.
     -- Virtual amplification is the API's second return value and is excluded.
-    return consumerPower * totalTorque / consumerTorque
+    return consumerPower * totalTorque / consumerTorque, (consumerPower - internalPower) * totalTorque / consumerTorque
 end
 
 -- Live derived data shared by wear factors and debug; no saved or networked state.
 function M.getPtoLoadData(vehicle)
     local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
     local ratedPower = AdvancedDamageSystem.sanitizeNumber(motor ~= nil and motor.peakMotorPower, 0, 0)
-    local demandPower = nil
+    local demandPower, externalPower
     local isEngineActive = vehicle ~= nil and vehicle.getIsMotorStarted ~= nil
         and vehicle:getIsMotorStarted() == true
     if vehicle ~= nil and vehicle.getMotorState ~= nil and MotorState ~= nil then
@@ -340,13 +363,14 @@ function M.getPtoLoadData(vehicle)
     if not isEngineActive then
         demandPower = 0
     elseif PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
-        local ok, requestedPower = pcall(getNominalPtoDemandPower, vehicle)
+        local ok, requestedPower, shaftPower = pcall(getNominalPtoDemandPower, vehicle)
         if ok then
-            demandPower = requestedPower
+            demandPower, externalPower = requestedPower, shaftPower
         end
     end
     return {
         demandPower = demandPower,
+        shaftLoad = externalPower and ratedPower > 0.001 and externalPower / ratedPower or 0,
         ratedPower = ratedPower,
         load = demandPower ~= nil and ratedPower > 0.001 and demandPower / ratedPower or 0
     }
@@ -564,6 +588,8 @@ function M.initializeState(vehicle)
     spec.ptoEngagementCommand = nil
     spec.maxConnectedPtoAngleDeg = 0
     spec.hasConnectedPto = false
+    spec.isPtoShaftActive = false
+    spec.ptoShaftAngleDeg = 0
     spec.hydraulicsMoveAlphaCache = {}
     spec.hydraulicToolMotionCache = {}
     spec.hydraulicJointCommandCache = {}
@@ -1785,6 +1811,7 @@ local function updateImplementChainState(vehicle)
     local implementJointDescs = {}
     local visited = {}
     local maxConnectedPtoAngleDeg = 0
+    local shaftActive, shaftAngle = false, 0
     local hasConnectedPto = false
     local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
 
@@ -1800,6 +1827,11 @@ local function updateImplementChainState(vehicle)
                     local inputNode = inputPto ~= nil and inputPto.inputNode or nil
 
                     if isActive and outputNode ~= nil and inputNode ~= nil then
+                        -- Match both ends of this connection. A running internal
+                        -- drive and a different, parked implement do not qualify.
+                        local drivesShaft = spec.externalPtoOutputs and spec.externalPtoOutputs[output]
+                            and inputPto.connectedOutput == output and output.connectedVehicle == childObj
+                        if drivesShaft then shaftActive = true end
                         local outDirX, outDirY, outDirZ = localDirectionToWorld(outputNode, 0, 0, 1)
                         local inDirX, inDirY, inDirZ = localDirectionToWorld(inputNode, 0, 0, 1)
                         local angleDeg = nil
@@ -1828,6 +1860,7 @@ local function updateImplementChainState(vehicle)
 
                         if angleDeg ~= nil then
                             maxConnectedPtoAngleDeg = math.max(maxConnectedPtoAngleDeg, angleDeg)
+                            if drivesShaft then shaftAngle = math.max(shaftAngle, angleDeg) end
                         end
                     end
                 end
@@ -1883,6 +1916,9 @@ local function updateImplementChainState(vehicle)
             name = vehicleObj.getFullName ~= nil and vehicleObj:getFullName() or tostring(vehicleObj.configFileName or vehicleObj.customEnvironment or "implement"),
             mass = vehicleObj.getTotalMass ~= nil and (vehicleObj:getTotalMass(true) or 0) or 0,
             jointTypeId = isHead and 0 or (jointDesc ~= nil and jointDesc.jointType or nil),
+            isFrontHitch = parentObj == vehicle and jointDesc ~= nil and AttacherJoints ~= nil
+                and jointDesc.jointType == AttacherJoints.JOINTTYPE_IMPLEMENT
+                and not ADS_VehicleProfile.isRearHitchJoint(vehicle, jointDesc) or nil,
             isLowered = isLowered,
             supportWheelCount = getSupportWheelCount(vehicleObj),
             isMoving = isMoving,
@@ -1954,6 +1990,8 @@ local function updateImplementChainState(vehicle)
     spec.hydraulicStrokeStates = nextStrokeStates
     spec.maxConnectedPtoAngleDeg = maxConnectedPtoAngleDeg
     spec.hasConnectedPto = hasConnectedPto
+    spec.isPtoShaftActive = shaftActive
+    spec.ptoShaftAngleDeg = shaftAngle
     spec.isPtoActive = isPtoActive
     spec.implements = implements
     -- Parallel to spec.implements: object, its parent and the parent's joint,
@@ -1972,6 +2010,12 @@ local function isRecentHarvestEvent(timestamp, now, window)
         and now >= timestamp and now - timestamp <= window
 end
 
+-- Ignore secondary tanks (e.g. additives) when sampling crop discharge.
+local function isMainHarvestOutlet(vehicle, node)
+    local index = vehicle.spec_combine and vehicle.spec_combine.fillUnitIndex
+    return index == nil or node == nil or node.fillUnitIndex == nil or node.fillUnitIndex == index
+end
+
 -- This hook only records an actual transfer. The native dischargedLiters
 -- field can retain a previous value after unloading stops; an open pipe or
 -- an enabled discharge node does not prove that material is moving.
@@ -1980,6 +2024,7 @@ function M.discharge(self, superFunc, dischargeNode, emptyLiters)
     local spec = self.spec_AdvancedDamageSystem
     local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
     if self.isServer and capabilities ~= nil and capabilities.harvestProfile ~= nil
+        and isMainHarvestOutlet(self, dischargeNode)
         and not self:getIsADSExcluded() and math.abs(tonumber(dischargedLiters) or 0) > 0 then
         local state = spec.harvestState
         if state ~= nil then
@@ -1997,6 +2042,7 @@ local function updateHarvestState(vehicle)
     state.isDriveActive, state.isProcessing, state.isUnloading = false, false, false
     state.isUnloadingActive, state.isModuleFormingActive = false, false
     state.cropLoad, state.groundWetness = 0, 0
+    state.isCompacting = false
     spec.isHarvesting = false
     if profile == nil then
         state.lastDischargeTime = nil
@@ -2016,8 +2062,8 @@ local function updateHarvestState(vehicle)
     spec.isHarvesting = state.isProcessing
     if state.isProcessing then
         -- Native load is ordinary cutter coverage/speed, not an overload signal.
-        state.cropLoad = math.clamp(tonumber(vehicle.getCombineLoadPercentage ~= nil
-            and vehicle:getCombineLoadPercentage() or 1) or 0, 0, 1)
+        local load = vehicle.getCombineLoadPercentage and vehicle:getCombineLoadPercentage()
+        state.cropLoad = load and AdvancedDamageSystem.sanitizeNumber(load, 0, 0, 1) or nil
         local weather = g_currentMission ~= nil and g_currentMission.environment ~= nil
             and g_currentMission.environment.weather or nil
         -- Vanilla exposes ground wetness, used here as a crop-moisture proxy.
@@ -2028,10 +2074,10 @@ local function updateHarvestState(vehicle)
     if profile.unloading == "module" then
         local baler = vehicle.spec_baler
         if baler ~= nil then
-            state.isModuleFormingActive = state.isDriveActive
+            state.isCompacting = baler.compactingAnimation ~= nil and vehicle.getIsAnimationPlaying ~= nil
+                and vehicle:getIsAnimationPlaying(baler.compactingAnimation)
+            state.isModuleFormingActive = state.isDriveActive or state.isCompacting
                 or (baler.buffer ~= nil and baler.buffer.unloadingStarted == true)
-                or (baler.compactingAnimation ~= nil and vehicle.getIsAnimationPlaying ~= nil
-                    and vehicle:getIsAnimationPlaying(baler.compactingAnimation))
             -- An open, stationary chamber is not an unloading operation.
             state.isUnloading = baler.isBaleUnloading == true or baler.platformDropInProgress == true
                 or (Baler ~= nil and Baler.UNLOADING_OPENING ~= nil
@@ -2060,6 +2106,7 @@ local function updateHarvestState(vehicle)
             and Dischargeable.DISCHARGE_STATE_OFF ~= nil
             and dischargeable.currentDischargeState ~= nil
             and dischargeable.currentDischargeState ~= Dischargeable.DISCHARGE_STATE_OFF
+            and isMainHarvestOutlet(vehicle, vehicle.getCurrentDischargeNode and vehicle:getCurrentDischargeNode())
     end
 end
 

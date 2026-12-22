@@ -1,4 +1,4 @@
--- Header construction, per-mechanism wear modes and service-only stress routing.
+-- Header construction, physical grease points, wear modes and service-only stress routing.
 -- Run with python tests/run_tests.py ADS_HeaderProfileTest.lua
 math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 source = dofile
@@ -14,6 +14,7 @@ dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Specialization.lua")
 dofile("scripts/core/ADS_ImplementState.lua")
+dofile("scripts/core/ADS_ServicePoints.lua")
 if ADS_Headers == nil then dofile("scripts/core/ADS_Headers.lua") end
 local C, F, S = ADS_Components, ADS_Factors, ADS_ImplementState
 
@@ -125,6 +126,26 @@ equal(unknownPickup.implementCapabilities.header.kind, "pickup", "pickup fallbac
 local _, unknownDraper = newHeader("test/thirdPartyDraper", false, {i3dMappings = {reelArm = {}, draperBelt = {}}})
 equal(unknownDraper.implementCapabilities.header.kind, "draper", "draper fallback uses construction mappings")
 local xmlRoot = ADS_VehicleProfile.HEADER_XML_KEY
+do
+    local function mappedKind(category, mappings, override, path)
+        local properties = {["vehicle.cutter#fruitTypeCategories"] = category, [xmlRoot .. "#kind"] = override}
+        local _, data = newHeader(path or "test/mappedHeader", false, {
+            i3dMappings = mappings, xmlFile = {getValue = function(_, key) return properties[key] end}
+        })
+        return data.implementCapabilities.header.kind
+    end
+    local main = {reel = {}, beltCenter = {}, beltMain = {}}
+    local sides = {reelArmRot = {}, beltCenter = {}, beltSides = {}}
+    equal(mappedKind("grainHeader", main), "draper", "HD45X and HD50F center and main belts")
+    equal(mappedKind("grainHeader", sides), "draper", "RD35F center and side belts")
+    equal(mappedKind("grainHeader", {reel = {}, beltCenter = {}}), "auger", "single belt is inconclusive")
+    equal(mappedKind("grainHeader", {reel = {}, beltMain = {}, beltSides = {}}), "auger", "missing center belt")
+    equal(mappedKind("grainHeader", {beltCenter = {}, beltSides = {}}), "auger", "missing reel")
+    equal(mappedKind(nil, main), "auger", "generic reel lacks grain category")
+    equal(mappedKind("maizeHeader", main), "corn", "corn header keeps its construction")
+    equal(mappedKind("grainHeader", main, "auger"), "auger", "explicit XML overrides belt inference")
+    equal(mappedKind("grainHeader", sides, nil, "claas/vario620/vario620"), "auger", "catalog overrides belt inference")
+end
 local xml = {
     [xmlRoot .. "#kind"] = "sorghum", [xmlRoot .. "#rows"] = 12,
     [xmlRoot .. "#gearOilLiters"] = 4, [xmlRoot .. "#hasChains"] = true,
@@ -152,6 +173,7 @@ equal(headerProfile.hydraulicCylindersUseOwnCircuit, false, "FD250 reel cylinder
 equal(headerProfile.hydraulicLinesUseOwnCircuit, true, "FD250 line fault belongs to the draper tank")
 local combine = {
     spec_motorized = {}, spec_combine = {attachedCutters = {[header] = true}},
+    adsSeparateHydraulicCircuit = true,
     spec_AdvancedDamageSystem = {harvestState = {groundWetness = 0.75}, hydraulicLubricationLevel = 1},
     getIsMotorStarted = function() return true end
 }
@@ -236,5 +258,298 @@ equal(S.isStandaloneServiceImplement(header), true, "trailer-carried header rema
 equal(spec.operatingState.headerDriveActive, false, "a non-working coupling has no drive even if a native bit stays on")
 equal(C.isComponentActive(header, "implementFrame"), true, "frame works under transport load")
 equal(C.isComponentActive(header, "implementHydraulicHoses"), false, "transport does not press rotary oil lines")
+
+-- A trailer can carry a header without becoming its native attacher. The
+-- towing vehicle already owns the vibration sample for this simulation step.
+do
+    local cutter, data = newHeader("claas/convioFlex1380/convioFlex1380")
+    local state = data.operatingState
+    local mounted = {}
+    local tractor = {spec_motorized = {}, spec_AdvancedDamageSystem = {factorFrame = {values = {vibration = 0.63}}}}
+    local trailer = {
+        spec_dynamicMountAttacher = {dynamicMountedObjects = mounted}, root = tractor, speed = 25,
+        getRootVehicle = function(self) return self.root end,
+        getLastSpeed = function(self, useAttacher) assert(useAttacher); return self.speed end
+    }
+    cutter.getDynamicMountObject = function(self) return self.carrier end
+    cutter.on, cutter.carrier = true, trailer
+    data.headerLastHarvestTime = g_currentMission.time
+    local function sample()
+        S.updateHitchContext(cutter)
+        S.updateOperatingState(cutter)
+        F.updateImplement(cutter, 250, false)
+        return F.get(cutter, "implementVibration")
+    end
+    equal(sample(), 0, "a pending mount supplies no vibration")
+    equal(state.operatingMode, "STATIC", "inside the trailer trigger is not yet transport")
+    mounted[cutter] = cutter
+    equal(sample(), 0.63, "read the towing tractor's existing vibration")
+    equal(state.speedKmh, 25, "use carrier speed even with a sleeping header")
+    equal(state.operatingMode, "TRANSPORT", "dynamic transport")
+    equal(S.isSimulationInactive(cutter), false, "a moving trailer wakes the simulation")
+    equal(data.hitchContext.isAttached, false, "transport keeps the working hitch empty")
+    equal(data.hitchContext.rootVehicle, nil, "the tractor is not a hydraulic or AI carrier")
+    equal(ADS_Headers.getCombine(cutter), nil, "carried cutter has no working combine")
+    equal(C.isComponentActive(cutter, "implementFrame"), true, "travel loads the frame")
+    for _, key in ipairs({"headerDrive", "headerKnife", "implementHydraulicHoses", "implementHydraulicCylinders"}) do
+        equal(C.isComponentActive(cutter, key), false, "no working load on " .. key)
+    end
+    equal(F.get(cutter, "implementHardSurfaceDrag"), 0, "road transport does not drag the cutter")
+    equal(F.get(cutter, "implementWorkOverspeed"), 0, "road speed is not cutting overspeed")
+    tractor.spec_AdvancedDamageSystem.factorFrame.values.vibration = 0.21
+    equal(sample(), 0.21, "use the latest chassis sample")
+    trailer.speed = 0
+    equal(sample(), 0, "a stationary trailer transmits no vibration")
+    equal(S.isSimulationInactive(cutter), true, "mounted and parked")
+    equal(C.isComponentActive(cutter, "implementFrame"), false, "no transport wear while parked")
+    trailer.speed, trailer.root = 25, {spec_motorized = {}}
+    equal(sample(), 0, "a tractor without ADS contributes no invented vibration")
+    equal(state.headerTransportActive, true, "transport still applies at zero vibration")
+    trailer.root = combine
+    combine.spec_AdvancedDamageSystem.factorFrame = {values = {vibration = 0.82}}
+    equal(sample(), 0.82, "a different tractor tows the same trailer")
+    equal(ADS_Headers.getCombine(cutter), nil, "being towed by a combine is not harvesting")
+    trailer.isDeleted = true
+    equal(sample(), 0, "discard deleted trailer")
+    trailer.isDeleted = nil
+    equal(sample(), 0.82, "mounted again")
+    cutter.carrier = nil
+    equal(sample(), 0, "unmount invalidates a stale trailer entry")
+    equal(state.operatingMode, "STATIC", "detached header returns to rest")
+    cutter.carrier, cutter.attacher, cutter.speed = trailer, combine, 8
+    combine.spec_combine.attachedCutters[cutter] = true
+    data.headerLastHarvestTime, data.headerLastHarvestLoad = g_currentMission.time, 0.75
+    equal(sample(), 0, "working hitch takes precedence over a stale mount")
+    equal(state.headerDriveActive, true, "drive resumes on the combine")
+    equal(state.headerHarvestLoad, 0.75, "native harvesting resumes")
+    combine.spec_combine.attachedCutters[cutter] = nil
+    combine.spec_AdvancedDamageSystem.factorFrame = nil
+end
+
+-- Resolve actual points: a consumable can be applicable even if the grease gun
+-- and the combined inspection report cannot find a physical target for it.
+do
+    local points, key = ADS_ServicePoints, "implementBearingLubrication"
+    local count = 0
+    local lift = 0
+    getTranslation = function(node) assert(node == 3); return 3, 1, 0 end
+    getParent = function(node) assert(node == 3); return 2 end
+    localToWorld = function(node, x, y, z) return x + 10, y + (node == 2 and lift or 0), z - 5 end
+    for identity, entry in pairs(ADS_VehicleCatalog.vehicles) do
+        local profile = entry.features and entry.features.header
+        local path = profile and identity:match("^basegame:data/vehicles/(.+)%.xml$")
+        if path ~= nil then
+            local service = entry.features.servicePoints
+            local pivot = service.implementBearingLubricationNode
+            local mappings = pivot and {[pivot] = {nodeId = 3}} or {}
+            local forage = profile.kind == "rotary" or profile.kind == "pickup"
+                or profile.kind == "disc" or profile.kind == "poplar"
+            local machine, state = newHeader(path, forage, {rootNode = 1, i3dMappings = mappings})
+            local marker, reach = points.getLubricationPointOffset(machine, key)
+            equal(state.implementCapabilities.hasRotatingSoilBearings, false, path .. " no tillage bearings")
+            equal(marker ~= nil, true, path .. " working parts can be greased")
+            equal(reach, marker, path .. " gun and server agree")
+            equal(points.getEditableOffset(machine, "grease/" .. key .. "/marker"), marker, path .. " editable")
+            local x, y, z = points.getOffsetPosition(machine, marker)
+            equal(points.isLubricationPointWithinReach(machine, key, x, y, z), true, path .. " near")
+            equal(points.isLubricationPointWithinReach(machine, key, x + 5, y, z, 1), false, path .. " far")
+            if pivot then
+                equal(marker.node, 2, path .. " anchored to carrier, not spinning shaft")
+                lift = 0.6
+                local _, raised = points.getOffsetPosition(machine, points.getLubricationPointOffset(machine, key))
+                equal(raised, y + lift, path .. " follows carrier after caching")
+                lift = 0
+            else
+                local fixed = service.implementBearingLubricationMarker
+                for i = 1, 3 do equal(marker[i], fixed[i], path .. " fixed bearing coordinate") end
+            end
+            machine.attacher = {spec_combine = {attachedCutters = {[machine] = machine}}}
+            equal(ADS_Headers.getCombine(machine), machine.attacher, path .. " mounted")
+            equal(points.getInspectionPointOffset(machine, key, true), marker, path .. " shared inspection")
+            machine.attacher = nil
+            equal(points.getInspectionPointOffset(machine, key, true), marker, path .. " detached inspection")
+            state.isExcludedByPlayer = true
+            equal(points.getLubricationPointOffset(machine, key), nil, path .. " excluded after caching")
+            count = count + 1
+        end
+    end
+    equal(count >= 48, true, "all stock headers including parent-file variants")
+
+    local mod = newHeader("test/thirdPartyPickup", true, {
+        rootNode = 1, size = {width = 3.2, height = 1.6, length = 2, widthOffset = 0.25},
+        spec_workArea = {workAreas = {{functionName = "processPickupCutterArea"}}}
+    })
+    local fallback = points.getLubricationPointOffset(mod, key)
+    equal(fallback[1] < -1 and fallback[1] >= -1.35, true, "unmapped pickup uses the outer frame")
+    mod.i3dMappings = {adsGreaseToolBearings = {nodeId = 4}}
+    points.resetGeometryCache(mod)
+    equal(points.getLubricationPointOffset(mod, key).node, 4, "authored point takes precedence")
+end
+
+-- Exercise the same consumables -> factors -> component failure -> dealer
+-- claim path as a working header. Only the warranty term is supplied here.
+do
+    local L, VP = ADS_Consumables, ADS_VehiclePerformance
+    local function near(actual, expected, label)
+        equal(math.abs(actual - expected) < 1e-9, true, label .. " (" .. actual .. " vs " .. expected .. ")")
+    end
+    local function rig(path)
+        local tool, data = newHeader(path or "macDon/fd250/fd250")
+        local supply = {harvestState = {}, hydraulicLubricationLevel = 1, components = {hydraulicHoses = {}},
+            consumables = {hydraulicOil = {level = 1, quality = 1}, transmissionHydraulicOil = {level = 1, quality = 1}}}
+        tool.attacher = {spec_motorized = {}, spec_combine = {attachedCutters = {[tool] = true}},
+            spec_AdvancedDamageSystem = supply, adsSeparateHydraulicCircuit = true,
+            getIsMotorStarted = function() return true end}
+        tool.on, tool.speed = true, tool.speedLimit
+        tool.addBreakdown, tool.hasBreakdown = VP.addBreakdown, VP.hasBreakdown
+        tool.getActiveBreakdowns = VP.getActiveBreakdowns
+        L.initializeImplementState(tool)
+        C.initializeState(tool)
+        C.initializeFromOperatingHours(tool, 0)
+        local function step(dt, inactive)
+            g_currentMission.time = g_currentMission.time + dt
+            data.headerLastHarvestTime, data.headerLastHarvestLoad = g_currentMission.time, 0.8
+            data.lastHydraulicMotionTime = g_currentMission.time
+            S.updateHitchContext(tool)
+            S.updateOperatingState(tool)
+            F.updateImplement(tool, dt, inactive)
+            C.update(tool, dt, {inactive = inactive})
+        end
+        return tool, data.consumables, data.components, supply, step
+    end
+
+    local tool, fluids, parts, supply, step = rig("claas/vario620/vario620")
+    local knife = parts.headerKnife
+    fluids.implementBearingLubrication.level = 0.10
+    step(10000, true)
+    near(knife.maintenanceStress, 0, "parked header")
+    for i = 1, 400 do
+        step(10000)
+        if knife.failureTotalStress ~= nil then break end
+    end
+    equal(knife.failureTotalStress > 0.1, true, "dry support reaches first knife failure")
+    near(knife.failureMaintenanceStress, knife.stressHistory.implementBearingGreaseDeficit, "dry support evidence")
+    local record = {factory = {expiresAt = 300, opHoursLimit = 100}}
+    equal(ADS_Warranty.getActiveCoverage(tool, "headerKnife", record), nil, "dealer denies this knife claim")
+    local frozen = knife.failureMaintenanceStress
+    fluids.implementBearingLubrication.level = 1
+    step(10000)
+    near(knife.failureMaintenanceStress, frozen, "greasing after failure cannot change the claim")
+    knife.failureDefect = true
+    equal(ADS_Warranty.getActiveCoverage(tool, "headerKnife", record), record.factory, "factory defect stays covered")
+    knife.failureDefect, knife.failureTotalStress = false, 0.4
+    knife.failureMaintenanceStress = 0.09999
+    equal(ADS_Warranty.getActiveCoverage(tool, "headerKnife", record), record.factory, "below warranty threshold")
+    knife.failureMaintenanceStress = 0.1
+    equal(ADS_Warranty.getActiveCoverage(tool, "headerKnife", record), nil, "both thresholds reached")
+    knife.failureTotalStress = 0.4001
+    equal(ADS_Warranty.getActiveCoverage(tool, "headerKnife", record), record.factory, "below minimum share")
+
+    tool, fluids, parts, supply, step = rig("johnDeere/headerC16F/headerC16F")
+    fluids.implementChainLubrication.level = 0.1
+    step(1000)
+    near(parts.headerFeed.maintenanceStress, 0, "unused chain slot is not evidence")
+    tool, fluids, parts, supply, step = rig("geringhoff/northStar1230FB/northStar1230FB")
+    fluids.implementChainLubrication.level = 0.1
+    step(1000)
+    equal(parts.headerDrive.maintenanceStress > 0, true, "drive chains implicate the drive")
+    near(parts.headerFeed.maintenanceStress, 0, "drive chains do not implicate feed")
+    local oldDriveStress = parts.headerDrive.maintenanceStress
+    ADS_Headers.getProfile(tool).chainDrive = false
+    step(1000)
+    equal(parts.headerFeed.maintenanceStress > 0, true, "gathering chains implicate feed")
+    near(parts.headerDrive.maintenanceStress, oldDriveStress, "gathering chains do not implicate the drive")
+
+    tool, fluids, parts, supply, step = rig()
+    fluids.implementBearingLubrication.level = 0.40
+    supply.harvestState.groundWetness = 1
+    step(1000)
+    equal(parts.headerKnife.totalStress > 0, true, "wet crop still generates stress")
+    near(parts.headerKnife.maintenanceStress, 0, "wet crop and exact tolerated grease threshold")
+    fluids.implementBearingLubrication.level = 0.3999
+    local baseline = parts.headerKnife.stressHistory.implementBearingGreaseDeficit
+    step(1000)
+    near(parts.headerKnife.maintenanceStress, parts.headerKnife.stressHistory.implementBearingGreaseDeficit - baseline,
+        "only below-threshold grease contribution counts")
+
+    tool, fluids, parts, supply, step = rig()
+    fluids.hydraulicOil.quality = 0.35
+    supply.hydraulicLubricationLevel = 0
+    step(1000)
+    near(parts.headerDrive.maintenanceStress, parts.headerDrive.totalStress * 0.5,
+        "a smaller own-oil contribution cannot claim the full combined deficit")
+    near(parts.implementHydraulicCylinders.maintenanceStress, 0, "own oil cannot incriminate combine-fed cylinders")
+    supply.consumables.hydraulicOil.quality = 0
+    local before, total = parts.headerDrive.maintenanceStress, parts.headerDrive.totalStress
+    step(1000)
+    near(parts.headerDrive.maintenanceStress - before, parts.headerDrive.totalStress - total,
+        "two deficient circuits count only the maximum once")
+    equal(parts.implementHydraulicCylinders.maintenanceStress > 0, true, "supply oil affects moving cylinders")
+
+    -- Give the unused oil the opposite condition so a wrong reading cannot
+    -- pass just because both tanks were initialized with fresh oil.
+    for _, separate in ipairs({false, true}) do
+        tool, fluids, parts, supply, step = rig()
+        tool.attacher.adsSeparateHydraulicCircuit = separate
+        local function setOils(working, unused)
+            local oils = supply.consumables
+            oils.transmissionHydraulicOil.quality = separate and unused or working
+            oils.hydraulicOil.quality = separate and working or unused
+            supply.transmissionHydraulicLubricationLevel =
+                L.calculateOilLubrication(tool.attacher, "transmissionHydraulicOil", oils.transmissionHydraulicOil)
+            supply.hydraulicLubricationLevel = L.calculateOilLubrication(tool.attacher, "hydraulicOil", oils.hydraulicOil)
+        end
+        local key = separate and "HVLP" or "UTTO"
+        setOils(1, 0.1)
+        fluids.hydraulicOil.level = 0.1
+        step(1000)
+        near(F.get(tool, "headerDriveHydraulicLubricationDeficit"), 0, key .. " healthy drive")
+        near(F.get(tool, "headerCylinderHydraulicLubricationDeficit"), 0, key .. " healthy cylinders")
+        near(parts.headerDrive.totalStress, 0, key .. " unused oil contributes no stress")
+        setOils(0.1, 1)
+        step(1000)
+        near(F.get(tool, "headerDriveHydraulicLubricationDeficit"), 0.8, key .. " drive deficit")
+        near(F.get(tool, "headerCylinderHydraulicLubricationDeficit"), 0.8, key .. " cylinder deficit")
+        for _, part in ipairs({parts.headerDrive, parts.implementHydraulicCylinders}) do
+            equal(part.totalStress > 0, true, key .. " contributes physical stress")
+            near(part.maintenanceStress, part.totalStress, key .. " contributes matching warranty evidence")
+        end
+        fluids.hydraulicOil.quality = 0.07
+        step(1000)
+        near(F.get(tool, "headerDriveHydraulicLubricationDeficit"), 0.9, key .. " stronger draper deficit wins")
+        near(F.get(tool, "headerCylinderHydraulicLubricationDeficit"), 0.8, key .. " reel stays on carrier")
+        setOils(1, 1)
+        step(1000)
+        near(F.get(tool, "headerDriveHydraulicLubricationDeficit"), 0.9, key .. " independent draper tank")
+        near(F.get(tool, "headerCylinderHydraulicLubricationDeficit"), 0, key .. " reel recovers after service")
+    end
+
+    tool, fluids, parts, supply, step = rig()
+    fluids.gearOil.quality = 0.1
+    step(1000)
+    near(parts.headerDrive.maintenanceStress, parts.headerDrive.stressHistory.gearOilLubricationDeficit,
+        "neglected gearbox oil")
+    tool:addBreakdown("HEADER_DRIVE_FAILURE", {breakdownProgress = 0.6})
+    fluids.gearOil.quality, fluids.gearOil.level = 1, 0.1
+    before = parts.headerDrive.maintenanceStress
+    step(1000)
+    near(parts.headerDrive.maintenanceStress, before, "gear leak adds no maintenance evidence")
+    near(parts.headerDrive.failureMaintenanceStress, before, "pre-leak evidence frozen")
+
+    tool, fluids, parts, supply, step = rig()
+    supply.hydraulicLubricationLevel, supply.consumables.hydraulicOil.level = 0.1, 0.16
+    tool:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", {breakdownProgress = 0.8})
+    step(1000)
+    equal(parts.headerDrive.maintenanceStress > 0, true, "draper leak cannot excuse low supply oil")
+    tool:addBreakdown("IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE", {breakdownProgress = 0.8})
+    before = parts.headerDrive.maintenanceStress
+    step(1000)
+    near(parts.headerDrive.maintenanceStress, before, "supply-side leak explains low supply level")
+    supply.consumables.hydraulicOil.quality = 0.25
+    total = parts.headerDrive.totalStress
+    step(1000)
+    near(parts.headerDrive.maintenanceStress - before, (parts.headerDrive.totalStress - total) * 0.5 / 0.8,
+        "leaking supply still counts its independent quality deficit")
+end
 
 print("Header profiles, simulation modes and factor checks: " .. checks)

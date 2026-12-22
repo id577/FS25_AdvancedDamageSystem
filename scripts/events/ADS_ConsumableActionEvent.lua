@@ -6,6 +6,9 @@
 -- confirmation to the clients uses the "remove" sync operation here. The module
 -- table at the end of the file also carries the shared dialog refresh for other
 -- owners of the same consumable state, such as the hand canisters.
+-- The inspection dialog resolves the current header before refreshing service rows.
+-- Detachable headers accept drain and filter requests only for their own
+-- fitted circuits. A simplified drain uses the reach of the inspection report.
 
 ADS_ConsumableActionRequestEvent = {}
 local ADS_ConsumableActionRequestEvent_mt = Class(ADS_ConsumableActionRequestEvent, Event)
@@ -58,26 +61,40 @@ local function isRequestableOperation(operation)
         or isFastenerOperation(operation) or operation == OPERATION_SET_REPLACEMENT_HOURS
 end
 
+-- The report does not require a ratchet. A player standing by the combine
+-- can also reach the working header listed in its current inspection.
+local function canDrainHeaderFromReport(vehicle, player, key)
+    if player == nil or player.isDeleted or player.rootNode == nil or player.rootNode == 0
+        or player:getIsInVehicle() or not ADS_ServicePoints.canAccess(vehicle, player)
+        or ADS_ServicePoints.getDrainVehicleBlockKey(vehicle, key) ~= nil then return false end
+    local combine = ADS_Headers.getCombine(vehicle)
+    if combine ~= nil and (ADS_Maintenance.getWorkshopHeader(combine) ~= vehicle
+        or not ADS_ServicePoints.canInspect(combine, player)) then return false end
+    return ADS_ServicePoints.isWithinInspectionReach(vehicle, player, combine)
+end
+
 -- Both immediate drain entry points use the same mutation and sync.
 local function getDrainOperation(vehicle, consumableKey, operation, amount, player)
     if operation ~= OPERATION_DRAIN and operation ~= OPERATION_FIELD_DRAIN then return operation end
+    local header = vehicle.spec_AdvancedDamageSystem == nil
     if not ADS_Config.isSimplifiedServiceEnabled()
         or amount ~= amount or math.abs(amount) == math.huge or (amount <= 0 and amount ~= -1)
-        or (ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, consumableKey)) then
+        or (ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, consumableKey, header)) then
         return nil
     end
     if operation == OPERATION_FIELD_DRAIN and ADS_ServicePoints.getDrainBlockKey(vehicle, player, consumableKey) ~= nil then
         return nil
     end
+    if header and operation == OPERATION_DRAIN
+        and not canDrainHeaderFromReport(vehicle, player, consumableKey) then return nil end
     return OPERATION_DRAIN
 end
 
 --- Refreshes the open inspection and workshop dialogs of the vehicle after a
 --- consumable changed outside of them.
 local function refreshDialogs(vehicle)
-    local inspection = ADS_InspectionDialog ~= nil and ADS_InspectionDialog.INSTANCE or nil
-    if inspection ~= nil and inspection.isDialogOpen and inspection.vehicle == vehicle then
-        inspection:updateScreen()
+    if ADS_InspectionDialog ~= nil and ADS_InspectionDialog.onServiceDataChanged ~= nil then
+        ADS_InspectionDialog.onServiceDataChanged(vehicle)
     end
 
     local workshop = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
@@ -89,17 +106,26 @@ local function refreshDialogs(vehicle)
     end
 end
 
-local function canManageVehicle(connection, vehicle, operation)
+local function supportsImplementAction(vehicle, operation, key)
+    if ADS_ImplementState == nil or not ADS_ImplementState.isSupportedImplement(vehicle) then return false end
+    if operation == OPERATION_SET_REPLACEMENT_HOURS or isFastenerOperation(operation) then return true end
+    if ADS_Headers == nil or ADS_Headers.getProfile(vehicle) == nil then return false end
+    -- Check applicability rather than installation: an empty filter slot can
+    -- accept a replacement. The hand tool determines the direction of work.
+    if isFilterOperation(operation) then
+        return ADS_Consumables.isFieldFilter(key) and ADS_Consumables.isConsumableApplicable(vehicle, key)
+    end
+    return (operation == OPERATION_DRAIN or operation == OPERATION_FIELD_DRAIN or isSpillOperation(operation))
+        and ADS_Consumables.getConsumableKind(key) == "fluid"
+        and ADS_Consumables.isConsumableApplicable(vehicle, key)
+end
+
+local function canManageVehicle(connection, vehicle, operation, key)
     if connection == nil or connection:getIsServer() or vehicle == nil
         or not vehicle:getIsSynchronized() then
         return false
     end
-    local isMotorized = vehicle.spec_AdvancedDamageSystem ~= nil
-    local isSupportedImplement = not isMotorized
-        and (operation == OPERATION_SET_REPLACEMENT_HOURS or isFastenerOperation(operation))
-        and ADS_ImplementState ~= nil
-        and ADS_ImplementState.isSupportedImplement(vehicle)
-    if not isMotorized and not isSupportedImplement then
+    if vehicle.spec_AdvancedDamageSystem == nil and not supportsImplementAction(vehicle, operation, key) then
         return false
     end
 
@@ -217,8 +243,8 @@ function ADS_ConsumableActionRequestEvent:readStream(streamId, connection)
 end
 
 function ADS_ConsumableActionRequestEvent:run(connection)
-    if not canManageVehicle(connection, self.vehicle, self.operation)
-        or not isRequestableOperation(self.operation) then
+    if not isRequestableOperation(self.operation)
+        or not canManageVehicle(connection, self.vehicle, self.operation, self.consumableKey) then
         return
     end
 
@@ -256,6 +282,10 @@ function ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, operation
         return false
     end
     if vehicle == nil or ADS_Consumables == nil or not isRequestableOperation(operation) then
+        return false
+    end
+    if vehicle.spec_AdvancedDamageSystem == nil and operation ~= OPERATION_SET_REPLACEMENT_HOURS
+        and not isFastenerOperation(operation) and not supportsImplementAction(vehicle, operation, consumableKey) then
         return false
     end
     if isFilterOperation(operation) then

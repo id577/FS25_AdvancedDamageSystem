@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Самовывоз из магазина"/>
         <text name="ads_parts_delivery_vehicle" text="К технике: %s"/>
         <text name="ads_parts_delivery_workshop" text="Мастерская: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Самовывоз из магазина (в упаковке)"/>
+        <text name="ads_parts_packaging" text="Упаковка"/>
         <text name="ads_parts_delivery_workshop_default" text="Мастерская"/>
-        <text name="ads_parts_delivery_limit" text="С доставкой — не больше %d позиций: уберите лишние или выберите самовывоз."/>
+        <text name="ads_parts_delivery_limit" text="Без упаковки можно заказать до %d деталей. Включите упаковку, чтобы снять это ограничение."/>
         <text name="ads_parts_delivery_fee" text="Доставка"/>
         <text name="ads_parts_section_options" text="Опции"/>
         <text name="ads_parts_delivery_hint_store" text="Запчасти будут ждать в точке доставки магазина."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Курьер привезёт запчасти к технике, не больше %d позиций."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Курьер привезёт запчасти в мастерскую, не больше %d позиций."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Без упаковки можно заказать до %d деталей. Включите упаковку, чтобы снять это ограничение."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Без упаковки можно заказать до %d деталей. Включите упаковку, чтобы снять это ограничение."/>
         <text name="ads_parts_delivered_vehicle" text="Запчасти (%d шт.) доставлены к технике."/>
         <text name="ads_parts_delivered_workshop" text="Запчасти (%d шт.) доставлены в мастерскую «%s»."/>
         <text name="ads_parts_delivered_packaged" text="%d деталей ждут в пункте выдачи магазина, упакованные в палету."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d деталей ждут в пункте выдачи магазина: %d упакованы в палеты, %d без упаковки. Плата за упаковку %s за неподготовленные палеты возвращена."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d из %d деталей не удалось доставить, возвращено %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Это место доставки недоступно."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="С доставкой можно заказать не больше %d запчастей."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Без упаковки можно заказать до %d деталей. Включите упаковку, чтобы снять это ограничение."/>
         <text name="ads_parts_error_deliveryNoSpace" text="В месте доставки нет свободного места. Освободите площадку или выберите самовывоз."/>
         <text name="ads_parts_error_storeNoSpace" text="На площадке выдачи магазина нет свободного места. Освободите площадку, уменьшите заказ или выберите доставку."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="На площадке выдачи магазина нет свободного места для палет. Освободите площадку или выберите другой способ доставки."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Предпусковой подогрев"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Включить свечи накаливания"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Подогреть впускной воздух"/>
+        <text name="ads_preheat_not_equipped" text="На этой технике нет системы предпускового подогрева."/>
         <text name="ads_glow_plug_temperature" text="Подогрев нужен при температуре двигателя ниже +%d °C."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="ГОТОВО"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Журнал обслуживания"/>
         <text name="ads_ingame_menu_row_exclude" text="Исключить из ADS"/>
         <text name="ads_ingame_menu_row_include" text="Включить в ADS"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="Исключить %s из ADS? ADS перестанет моделировать её износ и состояние. Вернуть технику можно во вкладке «Другая техника»."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Исключить %s из ADS? ADS перестанет моделировать её износ и состояние. Если подключены пусковые провода или зарядное устройство, они отсоединятся. Вернуть технику можно во вкладке «Другая техника»."/>
         <text name="ads_ingame_menu_empty_active" text="У вас нет техники ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Нет техники на обслуживании"/>
         <text name="ads_ingame_menu_section_inventory" text="Инвентарь"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Смазка цепи привода"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Смажьте цепь привода высевающего аппарата шприцом. Высокая скорость работы и дождь увеличивают расход смазки.&#10;Для этой цепи рекомендуется [g=PREMIUM]подшипниковая смазка[/g]. При работе привода [g=LIZARD]универсальная[/g] расходуется быстрее, а [g=ORIGINAL]тяжёлая[/g] — ещё быстрее."/>
         <text name="ads_lubricationDryingSpeed_label" text="Скорость расхода смазки"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Регулирует расход смазки во всех четырёх точках при работающем двигателе. При 200% смазки хватает на половину времени, при 50% — вдвое дольше. При заглушённом двигателе смазка теряется по игровому календарю."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Регулирует расход смазки при работающем двигателе. При 200% смазки хватает на половину времени, при 50% — вдвое дольше. При заглушённом двигателе смазка стареет по игровому календарю."/>
         <text name="ads_fieldInspectionDuration_label" text="Время осмотра одной точки"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Время проверки одной точки при предсменном осмотре. Длительность автоматического осмотра зависит от числа точек, которые ещё нужно проверить."/>
         <text name="ads_fieldInspectionDuration_instant" text="Мгновенно"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Регулирует максимальную используемую емкость батареи. Значения, близкие к 150 Ah, ближе к реализму, однако в этом случае вы можете почти не сталкиваться с проблемами, связанными с разрядом батареи."/>
         <text name="ads_alternatorMaxOutput_label" text="Максимальный Ток Генератора"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Регулирует максимальный ток генератора. Чем выше значение, тем быстрее генератор сможет заряжать батарею."/>
-        <text name="ads_idleCurrent_label" text="Ток Покоя"/>
-        <text name="ads_idleCurrent_tooltip" text="Регулирует ток разряда батареи при заглушенном двигателе. Например, при 0.5 A батарея емкостью 15 Ah полностью разрядится примерно за 30 реальных часов, без учета влияния температуры."/>
+        <text name="ads_storageDischarge_label" text="Разряд аккумулятора при хранении"/>
+        <text name="ads_storageDischarge_tooltip" text="При заглушённом двигателе и на хранении саморазряд зависит от температуры воздуха. При выключенном зажигании ток покоя зависит от оснащения. При 0% остаётся только расход включённых потребителей."/>
         <text name="ads_thermalSensitivity_tooltip" text="Регулирует поведение тепловой модели. Более высокие настройки делают двигатель и трансмиссию более чувствительными к нагрузке, температуре окружающей среды и загрязнению радиатора, выделяя больше тепла при тех же условиях."/>
         <text name="ads_temperatureChangeSpeed_label" text="Скорость Тепловой Модели"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Масштабирует скорость изменения температуры двигателя и коробки передач. Меньшие значения замедляют нагрев и охлаждение, а большие ускоряют их. Значение по умолчанию — 1.4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Гидр. фильтр"/>
         <text name="ads_ws_consumable_air_filter" text="Воздушный фильтр"/>
         <text name="ads_ws_consumable_fuel_filter" text="Топливный фильтр"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Рабочий привод"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Смазка рабочего привода"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Технологический узел"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Смазка технологического узла"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Механизм выгрузки"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Смазка механизма выгрузки"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Рабочий привод"/>
+        <text name="ads_grease_activity_harvestDrive" text="Смазка — Рабочий привод"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="Смазка защищает подшипники валов и опоры передач. Пока привод включён, она расходуется даже на разворотах. Под нагрузкой расход возрастает. Рекомендуется [g=PREMIUM]подшипниковая смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Молотильно-сепарирующий узел"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Смазка — Молотильно-сепарирующий узел"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="Смазка защищает опоры барабана или ротора и механизмы сепарации. Чем больше массы проходит через молотилку, тем чаще требуется смазка. Рекомендуется [g=PREMIUM]подшипниковая смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Выгрузной шнек"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Смазка — Выгрузной шнек"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="Смазка защищает опоры шнека и шарнир выгрузной трубы. Она расходуется при вращении шнека, особенно с зерном, а также при складывании и раскладывании трубы. Рекомендуется [g=LIZARD]универсальная смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Измельчающий узел"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Смазка — Измельчающий узел"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="Смазка защищает опоры измельчающего барабана и подающих вальцов. Барабан расходует смазку даже на холостом ходу. При подаче массы расход растёт. Рекомендуется [g=PREMIUM]подшипниковая смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Узел выброса массы"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Смазка — Узел выброса массы"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="Смазка защищает опоры ускорителя и шарниры силосопровода. Ускоритель вращается вместе с рабочим приводом даже без прицепа. Повороты силосопровода тоже расходуют смазку. Рекомендуется [g=PREMIUM]подшипниковая смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Выгрузной транспортёр"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Смазка — Выгрузной транспортёр"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="Смазка защищает опоры транспортёра. На машине с бункером она расходуется в основном при выгрузке, а при прямой подаче в прицеп — в течение всей уборки. Рекомендуется [g=LIZARD]универсальная смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Очистительный узел корнеплодов"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Смазка — Очистительный узел корнеплодов"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="Смазка защищает опоры очистительных механизмов. При большом потоке корнеплодов и работе во влажной почве проверяйте их чаще. Рекомендуется [g=LIZARD]универсальная смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Уборочно-очистительный узел"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Смазка — Уборочно-очистительный узел"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="Смазка защищает подвижные части уборочного и очистительного механизмов. При интенсивной подаче овощей и в сырую погоду расход возрастает. Рекомендуется [g=LIZARD]универсальная смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Режуще-измельчающий узел тростника"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Смазка — Режуще-измельчающий узел тростника"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="Смазка защищает опоры режущих и измельчающих механизмов. При непрерывной подаче тростника и работе с влажной массой расход возрастает. Рекомендуется [g=PREMIUM]подшипниковая смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Встряхивающий узел"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Смазка — Встряхивающий узел"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="Смазка защищает шарниры встряхивающего механизма. Они работают при каждом колебании, даже в промежутках между растениями. На открытых шарнирах дождь ускоряет вымывание смазки. Рекомендуется [g=ORIGINAL]тяжёлая смазка (MoS2)[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Сборочный узел хлопка"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Смазка — Сборочный узел хлопка"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="Смазка защищает опоры и приводы уборочных секций. Она расходуется при вращении механизмов, а при поступлении хлопка расход возрастает. Рекомендуется [g=PREMIUM]подшипниковая смазка[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Механизм выгрузки бункера"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Смазка — Механизм выгрузки бункера"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="Смазка защищает шарниры бункера при подъёме и опускании. Чем полнее бункер при подъёме, тем больше смазки расходуется. Рекомендуется [g=ORIGINAL]тяжёлая смазка (MoS2)[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Узел формирования и выгрузки хлопкового модуля"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Смазка — Узел формирования и выгрузки хлопкового модуля"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="Смазка защищает подвижные соединения механизма формирования и выгрузки модуля. Расход возрастает при уплотнении хлопка и выгрузке готового модуля. Рекомендуется [g=ORIGINAL]тяжёлая смазка (MoS2)[/g].&#10;При остатке ниже 50% износ этого узла ускоряется."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Смазка рабочего агрегата"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Смазка моста и рулевого"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Смазка погрузчика"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Смазка навески и кардана"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Смазка задней навески"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Смазка кардана ВОМ"/>
         <text name="ads_ws_consumable_battery" text="Аккумулятор"/>
         <text name="ads_ws_work_status_active" text="Работа выполняется..."/>
         <text name="ads_ws_work_status_current_operation" text="Текущая операция: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="основной износ происходит при работающем ВОМ. Когда ВОМ выключен, но двигатель работает, износ продолжается медленнее."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="На открытой стоянке небольшой износ сохраняется и при заглушенном двигателе; хранение под крышей защищает от него."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="При заглушенном двигателе на стоянке износа нет, в том числе под открытым небом."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="высокая нагрузка на ВОМ, включение на высоких оборотах, большой угол кардана, сильная вибрация, недостаточная смазка соединений навески и кардана, а также плохое состояние или недостаток трансмиссионного масла ускоряют потерю ресурса и накопление стресса."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="высокая нагрузка на ВОМ, включение на высоких оборотах, большой угол кардана, сильная вибрация, недостаточная смазка соединений кардана, а также плохое состояние или недостаток трансмиссионного масла ускоряют потерю ресурса и накопление стресса."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="при сильном износе ухудшается передача крутящего момента к агрегату."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="отключения ВОМ учащаются, работа агрегата становится ненадёжной. При полном отказе привод ВОМ перестаёт работать и подключённый агрегат невозможно использовать от ВОМ."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="своевременно смазывайте соединения навески и кардана, избегайте больших углов при работающем ВОМ и включения на высоких оборотах. Осмотр может выявить повреждение шлицов или кожуха. Неисправный вал можно отремонтировать или заменить."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="своевременно смазывайте соединения кардана, избегайте больших углов при работающем ВОМ и включения на высоких оборотах. Осмотр может выявить повреждение шлицов или кожуха. Неисправный вал можно отремонтировать или заменить."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Замедляют и останавливают технику, преобразуя энергию движения в тепло."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="При текущих настройках — около [b]%s моточасов активной работы[/b] для новой оригинальной детали при базовых условиях. Фактический срок службы зависит от надёжности техники, класса детали и условий эксплуатации."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="основной износ происходит при торможении. При движении без торможения и на стоянке с работающим двигателем износ продолжается [b]значительно медленнее[/b]."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Рабочий узел"/>
         <text name="ads_inspection_lubrication_chassis" text="Мост и рулевое"/>
         <text name="ads_inspection_lubrication_loader" text="Погрузчик"/>
-        <text name="ads_inspection_lubrication_hitch" text="Сцепное устройство"/>
+        <text name="ads_inspection_lubrication_hitch" text="Задняя трёхточечная навеска"/>
+        <text name="ads_inspection_lubrication_pto" text="Карданный вал ВОМ"/>
         <text name="ads_inspection_status_clean" text="Чистый"/>
         <text name="ads_inspection_tip_title_info" text="Назначение"/>
         <text name="ads_inspection_tip_title_states" text="Состояние жидкости"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Смазка защищает подшипники, цепи и другие движущиеся части рабочего агрегата. Расходуется при его работе; высокая нагрузка и влажные условия ускоряют расход.&#10;Рекомендуется [g=PREMIUM]подшипниковая смазка[/g] — для быстро движущихся механизмов. [g=LIZARD]Универсальная[/g] потребует более частого обслуживания, а [g=ORIGINAL]тяжёлая[/g] здесь расходуется ещё быстрее."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Смазка защищает шкворни и подвижные соединения переднего моста и рулевого управления. Быстрее расходуется при полевых работах и вымывается во влажных условиях.&#10;Рекомендуется [g=ORIGINAL]тяжёлая смазка с MoS2[/g] — для нагруженных соединений и защиты от вымывания. [g=LIZARD]Универсальная[/g] расходуется быстрее при полевой работе, а [g=PREMIUM]подшипниковая[/g] хуже подходит для этих нагрузок и требует ещё более частого пополнения."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Смазка защищает пальцы и втулки стрелы и рабочего оборудования. Движения стрелы, тяжёлые грузы и дождь ускоряют её расход.&#10;Рекомендуется [g=ORIGINAL]тяжёлая смазка с MoS2[/g] — для нагруженных шарниров. [g=LIZARD]Универсальная[/g] потребует более частого пополнения; [g=PREMIUM]подшипниковая[/g] быстрее расходуется под нагрузкой и хуже подходит для этих соединений."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Смазка защищает подвижные соединения навески и карданного вала. Расход увеличивается при подъёме оборудования, работе под нагрузкой и вращении кардана. Дождь ускоряет вымывание.&#10;Рекомендуется [g=LIZARD]универсальная смазка[/g] — сбалансированный вариант для навески и кардана. [g=ORIGINAL]Тяжёлая[/g] дольше сохраняется в нагруженной навеске, но быстрее расходуется при вращении кардана. [g=PREMIUM]Подшипниковая[/g] подходит для кардана, но быстрее расходуется в нагруженных соединениях навески."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Смазка расходуется быстрее при подъёме, перевозке и работе с оборудованием на задней навеске. Дождь ускоряет вымывание. Недостаток смазки ускоряет износ задней навески.&#10;[g=ORIGINAL]Тяжёлая смазка[/g] служит дольше всего. [g=LIZARD]Универсальная смазка[/g] тоже подходит. [g=PREMIUM]Подшипниковая смазка[/g] расходуется быстрее."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Точка смазки находится сзади трактора и обслуживает оба ВОМ. Смазка расходуется при вращении подключённого переднего или заднего кардана, быстрее под нагрузкой и при большом угле вала. Недостаток смазки ускоряет износ кардана.&#10;[g=PREMIUM]Подшипниковая смазка[/g] служит дольше всего. [g=LIZARD]Универсальная смазка[/g] тоже подходит. [g=ORIGINAL]Тяжёлая смазка[/g] расходуется быстрее."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Смазка защищает шарниры складывания рамы и узел оборота плуга. Складывание и оборот, высокая тяговая нагрузка, тряска в поле и влажность ускоряют расход.&#10;Рекомендуется [g=ORIGINAL]тяжёлая смазка с MoS2[/g] — для нагруженных шарниров и защиты от вымывания. [g=LIZARD]Универсальная[/g] потребует более частого пополнения, а [g=PREMIUM]подшипниковая[/g] быстрее выдавливается под ударной нагрузкой."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Смазка защищает подшипники дисков, катков и прикатывающих барабанов. Контакт с почвой, высокая скорость, повороты в земле, таскание по твёрдому покрытию и сырая почва ускоряют расход.&#10;Рекомендуется [g=PREMIUM]подшипниковая смазка[/g] — для быстро вращающихся узлов. [g=LIZARD]Универсальная[/g] потребует более частого обслуживания, а [g=ORIGINAL]тяжёлая[/g] в подшипниках качения расходуется ещё быстрее."/>
         <text name="ads_inspection_tip_title_findings" text="Внешний осмотр компонентов"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Пробуксовка колёс"/>
         <text name="ads_tutorial_wheel_slip_message" text="Похоже, ваши колёса сильно буксуют. Возможно, вы даже застряли и вам сейчас не до нравоучений, но учтите: пробуксовка — один из самых разрушительных факторов для трансмиссии, который заметно ускорит ваш визит в сервис."/>
         <text name="ads_tutorial_battery_low_title" text="Слабый аккумулятор"/>
-        <text name="ads_tutorial_battery_low_message" text="Стартеру может не хватить напряжения для запуска двигателя. Причинами могут быть долгая стоянка, холодная погода, износ аккумулятора или неисправность электросистемы.&#10;&#10;Если двигатель не запускается, прикурите технику от другой машины пусковыми проводами, используйте пуско-зарядное устройство или замените аккумулятор.&#10;&#10;Перед длительной стоянкой отключите клеммы аккумулятора в разделе «Настройка техники» радиального меню, чтобы он не разряжался. Перед запуском двигателя подключите клеммы."/>
+        <text name="ads_tutorial_battery_low_message" text="Стартеру может не хватить напряжения для запуска двигателя. Причинами могут быть долгая стоянка, холодная погода, износ аккумулятора или неисправность электросистемы.&#10;&#10;Если двигатель не запускается, прикурите технику от другой машины пусковыми проводами, используйте пуско-зарядное устройство или замените аккумулятор.&#10;&#10;Перед длительной стоянкой отключите клеммы аккумулятора в разделе «Настройка техники» радиального меню, чтобы техника перестала потреблять ток от аккумулятора. Саморазряд аккумулятора продолжится. Перед запуском двигателя подключите клеммы."/>
         <text name="ads_tutorial_throttle_control_title" text="Ограничение газа"/>
         <text name="ads_tutorial_throttle_control_message" text="Вы можете ограничить максимальное нажатие педали газа, чтобы снизить нагрузку на двигатель при разгоне.&#10;&#10;По умолчанию удерживайте левый Alt и вращайте колесо мыши для регулировки. Изменять ограничение можно как на месте, так и во время движения.&#10;&#10;Ограничение действует на педаль газа и круиз-контроль и сохраняется отдельно для каждой машины. Установленное значение отображается рядом с нагрузкой двигателя.&#10;&#10;При 0% подача газа полностью блокируется. Чтобы снять ограничение, установите 100%.&#10;&#10;Для временной подачи полного газа при ручном управлении удерживайте Ctrl при нажатии на газ."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Повороты с опущенным орудием"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Цвет кузова мастерской"/>
         <text name="ads_daily_stripe_paint" text="Акцентные полосы"/>
         <text name="ads_daily_crane_paint" text="Цвет крана"/>
+        <text name="ads_daily_guard" text="Передняя защитная дуга"/>
+        <text name="ads_daily_guard_paint" text="Цвет дуги"/>
+        <text name="ads_daily_guard_lights" text="Свет на дуге"/>
+        <text name="ads_daily_guard_lights_none" text="Без дополнительного света"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Свет на крыше"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Солнцезащитный козырёк"/>
+        <text name="ads_daily_visor_none" text="Без козырька"/>
+        <text name="ads_daily_visor_smoked" text="Тонированный акрил"/>
+        <text name="ads_daily_grille" text="Решётка радиатора"/>
+        <text name="ads_daily_emblem" text="Эмблема IVECO"/>
+        <text name="ads_daily_finish_chrome" text="Хром"/>
+        <text name="ads_daily_finish_black" text="Чёрный"/>
+        <text name="ads_daily_guard_none" text="Без защиты"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Цвет колёсных дисков"/>
+        <text name="ads_daily_tire_all_terrain" text="Универсальные (A/T)"/>
+        <text name="ads_daily_tire_road" text="Дорожные (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Грязевые (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Сигнальный красный"/>
         <text name="ads_daily_paint_anthracite" text="Антрацитовый"/>
         <text name="ads_daily_paint_ivory" text="Молочно-белый"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Смазать шарниры рамы"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Смазать подшипники рабочих органов"/>
         <text name="ads_hint_lubricate_front_axle" text="Смазать мост и рулевое"/>
-        <text name="ads_hint_lubricate_hitch" text="Смазать навеску и кардан"/>
+        <text name="ads_hint_lubricate_hitch" text="Смазать заднюю навеску"/>
+        <text name="ads_hint_lubricate_pto" text="Смазать кардан ВОМ"/>
         <text name="ads_hint_lubricate_loader" text="Смазать стрелу"/>
         <text name="ads_hint_lubricate_work_unit" text="Смазать рабочий агрегат"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Смазать стрелу и рабочий агрегат"/>
         <text name="ads_grease_activity_implement_joints" text="Смазка шарниров рамы"/>
         <text name="ads_grease_activity_implement_bearings" text="Смазка подшипников рабочих органов"/>
         <text name="ads_grease_activity_front_axle" text="Смазка моста и рулевого"/>
-        <text name="ads_grease_activity_hitch" text="Смазка навески и кардана"/>
+        <text name="ads_grease_activity_hitch" text="Смазка задней навески"/>
+        <text name="ads_grease_activity_pto" text="Смазка кардана ВОМ"/>
         <text name="ads_grease_activity_loader" text="Смазка стрелы"/>
         <text name="ads_grease_activity_work_unit" text="Смазка рабочего агрегата"/>
         <text name="ads_grease_activity_loader_work_unit" text="Смазка стрелы и рабочего агрегата"/>
         <text name="ads_lubrication_point_implement_joints" text="Шарниры рамы"/>
         <text name="ads_lubrication_point_implement_bearings" text="Подшипники рабочих органов"/>
         <text name="ads_lubrication_point_front_axle" text="Мост и рулевое"/>
-        <text name="ads_lubrication_point_hitch" text="Навеска и кардан"/>
+        <text name="ads_lubrication_point_hitch" text="Задняя трёхточечная навеска"/>
+        <text name="ads_lubrication_point_pto" text="Карданный вал ВОМ"/>
         <text name="ads_lubrication_point_loader" text="Стрела"/>
         <text name="ads_lubrication_point_work_unit" text="Рабочий агрегат"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Стрела и рабочий агрегат"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Этой модернизации уже нет в плане."/>
         <text name="ads_ws_hold_own_bay" text="Ожидание свободного поста"/>
         <text name="ads_ws_hold_part_storage" text="Ждёт запчасть: её нет на складе мастерской"/>
+        <text name="ads_ws_stock_waiting" text="Ожидание — %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Нужно: %s · На складе: %s · Не хватает: %s"/>
         <text name="ads_ws_hold_stock_storage" text="Ждёт материал: не хватает на складе мастерской"/>
         <text name="ads_ws_hold_part_lost" text="Ждёт запчасть: коробка утеряна"/>
         <text name="ads_ws_badge_own_garage" text="гараж: без персонала"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Трёхточечная навеска"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Собственное рабочее оборудование (стрела)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Размер АКБ"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Терминал в кабине"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Бортовой компрессор"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Объём моторного масла"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Объём трансмиссионного масла"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Рабочие органы жатки"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Шарниры жатки"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Цепи жатки"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Приводная цепь жатки расходует смазку при работе даже без подачи растений. Дождь увеличивает расход.&#10;Используйте [g=PREMIUM]подшипниковую смазку[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Подающая цепь жатки расходует меньше смазки при работе вхолостую и больше при увеличении потока растительной массы. Дождь увеличивает расход.&#10;Используйте [g=PREMIUM]подшипниковую смазку[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Гидравлическое масло жатки (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Долить UTTO в гидробак %s"/>
         <text name="ads_canister_gear_oil" text="Канистра редукторного масла (10 л)"/>

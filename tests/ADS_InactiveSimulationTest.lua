@@ -173,6 +173,13 @@ vehicle = makeVehicle(4)
 vehicle.motorState = MotorState.STARTING
 equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "native starter state wakes without cache")
 vehicle = makeVehicle(4)
+vehicle.spec_lights = {beaconLightsActive = true}
+equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "beacon alone keeps parked electrical loads active")
+vehicle.spec_lights.beaconLightsActive = false
+equal(ADS_VehicleState.getIsSimulationInactive(vehicle), true, "beacon off allows passive parking")
+vehicle.spec_honk = {isPlaying = true}
+equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "horn wakes parked vehicle")
+vehicle.spec_honk = nil
 vehicle.lights = 1
 equal(ADS_VehicleState.getIsSimulationInactive(vehicle), false, "lights stay fast")
 vehicle = makeVehicle(4)

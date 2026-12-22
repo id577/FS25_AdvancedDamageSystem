@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 root = Path(__file__).resolve().parents[1]
 desc = ET.parse(root / "modDesc.xml")
 vehicle = ET.parse(root / "objects/ivecoDaily/daily.xml")
-assert vehicle.findtext("storeData/year") == "2024"
+assert vehicle.find("storeData/year") is None, "Vehicle Years reads the catalog year via the store item"
 assert vehicle.findtext("storeData/brand") == "ADS_IVECO_DAILY"
 kind = desc.find('vehicleTypes/type[@name="adsDailyService"]')
 assert kind.get("parent") == "car"
@@ -24,6 +24,58 @@ def mapped_node(key):
     assert node.get("name") == key, key
     return node
 
+
+plates = {p.get("position"): mapped_node(p.get("node")) for p in vehicle.findall("licensePlates/licensePlate")}
+assert set(plates) == {"FRONT", "BACK"}
+seat = vehicle.find("enterable/passengerSeats/passengerSeat")
+seat_node = mapped_node(seat.get("node"))
+for child in [seat.get("exitPoint"), seat.find("camera").get("node"), seat.find("characterNode").get("node"),
+              *(t.get("targetNode") for t in seat.findall("characterNode/target"))]:
+    assert mapped_node(child) in list(seat_node)
+joint = vehicle.find("attacherJoints/attacherJoint")
+assert joint.get("jointType") == "trailerCar"
+socket = vehicle.find("connectionHoses/target[@type='electric']")
+assert socket.get("attacherJointIndices") == "1"
+assert mapped_node(socket.get("node")) != mapped_node(joint.get("node"))
+assert mapped_node("dailyPowerOutlet")[1] == mapped_node("endPlug")
+steering = {wheel.get("repr") for wheel in vehicle.findall(".//wheel/physics") if wheel.get("rotSpeed") == "1"}
+assert set(vehicle.find("ai/agent").get("frontWheelNodes").split()) == steering and len(steering) == 2
+bounds = vehicle.find("foliageBending/bendingNode")
+for name in steering:
+    x, _, z = map(float, mapped_node(name).get("translation").split())
+    assert float(bounds.get("minX")) < x < float(bounds.get("maxX"))
+    assert float(bounds.get("minZ")) < z < float(bounds.get("maxZ"))
+
+
+for section, value, key in (
+    ("lights", "turnLight", "indicatorLever"),
+    ("drivable", "accelerationAxis", "pedalGas"),
+    ("drivable", "decelerationAxis", "pedalBrake"),
+    ("motorized", "movingDirection", "gearSelector"),
+):
+    binding = vehicle.find(f"{section}/dashboards/dashboard[@node='{key}']")
+    assert binding.get("displayType") == "ROT" and binding.get("valueType") == value
+    assert binding.get("minRot") != binding.get("maxRot")
+    assert mapped_node(key).find("Shape") is not None
+for pedal in ("Gas", "Brake"):
+    target = vehicle.find(f"enterable/characterTargetNodeModifier[@node='playerRightFoot']/state[@node='foot{pedal}']")
+    assert mapped_node("foot" + pedal) in list(mapped_node(target.get("referenceNode")))
+for label in ("selectorPrint", "selectorPark"):
+    assert mapped_node(label) in list(mapped_node("gearSelector"))
+
+wiper = vehicle.find("wipers/wiper")
+animation = vehicle.find(f"animations/animation[@name='{wiper.get('animName')}']")
+assert animation.get("isKeyframe") == "true" and len(wiper.findall("state")) == 3
+assert {sound.get("direction") for sound in animation.findall("sound")} == {"1", "-1"}
+for part in animation.findall("part"):
+    mapped_node(part.get("node"))
+for side in ("Left", "Right"):
+    sweep = animation.findall(f"part[@node='wiper{side}']")
+    assert float(sweep[0].get("time")) == 0 and float(sweep[-1].get("time")) == 1
+    assert sweep[0].get("rotation") != sweep[-1].get("rotation")
+glass = mapped_node("CabExterior_glass")
+for i in range(1, 7):
+    assert mapped_node(f"wipeGlass{i}").get("materialIds") == glass.get("materialIds").split(",")[0]
 
 holders = vehicle.findall("handToolHolders/handToolHolder/holder")
 assert len(holders) == 9
@@ -121,3 +173,179 @@ for tank, reference in zip(units[1:8], skid):
     assert tank.get("updateMass") == "true"
 assert units[0].get("capacity") == units[0].find('dashboard[@node="ic25Tank"]').get("maxValueSlider") == "90"
 assert units[8].get("capacity") == "24"
+
+# Steering and driveshaft meshes are children of visual pivots, independent
+# of the physics wheels. The right CV joint is modelled on the opposite axis.
+assert kind.find('specialization[@name="adsDailyChassis"]') is not None
+motion = mapped_node("chassisMotion")
+for side in ("L", "R"):
+    for part in ("knuckle", "drive", "lower", "upper", "tie", "shock", "rearShock", "drop", "leafFront", "leafBack"):
+        assert motion.find(f"./TransformGroup[@name='{part}{side}']//Shape") is not None
+    mapped_node(f"wheelF{side}Repr")
+    mapped_node(f"wheelR{side}")
+spin = {}
+for part in vehicle.findall("speedRotatingParts/speedRotatingPart"):
+    wheels = part.get("wheelNodes").split()
+    for name in wheels:
+        mapped_node(name)
+    for name in (part.get("nodes") or part.get("node")).split():
+        assert mapped_node(name) in motion.iter() and mapped_node(name).find("Shape") is not None
+        spin[name] = (float(part.get("wheelScale")), wheels)
+for name in ("forwardPropSpin", "intermediatePropSpin", "aftPropSpin"):
+    assert math.isclose(spin[name][0], float(gearbox.get("axleRatio")) * 0.43315, rel_tol=1e-5)
+assert spin["aftPropSpin"] == spin["intermediatePropSpin"]
+assert spin["driveLSpin"] == (1, ["wheelFLRepr"]) and spin["driveRSpin"] == (-1, ["wheelFRRepr"])
+assert vehicle.find("suspensions/suspension[@useCharacterTorso='true']") is not None
+hand = vehicle.find("enterable/characterTargetNodeModifier[@node='playerRightHand']/state")
+lever = vehicle.find("motorized/gearLevers/gearLever")
+assert hand.get("referenceNode") == lever.get("node") and hand.get("referenceNodeMovement") == "true"
+assert mapped_node(hand.get("node")) in list(mapped_node("gearSelector"))
+assert mapped_node(lever.get("node")) in list(mapped_node("gearSelector"))
+positions = {int(state.get("gear")): state.get("xRot") for state in lever}
+assert len({positions[-1], positions[0], positions[1]}) == 3
+assert all(positions[gear] == positions[1] for gear in range(1, len(gearbox.findall("forwardGear")) + 1))
+braking = vehicle.find("motorized/brakeForce")
+assert float(braking.get("force")) == float(vehicle.find(".//motorConfiguration/motor").get("brakeForce"))
+assert float(braking.get("maxForce")) > float(braking.get("force"))
+assert braking.get("includeAttachables") == "false"
+
+# Changing terrain profiles must not change axle geometry, painted rims or the
+# saved default. Each choice switches exactly one tread on every drive node.
+tire_configs = vehicle.findall("wheels/wheelConfigurations/wheelConfiguration")
+profiles = [("DAILY_DEFAULT", "AT", "offRoad"), ("DAILY_ROAD", "HT", "street"), ("DAILY_MUD", "MT", "mud")]
+assert len(tire_configs) == len(profiles)
+stock = tire_configs[0].findall("wheels/wheel/physics")
+assert len(stock) == 4
+for config, (save_id, tread, physics_type) in zip(tire_configs, profiles):
+    assert config.get("saveId") == save_id
+    physics = config.findall("wheels/wheel/physics")
+    assert len(physics) == 4
+    for original, option in zip(stock, physics):
+        assert option.attrib == dict(original.attrib, tireType=physics_type)
+    changes = {obj.get("node"): obj.get("visibilityActive") for obj in config.findall("objectChange")}
+    assert len(changes) == 12
+    for corner in ("FL", "FR", "RL", "RR"):
+        drive = mapped_node("wheel" + corner)
+        for pattern in ("AT", "HT", "MT"):
+            name = "tread" + pattern + corner
+            shape = mapped_node(name)
+            assert shape in list(drive) and shape.get("materialIds") == "12,13"
+            assert changes[name] == str(pattern == tread).lower()
+            assert shape.get("visibility", "true") == str(pattern == "AT").lower()
+for language in (root / "translations").glob("l10n_*.xml"):
+    texts = ET.parse(language)
+    for config in tire_configs:
+        key = config.get("name").split("$l10n_")[1]
+        assert texts.find(f".//text[@name='{key}']").get("text").strip(), (language, key)
+
+# Preserve existing design indices while displaying Classic first after stock.
+guards = ["guardExpedition", "guardHeavyDuty", "guardClassic"]
+options = vehicle.findall("designConfigurations/designConfiguration")
+assert [c.get("saveId") for c in options] == ["none", "expedition", "heavyDuty", "classic"]
+sets = vehicle.findall("configurationSets/configurationSet")
+assert len(sets) == len(options)
+for group, index in zip(sets, [1, 4, 2, 3]):
+    locked = {c.get("name"): int(c.get("index")) for c in group.findall("configuration")}
+    assert group.get("name") == options[index - 1].get("name")
+    assert locked == ({"design": 1, "designColor4": 1, "design2": 1} if index == 1 else {"design": index})
+assert options[0].get("isDefault") == "true" and options[0].get("price") == "0"
+for index, option in enumerate(options):
+    states = {c.get("node"): c.get("visibilityActive") for c in option.findall("objectChange")}
+    assert states.pop("guardLighting") == str(index != 0).lower()
+    assert states == {name: str(i == index).lower() for i, name in enumerate(guards, 1)}
+paint = vehicle.find("designColor4Configurations/material").get("materialSlotName")
+assert paint not in {m.get("materialSlotName") for m in vehicle.findall("./*/material")
+                     if m not in vehicle.findall("designColor4Configurations/material")}
+accent = vehicle.find("designColor2Configurations/material").get("materialSlotName")
+slots = {m.get("materialId"): m.get("name") for m in model.findall("Materials/Material")}
+# The lettering and grille each span two cab meshes. Their finishes must
+# stay separate from each other and the original shared metal materials.
+for index, part in [(5, "Grille"), (6, "Emblem")]:
+    tag = f"designColor{index}Configuration"
+    finish = vehicle.find(tag + "s")
+    chrome, black = finish.findall(tag)
+    assert chrome.get("saveId") == "chrome" and chrome.get("isDefault") == "true"
+    assert black.get("saveId") == "black" and black.get("color") != chrome.get("color")
+    targets = {m.get("materialSlotName") for m in finish.findall("material")}
+    assert targets == {f"daily{part}Edge", f"daily{part}Face"}
+    for suffix, shape_name in [("Edge", "CabExterior"), ("Face", "CabExterior_2")]:
+        target = f"daily{part}{suffix}"
+        users = [s.get("name") for s in scene.iter("Shape")
+                 if target in {slots.get(mid) for mid in s.get("materialIds", "").split(",")}]
+        assert users == [shape_name]
+
+for name in guards:
+    shape = mapped_node(name)
+    assert shape.get("visibility") == "false"
+    materials = {slots[mid] for mid in shape.get("materialIds").split(",")}
+    assert paint in materials
+    assert (accent in materials) == (name != "guardClassic")
+
+# The guard sets the mount, while the independent kit toggles whole groups.
+# Real light sources and their visible optics must share the same parent.
+mount = mapped_node("guardLighting")
+assert mount.get("visibility") == "false"
+groups = {node.get("name"): node for node in mount}
+kits = vehicle.findall("design2Configurations/design2Configuration")
+assert [k.get("saveId") for k in kits] == ["none", "spot", "linear", "professional"]
+assert kits[0].get("isDefault") == "true" and kits[0].get("price") == "0"
+for option in options[1:]:
+    change = option.find("objectChange[@node='guardLighting']")
+    assert len(change.get("translationActive").split()) == 3
+    for kit, expected in zip(kits, [set(), {"guardSpots"}, {"guardLinear"}, {"guardSpots", "guardStrobes"}]):
+        changes = {c.get("node"): c.get("visibilityActive") for c in kit.findall("objectChange")}
+        assert changes.keys() == groups.keys()
+        assert {k for k, v in changes.items() if v == "true"} == expected
+
+for group, prefix, sides in [("guardSpots", "guardSpot", ("Left", "Right")), ("guardLinear", "guardBar", ("",))]:
+    for side in sides:
+        for suffix, kind in [("Halo", "0"), ("Beam", "3")]:
+            key = prefix + suffix + side
+            assert mapped_node(key) in groups[group]
+            assert lights.find(f"defaultLights/defaultLight[@node='{key}']").get("lightTypes") == kind
+    for profile, suffix in [("low", "Basic"), ("high", "Full")]:
+        key = prefix + "Road" + suffix
+        assert mapped_node(key) in groups[group] and mapped_node(key).tag == "Light"
+        assert lights.find(f"realLights/{profile}/light[@node='{key}']").get("lightTypes") == "3"
+
+# Roof lighting stays independent of the front guard and uses high beam only.
+roof = {n.get("name"): n for n in mapped_node("roofLighting")}
+roof_options = vehicle.findall("design3Configurations/design3Configuration")
+assert [o.get("saveId") for o in roof_options] == ["none", "slim", "twin", "heavyDuty", "expedition"]
+assert roof_options[0].get("isDefault") == "true" and roof_options[0].get("price") == "0"
+for option, selected in zip(roof_options, [None, "roofSlim", "roofTwin", "roofHeavyDuty", "roofExpedition"]):
+    states = {c.get("node"): c.get("visibilityActive") for c in option.findall("objectChange")}
+    assert states == {key: str(key == selected).lower() for key in roof}
+for key, group in roof.items():
+    assert group.get("visibility") == "false" and mapped_node(key) is group
+    optics = [n for n in group.findall("Shape") if "Beam" in n.get("name")]
+    assert len(optics) == (4 if key == "roofExpedition" else 1)
+    for optic in optics:
+        name = optic.get("name")
+        assert mapped_node(name) is optic
+        assert lights.find(f"defaultLights/defaultLight[@node='{name}']").get("lightTypes") == "3"
+    for profile, suffix in [("low", "Basic"), ("high", "Full")]:
+        name = key + "Road" + suffix
+        assert mapped_node(name) in group.findall("Light")
+        assert lights.find(f"realLights/{profile}/light[@node='{name}']").get("lightTypes") == "3"
+assert slots[mapped_node("roofHeavyDutyAccent").get("materialIds")] == accent
+
+# The visor and brackets toggle together, independently of all roof light kits.
+visor = mapped_node("dailySunVisor")
+assert visor in scene[0] and visor.get("visibility") == "false"
+assert mapped_node("visorHardware") in visor and mapped_node("visorAcrylic") in visor
+visor_options = vehicle.findall("design4Configurations/design4Configuration")
+assert [o.get("saveId") for o in visor_options] == ["none", "smoked"]
+assert visor_options[0].get("isDefault") == "true"
+for option, active in zip(visor_options, ["false", "true"]):
+    assert [(c.get("node"), c.get("visibilityActive")) for c in option.findall("objectChange")] == [
+        ("dailySunVisor", active)
+    ]
+
+for side in ("Left", "Right"):
+    beacon = lights.find(f"beaconLights/beaconLight[@realLight='dailyFlashBar{side}']")
+    roof, front = beacon.findall("staticLight")
+    assert front.get("node") == "guardFlashLens" + side
+    assert mapped_node(front.get("node")) in groups["guardStrobes"]
+    assert front.get("multiBlink") == "true"
+    assert front.get("multiBlinkParameters") == roof.get("multiBlinkParameters")

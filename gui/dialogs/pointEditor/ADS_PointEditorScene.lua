@@ -117,6 +117,8 @@ local function finishLoading(_, vehicles, state, scene)
 
     local size = preview.size or source.size or {}
     scene.height = math.max(size.height or 2, 0.5)
+    -- The root can be at the front axle, well away from the centre of the body.
+    scene.centerX, scene.centerZ = size.widthOffset or 0, size.lengthOffset or 0
     scene.radius = math.max(size.width or 2, scene.height, size.length or 4) * 0.5
     scene.camera = createCamera("adsPointEditorCamera", FOV, NEAR_CLIP, math.max(80, scene.radius * 18))
     if scene.camera == nil or scene.camera == 0 then
@@ -237,7 +239,7 @@ function M.updateCamera(scene)
 end
 
 function M.resetView(scene)
-    scene.target = {0, scene.height * 0.48, 0}
+    scene.target = {scene.centerX or 0, scene.height * 0.48, scene.centerZ or 0}
     scene.yaw, scene.pitch = math.rad(34), math.rad(15)
     local framing = math.min((scene.viewW or 1) * (scene.aspect or 1), scene.viewH or 1)
     scene.distance = scene.radius * (1 + 1 / (HALF_FOV_TAN * framing))

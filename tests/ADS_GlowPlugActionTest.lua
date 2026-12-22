@@ -99,8 +99,24 @@ assertAvailable(preheatAction, false)
 assertAvailable(fanAction, false)
 driver = true
 update(true)
+assert(events[preheatAction].active and not events[preheatAction].visible)
+assertAvailable(fanAction, false)
+spec.components = {glowPlugSet = {installed = false}, intakeAirHeater = {installed = false}}
+register(true)
+assert(events[preheatAction].active and not events[preheatAction].visible)
+input(1)
+input(1, 999)
+assert(#warnings == 0)
+input(1, 1)
+input(1, 1000)
+input(0)
+assert(requests == 0 and #warnings == 1 and warnings[1] == "ads_preheat_not_equipped")
+warnings = {}
+vehicle.running = true
+update(true)
 assertAvailable(preheatAction, false)
 assertAvailable(fanAction, true)
+vehicle.running = false
 spec.components.glowPlugSet = {installed = true}
 update(true)
 assertAvailable(preheatAction, true)

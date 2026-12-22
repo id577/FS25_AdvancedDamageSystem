@@ -462,6 +462,42 @@ for _, item in ipairs(contract.consumables) do
     end
 end
 equal(RC.getStatus(service).state, "done", "a serviced vehicle is done")
+
+do
+    local oldKey, drive, processing, unloading = "workUnitLubrication", "harvestDriveLubrication",
+        "harvestProcessingLubrication", "harvestUnloadingLubrication"
+    local consumables = freshConsumables()
+    consumables[oldKey] = {level = 1}
+    local harvester = makeVehicle({"brakeMechanisms"}, consumables)
+    equal(RC.prepareVehicle(harvester, {kind = "maintenance", seed = 12,
+        targets = {{consumable = oldKey}}}), true, "legacy harvester maintenance is accepted")
+    equal(RC.getStatus(harvester).state, "open", "the legacy target needs grease")
+
+    local originalApplicable = ADS_Consumables.isConsumableApplicable
+    ADS_Consumables.isConsumableApplicable = function(target, key)
+        return (target ~= harvester or key ~= oldKey) and originalApplicable(target, key)
+    end
+    harvester.spec_AdvancedDamageSystem.adsVehicleCapabilities = {
+        workUnitLubricationEnabled = true, harvestProfile = {id = "grain"}
+    }
+    consumables[drive], consumables[processing] = {level = 1}, {level = 0.3}
+    equal(RC.getStatus(harvester).state, "open", "a dry successor still requires service")
+    consumables[processing].level = 1
+    equal(RC.getStatus(harvester).state, "done", "the applicable successors fulfill the legacy contract")
+    equal(RC.getQuote(harvester).items[1].consumableId, oldKey, "the old contract keeps its original quote")
+
+    equal(RC.release(harvester), true, "release the migrated contract")
+    local ok, reason = RC.prepareVehicle(harvester, {kind = "maintenance", seed = 13,
+        targets = {{consumable = unloading}}})
+    equal(ok, false, "the contract cannot target a missing unloader")
+    equal(reason, "targetNotApplicable", "the new unloader is a known consumable")
+    equal(RC.prepareVehicle(harvester, {kind = "maintenance", seed = 14,
+        targets = {{consumable = drive}}}), true, "the drive can be targeted independently")
+    equal(RC.getQuote(harvester).items[1].procedure, P.LUBRICATE, "the repair contract quotes lubrication")
+    equal(consumables[processing].level, 1, "the contract leaves the neighboring group at its prior level")
+    ADS_Consumables.isConsumableApplicable = originalApplicable
+end
+
 local oil = service.spec_AdvancedDamageSystem.consumables.motorOil
 oil.level = 0.84
 equal(RC.isConsumableServiced(service, "motorOil"), false, "fluid level must exceed 85 %")

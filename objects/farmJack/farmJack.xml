@@ -73,6 +73,8 @@
         </meshNodes>
     </tensionBeltObject>
     <i3dMappings>
+        <i3dMapping id="frameMesh" node="0&gt;4" />
+        <i3dMapping id="ramMesh" node="0&gt;0|0" />
         <i3dMapping id="saddle" node="0&gt;0" />
         <i3dMapping id="pumpPedal" node="0&gt;2" />
         <i3dMapping id="casters" node="0&gt;3" />

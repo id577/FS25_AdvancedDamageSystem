@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Самовивіз із магазину"/>
         <text name="ads_parts_delivery_vehicle" text="До техніки: %s"/>
         <text name="ads_parts_delivery_workshop" text="Майстерня: %s"/>
-        <text name="ads_parts_delivery_packaged" text="Самовивіз із магазину (в упаковці)"/>
+        <text name="ads_parts_packaging" text="Пакування"/>
         <text name="ads_parts_delivery_workshop_default" text="Майстерня"/>
-        <text name="ads_parts_delivery_limit" text="З доставкою — не більше %d позицій: приберіть зайві або оберіть самовивіз."/>
+        <text name="ads_parts_delivery_limit" text="Без пакування можна замовити до %d деталей. Увімкніть пакування, щоб зняти це обмеження."/>
         <text name="ads_parts_delivery_fee" text="Доставка"/>
         <text name="ads_parts_section_options" text="Опції"/>
         <text name="ads_parts_delivery_hint_store" text="Запчастини чекатимуть у точці доставки магазину."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Кур'єр привезе запчастини до техніки, не більше %d позицій."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Кур'єр привезе запчастини в майстерню, не більше %d позицій."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Без пакування можна замовити до %d деталей. Увімкніть пакування, щоб зняти це обмеження."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Без пакування можна замовити до %d деталей. Увімкніть пакування, щоб зняти це обмеження."/>
         <text name="ads_parts_delivered_vehicle" text="Запчастини (%d шт.) доставлено до техніки."/>
         <text name="ads_parts_delivered_workshop" text="Запчастини (%d шт.) доставлено в майстерню «%s»."/>
         <text name="ads_parts_delivered_packaged" text="%d деталей чекають у пункті видачі магазину, упаковані в палету."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d деталей чекають у пункті видачі магазину: %d упаковані в палети, %d без упаковки. Плату за упаковку %s за непідготовлені палети повернено."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d з %d деталей не вдалося доставити, повернено %s."/>
         <text name="ads_parts_error_deliveryInvalid" text="Це місце доставки недоступне."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="З доставкою можна замовити не більше %d запчастин."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Без пакування можна замовити до %d деталей. Увімкніть пакування, щоб зняти це обмеження."/>
         <text name="ads_parts_error_deliveryNoSpace" text="У місці доставки немає вільного місця. Звільніть майданчик або оберіть самовивіз."/>
         <text name="ads_parts_error_storeNoSpace" text="На майданчику видачі магазину немає вільного місця. Звільніть майданчик, зменште замовлення або оберіть доставку."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="На майданчику видачі магазину немає вільного місця для палет. Звільніть майданчик або оберіть інший спосіб доставки."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Передпусковий розігрів"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Увімкнути свічки розжарювання"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Підігріти впускне повітря"/>
+        <text name="ads_preheat_not_equipped" text="На цій техніці немає системи передпускового підігріву."/>
         <text name="ads_glow_plug_temperature" text="Підігрів потрібен за температури двигуна нижче +%d °C."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="ГОТОВО"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Журнал обслуговування"/>
         <text name="ads_ingame_menu_row_exclude" text="Виключити з ADS"/>
         <text name="ads_ingame_menu_row_include" text="Увімкнути в ADS"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="Виключити %s з ADS? ADS перестане моделювати її знос і стан. Повернути техніку можна у вкладці «Інша техніка»."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Виключити %s з ADS? ADS перестане моделювати її знос і стан. Під’єднані пускові дроти та зарядні пристрої буде від’єднано. Повернути техніку можна у вкладці «Інша техніка»."/>
         <text name="ads_ingame_menu_empty_active" text="Техніки ADS не знайдено"/>
         <text name="ads_ingame_menu_empty_service" text="Зараз немає техніки на обслуговуванні"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
         <text name="ads_lubricationDryingSpeed_label" text="Швидкість витрати мастила"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Регулює витрату мастила в усіх чотирьох точках за працюючого двигуна. За 200% мастила вистачає на половину часу, за 50% — удвічі довше. За вимкненого двигуна мастило втрачається за ігровим календарем."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Регулює витрату мастила, коли двигун працює. За 200 % мастила вистачає на половину звичайного часу, за 50 % — удвічі довше. Коли двигун вимкнено, мастило старіє за ігровим календарем."/>
         <text name="ads_fieldInspectionDuration_label" text="Час огляду однієї точки"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Час перевірки однієї точки під час передзмінного огляду. Тривалість автоматичного огляду залежить від кількості точок, які ще треба перевірити."/>
         <text name="ads_fieldInspectionDuration_instant" text="Миттєво"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Регулює максимальну корисну ємність акумулятора. Значення близько 150 Аг є більш реалістичними."/>
         <text name="ads_alternatorMaxOutput_label" text="Макс. Вихід Генератора"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Встановлює максимальний струм генератора. Вищі значення дозволяють швидше заряджати акумулятор."/>
-        <text name="ads_idleCurrent_label" text="Струм у Режимі Очікування"/>
-        <text name="ads_idleCurrent_tooltip" text="Встановлює розряд акумулятора при вимкненому двигуні. Наприклад, при 0.5 А акумулятор на 15 Аг повністю розрядиться приблизно за 30 реальних годин."/>
+        <text name="ads_storageDischarge_label" text="Розряд акумулятора під час зберігання"/>
+        <text name="ads_storageDischarge_tooltip" text="Коли двигун заглушено або акумулятор зберігається окремо, саморозряд залежить від температури повітря. За вимкненого запалювання струм спокою залежить від оснащення. За 0% енергію споживають лише ввімкнені пристрої."/>
         <text name="ads_thermalSensitivity_tooltip" text="Регулює поведінку теплової моделі. Вищі параметри роблять двигун і трансмісію більш чутливими до навантаження та температури навколишнього середовища."/>
         <text name="ads_temperatureChangeSpeed_label" text="Швидкість Теплової Моделі"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Масштабує швидкість зміни температури двигуна й трансмісії. Менші значення уповільнюють нагрівання та охолодження, а більші прискорюють їх. Значення за замовчуванням — 1.4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Гідр. фільтр"/>
         <text name="ads_ws_consumable_air_filter" text="Повітряний фільтр"/>
         <text name="ads_ws_consumable_fuel_filter" text="Паливний фільтр"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Робочий привід"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Змащування робочого приводу"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Технологічний вузол"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Змащування технологічного вузла"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Механізм вивантаження"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Змащування механізму вивантаження"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Робочий привід"/>
+        <text name="ads_grease_activity_harvestDrive" text="Змащування — Робочий привід"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="Мастило захищає підшипники валів і опори передач. Увімкнений привід витрачає мастило навіть на розворотах. Під навантаженням витрата зростає. Рекомендується [g=PREMIUM]підшипникове мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Молотильно-сепарувальний вузол"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Змащування — Молотильно-сепарувальний вузол"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="Мастило захищає опори барабана чи ротора та механізми сепарації. Що більше маси проходить через молотарку, то частіше потрібно змащувати вузол. Рекомендується [g=PREMIUM]підшипникове мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Вивантажувальний шнек"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Змащування — Вивантажувальний шнек"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="Мастило захищає опори шнека та шарнір вивантажувальної труби. Воно витрачається під час обертання шнека, особливо під навантаженням, а також під час складання й розкладання труби. Рекомендується [g=LIZARD]універсальне мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Подрібнювальний вузол"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Змащування — Подрібнювальний вузол"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="Мастило захищає опори подрібнювального барабана й подавальних вальців. Барабан витрачає мастило навіть на холостому ходу. Під час подачі маси витрата зростає. Рекомендується [g=PREMIUM]підшипникове мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Вузол викидання маси"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Змащування — Вузол викидання маси"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="Мастило захищає опори прискорювача та шарніри силосопроводу. Прискорювач обертається разом із робочим приводом навіть без причепа. Повороти силосопроводу теж витрачають мастило. Рекомендується [g=PREMIUM]підшипникове мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Вивантажувальний транспортер"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Змащування — Вивантажувальний транспортер"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="Мастило захищає опори транспортера. На машині з бункером воно витрачається переважно під час вивантаження, а за прямої подачі в причіп — упродовж усього збирання. Рекомендується [g=LIZARD]універсальне мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Очисний вузол коренеплодів"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Змащування — Очисний вузол коренеплодів"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="Мастило захищає опори очисних механізмів. За великого потоку коренеплодів або під час роботи у вологому ґрунті перевіряйте їх частіше. Рекомендується [g=LIZARD]універсальне мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Збирально-очисний вузол"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Змащування — Збирально-очисний вузол"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="Мастило захищає рухомі частини збирального й очисного механізмів. За інтенсивної подачі овочів і у вологу погоду витрата зростає. Рекомендується [g=LIZARD]універсальне мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Різально-подрібнювальний вузол тростини"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Змащування — Різально-подрібнювальний вузол тростини"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="Мастило захищає опори різальних і подрібнювальних механізмів. Витрата зростає за безперервної подачі тростини й під час роботи з вологою масою. Рекомендується [g=PREMIUM]підшипникове мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Струшувальний вузол"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Змащування — Струшувальний вузол"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="Мастило захищає шарніри струшувального механізму. Вони рухаються за кожного коливання, навіть у проміжках між рослинами. Дощ швидше вимиває мастило з відкритих шарнірів. Рекомендується [g=ORIGINAL]важке мастило (MoS2)[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Збиральний вузол бавовни"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Змащування — Збиральний вузол бавовни"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="Мастило захищає опори та приводи збиральних секцій. Воно витрачається під час обертання механізмів, а з надходженням бавовни витрата зростає. Рекомендується [g=PREMIUM]підшипникове мастило[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Механізм вивантаження бункера"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Змащування — Механізм вивантаження бункера"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="Мастило захищає шарніри бункера під час підіймання й опускання. Що повніший бункер під час підіймання, то більше мастила витрачається. Рекомендується [g=ORIGINAL]важке мастило (MoS2)[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Вузол формування та вивантаження бавовняного модуля"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Змащування — Вузол формування та вивантаження бавовняного модуля"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="Мастило захищає шарніри механізму формування та вивантаження модулів. Витрата зростає під час ущільнення бавовни й вивантаження готового модуля. Рекомендується [g=ORIGINAL]важке мастило (MoS2)[/g].&#10;Коли залишається менше ніж 50 % мастила, цей вузол зношується швидше."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Змащування робочого агрегату"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Змащування моста і рульового"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Змащування навантажувача"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Змащування навіски та карданного вала ВВП"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Змащення задньої навіски"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Змащення кардана ВВП"/>
         <text name="ads_ws_consumable_battery" text="Акумулятор"/>
         <text name="ads_ws_work_status_active" text="Триває робота..."/>
         <text name="ads_ws_work_status_current_operation" text="Поточна операція: %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="основний знос відбувається під час роботи ВВП. Коли ВВП вимкнений, але двигун працює, знос триває повільніше."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="На відкритій стоянці невеликий знос зберігається й за заглушеного двигуна; зберігання під дахом захищає від нього."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="За заглушеного двигуна на стоянці зносу немає, зокрема просто неба."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="високе навантаження на ВВП, увімкнення на високих обертах, великий кут кардана, сильна вібрація, недостатнє змащення з’єднань навіски й кардана, а також поганий стан або нестача трансмісійної оливи прискорюють втрату ресурсу й накопичення стресу."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="високе навантаження на ВВП, увімкнення на високих обертах, великий кут кардана, сильна вібрація, недостатнє змащення з’єднань кардана, а також поганий стан або нестача трансмісійної оливи прискорюють втрату ресурсу й накопичення стресу."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="за сильного зносу погіршується передавання крутного моменту до агрегату."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="вимкнення ВВП частішають, робота агрегату стає ненадійною. За повної відмови привід ВВП перестає працювати й підключений агрегат неможливо використовувати від ВВП."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="своєчасно змащуйте з’єднання навіски й кардана, уникайте великих кутів за працюючого ВВП й увімкнення на високих обертах. Огляд може виявити пошкодження шліців або кожуха. Несправний вал можна відремонтувати або замінити."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="своєчасно змащуйте з’єднання кардана, уникайте великих кутів за працюючого ВВП й увімкнення на високих обертах. Огляд може виявити пошкодження шліців або кожуха. Несправний вал можна відремонтувати або замінити."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Сповільнюють і зупиняють техніку, перетворюючи енергію руху на тепло."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="За поточних налаштувань — близько [b]%s мотогодин активної роботи[/b] для нової оригінальної деталі в базових умовах. Фактичний строк залежить від надійності техніки, класу деталі та умов експлуатації."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="основний знос відбувається під час гальмування. Під час руху без гальмування та на стоянці з працюючим двигуном знос триває [b]значно повільніше[/b]."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Робочий агрегат"/>
         <text name="ads_inspection_lubrication_chassis" text="Міст і рульове"/>
         <text name="ads_inspection_lubrication_loader" text="Навантажувач"/>
-        <text name="ads_inspection_lubrication_hitch" text="Навіска"/>
+        <text name="ads_inspection_lubrication_hitch" text="Задня триточкова навіска"/>
+        <text name="ads_inspection_lubrication_pto" text="Карданний вал ВВП"/>
         <text name="ads_inspection_status_clean" text="Чистий"/>
         <text name="ads_inspection_tip_title_info" text="Призначення"/>
         <text name="ads_inspection_tip_title_states" text="Стан рідини"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Захищає підшипники, ланцюги та рухомі частини робочого агрегату. Витрачається під час роботи; навантаження та волога прискорюють витрату.&#10;Рекомендується [g=PREMIUM]підшипникове мастило[/g] для швидких механізмів. [g=LIZARD]Універсальне[/g] потребує частішого обслуговування, а мастило [g=ORIGINAL]для важких навантажень[/g] тут витрачається ще швидше."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Захищає шкворні та рухомі з’єднання переднього моста й кермового керування. Польова робота прискорює витрату, волога — вимивання.&#10;Рекомендується [g=ORIGINAL]мастило для важких навантажень із MoS2[/g]. [g=LIZARD]Універсальне[/g] швидше витрачається в полі; [g=PREMIUM]підшипникове[/g] гірше підходить для цих навантажень і потребує ще частішого поповнення."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Захищає пальці та втулки стріли й робочого обладнання. Рухи, важкі вантажі та дощ прискорюють витрату.&#10;Рекомендується [g=ORIGINAL]мастило для важких навантажень із MoS2[/g]. [g=LIZARD]Універсальне[/g] потребує частішого поповнення; [g=PREMIUM]підшипникове[/g] швидше витрачається під навантаженням і гірше підходить для цих з’єднань."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Захищає рухомі з’єднання навіски та кардана. Підіймання, навантаження й обертання кардана збільшують витрату; дощ — вимивання.&#10;Рекомендується [g=LIZARD]універсальне мастило[/g] як збалансований варіант. Мастило [g=ORIGINAL]для важких навантажень[/g] довше зберігається в навантаженій навісці, але швидше витрачається при обертанні кардана. [g=PREMIUM]Підшипникове[/g] підходить для кардана, але швидше витрачається в навантажених шарнірах навіски."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Мастило витрачається швидше під час підіймання, перевезення та роботи з обладнанням на задній навісці. Дощ прискорює вимивання. Нестача мастила прискорює зношення задньої навіски.&#10;[g=ORIGINAL]Мастило для важких навантажень[/g] служить найдовше. [g=LIZARD]Універсальне мастило[/g] також підходить. [g=PREMIUM]Підшипникове мастило[/g] витрачається швидше."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Точка змащення розташована ззаду трактора й обслуговує обидва ВВП. Мастило витрачається, коли обертається під’єднаний передній або задній кардан, швидше під навантаженням і за великого кута. Нестача мастила прискорює зношення кардана.&#10;[g=PREMIUM]Підшипникове мастило[/g] служить найдовше. [g=LIZARD]Універсальне мастило[/g] також підходить. [g=ORIGINAL]Мастило для важких навантажень[/g] витрачається швидше."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Зовнішній огляд компонентів"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Пробуксовування"/>
         <text name="ads_tutorial_wheel_slip_message" text="Схоже, ваші колеса сильно буксують. Можливо, ви застрягли і вам зараз не до порад, але пам’ятайте: пробуксовування — один із найгірших факторів для трансмісії, що наближає наступний візит до сервісу."/>
         <text name="ads_tutorial_battery_low_title" text="Слабкий акумулятор"/>
-        <text name="ads_tutorial_battery_low_message" text="Стартеру може забракнути напруги для запуску двигуна. Причиною може бути тривалий простій, холодна погода, знос акумулятора або несправність електросистеми.&#10;&#10;Якщо двигун не запускається, прикуріть машину від іншої техніки пусковими дротами, скористайтеся мобільним пускозарядним пристроєм або замініть акумулятор.&#10;&#10;Перед тривалою стоянкою від’єднайте клеми в розділі налаштувань техніки радіального меню, щоб акумулятор не розряджався. Під’єднайте їх перед запуском двигуна."/>
+        <text name="ads_tutorial_battery_low_message" text="Стартеру може забракнути напруги для запуску двигуна. Причиною може бути тривалий простій, холодна погода, знос акумулятора або несправність електросистеми.&#10;&#10;Якщо двигун не запускається, прикуріть машину від іншої техніки пусковими дротами, скористайтеся мобільним пускозарядним пристроєм або замініть акумулятор.&#10;&#10;Перед тривалою стоянкою від’єднайте клеми в розділі налаштувань техніки радіального меню, щоб техніка перестала споживати струм від акумулятора. Акумулятор і далі повільно саморозряджатиметься. Під’єднайте клеми перед запуском двигуна."/>
         <text name="ads_tutorial_throttle_control_title" text="Керування тягою"/>
         <text name="ads_tutorial_throttle_control_message" text="Обмежте хід педалі газу, щоб зменшити навантаження на двигун під час розгону.&#10;&#10;За замовчуванням утримуйте лівий Alt і обертайте коліщатко миші. Регулювати ліміт можна на місці та під час руху.&#10;&#10;Обмеження діє на педаль газу й круїз-контроль і зберігається окремо для кожної машини. Значення відображається поруч із навантаженням на двигун.&#10;&#10;За 0% подачу газу заблоковано. Щоб зняти обмеження, установіть 100%.&#10;&#10;Щоб тимчасово дати повний газ під час ручного керування, утримуйте Ctrl, натискаючи на газ."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Повороти з опущеним знаряддям"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Передня захисна дуга"/>
+        <text name="ads_daily_guard_paint" text="Колір дуги"/>
+        <text name="ads_daily_guard_lights" text="Освітлення на дузі"/>
+        <text name="ads_daily_guard_lights_none" text="Без додаткового світла"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Освітлення на даху"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Сонцезахисний козирок"/>
+        <text name="ads_daily_visor_none" text="Без козирка"/>
+        <text name="ads_daily_visor_smoked" text="Тонований акрил"/>
+        <text name="ads_daily_grille" text="Решітка радіатора"/>
+        <text name="ads_daily_emblem" text="Емблема IVECO"/>
+        <text name="ads_daily_finish_chrome" text="Хром"/>
+        <text name="ads_daily_finish_black" text="Чорний"/>
+        <text name="ads_daily_guard_none" text="Без захисту"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="Універсальні (A/T)"/>
+        <text name="ads_daily_tire_road" text="Дорожні (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Грязьові (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Змастити шарніри рами"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Змастити підшипники робочих органів"/>
         <text name="ads_hint_lubricate_front_axle" text="Змастити міст і рульове"/>
-        <text name="ads_hint_lubricate_hitch" text="Змастити навіску і кардан"/>
+        <text name="ads_hint_lubricate_hitch" text="Змастити задню навіску"/>
+        <text name="ads_hint_lubricate_pto" text="Змастити кардан ВВП"/>
         <text name="ads_hint_lubricate_loader" text="Змастити стрілу"/>
         <text name="ads_hint_lubricate_work_unit" text="Змастити робочий агрегат"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Змастити стрілу і робочий агрегат"/>
         <text name="ads_grease_activity_implement_joints" text="Змащування шарнірів рами"/>
         <text name="ads_grease_activity_implement_bearings" text="Змащування підшипників робочих органів"/>
         <text name="ads_grease_activity_front_axle" text="Змащення моста і рульового"/>
-        <text name="ads_grease_activity_hitch" text="Змащення навіски і кардана"/>
+        <text name="ads_grease_activity_hitch" text="Змащення задньої навіски"/>
+        <text name="ads_grease_activity_pto" text="Змащення кардана ВВП"/>
         <text name="ads_grease_activity_loader" text="Змащення стріли"/>
         <text name="ads_grease_activity_work_unit" text="Змащення робочого агрегату"/>
         <text name="ads_grease_activity_loader_work_unit" text="Змащення стріли і робочого агрегату"/>
         <text name="ads_lubrication_point_implement_joints" text="Шарніри рами"/>
         <text name="ads_lubrication_point_implement_bearings" text="Підшипники робочих органів"/>
         <text name="ads_lubrication_point_front_axle" text="Міст і рульове"/>
-        <text name="ads_lubrication_point_hitch" text="Навіска і кардан"/>
+        <text name="ads_lubrication_point_hitch" text="Задня триточкова навіска"/>
+        <text name="ads_lubrication_point_pto" text="Карданний вал ВВП"/>
         <text name="ads_lubrication_point_loader" text="Стріла"/>
         <text name="ads_lubrication_point_work_unit" text="Робочий агрегат"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Стріла і робочий агрегат"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Це удосконалення більше не заплановане."/>
         <text name="ads_ws_hold_own_bay" text="Очікування вільного поста"/>
         <text name="ads_ws_hold_part_storage" text="Чекає запчастину: її немає на складі майстерні"/>
+        <text name="ads_ws_stock_waiting" text="Очікування — %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Потрібно: %s · На складі: %s · Бракує: %s"/>
         <text name="ads_ws_hold_stock_storage" text="Чекає матеріал: бракує на складі майстерні"/>
         <text name="ads_ws_hold_part_lost" text="Чекає запчастину: коробку втрачено"/>
         <text name="ads_ws_badge_own_garage" text="гараж: немає персоналу"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Триточкова навіска"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Власне робоче обладнання (стріла)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Розмір АКБ"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Термінал у кабіні"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Бортовий компресор"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Об'єм моторного масла"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Об'єм трансмісійного масла"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="Привідний ланцюг жатки витрачає мастило під час роботи навіть без подачі рослинної маси. Дощ збільшує витрату.&#10;Використовуйте [g=PREMIUM]підшипникове мастило[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="Подавальний ланцюг жатки витрачає менше мастила на холостому ходу й більше зі збільшенням потоку рослинної маси. Дощ збільшує витрату.&#10;Використовуйте [g=PREMIUM]підшипникове мастило[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

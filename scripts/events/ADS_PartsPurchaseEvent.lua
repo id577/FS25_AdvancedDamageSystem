@@ -1,6 +1,6 @@
 -- Parts menu purchase: the client sends the order and the total it showed,
 -- the server checks the buyer and runs ADS_PartsShop.purchase, the result
--- goes back to the buyer only (for a packaged pickup once the pallets and
+-- goes back to the buyer only (for a packed order once the pallets and
 -- parts have loaded, with the parts that could not be delivered and the
 -- amount refunded). The order is for a vehicle, or for a model in
 -- the vehicle shop: then only the store item travels, and the server builds
@@ -25,7 +25,7 @@ function ADS_PartsPurchaseResultEvent.emptyNew()
     return Event.new(ADS_PartsPurchaseResultEvent_mt)
 end
 
---- failedUnits: parts of a packaged pickup that could not be delivered;
+--- failedUnits: parts of a packed order that could not be delivered;
 --- refund: the amount refunded for them and for pallets that could not be
 --- made; unpackedUnits: parts of such pallets delivered unpacked.
 function ADS_PartsPurchaseResultEvent.new(success, errorCode, units, failedUnits, refund, unpackedUnits)
@@ -76,13 +76,17 @@ end
 --- vehicle: the vehicle the parts are for, or nil with modelTarget (a model
 --- in the vehicle shop, ADS_PartsShop.createModelTarget). items:
 --- {{componentId, tier, count, grade}, ...}; expectedTotal: the total shown.
---- delivery: {kind, placeable} of ADS_PartsShop.DELIVERY (default: the shop).
+-- Preserve the delivery byte: 1..3 loose, 4..6 packed (4 was packed pickup).
+local PACKED_OFFSET = 3
+
+--- delivery: {kind, placeable, packaged} of ADS_PartsShop.DELIVERY (default: the shop).
 function ADS_PartsPurchaseEvent.new(vehicle, items, expectedTotal, modelTarget, delivery)
     local self = ADS_PartsPurchaseEvent.emptyNew()
     self.vehicle = vehicle
     self.items = items or {}
     self.expectedTotal = tonumber(expectedTotal) or 0
     self.deliveryKind = delivery ~= nil and tonumber(delivery.kind) or ADS_PartsShop.DELIVERY.STORE
+    self.packaged = delivery ~= nil and delivery.packaged == true
     self.deliveryPlaceable = delivery ~= nil and delivery.placeable or nil
     if modelTarget ~= nil then
         self.xmlFilename = modelTarget.configFileName
@@ -113,7 +117,7 @@ function ADS_PartsPurchaseEvent:writeStream(streamId, connection)
         streamWriteUInt16(streamId, clampUInt16(item.count))
     end
     streamWriteFloat32(streamId, self.expectedTotal)
-    streamWriteUInt8(streamId, math.max(math.min(math.floor(self.deliveryKind or 1), 255), 0))
+    streamWriteUInt8(streamId, self.deliveryKind + (self.packaged and PACKED_OFFSET or 0))
     if self.deliveryKind == ADS_PartsShop.DELIVERY.WORKSHOP then
         NetworkUtil.writeNodeObject(streamId, self.deliveryPlaceable)
     end
@@ -136,7 +140,9 @@ function ADS_PartsPurchaseEvent:readStream(streamId, connection)
         }
     end
     self.expectedTotal = streamReadFloat32(streamId)
-    self.deliveryKind = streamReadUInt8(streamId)
+    local code = streamReadUInt8(streamId)
+    self.packaged = code > PACKED_OFFSET
+    self.deliveryKind = self.packaged and code - PACKED_OFFSET or code
     if self.deliveryKind == ADS_PartsShop.DELIVERY.WORKSHOP then
         self.deliveryPlaceable = NetworkUtil.readNodeObject(streamId)
     end
@@ -178,7 +184,7 @@ function ADS_PartsPurchaseEvent:run(connection)
     local farmId = getBuyerFarmId(connection, self.vehicle, isShop)
     local modelTarget = isShop and getModelTarget(self.xmlFilename) or nil
     local success, result, deferred = false, ADS_PartsShop.ERRORS.NO_PERMISSION, false
-    -- A packaged pickup answers once its pallets have loaded.
+    -- A packed order answers once its pallets have loaded.
     local function onPackaged(units, failedUnits, refund, unpackedUnits)
         -- The pallets load after this request returns: the buyer may have
         -- left by then (refunds are already booked on the server).
@@ -191,7 +197,7 @@ function ADS_PartsPurchaseEvent:run(connection)
         result = ADS_PartsShop.ERRORS.INVALID
     elseif farmId ~= nil then
         success, result, deferred = ADS_PartsShop.purchase(isShop and nil or self.vehicle, self.items, farmId,
-            self.expectedTotal, modelTarget, {kind = self.deliveryKind, placeable = self.deliveryPlaceable},
+            self.expectedTotal, modelTarget, {kind = self.deliveryKind, placeable = self.deliveryPlaceable, packaged = self.packaged},
             onPackaged)
     end
     if success and deferred then

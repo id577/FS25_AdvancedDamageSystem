@@ -6,9 +6,16 @@ local M = ADS_VehicleProfile
 -- existing ADS XML/game evidence/heuristics -> existing defaults. Runtime
 -- consumers reuse the profile; hardware references are always derived locally.
 -- The bundled catalog is identical on every peer, not persistent vehicle state.
+-- Dashboard XML supplies cab terminal evidence on both clients and servers.
 -- Workshop changes to the service outlet leave the model's compressor intact.
 -- Reversible-fan outlets use XML/model hints, then a bounded cooling-node scan,
 -- then size/type estimates. Only local placement is cached, never GPU geometry.
+-- Rear linkage grease requires rear lift arms. Shaft grease requires a physical implement PTO outlet.
+-- Grease point capacities use configured components and wheels, independent of payload.
+-- On modded combines, factory couplings and the main crop outlet can rule out
+-- a stale grain or forage category even when the map's crop is unknown.
+-- A cotton module press must receive the main crop in its chamber or buffer.
+-- A confirmed main crop conveyor does not require a known processor.
 -- Automatic dust references exclude hitch/tool branches and hidden designs;
 -- visible grille geometry takes precedence over rotating fan pivots.
 -- Exhaust fuel classification uses catalog declarations before native engine
@@ -27,6 +34,7 @@ M.HEADER_XML_KEY = "vehicle.advancedDamageSystem.header"
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
 M.CONSUMABLE_GRADE_XML_KEY = "vehicle.advancedDamageSystem.consumableGrades"
+M.HARVEST_XML_KEY = "vehicle.advancedDamageSystem.harvest"
 M.COTTON_SPINDLE_XML_KEY = "vehicle.advancedDamageSystem.harvest#spindlePicker"
 M.HARVEST_CONVEYOR_XML_KEY = "vehicle.advancedDamageSystem.harvest#unloadingConveyor"
 M.HARVEST_INSPECTION_XML_KEY = "vehicle.advancedDamageSystem.harvestInspectionAccess"
@@ -38,8 +46,9 @@ local HARVEST_INSPECTION_COMPONENTS = {
 }
 
 -- Consumables sold as fixed-size parts; see ADS_Config.VEHICLE_PROFILE.CONSUMABLE_GRADES.
--- Harvest profiles describe this machine's processing, discharge and routine
--- inspection access, never attached tools. Derived at post-load on every peer.
+-- Harvest profiles describe this machine's drive, processing, discharge and
+-- routine inspection access, never attached tools or current hopper contents.
+-- Derived at post-load on every peer.
 -- Selected crop-hopper tip animations and confirmed stoppage monitors are derived
 -- here as well; no extra persistent or networked fields describe this hardware.
 M.GRADED_CONSUMABLES = {"airFilter", "battery"}
@@ -168,9 +177,14 @@ local FEATURE_RULES = {
     ["servicePoints.airIntakeMarker"] = {kind = "vector3"},
     ["servicePoints.chassisLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.hitchLubricationMarker"] = {kind = "vector3"},
+    ["servicePoints.ptoLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.loaderLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.workUnitLubricationMarker"] = {kind = "vector3"},
+    ["servicePoints.harvestDriveLubricationMarker"] = {kind = "vector3"},
+    ["servicePoints.harvestProcessingLubricationMarker"] = {kind = "vector3"},
+    ["servicePoints.harvestUnloadingLubricationMarker"] = {kind = "vector3"},
     ["servicePoints.implementJointLubricationNode"] = {kind = "string"},
+    ["servicePoints.implementBearingLubricationNode"] = {kind = "string"},
     ["servicePoints.seedOpenersMarker"] = {kind = "vector3"},
     ["servicePoints.seedMeterMarker"] = {kind = "vector3"},
     ["servicePoints.seedFanMarker"] = {kind = "vector3"},
@@ -213,14 +227,14 @@ end
 for _, key in ipairs(M.GRADED_CONSUMABLES) do
     FEATURE_RULES["consumableGrades." .. key] = {values = enum("S", "M", "L")}
 end
-for _, key in ipairs({"hasThreePointHitch", "hasWorkEquipment", "hasFrontDrivenAxle", "hasAirCompressor"}) do
+for _, key in ipairs({"hasThreePointHitch", "hasWorkEquipment", "hasFrontDrivenAxle", "hasAirCompressor", "hasCabTerminal"}) do
     FEATURE_RULES["equipment." .. key] = {kind = "boolean"}
 end
 for _, key in ipairs({"requiresBlowOut", "hydraulicsEnabled", "workProcessEnabled", "ptoSharpAngleWearEnabled",
-    "workUnitLubricationEnabled", "frontAxleSteeringLubricationEnabled", "loaderEquipmentLubricationEnabled", "hitchLubricationEnabled"}) do
+    "workUnitLubricationEnabled", "frontAxleSteeringLubricationEnabled", "loaderEquipmentLubricationEnabled", "hitchLubricationEnabled", "ptoLubricationEnabled"}) do
     FEATURE_RULES["capabilities." .. key] = {kind = "boolean"}
 end
-for _, key in ipairs({"isSpindlePicker", "hasCottonFeedMonitor", "hasStoppageMonitor"}) do
+for _, key in ipairs({"hasHarvestDrive", "isSpindlePicker", "hasCottonFeedMonitor", "hasStoppageMonitor"}) do
     FEATURE_RULES["harvest." .. key] = {kind = "boolean"}
 end
 for _, componentId in ipairs(HARVEST_INSPECTION_COMPONENTS) do
@@ -889,7 +903,9 @@ function M.refreshCatalog(vehicle)
     profile.warnings, profile.warningSet = {}, {}
     profile.transmissionType, profile.transmissionName, profile.thermostatType = nil, nil, nil
     profile.coolingFanDrive = nil
+    profile.greaseMassTons = nil
     profile.isTransmissionNameResolved, profile.electronicEngineControl = false, nil
+    profile.hasCabTerminal = nil
     resolveCatalogInto(vehicle, profile)
 end
 
@@ -1086,17 +1102,17 @@ local function resolveHorsepower(vehicle)
     return nil, "massFallback"
 end
 
-local function resolveOwnMassTons(vehicle)
-    local storeItem = getVehicleStoreItem(vehicle)
-    local storeWeight = getSelectedConfigurationValue(
-        storeItem ~= nil and storeItem.specs ~= nil and storeItem.specs.weight or nil,
-        1
-    )
+local function getNumericStoreMassTons(weight)
+    local storeWeight = getSelectedConfigurationValue(weight, 1)
     if storeWeight ~= nil then
-        -- Store weights are normally kilograms. Unlike the live physics mass,
-        -- this value is not inflated by fuel, grain or other current fill levels.
         return storeWeight > 100 and storeWeight / 1000 or storeWeight
     end
+end
+
+local function resolveOwnMassTons(vehicle)
+    local storeItem = getVehicleStoreItem(vehicle)
+    local storeMass = getNumericStoreMassTons(storeItem ~= nil and storeItem.specs ~= nil and storeItem.specs.weight or nil)
+    if storeMass ~= nil then return storeMass end
 
     local massTons = sanitizePositiveNumber(
         vehicle ~= nil and vehicle.getTotalMass ~= nil and vehicle:getTotalMass(true) or nil
@@ -1174,7 +1190,7 @@ function M.resolveFamilyByType(capabilities, vehicleType, horsepower, massTons)
         return massTons < 8 and "compactLoader" or "loader"
     end
     if containsAny(vehicleType, {"combine", "harvester", "balerdrivable", "selfpropelledmower", "woodcrusher"})
-        or capabilities.hasHarvestProcessingSystem == true
+        or capabilities.harvestProfile ~= nil or capabilities.hasHarvestProcessingSystem == true
         or hasStoreCategory(capabilities, {"harvester", "combine", "forageharvester", "cottonharvester"}) then
         return "harvester"
     end
@@ -1556,6 +1572,57 @@ function M.getHasElectronicEngineControl(vehicle)
     return nil
 end
 
+-- Dedicated servers load the dashboard declarations, but never instantiate
+-- the visual instruments. Count one supply for a set of screens, not one
+-- per digit or shared display. Re-evaluate only on profile rebuild.
+function M.isCabScreenNode(node)
+    local name = string.lower(node or "")
+    return name:find("display", 1, true) ~= nil or name:find("screen", 1, true) ~= nil
+        or name:find("terminal", 1, true) ~= nil or name:find("monitor", 1, true) ~= nil
+end
+
+local function usesDisplayCompound(vehicle, xml, key)
+    -- Same selection as Dashboard:loadDashboardCompoundFromXML. Optional
+    -- content inside a fitted screen does not add another electrical load.
+    for _, dependency in xml:iterator(key .. ".configurationDependency") do
+        if xml:getValue(dependency .. "#useCompound", false) then
+            local name = xml:getValue(dependency .. "#configName")
+            local index = xml:getValue(dependency .. "#configIndex")
+            if name ~= nil and index ~= nil and (vehicle.configurations or {})[name] ~= index then return false end
+        end
+    end
+    return true
+end
+
+local function hasCabScreenDeclaration(vehicle)
+    local xml = vehicle.xmlFile
+    if vehicle.spec_dashboard == nil or xml == nil or xml.iterator == nil then return false end
+    for _, key in xml:iterator("vehicle.dashboard.compounds.compound") do
+        if (M.isCabScreenNode(xml:getString(key .. "#linkNode")) or M.isCabScreenNode(xml:getString(key .. "#filename")))
+            and usesDisplayCompound(vehicle, xml, key) then
+            return true
+        end
+    end
+    for _, key in xml:iterator("vehicle.dashboard.default.dashboard") do
+        local kind = xml:getString(key .. "#displayType")
+        if (kind == "VISIBILITY" or kind == "EMITTER" or kind == "TEXT") and M.isCabScreenNode(xml:getString(key .. "#node")) then
+            return true
+        end
+    end
+    return false
+end
+
+function M.getHasCabTerminal(vehicle)
+    local profile = getProfile(vehicle)
+    if profile == nil then return false end
+    if profile.hasCabTerminal == nil then
+        local detected = hasCabScreenDeclaration(vehicle)
+        profile.hasCabTerminal = M.resolveFeature(vehicle, "equipment.hasCabTerminal", detected,
+            detected and "xml:dashboard" or "default")
+    end
+    return profile.hasCabTerminal
+end
+
 function M.getHasAirCompressor(vehicle)
     local hoses = vehicle ~= nil and vehicle.spec_connectionHoses or nil
     local targets = hoses ~= nil and hoses.targetNodesByType or nil
@@ -1643,7 +1710,10 @@ function M.registerXMLPaths(schema)
     schema:register(XMLValueType.BOOL, M.COTTON_SPINDLE_XML_KEY,
         "Confirm spindle picking apparatus on a custom cotton harvester")
     schema:register(XMLValueType.BOOL, M.HARVEST_CONVEYOR_XML_KEY,
-        "Confirm a vine harvester unloading conveyor without the ConveyorBelt specialization")
+        "Confirm the main crop unloading conveyor without the ConveyorBelt specialization")
+    schema:register(XMLValueType.STRING, M.HARVEST_XML_KEY .. "#id", "Declare harvester purpose")
+    schema:register(XMLValueType.STRING, M.HARVEST_XML_KEY .. "#unloading", "Declare the main crop unloading mechanism")
+    schema:register(XMLValueType.BOOL, M.HARVEST_XML_KEY .. "#hasHarvestDrive", "Declare the switched harvesting drive")
     for _, componentId in ipairs(HARVEST_INSPECTION_COMPONENTS) do
         schema:register(
             XMLValueType.BOOL,
@@ -1747,10 +1817,59 @@ function M.resolveFluidCapacities(vehicle)
     return spec.fluidCapacities
 end
 
---- Own mass of the machine in tons (store weight, without fill), the same
---- size measure the fluid capacities use. Also sizes the grease points.
+--- Size measure used by fluid capacities and load calculations. May include live fill.
 function M.getOwnMassTons(vehicle)
     return resolveOwnMassTons(vehicle)
+end
+
+-- FS25 adds wheels to the defaultMass field only on the server.
+-- getDefaultMass() sums configured bodies on both peers, including ballast.
+local function resolveGreaseMassTons(vehicle)
+    local mass = sanitizePositiveNumber(vehicle.getDefaultMass and vehicle:getDefaultMass())
+    local defaultWheels
+    if not mass then
+        local item = getVehicleStoreItem(vehicle)
+        local weight = item and item.specs and item.specs.weight
+        if type(weight) ~= "table" then return getNumericStoreMassTons(weight) end
+
+        -- Native component and wheel weights are in tonnes. Display weights
+        -- describe the entire machine and must never have wheels added again.
+        local configs = vehicle.configurations
+        local index = configs and configs.component or 1
+        mass = sanitizePositiveNumber(weight.configurations and weight.configurations[index])
+            or sanitizePositiveNumber(weight.componentMass)
+        if not mass then
+            for _, entry in ipairs(weight.storeDataConfigs or {}) do
+                if configs and configs[entry.name] == entry.index then
+                    local total = sanitizePositiveNumber(entry.value)
+                    if total then return total end
+                end
+            end
+            local kg = sanitizePositiveNumber(weight.storeDataMin)
+            return kg and kg / 1000 or getNumericStoreMassTons(weight)
+        end
+        defaultWheels = sanitizePositiveNumber(weight.wheelMassDefaultConfig)
+    end
+
+    local wheels = vehicle.spec_wheels and vehicle.spec_wheels.wheels
+    if not wheels then return mass + (defaultWheels or 0) end
+    for _, wheel in pairs(wheels) do
+        mass = mass + (sanitizePositiveNumber(wheel.getMass and wheel:getMass()) or 0)
+    end
+    return mass
+end
+
+--- Stable sizing for grease only. Never sample live fill, even on first use.
+function M.getGreaseMassTons(vehicle)
+    if vehicle == nil then return nil end
+    local profile = getProfile(vehicle)
+    if profile and profile.greaseMassTons then return profile.greaseMassTons end
+
+    local mass = resolveGreaseMassTons(vehicle)
+    -- Configuration changes rebuild the profile. Native post-load changes
+    -- can still add ballast after ADS onPostLoad, so defer caching until then.
+    if profile and vehicle.finishedLoading ~= false then profile.greaseMassTons = mass end
+    return mass or 1.0
 end
 
 
@@ -2035,11 +2154,106 @@ local HARVEST_PROFILES = {
     {id = "grain", categories = {"harvesters"}, processing = "threshingSeparation", unloading = "auger"}
 }
 
+local HARVEST_PRODUCT_PURPOSE = {
+    WHEAT = "grain", BARLEY = "grain", OAT = "grain", CANOLA = "grain", SORGHUM = "grain",
+    MAIZE = "grain", SUNFLOWER = "grain", SOYBEAN = "grain",
+    RICE = "rice", RICELONGGRAIN = "rice",
+    CHAFF = "forage", GRASS_WINDROW = "forage", DRYGRASS_WINDROW = "forage",
+    POTATO = "rootCrop", SUGARBEET = "rootCrop", CARROT = "rootCrop", PARSNIP = "rootCrop", BEETROOT = "rootCrop",
+    GREENBEAN = "vegetable", PEA = "vegetable", SPINACH = "vegetable",
+    SUGARCANE = "sugarcane", GRAPE = "vine", OLIVE = "vine", COTTON = "cotton"
+}
+
 local function getHarvestDefinition(profileId)
     for _, definition in ipairs(HARVEST_PROFILES) do
         if definition.id == profileId then return definition end
     end
     return nil
+end
+
+local function resolveHarvestFeature(vehicle, field, fallback, source)
+    local path = "harvest." .. field
+    local xmlFile = vehicle.xmlFile
+    local key = M.HARVEST_XML_KEY .. "#" .. field
+    if xmlFile ~= nil and xmlFile.getValue ~= nil and (xmlFile.hasProperty == nil or xmlFile:hasProperty(key)) then
+        local value = xmlFile:getValue(key)
+        if value ~= nil then
+            if validFeature(value, FEATURE_RULES[path]) then
+                fallback, source = value, "xml"
+            else
+                M.addProfileWarning(vehicle, "invalid harvest XML value for " .. path)
+            end
+        end
+    end
+    return M.resolveFeature(vehicle, path, fallback, source)
+end
+
+local function hasCropDischargeNode(nodes, fillUnitIndex, dischargeNodeIndex, allowUnspecified)
+    if dischargeNodeIndex ~= nil then
+        local node = nodes[dischargeNodeIndex]
+        return node ~= nil and fillUnitIndex ~= nil and node.fillUnitIndex == fillUnitIndex
+    end
+    for _, node in pairs(nodes) do
+        if fillUnitIndex ~= nil and node.fillUnitIndex == fillUnitIndex
+            or allowUnspecified and fillUnitIndex == nil then return true end
+    end
+    return false
+end
+
+local function getHarvestProductPurpose(vehicle, fillUnitIndex)
+    if fillUnitIndex == nil or g_fillTypeManager == nil or g_fillTypeManager.getFillTypeNameByIndex == nil
+        or vehicle.getFillUnitSupportedFillTypes == nil then return nil end
+
+    local supported = vehicle:getFillUnitSupportedFillTypes(fillUnitIndex) or {}
+    local kinds, hasChoppedConverter = {}, false
+    for fillTypeIndex, enabled in pairs(supported) do
+        local name = enabled and g_fillTypeManager:getFillTypeNameByIndex(fillTypeIndex) or nil
+        local purpose = HARVEST_PRODUCT_PURPOSE[name]
+        if purpose ~= nil then kinds[purpose] = true end
+    end
+    local cutter = vehicle.spec_cutter
+    if cutter ~= nil and g_fruitTypeManager ~= nil and g_fruitTypeManager.getFruitTypeNameByIndex ~= nil then
+        for _, fruitTypeIndex in ipairs(cutter.fruitTypeIndices or {}) do
+            local converter = (cutter.fruitTypeConverters or {})[fruitTypeIndex]
+            if converter ~= nil and supported[converter.fillTypeIndex] then
+                local name = g_fruitTypeManager:getFruitTypeNameByIndex(fruitTypeIndex)
+                local purpose = HARVEST_PRODUCT_PURPOSE[name]
+                local output = g_fillTypeManager:getFillTypeNameByIndex(converter.fillTypeIndex)
+                -- Chopping a grain crop into chaff identifies the output
+                -- and retains the native conversion as positive evidence.
+                if HARVEST_PRODUCT_PURPOSE[output] == "forage" and purpose ~= nil and purpose ~= "forage" then
+                    hasChoppedConverter = true
+                elseif purpose ~= nil then
+                    kinds[purpose] = true
+                end
+            end
+        end
+    end
+    if kinds.grain then kinds.rice = nil end
+    local purpose = next(kinds)
+    if purpose ~= nil and next(kinds, purpose) ~= nil then return nil, true end
+    return purpose, false, hasChoppedConverter
+end
+
+-- Read the vehicle's factory couplings. An attached tool would make the result
+-- depend on which header happened to be mounted when the save loaded.
+local function getHarvestPipeLayout(vehicle, hasFiniteHopper, isDirectDischarge, hasChoppedConverter)
+    local grainHeader, forageHeader = false, false
+    if AttacherJoints ~= nil and vehicle.spec_attacherJoints ~= nil then
+        for _, joint in ipairs(vehicle.spec_attacherJoints.attacherJoints or {}) do
+            if joint.jointType ~= nil then
+                grainHeader = grainHeader or joint.jointType == AttacherJoints.JOINTTYPE_CUTTER
+                forageHeader = forageHeader or joint.jointType == AttacherJoints.JOINTTYPE_CUTTERHARVESTER
+            end
+        end
+    end
+    if grainHeader and not forageHeader and hasFiniteHopper then return "grain" end
+    if (forageHeader or hasChoppedConverter) and not grainHeader and isDirectDischarge then return "forage" end
+    return nil
+end
+
+local function harvestPurposeFamily(purpose)
+    return purpose == "rice" and "grain" or purpose
 end
 
 -- Purpose profiles assume conventional service openings for these mechanisms.
@@ -2128,8 +2342,6 @@ function M.detectHarvestProfile(vehicle, capabilities)
     local definition, source
     if vehicle.spec_vineCutter ~= nil then
         definition, source = getHarvestDefinition("vine"), "vineCutter"
-    elseif vehicle.spec_baler ~= nil and vehicle.spec_cutter ~= nil then
-        definition, source = getHarvestDefinition("cotton"), "cutterAndBaler"
     else
         for _, candidate in ipairs(HARVEST_PROFILES) do
             for _, category in ipairs(candidate.categories) do
@@ -2149,50 +2361,6 @@ function M.detectHarvestProfile(vehicle, capabilities)
         source = definition ~= nil and "vehicleType" or "combine"
     end
 
-    local purpose, purposeSource = M.resolveFeature(vehicle, "harvest.id",
-        definition ~= nil and definition.id or "generic", source)
-    definition, source = getHarvestDefinition(purpose), purposeSource
-
-    local dischargeable = vehicle.spec_dischargeable
-    local hasDischarge = dischargeable ~= nil and next(dischargeable.dischargeNodes or {}) ~= nil
-    local unloading = "none"
-    if definition ~= nil and definition.unloading == "module" then
-        if vehicle.spec_baler ~= nil then unloading = "module" end
-    elseif hasDischarge then
-        unloading = definition ~= nil and definition.unloading or "unknown"
-    end
-
-    local tipperAnimations = definition ~= nil and definition.id == "vine"
-        and resolveHarvestTipperAnimations(vehicle) or {}
-    if hasDischarge and next(tipperAnimations) ~= nil then
-        unloading = "tipper"
-    elseif hasDischarge and definition ~= nil and definition.id == "vine" then
-        -- A discharge node alone also represents a gravity outlet. Custom machines
-        -- without ConveyorBelt can positively declare their actual conveyor in XML.
-        local xmlFile = vehicle.xmlFile
-        local confirmed = xmlFile ~= nil and xmlFile.getValue ~= nil
-            and xmlFile:getValue(M.HARVEST_CONVEYOR_XML_KEY) or false
-        if vehicle.spec_conveyorBelt ~= nil or confirmed == true or confirmed == "true" then
-            unloading = "conveyor"
-        end
-    end
-
-    local declaredUnloading, unloadingSource = M.resolveFeature(vehicle, "harvest.unloading", unloading, "xmlOrConstruction")
-    local allowedUnloading = declaredUnloading == "none" or declaredUnloading == "unknown"
-        or definition ~= nil and declaredUnloading == definition.unloading
-        or definition ~= nil and definition.id == "vine" and (declaredUnloading == "conveyor" or declaredUnloading == "tipper")
-    local availableUnloading = declaredUnloading == "none" or declaredUnloading == "unknown"
-        or declaredUnloading == "module" and vehicle.spec_baler ~= nil
-        or declaredUnloading ~= "module" and hasDischarge
-    if declaredUnloading == "tipper" then availableUnloading = next(tipperAnimations) ~= nil end
-    if unloadingSource:sub(1, 8) == "catalog:" and (not allowedUnloading or not availableUnloading) then
-        M.addProfileWarning(vehicle, "unloading declaration incompatible with purpose or hardware")
-        local profile = getProfile(vehicle)
-        profile.featureValues["harvest.unloading"], profile.featureSources["harvest.unloading"] = unloading, "constraint:hardware"
-    else
-        unloading = declaredUnloading
-    end
-
     -- Native capacity is available after all onLoad handlers. Use the main crop
     -- fill unit, not auxiliary processing/fuel units; buffer combines use infinity.
     local combine = vehicle.spec_combine
@@ -2202,6 +2370,125 @@ function M.detectHarvestProfile(vehicle, capabilities)
         or (capacity == nil and combine.isBufferCombine == true)
     local hasFiniteHopper = type(capacity) == "number" and capacity > 0 and capacity < math.huge
         or (capacity == nil and combine.isBufferCombine == false)
+
+    local storeItem = g_storeManager ~= nil and g_storeManager.getItemByXMLFilename ~= nil
+        and vehicle.configFileName ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
+    local isMod = storeItem ~= nil and storeItem.isMod == true
+    if storeItem == nil or storeItem.isMod == nil then
+        isMod = vehicle.customEnvironment ~= nil and vehicle.customEnvironment ~= ""
+    end
+    -- CP690 feeds the baler's buffer, Module Express feeds the chamber directly.
+    -- A separate straw baler is not evidence of cotton harvesting.
+    local baler = vehicle.spec_baler
+    local hasCropBaler = baler ~= nil and (combine.fillUnitIndex == nil and not isMod
+        or combine.fillUnitIndex ~= nil and (baler.fillUnitIndex == combine.fillUnitIndex
+            or baler.buffer ~= nil and baler.buffer.fillUnitIndex == combine.fillUnitIndex))
+    local productPurpose, conflictingProducts, hasChoppedConverter
+    if definition == nil or isMod then
+        productPurpose, conflictingProducts, hasChoppedConverter = getHarvestProductPurpose(vehicle, combine.fillUnitIndex)
+    end
+    if hasCropBaler and vehicle.spec_cutter ~= nil and vehicle.spec_vineCutter == nil
+        and (not isMod or productPurpose == "cotton") then
+        definition, source = getHarvestDefinition("cotton"), "cutterAndBaler"
+    end
+    local establishedDefinition = definition
+    local dischargeable = vehicle.spec_dischargeable
+    local outlets = dischargeable ~= nil and dischargeable.dischargeNodes or {}
+    local pipe = vehicle.spec_pipe
+    local hasCropPipe = pipe ~= nil and pipe.dischargeNodeIndex ~= nil
+        and hasCropDischargeNode(outlets, combine.fillUnitIndex, pipe.dischargeNodeIndex)
+    if definition == nil or isMod then
+        local productFamily = harvestPurposeFamily(productPurpose)
+        local family = definition and harvestPurposeFamily(definition.id)
+        local checkCategory = source == "storeCategory" and (family == "grain" or family == "forage")
+        local layout
+        if hasCropPipe and (definition == nil or checkCategory) then
+            layout = getHarvestPipeLayout(vehicle, hasFiniteHopper, isDirectDischarge, hasChoppedConverter)
+        end
+        -- Opposing hardware can disprove a shop category. Selecting a replacement
+        -- processor also requires a matching main product or an explicit override.
+        local opposingLayout = checkCategory and layout ~= nil and layout ~= family
+        local confirmedPipe = layout ~= nil and layout == productFamily and (definition == nil or opposingLayout)
+        local confirmedCutter = definition == nil and vehicle.spec_cutter ~= nil
+            and (productPurpose == "rootCrop" or productPurpose == "vegetable" or productPurpose == "sugarcane")
+        if confirmedPipe or confirmedCutter then
+            definition, source = getHarvestDefinition(productPurpose), "construction"
+        elseif definition ~= nil and (opposingLayout or conflictingProducts
+            or (productFamily ~= nil and productFamily ~= family)) then
+            definition, source = nil, "conflictingConstruction"
+        end
+    end
+    local purpose, purposeSource = resolveHarvestFeature(vehicle, "id",
+        definition ~= nil and definition.id or "generic", source)
+    definition, source = getHarvestDefinition(purpose), purposeSource
+
+    -- Work state and its failure effects are driven by the switched harvesting
+    -- mechanism. Combine requires TurnOnVehicle in the native specialization.
+    local hasDriveControl = vehicle.getIsTurnedOn ~= nil
+    local hasHarvestDrive = resolveHarvestFeature(vehicle, "hasHarvestDrive",
+        definition ~= nil or vehicle.spec_turnOnVehicle ~= nil and hasDriveControl,
+        definition ~= nil and "purpose" or "turnOnVehicle")
+    if hasHarvestDrive == true and definition == nil and not hasDriveControl then
+        M.addProfileWarning(vehicle, "harvest drive declaration requires a switched work mechanism")
+        local profile = getProfile(vehicle)
+        if profile ~= nil then
+            profile.featureValues["harvest.hasHarvestDrive"], profile.featureSources["harvest.hasHarvestDrive"] = false, "constraint:hardware"
+        end
+        hasHarvestDrive = false
+    end
+
+    local xmlFile = vehicle.xmlFile
+    local conveyorDeclaration = xmlFile ~= nil and xmlFile.getValue ~= nil
+        and (xmlFile.hasProperty == nil or xmlFile:hasProperty(M.HARVEST_CONVEYOR_XML_KEY))
+        and xmlFile:getValue(M.HARVEST_CONVEYOR_XML_KEY)
+    local hasMainOutlet = hasCropDischargeNode(outlets, combine.fillUnitIndex, nil, not isMod)
+    local conveyor = vehicle.spec_conveyorBelt
+    local linkedConveyor = conveyor ~= nil and conveyor.dischargeNodeIndex ~= nil
+        and hasCropDischargeNode(outlets, combine.fillUnitIndex, conveyor.dischargeNodeIndex)
+    -- On an unidentified machine a bare outlet cannot establish the mechanism.
+    -- Custom belts without a native specialization can still be declared in XML.
+    local declaredConveyor = (conveyorDeclaration == true or conveyorDeclaration == "true")
+        and (definition ~= nil or conveyor == nil)
+    local stockConveyor = definition ~= nil and not isMod and conveyor ~= nil and conveyor.dischargeNodeIndex == nil
+    local hasConveyor = hasMainOutlet and (linkedConveyor or declaredConveyor or stockConveyor)
+    local tipperAnimations = definition ~= nil and resolveHarvestTipperAnimations(vehicle) or {}
+    local hasTipper = next(tipperAnimations) ~= nil
+    local hasCottonModule = purpose == "cotton" and hasCropBaler
+    local unloading = hasMainOutlet and "unknown" or "none"
+    if hasCottonModule then
+        unloading = "module"
+    elseif hasTipper then
+        unloading = "tipper"
+    elseif hasConveyor and purpose ~= "cotton" then
+        unloading = "conveyor"
+    elseif definition ~= nil then
+        if hasCropPipe and hasFiniteHopper and (purpose == "grain" or purpose == "rice") then
+            unloading = "auger"
+        elseif hasCropPipe and isDirectDischarge and purpose == "forage" then
+            unloading = "blower"
+        elseif hasMainOutlet and not isMod and definition == establishedDefinition and definition.unloading ~= "module" then
+            -- Preserve the base-game and official pack mechanisms already
+            -- identified by their purpose profiles.
+            unloading = definition.unloading
+        end
+    end
+
+    local declaredUnloading = resolveHarvestFeature(vehicle, "unloading", unloading, "construction")
+    local availableUnloading = declaredUnloading == "none" or declaredUnloading == "unknown"
+        or declaredUnloading == "module" and hasCottonModule
+        or declaredUnloading == "tipper" and hasTipper
+        or declaredUnloading == "conveyor" and purpose ~= "cotton" and (hasConveyor or definition ~= nil and hasMainOutlet)
+        or hasMainOutlet and (declaredUnloading == "auger" and (purpose == "grain" or purpose == "rice")
+            or declaredUnloading == "blower" and purpose == "forage")
+    if availableUnloading then
+        unloading = declaredUnloading
+    else
+        M.addProfileWarning(vehicle, "unloading declaration incompatible with purpose or hardware")
+        local profile = getProfile(vehicle)
+        if profile ~= nil then
+            profile.featureValues["harvest.unloading"], profile.featureSources["harvest.unloading"] = unloading, "constraint:hardware"
+        end
+    end
 
     local path = string.lower(tostring(vehicle.configFileName or "")):gsub("\\", "/")
     local isCotton = definition ~= nil and definition.id == "cotton"
@@ -2221,11 +2508,13 @@ function M.detectHarvestProfile(vehicle, capabilities)
         id = definition ~= nil and definition.id or "generic",
         source = source,
         processing = definition ~= nil and definition.processing or "unknown",
+        hasHarvestDrive = hasHarvestDrive,
         unloading = unloading,
+        hasCropPipe = hasCropPipe,
         isDirectDischarge = isDirectDischarge,
         hasFiniteHopper = hasFiniteHopper,
         tipperAnimations = tipperAnimations,
-        cottonModule = isCotton and resolveCottonModuleProfile(vehicle) or nil,
+        cottonModule = hasCottonModule and resolveCottonModuleProfile(vehicle) or nil,
         hasCottonFeedMonitor = cottonFeedMonitor,
         isSpindlePicker = spindlePicker,
         -- Only confirmed factory picking-unit monitoring enables this warning.
@@ -2244,6 +2533,13 @@ end
 -- added joints from selected configurations and normalized omitted XML
 -- jointType values to JOINTTYPE_IMPLEMENT. Input joints and attached tools
 -- do not describe a hitch installed on this machine.
+function M.isRearHitchJoint(vehicle, joint)
+    local root = vehicle.rootNode
+    if not root or not joint.jointTransform or localToLocal == nil then return true end
+    local _, _, z = localToLocal(joint.jointTransform, root, 0, 0, 0)
+    return z <= 0
+end
+
 function M.detectHasThreePointHitch(vehicle)
     local attacherSpec = vehicle ~= nil and vehicle.spec_attacherJoints or nil
     local joints = attacherSpec ~= nil and attacherSpec.attacherJoints or nil
@@ -2253,7 +2549,7 @@ function M.detectHasThreePointHitch(vehicle)
     end
 
     for _, joint in ipairs(joints) do
-        if joint.jointType == implementType then
+        if joint.jointType == implementType and M.isRearHitchJoint(vehicle, joint) then
             return resolveHardwareFeature(vehicle, "equipment.hasThreePointHitch", true, "outputJoint", true)
         end
     end
@@ -2337,12 +2633,47 @@ function M.detectHasWorkEquipment(vehicle, capabilities)
     return M.resolveFeature(vehicle, "equipment.hasWorkEquipment", false, "outsideScope")
 end
 
+-- Exclude local drives, pass-through adapters and dedicated header couplings.
+-- A tractor can power a trailed baler even without rear lift arms.
+local function isExternalPtoOutput(vehicle, output)
+    if not output.outputNode or output.outputNode == 0 then return false end
+    local joints = vehicle.spec_attacherJoints and vehicle.spec_attacherJoints.attacherJoints
+    if not output.attacherJointIndices or not joints or not AttacherJoints then return true end
+    for index in pairs(output.attacherJointIndices) do
+        local kind = joints[index] and joints[index].jointType
+        if kind ~= nil and (kind == AttacherJoints.JOINTTYPE_IMPLEMENT or kind == AttacherJoints.JOINTTYPE_TRAILER
+            or kind == AttacherJoints.JOINTTYPE_TRAILERLOW or kind == AttacherJoints.JOINTTYPE_TRAILERCAR) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Rebuilt with the construction profile on load and configuration changes.
+-- Use output identity because a pass-through adapter can return its parent's
+-- output, whereas an adapter with a second shaft owns a distinct output.
+local function getExternalPtoOutputs(vehicle)
+    local outputs = vehicle.spec_powerTakeOffs and vehicle.spec_powerTakeOffs.outputPowerTakeOffs
+    if outputs == nil or M.getCatalogValue(vehicle, "components.ptoDriveShaft") == false then return nil end
+    local result
+    for _, output in ipairs(outputs) do
+        if isExternalPtoOutput(vehicle, output) then
+            result = result or {}
+            result[output] = true
+        end
+    end
+    return result
+end
+
 -- Resolve declarative service roles after ordinary capabilities, before derived
 -- aggregates. Never invent a hitch, moving tool, steered axle or work unit.
 function M.resolveCapabilityFeatures(vehicle, capabilities)
     if capabilities.hasWorkEquipment ~= true and M.getCatalogValue(vehicle, "equipment.hasWorkEquipment") == false then
         capabilities.loaderEquipmentLubricationEnabled = false
     end
+    local outputs = getExternalPtoOutputs(vehicle)
+    vehicle.spec_AdvancedDamageSystem.externalPtoOutputs = outputs
+    capabilities.ptoLubricationEnabled = outputs ~= nil
     local hasWorkUnit = capabilities.hasHarvestProcessingSystem == true or capabilities.workProcessEnabled == true
         or capabilities.workUnitLubricationEnabled == true
     local available = {
@@ -2353,7 +2684,8 @@ function M.resolveCapabilityFeatures(vehicle, capabilities)
         workUnitLubricationEnabled = hasWorkUnit,
         frontAxleSteeringLubricationEnabled = capabilities.hasWheels == true and capabilities.hasCrawlerTracks ~= true,
         loaderEquipmentLubricationEnabled = capabilities.hasWorkEquipment == true,
-        hitchLubricationEnabled = capabilities.hasThreePointHitch == true
+        hitchLubricationEnabled = capabilities.hasThreePointHitch == true,
+        ptoLubricationEnabled = capabilities.ptoLubricationEnabled
     }
     for key, hardware in pairs(available) do
         capabilities[key] = resolveHardwareFeature(vehicle, "capabilities." .. key,
@@ -2526,7 +2858,7 @@ function M.refresh(vehicle, resolveTransmission)
     profile.transmissionType = nil
     profile.thermostatType = nil
     profile.coolingFanDrive = nil
-    profile.electronicEngineControl = nil
+    profile.electronicEngineControl, profile.hasCabTerminal = nil, nil
     profile.isTransmissionNameResolved = false
 
     spec.year = profile.year
@@ -2538,6 +2870,7 @@ function M.refresh(vehicle, resolveTransmission)
         M.getThermostatType(vehicle)
         M.getCoolingFanDrive(vehicle)
         M.getHasElectronicEngineControl(vehicle)
+        M.getHasCabTerminal(vehicle)
     end
 end
 

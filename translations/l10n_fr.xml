@@ -211,14 +211,14 @@
         <text name="ads_parts_delivery_store" text="Retrait au magasin"/>
         <text name="ads_parts_delivery_vehicle" text="Au véhicule : %s"/>
         <text name="ads_parts_delivery_workshop" text="Atelier : %s"/>
-        <text name="ads_parts_delivery_packaged" text="Retrait au magasin (emballé)"/>
+        <text name="ads_parts_packaging" text="Emballage"/>
         <text name="ads_parts_delivery_workshop_default" text="Atelier"/>
-        <text name="ads_parts_delivery_limit" text="Une livraison comprend %d pièces max. : retirez-en ou choisissez le retrait."/>
+        <text name="ads_parts_delivery_limit" text="Maximum %d pièces en vrac. Activez l’emballage pour lever cette limite."/>
         <text name="ads_parts_delivery_fee" text="Livraison"/>
         <text name="ads_parts_section_options" text="Options"/>
         <text name="ads_parts_delivery_hint_store" text="Les pièces attendent au point de livraison du magasin."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Un coursier apporte les pièces au véhicule, %d max."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Un coursier apporte les pièces à l'atelier, %d max."/>
+        <text name="ads_parts_delivery_hint_vehicle" text="Maximum %d pièces en vrac. Activez l’emballage pour lever cette limite."/>
+        <text name="ads_parts_delivery_hint_workshop" text="Maximum %d pièces en vrac. Activez l’emballage pour lever cette limite."/>
         <text name="ads_parts_delivered_vehicle" text="%d pièces ont été livrées au véhicule."/>
         <text name="ads_parts_delivered_workshop" text="%d pièces ont été livrées à l'atelier « %s »."/>
         <text name="ads_parts_delivered_packaged" text="%d pièces vous attendent au point de livraison du magasin, emballées dans une palette."/>
@@ -226,7 +226,7 @@
         <text name="ads_parts_delivered_packaged_partial" text="%d pièces vous attendent au point de livraison du magasin : %d emballées dans des palettes, %d non emballées. Les frais d'emballage de %s des palettes non fournies ont été remboursés."/>
         <text name="ads_parts_delivered_packaged_failed" text="%d pièces sur %d n'ont pas pu être livrées et %s ont été remboursés."/>
         <text name="ads_parts_error_deliveryInvalid" text="Ce lieu de livraison n'est pas disponible."/>
-        <text name="ads_parts_error_deliveryTooLarge" text="Une livraison comprend au plus %d pièces."/>
+        <text name="ads_parts_error_deliveryTooLarge" text="Maximum %d pièces en vrac. Activez l’emballage pour lever cette limite."/>
         <text name="ads_parts_error_deliveryNoSpace" text="Il n'y a pas de place libre au lieu de livraison. Libérez de l'espace ou choisissez le retrait au magasin."/>
         <text name="ads_parts_error_storeNoSpace" text="Il n'y a pas de place libre au point de livraison du magasin. Libérez de l'espace, réduisez la commande ou choisissez la livraison."/>
         <text name="ads_parts_error_storeNoSpacePackaged" text="Il n'y a pas de place libre au point de livraison du magasin pour les palettes. Libérez de l'espace ou choisissez une autre option de livraison."/>
@@ -251,6 +251,7 @@
         <text name="input_ADS_GLOW_PLUG_PREHEAT" text="Préchauffer le diesel"/>
         <text name="ads_glow_plug_preheat_hint" text="ADS: Activer le préchauffage"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Préchauffer l’air d’admission"/>
+        <text name="ads_preheat_not_equipped" text="Ce véhicule ne dispose pas de système de préchauffage."/>
         <text name="ads_glow_plug_temperature" text="Le préchauffage est utile si la température du moteur est inférieure à %d °C."/>
         <text name="ads_hud_preheating" text="PREHEATING"/>
         <text name="ads_hud_preheat_ready" text="PRÊT"/>
@@ -318,7 +319,7 @@
         <text name="ads_ingame_menu_row_log" text="Journal d'entretien"/>
         <text name="ads_ingame_menu_row_exclude" text="Exclure d'ADS"/>
         <text name="ads_ingame_menu_row_include" text="Inclure dans ADS"/>
-        <text name="ads_ingame_menu_exclude_confirm" text="Exclure %s d'ADS ? ADS ne simulera plus son usure ni son état. Vous pourrez l'inclure à nouveau dans Autres véhicules."/>
+        <text name="ads_ingame_menu_exclude_confirm" text="Exclure %s d'ADS ? ADS ne simulera plus son usure ni son état. Les câbles de démarrage et les chargeurs branchés seront déconnectés. Vous pourrez l'inclure à nouveau dans Autres véhicules."/>
         <text name="ads_ingame_menu_empty_active" text="Aucun véhicule ADS"/>
         <text name="ads_ingame_menu_empty_service" text="Aucun véhicule en entretien"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventory"/>
@@ -388,7 +389,7 @@
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Lubrifiez la chaîne d’entraînement du doseur avec la pompe à graisse. Une vitesse de travail élevée et la pluie augmentent la consommation de graisse.&#10;La [g=PREMIUM]graisse pour roulements[/g] est recommandée pour cette chaîne. En fonctionnement, la [g=LIZARD]graisse universelle[/g] se consomme plus vite et la [g=ORIGINAL]graisse pour fortes charges[/g] encore plus vite."/>
         <text name="ads_lubricationDryingSpeed_label" text="Vitesse de Consommation de la Graisse"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Règle la consommation de graisse aux quatre points lorsque le moteur tourne. À 200 %, la graisse dure deux fois moins longtemps ; à 50 %, deux fois plus longtemps. Moteur coupé, la perte de graisse suit le calendrier du jeu."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Ajuste la consommation de graisse lorsque le moteur tourne. À 200 %, la graisse dure deux fois moins longtemps. À 50 %, elle dure deux fois plus longtemps. Moteur coupé, la graisse vieillit selon le calendrier du jeu."/>
         <text name="ads_fieldInspectionDuration_label" text="Temps par point de contrôle"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Temps consacré à un point lors de l’inspection avant la prise de service. La durée de l’inspection automatique dépend du nombre de points restant à contrôler."/>
         <text name="ads_fieldInspectionDuration_instant" text="Instantané"/>
@@ -489,8 +490,8 @@
         <text name="ads_batteryCapacity_tooltip" text="Ajuste la capacité maximale réellement utilisable de la batterie. Des valeurs proches de 150 Ah sont plus réalistes, mais à ce niveau vous rencontrerez à peine des problèmes de décharge de batterie."/>
         <text name="ads_alternatorMaxOutput_label" text="Courant Max. de L'alternateur"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Definit le courant de sortie maximal de l'alternateur. Des valeurs plus elevees permettent a l'alternateur de recharger la batterie plus rapidement."/>
-        <text name="ads_idleCurrent_label" text="Courant de Veille"/>
-        <text name="ads_idleCurrent_tooltip" text="Definit le courant de decharge de la batterie lorsque le moteur est arrete. Par exemple, avec 0,5 A, une batterie de 15 Ah mettrait environ 30 heures reelles a se decharger completement, avant prise en compte des effets de la temperature."/>
+        <text name="ads_storageDischarge_label" text="Décharge de la batterie au repos"/>
+        <text name="ads_storageDischarge_tooltip" text="La température de l’air influe sur l’autodécharge à moteur arrêté et pendant le stockage. Contact coupé, la consommation de veille dépend de l’équipement. À 0 %, seuls les appareils allumés consomment du courant."/>
         <text name="ads_thermalSensitivity_tooltip" text="Ajuste le comportement du modèle thermique. Des réglages plus élevés rendent le moteur et la transmission plus sensibles à la charge, à la température ambiante et à l'encrassement du radiateur, générant ainsi plus de chaleur dans les mêmes conditions."/>
         <text name="ads_temperatureChangeSpeed_label" text="Vitesse du Modèle Thermique"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Règle la vitesse de variation des températures du moteur et de la transmission. Les valeurs basses ralentissent le réchauffement et le refroidissement, les valeurs élevées accélèrent les deux. La valeur par défaut est 1.4x."/>
@@ -636,10 +637,56 @@
         <text name="ads_ws_consumable_hydraulic_filter" text="Filtre hydraulique"/>
         <text name="ads_ws_consumable_air_filter" text="Filtre à air"/>
         <text name="ads_ws_consumable_fuel_filter" text="Filtre à carburant"/>
+        <text name="ads_lubrication_point_harvest_drive" text="Entraînement de travail"/>
+        <text name="ads_ws_consumable_harvest_drive_lubrication" text="Graissage de l’entraînement de travail"/>
+        <text name="ads_lubrication_point_harvest_processing" text="Unité de traitement de la récolte"/>
+        <text name="ads_ws_consumable_harvest_processing_lubrication" text="Graissage de l’unité de traitement de la récolte"/>
+        <text name="ads_lubrication_point_harvest_unloading" text="Mécanisme de déchargement"/>
+        <text name="ads_ws_consumable_harvest_unloading_lubrication" text="Graissage du mécanisme de déchargement"/>
+        <text name="ads_lubrication_point_harvestDrive" text="Entraînement de travail"/>
+        <text name="ads_grease_activity_harvestDrive" text="Graissage — Entraînement de travail"/>
+        <text name="ads_inspection_tip_harvestDrive_lubrication_info" text="La graisse protège les roulements des arbres et les paliers de l’entraînement. Tant qu’il reste engagé, l’entraînement consomme de la graisse même lors des demi-tours en bout de champ. La charge augmente cette consommation. Utilisez de la [g=PREMIUM]graisse pour roulements[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_threshingSeparationUnit" text="Unité de battage et de séparation"/>
+        <text name="ads_grease_activity_threshingSeparationUnit" text="Graissage — Unité de battage et de séparation"/>
+        <text name="ads_inspection_tip_threshingSeparationUnit_lubrication_info" text="La graisse protège les roulements du batteur ou du rotor et les mécanismes de séparation. Un débit de récolte plus élevé exige un graissage plus fréquent. Utilisez de la [g=PREMIUM]graisse pour roulements[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_unloadingAuger" text="Vis de déchargement"/>
+        <text name="ads_grease_activity_unloadingAuger" text="Graissage — Vis de déchargement"/>
+        <text name="ads_inspection_tip_unloadingAuger_lubrication_info" text="La graisse protège les roulements de la vis et l’articulation du tube. La vis consomme de la graisse en tournant, surtout sous charge. Le repliage et le déploiement du tube en consomment aussi. Utilisez de la [g=LIZARD]graisse universelle[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_forageChoppingUnit" text="Unité de hachage"/>
+        <text name="ads_grease_activity_forageChoppingUnit" text="Graissage — Unité de hachage"/>
+        <text name="ads_inspection_tip_forageChoppingUnit_lubrication_info" text="La graisse protège les roulements du tambour de hachage et des rouleaux d’alimentation. Le tambour consomme de la graisse même à vide. Le passage de la récolte augmente cette consommation. Utilisez de la [g=PREMIUM]graisse pour roulements[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_forageDischargeUnit" text="Unité d’éjection de récolte"/>
+        <text name="ads_grease_activity_forageDischargeUnit" text="Graissage — Unité d’éjection de récolte"/>
+        <text name="ads_inspection_tip_forageDischargeUnit_lubrication_info" text="La graisse protège les roulements de l’accélérateur d’éjection et les articulations de la goulotte. L’accélérateur tourne avec l’entraînement principal, même sans remorque. La rotation de la goulotte consomme aussi de la graisse. Utilisez de la [g=PREMIUM]graisse pour roulements[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_unloadingConveyor" text="Convoyeur de déchargement"/>
+        <text name="ads_grease_activity_unloadingConveyor" text="Graissage — Convoyeur de déchargement"/>
+        <text name="ads_inspection_tip_unloadingConveyor_lubrication_info" text="La graisse protège les roulements du convoyeur. Le convoyeur d’une trémie consomme surtout de la graisse pendant le déchargement. Un convoyeur qui alimente directement une remorque en consomme pendant toute la récolte. Utilisez de la [g=LIZARD]graisse universelle[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_rootCropCleaningUnit" text="Unité de nettoyage des cultures racines"/>
+        <text name="ads_grease_activity_rootCropCleaningUnit" text="Graissage — Unité de nettoyage des cultures racines"/>
+        <text name="ads_inspection_tip_rootCropCleaningUnit_lubrication_info" text="La graisse protège les roulements des mécanismes de nettoyage. Contrôlez-les plus souvent si le débit de récolte est élevé ou si le sol est humide. Utilisez de la [g=LIZARD]graisse universelle[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_vegetableHarvestingUnit" text="Unité de récolte et de nettoyage des légumes"/>
+        <text name="ads_grease_activity_vegetableHarvestingUnit" text="Graissage — Unité de récolte et de nettoyage des légumes"/>
+        <text name="ads_inspection_tip_vegetableHarvestingUnit_lubrication_info" text="La graisse protège les pièces mobiles des mécanismes de récolte et de nettoyage. Un débit de récolte élevé et un temps humide augmentent la consommation. Utilisez de la [g=LIZARD]graisse universelle[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_sugarcaneChoppingUnit" text="Unité de coupe et de hachage de canne à sucre"/>
+        <text name="ads_grease_activity_sugarcaneChoppingUnit" text="Graissage — Unité de coupe et de hachage de canne à sucre"/>
+        <text name="ads_inspection_tip_sugarcaneChoppingUnit_lubrication_info" text="La graisse protège les roulements des organes de coupe et de hachage. L’alimentation continue en canne et une récolte humide augmentent la consommation. Utilisez de la [g=PREMIUM]graisse pour roulements[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_vineShakingUnit" text="Unité de secouage"/>
+        <text name="ads_grease_activity_vineShakingUnit" text="Graissage — Unité de secouage"/>
+        <text name="ads_inspection_tip_vineShakingUnit_lubrication_info" text="La graisse protège les articulations du secoueur. Elles bougent à chaque oscillation, même entre deux plants. La pluie élimine plus vite la graisse des articulations exposées. Utilisez de la [g=ORIGINAL]graisse haute pression (MoS2)[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_cottonPickingUnit" text="Unité de récolte du coton"/>
+        <text name="ads_grease_activity_cottonPickingUnit" text="Graissage — Unité de récolte du coton"/>
+        <text name="ads_inspection_tip_cottonPickingUnit_lubrication_info" text="La graisse protège les roulements et les entraînements des unités de récolte. Les mécanismes consomment de la graisse en tournant, et davantage lorsque le coton entre dans la machine. Utilisez de la [g=PREMIUM]graisse pour roulements[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_hopperUnloadingMechanism" text="Mécanisme de basculement de la trémie"/>
+        <text name="ads_grease_activity_hopperUnloadingMechanism" text="Graissage — Mécanisme de basculement de la trémie"/>
+        <text name="ads_inspection_tip_hopperUnloadingMechanism_lubrication_info" text="La graisse protège les articulations de la trémie à la montée et à la descente. Plus la charge est lourde, plus la trémie consomme de graisse en montant. Utilisez de la [g=ORIGINAL]graisse haute pression (MoS2)[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
+        <text name="ads_lubrication_point_cottonModuleHandlingUnit" text="Unité de formation et déchargement des modules"/>
+        <text name="ads_grease_activity_cottonModuleHandlingUnit" text="Graissage — Unité de formation et déchargement des modules"/>
+        <text name="ads_inspection_tip_cottonModuleHandlingUnit_lubrication_info" text="La graisse protège les articulations du système de formation et de déchargement des modules. Le compactage du coton et l’éjection d’un module terminé augmentent la consommation. Utilisez de la [g=ORIGINAL]graisse haute pression (MoS2)[/g].&#10;Lorsque le niveau de graisse passe sous les 50 %, ce composant s’use plus vite."/>
         <text name="ads_ws_consumable_work_unit_lubrication" text="Graissage de l&apos;outil de travail"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Graissage de l'essieu et de la direction"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Graissage du chargeur"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Graissage de l&apos;attelage et du cardan de la prise de force"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Graissage de l’attelage arrière"/>
+        <text name="ads_ws_consumable_pto_lubrication" text="Graissage du cardan de prise de force"/>
         <text name="ads_ws_consumable_battery" text="Batterie"/>
         <text name="ads_ws_work_status_active" text="Travail en cours..."/>
         <text name="ads_ws_work_status_current_operation" text="Opération en cours : %s"/>
@@ -951,10 +998,10 @@
         <text name="ads_ws_tip_component_ptoDriveShaft_activity" text="principalement lorsque la prise de force fonctionne. L’usure continue plus lentement avec la prise de force arrêtée et le moteur en marche."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_passive" text="Une faible usure persiste en stationnement à l’extérieur, même moteur arrêté ; le stockage sous abri protège contre celle-ci."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_no_passive" text="Il n’y a aucune usure en stationnement moteur arrêté, même à l’extérieur."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="forte charge sur la prise de force, enclenchement à haut régime, angle important du cardan, fortes vibrations, graissage insuffisant des articulations du relevage et du cardan, huile de transmission dégradée ou insuffisante."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_factors" text="forte charge sur la prise de force, enclenchement à haut régime, angle important du cardan, fortes vibrations, graissage insuffisant des articulations du cardan, huile de transmission dégradée ou insuffisante."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_wear" text="une usure importante dégrade la transmission du couple à l’outil."/>
         <text name="ads_ws_tip_component_ptoDriveShaft_failure" text="les désengagements deviennent plus fréquents et l’outil fonctionne de manière peu fiable. Une panne complète arrête l’entraînement de la prise de force et empêche d’utiliser l’outil par cette prise."/>
-        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="graissez à temps les articulations du relevage et du cardan, évitez les angles importants en fonctionnement et l’enclenchement à haut régime. Une inspection peut révéler des cannelures ou un protecteur endommagés. L’arbre défectueux peut être réparé ou remplacé."/>
+        <text name="ads_ws_tip_component_ptoDriveShaft_service" text="graissez à temps les articulations du cardan, évitez les angles importants en fonctionnement et l’enclenchement à haut régime. Une inspection peut révéler des cannelures ou un protecteur endommagés. L’arbre défectueux peut être réparé ou remplacé."/>
         <text name="ads_ws_tip_component_brakeMechanisms_purpose" text="Ralentissent et arrêtent le véhicule en transformant l’énergie du mouvement en chaleur."/>
         <text name="ads_ws_tip_component_brakeMechanisms_life" text="Avec les réglages actuels, environ [b]%s heures de fonctionnement actif[/b] pour une pièce d’origine neuve en conditions de référence. La durée réelle dépend de la fiabilité du véhicule, de la gamme et des conditions d’utilisation."/>
         <text name="ads_ws_tip_component_brakeMechanisms_activity" text="principalement pendant le freinage. En roulant sans freiner ou à l’arrêt moteur en marche, l’usure continue [b]nettement plus lentement[/b]."/>
@@ -1640,7 +1687,8 @@
         <text name="ads_inspection_lubrication_work_unit" text="Outil de travail"/>
         <text name="ads_inspection_lubrication_chassis" text="Essieu et direction"/>
         <text name="ads_inspection_lubrication_loader" text="Chargeur"/>
-        <text name="ads_inspection_lubrication_hitch" text="Attelage"/>
+        <text name="ads_inspection_lubrication_hitch" text="Attelage trois points arrière"/>
+        <text name="ads_inspection_lubrication_pto" text="Cardan de prise de force"/>
         <text name="ads_inspection_status_clean" text="Propre"/>
         <text name="ads_inspection_tip_title_info" text="Fonction"/>
         <text name="ads_inspection_tip_title_states" text="État du liquide"/>
@@ -1744,7 +1792,8 @@
         <text name="ads_inspection_tip_workUnitLubrication_info" text="Protège roulements, chaînes et pièces mobiles de l’unité de travail. Se consomme en fonctionnement ; charge et humidité accélèrent la consommation.&#10;La [g=PREMIUM]graisse pour roulements[/g] est recommandée pour les mécanismes rapides. L’[g=LIZARD]universelle[/g] exige un entretien plus fréquent ; la [g=ORIGINAL]forte charge[/g] se consomme encore plus vite ici."/>
         <text name="ads_inspection_tip_chassisLubrication_info" text="Protège les pivots et articulations du pont avant et de la direction. Le travail au champ accélère la consommation, l’humidité le lessivage.&#10;La [g=ORIGINAL]graisse forte charge au MoS2[/g] est recommandée pour charge et résistance à l’eau. L’[g=LIZARD]universelle[/g] se consomme plus vite au champ ; celle pour [g=PREMIUM]roulements[/g], moins adaptée à ces charges, exige encore plus d’appoints."/>
         <text name="ads_inspection_tip_loaderLubrication_info" text="Protège axes et bagues de la flèche et des équipements. Mouvements, charges lourdes et pluie accélèrent la consommation.&#10;La [g=ORIGINAL]graisse forte charge au MoS2[/g] est recommandée pour les articulations chargées. L’[g=LIZARD]universelle[/g] nécessite plus d’appoints ; celle pour [g=PREMIUM]roulements[/g] se consomme plus vite sous charge et convient moins à ces joints."/>
-        <text name="ads_inspection_tip_hitchLubrication_info" text="Protège les articulations de l’attelage et du cardan. Levage, charge et rotation accélèrent la consommation ; la pluie le lessivage.&#10;L’[g=LIZARD]universelle[/g] est recommandée comme compromis entre attelage et cardan. La [g=ORIGINAL]forte charge[/g] dure davantage dans l’attelage chargé, moins avec la rotation du cardan. Celle pour [g=PREMIUM]roulements[/g] convient au cardan, mais se consomme plus vite dans l’attelage chargé."/>
+        <text name="ads_inspection_tip_hitchLubrication_info" text="Le levage, le transport et le travail avec un outil attelé à l’arrière augmentent la consommation de graisse. La pluie accélère le lessivage. Le manque de graisse accélère l’usure de l’attelage arrière.&#10;La [g=ORIGINAL]graisse pour forte charge[/g] dure le plus longtemps. La [g=LIZARD]graisse universelle[/g] convient aussi. La [g=PREMIUM]graisse pour roulements[/g] se consomme plus vite."/>
+        <text name="ads_inspection_tip_ptoLubrication_info" text="Le point de graissage, à l’arrière du tracteur, sert aux deux prises de force. La graisse est consommée quand un cardan avant ou arrière raccordé tourne, plus vite sous charge ou à grand angle. Le manque de graisse accélère l’usure du cardan.&#10;La [g=PREMIUM]graisse pour roulements[/g] dure le plus longtemps. La [g=LIZARD]graisse universelle[/g] convient aussi. La [g=ORIGINAL]graisse pour forte charge[/g] se consomme plus vite."/>
         <text name="ads_inspection_tip_implementJointLubrication_info" text="Protects frame folding hinges and turnover pivots. Folding or turning the implement, heavy draft loads, field transport, turning in soil and wet conditions increase consumption.&#10;[g=ORIGINAL]Heavy-duty MoS2 grease[/g] is recommended for loaded pivots and washout resistance. [g=LIZARD]Universal[/g] requires more frequent replenishment; [g=PREMIUM]bearing[/g] is consumed faster under shock and load."/>
         <text name="ads_inspection_tip_implementBearingLubrication_info" text="Protects rotating disc hubs, rollers and rear packer bearings. Soil contact, high working speed, turning in soil, hard-surface drag and wet soil increase consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for fast-rotating hubs. [g=LIZARD]Universal[/g] requires more frequent service, while [g=ORIGINAL]heavy-duty[/g] is consumed even faster in rolling bearings."/>
         <text name="ads_inspection_tip_title_findings" text="Inspection extérieure des composants"/>
@@ -2100,7 +2149,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Patinage des roues"/>
         <text name="ads_tutorial_wheel_slip_message" text="On dirait que vos roues patinent fortement. Vous êtes peut-être même déjà enlisé et peu réceptif aux conseils, mais gardez cela en tête : le patinage des roues est l'un des facteurs les plus destructeurs pour la transmission et rapprochera nettement votre prochaine visite à l'atelier."/>
         <text name="ads_tutorial_battery_low_title" text="Batterie faible"/>
-        <text name="ads_tutorial_battery_low_message" text="La tension au démarreur est peut-être trop faible pour lancer le moteur. Cela peut être dû à une longue immobilisation, au froid, à l'usure de la batterie ou à un défaut électrique.&#10;&#10;Si le moteur ne démarre pas, démarrez-le depuis un autre véhicule avec les Câbles de démarrage, utilisez un Démarreur d'appoint ou remplacez la batterie.&#10;&#10;En cas d’immobilisation prolongée, débranchez les cosses dans le sous-menu radial « Configuration du véhicule » pour éviter de décharger la batterie. Rebranchez-les avant de démarrer."/>
+        <text name="ads_tutorial_battery_low_message" text="La tension au démarreur est peut-être trop faible pour lancer le moteur. Cela peut être dû à une longue immobilisation, au froid, à l'usure de la batterie ou à un défaut électrique.&#10;&#10;Si le moteur ne démarre pas, démarrez-le depuis un autre véhicule avec les Câbles de démarrage, utilisez un Démarreur d'appoint ou remplacez la batterie.&#10;&#10;En cas d’immobilisation prolongée, débranchez les cosses dans le sous-menu radial « Configuration du véhicule » pour couper la consommation du véhicule. La batterie continue à se décharger lentement d’elle-même. Rebranchez les cosses avant de démarrer."/>
         <text name="ads_tutorial_throttle_control_title" text="Contrôle de l’accélérateur"/>
         <text name="ads_tutorial_throttle_control_message" text="Limitez la course de la pédale pour réduire la charge moteur à l’accélération.&#10;&#10;Par défaut, maintenez Alt gauche et tournez la molette pour régler la limite à l’arrêt ou en roulant.&#10;&#10;La limite s’applique à la pédale et au régulateur de vitesse. Elle est enregistrée par véhicule et affichée à côté de la charge moteur.&#10;&#10;À 0 %, l’accélérateur est bloqué. Réglez la limite à 100 % pour la supprimer.&#10;&#10;En conduite manuelle, maintenez Ctrl en accélérant pour disposer temporairement de toute la course de la pédale."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Virages avec outil abaissé"/>
@@ -2182,7 +2231,33 @@
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
         <text name="ads_daily_stripe_paint" text="Accent stripes"/>
         <text name="ads_daily_crane_paint" text="Crane paint"/>
+        <text name="ads_daily_guard" text="Pare-buffle"/>
+        <text name="ads_daily_guard_paint" text="Couleur du pare-buffle"/>
+        <text name="ads_daily_guard_lights" text="Éclairage du pare-buffle"/>
+        <text name="ads_daily_guard_lights_none" text="Sans éclairage supplémentaire"/>
+        <text name="ads_daily_guard_lights_spot" text="Spot"/>
+        <text name="ads_daily_guard_lights_linear" text="Linear"/>
+        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_roof_lights" text="Éclairage de toit"/>
+        <text name="ads_daily_roof_lights_slim" text="Slim"/>
+        <text name="ads_daily_roof_lights_twin" text="Twin"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_visor" text="Visière pare-soleil"/>
+        <text name="ads_daily_visor_none" text="Sans visière"/>
+        <text name="ads_daily_visor_smoked" text="Acrylique fumé"/>
+        <text name="ads_daily_grille" text="Calandre"/>
+        <text name="ads_daily_emblem" text="Emblème IVECO"/>
+        <text name="ads_daily_finish_chrome" text="Chromé"/>
+        <text name="ads_daily_finish_black" text="Noir"/>
+        <text name="ads_daily_guard_none" text="Sans pare-buffle"/>
+        <text name="ads_daily_guard_classic" text="Classic"/>
+        <text name="ads_daily_guard_expedition" text="Expedition"/>
+        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_rim_paint" text="Rim color"/>
+        <text name="ads_daily_tire_all_terrain" text="Tout-terrain (A/T)"/>
+        <text name="ads_daily_tire_road" text="Route (H/T)"/>
+        <text name="ads_daily_tire_mud_terrain" text="Terrain boueux (M/T)"/>
         <text name="ads_daily_paint_signal_red" text="Signal red"/>
         <text name="ads_daily_paint_anthracite" text="Anthracite"/>
         <text name="ads_daily_paint_ivory" text="Fleet ivory"/>
@@ -2395,21 +2470,24 @@
         <text name="ads_hint_lubricate_implement_joints" text="Graisser les articulations du châssis"/>
         <text name="ads_hint_lubricate_implement_bearings" text="Graisser les roulements des organes de travail"/>
         <text name="ads_hint_lubricate_front_axle" text="Graisser l'essieu et la direction"/>
-        <text name="ads_hint_lubricate_hitch" text="Graisser l&apos;attelage et le cardan de la prise de force"/>
+        <text name="ads_hint_lubricate_hitch" text="Graisser l’attelage arrière"/>
+        <text name="ads_hint_lubricate_pto" text="Graisser le cardan de prise de force"/>
         <text name="ads_hint_lubricate_loader" text="Graisser la flèche"/>
         <text name="ads_hint_lubricate_work_unit" text="Graisser l&apos;outil de travail"/>
         <text name="ads_hint_lubricate_loader_work_unit" text="Graisser la flèche et l&apos;outil de travail"/>
         <text name="ads_grease_activity_implement_joints" text="Graissage des articulations du châssis"/>
         <text name="ads_grease_activity_implement_bearings" text="Graissage des roulements des organes de travail"/>
         <text name="ads_grease_activity_front_axle" text="Graissage de l'essieu et de la direction"/>
-        <text name="ads_grease_activity_hitch" text="Graissage de l&apos;attelage et du cardan de la prise de force"/>
+        <text name="ads_grease_activity_hitch" text="Graissage de l’attelage arrière"/>
+        <text name="ads_grease_activity_pto" text="Graissage du cardan de prise de force"/>
         <text name="ads_grease_activity_loader" text="Graissage de la flèche"/>
         <text name="ads_grease_activity_work_unit" text="Graissage de l&apos;outil de travail"/>
         <text name="ads_grease_activity_loader_work_unit" text="Graissage de la flèche et de l&apos;outil de travail"/>
         <text name="ads_lubrication_point_implement_joints" text="Articulations du châssis"/>
         <text name="ads_lubrication_point_implement_bearings" text="Roulements des organes de travail"/>
         <text name="ads_lubrication_point_front_axle" text="Essieu et direction"/>
-        <text name="ads_lubrication_point_hitch" text="Attelage et cardan de la prise de force"/>
+        <text name="ads_lubrication_point_hitch" text="Attelage trois points arrière"/>
+        <text name="ads_lubrication_point_pto" text="Cardan de prise de force"/>
         <text name="ads_lubrication_point_loader" text="Flèche"/>
         <text name="ads_lubrication_point_work_unit" text="Outil de travail"/>
         <text name="ads_lubrication_point_loader_work_unit" text="Flèche et outil de travail"/>
@@ -2809,6 +2887,8 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Cette amélioration n&apos;est plus prévue."/>
         <text name="ads_ws_hold_own_bay" text="En attente d&apos;un poste libre"/>
         <text name="ads_ws_hold_part_storage" text="En attente d'une pièce : absente du stock de l'atelier"/>
+        <text name="ads_ws_stock_waiting" text="En attente — %s"/>
+        <text name="ads_ws_stock_shortage" text="%s (%s) — Requis: %s · Disponible: %s · Manquant: %s"/>
         <text name="ads_ws_hold_stock_storage" text="En attente de matériel : stock de l'atelier insuffisant"/>
         <text name="ads_ws_hold_part_lost" text="En attente d'une pièce : la caisse est perdue"/>
         <text name="ads_ws_badge_own_garage" text="garage : pas de personnel"/>
@@ -3288,6 +3368,7 @@
         <text name="ads_vs_field_equipment_hasThreePointHitch" text="Attelage trois points"/>
         <text name="ads_vs_field_equipment_hasWorkEquipment" text="Équipement de travail propre (bras)"/>
         <text name="ads_vs_field_consumableGrades_battery" text="Taille de la batterie"/>
+        <text name="ads_vs_field_equipment_hasCabTerminal" text="Terminal en cabine"/>
         <text name="ads_vs_field_equipment_hasAirCompressor" text="Compresseur embarqué"/>
         <text name="ads_vs_field_fluidCapacities_motorOilLiters" text="Capacité d'huile moteur"/>
         <text name="ads_vs_field_fluidCapacities_transmissionHydraulicOilLiters" text="Capacité d'huile de transmission"/>
@@ -4202,6 +4283,8 @@
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>
         <text name="ads_ws_consumable_header_joint_grease" text="Header joints"/>
         <text name="ads_ws_consumable_header_chain_grease" text="Header chains"/>
+        <text name="ads_inspection_tip_headerDriveChain_info" text="La chaîne d’entraînement de la barre de coupe consomme de la graisse dès qu’elle tourne, même à vide. La pluie augmente la consommation.&#10;Utilisez de la [g=PREMIUM]graisse pour roulements[/g]."/>
+        <text name="ads_inspection_tip_headerFeedChain_info" text="La chaîne d’alimentation de la barre de coupe consomme moins de graisse à vide. La consommation augmente avec le débit de récolte. La pluie augmente la consommation.&#10;Utilisez de la [g=PREMIUM]graisse pour roulements[/g]."/>
         <text name="ads_ws_consumable_header_hydraulic_utto" text="Header hydraulic oil (UTTO)"/>
         <text name="ads_hint_top_up_header_hydraulic_utto" text="Top up the hydraulic reservoir in %s with UTTO"/>
         <text name="ads_canister_gear_oil" text="Gearbox Oil Canister (10 L)"/>

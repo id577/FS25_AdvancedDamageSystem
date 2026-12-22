@@ -48,6 +48,8 @@ local LEGACY_JUMPER_CABLES_FILENAME = string.lower(g_currentModDirectory .. "obj
 -- target put them into the player's hands ("jumperDisconnect"); the charger's
 -- holder action (R) at the pocket leaves them stored there ("jumperStore").
 -- Both play the disconnect sound for every peer near the tool.
+-- Vehicle exclusion releases both ends through the same replicated state.
+local connectedPowerTools = {}
 
 -- Refresh interval of the bottom hint line; every refresh costs a raycast.
 local ACTION_HINT_REFRESH_MS = 200
@@ -726,6 +728,13 @@ local function getMobileChargerSource(handTool)
     return holder ~= nil and holder.parent or nil
 end
 
+local function isPowerVehicleExcluded(vehicle)
+    -- A loose part or standalone charger may report no implement simulation.
+    -- Only motor vehicles have an ADS electrical system to opt out of.
+    return vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
+        and vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()
+end
+
 local function getObjectRootNode(object)
     if object == nil then
         return nil
@@ -859,7 +868,8 @@ end
 
 local function isMobileChargerConnectionValid(handTool, vehicle)
     local source = getMobileChargerSource(handTool)
-    if source == nil or source.isDeleted == true or vehicle == nil or vehicle.isDeleted == true
+    if source == nil or source.isDeleted == true or isPowerVehicleExcluded(source)
+        or vehicle == nil or vehicle.isDeleted == true
         or isDailyChargerSelfTarget(source, vehicle)
         or ADS_Electrical == nil or not ADS_Electrical.isValidMobileChargerTarget(vehicle) then
         return false
@@ -1010,13 +1020,14 @@ local function getJumperCablesHint(handTool, spec, vehicle)
     if vehicle == spec.connectedVehicleA or vehicle == spec.connectedVehicleB then
         return formatHint("ads_hint_jumper_disconnect", vehicle)
     end
+    if isPowerVehicleExcluded(vehicle) then return nil end
 
     if spec.isMobileChargerCables then
         if spec.connectedVehicleA == nil
             and ADS_Electrical ~= nil
             and ADS_Electrical.isValidMobileChargerTarget(vehicle) then
             local source = getMobileChargerSource(handTool)
-            if source == nil or isDailyChargerSelfTarget(source, vehicle) then return nil end
+            if source == nil or isPowerVehicleExcluded(source) or isDailyChargerSelfTarget(source, vehicle) then return nil end
             if not isMobileChargerInRange(source, vehicle) then
                 return nil, string.format(g_i18n:getText("ads_charger_cables_too_far"), getMobileChargerMaxDistance(source))
             end
@@ -2020,6 +2031,9 @@ end
 
 local function broadcastJumperCablesState(handTool, state, targetVehicle)
     local spec = ensureSpec(handTool)
+    if handTool.isServer then
+        connectedPowerTools[handTool] = (spec.connectedVehicleA ~= nil or spec.connectedVehicleB ~= nil) and spec or nil
+    end
     if ADS_MobileCharger ~= nil then ADS_MobileCharger.onCableStateChanged(handTool) end
 
     if g_server ~= nil then
@@ -2028,6 +2042,26 @@ local function broadcastJumperCablesState(handTool, state, targetVehicle)
 
     if handTool.isClient then
         handTool:applyJumperCablesState(state, targetVehicle, spec.connectedVehicleA, spec.connectedVehicleB)
+    end
+end
+
+--- Server exclusion releases electrical connections and tool endpoints together.
+--- Track selected clamps too, since a single clamp has no electrical connection.
+function M.disconnectVehiclePower(vehicle)
+    if vehicle == nil or not vehicle.isServer then return end
+    for tool, spec in pairs(connectedPowerTools) do
+        local first, second = spec.connectedVehicleA, spec.connectedVehicleB
+        local source = spec.isMobileChargerCables and getMobileChargerSource(tool) or nil
+        if first == vehicle or second == vehicle or source == vehicle then
+            if spec.isMobileChargerCables then
+                if first ~= nil then ADS_Electrical.clearMobileChargerConnection(first, source) end
+            elseif areVehiclesExternallyConnected(first, second) then
+                ADS_Electrical.clearExternalPowerConnection(first, second)
+            end
+            spec.connectedVehicleA, spec.connectedVehicleB = nil, nil
+            broadcastJumperCablesState(tool, "jumperSync", nil)
+            if spec.isMobileChargerCables then tool:raiseActive() end
+        end
     end
 end
 
@@ -3611,6 +3645,11 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
     local normalizedTarget = normalizeConnectedVehicle(vehicle)
     local isDisconnect = normalizedTarget ~= nil
         and (normalizedTarget == spec.connectedVehicleA or normalizedTarget == spec.connectedVehicleB)
+    if not isDisconnect and (isPowerVehicleExcluded(normalizedTarget)
+        or (normalizedTarget ~= vehicle and isPowerVehicleExcluded(vehicle))) then
+        broadcastJumperCablesState(self, "jumperInvalid", vehicle)
+        return false
+    end
     if not isDisconnect and ADS_UsedVehicles ~= nil
         and (ADS_UsedVehicles.isVehicleForSale(normalizedTarget)
             or ADS_UsedVehicles.isVehicleForSale(spec.connectedVehicleA)
@@ -3642,7 +3681,7 @@ function M:handleJumperCablesActionServer(state, targetVehicle, connection)
             resultState = "jumperDisconnected"
         elseif spec.connectedVehicleA ~= nil then
             resultState = "chargerAlreadyConnected"
-        elseif source == nil or isDailyChargerSelfTarget(source, vehicle) then
+        elseif source == nil or isPowerVehicleExcluded(source) or isDailyChargerSelfTarget(source, vehicle) then
             resultState = "jumperInvalid"
         elseif ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)
             and not ADS_FieldServiceSkid.canUseToolSupply(self, player) then
@@ -4503,6 +4542,7 @@ end
 
 function M:onDelete()
     local spec = ensureSpec(self)
+    connectedPowerTools[self] = nil
     resetAirBlowerHose(spec)
     if ADS_MobileCharger ~= nil then ADS_MobileCharger.onCableStateChanged(self, true) end
     removeJumperRopes(spec)

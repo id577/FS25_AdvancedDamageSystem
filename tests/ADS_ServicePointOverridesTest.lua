@@ -83,7 +83,7 @@ for i, scope in ipairs({"*", "motor=1;wheel=2"}) do
 end
 files["xml/servicePoints.xml"] = originalCatalog
 local plain = {1, 2, 3}
-local exterior = {1, 2, 3, node = 5, exteriorSide = 1}
+local exterior = {1, 2, 3, node = 5, exteriorSide = 1, exteriorReach = {4, 2, 3, exteriorSide = 1}}
 switchMission(false)
 local anchor = assert(overrides.getAnchor(first, 5))
 assert(overrides.canSave(first) and overrides.sameProfile(first, peer) and not overrides.sameProfile(first, variant))
@@ -96,6 +96,7 @@ assert(overrides.resolve(variant, published, plain)[1] == 1)
 local applied = overrides.resolve(first, fill, exterior)
 assert(applied[1] == -1 and applied.node == 5 and applied.exteriorSide == -1)
 assert(exterior[1] == 1 and exterior.exteriorSide == 1)
+assert(applied.exteriorReach == nil and exterior.exteriorReach[1] == 4, "edits replace only the resolved approach")
 
 switchMission(false)
 assert(overrides.resolve(first, plug, plain)[2] == 8)

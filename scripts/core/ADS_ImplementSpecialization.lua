@@ -3,8 +3,10 @@
 -- ==========================================================
 -- Coordinates registration, persistence, network sync, and scheduled
 -- simulation for non-motorized implements using ADS_ImplementState
--- and ADS_Factors. A directly mounted header shares its combine's work order,
+-- and ADS_Factors. A working header shares its combine's or tractor's order,
 -- keeps its own component and fluid state, and uses ADS_Headers for cutting.
+-- Cutter limits stay native here. The powered carrier applies header work
+-- or transport restrictions after FS25 has collected the attachment limits.
 -- Supported soil and seeding profiles share workshop orders and
 -- history and condition-based resale with motorized equipment.
 -- A drill consumes only the delivery effects of the front hopper selected by
@@ -1131,6 +1133,7 @@ function M:onDelete()
         spec.adsWorkAreaSkipState = nil
         spec.adsSowingWorkAreaSkipState = nil
         spec.registeredUniqueId = nil
+        spec.headerTransportRoot = nil
         if spec.hitchContext ~= nil then
             spec.hitchContext.rootVehicle = nil
         end
@@ -1154,6 +1157,7 @@ function M:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSel
 end
 
 function M:onPostAttach(attacherVehicle, inputJointDescIndex, jointDescIndex, loadFromSavegame)
+    if ADS_Headers ~= nil then ADS_Headers.onImplementAttached(self, attacherVehicle) end
     local spec = self.spec_AdvancedDamageSystemImplement
     if spec == nil then
         return
@@ -1748,16 +1752,9 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
     end
 
     local spec = self.spec_AdvancedDamageSystemImplement
-    -- The combine applies the strongest work limit once after collecting native limits.
+    -- Hydraulic consumers also query this getter for the cutter's work speed.
+    -- A road cap here would be scaled again as a hydraulic working limit.
     if ADS_Headers ~= nil and ADS_Headers.getProfile(self) ~= nil then
-        local combine = ADS_Headers.getCombine(self)
-        if combine == nil or (combine.getIsTurnedOn ~= nil and combine:getIsTurnedOn()) then
-            return speedLimit, doCheckSpeedLimit
-        end
-        if onlyIfWorking then
-            local limit = ADS_Headers.transportLimit(self, combine)
-            if limit ~= nil then return math.min(speedLimit or math.huge, limit), true end
-        end
         return speedLimit, doCheckSpeedLimit
     end
     local excluded = isImplementEffectsExcluded(self)

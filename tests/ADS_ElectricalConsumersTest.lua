@@ -37,6 +37,7 @@ equal(P.validateRegistries(), true, "complete production registries validate")
 local function makeVehicle(started)
     local vehicle = {isServer = true, started = started == true,
         spec_AdvancedDamageSystem = {
+            vehicleProfile = {electronicEngineControl = true, hasCabTerminal = true},
             components = {}, year = 2025,
             consumables = {battery = {installed = true, health = 1, tier = "ORIGINAL"}}
         },
@@ -133,6 +134,318 @@ spec.activeBreakdowns.CAB_CLIMATE_UNDERVOLTAGE = nil
 P.invalidateResolvedEffects(vehicle)
 E.updateBatteryChargingModel(vehicle, 250)
 near(spec.loadComponentsA.cab, 12, "cab load returns after undervoltage clears")
+
+-- The key comes from FS. Occupancy, preheating and a running engine are
+-- independent; the full reference load still includes electronics only once.
+do
+    local oldMotorState = MotorState
+    MotorState = {OFF = 1, IGNITION = 2, STARTING = 3, ON = 4}
+    local v = makeVehicle(false)
+    local state, key = v.spec_AdvancedDamageSystem, MotorState.OFF
+    v.getMotorState = function() return key end
+    v.getLightsTypesMask = function() return 0 end
+    local function step(expected, msg, inactive)
+        E.updateBatteryChargingModel(v, 250, inactive)
+        near(state.loadComponentsA.base, expected, msg)
+    end
+    step(0, "key-off standby belongs only to calendar time")
+    key = MotorState.IGNITION
+    step(0, "settle previous parked interval before ignition", true)
+    step(5, "powered ignition, ECU and terminal")
+    key = MotorState.STARTING
+    step(5, "cranking retains electronics without billing running systems")
+    key = MotorState.ON
+    v.started = true
+    step(18, "fully equipped engine running")
+    state.vehicleProfile.electronicEngineControl, state.vehicleProfile.hasCabTerminal = false, false
+    step(14.5, "mechanical machine has no ECU or terminal load")
+    local ecu = P.ConditionRegistry.ECU_UNDERVOLTAGE.state.isApplicable
+    local solenoid = P.ConditionRegistry.FUEL_SOLENOID_UNDERVOLTAGE.state.isApplicable
+    equal(ecu(v), false, "explicit mechanical injection overrides a recent year")
+    equal(solenoid(v), true, "mechanical injection uses its fuel shutoff")
+    key, v.started = MotorState.IGNITION, false
+    step(1.5, "basic ignition")
+    state.vehicleProfile.electronicEngineControl, state.vehicleProfile.hasCabTerminal = true, true
+    state.year = 1985
+    equal(ecu(v), true, "explicit ECU overrides an old year")
+    equal(solenoid(v), false, "engine undervoltage effects are mutually exclusive")
+    step(5, "old vehicle with ECU draws the same switched current")
+    state.year = 2025
+    local unknown = makeVehicle(true)
+    local missing = unknown.spec_AdvancedDamageSystem
+    missing.vehicleProfile.electronicEngineControl, missing.year = nil, 1985
+    equal(ecu(unknown), false, "unknown equipment uses the component fallback")
+    equal(missing.vehicleProfile.electronicEngineControl, false, "resolved mechanical control is cached")
+    local function volts(value)
+        state.systemVoltageV = value
+        E.syncEquipmentPower(v)
+    end
+    volts(10)
+    step(3.5, "terminal cuts first")
+    volts(9)
+    step(2.3, "panel cuts before ECU")
+    volts(8.5)
+    step(0.3, "unpowered control unit sheds only its load")
+    volts(10.9)
+    step(2.3, "no chatter before recovery")
+    -- Each actual solve also recharges the bus from the healthy test battery.
+    -- Establish the brownout again before testing the second recovery edge.
+    volts(9)
+    volts(11)
+    step(3.5, "panel reboots before terminal")
+    volts(10)
+    volts(11.5)
+    step(5, "terminal recovers")
+    MotorState = oldMotorState
+end
+
+-- Mixed native groups can contain the instrument screen, ignition switch,
+-- gear selector and pedals. Only electrical readouts gain the extra gate.
+do
+    local oldDashboard, oldUtil = Dashboard, SpecializationUtil
+    local types = {VISIBILITY = 1, ROT = 2, TEXT = 3, EMITTER = 4, NUMBER = 5, SLIDER = 6}
+    Dashboard = {TYPES = types}
+    local load
+    SpecializationUtil = {registerOverwrittenFunction = function(_, name, fn)
+        if name == "loadDashboardFromXML" then load = fn end
+    end}
+    E.registerOverwrittenFunctions({functions = {}})
+    local v = makeVehicle(true)
+    local state, updates = v.spec_AdvancedDamageSystem, 0
+    v.isClient = true
+    local function entry(kind, name, node, electronic, group)
+        local entry = {groups = {{electronicsRunning = electronic, name = group}}, displayTypeIndex = types[kind],
+            valueType = name ~= nil and {name = name} or nil}
+        local xml = {getString = function() return node end}
+        assert(load(v, function() return true end, xml, "vehicle.dashboard.default.dashboard(0)", entry))
+        return entry
+    end
+    local screen = entry("VISIBILITY", nil, "terminalDisplayDecal", true)
+    local gauge = entry("SLIDER", "rpm", "rpmArc", true)
+    equal(#entry("ROT", "accelerationAxis", "pedal", true).groups, 1, "pedal group untouched")
+    equal(#entry("ROT", "movingDirection", "selector", true).groups, 1, "gear selector untouched")
+    equal(#entry("ROT", "rpm", "mechanicalGauge", false).groups, 1, "mechanical gauge untouched")
+    equal(#entry("TEXT", "fillLevel", "workshopMeter", false).groups, 1, "independent meter untouched")
+    function v:updateDashboards(list, dt, forced)
+        updates = updates + 1
+        assert(#list == 1 and forced and dt == 0)
+    end
+    local function voltage(value)
+        state.systemVoltageV = value
+        E.syncDisplayPower(v)
+    end
+    voltage(10)
+    equal(screen.groups[2].isActive, false, "terminal dark")
+    equal(gauge.groups[2].isActive, true, "instrument still working")
+    for i = 1, 30 do voltage(10.3) end
+    equal(updates, 1, "no forced redraw in unchanged recovery band")
+    voltage(0)
+    equal(gauge.groups[2].isActive, false, "electrical gauge dark")
+    voltage(11.1)
+    equal(gauge.groups[2].isActive, true, "electrical gauge restored")
+    equal(screen.groups[2].isActive, false, "terminal waits")
+    voltage(12)
+    equal(screen.groups[2].isActive, true, "terminal restored")
+    equal(updates, 4, "one refresh per circuit transition")
+    v.updateDashboards = function() end
+    local media = entry("TEXT", "time", "ic25MediaClock", true, "DAILY_IGNITION")
+    local exterior = entry("EMITTER", nil, "runningRear", true, "DAILY_IGNITION")
+    local fuel = entry("ROT", "fillLevelPct", "needleFuel", true)
+    voltage(9)
+    equal(fuel.groups[2].isActive, false, "electric fuel needle returns to idle")
+    equal(exterior.groups[2].isActive, true, "exterior lights independent of instrument relay")
+    voltage(11.1)
+    equal(media.groups[2].isActive, false, "media text follows terminal")
+    state.vehicleProfile.hasCabTerminal = false
+    E.refreshTerminalGroup(v)
+    equal(media.groups[2].isActive, true, "override routes integrated screen to panel supply")
+    voltage(8)
+    E.syncDisplayPower(v, nil, true)
+    equal(fuel.groups[2].isActive, true, "excluding vehicle releases ADS visual gate")
+    Dashboard, SpecializationUtil = oldDashboard, oldUtil
+end
+
+-- Exercise the registered native hooks, including FS rebuilding automatic
+-- light bits on every mask write and restarting wipers on finish callbacks.
+do
+    local oldLights, oldUtil = Lights, SpecializationUtil
+    Lights = {TURNLIGHT_OFF = 0, TURNLIGHT_LEFT = 1, TURNLIGHT_HAZARD = 3}
+    local hooks = {}
+    SpecializationUtil = {registerOverwrittenFunction = function(_, name, fn) hooks[name] = fn end}
+    E.registerOverwrittenFunctions({functions = {getIsActiveForWipers = true}})
+    SpecializationUtil = oldUtil
+    local v = makeVehicle(false)
+    local state, lamps = v.spec_AdvancedDamageSystem, v.spec_lights
+    local cfg = ADS_Config.ELECTRICAL
+    lamps.maxLightStateMask, lamps.turnLightState, lamps.lightsTypesMask = 31, 0, 0
+    v.getRootVehicle = function(self) return self end
+    v.getLightsTypesMask = function() return lamps.lightsTypesMask end
+    local maskCalls = 0
+    local function nativeMask(_, mask)
+        maskCalls = maskCalls + 1
+        lamps.lightsTypesMask = mask % 32 + (lamps.brakeLightsVisibility and 32 or 0)
+            + (lamps.reverseLightsVisibility and 64 or 0) + (lamps.turnLightState ~= 0 and 128 or 0)
+        return true
+    end
+    function v:setLightsTypesMask(...) return P.setLightsTypesMask(self, nativeMask, ...) end
+    for name, field in pairs({setBeaconLightsVisibility = "beaconLightsActive", setTurnLightState = "turnLightState",
+        setBrakeLightsVisibility = "brakeLightsVisibility", setReverseLightsVisibility = "reverseLightsVisibility"}) do
+        v[name] = function(self, value)
+            return hooks[name](self, function(_, new)
+                lamps[field] = new
+                if field ~= "beaconLightsActive" then self:setLightsTypesMask(lamps.lightsTypesMask) end
+                return true
+            end, value)
+        end
+    end
+    v.spec_honk = {isPlaying = false}
+    function v:playHonk(...) return hooks.playHonk(self, function(_, on) self.spec_honk.isPlaying = on end, ...) end
+    local moving, speed, position = false, 1, 0.6
+    v.spec_wipers = {hasWipers = true, wipers = {{animName = "sweep"}}}
+    function v:getIsAnimationPlaying() return moving end
+    function v:getAnimationSpeed() return speed end
+    function v:getAnimationTime() return position end
+    function v:playAnimation(...)
+        return hooks.playAnimation(self, function(_, name, rate, at)
+            if name == "sweep" then moving, speed, position = true, rate, at end
+            return true
+        end, ...)
+    end
+    function v:stopAnimation() moving = false self:playAnimation("sweep", -1, 1, true) end
+    local function step(elapsed)
+        g_currentMission.time = g_currentMission.time + (elapsed or 250)
+        E.updateBatteryChargingModel(v, 250)
+    end
+    v:setBeaconLightsVisibility(true)
+    step()
+    near(state.iLoads, cfg.BEACON_CURRENT_A, "parked beacon alone drains in real time")
+    v:setLightsTypesMask(6)
+    v:setTurnLightState(1)
+    v:setBrakeLightsVisibility(true)
+    v:setReverseLightsVisibility(true)
+    step()
+    local steady = 2 * cfg.LIGHTS_CURRENT_PER_LEVEL_A + cfg.BEACON_CURRENT_A
+        + cfg.BRAKE_LIGHT_CURRENT_A + cfg.REVERSE_LIGHT_CURRENT_A
+    near(state.loadComponentsA.lights, steady + cfg.TURN_SIDE_CURRENT_A * cfg.TURN_DUTY, "mixed groups and one indicator")
+    v:setTurnLightState(3)
+    v:playHonk(true)
+    g_currentMission.time = g_currentMission.time + 50
+    v:playHonk(false)
+    v:playAnimation("sweep", 1, position, true)
+    step(200)
+    near(state.loadComponentsA.lights, steady + 2 * cfg.TURN_SIDE_CURRENT_A * cfg.TURN_DUTY, "hazards once per side")
+    near(state.loadComponentsA.cab, cfg.WIPERS_CURRENT_A + cfg.HORN_CURRENT_A / 5, "50 ms horn between solves")
+    step()
+    near(state.loadComponentsA.cab, cfg.WIPERS_CURRENT_A, "short press billed once")
+    v:playHonk(true)
+    state.batteryTerminalsDisconnected = true
+    step()
+    equal(lamps.lightsTypesMask, 0, "automatic bits stay dark")
+    equal(lamps.beaconLightsActive, false, "beacon out")
+    equal(lamps.turnLightState, 0, "turn sound off")
+    equal(v.spec_honk.isPlaying, false, "playing horn stops")
+    equal(moving, false, "finish callback cannot restart wiper")
+    local calls = maskCalls
+    v:setLightsTypesMask(7)
+    v:setTurnLightState(1)
+    v:setBeaconLightsVisibility(true)
+    v:setBrakeLightsVisibility(false)
+    v:playHonk(true)
+    step()
+    equal(maskCalls, calls, "no repeated native writes without power")
+    equal(v.spec_honk.isPlaying, false, "cannot honk without power")
+    equal(lamps.beaconLightsActive, false, "cannot restart beacon")
+    equal(v:playAnimation("door", 1, 0, true), true, "unrelated animation preserved")
+    near(state.iLoads, 0, "isolated parked vehicle draws nothing")
+    state.batteryTerminalsDisconnected = false
+    for i = 1, 6 do step() end
+    equal(lamps.lightsTypesMask, 6 + 64 + 128, "restores switches while respecting brake release")
+    equal(lamps.beaconLightsActive, true, "beacon restored")
+    equal(lamps.turnLightState, 3, "hazards restored")
+    equal(v.spec_honk.isPlaying, false, "momentary horn never latched")
+    equal(moving, true, "wiper resumes")
+    near(position, 0.6, "wiper position retained")
+    state.batterySoc, state.batteryChargeAh = 0, 0
+    step()
+    near(state.systemVoltageV, 0, "empty battery OCV cannot supply bus")
+    equal(lamps.lightsTypesMask, 0, "empty battery extinguishes lamps")
+    v.started = true
+    step()
+    equal(lamps.beaconLightsActive, false, "running engine without generator output is insufficient")
+    local motor = {maxRpm = 2000, getLastModulatedMotorRpm = function() return 2000 end}
+    v.getMotor = function() return motor end
+    for i = 1, 6 do step() end
+    equal(lamps.beaconLightsActive, true, "working alternator powers equipment")
+    v.started = false
+    state.consumables.battery.installed = false
+    E.setChargeState(v, 0, 0)
+    equal(lamps.beaconLightsActive, false, "dismantling battery cuts power immediately")
+    state.consumables.battery.installed = true
+    state.debugEffects = {LIGHTS_FAILURE = {value = 1}}
+    P.invalidateResolvedEffects(v)
+    E.setFullyCharged(v)
+    equal(lamps.lightsTypesMask, 0, "restoring voltage respects active lighting failure")
+    state.debugEffects = {}
+    P.invalidateResolvedEffects(v)
+    P.EffectRegistry.LIGHTS_FAILURE.handler.remove(v)
+    equal(lamps.lightsTypesMask, 6 + 64 + 128, "lighting failure release restores pending switches")
+
+    -- Exclusion is also delivered to clients by the vehicle exclusion event.
+    -- Check the native hooks before another voltage sample is available.
+    local oldSoundManager = g_soundManager
+    g_soundManager = {stopSample = function() end}
+    local A = AdvancedDamageSystem
+    v.isClient, v.isServer = true, false
+    v.getIsADSExcluded = A.getIsADSExcluded
+    v.reconcileEffectLifecycle = function() end
+    state.adsVehicleCapabilities = {}
+    v.spec_motorized = {samples = {reverseDrive = {}}, reverseDriveThreshold = 3.25}
+    state.terminalGroup, state.instrumentGroup, state.runningLightGroup =
+        {isActive = true}, {isActive = true}, {isActive = true}
+    function v:updateDashboards() end
+    v:playAnimation("sweep", 1, 0.6, true)
+    state.systemVoltageV, state.lightsBrownoutShed = 0, true
+    state.debugEffects = {LIGHTS_FAILURE = {value = 1}}
+    P.invalidateResolvedEffects(v)
+    E.syncEquipmentPower(v)
+    equal(v.spec_motorized.reverseDriveThreshold, math.huge, "reverse alarm muted before exclusion")
+    equal(moving, false, "wiper paused before exclusion")
+    local function allowed() return true end
+    equal(hooks.getCanToggleLight(v, allowed), false, "lights blocked before exclusion")
+    equal(hooks.getIsActiveForWipers(v, allowed), false, "wipers blocked before exclusion")
+    assert(A.setADSPlayerExcluded(v, true, true))
+    equal(lamps.lightsTypesMask, 6 + 64 + 128, "native switches restored despite the old ADS failure")
+    equal(lamps.beaconLightsActive, true, "beacon restored on exclusion")
+    equal(lamps.turnLightState, 3, "hazards restored on exclusion")
+    equal(hooks.getCanToggleLight(v, allowed), true, "native light permission restored")
+    equal(hooks.getIsActiveForWipers(v, allowed), true, "native wiper permission restored")
+    equal(moving, true, "paused wiper resumes on exclusion")
+    near(position, 0.6, "exclusion keeps sweep position")
+    near(v.spec_motorized.reverseDriveThreshold, 3.25, "custom reverse threshold restored")
+    assert(state.terminalGroup.isActive and state.instrumentGroup.isActive and state.runningLightGroup.isActive)
+    v:playAnimation("sweep", -2, 0.5, true)
+    near(speed, -2, "stale low voltage cannot slow native wipers")
+    v:playHonk(true)
+    equal(v.spec_honk.isPlaying, true, "excluded horn uses native controls")
+    v:setLightsTypesMask(4)
+    E.syncEquipmentPower(v)
+    equal(lamps.lightsTypesMask, 4 + 64 + 128, "excluded vehicle keeps new native light requests")
+    assert(A.setADSPlayerExcluded(v, false, true))
+    equal(moving, false, "rejoining with zero volts pauses wipers again")
+    equal(v.spec_honk.isPlaying, false, "rejoining with zero volts stops the horn")
+    equal(lamps.lightsTypesMask, 0, "last bus voltage applies immediately on return")
+    equal(state.instrumentGroup.isActive, false, "instruments lose power again")
+    equal(state.terminalGroup.isActive, false, "terminal loses power again")
+    equal(state.runningLightGroup.isActive, false, "running lights lose power again")
+    state.systemVoltageV, state.debugEffects = 12.6, {}
+    P.invalidateResolvedEffects(v)
+    E.syncEquipmentPower(v)
+    equal(lamps.lightsTypesMask, 4 + 64 + 128, "recovery uses the latest native switch positions")
+    near(v.spec_motorized.reverseDriveThreshold, 3.25, "repeat cutoff preserves the original threshold")
+    g_soundManager = oldSoundManager
+    Lights = oldLights
+end
+
 
 -- Screenshot regression: charge 88.5%, health 61.1%, resting voltage 12.6 V.
 -- Starter limits are on the crank-voltage scale: a warm, worn original battery
@@ -470,10 +783,63 @@ streamWriteFloat32, streamReadFloat32 = writer("float"), reader("float")
 streamWriteBool, streamReadBool = writer("bool"), reader("bool")
 NetworkUtil = {writeNodeObject = writer("node"), readNodeObject = reader("node")}
 bitAND = function(a, b) return a == b and a or 0 end
+do
+    local server, peer = makeVehicle(false), makeVehicle(false)
+    local source, target = server.spec_AdvancedDamageSystem, peer.spec_AdvancedDamageSystem
+    peer.isServer = false
+    streamWriteString, streamReadString = writer("string"), reader("string")
+    source.systemVoltageV = 8.9
+    E.syncEquipmentPower(server)
+    source.systemVoltageV = 10.8
+    E.syncEquipmentPower(server)
+    local packet = {}
+    E.writeStream(server, packet)
+    P.writeStream(server, packet)
+    E.readStream(peer, packet)
+    P.readStream(peer, packet)
+    equal(#packet, 0, "join packet fully consumed")
+    equal(target.instrumentsOff, true, "late join restores dropped panel within recovery band")
+    equal(target.cabTerminalOff, true, "late join restores dropped terminal")
+    equal(next(target.activeBreakdowns), nil, "brownout is not a recorded failure")
+    local changes = 0
+    source.adsDirtyFlag_electrical = 1
+    server.raiseDirtyFlags = function() changes = changes + 1 end
+    source.systemVoltageV = 10.999
+    E.initializeSyncState(server)
+    source.systemVoltageV = 11.001
+    E.syncEquipmentPower(server)
+    E.markDirty(server)
+    E.markDirty(server)
+    equal(changes, 1, "small threshold crossing bypasses epsilon exactly once")
+    E.writeUpdateStream(server, packet, 1)
+    E.readUpdateStream(peer, packet)
+    equal(target.instrumentsOff, false, "client panel recovers from electrical update")
+    equal(target.cabTerminalOff, true, "terminal remains off in recovery band")
+    source.systemVoltageV, target.systemVoltageV = 12, 12
+    E.syncDisplayPower(server)
+    E.syncDisplayPower(peer)
+    source.adsDirtyFlag_breakdowns = 2
+    local latchUpdates = 0
+    server.raiseDirtyFlags = function(_, flag) if flag == 2 then latchUpdates = latchUpdates + 1 end end
+    source.systemVoltageV = 8.8
+    E.syncDisplayPower(server)
+    source.systemVoltageV = 10.5
+    E.syncDisplayPower(server)
+    equal(latchUpdates, 1, "coalesced sag schedules one latch snapshot")
+    E.writeUpdateStream(server, packet, 1)
+    P.writeUpdateStream(server, packet, 2)
+    E.readUpdateStream(peer, packet)
+    P.readUpdateStream(peer, packet)
+    equal(#packet, 0, "combined update consumed")
+    equal(target.instrumentsOff, true, "short sag is retained despite partial recovery")
+end
+
 local stream = {}
 E.writeStream(vehicle, stream)
 E.readStream(restored, stream)
 equal(#stream, 0, "initial electrical stream is fully read")
+equal(restored.spec_AdvancedDamageSystem.signalLightsOff, true, "late join has no lighting power")
+equal(restored.spec_AdvancedDamageSystem.accessoriesOff, true, "late join has no accessory power")
 equal(E.areBatteryTerminalsDisconnected(restored), true, "joining client learns terminal state")
 equal(#sounded, 1, "joining the session does not replay the terminal sound")
 
@@ -488,6 +854,8 @@ equal(dirtyCount, 2, "reconnection also marks the state dirty")
 E.writeUpdateStream(vehicle, stream, spec.adsDirtyFlag_electrical)
 E.readUpdateStream(restored, stream)
 equal(#stream, 0, "electrical update stream is fully read")
+equal(restored.spec_AdvancedDamageSystem.signalLightsOff, false, "replicated voltage restores lighting")
+equal(restored.spec_AdvancedDamageSystem.accessoriesOff, false, "replicated voltage restores accessories")
 equal(E.areBatteryTerminalsDisconnected(restored), false, "connected client learns the new state")
 restored.isServer, restored.isClient = false, true
 audioVehicle = restored
@@ -497,8 +865,8 @@ equal(sounded[3], "vehicle.batteryTerminals.connect", "remote client plays the s
 equal(#broadcast, 2, "remote playback does not send another state change")
 equal(E.isValidMobileChargerTarget(vehicle), true, "charging is available again")
 g_currentMission.time = g_currentMission.time + 3600000
-E.updateBatteryChargingModel(vehicle, 3600000, true)
-assert(spec.batteryChargeAh < charge and spec.iLoads > 0, "reconnected battery resumes parked current draw")
+E.updateBatteryChargingModel(vehicle, 3600000, true, 1)
+assert(spec.batterySoc < soc and spec.iLoads == 0, "reconnected battery resumes calendar drain only")
 
 ADS_Audio.play = play
 ADS_Utils.getDistanceToVehicleBounds = getDistanceToVehicleBounds

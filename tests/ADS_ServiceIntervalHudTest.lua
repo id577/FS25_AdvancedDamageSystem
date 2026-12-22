@@ -136,11 +136,11 @@ checkLarge()
 serviceActive, elapsed, motorState = false, 5.1, 3
 draw()
 checkLarge()
-motorState, elapsed = 1, 5.1
-draw()
-checkLarge()
 near(bars[2].width / bars[1].width, 1)
 sameColor(texts[1].color, ADS_VehiclePerformance.COLORS.CRITICAL)
+motorState, elapsed = 1, 5.1
+draw()
+assert(#texts == 0 and #bars == 0, "key off blanks even an overdue service readout")
 
 motorState, elapsed = 4, 0
 draw()

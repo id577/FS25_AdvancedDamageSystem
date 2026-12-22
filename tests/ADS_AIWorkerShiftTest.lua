@@ -167,6 +167,35 @@ near(vehicle.spec_AdvancedDamageSystem.radiatorClogging, 0, "radiator blown by h
 check(#logLines == 3, "grease, filter and radiator are logged")
 check(#notifications == 0, "successful servicing is silent")
 
+-- Split harvest points use the target machine's grade. Only depleted
+-- groups are paid for, and the hidden common work unit is never serviced.
+do
+    reset()
+    vehicle = createVehicle()
+    local c = vehicle.spec_AdvancedDamageSystem.consumables
+    c.chassisLubrication.level = 1
+    c.workUnitLubrication = {level = 0}
+    c.harvestDriveLubrication = {level = 0.6}
+    c.harvestProcessingLubrication = {level = 0.8}
+    c.harvestUnloadingLubrication = {level = 0.4}
+    local applicable, recommended = ADS_Consumables.isConsumableApplicable, ADS_Consumables.getRecommendedGreaseType
+    ADS_Consumables.isConsumableApplicable = function(target, key)
+        return key ~= "workUnitLubrication" and applicable(target, key)
+    end
+    ADS_Consumables.getRecommendedGreaseType = function(key, target)
+        check(target == vehicle, "worker requests machine-specific grease")
+        return key == "harvestDriveLubrication" and "PREMIUM" or "LIZARD"
+    end
+    ADS_AIWorker.onJobStartWork(job)
+    near(c.workUnitLubrication.level, 0, "legacy grease untouched")
+    near(c.harvestDriveLubrication.level, 1, "worker greases drive")
+    near(c.harvestProcessingLubrication.level, 0.8, "threshold is exclusive")
+    near(c.harvestUnloadingLubrication.level, 1, "worker greases outlet")
+    check(logLines[1].tier == "PREMIUM" and logLines[2].tier == "LIZARD", "separate grades logged")
+    near(payments[1].amount, -40 * 0.05, "worker only charges for topped-up grams")
+    ADS_Consumables.isConsumableApplicable, ADS_Consumables.getRecommendedGreaseType = applicable, recommended
+end
+
 -- A fan cycle that has to wait is retried, never replaced by a manual blow-out.
 reset()
 vehicle = createVehicle()

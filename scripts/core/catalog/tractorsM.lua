@@ -949,17 +949,22 @@ vehicles["FS25_varioForestEdition:xml/vario700.xml"] = {
     }
 }
 
--- Fendt 800 Vario S4: standard LS 152 l/min, optional 205 not selected. Separate transmission and working
--- oil.
+-- Fendt 822-828 Vario S4: representative model year 2016, standard 152 l/min pump (205 optional).
 vehicles["FS25_Fendt800VarioS4:i3d/vario800S4.xml"] = {
     features = {
+        year = 2016,
+        equipment = {hasFrontDrivenAxle = true},
+        fluidCapacities = {motorOilLiters = 16.5, coolantLiters = 32},
         hydraulics = {
             pumpType = "loadSensing", pumpFlowLpm = 152, reliefPressureBar = 200,
-            sharedTransmissionCircuit = false
+            sharedTransmissionCircuit = false, ratedRpm = 2100,
+            frontLiftCapacityKg = 5139, rearLiftCapacityKg = 11329
         }
     },
     references = {
         "ModHub 375823 v1.0.0.0; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=375823&title=fs2025",
+        "Fendt 800 Vario (2016): 4WD, 2100 rpm, front/rear lifts 5040/11110 daN converted to kgf: https://agrorecta.pt/images/produtos/Tratores/Fendt/800/155583_800Vario_08-2016_WEB_EN.pdf",
+        "Fendt 822-828: engine oil 4.36 US gal, cooling system 8.45 US gal: https://schmidtinc.com/wp-content/uploads/2025/01/Fendt-800-Machine-Specific-Quick-Reference-Guide.pdf",
         "https://agcosuomi.fi/wp-content/uploads/2023/03/AGCO_Kevatkatalogi_2023_LowRes.pdf",
         "https://korbanek.pl/producent/fendt/ciagniki/800-vario-s4"
     }
@@ -980,35 +985,38 @@ vehicles["FS25_Fendt600Vario:data/vario600Gen1.xml"] = {
     }
 }
 
--- Favorit 600 LS/LSA: LS in the model name is not load sensing. DLG 615 LSA open-centre tandem gear pump
--- 46+26=72 l/min, 180 bar, shared transmission oil.
-vehicles["FS25_Fendt_Favorit600_LS_LSA:xml/FendtFavorit600.xml"] = {
+-- Both store items use motor 6 for the 145 hp 612 LSA Turbomatik E.
+-- The 26 l/min auxiliary stage adds to working flow, independently of steering.
+local favorit600 = {
     features = {
         hydraulics = {
             pumpType = "gear", pumpFlowLpm = 72, reliefPressureBar = 180, sharedTransmissionCircuit = true
         }
     },
-    references = {
-        "ModHub 314612 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=314612&title=fs2025",
-        "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
-        "Model approximation: DLG 615 LSA combined pump applied across this 611-615 pack; early smaller-model exact pumps are unconfirmed. No hydraulic upgrade follows chiptuning."
-    }
-}
-
--- Favorit 600 LS/LSA: LS in the model name is not load sensing. DLG 615 LSA open-centre tandem gear pump
--- 46+26=72 l/min, 180 bar, shared transmission oil.
-vehicles["FS25_Fendt_Favorit600_LS_LSA:xml/FendtFavorit600_real.xml"] = {
-    features = {
-        hydraulics = {
-            pumpType = "gear", pumpFlowLpm = 72, reliefPressureBar = 180, sharedTransmissionCircuit = true
-        }
+    variants = {
+        {configurations = {motor = 6}, features = {
+            year = 1993,
+            engine = {electronicControl = false},
+            components = {engineControlUnit = false, highPressureFuelPump = true},
+            cooling = {thermostatType = "mechanical"},
+            equipment = {hasFrontDrivenAxle = true, hasAirCompressor = true},
+            fluidCapacities = {motorOilLiters = 17, transmissionHydraulicOilLiters = 45},
+            hydraulics = {
+                separateSteeringPump = true, steeringFlowLpm = 21,
+                frontLiftCapacityKg = 3490, rearLiftCapacityKg = 7560
+            }
+        }}
     },
     references = {
-        "ModHub 314612 v1.0.0.1; modDesc storeItem XML verified: https://www.farming-simulator.com/mod.php?mod_id=314612&title=fs2025",
-        "https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
-        "Model approximation: DLG 615 LSA combined pump applied across this 611-615 pack; early smaller-model exact pumps are unconfirmed. No hydraulic upgrade follows chiptuning."
+        "ModHub 314612 v1.0.0.1, both motor lists and refillable air tanks verified: https://www.farming-simulator.com/mod.php?mod_id=314612&title=fs2025",
+        "Pack estimate for other motors: DLG 615 LSA open-centre tandem gear pump and shared sump: https://pruefberichte.dlg.org/filestorage/Fendt-Favorit-615-LSA_Nr985_1985.pdf",
+        "612 LSA type 383: 17 L engine, 45 L shared transmission (standard gearbox), 21 l/min steering: https://www.yumpu.com/de/document/view/22562855/favorit-612-lsa-383-pdf-gvs-agrar",
+        "612 LSA series B: 46+26 l/min at 180 bar, optional front and rear lift 3420/7410 daN converted to kgf: https://www.terre-net.fr/guide-machinisme/fiche-technique-tracteurs-fendt-favorit-612-lsa-serie-b-1991/f1067t0",
+        "612 LSA: representative final year (1988-1993), driven front axle, inline injection pump with governor. Mechanical thermostat and control inferred: https://de.wikibooks.org/wiki/Traktorenlexikon:Fendt_Favorit_612_LSA"
     }
 }
+vehicles["FS25_Fendt_Favorit600_LS_LSA:xml/FendtFavorit600.xml"] = favorit600
+vehicles["FS25_Fendt_Favorit600_LS_LSA:xml/FendtFavorit600_real.xml"] = favorit600
 
 -- Favorit Turboshift / early 900 Vario: variable-displacement working pump, not a modern 165/220 l/min Vario
 -- package.

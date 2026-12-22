@@ -533,14 +533,6 @@ local STORAGE_SECTIONS = {
     {group = "parts", key = "ads_own_section_storage_parts", fallback = "Storage: parts"}
 }
 
-local FLUID_NAME_KEYS = {
-    motorOil = "ads_ws_consumable_motor_oil",
-    transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
-    hydraulicOil = "ads_ws_consumable_hydraulic_oil",
-    gearOil = "ads_ws_consumable_gear_oil",
-    coolant = "ads_ws_consumable_coolant",
-    grease = "ads_own_storage_grease"
-}
 local FLUID_ORDER = {motorOil = 1, transmissionHydraulicOil = 2, hydraulicOil = 3, coolant = 4, grease = 5}
 local TIER_ORDER = {USED = 1, LIZARD = 2, AFTERMARKET = 2, ORIGINAL = 3, OEM = 3, PREMIUM = 4}
 local GRADE_ORDER = {S = 1, M = 2, L = 3}
@@ -562,7 +554,7 @@ end
 
 local function getStorageEntryName(entry, consumableNames)
     if entry.group == "fluids" then
-        return text(FLUID_NAME_KEYS[entry.key] or entry.key, entry.key)
+        return text(ADS_PlayerWorkshop.STOCK_NAME_KEYS[entry.key] or entry.key, entry.key)
     elseif entry.group == "consumables" then
         return text(consumableNames[entry.key] or entry.key, entry.key)
     end

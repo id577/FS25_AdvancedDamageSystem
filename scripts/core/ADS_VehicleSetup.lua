@@ -2,6 +2,7 @@
 --                      VEHICLE SETUP
 -- ==========================================================
 
+-- The electrical tab can override the cab terminal detected from dashboard XML.
 -- Seeders expose continuous hydraulic demand separately from cylinder motion.
 -- Purchased options determine hopper packers and seed kits. Combined tools keep
 -- their soil settings and expose only drives installed on the implement itself.
@@ -29,6 +30,7 @@
 -- installed parts and gives new ones the machine's condition (ADS_Components
 -- .reconcileInstalledComponents), hands the UTTO's oil and filter to newly
 -- separate hydraulics, keeps the battery's state of charge on a new capacity.
+-- Harvest grease follows the installed mechanisms, preserving unchanged points.
 -- Fluid levels are shares of the capacity and the separate hydraulic oil
 -- temperature node follows the circuit by itself (ADS_Thermal), so neither
 -- needs a step here. Machines under service block a change of their model.
@@ -213,6 +215,7 @@ M.FIELDS = {
     booleanField("equipment.hasThreePointHitch", "hydraulics"),
     booleanField("equipment.hasWorkEquipment", "hydraulics"),
 
+    booleanField("equipment.hasCabTerminal", "electrical", featureReader(trigger("getHasCabTerminal"))),
     enumField("consumableGrades.battery", "electrical", {"S", "M", "L"}),
 
     booleanField("equipment.hasAirCompressor", "pneumatics", featureReader(trigger("getHasAirCompressor"))),
@@ -627,6 +630,9 @@ local function resolveProfile(vehicle, suppressed)
     spec.vehicleProfile.playerLayerSuppressed = suppressedLayer
     AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
     ADS_VehicleProfile.finalizeLoadedState(vehicle)
+    if ADS_Electrical ~= nil and ADS_Electrical.refreshTerminalGroup ~= nil then
+        ADS_Electrical.refreshTerminalGroup(vehicle)
+    end
     vehicle.adsSeparateHydraulicCircuit = nil
     if ADS_ServicePoints ~= nil and ADS_ServicePoints.resetGeometryCache ~= nil then
         ADS_ServicePoints.resetGeometryCache(vehicle)
@@ -650,10 +656,12 @@ local function carryOverState(vehicle, wasSeparate, previousBatteryAh)
     if ADS_Components.reconcileInstalledComponents(vehicle) then
         ADS_Components.raiseDirty(vehicle)
     end
+    local consumablesChanged = ADS_Consumables.reconcileHarvestLubrication(vehicle)
     if not wasSeparate and ADS_Hydraulic.hasSeparateCircuit(vehicle)
         and ADS_Consumables.adoptHydraulicOilFromTransmission(vehicle) then
-        ADS_Consumables.raiseDirty(vehicle)
+        consumablesChanged = true
     end
+    if consumablesChanged then ADS_Consumables.raiseDirty(vehicle) end
     if spec.batteryCapacityAh ~= previousBatteryAh and spec.consumables ~= nil then
         ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
         ADS_Electrical.raiseDirty(vehicle)

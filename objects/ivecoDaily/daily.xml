@@ -3,7 +3,6 @@
     <annotation>IVECO Daily 70S18HA8 WX 4x4 Service, 3780 mm</annotation>
     <storeData>
         <name>Daily 4x4 Service</name>
-        <year>2024</year>
         <specs>
             <power>180</power>
             <maxSpeed>90</maxSpeed>
@@ -17,6 +16,8 @@
         <price>124900</price>
         <lifetime>600</lifetime>
         <rotation>0</rotation>
+        <shopHeight>3.2</shopHeight>
+        <shopIgnoreLastComponentPositions>true</shopIgnoreLastComponentPositions>
         <brand>ADS_IVECO_DAILY</brand>
         <category>cars</category>
     </storeData>
@@ -32,7 +33,7 @@
     </base>
     <wheels>
         <wheelConfigurations>
-            <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DAILY_DEFAULT">
+            <wheelConfiguration name="$l10n_ads_daily_tire_all_terrain" price="0" saveId="DAILY_DEFAULT">
                 <wheels autoRotateBackSpeed="2.3">
                     <wheel isLeft="true" hasTireTracks="true" hasParticles="true">
                         <physics repr="wheelFLRepr" driveNode="wheelFL" radius="0.43315" width="0.265" mass="0.065" tireType="offRoad" rotSpeed="1" restLoad="1.0" forcePointRatio="0.3" initialCompression="25" suspTravel="0.14" spring="33" damper="5.2" frictionScale="1.7" transRatio="1"/>
@@ -47,6 +48,76 @@
                         <physics repr="wheelRRRepr" driveNode="wheelRR" radius="0.43315" width="0.265" mass="0.065" tireType="offRoad" restLoad="1.15" forcePointRatio="0.3" initialCompression="25" suspTravel="0.15" spring="37" damper="5.6" frictionScale="1.7"/>
                     </wheel>
                 </wheels>
+                <objectChange node="treadATFL" visibilityActive="true"/>
+                <objectChange node="treadHTFL" visibilityActive="false"/>
+                <objectChange node="treadMTFL" visibilityActive="false"/>
+                <objectChange node="treadATFR" visibilityActive="true"/>
+                <objectChange node="treadHTFR" visibilityActive="false"/>
+                <objectChange node="treadMTFR" visibilityActive="false"/>
+                <objectChange node="treadATRL" visibilityActive="true"/>
+                <objectChange node="treadHTRL" visibilityActive="false"/>
+                <objectChange node="treadMTRL" visibilityActive="false"/>
+                <objectChange node="treadATRR" visibilityActive="true"/>
+                <objectChange node="treadHTRR" visibilityActive="false"/>
+                <objectChange node="treadMTRR" visibilityActive="false"/>
+            </wheelConfiguration>
+
+            <wheelConfiguration name="$l10n_ads_daily_tire_road" price="0" saveId="DAILY_ROAD">
+                <wheels autoRotateBackSpeed="2.3">
+                    <wheel isLeft="true" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelFLRepr" driveNode="wheelFL" radius="0.43315" width="0.265" mass="0.065" tireType="street" rotSpeed="1" restLoad="1.0" forcePointRatio="0.3" initialCompression="25" suspTravel="0.14" spring="33" damper="5.2" frictionScale="1.7" transRatio="1"/>
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelFRRepr" driveNode="wheelFR" radius="0.43315" width="0.265" mass="0.065" tireType="street" rotSpeed="1" restLoad="1.0" forcePointRatio="0.3" initialCompression="25" suspTravel="0.14" spring="33" damper="5.2" frictionScale="1.7" transRatio="1"/>
+                    </wheel>
+                    <wheel isLeft="true" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelRLRepr" driveNode="wheelRL" radius="0.43315" width="0.265" mass="0.065" tireType="street" restLoad="1.15" forcePointRatio="0.3" initialCompression="25" suspTravel="0.15" spring="37" damper="5.6" frictionScale="1.7"/>
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelRRRepr" driveNode="wheelRR" radius="0.43315" width="0.265" mass="0.065" tireType="street" restLoad="1.15" forcePointRatio="0.3" initialCompression="25" suspTravel="0.15" spring="37" damper="5.6" frictionScale="1.7"/>
+                    </wheel>
+                </wheels>
+                <objectChange node="treadATFL" visibilityActive="false"/>
+                <objectChange node="treadHTFL" visibilityActive="true"/>
+                <objectChange node="treadMTFL" visibilityActive="false"/>
+                <objectChange node="treadATFR" visibilityActive="false"/>
+                <objectChange node="treadHTFR" visibilityActive="true"/>
+                <objectChange node="treadMTFR" visibilityActive="false"/>
+                <objectChange node="treadATRL" visibilityActive="false"/>
+                <objectChange node="treadHTRL" visibilityActive="true"/>
+                <objectChange node="treadMTRL" visibilityActive="false"/>
+                <objectChange node="treadATRR" visibilityActive="false"/>
+                <objectChange node="treadHTRR" visibilityActive="true"/>
+                <objectChange node="treadMTRR" visibilityActive="false"/>
+            </wheelConfiguration>
+
+            <wheelConfiguration name="$l10n_ads_daily_tire_mud_terrain" price="2800" saveId="DAILY_MUD">
+                <wheels autoRotateBackSpeed="2.3">
+                    <wheel isLeft="true" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelFLRepr" driveNode="wheelFL" radius="0.43315" width="0.265" mass="0.065" tireType="mud" rotSpeed="1" restLoad="1.0" forcePointRatio="0.3" initialCompression="25" suspTravel="0.14" spring="33" damper="5.2" frictionScale="1.7" transRatio="1"/>
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelFRRepr" driveNode="wheelFR" radius="0.43315" width="0.265" mass="0.065" tireType="mud" rotSpeed="1" restLoad="1.0" forcePointRatio="0.3" initialCompression="25" suspTravel="0.14" spring="33" damper="5.2" frictionScale="1.7" transRatio="1"/>
+                    </wheel>
+                    <wheel isLeft="true" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelRLRepr" driveNode="wheelRL" radius="0.43315" width="0.265" mass="0.065" tireType="mud" restLoad="1.15" forcePointRatio="0.3" initialCompression="25" suspTravel="0.15" spring="37" damper="5.6" frictionScale="1.7"/>
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="true" hasParticles="true">
+                        <physics repr="wheelRRRepr" driveNode="wheelRR" radius="0.43315" width="0.265" mass="0.065" tireType="mud" restLoad="1.15" forcePointRatio="0.3" initialCompression="25" suspTravel="0.15" spring="37" damper="5.6" frictionScale="1.7"/>
+                    </wheel>
+                </wheels>
+                <objectChange node="treadATFL" visibilityActive="false"/>
+                <objectChange node="treadHTFL" visibilityActive="false"/>
+                <objectChange node="treadMTFL" visibilityActive="true"/>
+                <objectChange node="treadATFR" visibilityActive="false"/>
+                <objectChange node="treadHTFR" visibilityActive="false"/>
+                <objectChange node="treadMTFR" visibilityActive="true"/>
+                <objectChange node="treadATRL" visibilityActive="false"/>
+                <objectChange node="treadHTRL" visibilityActive="false"/>
+                <objectChange node="treadMTRL" visibilityActive="true"/>
+                <objectChange node="treadATRR" visibilityActive="false"/>
+                <objectChange node="treadHTRR" visibilityActive="false"/>
+                <objectChange node="treadMTRR" visibilityActive="true"/>
             </wheelConfiguration>
         </wheelConfigurations>
         <ackermannSteeringConfigurations>
@@ -69,6 +140,12 @@
                 <light node="dailyHighBeamRightBasic" lightTypes="3" hasShadows="false"/>
                 <light node="fogLeftBasic" lightTypes="2" hasShadows="false"/>
                 <light node="fogRightBasic" lightTypes="2" hasShadows="false"/>
+                <light node="guardSpotRoadBasic" lightTypes="3" hasShadows="false"/>
+                <light node="guardBarRoadBasic" lightTypes="3" hasShadows="false"/>
+                <light node="roofSlimRoadBasic" lightTypes="3" hasShadows="false"/>
+                <light node="roofTwinRoadBasic" lightTypes="3" hasShadows="false"/>
+                <light node="roofHeavyDutyRoadBasic" lightTypes="3" hasShadows="false"/>
+                <light node="roofExpeditionRoadBasic" lightTypes="3" hasShadows="false"/>
             </low>
             <high>
                 <brakeLight node="brakeLightLeft"/>
@@ -80,6 +157,12 @@
                 <light node="dailyHighBeamRightFull" lightTypes="3" hasShadows="false" iesProfile="$data/shared/ies/highBeam.ies"/>
                 <light node="fogLeftFull" lightTypes="2" hasShadows="false"/>
                 <light node="fogRightFull" lightTypes="2" hasShadows="false"/>
+                <light node="guardSpotRoadFull" lightTypes="3" hasShadows="false"/>
+                <light node="guardBarRoadFull" lightTypes="3" hasShadows="false"/>
+                <light node="roofSlimRoadFull" lightTypes="3" hasShadows="false"/>
+                <light node="roofTwinRoadFull" lightTypes="3" hasShadows="false"/>
+                <light node="roofHeavyDutyRoadFull" lightTypes="3" hasShadows="false"/>
+                <light node="roofExpeditionRoadFull" lightTypes="3" hasShadows="false"/>
             </high>
         </realLights>
         <sounds>
@@ -97,6 +180,19 @@
             <defaultLight node="tagLights" lightTypes="0 1 3" intensity="2.4"/>
             <!-- All driving light states include type 0. FS25 merges the brake input on this same mesh. -->
             <defaultLight node="rearBrakes" lightTypes="0" intensity="6"/>
+            <defaultLight node="guardSpotHaloLeft" lightTypes="0" intensity="4"/>
+            <defaultLight node="guardSpotBeamLeft" lightTypes="3" intensity="14"/>
+            <defaultLight node="guardSpotHaloRight" lightTypes="0" intensity="4"/>
+            <defaultLight node="guardSpotBeamRight" lightTypes="3" intensity="14"/>
+            <defaultLight node="guardBarHalo" lightTypes="0" intensity="4"/>
+            <defaultLight node="guardBarBeam" lightTypes="3" intensity="14"/>
+            <defaultLight node="roofSlimBeam" lightTypes="3" intensity="14"/>
+            <defaultLight node="roofTwinBeam" lightTypes="3" intensity="14"/>
+            <defaultLight node="roofHeavyDutyBeam" lightTypes="3" intensity="14"/>
+            <defaultLight node="roofRoundBeam1" lightTypes="3" intensity="14"/>
+            <defaultLight node="roofRoundBeam2" lightTypes="3" intensity="14"/>
+            <defaultLight node="roofRoundBeam3" lightTypes="3" intensity="14"/>
+            <defaultLight node="roofRoundBeam4" lightTypes="3" intensity="14"/>
         </defaultLights>
         <brakeLights>
             <brakeLight node="rearBrakes" intensity="6"/>
@@ -118,25 +214,56 @@
         <beaconLights>
             <beaconLight realLight="dailyFlashBarLeft">
                 <staticLight node="roofBeaconBarLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                <staticLight node="guardFlashLensLeft" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
             </beaconLight>
             <beaconLight realLight="dailyFlashRearLeft">
                 <staticLight node="roofBeaconRearLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
             </beaconLight>
             <beaconLight realLight="dailyFlashBarRight">
                 <staticLight node="roofBeaconBarRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
             </beaconLight>
             <beaconLight realLight="dailyFlashRearRight">
                 <staticLight node="roofBeaconRearRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
             </beaconLight>
         </beaconLights>
         <dashboards>
+            <dashboard displayType="ROT" valueType="turnLight" node="indicatorLever" minRot="0 4 -7" maxRot="0 -4 7" doInterpolation="true"/>
             <dashboard displayType="EMITTER" valueType="lightState" node="ic25Low" groups="DAILY_IGNITION" lightTypes="0" intensity="1.3" disabledIntensity="0" excludedLightTypes="3"/>
             <dashboard displayType="EMITTER" valueType="lightState" node="ic25High" groups="DAILY_IGNITION" lightTypes="3" intensity="1.3" disabledIntensity="0"/>
             <dashboard displayType="EMITTER" valueType="lightState" node="ic25Work" groups="DAILY_IGNITION" lightTypes="1" intensity="1.3" disabledIntensity="0"/>
             <dashboard displayType="EMITTER" valueType="beaconLight" node="ic25Beacon" groups="DAILY_IGNITION" intensity="1.1" disabledIntensity="0"/>
         </dashboards>
     </lights>
+    <licensePlates defaultPlacement="BOTH">
+        <licensePlate node="licensePlateFront" position="FRONT" preferedType="ELONGATED" placementArea="0.052 0.244 0.052 0.244"/>
+        <licensePlate node="licensePlateBack" position="BACK" preferedType="ELONGATED" placementArea="0.062 0.258 0.062 0.258"/>
+    </licensePlates>
     <enterable isTabbable="true">
+        <sounds>
+            <rain template="rainInVehicle" linkNodeOffset="0.48 2.35 -0.96">
+                <loopSynthesisRpm>
+                    <modifier type="SPEED" value="0" modifiedValue="0"/>
+                    <modifier type="SPEED" value="42" modifiedValue="1"/>
+                </loopSynthesisRpm>
+                <volume>
+                    <modifier type="SPEED" value="0" modifiedValue="1"/>
+                    <modifier type="SPEED" value="25" modifiedValue="1"/>
+                    <modifier type="SPEED" value="42" modifiedValue="1.2"/>
+                </volume>
+            </rain>
+            <hail template="hailInVehicle" linkNodeOffset="0.48 2.35 -0.96" volumeScale="1.5">
+                <loopSynthesisRpm>
+                    <modifier type="SPEED" value="0" modifiedValue="0"/>
+                    <modifier type="SPEED" value="60" modifiedValue="1"/>
+                </loopSynthesisRpm>
+                <volume>
+                    <modifier type="SPEED" value="0" modifiedValue="1"/>
+                    <modifier type="SPEED" value="25" modifiedValue="1"/>
+                    <modifier type="SPEED" value="60" modifiedValue="1.2"/>
+                </volume>
+            </hail>
+        </sounds>
         <enterReferenceNode node="0&gt;"/>
         <exitPoint node="exitPoint"/>
         <cameras>
@@ -146,6 +273,17 @@
             </camera>
             <camera node="indoorCamera" rotatable="true" limit="true" rotMinX="-1.1" rotMaxX="0.4" transMin="0" transMax="0" isInside="true" positionSmoothingParameter="0" useMirror="true"/>
         </cameras>
+        <passengerSeats>
+            <passengerSeat node="passengerSeatRight" exitPoint="passengerExitPoint" outdoorCameraIndex="1">
+                <camera node="passengerIndoorCamera" rotatable="true" limit="true" rotMinX="-1.1" rotMaxX="0.4" transMin="0" transMax="0" isInside="true" positionSmoothingParameter="0" useMirror="true"/>
+                <characterNode node="passengerPlayerSkin" cameraMinDistance="0.5">
+                    <target ikChain="leftArm" targetNode="passengerLeftHand" poseId="flatFingers"/>
+                    <target ikChain="rightArm" targetNode="passengerRightHand" poseId="flatFingers"/>
+                    <target ikChain="leftFoot" targetNode="passengerLeftFoot"/>
+                    <target ikChain="rightFoot" targetNode="passengerRightFoot"/>
+                </characterNode>
+            </passengerSeat>
+        </passengerSeats>
         <mirrors>
             <mirror node="MirrorLeftActive" prio="1"/>
             <mirror node="MirrorRightActive" prio="1"/>
@@ -156,6 +294,13 @@
             <target ikChain="leftFoot" targetNode="playerLeftFoot"/>
             <target ikChain="rightFoot" targetNode="playerRightFoot"/>
         </characterNode>
+        <characterTargetNodeModifier node="playerRightHand" transitionTime="0.18" transitionIdleDelay="0.15">
+            <state node="playerRightHandShift" referenceNode="gearSelectorShiftTrigger" referenceNodeMovement="true" poseId="narrowFingers"/>
+        </characterTargetNodeModifier>
+        <characterTargetNodeModifier node="playerRightFoot" transitionTime="0.12">
+            <state node="footGas" referenceNode="pedalGas"/>
+            <state node="footBrake" referenceNode="pedalBrake"/>
+        </characterTargetNodeModifier>
         <dashboards>
             <dashboard displayType="TEXT" valueType="time" node="ic25Clock" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0068" textAlignment="CENTER" textMask="00:00" font="GENERIC" emissiveScale="0.85"/>
             <dashboard displayType="TEXT" valueType="outsideTemperature" node="ic25Outside" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0066" textAlignment="CENTER" textMask="00" font="GENERIC" emissiveScale="0.85"/>
@@ -164,8 +309,23 @@
             <dashboard displayType="TEXT" valueType="outsideTemperature" node="ic25MediaOutside" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0056" textAlignment="CENTER" textMask="00" font="GENERIC" emissiveScale="0.85"/>
         </dashboards>
     </enterable>
+    <attacherJoints>
+        <attacherJoint node="trailerAttacherJointBackLow" jointType="trailerCar" lowerRotLimit="10 70 50" upperRotationOffset="0" allowsJointLimitMovement="false" canTurnOnImplement="false" comboTime="1">
+            <schema position="1 0" rotation="0" invertX="false"/>
+        </attacherJoint>
+    </attacherJoints>
+    <connectionHoses>
+        <target attacherJointIndices="1" type="electric" node="electricBack" socket="electric"/>
+    </connectionHoses>
     <drivable>
+        <sounds>
+            <waterSplash template="waterSplash01"/>
+        </sounds>
         <steeringWheel node="steeringWheelSpin" indoorRotation="540" outdoorRotation="540"/>
+        <dashboards>
+            <dashboard displayType="ROT" valueType="accelerationAxis" node="pedalGas" minRot="0 0 0" maxRot="-12 0 0" doInterpolation="true"/>
+            <dashboard displayType="ROT" valueType="decelerationAxis" node="pedalBrake" minRot="0 0 0" maxRot="-10 0 0" doInterpolation="true"/>
+        </dashboards>
     </drivable>
     <fillUnit>
         <fillUnitConfigurations>
@@ -260,15 +420,39 @@
                 </transmission>
             </motorConfiguration>
         </motorConfigurations>
+        <!-- Forward ratios share the Drive position. The dashboard still drives the visible selector. -->
+        <gearLevers>
+            <gearLever node="gearSelectorShiftTrigger" changeTime="0.18" handsOnDelay="0.20">
+                <state gear="-1" xRot="6"/>
+                <state gear="0" xRot="0"/>
+                <state gear="1" xRot="-6"/>
+                <state gear="2" xRot="-6"/>
+                <state gear="3" xRot="-6"/>
+                <state gear="4" xRot="-6"/>
+                <state gear="5" xRot="-6"/>
+                <state gear="6" xRot="-6"/>
+                <state gear="7" xRot="-6"/>
+                <state gear="8" xRot="-6"/>
+            </gearLever>
+        </gearLevers>
+        <!-- Partially compensate for the mass of the service fluids. Full tanks bring the Daily to about 6.4 t. -->
+        <brakeForce force="4.2" maxForce="5.5" maxForceMass="6400" includeAttachables="false"/>
         <motorStartDuration>1500</motorStartDuration>
         <sounds>
             <motor template="engineSmall" file="$data/vehicles/international/cvSeries/sounds/internationalCV_loop.gls" linkNodeOffset="0 0.85 0.32" volumeScale="1">
                 <volume indoor="0.65" outdoor="1"/>
             </motor>
+            <motor template="fanTruck_01" volumeScale="2" linkNodeOffset="0 1.05 0.55"/>
+            <motor template="indoorCabinRumble" volumeScale="20" pitchScale="1.3" linkNodeOffset="0 1.25 -0.95"/>
+            <gearbox template="transmissionModern_09" linkNodeOffset="0.6 0.58 -1.6" volumeScale="1" isLocalSound="true"/>
+            <gearbox template="transmissionModern_09" linkNodeOffset="-0.6 0.58 -1.6" volumeScale="1" pitchScale="0.75"/>
+            <gearbox template="cabinTruck_01" linkNodeOffset="0.65 2 -0.95" volumeScale="1" pitchScale="1"/>
+            <gearbox template="cabinTruck_01" linkNodeOffset="-0.65 2 -0.95" volumeScale="1" pitchScale="0.9"/>
         </sounds>
         <dashboards>
             <dashboard displayType="TEXT" valueType="speed" node="ic25Speed" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0192" textAlignment="CENTER" textMask="000" font="GENERIC_BOLD" emissiveScale="0.85"/>
             <dashboard displayType="TEXT" valueType="rpm" node="ic25Rpm" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0149" textAlignment="CENTER" textMask="0000" font="GENERIC_BOLD" emissiveScale="0.85"/>
+            <dashboard displayType="ROT" valueType="movingDirection" node="gearSelector" minRot="6 0 0" maxRot="-6 0 0" doInterpolation="true" groups="DAILY_IGNITION"/>
             <dashboard displayType="TEXT" valueType="gear" node="ic25Gear" groups="DAILY_IGNITION" textColor="0.36 0.84 1 1" textSize="0.0067" textAlignment="CENTER" textMask="0" font="GENERIC_BOLD" emissiveScale="0.85"/>
             <dashboard displayType="TEXT" valueType="motorTemperature" node="ic25Degrees" groups="DAILY_IGNITION" textColor="0.92 0.975 1 1" textSize="0.0061" textAlignment="CENTER" textMask="000" font="GENERIC" emissiveScale="0.85"/>
             <dashboard displayType="SLIDER" valueType="speed" node="ic25SpeedArc" groups="DAILY_IGNITION" minValueSlider="0" maxValueSlider="160" intensity="0.95"/>
@@ -285,6 +469,23 @@
     </honk>
     <wearable wearDuration="480" workMultiplier="5" fieldMultiplier="2"/>
     <washable dirtDuration="90" washDuration="1" workMultiplier="3" fieldMultiplier="2"/>
+    <speedRotatingParts>
+        <!-- Wheel speed times the 5.13 final drive. The two rear shafts share one phase. -->
+        <speedRotatingPart node="forwardPropSpin" wheelScale="5.13" wheelNodes="wheelFLRepr wheelFRRepr"/>
+        <speedRotatingPart nodes="intermediatePropSpin aftPropSpin" wheelScale="5.13" wheelNodes="wheelRLRepr wheelRRRepr"/>
+        <speedRotatingPart node="driveLSpin" wheelScale="1" wheelNodes="wheelFLRepr"/>
+        <speedRotatingPart node="driveRSpin" wheelScale="-1" wheelNodes="wheelFRRepr"/>
+    </speedRotatingParts>
+    <suspensions>
+        <suspension useCharacterTorso="true" weight="90" minRotation="0 -5 -5" maxRotation="0 5 5" suspensionParametersY="7 1" suspensionParametersZ="7 1"/>
+    </suspensions>
+    <ai>
+        <agent frontWheelNodes="wheelFLRepr wheelFRRepr"/>
+        <collisionTrigger useSize="true"/>
+    </ai>
+    <foliageBending>
+        <bendingNode minX="-1.10" maxX="1.10" minZ="-5.42" maxZ="0.90" yOffset="0.4"/>
+    </foliageBending>
     <dashboard>
         <groups>
             <group name="DAILY_IGNITION" electronicsStarting="true" electronicsRunning="true"/>
@@ -297,6 +498,8 @@
             <dashboard displayType="EMITTER" node="dashboardAmber" intensity="0.7" disabledIntensity="0" groups="DAILY_IGNITION"/>
             <dashboard displayType="EMITTER" node="dashboardCyan" intensity="0.7" disabledIntensity="0" groups="DAILY_IGNITION"/>
             <dashboard displayType="EMITTER" node="dashboardIce" intensity="0.65" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="selectorPrint" intensity="0.65" disabledIntensity="0" groups="DAILY_IGNITION"/>
+            <dashboard displayType="EMITTER" node="selectorPark" intensity="0.65" disabledIntensity="0" groups="DAILY_IGNITION"/>
             <dashboard displayType="EMITTER" node="dashboardHazard" intensity="0.5" disabledIntensity="0" groups="DAILY_IGNITION"/>
         </default>
     </dashboard>
@@ -389,6 +592,133 @@
         <designColor3Configuration name="$l10n_ads_daily_paint_turquoise" saveId="turquoise" color="0.008023 0.417885 0.371238"/>
         <material materialSlotName="daily17_cranePaint" materialTemplateUseColorOnly="true"/>
     </designColor3Configurations>
+    <configurationSets title="$l10n_ads_daily_guard">
+        <configurationSet name="$l10n_ads_daily_guard_none" isDefault="true">
+            <configuration name="design" index="1"/>
+            <configuration name="designColor4" index="1"/>
+            <configuration name="design2" index="1"/>
+        </configurationSet>
+        <configurationSet name="$l10n_ads_daily_guard_classic">
+            <configuration name="design" index="4"/>
+        </configurationSet>
+        <configurationSet name="$l10n_ads_daily_guard_expedition">
+            <configuration name="design" index="2"/>
+        </configurationSet>
+        <configurationSet name="$l10n_ads_daily_guard_heavyDuty">
+            <configuration name="design" index="3"/>
+        </configurationSet>
+    </configurationSets>
+    <designConfigurations title="$l10n_ads_daily_guard">
+        <designConfiguration name="$l10n_ads_daily_guard_none" saveId="none" price="0" isDefault="true">
+            <objectChange node="guardExpedition" visibilityActive="false"/>
+            <objectChange node="guardHeavyDuty" visibilityActive="false"/>
+            <objectChange node="guardClassic" visibilityActive="false"/>
+            <objectChange node="guardLighting" visibilityActive="false"/>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ads_daily_guard_expedition" saveId="expedition" price="1150">
+            <objectChange node="guardExpedition" visibilityActive="true"/>
+            <objectChange node="guardHeavyDuty" visibilityActive="false"/>
+            <objectChange node="guardClassic" visibilityActive="false"/>
+            <objectChange node="guardLighting" visibilityActive="true" translationActive="0 0.918 1.016" scaleActive="1 1 1"/>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ads_daily_guard_heavyDuty" saveId="heavyDuty" price="2250">
+            <objectChange node="guardExpedition" visibilityActive="false"/>
+            <objectChange node="guardHeavyDuty" visibilityActive="true"/>
+            <objectChange node="guardClassic" visibilityActive="false"/>
+            <objectChange node="guardLighting" visibilityActive="true" translationActive="0 0.882 1.049" scaleActive="1 1 1"/>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ads_daily_guard_classic" saveId="classic" price="650">
+            <objectChange node="guardExpedition" visibilityActive="false"/>
+            <objectChange node="guardHeavyDuty" visibilityActive="false"/>
+            <objectChange node="guardClassic" visibilityActive="true"/>
+            <objectChange node="guardLighting" visibilityActive="true" translationActive="0 0.838 1.005" scaleActive="0.85 0.85 0.85"/>
+        </designConfiguration>
+    </designConfigurations>
+    <design2Configurations title="$l10n_ads_daily_guard_lights">
+        <design2Configuration name="$l10n_ads_daily_guard_lights_none" saveId="none" price="0" isDefault="true">
+            <objectChange node="guardSpots" visibilityActive="false"/>
+            <objectChange node="guardLinear" visibilityActive="false"/>
+            <objectChange node="guardStrobes" visibilityActive="false"/>
+        </design2Configuration>
+        <design2Configuration name="$l10n_ads_daily_guard_lights_spot" saveId="spot" price="450">
+            <objectChange node="guardSpots" visibilityActive="true"/>
+            <objectChange node="guardLinear" visibilityActive="false"/>
+            <objectChange node="guardStrobes" visibilityActive="false"/>
+        </design2Configuration>
+        <design2Configuration name="$l10n_ads_daily_guard_lights_linear" saveId="linear" price="650">
+            <objectChange node="guardSpots" visibilityActive="false"/>
+            <objectChange node="guardLinear" visibilityActive="true"/>
+            <objectChange node="guardStrobes" visibilityActive="false"/>
+        </design2Configuration>
+        <design2Configuration name="$l10n_ads_daily_guard_lights_professional" saveId="professional" price="950">
+            <objectChange node="guardSpots" visibilityActive="true"/>
+            <objectChange node="guardLinear" visibilityActive="false"/>
+            <objectChange node="guardStrobes" visibilityActive="true"/>
+        </design2Configuration>
+    </design2Configurations>
+    <design3Configurations title="$l10n_ads_daily_roof_lights">
+        <design3Configuration name="$l10n_ads_daily_guard_lights_none" saveId="none" price="0" isDefault="true">
+            <objectChange node="roofSlim" visibilityActive="false"/>
+            <objectChange node="roofTwin" visibilityActive="false"/>
+            <objectChange node="roofHeavyDuty" visibilityActive="false"/>
+            <objectChange node="roofExpedition" visibilityActive="false"/>
+        </design3Configuration>
+        <design3Configuration name="$l10n_ads_daily_roof_lights_slim" saveId="slim" price="650">
+            <objectChange node="roofSlim" visibilityActive="true"/>
+            <objectChange node="roofTwin" visibilityActive="false"/>
+            <objectChange node="roofHeavyDuty" visibilityActive="false"/>
+            <objectChange node="roofExpedition" visibilityActive="false"/>
+        </design3Configuration>
+        <design3Configuration name="$l10n_ads_daily_roof_lights_twin" saveId="twin" price="800">
+            <objectChange node="roofSlim" visibilityActive="false"/>
+            <objectChange node="roofTwin" visibilityActive="true"/>
+            <objectChange node="roofHeavyDuty" visibilityActive="false"/>
+            <objectChange node="roofExpedition" visibilityActive="false"/>
+        </design3Configuration>
+        <design3Configuration name="$l10n_ads_daily_roof_lights_heavyDuty" saveId="heavyDuty" price="950">
+            <objectChange node="roofSlim" visibilityActive="false"/>
+            <objectChange node="roofTwin" visibilityActive="false"/>
+            <objectChange node="roofHeavyDuty" visibilityActive="true"/>
+            <objectChange node="roofExpedition" visibilityActive="false"/>
+        </design3Configuration>
+        <design3Configuration name="$l10n_ads_daily_roof_lights_expedition" saveId="expedition" price="1100">
+            <objectChange node="roofSlim" visibilityActive="false"/>
+            <objectChange node="roofTwin" visibilityActive="false"/>
+            <objectChange node="roofHeavyDuty" visibilityActive="false"/>
+            <objectChange node="roofExpedition" visibilityActive="true"/>
+        </design3Configuration>
+    </design3Configurations>
+    <design4Configurations title="$l10n_ads_daily_visor">
+        <design4Configuration name="$l10n_ads_daily_visor_none" saveId="none" price="0" isDefault="true">
+            <objectChange node="dailySunVisor" visibilityActive="false"/>
+        </design4Configuration>
+        <design4Configuration name="$l10n_ads_daily_visor_smoked" saveId="smoked" price="450">
+            <objectChange node="dailySunVisor" visibilityActive="true"/>
+        </design4Configuration>
+    </design4Configurations>
+    <designColor4Configurations title="$l10n_ads_daily_guard_paint">
+        <designColor4Configuration name="$l10n_ads_daily_paint_anthracite" saveId="anthracite" color="0.036 0.04 0.045" isDefault="true"/>
+        <designColor4Configuration name="$l10n_ads_daily_paint_rim_silver" saveId="rimSilver" color="0.514918 0.527115 0.539479"/>
+        <designColor4Configuration name="$l10n_ads_daily_paint_rim_steel" saveId="rimSteel" color="0.184475 0.208637 0.234551"/>
+        <designColor4Configuration name="$l10n_ads_daily_paint_rim_bronze" saveId="rimBronze" color="0.266356 0.162029 0.080220"/>
+        <designColor4Configuration name="$l10n_ads_daily_paint_ivory" saveId="ivory" color="0.730461 0.723055 0.672443"/>
+        <designColor4Configuration name="$l10n_ads_daily_paint_carbon" saveId="carbon" color="0.022174 0.026241 0.031896"/>
+        <designColor4Configuration name="$l10n_ads_daily_paint_blue" saveId="blue" color="0.078187 0.144128 0.234551"/>
+        <designColor4Configuration name="$l10n_ads_daily_paint_sand" saveId="sand" color="0.428690 0.323143 0.198069"/>
+        <material materialSlotName="dailyGuardPaint" materialTemplateUseColorOnly="true"/>
+    </designColor4Configurations>
+    <designColor5Configurations title="$l10n_ads_daily_grille">
+        <designColor5Configuration name="$l10n_ads_daily_finish_chrome" saveId="chrome" color="1 1 1" isDefault="true"/>
+        <designColor5Configuration name="$l10n_ads_daily_finish_black" saveId="black" color="0.012 0.014 0.017"/>
+        <material materialSlotName="dailyGrilleEdge" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="dailyGrilleFace" materialTemplateUseColorOnly="true"/>
+    </designColor5Configurations>
+    <designColor6Configurations title="$l10n_ads_daily_emblem">
+        <designColor6Configuration name="$l10n_ads_daily_finish_chrome" saveId="chrome" color="1 1 1" isDefault="true"/>
+        <designColor6Configuration name="$l10n_ads_daily_finish_black" saveId="black" color="0.012 0.014 0.017"/>
+        <material materialSlotName="dailyEmblemEdge" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="dailyEmblemFace" materialTemplateUseColorOnly="true"/>
+    </designColor6Configurations>
     <rimColorConfigurations title="$l10n_ads_daily_rim_paint">
         <rimColorConfiguration name="$l10n_ads_daily_paint_anthracite" saveId="anthracite" color="0.036 0.04 0.045" isDefault="true"/>
         <rimColorConfiguration name="$l10n_ads_daily_paint_rim_silver" saveId="rimSilver" color="0.514918 0.527115 0.539479"/>
@@ -400,7 +730,106 @@
         <rimColorConfiguration name="$l10n_ads_daily_paint_sand" saveId="sand" color="0.428690 0.323143 0.198069"/>
         <material materialSlotName="daily17_rimPaint" materialTemplateUseColorOnly="true"/>
     </rimColorConfigurations>
+    <wipers>
+        <wiper animName="wipers">
+            <state animSpeed="1.2" animPause="2.0"/>
+            <state animSpeed="1.2" animPause="0.0"/>
+            <state animSpeed="1.8" animPause="0.0"/>
+        </wiper>
+    </wipers>
     <animations>
+        <animation name="wipers" isKeyframe="true">
+            <part node="wiperLeft" time="0" rotation="0 0 -0"/>
+            <part node="wiperLeftArm" time="0" rotation="0 12.706091 0"/>
+            <part node="wiperLeftInner" time="0" rotation="0 8.4495384 0" translation="-0.385 0.079 0.086806504"/>
+            <part node="wiperLeftOuter" time="0" rotation="0 2.204847 0" translation="-0.385 0.079 0.086806504"/>
+            <part node="wiperLeft" time="0.1" rotation="0 0 -7.6"/>
+            <part node="wiperLeftArm" time="0.1" rotation="0 13.253088 0"/>
+            <part node="wiperLeftInner" time="0.1" rotation="0 9.5314743 0" translation="-0.385 0.079 0.090677364"/>
+            <part node="wiperLeftOuter" time="0.1" rotation="0 2.6078424 0" translation="-0.385 0.079 0.090677364"/>
+            <part node="wiperLeft" time="0.2" rotation="0 0 -15.2"/>
+            <part node="wiperLeftArm" time="0.2" rotation="0 13.554945 0"/>
+            <part node="wiperLeftInner" time="0.2" rotation="0 10.440451 0" translation="-0.385 0.079 0.092820895"/>
+            <part node="wiperLeftOuter" time="0.2" rotation="0 2.5963193 0" translation="-0.385 0.079 0.092820895"/>
+            <part node="wiperLeft" time="0.3" rotation="0 0 -22.8"/>
+            <part node="wiperLeftArm" time="0.3" rotation="0 13.629562 0"/>
+            <part node="wiperLeftInner" time="0.3" rotation="0 11.198423 0" translation="-0.385 0.079 0.093351595"/>
+            <part node="wiperLeftOuter" time="0.3" rotation="0 2.2007629 0" translation="-0.385 0.079 0.093351595"/>
+            <part node="wiperLeft" time="0.4" rotation="0 0 -30.4"/>
+            <part node="wiperLeftArm" time="0.4" rotation="0 13.497261 0"/>
+            <part node="wiperLeftInner" time="0.4" rotation="0 11.828476 0" translation="-0.385 0.079 0.092410859"/>
+            <part node="wiperLeftOuter" time="0.4" rotation="0 1.4992541 0" translation="-0.385 0.079 0.092410859"/>
+            <part node="wiperLeft" time="0.5" rotation="0 0 -38"/>
+            <part node="wiperLeftArm" time="0.5" rotation="0 13.173259 0"/>
+            <part node="wiperLeftInner" time="0.5" rotation="0 12.344625 0" translation="-0.385 0.079 0.090111383"/>
+            <part node="wiperLeftOuter" time="0.5" rotation="0 0.60073018 0" translation="-0.385 0.079 0.090111383"/>
+            <part node="wiperLeft" time="0.6" rotation="0 0 -45.6"/>
+            <part node="wiperLeftArm" time="0.6" rotation="0 12.655785 0"/>
+            <part node="wiperLeftInner" time="0.6" rotation="0 12.736913 0" translation="-0.385 0.079 0.08645136"/>
+            <part node="wiperLeftOuter" time="0.6" rotation="0 -0.3496338 0" translation="-0.385 0.079 0.08645136"/>
+            <part node="wiperLeft" time="0.7" rotation="0 0 -53.2"/>
+            <part node="wiperLeftArm" time="0.7" rotation="0 11.9091 0"/>
+            <part node="wiperLeftInner" time="0.7" rotation="0 12.951445 0" translation="-0.385 0.079 0.081196094"/>
+            <part node="wiperLeftOuter" time="0.7" rotation="0 -1.1471065 0" translation="-0.385 0.079 0.081196094"/>
+            <part node="wiperLeft" time="0.8" rotation="0 0 -60.8"/>
+            <part node="wiperLeftArm" time="0.8" rotation="0 10.842145 0"/>
+            <part node="wiperLeftInner" time="0.8" rotation="0 12.866514 0" translation="-0.385 0.079 0.073736221"/>
+            <part node="wiperLeftOuter" time="0.8" rotation="0 -1.5305698 0" translation="-0.385 0.079 0.073736221"/>
+            <part node="wiperLeft" time="0.9" rotation="0 0 -68.4"/>
+            <part node="wiperLeftArm" time="0.9" rotation="0 9.2865171 0"/>
+            <part node="wiperLeftInner" time="0.9" rotation="0 12.268332 0" translation="-0.385 0.079 0.062953143"/>
+            <part node="wiperLeftOuter" time="0.9" rotation="0 -1.2897009 0" translation="-0.385 0.079 0.062953143"/>
+            <part node="wiperLeft" time="1" rotation="0 0 -76"/>
+            <part node="wiperLeftArm" time="1" rotation="0 6.9819415 0"/>
+            <part node="wiperLeftInner" time="1" rotation="0 10.832748 0" translation="-0.385 0.079 0.047148887"/>
+            <part node="wiperLeftOuter" time="1" rotation="0 -0.54363485 0" translation="-0.385 0.079 0.047148887"/>
+            <part node="wiperRight" time="0" rotation="0 0 -0"/>
+            <part node="wiperRightArm" time="0" rotation="0 -0.52123099 0"/>
+            <part node="wiperRightInner" time="0" rotation="0 -3.1625702 0" translation="-0.385 0.079 -0.0035025175"/>
+            <part node="wiperRightOuter" time="0" rotation="0 -11.168994 0" translation="-0.385 0.079 -0.0035025175"/>
+            <part node="wiperRight" time="0.1" rotation="0 0 -10.1"/>
+            <part node="wiperRightArm" time="0.1" rotation="0 0.99462303 0"/>
+            <part node="wiperRightInner" time="0.1" rotation="0 -1.5912237 0" translation="-0.385 0.079 0.0066840584"/>
+            <part node="wiperRightOuter" time="0.1" rotation="0 -8.2022245 0" translation="-0.385 0.079 0.0066840584"/>
+            <part node="wiperRight" time="0.2" rotation="0 0 -20.2"/>
+            <part node="wiperRightArm" time="0.2" rotation="0 2.1862456 0"/>
+            <part node="wiperRightInner" time="0.2" rotation="0 -0.32971464 0" translation="-0.385 0.079 0.01469765"/>
+            <part node="wiperRightOuter" time="0.2" rotation="0 -5.3706528 0" translation="-0.385 0.079 0.01469765"/>
+            <part node="wiperRight" time="0.3" rotation="0 0 -30.3"/>
+            <part node="wiperRightArm" time="0.3" rotation="0 3.0438968 0"/>
+            <part node="wiperRightInner" time="0.3" rotation="0 0.61102772 0" translation="-0.385 0.079 0.020472782"/>
+            <part node="wiperRightOuter" time="0.3" rotation="0 -3.6529032 0" translation="-0.385 0.079 0.020472782"/>
+            <part node="wiperRight" time="0.4" rotation="0 0 -40.4"/>
+            <part node="wiperRightArm" time="0.4" rotation="0 3.6172777 0"/>
+            <part node="wiperRightInner" time="0.4" rotation="0 1.2887159 0" translation="-0.385 0.079 0.024338707"/>
+            <part node="wiperRightOuter" time="0.4" rotation="0 -3.3690782 0" translation="-0.385 0.079 0.024338707"/>
+            <part node="wiperRight" time="0.5" rotation="0 0 -50.5"/>
+            <part node="wiperRightArm" time="0.5" rotation="0 3.9821982 0"/>
+            <part node="wiperRightInner" time="0.5" rotation="0 1.7911091 0" translation="-0.385 0.079 0.026801621"/>
+            <part node="wiperRightOuter" time="0.5" rotation="0 -3.9458681 0" translation="-0.385 0.079 0.026801621"/>
+            <part node="wiperRight" time="0.6" rotation="0 0 -60.6"/>
+            <part node="wiperRightArm" time="0.6" rotation="0 4.203765 0"/>
+            <part node="wiperRightInner" time="0.6" rotation="0 2.1927047 0" translation="-0.385 0.079 0.028298068"/>
+            <part node="wiperRightOuter" time="0.6" rotation="0 -4.5105753 0" translation="-0.385 0.079 0.028298068"/>
+            <part node="wiperRight" time="0.7" rotation="0 0 -70.7"/>
+            <part node="wiperRightArm" time="0.7" rotation="0 4.3174491 0"/>
+            <part node="wiperRightInner" time="0.7" rotation="0 2.5321472 0" translation="-0.385 0.079 0.029066211"/>
+            <part node="wiperRightOuter" time="0.7" rotation="0 -4.6520599 0" translation="-0.385 0.079 0.029066211"/>
+            <part node="wiperRight" time="0.8" rotation="0 0 -80.8"/>
+            <part node="wiperRightArm" time="0.8" rotation="0 4.334423 0"/>
+            <part node="wiperRightInner" time="0.8" rotation="0 2.8180727 0" translation="-0.385 0.079 0.029180919"/>
+            <part node="wiperRightOuter" time="0.8" rotation="0 -4.5664767 0" translation="-0.385 0.079 0.029180919"/>
+            <part node="wiperRight" time="0.9" rotation="0 0 -90.9"/>
+            <part node="wiperRightArm" time="0.9" rotation="0 4.256592 0"/>
+            <part node="wiperRightInner" time="0.9" rotation="0 3.0463607 0" translation="-0.385 0.079 0.028654982"/>
+            <part node="wiperRightOuter" time="0.9" rotation="0 -4.5399648 0" translation="-0.385 0.079 0.028654982"/>
+            <part node="wiperRight" time="1" rotation="0 0 -101"/>
+            <part node="wiperRightArm" time="1" rotation="0 4.080597 0"/>
+            <part node="wiperRightInner" time="1" rotation="0 3.2045577 0" translation="-0.385 0.079 0.027466098"/>
+            <part node="wiperRightOuter" time="1" rotation="0 -4.4614353 0" translation="-0.385 0.079 0.027466098"/>
+            <sound template="wiper1" startTime="0" endTime="1" direction="1" volumeScale="1" pitchScale="0.7" fadeOut="0.1" linkNode="wiperLeft"/>
+            <sound template="wiper2" startTime="0" endTime="1" direction="-1" volumeScale="1" pitchScale="0.7" fadeOut="0.1" linkNode="wiperRight"/>
+        </animation>
         <animation name="ShutterAir" isKeyframe="true">
             <part node="ShutterAirHandle" time="0" translation="1.038 0.741 -1.955"/>
             <part node="ShutterAirHandle" time="0.07" translation="1.038 0.745854 -1.955"/>
@@ -686,6 +1115,16 @@
         <i3dMapping id="playerRightHand" node="0&gt;4|0|1"/>
         <i3dMapping id="playerLeftFoot" node="0&gt;8"/>
         <i3dMapping id="playerRightFoot" node="0&gt;9"/>
+        <i3dMapping id="indicatorLever" node="0&gt;16"/>
+        <i3dMapping id="pedalGas" node="0&gt;17"/>
+        <i3dMapping id="pedalBrake" node="0&gt;18"/>
+        <i3dMapping id="footGas" node="0&gt;17|1"/>
+        <i3dMapping id="footBrake" node="0&gt;18|1"/>
+        <i3dMapping id="gearSelector" node="0&gt;19"/>
+        <i3dMapping id="selectorPrint" node="0&gt;19|2"/>
+        <i3dMapping id="selectorPark" node="0&gt;19|3"/>
+        <i3dMapping id="playerRightHandShift" node="0&gt;19|4"/>
+        <i3dMapping id="gearSelectorShiftTrigger" node="0&gt;19|5"/>
         <i3dMapping id="ic25Clock" node="0&gt;6|71|3"/>
         <i3dMapping id="ic25Outside" node="0&gt;6|71|4"/>
         <i3dMapping id="ic25Hours" node="0&gt;6|71|5"/>
@@ -726,5 +1165,108 @@
         <i3dMapping id="ShutterToolsSlats" node="0&gt;6|9"/>
         <i3dMapping id="ShutterWeldHandle" node="0&gt;6|12"/>
         <i3dMapping id="ShutterWeldSlats" node="0&gt;6|11"/>
+        <i3dMapping id="wipeGlass1" node="0&gt;20"/>
+        <i3dMapping id="wipeGlass2" node="0&gt;21"/>
+        <i3dMapping id="wipeGlass3" node="0&gt;22"/>
+        <i3dMapping id="wipeGlass4" node="0&gt;23"/>
+        <i3dMapping id="wipeGlass5" node="0&gt;24"/>
+        <i3dMapping id="wipeGlass6" node="0&gt;25"/>
+        <i3dMapping id="wiperLeft" node="0&gt;26|0"/>
+        <i3dMapping id="wiperLeftArm" node="0&gt;26|0|0"/>
+        <i3dMapping id="wiperLeftInner" node="0&gt;26|0|1"/>
+        <i3dMapping id="wiperLeftOuter" node="0&gt;26|0|2"/>
+        <i3dMapping id="wiperRight" node="0&gt;27|0"/>
+        <i3dMapping id="wiperRightArm" node="0&gt;27|0|0"/>
+        <i3dMapping id="wiperRightInner" node="0&gt;27|0|1"/>
+        <i3dMapping id="wiperRightOuter" node="0&gt;27|0|2"/>
+        <i3dMapping id="CabExterior_glass" node="0&gt;6|16"/>
+        <i3dMapping id="passengerSeatRight" node="0&gt;28|0"/>
+        <i3dMapping id="passengerIndoorCamera" node="0&gt;28|0|0"/>
+        <i3dMapping id="passengerPlayerSkin" node="0&gt;28|0|1"/>
+        <i3dMapping id="passengerLeftHand" node="0&gt;28|0|2"/>
+        <i3dMapping id="passengerRightHand" node="0&gt;28|0|3"/>
+        <i3dMapping id="passengerLeftFoot" node="0&gt;28|0|4"/>
+        <i3dMapping id="passengerRightFoot" node="0&gt;28|0|5"/>
+        <i3dMapping id="passengerExitPoint" node="0&gt;28|0|6"/>
+        <i3dMapping id="licensePlateFront" node="0&gt;29"/>
+        <i3dMapping id="licensePlateBack" node="0&gt;30"/>
+        <i3dMapping id="trailerAttacherJointBackLow" node="0&gt;31"/>
+        <i3dMapping id="electricBack" node="0&gt;32"/>
+        <i3dMapping id="dailyPowerOutlet" node="0&gt;33"/>
+        <i3dMapping id="endPlug" node="0&gt;33|1"/>
+        <i3dMapping id="chassisMotion" node="0&gt;34"/>
+        <i3dMapping id="forwardPropSpin" node="0&gt;34|1|0|0"/>
+        <i3dMapping id="intermediatePropSpin" node="0&gt;34|2|0|0"/>
+        <i3dMapping id="aftPropSpin" node="0&gt;34|3|0|0"/>
+        <i3dMapping id="driveLSpin" node="0&gt;34|5|0|0"/>
+        <i3dMapping id="driveRSpin" node="0&gt;34|15|0|0"/>
+        <i3dMapping id="treadATFL" node="0&gt;0|0|0|1"/>
+        <i3dMapping id="treadHTFL" node="0&gt;0|0|0|2"/>
+        <i3dMapping id="treadMTFL" node="0&gt;0|0|0|3"/>
+        <i3dMapping id="treadATFR" node="0&gt;0|1|0|1"/>
+        <i3dMapping id="treadHTFR" node="0&gt;0|1|0|2"/>
+        <i3dMapping id="treadMTFR" node="0&gt;0|1|0|3"/>
+        <i3dMapping id="treadATRL" node="0&gt;0|2|0|1"/>
+        <i3dMapping id="treadHTRL" node="0&gt;0|2|0|2"/>
+        <i3dMapping id="treadMTRL" node="0&gt;0|2|0|3"/>
+        <i3dMapping id="treadATRR" node="0&gt;0|3|0|1"/>
+        <i3dMapping id="treadHTRR" node="0&gt;0|3|0|2"/>
+        <i3dMapping id="treadMTRR" node="0&gt;0|3|0|3"/>
+        <i3dMapping id="guardExpedition" node="0&gt;35"/>
+        <i3dMapping id="guardHeavyDuty" node="0&gt;36"/>
+        <i3dMapping id="guardClassic" node="0&gt;37"/>
+        <i3dMapping id="guardLighting" node="0&gt;38"/>
+        <i3dMapping id="guardSpots" node="0&gt;38|0"/>
+        <i3dMapping id="guardSpotCaseLeft" node="0&gt;38|0|0"/>
+        <i3dMapping id="guardSpotHaloLeft" node="0&gt;38|0|1"/>
+        <i3dMapping id="guardSpotBeamLeft" node="0&gt;38|0|2"/>
+        <i3dMapping id="guardSpotCaseRight" node="0&gt;38|0|3"/>
+        <i3dMapping id="guardSpotHaloRight" node="0&gt;38|0|4"/>
+        <i3dMapping id="guardSpotBeamRight" node="0&gt;38|0|5"/>
+        <i3dMapping id="guardSpotRoadBasic" node="0&gt;38|0|6"/>
+        <i3dMapping id="guardSpotRoadFull" node="0&gt;38|0|7"/>
+        <i3dMapping id="guardLinear" node="0&gt;38|1"/>
+        <i3dMapping id="guardBarCase" node="0&gt;38|1|0"/>
+        <i3dMapping id="guardBarBeam" node="0&gt;38|1|1"/>
+        <i3dMapping id="guardBarHalo" node="0&gt;38|1|2"/>
+        <i3dMapping id="guardBarRoadBasic" node="0&gt;38|1|3"/>
+        <i3dMapping id="guardBarRoadFull" node="0&gt;38|1|4"/>
+        <i3dMapping id="guardStrobes" node="0&gt;38|2"/>
+        <i3dMapping id="guardFlashCaseLeft" node="0&gt;38|2|0"/>
+        <i3dMapping id="guardFlashLensLeft" node="0&gt;38|2|1"/>
+        <i3dMapping id="guardFlashCaseRight" node="0&gt;38|2|2"/>
+        <i3dMapping id="guardFlashLensRight" node="0&gt;38|2|3"/>
+        <i3dMapping id="roofLighting" node="0&gt;39"/>
+        <i3dMapping id="roofSlim" node="0&gt;39|0"/>
+        <i3dMapping id="roofSlimCase" node="0&gt;39|0|0"/>
+        <i3dMapping id="roofSlimBeam" node="0&gt;39|0|1"/>
+        <i3dMapping id="roofSlimRoadBasic" node="0&gt;39|0|2"/>
+        <i3dMapping id="roofSlimRoadFull" node="0&gt;39|0|3"/>
+        <i3dMapping id="roofTwin" node="0&gt;39|1"/>
+        <i3dMapping id="roofTwinCase" node="0&gt;39|1|0"/>
+        <i3dMapping id="roofTwinBeam" node="0&gt;39|1|1"/>
+        <i3dMapping id="roofTwinRoadBasic" node="0&gt;39|1|2"/>
+        <i3dMapping id="roofTwinRoadFull" node="0&gt;39|1|3"/>
+        <i3dMapping id="roofHeavyDuty" node="0&gt;39|2"/>
+        <i3dMapping id="roofHeavyDutyCase" node="0&gt;39|2|0"/>
+        <i3dMapping id="roofHeavyDutyBeam" node="0&gt;39|2|1"/>
+        <i3dMapping id="roofHeavyDutyAccent" node="0&gt;39|2|2"/>
+        <i3dMapping id="roofHeavyDutyRoadBasic" node="0&gt;39|2|3"/>
+        <i3dMapping id="roofHeavyDutyRoadFull" node="0&gt;39|2|4"/>
+        <i3dMapping id="roofExpedition" node="0&gt;39|3"/>
+        <i3dMapping id="roofLowRail" node="0&gt;39|3|0"/>
+        <i3dMapping id="roofRoundCase1" node="0&gt;39|3|1"/>
+        <i3dMapping id="roofRoundBeam1" node="0&gt;39|3|2"/>
+        <i3dMapping id="roofRoundCase2" node="0&gt;39|3|3"/>
+        <i3dMapping id="roofRoundBeam2" node="0&gt;39|3|4"/>
+        <i3dMapping id="roofRoundCase3" node="0&gt;39|3|5"/>
+        <i3dMapping id="roofRoundBeam3" node="0&gt;39|3|6"/>
+        <i3dMapping id="roofRoundCase4" node="0&gt;39|3|7"/>
+        <i3dMapping id="roofRoundBeam4" node="0&gt;39|3|8"/>
+        <i3dMapping id="roofExpeditionRoadBasic" node="0&gt;39|3|9"/>
+        <i3dMapping id="roofExpeditionRoadFull" node="0&gt;39|3|10"/>
+        <i3dMapping id="dailySunVisor" node="0&gt;40"/>
+        <i3dMapping id="visorHardware" node="0&gt;40|0"/>
+        <i3dMapping id="visorAcrylic" node="0&gt;40|1"/>
     </i3dMappings>
 </vehicle>

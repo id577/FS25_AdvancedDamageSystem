@@ -1,3 +1,5 @@
+-- The ADS instrument overlay follows ignition and the instrument supply.
+-- Preheating retains its independent status lamp while the key is off.
 -- The engine cell pairs measured load with the driver's pedal setting.
 -- The separate adjustment bar remains available even without a load display.
 ADS_Hud = {}
@@ -626,6 +628,7 @@ function ADS_Hud:setVehicle(vehicle)
     if self.vehicle ~= vehicle then
         self.indicatorRuntime = {}
         self.dashboardStartupVehicle, self.dashboardStartupTime, self.dashboardStartupProgress = nil, nil, nil
+        self.dashboardPowerLost, self.dashboardReboot = nil, nil
         self.fanReversalSignal = nil
         self.preheatSignalStart, self.preheatToneIndex = nil, nil
         self.throttlePedalLimitCache = nil
@@ -2578,13 +2581,13 @@ function ADS_Hud:updateTurnLightPhase(vehicle)
     self.turnLightPhaseOn = phase.startTime == nil or (g_time - phase.startTime) % lights.turnLightPeriodMs < lights.turnLightOnMs
 end
 
-function ADS_Hud:drawLightArc(vehicle, posX, posY)
+function ADS_Hud:drawLightArc(vehicle, posX, posY, dark)
     local extension = ADS_Hud.SPEEDMETER_EXTENSION
     self:updateTurnLightPhase(vehicle)
     local inactiveColor = ADS_Hud.LIGHT_SYMBOLS.inactiveColor
 
     for _, lightSymbol in ipairs(self.lightSymbols) do
-        local isLit = lightSymbol.isActive(vehicle, self)
+        local isLit = not dark and lightSymbol.isActive(vehicle, self)
         local color = lightSymbol.color
         lightSymbol.segment:setPosition(posX + lightSymbol.segmentOffsetX, posY + lightSymbol.segmentOffsetY)
         lightSymbol.segment:setColor(unpack(isLit and color or extension.lineColor))
@@ -2609,19 +2612,28 @@ function ADS_Hud:drawDashboard()
     local spec = vehicle.spec_AdvancedDamageSystem
     local colors = ADS_VehiclePerformance.COLORS
     local motorState = vehicle:getMotorState()
-    local isMotorOff = motorState == 1
-    local isStarting = motorState == 2 or motorState == 3
-    -- Presentation only: sweep smoothly each frame, reset on vehicle changes
-    -- or when the engine leaves its lamp-test/start sequence.
-    if isStarting then
+    local lostPower = spec.instrumentsOff == true
+    local isMotorOff = lostPower or (motorState == 1 and not spec.isCranking)
+    local cranking = motorState == 3 or spec.isCranking == true
+    -- A maintained key can stay at IGNITION indefinitely. Keep the completed
+    -- check latched until shutdown, and reboot once if the supply returns.
+    local isStarting = false
+    if self.dashboardPowerLost and not isMotorOff then self.dashboardReboot = true end
+    self.dashboardPowerLost = lostPower
+    if not isMotorOff and (motorState == 2 or cranking or self.dashboardReboot) then
         local now = g_time or 0
         if self.dashboardStartupVehicle ~= vehicle or self.dashboardStartupTime == nil then
             self.dashboardStartupVehicle, self.dashboardStartupTime = vehicle, now
         end
-        local t = math.clamp((now - self.dashboardStartupTime) / ADS_Hud.DASHBOARD_ARC.startupSweepDuration, 0, 1)
-        self.dashboardStartupProgress = t * t * (3 - 2 * t)
+        local elapsed = now - self.dashboardStartupTime
+        local duration = ADS_Hud.DASHBOARD_ARC.startupSweepDuration
+        isStarting = elapsed <= math.ceil(duration)
+        local t = math.clamp(elapsed / duration, 0, 1)
+        self.dashboardStartupProgress = isStarting and t * t * (3 - 2 * t) or nil
+        if not isStarting then self.dashboardReboot = nil end
     else
         self.dashboardStartupVehicle, self.dashboardStartupTime, self.dashboardStartupProgress = nil, nil, nil
+        self.dashboardReboot = nil
     end
     local activeIndicators = spec.activeIndicators
     local hoursSinceMaintenance = vehicle:getServiceIntervalElapsedHours() or 0
@@ -2692,7 +2704,7 @@ function ADS_Hud:drawDashboard()
             end
         else
             local activeData = activeIndicators[hudIndicatorId]
-            if activeData and mutateActiveState then
+            if activeData and mutateActiveState and not lostPower then
                 activeData.isActive = false
             end
         end
@@ -2729,8 +2741,8 @@ function ADS_Hud:drawDashboard()
         isReadingVisible.transmission = hasTransmissionLamp
     end
     local hasServiceInterval = maintenanceInterval > 0 and ADS_Hud.getIsIndicatorFitted(self.indicators.service, spec)
-    local fanReversalColor = self:updateFanReversalLamp(vehicle)
-    local preheatColor, preheatReady = self:updatePreheatLamp(vehicle, isStarting)
+    local fanReversalColor = not isMotorOff and self:updateFanReversalLamp(vehicle) or nil
+    local preheatColor, preheatReady = self:updatePreheatLamp(vehicle, lostPower or cranking or isStarting)
     local status = ADS_Hud.DASHBOARD_STATUS
     local sharedPriorities = status.priorities
     local sharedId, sharedColor, sharedPriority = "warning", status.inactiveColor, 0
@@ -2806,7 +2818,25 @@ function ADS_Hud:drawDashboard()
     end
 
     if isStarting then sharedId, sharedColor = "warning", colors.WARNING end
-    self:drawDashboardStatus(g_currentMission.hud.speedMeter, sharedId, sharedColor)
+    if not isMotorOff or preheatColor ~= nil then
+        self:drawDashboardStatus(g_currentMission.hud.speedMeter, sharedId, sharedColor)
+    end
+    if isMotorOff then
+        -- Keep the unlit instrument faces, without sensor queries or numbers.
+        for slot, id in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
+            if not accented[slot] then
+                self:drawDashboardCellAccent(id, nil, posX, posY, accented)
+                local gauge = self.hydraulicIndicators and self.hydraulicIndicators[id]
+                if gauge ~= nil and not ADS_Hud.DASHBOARD_ARC.withoutIcon[id] then
+                    gauge.icon:setPosition(posX + gauge.offsetX, posY + gauge.offsetY)
+                    gauge.icon:setColor(unpack(ADS_Hud.DASHBOARD_ARC.inactiveColor))
+                    gauge.icon:render()
+                end
+            end
+        end
+        if ADS_Hud.getHasLightArc(vehicle) then self:drawLightArc(vehicle, posX, posY, true) end
+        return
+    end
 
     if hasServiceInterval then
         self:drawServiceIntervalReadout(posX, posY, ADS_Utils.getServiceIntervalDisplayHours(vehicle))
@@ -2872,14 +2902,7 @@ function ADS_Hud:drawDashboard()
         local flowReading, pressureReading = hydraulicValues[2], hydraulicValues[3]
         -- Flow: green while covered, orange when the demand exceeds the
         -- delivered flow, red with the section when it exceeds the maximum.
-        if isMotorOff then
-            -- The smoothed sample can still show flow and pressure after shutdown.
-            -- Keep the readings visible (and 0 inside the flow ring) but extinguish the live pump indications.
-            flowReading.progress = flowReading.progress ~= nil and 0 or nil
-            pressureReading.progress = pressureReading.progress ~= nil and 0 or nil
-            flowReading.demand = flowReading.progress ~= nil and 0 or nil
-            flowReading.hideDemandTick = true
-        elseif flowReading.value ~= nil and demand ~= nil then
+        if flowReading.value ~= nil and demand ~= nil then
             if flowReading.maxValue ~= nil and demand > flowReading.maxValue then
                 flowReading.fillColor, flowReading.sectionColor = arc.flowColors.overMax, arc.sectionCriticalColor
             elseif flowReading.value < demand * arc.flowShortRatio then
@@ -2890,7 +2913,7 @@ function ADS_Hud:drawDashboard()
         end
         -- Pressure: the ring turns orange above the warning ratio by itself;
         -- the section lights only, in red, at the relief pressure.
-        if not isMotorOff and pressureReading.progress ~= nil then
+        if pressureReading.progress ~= nil then
             pressureReading.sectionColor = pressureReading.progress >= 1 and arc.sectionCriticalColor or arc.inactiveColor
         end
         for _, reading in ipairs(hydraulicValues) do
@@ -2898,11 +2921,11 @@ function ADS_Hud:drawDashboard()
             reading.indicator = indicator
             local activeColor
             if reading.name == "hydraulicTemperature" then
-                activeColor = not isMotorOff and colors[temperatureState] or nil
+                activeColor = colors[temperatureState]
                 reading.color = not isStarting and (activeColor == colors.WARNING or activeColor == colors.CRITICAL)
                     and activeColor or white
             else
-                activeColor = not isMotorOff and reading.warning and ADS_Hud.COLOR_HINT_WARNING or nil
+                activeColor = reading.warning and ADS_Hud.COLOR_HINT_WARNING or nil
                 reading.color = activeColor or white
             end
             valueTexts[#valueTexts + 1] = reading

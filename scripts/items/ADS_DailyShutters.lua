@@ -1,6 +1,11 @@
 -- Daily workshop roller shutters. Pull rail markers follow the shared Shift+R toggle.
 -- Only this vehicle type owns the state. Native AnimatedVehicle handles
 -- interpolation and positional sounds, including when the truck is parked.
+-- Native Wipers drives the blades. The client clears rain from the swept
+-- glass in travel order without changing replicated Washable state.
+-- The electrical bay carries the ADS heater outlet and its replicated lead.
+-- The shop and Vehicle Years share the Daily's ADS catalog year. The shop
+-- keeps the optional guard's paint selector beside its configuration set.
 ADS_DailyShutters = ADS_DailyShutters or {}
 local M = ADS_DailyShutters
 local MOD, DIR = g_currentModName, g_currentModDirectory
@@ -160,6 +165,72 @@ local LEGACY = {
     ["$moddir$FS25_ADSDailyTest/daily.xml"] = "FS25_ADSDailyTest"
 }
 local DAILY_XML = "objects/ivecoDaily/daily.xml"
+local DAILY_PATH = string.lower(DIR .. DAILY_XML)
+
+-- A shop skin can wrap the title or rename the layout. Only move siblings in
+-- the same layout, never detach a color button from its own row.
+local function findGuardRows(element, guard, paint)
+    if type(element.sourceText) == "string" then
+        local title = utf8ToUpper(element.sourceText)
+        if title == guard or title == paint then return title end
+    end
+    if not element.elements then return end
+    local guardIndex, paintIndex
+    for i, child in ipairs(element.elements) do
+        local match, first, second = findGuardRows(child, guard, paint)
+        if first then return match, first, second end
+        if match == guard then guardIndex = i end
+        if match == paint then paintIndex = i end
+    end
+    if guardIndex and paintIndex then
+        if element.invalidateLayout then return element, guardIndex, paintIndex end
+    elseif guardIndex then
+        return guard
+    elseif paintIndex then
+        return paint
+    end
+end
+
+-- The shop creates the set selector and color rows separately. Move only
+-- the finished row so native picker indices, callbacks and prices stay intact.
+function M.orderGuardPaint(screen, storeItem)
+    if ADS_Utils.isHeadlessServer() then return end
+    if type(storeItem) ~= "table" or not storeItem.xmlFilename then storeItem = screen.storeItem end
+    if not storeItem or string.lower(storeItem.xmlFilename or "") ~= DAILY_PATH then return end
+    local layout = screen.configurationLayout or screen.configurationsLayout
+    -- The shop's text profile uppercases its source text in TextElement:setText.
+    local guard = utf8ToUpper(g_i18n:getText("ads_daily_guard"))
+    local paint = utf8ToUpper(g_i18n:getText("ads_daily_guard_paint"))
+    local guardIndex, paintIndex
+    layout, guardIndex, paintIndex = findGuardRows(layout or screen, guard, paint)
+    -- Stock has no paint row. A preview reload can also revisit a sorted list.
+    if not guardIndex or not paintIndex or paintIndex == guardIndex + 1 then return end
+    local row = table.remove(layout.elements, paintIndex)
+    if paintIndex < guardIndex then guardIndex = guardIndex - 1 end
+    table.insert(layout.elements, guardIndex + 1, row)
+    layout:invalidateLayout()
+end
+
+-- Vehicle Years skips both lookup and decade registration for an already
+-- populated spec. Keep its optional pack in sync without extending vehicle.xsd.
+function M.registerStoreYear()
+    local item = g_storeManager:getItemByXMLFilename(DIR .. DAILY_XML)
+    if item == nil then return end
+    if item.specs == nil then StoreItemUtil.loadSpecsFromXML(item) end
+    if item.specs == nil then return end
+    local entry = ADS_VehicleCatalog.vehicles[MOD .. ":" .. DAILY_XML]
+    local year = entry and entry.features.year
+    if year == nil then return end
+    item.specs.year = year
+
+    local pack = "VY_PACK_" .. tostring(math.floor(year / 10) * 10) .. "S"
+    local items = g_storeManager:getPackItems(pack)
+    if items == nil then return end
+    for _, filename in ipairs(items) do
+        if filename == item.xmlFilename then return end
+    end
+    g_storeManager:addPackItem(pack, item.xmlFilename)
+end
 
 local function redirectDaily(_, xml, key)
     local legacyMod = LEGACY[xml:getValue(key .. "#filename")]
@@ -171,6 +242,7 @@ end
 
 function M.initSpecialization()
     local key = "vehicles.vehicle(?)." .. MOD .. ".adsDailyShutters"
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.STRING, key .. "#vehicleUniqueId", "Vehicle using the heater lead")
     for _, name in ipairs(NAMES) do
         Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#" .. name, "Shutter open", false)
         if not (g_modIsLoaded and g_modIsLoaded.FS25_IVECO_Daily_4x4) then
@@ -183,7 +255,7 @@ end
 
 function M.registerEventListeners(vehicleType)
     for _, event in ipairs({"onLoad", "onPostLoad", "onRegistered", "onDelete", "saveToXMLFile",
-        "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream"}) do
+        "onUpdateTick", "onLeaveVehicle", "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(vehicleType, event, M)
     end
 end
@@ -196,13 +268,81 @@ function M:onLoad()
         local node = I3DUtil.indexToObject(self.components, name .. "Point", self.i3dMappings)
         spec.points[i] = {node=node, name=name, truck=self, index=i, open=false}
     end
+    local anchor = I3DUtil.indexToObject(self.components, "dailyPowerOutlet", self.i3dMappings)
+    if anchor ~= nil and anchor ~= 0 then ADS_PowerOutlet.mountOnDaily(self, anchor, DIR) end
 end
 
+local GLASS_PARAM = "scratches_dirt_snow_wetness"
+local SECTORS = 6
+
 function M:onRegistered()
-    if self.isClient and not ADS_Utils.isHeadlessServer() then trucks[self] = true end
+    if self.adsPowerOutlet ~= nil and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
+        ADS_PowerOutlet.onFinalizePlacement(self)
+    end
+    if not self.isClient or ADS_Utils.isHeadlessServer() then return end
+    trucks[self] = true
+    if self.spec_wipers == nil or not self.spec_wipers.hasWipers then return end
+    local glass = {reference = I3DUtil.indexToObject(self.components, "CabExterior_glass", self.i3dMappings),
+        cleared = {}, previous = 0}
+    for i = 1, SECTORS do
+        glass[i] = I3DUtil.indexToObject(self.components, "wipeGlass" .. i, self.i3dMappings)
+    end
+    self[SPEC].glass = glass
+end
+
+local function restoreGlass(glass)
+    local _, _, _, wet = getShaderParameter(glass.reference, GLASS_PARAM, 0)
+    for i = 1, SECTORS do
+        if glass.cleared[i] then
+            setShaderParameter(glass[i], GLASS_PARAM, nil, nil, nil, wet, false)
+            glass.cleared[i] = nil
+        end
+    end
+    glass.previous, glass.active = 0, false
+end
+
+function M:onLeaveVehicle()
+    local glass = self[SPEC].glass
+    if glass and glass.active then restoreGlass(glass) end
+end
+
+function M:onUpdateTick(dt)
+    local glass = self[SPEC].glass
+    if glass == nil then return end
+    if not self:getIsControlled() then
+        if glass.active then restoreGlass(glass) end
+        return
+    end
+    local moving = self:getIsAnimationPlaying("wipers")
+    if not moving and not glass.active then return end
+
+    -- Both blades share normalized travel. Include sectors crossed between
+    -- ticks and let droplets build back up during intermittent pauses.
+    local position = moving and self:getAnimationTime("wipers") or 0
+    local first = math.min(glass.previous, position) * SECTORS
+    local last = math.max(glass.previous, position) * SECTORS
+    local _, _, _, wet = getShaderParameter(glass.reference, GLASS_PARAM, 0)
+    local rate = ADS_Config.FIELD_SERVICE_SKID.DAILY_GLASS_RECOVERY
+    local recovery = dt * (rate.BASE + rate.RAIN * self.spec_wipers.lastRainScale) / 1000
+    glass.active = moving
+    for i = 1, SECTORS do
+        local amount = glass.cleared[i]
+        if first < last and first < i and last > i - 1 then
+            amount = 1
+        elseif amount then
+            amount = math.max(0, amount - recovery)
+        end
+        if amount then
+            setShaderParameter(glass[i], GLASS_PARAM, nil, nil, nil, wet * (1 - amount), false)
+            glass.cleared[i] = amount > 0 and amount or nil
+            if amount > 0 then glass.active = true end
+        end
+    end
+    glass.previous = position
 end
 
 function M:onDelete()
+    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onDelete(self) end
     trucks[self] = nil
     if focus ~= nil and focus.truck == self then focus = nil end
     for i = #visible, 1, -1 do
@@ -213,6 +353,7 @@ end
 function M:onPostLoad(savegame)
     if not self.isServer or savegame == nil or savegame.resetVehicles then return end
     local key = savegame.key .. "." .. MOD .. ".adsDailyShutters"
+    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.loadFromXMLFile(self, savegame.xmlFile, key, false) end
     if not savegame.xmlFile:hasProperty(key) then
         key = savegame.key .. ".FS25_IVECO_Daily_4x4.dailyShutters"
     end
@@ -223,6 +364,7 @@ function M:onPostLoad(savegame)
 end
 
 function M:saveToXMLFile(xml, key)
+    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.saveToXMLFile(self, xml, key) end
     for _, p in ipairs(self[SPEC].points) do xml:setValue(key .. "#" .. p.name, p.open) end
 end
 
@@ -238,6 +380,7 @@ function M:onWriteStream(streamId, connection)
         streamWriteBool(streamId, p.open)
         streamWriteUIntN(streamId, math.floor(self:getAnimationTime(p.name) * 255 + 0.5), 8)
     end
+    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onWriteStream(self, streamId) end
 end
 
 function M:onReadStream(streamId, connection)
@@ -247,6 +390,7 @@ function M:onReadStream(streamId, connection)
         self:setAnimationTime(p.name, pos, true, false)
         if pos ~= (p.open and 1 or 0) then move(p, p.open, pos) end
     end
+    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onReadStream(self, streamId) end
 end
 
 function M:onWriteUpdateStream(streamId, connection, dirtyMask)
@@ -255,14 +399,18 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.flag)) then
         for _, p in ipairs(spec.points) do streamWriteBool(streamId, p.open) end
     end
+    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onWriteUpdateStream(self, streamId, connection, dirtyMask) end
 end
 
 function M:onReadUpdateStream(streamId, timestamp, connection)
-    if not connection:getIsServer() or not streamReadBool(streamId) then return end
-    for _, p in ipairs(self[SPEC].points) do
-        local open = streamReadBool(streamId)
-        if open ~= p.open then move(p, open, self:getAnimationTime(p.name)) end
+    if not connection:getIsServer() then return end
+    if streamReadBool(streamId) then
+        for _, p in ipairs(self[SPEC].points) do
+            local open = streamReadBool(streamId)
+            if open ~= p.open then move(p, open, self:getAnimationTime(p.name)) end
+        end
     end
+    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onReadUpdateStream(self, streamId, timestamp, connection) end
 end
 
 local function freeHands(player)

@@ -3,6 +3,8 @@ ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 local M = ADS_VehiclePerformance
 local modDirectory = g_currentModDirectory or ""
 
+-- Network snapshots also seed the display relays for joins during voltage recovery.
+-- Engine undervoltage follows the same resolved hardware as the electrical loads.
 -- Hard starts combine independent causes once per effect resolution. The server
 -- samples one cranking duration per attempt. Resting and predicted loaded
 -- voltage are alternatives for the same electrical delay. Both are frozen
@@ -14,10 +16,15 @@ local modDirectory = g_currentModDirectory or ""
 -- Combined implements resolve soil and seed effects from the same cached contributions.
 -- Controllable implements take over hitch height during native smooth attachment.
 -- Component failures reaching or leaving 100% sync even within the last progress bucket.
+-- Header skip periods and missed row counts also sync at their exact transitions.
 -- Test Lab previews use the same aggregation and limits for a component or consumable
 -- without updating the vehicle's live effects, handlers or cache.
--- Harvest failures act on the combine and its native cutters; work-speed
--- penalties leave transport speed intact. Yield losses are capped per profile
+-- Harvest failures act on the combine and its native cutters. The powered
+-- carrier applies the work penalty once. A raised cutter can keep spinning,
+-- but its cracked frame caps road speed independently of hydraulic work limits.
+-- Reel and folding controls follow the cylinder circuit even when the
+-- header's separate powered drive is missing its hoses.
+-- Yield losses are capped per profile
 -- and limited to finite hoppers for root/vegetable/sugarcane/vine/cotton units.
 -- Cotton losses apply only at crop intake. Separate forming/unloading faults
 -- preserve native chamber cotton and ready modules; mechanism poses and queued
@@ -110,7 +117,7 @@ local function canRaiseDirtyFlag(vehicle, spec)
     return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_breakdowns ~= nil
 end
 
-local function serializeForDirtyCheck(breakdowns)
+local function serializeForDirtyCheck(breakdowns, header)
     local parts = {}
     local syncStep = math.max(
         tonumber(ADS_Config.BREAKDOWNS.BREAKDOWN_PROGRESS_SYNC_STEP) or 0.0025,
@@ -129,6 +136,13 @@ local function serializeForDirtyCheck(breakdowns)
             local stage = (breakdownProgress >= ADS_Config.COMPONENTS.HEADER.STRIP_THRESHOLD and 1 or 0)
                 + (breakdownProgress >= 0.15 and 2 or 0) + (breakdownProgress >= 0.40 and 4 or 0)
             id = id .. "/" .. stage
+            -- Only the cutting mechanism produces HEADER_WORK_FAILURE. Keep
+            -- smooth changes to duration and width on the usual sync step.
+            if header ~= nil and breakdown.componentId == header.workComponentId
+                and ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED ~= false then
+                local period, _, _, count = ADS_Headers.getSkipPattern(header, breakdownProgress)
+                id = id .. "/" .. (period or 0) .. "/" .. (count or 0)
+            end
         end
         breakdownProgress = math.floor(breakdownProgress / syncStep + 0.5) * syncStep
         local visible = breakdown.isVisible and 1 or 0
@@ -339,6 +353,11 @@ local function serializePerformanceState(spec, forSave)
         serializeDebugEffects(spec.debugEffects), serializeHitchHoldStates(spec.hitchHoldDriftStates, forSave),
         serializeCottonModuleState(spec.cottonModuleState)}) do
         if part ~= "" then table.insert(parts, part) end
+    end
+    -- An optional network-only record preserves both latches across late
+    -- joins and coalesced voltage changes without changing the stream layout.
+    if not forSave and spec.cabTerminalOff then
+        table.insert(parts, spec.instrumentsOff and "dp,2" or "dp,1")
     end
     return table.concat(parts, ";")
 end
@@ -683,6 +702,10 @@ function M.readStream(vehicle, streamId)
     local previousBreakdowns = spec.activeBreakdowns or {}
     local serialized = streamReadString(streamId)
     local previousDebugEffects = spec.debugEffects or {}
+    if ADS_Electrical ~= nil and ADS_Electrical.syncDisplayPower ~= nil then
+        local cut = serialized:match("^dp,([12])$") or serialized:match(";dp,([12])$")
+        ADS_Electrical.syncDisplayPower(vehicle, tonumber(cut) or 0)
+    end
     spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(serialized)
     spec.debugEffects = deserializeDebugEffects(serialized)
     spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
@@ -757,7 +780,8 @@ function M.initializeSyncState(vehicle)
         return
     end
     if isImplement then
-        spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+        local header = spec.implementCapabilities and spec.implementCapabilities.header
+        spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns, header)
             .. "|" .. serializeDebugEffects(spec.debugEffects)
         return
     end
@@ -798,7 +822,8 @@ function M.markDirty(vehicle)
         if spec.adsDirtyFlag_effects == nil or vehicle.raiseDirtyFlags == nil then
             return false
         end
-        local serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+        local header = spec.implementCapabilities and spec.implementCapabilities.header
+        local serialized = serializeForDirtyCheck(spec.activeBreakdowns, header)
             .. "|" .. serializeDebugEffects(spec.debugEffects)
         if spec._lastSyncBreakdowns_serialized ~= serialized then
             return M.raiseDirty(vehicle)
@@ -1761,11 +1786,6 @@ local function canAssessStarter(vehicle)
     return not isEngineRunning(vehicle) and not ADS_Electrical.areBatteryTerminalsDisconnected(vehicle)
 end
 
-local function hasElectronicEngineControl(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    return spec ~= nil and (spec.year or 2020) >= 2000
-end
-
 local function isCvtTransmission(vehicle)
     return getTransmissionType(vehicle) == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
 end
@@ -2046,7 +2066,7 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            chargeThreshold = 0.001,
+            chargeThreshold = ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD,
             calculateProgress = function(vehicle, dt, draftSoc)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil then return 0.0 end
@@ -2058,7 +2078,7 @@ M.ConditionRegistry = {
                 end
                 local soc = draftSoc or spec.batterySoc or 1.0
                 if (not batteryInstalled or soc < M.ConditionRegistry.DEAD_BATTERY.state.chargeThreshold)
-                    and spec.externalPowerConnection == nil then
+                    and not ADS_Electrical.hasExternalStartPower(vehicle) then
                     local altScale = 1.0
                     if ADS_Electrical ~= nil and ADS_Electrical.getAlternatorOutputScale ~= nil then
                         altScale = ADS_Electrical.getAlternatorOutputScale(vehicle, draftSoc ~= nil)
@@ -2140,10 +2160,12 @@ M.ConditionRegistry = {
         },
     }),
 
-    -- Engine electronics (year >= 2000): the ECU misfires the injection, the
+    -- Electronic engine control: the ECU misfires the injection, the
     -- idle hunts, it drops into limp mode and finally browns out (stall).
     ECU_UNDERVOLTAGE = defineConsumerUndervoltageState("ECU", {
-        isApplicable = hasElectronicEngineControl,
+        isApplicable = function(vehicle)
+            return ADS_Electrical.hasElectronicEngineControl(vehicle)
+        end,
         isRelevant = isEngineRunning,
         effects = {
         {
@@ -2190,11 +2212,11 @@ M.ConditionRegistry = {
         },
     }),
 
-    -- Mechanical injection (year < 2000): only the fuel shut-off solenoid
+    -- Mechanical injection: only the fuel shut-off solenoid
     -- needs power. It holds down to a low voltage, then starves the engine.
     FUEL_SOLENOID_UNDERVOLTAGE = defineConsumerUndervoltageState("FUEL_SOLENOID", {
         isApplicable = function(vehicle)
-            return not hasElectronicEngineControl(vehicle)
+            return not ADS_Electrical.hasElectronicEngineControl(vehicle)
         end,
         isRelevant = isEngineRunning,
         effects = {
@@ -8677,8 +8699,19 @@ do
         return nil, nil
     end
 
-    function M.getImplementDismantledHydraulicWarning(implement)
+    local function getMissingHydraulicControlComponent(implement)
         local componentId = findFirstDismantledInList(implement, IMPLEMENT_HYDRAULIC_BLOCK_COMPONENTS)
+        -- Cylinders are checked first. Separate drive hoses still block
+        -- harvesting through ADS_Headers.getDriveModifier.
+        if componentId == "implementHydraulicHoses" and ADS_Headers ~= nil
+            and ADS_Headers.hasSeparateCylinderCircuit(implement) then
+            return nil
+        end
+        return componentId
+    end
+
+    function M.getImplementDismantledHydraulicWarning(implement)
+        local componentId = getMissingHydraulicControlComponent(implement)
         if componentId ~= nil then
             return formatImplementDismantledWarning("ads_implement_hydraulic_missing_component", componentId), componentId
         end
@@ -8736,7 +8769,7 @@ do
     end
 
     function M.hasImplementDismantledHydraulics(implement)
-        return M.getImplementDismantledHydraulicWarning(implement) ~= nil
+        return getMissingHydraulicControlComponent(implement) ~= nil
     end
 
     function M.hasImplementDismantledWorkBlock(implement)
@@ -9137,6 +9170,8 @@ M.EffectRegistry.LIGHTS_FAILURE.handler = {
 
     remove = function(vehicle, handler)
         log_dbg("Removing LIGHTS_FAILURE effect")
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec ~= nil and spec.signalLightsOff then ADS_Electrical.syncEquipmentPower(vehicle) end
     end
 }
 
@@ -9177,7 +9212,10 @@ M.EffectRegistry.LIGHTS_BROWNOUT_EFFECT.handler = {
             if effect ~= nil and (tonumber(effect.value) or 0) >= 0.999 then
                 spec.lightsBrownoutMaskBackup = v:getLightsTypesMask()
                 spec.lightsBrownoutShed = true
-                if spec.lightsBrownoutMaskBackup ~= 0 then
+                if ADS_Electrical ~= nil and ADS_Electrical.syncEquipmentPower ~= nil then
+                    ADS_Electrical.syncEquipmentPower(v)
+                end
+                if not spec.signalLightsOff and spec.lightsBrownoutMaskBackup ~= 0 then
                     setLightsMaskBypassingBrownout(v, 0)
                 end
             end
@@ -9196,6 +9234,10 @@ M.EffectRegistry.LIGHTS_BROWNOUT_EFFECT.handler = {
         local mask = tonumber(spec.lightsBrownoutMaskBackup) or 0
         spec.lightsBrownoutShed = false
         spec.lightsBrownoutMaskBackup = nil
+        if spec.signalLightsOff then
+            ADS_Electrical.syncEquipmentPower(vehicle)
+            return
+        end
         if mask ~= 0 and canControlLights(vehicle)
             and M.resolveEffect(vehicle, "LIGHTS_FAILURE") == nil then
             setLightsMaskBypassingBrownout(vehicle, mask)
@@ -9211,11 +9253,23 @@ function ADS_VehiclePerformance.setLightsTypesMask(self, superFunc, lightsTypesM
         return
     end
     local rootVehicle = self:getRootVehicle()
+    local power = rootVehicle ~= nil and rootVehicle.spec_AdvancedDamageSystem or nil
+    if power ~= nil and rootVehicle.getIsADSExcluded ~= nil and rootVehicle:getIsADSExcluded() then
+        return superFunc(self, lightsTypesMask, force, noEventSend)
+    end
+    if power ~= nil and power.signalLightsOff then
+        if not power.cuttingLights then
+            if self == rootVehicle and not self.isServer and noEventSend then power.savedSignalMask = lightsTypesMask end
+            return
+        end
+        return superFunc(self, 0, force, noEventSend)
+    end
     if self:getLightsTypesMask() ~= lightsTypesMask and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
         AdvancedDamageSystem.flushInactiveSimulation(rootVehicle)
     end
+    if power ~= nil and power.signalLightsOff then return end
     local lightsFailure = M.resolveEffect(rootVehicle, "LIGHTS_FAILURE")
-    local rootSpec = rootVehicle ~= nil and rootVehicle.spec_AdvancedDamageSystem or nil
+    local rootSpec = power
     if lightsFailure == nil
         and rootSpec ~= nil
         and rootSpec.lightsBrownoutShed == true
@@ -9650,29 +9704,55 @@ function M.getCanBeTurnedOnOverwrite(vehicle, superFunc, ...)
     return superFunc(vehicle, ...)
 end
 
-function M.getHarvestWorkSpeedLimit(vehicle, speedLimit)
-    -- Apply once on the self-propelled combine, after native attachment limits
-    -- have been collected. Transport and header speed properties stay intact.
-    if vehicle.spec_combine == nil or vehicle.spec_motorized == nil
-        or vehicle.getIsTurnedOn == nil or not vehicle:getIsTurnedOn() then
+do
+    local function getHarvestSpeedLimits(vehicle, speedLimit, directImplementsOnly, onlyIfWorking)
+        if vehicle.spec_motorized == nil or speedLimit == nil then return speedLimit end
+        local header, receiver
+        if ADS_Headers ~= nil then header, receiver = ADS_Headers.getAttachedHeader(vehicle) end
+        local combine = receiver or (vehicle.spec_combine ~= nil and vehicle)
+        if not combine then return speedLimit end
+
+        -- The aggregate flag can belong to another tool. Use the cutter's own
+        -- work check even while its receiver is still running on a headland.
+        if combine.getIsTurnedOn == nil or not combine:getIsTurnedOn()
+            or (onlyIfWorking and header and header.doCheckSpeedLimit and not header:doCheckSpeedLimit()) then
+            if onlyIfWorking and header then
+                return speedLimit, ADS_Headers.transportLimit(header, vehicle)
+            end
+            return speedLimit
+        end
+        -- FS25 recurses through the chain. The worker's cruise control only saw
+        -- the first hitch, so include a mounted harvester's cutter here.
+        if vehicle.spec_combine == nil and directImplementsOnly then
+            local limit, active = header:getSpeedLimit(true)
+            if active then speedLimit = math.min(speedLimit, limit) end
+        end
+        -- No native work limit. A burst hose can otherwise multiply infinity by zero.
+        if speedLimit == math.huge then return speedLimit end
+        local effect = vehicle.spec_combine ~= nil and M.resolveEffect(vehicle, "HARVEST_WORK_SPEED_MODIFIER") or nil
+        local limit = header ~= nil and M.resolveEffect(header, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER") or nil
+        local drive = header ~= nil and ADS_Headers.getDriveModifier(header, ADS_Headers.getProfile(header)) or 0
+        local loss = math.min(effect and effect.value or 0, limit and limit.value or 0, drive)
+        if loss < 0 then return speedLimit * math.max(1 + loss, 0) end
         return speedLimit
     end
-    local effect = M.resolveEffect(vehicle, "HARVEST_WORK_SPEED_MODIFIER")
-    local header = ADS_Headers ~= nil and ADS_Headers.getAttachedHeader(vehicle) or nil
-    local limit = header ~= nil and M.resolveEffect(header, "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER") or nil
-    local drive = header ~= nil and ADS_Headers.getDriveModifier(header, ADS_Headers.getProfile(header)) or 0
-    local loss = math.min(effect and effect.value or 0, limit and limit.value or 0, drive)
-    if loss < 0 then return speedLimit * math.max(1 + loss, 0) end
-    return speedLimit
-end
 
-function M.getSpeedLimitOverwrite(vehicle, superFunc, ...)
-    local speedLimit, doCheckSpeedLimit = superFunc(vehicle, ...)
-    speedLimit = M.getHarvestWorkSpeedLimit(vehicle, speedLimit)
-    if ADS_Hydraulic ~= nil and vehicle.isServer == true then
-        speedLimit = ADS_Hydraulic.limitWorkingSpeed(vehicle, speedLimit)
+    function M.getHarvestWorkSpeedLimit(vehicle, speedLimit, directImplementsOnly)
+        local work, transport = getHarvestSpeedLimits(vehicle, speedLimit, directImplementsOnly, true)
+        return transport and math.min(work, transport) or work
     end
-    return speedLimit, doCheckSpeedLimit
+
+    function M.getSpeedLimitOverwrite(vehicle, superFunc, ...)
+        local speedLimit, doCheckSpeedLimit = superFunc(vehicle, ...)
+        local onlyIfWorking = ...
+        local transport
+        speedLimit, transport = getHarvestSpeedLimits(vehicle, speedLimit, false, onlyIfWorking)
+        if ADS_Hydraulic ~= nil and vehicle.isServer == true then
+            speedLimit = ADS_Hydraulic.limitWorkingSpeed(vehicle, speedLimit)
+        end
+        if transport then return math.min(speedLimit, transport), true end
+        return speedLimit, doCheckSpeedLimit
+    end
 end
 
 -- ----------------------------------------------------------
@@ -12790,8 +12870,7 @@ function M.getImplementHydraulicSpeedModifier(vehicle)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystemImplement == nil then
         return 0
     end
-    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) or nil
-    if header ~= nil and header.hydraulicCylindersUseOwnCircuit ~= header.hydraulicLinesUseOwnCircuit then
+    if ADS_Headers ~= nil and ADS_Headers.hasSeparateCylinderCircuit(vehicle) then
         local components = vehicle.spec_AdvancedDamageSystemImplement.components
         local cylinder = components and components.implementHydraulicCylinders
         if cylinder ~= nil and cylinder.installed == false then return -1 end
@@ -14695,6 +14774,9 @@ local function setMotorStateWithExhaust(vehicle, superFunc, ...)
         AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     end
     local result = superFunc(vehicle, ...)
+    if spec ~= nil and spec.signalLightsOff and motorState ~= previousState then
+        ADS_Electrical.setDaytimeLights(vehicle, false)
+    end
     local traceStarter = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.traceStarter or nil
     local currentState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or motorState
     if spec ~= nil and vehicle.isServer and spec.glowPlugCycle ~= nil and previousState ~= currentState then
@@ -15586,6 +15668,13 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
 
     if (spec.batteryTerminalsDisconnected or spec.electricalLabOverrides)
         and ADS_Electrical.areBatteryTerminalsDisconnected(self) and not self:getIsADSExcluded() then
+        return
+    end
+
+    -- A cable can be removed between effect updates. Only the server knows
+    -- the live donor, including when a previously approved crank completes.
+    if self.isServer and spec.batterySoc ~= nil and spec.batterySoc < ADS_Config.ELECTRICAL.DEAD_CHARGE_THRESHOLD
+        and not self:getIsADSExcluded() and not ADS_Electrical.hasExternalStartPower(self) then
         return
     end
 
