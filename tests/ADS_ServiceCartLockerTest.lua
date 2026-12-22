@@ -1,6 +1,6 @@
 -- Service cart: tools in the drawer only while it is open, the
 -- rest in one storage reached from any side, and which stored items the shelf
--- display zones show.
+-- display zones and tension belt geometry show.
 g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
 local function noop() end
 Utils = {
@@ -488,6 +488,69 @@ do
     ADS_FieldServiceSkid.onStorageChanged(server)
     assert(enabled.displayGreaseGunCollision == false, "server: the spot opens when the gun is taken")
     ADS_OilBarrels, Box.getSlots, Box.getItemKind = barrels, getSlots, getKind
+end
+
+-- Belt geometry reads the synchronized slots without cart visuals, including
+-- before the next visual refresh on the receiving client.
+do
+    local pack, server, getObject = ADS_ConsumablePack, g_server, NetworkUtil.getObject
+    ADS_ConsumablePack = {
+        isGrippable = function(item) return item.part ~= nil end,
+        getPartState = function(item) return {targetId = item.part} end,
+        getSelection = function(item) return item.grade end,
+    }
+    local station = newStation({cartDrawerLocker = "0>3", cartStorageLocker = "0>4",
+        beltBatteryS = "0>6", beltBatteryM = "0>7", beltBatteryL = "0>8", beltGreaseGun = "0>9",
+        beltTop1 = "0>10", beltTop2 = "0>11", beltTop3 = "0>12", beltTop4 = "0>13",
+        beltJumperCables = "0>14"})
+    station.id = 2
+    local baseNodes = {"beltFrame", "beltWorktop"}
+    local function getBaseNodes() return baseNodes end
+    local function check(expected)
+        local nodes = Skid.getMeshNodes(station, getBaseNodes)
+        assert(table.concat(nodes, " ") == "beltFrame beltWorktop" .. expected)
+        assert(#baseNodes == 2, "native node list stays unchanged")
+    end
+    check("")
+    local gun = newItem({tool = true, configFileName = "objects/greaseGun/greaseGunItem.xml"})
+    local cables = newItem({tool = true, configFileName = "mods\\ADS_TEST\\objects\\JumperCables\\jumperCablesItem.xml"})
+    local batteryS, batteryM, batteryL = newItem({part = "battery", grade = 1}),
+        newItem({part = "battery", grade = 2}), newItem({part = "battery", grade = 3})
+    local firstStorage = toolSlots + 1
+    assert(station.isServer and not station.isClient)
+    assert(Box.storeItemServer(station, 1, gun))
+    assert(Box.storeItemServer(station, firstStorage, batteryM))
+    check(" beltBatteryM beltGreaseGun")
+
+    -- Simulate resolved item objects and the slot state actually received on a client.
+    g_server = nil
+    station.isServer, station.isClient = false, true
+    local function receive(items)
+        local ids, objects = {}, {}
+        for slot, item in pairs(items) do
+            ids[slot], objects[item.id] = item.id, item
+        end
+        NetworkUtil.getObject = function(id) return objects[id] end
+        Box.applyNetworkState(station.id, toolSlots + storageSlots, ids)
+    end
+    receive({[1] = wrench, [firstStorage] = can10, [firstStorage + 1] = box("M")})
+    check("")
+    receive({[2] = cables, [firstStorage + 2] = filter})
+    check(" beltTop1 beltJumperCables")
+    receive({[firstStorage] = batteryS})
+    check(" beltBatteryS")
+    receive({[firstStorage] = batteryS, [firstStorage + 1] = batteryM})
+    check(" beltBatteryM")
+    local full = {[1] = gun, [3] = cables, [firstStorage] = batteryM, [firstStorage + 7] = batteryL}
+    for slot = firstStorage + 1, firstStorage + 5 do full[slot] = newItem({filter = true}) end
+    receive(full)
+    check(" beltBatteryL beltTop1 beltTop2 beltTop3 beltTop4 beltGreaseGun beltJumperCables")
+    receive({})
+    check("")
+    ADS_ConsumablePack, g_server, NetworkUtil.getObject = pack, server, getObject
+
+    local skid = newStation({skidLockerInteractionLeft = "0>1", skidLockerInteractionRight = "0>2"})
+    assert(Skid.getMeshNodes(skid, getBaseNodes) == baseNodes, "the skid keeps its native geometry")
 end
 
 -- PR 353 review, scenario 1 for every kind each compartment takes: one item

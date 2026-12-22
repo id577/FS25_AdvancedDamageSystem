@@ -1,5 +1,6 @@
 -- With power but no ignition, show dim temperatures, bus voltage and service
 -- hours. Only the digits dim. Labels and gauge artwork retain their normal contrast.
+-- Missing instruments keep their placeholder dots in every power state.
 -- Preheating retains its independent status lamp while the key is off.
 -- The engine cell pairs measured load with the driver's pedal setting.
 -- The separate adjustment bar remains available even without a load display.
@@ -2610,6 +2611,13 @@ function ADS_Hud:drawLightArc(vehicle, posX, posY, dark)
     end
 end
 
+local function drawEmptyGauge(hud, indicator, posX, posY)
+    if hud.emptySlotDot == nil or indicator.emptyDotOffsetX == nil then return end
+    hud.emptySlotDot:setPosition(posX + indicator.emptyDotOffsetX, posY + indicator.emptyDotOffsetY)
+    hud.emptySlotDot:setColor(unpack(ADS_Hud.DASHBOARD_ARC.emptySlotDotColor))
+    hud.emptySlotDot:render()
+end
+
 function ADS_Hud:drawDashboard()
     if self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystem == nil or self.vehicle:getIsADSExcluded() then
         return
@@ -2818,11 +2826,8 @@ function ADS_Hud:drawDashboard()
             icon:render()
         end
 
-        if not isIndicatorVisible and isReadingVisible[hudIndicatorId] ~= true
-            and hudIndicatorData.emptyDotOffsetX ~= nil and self.emptySlotDot ~= nil then
-            self.emptySlotDot:setPosition(posX + hudIndicatorData.emptyDotOffsetX, posY + hudIndicatorData.emptyDotOffsetY)
-            self.emptySlotDot:setColor(unpack(ADS_Hud.DASHBOARD_ARC.emptySlotDotColor))
-            self.emptySlotDot:render()
+        if not isIndicatorVisible and isReadingVisible[hudIndicatorId] ~= true then
+            drawEmptyGauge(self, hudIndicatorData, posX, posY)
         end
     end
 
@@ -2830,21 +2835,7 @@ function ADS_Hud:drawDashboard()
     if not isMotorOff or preheatColor ~= nil then
         self:drawDashboardStatus(g_currentMission.hud.speedMeter, sharedId, sharedColor)
     end
-    if isMotorOff then
-        -- The preview keeps the pump gauges and warning lamps unlit.
-        self.hydraulicSmoothing = nil
-        for slot, id in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
-            if not accented[slot] then
-                self:drawDashboardCellAccent(id, nil, posX, posY, accented)
-                local gauge = self.hydraulicIndicators and self.hydraulicIndicators[id]
-                if gauge ~= nil and not ADS_Hud.DASHBOARD_ARC.withoutIcon[id] then
-                    gauge.icon:setPosition(posX + gauge.offsetX, posY + gauge.offsetY)
-                    gauge.icon:setColor(unpack(arc.inactiveColor))
-                    gauge.icon:render()
-                end
-            end
-        end
-    end
+    if isMotorOff then self.hydraulicSmoothing = nil end
 
     if hasServiceInterval then
         local elapsed, interval = ADS_Utils.getServiceIntervalDisplayHours(vehicle)
@@ -2886,8 +2877,9 @@ function ADS_Hud:drawDashboard()
     }
 
     if isMotorOff and ADS_Hydraulic ~= nil and self.hydraulicIndicators ~= nil then
-        local temperature = not lostPower and ADS_Hydraulic.getReadings(vehicle) or nil
-        if lostPower and spec.hydraulicReadings ~= nil then temperature = 0 end
+        -- Use the same per-sensor availability as the running cluster. Only
+        -- fitted gauges may receive zero placeholders when power is lost.
+        local temperature, flow, pressure = ADS_Hydraulic.getReadings(vehicle)
         if temperature ~= nil then
             if tempSign == "°F" then temperature = temperature * 1.8 + 32 end
             isReadingVisible.hydraulicTemperature = true
@@ -2896,10 +2888,13 @@ function ADS_Hud:drawDashboard()
         end
         -- Empty tracks and zero digits keep the instrument faces in place.
         -- Never reuse the last pump pressure or demand after shutdown.
-        if spec.hydraulicReadings ~= nil then
-            isReadingVisible.hydraulicFlow, isReadingVisible.hydraulicPressure = true, true
+        if flow ~= nil then
+            isReadingVisible.hydraulicFlow = true
             valueTexts[#valueTexts + 1] = {indicator = self.hydraulicIndicators.hydraulicFlow,
                 name = "hydraulicFlow", value = 0, decimals = 1, unit = "", color = white, progress = 0, demand = 0}
+        end
+        if pressure ~= nil then
+            isReadingVisible.hydraulicPressure = true
             valueTexts[#valueTexts + 1] = {indicator = self.hydraulicIndicators.hydraulicPressure,
                 value = 0, decimals = 0, unit = "", color = white, progress = 0}
         end
@@ -2965,19 +2960,22 @@ function ADS_Hud:drawDashboard()
                     indicator.icon:setColor(unpack(iconColor))
                     indicator.icon:render()
                 end
-            elseif self.emptySlotDot ~= nil then
-                self:drawDashboardCellAccent(reading.name, nil, posX, posY, accented)
-                self.emptySlotDot:setPosition(posX + indicator.emptyDotOffsetX, posY + indicator.emptyDotOffsetY)
-                self.emptySlotDot:setColor(unpack(ADS_Hud.DASHBOARD_ARC.emptySlotDotColor))
-                self.emptySlotDot:render()
             end
         end
     end
 
-    -- Cells without a drawn instrument (no hydraulic module) keep a grey segment.
+    -- Decide after resolving readings so preview and running gauges share the same empty cells.
     for slotIndex, indicatorId in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
         if not accented[slotIndex] then
             self:drawDashboardCellAccent(indicatorId, nil, posX, posY, accented)
+            local gauge = self.hydraulicIndicators and self.hydraulicIndicators[indicatorId]
+            if gauge ~= nil and not isReadingVisible[indicatorId] then
+                drawEmptyGauge(self, gauge, posX, posY)
+            elseif gauge ~= nil and isMotorOff and isReadingVisible[indicatorId] and not arc.withoutIcon[indicatorId] then
+                gauge.icon:setPosition(posX + gauge.offsetX, posY + gauge.offsetY)
+                gauge.icon:setColor(unpack(arc.inactiveColor))
+                gauge.icon:render()
+            end
         end
     end
 

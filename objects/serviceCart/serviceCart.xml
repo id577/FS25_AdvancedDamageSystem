@@ -182,6 +182,21 @@
         </animation>
     </animations>
 
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltFrame"/>
+            <meshNode node="beltHandle"/>
+            <meshNode node="beltRack"/>
+            <meshNode node="beltHook"/>
+            <meshNode node="beltDrawer"/>
+            <meshNode node="beltDrawerPull"/>
+            <meshNode node="beltFixedLeft"/>
+            <meshNode node="beltCasterLeft"/>
+            <meshNode node="beltFixedRight"/>
+            <meshNode node="beltCasterRight"/>
+        </meshNodes>
+    </tensionBeltObject>
+
     <i3dMappings>
         <i3dMapping id="cartDrawer" node="0&gt;0"/>
         <i3dMapping id="batteryTesterNode" node="0&gt;0|1|0"/>
@@ -237,5 +252,24 @@
         <i3dMapping id="raycast02" node="0&gt;24|0|2"/>
         <i3dMapping id="exitPoint" node="0&gt;24|1"/>
         <i3dMapping id="indoorCamera1" node="0&gt;24|2"/>
+        <i3dMapping id="beltFrame" node="0&gt;25"/>
+        <i3dMapping id="beltHandle" node="0&gt;26"/>
+        <i3dMapping id="beltRack" node="0&gt;27"/>
+        <i3dMapping id="beltHook" node="0&gt;28"/>
+        <i3dMapping id="beltDrawer" node="0&gt;0|4"/>
+        <i3dMapping id="beltDrawerPull" node="0&gt;0|5"/>
+        <i3dMapping id="beltFixedLeft" node="0&gt;29"/>
+        <i3dMapping id="beltCasterLeft" node="0&gt;20|0|2"/>
+        <i3dMapping id="beltFixedRight" node="0&gt;30"/>
+        <i3dMapping id="beltCasterRight" node="0&gt;20|1|2"/>
+        <i3dMapping id="beltBatteryL" node="0&gt;31"/>
+        <i3dMapping id="beltBatteryM" node="0&gt;32"/>
+        <i3dMapping id="beltBatteryS" node="0&gt;33"/>
+        <i3dMapping id="beltGreaseGun" node="0&gt;34"/>
+        <i3dMapping id="beltTop1" node="0&gt;35"/>
+        <i3dMapping id="beltTop2" node="0&gt;36"/>
+        <i3dMapping id="beltTop3" node="0&gt;37"/>
+        <i3dMapping id="beltTop4" node="0&gt;38"/>
+        <i3dMapping id="beltJumperCables" node="0&gt;39"/>
     </i3dMappings>
 </vehicle>

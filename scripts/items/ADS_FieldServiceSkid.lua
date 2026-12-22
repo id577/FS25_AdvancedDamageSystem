@@ -40,7 +40,8 @@
 -- parts boxes. Its stored items are shown on the cart (CART DISPLAYS): the
 -- case tools in the drawer's foam pockets, jumper cables coiled on the hook,
 -- and parts, filters and batteries in the shelf display zones they fit. The
--- whole cart, drawer included, takes the base color; bought with tools, the
+-- tension belts follow the worktop loads actually shown and the stored cables.
+-- The whole cart, drawer included, takes the base color; bought with tools, the
 -- case tool set spawns into the drawer (ADS_ToolCase.spawnToolSet).
 -- A drawer transition cancels the cart wheel before its slots can change.
 -- An empty cart (100 kg) can be carried. Anything in its storage makes it
@@ -579,6 +580,18 @@ local function getCompartmentWith(station, flag)
     end
 end
 
+local function hasStoredJumperCables(items, drawer)
+    if drawer == nil then return false end
+    for slot = drawer.first, drawer.first + drawer.count - 1 do
+        local item = items[slot]
+        local filename = item ~= nil and not item.isDeleted and item.configFileName or nil
+        if filename ~= nil and filename:gsub("\\", "/"):lower():sub(-#JUMPER_CABLES_XML) == JUMPER_CABLES_XML:lower() then
+            return true
+        end
+    end
+    return false
+end
+
 local function deleteCopy(copies, key)
     local copy = copies[key]
     if copy ~= nil and entityExists(copy.node) then delete(copy.node) end
@@ -654,6 +667,37 @@ local function getCartAssignment(station, items)
     return M.getDisplayAssignment(entries, zoneCounts)
 end
 
+--- Native belt geometry queries the current assignment on every machine.
+--- Copy the native list before adding cargo so it stays valid for an empty cart.
+function M:getMeshNodes(superFunc)
+    local baseNodes = superFunc(self)
+    local cargo = M.isCart(self) and self[SPEC].beltCargoNodes or nil
+    if cargo == nil then return baseNodes end
+
+    local items = ADS_VehicleToolBox.getSlots(self)
+    local assignment = getCartAssignment(self, items)
+    local nodes = {}
+    for _, node in ipairs(baseNodes) do
+        nodes[#nodes + 1] = node
+    end
+    if assignment.battery ~= nil then
+        local battery = items[assignment.battery[1]]
+        nodes[#nodes + 1] = cargo.battery[M.getGradeName(battery)]
+    end
+    if assignment.top ~= nil then
+        for zone in ipairs(assignment.top) do
+            nodes[#nodes + 1] = cargo.top[zone]
+        end
+    end
+    if assignment.greaseGun ~= nil then
+        nodes[#nodes + 1] = cargo.greaseGun
+    end
+    if cargo.jumperCables ~= nil and hasStoredJumperCables(items, getCompartmentWith(self, "drawer")) then
+        nodes[#nodes + 1] = cargo.jumperCables
+    end
+    return nodes
+end
+
 --- Every machine, dedicated server included: a worktop spot collides while
 --- the shared assignment gives it an item (the box of the battery's grade).
 --- The server calls it after each change of contents (onStorageChanged),
@@ -684,14 +728,7 @@ function M.updateCartVisuals(station)
     if drawer ~= nil then
         ADS_ToolCase.updatePocketVisuals(station, display.tools, drawer.first, drawer.count)
         if display.jumperCoil ~= nil then
-            local stored = false
-            for slot = drawer.first, drawer.first + drawer.count - 1 do
-                local filename = items[slot] ~= nil and items[slot].configFileName or nil
-                if filename ~= nil and filename:gsub("\\", "/"):lower():sub(-#JUMPER_CABLES_XML) == JUMPER_CABLES_XML:lower() then
-                    stored = true
-                end
-            end
-            setVisibility(display.jumperCoil, stored)
+            setVisibility(display.jumperCoil, hasStoredJumperCables(items, drawer))
         end
     end
     if getCompartmentWith(station, "anySide") == nil then return end
@@ -2187,6 +2224,9 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsMapHotspotVisible", M.getIsMapHotspotVisible)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getShowInVehiclesOverview", M.getShowInVehiclesOverview)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeReset", M.getCanBeReset)
+    if vehicleType.functions ~= nil and vehicleType.functions.getMeshNodes ~= nil then
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMeshNodes", M.getMeshNodes)
+    end
     -- The pushed service cart: its drawer interlock.
     if PushHandTool ~= nil and SpecializationUtil.hasSpecialization(PushHandTool, vehicleType.specializations) then
         SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsEnterableFromMenu", M.getIsEnterableFromMenu)
@@ -2273,7 +2313,20 @@ function M:onLoad()
         end
     end
     spec.compartments = #spec.lockers > 0
-    if not spec.compartments then
+    if spec.compartments then
+        spec.beltCargoNodes = {
+            battery = {},
+            top = {},
+            greaseGun = getMappedNode(self, "beltGreaseGun"),
+            jumperCables = getMappedNode(self, "beltJumperCables"),
+        }
+        for _, grade in ipairs(BATTERY_GRADES) do
+            spec.beltCargoNodes.battery[grade] = getMappedNode(self, "beltBattery" .. grade)
+        end
+        for zone in ipairs(CART_DISPLAY_ZONES.top) do
+            spec.beltCargoNodes.top[zone] = getMappedNode(self, "beltTop" .. zone)
+        end
+    else
         for index, definition in ipairs(LOCKER_SIDES) do
             spec.lockers[index] = {
                 node = getMappedNode(self, definition.node),

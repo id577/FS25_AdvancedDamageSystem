@@ -105,6 +105,8 @@
         </TransformGroup>
         <Shape name="cartDrawerPaint" rotation="0 6.83019e-06 0" shapeId="4" nodeId="83" castsShadows="true" receiveShadows="true" materialIds="2" clipDistance="100" />
         <Shape name="cartDrawerVisual" rotation="0 6.83019e-06 0" shapeId="5" nodeId="84" castsShadows="true" receiveShadows="true" materialIds="9,10,8,11" clipDistance="100" />
+        <Shape name="beltDrawer" shapeId="38" collision="false" nodeId="158" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+        <Shape name="beltDrawerPull" shapeId="39" collision="false" nodeId="159" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
       </TransformGroup>
       <TransformGroup name="cartDrawerLocker" translation="0 0.802 0" rotation="-0 -90 0" nodeId="85" />
       <TransformGroup name="cartDrawerSlide" translation="0 0.834 0" rotation="-0 90 0" nodeId="86">
@@ -156,10 +158,12 @@
         <TransformGroup name="casterSteerLeft" translation="0.2075 0.04 -0.3365" nodeId="124">
           <Shape name="casterForkLeft" shapeId="28" nodeId="125" castsShadows="true" receiveShadows="true" materialIds="8,9" clipDistance="100" />
           <Shape name="casterWheelLeft" translation="0 0 0.019" shapeId="29" nodeId="126" castsShadows="true" receiveShadows="true" materialIds="8,10,9" clipDistance="100" />
+          <Shape name="beltCasterLeft" shapeId="41" collision="false" nodeId="161" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
         </TransformGroup>
         <TransformGroup name="casterSteerRight" translation="-0.2075 0.04 -0.3365" nodeId="127">
           <Shape name="casterForkRight" shapeId="30" nodeId="128" castsShadows="true" receiveShadows="true" materialIds="8,9" clipDistance="100" />
           <Shape name="casterWheelRight" translation="0 0 0.019" shapeId="31" nodeId="129" castsShadows="true" receiveShadows="true" materialIds="8,10,9" clipDistance="100" />
+          <Shape name="beltCasterRight" shapeId="43" collision="false" nodeId="163" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
         </TransformGroup>
         <Shape name="fixedForkLeft" shapeId="32" nodeId="130" castsShadows="true" receiveShadows="true" materialIds="8" clipDistance="100" />
         <Shape name="fixedForkRight" shapeId="33" nodeId="131" castsShadows="true" receiveShadows="true" materialIds="8" clipDistance="100" />
@@ -188,6 +192,21 @@
         <TransformGroup name="exitPoint" translation="0 0 -1.463" nodeId="152" />
         <Camera name="indoorCamera1" translation="0 1.65 -1.143" rotation="-18 -180 0" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1" nodeId="153" />
       </TransformGroup>
+      <Shape name="beltFrame" shapeId="34" collision="false" nodeId="154" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltHandle" shapeId="35" collision="false" nodeId="155" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltRack" shapeId="36" collision="false" nodeId="156" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltHook" shapeId="37" collision="false" nodeId="157" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltFixedLeft" shapeId="40" collision="false" nodeId="160" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltFixedRight" shapeId="42" collision="false" nodeId="162" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltBatteryL" shapeId="44" collision="false" nodeId="164" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltBatteryM" shapeId="45" collision="false" nodeId="165" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltBatteryS" shapeId="46" collision="false" nodeId="166" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltGreaseGun" shapeId="47" collision="false" nodeId="167" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltTop1" shapeId="48" collision="false" nodeId="168" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltTop2" shapeId="49" collision="false" nodeId="169" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltTop3" shapeId="50" collision="false" nodeId="170" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltTop4" shapeId="51" collision="false" nodeId="171" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
+      <Shape name="beltJumperCables" shapeId="52" collision="false" nodeId="172" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" />
     </Shape>
   </Scene>
 </i3D>

@@ -36,6 +36,24 @@ for mapping in cart.findall("i3dMappings/i3dMapping"):
     assert node.get("name") == mapping.get("id"), (mapping.get("id"), node.get("name"))
     mappings[mapping.get("id")] = node
 
+# Only permanent outlines are registered unconditionally. Stored items
+# are selected by ADS_FieldServiceSkid.getMeshNodes from the current slots.
+fixed = {"beltFrame", "beltRack", "beltHook", "beltHandle", "beltDrawer", "beltDrawerPull",
+         "beltFixedLeft", "beltFixedRight", "beltCasterLeft", "beltCasterRight"}
+cargo = {"beltBatteryS", "beltBatteryM", "beltBatteryL", "beltGreaseGun", "beltJumperCables",
+         "beltTop1", "beltTop2", "beltTop3", "beltTop4"}
+registered = [n.get("node") for n in cart.findall("tensionBeltObject/meshNodes/meshNode")]
+assert len(registered) == len(fixed) and set(registered) == fixed
+for name in fixed | cargo:
+    shape = mappings[name]
+    assert shape.tag == "Shape" and shape.get("nonRenderable") == "true", name
+    assert shape.get("collision") == "false" and shape.get("castsShadows") == "false", name
+    assert not any(key in shape.attrib for key in ("dynamic", "kinematic", "compoundChild")), name
+for name in ("beltDrawer", "beltDrawerPull"):
+    assert mappings[name] in list(mappings["cartDrawer"])
+for side in ("Left", "Right"):
+    assert mappings["beltCaster" + side] in list(mappings["casterSteer" + side])
+
 # Every node the XML or the scripts name is mapped.
 text = CART_XML.read_text(encoding="utf-8")
 used = set(re.findall(r'(?:node|repr|driveNode|node1|node2|playerNode|targetNode|rotateNode)="([A-Za-z]\w*)"', text))

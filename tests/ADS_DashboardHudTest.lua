@@ -755,6 +755,21 @@ manual = false; electric = true; draw()
 assert(#texts == 3 and texts[1].text == "40°C", "electric vehicle keeps hydraulic instruments without combustion readings")
 electric = false; spec.hydraulicReadings = nil; draw()
 assert(#texts == 4, "missing hydraulic sample leaves no invented or stale readings")
+for _, state in ipairs({1, 2, 3, 4}) do
+    motorState = state
+    for _, cutoff in ipairs({false, true}) do
+        spec.instrumentsOff = cutoff
+        draw()
+        assert(#dotDraws == 3 and #captions == 4, "missing hydraulics always leave three dots")
+        for _, gauge in pairs(hud.hydraulicIndicators) do
+            assert(not wasRendered(gauge.icon) and not wasRendered(gauge.ring), "no hydraulic artwork over dots")
+        end
+    end
+end
+-- Restore power with the key off so the reboot sweep cannot mask later warning tests.
+spec.instrumentsOff, motorState = false, 1
+draw()
+motorState = 4
 spec.hydraulicReadings = {}; draw()
 assert(#texts == 7 and pumpResolutions > resolutions, "a new hydraulic sample refreshes nominal scales")
 -- The profile's 2000 fallback is not a production year: no year threshold applies.
@@ -765,6 +780,52 @@ assert(#texts == 5, "a known early year still hides engine load and transmission
 spec.year = 1965; draw()
 assert(#texts == 6, "power shift transmission temperature is fitted from 1960")
 spec.year, spec.isYearKnown = 2020, nil
+-- Every empty slot must stay in the same position throughout a power cycle.
+do
+    local function checkSlots(expected)
+        local reference
+        for _, state in ipairs({4, 1, 2, 3, 4}) do
+            motorState = state
+            for _, cutoff in ipairs({false, true}) do
+                spec.instrumentsOff = cutoff
+                draw()
+                assert(#dotDraws == expected, "dot count changed at motor state " .. state .. ", cutoff " .. tostring(cutoff))
+                table.sort(dotDraws, function(a, b) return a.y > b.y end)
+                reference = reference or dotDraws
+                for i, dot in ipairs(dotDraws) do
+                    assert(dot.x == reference[i].x and dot.y == reference[i].y, "empty gauge changed position")
+                end
+            end
+        end
+    end
+    spec.year, spec.isYearKnown = 1955, true
+    checkSlots(2)
+    spec.year, spec.isYearKnown = 2020, nil
+    ADS_VehicleProfile.getHasElectronicEngineControl = function() return false end
+    checkSlots(1)
+    manual = true
+    checkSlots(2)
+    spec.hydraulicReadings = nil
+    checkSlots(5)
+    manual, spec.hydraulicReadings = false, {}
+    ADS_VehicleProfile.getHasElectronicEngineControl = nil
+    electric = true
+    draw()
+    checkSlots(#dotDraws)
+    electric = false
+    ADS_Config.HUD.HIDE_ENGINE_LOAD = true
+    checkSlots(0)
+    ADS_Config.HUD.HIDE_ENGINE_LOAD = false
+    sampleTemperature = nil
+    checkSlots(1)
+    sampleTemperature, sampleFlow = 40, nil
+    checkSlots(1)
+    sampleFlow, samplePressure = 60, nil
+    checkSlots(1)
+    samplePressure, spec.instrumentsOff, motorState = 140, false, 1
+    draw()
+    motorState = 4
+end
 local C = ADS_VehiclePerformance.COLORS
 for _, id in ipairs({"oil", "brakes", "warning"}) do
     spec.activeIndicators[id] = {color = C.WARNING, switchOn = function() return true end, switchOff = function() return false end}

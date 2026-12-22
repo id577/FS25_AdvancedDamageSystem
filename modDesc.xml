@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.3.0</version>
+    <version>0.13.3.1</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,11 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.13.3.1:
+- Empty gauge slots now show the same dots before and after engine start.
+- Optimized the service cart and improved its worktop, grips and drawer tools.
+- Tension belts now follow the service cart and the items on its worktop.
 
 Changelog 0.13.3.0:
 - The IVECO Daily and Field Service Station now store 30 L canisters and spare parts boxes of all sizes.
@@ -359,6 +364,11 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.3.1:
+- Unbelegte Anzeigefelder zeigen vor und nach dem Motorstart dieselben Punkte.
+- Servicewagen optimiert und Arbeitsfläche, Griffe und Werkzeuge in der Schublade überarbeitet.
+- Spanngurte folgen jetzt der Form des Servicewagens und der Gegenstände auf seiner Arbeitsfläche.
+
 Changelog 0.13.3.0:
 - Im IVECO Daily und in der mobilen Servicestation lassen sich jetzt 30-Liter-Kanister und Ersatzteilkartons aller Größen verstauen.
 - Elektriksimulation erweitert: Zündung und Fahrzeugausstattung verbrauchen Batteriestrom; Unterspannung beeinflusst Instrumente, Beleuchtung und Motorsteuerung.
@@ -698,6 +708,11 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.13.3.1:
+- Les emplacements des instruments absents affichent les mêmes points avant et après le démarrage.
+- Chariot de service optimisé avec un plateau, des poignées et des outils de tiroir retravaillés.
+- Les sangles épousent désormais la forme du chariot de service et des objets posés sur son plateau.
 
 Changelog 0.13.3.0:
 - L’IVECO Daily et la station de service mobile acceptent désormais les bidons de 30 L et les boîtes de pièces de toutes tailles.
