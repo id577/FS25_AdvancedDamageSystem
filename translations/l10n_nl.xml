@@ -2243,9 +2243,26 @@
         <text name="ads_daily_roof_lights_twin" text="Twin"/>
         <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_beacons" text="Zwaailichten op het dak"/>
+        <text name="ads_daily_beacons_classic" text="Classic"/>
+        <text name="ads_daily_beacons_standard" text="Standard"/>
+        <text name="ads_daily_beacons_professional" text="Professional"/>
         <text name="ads_daily_visor" text="Zonneklep"/>
         <text name="ads_daily_visor_none" text="Geen zonneklep"/>
         <text name="ads_daily_visor_smoked" text="Rookkleurig acryl"/>
+        <text name="ads_daily_spare" text="Reservewiel"/>
+        <text name="ads_daily_spare_none" text="Zonder reservewiel"/>
+        <text name="ads_daily_spare_underframe" text="Onder het chassis"/>
+        <text name="ads_daily_skid" text="Versterkte bodembescherming"/>
+        <text name="ads_daily_skid_none" text="Zonder bescherming"/>
+        <text name="ads_daily_skid_aluminium" text="Aluminium"/>
+        <text name="ads_daily_flaps" text="Spatlappen achter"/>
+        <text name="ads_daily_flaps_standard" text="Standaard"/>
+        <text name="ads_daily_livery" text="Bestickering"/>
+        <text name="ads_daily_livery_clean" text="Zonder stickers"/>
+        <text name="ads_daily_livery_original" text="ADS Original"/>
+        <text name="ads_daily_livery_technical" text="ADS Technical"/>
+        <text name="ads_daily_livery_safety" text="Veiligheidsmarkering"/>
         <text name="ads_daily_grille" text="Radiatorgrille"/>
         <text name="ads_daily_emblem" text="IVECO-embleem"/>
         <text name="ads_daily_finish_chrome" text="Chroom"/>
@@ -4278,6 +4295,7 @@
         <text name="ads_service_point_drain_gear_oil" text="Drain gear oil"/>
         <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the header's oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="The header has its own hydraulic oil reservoir. Check its level separately from the combine and refill it with the oil grade shown on this card."/>
+        <text name="ads_inspection_tip_headerUttoOil_info" text="De hydraulische aandrijving van het maaibord heeft een eigen tank. Controleer het peil apart van de maaidorser. Gebruik UTTO voor transmissie en hydrauliek. Tandwielolie en HVLP zijn ongeschikt voor deze tank."/>
         <text name="ads_ws_consumable_gear_oil" text="Gearbox oil"/>
         <text name="ads_hint_top_up_gear_oil" text="Top up gearbox oil in %s"/>
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>

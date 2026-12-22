@@ -1,4 +1,5 @@
--- The ADS instrument overlay follows ignition and the instrument supply.
+-- With power but no ignition, show dim temperatures, bus voltage and service
+-- hours. Only the digits dim. Labels and gauge artwork retain their normal contrast.
 -- Preheating retains its independent status lamp while the key is off.
 -- The engine cell pairs measured load with the driver's pedal setting.
 -- The separate adjustment bar remains available even without a load display.
@@ -67,6 +68,8 @@ ADS_Hud.SPEEDMETER_EXTENSION = {
 -- have rings with the same visible diameter as the other instrument icons.
 -- Dimensions are vanilla HUD pixels, independent of screen aspect and scale.
 ADS_Hud.DASHBOARD_ARC = {
+    previewAlpha = 0.70,
+    unavailableAlpha = 0.20,
     iconSize = 20,
     iconGlyphSize = 18,
     -- Visible alpha bounds inside each 72 px atlas slice, {x, y, w, h}.
@@ -2167,7 +2170,11 @@ local function formatServiceHours(hours)
     return string.format("%.1f", hours)
 end
 
-function ADS_Hud:drawServiceIntervalReadout(centerX, centerY, elapsedHours, intervalHours)
+local function readingColor(color, alpha)
+    return color[1], color[2], color[3], (color[4] or 1) * (alpha or 1)
+end
+
+function ADS_Hud:drawServiceIntervalReadout(centerX, centerY, elapsedHours, intervalHours, alpha)
     local layout = ADS_Hud.SERVICE_INTERVAL_READOUT
     local elapsedText = string.format("%.1f", elapsedHours)
     local intervalText = " / " .. formatServiceHours(intervalHours) .. " " .. g_i18n:getText("ads_ws_hours_unit")
@@ -2196,7 +2203,7 @@ function ADS_Hud:drawServiceIntervalReadout(centerX, centerY, elapsedHours, inte
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
     setTextBold(true)
-    setTextColor(unpack(elapsedColor))
+    setTextColor(readingColor(elapsedColor, alpha))
     renderText(textX, textY, elapsedSize * geometry.fit, elapsedText)
     setTextBold(false)
     setTextColor(unpack(layout.secondaryColor))
@@ -2311,7 +2318,7 @@ function ADS_Hud:drawDashboardDemand(indicator, posX, posY, reading, sweepProgre
     setTextBold(true)
     setTextAlignment(RenderText.ALIGN_CENTER)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
-    setTextColor(unpack(arc.demandTextColor))
+    setTextColor(readingColor(arc.demandTextColor, reading.alpha))
     renderText(posX + indicator.demandCenterX, posY + indicator.demandCenterY, geometry.fittedSize, text)
     setTextAlignment(RenderText.ALIGN_LEFT)
 end
@@ -2611,9 +2618,11 @@ function ADS_Hud:drawDashboard()
     local vehicle = self.vehicle
     local spec = vehicle.spec_AdvancedDamageSystem
     local colors = ADS_VehiclePerformance.COLORS
+    local lostPower = spec.instrumentsOff == true or spec.systemVoltageV == 0
     local motorState = vehicle:getMotorState()
-    local lostPower = spec.instrumentsOff == true
     local isMotorOff = lostPower or (motorState == 1 and not spec.isCranking)
+    local arc = ADS_Hud.DASHBOARD_ARC
+    local readingAlpha = lostPower and arc.unavailableAlpha or isMotorOff and arc.previewAlpha or 1
     local cranking = motorState == 3 or spec.isCranking == true
     -- A maintained key can stay at IGNITION indefinitely. Keep the completed
     -- check latched until shutdown, and reboot once if the supply returns.
@@ -2822,28 +2831,28 @@ function ADS_Hud:drawDashboard()
         self:drawDashboardStatus(g_currentMission.hud.speedMeter, sharedId, sharedColor)
     end
     if isMotorOff then
-        -- Keep the unlit instrument faces, without sensor queries or numbers.
+        -- The preview keeps the pump gauges and warning lamps unlit.
+        self.hydraulicSmoothing = nil
         for slot, id in ipairs(ADS_Hud.DASHBOARD_ARC.order) do
             if not accented[slot] then
                 self:drawDashboardCellAccent(id, nil, posX, posY, accented)
                 local gauge = self.hydraulicIndicators and self.hydraulicIndicators[id]
                 if gauge ~= nil and not ADS_Hud.DASHBOARD_ARC.withoutIcon[id] then
                     gauge.icon:setPosition(posX + gauge.offsetX, posY + gauge.offsetY)
-                    gauge.icon:setColor(unpack(ADS_Hud.DASHBOARD_ARC.inactiveColor))
+                    gauge.icon:setColor(unpack(arc.inactiveColor))
                     gauge.icon:render()
                 end
             end
         end
-        if ADS_Hud.getHasLightArc(vehicle) then self:drawLightArc(vehicle, posX, posY, true) end
-        return
     end
 
     if hasServiceInterval then
-        self:drawServiceIntervalReadout(posX, posY, ADS_Utils.getServiceIntervalDisplayHours(vehicle))
+        local elapsed, interval = ADS_Utils.getServiceIntervalDisplayHours(vehicle)
+        self:drawServiceIntervalReadout(posX, posY, lostPower and 0 or elapsed, interval, readingAlpha)
     end
 
     local engineTemp, transTemp, systemVoltageV = spec.engineTemperature, spec.transmissionTemperature, spec.systemVoltageV
-    local motorLoad = math.min(spec.dynamicMotorLoad or 0, 1)
+    local motorLoad = isMotorOff and 0 or math.min(spec.dynamicMotorLoad or 0, 1)
 
     local tempSign = "°C"
 
@@ -2876,7 +2885,25 @@ function ADS_Hud:drawDashboard()
         { indicator = self.indicators.battery, value = displaySystemVoltageV, decimals = 1, unit = "V", color = batteryVoltageTextColor }
     }
 
-    if ADS_Hydraulic ~= nil and self.hydraulicIndicators ~= nil then
+    if isMotorOff and ADS_Hydraulic ~= nil and self.hydraulicIndicators ~= nil then
+        local temperature = not lostPower and ADS_Hydraulic.getReadings(vehicle) or nil
+        if lostPower and spec.hydraulicReadings ~= nil then temperature = 0 end
+        if temperature ~= nil then
+            if tempSign == "°F" then temperature = temperature * 1.8 + 32 end
+            isReadingVisible.hydraulicTemperature = true
+            valueTexts[#valueTexts + 1] = {indicator = self.hydraulicIndicators.hydraulicTemperature,
+                value = temperature, decimals = 0, unit = tempSign, color = white}
+        end
+        -- Empty tracks and zero digits keep the instrument faces in place.
+        -- Never reuse the last pump pressure or demand after shutdown.
+        if spec.hydraulicReadings ~= nil then
+            isReadingVisible.hydraulicFlow, isReadingVisible.hydraulicPressure = true, true
+            valueTexts[#valueTexts + 1] = {indicator = self.hydraulicIndicators.hydraulicFlow,
+                name = "hydraulicFlow", value = 0, decimals = 1, unit = "", color = white, progress = 0, demand = 0}
+            valueTexts[#valueTexts + 1] = {indicator = self.hydraulicIndicators.hydraulicPressure,
+                value = 0, decimals = 0, unit = "", color = white, progress = 0}
+        end
+    elseif ADS_Hydraulic ~= nil and self.hydraulicIndicators ~= nil then
         local temperature, flow, pressure, _, highFlow, highPressure, temperatureState = ADS_Hydraulic.getReadings(vehicle)
         local demand = ADS_Hydraulic.getDemandReading(vehicle)
         flow, pressure, demand = self:smoothHydraulicReadings(vehicle, flow, pressure, demand)
@@ -2898,7 +2925,6 @@ function ADS_Hud:drawDashboard()
                 maxValue = pump ~= nil and pump.relief > 0 and pump.relief or nil,
                 progress = pump ~= nil and pump.relief > 0 and pressure ~= nil and pressure / pump.relief or nil}
         }
-        local arc = ADS_Hud.DASHBOARD_ARC
         local flowReading, pressureReading = hydraulicValues[2], hydraulicValues[3]
         -- Flow: green while covered, orange when the demand exceeds the
         -- delivered flow, red with the section when it exceeds the maximum.
@@ -2956,7 +2982,7 @@ function ADS_Hud:drawDashboard()
     end
 
     if ADS_Hud.getHasLightArc(vehicle) then
-        self:drawLightArc(vehicle, posX, posY)
+        self:drawLightArc(vehicle, posX, posY, isMotorOff)
     end
 
     setTextAlignment(RenderText.ALIGN_LEFT)
@@ -2964,6 +2990,10 @@ function ADS_Hud:drawDashboard()
     setTextBold(true)
     for _, reading in ipairs(valueTexts) do
         if isReadingVisible[reading.indicator.name] == true and reading.value ~= nil then
+            local id = reading.indicator.name
+            if lostPower or (isMotorOff and (id == "engine" or arc.withRing[id])) then
+                reading.value, reading.color, reading.alpha = 0, white, arc.unavailableAlpha
+            end
             local decimals = reading.decimals
             local width = reading.indicator.textWidth
             if reading.maxValue ~= nil then
@@ -2971,7 +3001,7 @@ function ADS_Hud:drawDashboard()
                 -- The narrow cell cannot hold a tenth beside the maximum;
                 -- keep it only for small flows, where it still matters.
                 if math.abs(reading.value) >= 10 then decimals = 0 end
-            elseif reading.indicator == self.indicators.engine then
+            elseif not isMotorOff and reading.indicator == self.indicators.engine then
                 preparePedalReading(self, spec, reading)
             end
             if reading.maxText ~= nil then
@@ -2982,6 +3012,12 @@ function ADS_Hud:drawDashboard()
             reading.text = text .. reading.unit
             reading.textSize = getDashboardTextSize(reading.indicator, reading.text,
                 self.indicatorValueTextSize, width, "textGeometry")
+            if isMotorOff and reading.unit ~= "" then
+                -- Fit the combined text as usual, then draw the unit at normal opacity.
+                local geometry = reading.indicator.textGeometry
+                geometry.unitOffset = geometry.unitOffset or getTextWidth(reading.textSize, text)
+                reading.digits, reading.unitOffset = text, geometry.unitOffset
+            end
         end
     end
     for _, valueText in ipairs(valueTexts) do
@@ -2994,9 +3030,13 @@ function ADS_Hud:drawDashboard()
             if valueText.maxText ~= nil then
                 self:drawDashboardFraction(indicator, posX, posY, valueText.textSize, valueText)
             else
-                setTextColor(unpack(valueText.color))
-                renderText(posX + indicator.textOffsetX, posY + indicator.textOffsetY,
-                    valueText.textSize, valueText.text)
+                setTextColor(readingColor(valueText.color, valueText.alpha or readingAlpha))
+                local x, y = posX + indicator.textOffsetX, posY + indicator.textOffsetY
+                renderText(x, y, valueText.textSize, valueText.digits or valueText.text)
+                if valueText.digits ~= nil then
+                    setTextColor(1, 1, 1, 1)
+                    renderText(x + valueText.unitOffset, y, valueText.textSize, valueText.unit)
+                end
             end
         end
     end

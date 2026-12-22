@@ -743,17 +743,40 @@ function M.updateShopPartsButton(screen)
     end
 end
 
--- The native shop centres X/Z via base.size offsets. Once it has sized the
--- preview, aim halfway up the Daily including its crane. Leave user pan alone.
+local function getDailyPreview(screen)
+    local previews = screen.previewVehicles
+    if type(previews) ~= "table" or #previews ~= 1 then return end
+    local vehicle = previews[1]
+    if vehicle.i3dMappings and vehicle.i3dMappings.dailyServiceStation ~= nil and vehicle.size then
+        return vehicle
+    end
+end
+
 function M.onShopPreviewLoaded(screen)
     if ADS_DailyShutters ~= nil then ADS_DailyShutters.orderGuardPaint(screen) end
-    local previews = screen.previewVehicles
-    if type(previews) ~= "table" or #previews ~= 1 or type(screen.focusY) ~= "number" then return end
-    local vehicle = previews[1]
-    if vehicle and vehicle.i3dMappings and vehicle.i3dMappings.dailyServiceStation ~= nil
-        and vehicle.size and (vehicle.size.height or 0) > 0 then
+    local vehicle = getDailyPreview(screen)
+    if vehicle and type(screen.focusY) == "number" and (vehicle.size.height or 0) > 0 then
         screen.focusY = vehicle.size.height * 0.5
     end
+end
+
+-- The shop rebuilds its orbit every frame. Keep the native framing offset
+-- in camera space, but orbit the box centre instead of moving the front axle
+-- after each reload (which produces a one-frame motion trail).
+local function centerDailyShopCamera(screen)
+    local vehicle = getDailyPreview(screen)
+    local orbit = screen.rotateNode
+    if not vehicle or not orbit or orbit == 0 or not vehicle.rootNode then return end
+    local size = vehicle.size
+    local x, _, z = localToWorld(vehicle.rootNode, size.widthOffset or 0, 0, size.lengthOffset or 0)
+    local _, y = getWorldTranslation(orbit)
+    local factor = ShopConfigScreen.CAMERA_MIN_DISTANCE_TO_X_OFFSET_FACTOR
+    if factor and screen.previewVehicleSize and screen.cameraDistance and (screen.cameraMinDistance or 0) > 0 then
+        local shift = screen.previewVehicleSize * factor * g_screenAspectRatio * screen.cameraDistance / screen.cameraMinDistance
+        local dx, _, dz = localDirectionToWorld(orbit, shift, 0, 0)
+        x, z = x + dx, z + dz
+    end
+    setWorldTranslation(orbit, x, y, z)
 end
 
 function M.processAttributeData(self, storeItem, vehicle, saleItem)
@@ -1552,6 +1575,11 @@ local function installHooks()
         ShopConfigScreen.onFinishedLoading = Utils.appendedFunction(
             ShopConfigScreen.onFinishedLoading, M.onShopPreviewLoaded
         )
+    end
+    if type(ShopConfigScreen.updateCamera) == "function" then
+        ShopConfigScreen.updateCamera = Utils.appendedFunction(ShopConfigScreen.updateCamera, centerDailyShopCamera)
+    elseif type(ShopConfigScreen.update) == "function" then
+        ShopConfigScreen.update = Utils.appendedFunction(ShopConfigScreen.update, centerDailyShopCamera)
     end
     if ShopConfigScreen.updateButtons ~= nil then
         ShopConfigScreen.updateButtons = Utils.appendedFunction(

@@ -345,6 +345,22 @@ do
             local forage = profile.kind == "rotary" or profile.kind == "pickup"
                 or profile.kind == "disc" or profile.kind == "poplar"
             local machine, state = newHeader(path, forage, {rootNode = 1, i3dMappings = mappings})
+            -- Verify that each fitted service has both a visible point and an
+            -- interaction position, including variants without their own tank.
+            for _, id in ipairs({"implementJointLubrication", "implementChainLubrication", "gearOil",
+                "hydraulicOil", "hydraulicOilFilter"}) do
+                local point, approach
+                if id == "hydraulicOilFilter" then
+                    point, approach = points.getFilterInteractionOffset(machine, id)
+                elseif id == "gearOil" or id == "hydraulicOil" then
+                    point, approach = points.getDrainInteractionOffset(machine, id)
+                else
+                    point, approach = points.getLubricationPointOffset(machine, id)
+                end
+                local applicable = ADS_Consumables.isConsumableApplicable(machine, id)
+                equal(point ~= nil, applicable, path .. " marker " .. id)
+                equal(approach ~= nil, applicable, path .. " reach " .. id)
+            end
             local marker, reach = points.getLubricationPointOffset(machine, key)
             equal(state.implementCapabilities.hasRotatingSoilBearings, false, path .. " no tillage bearings")
             equal(marker ~= nil, true, path .. " working parts can be greased")

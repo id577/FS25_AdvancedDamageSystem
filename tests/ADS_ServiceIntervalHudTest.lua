@@ -140,7 +140,15 @@ near(bars[2].width / bars[1].width, 1)
 sameColor(texts[1].color, ADS_VehiclePerformance.COLORS.CRITICAL)
 motorState, elapsed = 1, 5.1
 draw()
-assert(#texts == 0 and #bars == 0, "key off blanks even an overdue service readout")
+checkLarge()
+near(texts[1].color[4], 0.70)
+sameColor(bars[2].color, ADS_VehiclePerformance.COLORS.CRITICAL)
+sameColor(texts[2].color, ADS_Hud.SERVICE_INTERVAL_READOUT.secondaryColor)
+vehicle.spec_AdvancedDamageSystem.instrumentsOff = true
+draw()
+assert(texts[1].text == "0.0" and #bars == 1, "unpowered service display has no live hours or progress")
+near(texts[1].color[4], 0.20)
+vehicle.spec_AdvancedDamageSystem.instrumentsOff = false
 
 motorState, elapsed = 4, 0
 draw()

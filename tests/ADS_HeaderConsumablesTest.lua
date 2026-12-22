@@ -22,10 +22,11 @@ local function near(actual, expected)
     assert(math.abs(actual - expected) < 1e-8, tostring(actual) .. " ~= " .. tostring(expected))
 end
 local function header(profile)
-    local vehicle = {isServer = true, effects = {}, dirty = 0, spec_AdvancedDamageSystemImplement = {
-        implementCapabilities = {header = profile}, adsDirtyFlag_consumables = 1, realOperatingTime = 7200000,
+    local vehicle = {isServer = true, effects = {}, dirty = 0, operatingTime = 0, spec_AdvancedDamageSystemImplement = {
+        implementCapabilities = {header = profile}, adsDirtyFlag_consumables = 1,
         operatingState = {headerDriveActive = false, headerHarvestLoad = 0, headerHydraulicMotion = 0}
     }}
+    function vehicle:getOperatingTime() return self.operatingTime end
     function vehicle:raiseDirtyFlags() self.dirty = self.dirty + 1 end
     M.initializeImplementState(vehicle)
     M.initializeImplementSyncState(vehicle)
@@ -36,6 +37,10 @@ local equipped = {gearOilLiters = 8, hydraulicOilLiters = 100, hasHydraulicFilte
     hasChains = true, hasJoints = true}
 local vehicle, spec = header(equipped)
 local gear, hydraulic, filter = spec.consumables.gearOil, spec.consumables.hydraulicOil, spec.consumables.hydraulicOilFilter
+local headerKeys = {"gearOil", "hydraulicOil", "hydraulicOilFilter"}
+for _, key in ipairs(headerKeys) do
+    assert(spec.consumables[key].lastReplacementOperatingHours == 0, key .. " starts at factory zero")
+end
 local plain = header({})
 assert(M.isConsumableApplicable(plain, "implementBearingLubrication"))
 assert(M.isConsumableApplicable(plain, "implementFasteners"))
@@ -121,8 +126,15 @@ local values = {}
 local xml = {setValue = function(_, k, v) values[k] = v end,
     getValue = function(_, k, default) if values[k] ~= nil then return values[k] end return default end}
 M.saveImplementState(vehicle, xml, "test")
+for _, key in ipairs(headerKeys) do
+    assert(values["test.consumables." .. key .. "#replacementHours"] == 0)
+    values["test.consumables." .. key .. "#replacementHours"] = nil
+end
 local restored, restoredSpec = header(equipped)
 M.loadImplementState(restored, xml, "test")
+for _, key in ipairs(headerKeys) do
+    assert(restoredSpec.consumables[key].lastReplacementOperatingHours == 0, key .. " legacy factory zero")
+end
 near(restoredSpec.consumables.gearOil.level, 0.5)
 assert(restoredSpec.consumables.gearOil.manualReplacementPending)
 assert(not restoredSpec.consumables.hydraulicOilFilter.installed)
@@ -148,6 +160,9 @@ assert(pos == #entries)
 assert(clientSpec.consumables.gearOil.tier == "PREMIUM")
 assert(clientSpec.consumables.gearOil.manualReplacementPending)
 assert(clientSpec.consumables.hydraulicOilFilter.installed == false)
+for _, key in ipairs(headerKeys) do
+    assert(clientSpec.consumables[key].lastReplacementOperatingHours == 0, key .. " join factory zero")
+end
 
 -- A small level change alone must reach the client when it changes gameplay.
 do
@@ -244,10 +259,24 @@ do
     assert(not M.markImplementDirty(client) and client.dirty == 0)
 end
 
+restored.operatingTime = 7200000
 assert(M.addFluidVolume(restored, "gearOil", 3, "LIZARD") == 3)
 local replaced = restoredSpec.consumables.gearOil
 assert(not replaced.manualReplacementPending and replaced.tier == "LIZARD")
 near(replaced.lastReplacementOperatingHours, 2)
+for _, key in ipairs({"hydraulicOil", "hydraulicOilFilter"}) do
+    assert(M.replaceConsumable(restored, key, "ORIGINAL"))
+    near(restoredSpec.consumables[key].lastReplacementOperatingHours, 2)
+end
+M.writeImplementUpdateStream(restored, 1, 1)
+M.readImplementUpdateStream(client, 1)
+assert(pos == #entries)
+M.saveImplementState(restored, xml, "test")
+M.loadImplementState(vehicle, xml, "test")
+for _, key in ipairs(headerKeys) do
+    near(clientSpec.consumables[key].lastReplacementOperatingHours, 2)
+    near(spec.consumables[key].lastReplacementOperatingHours, 2)
+end
 
 -- The first point reaching the service band determines the interruption.
 local function minutesUntilService(load)

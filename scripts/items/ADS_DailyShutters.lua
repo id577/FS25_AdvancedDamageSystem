@@ -5,7 +5,7 @@
 -- glass in travel order without changing replicated Washable state.
 -- The electrical bay carries the ADS heater outlet and its replicated lead.
 -- The shop and Vehicle Years share the Daily's ADS catalog year. The shop
--- keeps the optional guard's paint selector beside its configuration set.
+-- groups paint selectors with the front guard and livery they customize.
 ADS_DailyShutters = ADS_DailyShutters or {}
 local M = ADS_DailyShutters
 local MOD, DIR = g_currentModName, g_currentModDirectory
@@ -169,46 +169,57 @@ local DAILY_PATH = string.lower(DIR .. DAILY_XML)
 
 -- A shop skin can wrap the title or rename the layout. Only move siblings in
 -- the same layout, never detach a color button from its own row.
-local function findGuardRows(element, guard, paint)
+local function findPaintRows(element, option, paint)
     if type(element.sourceText) == "string" then
         local title = utf8ToUpper(element.sourceText)
-        if title == guard or title == paint then return title end
+        if title == option or title == paint then return title end
     end
     if not element.elements then return end
-    local guardIndex, paintIndex
+    local optionIndex, paintIndex
     for i, child in ipairs(element.elements) do
-        local match, first, second = findGuardRows(child, guard, paint)
+        local match, first, second = findPaintRows(child, option, paint)
         if first then return match, first, second end
-        if match == guard then guardIndex = i end
+        if match == option then optionIndex = i end
         if match == paint then paintIndex = i end
     end
-    if guardIndex and paintIndex then
-        if element.invalidateLayout then return element, guardIndex, paintIndex end
-    elseif guardIndex then
-        return guard
+    if optionIndex and paintIndex then
+        if element.invalidateLayout then return element, optionIndex, paintIndex end
+    elseif optionIndex then
+        return option
     elseif paintIndex then
         return paint
     end
 end
 
--- The shop creates the set selector and color rows separately. Move only
--- the finished row so native picker indices, callbacks and prices stay intact.
+-- Keep native configuration indices and callbacks intact. Hidden rows retain
+-- their paint selection when switching back from the unmarked body.
+local function groupPaint(root, optionKey, paintKey, visible)
+    local option, paint = g_i18n:getText(optionKey), g_i18n:getText(paintKey)
+    if not option or not paint then return end
+    local layout, index, paintIndex = findPaintRows(root, utf8ToUpper(option), utf8ToUpper(paint))
+    if not index or not paintIndex then return end
+    local row = layout.elements[paintIndex]
+    local moved = paintIndex ~= index + 1
+    if moved then
+        table.remove(layout.elements, paintIndex)
+        if paintIndex < index then index = index - 1 end
+        table.insert(layout.elements, index + 1, row)
+    end
+    local changed = visible ~= nil and row.visible ~= visible
+    if changed then row:setVisible(visible) end
+    if moved or changed then layout:invalidateLayout() end
+end
+
 function M.orderGuardPaint(screen, storeItem)
     if ADS_Utils.isHeadlessServer() then return end
     if type(storeItem) ~= "table" or not storeItem.xmlFilename then storeItem = screen.storeItem end
     if not storeItem or string.lower(storeItem.xmlFilename or "") ~= DAILY_PATH then return end
-    local layout = screen.configurationLayout or screen.configurationsLayout
-    -- The shop's text profile uppercases its source text in TextElement:setText.
-    local guard = utf8ToUpper(g_i18n:getText("ads_daily_guard"))
-    local paint = utf8ToUpper(g_i18n:getText("ads_daily_guard_paint"))
-    local guardIndex, paintIndex
-    layout, guardIndex, paintIndex = findGuardRows(layout or screen, guard, paint)
-    -- Stock has no paint row. A preview reload can also revisit a sorted list.
-    if not guardIndex or not paintIndex or paintIndex == guardIndex + 1 then return end
-    local row = table.remove(layout.elements, paintIndex)
-    if paintIndex < guardIndex then guardIndex = guardIndex - 1 end
-    table.insert(layout.elements, guardIndex + 1, row)
-    layout:invalidateLayout()
+    local layout = screen.configurationLayout or screen.configurationsLayout or screen
+    groupPaint(layout, "ads_daily_guard", "ads_daily_guard_paint")
+    local preview = screen.previewVehicles and screen.previewVehicles[1]
+    local livery = (screen.configurations and screen.configurations.design8)
+        or (preview and preview.configurations and preview.configurations.design8)
+    groupPaint(layout, "ads_daily_livery", "ads_daily_stripe_paint", livery ~= 2)
 end
 
 -- Vehicle Years skips both lookup and decade registration for an already

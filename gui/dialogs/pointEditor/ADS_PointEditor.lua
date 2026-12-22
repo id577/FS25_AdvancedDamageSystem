@@ -6,6 +6,7 @@
 -- roles. A draft is submitted as a whole. Exports confirmed positions.
 -- The electrical filter exposes the cable socket on vehicles with a block heater.
 -- Header grease points use the same mechanism names as the inspection report.
+-- Harvester grease icons follow the selected vehicle's processing and unloading equipment.
 ADS_PointEditor = ADS_PointEditor or {}
 local M = ADS_PointEditor
 local screenMt = Class(M, ScreenElement)
@@ -154,7 +155,7 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
         local group = service.isLubricationPointKey(key) and "grease"
             or (key == "airFilter" and "filters" or "inspection")
         local check = service.getInspectionPointOffset(vehicle, key, true, defaultsOnly)
-        local icon = hud.getPointIconPath(key)
+        local icon = hud.getPointIconPath(key, vehicle)
         if group == "grease" then
             if service.isHarvestLubricationPointKey ~= nil and service.isHarvestLubricationPointKey(key) then
                 -- A model without a confirmed panel can still be authored in the
@@ -180,7 +181,7 @@ local function collectPoints(vehicle, defaultsOnly, defaults)
             if grease ~= nil and ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
                 label = ADS_Consumables.getConsumableNameKey(vehicle, key, label)
             end
-            local icon = loader and "images/icons/service/consumables/loaderLubrication.dds" or hud.getPointIconPath(key)
+            local icon = loader and "images/icons/service/consumables/loaderLubrication.dds" or hud.getPointIconPath(key, vehicle)
             addRoles("grease", text(label), icon, "grease", key, {{"marker", grease}})
         end
     end

@@ -17,7 +17,6 @@
         <lifetime>600</lifetime>
         <rotation>0</rotation>
         <shopHeight>3.2</shopHeight>
-        <shopIgnoreLastComponentPositions>true</shopIgnoreLastComponentPositions>
         <brand>ADS_IVECO_DAILY</brand>
         <category>cars</category>
     </storeData>
@@ -60,6 +59,9 @@
                 <objectChange node="treadATRR" visibilityActive="true"/>
                 <objectChange node="treadHTRR" visibilityActive="false"/>
                 <objectChange node="treadMTRR" visibilityActive="false"/>
+                <objectChange node="spareTreadAT" visibilityActive="true"/>
+                <objectChange node="spareTreadHT" visibilityActive="false"/>
+                <objectChange node="spareTreadMT" visibilityActive="false"/>
             </wheelConfiguration>
 
             <wheelConfiguration name="$l10n_ads_daily_tire_road" price="0" saveId="DAILY_ROAD">
@@ -89,6 +91,9 @@
                 <objectChange node="treadATRR" visibilityActive="false"/>
                 <objectChange node="treadHTRR" visibilityActive="true"/>
                 <objectChange node="treadMTRR" visibilityActive="false"/>
+                <objectChange node="spareTreadAT" visibilityActive="false"/>
+                <objectChange node="spareTreadHT" visibilityActive="true"/>
+                <objectChange node="spareTreadMT" visibilityActive="false"/>
             </wheelConfiguration>
 
             <wheelConfiguration name="$l10n_ads_daily_tire_mud_terrain" price="2800" saveId="DAILY_MUD">
@@ -118,6 +123,9 @@
                 <objectChange node="treadATRR" visibilityActive="false"/>
                 <objectChange node="treadHTRR" visibilityActive="false"/>
                 <objectChange node="treadMTRR" visibilityActive="true"/>
+                <objectChange node="spareTreadAT" visibilityActive="false"/>
+                <objectChange node="spareTreadHT" visibilityActive="false"/>
+                <objectChange node="spareTreadMT" visibilityActive="true"/>
             </wheelConfiguration>
         </wheelConfigurations>
         <ackermannSteeringConfigurations>
@@ -212,21 +220,81 @@
             <turnLightRight node="ic25Right" intensity="1.4" uvSlotIndex="2"/>
         </turnLights>
         <beaconLights>
-            <beaconLight realLight="dailyFlashBarLeft">
-                <staticLight node="roofBeaconBarLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
-                <staticLight node="guardFlashLensLeft" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
-            </beaconLight>
             <beaconLight realLight="dailyFlashRearLeft">
                 <staticLight node="roofBeaconRearLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
-            </beaconLight>
-            <beaconLight realLight="dailyFlashBarRight">
-                <staticLight node="roofBeaconBarRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
-                <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
             </beaconLight>
             <beaconLight realLight="dailyFlashRearRight">
                 <staticLight node="roofBeaconRearRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
             </beaconLight>
         </beaconLights>
+        <beaconLightConfigurations title="$l10n_ads_daily_beacons">
+            <beaconLightConfiguration name="$l10n_ads_daily_beacons_classic" saveId="classic" price="0">
+                <objectChange node="beaconStandardCase" visibilityActive="false"/>
+                <objectChange node="beaconStandardLens" visibilityActive="false"/>
+                <objectChange node="beaconClassicCase" visibilityActive="true"/>
+                <objectChange node="beaconClassicLens" visibilityActive="true"/>
+                <objectChange node="beaconClassicLeft" visibilityActive="true"/>
+                <objectChange node="beaconClassicRight" visibilityActive="true"/>
+                <objectChange node="beaconProfessionalCase" visibilityActive="false"/>
+                <objectChange node="beaconProfessionalLens" visibilityActive="false"/>
+                <objectChange node="beaconProfessionalLeft" visibilityActive="false"/>
+                <objectChange node="beaconProfessionalRight" visibilityActive="false"/>
+                <objectChange node="roofBeaconBarLeft" visibilityActive="false"/>
+                <objectChange node="roofBeaconBarRight" visibilityActive="false"/>
+                <beaconLight realLight="dailyFlashBarLeft">
+                    <staticLight node="beaconClassicLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                    <staticLight node="guardFlashLensLeft" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                </beaconLight>
+                <beaconLight realLight="dailyFlashBarRight">
+                    <staticLight node="beaconClassicRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                    <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                </beaconLight>
+            </beaconLightConfiguration>
+            <beaconLightConfiguration name="$l10n_ads_daily_beacons_standard" saveId="standard" price="350" isDefault="true">
+                <objectChange node="beaconStandardCase" visibilityActive="true"/>
+                <objectChange node="beaconStandardLens" visibilityActive="true"/>
+                <objectChange node="beaconClassicCase" visibilityActive="false"/>
+                <objectChange node="beaconClassicLens" visibilityActive="false"/>
+                <objectChange node="beaconClassicLeft" visibilityActive="false"/>
+                <objectChange node="beaconClassicRight" visibilityActive="false"/>
+                <objectChange node="beaconProfessionalCase" visibilityActive="false"/>
+                <objectChange node="beaconProfessionalLens" visibilityActive="false"/>
+                <objectChange node="beaconProfessionalLeft" visibilityActive="false"/>
+                <objectChange node="beaconProfessionalRight" visibilityActive="false"/>
+                <objectChange node="roofBeaconBarLeft" visibilityActive="true"/>
+                <objectChange node="roofBeaconBarRight" visibilityActive="true"/>
+                <beaconLight realLight="dailyFlashBarLeft">
+                    <staticLight node="roofBeaconBarLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                    <staticLight node="guardFlashLensLeft" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                </beaconLight>
+                <beaconLight realLight="dailyFlashBarRight">
+                    <staticLight node="roofBeaconBarRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                    <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                </beaconLight>
+            </beaconLightConfiguration>
+            <beaconLightConfiguration name="$l10n_ads_daily_beacons_professional" saveId="professional" price="750">
+                <objectChange node="beaconStandardCase" visibilityActive="false"/>
+                <objectChange node="beaconStandardLens" visibilityActive="false"/>
+                <objectChange node="beaconClassicCase" visibilityActive="false"/>
+                <objectChange node="beaconClassicLens" visibilityActive="false"/>
+                <objectChange node="beaconClassicLeft" visibilityActive="false"/>
+                <objectChange node="beaconClassicRight" visibilityActive="false"/>
+                <objectChange node="beaconProfessionalCase" visibilityActive="true"/>
+                <objectChange node="beaconProfessionalLens" visibilityActive="true"/>
+                <objectChange node="beaconProfessionalLeft" visibilityActive="true"/>
+                <objectChange node="beaconProfessionalRight" visibilityActive="true"/>
+                <objectChange node="roofBeaconBarLeft" visibilityActive="false"/>
+                <objectChange node="roofBeaconBarRight" visibilityActive="false"/>
+                <beaconLight realLight="dailyFlashBarLeft">
+                    <staticLight node="beaconProfessionalLeft" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                    <staticLight node="guardFlashLensLeft" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 0"/>
+                </beaconLight>
+                <beaconLight realLight="dailyFlashBarRight">
+                    <staticLight node="beaconProfessionalRight" intensity="125" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                    <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
+                </beaconLight>
+            </beaconLightConfiguration>
+        </beaconLightConfigurations>
         <dashboards>
             <dashboard displayType="ROT" valueType="turnLight" node="indicatorLever" minRot="0 4 -7" maxRot="0 -4 7" doInterpolation="true"/>
             <dashboard displayType="EMITTER" valueType="lightState" node="ic25Low" groups="DAILY_IGNITION" lightTypes="0" intensity="1.3" disabledIntensity="0" excludedLightTypes="3"/>
@@ -548,6 +616,9 @@
         <designColorConfiguration name="$l10n_ads_daily_paint_ocean_blue" saveId="oceanBlue" color="0.006512 0.212231 0.584078"/>
         <designColorConfiguration name="$l10n_ads_daily_paint_turquoise" saveId="turquoise" color="0.008023 0.417885 0.371238"/>
         <material materialSlotName="daily17_boxPaint" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="daily17_shutters" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="daily17_horizon" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="dailyLiveryPanel" materialTemplateUseColorOnly="true"/>
     </designColorConfigurations>
     <designColor2Configurations title="$l10n_ads_daily_stripe_paint">
         <designColor2Configuration name="$l10n_ads_daily_paint_signal_red" saveId="signalRed" color="0.5457 0.0382 0.0395" isDefault="true"/>
@@ -568,6 +639,8 @@
         <designColor2Configuration name="$l10n_ads_daily_paint_vivid_violet" saveId="vividViolet" color="0.417885 0.116971 0.693872"/>
         <material materialSlotName="daily17_stripePaint" materialTemplateUseColorOnly="true"/>
         <material materialSlotName="daily17_horizonFade" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="dailyLiveryAccent" materialTemplateUseColorOnly="true"/>
+        <material materialSlotName="dailySafetyTrim" materialTemplateUseColorOnly="true"/>
     </designColor2Configurations>
     <designColor3Configurations title="$l10n_ads_daily_crane_paint">
         <designColor3Configuration name="$l10n_ads_tool_color_graphite" saveId="graphite" color="0.022174 0.033105 0.046665" isDefault="true"/>
@@ -696,6 +769,175 @@
             <objectChange node="dailySunVisor" visibilityActive="true"/>
         </design4Configuration>
     </design4Configurations>
+    <design5Configurations title="$l10n_ads_daily_spare">
+        <design5Configuration name="$l10n_ads_daily_spare_none" saveId="none" price="0" isDefault="true">
+            <objectChange node="spareWheel" visibilityActive="false"/>
+        </design5Configuration>
+        <design5Configuration name="$l10n_ads_daily_spare_underframe" saveId="underframe" price="750">
+            <objectChange node="spareWheel" visibilityActive="true"/>
+        </design5Configuration>
+    </design5Configurations>
+    <design6Configurations title="$l10n_ads_daily_skid">
+        <design6Configuration name="$l10n_ads_daily_skid_none" saveId="none" price="0" isDefault="true">
+            <objectChange node="skidAluminium" visibilityActive="false"/>
+            <objectChange node="skidAnthracite" visibilityActive="false"/>
+            <objectChange node="skidBlack" visibilityActive="false"/>
+        </design6Configuration>
+        <design6Configuration name="$l10n_ads_daily_skid_aluminium" saveId="aluminium" price="1800">
+            <objectChange node="skidAluminium" visibilityActive="true"/>
+            <objectChange node="skidAnthracite" visibilityActive="false"/>
+            <objectChange node="skidBlack" visibilityActive="false"/>
+        </design6Configuration>
+        <design6Configuration name="$l10n_ads_daily_paint_anthracite" saveId="anthracite" price="1800">
+            <objectChange node="skidAluminium" visibilityActive="false"/>
+            <objectChange node="skidAnthracite" visibilityActive="true"/>
+            <objectChange node="skidBlack" visibilityActive="false"/>
+        </design6Configuration>
+        <design6Configuration name="$l10n_ads_daily_finish_black" saveId="black" price="1800">
+            <objectChange node="skidAluminium" visibilityActive="false"/>
+            <objectChange node="skidAnthracite" visibilityActive="false"/>
+            <objectChange node="skidBlack" visibilityActive="true"/>
+        </design6Configuration>
+    </design6Configurations>
+    <design7Configurations title="$l10n_ads_daily_flaps">
+        <design7Configuration name="$l10n_ads_daily_flaps_standard" saveId="standard" price="0" isDefault="true">
+            <objectChange node="flapExtensions" visibilityActive="false"/>
+            <objectChange node="flapADS" visibilityActive="false"/>
+            <objectChange node="flapExpedition" visibilityActive="false"/>
+        </design7Configuration>
+        <design7Configuration name="$l10n_ads_daily_guard_heavyDuty" saveId="heavyDuty" price="250">
+            <objectChange node="flapExtensions" visibilityActive="true"/>
+            <objectChange node="flapADS" visibilityActive="true"/>
+            <objectChange node="flapExpedition" visibilityActive="false"/>
+        </design7Configuration>
+        <design7Configuration name="$l10n_ads_daily_guard_expedition" saveId="expedition" price="450">
+            <objectChange node="flapExtensions" visibilityActive="true"/>
+            <objectChange node="flapADS" visibilityActive="false"/>
+            <objectChange node="flapExpedition" visibilityActive="true"/>
+        </design7Configuration>
+    </design7Configurations>
+    <design8Configurations title="$l10n_ads_daily_livery">
+        <design8Configuration name="$l10n_ads_daily_livery_original" saveId="original" price="0" isDefault="true">
+            <objectChange node="CabHorizon" visibilityActive="true"/>
+            <objectChange node="ShutterAirSlatsMesh" visibilityActive="true"/>
+            <objectChange node="ShutterAirSlatsHorizon_glass" visibilityActive="true"/>
+            <objectChange node="plainAir" visibilityActive="false"/>
+            <objectChange node="liveryAir3" visibilityActive="false"/>
+            <objectChange node="liveryAir4" visibilityActive="false"/>
+            <objectChange node="ShutterChargeSlatsMesh" visibilityActive="true"/>
+            <objectChange node="ShutterChargeSlatsHorizon_glass" visibilityActive="true"/>
+            <objectChange node="plainCharge" visibilityActive="false"/>
+            <objectChange node="liveryCharge3" visibilityActive="false"/>
+            <objectChange node="liveryCharge4" visibilityActive="false"/>
+            <objectChange node="ShutterToolsSlatsMesh" visibilityActive="true"/>
+            <objectChange node="ShutterToolsSlatsHorizon_glass" visibilityActive="true"/>
+            <objectChange node="plainTools" visibilityActive="false"/>
+            <objectChange node="liveryTools3" visibilityActive="false"/>
+            <objectChange node="liveryTools4" visibilityActive="false"/>
+            <objectChange node="ShutterWeldSlatsMesh" visibilityActive="true"/>
+            <objectChange node="ShutterWeldSlatsHorizon_glass" visibilityActive="true"/>
+            <objectChange node="plainWeld" visibilityActive="false"/>
+            <objectChange node="liveryWeld3" visibilityActive="false"/>
+            <objectChange node="liveryWeld4" visibilityActive="false"/>
+            <objectChange node="liveryFluids3" visibilityActive="false"/>
+            <objectChange node="liveryFluids4" visibilityActive="false"/>
+            <objectChange node="liveryTrimAccent" visibilityActive="true"/>
+            <objectChange node="liveryTrimClean" visibilityActive="false"/>
+            <objectChange node="liveryTrimSafety" visibilityActive="false"/>
+            <objectChange node="liveryCab3" visibilityActive="false"/>
+            <objectChange node="liveryCab4" visibilityActive="false"/>
+        </design8Configuration>
+        <design8Configuration name="$l10n_ads_daily_livery_clean" saveId="clean" price="0">
+            <objectChange node="CabHorizon" visibilityActive="false"/>
+            <objectChange node="ShutterAirSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterAirSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainAir" visibilityActive="true"/>
+            <objectChange node="liveryAir3" visibilityActive="false"/>
+            <objectChange node="liveryAir4" visibilityActive="false"/>
+            <objectChange node="ShutterChargeSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterChargeSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainCharge" visibilityActive="true"/>
+            <objectChange node="liveryCharge3" visibilityActive="false"/>
+            <objectChange node="liveryCharge4" visibilityActive="false"/>
+            <objectChange node="ShutterToolsSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterToolsSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainTools" visibilityActive="true"/>
+            <objectChange node="liveryTools3" visibilityActive="false"/>
+            <objectChange node="liveryTools4" visibilityActive="false"/>
+            <objectChange node="ShutterWeldSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterWeldSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainWeld" visibilityActive="true"/>
+            <objectChange node="liveryWeld3" visibilityActive="false"/>
+            <objectChange node="liveryWeld4" visibilityActive="false"/>
+            <objectChange node="liveryFluids3" visibilityActive="false"/>
+            <objectChange node="liveryFluids4" visibilityActive="false"/>
+            <objectChange node="liveryTrimAccent" visibilityActive="false"/>
+            <objectChange node="liveryTrimClean" visibilityActive="true"/>
+            <objectChange node="liveryTrimSafety" visibilityActive="false"/>
+            <objectChange node="liveryCab3" visibilityActive="false"/>
+            <objectChange node="liveryCab4" visibilityActive="false"/>
+        </design8Configuration>
+        <design8Configuration name="$l10n_ads_daily_livery_technical" saveId="technical" price="0">
+            <objectChange node="CabHorizon" visibilityActive="false"/>
+            <objectChange node="ShutterAirSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterAirSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainAir" visibilityActive="true"/>
+            <objectChange node="liveryAir3" visibilityActive="true"/>
+            <objectChange node="liveryAir4" visibilityActive="false"/>
+            <objectChange node="ShutterChargeSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterChargeSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainCharge" visibilityActive="true"/>
+            <objectChange node="liveryCharge3" visibilityActive="true"/>
+            <objectChange node="liveryCharge4" visibilityActive="false"/>
+            <objectChange node="ShutterToolsSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterToolsSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainTools" visibilityActive="true"/>
+            <objectChange node="liveryTools3" visibilityActive="true"/>
+            <objectChange node="liveryTools4" visibilityActive="false"/>
+            <objectChange node="ShutterWeldSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterWeldSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainWeld" visibilityActive="true"/>
+            <objectChange node="liveryWeld3" visibilityActive="true"/>
+            <objectChange node="liveryWeld4" visibilityActive="false"/>
+            <objectChange node="liveryFluids3" visibilityActive="true"/>
+            <objectChange node="liveryFluids4" visibilityActive="false"/>
+            <objectChange node="liveryTrimAccent" visibilityActive="true"/>
+            <objectChange node="liveryTrimClean" visibilityActive="false"/>
+            <objectChange node="liveryTrimSafety" visibilityActive="false"/>
+            <objectChange node="liveryCab3" visibilityActive="true"/>
+            <objectChange node="liveryCab4" visibilityActive="false"/>
+        </design8Configuration>
+        <design8Configuration name="$l10n_ads_daily_livery_safety" saveId="safety" price="0">
+            <objectChange node="CabHorizon" visibilityActive="false"/>
+            <objectChange node="ShutterAirSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterAirSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainAir" visibilityActive="true"/>
+            <objectChange node="liveryAir3" visibilityActive="false"/>
+            <objectChange node="liveryAir4" visibilityActive="true"/>
+            <objectChange node="ShutterChargeSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterChargeSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainCharge" visibilityActive="true"/>
+            <objectChange node="liveryCharge3" visibilityActive="false"/>
+            <objectChange node="liveryCharge4" visibilityActive="true"/>
+            <objectChange node="ShutterToolsSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterToolsSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainTools" visibilityActive="true"/>
+            <objectChange node="liveryTools3" visibilityActive="false"/>
+            <objectChange node="liveryTools4" visibilityActive="true"/>
+            <objectChange node="ShutterWeldSlatsMesh" visibilityActive="false"/>
+            <objectChange node="ShutterWeldSlatsHorizon_glass" visibilityActive="false"/>
+            <objectChange node="plainWeld" visibilityActive="true"/>
+            <objectChange node="liveryWeld3" visibilityActive="false"/>
+            <objectChange node="liveryWeld4" visibilityActive="true"/>
+            <objectChange node="liveryFluids3" visibilityActive="false"/>
+            <objectChange node="liveryFluids4" visibilityActive="true"/>
+            <objectChange node="liveryTrimAccent" visibilityActive="false"/>
+            <objectChange node="liveryTrimClean" visibilityActive="false"/>
+            <objectChange node="liveryTrimSafety" visibilityActive="true"/>
+            <objectChange node="liveryCab3" visibilityActive="false"/>
+            <objectChange node="liveryCab4" visibilityActive="true"/>
+        </design8Configuration>
+    </design8Configurations>
     <designColor4Configurations title="$l10n_ads_daily_guard_paint">
         <designColor4Configuration name="$l10n_ads_daily_paint_anthracite" saveId="anthracite" color="0.036 0.04 0.045" isDefault="true"/>
         <designColor4Configuration name="$l10n_ads_daily_paint_rim_silver" saveId="rimSilver" color="0.514918 0.527115 0.539479"/>
@@ -1268,5 +1510,58 @@
         <i3dMapping id="dailySunVisor" node="0&gt;40"/>
         <i3dMapping id="visorHardware" node="0&gt;40|0"/>
         <i3dMapping id="visorAcrylic" node="0&gt;40|1"/>
+        <i3dMapping id="spareWheel" node="0&gt;41"/>
+        <i3dMapping id="spareMount" node="0&gt;41|0"/>
+        <i3dMapping id="spareRim" node="0&gt;41|0|0"/>
+        <i3dMapping id="spareTreadAT" node="0&gt;41|0|1"/>
+        <i3dMapping id="spareTreadHT" node="0&gt;41|0|2"/>
+        <i3dMapping id="spareTreadMT" node="0&gt;41|0|3"/>
+        <i3dMapping id="spareCarrier" node="0&gt;41|1"/>
+        <i3dMapping id="underbodyProtection" node="0&gt;42"/>
+        <i3dMapping id="skidAluminium" node="0&gt;42|0"/>
+        <i3dMapping id="skidAnthracite" node="0&gt;42|1"/>
+        <i3dMapping id="skidBlack" node="0&gt;42|2"/>
+        <i3dMapping id="rearMudflaps" node="0&gt;43"/>
+        <i3dMapping id="flapExtensions" node="0&gt;43|0"/>
+        <i3dMapping id="flapADS" node="0&gt;43|1"/>
+        <i3dMapping id="flapExpedition" node="0&gt;43|2"/>
+        <i3dMapping id="CabHorizon" node="0&gt;6|17"/>
+        <i3dMapping id="ShutterAirSlatsMesh" node="0&gt;6|3|0"/>
+        <i3dMapping id="ShutterAirSlatsHorizon_glass" node="0&gt;6|3|1"/>
+        <i3dMapping id="plainAir" node="0&gt;6|3|2"/>
+        <i3dMapping id="liveryAir3" node="0&gt;6|3|3"/>
+        <i3dMapping id="liveryAir4" node="0&gt;6|3|4"/>
+        <i3dMapping id="ShutterChargeSlatsMesh" node="0&gt;6|5|0"/>
+        <i3dMapping id="ShutterChargeSlatsHorizon_glass" node="0&gt;6|5|1"/>
+        <i3dMapping id="plainCharge" node="0&gt;6|5|2"/>
+        <i3dMapping id="liveryCharge3" node="0&gt;6|5|3"/>
+        <i3dMapping id="liveryCharge4" node="0&gt;6|5|4"/>
+        <i3dMapping id="ShutterToolsSlatsMesh" node="0&gt;6|9|0"/>
+        <i3dMapping id="ShutterToolsSlatsHorizon_glass" node="0&gt;6|9|1"/>
+        <i3dMapping id="plainTools" node="0&gt;6|9|2"/>
+        <i3dMapping id="liveryTools3" node="0&gt;6|9|3"/>
+        <i3dMapping id="liveryTools4" node="0&gt;6|9|4"/>
+        <i3dMapping id="ShutterWeldSlatsMesh" node="0&gt;6|11|0"/>
+        <i3dMapping id="ShutterWeldSlatsHorizon_glass" node="0&gt;6|11|1"/>
+        <i3dMapping id="plainWeld" node="0&gt;6|11|2"/>
+        <i3dMapping id="liveryWeld3" node="0&gt;6|11|3"/>
+        <i3dMapping id="liveryWeld4" node="0&gt;6|11|4"/>
+        <i3dMapping id="liveryFluids3" node="0&gt;6|7|1"/>
+        <i3dMapping id="liveryFluids4" node="0&gt;6|7|2"/>
+        <i3dMapping id="liveryTrimAccent" node="0&gt;6|78"/>
+        <i3dMapping id="liveryTrimClean" node="0&gt;6|79"/>
+        <i3dMapping id="liveryTrimSafety" node="0&gt;6|80"/>
+        <i3dMapping id="liveryCab3" node="0&gt;6|81"/>
+        <i3dMapping id="liveryCab4" node="0&gt;6|82"/>
+        <i3dMapping id="beaconStandardCase" node="0&gt;6|83"/>
+        <i3dMapping id="beaconStandardLens" node="0&gt;6|84"/>
+        <i3dMapping id="beaconClassicCase" node="0&gt;6|85"/>
+        <i3dMapping id="beaconClassicLens" node="0&gt;6|86"/>
+        <i3dMapping id="beaconClassicLeft" node="0&gt;6|87"/>
+        <i3dMapping id="beaconClassicRight" node="0&gt;6|88"/>
+        <i3dMapping id="beaconProfessionalCase" node="0&gt;6|89"/>
+        <i3dMapping id="beaconProfessionalLens" node="0&gt;6|90"/>
+        <i3dMapping id="beaconProfessionalLeft" node="0&gt;6|91"/>
+        <i3dMapping id="beaconProfessionalRight" node="0&gt;6|92"/>
     </i3dMappings>
 </vehicle>

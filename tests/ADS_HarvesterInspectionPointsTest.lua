@@ -230,6 +230,45 @@ do
     local unloading = assert(S.getLubricationPointOffset(v, unloadKey))
     assert(drive[3] > processing[3] and processing[3] > unloading[3])
     assert(processing ~= drive and unloading ~= processing)
+    do
+        local profile = v.spec_AdvancedDamageSystem.adsVehicleCapabilities.harvestProfile
+        local originalParent, originalTransform, originalPipe = getParent, localToLocal, v.spec_pipe
+        local function rotation(node, angle)
+            return {animationValues = {{name = "rotation", node = node,
+                startValue = {0, 0, 0}, endValue = {0, math.rad(angle), 0}}}}
+        end
+        getParent = function(node)
+            return ({[40] = 1, [41] = 40, [42] = 40, [43] = 42, [44] = 43})[node] or originalParent(node)
+        end
+        localToLocal = function(node, root, x, y, z)
+            if node == 42 then return 1.074617, 3.148076, 0.69258 end
+            return originalTransform(node, root, x, y, z)
+        end
+        profile.unloading = "auger"
+        v.spec_pipe = {animation = {name = "foldPipe"}}
+        -- S7 latch precedes the swivel. A folding tip can have an even longer stroke.
+        v.spec_animatedVehicle = {animations = {foldPipe = {parts = {
+            rotation(41, 34), rotation(42, -106), rotation(44, 130)
+        }}}}
+        S.resetGeometryCache(v)
+        local pivot, access = S.getLubricationPointOffset(v, unloadKey)
+        assert(pivot == access and pivot[2] == 3.148076 and pivot[3] == 0.69258)
+        assert(pivot[1] == 1.074617 + config.HARVEST_LUBRICATION_ACCESS.AUGER_PIVOT_RADIUS)
+        assert(S.getInspectionPointOffset(v, unloadKey, true) == pivot)
+        assert(not S.isLubricationPointWithinReach(v, unloadKey, pivot[1], 0, pivot[3]))
+        assert(S.isLubricationPointWithinReach(v, unloadKey, pivot[1], 2.5, pivot[3]))
+        profile.unloading = "blower"
+        S.resetGeometryCache(v)
+        local blower, ground = S.getLubricationPointOffset(v, unloadKey)
+        assert(blower.onBodyPanel and ground.exteriorSide and blower[2] < pivot[2])
+        profile.unloading = "auger"
+        v.spec_pipe, v.spec_animatedVehicle = {nodes = {{node = 42}}}, nil
+        S.resetGeometryCache(v)
+        assert(S.getLubricationPointOffset(v, unloadKey)[2] == pivot[2])
+        getParent, localToLocal, v.spec_pipe, profile.unloading = originalParent, originalTransform, originalPipe, nil
+        S.resetGeometryCache(v)
+        drive = S.getLubricationPointOffset(v, driveKey)
+    end
     local initialProbes = probes
     assert(S.getLubricationPointOffset(v, driveKey) == drive and probes == initialProbes, "lookup uses cached geometry")
 

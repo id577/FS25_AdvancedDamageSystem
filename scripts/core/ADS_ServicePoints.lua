@@ -66,6 +66,7 @@
 -- Harvesters place them in the root frame from the engine-side bank, the steered
 -- axle and the front axle (feeder house). Separate harvester grease groups use
 -- authored markers or confirmed body panels, with a ground approach per panel.
+-- An unloading auger with a known swivel uses its actual height and 3D reach.
 -- The approach follows the signed tyre envelope, including offset duals.
 -- Loaders keep their points on the engine frame (boom
 -- pins on the front frame of an articulated loader); telehandlers use the root frame.
@@ -87,6 +88,9 @@
 -- folding/turnover pivots and ground-driven working organs. Folding points
 -- prefer reachable pivots on the central frame. Offsets follow the support
 -- rather than the rotating part itself.
+-- Automatic header points probe the rear frame once per geometry cache.
+-- Plugs, filter seats and grease markers share the physical frame geometry.
+-- Separate approach points keep the service tools within reach from the ground.
 -- Headers keep reachable fill, drain, grease, filter and fastener points on
 -- their own frame while the attached combine supplies the inspection menu.
 -- Working-part grease follows a mapped shaft support or a catalog position
@@ -1665,12 +1669,17 @@ local function onExteriorHit(probe, actor, x, y, z, distance, nx, ny, nz, subSha
     return true
 end
 
-local function findExteriorSurface(vehicle, x, y, z, side, edgeX, limits, config)
-    if raycastAll == nil or localDirectionToWorld == nil or getParent == nil or CollisionFlag == nil then return end
+local function createExteriorProbe(vehicle)
     local root = vehicle.rootNode
     local nodes = {[root] = true}
     for _, component in ipairs(vehicle.components or {}) do nodes[component.node] = true end
-    local probe = {nodes = nodes, hit = onExteriorHit}
+    return {nodes = nodes, hit = onExteriorHit}
+end
+
+local function findExteriorSurface(vehicle, x, y, z, side, edgeX, limits, config)
+    if raycastAll == nil or localDirectionToWorld == nil or getParent == nil or CollisionFlag == nil then return end
+    local root = vehicle.rootNode
+    local probe = createExteriorProbe(vehicle)
     local startX = edgeX + side * config.PROBE_MARGIN
     local length = (startX - x) * side
     local dx, dy, dz = localDirectionToWorld(root, -side, 0, 0)
@@ -1793,6 +1802,56 @@ function M.getFuelInteractionOffset(vehicle, node, defaultsOnly)
     return resolveOverride(vehicle, "fuel", "diesel", "fill", offset, defaultsOnly)
 end
 
+-- A header's transport wheels and hitch can extend well behind its frame.
+-- Probe forward from the rear, stopping before the reel or cutting edge.
+local function getHeaderFrameOffset(vehicle, limits, approach, role, side)
+    local root = vehicle.rootNode
+    local config = ADS_Config.SERVICE_POINTS
+    local x, y = approach[1], approach[2]
+    -- Flex headers such as the FD250 expose fixed main-frame arm supports.
+    -- Keep the root frame used by saved edits even when a support is available.
+    local name = side == -1 and "attacherMainArmRightRef" or "attacherMainArmLeftRef"
+    local mappings = vehicle.i3dMappings
+    local support = side ~= nil and mappings and mappings[name] or nil
+    local node = support and support.nodeId
+    local frameY, frameZ
+    if node ~= nil and node ~= 0 and localToLocal ~= nil and (entityExists == nil or entityExists(node)) then
+        x, frameY, frameZ = localToLocal(node, root, 0, 0, 0)
+    end
+    if role == "Hinge" and frameZ ~= nil then return {x, frameY, frameZ} end
+    if raycastAll and localDirectionToWorld and getParent and CollisionFlag and CollisionFlag.VEHICLE then
+        local probe = createExteriorProbe(vehicle)
+        local startZ = limits.minZ - config.POINT_BODY_INSET - config.EXTERIOR_ACCESS.PROBE_MARGIN
+        local dx, dy, dz = localDirectionToWorld(root, 0, 0, 1)
+        local function panelAt(height)
+            local wx, wy, wz = localToWorld(root, x, height, startZ)
+            probe.distance = math.huge
+            raycastAll(wx, wy, wz, dx, dy, dz, limits.centerZ - startZ, "hit", probe, CollisionFlag.VEHICLE, false, true)
+            if probe.distance ~= math.huge then
+                return {x, height, startZ + probe.distance + config.POINT_BODY_INSET}
+            end
+        end
+        -- A low plug may be below the frame. Look up for its housing, while
+        -- higher service points search down from the original working height.
+        local retryY = role == "Drain" and math.min(y + config.POINT_MIN_SEPARATION, limits.maxY)
+            or (y + (frameY or limits.bottomY)) * 0.5
+        local panel = panelAt(y) or panelAt(retryY)
+        if panel ~= nil then return panel end
+    end
+    -- A filter shares the hydraulic circuit, but should not collapse onto
+    -- the lower arm pin when a flex header has a separate hydraulic support.
+    local hydraulic = role == "Body" and mappings and mappings.attacherHydraulicRef or nil
+    node = hydraulic and hydraulic.nodeId
+    if node ~= nil and node ~= 0 and localToLocal ~= nil and (entityExists == nil or entityExists(node)) then
+        local hx, hy, hz = localToLocal(node, root, 0, 0, 0)
+        approach[1] = hx
+        return {hx, hy, hz}
+    end
+    if frameZ ~= nil then return {x, frameY, frameZ} end
+    -- Without collision geometry, bias the estimate towards the central frame.
+    return {x, y, (limits.minZ + limits.centerZ) * 0.5}
+end
+
 -- Header fill and drain points stay near the drive or hydraulic reservoir.
 -- Explicit model nodes take precedence over the central-frame estimates.
 local function getHeaderServiceOffset(vehicle, key, role)
@@ -1801,17 +1860,26 @@ local function getHeaderServiceOffset(vehicle, key, role)
         or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded())
         or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
 
+    local points = getExteriorOffsets(vehicle, role)
+    if points[key] ~= nil then return points[key] end
     local mapping = vehicle.i3dMappings and vehicle.i3dMappings["ads" .. key:sub(1, 1):upper()
         .. key:sub(2) .. role]
-    if mapping ~= nil and mapping.nodeId ~= nil and mapping.nodeId ~= 0 then
-        return {0, 0, 0, node = mapping.nodeId}
+    local node = mapping and mapping.nodeId
+    if node ~= nil and node ~= 0 and (entityExists == nil or entityExists(node)) then
+        points[key] = {0, 0, 0, node = node}
+        return points[key]
     end
     local limits = getPointLimits(vehicle)
     local side = key == "gearOil" and -1 or 1
-    local z = key == "hydraulicOilFilter" and limits.centerZ or limits.minZ
-    local height = role == "Drain" and 0.18 or 0.58
-    return {limits.centerX + side * math.min(limits.width * 0.3, 1.5),
-        limits.bottomY + math.min(limits.height * height, 1.25), z}
+    local height = role == "Drain" and 0.18 or role == "Body" and 0.38 or 0.58
+    local x = limits.centerX + side * math.min(limits.width * 0.3, 1.5)
+    -- Keep chain grease away from the central hinges and hydraulic filler.
+    if role == "Grease" then x = limits.centerX + limits.width * 0.4 end
+    local approach = {x, limits.bottomY + math.min(limits.height * height, 1.25), limits.minZ}
+    local marker = getHeaderFrameOffset(vehicle, limits, approach, role, role ~= "Grease" and side or nil)
+    marker.headerReach = approach
+    points[key] = marker
+    return marker
 end
 
 local function getBaseDrainOffset(vehicle, key)
@@ -1865,7 +1933,7 @@ function M.getDrainInteractionOffset(vehicle, key, defaultsOnly)
     local authored = (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil)
         or ADS_VehicleProfile.getCatalogValue(vehicle, drainCatalogPaths[key]) ~= nil
         or ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker") ~= nil
-    marker, drain = resolveInteractionOffset(vehicle, "drain", key, marker, drain, authored)
+    marker, drain = resolveInteractionOffset(vehicle, "drain", key, marker, marker.headerReach or drain, authored)
     return resolveOverride(vehicle, "drain", key, "marker", marker, defaultsOnly),
         resolveOverride(vehicle, "drain", key, "reach", drain, defaultsOnly)
 end
@@ -1893,7 +1961,7 @@ end
 function M.getFilterInteractionOffset(vehicle, key, defaultsOnly)
     local body = getBaseFilterOffset(vehicle, key)
     local authored = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
-    local marker, reach = resolveInteractionOffset(vehicle, "filter", key, body, body, authored)
+    local marker, reach = resolveInteractionOffset(vehicle, "filter", key, body, body and body.headerReach or body, authored)
     return resolveOverride(vehicle, "filter", key, "marker", marker, defaultsOnly),
         resolveOverride(vehicle, "filter", key, "reach", reach, defaultsOnly)
 end
@@ -2036,8 +2104,9 @@ local function getBaseInspectionFluidOffset(vehicle, key, forInspection)
     if fluidAccessCatalogPaths[key] == nil or not ADS_Consumables.isConsumableApplicable(vehicle, key) then return nil end
     local point = getFluidAccessInfo(vehicle, key)
     if point ~= nil then
-        return resolveInteractionOffset(vehicle, "fluid", key, point.marker, point.marker, (point.source == "catalog" or point.source == "header"),
-            forInspection and point.source ~= "header" and keepsTractorInspectionMarker(vehicle))
+        if point.source == "header" then return point.marker, point.marker.headerReach or point.marker end
+        return resolveInteractionOffset(vehicle, "fluid", key, point.marker, point.marker, point.source == "catalog",
+            forInspection and keepsTractorInspectionMarker(vehicle))
     end
 end
 
@@ -2551,6 +2620,53 @@ do
         end
     end
 
+    -- Pipe animations may also move a latch, a folding extension and a flap.
+    -- Prefer the largest rotation on the fixed frame, excluding downstream joints.
+    local function getAugerPivot(vehicle, pipe, probe)
+        local animated = vehicle.spec_animatedVehicle
+        local animation = animated and (animated.animations or {})[pipe.animation and pipe.animation.name]
+        local rotations, order = {}, {}
+        local function record(node, dx, dy, dz)
+            local swing = math.max(math.abs(dx), math.abs(dy), math.abs(dz))
+            if swing == 0 then return end
+            if not rotations[node] then order[#order + 1] = node end
+            rotations[node] = math.max(rotations[node] or 0, swing)
+        end
+        for _, part in ipairs(animation and animation.parts or {}) do
+            for _, value in ipairs(part.animationValues or {}) do
+                local node, first, last = value.node, value.startValue, value.endValue
+                if value.name == "rotation" and node and node ~= 0 and first and last then
+                    record(node, last[1] - first[1], last[2] - first[2], last[3] - first[3])
+                end
+            end
+        end
+        for node, curve in pairs(animation and animation.curvesByNode or {}) do
+            if curve.hasRotation then
+                local first = curve.keyframes[1]
+                for _, last in ipairs(curve.keyframes) do
+                    record(node, last.rx - first.rx, last.ry - first.ry, last.rz - first.rz)
+                end
+            end
+        end
+        local pivot, largest = nil, 0
+        for _, node in ipairs(order) do
+            local swing = rotations[node]
+            local parent = getParent(node)
+            while parent and parent ~= 0 and not probe.frames[parent] and not rotations[parent] do
+                parent = getParent(parent)
+            end
+            if probe.frames[parent] == true and swing > largest then
+                pivot, largest = node, swing
+            end
+        end
+        local base = pipe.nodes and pipe.nodes[1]
+        pivot = pivot or (base and base.node)
+        if not pivot or pivot == 0 or pivot == vehicle.rootNode then return end
+        local x, y, z = localToLocal(pivot, vehicle.rootNode, 0, 0, 0)
+        local side = x < probe.limits.centerX and -1 or 1
+        return {x + side * ADS_Config.SERVICE_POINTS.HARVEST_LUBRICATION_ACCESS.AUGER_PIVOT_RADIUS, y, z}
+    end
+
     buildHarvestGreasePoints = function(vehicle, cache, header)
         local config = ADS_Config.SERVICE_POINTS
         local limits = getPointLimits(vehicle)
@@ -2612,10 +2728,18 @@ do
         for _, key in ipairs(harvestGreaseKeys) do
             if isPointApplicable(vehicle, key) then
                 local authored = ADS_VehicleProfile.getCatalogValue(vehicle, pointCatalogPaths[key])
+                local auger = key == "harvestUnloadingLubrication" and profile.unloading == "auger"
                 if authored ~= nil then
                     local marker = {authored[1], authored[2], authored[3], node = authored.node, onBodyPanel = true}
-                    points[key] = {marker = marker, reach = getHarvestGreaseApproach(vehicle, marker, probe), source = "catalog"}
+                    local reach = auger and marker or getHarvestGreaseApproach(vehicle, marker, probe)
+                    points[key] = {marker = marker, reach = reach, source = "catalog"}
                     occupy(marker, layout.MIN_GREASE_SEPARATION)
+                elseif auger and getParent ~= nil then
+                    local marker = getAugerPivot(vehicle, pipe, probe)
+                    if marker then
+                        points[key] = {marker = marker, reach = marker, source = "augerPivot"}
+                        occupy(marker, layout.MIN_GREASE_SEPARATION)
+                    end
                 end
             end
         end
@@ -2670,6 +2794,10 @@ local function getHarvestGreaseOffset(vehicle, key, defaultsOnly, forEditor)
     local marker = point.marker or point.editorAnchor
     local edited = resolveOverride(vehicle, "grease", key, "marker", marker, defaultsOnly)
     if forEditor then return edited end
+    if edited ~= marker and key == "harvestUnloadingLubrication"
+        and vehicle.spec_AdvancedDamageSystem.adsVehicleCapabilities.harvestProfile.unloading == "auger" then
+        return edited, edited, "override"
+    end
 
     local cutters = vehicle.spec_combine and vehicle.spec_combine.attachedCutters
     local header = cutters ~= nil and next(cutters) or nil
@@ -2826,6 +2954,14 @@ end
 
 local function getImplementHingeOffset(vehicle, capabilities)
     if capabilities == nil or capabilities.hasJointLubrication == false then return nil end
+    if capabilities.header ~= nil then
+        local mappings = vehicle.i3dMappings or {}
+        local mapping = mappings.adsGreaseFrameJoints or mappings.adsImplementJointLubricationGrease
+        local node = mapping and mapping.nodeId
+        if node ~= nil and node ~= 0 and (entityExists == nil or entityExists(node)) then
+            return {0, 0, 0, node = node}
+        end
+    end
     local plow = vehicle.spec_plow
     local turn = plow ~= nil and plow.rotationPart ~= nil and plow.rotationPart.turnAnimation or nil
     local foldable = vehicle.spec_foldable
@@ -2852,11 +2988,20 @@ local function getImplementHingeOffset(vehicle, capabilities)
     if pivot == nil then
         if turn == nil and not capabilities.hasFoldable and capabilities.hasJointLubrication ~= true then return nil end
         local limits = getPointLimits(vehicle)
+        if capabilities.header ~= nil then
+            local approach = {limits.centerX, limits.bottomY + math.min(limits.height * 0.6,
+                config.MAX_HEIGHT_ABOVE_GROUND), limits.minZ}
+            local marker = getHeaderFrameOffset(vehicle, limits, approach, "Hinge", 1)
+            approach[1], approach[2] = marker[1], marker[2]
+            marker.headerReach = approach
+            return marker
+        end
         local z = turn ~= nil and limits.maxZ or limits.centerZ
         return {limits.centerX, limits.bottomY + math.min(limits.height * 0.6,
             config.MAX_HEIGHT_ABOVE_GROUND), z}
     end
     local x, y, z = getTranslation(pivot)
+    if capabilities.header ~= nil then return {x, y, z, node = getParent(pivot)} end
     local side = x < 0 and -1 or 1
     return {x + side * config.HINGE_SIDE_OFFSET, y + config.MARKER_HEIGHT_OFFSET, z, node = getParent(pivot)}
 end
@@ -2945,8 +3090,11 @@ local function getHeaderBearingOffset(vehicle)
     -- Unmapped implements: use the outer side of the frame, away from the
     -- central hitch and the rear row of chain and fluid service points.
     local limits = getPointLimits(vehicle)
-    return {limits.minX, limits.bottomY + math.min(limits.height * 0.45,
-        ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE.MAX_HEIGHT_ABOVE_GROUND), limits.centerZ}
+    local approach = {limits.centerX - limits.width * 0.42, limits.bottomY + math.min(limits.height * 0.45,
+        ADS_Config.SERVICE_POINTS.IMPLEMENT_GREASE.MAX_HEIGHT_ABOVE_GROUND), limits.minZ}
+    local offset = getHeaderFrameOffset(vehicle, limits, approach, "Bearing")
+    offset.headerReach = approach
+    return offset
 end
 
 local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
@@ -2966,7 +3114,7 @@ local function getImplementGreaseOffset(vehicle, key, defaultsOnly)
             implementGreasePoints[vehicle] = offsets
         end
         local offset = resolveOverride(vehicle, "grease", key, "marker", offsets[key], defaultsOnly)
-        return offset, offset
+        return offset, offset and offset.headerReach or offset
     end
     if capabilities.isTractorFrontLoader == true then
         if key ~= "implementJointLubrication" then return nil end

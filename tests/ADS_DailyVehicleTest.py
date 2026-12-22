@@ -216,6 +216,87 @@ profiles = [("DAILY_DEFAULT", "AT", "offRoad"), ("DAILY_ROAD", "HT", "street"), 
 assert len(tire_configs) == len(profiles)
 stock = tire_configs[0].findall("wheels/wheel/physics")
 assert len(stock) == 4
+spare = mapped_node("spareWheel")
+mount = mapped_node("spareMount")
+assert spare in scene[0] and spare.get("visibility") == "false"
+assert mount in spare and mapped_node("spareCarrier") in spare
+spare_rim = mapped_node("spareRim")
+assert spare_rim in mount
+rim_slot = vehicle.find("rimColorConfigurations/material").get("materialSlotName")
+rim_id = model.find(f"Materials/Material[@name='{rim_slot}']").get("materialId")
+assert spare_rim.get("materialIds").split(",")[0] == rim_id
+without_spare, underframe = vehicle.findall("design5Configurations/design5Configuration")
+assert without_spare.get("isDefault") == "true" and without_spare.get("price") == "0"
+assert underframe.get("price") == "750"
+for option, active in [(without_spare, "false"), (underframe, "true")]:
+    assert option.find("objectChange[@node='spareWheel']").get("visibilityActive") == active
+
+# All finishes share the same plates and hardware. Switching directly
+# between finishes must hide the previous instance as well.
+protection = mapped_node("underbodyProtection")
+assert protection in scene[0] and len(protection) == 3
+assert len({part.get("shapeId") for part in protection}) == 1
+slots = [part.get("materialIds").split(",") for part in protection]
+assert len({ids[0] for ids in slots}) == 3 and all(ids[1:] == slots[0][1:] for ids in slots)
+options = vehicle.findall("design6Configurations/design6Configuration")
+assert [opt.get("saveId") for opt in options] == ["none", "aluminium", "anthracite", "black"]
+assert options[0].get("isDefault") == "true" and options[0].get("price") == "0"
+for index, option in enumerate(options):
+    changes = {obj.get("node"): obj.get("visibilityActive") for obj in option.findall("objectChange")}
+    assert changes == {part.get("name"): str(index == i).lower() for i, part in enumerate(protection, 1)}
+    for name in changes:
+        assert mapped_node(name).get("visibility") == "false"
+
+# The original flaps stay on the service body. Both upgrades reuse the
+# same extensions, but only Expedition should show the accent stripe.
+flaps = vehicle.findall("design7Configurations/design7Configuration")
+assert [item.get("saveId") for item in flaps] == ["standard", "heavyDuty", "expedition"]
+assert flaps[0].get("isDefault") == "true" and flaps[0].get("price") == "0"
+for item, visible in zip(flaps, [set(), {"flapExtensions", "flapADS"}, {"flapExtensions", "flapExpedition"}]):
+    changes = {obj.get("node"): obj.get("visibilityActive") for obj in item.findall("objectChange")}
+    assert set(changes) == {"flapExtensions", "flapADS", "flapExpedition"}
+    assert changes == {key: str(key in visible).lower() for key in changes}
+    for key in changes:
+        assert mapped_node(key).get("visibility") == "false"
+stripe = vehicle.find("designColor2Configurations/material").get("materialSlotName")
+stripe_id = model.find(f"Materials/Material[@name='{stripe}']").get("materialId")
+assert stripe_id in mapped_node("flapExpedition").get("materialIds").split(",")
+
+# All five prints move with the slats. A style switch must also clear the
+# original gradient and replace its painted slat faces with plain ones.
+liveries = vehicle.findall("design8Configurations/design8Configuration")
+assert [item.get("saveId") for item in liveries] == ["original", "clean", "technical", "safety"]
+assert liveries[0].get("isDefault") == "true"
+for index, option in enumerate(liveries, 1):
+    states = {c.get("node"): c.get("visibilityActive") == "true" for c in option.findall("objectChange")}
+    assert states["CabHorizon"] == (index == 1)
+    if index == 1:
+        assert all((mapped_node(key).get("visibility") != "false") == on for key, on in states.items())
+    assert [k for k in states if k.startswith("liveryTrim") and states[k]] == [
+        ("liveryTrimAccent", "liveryTrimClean", "liveryTrimAccent", "liveryTrimSafety")[index - 1]]
+    for section in ("Air", "Charge", "Tools", "Weld", "Fluids"):
+        slats = "Shutter" + section + "Slats"
+        if section != "Fluids":
+            assert states[slats + "Mesh"] == states[slats + "Horizon_glass"] == (index == 1)
+            assert states["plain" + section] == (index != 1)
+            assert mapped_node("plain" + section) in mapped_node(slats)
+        for variant in (3, 4):
+            name = f"livery{section}{variant}"
+            assert mapped_node(name) in mapped_node(slats)
+            assert states[name] == states[f"liveryCab{variant}"] == (index == variant)
+
+for slot in ("dailyLiveryAccent", "dailySafetyTrim"):
+    assert vehicle.find(f"designColor2Configurations/material[@materialSlotName='{slot}']") is not None
+    assert model.find(f"Materials/Material[@name='{slot}']") is not None
+assert vehicle.find("designColor7Configurations") is None
+assert vehicle.find("designColor8Configurations") is None
+accent_id = model.find("Materials/Material[@name='dailyLiveryAccent']").get("materialId")
+contrast_id = model.find("Materials/Material[@name='dailyLiverySafety']").get("materialId")
+for section in ("Air", "Charge", "Tools", "Weld", "Cab", "Fluids"):
+    ids = mapped_node(f"livery{section}4").get("materialIds").split(",")
+    assert accent_id in ids and (contrast_id in ids) == (section == "Fluids")
+assert (root / "objects/ivecoDaily/textures/livery_diffuse.dds").read_bytes()[:4] == b"DDS "
+
 for config, (save_id, tread, physics_type) in zip(tire_configs, profiles):
     assert config.get("saveId") == save_id
     physics = config.findall("wheels/wheel/physics")
@@ -223,7 +304,14 @@ for config, (save_id, tread, physics_type) in zip(tire_configs, profiles):
     for original, option in zip(stock, physics):
         assert option.attrib == dict(original.attrib, tireType=physics_type)
     changes = {obj.get("node"): obj.get("visibilityActive") for obj in config.findall("objectChange")}
-    assert len(changes) == 12
+    assert len(changes) == 15
+    for pattern in ("AT", "HT", "MT"):
+        name = "spareTread" + pattern
+        shape = mapped_node(name)
+        rear = mapped_node("tread" + pattern + "RL")
+        assert shape in mount and shape.get("shapeId") == rear.get("shapeId")
+        assert shape.get("materialIds") == rear.get("materialIds")
+        assert changes[name] == str(pattern == tread).lower()
     for corner in ("FL", "FR", "RL", "RR"):
         drive = mapped_node("wheel" + corner)
         for pattern in ("AT", "HT", "MT"):
@@ -342,10 +430,38 @@ for option, active in zip(visor_options, ["false", "true"]):
         ("dailySunVisor", active)
     ]
 
-for side in ("Left", "Right"):
-    beacon = lights.find(f"beaconLights/beaconLight[@realLight='dailyFlashBar{side}']")
-    roof, front = beacon.findall("staticLight")
-    assert front.get("node") == "guardFlashLens" + side
-    assert mapped_node(front.get("node")) in groups["guardStrobes"]
-    assert front.get("multiBlink") == "true"
-    assert front.get("multiBlinkParameters") == roof.get("multiBlinkParameters")
+# FS loads the selected front pair plus the common rear pair. Only one
+# housing and its two emitters should remain visible after each shop change.
+options = lights.findall("beaconLightConfigurations/beaconLightConfiguration")
+assert [(o.get("saveId"), o.get("price")) for o in options] == [
+    ("classic", "0"), ("standard", "350"), ("professional", "750")]
+assert [o.get("saveId") for o in options if o.get("isDefault") == "true"] == ["standard"]
+assert len(lights.findall("beaconLights/beaconLight")) == 2
+states = {}
+for opt in options:
+    style = opt.get("saveId").capitalize()
+    prefix = "roofBeaconBar" if style == "Standard" else "beacon" + style
+    expected = {"beacon" + style + suffix for suffix in ("Case", "Lens")}
+    expected.update(prefix + side for side in ("Left", "Right"))
+    changes = {c.get("node"): c.get("visibilityActive") == "true" for c in opt.findall("objectChange")}
+    assert len(changes) == 12 and (not states or changes.keys() == states.keys())
+    states.update(changes)
+    assert {key for key, active in states.items() if active} == expected
+    for key, active in states.items():
+        shape = mapped_node(key)
+        if style == "Standard":
+            assert active == (shape.get("visibility") != "false")
+    assert len(opt.findall("beaconLight")) == 2
+    for side in ("Left", "Right"):
+        rear = lights.find(f"beaconLights/beaconLight[@realLight='dailyFlashRear{side}']/staticLight")
+        beacon = opt.find(f"beaconLight[@realLight='dailyFlashBar{side}']")
+        lamp, front = beacon.findall("staticLight")
+        assert lamp.get("node") == prefix + side
+        assert rear.get("node") == "roofBeaconRear" + side
+        assert front.get("node") == "guardFlashLens" + side
+        assert mapped_node(front.get("node")) in groups["guardStrobes"]
+        for element in (lamp, front, rear):
+            assert element.get("multiBlink") == "true"
+            assert element.get("multiBlinkParameters") == rear.get("multiBlinkParameters")
+            mid = mapped_node(element.get("node")).get("materialIds")
+            assert model.find(f"Materials/Material[@materialId='{mid}']").get("customShaderVariation") == "staticLight"

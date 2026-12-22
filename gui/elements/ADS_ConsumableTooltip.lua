@@ -8,6 +8,7 @@
 -- Text types follow the circuit: the shared UTTO reads as hydraulicOil or
 -- transmissionOil, the HVLP oil of separate work hydraulics as hvlpOil.
 -- Harvester grease help follows the serviced component and header chain role.
+-- Header reservoirs can require UTTO even with an independent hydraulic circuit.
 ADS_ConsumableTooltip = ADS_ConsumableTooltip or {}
 local M = ADS_ConsumableTooltip
 
@@ -797,6 +798,9 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
         local textType = kind == "tiers" and part ~= nil and part.tierType or fluidType
         if kind == "tiers" and (fluidType == "gearOil" or fluidType == "headerHydraulicOil") then
             textType = "headerServiceOil"
+        elseif kind == "info" and fluidType == "headerHydraulicOil"
+            and ADS_Consumables.getFluidMaterialKey(vehicle, "hydraulicOil") == "transmissionHydraulicOil" then
+            textType = "headerUttoOil"
         end
         local text = g_i18n:getText("ads_inspection_tip_" .. textType .. "_" .. kind)
         local tierIndex = 0
@@ -821,7 +825,14 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_cleanfix_use"))
         elseif kind == "info" then
             table.insert(paragraphs, "")
-            table.insert(paragraphs, part ~= nil and getPartServiceRecommendation(row, part) or getFluidServiceRecommendation(row))
+            -- A header tracks elapsed hours, but its oils and filter are
+            -- serviced by condition outside the carrier's service packages.
+            if ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil then
+                table.insert(paragraphs, g_i18n:getText(part ~= nil and "ads_inspection_tip_service_consumable_unconfigured"
+                    or "ads_inspection_tip_service_unconfigured"))
+            else
+                table.insert(paragraphs, part ~= nil and getPartServiceRecommendation(row, part) or getFluidServiceRecommendation(row))
+            end
             if part ~= nil or FLUID_QUALITY_STATUSES[row.consumableKey] ~= nil then
                 appendServiceInstructions(paragraphs, row, part, vehicle)
             end

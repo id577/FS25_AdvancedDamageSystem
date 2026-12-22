@@ -1860,9 +1860,15 @@ function ADS_Utils.getSizeBadge(grade)
     return {text = normalized, color = presentation.color}
 end
 
-function ADS_Utils.getVehicleNameBadge(vehicle)
-    local name = (vehicle.getFullName ~= nil and vehicle:getFullName())
-        or (vehicle.getName ~= nil and vehicle:getName()) or nil
+function ADS_Utils.getVehicleNameBadge(vehicle, modelOnly)
+    local name
+    if modelOnly and vehicle.getName ~= nil then
+        name = vehicle:getName()
+    end
+    if name == nil or name == "" then
+        name = (vehicle.getFullName ~= nil and vehicle:getFullName())
+            or (vehicle.getName ~= nil and vehicle:getName()) or nil
+    end
     if name == nil or name == "" then return nil end
     return {text = name, color = ADS_Utils.CONSUMABLE_SIZE_BADGES.M.color}
 end

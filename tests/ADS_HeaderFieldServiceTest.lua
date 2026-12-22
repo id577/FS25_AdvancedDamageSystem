@@ -25,6 +25,7 @@ local function owner() return 1 end
 local function header(path)
     local v = {
         configFileName = "data/vehicles/" .. path .. ".xml", uniqueId = path, rootNode = 1, isServer = true,
+        operatingTime = 0, getOperatingTime = function(self) return self.operatingTime end,
         spec_AdvancedDamageSystemImplement = {adsDirtyFlag_consumables = 1}, spec_cutter = {},
         spec_attachable = {inputAttacherJoints = {{jointType = 3}}},
         getName = function(self) return self.configFileName end, getBrand = owner,
@@ -69,6 +70,95 @@ localToWorld = function(_, x, y, z) return x, y, z end
 CollisionFlag = {TERRAIN = 1, STATIC_OBJECT = 2, BUILDING = 4, ROAD = 8}
 raycastAll = function() end
 getTerrainHeightAtWorldPos = function() return 0 end
+-- FD250 stock size and main-arm support from the vehicle XML and I3D.
+do
+    local h = header("macDon/fd250/fd250")
+    h.size = {width = 16.6, length = 4, height = 2.5, lengthOffset = 0.7}
+    h.components = {{node = 1}, {node = 4}}
+    h.i3dMappings = {attacherMainArmRightRef = {nodeId = 46}}
+    local oldRay, oldParent, oldDirection, oldLocal = raycastAll, getParent, localDirectionToWorld, localToLocal
+    local oldTrigger, oldFlag = getHasTrigger, CollisionFlag.VEHICLE
+    CollisionFlag.VEHICLE = 16
+    getParent = function() return 0 end
+    getHasTrigger = function(node) return node == 7 end
+    localDirectionToWorld = localToWorld
+    localToLocal = function(node, root)
+        if node == 45 then return 1.332568, 0.354983, -0.277383 end
+        if node == 42 then return -0.000186, 1.582497, -0.322845 end
+        assert(node == 46 and root == 1)
+        return -1.3326, 0.355002, -0.277386
+    end
+    local rays, miss = 0, false
+    raycastAll = function(x, y, z, dx, dy, dz, length, callback, probe)
+        rays = rays + 1
+        assert(dx == 0 and dy == 0 and dz == 1 and z < -1.3 and z + length <= 0.71)
+        probe[callback](probe, 2, x, y, z + 0.1, 0.1) -- combine
+        probe[callback](probe, 4, x, y, z + 0.2, 0.2, nil, nil, nil, nil, 7) -- trigger
+        if not miss and y < 1 then probe[callback](probe, 4, x, y, -0.68, -0.68 - z) end
+    end
+    local marker, reach = P.getInspectionFluidOffset(h, "gearOil")
+    assert(marker.headerReach == reach and marker[1] == -1.3326 and math.abs(marker[3] + 0.63) < 1e-6)
+    assert(reach ~= marker and reach[3] == -1.25 and reach[2] == 1.25)
+    assert(P.getInspectionFluidOffset(h, "gearOil", true) == marker and P.getFluidAccessOffset(h, "gearOil") == marker)
+    assert(rays == 2, "one lower retry, no repeated probes")
+    position = {-1.5, 0, -2.85}
+    assert(P.isFluidAccessWithinReach(h, "gearOil", player), "the original rear approach remains reachable")
+    position = {-1.5, 0, -3.1}
+    assert(not P.isFluidAccessWithinReach(h, "gearOil", player))
+    position = {0, 0, 0}
+    h.i3dMappings.attacherMainArmLeftRef = {nodeId = 45}
+    h.i3dMappings.attacherHydraulicRef = {nodeId = 42}
+    for _, key in ipairs({"gearOil", "hydraulicOil"}) do
+        local plug, access = P.getDrainInteractionOffset(h, key)
+        assert(plug[1] * (key == "gearOil" and -1 or 1) > 0 and math.abs(plug[3] + 0.63) < 1e-6)
+        assert(plug ~= access and P.isDrainWithinReach(h, access, access[1], 0, -3.55))
+        local count = rays
+        assert(P.getDrainOffset(h, key) == plug and P.getDrainOutletOffset(h, key) == plug)
+        assert(P.getDrainInteractionOffset(h, key) == plug and rays == count, "physical outlet reuses the panel")
+    end
+    local seat, access = P.getFilterInteractionOffset(h, "hydraulicOilFilter")
+    assert(seat ~= access and math.abs(seat[3] + 0.63) < 1e-6 and access[3] == -1.25)
+    local count = rays
+    assert(P.getFilterOffset(h, "hydraulicOilFilter") == seat and rays == count)
+    assert(P.isDrainWithinReach(h, access, access[1], 0, -3.45), "pliers reach from behind")
+    local hinge, stand = P.getLubricationPointOffset(h, "implementJointLubrication")
+    assert(hinge[1] == 1.332568 and hinge[2] == 0.354983 and hinge[3] == -0.277383 and stand ~= hinge)
+    local chainHeader = header("masseyFerguson/freeFlow25FT/freeFlow25FT")
+    chainHeader.size, chainHeader.components = h.size, h.components
+    local chain, chainAccess = P.getLubricationPointOffset(chainHeader, "implementChainLubrication")
+    local bearing = P.getLubricationPointOffset(chainHeader, "implementBearingLubrication")
+    assert(chain[1] > 0 and bearing[1] < 0 and chain ~= chainAccess)
+    assert(math.abs(chain[3] + 0.63) < 1e-6 and math.abs(bearing[3] + 0.63) < 1e-6)
+    assert(P.isLubricationPointWithinReach(chainHeader, "implementChainLubrication", chain[1], 0, -3.3))
+    count = rays
+    assert(P.getInspectionPointOffset(chainHeader, "implementChainLubrication", true) == chain and rays == count)
+    chainHeader.i3dMappings = {adsGreaseFrameJoints = {nodeId = 56}, adsImplementChainLubricationGrease = {nodeId = 57},
+        adsGreaseToolBearings = {nodeId = 58}}
+    P.resetGeometryCache(chainHeader)
+    assert(P.getLubricationPointOffset(chainHeader, "implementJointLubrication").node == 56)
+    assert(P.getLubricationPointOffset(chainHeader, "implementChainLubrication").node == 57 and rays == count)
+    h.i3dMappings.attacherMainArmLeftRef = nil
+    miss = true
+    P.resetGeometryCache(h)
+    marker = P.getInspectionFluidOffset(h, "gearOil")
+    assert(marker[2] == 0.355002 and marker[3] == -0.277386, "miss uses the actual arm support")
+    local hydraulic = P.getInspectionFluidOffset(h, "hydraulicOil")
+    assert(hydraulic[1] > 0 and hydraulic[3] > reach[3], "unmapped side stays inside the frame estimate")
+    local fallbackSeat = P.getFilterInteractionOffset(h, "hydraulicOilFilter")
+    assert(fallbackSeat[3] == -0.322845 and fallbackSeat[2] == 1.582497)
+    h.i3dMappings.adsGearOilDrain = {nodeId = 53}
+    h.i3dMappings.adsHydraulicOilFilterBody = {nodeId = 54}
+    h.i3dMappings.adsGearOilFill = {nodeId = 55}
+    P.resetGeometryCache(h)
+    local before = rays
+    marker, reach = P.getInspectionFluidOffset(h, "gearOil")
+    assert(marker.node == 55 and marker == reach and rays == before, "explicit filler wins")
+    assert(P.getDrainInteractionOffset(h, "gearOil").node == 53)
+    assert(P.getFilterInteractionOffset(h, "hydraulicOilFilter").node == 54 and rays == before)
+    raycastAll, getParent, localDirectionToWorld, localToLocal = oldRay, oldParent, oldDirection, oldLocal
+    getHasTrigger, CollisionFlag.VEHICLE = oldTrigger, oldFlag
+end
+
 local function push(s, value) s[#s + 1] = value; return value end
 local function pop(s) return table.remove(s, 1) end
 NetworkUtil = {writeNodeObject = push, readNodeObject = pop}
@@ -312,11 +402,18 @@ do
         ADS_LogEntrySyncEvent.new(client, entry, false, true):run(server)
     end
     client.host, combine.spec_combine.attachedCutters = combine, {[client] = true}
+    client.getFullName = function(self) return "MacDon " .. self:getName() end
     client.spec_AdvancedDamageSystemImplement.maintenanceLog = {}
     screen:updateScreen()
     local fluid = find(screen.technicalFluidsData, "gearOil")
+    local headerHydraulics = find(screen.technicalFluidsData, oil)
+    assert(fluid.sizeBadge.text == client:getName() and headerHydraulics.sizeBadge.text == client:getName())
+    assert(ADS_Utils.getVehicleNameBadge(client).text == client:getFullName())
     local element = find(screen.filtersData, filter)
     local tightness = find(screen.lubricationData, "implementFasteners")
+    local unit = " ads_ws_hours_unit"
+    assert(fluid.replacement == "0.0" .. unit and headerHydraulics.replacement == "0.0" .. unit)
+    assert(element.replacement == "0.0" .. unit)
     local initialVolume = fluid.capacity
     screen.hoveredFluidConditionRow = fluid
     action(client, "gearOil", "drain", 0.25)
@@ -329,19 +426,22 @@ do
     action(client, filter, "remove")
     screen:update(16)
     assert(not element.installed and element.conditionStatusKey == "ads_inspection_status_dismantled")
+    assert(element.replacement == "-")
     receipt()
     assert(screen.headerRefreshPending, "a receipt requests a fresh reading on the current header")
     screen:update(16)
     assert(screen.summaries == 2, "a log entry cannot substitute for the live state")
     gear.level = 0.25
     assert(C.addFluidVolume(v, "gearOil", 4.5, "PREMIUM") > 0)
-    slot.tier, slot.lastReplacementOperatingHours = "PREMIUM", 2
+    v.operatingTime = 2 * 3600000
+    assert(C.replaceConsumable(v, filter, "PREMIUM"))
+    client.operatingTime = 2.5 * 3600000
     v.spec_AdvancedDamageSystemImplement.consumables.implementFasteners.level = 0.45
     C.raiseDirty(v)
     syncState()
     screen:update(250)
     assert(fluid.value == 1 and fluid.capacity ~= initialVolume and element.installed)
-    assert(element.conditionStatusKey == "ads_inspection_status_requires_disassembly" and element.replacement ~= "-")
+    assert(element.conditionStatusKey == "ads_inspection_status_requires_disassembly" and element.replacement == "0.5" .. unit)
     assert(element.tierBadge.text == ADS_Utils.getTierBadge("consumable", "PREMIUM", filter).text)
     assert(tightness.conditionStatusKey == P.getFastenersCondition(0.45))
     assert(screen.summaries == 3 and screen.filtersList.changes == 2 and screen.technicalFluidsList.changes == 2)

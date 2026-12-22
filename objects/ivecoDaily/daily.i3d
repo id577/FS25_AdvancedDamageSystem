@@ -37,6 +37,7 @@
     <File fileId="14" filename="textures/tyre_diffuse.dds"/>
     <File fileId="15" filename="textures/tyre_normal.dds"/>
     <File fileId="59" filename="textures/visor_diffuse.dds"/>
+    <File fileId="60" filename="textures/livery_diffuse.dds"/>
   </Files>
 
 
@@ -59,6 +60,12 @@
       <Custommap name="detailDiffuse" fileId="8"/>
       <Custommap name="lightsIntensity" fileId="56"/>
       <CustomParameter name="colorScale" value="0.36 0.112 0.014"/>
+    </Material>
+    <Material name="dailyClearBeaconLED" materialId="97" customShaderId="5" customShaderVariation="staticLight">
+      <Texture fileId="2"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <Custommap name="lightsIntensity" fileId="56"/>
+      <CustomParameter name="colorScale" value="0.49 0.51 0.54"/>
     </Material>
     <Material name="daily17_amberLight" materialId="38" specularColor="0.639216 1 0.101961" customShaderId="47" customShaderVariation="staticLight">
       <Texture fileId="2"/>
@@ -857,6 +864,104 @@
       <CustomParameter name="clearCoatIntensity" value="0.142938"/>
       <CustomParameter name="clearCoatSmoothness" value="0.870525"/>
     </Material>
+    <Material name="dailySkidAluminium" materialId="89" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.43 0.465 0.49"/>
+      <CustomParameter name="smoothnessScale" value="0.49"/>
+      <CustomParameter name="metalnessScale" value="0.82"/>
+    </Material>
+    <Material name="dailySkidAnthracite" materialId="90" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.073 0.082 0.092"/>
+      <CustomParameter name="smoothnessScale" value="0.39"/>
+      <CustomParameter name="metalnessScale" value="0.32"/>
+    </Material>
+    <Material name="dailySkidBlack" materialId="91" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.018 0.02 0.022"/>
+      <CustomParameter name="smoothnessScale" value="0.34"/>
+      <CustomParameter name="metalnessScale" value="0.21"/>
+    </Material>
+    <Material name="dailyLiveryAccent" materialId="92" alphaBlending="true" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="60"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.5457 0.0382 0.0395"/>
+      <CustomParameter name="smoothnessScale" value="0.672"/>
+      <CustomParameter name="metalnessScale" value="0.19"/>
+      <CustomParameter name="clearCoatIntensity" value="0.36"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.8"/>
+    </Material>
+    <Material name="dailyLiveryInk" materialId="93" alphaBlending="true" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="60"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.896269 0.904661 0.930111"/>
+      <CustomParameter name="smoothnessScale" value="0.672"/>
+      <CustomParameter name="metalnessScale" value="0.19"/>
+      <CustomParameter name="clearCoatIntensity" value="0.36"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.8"/>
+    </Material>
+    <Material name="dailyLiverySafety" materialId="94" alphaBlending="true" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="60"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.973445 0.768151 0.042311"/>
+      <CustomParameter name="smoothnessScale" value="0.672"/>
+      <CustomParameter name="metalnessScale" value="0.19"/>
+      <CustomParameter name="clearCoatIntensity" value="0.36"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.8"/>
+    </Material>
+    <Material name="dailyLiveryPanel" materialId="95" alphaBlending="true" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="60"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128"/>
+      <CustomParameter name="smoothnessScale" value="0.672"/>
+      <CustomParameter name="metalnessScale" value="0.19"/>
+      <CustomParameter name="clearCoatIntensity" value="0.36"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.8"/>
+    </Material>
+    <Material name="dailySafetyTrim" materialId="96" customShaderId="5" customShaderVariation="vmaskUV2">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="detailSpecular" fileId="6"/>
+      <Custommap name="detailNormal" fileId="7"/>
+      <Custommap name="detailDiffuse" fileId="8"/>
+      <CustomParameter name="colorScale" value="0.973445 0.768151 0.042311"/>
+      <CustomParameter name="smoothnessScale" value="0.672"/>
+      <CustomParameter name="metalnessScale" value="0.19"/>
+      <CustomParameter name="clearCoatIntensity" value="0.36"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.8"/>
+    </Material>
   </Materials>
 
 
@@ -1061,6 +1166,9 @@
         <TransformGroup name="ShutterAirSlats" translation="1.038 2.41445 -1.955" nodeId="330">
           <Shape name="ShutterAirSlatsMesh" shapeId="34" clipDistance="300" nodeId="331" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="4,73"/>
           <Shape name="ShutterAirSlatsHorizon_glass" shapeId="35" clipDistance="300" nodeId="332" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" materialIds="74"/>
+          <Shape name="plainAir" nodeId="803" shapeId="34" materialIds="4,4" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+          <Shape name="liveryAir3" nodeId="804" shapeId="194" materialIds="92,93" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
+          <Shape name="liveryAir4" nodeId="805" shapeId="195" materialIds="93,92" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
         </TransformGroup>
         <TransformGroup name="ShutterAirHandle" translation="1.038 0.741 -1.955" nodeId="333">
           <TransformGroup name="ShutterAirPoint" translation="0.0637656 -3.33786e-09 0.2805" nodeId="334"/>
@@ -1069,6 +1177,9 @@
         <TransformGroup name="ShutterChargeSlats" translation="-1.038 2.41445 -1.955" nodeId="336">
           <Shape name="ShutterChargeSlatsMesh" shapeId="37" clipDistance="300" nodeId="337" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="4,73"/>
           <Shape name="ShutterChargeSlatsHorizon_glass" shapeId="38" clipDistance="300" nodeId="338" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" materialIds="74"/>
+          <Shape name="plainCharge" nodeId="806" shapeId="37" materialIds="4,4" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+          <Shape name="liveryCharge3" nodeId="807" shapeId="196" materialIds="92,93" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
+          <Shape name="liveryCharge4" nodeId="808" shapeId="197" materialIds="93,92" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
         </TransformGroup>
         <TransformGroup name="ShutterChargeHandle" translation="-1.038 0.741 -1.955" nodeId="339">
           <TransformGroup name="ShutterChargePoint" translation="-0.0637656 -3.33786e-09 0.279949" nodeId="340"/>
@@ -1076,6 +1187,8 @@
         </TransformGroup>
         <TransformGroup name="ShutterFluidsSlats" translation="0 2.41438 -5.208" nodeId="342">
           <Shape name="ShutterFluidsSlatsMesh" shapeId="40" clipDistance="300" nodeId="343" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="4"/>
+          <Shape name="liveryFluids3" nodeId="815" shapeId="202" materialIds="92,93" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
+          <Shape name="liveryFluids4" nodeId="816" shapeId="203" materialIds="92,93,94,95" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
         </TransformGroup>
         <TransformGroup name="ShutterFluidsHandle" translation="0 0.938 -5.208" nodeId="344">
           <TransformGroup name="ShutterFluidsPoint" translation="0.62403 -3.62396e-08 -0.0637657" nodeId="345"/>
@@ -1084,6 +1197,9 @@
         <TransformGroup name="ShutterToolsSlats" translation="1.038 2.41438 -3.55" nodeId="347">
           <Shape name="ShutterToolsSlatsMesh" shapeId="42" clipDistance="300" nodeId="348" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="4,73"/>
           <Shape name="ShutterToolsSlatsHorizon_glass" shapeId="43" clipDistance="300" nodeId="349" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" materialIds="74"/>
+          <Shape name="plainTools" nodeId="809" shapeId="42" materialIds="4,4" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+          <Shape name="liveryTools3" nodeId="810" shapeId="198" materialIds="92,93" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
+          <Shape name="liveryTools4" nodeId="811" shapeId="199" materialIds="93,92" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
         </TransformGroup>
         <TransformGroup name="ShutterToolsHandle" translation="1.038 1.29 -3.55" nodeId="350">
           <TransformGroup name="ShutterToolsPoint" translation="0.0637656 0.00160213 0.719951" nodeId="351"/>
@@ -1092,6 +1208,9 @@
         <TransformGroup name="ShutterWeldSlats" translation="-1.038 2.41438 -3.55" nodeId="353">
           <Shape name="ShutterWeldSlatsMesh" shapeId="45" clipDistance="300" nodeId="354" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="4,73"/>
           <Shape name="ShutterWeldSlatsHorizon_glass" shapeId="46" clipDistance="300" nodeId="355" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" materialIds="74"/>
+          <Shape name="plainWeld" nodeId="812" shapeId="45" materialIds="4,4" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+          <Shape name="liveryWeld3" nodeId="813" shapeId="200" materialIds="92,93" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
+          <Shape name="liveryWeld4" nodeId="814" shapeId="201" materialIds="93,92" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
         </TransformGroup>
         <TransformGroup name="ShutterWeldHandle" translation="-1.038 1.29 -3.55" nodeId="356">
           <TransformGroup name="ShutterWeldPoint" translation="-0.0637656 0.00160213 0.718849" nodeId="357"/>
@@ -1110,8 +1229,8 @@
         <Shape name="MirrorLeftActive" translation="1.09347 1.86331 -0.246979" rotation="-85.4939 16.5535 0" shapeId="58" clipDistance="30" objectMask="0xff007f" nodeId="369" castsShadows="false" receiveShadows="true" decalLayer="1" materialIds="66"/>
         <Shape name="MirrorRight" translation="-1.101 1.801 -0.221" rotation="-90 -29.8 0" shapeId="59" clipDistance="300" objectMask="0xff007f" nodeId="370" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="8"/>
         <Shape name="MirrorRightActive" translation="-1.08395 1.86784 -0.253805" rotation="-87.6726 -29.1215 0" shapeId="60" clipDistance="30" objectMask="0xff007f" nodeId="371" castsShadows="false" receiveShadows="true" decalLayer="1" materialIds="66"/>
-        <Shape name="ServiceBody" shapeId="61" clipDistance="300" nodeId="372" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="2,3,34,46,47,48,50,51,52,53,54,56,57,58,63,65,71"/>
-        <Shape name="ServiceBody_glass" shapeId="62" clipDistance="300" nodeId="373" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="14,15,22"/>
+        <Shape name="ServiceBody" shapeId="61" clipDistance="300" nodeId="372" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="2,47,48,50,51,52,53,54,56,57,58,63,65"/>
+        <Shape name="ServiceBody_glass" shapeId="62" clipDistance="300" nodeId="373" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="14,22"/>
         <Shape name="WorkshopEquipment" shapeId="63" clipDistance="300" nodeId="374" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,47,50,53,54,56,58,63,65,80"/>
         <Shape name="WorkshopEquipment_2" shapeId="64" clipDistance="300" nodeId="375" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,47,51,53,56,58"/>
         <Shape name="WorkshopEquipment_glass" shapeId="65" clipDistance="300" nodeId="376" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="22,23"/>
@@ -1173,6 +1292,21 @@
         <Light name="dailyFlashRearRight" translation="-0.854 2.613 -5.297" rotation="-29 24 0" visibility="false" clipDistance="65" nodeId="431" type="spot" color="1 0.365 0.018" emitDiffuse="true" emitSpecular="true" range="7.5" coneAngle="115" dropOff="4"/>
         <Shape name="reverseLeft" translation="0 -0.07 -0.002" shapeId="101" clipDistance="300" nodeId="441" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="81"/>
         <Shape name="reverseRight" translation="0 -0.07 -0.002" shapeId="102" clipDistance="300" nodeId="442" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="81"/>
+        <Shape name="liveryTrimAccent" nodeId="817" shapeId="189" materialIds="71" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+        <Shape name="liveryTrimClean" nodeId="818" shapeId="191" materialIds="2" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="liveryTrimSafety" nodeId="819" shapeId="190" materialIds="96" clipDistance="300" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="liveryCab3" nodeId="820" shapeId="192" materialIds="92,93" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
+        <Shape name="liveryCab4" nodeId="821" shapeId="193" materialIds="93,92" clipDistance="85" castsShadows="false" receiveShadows="true" doubleSided="true" decalLayer="1" visibility="false"/>
+        <Shape name="beaconStandardCase" nodeId="830" shapeId="204" materialIds="34,46,47,52,53,56,57,65" clipDistance="130" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+        <Shape name="beaconStandardLens" nodeId="831" shapeId="205" materialIds="15" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true"/>
+        <Shape name="beaconClassicCase" nodeId="832" shapeId="206" materialIds="48,52,34" clipDistance="130" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="beaconClassicLens" nodeId="833" shapeId="207" materialIds="15" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="beaconClassicLeft" nodeId="834" shapeId="208" materialIds="35" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="beaconClassicRight" nodeId="835" shapeId="209" materialIds="35" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="beaconProfessionalCase" nodeId="836" shapeId="210" materialIds="48,52" clipDistance="130" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="beaconProfessionalLens" nodeId="837" shapeId="211" materialIds="18" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="beaconProfessionalLeft" nodeId="838" shapeId="212" materialIds="97" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true" visibility="false"/>
+        <Shape name="beaconProfessionalRight" nodeId="839" shapeId="213" materialIds="97" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true" visibility="false"/>
       </TransformGroup>
       <TransformGroup name="playerSkin" translation="0.481 1.327 -0.951" nodeId="432"/>
       <TransformGroup name="playerLeftFoot" translation="0.648 1.053 -0.384" rotation="-19 10 0" nodeId="433"/>
@@ -1401,6 +1535,25 @@
       <TransformGroup name="dailySunVisor" nodeId="785" visibility="false">
         <Shape name="visorHardware" nodeId="786" shapeId="182" materialIds="48,52" clipDistance="130" castsShadows="true" receiveShadows="true" doubleSided="true"/>
         <Shape name="visorAcrylic" nodeId="787" shapeId="181" materialIds="84" clipDistance="130" castsShadows="false" receiveShadows="true" doubleSided="true"/>
+      </TransformGroup>
+      <TransformGroup name="spareWheel" nodeId="788" visibility="false">
+        <TransformGroup name="spareMount" nodeId="789" translation="0 0.44 -4.46" rotation="0 0 -90">
+          <Shape name="spareRim" nodeId="790" shapeId="183" materialIds="6,19,53" clipDistance="80" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+          <Shape name="spareTreadAT" nodeId="792" shapeId="156" materialIds="12,13" clipDistance="80" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+          <Shape name="spareTreadHT" nodeId="793" shapeId="158" materialIds="12,13" clipDistance="80" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+          <Shape name="spareTreadMT" nodeId="794" shapeId="159" materialIds="12,13" clipDistance="80" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+        </TransformGroup>
+        <Shape name="spareCarrier" nodeId="791" shapeId="184" materialIds="48,52" clipDistance="55" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+      </TransformGroup>
+      <TransformGroup name="underbodyProtection" nodeId="795">
+        <Shape name="skidAluminium" nodeId="796" shapeId="185" materialIds="89,48,52" clipDistance="65" visibility="false" castsShadows="true" receiveShadows="true"/>
+        <Shape name="skidAnthracite" nodeId="797" shapeId="185" materialIds="90,48,52" clipDistance="65" visibility="false" castsShadows="true" receiveShadows="true"/>
+        <Shape name="skidBlack" nodeId="798" shapeId="185" materialIds="91,48,52" clipDistance="65" visibility="false" castsShadows="true" receiveShadows="true"/>
+      </TransformGroup>
+      <TransformGroup name="rearMudflaps" nodeId="799">
+        <Shape name="flapExtensions" nodeId="800" shapeId="186" materialIds="65" clipDistance="65" visibility="false" castsShadows="true" receiveShadows="true"/>
+        <Shape name="flapADS" nodeId="801" shapeId="187" materialIds="53" clipDistance="35" visibility="false" castsShadows="false" receiveShadows="true"/>
+        <Shape name="flapExpedition" nodeId="802" shapeId="188" materialIds="52,71,48" clipDistance="65" visibility="false" castsShadows="true" receiveShadows="true"/>
       </TransformGroup>
     </Shape>
   </Scene>

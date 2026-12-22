@@ -46,6 +46,7 @@ ADS_Config = {
             PROBE_STEPS = {0, -0.45, 0.45} -- adjacent positions along the same service bay
         },
         HARVEST_LUBRICATION_ACCESS = {
+            AUGER_PIVOT_RADIUS = 0.22, -- m from the swing axis to the outer face of the swivel
             HEIGHTS = {1.35, 1.65, 1.90}, -- ground-level hand heights
             LONGITUDINAL_STEPS = {0, -0.50, 0.50, -1.0, 1.0},
             MIN_GREASE_SEPARATION = 0.45,
@@ -5710,6 +5711,7 @@ ADS_Config = {
         FUEL_STATION_REACH = 12,
         -- Locker slots, one storage reached from both sides (capped by ADS_VehicleToolBox.MAX_SLOTS).
         STORAGE_SLOTS = 12,
+        LOCKER_LARGE_CANISTER_LITERS = 30, -- skid and Daily only
         TRUCK_STORAGE_SLOTS = 24, -- two independently accessed banks of 12 on the Daily
         REFILL_MARKUP = 0.08, -- convenience charge on workshop fluid purchases
         -- Service cart: tools in its drawer, and one storage for parts,

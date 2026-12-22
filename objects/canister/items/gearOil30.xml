@@ -8,7 +8,7 @@
         <specs>
             <fillTypes>ADS_GEAR_OIL_LIZARD ADS_GEAR_OIL_ORIGINAL ADS_GEAR_OIL_PREMIUM</fillTypes>
         </specs>
-        <image>images/pictures/store/gearOil30.dds</image>
+        <image>images/pictures/store/gearOilCanister30.dds</image>
         <price>150</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

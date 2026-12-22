@@ -115,7 +115,7 @@ local ROW_ICONS = {
     oilFilter = "consumables/oilFilter.dds",
     transmissionHydraulicOilFilter = "consumables/transmissionHydraulicOilFilter.dds",
     hydraulicOil = "consumables/hydraulicOil.dds",
-    gearOil = "consumables/gearOil.dds",
+    gearOil = "consumables/transmissionHydraulicOil.dds",
     hydraulicOilFilter = "consumables/hydraulicOilFilter.dds",
     battery = "consumables/battery.dds",
     radiator = "summaryRadiator.dds",
@@ -127,7 +127,7 @@ local ROW_ICONS = {
     chassisLubrication = "consumables/chassisLubrication.dds",
     loaderLubrication = "consumables/loaderLubrication.dds",
     hitchLubrication = "consumables/hitchLubrication.dds",
-    ptoLubrication = "components/ptoDriveShaft.dds",
+    ptoLubrication = "consumables/ptoLubrication.dds",
     implementJointLubrication = "consumables/implementJointLubrication.dds",
     implementBearingLubrication = "consumables/implementBearingLubrication.dds",
     implementChainLubrication = "consumables/implementChainLubrication.dds",
@@ -1039,7 +1039,7 @@ end
 -- Add only the service points fitted to this header before selecting the report width.
 function ADS_InspectionDialog:appendHeaderRows(header)
     local combined = header ~= self.vehicle
-    local badge = combined and ADS_Utils.getVehicleNameBadge(header) or nil
+    local badge = combined and ADS_Utils.getVehicleNameBadge(header, true) or nil
     local consumables = header.spec_AdvancedDamageSystemImplement.consumables or {}
     for _, key in ipairs(ADS_ServicePoints.HEADER_FLUID_KEYS) do
         if ADS_Consumables.isConsumableApplicable(header, key) then

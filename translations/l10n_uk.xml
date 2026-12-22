@@ -2243,9 +2243,26 @@
         <text name="ads_daily_roof_lights_twin" text="Twin"/>
         <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_beacons" text="Проблискові маячки на даху"/>
+        <text name="ads_daily_beacons_classic" text="Classic"/>
+        <text name="ads_daily_beacons_standard" text="Standard"/>
+        <text name="ads_daily_beacons_professional" text="Professional"/>
         <text name="ads_daily_visor" text="Сонцезахисний козирок"/>
         <text name="ads_daily_visor_none" text="Без козирка"/>
         <text name="ads_daily_visor_smoked" text="Тонований акрил"/>
+        <text name="ads_daily_spare" text="Запасне колесо"/>
+        <text name="ads_daily_spare_none" text="Без запасного колеса"/>
+        <text name="ads_daily_spare_underframe" text="Під рамою"/>
+        <text name="ads_daily_skid" text="Посилений захист днища"/>
+        <text name="ads_daily_skid_none" text="Без захисту"/>
+        <text name="ads_daily_skid_aluminium" text="Алюміній"/>
+        <text name="ads_daily_flaps" text="Задні бризковики"/>
+        <text name="ads_daily_flaps_standard" text="Штатні"/>
+        <text name="ads_daily_livery" text="Оформлення"/>
+        <text name="ads_daily_livery_clean" text="Без наліпок"/>
+        <text name="ads_daily_livery_original" text="ADS Original"/>
+        <text name="ads_daily_livery_technical" text="ADS Technical"/>
+        <text name="ads_daily_livery_safety" text="Сигнальне"/>
         <text name="ads_daily_grille" text="Решітка радіатора"/>
         <text name="ads_daily_emblem" text="Емблема IVECO"/>
         <text name="ads_daily_finish_chrome" text="Хром"/>
@@ -4278,6 +4295,7 @@
         <text name="ads_service_point_drain_gear_oil" text="Drain gear oil"/>
         <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the header's oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="The header has its own hydraulic oil reservoir. Check its level separately from the combine and refill it with the oil grade shown on this card."/>
+        <text name="ads_inspection_tip_headerUttoOil_info" text="Гідропривід жатки має власний бак. Перевіряйте рівень окремо від комбайна. Заливайте трансмісійно-гідравлічну оливу UTTO. Редукторна олива та HVLP для цього бака не підходять."/>
         <text name="ads_ws_consumable_gear_oil" text="Gearbox oil"/>
         <text name="ads_hint_top_up_gear_oil" text="Top up gearbox oil in %s"/>
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>

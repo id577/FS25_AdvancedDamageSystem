@@ -164,6 +164,22 @@ do
     layout.elements = {wrapped, wheels, guard, cab}
     M.orderGuardPaint(screen)
     assert(updates == 2 and layout.elements[2] == guard and layout.elements[3] == wrapped)
+    translations.ads_daily_livery, translations.ads_daily_stripe_paint = "Livery", "Accent"
+    local style, accent = row("Livery"), row("Accent")
+    accent.visible = true
+    function accent:setVisible(value) self.visible = value end
+    layout.elements = {accent, guard, style, wheels, paint, cab}
+    screen.previewVehicles = {{configurations = {design8 = 2}}}
+    M.orderGuardPaint(screen)
+    assert(not accent.visible and layout.elements[3] == style and layout.elements[4] == accent)
+    for _, id in ipairs({1, 2, 3, 4}) do
+        screen.configurations = {design8 = id, designColor2 = 9}
+        M.orderGuardPaint(screen)
+        local before = updates
+        M.orderGuardPaint(screen)
+        assert(updates == before and accent.visible == (id ~= 2))
+        assert(layout.elements[2] == paint and layout.elements[4] == accent and screen.configurations.designColor2 == 9)
+    end
     g_i18n = previous
     utf8ToUpper = previousUpper
 end

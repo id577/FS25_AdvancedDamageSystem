@@ -7,6 +7,7 @@
 -- The locker is one shared storage reached from either side of the skid
 -- (ADS_VehicleToolBox slots, shown with the tool case wheel at the marker on
 -- the player's side); it follows the skid, including under tension belts.
+-- Both the skid and Daily take all parts box sizes and 30 l canisters.
 -- The Daily saves its locker width to preserve each side across layout changes.
 -- Its exterior switches remain accessible with the shutters closed. It keeps its
 -- engine fuel ahead of the service fill units. Only engine refueling tops
@@ -442,10 +443,13 @@ function M.acceptsKind(station, kind, player)
     return false
 end
 
---- Whether a compartment of the cart also takes medium and large parts boxes
---- (other lockers but the tri-wall pallet only take small ones).
+function M.acceptsLargeCanister(station, capacity)
+    return not hasCompartments(station) and capacity ~= nil
+        and math.abs(capacity - ADS_Config.FIELD_SERVICE_SKID.LOCKER_LARGE_CANISTER_LITERS) <= 0.5
+end
+
 function M.acceptsAllPartSizes(station)
-    if not hasCompartments(station) then return false end
+    if not hasCompartments(station) then return true end
     for _, compartment in ipairs(station[SPEC].lockers) do
         if compartment.allPartSizes then return true end
     end

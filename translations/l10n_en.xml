@@ -2243,9 +2243,26 @@
         <text name="ads_daily_roof_lights_twin" text="Twin"/>
         <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_beacons" text="Roof warning beacons"/>
+        <text name="ads_daily_beacons_classic" text="Classic"/>
+        <text name="ads_daily_beacons_standard" text="Standard"/>
+        <text name="ads_daily_beacons_professional" text="Professional"/>
         <text name="ads_daily_visor" text="Sun visor"/>
         <text name="ads_daily_visor_none" text="No visor"/>
         <text name="ads_daily_visor_smoked" text="Smoked acrylic"/>
+        <text name="ads_daily_spare" text="Spare wheel"/>
+        <text name="ads_daily_spare_none" text="No spare wheel"/>
+        <text name="ads_daily_spare_underframe" text="Under the frame"/>
+        <text name="ads_daily_skid" text="Reinforced skid plates"/>
+        <text name="ads_daily_skid_none" text="No skid plates"/>
+        <text name="ads_daily_skid_aluminium" text="Aluminium"/>
+        <text name="ads_daily_flaps" text="Rear mudflaps"/>
+        <text name="ads_daily_flaps_standard" text="Standard"/>
+        <text name="ads_daily_livery" text="Livery"/>
+        <text name="ads_daily_livery_clean" text="Clean"/>
+        <text name="ads_daily_livery_original" text="ADS Original"/>
+        <text name="ads_daily_livery_technical" text="ADS Technical"/>
+        <text name="ads_daily_livery_safety" text="Safety"/>
         <text name="ads_daily_grille" text="Radiator grille"/>
         <text name="ads_daily_emblem" text="IVECO emblem"/>
         <text name="ads_daily_finish_chrome" text="Chrome"/>
@@ -4278,6 +4295,7 @@
         <text name="ads_service_point_drain_gear_oil" text="Drain gear oil"/>
         <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the header's oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="The header has its own hydraulic oil reservoir. Check its level separately from the combine and refill it with the oil grade shown on this card."/>
+        <text name="ads_inspection_tip_headerUttoOil_info" text="The header’s hydraulic drive has its own tank. Check the level separately from the combine and fill with UTTO transmission and hydraulic oil. Gear oil and HVLP are unsuitable for this tank."/>
         <text name="ads_ws_consumable_gear_oil" text="Gearbox oil"/>
         <text name="ads_hint_top_up_gear_oil" text="Top up gearbox oil in %s"/>
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>

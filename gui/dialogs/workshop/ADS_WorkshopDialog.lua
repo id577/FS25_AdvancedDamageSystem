@@ -194,7 +194,7 @@ local CONSUMABLE_CATALOG = {
     {id = "chassisLubrication", nameKey = "ads_ws_consumable_chassis_lubrication", name = "Chassis lubrication", fluid = true, sectionId = "lubrication"},
     {id = "loaderLubrication", nameKey = "ads_ws_consumable_loader_lubrication", name = "Loader lubrication", fluid = true, sectionId = "lubrication"},
     {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication", name = "Rear hitch lubrication", fluid = true, sectionId = "lubrication"},
-    {id = "ptoLubrication", nameKey = "ads_ws_consumable_pto_lubrication", name = "PTO driveshaft lubrication", fluid = true, sectionId = "lubrication", icon = "components/ptoDriveShaft.dds"},
+    {id = "ptoLubrication", nameKey = "ads_ws_consumable_pto_lubrication", name = "PTO driveshaft lubrication", fluid = true, sectionId = "lubrication"},
     {id = "implementJointLubrication", nameKey = "ads_lubrication_point_implement_joints", name = "Frame joints", fluid = true, sectionId = "lubrication"},
     {id = "implementBearingLubrication", nameKey = "ads_lubrication_point_implement_bearings", name = "Working bearings", fluid = true, sectionId = "lubrication"},
     {id = "implementChainLubrication", nameKey = "ads_lubrication_point_seed_chain", name = "Meter drive chain", fluid = true, sectionId = "lubrication"},

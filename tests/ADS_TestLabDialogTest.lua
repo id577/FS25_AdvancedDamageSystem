@@ -701,7 +701,7 @@ assert(change("greaseLoad").direction == 1 and change("greaseSpeed").direction =
 assert(spec.consumables.hitchLubrication.greaseShares.ORIGINAL == 0.75)
 dialog.searchBox:setText("ptoLubrication")
 dialog:onSearch()
-assert(cell.rowIcon.filename == "images/icons/service/components/ptoDriveShaft.dds")
+assert(cell.rowIcon.filename == "images/icons/service/consumables/ptoLubrication.dds")
 assert(cell.rowValue.text == "Lubrication  30%")
 AdvancedDamageSystem.getVehicleCapability = function(_, key) return key == "requiresBlowOut" end
 spec.radiatorClogging = 0.96

@@ -3,6 +3,8 @@
 -- owning running order may fit an issued stock part during workshop service.
 -- A pre-split save seeds both points from the same mixture and service hours.
 -- Harvester grease is split by confirmed mechanism. Other machines keep a shared work unit.
+-- Grease icons pair the gun with that mechanism across the HUD and service menus.
+-- Header oil and filter service counters start at factory zero on the implement's own clock.
 -- Only confirmed crop processing can use motor load in place of a missing or zero cutter reading.
 -- Pickups share measured windrow flow with the harvester for grease only.
 -- A confirmed output conveyor keeps its own point even without a drive or processor.
@@ -229,11 +231,17 @@ do
     for _, id in pairs(processors) do componentPaths[id] = "components." .. id end
     for _, id in pairs(outlets) do componentPaths[id] = "components." .. id end
 
-    local componentIcons = {}
-    for id in pairs(componentPaths) do componentIcons[id] = "components/" .. id .. ".dds" end
+    -- Grain machines share the three default icons used before a vehicle is selected.
+    local greaseIcons = {
+        threshingSeparationUnit = "consumables/harvestProcessingLubrication.dds",
+        unloadingAuger = "consumables/harvestUnloadingLubrication.dds"
+    }
+    for id in pairs(componentPaths) do
+        greaseIcons[id] = greaseIcons[id] or "consumables/" .. id .. "Lubrication.dds"
+    end
 
     function M.getHarvestLubricationIcon(vehicle, key)
-        return componentIcons[M.getHarvestLubricationComponent(vehicle, key)]
+        return greaseIcons[M.getHarvestLubricationComponent(vehicle, key)]
     end
 
     local function getSplitHarvestProfile(vehicle)
@@ -639,14 +647,14 @@ function M.getStateTier(state)
     return M.getTierByIndex(state.tierIndex)
 end
 
-local function createOilState()
+local function createOilState(replacementHours)
     return {
         level = M.DEFAULTS.LEVEL,
         quality = M.DEFAULTS.LEVEL,
         tier = "ORIGINAL",
         manualReplacementPending = false,
         lastReplacementDate = nil,
-        lastReplacementOperatingHours = nil
+        lastReplacementOperatingHours = replacementHours
     }
 end
 
@@ -667,13 +675,13 @@ local function createCoolantState()
     }
 end
 
-local function createFilterState()
+local function createFilterState(replacementHours)
     return {
         clogging = M.DEFAULTS.CLOGGING,
         tier = "ORIGINAL",
         installed = true,
         lastReplacementDate = nil,
-        lastReplacementOperatingHours = nil
+        lastReplacementOperatingHours = replacementHours
     }
 end
 
@@ -880,13 +888,14 @@ local function ensureHeaderConsumables(spec)
     local consumables = spec.consumables
     local profile = getHeaderProfile(spec)
     if profile == nil then return end
+    -- Factory fills and filters start their service counter at zero hours.
     for _, key in ipairs(headerOilKeys) do
         if getHeaderFluidCapacity(profile, key) > 0 then
-            consumables[key] = consumables[key] or createOilState()
+            consumables[key] = consumables[key] or createOilState(0)
         end
     end
     if getHeaderFluidCapacity(profile, "hydraulicOil") > 0 and profile.hasHydraulicFilter then
-        consumables.hydraulicOilFilter = consumables.hydraulicOilFilter or createFilterState()
+        consumables.hydraulicOilFilter = consumables.hydraulicOilFilter or createFilterState(0)
     end
 end
 
@@ -1407,13 +1416,13 @@ local HEADER_OIL_FIELDS = {
     {"quality", "Float32", "FLOAT", 1, 0, 1},
     {"tier", "UInt8", "STRING", "ORIGINAL"},
     {"manualReplacementPending", "Bool", "BOOL", false},
-    {"lastReplacementOperatingHours", "Float32", "FLOAT", -1, -1, nil, "replacementHours"}
+    {"lastReplacementOperatingHours", "Float32", "FLOAT", 0, -1, nil, "replacementHours"}
 }
 local HEADER_FILTER_FIELDS = {
     {"clogging", "Float32", "FLOAT", 0, 0, 1},
     {"tier", "UInt8", "STRING", "ORIGINAL"},
     {"installed", "Bool", "BOOL", true},
-    {"lastReplacementOperatingHours", "Float32", "FLOAT", -1, -1, nil, "replacementHours"}
+    {"lastReplacementOperatingHours", "Float32", "FLOAT", 0, -1, nil, "replacementHours"}
 }
 
 local function headerStateFields(key)
@@ -1424,8 +1433,8 @@ local function normalizeHeaderField(field, value, key)
     local id = field[1]
     if field[2] == "Float32" then
         if id == "lastReplacementOperatingHours" then
-            value = sanitizeNumber(value, -1, -1)
-            return value >= 0 and value or nil
+            -- Older saves may omit the factory baseline, encoded as -1 on the stream.
+            return sanitizeNumber(value, field[4], 0)
         end
         local ceiling = id == "level" and getFluidLevelCeiling(key) or field[6]
         return sanitizeNumber(value, field[4], field[5], ceiling)

@@ -5,7 +5,7 @@
 -- third sector of the bare-hand inspection wheel and filled from the
 -- vehicle toolbox storage marker shown while something is held.
 --
--- Only small service items fit: a 10 l canister, any filter (loose oil, fuel
+-- Standard tool boxes and cases take: a 10 l canister, any filter (loose oil, fuel
 -- and hydraulic filters, the air filter), a battery, a small (S) spare parts
 -- box, a single grease cartridge, a grease gun, jumper cables and the case
 -- tools (impact wrench, ratchet, filter pliers and battery tester). Capacity follows the
@@ -135,6 +135,7 @@ end
 -- Optional: getStoreTextKey(locker, player) for a store button per
 -- compartment, acceptsKind(locker, kind, player) for compartments that
 -- take different items (player nil: any compartment of the locker),
+-- acceptsLargeCanister(locker, capacity) for additional canister sizes,
 -- and acceptsAllPartSizes(locker) for lockers that also take medium and
 -- large parts boxes (like ACCEPTS_ALL_PART_SIZES, but per locker).
 
@@ -276,6 +277,10 @@ local function classifyItem(item, container)
     local fillType, _, capacity = ADS_Canisters.getCanisterFluid(item)
     if fillType ~= nil then
         if (capacity or math.huge) <= ADS_Canisters.CANISTER_CAPACITY_LITERS + 0.5 then
+            return M.KIND.CANISTER
+        end
+        local owner = container ~= nil and getLockerOwner(container) or nil
+        if owner ~= nil and owner.acceptsLargeCanister ~= nil and owner.acceptsLargeCanister(container, capacity) then
             return M.KIND.CANISTER
         end
         return nil, M.FEEDBACK.NOT_ALLOWED
@@ -679,8 +684,8 @@ function M.getMenuOptions(vehicle, player)
 end
 
 --- The vehicle toolbox storage marker: enabled, label text and optional warning. A nil text hides
---- the marker: something that never goes into a tool box (another tool, a
---- 30 l canister, a large box, a reserved box, another farm's item)
+--- the marker: anything excluded by this container's size or ownership
+--- rules, including a reserved box or another farm's item,
 --- gets no marker at all, as if the hands were empty. Only an item that fits
 --- shows it, with a reason when it cannot go in right now (full, moving, far).
 function M.getStoreChoice(vehicle, player)

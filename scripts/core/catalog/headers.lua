@@ -28,6 +28,7 @@ end
 
 local game = "FS25 vehicle XML: construction, attachments and optional equipment"
 local macDon = "https://www.macdon.com/stories/flexdraper-setup-maintenance"
+local fd2Fluids = "https://dz7yasdqa53ew.cloudfront.net/pdf/FD2_FM200_QC_215680_A.pdf#page=1"
 local convio = "https://www.claas.com/en-ca/agricultural-machinery/combine-harvesters/convio"
 local jdHydraulic = "https://shop.deere.com/product/AXE90320%3A-Side-Belt-Hydraulic-Pump/p/AXE90320"
 local orbis = "https://www.claas.com/en-ca/agricultural-machinery/forage-harvesters/orbis"
@@ -64,13 +65,13 @@ register({kind = "draper", hasHydraulicDrive = true, hasJoints = true, flex = tr
 register({kind = "draper", hasHydraulicDrive = true, hasJoints = true, flex = true},
     true, true, 26, 22, {2.31, 0.69, -1.43}, {game, jdHydraulic}, "johnDeere/headerHD50F/headerHD50F")
 -- FD2 reel drive and cylinders get oil from the combine. The knife and draper
--- motors have their own pump, 95 l reservoir and replaceable filter.
+-- motors have their own pump, 95 l trans-hydraulic oil reservoir and replaceable filter.
 -- The grouped hose fault represents the draper lines. The cylinder fault
 -- represents the reel adjustment branch supplied by the combine.
 register({kind = "draper", hasHydraulicDrive = true, hasOwnHydraulicDrive = true, hasJoints = true,
     hydraulicLinesUseOwnCircuit = true,
     flex = true, gearOilLiters = 6, hydraulicOilLiters = 95, hydraulicOilType = "utto", hasHydraulicFilter = true},
-    true, true, 27, 24, "drumLeftRot", {game, macDon}, "macDon/fd250/fd250", "caseIH/fd250/fd250",
+    true, true, 27, 24, "drumLeftRot", {game, macDon, fd2Fluids}, "macDon/fd250/fd250", "caseIH/fd250/fd250",
     "newHolland/fd250/fd250", "newHolland/fd250/fd250GoldEdition")
 
 -- Folding corn heads use the fixed drive support on the centre section.

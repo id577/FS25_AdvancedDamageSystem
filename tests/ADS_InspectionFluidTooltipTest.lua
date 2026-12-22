@@ -544,6 +544,28 @@ local function hover(name, expectedKind, allowWarning)
     return text
 end
 
+do
+    local oldHeaders, oldMaterial = ADS_Headers, ADS_Consumables.getFluidMaterialKey
+    local header = {}
+    ADS_Headers = {getProfile = function(vehicle) return vehicle == header and {} or nil end}
+    ADS_Consumables.getFluidMaterialKey = function(vehicle, key)
+        assert(vehicle == header and key == "hydraulicOil")
+        return vehicle.material
+    end
+    for _, material in ipairs({"transmissionHydraulicOil", "hydraulicOil"}) do
+        header.material = material
+        local row = bind("hydraulicOil", true, true)
+        row.owner = header
+        dialog:populateCellForItemInSection(dialog.technicalFluidsList, 1, 1, cell)
+        local expected = material == "transmissionHydraulicOil" and "headerUttoOil" or "headerHydraulicOil"
+        local text = hover("inspectionTitle")
+        check(text:find("ads_inspection_tip_" .. expected .. "_info", 1, true),
+            "header reservoir instructions follow the oil accepted by its filler")
+        check(text:find("ads_inspection_tip_service_unconfigured", 1, true), "no combine service interval on a header")
+    end
+    ADS_Headers, ADS_Consumables.getFluidMaterialKey = oldHeaders, oldMaterial
+end
+
 for _, definition in ipairs({
     {"motorOil", true, "motorOil", "oil_darkened", "oil_degraded"},
     {"transmissionHydraulicOil", true, "hydraulicOil", "hydraulic_fluid_cloudy", "hydraulic_fluid_contaminated"},
@@ -2647,8 +2669,8 @@ end
         and screen.lubricationData[3].conditionStatusKey == "ads_inspection_status_lubrication_required"
         and screen.lubricationData[2].conditionStatusKey == "ads_inspection_status_lubricant_low",
         "PTO and rear hitch retain independent visual conditions")
-    check(attrs.inspectionIcon.imageFilename == "images/icons/service/components/ptoDriveShaft.dds",
-        "PTO grease row displays the driveshaft icon")
+    check(attrs.inspectionIcon.imageFilename == "images/icons/service/consumables/ptoLubrication.dds",
+        "PTO grease row displays the dedicated lubrication icon")
     screen.lubricationData = {}
     screen:updateLubricationLayout()
     check(screen.lubricationEmpty.visible and screen.lubricationSectionElement.visible

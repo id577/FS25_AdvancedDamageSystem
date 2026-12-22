@@ -66,7 +66,7 @@
     <Material name="mat_label_hydraulic_premium" materialId="22" specularColor="0.45 1 0">
       <Texture fileId="25" />
     </Material>
-    <Material name="mat_body_gear_oil" materialId="24" diffuseColor="0.37 0.25 0.49 1" specularColor="0.35 1 0">
+    <Material name="mat_body_gear_oil" materialId="24" diffuseColor="0.035 0.36 0.285 1" specularColor="0.35 1 0">
       <Normalmap fileId="900"/>
       <Glossmap fileId="901"/>
     </Material>

@@ -13,13 +13,14 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.3.0:
-- Expanded the electrical simulation: ignition and vehicle equipment draw battery power, and low voltage affects instruments, lights and engine controls.
+- The IVECO Daily and Field Service Station now store 30 L canisters and spare parts boxes of all sizes.
+- Expanded the electrical simulation: ignition and vehicle equipment draw battery power, while low voltage affects instruments, lights and engine controls.
 - Parked and removed batteries discharge over time according to temperature and condition. Disconnecting terminals stops standby draw.
 - Separated rear hitch and PTO lubrication and added individual grease points for harvester drives, processing and unloading.
-- Improved wear, lubrication, servicing and multiplayer synchronization for headers and modded harvesters. Feed chains use less grease when running empty.
-- Expanded the IVECO Daily with a passenger seat, trailer electrics, AI support, automatic wipers, sounds and new animations. Added tire, guard, lighting and appearance options.
-- Workshop supplies now show required, available and missing quantities. Used batteries and filters are installed in their actual condition.
-- Up to 24 parts can now be packaged for pickup or delivery; pallet and packing costs have been reduced.
+- Improved header and harvester wear, lubrication, service point placement, inspections and multiplayer synchronization.
+- Expanded the IVECO Daily with a passenger seat, trailer electrics, AI support, automatic wipers, sounds and animations. Added tires, spare wheel, guards, skid plates, lighting and livery options. Adjusted the shop camera to orbit the truck without moving it when options change.
+- Workshop supplies show required, available and missing quantities. Used batteries and filters are installed in their actual condition.
+- Up to 24 parts can be packaged for pickup or delivery; pallet and packing costs have been reduced.
 - Added compatibility with Time Saving Stock Check and Net Worth Tracker for ADS tools in pallet storage.
 - Updated ModHub Fendt Favorit 612 LSA and Fendt 800 Vario S4 profiles.
 - Fixed battery charging and jump-starting, workshop repair eligibility, header service state and service marker placement.
@@ -27,6 +28,7 @@ Changelog 0.13.3.0:
 Changelog 0.13.2.1:
 - Added wear, failures, servicing and repairs for detachable combine and forage harvester headers. Damage can leave missed strips outside wheel tracks; this effect can be disabled in ADS settings.
 - Improved pre-shift inspection reports, including fluid gauges and a compact report for detached headers.
+- Updated the gearbox oil icon in inspections and shortened header labels to the model name.
 - Improved service markers and camera tracking. Shift+R now hides or restores all ADS interaction markers, including those on mobile service stations.
 - Fixed IVECO Daily manual gear selection and lighting; fog lights are now available.
 - Fixed tutorial tips appearing late, interrupting notifications or triggering for raised or folded implements.
@@ -358,11 +360,12 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.3.0:
+- Im IVECO Daily und in der mobilen Servicestation lassen sich jetzt 30-Liter-Kanister und Ersatzteilkartons aller Größen verstauen.
 - Elektriksimulation erweitert: Zündung und Fahrzeugausstattung verbrauchen Batteriestrom; Unterspannung beeinflusst Instrumente, Beleuchtung und Motorsteuerung.
 - Batterien in abgestellten Fahrzeugen und ausgebaute Batterien entladen sich abhängig von Temperatur und Zustand. Abklemmen stoppt den Ruhestrom.
 - Schmierung von Heckdreipunkt und Gelenkwelle getrennt und separate Schmierstellen für Antrieb, Verarbeitung und Entladung von Erntemaschinen hinzugefügt.
-- Verschleiß, Schmierung, Wartung und Mehrspieler-Synchronisierung für Erntevorsätze und Erntemaschinen aus Mods verbessert. Förderketten verbrauchen im Leerlauf weniger Schmierfett.
-- IVECO Daily um Beifahrersitz, Anhängerelektrik, KI-Unterstützung, automatische Scheibenwischer, Geräusche und Animationen erweitert. Neue Reifen-, Schutzbügel-, Beleuchtungs- und Optikoptionen hinzugefügt.
+- Verschleiß, Schmierung, Servicepunktplatzierung, Inspektionen und Mehrspieler-Synchronisierung für Erntevorsätze und Erntemaschinen verbessert.
+- IVECO Daily um Beifahrersitz, Anhängerelektrik, KI-Unterstützung, automatische Scheibenwischer, Geräusche und Animationen erweitert. Neue Reifen, Ersatzrad, Schutzbügel, Unterfahrschutz, Beleuchtung und Designs hinzugefügt. Die Vorschaukamera dreht sich um die Fahrzeugmitte, ohne den Lkw beim Optionswechsel zu versetzen.
 - Bei Werkstattmaterial werden benötigte, verfügbare und fehlende Mengen angezeigt. Gebrauchte Batterien und Filter werden in ihrem tatsächlichen Zustand eingebaut.
 - Bis zu 24 Ersatzteile können für Abholung oder Lieferung verpackt werden; Paletten- und Verpackungskosten wurden gesenkt.
 - Kompatibilität mit Time Saving Stock Check und Net Worth Tracker für ADS-Werkzeuge im Palettenlager hinzugefügt.
@@ -372,6 +375,7 @@ Changelog 0.13.3.0:
 Changelog 0.13.2.1:
 - Verschleiß, Ausfälle, Wartung und Reparaturen für abnehmbare Erntevorsätze von Mähdreschern und Feldhäckslern hinzugefügt. Schäden können Fehlstellen außerhalb der Fahrspuren verursachen; der Effekt lässt sich in den ADS-Einstellungen abschalten.
 - Vorschicht-Inspektionsberichte mit Flüssigkeitsanzeigen und einem kompakten Bericht für abgekuppelte Erntevorsätze verbessert.
+- Getriebeöl-Symbol bei der Inspektion angepasst und Beschriftungen der Erntevorsätze auf den Modellnamen gekürzt.
 - Servicemarkierungen und Kameraverfolgung verbessert. Umschalt+R blendet jetzt alle ADS-Interaktionspunkte ein oder aus, auch an mobilen Servicestationen.
 - Manuelle Gangwahl und Beleuchtung des IVECO Daily korrigiert; Nebelscheinwerfer sind jetzt verfügbar.
 - Tutorialhinweise erscheinen nicht mehr verspätet, unterbrechen keine Meldungen und werden nicht für angehobene oder eingeklappte Geräte ausgelöst.
@@ -696,11 +700,12 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.3.0:
+- L’IVECO Daily et la station de service mobile acceptent désormais les bidons de 30 L et les boîtes de pièces de toutes tailles.
 - Simulation électrique étendue : le contact et les équipements consomment la batterie ; une tension insuffisante affecte les instruments, les feux et la commande moteur.
 - Les batteries des véhicules à l’arrêt et les batteries déposées se déchargent selon leur température et leur état. Débrancher les bornes coupe la consommation de veille.
 - Séparation du graissage du relevage arrière et du cardan, avec des points distincts pour l’entraînement, le traitement et le déchargement des récolteuses.
-- Amélioration de l’usure, du graissage, de l’entretien et de la synchronisation multijoueur des équipements de coupe et des récolteuses de mods. Les chaînes d’alimentation consomment moins de graisse à vide.
-- IVECO Daily enrichi d’une place passager, d’une prise de remorque, de la conduite IA, d’essuie-glaces automatiques, de sons et d’animations. Ajout d’options de pneus, pare-buffles, éclairages et apparence.
+- Amélioration de l’usure, du graissage, des points d’entretien, des inspections et de la synchronisation multijoueur des équipements de coupe et des récolteuses.
+- IVECO Daily enrichi d’une place passager, d’une prise de remorque, de la conduite IA, d’essuie-glaces automatiques, de sons et d’animations. Ajout d’options de pneus, roue de secours, pare-buffles, blindage, éclairages et livrées. La caméra du magasin tourne autour du centre du camion sans le déplacer au changement d’option.
 - L’atelier indique les quantités de fournitures requises, disponibles et manquantes. Les batteries et filtres d’occasion sont montés dans leur état réel.
 - Jusqu’à 24 pièces peuvent être emballées pour le retrait ou la livraison ; le coût des palettes et de l’emballage a été réduit.
 - Compatibilité avec Time Saving Stock Check et Net Worth Tracker pour les outils ADS dans les entrepôts de palettes.
@@ -710,6 +715,7 @@ Changelog 0.13.3.0:
 Changelog 0.13.2.1:
 - Ajout de l’usure, des pannes, de l’entretien et des réparations des équipements de coupe amovibles des moissonneuses-batteuses et ensileuses. Les dommages peuvent laisser des bandes non récoltées hors des traces de roues ; cet effet peut être désactivé dans les paramètres ADS.
 - Amélioration des rapports d’inspection avant prise de poste, avec des jauges de fluides et un rapport compact pour les équipements de coupe dételés.
+- Icône d’huile pour réducteurs harmonisée dans le rapport d’inspection. Les étiquettes des équipements de coupe affichent uniquement le modèle.
 - Amélioration des repères d’entretien et de leur suivi de la caméra. Maj+R masque ou réaffiche tous les points d’interaction ADS, y compris ceux des stations de service mobiles.
 - Correction de la sélection manuelle des rapports et de l’éclairage de l’IVECO Daily ; les antibrouillards sont désormais disponibles.
 - Les conseils du tutoriel ne s’affichent plus en retard, n’interrompent plus les notifications et ne se déclenchent plus pour les outils relevés ou repliés.

@@ -201,7 +201,7 @@ FSBaseMission = { onStartMission = noop, saveSavegame = noop, sendInitialClientS
 Mission00 = { loadMission00Finished = noop }
 WorkshopScreen = { setVehicle = noop, setStatusBarValue = noop }
 InGameMenuStatisticsFrame = { populateCellForItemInSection = noop }
-ShopConfigScreen = { processAttributeData = noop, updateButtons = noop }
+ShopConfigScreen = { updateCamera = noop, processAttributeData = noop, updateButtons = noop }
 MessageDialog = { new = function(_, mt) return setmetatable({}, mt) end, onOpen = noop, onClose = noop, update = noop }
 GuiOverlay = { STATE_FOCUSED = 1, STATE_HIGHLIGHTED = 2, STATE_SELECTED = 3 }
 g_messageCenter = { publish = noop, subscribe = noop }
@@ -317,19 +317,6 @@ dofile("gui/hud/ADS_Hud.lua")
 dofile("scripts/ADS_Main.lua")
 dofile("scripts/ADS_ConsoleCommands.lua")
 
-do
-    local daily = {i3dMappings = {dailyServiceStation = {}}, size = {height = 3.2, lengthOffset = -2.259}}
-    local screen = {previewVehicles = {daily}, focusY = 0.638, workshopWorldPosition = {0, 0, 7}}
-    ADS_Main.onShopPreviewLoaded(screen)
-    ADS_Main.onShopPreviewLoaded(screen)
-    assert(screen.focusY == 1.6 and screen.workshopWorldPosition[3] == 7)
-    for _, previews in ipairs({{}, {daily, {}}, {{i3dMappings = {}, size = daily.size}}}) do
-        screen.previewVehicles, screen.focusY = previews, 0.8
-        ADS_Main.onShopPreviewLoaded(screen)
-        assert(screen.focusY == 0.8)
-    end
-end
-
 -- Run onStartMission hook to register g_storeManager wearable override
 ADS_Config.loadTutorialSettings = noop
 ADS_Main.loadGuiProfiles = noop
@@ -337,6 +324,45 @@ ADS_Hud.new = function()
     return { setScale = noop, setVehicle = noop, setVisible = noop, draw = noop }
 end
 ADS_Main:onStartMission()
+
+do
+    local daily = {i3dMappings = {dailyServiceStation = {}}, size = {height = 3.2, lengthOffset = -2.259}}
+    local screen = {previewVehicles = {daily}, focusY = 0.638, workshopWorldPosition = {0, 0, 7}}
+    ADS_Main.onShopPreviewLoaded(screen)
+    ADS_Main.onShopPreviewLoaded(screen)
+    assert(screen.focusY == 1.6 and screen.workshopWorldPosition[3] == 7)
+    local toWorld, getPos, setPos, direction = localToWorld, getWorldTranslation, setWorldTranslation, localDirectionToWorld
+    local oldAspect = g_screenAspectRatio
+    daily.rootNode, screen.rotateNode = 123, 456
+    local moves, x, z = 0, 0, 0
+    function getWorldTranslation(node) assert(node == 456) return x, 1.6, z end
+    function localToWorld(node, a, b, c) assert(node == 123) return 4 + c, b, 7 - a end
+    function setWorldTranslation(node, a, b, c)
+        assert(node == 456 and b == 1.6, "only the orbit node may move")
+        x, z, moves = a, c, moves + 1
+    end
+    ADS_Main.onShopPreviewLoaded(screen)
+    assert(moves == 0)
+    ShopConfigScreen.updateCamera(screen)
+    assert(x == 4 - 2.259 and z == 7)
+    screen.cameraDistance, screen.cameraMinDistance, screen.previewVehicleSize = 10, 5, 6
+    g_screenAspectRatio, ShopConfigScreen.CAMERA_MIN_DISTANCE_TO_X_OFFSET_FACTOR = 2, 0.015
+    function localDirectionToWorld(node, shift) assert(node == 456) return 0, 0, -shift end
+    for i = 1, 3 do
+        ADS_Main.onShopPreviewLoaded(screen)
+        ShopConfigScreen.updateCamera(screen)
+        assert(x == 4 - 2.259 and math.abs(z - 6.64) < 0.00001)
+    end
+    assert(screen.workshopWorldPosition[1] == 0 and screen.workshopWorldPosition[3] == 7)
+    for _, previews in ipairs({{}, {daily, {}}, {{i3dMappings = {}, size = daily.size}}}) do
+        screen.previewVehicles, screen.focusY = previews, 0.8
+        ADS_Main.onShopPreviewLoaded(screen)
+        ShopConfigScreen.updateCamera(screen)
+        assert(screen.focusY == 0.8 and moves == 4)
+    end
+    localToWorld, getWorldTranslation, setWorldTranslation, localDirectionToWorld = toWorld, getPos, setPos, direction
+    g_screenAspectRatio, ShopConfigScreen.CAMERA_MIN_DISTANCE_TO_X_OFFSET_FACTOR = oldAspect, nil
+end
 
 local supportedImpl = {
     isDeleted = false,

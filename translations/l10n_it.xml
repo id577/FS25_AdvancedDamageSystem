@@ -2243,9 +2243,26 @@
         <text name="ads_daily_roof_lights_twin" text="Twin"/>
         <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_beacons" text="Lampeggianti sul tetto"/>
+        <text name="ads_daily_beacons_classic" text="Classic"/>
+        <text name="ads_daily_beacons_standard" text="Standard"/>
+        <text name="ads_daily_beacons_professional" text="Professional"/>
         <text name="ads_daily_visor" text="Visiera parasole"/>
         <text name="ads_daily_visor_none" text="Senza visiera"/>
         <text name="ads_daily_visor_smoked" text="Acrilico fumé"/>
+        <text name="ads_daily_spare" text="Ruota di scorta"/>
+        <text name="ads_daily_spare_none" text="Senza ruota di scorta"/>
+        <text name="ads_daily_spare_underframe" text="Sotto il telaio"/>
+        <text name="ads_daily_skid" text="Protezione sottoscocca rinforzata"/>
+        <text name="ads_daily_skid_none" text="Senza protezione"/>
+        <text name="ads_daily_skid_aluminium" text="Alluminio"/>
+        <text name="ads_daily_flaps" text="Paraspruzzi posteriori"/>
+        <text name="ads_daily_flaps_standard" text="Di serie"/>
+        <text name="ads_daily_livery" text="Livrea"/>
+        <text name="ads_daily_livery_clean" text="Senza adesivi"/>
+        <text name="ads_daily_livery_original" text="ADS Original"/>
+        <text name="ads_daily_livery_technical" text="ADS Technical"/>
+        <text name="ads_daily_livery_safety" text="Sicurezza"/>
         <text name="ads_daily_grille" text="Griglia del radiatore"/>
         <text name="ads_daily_emblem" text="Emblema IVECO"/>
         <text name="ads_daily_finish_chrome" text="Cromato"/>
@@ -4278,6 +4295,7 @@
         <text name="ads_service_point_drain_gear_oil" text="Drain gear oil"/>
         <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the header's oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="The header has its own hydraulic oil reservoir. Check its level separately from the combine and refill it with the oil grade shown on this card."/>
+        <text name="ads_inspection_tip_headerUttoOil_info" text="La trasmissione idraulica della barra ha un serbatoio proprio. Controlla il livello separatamente da quello della mietitrebbia. Usa olio UTTO per trasmissioni e impianti idraulici. Gli oli per riduttori e HVLP non sono adatti."/>
         <text name="ads_ws_consumable_gear_oil" text="Gearbox oil"/>
         <text name="ads_hint_top_up_gear_oil" text="Top up gearbox oil in %s"/>
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>

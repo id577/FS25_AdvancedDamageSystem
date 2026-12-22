@@ -14,7 +14,7 @@
                  configurations in the shop spec, so only the first one showed it. -->
             <fillTypes>ADS_GEAR_OIL_LIZARD ADS_GEAR_OIL_ORIGINAL ADS_GEAR_OIL_PREMIUM</fillTypes>
         </specs>
-        <image>images/pictures/store/gearOil10.dds</image>
+        <image>images/pictures/store/gearOilCanister10.dds</image>
         <price>55</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

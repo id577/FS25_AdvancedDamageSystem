@@ -5,6 +5,7 @@
 -- retain it within its body range. Applicable points share that range for display.
 -- A mounted front loader shares the tractor's grease selection. Its marker,
 -- reach and service action follow the loader.
+-- Harvester grease markers use the same gun and mechanism icons as the inspection report.
 -- Focus and actions use each point's reach, including special exterior access.
 -- Draw service markers back to front and clip button text around foreground icons.
 -- Only the area under the reticle affects input.
@@ -228,12 +229,9 @@ local points = {
     ptoLubrication = {title = "ads_inspection_lubrication_pto", inspectionPoint = true},
     loaderLubrication = {title = "ads_inspection_lubrication_loader", inspectionPoint = true},
     workUnitLubrication = {title = "ads_inspection_lubrication_work_unit", inspectionPoint = true},
-    harvestDriveLubrication = {title = "ads_lubrication_point_harvest_drive", inspectionPoint = true, harvestGrease = true,
-        icon = "images/icons/service/components/harvestDrive.dds"},
-    harvestProcessingLubrication = {title = "ads_lubrication_point_harvest_processing", inspectionPoint = true, harvestGrease = true,
-        icon = "images/icons/service/components/threshingSeparationUnit.dds"},
-    harvestUnloadingLubrication = {title = "ads_lubrication_point_harvest_unloading", inspectionPoint = true, harvestGrease = true,
-        icon = "images/icons/service/components/unloadingAuger.dds"},
+    harvestDriveLubrication = {title = "ads_lubrication_point_harvest_drive", inspectionPoint = true, harvestGrease = true},
+    harvestProcessingLubrication = {title = "ads_lubrication_point_harvest_processing", inspectionPoint = true, harvestGrease = true},
+    harvestUnloadingLubrication = {title = "ads_lubrication_point_harvest_unloading", inspectionPoint = true, harvestGrease = true},
     implementJointLubrication = {title = "ads_lubrication_point_implement_joints", inspectionPoint = true},
     implementBearingLubrication = {title = "ads_lubrication_point_implement_bearings", inspectionPoint = true},
     implementChainLubrication = {title = "ads_lubrication_point_seed_chain", inspectionPoint = true},
@@ -3197,6 +3195,11 @@ local function projectPoint(point, camera, px, py, pz, checkReach)
     if aimed or checkReach or point.key == "inspection" or point == wrench.zonePoint then
         -- The centre is a vehicle-wide menu. Its reach is measured from the
         -- body, so the eye-height adjustment does not consume interaction range.
+        -- Header markers sit on the frame, while the player stands behind it.
+        local reach = point.drainOffset
+        if offset.headerReach and reach ~= nil and reach ~= offset then
+            x, y, z = ADS_ServicePoints.getOffsetPosition(owner, reach)
+        end
         point.distance = (point.key == "inspection" and ADS_Utils.getDistanceToVehicleBounds(vehicle, px, py, pz))
             or math.sqrt((x - px)^2 + (y - py)^2 + (z - pz)^2)
         point.withinReach = pointLook.isWithinReach(point, px, py, pz)

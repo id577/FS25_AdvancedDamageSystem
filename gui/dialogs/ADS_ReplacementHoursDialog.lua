@@ -15,11 +15,14 @@ local CONSUMABLE_ICON_DIRECTORY = "images/icons/service/"
 local CONSUMABLE_ICONS = {
     motorOil = "consumables/motorOil.dds",
     transmissionHydraulicOil = "consumables/transmissionHydraulicOil.dds",
+    hydraulicOil = "consumables/hydraulicOil.dds",
+    gearOil = "consumables/gearOil.dds",
     coolant = "consumables/coolant.dds",
     airFilter = "consumables/airFilter.dds",
     fuelFilter = "consumables/fuelFilter.dds",
     oilFilter = "consumables/oilFilter.dds",
     transmissionHydraulicOilFilter = "consumables/transmissionHydraulicOilFilter.dds",
+    hydraulicOilFilter = "consumables/hydraulicOilFilter.dds",
     battery = "consumables/battery.dds"
 }
 

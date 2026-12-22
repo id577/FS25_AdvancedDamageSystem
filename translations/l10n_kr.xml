@@ -2243,9 +2243,26 @@
         <text name="ads_daily_roof_lights_twin" text="Twin"/>
         <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_beacons" text="지붕 경광등"/>
+        <text name="ads_daily_beacons_classic" text="Classic"/>
+        <text name="ads_daily_beacons_standard" text="Standard"/>
+        <text name="ads_daily_beacons_professional" text="Professional"/>
         <text name="ads_daily_visor" text="선바이저"/>
         <text name="ads_daily_visor_none" text="선바이저 없음"/>
         <text name="ads_daily_visor_smoked" text="스모크 아크릴"/>
+        <text name="ads_daily_spare" text="스페어 휠"/>
+        <text name="ads_daily_spare_none" text="스페어 휠 없음"/>
+        <text name="ads_daily_spare_underframe" text="프레임 아래"/>
+        <text name="ads_daily_skid" text="강화 하부 보호판"/>
+        <text name="ads_daily_skid_none" text="보호판 없음"/>
+        <text name="ads_daily_skid_aluminium" text="알루미늄"/>
+        <text name="ads_daily_flaps" text="후방 머드플랩"/>
+        <text name="ads_daily_flaps_standard" text="기본"/>
+        <text name="ads_daily_livery" text="차량 데칼"/>
+        <text name="ads_daily_livery_clean" text="데칼 없음"/>
+        <text name="ads_daily_livery_original" text="ADS Original"/>
+        <text name="ads_daily_livery_technical" text="ADS Technical"/>
+        <text name="ads_daily_livery_safety" text="안전 표시"/>
         <text name="ads_daily_grille" text="라디에이터 그릴"/>
         <text name="ads_daily_emblem" text="IVECO 엠블럼"/>
         <text name="ads_daily_finish_chrome" text="크롬"/>
@@ -4278,6 +4295,7 @@
         <text name="ads_service_point_drain_gear_oil" text="Drain gear oil"/>
         <text name="ads_inspection_tip_gearOil_info" text="Gear oil lubricates the header's oil-filled drive. Continued use with degraded oil increases wear. Visible leaks can lower the oil level."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="The header has its own hydraulic oil reservoir. Check its level separately from the combine and refill it with the oil grade shown on this card."/>
+        <text name="ads_inspection_tip_headerUttoOil_info" text="헤더의 유압 구동 장치에는 별도의 탱크가 있습니다. 콤바인과 별개로 오일량을 점검하고 변속기·유압 겸용 오일인 UTTO를 사용하세요. 감속기 오일과 HVLP는 이 탱크에 적합하지 않습니다."/>
         <text name="ads_ws_consumable_gear_oil" text="Gearbox oil"/>
         <text name="ads_hint_top_up_gear_oil" text="Top up gearbox oil in %s"/>
         <text name="ads_ws_consumable_header_work_grease" text="Header working parts"/>

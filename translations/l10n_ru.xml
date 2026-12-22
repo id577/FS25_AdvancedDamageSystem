@@ -2243,9 +2243,26 @@
         <text name="ads_daily_roof_lights_twin" text="Twin"/>
         <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
         <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_beacons" text="Маяки на крыше"/>
+        <text name="ads_daily_beacons_classic" text="Classic"/>
+        <text name="ads_daily_beacons_standard" text="Standard"/>
+        <text name="ads_daily_beacons_professional" text="Professional"/>
         <text name="ads_daily_visor" text="Солнцезащитный козырёк"/>
         <text name="ads_daily_visor_none" text="Без козырька"/>
         <text name="ads_daily_visor_smoked" text="Тонированный акрил"/>
+        <text name="ads_daily_spare" text="Запасное колесо"/>
+        <text name="ads_daily_spare_none" text="Без запасного колеса"/>
+        <text name="ads_daily_spare_underframe" text="Под рамой"/>
+        <text name="ads_daily_skid" text="Усиленная защита днища"/>
+        <text name="ads_daily_skid_none" text="Без защиты"/>
+        <text name="ads_daily_skid_aluminium" text="Алюминий"/>
+        <text name="ads_daily_flaps" text="Задние брызговики"/>
+        <text name="ads_daily_flaps_standard" text="Штатные"/>
+        <text name="ads_daily_livery" text="Оформление"/>
+        <text name="ads_daily_livery_clean" text="Без наклеек"/>
+        <text name="ads_daily_livery_original" text="ADS Original"/>
+        <text name="ads_daily_livery_technical" text="ADS Technical"/>
+        <text name="ads_daily_livery_safety" text="Сигнальное"/>
         <text name="ads_daily_grille" text="Решётка радиатора"/>
         <text name="ads_daily_emblem" text="Эмблема IVECO"/>
         <text name="ads_daily_finish_chrome" text="Хром"/>
@@ -4278,6 +4295,7 @@
         <text name="ads_service_point_drain_gear_oil" text="Слить редукторное масло"/>
         <text name="ads_inspection_tip_gearOil_info" text="Редукторное масло смазывает маслонаполненный привод жатки. Работа на старом масле ускоряет износ. При течи уровень масла падает."/>
         <text name="ads_inspection_tip_headerHydraulicOil_info" text="У жатки собственный бак гидравлического масла. Проверяйте его уровень отдельно от комбайна и доливайте масло, указанное на карточке."/>
+        <text name="ads_inspection_tip_headerUttoOil_info" text="У гидропривода жатки свой бак. Проверяйте уровень отдельно от комбайна. Заливайте трансмиссионно-гидравлическое масло UTTO. Редукторное масло и HVLP для этого бака не подходят."/>
         <text name="ads_ws_consumable_gear_oil" text="Редукторное масло"/>
         <text name="ads_hint_top_up_gear_oil" text="Долить редукторное масло в %s"/>
         <text name="ads_ws_consumable_header_work_grease" text="Рабочие органы жатки"/>

@@ -128,6 +128,11 @@ local function draw()
         if isStatus then
             assert(statusText == nil, "exactly one status label")
             statusText = text
+        elseif text.text == "°C" or text.text == "°F" or text.text == "V" then
+            local digits = texts[#texts]
+            assert(text.color[4] == 1 and text.y == digits.y, "inline units retain full opacity")
+            assert(math.abs(text.x - digits.x - getTextWidth(digits.size, digits.text)) < 0.000001)
+            digits.text = digits.text .. text.text
         elseif not text.bold and text.text:sub(-1) == "%" then
             pedalText = text
         elseif text.alignment == RenderText.ALIGN_CENTER then
@@ -645,9 +650,9 @@ assert(hud.dashboardStartupProgress == nil and #texts > 0, "holding ignition fin
 draw()
 assert(hud.dashboardStartupProgress == nil, "lamp check does not restart with the key held")
 spec.instrumentsOff = true; draw()
-assert(statusText == nil and #texts == 0 and not wasRendered(hud.dashboardHalo), "no lamps or digits with an unpowered key")
+assert(statusText == nil and #texts == 7 and not wasRendered(hud.dashboardHalo), "only faint faces without power")
 motorState = 4; draw()
-assert(#texts == 0, "engine running alone does not power the cluster")
+assert(#texts == 7 and texts[2].text == "0°C" and texts[2].color[4] == 0.20, "engine alone cannot power instruments")
 spec.instrumentsOff = false; draw()
 assert(hud.dashboardStartupProgress == 0, "power recovery reboots a running cluster")
 g_time = 30000; draw()
@@ -706,11 +711,31 @@ do
         temperatureState = state; draw()
         checkIconColours(ADS_Hud.DASHBOARD_ARC.inactiveColor)
         checkSegments(ADS_VehiclePerformance.COLORS.WARNING, {})
-        assert(#texts == 0 and #demandTexts == 0 and statusText == nil,
-            "off keeps instrument faces but blanks readings and status")
+        assert(#texts == 7 and #captions == 7 and #demandTexts == 1 and #maxTexts == 0 and statusText == nil)
+        assert(wasRendered(hud.hydraulicIndicators.hydraulicFlow.ring) and demandTexts[1].text == "0")
+        for i, value in ipairs({"0", "91°C", "76°C", "14.1V", "40°C", "0.0", "0"}) do
+            local alpha = (i == 1 or i >= 6) and 0.20 or 0.70
+            assert(captions[i].color[4] == ADS_Hud.DASHBOARD_ARC.captionColor[4])
+            assert(texts[i].text == value and texts[i].color[4] == alpha, "dim preview of " .. value)
+        end
         assert(not wasRendered(hud.hydraulicIndicators.hydraulicFlow.ringFill)
             and not wasRendered(hud.hydraulicIndicators.hydraulicPressure.ringFill), "pump rings go dark after shutdown")
     end
+    spec.systemVoltageV = 0; draw()
+    assert(#texts == 7 and #captions == 7 and statusText == nil)
+    for _, reading in ipairs(texts) do
+        assert(reading.color[4] == 0.20 and not reading.text:find("[1-9]"), "no live data on a dead bus")
+    end
+    spec.systemVoltageV = 11.5
+    spec.instrumentsOff = true; draw()
+    assert(texts[4].text == "0.0V" and texts[4].color[4] == 0.20, "instrument cutoff overrides the preview")
+    spec.instrumentsOff = false; fahrenheit = true; draw()
+    assert(texts[2].text == "196°F" and texts[5].text == "104°F" and hud.dashboardStartupProgress == nil)
+    assert(texts[4].text == "11.5V" and texts[4].color[2] == warningColor[2] and texts[4].color[4] == 0.70)
+    spec.systemVoltageV, fahrenheit = savedVoltage, false
+    motorState = 2; draw()
+    assert(#texts == 7 and texts[1].color[4] == 1 and texts[2].color[4] == 1,
+        "ignition restores the full cluster and normal brightness")
     samplePressure, sampleDemand = savedPressure, savedDemand
 end
 motorState = 3; draw()

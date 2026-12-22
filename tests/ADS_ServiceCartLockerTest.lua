@@ -226,9 +226,24 @@ assert(not ADS_FieldServiceSkid.setDrawerOpenServer(cart, player, false) and spe
 at(1.0, 0, 0)
 assert(ADS_FieldServiceSkid.setDrawerOpenServer(cart, player, false) and not spec.drawerOpen)
 
--- The field service station's locker still takes small boxes only.
+-- The skid and Daily accept larger supplies without changing the portable case.
 local skid = newStation({skidLockerInteractionLeft = "0>0", skidLockerInteractionRight = "0>1"})
-assert(Box.getItemKind(box("M"), skid) == nil and Box.getItemKind(box("S"), skid) ~= nil)
+do
+    local daily = newStation({skidLockerInteractionLeft = "0>0", skidLockerInteractionRight = "0>1"})
+    daily["spec_ADS_TEST.adsFieldServiceSkid"].isDaily = true
+    for _, station in ipairs({skid, daily}) do
+        for _, size in ipairs({"S", "M", "L"}) do
+            assert(Box.getItemKind(box(size), station) == Box.KIND.PARTS_BOX)
+        end
+        assert(Box.getItemKind(can10, station) == Box.KIND.CANISTER)
+        assert(Box.getItemKind(can30, station) == Box.KIND.CANISTER)
+        assert(Box.getItemKind(newItem({fluid = 7, capacity = 60}), station) == nil)
+    end
+    local case = {["spec_ADS_TEST.adsToolCase"] = {}}
+    assert(Box.getItemKind(can10, case) and Box.getItemKind(box("S"), case))
+    assert(Box.getItemKind(can30, case) == nil)
+    assert(Box.getItemKind(box("M"), case) == nil and Box.getItemKind(box("L"), case) == nil)
+end
 
 -- Display groups: medium boxes on the lower shelf, small boxes and the small
 -- and medium air filters in the middle, a battery and four loose filters on

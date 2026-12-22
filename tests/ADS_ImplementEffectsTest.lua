@@ -4716,6 +4716,9 @@ local function testHeaderHandover()
     equal(M.getFluidCapacity(header, "gearOil"), 6, "MacDon gearbox capacity")
     equal(M.getFluidCapacity(header, "hydraulicOil"), 95, "MacDon hydraulic capacity")
     check(state.gearOil and state.hydraulicOil and state.hydraulicOilFilter, "FD250 handover keeps oils and filter")
+    for _, key in ipairs({"gearOil", "hydraulicOil", "hydraulicOilFilter"}) do
+        equal(state[key].lastReplacementOperatingHours, 0, "FD250 factory counter " .. key)
+    end
     local saved = makeXml()
     state.gearOil.level = 0.62
     state.hydraulicOil.quality = 0.71
