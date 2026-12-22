@@ -129,6 +129,11 @@ end
 -- getStorageBlock(locker, player, tolerance), getStorageMarker(locker, player),
 -- getStorageDisplayMarker(locker, player), getNearStorage(player),
 -- STORE_TEXT_KEY and, for compartments, getCompartment(locker, player).
+-- Optional: getStoreTextKey(locker, player) for a store button per
+-- compartment, acceptsKind(locker, kind, player) for compartments that
+-- take different items (player nil: any compartment of the locker),
+-- and acceptsAllPartSizes(locker) for lockers that also take medium and
+-- large parts boxes (like ACCEPTS_ALL_PART_SIZES, but per locker).
 
 local function getLockerOwner(object)
     if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(object) then return ADS_FieldServiceSkid end
@@ -167,9 +172,14 @@ function M.getNearLocker(player)
 end
 
 --- l10n key of the locker's store button ("... (%d/%d)").
-function M.getLockerStoreTextKey(locker)
+function M.getLockerStoreTextKey(locker, player)
     local owner = getLockerOwner(locker)
-    return owner ~= nil and owner.STORE_TEXT_KEY or nil
+    if owner == nil then return nil end
+    if owner.getStoreTextKey ~= nil then
+        local key = owner.getStoreTextKey(locker, player)
+        if key ~= nil then return key end
+    end
+    return owner.STORE_TEXT_KEY
 end
 
 --- Self-propelled ADS vehicles have a tool box.
@@ -278,7 +288,8 @@ local function classifyItem(item, container)
             return M.KIND.PARTS_BOX
         end
         local owner = container ~= nil and getLockerOwner(container) or nil
-        if owner ~= nil and owner.ACCEPTS_ALL_PART_SIZES then
+        if owner ~= nil and (owner.ACCEPTS_ALL_PART_SIZES
+            or (owner.acceptsAllPartSizes ~= nil and owner.acceptsAllPartSizes(container))) then
             return M.KIND.PARTS_BOX
         end
         return nil, M.FEEDBACK.NOT_ALLOWED
@@ -310,11 +321,16 @@ local PART_KINDS = {canister = true, partsBox = true, filter = true, battery = t
 --- What kind of tool box item this is, or nil and a FEEDBACK code.
 --- container: where it would go; a locker whose owner sets ACCEPTS_ALL_PART_SIZES
 --- (tri-wall pallet) also takes medium and large parts boxes.
-function M.getItemKind(item, container)
+--- player: whose compartment it would go to, for lockers whose compartments
+--- take different items (owner acceptsKind); nil checks the whole locker.
+function M.getItemKind(item, container, player)
     local kind, reason = classifyItem(item, container)
     if kind ~= nil then
         local owner = container ~= nil and getLockerOwner(container) or nil
         if owner ~= nil and owner.PARTS_ONLY and not PART_KINDS[kind] then
+            return nil, M.FEEDBACK.NOT_ALLOWED
+        end
+        if owner ~= nil and owner.acceptsKind ~= nil and not owner.acceptsKind(container, kind, player) then
             return nil, M.FEEDBACK.NOT_ALLOWED
         end
     end
@@ -667,7 +683,7 @@ end
 function M.getStoreChoice(vehicle, player)
     local item, _, mode = M.getHeldItem(player)
     if mode == nil or mode == "tool" or item == nil then return false, nil end
-    if M.getItemKind(item, vehicle) == nil or item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
+    if M.getItemKind(item, vehicle, player) == nil or item:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then
         return false, nil
     end
     local block = M.getAccessBlock(vehicle, player, 0)
@@ -708,7 +724,12 @@ function M.request(vehicle, action)
         return M.requestServer(vehicle, g_localPlayer, action, nil)
     end
     local releasedItem = action == M.ACTION_STORE and M.releaseHandsForStore(g_localPlayer) or nil
-    ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, releasedItem)
+    -- The compartment the player chose (the cart's cursor rule), so the
+    -- server serves that one and does not pick another by distance.
+    local owner = getLockerOwner(vehicle)
+    local compartment = owner ~= nil and owner.getCompartmentIndex ~= nil
+        and owner.getCompartmentIndex(vehicle, g_localPlayer) or 0
+    ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, releasedItem, compartment)
     return true
 end
 
@@ -776,6 +797,10 @@ local function broadcastState(vehicle)
     if g_server ~= nil and ADS_VehicleToolBoxEvent ~= nil then
         ADS_VehicleToolBoxEvent.broadcastState(vehicle)
     end
+    -- The service cart weighs more and can't be lifted while loaded.
+    if g_server ~= nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.onStorageChanged ~= nil then
+        ADS_FieldServiceSkid.onStorageChanged(vehicle)
+    end
 end
 
 --- Put a stored item back into slot or, failing that, beside the vehicle.
@@ -835,7 +860,7 @@ local function storeServer(vehicle, player, connection, releasedItem)
     if mode == "tool" or item == nil then
         return sendFeedback(player, connection, M.FEEDBACK.NOT_ALLOWED)
     end
-    local kind, reason = M.getItemKind(item, vehicle)
+    local kind, reason = M.getItemKind(item, vehicle, player)
     if kind == nil then
         return sendFeedback(player, connection, reason)
     end
@@ -1012,8 +1037,7 @@ end
 --- action: ACTION_STORE, or n to take wheel entry n (slot n of the player's
 --- compartment). releasedItem: the bare-hand item the requesting client let
 --- go of (store only).
-function M.requestServer(vehicle, player, action, connection, releasedItem)
-    if g_server == nil then return false end
+local function requestServerScoped(vehicle, player, action, connection, releasedItem)
     local block = M.getAccessBlock(vehicle, player, config().SERVER_DISTANCE_TOLERANCE)
     if block ~= nil then
         sendFeedback(player, connection, block)
@@ -1031,6 +1055,21 @@ function M.requestServer(vehicle, player, action, connection, releasedItem)
         return takeServer(vehicle, player, first + action - 1, connection) == true
     end
     return false
+end
+
+--- compartment: the compartment index the requesting client chose (0 or nil:
+--- the distance rules).
+function M.requestServer(vehicle, player, action, connection, releasedItem, compartment)
+    if g_server == nil then return false end
+    local owner = getLockerOwner(vehicle)
+    if owner == nil or owner.setRequestCompartment == nil then
+        return requestServerScoped(vehicle, player, action, connection, releasedItem)
+    end
+    owner.setRequestCompartment(vehicle, player, compartment ~= nil and compartment > 0 and compartment or nil)
+    local ok, result = pcall(requestServerScoped, vehicle, player, action, connection, releasedItem)
+    owner.setRequestCompartment(vehicle, player, nil)
+    if not ok then error(result, 0) end
+    return result
 end
 
 -- ==========================================================
@@ -1272,21 +1311,26 @@ local function updateClient(dt)
     end
 end
 
--- Field service cases show their stored tools in the foam pockets.
+-- Field service cases show their stored tools in the foam pockets, the
+-- service cart its tools and shelf contents (ADS_FieldServiceSkid).
+local function updateStoredVisuals(vehicle)
+    if vehicle == nil or vehicle.isDeleted then return end
+    if isCase(vehicle) then
+        ADS_ToolCase.updateToolVisuals(vehicle)
+    elseif ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isCart(vehicle) then
+        ADS_FieldServiceSkid.updateCartVisuals(vehicle)
+    end
+end
+
 local caseVisualElapsed = 0
 local function updateCaseVisuals(dt)
     caseVisualElapsed = caseVisualElapsed + dt
     if ADS_ToolCase == nil or caseVisualElapsed < 250 then return end
     caseVisualElapsed = 0
     if g_server ~= nil then
-        for vehicle in pairs(serverStates) do
-            if not vehicle.isDeleted and isCase(vehicle) then ADS_ToolCase.updateToolVisuals(vehicle) end
-        end
+        for vehicle in pairs(serverStates) do updateStoredVisuals(vehicle) end
     else
-        for vehicleId in pairs(clientStates) do
-            local vehicle = NetworkUtil.getObject(vehicleId)
-            if vehicle ~= nil and not vehicle.isDeleted and isCase(vehicle) then ADS_ToolCase.updateToolVisuals(vehicle) end
-        end
+        for vehicleId in pairs(clientStates) do updateStoredVisuals(NetworkUtil.getObject(vehicleId)) end
     end
 end
 

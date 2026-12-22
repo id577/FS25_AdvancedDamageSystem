@@ -489,7 +489,8 @@ for _, entry in ipairs({
     {id = "tool.powerOutlet.connect", xmlKey = "powerOutletConnect", toolKind = "powerOutlet"},
     {id = "tool.airCompressor.motor", xmlKey = "airCompressorMotorTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.pushCart.oilDrainCart", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDrainCart"},
-    {id = "tool.pushCart.mobileCharger", xmlKey = "mobileChargerRollingTool", linkNode = 0, toolKind = "tool.pushCart.mobileCharger"}
+    {id = "tool.pushCart.mobileCharger", xmlKey = "mobileChargerRollingTool", linkNode = 0, toolKind = "tool.pushCart.mobileCharger"},
+    {id = "tool.pushCart.serviceCart", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.serviceCart"}
 }) do
     entry.scope = "tool"
     M.register(entry)

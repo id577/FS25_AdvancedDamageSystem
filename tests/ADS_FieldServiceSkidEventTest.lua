@@ -76,6 +76,16 @@ ADS_FieldServiceSkid = {
     setCraneServer = function(...) calls[#calls + 1] = {"crane", ...} end,
 }
 
+-- The native push-handle entry request (service cart drawer interlock).
+local nativeEntries = 0
+VehicleEnterRequestEvent = {run = function() nativeEntries = nativeEntries + 1 end}
+Utils = Utils or {}
+Utils.overwrittenFunction = Utils.overwrittenFunction or function(old, new)
+    return function(self, ...) return new(self, old, ...) end
+end
+local openDrawers = {}
+ADS_FieldServiceSkid.isDrawerOpen = function(object) return openDrawers[object] == true end
+
 dofile("scripts/events/ADS_FieldServiceSkidEvent.lua")
 
 local classes = {
@@ -184,4 +194,15 @@ for pass = 1, 2 do
     ADS_StationRefillEvent.emptyNew():readStream(1, serverConnection)
     assert(cursor == #stream + 1)
 end
+-- The server refuses the push handle while the cart's drawer is open or
+-- closing, also when the request crossed the drawer's open state.
+local cartObject = {}
+openDrawers[cartObject] = true
+VehicleEnterRequestEvent.run({object = cartObject}, clientConnection)
+assertEqual(nativeEntries, 0, "server refuses entry to a cart with its drawer open")
+openDrawers[cartObject] = nil
+VehicleEnterRequestEvent.run({object = cartObject}, clientConnection)
+assertEqual(nativeEntries, 1, "a closed drawer leaves entry to the native request")
+VehicleEnterRequestEvent.run({object = {}}, clientConnection)
+assertEqual(nativeEntries, 2, "other vehicles enter as before")
 print("ADS_FieldServiceSkidEventTest passed")

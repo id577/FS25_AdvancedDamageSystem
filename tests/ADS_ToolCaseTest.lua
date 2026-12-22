@@ -523,6 +523,7 @@ assert(M.getCanBePickedUp(case, nativePickup, player), "pickup returns at the cl
 case.i3dMappings.batteryTesterNode = 12
 local children = {[20] = 21, [21] = 22, [22] = 23}
 getChildAt = function(node, index) assert(index == 0); return assert(children[node]) end
+getNumOfChildren = function(node) return children[node] ~= nil and 1 or 0 end
 link = function(parent, child) assert(parent == 12 and child == 21) end
 delete = function(node) assert(node == 20) end
 g_i3DManager = {
@@ -669,6 +670,30 @@ for _, entry in ipairs(customLoaded) do
         "spawned tool receives exact custom RGB color")
     assert(entry.configurationData.baseColor[18].materialTemplateName == "calibratedPaint",
         "spawned tool receives materialTemplateName")
+end
+
+-- The service cart's drawer, like the case, is offered only with the cursor on
+-- the cart: being near it (its storage in reach) is not enough.
+do
+    local cart = {rootNode = 900}
+    local skid, near, exists, nodeObject, hud = ADS_FieldServiceSkid, ADS_VehicleToolBox.getNearLocker, entityExists,
+        g_currentMission.getNodeObject, ADS_ServicePointHud
+    ADS_FieldServiceSkid = {getDrawerTextKey = function(object) return object == cart and "ads_service_cart_drawer_open" or nil end}
+    ADS_VehicleToolBox.getNearLocker = function() return cart end
+    ADS_ServicePointHud = nil
+    entityExists = function(node) return node == 900 or node == 901 end
+    g_currentMission.getNodeObject = function(_, node) return node == 900 and cart or nil end
+    getParent = getParent or function() return 0 end
+    local parent = getParent
+    getParent = function(node) return node == 901 and 900 or 0 end
+    aimedNode = nil
+    assert(ADS_ToolCase.getLookAction(player) == nil, "near the cart without aiming: no drawer action")
+    aimedNode = 901 -- a child shape of the cart
+    local target, key = ADS_ToolCase.getLookAction(player)
+    assert(target == cart and key == "ads_service_cart_drawer_open", "aimed at the cart: drawer action")
+    ADS_FieldServiceSkid, ADS_VehicleToolBox.getNearLocker, entityExists = skid, near, exists
+    g_currentMission.getNodeObject, ADS_ServicePointHud, getParent = nodeObject, hud, parent
+    aimedNode = nil
 end
 
 print("ADS_ToolCaseTest: passed")

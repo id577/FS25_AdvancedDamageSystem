@@ -5631,6 +5631,18 @@ ADS_Config = {
         STORAGE_SLOTS = 12,
         TRUCK_STORAGE_SLOTS = 24, -- two independently accessed banks of 12 on the Daily
         REFILL_MARKUP = 0.08, -- convenience charge on workshop fluid purchases
+        -- Service cart: tools in its drawer, and one storage for parts,
+        -- filters, batteries and canisters; the drawer slides out this far
+        -- [m] in this time [ms].
+        CART_TOOL_SLOTS = 8,
+        CART_STORAGE_SLOTS = 8,
+        CART_DRAWER_TRAVEL = 0.46,
+        -- Stored items shown on the shelves, scaled down from their real size.
+        CART_DISPLAY_SCALE = 0.9,
+        CART_DRAWER_MOVE_MS = 600,
+        -- Mass [t] the cart's wheels gain while its storage holds anything
+        -- (100 kg empty, 250 kg loaded); a loaded cart can't be lifted.
+        CART_LOADED_EXTRA_MASS = 0.15,
     },
 
     -- Tri-wall parts pallet (ADS_TriWallPallet): a separate compartment on each side.

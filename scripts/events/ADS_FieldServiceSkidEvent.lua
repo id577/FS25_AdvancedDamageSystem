@@ -169,6 +169,36 @@ function LightsEvent.sendRequest(station, on)
     g_client:getServerConnection():sendEvent(event)
 end
 
+-- The small service cart's drawer: the client asks, the server checks reach and syncs the state.
+ADS_FieldServiceSkidDrawerEvent = {}
+local DrawerEvent = ADS_FieldServiceSkidDrawerEvent
+local drawerEventMt = Class(DrawerEvent, Event)
+InitEventClass(DrawerEvent, "ADS_FieldServiceSkidDrawerEvent")
+
+function DrawerEvent.emptyNew()
+    return Event.new(drawerEventMt)
+end
+
+function DrawerEvent:writeStream(streamId)
+    NetworkUtil.writeNodeObject(streamId, self.station)
+    streamWriteBool(streamId, self.open)
+end
+
+function DrawerEvent:readStream(streamId, connection)
+    local station = NetworkUtil.readNodeObject(streamId)
+    local open = streamReadBool(streamId)
+    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+        and station:getIsSynchronized() then
+        ADS_FieldServiceSkid.setDrawerOpenServer(station, g_currentMission.connectionsToPlayer[connection], open)
+    end
+end
+
+function DrawerEvent.sendRequest(station, open)
+    local event = DrawerEvent.emptyNew()
+    event.station, event.open = station, open
+    g_client:getServerConnection():sendEvent(event)
+end
+
 -- Clients request a destination pose. The server decides when service is active.
 ADS_FieldServiceSkidCraneEvent = {}
 local CraneEvent = ADS_FieldServiceSkidCraneEvent
@@ -197,4 +227,19 @@ function CraneEvent.sendRequest(station, deploy)
     local event = CraneEvent.emptyNew()
     event.station, event.deploy = station, deploy
     g_client:getServerConnection():sendEvent(event)
+end
+
+-- Service cart DRAWER INTERLOCK on the server: an entry request can arrive
+-- before the requesting client sees the drawer another player opened, and the
+-- native request does not ask getIsEnterable. The server refuses to hand the
+-- push handle over while the drawer is open or still closing.
+if VehicleEnterRequestEvent ~= nil then
+    VehicleEnterRequestEvent.run = Utils.overwrittenFunction(VehicleEnterRequestEvent.run,
+        function(event, superFunc, connection)
+            if not connection:getIsServer() and ADS_FieldServiceSkid ~= nil
+                and ADS_FieldServiceSkid.isDrawerOpen(event.object) then
+                return
+            end
+            return superFunc(event, connection)
+        end)
 end

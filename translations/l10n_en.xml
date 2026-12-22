@@ -2234,6 +2234,13 @@
         <text name="ads_station_refill_confirm" text="Refill the station for %s?"/>
         <text name="ads_field_service_skid_name" text="ADS Field Service Station"/>
         <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport. Also handles used oil and coolant waste. When parked, the station serves as a mobile workshop within 20 m. Deploy the light crane only for lifting jobs."/>
+        <text name="ads_service_cart_name" text="ADS Service Cart"/>
+        <text name="ads_service_cart_function" text="Push cart with a drawer for tools and shelves for spare parts, filters, batteries and fluid canisters. Stored tools sit in the drawer's foam and parts on the shelves. Push it to the machine to keep tools and parts at hand."/>
+        <text name="ads_service_cart_drawer_store" text="Put into the drawer (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Put on the cart (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Open drawer"/>
+        <text name="ads_service_cart_drawer_close" text="Close drawer"/>
+        <text name="ads_service_cart_drawer_interlock" text="Close the drawer to push the cart"/>
         <text name="ads_field_service_skid_locker_store" text="Put into the station locker (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS Field Service Parts Pallet"/>
         <text name="ads_triwall_pallet_function" text="Carton on a block pallet with a separate 12-slot compartment on each side for parts, filters, batteries, canisters (no tools). Items dropped on top are stored automatically"/>

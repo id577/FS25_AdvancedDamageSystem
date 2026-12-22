@@ -4,8 +4,9 @@
 -- The server owns the open state. ADS_VehicleToolBox stores small service
 -- items in eight shared slots and retains the original world objects.
 -- Stored tools are shown in their foam pockets by a visual copy of the hand
--- model in neutral gray. The separately sold battery tester displays its
--- selected trim color in the lower drawer. The shop configuration adds the three
+-- model in the stored tool's own colors (the battery tester in the lower
+-- drawer). The same pockets serve the drawer of the service cart
+-- (updatePocketVisuals). The shop configuration adds the three
 -- main tools; cases from before physical tools get them once (no #contents).
 -- Guns from older saves occupy slots 5–7 until taken for the first time.
 -- The same wheel serves the lockers (ADS_VehicleToolBox.isLocker: the field
@@ -27,12 +28,21 @@ local SAVE_PATH = "vehicles.vehicle(?)." .. modName .. ".adsToolCase.gun(?)"
 local SAVE_BASE = "vehicles.vehicle(?)." .. modName .. ".adsToolCase"
 -- Contents format: 2 = tools are physical items kept as parked items.
 local CONTENTS_VERSION = 2
+-- Pocket of each case tool (caseSlot order). paint: child path, from the hand
+-- model's root, of each painted mesh named in the tool's paintNodes (its
+-- hand XML i3dMappings without the leading component). Every pocket copy
+-- takes the colors of the stored tool.
 local TOOL_VISUALS = {
-    {i3d = "objects/toolBox/impactWrench.i3d", node = "wrenchNode", holder = 3},
-    {i3d = "objects/toolBox/ratchet.i3d", node = "ratchetNode", holder = 3},
-    {i3d = "objects/toolBox/filterPliers.i3d", node = "filterPliersNode", holder = 3},
-    {i3d = "objects/batteryTester/batteryTester.i3d", node = "batteryTesterNode", copyPaint = true}
+    {i3d = "objects/toolBox/impactWrench.i3d", node = "wrenchNode", holder = 3,
+        paint = {body = {1, 0, 0, 0}}},
+    {i3d = "objects/toolBox/ratchet.i3d", node = "ratchetNode", holder = 3,
+        paint = {accentUpper = {0, 0, 0, 3}}},
+    {i3d = "objects/toolBox/filterPliers.i3d", node = "filterPliersNode", holder = 3,
+        paint = {accentLower = {0, 0, 0, 1}, accentUpper = {0, 0, 0, 8}}},
+    {i3d = "objects/batteryTester/batteryTester.i3d", node = "batteryTesterNode",
+        paint = {testerBody = {0, 0}}}
 }
+M.TOOL_VISUALS = TOOL_VISUALS
 local clients = {}
 local lookActivatable = {activateText = ""}
 
@@ -265,17 +275,22 @@ function M.request(case, action)
     return true
 end
 
-local function getTargetedCase(player)
+--- The object under the player's cursor (the targeter's closest node or its parents).
+local function getTargetedObject(player)
+    if player == nil or player.targeter == nil or g_currentMission == nil then return nil end
     local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
     while node ~= nil and node ~= 0 and entityExists(node) do
         local object = g_currentMission:getNodeObject(node)
-        if object ~= nil then
-            return getSpec(object) ~= nil and canUse(object, player) and object or nil
-        end
+        if object ~= nil then return object end
         local parent = getParent(node)
         if parent == node then break end
         node = parent
     end
+end
+
+local function getTargetedCase(player)
+    local object = getTargetedObject(player)
+    return object ~= nil and getSpec(object) ~= nil and canUse(object, player) and object or nil
 end
 
 --- The case the player aims at, else a locker whose marker is within reach
@@ -292,10 +307,16 @@ end
 function M.getLookAction(player)
     -- The wheel may extend beyond the collision shape of the case.
     local case = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getOpenCase(player) or M.getAimedCase(player)
-    -- Only the case opens and closes; the station's locker has no lid.
+    -- The case opens and closes, and the service cart's drawer; the field
+    -- service station's locker has no lid.
     if case ~= nil and getSpec(case) ~= nil then
         return case, case[SPEC].open and "ads_tool_case_close" or "ads_tool_case_open"
     end
+    -- Like the case, the service cart's drawer is offered only with the
+    -- cursor on the cart (and within reach of its pull).
+    local cart = ADS_FieldServiceSkid ~= nil and getTargetedObject(player) or nil
+    local key = cart ~= nil and ADS_FieldServiceSkid.getDrawerTextKey(cart, player) or nil
+    if key ~= nil then return cart, key end
 end
 
 function lookActivatable:getIsActivatable()
@@ -311,7 +332,30 @@ end
 
 function lookActivatable:run()
     local case = M.getLookAction(g_localPlayer)
-    if case ~= nil then M.request(case, M.ACTION.TOGGLE) end
+    if case == nil then return end
+    if getSpec(case) ~= nil then
+        M.request(case, M.ACTION.TOGGLE)
+    else
+        ADS_FieldServiceSkid.toggleDrawer(case, g_localPlayer)
+    end
+end
+
+--- Client: the open action is offered while a case or another owner of a
+--- look action (the service cart's drawer) exists.
+function M.addLookClient(vehicle)
+    if not vehicle.isClient or g_currentMission == nil or g_currentMission.activatableObjectsSystem == nil then return end
+    if next(clients) == nil then
+        g_currentMission.activatableObjectsSystem:addActivatable(lookActivatable)
+    end
+    clients[vehicle] = true
+end
+
+function M.removeLookClient(vehicle)
+    if not clients[vehicle] then return end
+    clients[vehicle] = nil
+    if next(clients) == nil and g_currentMission ~= nil and g_currentMission.activatableObjectsSystem ~= nil then
+        g_currentMission.activatableObjectsSystem:removeActivatable(lookActivatable)
+    end
 end
 
 function M.getMarker(case, player)
@@ -325,7 +369,7 @@ end
 function M.getReturnChoice(case, player)
     if M.getMarker(case, player) == nil then return nil end
     local item = ADS_VehicleToolBox.getHeldItem(player)
-    if ADS_VehicleToolBox.getItemKind(item, case) == nil or item:getOwnerFarmId() ~= case:getOwnerFarmId()
+    if ADS_VehicleToolBox.getItemKind(item, case, player) == nil or item:getOwnerFarmId() ~= case:getOwnerFarmId()
         or ADS_VehicleToolBox.getFirstEmptySlot(case, player) == nil then return nil end
     -- Same short button text as the vehicle tool box: the slot it goes to, not the item's name.
     local items = ADS_VehicleToolBox.getSlots(case)
@@ -335,7 +379,7 @@ function M.getReturnChoice(case, player)
         if items[slot] ~= nil or M.hasLegacyGun(case, slot) then used = used + 1 end
     end
     -- A locker is stored through ADS_VehicleToolBox directly (its action 0).
-    local lockerTextKey = ADS_VehicleToolBox.getLockerStoreTextKey(case)
+    local lockerTextKey = ADS_VehicleToolBox.getLockerStoreTextKey(case, player)
     return lockerTextKey ~= nil and ADS_VehicleToolBox.ACTION_STORE or M.ACTION.STORE,
         string.format(g_i18n:getText(lockerTextKey or "ads_tool_case_return"),
             math.min(used + 1, count), count), item
@@ -391,34 +435,47 @@ end
 --                  CASE TOOLS: VISUALS AND SET
 -- ==========================================================
 
-local function deleteToolVisual(spec, slot)
-    local visual = spec.toolVisuals[slot]
+local function deleteToolVisual(visuals, slot)
+    local visual = visuals[slot]
     if visual == nil then return end
     if visual.node ~= nil and entityExists(visual.node) then delete(visual.node) end
     if visual.requestId ~= nil then g_i3DManager:releaseSharedI3DFile(visual.requestId) end
-    spec.toolVisuals[slot] = nil
+    visuals[slot] = nil
 end
 
---- Client: display each stored tool in its place.
---- Called by ADS_VehicleToolBox whenever it refreshes the stored items.
-function M.updateToolVisuals(case)
-    local spec = getSpec(case)
-    if spec == nil or spec.toolVisuals == nil or not case.isClient then return end
+--- Client: remove every pocket visual of a visuals table.
+function M.clearPocketVisuals(visuals)
+    for slot in pairs(visuals or {}) do deleteToolVisual(visuals, slot) end
+end
+
+local function getChildByPath(root, path)
+    local node = root
+    for _, index in ipairs(path) do
+        if node == nil or node == 0 or getNumOfChildren(node) <= index then return nil end
+        node = getChildAt(node, index)
+    end
+    return node
+end
+
+--- Client: display each case tool stored in slots first .. first + count - 1
+--- of owner in its pocket (the owner's i3d mappings of TOOL_VISUALS nodes);
+--- visuals is the owner's table of shown copies; every tool shows its own color.
+function M.updatePocketVisuals(owner, visuals, first, count)
     local tools = {}
-    local items, count = ADS_VehicleToolBox.getSlots(case)
-    for slot = 1, count do
+    local items = ADS_VehicleToolBox.getSlots(owner)
+    for slot = first, first + count - 1 do
         local item = items[slot]
         local pocket = item ~= nil and ADS_Canisters.getCaseToolSlot(item) or nil
         if pocket ~= nil and tools[pocket] == nil then tools[pocket] = item end
     end
     for slot, definition in ipairs(TOOL_VISUALS) do
         local item = tools[slot]
-        local visual = spec.toolVisuals[slot]
+        local visual = visuals[slot]
         if visual ~= nil and visual.item ~= item then
-            deleteToolVisual(spec, slot)
+            deleteToolVisual(visuals, slot)
             visual = nil
         end
-        local parent = item ~= nil and visual == nil and resolve(case, definition.node) or nil
+        local parent = item ~= nil and visual == nil and resolve(owner, definition.node) or nil
         if parent ~= nil then
             local i3dNode, requestId = g_i3DManager:loadSharedI3DFile(modDirectory .. definition.i3d, false, false)
             if i3dNode ~= nil and i3dNode ~= 0 then
@@ -429,18 +486,26 @@ function M.updateToolVisuals(case)
                 else
                     link(parent, root)
                 end
-                if definition.copyPaint then
-                    ADS_Canisters.copyToolItemPaint(item, function()
-                        return getChildAt(getChildAt(root, 0), 0)
-                    end)
-                end
+                ADS_Canisters.copyToolItemPaint(item, function(mapping)
+                    local path = definition.paint[mapping]
+                    return path ~= nil and getChildByPath(root, path) or nil
+                end)
                 delete(i3dNode)
-                spec.toolVisuals[slot] = {node = root, requestId = requestId, item = item}
+                visuals[slot] = {node = root, requestId = requestId, item = item}
             elseif requestId ~= nil then
                 g_i3DManager:releaseSharedI3DFile(requestId)
             end
         end
     end
+end
+
+--- Client: display each stored tool in its place.
+--- Called by ADS_VehicleToolBox whenever it refreshes the stored items.
+function M.updateToolVisuals(case)
+    local spec = getSpec(case)
+    if spec == nil or spec.toolVisuals == nil or not case.isClient then return end
+    local _, count = ADS_VehicleToolBox.getSlots(case)
+    M.updatePocketVisuals(case, spec.toolVisuals, 1, count)
 end
 
 local function onSetToolLoaded(case, vehicles, loadingState, args)
@@ -453,8 +518,9 @@ local function onSetToolLoaded(case, vehicles, loadingState, args)
 end
 
 --- Server: the three tools of a new set (or of a case from an older save),
---- painted like the case, spawn and go straight into their places.
-local function spawnToolSet(case)
+--- painted like the case, spawn and go straight into their places 1 to 3.
+--- The service cart's drawer gets the same set in the cart's base color.
+function M.spawnToolSet(case)
     local configId = case.configurations ~= nil and case.configurations.baseColor or 1
     local configItem = ConfigurationUtil.getConfigItemByConfigId(case.configFileName, "baseColor", configId)
     local saveId = configItem ~= nil and configItem.saveId or nil
@@ -566,28 +632,20 @@ end
 function M:onRegistered()
     if self.isServer and self[SPEC].spawnToolSet then
         self[SPEC].spawnToolSet = false
-        spawnToolSet(self)
+        M.spawnToolSet(self)
     end
-    if not self.isClient or g_currentMission.activatableObjectsSystem == nil then return end
-    if next(clients) == nil then
-        g_currentMission.activatableObjectsSystem:addActivatable(lookActivatable)
-    end
-    clients[self] = true
+    M.addLookClient(self)
 end
 
 function M:onDelete()
     local spec = self[SPEC]
     if spec ~= nil and spec.toolVisuals ~= nil then
-        for slot in pairs(spec.toolVisuals) do deleteToolVisual(spec, slot) end
+        M.clearPocketVisuals(spec.toolVisuals)
     end
     -- Stored tools are put beside the case (sold, reset or removed).
     if ADS_VehicleToolBox ~= nil then ADS_VehicleToolBox.onVehicleDelete(self) end
     if self.isClient and ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(self) end
-    if not clients[self] then return end
-    clients[self] = nil
-    if next(clients) == nil and g_currentMission ~= nil and g_currentMission.activatableObjectsSystem ~= nil then
-        g_currentMission.activatableObjectsSystem:removeActivatable(lookActivatable)
-    end
+    M.removeLookClient(self)
 end
 
 function M:saveToXMLFile(xml, key)

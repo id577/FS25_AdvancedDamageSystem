@@ -2234,6 +2234,13 @@
         <text name="ads_station_refill_confirm" text="Feltöltöd az állomást %s összegért?"/>
         <text name="ads_field_service_skid_name" text="ADS mobil szervizállomás"/>
         <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető. Használt olaj és hűtőfolyadék begyűjtésére is alkalmas. Álló helyzetben az állomás 20 m-es körzetben mobil műhelyként működik. A könnyű darut csak emeléshez kell kinyitni."/>
+        <text name="ads_service_cart_name" text="ADS szervizkocsi"/>
+        <text name="ads_service_cart_function" text="Tolókocsi fiókkal a szerszámoknak és polcokkal az alkatrészeknek, szűrőknek, akkumulátoroknak és folyadékos kannáknak. A tárolt szerszámok a fiók habbetétjében, az alkatrészek a polcokon látszanak. Told a géphez, hogy a szerszám és az alkatrész kéznél legyen."/>
+        <text name="ads_service_cart_drawer_store" text="Fiókba tenni (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Kocsira tenni (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Fiók kinyitása"/>
+        <text name="ads_service_cart_drawer_close" text="Fiók becsukása"/>
+        <text name="ads_service_cart_drawer_interlock" text="Csukd be a fiókot a kocsi tolásához"/>
         <text name="ads_field_service_skid_locker_store" text="Berakás az állomás szekrényébe (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="ADS Field Service alkatrészraklap"/>
         <text name="ads_triwall_pallet_function" text="Doboz blokkraklapon, mindkét oldalán külön 12 helyes rekesszel alkatrészeknek, szűrőknek, akkumulátoroknak, kannáknak (szerszámoknak nem). A tetejére tett tárgyakat automatikusan eltárolja"/>

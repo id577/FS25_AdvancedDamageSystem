@@ -1,0 +1,193 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="serviceCart_raw" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0" />
+  </Asset>
+  <Files>
+    <File fileId="1" filename="$data/shaders/vehicleShader.xml" />
+    <File fileId="2" filename="$data/shared/detailLibrary/metallic/clear_specular.dds" />
+    <File fileId="3" filename="$data/shared/default_normal.dds" />
+    <File fileId="4" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds" />
+  </Files>
+  <Materials>
+    <Material name="620 | Accent blue" materialId="17" diffuseColor="0.0196078 0.12549 0.388235 1" specularColor="0.690196 1 0.168627">
+    </Material>
+    <Material name="620 | black oxide" materialId="6" diffuseColor="0.054902 0.0627451 0.0745098 1" specularColor="0.568627 1 0.721569">
+    </Material>
+    <Material name="620 | brushed steel" materialId="4" diffuseColor="0.431373 0.470588 0.509804 1" specularColor="0.701961 1 0.819608">
+    </Material>
+    <Material name="620 | End shells / charcoal" materialId="14" diffuseColor="0.0431373 0.0509804 0.0666667 1" specularColor="0.701961 1 0.121569">
+    </Material>
+    <Material name="620 | Etched facet" materialId="18" diffuseColor="0.105882 0.117647 0.12549 1" specularColor="0.658824 1 0.839216">
+    </Material>
+    <Material name="620 | Foam insert" materialId="5" diffuseColor="0.0117647 0.0117647 0.0156863 1" specularColor="0.0705882 1 0">
+    </Material>
+    <Material name="620 | Grip / molded graphite" materialId="16" diffuseColor="0.0156863 0.0196078 0.027451 1" specularColor="0.509804 1 0">
+    </Material>
+    <Material name="620 | Gunmetal" materialId="12" diffuseColor="0.141176 0.164706 0.2 1" specularColor="0.729412 1 0.831373">
+    </Material>
+    <Material name="620 | Insert / tool blue" materialId="13" diffuseColor="0.00784314 0.0470588 0.160784 1" specularColor="0.670588 1 0.121569">
+    </Material>
+    <Material name="620 | molded dark polymer" materialId="7" diffuseColor="0.0117647 0.0156863 0.0235294 1" specularColor="0.290196 1 0">
+    </Material>
+    <Material name="620 | Oxide tips" materialId="19" diffuseColor="0.0431373 0.054902 0.0666667 1" specularColor="0.631373 1 0.756863">
+    </Material>
+    <Material name="620 | Satin chromium" materialId="15" diffuseColor="0.509804 0.564706 0.619608 1" specularColor="0.745098 1 0.929412">
+    </Material>
+    <Material name="ADS | Paintable panels" materialId="2" specularColor="0.678431 1 0.34902" customShaderId="1">
+      <Custommap name="detailSpecular" fileId="2" />
+      <Custommap name="detailNormal" fileId="3" />
+      <Custommap name="detailDiffuse" fileId="4" />
+      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128" />
+      <CustomParameter name="smoothnessScale" value="0.66" />
+      <CustomParameter name="metalnessScale" value="0.42" />
+    </Material>
+    <Material name="ADS | Anodized graphite" materialId="33" diffuseColor="0.027451 0.0352941 0.0431373 1" specularColor="0.631373 1 0.670588">
+    </Material>
+    <Material name="ADS | Black enamel steel" materialId="9" diffuseColor="0.0156863 0.0196078 0.0313726 1" specularColor="0.678431 1 0.34902">
+    </Material>
+    <Material name="ADS | EVA liner" materialId="28" diffuseColor="0.0196078 0.0235294 0.027451 1" specularColor="0.121569 1 0">
+    </Material>
+    <Material name="ADS | Graphite grip and strain relief.001" materialId="20" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.45098 1 0">
+    </Material>
+    <Material name="ADS | Negative graphite insulation.001" materialId="22" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.541176 1 0">
+    </Material>
+    <Material name="ADS | Polarity and branding" materialId="25" diffuseColor="0.788235 0.819608 0.839216 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="ADS | Positive red insulation.001" materialId="27" diffuseColor="0.470588 0.00784314 0.00784314 1" specularColor="0.580392 1 0">
+    </Material>
+    <Material name="ADS | Red grip and strain relief.001" materialId="26" diffuseColor="0.309804 0.00784314 0.00392157 1" specularColor="0.478431 1 0">
+    </Material>
+    <Material name="ADS | Red index" materialId="34" diffuseColor="0.545098 0.0392157 0.0392157 1" specularColor="0.501961 1 0">
+    </Material>
+    <Material name="ADS | Rubber" materialId="10" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.380392 1 0">
+    </Material>
+    <Material name="ADS | Secondary silkscreen" materialId="36" diffuseColor="0.407843 0.486275 0.545098 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="ADS | Signal red" materialId="11" diffuseColor="0.729412 0.0156863 0.00784314 1" specularColor="0.760784 1 0.258824">
+    </Material>
+    <Material name="ADS | White silkscreen" materialId="35" diffuseColor="0.854902 0.878431 0.886275 1" specularColor="0.521569 1 0">
+    </Material>
+    <Material name="ADS | Zinc plated" materialId="8" diffuseColor="0.541176 0.580392 0.639216 1" specularColor="0.760784 1 0.831373">
+    </Material>
+    <Material name="ADS | Graphite" materialId="3" diffuseColor="0.0745098 0.0901961 0.113725 1" specularColor="0.619608 1 0.54902">
+    </Material>
+    <Material name="Contacts | Formed copper alloy" materialId="21" diffuseColor="0.560784 0.243137 0.105882 1" specularColor="0.709804 1 0.760784">
+    </Material>
+    <Material name="Enamel" materialId="29" diffuseColor="0.0196078 0.027451 0.0352941 1" specularColor="0.619608 1 0.419608">
+    </Material>
+    <Material name="Galvanized" materialId="30" diffuseColor="0.388235 0.439216 0.490196 1" specularColor="0.721569 1 0.839216">
+    </Material>
+    <Material name="Hardware | Dark spring steel" materialId="23" diffuseColor="0.0745098 0.0862745 0.105882 1" specularColor="0.658824 1 0.690196">
+    </Material>
+    <Material name="Hardware | Satin zinc plated steel" materialId="24" diffuseColor="0.4 0.431373 0.470588 1" specularColor="0.670588 1 0.768628">
+    </Material>
+    <Material name="Reel red" materialId="31" diffuseColor="0.541176 0.0196078 0.0117647 1" specularColor="0.741176 1 0.368627">
+    </Material>
+    <Material name="Reservoir | Satin" materialId="32" diffuseColor="0.45098 0.458824 0.470588 1" specularColor="0.639216 1 0.760784">
+    </Material>
+    <Material name="serviceCartCollision" materialId="1" diffuseColor="0.8 0.8 0.8 1" specularColor="0.501961 1 0">
+    </Material>
+  </Materials>
+  <Shapes externalShapesFile="serviceCart.i3d.shapes">
+  </Shapes>
+  <Scene>
+    <Shape name="serviceCart" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" clipDistance="100" nodeId="73" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+      <TransformGroup name="cartDrawer" translation="0 0.801 0" rotation="-0 90 0" nodeId="74">
+        <TransformGroup name="cartDrawerHandle" translation="3.02196e-08 0.055 0.2535" rotation="-0 -90 0" nodeId="75" />
+        <TransformGroup name="cartDrawerInterior" rotation="0 6.83019e-06 0" nodeId="76">
+          <TransformGroup name="batteryTesterNode" nodeId="77" translation="-0.107 0.0335178 -0.00399997" rotation="2.39887e-07 6.79368e-06 -1.33461e-07" />
+          <Shape name="cartDrawerInteriorPaint" shapeId="2" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="2" clipDistance="30" />
+          <Shape name="cartDrawerInteriorVisual" shapeId="3" nodeId="79" castsShadows="true" receiveShadows="true" materialIds="3,4,5,6,7,8,9" clipDistance="30" />
+          <TransformGroup name="filterPliersNode" nodeId="80" translation="0.0237651 0.0379902 -0.07341" rotation="-4.39702e-07 -90 0" />
+          <TransformGroup name="ratchetNode" nodeId="81" translation="-0.171001 0.0377905 0.1574" rotation="-90 6.83987e-06 -4.68241e-06" />
+          <TransformGroup name="wrenchNode" nodeId="82" translation="0.179 0.0375096 0.105" rotation="180 -0 90" />
+        </TransformGroup>
+        <Shape name="cartDrawerPaint" rotation="0 6.83019e-06 0" shapeId="4" nodeId="83" castsShadows="true" receiveShadows="true" materialIds="2" clipDistance="100" />
+        <Shape name="cartDrawerVisual" rotation="0 6.83019e-06 0" shapeId="5" nodeId="84" castsShadows="true" receiveShadows="true" materialIds="9,10,8,11" clipDistance="100" />
+      </TransformGroup>
+      <TransformGroup name="cartDrawerLocker" translation="0 0.802 0" rotation="-0 -90 0" nodeId="85" />
+      <TransformGroup name="cartDrawerSlide" translation="0 0.834 0" rotation="-0 90 0" nodeId="86">
+        <Shape name="cartDrawerSlideVisual" rotation="0 6.83019e-06 0" shapeId="6" nodeId="87" castsShadows="true" receiveShadows="true" materialIds="8" clipDistance="30" />
+      </TransformGroup>
+      <TransformGroup name="cartDriverSet" lodDistance="0 12 35" clipDistance="100" nodeId="135">
+        <Shape name="cartDriverSetLOD0" shapeId="7" nodeId="88" castsShadows="true" receiveShadows="true" materialIds="12,13,14,15,16,17,18,19" clipDistance="100" />
+        <Shape name="cartDriverSetLOD1" shapeId="8" nodeId="89" castsShadows="true" receiveShadows="true" materialIds="12,13,14,15,16,17,19,18" clipDistance="100" />
+        <Shape name="cartDriverSetLOD2" shapeId="9" nodeId="90" castsShadows="true" receiveShadows="true" materialIds="13,14,12,16,17,15,19" clipDistance="100" />
+      </TransformGroup>
+      <Shape name="cartFramePaint" shapeId="10" nodeId="91" castsShadows="true" receiveShadows="true" materialIds="2" clipDistance="100" />
+      <TransformGroup name="cartJumperCables" lodDistance="0 12 35" clipDistance="100" nodeId="136">
+        <Shape name="cartJumperCablesLOD0" shapeId="11" nodeId="92" castsShadows="true" receiveShadows="true" materialIds="20,21,22,23,24,25,26,27" clipDistance="100" />
+        <Shape name="cartJumperCablesLOD1" shapeId="12" nodeId="93" castsShadows="true" receiveShadows="true" materialIds="20,21,22,23,24,25,26,27" clipDistance="100" />
+        <Shape name="cartJumperCablesLOD2" shapeId="13" nodeId="94" castsShadows="true" receiveShadows="true" materialIds="20,21,22,23,24,25,26,27" clipDistance="100" />
+      </TransformGroup>
+      <TransformGroup name="cartStorageLocker" translation="0 0.5295 0" nodeId="95" />
+      <TransformGroup name="cartVisual" lodDistance="0 12 35" clipDistance="100" nodeId="137">
+        <Shape name="cartVisualLOD0" shapeId="14" nodeId="96" castsShadows="true" receiveShadows="true" materialIds="28,8,9,29,30,3,31,32,20,10,33,34,35,36" clipDistance="100" />
+        <Shape name="cartVisualLOD1" shapeId="15" nodeId="97" castsShadows="true" receiveShadows="true" materialIds="28,8,9,29,30,3,31,32,20,10,33,34,35,36" clipDistance="100" />
+        <Shape name="cartVisualLOD2" shapeId="16" nodeId="98" castsShadows="true" receiveShadows="true" materialIds="28,8,9,29,30,3,31,32,20,10,33,34,35,36" clipDistance="100" />
+      </TransformGroup>
+      <Shape name="displayBatteryLCollision" shapeId="17" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="99" nonRenderable="true" materialIds="1" />
+      <Shape name="displayBatteryMCollision" shapeId="18" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="100" nonRenderable="true" materialIds="1" />
+      <Shape name="displayBatterySCollision" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="101" nonRenderable="true" materialIds="1" />
+      <Shape name="displayGreaseGunCollision" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="102" nonRenderable="true" materialIds="1" />
+      <Shape name="displayTop1Collision" shapeId="21" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="103" nonRenderable="true" materialIds="1" />
+      <Shape name="displayTop2Collision" shapeId="22" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="104" nonRenderable="true" materialIds="1" />
+      <Shape name="displayTop3Collision" shapeId="23" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="105" nonRenderable="true" materialIds="1" />
+      <Shape name="displayTop4Collision" shapeId="24" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="106" nonRenderable="true" materialIds="1" />
+      <TransformGroup name="displays" nodeId="107">
+        <TransformGroup name="cartDisplayBattery" translation="1.87235e-08 0.9 -0.248" nodeId="108" />
+        <TransformGroup name="cartDisplayGreaseGun" translation="0.013 0.9 0.24" rotation="-0 90 0" nodeId="109" />
+        <TransformGroup name="cartDisplayLower1" translation="-1.43446e-08 0.1125 0.19" nodeId="110" />
+        <TransformGroup name="cartDisplayLower2" translation="1.43446e-08 0.1125 -0.19" nodeId="111" />
+        <TransformGroup name="cartDisplayMiddle1" translation="-2.15169e-08 0.5295 0.285" nodeId="112" />
+        <TransformGroup name="cartDisplayMiddle2" translation="-7.1723e-09 0.5295 0.095" nodeId="113" />
+        <TransformGroup name="cartDisplayMiddle3" translation="7.1723e-09 0.5295 -0.095" nodeId="114" />
+        <TransformGroup name="cartDisplayMiddle4" translation="2.15169e-08 0.5295 -0.285" nodeId="115" />
+        <TransformGroup name="cartDisplayTop1" translation="0.07 0.9 -0.067" nodeId="116" />
+        <TransformGroup name="cartDisplayTop2" translation="-0.07 0.9 -0.067" nodeId="117" />
+        <TransformGroup name="cartDisplayTop3" translation="0.07 0.9 0.067" nodeId="118" />
+        <TransformGroup name="cartDisplayTop4" translation="-0.07 0.9 0.067" nodeId="119" />
+      </TransformGroup>
+      <Shape name="handleCollision" shapeId="25" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="120" nonRenderable="true" materialIds="1" />
+      <Shape name="hookCollision" shapeId="26" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="121" nonRenderable="true" materialIds="1" />
+      <Shape name="rackCollision" shapeId="27" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="122" nonRenderable="true" materialIds="1" />
+      <TransformGroup name="wheels" nodeId="123">
+        <TransformGroup name="casterSteerLeft" translation="0.2075 0.04 -0.3365" nodeId="124">
+          <Shape name="casterForkLeft" shapeId="28" nodeId="125" castsShadows="true" receiveShadows="true" materialIds="8,9" clipDistance="100" />
+          <Shape name="casterWheelLeft" translation="0 0 0.019" shapeId="29" nodeId="126" castsShadows="true" receiveShadows="true" materialIds="8,10,9" clipDistance="100" />
+        </TransformGroup>
+        <TransformGroup name="casterSteerRight" translation="-0.2075 0.04 -0.3365" nodeId="127">
+          <Shape name="casterForkRight" shapeId="30" nodeId="128" castsShadows="true" receiveShadows="true" materialIds="8,9" clipDistance="100" />
+          <Shape name="casterWheelRight" translation="0 0 0.019" shapeId="31" nodeId="129" castsShadows="true" receiveShadows="true" materialIds="8,10,9" clipDistance="100" />
+        </TransformGroup>
+        <Shape name="fixedForkLeft" shapeId="32" nodeId="130" castsShadows="true" receiveShadows="true" materialIds="8" clipDistance="100" />
+        <Shape name="fixedForkRight" shapeId="33" nodeId="131" castsShadows="true" receiveShadows="true" materialIds="8" clipDistance="100" />
+        <Shape name="fixedWheelLeft" translation="0.2075 0.04 0.3365" shapeId="29" nodeId="132" castsShadows="true" receiveShadows="true" materialIds="8,10,9" clipDistance="100" />
+        <Shape name="fixedWheelRight" translation="-0.2075 0.04 0.3365" shapeId="31" nodeId="133" castsShadows="true" receiveShadows="true" materialIds="8,10,9" clipDistance="100" />
+      </TransformGroup>
+      <TransformGroup name="cameras" nodeId="138">
+        <TransformGroup name="cameraRaycastNode1" translation="0 0.75 0.1" nodeId="139" />
+        <TransformGroup name="outdoorCameraTarget" translation="0 0.65 0" rotation="-24 -180 0" nodeId="140">
+          <Camera name="outdoorCamera1" fov="54" nearClip="0.3" farClip="5000" orthographicHeight="1" nodeId="141" />
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="handTargets" translation="0 1.049 -0.493" rotation="16 -0 0" nodeId="142">
+        <TransformGroup name="playerLeftHandTarget" translation="0.1 0 0" rotation="88.9541 -79.4005 -90.507" nodeId="143" />
+        <TransformGroup name="playerRightHandTarget" translation="-0.1 0 0" rotation="-68.69 104.739 -68.572" nodeId="144" />
+      </TransformGroup>
+      <TransformGroup name="cameraRaycastNode2" translation="0 0.919 -0.493" nodeId="145" />
+      <TransformGroup name="pushStance" nodeId="146">
+        <TransformGroup name="player" translation="0 0 -0.963" nodeId="147">
+          <TransformGroup name="playerNode" nodeId="148">
+            <TransformGroup name="skeleton" translation="0 -0.01 0" nodeId="149" />
+          </TransformGroup>
+          <TransformGroup name="raycast01" translation="0 0.757 0" rotation="-10 -0 0" nodeId="150" />
+          <TransformGroup name="raycast02" translation="0 0.757 0" rotation="10 -0 0" nodeId="151" />
+        </TransformGroup>
+        <TransformGroup name="exitPoint" translation="0 0 -1.463" nodeId="152" />
+        <Camera name="indoorCamera1" translation="0 1.65 -1.143" rotation="-18 -180 0" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1" nodeId="153" />
+      </TransformGroup>
+    </Shape>
+  </Scene>
+</i3D>

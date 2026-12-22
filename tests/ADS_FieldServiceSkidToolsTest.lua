@@ -83,6 +83,10 @@ end
 g_i18n = {getText = function(_, key) return key end}
 local station = {
     [specKey] = {}, isServer = true, isClient = true,
+    -- The skid's vehicle XML maps every skid node; the cart's and the Daily's are not on it.
+    i3dMappings = setmetatable({}, {__index = function(_, id)
+        return id:find("^cart") == nil and id:find("^daily") == nil and id or nil
+    end}),
     supportedFuels = {[FillType.DIESEL] = true},
     getNextDirtyFlag = function(self)
         self.lastFlag = self.lastFlag == nil and 8 or self.lastFlag * 2

@@ -2234,6 +2234,13 @@
         <text name="ads_station_refill_confirm" text="Remplir la station pour %s ?"/>
         <text name="ads_field_service_skid_name" text="Station de service mobile ADS"/>
         <text name="ads_field_service_skid_function" text="Station transportable pour l’appoint de fluides, le ravitaillement en gazole, le nettoyage à l’air et la recharge de batteries. Peut être arrimée pour le transport. Récupère également l’huile et le liquide de refroidissement usagés. À l’arrêt, la station sert d’atelier mobile dans un rayon de 20 m. Déployez la grue légère uniquement pour les travaux de levage."/>
+        <text name="ads_service_cart_name" text="Chariot de service ADS"/>
+        <text name="ads_service_cart_function" text="Chariot à pousser avec un tiroir pour l'outillage et des plateaux pour les pièces détachées, filtres, batteries et bidons de fluide. Les outils rangés reposent dans la mousse du tiroir et les pièces sur les plateaux. Poussez-le jusqu'à la machine pour avoir outils et pièces à portée de main."/>
+        <text name="ads_service_cart_drawer_store" text="Ranger dans le tiroir (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Poser sur le chariot (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Ouvrir le tiroir"/>
+        <text name="ads_service_cart_drawer_close" text="Fermer le tiroir"/>
+        <text name="ads_service_cart_drawer_interlock" text="Fermez le tiroir pour pousser le chariot"/>
         <text name="ads_field_service_skid_locker_store" text="Ranger dans le casier de la station (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Palette de pièces ADS Field Service"/>
         <text name="ads_triwall_pallet_function" text="Carton sur palette à blocs avec un compartiment séparé de 12 emplacements de chaque côté pour pièces, filtres, batteries, bidons (pas d'outils). Les objets posés dessus sont rangés automatiquement"/>

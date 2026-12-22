@@ -2233,6 +2233,13 @@
         <text name="ads_station_refill_confirm" text="Abastecer a estação por %s?"/>
         <text name="ads_field_service_skid_name" text="Estação móvel de assistência ADS"/>
         <text name="ads_field_service_skid_function" text="Estação portátil para atestar fluidos, abastecer com gasóleo, limpar com ar e carregar baterias. Pode ser presa com cintas para o transporte. Também recolhe óleo e líquido de refrigeração usados. Quando parada, a estação funciona como oficina móvel num raio de 20 m. Abra a grua ligeira apenas para levantar componentes."/>
+        <text name="ads_service_cart_name" text="Carrinho de assistência ADS"/>
+        <text name="ads_service_cart_function" text="Carrinho de empurrar com gaveta para ferramentas e prateleiras para peças, filtros, baterias e bidões de fluido. As ferramentas guardadas ficam na espuma da gaveta e as peças nas prateleiras. Empurre-o até à máquina para ter ferramentas e peças à mão."/>
+        <text name="ads_service_cart_drawer_store" text="Guardar na gaveta (%d/%d)"/>
+        <text name="ads_service_cart_storage_store" text="Pôr no carrinho (%d/%d)"/>
+        <text name="ads_service_cart_drawer_open" text="Abrir gaveta"/>
+        <text name="ads_service_cart_drawer_close" text="Fechar gaveta"/>
+        <text name="ads_service_cart_drawer_interlock" text="Feche a gaveta para empurrar o carrinho"/>
         <text name="ads_field_service_skid_locker_store" text="Guardar no armário da estação (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Palete de peças ADS Field Service"/>
         <text name="ads_triwall_pallet_function" text="Caixa de cartão sobre palete de blocos com um compartimento separado de 12 lugares de cada lado para peças, filtros, baterias, jerricãs (sem ferramentas). Os objetos pousados em cima são guardados automaticamente"/>
