@@ -1,6 +1,7 @@
 -- Vehicle tool box (ADS_VehicleToolBox).
 -- Client -> server: REQUEST (vehicle, action: 0 = put the held item in, n = take slot n;
--- for a store, the bare-hand item the client has just let go of, if any).
+-- for a store, the bare-hand item the client has just let go of, if any; the
+-- compartment the client chose, 0 for none).
 -- Server -> clients: STATE (slot item ids of one or more vehicles; broadcast on
 -- every change and sent to a joining client), PICKUP (owner takes the parts
 -- box placed in front of them into the bare hands), FEEDBACK (refusal text).
@@ -30,6 +31,7 @@ function M:writeStream(streamId, connection)
         if streamWriteBool(streamId, self.item ~= nil) then
             NetworkUtil.writeNodeObject(streamId, self.item)
         end
+        streamWriteUInt8(streamId, self.compartment or 0)
     elseif self.eventType == M.TYPE.STATE then
         streamWriteUInt16(streamId, #self.states)
         for _, state in ipairs(self.states) do
@@ -57,6 +59,7 @@ function M:readStream(streamId, connection)
         if streamReadBool(streamId) then
             self.item = NetworkUtil.readNodeObject(streamId)
         end
+        self.compartment = streamReadUInt8(streamId)
     elseif self.eventType == M.TYPE.STATE then
         self.states = {}
         local numStates = streamReadUInt16(streamId)
@@ -80,7 +83,7 @@ function M:run(connection)
     if self.eventType == M.TYPE.REQUEST then
         if not connection:getIsServer() and self.vehicle ~= nil and self.vehicle:getIsSynchronized() then
             local player = g_currentMission.connectionsToPlayer[connection]
-            ADS_VehicleToolBox.requestServer(self.vehicle, player, self.action, connection, self.item)
+            ADS_VehicleToolBox.requestServer(self.vehicle, player, self.action, connection, self.item, self.compartment)
         end
     elseif self.eventType == M.TYPE.STATE then
         for _, state in ipairs(self.states or {}) do
@@ -93,9 +96,9 @@ function M:run(connection)
     end
 end
 
-function M.sendRequest(vehicle, action, item)
+function M.sendRequest(vehicle, action, item, compartment)
     local event = new(M.TYPE.REQUEST)
-    event.vehicle, event.action, event.item = vehicle, action, item
+    event.vehicle, event.action, event.item, event.compartment = vehicle, action, item, compartment or 0
     g_client:getServerConnection():sendEvent(event)
 end
 

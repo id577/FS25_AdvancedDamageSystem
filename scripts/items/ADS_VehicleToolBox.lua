@@ -724,7 +724,12 @@ function M.request(vehicle, action)
         return M.requestServer(vehicle, g_localPlayer, action, nil)
     end
     local releasedItem = action == M.ACTION_STORE and M.releaseHandsForStore(g_localPlayer) or nil
-    ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, releasedItem)
+    -- The compartment the player chose (the cart's cursor rule), so the
+    -- server serves that one and does not pick another by distance.
+    local owner = getLockerOwner(vehicle)
+    local compartment = owner ~= nil and owner.getCompartmentIndex ~= nil
+        and owner.getCompartmentIndex(vehicle, g_localPlayer) or 0
+    ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, releasedItem, compartment)
     return true
 end
 
@@ -1032,8 +1037,7 @@ end
 --- action: ACTION_STORE, or n to take wheel entry n (slot n of the player's
 --- compartment). releasedItem: the bare-hand item the requesting client let
 --- go of (store only).
-function M.requestServer(vehicle, player, action, connection, releasedItem)
-    if g_server == nil then return false end
+local function requestServerScoped(vehicle, player, action, connection, releasedItem)
     local block = M.getAccessBlock(vehicle, player, config().SERVER_DISTANCE_TOLERANCE)
     if block ~= nil then
         sendFeedback(player, connection, block)
@@ -1051,6 +1055,21 @@ function M.requestServer(vehicle, player, action, connection, releasedItem)
         return takeServer(vehicle, player, first + action - 1, connection) == true
     end
     return false
+end
+
+--- compartment: the compartment index the requesting client chose (0 or nil:
+--- the distance rules).
+function M.requestServer(vehicle, player, action, connection, releasedItem, compartment)
+    if g_server == nil then return false end
+    local owner = getLockerOwner(vehicle)
+    if owner == nil or owner.setRequestCompartment == nil then
+        return requestServerScoped(vehicle, player, action, connection, releasedItem)
+    end
+    owner.setRequestCompartment(vehicle, player, compartment ~= nil and compartment > 0 and compartment or nil)
+    local ok, result = pcall(requestServerScoped, vehicle, player, action, connection, releasedItem)
+    owner.setRequestCompartment(vehicle, player, nil)
+    if not ok then error(result, 0) end
+    return result
 end
 
 -- ==========================================================

@@ -228,3 +228,18 @@ function CraneEvent.sendRequest(station, deploy)
     event.station, event.deploy = station, deploy
     g_client:getServerConnection():sendEvent(event)
 end
+
+-- Service cart DRAWER INTERLOCK on the server: an entry request can arrive
+-- before the requesting client sees the drawer another player opened, and the
+-- native request does not ask getIsEnterable. The server refuses to hand the
+-- push handle over while the drawer is open or still closing.
+if VehicleEnterRequestEvent ~= nil then
+    VehicleEnterRequestEvent.run = Utils.overwrittenFunction(VehicleEnterRequestEvent.run,
+        function(event, superFunc, connection)
+            if not connection:getIsServer() and ADS_FieldServiceSkid ~= nil
+                and ADS_FieldServiceSkid.isDrawerOpen(event.object) then
+                return
+            end
+            return superFunc(event, connection)
+        end)
+end

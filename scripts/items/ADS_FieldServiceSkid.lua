@@ -73,8 +73,14 @@ local LOCKER_SIDES = {
 -- the drawer, only while it is open (drawer): the player stands on the
 -- marker's outward side along its local z. The rest goes in one storage
 -- reached from any side (anySide) that takes parts boxes of every size
--- (allPartSizes). The drawer comes first, so the player at the open drawer
--- reaches the tools.
+-- (allPartSizes). With the drawer open, the cursor on the drawer picks the
+-- drawer (its wheel centered on the drawer), anywhere else the storage.
+-- With the drawer open, the cursor picks the compartment: on the open drawer
+-- (CART_DRAWER_AIM_BOX, cartDrawer space: the pan, its tools and the pull)
+-- the drawer, anywhere else the storage. The client sends its choice with the
+-- request (getCompartmentIndex), so the server never guesses by distance.
+local CART_DRAWER_AIM_BOX = {-0.36, -0.03, -0.27, 0.36, 0.20, 0.30}
+local CART_DRAWER_AIM_RANGE = 4.0
 local CART_COMPARTMENTS = {
     {node = "cartDrawerLocker", axis = 3, outward = -1, slots = "CART_TOOL_SLOTS", textKey = "ads_service_cart_drawer_store",
         kinds = {tool = true, greaseGun = true, cartridge = true}, drawer = true},
@@ -298,14 +304,90 @@ end
 -- ADS_VehicleToolBox keeps the slots, items and saving; ADS_ToolCase draws
 -- the wheel. Access: the marker on the player's side of the skid, within
 -- LOCKER_REACH, while the skid stands still. The cart's compartments are
--- separate storages (getCompartment), each opened at its own marker.
+-- separate storages (getCompartment), each opened at its own marker; with
+-- the drawer open the local player's cursor picks one (isAimedAtDrawer) and
+-- each storage request carries that choice to the server
+-- (getCompartmentIndex, setRequestCompartment).
 
---- The locker side or cart compartment the player can use, or nil.
+--- The locker side or cart compartment the player can use, or nil: during a
+--- request the compartment its client chose, at an open cart drawer the one
+--- under the local player's cursor, else by reach. Within the normal reach
+--- first; the server's latency tolerance only as a fallback.
 local function getLockerSide(station, player, tolerance)
     if not M.isStation(station) then return nil end
-    for index, side in ipairs(station[SPEC].lockers) do
-        if canUse(station, player, index, tolerance) then return side, index end
+    local spec = station[SPEC]
+    local lockers = spec.lockers
+    -- Server, during a client's request: the compartment that client chose.
+    local request = spec.requestCompartment
+    if request ~= nil and request.player == player then
+        local side = lockers[request.index]
+        if side ~= nil and canUse(station, player, request.index, tolerance) then return side, request.index end
+        return nil
     end
+    -- The local player at an open cart drawer: the cursor decides. While the
+    -- wheel is open its choice holds, as its sectors are picked by aim too.
+    local aimed = nil
+    if spec.drawer ~= nil and spec.drawerOpen and player ~= nil and player == g_localPlayer then
+        local wheelOpen = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isCaseWheelOpenOn ~= nil
+            and ADS_ServicePointHud.isCaseWheelOpenOn(station, player)
+        if not wheelOpen or spec.aimedDrawer == nil then
+            spec.aimedDrawer = M.isAimedAtDrawer(station, player)
+        end
+        aimed = spec.aimedDrawer
+    end
+    for index, side in ipairs(lockers) do
+        if (aimed == nil or side.drawer == aimed) and canUse(station, player, index) then return side, index end
+    end
+    if tolerance == nil or tolerance <= 0 then return nil end
+    for index, side in ipairs(lockers) do
+        if (aimed == nil or side.drawer == aimed) and canUse(station, player, index, tolerance) then
+            return side, index
+        end
+    end
+end
+
+--- Whether the local player's cursor (the targeter's look ray) is on the
+--- cart's open drawer: a ray test against the drawer's box, which moves with it.
+function M.isAimedAtDrawer(station, player)
+    local spec = station[SPEC]
+    if spec.drawer == nil or player == nil or player.targeter == nil
+        or player.targeter.getLastLookRay == nil then return false end
+    local ox, oy, oz, dx, dy, dz = player.targeter:getLastLookRay()
+    if ox == nil or dx == nil then return false end
+    ox, oy, oz = worldToLocal(spec.drawer, ox, oy, oz)
+    dx, dy, dz = worldDirectionToLocal(spec.drawer, dx, dy, dz)
+    local box = CART_DRAWER_AIM_BOX
+    local near, far = 0, CART_DRAWER_AIM_RANGE
+    local origin, direction = {ox, oy, oz}, {dx, dy, dz}
+    for axis = 1, 3 do
+        local o, d, lo, hi = origin[axis], direction[axis], box[axis], box[axis + 3]
+        if math.abs(d) < 1e-6 then
+            if o < lo or o > hi then return false end
+        else
+            local t1, t2 = (lo - o) / d, (hi - o) / d
+            if t1 > t2 then t1, t2 = t2, t1 end
+            near, far = math.max(near, t1), math.min(far, t2)
+            if near > far then return false end
+        end
+    end
+    return true
+end
+
+--- Client: the compartment index the local player uses (sent with a storage
+--- request), 0 for none or a locker without compartments.
+function M.getCompartmentIndex(station, player)
+    if not M.isCart(station) then return 0 end
+    local _, index = getLockerSide(station, player)
+    return index or 0
+end
+
+--- Server: scope the locker checks of one request to the compartment the
+--- requesting client chose (nil index: back to the distance rules).
+function M.setRequestCompartment(station, player, index)
+    if not M.isStation(station) then return end
+    local lockers = station[SPEC].lockers
+    station[SPEC].requestCompartment = index ~= nil and lockers[index] ~= nil
+        and {player = player, index = index} or nil
 end
 
 local function hasCompartments(station)
@@ -384,10 +466,11 @@ function M.getStorageBlock(station, player, tolerance)
     return nil
 end
 
---- Node of the storage wheel marker on the player's side.
+--- Node of the storage wheel marker on the player's side; the open drawer's
+--- wheel sits on the drawer itself (markerNode moves with it).
 function M.getStorageMarker(station, player)
     local side = getLockerSide(station, player)
-    return side ~= nil and side.node or nil
+    return side ~= nil and (side.markerNode or side.node) or nil
 end
 
 --- A station whose locker the player can use, found by distance: the wheel
@@ -424,7 +507,8 @@ end
 -- the top. Large boxes, the large air filter and canisters fit no zone and are
 -- only stored. Each zone shows a copy of the stored object itself at
 -- 90 % size, so its model, labels and color are the item's. The battery,
--- filter and grease gun spots on the worktop collide only while they show an item.
+-- filter and grease gun spots on the worktop collide only while they hold an
+-- item, on every machine alike, dedicated server included (updateDisplayCollisions).
 -- Refreshed with the other storage visuals (ADS_VehicleToolBox, 250 ms);
 -- a zone only changes when its item does.
 
@@ -517,8 +601,8 @@ end
 
 --- Enables the collision of a zone for its shown item (the box of the
 --- battery's grade), disables it while the zone is empty.
-local function setZoneCollision(display, group, zone, item)
-    local boxes = display.collisions[group] ~= nil and display.collisions[group][zone] or nil
+local function setZoneCollision(collisions, group, zone, item)
+    local boxes = collisions[group] ~= nil and collisions[group][zone] or nil
     if boxes == nil then return end
     local grade = item ~= nil and group == "battery" and M.getGradeName(item) or nil
     for name, entry in pairs(boxes) do
@@ -544,6 +628,44 @@ local function contentsChanged(station, display, items)
     return changed
 end
 
+--- Which slot each display zone shows ({[group] = {[zone] = slot}}), from the
+--- synchronized slots: the same on the server and every client.
+local function getCartAssignment(station, items)
+    local drawer = getCompartmentWith(station, "drawer")
+    local storage = getCompartmentWith(station, "anySide")
+    if storage == nil then return {} end
+    local entries, zoneCounts = {}, {}
+    for _, group in ipairs(CART_DISPLAY_GROUPS) do zoneCounts[group] = #CART_DISPLAY_ZONES[group] end
+    -- Both compartments: the drawer's grease gun shows on the top as well.
+    for _, compartment in ipairs(drawer ~= nil and {drawer, storage} or {storage}) do
+        for slot = compartment.first, compartment.first + compartment.count - 1 do
+            local item = items[slot]
+            if item ~= nil and not item.isDeleted then
+                local kind = ADS_VehicleToolBox.getItemKind(item, station)
+                table.insert(entries, {slot = slot, group = M.getDisplayGroup(item, kind)})
+            end
+        end
+    end
+    return M.getDisplayAssignment(entries, zoneCounts)
+end
+
+--- Every machine, dedicated server included: a worktop spot collides while
+--- the shared assignment gives it an item (the box of the battery's grade).
+--- The server calls it after each change of contents (onStorageChanged),
+--- clients with their display refresh.
+function M.updateDisplayCollisions(station, items, assignment)
+    local collisions = M.isCart(station) and station[SPEC].displayCollisions or nil
+    if collisions == nil then return end
+    items = items or ADS_VehicleToolBox.getSlots(station)
+    assignment = assignment or getCartAssignment(station, items)
+    for group, zones in pairs(collisions) do
+        for zone in pairs(zones) do
+            local slot = assignment[group] ~= nil and assignment[group][zone] or nil
+            setZoneCollision(collisions, group, zone, slot ~= nil and items[slot] or nil)
+        end
+    end
+end
+
 function M.updateCartVisuals(station)
     if not M.isCart(station) or not station.isClient or ADS_Utils.isHeadlessServer() then return end
     local display = station[SPEC].display
@@ -567,21 +689,9 @@ function M.updateCartVisuals(station)
             setVisibility(display.jumperCoil, stored)
         end
     end
-    local storage = getCompartmentWith(station, "anySide")
-    if storage == nil then return end
-    local entries, zoneCounts = {}, {}
-    for _, group in ipairs(CART_DISPLAY_GROUPS) do zoneCounts[group] = #display.zones[group] end
-    -- Both compartments: the drawer's grease gun shows on the top as well.
-    for _, compartment in ipairs(drawer ~= nil and {drawer, storage} or {storage}) do
-        for slot = compartment.first, compartment.first + compartment.count - 1 do
-            local item = items[slot]
-            if item ~= nil and not item.isDeleted then
-                local kind = ADS_VehicleToolBox.getItemKind(item, station)
-                table.insert(entries, {slot = slot, group = M.getDisplayGroup(item, kind)})
-            end
-        end
-    end
-    local assignment = M.getDisplayAssignment(entries, zoneCounts)
+    if getCompartmentWith(station, "anySide") == nil then return end
+    local assignment = getCartAssignment(station, items)
+    M.updateDisplayCollisions(station, items, assignment)
     for _, group in ipairs(CART_DISPLAY_GROUPS) do
         for zone, node in ipairs(display.zones[group]) do
             local key = group .. zone
@@ -600,7 +710,6 @@ function M.updateCartVisuals(station)
                     display.incomplete = true
                 end
             end
-            setZoneCollision(display, group, zone, display.copies[key] ~= nil and item or nil)
         end
     end
 end
@@ -611,8 +720,9 @@ function M.clearCartVisuals(station)
     ADS_ToolCase.clearPocketVisuals(display.tools)
     for key in pairs(display.copies) do deleteCopy(display.copies, key) end
     display.shown, display.incomplete = {}, false
-    for group, zones in pairs(display.collisions) do
-        for zone in pairs(zones) do setZoneCollision(display, group, zone, nil) end
+    local collisions = station[SPEC].displayCollisions or {}
+    for group, zones in pairs(collisions) do
+        for zone in pairs(zones) do setZoneCollision(collisions, group, zone, nil) end
     end
 end
 
@@ -1041,6 +1151,7 @@ end
 --- mass (Wheel:getMass) when the wheel position is dirty.
 function M.onStorageChanged(station)
     if not M.isCart(station) or not station.isServer then return end
+    M.updateDisplayCollisions(station)
     local spec = station[SPEC]
     local loaded = M.hasStoredParts(station)
     if spec.cartLoaded == loaded then return end
@@ -1075,7 +1186,8 @@ end
 -- An open drawer holds the cart: it can't be taken at the push handle (the
 -- enter prompt says to close the drawer) or lifted, and the drawer can't be
 -- opened while someone pushes. The open state is synchronized, so every
--- machine checks it locally.
+-- machine checks it locally; the server also refuses a push-handle entry
+-- request that crossed the drawer opening (ADS_FieldServiceSkidEvent).
 
 --- Whether the cart's drawer is open or still closing.
 function M.isDrawerOpen(station)
@@ -2151,6 +2263,9 @@ function M:onLoad()
         end
     end
     spec.drawer = getMappedNode(self, "cartDrawer")
+    for _, side in ipairs(spec.lockers) do
+        if side.drawer then side.markerNode = spec.drawer end
+    end
     spec.drawerHandle = getMappedNode(self, "cartDrawerHandle")
     spec.drawerOpen, spec.drawerProgress = false, 0
     -- An empty cart has its XML wheel masses (CART LOAD).
@@ -2164,8 +2279,8 @@ function M:onLoad()
     if spec.drawerSlide ~= nil then
         spec.drawerSlideX, spec.drawerSlideY, spec.drawerSlideZ = getTranslation(spec.drawerSlide)
     end
-    -- The worktop display collisions start disabled on every machine; a
-    -- client enables a spot's box while it shows an item (updateCartVisuals).
+    -- The worktop display collisions start disabled on every machine; each
+    -- machine enables a spot's box while it holds an item (updateDisplayCollisions).
     local displayCollisions = {}
     for group, zones in pairs(spec.compartments and CART_DISPLAY_COLLISIONS or {}) do
         displayCollisions[group] = {}
@@ -2182,8 +2297,9 @@ function M:onLoad()
             displayCollisions[group][zone] = boxes
         end
     end
+    spec.displayCollisions = displayCollisions
     if self.isClient and spec.compartments and not ADS_Utils.isHeadlessServer() then
-        spec.display = {tools = {}, copies = {}, zones = {}, shown = {}, collisions = displayCollisions,
+        spec.display = {tools = {}, copies = {}, zones = {}, shown = {},
             jumperCoil = getMappedNode(self, "cartJumperCables")}
         for group, names in pairs(CART_DISPLAY_ZONES) do
             spec.display.zones[group] = {}

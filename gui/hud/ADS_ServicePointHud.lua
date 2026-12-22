@@ -3076,6 +3076,13 @@ function M.getOpenCase(player)
     end
 end
 
+--- Whether the wheel is open (or opening/closing) on this target: while it
+--- is, the cart keeps the compartment its cursor chose (the wheel is picked by aim).
+function M.isCaseWheelOpenOn(target, player)
+    return target ~= nil and caseWheel.target == target and caseWheel.player == player
+        and (caseWheel.expanded or getCaseProgress() > 0) == true
+end
+
 function M.getCaseChoice(player)
     if M.getOpenCase(player) == nil then
         return ADS_VehicleToolBox ~= nil and getBoxChoiceText(player) or nil

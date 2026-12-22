@@ -157,6 +157,59 @@ assert(Box.getItemKind(wrench, cart, player) == Box.KIND.TOOL)
 hold(wrench)
 assert(Box.requestServer(cart, player, Box.ACTION_STORE))
 assert(Box.getSlots(cart)[1] == wrench)
+-- PR 353 review: 2.1 m in front of the open drawer the storage is in reach and
+-- the drawer is not. The server's latency tolerance would reach the drawer
+-- too; it must still pick the storage the client chose, not the drawer first.
+at(2.1, 0, 0)
+first = Box.getSlotRange(cart, player)
+assert(first == toolSlots + 1, "client: the storage at 2.1 m")
+first = Box.getSlotRange(cart, player, ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.SERVER_DISTANCE_TOLERANCE)
+assert(first == toolSlots + 1, "server: the same storage, not the drawer within its tolerance")
+-- Beyond normal reach of both, the tolerance still finds a compartment.
+at(2.5, 0, 0)
+assert(select(2, Box.getSlotRange(cart, player)) == 0, "client: nothing in reach")
+assert(select(2, Box.getSlotRange(cart, player, ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.SERVER_DISTANCE_TOLERANCE)) > 0,
+    "server: the tolerance covers a late position")
+-- The cursor picks the compartment at the open drawer: on the drawer the
+-- drawer, its wheel on the drawer itself; anywhere else on the cart the storage.
+position.cartDrawer = {0, 0.801, 0}
+worldDirectionToLocal = function(_, x, y, z) return x, y, z end
+local lookRay
+player.targeter = {getLastLookRay = function() return unpack(lookRay) end}
+local localPlayer = g_localPlayer
+g_localPlayer = player
+at(1.0, 0, 0)
+lookRay = {1.0, 1.6, 0, -0.8, -0.6, 0} -- from the eyes down onto the open drawer
+assert(ADS_FieldServiceSkid.isAimedAtDrawer(cart, player), "the ray hits the drawer box")
+assert(select(1, Box.getSlotRange(cart, player)) == 1, "cursor on the drawer: the drawer")
+assert(ADS_FieldServiceSkid.getStorageMarker(cart, player) == "cartDrawer", "the drawer's wheel sits on the drawer")
+assert(ADS_FieldServiceSkid.getCompartmentIndex(cart, player) == 1)
+lookRay = {1.0, 1.6, 0, -0.6, -0.8, 0} -- down past the drawer onto the shelves
+assert(not ADS_FieldServiceSkid.isAimedAtDrawer(cart, player))
+assert(select(1, Box.getSlotRange(cart, player)) == toolSlots + 1, "cursor elsewhere: the storage")
+assert(ADS_FieldServiceSkid.getCompartmentIndex(cart, player) == 2)
+-- The same at 2.1 m (the review's case), where both are in the server's reach.
+at(2.1, 0, 0)
+lookRay = {2.1, 1.6, 0, -1, 0, 0} -- level, above the drawer
+assert(select(1, Box.getSlotRange(cart, player)) == toolSlots + 1)
+-- While the wheel is open, its choice holds: its sectors are picked by aim.
+local hud = ADS_ServicePointHud
+ADS_ServicePointHud = {isCaseWheelOpenOn = function(target) return target == cart end}
+lookRay = {1.0, 1.6, 0, -0.8, -0.6, 0}
+assert(select(1, Box.getSlotRange(cart, player)) == toolSlots + 1, "the open wheel keeps the storage")
+ADS_ServicePointHud = hud
+g_localPlayer, player.targeter = localPlayer, nil
+-- Server: a request serves the compartment its client chose, never another
+-- one in reach by distance or tolerance.
+local tolerance = ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.SERVER_DISTANCE_TOLERANCE
+at(1.0, 0, 0)
+ADS_FieldServiceSkid.setRequestCompartment(cart, player, 2)
+assert(select(1, Box.getSlotRange(cart, player, tolerance)) == toolSlots + 1, "requested storage")
+ADS_FieldServiceSkid.setRequestCompartment(cart, player, 1)
+assert(select(1, Box.getSlotRange(cart, player, tolerance)) == 1, "requested drawer")
+at(5, 0, 0)
+assert(select(2, Box.getSlotRange(cart, player, tolerance)) == 0, "a requested compartment out of reach is refused")
+ADS_FieldServiceSkid.setRequestCompartment(cart, player, nil)
 -- From the back the storage stays in reach while the drawer is open.
 at(-1.0, 0, 0)
 assert(select(1, Box.getSlotRange(cart, player)) == toolSlots + 1)
@@ -397,6 +450,109 @@ do
     ADS_ToolCase = toolCase
     painted.isDeleted, empty.isDeleted, restored.isDeleted = nil, nil, nil
     setVisibility, ADS_MobileCharger, Vehicle = visibility, charger, nil
+end
+
+-- PR 353 review: the worktop display collisions follow the stored contents on
+-- a dedicated server as well (no display there), from the shared assignment.
+do
+    local barrels, getSlots, getKind = ADS_OilBarrels, Box.getSlots, Box.getItemKind
+    local enabled = {}
+    ADS_OilBarrels = {initCollision = noop, collectMeter = noop,
+        setCollisionEnabled = function(entry, on) enabled[entry.collision] = on end}
+    local server = newStation({cartDrawerLocker = "0>3", cartStorageLocker = "0>4",
+        displayGreaseGunCollision = "0>9", displayTop1Collision = "0>10"})
+    assert(server.isServer and not server.isClient and server["spec_ADS_TEST.adsFieldServiceSkid"].display == nil)
+    assert(enabled.displayGreaseGunCollision == false, "collisions start disabled")
+    local gun = newItem({})
+    Box.getSlots = function() return {[1] = gun}, toolSlots + storageSlots end
+    Box.getItemKind = function(item) return item == gun and Box.KIND.GREASE_GUN or nil end
+    ADS_FieldServiceSkid.onStorageChanged(server)
+    assert(enabled.displayGreaseGunCollision == true, "server: the stored grease gun's spot collides")
+    assert(enabled.displayTop1Collision == false, "server: empty spots stay open")
+    Box.getSlots = function() return {}, toolSlots + storageSlots end
+    ADS_FieldServiceSkid.onStorageChanged(server)
+    assert(enabled.displayGreaseGunCollision == false, "server: the spot opens when the gun is taken")
+    ADS_OilBarrels, Box.getSlots, Box.getItemKind = barrels, getSlots, getKind
+end
+
+-- PR 353 review, scenario 1 for every kind each compartment takes: one item
+-- in the drawer's first slot, one in the storage's first slot, the drawer
+-- open, the player 2.1 m in front of the cart. Taking the storage's entry 1
+-- hands over the storage item, never the drawer's; aimed at the drawer
+-- (within its reach) the drawer item.
+do
+    local canisters, pack = ADS_Canisters, ADS_ConsumablePack
+    local taken
+    local function stubs()
+        ADS_Canisters = setmetatable({
+            isGreaseCartridgeItem = function(item) return item.cartridge == true end,
+            canTakeIntoHands = function() return true end,
+            isGrippable = function() return true end,
+            gripStoredServer = function(_, item) taken = item; return true end,
+        }, {__index = canisters})
+        ADS_ConsumablePack = {
+            isGrippable = function(item) return item.part ~= nil end,
+            getPartState = function(item) return {targetId = item.part} end,
+            getSelection = function(item) return item.grade end,
+        }
+    end
+    stubs()
+    local drawerKinds = {
+        {"tool", function() return newItem({tool = true}) end, Box.KIND.TOOL},
+        {"grease gun", function() return newItem({tool = true, configFileName = "objects/greaseGun/greaseGunItem.xml"}) end,
+            Box.KIND.GREASE_GUN},
+        {"grease cartridge", function() return newItem({cartridge = true}) end, Box.KIND.CARTRIDGE},
+    }
+    local storageKinds = {
+        {"10 l canister", function() return newItem({fluid = 7, capacity = 10}) end, Box.KIND.CANISTER},
+        {"small parts box", function() return box("S") end, Box.KIND.PARTS_BOX},
+        {"medium parts box", function() return box("M") end, Box.KIND.PARTS_BOX},
+        {"large parts box", function() return box("L") end, Box.KIND.PARTS_BOX},
+        {"loose filter", function() return newItem({filter = true}) end, Box.KIND.FILTER},
+        {"air filter", function() return newItem({part = "airFilter", grade = 2}) end, Box.KIND.FILTER},
+        {"battery", function() return newItem({part = "battery", grade = 3}) end, Box.KIND.BATTERY},
+    }
+    local tolerance = ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.SERVER_DISTANCE_TOLERANCE
+    local cases = 0
+    for _, d in ipairs(drawerKinds) do
+        for _, p in ipairs(storageKinds) do
+            local label = d[1] .. " + " .. p[1]
+            local c = newStation({cartDrawerLocker = "0>3", cartStorageLocker = "0>4", cartDrawer = "0>2",
+                cartDrawerHandle = "0>2|0"})
+            local tool, part = d[2](), p[2]()
+            at(1.0, 0, 0)
+            assert(ADS_FieldServiceSkid.setDrawerOpenServer(c, player, true), label .. ": drawer opens")
+            assert(Box.getItemKind(tool, c, player) == d[3], label .. ": the drawer takes the " .. d[1])
+            hold(tool)
+            assert(Box.requestServer(c, player, Box.ACTION_STORE, nil, nil, 1), label .. ": stored in the drawer")
+            at(-1.0, 0, 0) -- the storage from the back, as id577 stored it
+            hold(part)
+            assert(Box.requestServer(c, player, Box.ACTION_STORE, nil, nil, 2), label .. ": stored in the storage")
+            local items = Box.getSlots(c)
+            assert(items[1] == tool and items[toolSlots + 1] == part, label .. ": first slot of each compartment")
+            -- id577's request: no compartment sent, the server's distance rules.
+            at(2.1, 0, 0)
+            taken = nil
+            assert(Box.requestServer(c, player, 1, nil, nil, 0) and taken == part,
+                label .. ": distance rules hand over the storage item")
+            at(-1.0, 0, 0)
+            hold(part)
+            assert(Box.requestServer(c, player, Box.ACTION_STORE, nil, nil, 2), label .. ": stored again")
+            at(2.1, 0, 0)
+            -- The client's choice: cursor on the shelves, entry 1 of the storage.
+            taken = nil
+            assert(Box.requestServer(c, player, 1, nil, nil, 2) and taken == part,
+                label .. ": the chosen storage hands over its item")
+            -- Cursor on the drawer (in its reach): entry 1 of the drawer.
+            at(1.0, 0, 0)
+            taken = nil
+            assert(Box.requestServer(c, player, 1, nil, nil, 1) and taken == tool,
+                label .. ": the chosen drawer hands over its item")
+            cases = cases + 1
+        end
+    end
+    assert(cases == #drawerKinds * #storageKinds)
+    ADS_Canisters, ADS_ConsumablePack = canisters, pack
 end
 
 print("ADS_ServiceCartLockerTest passed")
