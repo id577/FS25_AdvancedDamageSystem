@@ -41,6 +41,7 @@
 -- and parts, filters and batteries in the shelf display zones they fit. The
 -- whole cart, drawer included, takes the base color; bought with tools, the
 -- case tool set spawns into the drawer (ADS_ToolCase.spawnToolSet).
+-- A drawer transition cancels the cart wheel before its slots can change.
 -- An empty cart (100 kg) can be carried. Anything in its storage makes it
 -- 250 kg and push only (CART LOAD); tools in the drawer don't count. An open
 -- drawer holds the cart in place (DRAWER INTERLOCK). The cart model has
@@ -1103,13 +1104,24 @@ local function applyDrawerPose(station)
     end
 end
 
+-- Both compartments use the same sector numbers. Drop the old selection
+-- immediately, before input can confirm it against the other compartment.
+local function applyDrawerOpen(station, open)
+    local spec = station[SPEC]
+    if spec.drawerOpen == open then return false end
+    spec.drawerOpen, spec.aimedDrawer = open, nil
+    if station.isClient and not ADS_Utils.isHeadlessServer() and ADS_ServicePointHud ~= nil then
+        ADS_ServicePointHud.clearCase(station)
+    end
+    return true
+end
+
 function M.setDrawerOpenServer(station, player, open)
     if not M.isStation(station) or not station.isServer or getDrawerPosition(station, player) == nil then
         return false
     end
     local spec = station[SPEC]
-    if spec.drawerOpen ~= open then
-        spec.drawerOpen = open
+    if applyDrawerOpen(station, open) then
         station:raiseDirtyFlags(spec.workLightsDirtyFlag)
         station:raiseActive()
     end
@@ -2545,7 +2557,7 @@ end
 local function readDrawerState(station, streamId, initial)
     local spec = station[SPEC]
     if spec.drawer == nil then return end
-    spec.drawerOpen = streamReadBool(streamId)
+    applyDrawerOpen(station, streamReadBool(streamId))
     if initial then
         spec.drawerProgress = spec.drawerOpen and 1 or 0
         applyDrawerPose(station)

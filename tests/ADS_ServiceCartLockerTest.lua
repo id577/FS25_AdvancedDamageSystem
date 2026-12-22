@@ -555,4 +555,51 @@ do
     ADS_Canisters, ADS_ConsumablePack = canisters, pack
 end
 
+-- A drawer transition must invalidate the displayed choice before the next
+-- HUD refresh, even if the same sector is occupied in both compartments.
+do
+    g_currentModName, g_currentModDirectory = "ADS_TEST", "mods/ADS_TEST/"
+    HandToolHands = {onDraw = noop}
+    dofile("gui/hud/ADS_ServicePointHud.lua")
+    local hud, skid = ADS_ServicePointHud, ADS_FieldServiceSkid
+    local function openWheel(target)
+        for i = 1, 32 do
+            local name, wheel = debug.getupvalue(hud.getOpenCase, i)
+            if name == "caseWheel" then
+                wheel.target, wheel.player, wheel.expanded, wheel.choice = target, player, true, 1
+                wheel.options = {{enabled = true, text = "wrench"}}
+                return
+            end
+        end
+        error("case wheel missing")
+    end
+    ADS_Utils.isHeadlessServer = function() return false end
+    local mappings = {cartDrawerLocker = "0>3", cartStorageLocker = "0>4", cartDrawer = "0>2", cartDrawerHandle = "0>2|0"}
+    local c, other = newStation(mappings), newStation(mappings)
+    c.isClient = true
+    at(1, 0, 0)
+    openWheel(other)
+    assert(skid.setDrawerOpenServer(c, player, true))
+    assert(hud.isCaseWheelOpenOn(other, player), "another cart keeps its wheel")
+    openWheel(c)
+    assert(skid.setDrawerOpenServer(c, player, false))
+    assert(not hud.isCaseWheelOpenOn(c, player), "host must discard drawer choices on close")
+    c.isServer = false
+    local connection = {getIsServer = function() return true end}
+    local function receive(open)
+        local bits = {true, false, open, false}
+        streamReadBool = function() return table.remove(bits, 1) end
+        skid.onReadUpdateStream(c, 0, 0, connection)
+        assert(#bits == 0)
+    end
+    openWheel(c)
+    receive(true)
+    assert(not hud.isCaseWheelOpenOn(c, player), "remote opening discards shelf choices")
+    openWheel(c)
+    receive(true)
+    assert(hud.isCaseWheelOpenOn(c, player), "unchanged state keeps the selection")
+    receive(false)
+    assert(not hud.isCaseWheelOpenOn(c, player), "remote closing discards drawer choices")
+end
+
 print("ADS_ServiceCartLockerTest passed")

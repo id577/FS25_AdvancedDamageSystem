@@ -1475,8 +1475,8 @@ function M.isInspectionTarget(target)
             <= (previewPoint ~= nil and CASE_WHEEL_DIAMETER * 0.55 or ADS_Config.SERVICE_POINTS.AIM_RADIUS)^2
 end
 
-function M.clearCase()
-    if caseWheel.target ~= nil then caseWheel = {} end
+function M.clearCase(target)
+    if caseWheel.target ~= nil and (target == nil or caseWheel.target == target) then caseWheel = {} end
 end
 
 local function getWheelProgress(elapsed)
