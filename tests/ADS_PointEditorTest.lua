@@ -248,7 +248,12 @@ overrides.export = function(vehicle)
 end
 InfoDialog = {show = function(message) exportMessage = message end}
 local confirmRestore
+local confirmDiscard
 YesNoDialog = {show = function(callback, _, warning)
+    if warning == "ads_pointEditor_discardConfirm" then
+        confirmDiscard = callback
+        return
+    end
     assert(warning == "ads_pointEditor_restoreConfirm")
     confirmRestore = callback
 end}
@@ -358,6 +363,7 @@ g_gui = {
         assert(editor.pointList ~= nil)
         editor.pointList.setDataSource = function() end
         editor.pointList.setDelegate = function() end
+        editor.pointList.setSelectedItem = function() end
         editor.pointList.reloadData = function() end
         self.guis[name] = editor
         return editor
@@ -513,8 +519,68 @@ assert(editor.pendingChange == nil and not editor.savePoints.disabled)
 approx(editor.selected.xyz[1], 1.2)
 approx(editor.selected.original[1], 0.25)
 assert(editor.statusText.text == "ads_pointEditor_saveStale")
-ADS_PointEditor.close()
+
+-- A value typed without Enter is saved, whether the field is still active or lost its focus.
+local escape = false
+Input = Input or {}
+Input.KEY_esc = Input.KEY_esc or 27
+Input.isKeyPressed = function(key) return key == Input.KEY_esc and escape end
+for _, input in ipairs(editor.coords) do
+    input.setForcePressed = function(self, pressed) self.forcePressed = pressed end
+end
+asyncRequest = nil
+local typed = editor.coordY
+typed.forcePressed = true
+typed:setText("0.75")
+editor:trackTyping()
+editor:onSavePoints()
+approx(authored[overrides.pointId("fluid", "motorOil", "fill")][2], 0.75)
+approx(editor.selected.xyz[2], 0.75)
+assert(editor.selected.ids[1] == overrides.pointId("fluid", "motorOil", "check"), "a save keeps the selection")
+typed.forcePressed = true
+typed:setText("0.8")
+editor:trackTyping()
+typed.forcePressed = false
+typed:setText("0.750") -- The element restored its old text when it lost the focus.
+editor:trackTyping()
+approx(editor.selected.xyz[2], 0.8)
+typed.forcePressed = true
+typed:setText("0.9")
+editor:trackTyping()
+escape = true
+typed.forcePressed = false
+editor:onCoordCancel(typed)
+escape = false
+editor:trackTyping()
+approx(editor.selected.xyz[2], 0.8)
+typed.forcePressed = true
+typed:setText("abc")
+editor:trackTyping()
+local revisionBefore = editor.revision
+editor:onSavePoints()
+assert(editor.revision == revisionBefore and editor.statusText.text == "ads_pointEditor_invalid",
+    "invalid text stops the save")
+-- Leaving a field untouched does not round the stored coordinate.
+editor.selected.xyz[1] = 1.23456
+editor.coordX:setText("1.235")
+editor:onCoordEnter(editor.coordX)
+approx(editor.selected.xyz[1], 1.23456)
+
+-- Unsaved edits are neither exported silently nor lost on leaving.
+local exportsBefore = exports
+editor:onExportPoints()
+assert(exports == exportsBefore and exportMessage == "ads_pointEditor_exportUnsaved")
+editor:onClickBack()
+assert(editor.scene == scene and confirmDiscard ~= nil, "leaving asks about unsaved edits")
+confirmDiscard(false)
+assert(editor.scene == scene)
+editor:onClickBack()
+confirmDiscard(true)
 assert(closed and editor.scene == nil and #editor.points == 0)
+authored, confirmDiscard = {}, nil
+assert(ADS_PointEditor.open(vehicle))
+editor:onClickBack()
+assert(confirmDiscard == nil and editor.scene == nil, "leaving without edits asks nothing")
 
 -- Each formerly preview-only row must submit its local coordinates and anchor.
 local service = ADS_ServicePoints

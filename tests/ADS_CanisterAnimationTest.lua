@@ -198,4 +198,72 @@ M.onWriteUpdateStream(rotated, output, { getIsServer = function() return false e
 assert(#output == 5 and output[1] == true and output[2] == 7 and output[3] == true
     and output[4] == 3 and output[5] == 10, "no animation fields are added to the protocol")
 
+-- LP-200 alignment in the hand frame. The two real I3Ds place their
+-- openings on opposite sides of the grip height, with different offsets.
+local pumpConfig = ADS_Config.HAND_TOOLS.DRUM_PUMP
+local pallet = {getFillUnitFillType = function() return 7 end}
+fluid.consumableKey = "motorOil"
+ADS_Canisters.getHeldPourFluid = function() return 7 end
+MathUtil = {
+    vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end,
+    slerpQuaternionShortestPath = function(_, _, _, _, _, _, _, _, t)
+        return 0, math.sin(math.pi*t/2), 0, math.cos(math.pi*t/2)
+    end
+}
+for _, model in ipairs({{0.47, 0, 0.439, 0.1}, {0.55, -0.05, 0.5923, 0.1398}}) do
+    local can, grip = newTool()
+    local node = grip.pourAnimation.node
+    local socket = {visual = 1, fillTool = can, fillElapsed = 0}
+    local shown, tx, ty, tz, qw = {}, 0, model[1], model[2], 1
+    local offset = 0
+    local stream = {spout = 4, groups = {motorOil = 5}, segments = {motorOil = {6, 7}}}
+    grip.pourEffect = {stream = stream, capNode = 8, capOff = false}
+    getChild = function(parent, name) assert(parent == 1 and name == "outlet") return 2 end
+    getParent = function(id) assert(id == node) return 3 end
+    getTranslation = function() return tx, ty, tz end
+    setTranslation = function(id, x, y, z)
+        if id == node then tx, ty, tz = x, y, z else near(z, pumpConfig.OUTLET_GAP, "stream origin") end
+    end
+    setVisibility = function(id, value) shown[id] = value end
+    setScale = function(_, _, _, length) near(length, pumpConfig.OUTLET_GAP + 0.01, "stream ends inside neck") end
+    getQuaternion = function() return 0, math.sqrt(1-qw*qw), 0, qw end
+    setQuaternion = function(_, _, _, _, w) qw = w end
+    setDirection = function(id, x, y, z)
+        if id == node then assert(z == -1) qw = 0 end
+    end
+    localDirectionToLocal = function(id, parent, x, y, z)
+        assert(parent == 3)
+        if id == node then return -x, y, -z end
+        return x, y, z
+    end
+    localToLocal = function(id, parent, x, y, z)
+        if id == 4 then
+            assert(parent == node)
+            return 0, model[3] - model[1], model[4] - model[2]
+        end
+        assert(id == 2 and parent == 3)
+        return offset, 0.00165999 - z, 0.3487
+    end
+    assert(M.beginPumpFill(can, socket, pallet))
+    socket.fillElapsed = pumpConfig.APPROACH_MS / 2
+    M.onUpdate(can, socket.fillElapsed)
+    assert(qw > 0 and qw < 1 and shown[8] == false and not shown[5])
+    socket.fillElapsed = pumpConfig.APPROACH_MS
+    M.onUpdate(can, socket.fillElapsed / 2)
+    near(ty + model[3] - model[1], 0.00165999 - pumpConfig.OUTLET_GAP, "lip below nozzle")
+    near(tz - (model[4] - model[2]), 0.3487, "lip centered on nozzle")
+    assert(shown[5] and shown[6] and not shown[7] and not shown[8])
+    offset = 0.25
+    M.onUpdate(can, 16)
+    near(tx, offset, "neck tracks outlet when camera moves")
+    socket.fillTool, socket.visual = nil, nil
+    M.onUpdate(can, pumpConfig.RETURN_MS / 2)
+    assert(not shown[5] and tx > 0 and tx < offset, "flow ends before the return")
+    M.onUpdate(can, pumpConfig.RETURN_MS / 2)
+    assert(shown[8] and grip.fillPose == nil, "cap and hand restored if pump disappears")
+    near(tx, 0, "grip X")
+    near(ty, model[1], "grip Y")
+    near(tz, model[2], "grip Z")
+end
+
 print("ADS_CanisterAnimationTest: PASS")

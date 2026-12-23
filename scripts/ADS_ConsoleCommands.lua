@@ -2704,6 +2704,63 @@ function AdvancedDamageSystem.ConsoleCommands:implSetBreakdownProgress(...)
     ))
 end
 
+function AdvancedDamageSystem.ConsoleCommands:stoneImpact(...)
+    local args = parseArguments(...)
+    local variant = tonumber(args[1])
+    if variant ~= 1 and variant ~= 2 and variant ~= 3 then
+        print("ADS: Usage: ads_stoneImpact <1|2|3> [implIndex]. Use ads_implEffects to list attached implements.")
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+
+    local implement, errorMessage = resolveTargetImplement(vehicle, args[2] or 1)
+    if implement == nil then
+        print("ADS Error: " .. errorMessage)
+        return
+    end
+
+    if not ADS_Audio.playOperation(implement, ADS_Audio.STONE_IMPACT, variant, 1) then
+        print("ADS: Stone impact did not play. Check equipment sound volume and that the implement is active in ADS and within listening range.")
+    end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:turnCreak(...)
+    local args = parseArguments(...)
+    local mode = args[1] or "info"
+    local variant = tonumber(mode)
+    if mode ~= "info" and (variant == nil or variant < 1 or variant > 4 or variant ~= math.floor(variant)) then
+        print("ADS: Usage: ads_turnCreak <info|1|2|3|4> [implIndex]. Use ads_implEffects to list attached implements.")
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+
+    local implement, errorMessage = resolveTargetImplement(vehicle, args[2] or 1)
+    if implement == nil then
+        print("ADS Error: " .. errorMessage)
+        return
+    end
+
+    if mode == "info" then
+        local spec = implement.spec_AdvancedDamageSystemImplement
+        local operatingState = spec.operatingState
+        local factor = implement.isServer and string.format("%.3f", ADS_Factors.get(implement, "implementTurnInSoil")) or "server only"
+        local drag = implement.isServer and string.format("%.3f", ADS_Factors.get(implement, "implementHardSurfaceDrag")) or "server only"
+        local contact = implement.isServer and tostring(operatingState ~= nil and operatingState.hasWorkContact == true) or "server only"
+        print(string.format("ADS: %s | TRN %s | PAV %s | work contact %s | sound %s level %d | sample %s | equipment volume %.0f%%",
+            getVehicleDisplayName(implement), factor, drag, contact, spec.operationSoundCue or "none",
+            spec.operationSoundLevel or 0, tostring(spec.operationSoundSample ~= nil), ADS_Config.HUD.OPERATION_SOUND_VOLUME * 100))
+        return
+    end
+
+    if not ADS_Audio.playOperation(implement, ADS_Audio.TURN_IN_SOIL_CREAK, variant, 1) then
+        print("ADS: Creak did not play. Check equipment volume and that the implement is active in ADS and within listening range.")
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:implEffects()
     local print = self.reportLine or print
     local vehicle = self:getTargetVehicle()
@@ -4753,6 +4810,8 @@ addConsoleCommand("ads_removeEffect", "Removes a debug effect. Usage: ads_remove
 addConsoleCommand("ads_implAddEffect", "Adds a debug effect to an attached implement. Usage: ads_implAddEffect <implIndex> <shortId|name> <value> [param=val ...]", "implAddEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implRemoveEffect", "Removes a debug effect (or all) from an attached implement. Usage: ads_implRemoveEffect <implIndex> <shortId|name|all>", "implRemoveEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implEffects", "Lists attached ADS implements, breakdowns, debug effects and front loader components.", "implEffects", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_stoneImpact", "Previews a stone impact locally on an attached implement. Usage: ads_stoneImpact <1|2|3> [implIndex]", "stoneImpact", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_turnCreak", "Previews a soil-turn creak or shows its current input. Usage: ads_turnCreak <info|1|2|3|4> [implIndex]", "turnCreak", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implSetComponentResource", "Sets component resource on an attached implement. Usage: ads_implSetComponentResource <implIndex> <componentId> <0.0-1.0>", "implSetComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implAddBreakdown", "Adds a breakdown to an attached implement. Usage: ads_implAddBreakdown <implIndex> <shortId|name> [0.0-1.0]", "implAddBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_implRemoveBreakdown", "Removes a breakdown (or all) from an attached implement. Usage: ads_implRemoveBreakdown <implIndex> [shortId|name]", "implRemoveBreakdown", AdvancedDamageSystem.ConsoleCommands)

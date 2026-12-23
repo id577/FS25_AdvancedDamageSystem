@@ -4,7 +4,7 @@
 -- Vanilla pallet storage retains fill units and configurations, but not
 -- specialization save data. Keep one XML snapshot on each stored ADS item,
 -- using the existing specialization writers and readers: parts
--- identity/condition, battery/filter state, counts and material cost.
+-- identity/condition, battery/filter state, drum positions, counts and material cost.
 -- Stock fill-based items (grease, fluids and tools) keep their native path.
 -- Stored ADS pallets without a fill level report zero to inventory mods
 -- (Time Saving Stock Check and Net Worth Tracker), including legacy saves.
@@ -134,11 +134,25 @@ local function ensurePalletFillLevel(object)
     end
 end
 
+-- The native record has one fluid per item. A drum pallet reports the litres
+-- of all drums under the fluid of its first filled one; the snapshot restores
+-- the exact contents of every drum.
+local function setDrumPalletFill(object, contents, liters)
+    local attributes = type(object) == "table" and object.palletAttributes
+    if not attributes then return end
+    attributes.fillLevel = liters
+    if contents ~= nil then attributes.fillType = contents end
+end
+
 local function addToStorage(object, original, storage, vehicle, ...)
     -- Capture before vanilla deletes the world item. Each abstract object
     -- owns its state even when native storage groups equal-looking pallets.
     object.adsItemState = captureState(vehicle)
+    local isDrumPallet = ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getDrums(vehicle) ~= nil
+    local contents, liters
+    if isDrumPallet then contents, liters = ADS_BarrelPallet.getContents(vehicle) end
     local results = pack(original(object, storage, vehicle, ...))
+    if isDrumPallet then setDrumPalletFill(object, contents, liters) end
     ensurePalletFillLevel(object)
     return unpackValues(results, 1, results.n)
 end
@@ -253,7 +267,14 @@ function M.installHooks()
     -- Readers may need the same XML through onLoadFinished. Release it after
     -- the native completion callback, including immediate display disposal;
     -- deletion also covers cancelled or failed vehicle loads.
-    Vehicle.loadCallback = Utils.appendedFunction(Vehicle.loadCallback, releaseSavegame)
+    Vehicle.loadCallback = Utils.appendedFunction(Vehicle.loadCallback, function(vehicle)
+        if vehicle.adsObjectStorageSavegame == nil then return end
+        releaseSavegame(vehicle)
+        if vehicle.finishedLoading and not vehicle.isDeleted and ADS_BarrelPallet ~= nil
+            and ADS_BarrelPallet.getDrums(vehicle) ~= nil then
+            ADS_BarrelPallet.finishDrumLoad(vehicle)
+        end
+    end)
     Vehicle.delete = Utils.appendedFunction(Vehicle.delete, releaseSavegame)
     installed = true
     return true

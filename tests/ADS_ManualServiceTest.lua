@@ -78,6 +78,7 @@ dofile("scripts/core/ADS_Maintenance.lua")
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_ConsumablePack.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
+dofile("scripts/items/ADS_BarrelPallet.lua")
 dofile("scripts/events/ADS_LogEntrySyncEvent.lua")
 dofile("gui/dialogs/ADS_MaintenanceLogDialog.lua")
 
@@ -441,9 +442,17 @@ near(material.getCost(flowSource), 98.4, "canister retains unspent cost after st
 date.currentDayInPeriod = 1
 
 local transferPallet, transferTrolley = supply(1400, 400), supply(0, 0)
-transferPallet.capacity, transferTrolley.capacity = 800, 200
-transferPallet[ADS_OilBarrels.PALLET_SPEC] = {}
-transferTrolley[ADS_OilBarrels.DISPENSER_SPEC] = {fillUnitIndex = 1}
+-- Two drums of 200 l, each with its own fill unit and share of the cost.
+local drumLiters = {200, 200}
+transferPallet.getFillUnitFillLevel = function(_, index) return drumLiters[index] end
+transferPallet.addFillUnitFillLevel = function(_, _, index, amount)
+    drumLiters[index] = drumLiters[index] + amount
+    return amount
+end
+transferTrolley.capacity = 200
+transferPallet[ADS_OilBarrels.PALLET_SPEC] = {litersPerBarrel = 200, barrels = {}, drums = {
+    {present = true, taped = false, origin = 1, cost = 700}, {present = true, taped = false, origin = 1, cost = 700}}}
+transferTrolley[ADS_OilBarrels.DISPENSER_SPEC] = {fillUnitIndex = 1, drum = {present = false}}
 transferPallet.rootNode, transferTrolley.rootNode = 1, 2
 equal(ADS_OilBarrels.transferBarrelServer(transferPallet, transferTrolley, false), true,
     "actual server action loads a drum")

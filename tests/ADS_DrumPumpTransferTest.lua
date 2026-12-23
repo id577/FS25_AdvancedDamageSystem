@@ -1,0 +1,341 @@
+-- LP-200 transfers and pouring use the selected drum, native FillUnit and the material ledger.
+local world = dofile("tests/ADS_DrumFixture.lua")
+local B, C, S = ADS_BarrelPallet, ADS_Canisters, ADS_ServiceMaterial
+local names, ids, close, expect = world.names, world.ids, world.near, world.expect
+local specName = "spec_ADS_TEST.adsServiceMaterial"
+local OIL, COOLANT = "ADS_MOTOR_OIL_ORIGINAL", "ADS_COOLANT_ORIGINAL"
+local factoryFillType = ids[OIL]
+local function change(vehicle, index, liters, fluid)
+    return vehicle:addFillUnitFillLevel(1, index, liters, ids[fluid or OIL])
+end
+
+for fillType = 1, world.numFreshTypes do
+    local pallet = world.pallet({count = 2, fluid = names[fillType]})
+    S.setCost(pallet, 800)
+    local canister = world.canister(10)
+    assert(C.getPumpFillBlockKey(pallet, 2, canister) == nil)
+    close(C.transferPumpLiters(pallet, 2, canister, 30), 10)
+    expect(pallet, names[fillType] .. " 200", names[fillType] .. " 190", false, false)
+    close(S.getCost(pallet), 780)
+    close(S.getCost(pallet, 2), 380, "only the pumped drum pays")
+    close(S.getCost(canister), 20)
+    assert(canister:getFillUnitFillType(1) == fillType)
+    assert(C.getPumpFillBlockKey(pallet, 2, canister) == "ads_drum_pump_full")
+end
+
+local pallet = world.pallet({count = 3})
+change(pallet, 2, -198)
+change(pallet, 3, -200)
+S.setCost(pallet, 404)
+local canister = world.canister(30, OIL, 8)
+S.setCost(canister, 20)
+close(C.transferPumpLiters(pallet, 2, canister, 5), 2)
+expect(pallet, OIL .. " 200", "~EMPTY", "~EMPTY", false)
+close(canister:getFillUnitFillLevel(1), 10)
+close(S.getCost(pallet), 400)
+close(S.getCost(canister), 24)
+assert(C.getPumpFillBlockKey(pallet, 2, canister) == "ads_drum_pump_empty")
+assert(C.getPumpFillBlockKey(pallet, 5, canister) == "ads_drum_pump_mismatch")
+assert(C.getPumpFillBlockKey(pallet, 1, nil) == "ads_drum_pump_mismatch")
+assert(C.getPumpFillBlockKey(pallet, 1, world.canister(20)) == "ads_drum_pump_mismatch")
+for _, oldFill in ipairs({"ADS_MOTOR_OIL_PREMIUM", COOLANT}) do
+    local wrong = world.canister(10, oldFill, 0.0011)
+    assert(C.getPumpFillBlockKey(pallet, 1, wrong) == "ads_drum_pump_mismatch")
+    close(C.transferPumpLiters(pallet, 1, wrong, 1), 0)
+    close(wrong:getFillUnitFillLevel(1), 0.0011)
+    assert(wrong:getFillUnitFillType(1) == ids[oldFill])
+end
+
+-- A canister marked EMPTY by the tape and pour controls must be reusable.
+for _, size in ipairs({10, 30}) do
+    for _, residue in ipairs({0.0005, 0.001}) do
+        local donor = world.pallet({places = 2, count = 1})
+        local receiver = world.canister(size, COOLANT, residue)
+        assert(select(5, C.getCanisterFluid(receiver)))
+        assert(C.getPumpFillBlockKey(donor, 1, receiver) == nil)
+        donor.refuseDebit = true
+        close(C.transferPumpLiters(donor, 1, receiver, 1), 0)
+        close(receiver:getFillUnitFillLevel(1), residue)
+        assert(receiver:getFillUnitFillType(1) == ids[COOLANT])
+        donor.refuseDebit = nil
+        close(C.transferPumpLiters(donor, 1, receiver, size), size)
+        close(receiver:getFillUnitFillLevel(1), size)
+        assert(receiver:getFillUnitFillType(1) == factoryFillType)
+        close(B.getDrumLiters(donor, 1), 200 - size)
+    end
+end
+
+-- A rejected source leaves both sides untouched; a limited target debits only
+-- what it accepted.
+pallet.refuseDebit = true
+close(C.transferPumpLiters(pallet, 1, canister, 5), 0)
+close(canister:getFillUnitFillLevel(1), 10)
+expect(pallet, OIL .. " 200")
+close(S.getCost(canister), 24)
+pallet.refuseDebit, canister.maxCredit = nil, 1.5
+close(C.transferPumpLiters(pallet, 1, canister, 5), 1.5)
+close(canister:getFillUnitFillLevel(1), 11.5)
+expect(pallet, OIL .. " 198.5")
+close(S.getCost(canister), 27)
+close(S.getCost(pallet), 397)
+canister.maxCredit, canister.isServer = nil, false
+close(C.transferPumpLiters(pallet, 1, canister, 5), 0)
+expect(pallet, OIL .. " 198.5")
+canister.isServer = true
+
+-- Another mod's rack fills canisters from its own stock: same rules, cost by share.
+do
+    local can = world.canister(10, OIL, 8)
+    S.setCost(can, 20)
+    close(C.getCanisterRoom(can, ids[OIL]), 2)
+    local liters, cost = C.fillCanister(can, ids[OIL], 5, 15)
+    close(liters, 2)
+    close(cost, 6, "only the accepted share is paid")
+    close(can:getFillUnitFillLevel(1), 10)
+    close(S.getCost(can), 26)
+    local room, reason = C.getCanisterRoom(can, ids[OIL])
+    assert(room == 0 and reason == "ads_drum_pump_full")
+    close(C.fillCanister(can, ids[OIL], 1, 3), 0)
+
+    -- An emptied canister takes another fluid, a filled one and a drum do not.
+    local empty = world.canister(30, COOLANT, 0.0005)
+    close(C.fillCanister(empty, ids[OIL], 40, 40), 30)
+    assert(empty:getFillUnitFillType(1) == ids[OIL])
+    close(S.getCost(empty), 30)
+    room, reason = C.getCanisterRoom(empty, ids[COOLANT])
+    assert(room == 0 and reason == "ads_drum_pump_mismatch")
+    close(C.fillCanister(empty, ids[COOLANT], 1, 1), 0)
+    close(C.fillCanister(world.pallet({count = 1}), ids[OIL], 1, 1), 0)
+    close(C.fillCanister(nil, ids[OIL], 1, 1), 0)
+
+    -- Free fluid, bad input and clients never change the balance.
+    can = world.canister(10)
+    for _, bad in ipairs({0, -1, math.huge, 0 / 0, "5"}) do close(C.fillCanister(can, ids[OIL], bad, 1), 0) end
+    close(C.fillCanister(can, ids[OIL], 1), 1)
+    close(S.getCost(can), 0)
+    can.isServer = false
+    close(C.fillCanister(can, ids[OIL], 1, 1), 0)
+    close(C.getCanisterRoom(can, ids[OIL]), 9, "clients can show the free room")
+end
+
+-- Hold/release through the real hand tool and the same request used in MP.
+dofile("scripts/items/ADS_DrumPump.lua")
+dofile("scripts/items/ADS_CanisterHandTool.lua")
+local P = ADS_DrumPump
+local socket = {index = 1}
+local pump = {customEnvironment = "ADS_TEST", configFileName = "/mod/objects/drumPump/drumPumpItem.xml"}
+local grip = {canPour = true, vehicle = canister, dirtyFlag = 1}
+local player = {farmId = 1}
+local tool = {[C.HAND_TOOL_SPEC_NAME] = grip, getCarryingPlayer = function() return player end,
+    raiseActive = function() end, raiseDirtyFlags = function() end}
+local focus = {item = pallet, control = socket, tool = tool, kind = "pumpFill"}
+local reachable, mounted = true, true
+pallet.isClient = false -- the lever animation has its own test
+player.getHeldHandTool = function() return tool end
+C.getHeldByPlayer = function(item) if item == canister then return player end end
+C.requestPourStart = function() error("fill marker must consume a blocked click") end
+local canReachPump, hasPump = B.canReachPump, B.hasPump
+local pumpSockets, toolBox = B.getPumpSockets, ADS_VehicleToolBox
+ADS_BarrelPallet.getPumpSockets = function() return {socket} end
+ADS_BarrelPallet.hasPump = function() return mounted end
+ADS_BarrelPallet.canReachPump = function() return reachable end
+ADS_VehicleToolBox = {
+    getSlots = function() if mounted then return {pump} end return {} end,
+    getStoredContainer = function() return pallet end
+}
+ADS_ServicePointHud = {getWorldControlFocus = function() return focus end}
+g_server, g_localPlayer, g_gui = {}, player, {getIsGuiVisible = function() return false end}
+NetworkUtil = {getObjectId = function(obj) return obj == tool and 15 or 16 end}
+local primary = adsCanisterHandTool.onPourAction
+focus.fillBlock = "ads_drum_pump_mismatch"
+primary(tool, nil, 1)
+assert(not grip.pumping)
+focus.fillBlock = nil
+primary(tool, nil, 1)
+assert(grip.pumping and socket.operatorId == 15)
+assert(P.getBlockKey(pallet, socket, {}) == "ads_drum_pump_busy")
+assert(not P.requestServer({}, tool, nil, nil, false), "other player cannot stop an operator")
+assert(not C.startPourServer(player, tool, pallet))
+P.update(250)
+primary(tool, nil, 0)
+assert(not grip.pumping, "release during approach cancels without transferring liquid")
+close(canister:getFillUnitFillLevel(1), 11.5)
+close(pallet:getFillUnitFillLevel(1), 198.5)
+primary(tool, nil, 1)
+local cfg = ADS_Config.HAND_TOOLS.DRUM_PUMP
+P.update(cfg.APPROACH_MS)
+close(canister:getFillUnitFillLevel(1), 11.5)
+P.update(50)
+close(canister:getFillUnitFillLevel(1), 11.5)
+P.update(cfg.CYCLE_MS - 50)
+local item, source, kind, left, capacity = P.getLocalFillDisplay()
+assert(item == canister and source == pallet and kind == factoryFillType and capacity == 200)
+close(left, 198.5 - cfg.LITERS_PER_CYCLE)
+close(grip.fillLevel, 11.5 + cfg.LITERS_PER_CYCLE)
+primary(tool, nil, 0)
+P.update(500)
+assert(not grip.pumping and socket.operatorId == nil and not P.getLocalFillDisplay())
+close(canister:getFillUnitFillLevel(1), grip.fillLevel)
+primary(tool, nil, 1)
+focus = nil
+P.update(500)
+assert(not grip.pumping, "looking away ends hold")
+mounted = false
+assert(not P.requestServer(player, tool, pallet, 1, true))
+mounted = true
+assert(P.requestServer(player, tool, pallet, 1, true))
+reachable = false
+P.update(500)
+assert(not grip.pumping)
+reachable = true
+close(canister:getFillUnitFillLevel(1), grip.fillLevel)
+
+-- The actual encoder and decoder must agree on both packet lengths.
+Class = function(t) return {__index = t} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+dofile("scripts/events/ADS_CanisterEvent.lua")
+local connection = {getIsServer = function() return false end}
+g_currentMission = {connectionsToPlayer = {[connection] = player}, addUpdateable = function() end}
+local function write(s, v, bits)
+    s[#s+1] = {v,bits}
+    return v
+end
+local function read(s, bits)
+    local f = table.remove(s,1)
+    assert(f[2] == bits)
+    return f[1]
+end
+streamWriteUIntN, streamReadUIntN = write, read
+streamWriteBool, streamReadBool = write, read
+NetworkUtil.writeNodeObject, NetworkUtil.readNodeObject = write, read
+function connection:sendEvent(event)
+    local packet = {}
+    event:writeStream(packet, self)
+    assert(#packet == (event.isStart and 5 or 3))
+    ADS_CanisterEvent.emptyNew():readStream(packet, self)
+    assert(#packet == 0)
+end
+g_client = {getServerConnection = function() return connection end}
+ADS_CanisterEvent.sendPumpRequest(tool, pallet, 1, true)
+assert(grip.pumping)
+ADS_CanisterEvent.sendPumpRequest(tool, nil, nil, false)
+assert(not grip.pumping)
+assert(P.requestServer(player, tool, pallet, 1, true))
+P.update(30000)
+close(canister:getFillUnitFillLevel(1), 30)
+assert(not grip.pumping and not socket.operatorId, "full canister unlocks automatically")
+
+-- ----------------------------------------------------------
+--                    POURING INTO A DRUM
+-- ----------------------------------------------------------
+
+-- Server-owned pour with the real reach check; the bung is at x = 0.
+B.canReachPump, B.hasPump = canReachPump, hasPump
+B.getPumpSockets, ADS_VehicleToolBox = pumpSockets, toolBox
+player.rootNode, player.getIsInVehicle = {x = 0}, function() return false end
+C.getHeldByPlayer = function() return player end
+local feedback
+C.showFeedback = function(reason) feedback = reason end
+local function pour(target, index)
+    feedback = nil
+    return C.startPourServer(player, tool, target, nil, index)
+end
+local function hold(item)
+    canister, grip.vehicle, grip.isPouring = item, item, false
+end
+
+local target = world.pallet({count = 3, fluid = COOLANT})
+S.setCost(target, 600)
+change(target, 1, -200, COOLANT)
+S.setCost(target, 0, 1)
+hold(world.canister(10, OIL, 10))
+S.setCost(canister, 50)
+assert(not pour(target, 2) and not pour(target, 4) and feedback == C.FEEDBACK.POUR_NO_VEHICLE, "another fluid and a vacant place are refused")
+player.rootNode.x = 30
+assert(not pour(target, 1), "out of reach")
+player.rootNode.x = 0
+target.pumps[1] = {pallet = target}
+assert(not pour(target, 1), "the pump blocks the bung")
+target.pumps[1] = nil
+assert(pour(target, 1), "an empty coolant drum takes oil")
+C.updatePourServer(tool, 1000)
+local moved = 10 - canister:getFillUnitFillLevel(1)
+assert(moved > 0 and moved < 10)
+expect(target, "~" .. OIL .. " " .. moved, COOLANT .. " 200", COOLANT .. " 200", false)
+close(S.getCost(target, 1), 5 * moved)
+close(S.getCost(canister), 50 - 5 * moved)
+close(grip.pourLevel, moved / 200, "activity panel shows the drum")
+C.updatePourServer(tool, 60000)
+assert(not grip.isPouring, "an emptied canister ends the pour")
+assert(feedback == C.FEEDBACK.POUR_CANISTER_EMPTIED)
+expect(target, "~" .. OIL .. " 10", COOLANT .. " 200", COOLANT .. " 200", false)
+close(S.getCost(target, 1), 50)
+close(S.getCost(target), 450)
+close(S.getCost(canister), 0)
+
+-- The drum takes only what fits, and a refused canister keeps everything.
+change(target, 1, 187)
+S.setCost(target, 197, 1)
+hold(world.canister(10, OIL, 10))
+S.setCost(canister, 50)
+canister.refuseDebit = true
+assert(pour(target, 1))
+C.updatePourServer(tool, 1000)
+assert(not grip.isPouring)
+expect(target, "~" .. OIL .. " 197")
+close(canister:getFillUnitFillLevel(1), 10)
+close(S.getCost(target, 1), 197)
+canister.refuseDebit = nil
+assert(pour(target, 1))
+C.updatePourServer(tool, 60000)
+assert(not grip.isPouring, "a full drum ends the pour")
+expect(target, "~" .. OIL .. " 200")
+close(canister:getFillUnitFillLevel(1), 7)
+close(S.getCost(canister), 35)
+assert(feedback == C.FEEDBACK.POUR_DRUM_FULL)
+assert(not pour(target, 1) and feedback == C.FEEDBACK.POUR_DRUM_FULL, "a full drum cannot be poured into")
+
+-- The drum index travels with the request and only with a drum target.
+g_client.lastRequest = nil
+change(target, 1, -50)
+local start = C.startPourServer
+C.startPourServer = function(_, _, vehicle, _, index)
+    g_client.lastRequest = {vehicle, index}
+    return true
+end
+ADS_CanisterEvent.sendPourRequest(tool, target, true, 3)
+assert(g_client.lastRequest[1] == target and g_client.lastRequest[2] == 3)
+ADS_CanisterEvent.sendPourRequest(tool, target, true)
+assert(g_client.lastRequest[1] == target and g_client.lastRequest[2] == nil, "a machine has no drum index")
+C.startPourServer = start
+
+-- The dispensing gun empties the trolley's drum into another drum.
+C.startPourServer = start
+local O = ADS_OilBarrels
+local supply = world.trolley(OIL, 60)
+S.setCost(supply, 120)
+local gunSpec = {dirtyFlag = 1}
+local gun = {[O.GUN_SPEC] = gunSpec, spec_tethered = {attachedHolder = {parent = supply}},
+    getCarryingPlayer = function() return player end, raiseActive = function() end, raiseDirtyFlags = function() end}
+O.showGunFeedback = function(reason) feedback = reason end
+target = world.pallet({count = 2, fluid = COOLANT})
+S.setCost(target, 100)
+assert(not O.startGunPourServer(player, gun, target, nil, 1) and feedback == O.GUN_FEEDBACK.NO_VEHICLE, "another fluid is refused")
+change(target, 1, -200, COOLANT)
+assert(O.startGunPourServer(player, gun, target, nil, 1))
+O.updateGunPourServer(gun, 1000)
+local pumped = 60 - supply:getFillUnitFillLevel(1)
+assert(pumped > 0 and pumped < 60)
+expect(target, "~" .. OIL .. " " .. pumped, COOLANT .. " 200", false, false)
+player.rootNode.x = 30
+O.updateGunPourServer(gun, 1000)
+assert(not gunSpec.isPouring, "walking away stops the gun")
+player.rootNode.x = 0
+assert(O.startGunPourServer(player, gun, target, nil, 1))
+O.updateGunPourServer(gun, 600000)
+assert(not gunSpec.isPouring and feedback == O.GUN_FEEDBACK.BARREL_EMPTIED)
+expect(target, "~" .. OIL .. " 60", COOLANT .. " 200", false, false)
+close(S.getCost(supply), 0)
+close(S.getCost(target, 1), 50 + 120)
+assert(O.hasTrolleyDrum(supply) and supply[O.DISPENSER_SPEC].drum.taped, "the empty drum stays on the trolley")

@@ -158,6 +158,7 @@ local FEATURE_RULES = {
     ["servicePoints.coolantHose"] = {kind = "boolean"},
     ["servicePoints.hydraulicOilHose"] = {kind = "boolean"},
     ["servicePoints.transmissionHydraulicOilHose"] = {kind = "boolean"},
+    ["servicePoints.gearOilHose"] = {kind = "boolean"},
     ["servicePoints.motorOilDrain"] = {kind = "vector3"},
     ["servicePoints.coolantDrain"] = {kind = "vector3"},
     ["servicePoints.transmissionHydraulicOilDrain"] = {kind = "vector3"},
@@ -1634,14 +1635,20 @@ function M.getHasAirCompressor(vehicle)
 end
 
 -- Large self-propelled harvesting machines share a service-hose workflow.
--- Per-fluid catalog declarations override this class default, including false.
+-- Per-fluid catalog and model setup declarations override the class default.
 function M.getHasDrainHose(vehicle, key)
     if key ~= "motorOil" and key ~= "coolant" and key ~= "hydraulicOil"
-        and key ~= "transmissionHydraulicOil" then return false end
-    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then return false end
+        and key ~= "transmissionHydraulicOil" and key ~= "gearOil" then return false end
+    if vehicle == nil or vehicle.isDeleted then return false end
+    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
+    if header then
+        if key ~= "gearOil" and key ~= "hydraulicOil" then return false end
+    elseif key == "gearOil" or vehicle.spec_AdvancedDamageSystem == nil then
+        return false
+    end
     local declared = M.getCatalogValue(vehicle, "servicePoints." .. key .. "Hose")
     if declared ~= nil then return declared == true end
-    if vehicle.spec_motorized == nil then return false end
+    if header or vehicle.spec_motorized == nil then return false end
     local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle) or {}
     local harvest = capabilities.harvestProfile
     local mower = capabilities.resolvedVehicleType == "selfPropelledMower"

@@ -5,6 +5,7 @@
 -- simulation for non-motorized implements using ADS_ImplementState
 -- and ADS_Factors. A working header shares its combine's or tractor's order,
 -- keeps its own component and fluid state, and uses ADS_Headers for cutting.
+-- Soil turns and paved contact share one compact, client-played operation sound state.
 -- Cutter limits stay native here. The powered carrier applies header work
 -- or transport restrictions after FS25 has collected the attachment limits.
 -- Supported soil and seeding profiles share workshop orders and
@@ -35,6 +36,9 @@ local M = AdvancedDamageSystemImplement
 local SPECIALIZATION_NAME = "AdvancedDamageSystemImplement"
 local SAVE_SECTION = ".ADSImplement"
 local registeredSavegameSchema
+local OPERATION_SOUND_LEVEL_MAX = 15
+local HARD_SURFACE_SOUND_OFFSET = 16
+local OPERATION_SOUND_STATE_BITS = 5
 
 -- ==========================================================
 --                         CONSTANTS
@@ -59,12 +63,34 @@ local function normalizeBool(value, defaultValue)
     return value == true or value == "true"
 end
 
+local function setOperationSound(vehicle, spec, cue, level)
+    local changedCue = spec.operationSoundCue ~= cue
+    if not changedCue and (spec.operationSoundLevel or 0) == level then return end
+
+    if changedCue then
+        if spec.operationSoundSample ~= nil then ADS_Audio.stopContinuousOperationSound(spec) end
+        spec.operationSoundVariant = nil
+    end
+    spec.operationSoundCue = cue
+    spec.operationSoundLevel = level
+    spec.operationSoundUpdateRemaining = nil
+    if vehicle.isServer and spec.adsDirtyFlag_operationSound ~= nil then
+        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_operationSound)
+    end
+end
+
+local function getOperationSoundLevel(intensity, config)
+    if not config.SOUND_ENABLED or intensity < config.SOUND_MIN_INTENSITY then return 0 end
+    return math.floor(intensity * OPERATION_SOUND_LEVEL_MAX + 0.5)
+end
+
 local function resetExcludedImplementState(vehicle, spec)
     ADS_ImplementState.resetHitchContext(spec)
     if ADS_Factors ~= nil and ADS_Factors.resetImplementFrame ~= nil then
         ADS_Factors.resetImplementFrame(vehicle)
     end
     if spec ~= nil then
+        setOperationSound(vehicle, spec, nil, 0)
         if spec.baseSeedUsageScale ~= nil and vehicle ~= nil and vehicle.spec_sowingMachine ~= nil then
             vehicle.spec_sowingMachine.seedUsageScale = spec.baseSeedUsageScale
         end
@@ -1025,6 +1051,7 @@ function M:onLoad(savegame)
         spec.adsDirtyFlag_consumables = self:getNextDirtyFlag()
         spec.adsDirtyFlag_components = self:getNextDirtyFlag()
         spec.adsDirtyFlag_effects = self:getNextDirtyFlag()
+        spec.adsDirtyFlag_operationSound = self:getNextDirtyFlag()
     end
 end
 
@@ -1143,6 +1170,9 @@ end
 
 function M:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSelected)
     local spec = self.spec_AdvancedDamageSystemImplement
+    if spec ~= nil and self.isClient and spec.operationSoundCue ~= nil then
+        ADS_Audio.updateContinuousOperationSound(self, spec, spec.operationSoundLevel / OPERATION_SOUND_LEVEL_MAX, dt)
+    end
     local frontLoader = ADS_ImplementState.isTractorFrontLoader(self)
     if spec == nil or not self.isServer
         or (not frontLoader and not ADS_ImplementState.isSupportedImplementProfile(spec.implementCapabilities)) then
@@ -1180,6 +1210,7 @@ function M:onPostDetach(attacherVehicle, implement)
     if spec == nil then
         return
     end
+    setOperationSound(self, spec, nil, 0)
     spec.headerStripCenters = nil
     spec.headerLastCommandTime, spec.headerLastHarvestTime, spec.headerLastHarvestLoad = nil, nil, nil
     spec.frontHopperSupply, spec.workerFertilized = nil, nil
@@ -1273,7 +1304,20 @@ function M:adsImplementUpdate(dt, isInactive, calendarTime, operatingState, opti
         ADS_Consumables.updateHeaderFluids(self, dt, options)
     end
     if ADS_Factors ~= nil and ADS_Factors.updateImplement ~= nil then
-        ADS_Factors.updateImplement(self, dt, isInactive)
+        local frame = ADS_Factors.updateImplement(self, dt, isInactive)
+        local spec = self.spec_AdvancedDamageSystemImplement
+        if self.isServer and spec ~= nil and ADS_Audio ~= nil then
+            local values = frame ~= nil and frame.values or nil
+            local config = ADS_Config.FACTORS
+            -- Working the soil and dragging on pavement are mutually exclusive contact states.
+            local dragLevel = getOperationSoundLevel(values and values.implementHardSurfaceDrag or 0, config.IMPLEMENT_HARD_SURFACE_DRAG)
+            if dragLevel > 0 then
+                setOperationSound(self, spec, ADS_Audio.HARD_SURFACE_SCRAPE, dragLevel)
+            else
+                local turnLevel = getOperationSoundLevel(values and values.implementTurnInSoil or 0, config.IMPLEMENT_TURN_IN_SOIL)
+                setOperationSound(self, spec, turnLevel > 0 and ADS_Audio.TURN_IN_SOIL_CREAK or nil, turnLevel)
+            end
+        end
     end
     -- Sample tightness at the start of the interval, then loosen bolts using
     -- this interval's factors. A transport tick must not inherit field loads.
@@ -1513,6 +1557,26 @@ end
 --                         NETWORK
 -- ==========================================================
 
+local function writeOperationSound(streamId, spec)
+    local state = spec.operationSoundLevel or 0
+    if state > 0 and spec.operationSoundCue == ADS_Audio.HARD_SURFACE_SCRAPE then
+        state = state + HARD_SURFACE_SOUND_OFFSET
+    end
+    streamWriteUIntN(streamId, state, OPERATION_SOUND_STATE_BITS)
+end
+
+local function readOperationSound(streamId, vehicle, spec)
+    local state = streamReadUIntN(streamId, OPERATION_SOUND_STATE_BITS)
+    if spec == nil then return end
+    if state > HARD_SURFACE_SOUND_OFFSET then
+        setOperationSound(vehicle, spec, ADS_Audio.HARD_SURFACE_SCRAPE, state - HARD_SURFACE_SOUND_OFFSET)
+    elseif state > 0 and state <= OPERATION_SOUND_LEVEL_MAX then
+        setOperationSound(vehicle, spec, ADS_Audio.TURN_IN_SOIL_CREAK, state)
+    else
+        setOperationSound(vehicle, spec, nil, 0)
+    end
+end
+
 function M:onWriteStream(streamId, connection)
     local spec = self.spec_AdvancedDamageSystemImplement
     if spec == nil then
@@ -1521,6 +1585,9 @@ function M:onWriteStream(streamId, connection)
 
     streamWriteString(streamId, tostring(self.uniqueId or ""))
     streamWriteBool(streamId, spec.isExcludedByPlayer == true)
+    if streamWriteBool(streamId, spec.operationSoundCue ~= nil) then
+        writeOperationSound(streamId, spec)
+    end
     if ADS_Consumables ~= nil and ADS_Consumables.writeImplementStream ~= nil then
         ADS_Consumables.writeImplementStream(self, streamId)
     end
@@ -1546,6 +1613,11 @@ function M:onReadStream(streamId, connection)
     local serverUniqueId = streamReadString(streamId)
     spec.serverUniqueId = serverUniqueId ~= "" and serverUniqueId or nil
     spec.isExcludedByPlayer = streamReadBool(streamId)
+    if streamReadBool(streamId) then
+        readOperationSound(streamId, self, spec)
+    else
+        setOperationSound(self, spec, nil, 0)
+    end
     if ADS_Consumables ~= nil and ADS_Consumables.readImplementStream ~= nil then
         ADS_Consumables.readImplementStream(self, streamId)
     end
@@ -1581,6 +1653,11 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     if isDirty then
         streamWriteBool(streamId, spec.isExcludedByPlayer == true)
     end
+    local operationSoundDirty = spec ~= nil and spec.adsDirtyFlag_operationSound ~= nil
+        and bitAND(dirtyMask, spec.adsDirtyFlag_operationSound) ~= 0
+    if streamWriteBool(streamId, operationSoundDirty) then
+        writeOperationSound(streamId, spec)
+    end
     if ADS_Consumables ~= nil and ADS_Consumables.writeImplementUpdateStream ~= nil then
         ADS_Consumables.writeImplementUpdateStream(self, streamId, dirtyMask)
     end
@@ -1594,9 +1671,6 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
         streamWriteBool(streamId, isEffectsDirty)
         if isEffectsDirty then
             streamWriteString(streamId, serializeImplementPerformanceState(spec, false))
-            if self.isServer and ADS_VehiclePerformance.initializeSyncState ~= nil then
-                ADS_VehiclePerformance.initializeSyncState(self)
-            end
         end
     end
     if ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(self) ~= nil then
@@ -1624,6 +1698,9 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
                 end
             end
         end
+    end
+    if streamReadBool(streamId) then
+        readOperationSound(streamId, self, self.spec_AdvancedDamageSystemImplement)
     end
     if ADS_Consumables ~= nil and ADS_Consumables.readImplementUpdateStream ~= nil then
         ADS_Consumables.readImplementUpdateStream(self, streamId)

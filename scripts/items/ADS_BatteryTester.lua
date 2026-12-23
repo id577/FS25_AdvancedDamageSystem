@@ -498,13 +498,19 @@ function M:onDraw()
     end
 end
 
+function M.getSpec(tool)
+    return tool ~= nil and not tool.isDeleted and tool[SPEC] or nil
+end
+
 function M:onRegisterActionEvents()
     local spec = self[SPEC]
     spec.actionId = nil
     spec.actionTargetName, spec.actionText = nil, nil
     if not self:getIsActiveForInput(true) then return end
+    -- Press and release: a nearby door or gate holds the press-only setup, and the
+    -- input refuses a second one.
     local _, id = self:addActionEvent(InputAction.ACTIVATE_HANDTOOL, self, M.onProbeAction,
-        false, true, false, true, nil)
+        true, true, false, true, nil)
     spec.actionId = id
     if id ~= nil then
         g_inputBinding:setActionEventTextPriority(id, GS_PRIO_VERY_HIGH)

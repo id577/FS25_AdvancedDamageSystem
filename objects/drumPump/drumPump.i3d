@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="drumPump" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="drumPump_diffuse.dds"/>
+    <File fileId="2" filename="drumPump_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="LP-200 material atlas" materialId="1">
+      <Texture fileId="1"/>
+      <Glossmap fileId="2"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="drumPump.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="drumPump" nodeId="5">
+      <Shape name="pumpBody" shapeId="1" clipDistance="85" nodeId="6" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <TransformGroup name="leverPivot" translation="0.036 0.252 0" nodeId="7">
+        <Shape name="leverVisual" shapeId="2" clipDistance="85" nodeId="8" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="grip" translation="0 0.104 0" nodeId="9"/>
+      <TransformGroup name="outlet" translation="0 0.00165999 0.3487" rotation="90 0 0" nodeId="10"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

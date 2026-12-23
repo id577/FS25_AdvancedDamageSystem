@@ -4436,7 +4436,12 @@ do
     local function sendEffects(parts)
         local update = makeStream()
         local mask = spec.adsDirtyFlag_effects + (parts > 0 and spec.adsDirtyFlag_components or 0)
+        -- The stream is written once per client: a write must not move the
+        -- snapshot that decides which changes still have to be sent.
+        local initializeSyncState = vp.initializeSyncState
+        vp.initializeSyncState = function() error("update write moved the sync snapshot") end
         host:onWriteUpdateStream(update, s2cConn, mask)
+        vp.initializeSyncState = initializeSyncState
         remote:onReadUpdateStream(update, 0, c2sConn)
         equal(update.index, #update, "pickup update consumed")
         near(vp.resolveEffect(remote, "HEADER_WORK_FAILURE").value,
@@ -4464,6 +4469,11 @@ do
     equal(spec.componentDebug, nil, "dedicated server skips debug collection")
     equal(updates, 2, "one period change and one ordinary progress step")
     equal(step(), 0, "small wear accumulates from the first step after the stress jump")
+    equal(step(), 0, "invisible wear does not flush at the component staleness limit")
+    spec.components.headerFeed.resource = spec.components.headerFeed.resource
+        - 2 * components.SYNC_MINOR_EPSILON
+    equal(step(), 0, "small wear starts the staleness timer")
+    g_time = g_time + components.SYNC_MAX_STALE_MS
     equal(step(), 1, "small wear still flushes at the component staleness limit")
 
     -- Feed wear starts affecting speed at 65%, inside one resource band.

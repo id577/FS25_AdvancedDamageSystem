@@ -246,6 +246,27 @@ equal(delivered[1].options.position[1], 11, "graded part reserved shop spot x")
 equal(delivered[2].quality, "ORIGINAL", "OEM air filter is Original")
 equal(select(2, M.purchase(vehicle, order, 2, 4200)), M.ERRORS.PAYMENT_FAILED, "unknown farm refused")
 
+do
+    local originalManager, originalOwner = g_farmManager, vehicle.getOwnerFarmId
+    local originalCharges, originalSpawned = charges, spawned
+    charges, spawned = {}, {}
+    vehicle.getOwnerFarmId = function() return 1 end
+    g_farmManager = {getFarmById = function(_, id)
+        equal(id, 2, "check only the partner's funds")
+        return {money = 4200}
+    end}
+    equal(M.purchase(vehicle, order, 2, 4200), true, "partner buys for another farm's vehicle")
+    equal(#charges, 1, "one partner payment")
+    equal(charges[1].farmId, 2, "partner pays")
+    equal(charges[1].amount, -4200, "partner pays full order price")
+    equal(#spawned, 3, "all partner parts delivered")
+    for _, box in ipairs(spawned) do
+        equal(box.options.farmId, 2, "partner owns the delivered box")
+    end
+    charges, spawned = originalCharges, originalSpawned
+    g_farmManager, vehicle.getOwnerFarmId = originalManager, originalOwner
+end
+
 -- Pickup at the shop (packaged): the parts arrive in a tri-wall pallet for
 -- PACKAGED_FEE per pallet. Like a plain pickup, one shop place per pallet is
 -- reserved before charging and a full shop refuses the order; a pallet or

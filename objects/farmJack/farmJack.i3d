@@ -82,6 +82,13 @@
       <Shape name="chassisVisual" collision="false" shapeId="7" clipDistance="90" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="13,5,6,11,10,17,14,3,4,9,16,1"/>
       <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
       <ReferenceNode name="farmJackBeltHulls" referenceId="17" referenceRuntimeLoaded="true" nodeId="35"/>
+      <Shape name="saddleAdapter" translation="0 0.59 0.08" shapeId="8" kinematic="true" compound="true" collision="true" density="0.001" collisionFilterGroup="0x10004" collisionFilterMask="0x0" nodeId="36" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="7">
+        <Shape name="saddleAdapterVisual" shapeId="9" collision="false" clipDistance="90" nodeId="37" visibility="false" castsShadows="true" receiveShadows="true" materialIds="12,14,10,5"/>
+      </Shape>
+      <Shape name="hydraulicStage" shapeId="10" collision="false" clipDistance="90" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="8,14"/>
+      <TransformGroup name="jackAnchorPoint" translation="-0.15 0.30 -0.25" nodeId="39"/>
+      <TransformGroup name="jackAdapterPoint" translation="0.14 0.64 0.08" nodeId="40"/>
+      <TransformGroup name="jackPumpPoint" translation="0.08 0.36 -0.34" nodeId="41"/>
     </Shape>
   </Scene>
 

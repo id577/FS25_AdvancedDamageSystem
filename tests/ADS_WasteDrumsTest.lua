@@ -8,8 +8,8 @@ MathUtil = {vector2Length = function(x, z) return math.sqrt(x*x + z*z) end,
     vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end}
 g_i18n = {getText = function(_, key) return key end, formatMoney = function(_, value) return tostring(value) end}
 
-local oil, fluids = 1, 2
-local names = {"ADS_USED_OIL", "ADS_USED_COOLANT"}
+local oil, fluids, fresh = 1, 2, 3
+local names = {"ADS_USED_OIL", "ADS_USED_COOLANT", "ADS_MOTOR_OIL_ORIGINAL"}
 g_fillTypeManager = {
     getFillTypeNameByIndex = function(_, index) return names[index] end,
     getFillTypeIndexByName = function(_, name) return name == names[1] and oil or (name == names[2] and fluids or nil) end,
@@ -19,6 +19,8 @@ function getNumOfChildren(node) return #node end
 function getChildAt(node, index) return node[index + 1] end
 function getName(node) return node.name end
 function setVisibility(node, visible) node.visible = visible end
+function getHasShaderParameter() return true end
+function setShaderParameter(node, _, red) node.color = red end
 
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
@@ -26,11 +28,13 @@ dofile("scripts/items/ADS_OilDispenser.lua")
 dofile("scripts/items/ADS_UsedFluids.lua")
 dofile("scripts/items/ADS_BarrelPallet.lua")
 local P, F, O = ADS_BarrelPallet, ADS_UsedFluids, ADS_OilBarrels
+-- Records the handwritten text instead of cloning a label shape.
+O.setTape = function(entry, _, visible, fillType) entry.tape = visible and (names[fillType] or "EMPTY") or nil end
 
 local function makeBarrel()
     return {node = {}, labels = {
         {name = "barrel_drum_waste_paint"}, {name = "barrel_drum_used_oil"},
-        {name = "barrel_label_used_oil_waste"}, {name = "barrel_label_used_coolant_waste"},
+        {name = "barrel_label_motor_oil_original"},
     }}
 end
 local first, second = makeBarrel(), makeBarrel()
@@ -38,7 +42,8 @@ local units = {{fillLevel = 0, fillType = 0}}
 local pallet = {
     uniqueId = "waste", rootNode = {x = 0}, customEnvironment = g_currentModName,
     propertyState = VehiclePropertyState.OWNED, spec_fillUnit = {fillUnits = units},
-    [O.PALLET_SPEC] = {independentWasteDrums = true, barrels = {first, second}},
+    [O.PALLET_SPEC] = {paintedDrums = true, litersPerBarrel = 200, barrels = {first, second},
+        paint = 1, drums = {{present = true, taped = true, cost = 0, paint = 1}}},
     getFillUnits = function() return units end,
     getFillUnitFillLevel = function(_, index) return units[index].fillLevel end,
     getFillUnitFillType = function(_, index) return units[index].fillType end,
@@ -57,23 +62,24 @@ function pallet:addFillUnitFillLevel(farm, index, delta, fillType, tool)
 end
 P.updateBarrels(pallet)
 assert(first.node.visible and first.labels[1].visible and not second.node.visible, "one empty drum remains visible")
-assert(not first.labels[2].visible and not first.labels[3].visible and not first.labels[4].visible)
+assert(first.tape == "EMPTY" and not first.labels[2].visible and not first.labels[3].visible, "tape instead of a printed label")
 assert(F.isPallet(pallet) and not F.isPallet(pallet, "oil"), "manual drums stay out of automatic collection")
 assert(not O.isEmptyPallet(pallet), "the generic empty pallet action must not remove bought drums")
 assert(F.getPalletAction(pallet) == nil, "empty drums have no waste handover")
 assert(P.getCanBeSold(pallet, function() return true end), "empty bought drums can be sold normally")
 
 units[2] = {fillLevel = 20, fillType = fluids}
+pallet[O.PALLET_SPEC].drums[2] = {present = true, taped = true, cost = 0, paint = 1}
 P.onFillUnitFillLevelChanged(pallet, 2)
-assert(second.node.visible and second.labels[1].visible and second.labels[4].visible,
+assert(second.node.visible and second.labels[1].visible and second.tape == "ADS_USED_COOLANT",
     "the second drum can contain fluid while the first stays empty")
-assert(not first.labels[3].visible and not first.labels[4].visible)
+assert(first.tape == "EMPTY")
 assert(not P.getCanBeSold(pallet, function() return true end), "filled drums use waste disposal")
 units[1].fillLevel, units[1].fillType = 100, oil
 P.onFillUnitFillLevelChanged(pallet, 1)
-assert(first.labels[1].visible and first.labels[3].visible and not first.labels[4].visible,
-    "the label follows the contents while the selected paint stays visible")
-assert(second.labels[4].visible and not second.labels[3].visible)
+assert(first.labels[1].visible and first.tape == "ADS_USED_OIL",
+    "the tape follows the contents while the selected paint stays visible")
+assert(second.tape == "ADS_USED_COOLANT")
 
 O.pallets = {[pallet] = true}
 local site = {spec_workshop = {sellingPoint = {sellTriggerNode = {x = 0}}}}
@@ -118,7 +124,7 @@ assert(not F.deliverServer(pallet, nil, signature, {pallet}) and units[1].fillLe
 paymentAllowed = true
 assert(F.deliverServer(pallet, nil, signature, {pallet}) and balance == 4 and not pallet.isDeleted)
 assert(units[1].fillLevel == 0 and units[2].fillLevel == 0 and first.labels[1].visible and second.labels[1].visible)
-assert(not first.labels[3].visible and not second.labels[4].visible, "manual mode leaves the empty drums and clears their labels")
+assert(first.tape == "EMPTY" and second.tape == "EMPTY", "manual mode leaves the empty drums with EMPTY on tape")
 assert(not F.deliverServer(pallet, nil, signature, {pallet}), "the same contents cannot be handed over twice")
 
 pallet:addFillUnitFillLevel(1, 1, 100, oil, ToolType.UNDEFINED)
@@ -130,6 +136,21 @@ assert(not F.deliverServer(pallet, nil, F.getQuoteSignature(manualQuote), {palle
 local simpleQuote = F.getDeliveryQuote(pallet, {pallet})
 assert(F.deliverServer(pallet, nil, F.getQuoteSignature(simpleQuote), {pallet}) and balance == 8 and pallet.isDeleted,
     "simplified mode hands over the bought drums with their contents")
+
+-- Fresh fluid beside the waste belongs to the player: only the waste is handed
+-- over, and the pallet stays in either drain mode.
+pallet.isDeleted = nil
+for index = 1, 2 do units[index].fillLevel, units[index].fillType = 0, FillType.UNKNOWN end
+pallet:addFillUnitFillLevel(1, 1, 100, oil, ToolType.UNDEFINED)
+pallet:addFillUnitFillLevel(1, 2, 80, fresh, ToolType.UNDEFINED)
+assert(first.tape == "ADS_USED_OIL" and second.tape == "ADS_MOTOR_OIL_ORIGINAL")
+local mixedQuote = F.getDeliveryQuote(pallet, {pallet})
+assert(mixedQuote.income == 10 and mixedQuote.expense == 0, "fresh fluid is not part of the quote")
+assert(F.deliverServer(pallet, nil, F.getQuoteSignature(mixedQuote), {pallet}) and not pallet.isDeleted)
+assert(units[1].fillLevel == 0 and units[2].fillLevel == 80 and units[2].fillType == fresh)
+assert(F.getPalletAction(pallet) == nil, "a pallet with only fresh fluid has no waste handover")
+units[2].fillLevel, units[2].fillType = 0, FillType.UNKNOWN
+balance = 8
 
 
 dofile("scripts/items/ADS_DrainPan.lua")

@@ -5,6 +5,7 @@
 -- Held cab input selects glow plugs on a stopped diesel and fan reversal while running.
 -- Parked lubrication and battery storage share the same fractional calendar.
 -- Player exclusion closes the current power interval before releasing native controls.
+-- Vehicle updates skip frames where the ADS specialization state is missing.
 
 -- ==========================================================
 --                         CONSTANTS
@@ -1843,6 +1844,7 @@ end
 function AdvancedDamageSystem:onUpdate(dt, isActiveForInput, isActiveForInputIgnoreSelection, isSelected)
     if self.adsPointEditorPreview then return end
     local spec = self.spec_AdvancedDamageSystem
+    if spec == nil then return end
     ADS_ThrottleControl.update(self)
     if self:getIsADSExcluded() then
         if spec.glowPlugActionEventId ~= nil then AdvancedDamageSystem.updateGlowPlugActionEvents(self, false) end

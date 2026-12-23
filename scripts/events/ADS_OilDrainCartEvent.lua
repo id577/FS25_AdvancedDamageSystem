@@ -89,7 +89,7 @@ function PumpEvent:writeStream(streamId, connection)
     streamWriteUIntN(streamId, self.action, 2)
     if self.action == PumpEvent.ACTION.START then
         NetworkUtil.writeNodeObject(streamId, self.pallet)
-        streamWriteBool(streamId, self.index == 2)
+        streamWriteUIntN(streamId, self.index or 1, 3)
     end
 end
 
@@ -99,7 +99,7 @@ function PumpEvent:readStream(streamId, connection)
     local pallet, index
     if action == PumpEvent.ACTION.START then
         pallet = NetworkUtil.readNodeObject(streamId)
-        index = streamReadBool(streamId) and 2 or 1
+        index = streamReadUIntN(streamId, 3)
     end
     if connection:getIsServer() or gun == nil or gun.getIsSynchronized == nil or not gun:getIsSynchronized() then return end
     local mission = g_currentMission

@@ -37,8 +37,11 @@ for path in carriers:
         assert all(name in types for name in HVLP), path
 for suffix in ('', 'Small'):
     pallet = parse(f'objects/oilBarrel/hydraulicOil{suffix}.xml')
-    starts = [u.get('startFillType') for u in pallet.findall('.//fillUnits/fillUnit')]
-    assert starts == HVLP, f'hydraulicOil{suffix}: one start fill type per quality'
+    configs = pallet.findall('.//fillUnitConfigurations/fillUnitConfiguration')
+    starts = [{u.get('startFillType') for u in c.findall('fillUnits/fillUnit')} for c in configs]
+    assert starts == [{name} for name in HVLP], f'hydraulicOil{suffix}: one start fill type per quality'
+    places = len(pallet.findall('adsBarrelPallet/barrel'))
+    assert all(len(c.findall('fillUnits/fillUnit')) == places for c in configs), f'hydraulicOil{suffix}: one fill unit per drum'
 
 # Drum nodes: setLabels shows "..._label_<key>" and "..._drum_<fluid>" for the key
 # built from LABEL_PREFIXES, so the names must follow that rule exactly.

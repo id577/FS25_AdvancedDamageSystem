@@ -12,6 +12,7 @@ local M = ADS_PlayerWorkshop
 -- Issued batteries and air filters retain their condition and source farm
 -- until installation or return after an unfinished order.
 -- Wrench repairs use the workshop's shared component diagnosis rules.
+-- Service partners can fit spare parts from either farm, using their own tools.
 -- A workshop type with the "selfService" feature is the player doing the
 -- work in person (type PLAYER in WORKSHOP.TYPES). Its pricing is plain type
 -- data: no labor, no shop supplies, no part price (a component comes from
@@ -146,7 +147,7 @@ function M.isBoxAllowed(box, usedPartsMode)
     )
 end
 
--- A partner brings its own equipment and parts. After submission the
+-- A partner brings its own equipment. After submission the
 -- order carries that farm so dedicated servers and clients agree.
 local function getMechanicFarmId(vehicle)
     local spec = ADS_Maintenance.getVehicleSpec(vehicle)
@@ -354,6 +355,15 @@ function M.getPartsRadius(vehicle)
     return math.max(tonumber(getConfig().PARTS_RADIUS_FIELD) or 10, 0)
 end
 
+-- Only spare parts boxes are shared. Workshop supplies and paid guest
+-- service stay restricted to the supplying farm.
+local function canUseSupply(object, farmId, sharedOwnerId)
+    if farmId == nil then return true end
+    local owner = object.getOwnerFarmId ~= nil and object:getOwnerFarmId() or nil
+    return owner == farmId or (sharedOwnerId ~= nil and owner == sharedOwnerId
+        and ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object))
+end
+
 --- A local, transient snapshot. The dialog refreshes it once per second;
 --- server callers omit it to scan the authoritative world afresh.
 function M.scanParts(vehicle, ctx)
@@ -365,11 +375,13 @@ function M.scanParts(vehicle, ctx)
             or order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING)
     local guestService = runningGuest or (ctx ~= nil and ctx.guestService)
     local farmId = getMechanicFarmId(vehicle)
-    local guestSite
+    local guestSite, sharedOwnerId
     if guestService then
         guestSite = ADS_OwnWorkshop.getGuestSite(vehicle, runningGuest and order or nil)
         farmId = runningGuest and order.guestProviderFarmId or ctx.farmId
         if guestSite == nil then return inventory end
+    elseif farmId ~= nil and ADS_Workshop.hasServicePartner(vehicle, farmId) then
+        sharedOwnerId = vehicle:getOwnerFarmId()
     end
     local radius = guestService and (tonumber(getConfig().PARTS_RADIUS_WORKSHOP) or 30) or M.getPartsRadius(vehicle)
     local mission = g_currentMission
@@ -379,7 +391,7 @@ function M.scanParts(vehicle, ctx)
     for _, box in pairs(vehicles) do
         if not seen[box] and type(box) == "table" and not box.isDeleted and box ~= vehicle
             and box.rootNode ~= nil and box.rootNode ~= 0
-            and (farmId == nil or (box.getOwnerFarmId ~= nil and box:getOwnerFarmId() == farmId)) then
+            and canUseSupply(box, farmId, sharedOwnerId) then
             seen[box] = true
             local isBox = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(box)
             -- A box kept in a vehicle tool box (parked) must be taken out first,
@@ -492,9 +504,9 @@ end
 -- of buying them: the material of a procedure is taken when the procedure
 -- begins (litres from barrels, the trolley and canisters, grams from grease
 -- boxes, one part from a pallet or a loose part). Its purchase cost moves
--- with it into the maintenance log; the quote bills no material. An empty
--- canister or grease box is removed; a drum pallet keeps its empty base as
--- before. The player serves these by hand and is not affected.
+-- with it into the maintenance log; the quote bills no material. Empty
+-- canisters remain for refilling, empty grease boxes are removed, and drum
+-- pallets keep their empty bases. The player serves these by hand.
 -- Detachable loader grease is taken only after the lubrication succeeds.
 
 M.STOCK_KINDS = {FLUID = "fluid", GREASE = "grease", PACK = "pack"}
@@ -641,7 +653,7 @@ function M.collectStockSources(object, list, allowStored)
     local isCanister = ADS_Canisters.getCanisterFluid(object) ~= nil
     for index = 1, #fillUnits do
         local level = tonumber(object:getFillUnitFillLevel(index)) or 0
-        if level > STOCK_EPSILON then
+        if level > STOCK_EPSILON or (isCanister and not ADS_Canisters.isEmptyVolume(level)) then
             local fillTypeIndex = object:getFillUnitFillType(index)
             local fluid = ADS_Canisters.getFluidInfo(fillTypeIndex)
             local greaseTier = fluid == nil and ADS_Consumables ~= nil
@@ -650,17 +662,20 @@ function M.collectStockSources(object, list, allowStored)
             local capacity = object.getFillUnitCapacity ~= nil
                 and tonumber(object:getFillUnitCapacity(index)) or level
             if fluid ~= nil then
-                local function add(amount, opened)
-                    if amount > STOCK_EPSILON then
+                local function add(amount, opened, drumIndex)
+                    if isCanister or amount > STOCK_EPSILON then
                         list[#list + 1] = {object = object, kind = M.STOCK_KINDS.FLUID, key = fluid.consumableKey,
                             tier = fluid.tier, amount = amount, fillUnitIndex = index,
-                            fillTypeIndex = fillTypeIndex, isCanister = isCanister, opened = opened}
+                            fillTypeIndex = fillTypeIndex, isCanister = isCanister, opened = opened,
+                            drumIndex = drumIndex}
                     end
                 end
-                if isCanister then
-                    add(level, level < capacity - STOCK_EPSILON)
+                local isDrum = ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getDrums(object) ~= nil
+                if isCanister or isDrum then
+                    -- Each drum of a pallet has its own fill unit.
+                    add(level, level < capacity - STOCK_EPSILON, isDrum and index or nil)
                 else
-                    -- A pallet: its opened drum is used before the full ones.
+                    -- Bulk tanks only expose aggregate litres.
                     local rest = level % DRUM_LITERS
                     if rest < STOCK_EPSILON or rest > DRUM_LITERS - STOCK_EPSILON then
                         rest = 0
@@ -942,14 +957,15 @@ function M.takeStock(vehicle, need, inventory, usedPartsMode, apply)
         local taken = math.min(remaining, source.amount, level)
         if taken > 0 then
             pullFromSupply(object, vehicle)
+            -- Empty the canister when the remainder falls below its refill threshold.
+            local withdrawal = source.isCanister and ADS_Canisters.isEmptyVolume(level - taken) and level or taken
             if ADS_ServiceMaterial ~= nil then
-                cost = cost + (tonumber(ADS_ServiceMaterial.consumeCost(object, taken, level)) or 0)
+                cost = cost + (tonumber(ADS_ServiceMaterial.consumeCost(object, withdrawal, level, source.drumIndex)) or 0)
             end
-            object:addFillUnitFillLevel(object:getOwnerFarmId(), source.fillUnitIndex, -taken,
+            object:addFillUnitFillLevel(object:getOwnerFarmId(), source.fillUnitIndex, -withdrawal,
                 source.fillTypeIndex, ToolType.UNDEFINED, nil)
             remaining = remaining - taken
-            -- An empty canister or grease box is gone for good.
-            if (source.isCanister or source.isGreaseBox)
+            if source.isGreaseBox
                 and (tonumber(object:getFillUnitFillLevel(source.fillUnitIndex)) or 0) <= STOCK_EPSILON then
                 object:delete()
             end

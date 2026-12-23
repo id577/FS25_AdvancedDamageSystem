@@ -46,6 +46,7 @@ local M = ADS_Components
 -- Small changes sync immediately if the lease return assessment changes.
 -- Header breakdown progress refreshes local effects and uses the effects
 -- stream. Wear effects still need the component resource on remote clients.
+-- Gradual effect strength follows the regular resource and progress packets.
 -- Exhausted parts sync terminal failures only when created or advanced.
 -- Save and network records preserve which side of the repair limit a part is on.
 -- Boxed parts retain their resource and stress at installation. Removed parts
@@ -195,6 +196,9 @@ M.SYNC_RESOURCE_EPSILON = 0.005
 M.SYNC_STRESS_EPSILON = 0.005
 M.SYNC_TOTAL_STRESS_EPSILON = 0.005
 M.SYNC_HISTORY_EPSILON = 0.01
+-- Smaller drift is invisible to players. It accumulates instead of flushing
+-- the full component state of every machine parked outdoors once a minute.
+M.SYNC_MINOR_EPSILON = 0.0001
 M.SYNC_MAX_STALE_MS = 60000
 
 local UNATTRIBUTED_STRESS_ID = "__unattributed"
@@ -3610,7 +3614,6 @@ M.REGISTRY = {
                     implementEntryShock = { resourceLoss = 0.00025, stress = 0.0026 }
                 },
                 failureModes = { "PLOW_SHARES_FAILURE" },
-                -- TODO(sound): Add heavy dull-share scraping / chatter sound under load at high wear or failure.
                 wearEffects = soilToolWearEffects(0.05, 0.45, -0.05, -0.25),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = {} },
@@ -3651,7 +3654,6 @@ M.REGISTRY = {
                     implementEntryShock = { resourceLoss = 0.00035, stress = 0.0038 }
                 },
                 failureModes = { "SUBSOILER_SHANKS_FAILURE" },
-                -- TODO(sound): Add deep-shank stress creak / shear-bolt snap sound under wear and failure.
                 wearEffects = soilToolWearEffects(0.08, 0.55, -0.05, -0.30),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = {} },
@@ -3692,7 +3694,6 @@ M.REGISTRY = {
                     implementEntryShock = { resourceLoss = 0.00022, stress = 0.0024 }
                 },
                 failureModes = { "CULTIVATOR_TINES_FAILURE" },
-                -- TODO(sound): Add loose spring-tine rattle / chatter audio during soil work at high wear or failure.
                 wearEffects = soilToolWearEffects(0.05, 0.35, -0.05, -0.25),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = {} },
@@ -3733,7 +3734,6 @@ M.REGISTRY = {
                     implementEntryShock = { resourceLoss = 0.00020, stress = 0.0022 }
                 },
                 failureModes = { "HARROW_DISCS_FAILURE" },
-                -- TODO(sound): Add chipped/wobbling disc metallic scrape sound in soil at high wear or failure.
                 wearEffects = soilToolWearEffects(0.04, 0.30, -0.05, -0.25),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = { "lightCrane" } },
@@ -3774,7 +3774,6 @@ M.REGISTRY = {
                     implementEntryShock = { resourceLoss = 0.00012, stress = 0.0014 }
                 },
                 failureModes = { "ROLLER_DRUMS_FAILURE" },
-                -- TODO(sound): Add cracked/loose cambridge roller ring clank while rolling at high wear or failure.
                 wearEffects = soilToolWearEffects(0.03, 0.20, -0.04, -0.20),
                 workshop = {
                     requires = { repair = { "welding" }, replacement = { "lightCrane" } },
@@ -3814,7 +3813,6 @@ M.REGISTRY = {
                     implementEntryShock = { resourceLoss = 0.00015, stress = 0.0025 }
                 },
                 failureModes = { "IMPLEMENT_TOOL_BEARINGS_FAILURE" },
-                -- TODO(sound): Add rotating-hub dry bearing squeal / grinding noise effect during wear and failure.
                 wearEffects = soilToolWearEffects(0.05, 0.35, -0.05, -0.25),
                 workshop = {
                     requires = { repair = { "machining" }, replacement = { "machining" } },
@@ -3883,7 +3881,6 @@ M.REGISTRY = {
                 },
                 eventWearFactors = {},
                 failureModes = { "IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE" },
-                -- TODO(sound): Worn hydraulic cylinder internal bypass hiss / strained groan during hydraulic motion.
                 wearEffects = {
                     {
                         id = "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER",
@@ -3922,7 +3919,6 @@ M.REGISTRY = {
                 },
                 eventWearFactors = {},
                 failureModes = { "IMPLEMENT_HYDRAULIC_HOSES_FAILURE" },
-                -- TODO(sound): Faint quick-coupler/line hiss when worn implement hoses are pressurized.
                 wearEffects = {
                     {
                         id = "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER",
@@ -4862,7 +4858,7 @@ local function hasStressHistoryChanged(cachedHistory, liveHistory, epsilon)
             if diff > epsilon then
                 return true, true
             end
-            if diff > 1e-9 then
+            if diff > M.SYNC_MINOR_EPSILON then
                 hasMinorDelta = true
             end
         end
@@ -4949,14 +4945,14 @@ local function hasComponentEntryChanged(cached, state, leaseBaseline)
     end
 
     local hasMinorDelta = historyMinor
-        or syncFloatChanged(cached.resource, resource, 1e-9)
-        or syncFloatChanged(cached.stress, stress, 1e-9)
-        or syncFloatChanged(cached.totalStress, totalStress, 1e-9)
-        or syncFloatChanged(cached.maintenanceStress, maintenanceStress, 1e-9)
-        or syncFloatChanged(cached.stressBaseline, stressBaseline, 1e-9)
-        or syncFloatChanged(cached.maintenanceStressBaseline, maintenanceStressBaseline, 1e-9)
-        or syncFloatChanged(cached.failureTotalStress, failureTotalStress, 1e-9)
-        or syncFloatChanged(cached.failureMaintenanceStress, failureMaintenanceStress, 1e-9)
+        or syncFloatChanged(cached.resource, resource, M.SYNC_MINOR_EPSILON)
+        or syncFloatChanged(cached.stress, stress, M.SYNC_MINOR_EPSILON)
+        or syncFloatChanged(cached.totalStress, totalStress, M.SYNC_MINOR_EPSILON)
+        or syncFloatChanged(cached.maintenanceStress, maintenanceStress, M.SYNC_MINOR_EPSILON)
+        or syncFloatChanged(cached.stressBaseline, stressBaseline, M.SYNC_MINOR_EPSILON)
+        or syncFloatChanged(cached.maintenanceStressBaseline, maintenanceStressBaseline, M.SYNC_MINOR_EPSILON)
+        or syncFloatChanged(cached.failureTotalStress, failureTotalStress, M.SYNC_MINOR_EPSILON)
+        or syncFloatChanged(cached.failureMaintenanceStress, failureMaintenanceStress, M.SYNC_MINOR_EPSILON)
     return false, hasMinorDelta
 end
 
@@ -5087,7 +5083,7 @@ local function hasTyresChanged(cachedTyres, liveTyres)
             or syncFloatChanged(cachedResource, resource, M.SYNC_RESOURCE_EPSILON) then
             return true, true
         end
-        if syncFloatChanged(cachedResource, resource, 1e-9) then
+        if syncFloatChanged(cachedResource, resource, M.SYNC_MINOR_EPSILON) then
             hasMinorDelta = true
         end
     end
@@ -6038,6 +6034,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
 
     local breakdownEffectsChanged = false
     local breakdownLifecycleChanged = false
+    local breakdownNeedsSync = false
     local breakdownProgressRatePerHour = 0.0
     -- Failures degrade faster in worn components: progression scales with
     -- 100% / condition, capped by BREAKDOWN_CONDITION_RATE_MULTIPLIER_MAX.
@@ -6102,18 +6099,20 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
                 ) then
                 crossedThreshold = true
             end
-            if ADS_VehiclePerformance.didResolvedEffectBucketChange ~= nil
-                and ADS_VehiclePerformance.didResolvedEffectBucketChange(
+            if ADS_VehiclePerformance.didResolvedEffectBucketChange ~= nil then
+                local changed, discrete = ADS_VehiclePerformance.didResolvedEffectBucketChange(
                     vehicle,
                     failure.definition,
                     previousProgress,
                     currentProgress
-                ) then
-                resolvedEffectBucketChanged = true
+                )
+                resolvedEffectBucketChanged = resolvedEffectBucketChanged or changed == true
+                breakdownNeedsSync = breakdownNeedsSync or (changed == true and discrete ~= false)
             end
         end
         breakdownEffectsChanged = crossedThreshold or resolvedEffectBucketChanged
         breakdownLifecycleChanged = crossedThreshold
+        breakdownNeedsSync = breakdownNeedsSync or crossedThreshold
     end
 
     local failureTriggered = false
@@ -6133,17 +6132,20 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     end
 
     local wearEffectsChanged = false
+    local wearNeedsSync = false
     local wearLifecycleChanged = false
     if usePerformance and #definition.wearEffects > 0 then
         local previousWearProgress = 1.0 - previousResource
         local currentWearProgress = 1.0 - state.resource
         if ADS_VehiclePerformance.didResolvedEffectBucketChange ~= nil then
-            wearEffectsChanged = ADS_VehiclePerformance.didResolvedEffectBucketChange(
+            local discrete
+            wearEffectsChanged, discrete = ADS_VehiclePerformance.didResolvedEffectBucketChange(
                 vehicle,
                 { effects = definition.wearEffects },
                 previousWearProgress,
                 currentWearProgress
             )
+            wearNeedsSync = wearEffectsChanged and discrete ~= false
         end
         if ADS_VehiclePerformance.didCrossEffectThreshold ~= nil then
             wearLifecycleChanged = ADS_VehiclePerformance.didCrossEffectThreshold(
@@ -6159,8 +6161,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     -- A progressing header failure can change every tick without changing
     -- any component threshold. New failures and exhausted parts still carry
     -- component history or a terminal resource, and wear depends on resource.
-    local forceComponentSync = wearEffectsChanged or wearLifecycleChanged or failureTriggered or failureProgressed
-        or (breakdownEffectsChanged and getHeaderCapabilities(vehicle) == nil)
+    -- Continuous strength changes every step too: SYNC_RESOURCE_EPSILON and the
+    -- breakdown progress packet already keep it accurate on clients.
+    local forceComponentSync = wearNeedsSync or wearLifecycleChanged or failureTriggered or failureProgressed
+        or (breakdownNeedsSync and getHeaderCapabilities(vehicle) == nil)
     if not collectDebug then
         return nil, resolvedEffectsChanged, lifecycleChanged, forceComponentSync
     end
@@ -6325,8 +6329,9 @@ function M.markDirty(vehicle)
     if componentsChanged or tyresChanged then
         return M.raiseDirty(vehicle)
     end
+    -- Even ignored drift must reach the next full packet of a joining client.
+    invalidateSerializedStreamCache(spec)
     if componentsMinor or tyresMinor then
-        invalidateSerializedStreamCache(spec)
         local now = g_time
         if now ~= nil then
             spec._componentsDirtySince = spec._componentsDirtySince or now

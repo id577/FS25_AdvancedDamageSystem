@@ -670,4 +670,155 @@ do
     end
 end
 
+-- Worn engines smoke gradually: density follows every step without component packets.
+do
+    local compMod, perfMod = ADS_Components, ADS_VehiclePerformance
+    local originalFactor, originalConsume = ADS_Factors.get, ADS_Factors.consumeEventImpact
+    local startResource = 1 - ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.START_PROGRESS
+    local pistonId = "cylinderPistonCranktrain"
+    local spec = {
+        components = { [pistonId] = { resource = startResource - 0.05, stress = 0, totalStress = 0, partType = "OEM" } },
+        reliability = 1,
+        activeBreakdowns = {},
+        debugEffects = {},
+        adsDirtyFlag_components = 4
+    }
+    local sends = 0
+    local v = {
+        isServer = true,
+        configFileName = "data/vehicles/test.xml",
+        spec_motorized = { motor = { peakMotorPower = 100 } },
+        spec_AdvancedDamageSystem = spec,
+        getIsADSExcluded = function() return false end,
+        isUnderService = function() return false end,
+        getIsMotorStarted = function() return true end,
+        getIsOperating = function() return true end,
+        raiseDirtyFlags = function(_, flag) if flag == 4 then sends = sends + 1 end end,
+        reconcileEffectLifecycle = function() end
+    }
+    ADS_Factors.get = function() return 0.2 end
+    ADS_Factors.consumeEventImpact = function() return 0 end
+
+    g_time = 1000000
+    compMod.update(v, 250)
+    compMod.initializeSyncState(v)
+    local revision, before = spec.effectRevision or 0, spec.components[pistonId].resource
+    local previousSmoke = perfMod.resolveEffect(v, "EXHAUST_SMOKE_EFFECT").value
+    sends = 0
+    for _ = 1, 100 do
+        g_time = g_time + 250
+        compMod.update(v, 250)
+        local smoke = perfMod.resolveEffect(v, "EXHAUST_SMOKE_EFFECT").value
+        check(smoke > previousSmoke, "smoke density follows every wear step")
+        previousSmoke = smoke
+    end
+    local wear = before - spec.components[pistonId].resource
+    check(wear > 0, "the piston keeps wearing")
+    check(sends <= math.ceil(wear / compMod.SYNC_RESOURCE_EPSILON) + 2,
+        "gradual smoke sends components only at the regular thresholds, got " .. sends)
+    equal(spec.effectRevision or 0, revision, "gradual smoke keeps the other resolved effects cached")
+
+    spec.components[pistonId].resource = startResource + 0.000000001
+    compMod.initializeSyncState(v)
+    perfMod.invalidateResolvedEffects(v)
+    sends, revision = 0, spec.effectRevision
+    compMod.update(v, 250)
+    equal(sends, 1, "the first smoke syncs at once")
+    check(spec.effectRevision > revision, "the first smoke refreshes resolved effects")
+
+    -- Bucketed effects stay immediate, other gradual effects only refresh.
+    local bucketed = { effects = {{ id = "ENGINE_TORQUE_MODIFIER", startProgress = 0, curve = "linear" }} }
+    local gradual = { effects = {{ id = "ENGINE_TORQUE_MODIFIER", startProgress = 0, curve = "linear", continuous = true }} }
+    local changed, discrete = perfMod.didResolvedEffectBucketChange(v, bucketed, 0.1, 0.9)
+    check(changed and discrete, "a new severity bucket is a discrete change")
+    changed, discrete = perfMod.didResolvedEffectBucketChange(v, gradual, 0.1, 0.1001)
+    check(changed and not discrete, "gradual severity refreshes effects without a forced sync")
+
+    -- Weathering of a parked machine accumulates until it matters.
+    compMod.initializeSyncState(v)
+    sends = 0
+    local parked = spec.components[pistonId]
+    local synced = parked.resource
+    for i = 1, 120 do
+        g_time = g_time + compMod.SYNC_MAX_STALE_MS
+        parked.resource = synced - i * 0.000001
+        compMod.markDirty(v)
+    end
+    equal(sends, 1, "two hours of parked wear send one packet instead of one per minute")
+
+    ADS_Factors.get, ADS_Factors.consumeEventImpact = originalFactor, originalConsume
+end
+
+-- Work progress alone is sent on a real-time interval, everything else at once.
+do
+    AdvancedDamageSystem.STATUS = { READY = "ready", INSPECTION = "inspection", MAINTENANCE = "maintenance",
+        REPAIR = "repair", BROKEN = "broken" }
+    dofile("scripts/core/ADS_Maintenance.lua")
+    local maintenance = ADS_Maintenance
+    local config = ADS_Config.MAINTENANCE
+    local sends = 0
+    local spec = {
+        adsDirtyFlag_maintenance = 8,
+        currentState = "repair",
+        maintenanceTimer = 3600000,
+        pendingProgressElapsedTime = 0,
+        pendingProgressTotalTime = 3600000,
+        workOrder = { id = 1, status = "running", completedProcedures = {}, options = {},
+            procedures = {{ id = 1, type = "test", status = "running" }} }
+    }
+    local v = {
+        isServer = true,
+        spec_AdvancedDamageSystem = spec,
+        raiseDirtyFlags = function() sends = sends + 1 end
+    }
+    local function run(interval)
+        maintenance.raiseDirty(v)
+        sends = 0
+        for _ = 1, 40 do
+            g_time = g_time + 250
+            spec.maintenanceTimer = spec.maintenanceTimer - 15000
+            spec.pendingProgressElapsedTime = spec.pendingProgressElapsedTime + 15000
+            maintenance.markDirty(v, interval)
+        end
+        return sends
+    end
+    equal(run(), 10000 / config.PROGRESS_SYNC_INTERVAL_MS, "staff progress interval")
+    equal(run(config.PLAYER_PROGRESS_SYNC_INTERVAL_MS), 10000 / config.PLAYER_PROGRESS_SYNC_INTERVAL_MS,
+        "the player's own progress interval")
+
+    maintenance.raiseDirty(v)
+    sends = 0
+    spec.workOrder.hold = { labelKey = "test" }
+    equal(maintenance.markDirty(v), true, "a pause is sent at once")
+    spec.workOrder.procedures[1].status = "completed"
+    equal(maintenance.markDirty(v), true, "a finished operation is sent at once")
+    spec.currentState = "ready"
+    equal(maintenance.markDirty(v), true, "a new vehicle state is sent at once")
+    equal(maintenance.markDirty(v), false, "an unchanged order stays clean")
+    spec.maintenanceTimer = spec.maintenanceTimer - 15000
+    equal(maintenance.markDirty(v), false, "fresh progress waits for its interval")
+    g_time = g_time - 5000
+    equal(maintenance.markDirty(v), true, "a clock restart does not block progress")
+end
+
+-- Frequent scans read stored workshop data without building defaults.
+do
+    local built = 0
+    ADS_WorkshopState.registerModule("syncTestPeek", {
+        scope = ADS_WorkshopState.SCOPES.VEHICLE,
+        version = 1,
+        createDefault = function()
+            built = built + 1
+            return {}
+        end
+    })
+    built = 0
+    equal(ADS_WorkshopState.peek("syncTestPeek", "vehicle1"), nil, "nothing stored yet")
+    equal(ADS_WorkshopState.peek("unknownModule", "vehicle1"), nil, "unknown module")
+    equal(built, 0, "peek builds no default record")
+    ADS_WorkshopState.update("syncTestPeek", "vehicle1", function(data) data.value = 5 end)
+    equal(ADS_WorkshopState.peek("syncTestPeek", "vehicle1").value, 5, "peek returns stored data")
+    equal(ADS_WorkshopState.peek("syncTestPeek", "vehicle2"), nil, "other vehicles stay empty")
+end
+
 print(string.format("ADS_MultiplayerSyncPerformanceTest: all %d checks passed", checks))

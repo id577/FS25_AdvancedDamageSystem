@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsBarrelPallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- ADS: one 200 l drum without a pallet. Created when an empty drum is taken off a pallet by hand
+         (ADS_BarrelPallet, AN EMPTY DRUM IN THE HANDS); it disappears when the drum goes on a pallet
+         or the oil trolley. Not listed in the shop and without a value of its own. -->
+    <storeData>
+        <name>$l10n_ads_infohud_drum</name>
+        <functions>
+            <function>$l10n_ads_waste_drum_function</function>
+        </functions>
+        <image>images/pictures/store/wasteDrums.dds</image>
+        <price>0</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <showInStore>false</showInStore>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_infohud_drum</typeDesc>
+        <filename>objects/oilBarrel/looseDrum.i3d</filename>
+        <size width="0.6" length="0.6" height="0.92"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>false</canBeReset>
+        <components>
+            <component centerOfMass="0 0.4 0" solverIterationCount="10" mass="20"/>
+        </components>
+    </base>
+
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits fillTypeChangeThreshold="0">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_GEAR_OIL_LIZARD ADS_GEAR_OIL_ORIGINAL ADS_GEAR_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM ADS_USED_OIL ADS_USED_COOLANT" capacity="200" uiPrecision="1" updateMass="true" synchronizeFullFillLevel="true">
+                        <fillRootNode node="barrel1"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <adsBarrelPallet litersPerBarrel="200" independentDrums="true" looseDrum="true">
+        <barrel node="barrel1" labels="labels1" collision="colBarrel1" tensionBeltNode="beltBarrel1"/>
+    </adsBarrelPallet>
+
+    <i3dMappings>
+        <i3dMapping id="looseDrum" node="0>"/>
+        <i3dMapping id="collisions" node="0>0"/>
+        <i3dMapping id="colBarrel1" node="0>0|0"/>
+        <i3dMapping id="beltHulls" node="0>0|1"/>
+        <i3dMapping id="beltBarrel1" node="0>0|1|0"/>
+        <i3dMapping id="barrel1" node="0>1"/>
+        <i3dMapping id="labels1" node="0>1|0"/>
+    </i3dMappings>
+</vehicle>

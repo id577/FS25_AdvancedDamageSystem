@@ -1,8 +1,9 @@
 -- The Daily preserves native engine fuel while using the shared service station.
-g_currentModName = "ADS_TEST"
+g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_FieldServiceSkid.lua")
 dofile("scripts/items/ADS_VehicleToolBox.lua")
+dofile("scripts/items/ADS_BarrelPallet.lua")
 local Station = ADS_FieldServiceSkid
 local specKey = "spec_ADS_TEST.adsFieldServiceSkid"
 local handSpecKey = "spec_ADS_TEST.adsHandTools"
@@ -235,8 +236,10 @@ for i = 1, 4 do Station.onUpdate(truck, quarter) end
 assert(played[11] == drive and #played == 11 and stops == 2)
 
 local barrelLiters = 5
+local barrelSpec = "spec_ADS_TEST.adsBarrelPallet"
 local pallet = {
-    barrelSpec = {}, rootNode = "barrel",
+    [barrelSpec] = {drums = {{present = true}}}, rootNode = "barrel",
+    getFillUnitFillLevel = function() return barrelLiters end,
     getOwnerFarmId = function() return 1 end,
     getFillUnitFillType = function() return 10 end,
     addFillUnitFillLevel = function(_, _, index, liters)
@@ -245,7 +248,7 @@ local pallet = {
         return liters
     end,
 }
-ADS_OilBarrels = {PALLET_SPEC = "barrelSpec", getPalletLiters = function() return barrelLiters end}
+ADS_OilBarrels = {PALLET_SPEC = barrelSpec}
 ADS_ServiceMaterial = {transferCost = function(source, target, added, available)
     assert(source == pallet and target == truck and added == 5 and available == 5)
 end}

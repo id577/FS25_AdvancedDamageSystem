@@ -2906,7 +2906,8 @@ function M.recordImplementStoneImpact(vehicle, stoneLevel, speedKmh, now)
     if intensity > 0 then
         recordEventDisplayPeak(runtime, "implementStoneImpact", intensity, now)
         if ADS_OperationSoundEvent ~= nil then
-            ADS_OperationSoundEvent.send(vehicle, ADS_Audio.STONE_IMPACT, math.min(level, 3), intensity)
+            local variant = ADS_Audio.selectStoneImpactVariant(level)
+            ADS_OperationSoundEvent.send(vehicle, ADS_Audio.STONE_IMPACT, variant, intensity)
         end
     end
     return true

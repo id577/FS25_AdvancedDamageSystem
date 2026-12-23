@@ -1723,10 +1723,11 @@ local function collectActiveStaffSnapshot()
     local inBuildingByFarm = {}
     local workingByFarm = {}
     for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
-        local farmId = getVehicleFarmId(vehicle)
-        if farmId ~= nil then
-            local workOrder, ctx = getStaffWorkOrder(vehicle)
-            if workOrder ~= nil then
+        -- Few vehicles are in the workshop: resolve the farm only for those.
+        local workOrder, ctx = getStaffWorkOrder(vehicle)
+        if workOrder ~= nil then
+            local farmId = getVehicleFarmId(vehicle)
+            if farmId ~= nil then
                 local uniqueId = vehicle.uniqueId
                 if uniqueId ~= nil then
                     local farmRunning = runningByFarm[farmId]

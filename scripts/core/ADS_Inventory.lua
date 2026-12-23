@@ -11,6 +11,10 @@
 --   * parts       - spare parts boxes and model-bound filters (oil, fuel,
 --                   hydraulic)
 --
+-- A pump mounted on a drum is connected at the pallet position.
+-- Drum pallets are named and grouped by their contents, not by the fluid they
+-- were bought with; pallets with different fluids or empty drums stand alone.
+-- Stored loose canisters use the warehouse's saved fill type and volume.
 -- Single source of truth for classification, location resolution, teleport
 -- eligibility and remote sale valuation used by GUI, network events and tests.
 
@@ -65,6 +69,7 @@ local TOOL_ICONS = {
     airgun = "images/icons/service/radial/airBlower.dds",
     batterytester = "images/icons/service/batteryTester.dds",
     jumpercables = "images/icons/service/jumperCables.dds",
+    drumpump = "images/icons/service/jack/pump.dds",
     drainpan = "images/icons/inventory/portableDrainPan.dds",
     tractorjack = "images/icons/workshop/workshop_symbol_jack.dds",
     farmjack = "images/icons/workshop/workshop_symbol_jack.dds",
@@ -107,8 +112,7 @@ local CONSUMABLE_ICON_OVERRIDES = {
     ["objects/greasecartridge/greasecartridgebox.xml"] = ICON_GREASE_BOX,
     ["objects/greasecartridge/greasecartridgebox5.xml"] = ICON_GREASE_BOX,
     ["objects/oilbarrel/usedoil.xml"] = ICON_USED_OIL,
-    ["objects/oilbarrel/usedcoolant.xml"] = ICON_USED_FLUIDS,
-    ["objects/oilbarrel/wastedrums.xml"] = ICON_USED_FLUIDS
+    ["objects/oilbarrel/usedcoolant.xml"] = ICON_USED_FLUIDS
 }
 
 local CONSUMABLE_PATH_PREFIXES = {
@@ -124,6 +128,7 @@ local CANISTER_NAME_KEYS = {
     motorOil = "ads_ws_consumable_motor_oil",
     transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
     hydraulicOil = "ads_ws_consumable_hydraulic_oil",
+    gearOil = "ads_ws_consumable_gear_oil",
     coolant = "ads_ws_consumable_coolant"
 }
 
@@ -587,7 +592,10 @@ function M.getLocationInfo(vehicle, referencePlayer)
     if container ~= nil then
         local cx, _, cz = getVehiclePosition(container)
         local loc = M.LOCATION.TOOLBOX
-        if ADS_ToolCase ~= nil and ADS_ToolCase.isCase ~= nil and ADS_ToolCase.isCase(container) then
+        if ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getPumpSockets ~= nil
+            and ADS_BarrelPallet.getPumpSockets(container) ~= nil then
+            loc = M.LOCATION.CONNECTED
+        elseif ADS_ToolCase ~= nil and ADS_ToolCase.isCase ~= nil and ADS_ToolCase.isCase(container) then
             loc = M.LOCATION.TOOLCASE
         elseif ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation ~= nil
             and ADS_FieldServiceSkid.isStation(container) then
@@ -763,8 +771,7 @@ function M.getSellQuote(object)
     end
 
     local barrelSpec = getSpec(object, "adsBarrelPallet")
-    if barrelSpec ~= nil and not barrelSpec.independentWasteDrums
-        and ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getBarrelCount ~= nil
+    if barrelSpec ~= nil and ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getBarrelCount ~= nil
         and ADS_BarrelPallet.getBarrelCount(object) <= 0 then
         return { payout = 0, isDisposal = false }
     end
@@ -859,6 +866,36 @@ local function resolvePartIcon(subpath, componentId)
         or resolveIconPath(ICON_PART_FALLBACK)
 end
 
+-- Inventory group of a drum's fluid and, for service fluids, its fluid info.
+local function getDrumFluidGroup(fillType)
+    if fillType == nil then return nil end
+    local info = ADS_Canisters ~= nil and ADS_Canisters.getFluidInfo ~= nil and ADS_Canisters.getFluidInfo(fillType) or nil
+    if info ~= nil then return info.consumableKey, info end
+    return fillType == ADS_UsedFluids.getFillTypeIndex("oil") and "usedOil" or "usedFluids"
+end
+
+local DRUM_WASTE_ICONS = { usedOil = ICON_USED_OIL, usedFluids = ICON_USED_FLUIDS }
+
+local function hasDrums(vehicle)
+    return ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getDrums ~= nil and ADS_BarrelPallet.getDrums(vehicle) ~= nil
+end
+
+-- Name, group, fluid info and litres of a pallet with independent drums.
+local function getDrumPalletContents(vehicle)
+    local fillType, liters, isMixed = ADS_BarrelPallet.getContents(vehicle)
+    if isMixed then return getTextSafe("ads_infohud_pallet_barrels", "Pallet of Drums"), nil, nil, liters end
+    if fillType == nil then
+        if ADS_BarrelPallet.getBarrelCount(vehicle) == 0 then
+            return getTextSafe("ads_infohud_pallet_empty", "Empty Pallet"), nil, nil, 0
+        end
+        return getTextSafe("ads_waste_drum_name", "Empty Drum"), nil, nil, 0
+    end
+    local groupKey, info = getDrumFluidGroup(fillType)
+    local fluidName = string.lower(g_fillTypeManager:getFillTypeNameByIndex(fillType) or "")
+    return getTextSafe("ads_barrel_pallet_" .. string.gsub(fluidName, "^ads_", ""),
+        g_fillTypeManager:getFillTypeTitleByIndex(fillType)), groupKey, info, liters
+end
+
 local function getVehicleIcon(vehicle, category, subpath, storeImage)
     if category == M.CATEGORY.TOOLS then
         return resolveToolIcon(subpath)
@@ -886,6 +923,11 @@ local function getVehicleIcon(vehicle, category, subpath, storeImage)
                     or resolveIconPath(ICON_CONSUMABLES .. partState.targetId .. ".dds")
                     or fallback
             end
+        end
+        if hasDrums(vehicle) then
+            local _, groupKey = getDrumPalletContents(vehicle)
+            return groupKey ~= nil and resolveIconPath(DRUM_WASTE_ICONS[groupKey] or ICON_CONSUMABLES .. groupKey .. ".dds")
+                or fallback
         end
         if ADS_UsedFluids ~= nil and ADS_UsedFluids.isPallet ~= nil and ADS_UsedFluids.isPallet(vehicle) then
             return resolveIconPath(ICON_USED_FLUIDS) or fallback
@@ -1040,6 +1082,7 @@ local CONSUMABLE_GROUP_SPECS = {
     motorOil = { key = "motorOil", nameKey = "ads_ws_consumable_motor_oil", icon = ICON_CONSUMABLES .. "motorOil.dds", unit = "liters" },
     transmissionHydraulicOil = { key = "transmissionHydraulicOil", nameKey = "ads_ws_consumable_transmission_hydraulic_oil", icon = ICON_CONSUMABLES .. "transmissionHydraulicOil.dds", unit = "liters" },
     hydraulicOil = { key = "hydraulicOil", nameKey = "ads_ws_consumable_hydraulic_oil", icon = ICON_CONSUMABLES .. "hydraulicOil.dds", unit = "liters" },
+    gearOil = { key = "gearOil", nameKey = "ads_ws_consumable_gear_oil", icon = ICON_CONSUMABLES .. "gearOil.dds", unit = "liters" },
     coolant = { key = "coolant", nameKey = "ads_ws_consumable_coolant", icon = ICON_CONSUMABLES .. "coolant.dds", unit = "liters" },
     usedOil = { key = "usedOil", nameKey = "ads_filltype_used_oil", icon = ICON_USED_OIL, unit = "liters" },
     usedFluids = { key = "usedFluids", nameKey = "ads_filltype_used_coolant", icon = ICON_USED_FLUIDS, unit = "liters" },
@@ -1094,11 +1137,22 @@ local function getConsumableGroupInfo(groupKey, fallbackName, fallbackIcon)
     }
 end
 
+local function isLooseCanisterSubpath(subpath)
+    return subpath:find("^objects/canister/items/") ~= nil
+        or subpath:find("^objects/canister/[^/]+canister%.xml$") ~= nil
+end
+
+-- Pallets with one fill unit per drum; used fluids and diesel share one.
+local function isDrumPalletSubpath(subpath)
+    return subpath:find("^objects/oilbarrel/") ~= nil and subpath:find("/used") == nil and subpath:find("diesel") == nil
+end
+
 local function inferConsumableGroupFromSubpath(subpath)
     subpath = string.lower(subpath or "")
+    local isCanister = isLooseCanisterSubpath(subpath)
     if subpath == "objects/oilbarrel/usedoil.xml" then
         return "usedOil", nil, nil
-    elseif subpath == "objects/oilbarrel/usedcoolant.xml" or subpath == "objects/oilbarrel/wastedrums.xml" then
+    elseif subpath == "objects/oilbarrel/usedcoolant.xml" then
         return "usedFluids", nil, nil
     elseif subpath:find("^objects/greasecartridge/greasecartridgebox5") then
         return "grease", nil, 5
@@ -1110,14 +1164,19 @@ local function inferConsumableGroupFromSubpath(subpath)
         return "airFilter", nil, nil
     elseif subpath:find("^objects/battery/") then
         return "battery", nil, nil
-    elseif subpath:find("^objects/canister/pallets/") or subpath:find("^objects/canister/items/") or subpath:find("^objects/oilbarrel/") then
+    elseif subpath:find("^objects/canister/pallets/") or isCanister or subpath:find("^objects/oilbarrel/") then
         local litersPerItem = subpath:find("30%.xml") and 30 or (subpath:find("10%.xml") and 10 or nil)
+        if isCanister then
+            litersPerItem = litersPerItem or 10
+        end
         if subpath:find("motoroil") then
             return "motorOil", litersPerItem, nil
         elseif subpath:find("uttooil") or subpath:find("transmission") then
             return "transmissionHydraulicOil", litersPerItem, nil
         elseif subpath:find("hydraulicoil") then
             return "hydraulicOil", litersPerItem, nil
+        elseif isCanister and subpath:find("gearoil") then
+            return "gearOil", litersPerItem, nil
         elseif subpath:find("coolant") then
             return "coolant", litersPerItem, nil
         elseif subpath:find("diesel") then
@@ -1143,12 +1202,17 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
 
     -- Canisters (10 l / 30 l)
     if ADS_Canisters ~= nil and ADS_Canisters.getCanisterFluid ~= nil then
-        local fillType, level, capacity, info = ADS_Canisters.getCanisterFluid(vehicle)
+        local fillType, level, capacity, info, isEmpty = ADS_Canisters.getCanisterFluid(vehicle)
         if fillType ~= nil then
-            local key = info ~= nil and CANISTER_NAME_KEYS[info.consumableKey] or nil
-            if key ~= nil then
-                name = getTextSafe(key, name)
+            name = getTextSafe(ADS_Canisters.TITLE_KEY, "Canister")
+            local liters = tonumber(level) or 0
+            qtyText = string.format("%.1f / %.0f %s", liters, tonumber(capacity) or 0, litersUnit)
+            if isEmpty then
+                return name, classText, classColor, qtyText, badgeList,
+                    makeConsumableGroupMeta(nil, name, fallbackIcon, 1)
             end
+            local key = info ~= nil and CANISTER_NAME_KEYS[info.consumableKey] or nil
+            local contentsName = key ~= nil and getTextSafe(key, name) or name
             if info ~= nil and info.tier ~= nil then
                 local tierBadge = makeTierBadge("consumable", info.tier)
                 if tierBadge ~= nil then
@@ -1157,9 +1221,7 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
                     classColor = tierBadge.color
                 end
             end
-            local liters = tonumber(level) or 0
-            qtyText = string.format("%.1f / %.0f %s", liters, tonumber(capacity) or 0, litersUnit)
-            local groupMeta = makeConsumableGroupMeta(info and info.consumableKey, name, fallbackIcon, liters)
+            local groupMeta = makeConsumableGroupMeta(info and info.consumableKey, contentsName, fallbackIcon, liters)
             return name, classText, classColor, qtyText, badgeList, groupMeta
         end
     end
@@ -1221,10 +1283,11 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
     local barrelSpec = getSpec(vehicle, "adsBarrelPallet")
     if barrelSpec ~= nil then
         local totalLiters = 0
-        if barrelSpec.independentWasteDrums and vehicle.getFillUnits ~= nil then
-            for index in ipairs(vehicle:getFillUnits()) do
-                totalLiters = totalLiters + (tonumber(vehicle:getFillUnitFillLevel(index)) or 0)
-            end
+        local contentsKey, contentsInfo
+        if hasDrums(vehicle) then
+            local contentsName
+            contentsName, contentsKey, contentsInfo, totalLiters = getDrumPalletContents(vehicle)
+            name = contentsName or name
         elseif vehicle.getFillUnitFillLevel ~= nil then
             totalLiters = tonumber(vehicle:getFillUnitFillLevel(1)) or 0
         end
@@ -1233,13 +1296,23 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
             and ADS_BarrelPallet.getBarrelCount(vehicle) or 0
 
         local groupKey = nil
-        if ADS_UsedFluids ~= nil and ADS_UsedFluids.isPallet ~= nil and ADS_UsedFluids.isPallet(vehicle) then
+        local isWaste = ADS_UsedFluids ~= nil and ADS_UsedFluids.isPallet ~= nil and ADS_UsedFluids.isPallet(vehicle)
+        if hasDrums(vehicle) then isWaste = DRUM_WASTE_ICONS[contentsKey or ""] ~= nil end
+        if isWaste then
             local wasteText = getTextSafe("ads_ingame_menu_inv_waste", "Waste")
             local wasteColor = { 0.32, 0.32, 0.34, 1 }
             badgeList[#badgeList + 1] = { text = wasteText, color = wasteColor }
             classText = wasteText
             classColor = wasteColor
-            groupKey = (subpath == "objects/oilbarrel/usedoil.xml") and "usedOil" or "usedFluids"
+            groupKey = contentsKey or (subpath == "objects/oilbarrel/usedoil.xml") and "usedOil" or "usedFluids"
+        elseif hasDrums(vehicle) then
+            local tierBadge = contentsInfo ~= nil and makeTierBadge("consumable", contentsInfo.tier) or nil
+            if tierBadge ~= nil then
+                badgeList[#badgeList + 1] = tierBadge
+                classText = tierBadge.text
+                classColor = tierBadge.color
+            end
+            groupKey = contentsKey
         elseif vehicle.getFillUnitFillType ~= nil then
             local fillType = vehicle:getFillUnitFillType(1)
             if (fillType == nil or (FillType ~= nil and fillType == FillType.UNKNOWN))
@@ -1259,7 +1332,9 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
             groupKey = (info ~= nil and info.consumableKey) or inferConsumableGroupFromSubpath(subpath)
         end
         qtyText = string.format("%.0f %s (%d)", totalLiters, litersUnit, drumCount)
-        local groupMeta = makeConsumableGroupMeta(groupKey, name, fallbackIcon, totalLiters)
+        -- Groups without a fluid count pallets, not litres.
+        local isCounted = hasDrums(vehicle) and groupKey == nil
+        local groupMeta = makeConsumableGroupMeta(groupKey, name, fallbackIcon, isCounted and 1 or totalLiters)
         return name, classText, classColor, qtyText, badgeList, groupMeta
     end
 
@@ -1468,15 +1543,70 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         entry.detailText = "-"
     elseif category == M.CATEGORY.CONSUMABLES then
         local inferredKey, litersPerItem, defaultCount = inferConsumableGroupFromSubpath(subpath)
+        local level, fluid
+        if isLooseCanisterSubpath(subpath) then
+            baseName = getTextSafe("ads_canister_title", "Canister")
+            local attributes = storageObject.palletAttributes
+            level = attributes ~= nil and tonumber(attributes.fillLevel) or nil
+            if level ~= nil and ADS_Canisters.isEmptyVolume(level) then level = 0 end
+            if level ~= nil and level > 0 and ADS_Canisters ~= nil and ADS_Canisters.getFluidInfo ~= nil then
+                fluid = ADS_Canisters.getFluidInfo(attributes.fillType)
+            end
+        end
+        -- Drum pallets: the first fluid and the litres of all drums; the snapshot
+        -- tells whether the drums hold different fluids.
+        local drumLiters = nil
+        local drumAttributes = isDrumPalletSubpath(subpath) and storageObject.palletAttributes or nil
+        if drumAttributes ~= nil and drumAttributes.fillLevel ~= nil then
+            drumLiters = tonumber(drumAttributes.fillLevel) or 0
+            local firstFluid, isMixed
+            for fluidName in string.gmatch(storageObject.adsItemState or "", 'fillType="([^"]+)"') do
+                isMixed = isMixed or (firstFluid ~= nil and firstFluid ~= fluidName)
+                firstFluid = firstFluid or fluidName
+            end
+            inferredKey = nil
+            if isMixed then
+                baseName = getTextSafe("ads_infohud_pallet_barrels", "Pallet of Drums")
+            elseif drumLiters > 0.05 then
+                inferredKey, fluid = getDrumFluidGroup(drumAttributes.fillType)
+            else
+                baseName = getTextSafe("ads_waste_drum_name", "Empty Drum")
+            end
+        end
+        local isEmptyCanister = level == 0
+        if isEmptyCanister then
+            inferredKey = nil
+        elseif fluid ~= nil then
+            inferredKey = fluid.consumableKey
+        end
         local groupInfo = getConsumableGroupInfo(inferredKey, baseName, iconOverride or storeImage)
-        entry.iconFilename = iconOverride or storeImage or groupInfo.groupIcon or resolveIconPath(ICON_CONSUMABLE_FALLBACK)
+        entry.iconFilename = (fluid ~= nil and groupInfo.groupIcon)
+            or iconOverride or storeImage or groupInfo.groupIcon or resolveIconPath(ICON_CONSUMABLE_FALLBACK)
         entry.name = baseName
         entry.classText = "-"
         entry.badges = {}
+        local tierBadge = fluid ~= nil and makeTierBadge("consumable", fluid.tier) or nil
+        if tierBadge ~= nil then
+            entry.badges[1] = tierBadge
+            entry.classText = tierBadge.text
+            entry.classColor = tierBadge.color
+        end
         local packCount = parsed.pack ~= nil and parsed.pack.remainingCount or nil
         local count = packCount or defaultCount or 1
         local quantityValue = count
-        if litersPerItem ~= nil then
+        if level ~= nil then
+            local capacity = litersPerItem or 10
+            local litersUnit = getTextSafe("unit_literShort", "l")
+            if isEmptyCanister then
+                entry.quantityText = string.format("0 / %d %s", capacity, litersUnit)
+            else
+                entry.quantityText = string.format("%.1f / %.0f %s", level, capacity, litersUnit)
+                quantityValue = level
+            end
+        elseif drumLiters ~= nil then
+            entry.quantityText = string.format("%.0f %s", drumLiters, getTextSafe("unit_literShort", "l"))
+            quantityValue = inferredKey ~= nil and drumLiters or 1
+        elseif litersPerItem ~= nil then
             local litersUnit = getTextSafe("unit_literShort", "l")
             entry.quantityText = string.format("%d × %.0f %s", count, litersPerItem, litersUnit)
             quantityValue = count * litersPerItem

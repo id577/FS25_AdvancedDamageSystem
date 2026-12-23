@@ -1,5 +1,5 @@
 -- Verify station refill access against the real workshop site and input routing.
-g_currentModName = "ADS_TEST"
+g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 AdvancedDamageSystem = {}
 FarmManager = {SPECTATOR_FARM_ID = 0}
 FillType = {UNKNOWN = 0}
@@ -26,6 +26,7 @@ dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/workshop/ADS_Workshop.lua")
 dofile("scripts/items/ADS_FieldServiceSkid.lua")
+dofile("scripts/items/ADS_BarrelPallet.lua")
 
 local Skid = ADS_FieldServiceSkid
 local specKey = "spec_ADS_TEST.adsFieldServiceSkid"
@@ -142,14 +143,15 @@ assert(opened == skid, "on-foot action opens the nearest eligible station")
 truck.rootNode.x = 0
 
 context, player.currentVehicle, opened = "vehicle", truck, nil
-ADS_OilBarrels = {pallets = {}, PALLET_SPEC = "barrel", getPalletLiters = function() return 20 end}
+ADS_OilBarrels = {pallets = {}, PALLET_SPEC = "spec_ADS_TEST.adsBarrelPallet"}
 Skid.updateDriverAction()
 assert(events.cab.active and events.cab.label == "ads_station_refill_title", "cab action falls back to the shop")
 events.cab.run()
 assert(opened == truck, "cab action opens the Daily refill")
 
 local barrel = vehicle(0)
-barrel.barrel = {}
+barrel[ADS_OilBarrels.PALLET_SPEC] = {drums = {{present = true}}}
+barrel.getFillUnitFillLevel = function() return 20 end
 barrel.getFillUnitFillType = function() return 42 end
 truck.getFillUnitSupportsFillType = function(_, index, fillType) return index == 2 and fillType == 42 end
 truck.getFillUnitFillLevel = function() return 0 end

@@ -34,6 +34,7 @@ g_i18n = {
             ads_vehicle_toolbox_take = "Take: %s",
             ads_vehicle_toolbox_title = "Tool box: %d / %d",
             ads_vehicle_toolbox_empty_slot = "Empty slot %d of %d",
+            ads_canister_title = "Canister",
             ads_vehicle_toolbox_canister = "%s, %s of %s",
             ads_activity_source_grams = "%d g",
             ads_ws_consumable_motor_oil = "Engine oil",
@@ -163,6 +164,7 @@ g_fillTypeManager = {
     end
 }
 ADS_Canisters = {
+    TITLE_KEY = "ads_canister_title",
     CASE_TOOL_ITEMS = {"impact"},
     CANISTER_CAPACITY_LITERS = 10,
     isCanisterHandTool = function() return false end,
@@ -225,9 +227,9 @@ assert(options[4].text == "Take: Fuel Injectors (Fendt 728)" and options[4].whee
 assert(#options[4].badges == 1 and options[4].badges[1].text == "OEM",
     "spare parts box shows component OEM badge without size")
 
-assert(options[5].text == "Take: ADS Motor Oil Original, 10 L of 10 L",
+assert(options[5].text == "Take: Canister — ADS Motor Oil Original, 10 L of 10 L",
     "canister F1 help text stays intact")
-assert(options[5].wheelText == "Take: Engine oil, 10 L of 10 L",
+assert(options[5].wheelText == "Take: Canister — Engine oil, 10 L of 10 L",
     "canister radial menu text uses clean localized fluid name")
 assert(#options[5].badges == 1 and options[5].badges[1].text == "Original",
     "canister shows Original quality badge")
@@ -324,7 +326,7 @@ sx, sy = 0.5 + math.sin(angle2) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(an
 hud.updateCase(player)
 renderedTexts, filledRects = {}, {}
 hud.draw()
-assert(renderedTexts["Take: Engine oil, 10 L of 10 L"] ~= nil,
+assert(renderedTexts["Take: Canister — Engine oil, 10 L of 10 L"] ~= nil,
     "canister uses clean wheelText without duplicate tier in radial menu")
 assert(renderedTexts["ORIGINAL"] ~= nil and renderedTexts["ORIGINAL"].bold == true,
     "canister draws ORIGINAL badge chip in radial menu")

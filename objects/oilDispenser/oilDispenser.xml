@@ -188,8 +188,8 @@
     </animations>
 
     <!-- 200 l drum on the trolley: bought empty, a drum is put on from an ADS barrel pallet (ADS_OilDispenser).
-         The drum, hose and label are visible only while there is fluid in this fill unit; the fill type
-         (fluid + quality) selects the label. No exactFillRootNode: the drum cannot be filled at stations. -->
+         The drum and hose are visible while a drum stands on the trolley, an emptied one included; the drum keeps
+         its printed label and gets masking tape once it was emptied or refilled with another fluid. No exactFillRootNode: the drum cannot be filled at stations. -->
     <fillUnit>
         <fillUnitConfigurations>
             <fillUnitConfiguration>

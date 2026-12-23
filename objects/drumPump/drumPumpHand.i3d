@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<i3D name="drumPumpHand" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+    <Files>
+        <File fileId="1" filename="drumPump.i3d"/>
+    </Files>
+    <Scene>
+        <TransformGroup name="drumPumpHand" nodeId="1">
+            <!-- Tilt around the grip so the intake hangs in front of the player. -->
+            <TransformGroup name="graphics" rotation="40 0 0" nodeId="2">
+                <ReferenceNode name="pumpModel" translation="0 -0.104 0" rotation="0 180 0" referenceId="1" referenceRuntimeLoaded="true" nodeId="3"/>
+            </TransformGroup>
+            <TransformGroup name="handNode" rotation="0 0 -90" nodeId="4"/>
+            <!-- FS25 aligns this marker to the camera pitch node, whose +Z points forward. -->
+            <TransformGroup name="firstPersonNode" translation="0.26 0.29 -0.70" nodeId="5"/>
+        </TransformGroup>
+    </Scene>
+</i3D>

@@ -470,5 +470,83 @@ for _, cost in ipairs({0, 46.875}) do
     Vehicle.loadCallback(issued)
 end
 equal(liveXML, 0, "real material initialization releases the snapshot")
+-- Each drum keeps its own fluid, litres and label in storage. The native record
+-- has one fill level, added in the completion callback after onLoadFinished.
+do
+    dofile("scripts/items/ADS_BarrelPallet.lua")
+    local B = ADS_BarrelPallet
+    local key = "spec_FS25_AdvancedDamageSystem.adsBarrelPallet"
+    VehiclePropertyState = {SHOP_CONFIG = 99}
+    FillType, ToolType = {UNKNOWN = 0}, {UNDEFINED = 0}
+    math.clamp = function(n, a, b) return math.min(b, math.max(n, a)) end
+    local names = {"ADS_MOTOR_OIL_ORIGINAL", "ADS_COOLANT_ORIGINAL"}
+    g_fillTypeManager = {
+        getFillTypeNameByIndex = function(_, index) return names[index] end,
+        getFillTypeIndexByName = function(_, name)
+            for index, known in ipairs(names) do if known == name then return index end end
+        end
+    }
+    ADS_VehicleToolBox = {saveState = function() end, isPendingItem = function() return false end}
+    local registered = 0
+    ADS_OilBarrels = {register = function() registered = registered + 1 end, setLabels = function() end,
+        setTape = function() end, setCollisionEnabled = function() end, getLabelKey = function() end}
+    setVisibility = function() end
+    -- Four native 200 l units; the first is widened as while loading.
+    local function drumPallet(object, contents)
+        local units, drums, barrels = {}, {}, {}
+        for index = 1, 4 do
+            local content = contents[index] or {}
+            units[index] = {capacity = 200, fillLevel = content.liters or 0, fillType = content.fillType or 0}
+            drums[index] = {present = content.present == true, taped = content.taped == true, origin = content.origin, cost = content.cost or 0}
+            barrels[index] = {}
+        end
+        object.isServer, object.spec_fillUnit = true, {fillUnits = units}
+        object[key] = {pumpSockets = {{}, {}, {}, {}}, litersPerBarrel = 200, isPurchased = true, pumpFlag = 1,
+            drums = drums, barrels = barrels}
+        object.getFillUnitFillLevel = function(_, index) return units[index].fillLevel end
+        object.getFillUnitFillType = function(_, index) return units[index].fillType end
+        object.getOwnerFarmId = function() return 1 end
+        object.raiseDirtyFlags = function() end
+        object.addFillUnitFillLevel = function(self, _, index, delta, fillType)
+            local unit = units[index]
+            if unit.fillLevel > 0 and unit.fillType ~= fillType then return 0 end
+            local before = unit.fillLevel
+            unit.fillLevel = math.clamp(before + delta, 0, unit.capacity)
+            unit.fillType = unit.fillLevel > 0 and fillType or 0
+            B.onFillUnitFillLevelChanged(self, index)
+            return unit.fillLevel - before
+        end
+        return object
+    end
+    local source = drumPallet(item("objects/oilBarrel/motorOil.xml"), {
+        {present = true, taped = true, origin = 1},
+        {present = true, liters = 90, fillType = 2, origin = 1, taped = true, cost = 45},
+        {},
+        {present = true, liters = 200, fillType = 1, origin = 1, cost = 400}
+    })
+    source.specializations = {B}
+    source.specializationNames = {"FS25_AdvancedDamageSystem.adsBarrelPallet"}
+    local stored = put(source)
+    equal(stored.palletAttributes.fillLevel, 290, "the record reports the litres of all drums")
+    local request = queue(roundTrip(stored))
+    local issued = drumPallet({configFileName = source.configFileName, vehicleLoadingData = request.data, finishedLoading = true}, {})
+    issued.spec_fillUnit.fillUnits[1].capacity = 800
+    B.onPostLoad(issued, nil)
+    B.onLoadFinished(issued)
+    issued.afterLoad = function(self) self:addFillUnitFillLevel(1, 1, 290, 2) end
+    Vehicle.loadCallback(issued)
+    equal(registered, 1, "withdrawn pallet becomes usable")
+    equal(B.getBarrelCount(issued), 3, "storage preserves an empty and two filled drums")
+    equal(issued.spec_fillUnit.fillUnits[1].capacity, 200, "the first unit returns to one drum")
+    for index, expected in ipairs({{0, 0, true}, {90, 2, true}, {0, 0, false}, {200, 1, false}}) do
+        equal(issued:getFillUnitFillLevel(index), expected[1], "stored litres of drum " .. index)
+        equal(issued:getFillUnitFillType(index), expected[2], "stored fluid of drum " .. index)
+        equal(issued[key].drums[index].taped, expected[3], "stored tape of drum " .. index)
+    end
+    equal(issued[key].drums[4].cost, 400, "stored cost of a drum")
+    issued:addFillUnitFillLevel(1, 4, -10, 1)
+    equal(B.getDrumLiters(issued, 4), 190, "normal withdrawals resume after storage")
+    equal(liveXML, 0, "stored drum snapshot released")
+end
 print("ADS_ObjectStorage: " .. count .. " shop items and " .. handToolCount
     .. " hand tool types, per-instance save/load, concurrent withdrawals, grouping, display copies and networking passed")

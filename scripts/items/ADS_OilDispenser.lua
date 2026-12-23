@@ -10,13 +10,31 @@
 --                        the trolley (entered): ACTIVATE_OBJECT (R, as on
 --                        foot) with the native context hint at the bottom of
 --                        the screen, like attaching an implement.
---  ADS_OilDispenser      vehicle specialization of the trolley: shows the
---                        drum / hose / label while its 200 l fill unit holds
---                        fluid. An empty drum simply disappears. The pump box
+--  ADS_OilDispenser      vehicle specialization of the trolley: carries one
+--                        drum (spec.drum, as on a pallet: present, taped,
+--                        origin, paint) with its fluid in the 200 l fill unit.
+--                        An emptied drum stays on it, marked EMPTY. The pump box
 --                        display shows the litres left (LITRE METER).
 --  (ADS_BarrelPallet lives in ADS_BarrelPallet.lua, the gun hand tool in
 --   ADS_OilGunHandTool.lua, the network event in events/ADS_OilDispenserEvent.lua.)
 --
+--  Every drum is moved whole and on its own, so fluids can be mixed freely on
+--  a pallet; drums with a mounted LP-200 stay. The player chooses the drum and
+--  the place:
+--   * on foot by a click on its in-world point (getPointTransfer, drawn by
+--     ADS_ServicePointHud); a filled drum can also be swapped with the empty
+--     one on the trolley. R without aiming takes the last filled drum, or the
+--     last empty one, and puts a drum on the first vacant place.
+--   * while pushing, R moves the drum or uses the place nearest to the trolley.
+--     DRUM_TROLLEY.SWITCH_MARGIN keeps the choice from flickering.
+--   * without a pallet place in range the standing trolley sets its drum on the
+--     ground (MODE_GROUND), in front of it or beside it; on foot the point on
+--     the trolley's drum does the same. The drum becomes a loose drum there.
+--  An empty drum on the trolley is swapped with a filled one by R when the
+--  pallet has no vacant place. The purchased painted drums move like any other
+--  and bring their paint, also with used fluids in them. A loose drum without
+--  a pallet is loaded the same way. The on-foot transfer yields R while the
+--  player carries or targets an item for the hands, a pump included.
 --  The drum's fluid and quality are the fill type (ADS_<FLUID>_<TIER>), so the
 --  vanilla fill unit handles saving and multiplayer sync. Pouring rules
 --  (applicability, MAX level, engine off) are shared with the canisters via
@@ -31,9 +49,8 @@
 --  ADS_PlayerInput owns G for sales, waste collection and empty-base disposal;
 --  these actions never enter the vanilla R activatable list, leaving part
 --  extraction and grip available on the same target.
---  Used fluids pallets (ADS_UsedFluids) are barrel pallets too, but never pair
---  with a trolley: the trolley's fill unit does not accept ADS_USED_OIL or
---  ADS_USED_COOLANT, and the used fluids pallets accept nothing else.
+--  The automatic used fluids pallets (ADS_UsedFluids) are barrel pallets too,
+--  but have no separate drums and never pair with a trolley.
 -- ==========================================================
 
 ADS_OilBarrels = ADS_OilBarrels or {}
@@ -49,15 +66,15 @@ M.PLAYER_RANGE = 3.0        -- player -> pallet root, metres
 M.LOAD_RANGE = 3.0          -- pallet root -> trolley root (horizontal), metres
 M.SERVER_RANGE_MARGIN = 1.5 -- extra tolerance for the server check
 M.UPDATE_INTERVAL = 250     -- ms between client pairing scans
-M.WHOLE_BARREL_TOLERANCE = 0.5 -- litres: a drum within this of 200 l counts as unopened
 local EPSILON = 0.01
 
 -- Pairing modes of the activatable
-M.MODE_LOAD = 1   -- pallet -> empty trolley
-M.MODE_UNLOAD = 2 -- trolley -> empty pallet, or one with the same fluid and a free place
-M.MODE_REMOVE = 3 -- empty part pallet, or drum pallet with no trolley nearby, is removed
+M.MODE_LOAD = 1   -- pallet -> trolley without a drum, or in exchange for its empty drum
+M.MODE_UNLOAD = 2 -- trolley -> pallet with a vacant place
+M.MODE_REMOVE = 3 -- empty part pallet, or pallet without drums and no trolley nearby, is removed
 M.MODE_USED_FLUIDS = 4 -- filled used fluids pallet: dealer pickup or delivery (ADS_UsedFluids)
 M.MODE_PART = 5 -- part: dealer delivery or discounted collection
+M.MODE_GROUND = 6 -- trolley -> ground
 
 -- fill type prefix -> label key prefix (label nodes are named "..._label_<key>")
 -- Waste drums have no quality tier: the key carries "_waste" as one, so
@@ -84,7 +101,8 @@ M.GUN_FEEDBACK = {
     CONTRACT_LOCKED = 8,
     SHARED_HYDRAULIC = 9,
     OVERFLOW = 10,
-    SKID_TANK_EMPTY = 11
+    SKID_TANK_EMPTY = 11,
+    DRUM_FULL = 12
 }
 
 local GUN_FEEDBACK_TEXT_KEYS = {
@@ -98,7 +116,8 @@ local GUN_FEEDBACK_TEXT_KEYS = {
     [M.GUN_FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized",
     [M.GUN_FEEDBACK.SHARED_HYDRAULIC] = "ads_canister_pour_shared_hydraulic",
     [M.GUN_FEEDBACK.OVERFLOW] = "ads_canister_pour_overflow",
-    [M.GUN_FEEDBACK.SKID_TANK_EMPTY] = "ads_skid_gun_tank_empty"
+    [M.GUN_FEEDBACK.SKID_TANK_EMPTY] = "ads_skid_gun_tank_empty",
+    [M.GUN_FEEDBACK.DRUM_FULL] = "ads_waste_pump_full"
 }
 
 local DEFAULT_GUN_POUR_LITERS_PER_SECOND = 1.5
@@ -111,7 +130,7 @@ M.dispensers = M.dispensers or {}
 -- ==========================================================
 
 local function isValidVehicle(vehicle)
-    return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting
+    return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting and not vehicle.markedForDeletion
 end
 
 local function getHandToolSetting(name, default)
@@ -160,6 +179,16 @@ function M.setLabels(labelsNode, key, visible, paint)
         local name = getName(child)
         setVisibility(child, visible and (endsWith(name, labelSuffix) or endsWith(name, drumSuffix)))
     end
+end
+
+--- Handwritten contents label of a drum (EMPTY without a fill type). isTrolley
+--- selects the strip shaped for the oil dispenser drum.
+function M.setTape(entry, labelsNode, visible, fillType, isTrolley)
+    if ADS_Canisters == nil or ADS_Canisters.applyDrumTape == nil or ADS_Utils == nil or ADS_Utils.isHeadlessServer() then
+        return
+    end
+    ADS_Canisters.applyDrumTape(entry, labelsNode, visible == true, fillType,
+        isTrolley and ADS_Canisters.DRUM_TAPE_TROLLEY or ADS_Canisters.DRUM_TAPE_PALLET)
 end
 
 --- entry = { collision = node, colGroup, colMask, colEnabled }
@@ -218,7 +247,7 @@ local function getPlayerPosition(player)
 end
 
 function M.getPalletLiters(pallet)
-    return pallet:getFillUnitFillLevel(1) or 0
+    return ADS_BarrelPallet.getTotalLiters(pallet)
 end
 
 --- Shared eligibility for the removal prompt and the server request.
@@ -227,7 +256,9 @@ function M.isEmptyPallet(pallet)
         return false
     end
     if pallet[M.PALLET_SPEC] ~= nil then
-        return not pallet[M.PALLET_SPEC].independentWasteDrums and M.getPalletLiters(pallet) < EPSILON
+        -- Empty drums are reusable: only a pallet without any drum is removed.
+        if ADS_BarrelPallet.getDrums(pallet) ~= nil then return ADS_BarrelPallet.getBarrelCount(pallet) == 0 end
+        return M.getPalletLiters(pallet) < EPSILON
     end
     return ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isEmptyPallet(pallet)
 end
@@ -249,20 +280,37 @@ function M.getTrolleyFluid(trolley)
     return fillTypeIndex, liters, info
 end
 
---- True when the litres are whole drums only (no opened drum).
-local function isWholeBarrels(liters)
-    local drums = math.floor(liters / M.LITERS_PER_BARREL + 0.5)
-    return math.abs(liters - drums * M.LITERS_PER_BARREL) <= M.WHOLE_BARREL_TOLERANCE
+--- True while a drum stands on the trolley, an empty one included.
+function M.hasTrolleyDrum(trolley)
+    local spec = isValidVehicle(trolley) and trolley[M.DISPENSER_SPEC] or nil
+    return spec ~= nil and spec.drum ~= nil and spec.drum.present
 end
 
---- Litres of the drum taken off the pallet next: an opened drum goes first,
---- so a pallet never holds more than one opened drum.
-local function getNextBarrelLiters(palletLiters)
-    if palletLiters < 1 then
-        return 0
+-- This drum can go on the trolley: no pump on it, a fluid the trolley accepts.
+local function canTakeBarrel(pallet, trolley, index)
+    local drum = ADS_BarrelPallet.getDrums(pallet)[index]
+    if drum == nil or not drum.present or drum.isBeingTaken or ADS_BarrelPallet.hasPump(pallet, index) then return false end
+    local fillType = ADS_BarrelPallet.getDrumFillType(pallet, index)
+    return fillType == nil or trolley:getFillUnitSupportsFillType(trolley[M.DISPENSER_SPEC].fillUnitIndex, fillType)
+end
+
+-- Place of the drum the trolley takes without a choice of the player: the last
+-- filled drum, otherwise the last empty one (unless only filled drums are asked for).
+local function getNextBarrel(pallet, trolley, onlyFilled)
+    local emptyIndex = nil
+    for index = #ADS_BarrelPallet.getDrums(pallet), 1, -1 do
+        if canTakeBarrel(pallet, trolley, index) then
+            if ADS_BarrelPallet.getDrumFillType(pallet, index) ~= nil then return index end
+            emptyIndex = emptyIndex or index
+        end
     end
-    local drums = math.ceil((palletLiters - M.WHOLE_BARREL_TOLERANCE) / M.LITERS_PER_BARREL)
-    return math.min(palletLiters, palletLiters - (drums - 1) * M.LITERS_PER_BARREL)
+    return not onlyFilled and emptyIndex or nil
+end
+
+-- A drum pallet (or loose drum) in the world, not one carried in the hands.
+local function hasDrumPlaces(pallet)
+    return isValidVehicle(pallet) and pallet[M.PALLET_SPEC] ~= nil and ADS_BarrelPallet.getDrums(pallet) ~= nil
+        and not ADS_Canisters.isParked(pallet)
 end
 
 local function canAccess(vehicle)
@@ -277,38 +325,97 @@ end
 --                     TRANSFER RULES
 -- ==========================================================
 
---- The drum on the trolley can go onto this pallet: an empty pallet takes any
---- drum; otherwise the fluid and quality must match (drums are not mixed), there
---- must be a free place, and at most one opened drum may be on the pallet.
-function M.canUnloadToPallet(pallet, trolley)
+--- The trolley's drum goes on any vacant place, whatever the other drums hold:
+--- the given one, or the first. Returns the place as the second result.
+function M.canUnloadToPallet(pallet, trolley, place)
+    if not M.hasTrolleyDrum(trolley) or not hasDrumPlaces(pallet) then return false end
+    local index = place or ADS_BarrelPallet.getVacantPlace(pallet)
+    local drum = index ~= nil and ADS_BarrelPallet.getDrums(pallet)[index] or nil
+    if drum == nil or drum.present then return false end
     local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
-    if liters < EPSILON or pallet[M.PALLET_SPEC] == nil then
-        return false
-    end
-    local palletLiters = M.getPalletLiters(pallet)
-    if palletLiters < EPSILON then
-        return pallet:getFillUnitSupportsFillType(1, fillTypeIndex)
-    end
-    if fillTypeIndex ~= pallet:getFillUnitFillType(1) then
-        return false
-    end
-    if palletLiters + liters > pallet:getFillUnitCapacity(1) + M.WHOLE_BARREL_TOLERANCE then
-        return false
-    end
-    return isWholeBarrels(liters) or isWholeBarrels(palletLiters)
+    if liters >= EPSILON and not pallet:getFillUnitSupportsFillType(index, fillTypeIndex) then return false end
+    return true, index
 end
 
-function M.canLoadFromPallet(pallet, trolley)
-    return M.getDispenserLiters(trolley) < EPSILON and M.getPalletLiters(pallet) >= 1
-        and trolley:getFillUnitSupportsFillType(trolley[M.DISPENSER_SPEC].fillUnitIndex, pallet:getFillUnitFillType(1))
+--- A trolley without a drum takes any drum. An empty drum on the trolley is only
+--- swapped for a filled one; without a chosen place only when the pallet has no
+--- place to put it first. Returns the drum's place as the second result.
+function M.canLoadFromPallet(pallet, trolley, place)
+    if not hasDrumPlaces(pallet) or M.getDispenserLiters(trolley) >= EPSILON then return false end
+    local isSwap = M.hasTrolleyDrum(trolley)
+    if place ~= nil then
+        if not canTakeBarrel(pallet, trolley, place)
+            or isSwap and ADS_BarrelPallet.getDrumFillType(pallet, place) == nil then return false end
+        return true, place
+    end
+    if isSwap and ADS_BarrelPallet.getVacantPlace(pallet) ~= nil then return false end
+    local index = getNextBarrel(pallet, trolley, isSwap)
+    return index ~= nil, index
+end
+
+-- Free spot for the trolley's drum on the ground (world x, y, z), or nil.
+local function findGroundSpot(trolley)
+    if not M.hasTrolleyDrum(trolley) or trolley[M.DISPENSER_SPEC].isUnloading or ADS_Canisters.isParked(trolley) then return nil end
+    local config = ADS_Config.HAND_TOOLS.DRUM_TROLLEY
+    for _, spot in ipairs(config.GROUND_SPOTS) do
+        local x, _, z = localToWorld(trolley.rootNode, spot[1], 0, spot[2])
+        local y = ADS_UsedFluids.getFreeFloor(trolley, x, z, config.DRUM_HALF_EXTENTS)
+        if y ~= nil then return x, y, z end
+    end
+end
+
+--- Client: where the standing trolley would set its drum down, or nil. The
+--- probes are repeated only every UPDATE_INTERVAL; the server looks again.
+function M.getGroundSpot(trolley)
+    if not M.hasTrolleyDrum(trolley) or not canAccess(trolley)
+        or trolley:getLastSpeed() > ADS_Config.HAND_TOOLS.DRUM_TROLLEY.GROUND_MAX_SPEED then return nil end
+    local spec, now = trolley[M.DISPENSER_SPEC], g_time or 0
+    if spec.groundSpotTime == nil or now - spec.groundSpotTime >= M.UPDATE_INTERVAL then
+        spec.groundSpotTime, spec.groundSpot = now, {findGroundSpot(trolley)}
+    end
+    return spec.groundSpot[1], spec.groundSpot[2], spec.groundSpot[3]
 end
 
 --- MODE_LOAD / MODE_UNLOAD for this pallet and trolley, or nil.
 function M.getTransferMode(pallet, trolley)
-    if M.getDispenserLiters(trolley) < EPSILON then
-        return M.canLoadFromPallet(pallet, trolley) and M.MODE_LOAD or nil
+    if M.canUnloadToPallet(pallet, trolley) then return M.MODE_UNLOAD end
+    return M.canLoadFromPallet(pallet, trolley) and M.MODE_LOAD or nil
+end
+
+--- What the nearest trolley can do at this place of the pallet: its mode and the
+--- trolley, or nil without a trolley in loading range.
+function M.getPointTransfer(pallet, place)
+    if not hasDrumPlaces(pallet) then return nil end
+    local x, _, z = getRootPosition(pallet)
+    local bestMode, bestTrolley, bestDistance = nil, nil, M.LOAD_RANGE
+    for trolley in pairs(M.dispensers) do
+        local tx, _, tz = nil, nil, nil
+        if isValidVehicle(trolley) then tx, _, tz = getRootPosition(trolley) end
+        local distance = tx ~= nil and horizontalDistance(x, z, tx, tz) or math.huge
+        if distance <= bestDistance and canAccess(trolley) and canAccess(pallet) then
+            local mode = M.canUnloadToPallet(pallet, trolley, place) and M.MODE_UNLOAD
+                or M.canLoadFromPallet(pallet, trolley, place) and M.MODE_LOAD or nil
+            if mode ~= nil then bestMode, bestTrolley, bestDistance = mode, trolley, distance end
+        end
     end
-    return M.canUnloadToPallet(pallet, trolley) and M.MODE_UNLOAD or nil
+    return bestMode, bestTrolley
+end
+
+--- Fill type and litres the transfer at this place moves.
+function M.getTransferContents(pallet, trolley, mode, place)
+    if mode == M.MODE_UNLOAD or mode == M.MODE_GROUND then
+        local fillType, liters = M.getTrolleyFluid(trolley)
+        return liters >= EPSILON and fillType or nil, liters
+    end
+    return ADS_BarrelPallet.getDrumFillType(pallet, place), ADS_BarrelPallet.getDrumLiters(pallet, place)
+end
+
+--- "Motor oil Original, 140 l", or the name of an empty drum.
+function M.getDrumText(fillType, liters)
+    if fillType == nil then return g_i18n:getText("ads_waste_drum_name") end
+    local title = g_fillTypeManager:getFillTypeTitleByIndex(fillType) or ""
+    -- A drop left in a drum still counts as a litre here.
+    return string.format("%s, %s", title, g_i18n:formatVolume(math.max(math.floor(liters + 0.5), 1), 0))
 end
 
 -- ==========================================================
@@ -386,7 +493,9 @@ function M.findCandidate()
                 local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
                 if distance <= M.PLAYER_RANGE and distance < bestDistance then
                     local trolley, mode, trolleyDistance = nil, nil, math.huge
-                    if pallet[M.PALLET_SPEC] ~= nil then
+                    if ADS_Canisters.isParked(pallet) then
+                        mode = nil -- carried in the hands or stored
+                    elseif pallet[M.PALLET_SPEC] ~= nil then
                         local hasTrolleyNearby = false
                         for candidate in pairs(M.dispensers) do
                             if isValidVehicle(candidate) then
@@ -406,8 +515,8 @@ function M.findCandidate()
                             end
                         end
                         if trolley == nil then
-                            -- Used fluids drums never go on a trolley, so a
-                            -- trolley nearby does not hide their action.
+                            -- Automatic waste pallets never pair with a trolley,
+                            -- so a trolley nearby does not hide their action.
                             if ADS_UsedFluids ~= nil and ADS_UsedFluids.getPalletAction(pallet) ~= nil then
                                 if pallet == lookTarget then mode = M.MODE_USED_FLUIDS end
                             elseif not hasTrolleyNearby and M.isEmptyPallet(pallet) then
@@ -439,6 +548,7 @@ function M.setCandidate(pallet, trolley, mode)
     M.candidatePallet = pallet
     M.candidateTrolley = trolley
     M.candidateMode = mode
+    M.candidateUsedFluidsAction = nil -- belongs to the previous pallet; the scan sets it again
     local system = g_currentMission ~= nil and g_currentMission.activatableObjectsSystem or nil
     if system == nil then
         return
@@ -466,7 +576,10 @@ function M:update(dt)
     end
     -- The prompt text of a used fluids pallet reads this every frame; the
     -- dealer zone lookup behind it runs only with the scan.
-    M.candidateUsedFluidsAction = mode == M.MODE_USED_FLUIDS and ADS_UsedFluids.getPalletAction(pallet) or nil
+    -- Drums with waste go on the trolley (R) and to the dealer (G).
+    local isDrumTransfer = mode == M.MODE_LOAD or mode == M.MODE_UNLOAD
+    M.candidateUsedFluidsAction = (mode == M.MODE_USED_FLUIDS or isDrumTransfer and ADS_UsedFluids ~= nil)
+        and ADS_UsedFluids.getPalletAction(pallet) or nil
     M.candidatePartAction = mode == M.MODE_PART and ADS_UsedFluids.getPartAction(pallet) or nil
 end
 
@@ -476,7 +589,8 @@ M.activatable.activateText = "Put drum on trolley"
 
 local ACTIVATE_TEXT_KEYS = {
     [M.MODE_LOAD] = "ads_barrel_load_action",
-    [M.MODE_UNLOAD] = "ads_barrel_unload_action"
+    [M.MODE_UNLOAD] = "ads_barrel_unload_action",
+    [M.MODE_GROUND] = "ads_barrel_ground_action"
 }
 
 local HANDOVER_TEXT_KEYS = {
@@ -486,6 +600,13 @@ local HANDOVER_TEXT_KEYS = {
 
 local function isTrolleyFreeMode(mode)
     return mode == M.MODE_REMOVE or mode == M.MODE_USED_FLUIDS or mode == M.MODE_PART
+end
+
+-- Mode of the G action: a waste pallet paired with a trolley keeps its handover.
+local function getHandoverMode()
+    if (M.candidateMode == M.MODE_LOAD or M.candidateMode == M.MODE_UNLOAD) and M.candidateUsedFluidsAction ~= nil
+        and getLookTarget(g_localPlayer) == M.candidatePallet then return M.MODE_USED_FLUIDS end
+    return M.candidateMode
 end
 
 local function isCandidateValid()
@@ -501,6 +622,7 @@ local function isCandidateValid()
 end
 
 function M.activatable:getIsActivatable()
+    if ADS_PlayerInput ~= nil and ADS_PlayerInput.ownsGripInput() then return false end
     local key = ACTIVATE_TEXT_KEYS[M.candidateMode]
     if key == nil or not isCandidateValid() then return false end
     self.activateText = g_i18n:getText(key)
@@ -519,11 +641,26 @@ end
 
 function M.activatable:run()
     if not self:getIsActivatable() then return end
-    local isUnload = M.candidateMode == M.MODE_UNLOAD
+    M.requestTransfer(M.candidatePallet, M.candidateTrolley, M.candidateMode, nil)
+end
+
+--- Client: move a drum on foot, at the chosen place or (nil) without a choice.
+function M.requestTransfer(pallet, trolley, mode, place)
+    local isUnload = mode == M.MODE_UNLOAD
     if g_server ~= nil then
-        M.transferBarrelServer(M.candidatePallet, M.candidateTrolley, isUnload, nil)
+        M.transferBarrelServer(pallet, trolley, isUnload, nil, place)
     else
-        ADS_OilDispenserEvent.sendBarrelTransfer(M.candidatePallet, M.candidateTrolley, isUnload)
+        ADS_OilDispenserEvent.sendBarrelTransfer(pallet, trolley, isUnload, place)
+    end
+    M.scanTimer = 0
+end
+
+--- Client: set the trolley's drum on the ground, on foot or from the handle.
+function M.requestGroundUnload(trolley)
+    if g_server ~= nil then
+        M.unloadToGroundServer(trolley, nil)
+    else
+        ADS_OilDispenserEvent.sendGroundUnload(trolley)
     end
     M.scanTimer = 0
 end
@@ -532,41 +669,40 @@ end
 --                DRIVER MODE (player pushes the trolley)
 -- ==========================================================
 
---- Nearest drum pallet within loading range of the trolley that allows a
---- transfer in its current state, and the mode (MODE_LOAD / MODE_UNLOAD).
-function M.findDriverCandidate(trolley)
+--- The drum or the vacant place nearest to the trolley within loading range:
+--- pallet, mode (MODE_LOAD / MODE_UNLOAD) and place. The current choice stays
+--- until another one is nearer by DRUM_TROLLEY.SWITCH_MARGIN.
+function M.findDriverCandidate(trolley, currentPallet, currentPlace)
     if not isValidVehicle(trolley) or trolley[M.DISPENSER_SPEC] == nil or not canAccess(trolley) then
-        return nil, nil
+        return nil, nil, nil
     end
     local tx, _, tz = getRootPosition(trolley)
     if tx == nil then
-        return nil, nil
+        return nil, nil, nil
     end
-    local bestPallet, bestMode, bestDistance = nil, nil, math.huge
+    local bestPallet, bestMode, bestPlace, bestDistance = nil, nil, nil, math.huge
     for pallet in pairs(M.pallets) do
-        if isValidVehicle(pallet) and pallet[M.PALLET_SPEC] ~= nil and canAccess(pallet) then
+        if hasDrumPlaces(pallet) and canAccess(pallet) then
             local x, _, z = getRootPosition(pallet)
-            if x ~= nil then
-                local d = horizontalDistance(x, z, tx, tz)
-                if d <= M.LOAD_RANGE and d < bestDistance then
-                    local mode = M.getTransferMode(pallet, trolley)
-                    if mode ~= nil then
-                        bestPallet, bestMode, bestDistance = pallet, mode, d
+            local mode = horizontalDistance(x, z, tx, tz) <= M.LOAD_RANGE and M.getTransferMode(pallet, trolley) or nil
+            if mode ~= nil then
+                local isPossible = mode == M.MODE_UNLOAD and M.canUnloadToPallet or M.canLoadFromPallet
+                for place, socket in ipairs(ADS_BarrelPallet.getPumpSockets(pallet) or {}) do
+                    if isPossible(pallet, trolley, place) then
+                        local px, _, pz = getWorldTranslation(socket.placeNode)
+                        local distance = horizontalDistance(px, pz, tx, tz)
+                        if pallet == currentPallet and place == currentPlace then
+                            distance = distance - ADS_Config.HAND_TOOLS.DRUM_TROLLEY.SWITCH_MARGIN
+                        end
+                        if distance < bestDistance then
+                            bestPallet, bestMode, bestPlace, bestDistance = pallet, mode, place, distance
+                        end
                     end
                 end
             end
         end
     end
-    return bestPallet, bestMode
-end
-
---- Litres the transfer would move: the next drum of the pallet, or the trolley's drum.
-function M.getDriverTransferLiters(pallet, trolley, mode)
-    if mode == M.MODE_UNLOAD then
-        local _, liters = M.getTrolleyFluid(trolley)
-        return liters
-    end
-    return getNextBarrelLiters(M.getPalletLiters(pallet))
+    return bestPallet, bestMode, bestPlace
 end
 
 function M.getDriverActionText(mode)
@@ -576,58 +712,57 @@ end
 
 --- Native bottom-centre context hint (icon + key + text), as for attaching
 --- an implement. Must be set every frame while the action is available.
-function M.showDriverContext(pallet, trolley, mode, actionText)
+function M.showDriverContext(pallet, trolley, mode, place, actionText)
     local missionHud = g_currentMission ~= nil and g_currentMission.hud or nil
     local display = missionHud ~= nil and missionHud.contextActionDisplay or nil
     if display == nil or ContextActionDisplay == nil or HUD == nil or HUD.CONTEXT_PRIORITY == nil then
         return
     end
-    local text = pallet.getFullName ~= nil and pallet:getFullName() or ""
-    local liters = M.getDriverTransferLiters(pallet, trolley, mode)
-    if liters ~= nil and liters >= 1 then
-        local volume = g_i18n.formatVolume ~= nil and g_i18n:formatVolume(liters, 0)
-            or string.format("%d l", math.floor(liters + 0.5))
-        text = text ~= "" and (text .. " (" .. volume .. ")") or volume
-    end
+    local text = M.getDrumText(M.getTransferContents(pallet, trolley, mode, place))
     local priority = HUD.CONTEXT_PRIORITY.MEDIUM or HUD.CONTEXT_PRIORITY.LOW
     display:setContext(InputAction.ACTIVATE_OBJECT, ContextActionDisplay.CONTEXT_ICON.ATTACH, text, priority, actionText)
 end
 
 --- Client: the driver presses ACTIVATE_OBJECT. The pairing is checked again first, so
 --- a stale scan result never sends a request.
-function M.requestDriverTransfer(trolley, pallet, mode)
+function M.requestDriverTransfer(trolley, pallet, mode, place)
+    if mode == M.MODE_GROUND then
+        if M.getGroundSpot(trolley) == nil then return false end
+        M.requestGroundUnload(trolley)
+        return true
+    end
     if not isValidVehicle(trolley) or not isValidVehicle(pallet) or mode == nil then
         print("ADS: oil dispenser - drum transfer: no pallet paired with the trolley")
         return false
     end
-    local currentMode = M.getTransferMode(pallet, trolley)
-    if currentMode ~= mode then
-        print(string.format("ADS: oil dispenser - drum transfer: pairing changed (mode %s -> %s)",
-            tostring(mode), tostring(currentMode)))
+    local isPossible = mode == M.MODE_UNLOAD and M.canUnloadToPallet or M.canLoadFromPallet
+    if not isPossible(pallet, trolley, place) then
+        print("ADS: oil dispenser - drum transfer: the chosen drum or place changed")
         return false
     end
     local isUnload = mode == M.MODE_UNLOAD
     if g_server ~= nil then
-        local ok = M.transferBarrelServer(pallet, trolley, isUnload, nil)
+        local ok = M.transferBarrelServer(pallet, trolley, isUnload, nil, place)
         print(string.format("ADS: oil dispenser - drum transfer from the handle (%s): %s",
             isUnload and "unload" or "load", ok and "done" or "rejected by the server check"))
     else
-        ADS_OilDispenserEvent.sendBarrelTransfer(pallet, trolley, isUnload)
+        ADS_OilDispenserEvent.sendBarrelTransfer(pallet, trolley, isUnload, place)
     end
     return true
 end
 
 --- Cached G prompt: no fleet scan or dealer-zone lookup in player input.
 function M.getHandoverActionText(player)
-    if player == nil or not hasFreeHands(player) or not isTrolleyFreeMode(M.candidateMode)
+    local mode = getHandoverMode()
+    if player == nil or not hasFreeHands(player) or not isTrolleyFreeMode(mode)
         or not isCandidateValid() then return nil end
     local x, y, z = getPlayerPosition(player)
     if x == nil or M.activatable:getDistance(x, y, z) > M.PLAYER_RANGE then return nil end
     local key
-    if M.candidateMode == M.MODE_REMOVE then
+    if mode == M.MODE_REMOVE then
         key = "ads_barrel_pallet_remove_action"
     else
-        local action = M.candidateMode == M.MODE_PART and M.candidatePartAction or M.candidateUsedFluidsAction
+        local action = mode == M.MODE_PART and M.candidatePartAction or M.candidateUsedFluidsAction
         key = HANDOVER_TEXT_KEYS[action]
     end
     return key ~= nil and g_i18n:getText(key) or nil
@@ -635,9 +770,10 @@ end
 
 function M.requestHandover(player)
     if M.getHandoverActionText(player) == nil or not canAccess(M.candidatePallet) then return end
-    if M.candidateMode == M.MODE_USED_FLUIDS or M.candidateMode == M.MODE_PART then
+    local mode = getHandoverMode()
+    if mode == M.MODE_USED_FLUIDS or mode == M.MODE_PART then
         ADS_UsedFluids.showActionDialog(M.candidatePallet)
-    elseif M.candidateMode == M.MODE_REMOVE then
+    elseif mode == M.MODE_REMOVE then
         if g_server ~= nil then
             M.removePalletServer(M.candidatePallet, nil)
         else
@@ -661,16 +797,61 @@ local function isConnectionOwner(connection, vehicle)
     return farm == nil or farm.farmId == vehicle:getOwnerFarmId()
 end
 
---- Moves one drum between the pallet and the trolley.
---- Load: the next drum (an opened one first) goes onto the empty trolley; an
---- emptied pallet stays in the world.
---- Unload: the trolley's drum goes onto an empty pallet or one of the same fill type.
-function M.transferBarrelServer(pallet, trolley, isUnload, connection)
+-- FillUnit checks withdrawal permissions even when undoing an addition.
+local function canDebitContainer(vehicle, farmId)
+    local accessHandler = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+    if accessHandler == nil or accessHandler.canFarmAccess == nil then return true end
+    if not accessHandler:canFarmAccess(farmId, vehicle, true)
+        and (g_guidedTourManager == nil or not g_guidedTourManager:getIsTourRunning()) then
+        return false
+    end
+    local mounter = vehicle.getDynamicMountObject ~= nil and vehicle:getDynamicMountObject() or nil
+    return mounter == nil or accessHandler:canFarmAccess(mounter:getActiveFarm(), vehicle, true)
+end
+
+-- Moves all litres of a drum, or nothing. Withdrawing what was just added is
+-- exempt from the native capacity and weight limits, so it can be undone.
+function M.transferBarrelLiters(source, sourceUnit, target, targetUnit, farmId, fillTypeIndex, liters, sourceDrumIndex, targetDrumIndex)
+    if liters < EPSILON then return true end
+    if not canDebitContainer(source, farmId) or not canDebitContainer(target, farmId) then
+        return false
+    end
+
+    local added = target:addFillUnitFillLevel(farmId, targetUnit, liters, fillTypeIndex, ToolType.UNDEFINED, nil) or 0
+    local debited = 0
+    if added >= liters - EPSILON then
+        debited = -(source:addFillUnitFillLevel(farmId, sourceUnit, -liters, fillTypeIndex, ToolType.UNDEFINED, nil) or 0)
+        if debited >= liters - EPSILON then
+            ADS_ServiceMaterial.transferCost(source, target, liters, liters, sourceDrumIndex, targetDrumIndex)
+            return true
+        end
+    end
+    if debited > 0 then source:addFillUnitFillLevel(farmId, sourceUnit, debited, fillTypeIndex, ToolType.UNDEFINED, nil) end
+    if added > 0 then target:addFillUnitFillLevel(farmId, targetUnit, -added, fillTypeIndex, ToolType.UNDEFINED, nil) end
+    return false
+end
+
+-- Server: put a drum on the trolley, or take it off with nil.
+local function setTrolleyDrum(trolley, source)
+    local spec = trolley[M.DISPENSER_SPEC]
+    ADS_BarrelPallet.assignDrum(spec.drum, source)
+    trolley:raiseDirtyFlags(spec.dirtyFlag)
+    ADS_OilDispenser.updateBarrel(trolley)
+end
+
+--- Moves one drum with its contents and labels between the pallet and the trolley.
+--- Load: see canLoadFromPallet; the place then takes the trolley's empty drum, if any.
+--- Unload: the trolley's drum goes onto a vacant place. place is the player's
+--- choice, or nil for the automatic one.
+--- A pallet without drums stays in the world, a loose drum leaves it.
+function M.transferBarrelServer(pallet, trolley, isUnload, connection, place)
     if not isValidVehicle(pallet) or not isValidVehicle(trolley)
         or pallet[M.PALLET_SPEC] == nil or trolley[M.DISPENSER_SPEC] == nil then
         return false
     end
-    if pallet:getOwnerFarmId() ~= trolley:getOwnerFarmId() or not isConnectionOwner(connection, trolley) then
+    local farmId = trolley:getOwnerFarmId()
+    if pallet:getOwnerFarmId() ~= farmId or not isConnectionOwner(connection, trolley)
+        or trolley[M.DISPENSER_SPEC].isUnloading then
         return false
     end
 
@@ -681,34 +862,71 @@ function M.transferBarrelServer(pallet, trolley, isUnload, connection)
     end
 
     local dispenserFillUnit = trolley[M.DISPENSER_SPEC].fillUnitIndex
+    local carried = ADS_BarrelPallet.copyDrum(trolley[M.DISPENSER_SPEC].drum)
 
+    -- The target drum is placed first, so the arriving fluid keeps its labels.
     if isUnload then
-        if not M.canUnloadToPallet(pallet, trolley) then
+        local canUnload, index = M.canUnloadToPallet(pallet, trolley, place)
+        if not canUnload then return false end
+        local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
+        ADS_BarrelPallet.setDrum(pallet, index, carried)
+        if not M.transferBarrelLiters(trolley, dispenserFillUnit, pallet, index, farmId, fillTypeIndex, liters, nil, index) then
+            ADS_BarrelPallet.setDrum(pallet, index, nil)
+            setTrolleyDrum(trolley, carried)
             return false
         end
-        local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
-        local added = pallet:addFillUnitFillLevel(pallet:getOwnerFarmId(), 1, liters, fillTypeIndex, ToolType.UNDEFINED, nil)
-        if added ~= nil and added > 0 then
-            ADS_ServiceMaterial.transferCost(trolley, pallet, added, liters)
-            trolley:addFillUnitFillLevel(trolley:getOwnerFarmId(), dispenserFillUnit, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
-            return true
-        end
-        return false
-    end
-
-    if not M.canLoadFromPallet(pallet, trolley) then
-        return false
-    end
-    local fillTypeIndex = pallet:getFillUnitFillType(1)
-    local sourceLiters = M.getPalletLiters(pallet)
-    local liters = getNextBarrelLiters(M.getPalletLiters(pallet))
-    local added = trolley:addFillUnitFillLevel(trolley:getOwnerFarmId(), dispenserFillUnit, liters, fillTypeIndex, ToolType.UNDEFINED, nil)
-    if added ~= nil and added > 0 then
-        ADS_ServiceMaterial.transferCost(pallet, trolley, added, sourceLiters)
-        pallet:addFillUnitFillLevel(pallet:getOwnerFarmId(), 1, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
+        setTrolleyDrum(trolley, nil)
         return true
     end
-    return false
+
+    local canLoad, index = M.canLoadFromPallet(pallet, trolley, place)
+    if not canLoad then return false end
+    local taken = ADS_BarrelPallet.copyDrum(ADS_BarrelPallet.getDrums(pallet)[index])
+    local fillTypeIndex = pallet:getFillUnitFillType(index)
+    setTrolleyDrum(trolley, taken)
+    if not M.transferBarrelLiters(pallet, index, trolley, dispenserFillUnit, farmId, fillTypeIndex,
+        ADS_BarrelPallet.getDrumLiters(pallet, index), index, nil) then
+        ADS_BarrelPallet.setDrum(pallet, index, taken)
+        setTrolleyDrum(trolley, carried)
+        return false
+    end
+    if carried == nil and ADS_BarrelPallet.isLooseDrum(pallet) then
+        pallet:delete()
+    else
+        ADS_BarrelPallet.setDrum(pallet, index, carried)
+    end
+    return true
+end
+
+local function onGroundDrumLoaded(_, vehicles, loadingState, arguments)
+    local trolley = arguments.trolley
+    local loose = vehicles ~= nil and vehicles[1] or nil
+    local spec = isValidVehicle(trolley) and trolley[M.DISPENSER_SPEC] or nil
+    if spec ~= nil then spec.isUnloading = nil end
+    local isMoved = false
+    if loadingState == VehicleLoadingState.OK and loose ~= nil and not loose.isDeleted and spec ~= nil and M.hasTrolleyDrum(trolley) then
+        -- The gun may have poured meanwhile: move what is in the drum now.
+        local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
+        ADS_BarrelPallet.setDrum(loose, 1, ADS_BarrelPallet.copyDrum(spec.drum))
+        isMoved = M.transferBarrelLiters(trolley, spec.fillUnitIndex, loose, 1, trolley:getOwnerFarmId(), fillTypeIndex, liters, nil, 1)
+    end
+    if isMoved then
+        setTrolleyDrum(trolley, nil)
+    elseif loose ~= nil and not loose.isDeleted then
+        loose:delete()
+    end
+end
+
+--- Server: set the trolley's drum on a free spot of the ground next to it. The
+--- drum stays on the trolley until its loose drum exists.
+function M.unloadToGroundServer(trolley, connection)
+    if g_server == nil or not isValidVehicle(trolley) or trolley[M.DISPENSER_SPEC] == nil
+        or not isConnectionOwner(connection, trolley) then return false end
+    local x, y, z = findGroundSpot(trolley)
+    if x == nil then return false end
+    trolley[M.DISPENSER_SPEC].isUnloading = true
+    ADS_BarrelPallet.loadLooseDrum(x, y, z, trolley:getOwnerFarmId(), onGroundDrumLoaded, {trolley = trolley})
+    return true
 end
 
 --- Server: a player request about a pallet is valid: the requesting farm
@@ -733,7 +951,7 @@ function M.validatePalletRequest(pallet, connection)
     return true
 end
 
---- Removes an empty ADS pallet on request (no refund: the base itself is free).
+--- Removes an ADS pallet without parts or drums on request (no refund: the base itself is free).
 function M.removePalletServer(pallet, connection)
     if not M.isEmptyPallet(pallet) or not M.validatePalletRequest(pallet, connection) then
         return false
@@ -857,8 +1075,19 @@ end
 --                       SERVER: POURING
 -- ----------------------------------------------------------
 
+--- Server: reason why the gun cannot fill this drum, or nil.
+function M.getGunDrumBlock(gun, player, fillType, liters, source, pallet, index)
+    local skid = ADS_FieldServiceSkid
+    local isSkidSource = skid ~= nil and skid.isFluidStation(source)
+    if liters < EPSILON then return isSkidSource and M.GUN_FEEDBACK.SKID_TANK_EMPTY or M.GUN_FEEDBACK.NO_BARREL end
+    if isSkidSource and not skid.canUseToolSupply(gun, player) then return M.GUN_FEEDBACK.NOT_APPLICABLE end
+    return ADS_Canisters.getDrumPourFeedback(fillType, pallet, index, player, M.GUN_FEEDBACK)
+end
+
 local function refreshGunPourDisplay(spec)
-    if spec.pourSkidTank ~= nil or spec.pourDieselTank ~= nil then
+    if spec.pourDrumIndex ~= nil then
+        ADS_Canisters.refreshDrumPourDisplay(spec)
+    elseif spec.pourSkidTank ~= nil or spec.pourDieselTank ~= nil then
         local tank = spec.pourSkidTank or spec.pourDieselTank
         spec.pourCapacity = spec.pourVehicle:getFillUnitCapacity(tank)
         spec.pourLevel = spec.pourVehicle:getFillUnitFillLevelPercentage(tank)
@@ -869,7 +1098,8 @@ local function refreshGunPourDisplay(spec)
     end
 end
 
-function M.startGunPourServer(player, gun, vehicle, connection)
+--- drumIndex: the vehicle is a drum pallet and the fluid goes into this drum.
+function M.startGunPourServer(player, gun, vehicle, connection, drumIndex)
     if g_server == nil or not M.isGun(gun) then
         return false
     end
@@ -885,7 +1115,12 @@ function M.startGunPourServer(player, gun, vehicle, connection)
 
     if player == nil then return false end
     local fillType, liters, info, source, _, _, diesel = M.getGunFluid(gun)
-    local tank, reason = getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, true)
+    local tank, reason
+    if drumIndex ~= nil then
+        reason = M.getGunDrumBlock(gun, player, fillType, liters, source, vehicle, drumIndex)
+    else
+        tank, reason = getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, true)
+    end
     if reason == nil and not diesel and info == nil then reason = M.GUN_FEEDBACK.NOT_APPLICABLE end
 
     if reason ~= nil then
@@ -901,10 +1136,11 @@ function M.startGunPourServer(player, gun, vehicle, connection)
     spec.pourStepMs = 0
     spec.pourSkidTank = not diesel and tank or nil
     spec.pourDieselTank = diesel and tank or nil
-    spec.pourConsumableKey = diesel and "diesel" or (tank ~= nil and info.consumableKey
+    spec.pourDrumIndex = drumIndex
+    spec.pourConsumableKey = diesel and "diesel" or ((tank ~= nil or drumIndex ~= nil) and info.consumableKey
         or ADS_Consumables.getFluidServiceKey(vehicle, info.consumableKey))
     spec.pourTier = info ~= nil and info.tier or nil
-    local state = tank == nil and ADS_Consumables.getConsumableState(vehicle, spec.pourConsumableKey) or nil
+    local state = tank == nil and drumIndex == nil and ADS_Consumables.getConsumableState(vehicle, spec.pourConsumableKey) or nil
     spec.pourIsReplacement = state ~= nil and state.manualReplacementPending == true
     spec.pourLogEntry = nil
     spec.pourSyncTimer = 0
@@ -923,7 +1159,7 @@ function M.stopGunPourServer(gun, feedback)
         return
     end
 
-    if spec.pourSkidTank == nil and spec.pourDieselTank == nil then
+    if spec.pourSkidTank == nil and spec.pourDieselTank == nil and spec.pourDrumIndex == nil then
         ADS_Canisters.syncPourLog(spec)
         local vehicle = spec.pourVehicle
         if vehicle ~= nil and not vehicle.isDeleted then
@@ -939,7 +1175,7 @@ function M.stopGunPourServer(gun, feedback)
     spec.pourVehicle = nil
     spec.pourPlayer = nil
     spec.pourConnection = nil
-    spec.pourSkidTank, spec.pourDieselTank = nil, nil
+    spec.pourSkidTank, spec.pourDieselTank, spec.pourDrumIndex = nil, nil, nil
     spec.pourStationSource, spec.pourStepMs = nil, nil
     spec.pourConsumableKey = nil
     spec.pourTier = nil
@@ -982,6 +1218,32 @@ local function updateSkidPour(gun, spec, trolley, dt)
     end
 end
 
+local function updateDrumPour(gun, spec, source, sourceIndex, fillType, available, fluid, emptyFeedback, dt)
+    local pallet, index = spec.pourVehicle, spec.pourDrumIndex
+    local reason = M.getGunDrumBlock(gun, spec.pourPlayer, fillType, available, source, pallet, index)
+    if reason == nil and (fluid == nil or fluid.consumableKey ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier) then
+        reason = M.GUN_FEEDBACK.NOT_APPLICABLE
+    end
+    if reason ~= nil then
+        M.stopGunPourServer(gun, reason)
+        return
+    end
+    local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, available)
+    local materialLiters = spec.pourStationSource and ADS_FieldServiceSkid.getMaterialLiters(source) or available
+    local moved = ADS_Canisters.pourIntoDrum(source, sourceIndex, fillType, pallet, index, liters, materialLiters)
+    refreshGunPourDisplay(spec)
+    gun:raiseDirtyFlags(spec.dirtyFlag)
+    if ADS_BarrelPallet.getDrumRoom(pallet, index, fillType) < EPSILON then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.DRUM_FULL)
+    elseif source:getFillUnitFillLevel(sourceIndex) < EPSILON then
+        M.stopGunPourServer(gun, emptyFeedback)
+    elseif moved <= 0 and liters > 0 then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.NOT_APPLICABLE)
+    else
+        gun:raiseActive()
+    end
+end
+
 local function updateDieselPour(gun, spec, station, tank, fillType, available, dt)
     local target = spec.pourVehicle
     local index, reason = ADS_FieldServiceSkid.getDieselFillInfo(target, spec.pourPlayer, fillType)
@@ -1009,8 +1271,7 @@ end
 
 --- Server, while the gun is pouring: pumps fluid from the trolley's
 --- drum into the vehicle (above MAX up to the overfill ceiling, then the rest
---- spills) and ends the pour when the drum runs dry (the empty drum then
---- disappears from the trolley).
+--- spills) and ends the pour when the drum runs dry.
 function M.updateGunPourServer(gun, dt)
     local spec = gun[M.GUN_SPEC]
     if not spec.isPouring then
@@ -1028,7 +1289,7 @@ function M.updateGunPourServer(gun, dt)
     local target = spec.pourVehicle
     local player = spec.pourPlayer
     if sourceIndex == nil or target == nil or target.isDeleted
-        or (spec.pourSkidTank == nil and spec.pourDieselTank == nil and target.spec_AdvancedDamageSystem == nil) then
+        or (spec.pourSkidTank == nil and spec.pourDieselTank == nil and spec.pourDrumIndex == nil and target.spec_AdvancedDamageSystem == nil) then
         M.stopGunPourServer(gun, nil)
         return
     end
@@ -1055,6 +1316,10 @@ function M.updateGunPourServer(gun, dt)
     end
     if spec.pourSkidTank ~= nil then
         updateSkidPour(gun, spec, source, dt)
+        return
+    end
+    if spec.pourDrumIndex ~= nil then
+        updateDrumPour(gun, spec, source, sourceIndex, fillTypeIndex, available, fluid, emptyFeedback, dt)
         return
     end
     local block = ADS_Canisters.getPourAccessBlockReason(target, spec.pourConsumableKey, player)
@@ -1111,25 +1376,30 @@ function M.requestGunPourStart(gun)
     end
 
     local player = gun:getCarryingPlayer()
-    local vehicle = ADS_Canisters.findPourTarget(gun)
+    local vehicle, drumIndex = ADS_Canisters.findPourTarget(gun)
     local fillType, liters, _, source, _, _, diesel = M.getGunFluid(gun)
-    local tank, reason = getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, false)
+    local tank, reason
+    if drumIndex ~= nil then
+        if ADS_Canisters.showDrumPourBlock(fillType, vehicle, drumIndex, player) then return end
+    else
+        tank, reason = getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, false)
+    end
     if reason ~= nil then
         M.showGunFeedback(reason)
         return
     end
 
     spec.pourRequested = true
-    spec.pourRequestVehicle = vehicle
+    spec.pourRequestVehicle, spec.pourRequestDrumIndex = vehicle, drumIndex
     -- Keep the local HUD style through the last server update after release.
-    spec.pourHudTargetIsSkid = tank ~= nil and not diesel
+    spec.pourHudTargetIsTank = (tank ~= nil and not diesel) or drumIndex ~= nil
     spec.pourAcknowledged = false
     gun:raiseActive()
 
     if g_server ~= nil then
-        M.startGunPourServer(player, gun, vehicle, nil)
+        M.startGunPourServer(player, gun, vehicle, nil, drumIndex)
     else
-        ADS_OilDispenserEvent.sendPourRequest(gun, vehicle, true)
+        ADS_OilDispenserEvent.sendPourRequest(gun, vehicle, true, drumIndex)
     end
 end
 
@@ -1144,7 +1414,7 @@ function M.requestGunPourStop(gun)
     end
 
     spec.pourRequested = false
-    spec.pourRequestVehicle = nil
+    spec.pourRequestVehicle, spec.pourRequestDrumIndex = nil, nil
 
     if g_server ~= nil then
         M.stopGunPourServer(gun, nil)
@@ -1163,17 +1433,17 @@ function M.updateGunPourClient(gun)
 
     if spec.isPouring and not spec.pourAcknowledged then
         spec.pourAcknowledged = true
-        if ADS_ServicePointHud ~= nil then
+        if ADS_ServicePointHud ~= nil and spec.pourRequestDrumIndex == nil then
             ADS_ServicePointHud.invalidateFluidInspection(spec.pourRequestVehicle, spec.pourConsumableKey)
         end
     elseif not spec.isPouring and spec.pourAcknowledged then
         spec.pourRequested = false
-        spec.pourRequestVehicle = nil
+        spec.pourRequestVehicle, spec.pourRequestDrumIndex = nil, nil
         return
     end
 
-    local target = ADS_Canisters.findPourTarget(gun)
-    if target ~= spec.pourRequestVehicle then
+    local target, drumIndex = ADS_Canisters.findPourTarget(gun)
+    if target ~= spec.pourRequestVehicle or drumIndex ~= spec.pourRequestDrumIndex then
         M.requestGunPourStop(gun)
         return
     end
@@ -1189,8 +1459,11 @@ function M.getGunPourHint(gun)
         return nil
     end
 
-    local vehicle = ADS_Canisters.findPourTarget(gun)
+    local vehicle, drumIndex = ADS_Canisters.findPourTarget(gun)
     local fillType, liters, info, source, _, _, diesel = M.getGunFluid(gun)
+    if drumIndex ~= nil then
+        return ADS_Canisters.getDrumPourHint(fillType, vehicle, drumIndex, gun:getCarryingPlayer())
+    end
     local tank, reason = getGunTargetTank(gun, vehicle, gun:getCarryingPlayer(), fillType, liters, source, diesel, false)
     if reason == M.GUN_FEEDBACK.SHARED_HYDRAULIC then
         local notice, icon = ADS_Canisters.getPourBlockNotice(ADS_Canisters.FEEDBACK.POUR_SHARED_HYDRAULIC)
@@ -1232,7 +1505,7 @@ function M.getLocalPourDisplay()
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
         liters = (spec.pourLevel or 0) * spec.pourCapacity,
-        targetIsTank = spec.pourSkidTank ~= nil or spec.pourHudTargetIsSkid or spec.pourConsumableKey == "diesel",
+        targetIsTank = spec.pourSkidTank ~= nil or spec.pourHudTargetIsTank or spec.pourConsumableKey == "diesel",
         sourceKind = isSkid and "fieldServiceSkid" or "dispenser",
         sourceLiters = sourceLiters or 0,
         sourceCapacity = sourceCapacity
@@ -1350,6 +1623,7 @@ end
 
 ADS_OilDispenser = {}
 local SPEC = M.DISPENSER_SPEC
+local DRUM_SAVE_KEY = "." .. M.MOD_NAME .. ".adsOilDispenser.drum"
 
 function ADS_OilDispenser.prerequisitesPresent(specializations)
     return SpecializationUtil.hasSpecialization(FillUnit, specializations)
@@ -1359,12 +1633,17 @@ function ADS_OilDispenser.initSpecialization()
     local schema = Vehicle.xmlSchema
     schema:setXMLSpecializationType("ADS_OilDispenser")
     schema:register(XMLValueType.INT, "vehicle.adsOilDispenser#fillUnitIndex", "Fill unit of the drum", 1)
-    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#barrelNode", "Drum + hose + labels, visible while filled")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#barrelNode", "Drum + hose + labels, visible while a drum is on the trolley")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#labels", "Parent of the label shapes (..._label_<fluid>_<tier>)")
-    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#collision", "Drum collider, disabled while empty")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#collision", "Drum collider, disabled without a drum")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#beltDrumHull", "Drum outline for tension belts, used while the drum is shown")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#hoseNode", "Delivery hose connection at the pump outlet")
     schema:setXMLSpecializationType()
+    local key = "vehicles.vehicle(?)" .. DRUM_SAVE_KEY
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#present", "A drum stands on the trolley")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#taped", "Drum has a handwritten contents label")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.STRING, key .. "#origin", "Fluid of the factory label")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.STRING, key .. "#paint", "Paint of a purchased drum")
 end
 
 function ADS_OilDispenser.registerOverwrittenFunctions(vehicleType)
@@ -1374,6 +1653,9 @@ function ADS_OilDispenser.registerOverwrittenFunctions(vehicleType)
 end
 
 function ADS_OilDispenser.registerEventListeners(vehicleType)
+    for _, event in ipairs({"onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream", "onPostLoad", "saveToXMLFile"}) do
+        SpecializationUtil.registerEventListener(vehicleType, event, ADS_OilDispenser)
+    end
     SpecializationUtil.registerEventListener(vehicleType, "onLoad", ADS_OilDispenser)
     SpecializationUtil.registerEventListener(vehicleType, "onLoadFinished", ADS_OilDispenser)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_OilDispenser)
@@ -1403,19 +1685,76 @@ function ADS_OilDispenser:onLoad(savegame)
     spec.barrelActionEventId = nil
     spec.driverPallet = nil
     spec.driverMode = nil
+    spec.driverPlace = nil
     spec.driverScanTimer = 0
     spec.driverLastRequest = nil
     spec.driverKeyWasDown = true -- a held key never fires on the first frame
     spec.barrelSoundReadyTime = nil
+    spec.drum = {present = false, taped = false, origin = nil, paint = nil}
+    ADS_BarrelPallet.allowUsedFluids(self.spec_fillUnit ~= nil and self.spec_fillUnit.fillUnits[spec.fillUnitIndex] or nil)
+    spec.dirtyFlag = self:getNextDirtyFlag()
     ADS_OilDispenser.updateBarrel(self)
 end
 
--- Drum handling sound: a fill change of at least this many litres that
--- starts or ends at an empty trolley is a drum put on / taken off. The gun
--- pours in small steps, so emptying the drum with it stays silent.
+--- FillUnit has restored the litres. Older saves have no drum state: a filled
+--- drum then keeps its printed label, an emptied one was no longer there.
+function ADS_OilDispenser:onPostLoad(savegame)
+    if savegame == nil then return end
+    local key = savegame.key .. DRUM_SAVE_KEY
+    local present = savegame.xmlFile:getValue(key .. "#present")
+    if present == nil then return end
+    local drum = self[SPEC].drum
+    local origin = savegame.xmlFile:getValue(key .. "#origin")
+    drum.present = present
+    drum.taped = savegame.xmlFile:getValue(key .. "#taped", false)
+    drum.origin = origin ~= nil and g_fillTypeManager:getFillTypeIndexByName(origin) or nil
+    drum.paint = ADS_BarrelPallet.getPaintById(savegame.xmlFile:getValue(key .. "#paint"))
+end
+
+function ADS_OilDispenser:saveToXMLFile(xmlFile, key)
+    local drum = self[SPEC].drum
+    xmlFile:setValue(key .. ".drum#present", drum.present)
+    if not drum.present then return end
+    xmlFile:setValue(key .. ".drum#taped", drum.taped)
+    if drum.paint ~= nil then xmlFile:setValue(key .. ".drum#paint", ADS_BarrelPallet.getPaintId(drum.paint)) end
+    if drum.origin ~= nil then
+        xmlFile:setValue(key .. ".drum#origin", g_fillTypeManager:getFillTypeNameByIndex(drum.origin))
+    end
+end
+
+function ADS_OilDispenser:onWriteStream(stream, connection)
+    if not connection:getIsServer() then ADS_BarrelPallet.writeDrum(stream, self[SPEC].drum) end
+end
+
+function ADS_OilDispenser:onReadStream(stream, connection)
+    if connection:getIsServer() then
+        ADS_BarrelPallet.readDrum(stream, self[SPEC].drum)
+        ADS_OilDispenser.updateBarrel(self)
+    end
+end
+
+function ADS_OilDispenser:onWriteUpdateStream(stream, connection, dirtyMask)
+    local spec = self[SPEC]
+    if not connection:getIsServer() and streamWriteBool(stream, bit32.btest(dirtyMask, spec.dirtyFlag)) then
+        ADS_BarrelPallet.writeDrum(stream, spec.drum)
+    end
+end
+
+function ADS_OilDispenser:onReadUpdateStream(stream, timestamp, connection)
+    if connection:getIsServer() and streamReadBool(stream) then
+        ADS_BarrelPallet.readDrum(stream, self[SPEC].drum)
+        ADS_OilDispenser.updateBarrel(self)
+    end
+end
+
+-- Drum handling sound: a drum appears or leaves, or an empty one is swapped for a
+-- filled one (a fill change of at least this many litres starting at empty).
+-- The gun pours in small steps, so emptying the drum with it stays silent.
 local BARREL_SOUND_MIN_LITERS = 5
--- Fill levels applied while loading or joining a game are not drum handling.
+-- State applied while loading or joining a game is not drum handling.
 local BARREL_SOUND_DELAY_MS = 3000
+-- The drum and its litres arrive as separate changes of one transfer.
+local BARREL_SOUND_GUARD_MS = 500
 
 -- Minimum time between two drum requests from the handle (event + direct key read).
 local DRIVER_REQUEST_GUARD_MS = 400
@@ -1429,7 +1768,7 @@ local function requestDriverTransferOnce(self, spec, source)
     spec.driverLastRequest = now
     print(string.format("ADS: oil dispenser - R from the handle via %s (input context %s)", source,
         tostring(g_inputBinding ~= nil and g_inputBinding.getContextName ~= nil and g_inputBinding:getContextName() or nil)))
-    M.requestDriverTransfer(self, spec.driverPallet, spec.driverMode)
+    M.requestDriverTransfer(self, spec.driverPallet, spec.driverMode, spec.driverPlace)
     spec.driverScanTimer = 0
 end
 
@@ -1442,7 +1781,7 @@ function ADS_OilDispenser:onRegisterActionEvents(isActiveForInput, isActiveForIn
     end
     self:clearActionEventsTable(spec.actionEvents)
     spec.barrelActionEventId = nil
-    spec.driverPallet, spec.driverMode = nil, nil
+    spec.driverPallet, spec.driverMode, spec.driverPlace = nil, nil, nil
     spec.driverScanTimer = 0
     if not isActiveForInputIgnoreSelection or InputAction.ACTIVATE_OBJECT == nil then
         return
@@ -1469,22 +1808,35 @@ function ADS_OilDispenser.actionEventBarrelTransfer(self, actionName, inputValue
     requestDriverTransferOnce(self, spec, "input event")
 end
 
+--- Client: pallet, mode and place the pushed trolley uses on R, or nil. For
+--- MODE_GROUND the trolley itself stands in for the pallet, without a place.
+function ADS_OilDispenser.getDriverChoice(trolley)
+    local spec = trolley ~= nil and trolley[SPEC] or nil
+    if spec ~= nil and spec.driverMode == M.MODE_GROUND then return trolley, M.MODE_GROUND, nil end
+    if spec == nil or not hasDrumPlaces(spec.driverPallet) or spec.driverPlace == nil then return nil end
+    return spec.driverPallet, spec.driverMode, spec.driverPlace
+end
+
 --- Client, while the local player pushes this trolley: pairs it with the
---- nearest drum pallet and keeps the R prompt + context hint current.
+--- nearest drum or place and keeps the R prompt + context hint current.
 function ADS_OilDispenser.updateDriverAction(self, spec, dt)
     local actionEventId = spec.barrelActionEventId
     if actionEventId == nil then
         return
     end
     if not (self.getIsEntered ~= nil and self:getIsEntered()) then
-        spec.driverPallet, spec.driverMode = nil, nil
+        spec.driverPallet, spec.driverMode, spec.driverPlace = nil, nil, nil
         return
     end
 
     spec.driverScanTimer = spec.driverScanTimer - dt
     if spec.driverScanTimer <= 0 then
         spec.driverScanTimer = M.UPDATE_INTERVAL
-        spec.driverPallet, spec.driverMode = M.findDriverCandidate(self)
+        spec.driverPallet, spec.driverMode, spec.driverPlace =
+            M.findDriverCandidate(self, spec.driverPallet, spec.driverPlace)
+        if spec.driverPallet == nil and M.getGroundSpot(self) ~= nil then
+            spec.driverPallet, spec.driverMode = self, M.MODE_GROUND
+        end
     end
 
     local pallet, mode = spec.driverPallet, spec.driverMode
@@ -1494,7 +1846,7 @@ function ADS_OilDispenser.updateDriverAction(self, spec, dt)
     g_inputBinding:setActionEventTextVisibility(actionEventId, available)
     if available then
         g_inputBinding:setActionEventText(actionEventId, actionText)
-        M.showDriverContext(pallet, self, mode, actionText)
+        M.showDriverContext(pallet, self, mode, spec.driverPlace, actionText)
     end
 
     -- Fallback: while the trolley is pushed the vehicle input event for R is
@@ -1512,6 +1864,7 @@ end
 
 function ADS_OilDispenser:onLoadFinished(savegame)
     self[SPEC].barrelSoundReadyTime = (g_time or 0) + BARREL_SOUND_DELAY_MS
+    ADS_OilDispenser.refreshDrum(self)
     ADS_OilDispenser.updateBarrel(self)
     if self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
         M.register(M.dispensers, self)
@@ -1524,26 +1877,35 @@ end
 
 function ADS_OilDispenser:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDelta, fillTypeIndex, toolType, fillPositionData, appliedDelta)
     local spec = self[SPEC]
-    if spec ~= nil and fillUnitIndex == spec.fillUnitIndex then
+    if spec ~= nil and spec.drum ~= nil and fillUnitIndex == spec.fillUnitIndex then
+        ADS_OilDispenser.refreshDrum(self)
         ADS_OilDispenser.updateBarrel(self)
         if self.isClient and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
             M.wakeDispenserDisplay(self)
-            ADS_OilDispenser.playBarrelSound(self, spec, fillLevelDelta)
+            local liters = self:getFillUnitFillLevel(fillUnitIndex) or 0
+            if fillLevelDelta ~= nil and fillLevelDelta >= BARREL_SOUND_MIN_LITERS and liters - fillLevelDelta < EPSILON then
+                ADS_OilDispenser.playBarrelSound(self, spec)
+            end
         end
     end
 end
 
 --- Client, every machine nearby: the drum was put on or taken off. Runs on
---- the synced fill change, so the server needs no extra event.
-function ADS_OilDispenser.playBarrelSound(self, spec, fillLevelDelta)
-    if ADS_Audio == nil or fillLevelDelta == nil or math.abs(fillLevelDelta) < BARREL_SOUND_MIN_LITERS
-        or spec.barrelSoundReadyTime == nil or (g_time or 0) < spec.barrelSoundReadyTime then
-        return
-    end
-    local liters = self:getFillUnitFillLevel(spec.fillUnitIndex) or 0
-    local before = liters - fillLevelDelta
-    if liters < EPSILON or before < EPSILON then
-        ADS_Audio.play(self, "tool.oilDispenser.barrel")
+--- the synced drum and fill changes, so the server needs no extra event.
+function ADS_OilDispenser.playBarrelSound(self, spec)
+    local now = g_time or 0
+    if ADS_Audio == nil or spec.barrelSoundReadyTime == nil or now < spec.barrelSoundReadyTime then return end
+    spec.barrelSoundReadyTime = now + BARREL_SOUND_GUARD_MS
+    ADS_Audio.play(self, "tool.oilDispenser.barrel")
+end
+
+--- Server: tape and presence follow the litres (ADS_BarrelPallet.refreshDrum).
+function ADS_OilDispenser.refreshDrum(self)
+    local spec = self[SPEC]
+    if not self.isServer or self.propertyState == VehiclePropertyState.SHOP_CONFIG then return end
+    if ADS_BarrelPallet.refreshDrum(spec.drum, self:getFillUnitFillLevel(spec.fillUnitIndex) or 0,
+        self:getFillUnitFillType(spec.fillUnitIndex)) then
+        self:raiseDirtyFlags(spec.dirtyFlag)
     end
 end
 
@@ -1572,7 +1934,7 @@ function ADS_OilDispenser:onUpdate(dt)
 end
 
 --- Frame outlines come from tensionBeltObject; the drum outline only while
---- the drum is on the trolley (an empty drum disappears).
+--- a drum is on the trolley.
 function ADS_OilDispenser.getMeshNodes(self, superFunc)
     local nodes = {}
     for _, node in ipairs(superFunc(self) or {}) do
@@ -1592,11 +1954,24 @@ function ADS_OilDispenser.updateBarrel(vehicle)
         or vehicle.spec_fillUnit.fillUnits == nil or vehicle.spec_fillUnit.fillUnits[spec.fillUnitIndex] == nil then
         return
     end
+    local drum = spec.drum
     local liters = vehicle:getFillUnitFillLevel(spec.fillUnitIndex) or 0
-    local hasBarrel = liters >= EPSILON
+    local contents = liters >= EPSILON and vehicle:getFillUnitFillType(spec.fillUnitIndex) or nil
+    -- Pouring changes the level many times without changing the drum's look.
+    if spec.shownPresent == drum.present and spec.shownTaped == drum.taped
+        and spec.shownOrigin == drum.origin and spec.shownPaint == drum.paint and spec.shownType == contents then
+        return
+    end
+    local hasBarrel = drum.present
+    if vehicle.isClient and spec.shownPresent ~= nil and spec.shownPresent ~= hasBarrel then
+        ADS_OilDispenser.playBarrelSound(vehicle, spec)
+    end
+    spec.shownPresent, spec.shownTaped, spec.shownOrigin, spec.shownType = drum.present, drum.taped, drum.origin, contents
+    spec.shownPaint = drum.paint
     if spec.barrelNode ~= nil then
         setVisibility(spec.barrelNode, hasBarrel)
     end
-    M.setLabels(spec.labelsNode, M.getLabelKey(vehicle:getFillUnitFillType(spec.fillUnitIndex)), hasBarrel)
+    ADS_BarrelPallet.showDrum(spec.labelsNode, drum, hasBarrel, true)
+    M.setTape(spec.collisionEntry, spec.labelsNode, hasBarrel and drum.taped, contents, true)
     M.setCollisionEnabled(spec.collisionEntry, hasBarrel)
 end

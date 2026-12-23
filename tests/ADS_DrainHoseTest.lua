@@ -103,6 +103,7 @@ end
 
 assert(M.hasHose(vehicle, "motorOil") and not M.hasHose(vehicle, "coolant"))
 assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+assert(M.isDetachedOrPending(vehicle, "motorOil") and not M.isDetachedOrPending(vehicle, "coolant"))
 assert(not M.handleRequestServer(vehicle, "motorOil", "take", player), "pending take reserves its hose")
 local hose = completeLoad()
 assert(hose.registered and player.held == hose and stock == 10)
@@ -118,6 +119,7 @@ assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
 local retained = stock
 ADS_FieldDrain.updateServer(1000)
 assert(stock == retained and not active, "closing retains remaining vehicle fluid")
+assert(M.isDetachedOrPending(vehicle, "motorOil"), "a closed hose remains detached while held")
 
 -- Initial state has exactly the vehicle id and fluid key, including late join.
 local wire, cursor = {}, 0
@@ -146,6 +148,7 @@ assert(stock == retained and not active, "engine start stops draining before con
 running = false
 assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
 assert(M.getTool(vehicle, "motorOil") == nil and player.held == nil)
+assert(not M.isDetachedOrPending(vehicle, "motorOil"), "returning the hose releases the drain point")
 
 assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
 allowed = false

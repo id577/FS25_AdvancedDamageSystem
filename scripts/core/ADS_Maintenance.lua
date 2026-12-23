@@ -29,6 +29,8 @@
 -- the order belongs to its tractor. It draws storage grease at completion.
 -- Automatic harvester lubrication uses the recommendation of each assembly.
 -- History timestamps include completed legacy inspections without measured data.
+-- Pure work progress reaches clients at a real-time interval, independent of
+-- the time scale. Every other change of the order is sent at once.
 -- Finish forecasts use the clock sampled with the remaining service time.
 -- Historical reports reuse field confirmations within the selected visit,
 -- preserving inspection precision and excluding later work or live symptoms.
@@ -2169,9 +2171,19 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncMaintenance_workOrder = getWorkOrderDirtySignature(spec.workOrder)
     spec._lastSyncMaintenance_nextWorkOrderId = spec.nextWorkOrderId
     spec._lastSyncMaintenance_inspectionSnapshot = spec.lastInspectionSnapshot
+    spec._lastSyncMaintenance_time = g_time
 end
 
-function M.markDirty(vehicle)
+local function isProgressSyncDue(spec, intervalMs)
+    local lastTime = spec._lastSyncMaintenance_time
+    if g_time == nil or lastTime == nil or g_time < lastTime then
+        return true
+    end
+    return g_time - lastTime >= (intervalMs or ADS_Config.MAINTENANCE.PROGRESS_SYNC_INTERVAL_MS)
+end
+
+--- progressIntervalMs overrides how often progress alone is sent.
+function M.markDirty(vehicle, progressIntervalMs)
     local spec = M.getVehicleSpec(vehicle)
     if not canRaiseDirtyFlag(vehicle, spec, spec ~= nil and spec.adsDirtyFlag_maintenance or nil) then
         return false
@@ -2179,20 +2191,10 @@ function M.markDirty(vehicle)
 
     if spec._lastSyncMaintenance_currentState ~= spec.currentState
         or spec._lastSyncMaintenance_plannedState ~= spec.plannedState
-        or syncFloatChanged(
-            spec._lastSyncMaintenance_timer,
-            spec.maintenanceTimer,
-            M.SYNC_EPSILON.TIMER
-        )
         or spec._lastSyncMaintenance_optionOne ~= spec.serviceOptionOne
         or spec._lastSyncMaintenance_optionTwo ~= spec.serviceOptionTwo
         or spec._lastSyncMaintenance_optionThree ~= spec.serviceOptionThree
         or spec._lastSyncMaintenance_workshopType ~= spec.workshopType
-        or syncFloatChanged(
-            spec._lastSyncMaintenance_progressElapsed,
-            spec.pendingProgressElapsedTime,
-            M.SYNC_EPSILON.PROGRESS
-        )
         or spec._lastSyncMaintenance_progressStep ~= spec.pendingProgressStepIndex
         or syncFloatChanged(
             spec._lastSyncMaintenance_progressTotal,
@@ -2212,6 +2214,19 @@ function M.markDirty(vehicle)
         or spec._lastSyncMaintenance_workOrder ~= getWorkOrderDirtySignature(spec.workOrder)
         or spec._lastSyncMaintenance_nextWorkOrderId ~= spec.nextWorkOrderId
         or spec._lastSyncMaintenance_inspectionSnapshot ~= spec.lastInspectionSnapshot then
+        return M.raiseDirty(vehicle)
+    end
+
+    local progressChanged = syncFloatChanged(
+        spec._lastSyncMaintenance_timer,
+        spec.maintenanceTimer,
+        M.SYNC_EPSILON.TIMER
+    ) or syncFloatChanged(
+        spec._lastSyncMaintenance_progressElapsed,
+        spec.pendingProgressElapsedTime,
+        M.SYNC_EPSILON.PROGRESS
+    )
+    if progressChanged and isProgressSyncDue(spec, progressIntervalMs) then
         return M.raiseDirty(vehicle)
     end
 
@@ -8663,7 +8678,9 @@ function M.processWorkOrder(vehicle, dt, options)
             )
         end
     else
-        M.markDirty(vehicle)
+        -- The player watches their own work on the HUD, so it needs finer steps.
+        M.markDirty(vehicle, realSecondsPerWorkHour > 0
+            and ADS_Config.MAINTENANCE.PLAYER_PROGRESS_SYNC_INTERVAL_MS or nil)
         if stateChanged and ADS_VehicleChangeStatusEvent ~= nil then
             ADS_VehicleChangeStatusEvent.send(vehicle)
         end

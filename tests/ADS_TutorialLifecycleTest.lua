@@ -381,6 +381,7 @@ ADS_ServicePointHud = {delete = function() end}
 ADS_FieldDrain = {reset = function() end}
 ADS_FieldFilters = {reset = function() end}
 ADS_Cables = {deleteAll = function() end}
+dofile("scripts/items/ADS_DrumPump.lua")
 ADS_VehicleToolBox = {reset = function() end}
 for _, tutorialFirst in ipairs({true, false}) do
     fresh("NEEDS_REPAIR")

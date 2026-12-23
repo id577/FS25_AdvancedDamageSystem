@@ -194,6 +194,43 @@ reserved["spec_ADS_TEST.adsSparePartsBox"].reservation.vehicleId = "anotherVehic
 local preview = part("radiator", "OEM")
 preview["spec_ADS_TEST.adsSparePartsBox"].state.isPreview = true
 local distant = part("radiator", "OEM", 31.51)
+do
+    local savedState, savedPlayer = ADS_WorkshopState, g_localPlayer
+    local grants = {["2"] = true}
+    ADS_WorkshopState = {get = function(module, farm)
+        if module == W.SERVICE_PARTNERS_MODULE and farm == 1 then return grants end
+    end}
+    local ownerBox, partnerBox, thirdBox = part("radiator", "OEM"), part("radiator", "OEM"), part("radiator", "OEM")
+    ownerBox.getOwnerFarmId = tractor.getOwnerFarmId
+    partnerBox.getOwnerFarmId = foreign.getOwnerFarmId
+    thirdBox.getOwnerFarmId = function() return 3 end
+    local supplies = newVehicle(2, 0)
+    local collect = P.collectStockSources
+    P.collectStockSources = function() error("partner must not draw on owner's bulk supplies") end
+    g_currentMission.vehicleSystem = {vehicles = {ownerBox, partnerBox, thirdBox, supplies}}
+    g_localPlayer = {farmId = 2}
+    equal(#P.scanParts(tractor).boxes, 2, "partner sees both farms' parts in the picker")
+    local savedWorkshop = ADS_OwnWorkshop
+    ADS_OwnWorkshop = {getGuestSite = function() return {} end, getSiteDistance = function() return 1 end}
+    local guest = P.scanParts(tractor, {guestService = true, farmId = 2})
+    equal(#guest.boxes, 1, "paid guest work still uses only provider stock")
+    equal(guest.boxes[1], partnerBox, "guest provider owns the available part")
+    ADS_OwnWorkshop = savedWorkshop
+    g_localPlayer = nil
+    tractor.spec_AdvancedDamageSystem.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.DRAFT, mechanicFarmId = 2}
+    local serverInventory = P.scanParts(tractor)
+    equal(#serverInventory.boxes, 2, "dedicated server excludes unrelated farm")
+    equal(P.checkOrderParts(tractor, {component, component}, serverInventory), true, "mixed farm order")
+    g_currentMission.vehicleSystem.vehicles = {ownerBox}
+    equal(P.checkOrderParts(tractor, {component}), true, "partner may install owner's part alone")
+    grants["2"] = nil
+    equal(P.checkOrderParts(tractor, {component}), false, "revocation removes owner supply from draft")
+    g_currentMission.vehicleSystem.vehicles = {partnerBox, thirdBox}
+    equal(#P.scanParts(tractor).boxes, 1, "only mechanic stock remains in draft")
+    tractor.spec_AdvancedDamageSystem.workOrder = nil
+    P.collectStockSources = collect
+    ADS_WorkshopState, g_localPlayer = savedState, savedPlayer
+end
 g_currentMission.vehicleSystem = {vehicles = {oem, oem, premium, filterBox, foreignBox, reserved, preview, distant}}
 local inventory = P.scanParts(tractor)
 equal(#inventory.boxes, 5, "scan excludes reserved/distant and deduplicates objects")

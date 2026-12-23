@@ -392,8 +392,10 @@ local function appendServiceInstructions(paragraphs, row, part, vehicle)
         if ADS_ServicePoints == nil or ADS_ServicePoints.getDrainOffset(vehicle, key) == nil then
             instruction = g_i18n:getText("ads_consumable_help_drain_unavailable")
         elseif ADS_DrainHose ~= nil and ADS_DrainHose.hasHose(vehicle, key) then
+            local attachedHeader = ADS_Headers ~= nil and ADS_Headers.getCombine(vehicle) ~= nil
+            local actionKey = attachedHeader and "ads_vs_header_drain_hoses" or "ads_drain_hoses"
             instruction = string.format(g_i18n:getText("ads_consumable_help_drain_hose"),
-                g_i18n:getText("ads_drain_hoses"), name)
+                g_i18n:getText(actionKey), name)
         else
             instruction = string.format(g_i18n:getText("ads_consumable_help_drain_plug"), name)
         end

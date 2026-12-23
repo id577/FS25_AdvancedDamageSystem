@@ -703,6 +703,19 @@ function M.get(moduleId, scopeKey)
     return createDefaultData(module, key)
 end
 
+--- Stored data of one scope key, or nil when nothing was stored. Unlike M.get
+--- it never builds the default record, so frequent scans stay free of garbage.
+--- The returned table is shared state and must never be mutated.
+function M.peek(moduleId, scopeKey)
+    local module = stateModules[moduleId]
+    if module == nil then
+        return nil
+    end
+    local entries = store[moduleId]
+    local entry = entries ~= nil and entries[normalizeScopeKey(module, scopeKey)] or nil
+    return entry ~= nil and entry.data or nil
+end
+
 --- Module data for the scope of the module, resolved from a workshop
 --- context: "farm" reads the farm of the context vehicle, "vehicle" that
 --- vehicle and "global" the single global record. Modifier providers and

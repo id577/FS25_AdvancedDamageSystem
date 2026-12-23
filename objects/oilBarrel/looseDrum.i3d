@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="looseDrum" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="18" filename="oilBarrelDrum.i3d"/>
+    <File fileId="19" filename="../pallets/barrelPalletSmallHulls.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="oilBarrelPallet.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <!-- One drum without a pallet, standing on the origin. Shares oilBarrelPallet.i3d.shapes; the
+         root is its small anchor (inside the drum), tension belts only accept shapes. -->
+    <Shape name="looseDrum" shapeId="13" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="300" nodeId="1" staticFriction="1" dynamicFriction="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <TransformGroup name="collisions" visibility="false" nodeId="2">
+        <Shape name="colBarrel1" translation="0 0.4554 0" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="3" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <!-- CPU drum hulls for tension belts (no physics), moved so that the first one fits. -->
+        <ReferenceNode name="beltHulls" translation="0.297 -0.144 0" referenceId="19" referenceRuntimeLoaded="true" nodeId="4"/>
+      </TransformGroup>
+      <TransformGroup name="barrel1" nodeId="5">
+        <ReferenceNode name="labels1" referenceId="18" referenceRuntimeLoaded="true" nodeId="6"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

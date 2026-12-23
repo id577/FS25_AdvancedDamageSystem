@@ -5,6 +5,8 @@ local modDirectory = g_currentModDirectory or ""
 
 -- Network snapshots also seed the display relays for joins during voltage recovery.
 -- Engine undervoltage follows the same resolved hardware as the electrical loads.
+-- Gradual smoke density refreshes only its own cached value; thresholds still
+-- refresh the resolved effects at once.
 -- Hard starts combine independent causes once per effect resolution. The server
 -- samples one cranking duration per attempt. Resting and predicted loaded
 -- voltage are alternatives for the same electrical delay. Both are frozen
@@ -5729,7 +5731,6 @@ do
         }
     end
 
-    -- TODO(sound): Add work-in-soil fault audio cues (scraping/chatter/bearing grind) for implement tillage failures.
     M.ConditionRegistry.PLOW_SHARES_FAILURE = soilTillageFailure({
         applicability = "implementPlow",
         finding = "ads_inspection_finding_plow_shares_chipped",
@@ -5741,7 +5742,6 @@ do
         combinedStart = 0.65, combinedMin = 0.60, combinedMax = 0.80,
         period = 1800, duration = 850
     })
-    -- TODO(sound): Subsoiler shank impact/snap clunk & deep-soil dragging scrape during active SUBSOILER_SHANKS_FAILURE.
     M.ConditionRegistry.SUBSOILER_SHANKS_FAILURE = soilTillageFailure({
         applicability = "implementSubsoiler",
         finding = "ads_inspection_finding_subsoiler_shanks_bent",
@@ -5753,7 +5753,6 @@ do
         combinedStart = 0.60, combinedMin = 0.60, combinedMax = 0.85,
         period = 1600, duration = 900
     })
-    -- TODO(sound): Cultivator tine rattle / loose spring clatter during active CULTIVATOR_TINES_FAILURE.
     M.ConditionRegistry.CULTIVATOR_TINES_FAILURE = soilTillageFailure({
         applicability = "implementCultivator",
         finding = "ads_inspection_finding_cultivator_tools_misaligned",
@@ -5766,7 +5765,6 @@ do
         combinedStart = 0.65, combinedMin = 0.55, combinedMax = 0.80,
         period = 1500, duration = 800
     })
-    -- TODO(sound): Chipped disc metallic scrape/thump during active HARROW_DISCS_FAILURE.
     M.ConditionRegistry.HARROW_DISCS_FAILURE = soilTillageFailure({
         applicability = "implementDiscHarrow",
         finding = "ads_inspection_finding_harrow_discs_damaged",
@@ -5778,7 +5776,6 @@ do
         combinedStart = 0.65, combinedMin = 0.58, combinedMax = 0.82,
         period = 1400, duration = 800
     })
-    -- TODO(sound): Damaged roller ring clank/rattle while rolling during active ROLLER_DRUMS_FAILURE.
     M.ConditionRegistry.ROLLER_DRUMS_FAILURE = soilTillageFailure({
         applicability = "implementRoller",
         finding = "ads_inspection_finding_roller_surface_damaged",
@@ -5790,7 +5787,7 @@ do
         combinedStart = 0.65, combinedMin = 0.60, combinedMax = 0.80,
         period = 1700, duration = 850
     })
-    -- TODO(sound): Dry/seized implement hub squeal & bearing grind under soil load during IMPLEMENT_TOOL_BEARINGS_FAILURE.
+    -- TODO(sound): Add a bearing squeal or grind while the failed implement hub is rotating under load.
     M.ConditionRegistry.IMPLEMENT_TOOL_BEARINGS_FAILURE = soilTillageFailure({
         applicability = "implementRotatingSoilBearings",
         draftMin = 0.15, draftMax = 0.85,
@@ -6185,7 +6182,6 @@ do
     -- A slow cylinder alone has no exterior finding. The later stage actually
     -- loses oil from the connected circuit, representing external seal leakage.
     local cylinderExternalLeakProgress = 0.20
-    -- TODO(sound): Strained hydraulic cylinder rod scrape/bypass hiss under load during IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE, and relief-valve chatter/stall thud when attempting motion at progress 1.00.
     M.ConditionRegistry.IMPLEMENT_HYDRAULIC_CYLINDERS_FAILURE = {
         applicability = "implementHydraulicCylinders",
         description = "ads_log_repair_desc_generic",
@@ -6220,7 +6216,7 @@ do
             additional = "ads_inspection_finding_implement_cylinder_leak"}}
     }
 
-    -- TODO(sound): High-pressure hydraulic leak hiss/whistle during IMPLEMENT_HYDRAULIC_HOSES_FAILURE, and sharp hose-burst pop + loud oil spray hiss while tractor engine runs at progress 1.00.
+    -- TODO(sound): Add a sharp pop at hose rupture and a spray hiss while the line remains pressurized.
     M.ConditionRegistry.IMPLEMENT_HYDRAULIC_HOSES_FAILURE = {
         applicability = "implementHydraulicLines",
         description = "ads_log_repair_desc_generic",
@@ -6267,7 +6263,6 @@ end
 
 do
     local maxReduction = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.CRACK_MAX_SPEED_REDUCTION
-    -- TODO(sound): creak only while a mounted cracked frame is rocking.
     M.ConditionRegistry.IMPLEMENT_FRAME_FAILURE = {
         applicability = "implementTillage",
         effects = {
@@ -6313,7 +6308,7 @@ do
         }
     end
 
-    -- TODO(sound): irregular mechanical knock under drive load, silent when stopped.
+    -- TODO(sound): Add a repeated mechanical knock while the damaged header drive turns under load.
     local drive = headerFailure("drive", 0.40, -0.50)
     drive.effects[3] = {id = "IMPLEMENT_GEAR_OIL_LEAK_RATE", startProgress = 0, continuous = true,
         curve = "linear", isApplicable = hasGearbox,
@@ -6323,18 +6318,12 @@ do
     drive.inspection[3] = {startProgress = 0.40, isApplicable = hasGearbox,
         additional = "ads_inspection_finding_header_drive_leak"}
     M.ConditionRegistry.HEADER_DRIVE_FAILURE = drive
-    -- TODO(sound): segment clicking in time with knife strokes, one impact at seizure.
     M.ConditionRegistry.HEADER_KNIFE_FAILURE = headerFailure("knife", 0)
-    -- TODO(sound): uneven roller knock while stalks enter the row units.
     M.ConditionRegistry.HEADER_CORN_FAILURE = headerFailure("corn", 0.25)
-    -- TODO(sound): blade scrape once per revolution, metallic stop at seizure.
     M.ConditionRegistry.HEADER_DISCS_FAILURE = headerFailure("discs", 0)
     M.ConditionRegistry.HEADER_BAR_FAILURE = headerFailure("discs", 0, nil, "bar")
-    -- TODO(sound): intermittent saw screech during stem contact only.
     M.ConditionRegistry.HEADER_SAWS_FAILURE = headerFailure("discs", 0, nil, "saws")
-    -- TODO(sound): bent pickup fingers brushing the guards while turning.
     M.ConditionRegistry.HEADER_PICKUP_FAILURE = headerFailure("pickup", 0)
-    -- TODO(sound): irregular slaps or rattling under feed load according to profile.
     M.ConditionRegistry.HEADER_FEED_FAILURE = headerFailure("feed", 0.25, -0.60)
 end
 
@@ -7980,7 +7969,14 @@ local function getEffectResolutionState(vehicle, effectDefinition, breakdownProg
     return true, severity, hasMetadata
 end
 
+--- Returns whether resolved effects must be refreshed and whether the change
+--- is discrete. Continuous severity moves with every wear step, so callers
+--- must not treat it as a reason for an immediate component packet.
+--- Smoke density alone only drops its own cached value: it affects neither
+--- handlers nor motor performance, so the shared effect revision stays valid.
 function M.didResolvedEffectBucketChange(vehicle, definition, oldProgress, newProgress)
+    local continuousChanged = false
+    local smokeChanged = false
     for _, effectDefinition in ipairs(definition ~= nil and definition.effects or {}) do
         local oldActive, oldSeverity, oldHasMetadata = getEffectResolutionState(
             vehicle,
@@ -7992,13 +7988,26 @@ function M.didResolvedEffectBucketChange(vehicle, definition, oldProgress, newPr
             effectDefinition,
             newProgress
         )
-        if oldActive ~= newActive
-            or oldSeverity ~= newSeverity
-            or oldHasMetadata ~= newHasMetadata then
-            return true
+        if oldActive ~= newActive or oldHasMetadata ~= newHasMetadata then
+            return true, true
+        end
+        if oldSeverity ~= newSeverity then
+            if effectDefinition.continuous ~= true then
+                return true, true
+            elseif effectDefinition.id == "EXHAUST_SMOKE_EFFECT" then
+                smokeChanged = true
+            else
+                continuousChanged = true
+            end
         end
     end
-    return false
+    if smokeChanged and not continuousChanged then
+        local spec = getTargetAdsSpec(vehicle)
+        if spec ~= nil and spec.resolvedEffectCache ~= nil then
+            spec.resolvedEffectCache.EXHAUST_SMOKE_EFFECT = nil
+        end
+    end
+    return continuousChanged, false
 end
 
 function M.getEffectChangeFlags(vehicle, previousBreakdowns, currentBreakdowns)

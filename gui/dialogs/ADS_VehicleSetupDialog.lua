@@ -10,6 +10,7 @@
 -- Exports contain the applied model values from the active profile.
 -- The first opening on this profile explains that this is a one-time
 -- correction, not a game mechanic (HUD.VEHICLE_SETUP_WARNING_SEEN).
+-- The Fluids tab keeps the model's default and explicit drain choices distinct.
 ADS_VehicleSetupDialog = ADS_VehicleSetupDialog or {}
 local M = ADS_VehicleSetupDialog
 local dialogMt = Class(M, MessageDialog)
@@ -59,6 +60,13 @@ local GAME_SOURCES = {
 
 local UNIT_KEYS = {["l/min"] = "ads_vs_unit_lpm", bar = "ads_vs_unit_bar", rpm = "ads_vs_unit_rpm",
     kg = "ads_vs_unit_kg", l = "ads_vs_unit_l"}
+local DRAIN_NAMES = {
+    motorOil = "ads_ws_consumable_motor_oil",
+    coolant = "ads_ws_consumable_coolant",
+    transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
+    hydraulicOil = "ads_ws_consumable_hydraulic_oil",
+    gearOil = "ads_ws_consumable_gear_oil"
+}
 local FIELD_NAME_COLOR = {0.8513, 0.8513, 0.8513, 1}
 local FIELD_NAME_DISABLED_COLOR = {0.42, 0.42, 0.42, 1}
 
@@ -107,6 +115,10 @@ end
 
 local function formatValue(field, value)
     if value == nil then return "-" end
+    if field.drainKey ~= nil then
+        if value == "default" then return getText("ads_vs_drain_default") end
+        return getText(value == true and "ads_vs_drain_hose" or "ads_vs_drain_plug")
+    end
     if field.kind == "boolean" then
         return getText(value == true and "ads_vs_value_true" or "ads_vs_value_false")
     elseif field.kind == "number" and type(value) == "number" then
@@ -126,6 +138,7 @@ end
 
 -- Values the option offers; always contains the shown value and valid defaults.
 local function getChoices(field, defaultValue, shownValue)
+    if field.drainKey ~= nil then return {"default", false, true} end
     if field.kind == "boolean" then return {false, true} end
     if field.kind == "enum" then
         local values = {}
@@ -405,14 +418,21 @@ local function isFieldLocked(self, state)
 end
 
 function M:reloadFields()
-    local params, parts = {}, {}
+    local params, drains, parts = {}, {}, {}
     for _, state in ipairs(self.states) do
         if state.tab == self.activeTab then
-            if state.field.componentId ~= nil then parts[#parts + 1] = state else params[#params + 1] = state end
+            if state.field.componentId ~= nil then
+                parts[#parts + 1] = state
+            elseif state.field.drainKey ~= nil then
+                drains[#drains + 1] = state
+            else
+                params[#params + 1] = state
+            end
         end
     end
     self.sections = {}
     if #params > 0 then self.sections[#self.sections + 1] = {title = getText("ads_vs_section_parameters"), items = params} end
+    if #drains > 0 then self.sections[#self.sections + 1] = {title = getText("ads_vs_section_drain_methods"), items = drains} end
     if #parts > 0 then self.sections[#self.sections + 1] = {title = getText("ads_vs_section_components"), items = parts} end
     if self.tabTitleText ~= nil then self.tabTitleText:setText(getText("ads_vs_tab_" .. tostring(self.activeTab))) end
     if self.fieldList ~= nil then self.fieldList:reloadData(true) end
@@ -485,6 +505,9 @@ function M:populateCellForItemInSection(list, section, index, cell)
     local name = cell:getAttribute("fieldName")
     if name ~= nil then
         local key = field.labelKey or (field.componentId ~= nil and field.name or "ads_vs_field_" .. state.path:gsub("%.", "_"))
+        if field.drainKey ~= nil then
+            key = ADS_Consumables.getConsumableNameKey(self.vehicle, field.drainKey, DRAIN_NAMES[field.drainKey])
+        end
         name:setText(getText(key, state.path))
         if name.setTextColor ~= nil then
             local color = locked and FIELD_NAME_DISABLED_COLOR or FIELD_NAME_COLOR

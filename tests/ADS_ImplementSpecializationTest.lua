@@ -162,6 +162,7 @@ ADS_Canisters = {
 adsHandTools = { installToolBoxColorHooks = noop }
 ADS_ObjectStorage = { installHooks = noop }
 ADS_Cables = { update = noop, deleteAll = noop }
+dofile("scripts/items/ADS_DrumPump.lua")
 ADS_VehicleToolBox = { update = noop, reset = noop }
 ADS_Compat = { tryInstallAll = noop }
 ADS_WorkshopDialog = {}
@@ -213,6 +214,11 @@ local function createStream()
 end
 streamWriteBool = function(stream, value)
     table.insert(stream, { valueType = "bool", value = value == true })
+    return value == true
+end
+streamWriteUIntN = function(stream, value, bits)
+    check(value >= 0 and value < 2 ^ bits, "unsigned stream value fits the field")
+    table.insert(stream, { valueType = "uint" .. bits, value = value })
 end
 streamWriteString = function(stream, value)
     table.insert(stream, { valueType = "string", value = tostring(value) })
@@ -226,6 +232,7 @@ local function readStreamTyped(stream, expectedType)
 end
 streamReadBool = function(stream) return readStreamTyped(stream, "bool") end
 streamReadString = function(stream) return readStreamTyped(stream, "string") end
+streamReadUIntN = function(stream, bits) return readStreamTyped(stream, "uint" .. bits) end
 
 local function createXmlStorage(initialValues)
     local values = initialValues or {}
@@ -977,7 +984,7 @@ netServer:onWriteUpdateStream(cleanStream, serverToClientConn, 0)
 netClient.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = false
 netClient:onReadUpdateStream(cleanStream, 0, clientFromServerConn)
 equal(cleanStream.index, #cleanStream, "clean update stream consumes exact bytes")
-equal(#cleanStream, 1, "clean update stream writes single bool")
+equal(#cleanStream, 2, "clean update stream writes the two dirty bits only")
 equal(netClient.spec_AdvancedDamageSystemImplement.isExcludedByPlayer, false, "clean update stream preserves client state")
 
 -- Dirty mask (dirtyFlag set inside combined mask).
@@ -986,7 +993,7 @@ netClient.spec_AdvancedDamageSystemImplement.hitchContext.isAttached = true
 netServer:onWriteUpdateStream(dirtyStream, serverToClientConn, dirtyFlag + 8)
 netClient:onReadUpdateStream(dirtyStream, 0, clientFromServerConn)
 equal(dirtyStream.index, #dirtyStream, "dirty update stream consumes exact bytes")
-equal(#dirtyStream, 2, "dirty update stream writes flag + value")
+equal(#dirtyStream, 3, "exclusion update stream writes the flag and value plus the audio dirty bit")
 equal(netClient.spec_AdvancedDamageSystemImplement.isExcludedByPlayer, true, "dirty update stream syncs excluded=true")
 equal(netClient.spec_AdvancedDamageSystemImplement.hitchContext.isAttached, false, "dirty update stream clears hitchContext")
 
@@ -1040,6 +1047,93 @@ do
     netServer:onWriteStream(lateJoinStream, {})
     equal(syncInitCalls, 0, "onWriteStream does not reset server ADS_VehiclePerformance sync state")
     ADS_VehiclePerformance = savedPerf
+end
+
+-- Soil turn and paved drag audio share the replicated operation sound state.
+do
+    local savedAudio = ADS_Audio
+    dofile("scripts/core/ADS_Audio.lua")
+    local serverSpec = netServer.spec_AdvancedDamageSystemImplement
+    local clientSpec = netClient.spec_AdvancedDamageSystemImplement
+    local savedFactors = ADS_Factors
+    local intensity = 0.51
+    local dragIntensity = 0
+    ADS_Factors = {updateImplement = function()
+        return {values = {implementTurnInSoil = intensity, implementHardSurfaceDrag = dragIntensity}}
+    end}
+
+    netServer:adsImplementUpdate(250, false)
+    equal(serverSpec.operationSoundLevel, 8, "server quantizes the live soil turn factor")
+    equal(netServer.lastRaisedFlag, serverSpec.adsDirtyFlag_operationSound, "operation audio uses a separate dirty flag")
+    local previouslySent = netServer.dirtyCount
+    intensity = 0.52
+    netServer:adsImplementUpdate(250, false)
+    equal(netServer.dirtyCount, previouslySent, "unchanged creak quantization does not raise dirty")
+
+    local turnJoin = createStream()
+    netServer:onWriteStream(turnJoin, {})
+    netClient:onReadStream(turnJoin, {})
+    equal(clientSpec.operationSoundLevel, 8, "late join receives active creak level")
+    equal(clientSpec.operationSoundCue, ADS_Audio.TURN_IN_SOIL_CREAK, "late join receives the creak cue")
+    equal(turnJoin.index, #turnJoin, "turn sound join stream is symmetrical")
+
+    intensity = 0.19
+    netServer:adsImplementUpdate(250, false)
+    equal(serverSpec.operationSoundLevel, 0, "gentle turn below the sound threshold stays quiet")
+    intensity = 0.20
+    netServer:adsImplementUpdate(250, false)
+    equal(serverSpec.operationSoundLevel, 3, "creak starts at the configured soil turn threshold")
+    intensity = 1
+    ADS_Config.FACTORS.IMPLEMENT_TURN_IN_SOIL.SOUND_ENABLED = false
+    netServer:adsImplementUpdate(250, false)
+    equal(serverSpec.operationSoundLevel, 0, "disabled creak stays quiet at full factor")
+    ADS_Config.FACTORS.IMPLEMENT_TURN_IN_SOIL.SOUND_ENABLED = true
+    netServer:adsImplementUpdate(250, false)
+    equal(serverSpec.operationSoundLevel, 15, "full factor uses the maximum sound level")
+
+    -- Switching contact at the same intensity still publishes and stops the previous cue.
+    intensity = 0.51
+    netServer:adsImplementUpdate(250, false)
+    local oldDirtyCount = netServer.dirtyCount
+    intensity, dragIntensity = 0, 0.51
+    netServer:adsImplementUpdate(250, false)
+    equal(serverSpec.operationSoundCue, ADS_Audio.HARD_SURFACE_SCRAPE, "paved contact selects scrape")
+    equal(serverSpec.operationSoundLevel, 8, "drag factor sets scrape volume")
+    equal(netServer.dirtyCount, oldDirtyCount + 1, "cue change raises dirty with the same quantized level")
+    local mockSample = {}
+    local stopped = 0
+    local savedStop = ADS_Audio.stopContinuousOperationSound
+    ADS_Audio.stopContinuousOperationSound = function(spec)
+        equal(spec.operationSoundSample, mockSample, "old creak is stopped on the client")
+        spec.operationSoundSample = nil
+        stopped = stopped + 1
+    end
+    clientSpec.operationSoundSample = mockSample
+    local dragStream = createStream()
+    netServer:onWriteUpdateStream(dragStream, serverToClientConn, serverSpec.adsDirtyFlag_operationSound)
+    netClient:onReadUpdateStream(dragStream, 0, clientFromServerConn)
+    equal(stopped, 1, "cue switch stops the old sample once at the same level")
+    equal(clientSpec.operationSoundLevel, 8, "connected client receives active scrape level")
+    equal(clientSpec.operationSoundCue, ADS_Audio.HARD_SURFACE_SCRAPE, "connected client receives scrape cue")
+    ADS_Audio.stopContinuousOperationSound = savedStop
+
+    local dragJoin = createStream()
+    netServer:onWriteStream(dragJoin, {})
+    netClient:onReadStream(dragJoin, {})
+    equal(clientSpec.operationSoundCue, ADS_Audio.HARD_SURFACE_SCRAPE, "late join receives active scrape")
+    equal(dragJoin.index, #dragJoin, "scrape join stream is symmetrical")
+
+    netServer:onPostDetach(nil, nil)
+    equal(serverSpec.operationSoundLevel, 0, "detach clears the scrape immediately")
+    local stopStream = createStream()
+    netServer:onWriteUpdateStream(stopStream, serverToClientConn, serverSpec.adsDirtyFlag_operationSound)
+    netClient:onReadUpdateStream(stopStream, 0, clientFromServerConn)
+    equal(clientSpec.operationSoundLevel, 0, "connected client receives the stop transition")
+    equal(clientSpec.operationSoundCue, nil, "client clears the operation audio cue")
+    equal(stopStream.index, #stopStream, "operation sound update stream is symmetrical")
+    equal(#stopStream, 3, "audio-only update writes two dirty bits and one five-bit state")
+    ADS_Audio = savedAudio
+    ADS_Factors = savedFactors
 end
 
 -- ==========================================================

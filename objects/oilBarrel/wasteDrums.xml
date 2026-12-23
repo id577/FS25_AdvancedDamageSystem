@@ -51,17 +51,21 @@
         <fillUnitConfigurations title="$l10n_ads_waste_drum_count">
             <fillUnitConfiguration name="1" price="0" saveId="ONE" isDefault="true">
                 <fillUnits fillTypeChangeThreshold="0">
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="200" uiPrecision="1" updateMass="true" synchronizeFullFillLevel="true">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_GEAR_OIL_LIZARD ADS_GEAR_OIL_ORIGINAL ADS_GEAR_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM ADS_USED_OIL ADS_USED_COOLANT" capacity="200" uiPrecision="1" updateMass="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="barrel1"/>
+                    </fillUnit>
+                    <!-- The free place beside the drum takes other drums; the shop shows the drum only. -->
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_GEAR_OIL_LIZARD ADS_GEAR_OIL_ORIGINAL ADS_GEAR_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM ADS_USED_OIL ADS_USED_COOLANT" capacity="200" uiPrecision="1" updateMass="true" synchronizeFullFillLevel="true" showInShop="false" showCapacityInShop="false">
+                        <fillRootNode node="barrel2"/>
                     </fillUnit>
                 </fillUnits>
             </fillUnitConfiguration>
             <fillUnitConfiguration name="2" price="100" saveId="TWO">
                 <fillUnits fillTypeChangeThreshold="0">
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="200" uiPrecision="1" updateMass="true" synchronizeFullFillLevel="true">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_GEAR_OIL_LIZARD ADS_GEAR_OIL_ORIGINAL ADS_GEAR_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM ADS_USED_OIL ADS_USED_COOLANT" capacity="200" uiPrecision="1" updateMass="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="barrel1"/>
                     </fillUnit>
-                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_USED_OIL ADS_USED_COOLANT" capacity="200" uiPrecision="1" updateMass="true" synchronizeFullFillLevel="true">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_GEAR_OIL_LIZARD ADS_GEAR_OIL_ORIGINAL ADS_GEAR_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM ADS_USED_OIL ADS_USED_COOLANT" capacity="200" uiPrecision="1" updateMass="true" synchronizeFullFillLevel="true">
                         <fillRootNode node="barrel2"/>
                     </fillUnit>
                 </fillUnits>
@@ -69,7 +73,7 @@
         </fillUnitConfigurations>
     </fillUnit>
 
-    <adsBarrelPallet independentWasteDrums="true">
+    <adsBarrelPallet independentDrums="true" paintedDrums="true">
         <barrel node="barrel1" labels="labels1" collision="colBarrel1" tensionBeltNode="beltBarrel1"/>
         <barrel node="barrel2" labels="labels2" collision="colBarrel2" tensionBeltNode="beltBarrel2"/>
     </adsBarrelPallet>

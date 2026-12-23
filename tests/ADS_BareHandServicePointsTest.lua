@@ -1159,6 +1159,38 @@ do
     updateWrench()
     assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_engine",
         "repair zones are available after stopping the engine")
+
+    -- A zone moved in the point editor keeps its side but has no automatic
+    -- approach. The machine's own body must not hide it in repair mode.
+    do
+        local oldRaycast, oldOffset = raycastAll, ADS_ServicePoints.getInspectionZoneOffset
+        local oldLookup, blocker = g_currentMission.getNodeObject, vehicle.rootNode
+        g_currentMission.getNodeObject = function(_, node) return node == vehicle.rootNode and vehicle or nil end
+        raycastAll = function(_, _, _, _, _, _, _, callback, probe) probe[callback](probe, blocker) end
+        local oldParent, zoneOffset = getParent, nil
+        getParent = function() return 0 end
+        ADS_ServicePoints.getInspectionZoneOffset = function(_, id)
+            if id == "engine" then return zoneOffset, zoneOffset end
+        end
+        local function focusedZone()
+            updateWrench()
+            return select(3, ADS_ServicePointHud.getFocus()) == "ads_inspection_zone_engine"
+        end
+        for _, moved in ipairs({
+            {0.75, 1, 0.25, exteriorSide = 1, edited = true},
+            {0.75, 1, 0.25, onBodyPanel = true, edited = true}
+        }) do
+            zoneOffset, blocker = moved, vehicle.rootNode
+            assert(focusedZone(), "a moved point stays visible through its own machine")
+            blocker = 999
+            assert(not focusedZone(), "a foreign obstacle still hides a moved point")
+        end
+        blocker = vehicle.rootNode
+        zoneOffset = {0.75, 1, 0.25, onBodyPanel = true}
+        assert(not focusedZone(), "an automatic panel marker is still hidden by the body")
+        raycastAll, ADS_ServicePoints.getInspectionZoneOffset = oldRaycast, oldOffset
+        g_currentMission.getNodeObject, getParent = oldLookup, oldParent
+    end
     ADS_ServicePointHud.clear()
     aimX, aimY = 0.5, 0.5
     project = function() return aimX, aimY end
@@ -1355,6 +1387,414 @@ do
     player.currentHandTool = canister
     hud.updatePickupPoints(player)
     assert(not hud.takeAtPickupPoint(player), "held tools keep their own primary input")
+
+    do
+        -- Another mod's pouring tool answers through getHeldPourFluid and only
+        -- knows vehicles as targets; the ADS gun is also offered open drums.
+        do
+            local drums, socket = {rootNode = 120, x = 0}, {node = 121, index = 1}
+            byNode[120], byNode[121] = drums, {x = 0}
+            items[#items + 1] = drums
+            local oldPallet, oldBarrels = ADS_BarrelPallet, ADS_OilBarrels
+            local getKey, getFluid, getBlock = ADS_Canisters.getHeldPourKey, ADS_Canisters.getHeldPourFluid, ADS_Canisters.getDrumPourBlockKey
+            local gun = {getCarryingPlayer = function() return player end}
+            local foreign = {typeName = "OTHER_MOD.oilCan", getCarryingPlayer = gun.getCarryingPlayer}
+            ADS_OilBarrels = {isGun = function(tool) return tool == gun end}
+            ADS_BarrelPallet = {getPumpSockets = function(item) if item == drums then return {socket} end end,
+                hasPump = function() return false end, canReachPump = function() return true end,
+                getDrumLiters = function() return 0 end, getDrumCapacity = function() return 200 end}
+            ADS_Canisters.getHeldPourKey = function(tool) return (tool == gun or tool == foreign) and "motorOil" or nil end
+            ADS_Canisters.getHeldPourFluid = function() return 1, 5 end
+            ADS_Canisters.getDrumPourBlockKey = function() end
+            aimedX = 0
+            for _, tool in ipairs({gun, foreign}) do
+                player.currentHandTool = tool
+                g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+                hud.updatePickupPoints(player)
+                assert((hud.getDrumPourTarget(tool) == drums) == (tool == gun), "only the ADS gun targets a drum")
+            end
+            ADS_BarrelPallet, ADS_OilBarrels = oldPallet, oldBarrels
+            ADS_Canisters.getHeldPourKey, ADS_Canisters.getHeldPourFluid, ADS_Canisters.getDrumPourBlockKey = getKey, getFluid, getBlock
+            items[#items], byNode[120], byNode[121] = nil, nil, nil
+        end
+        local jack = {rootNode = 110, x = -0.5}
+        local anchorPoint, adapterPoint = {node = 111, action = 0}, {node = 112, action = 2}
+        local pumpPoint = {node = 113, action = 1}
+        local controls = {anchorPoint, adapterPoint, pumpPoint}
+        local actions, access, anchored, pumping = {}, true, false, false
+        local anchorKey, lowerKey = "ads_tractor_jack_anchor", "ads_tractor_jack_lower"
+        local fitKey, pumpKey = "ads_tractor_jack_fit_adapter", "ads_tractor_jack_pump"
+        local oldJack = ADS_TractorJack
+        ADS_TractorJack = {
+            getControlPoints = function(item) if item == jack and access then return controls end end,
+            getActionKey = function(item, action)
+                assert(item == jack)
+                if action == anchorPoint.action then return anchored and lowerKey or anchorKey end
+                if action == adapterPoint.action and not anchored then return fitKey end
+                if action == pumpPoint.action and anchored then
+                    if pumping then return nil, pumpKey end
+                    return pumpKey
+                end
+            end,
+            request = function(p, item, action)
+                assert(p == player and item == jack)
+                actions[#actions + 1] = action
+                if action == anchorPoint.action then anchored = not anchored end
+                if action == pumpPoint.action then pumping = true end
+            end
+        }
+        byNode[110], byNode[111], byNode[112], byNode[113] = jack, {x = -0.8}, {x = -1.2}, {x = -1.6}
+        items[#items + 1] = jack
+        player.currentHandTool = hands
+        g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+        aimedX = byNode[112].x
+        hud.updatePickupPoints(player)
+        rendered = {}
+        hud.draw()
+        local adapterGlyph = findRendered("jack/fitAdapter.dds")
+        assert(findRendered("jack/anchor.dds") and adapterGlyph and not findRendered("jack/pump.dds"))
+        assert(math.abs(adapterGlyph.height - 0.039 * 0.68) < 1e-6, "jack icons use the small world marker")
+        local point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.control == adapterPoint and not hud.takeAtPickupPoint(player))
+        aimedX = byNode[112].x + 0.023 / (0.15 * g_screenAspectRatio)
+        assert(hud.getWorldControlFocus(player, true) == nil, "a click outside the small circle is excluded immediately")
+        aimedX = byNode[112].x
+        hud.activateWorldControl(player, point, fitKey)
+        assert(actions[1] == adapterPoint.action)
+        wall = true
+        hud.activateWorldControl(player, point, fitKey)
+        assert(#actions == 1, "an obstacle blocks the active jack point")
+        wall = false
+        g_time = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
+        aimedX = byNode[111].x
+        hud.updatePickupPoints(player)
+        hud.activateWorldControl(player, point, fitKey)
+        assert(#actions == 1, "release on a different point must not activate it")
+        point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.control == anchorPoint)
+        hud.activateWorldControl(player, point, anchorKey)
+        assert(actions[2] == anchorPoint.action)
+        hud.activateWorldControl(player, point, anchorKey)
+        assert(#actions == 2, "stale anchor intent must not lower a newly anchored jack")
+        aimedX = byNode[112].x
+        hud.updatePickupPoints(player)
+        assert(hud.getWorldControlFocus(player) == nil, "the adapter point is hidden while anchored")
+        aimedX = byNode[113].x
+        hud.updatePickupPoints(player)
+        point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.control == pumpPoint and point.label == pumpKey)
+        hud.activateWorldControl(player, point, pumpKey)
+        assert(actions[3] == pumpPoint.action)
+        hud.activateWorldControl(player, point, pumpKey)
+        assert(#actions == 3, "the pump point rechecks stroke readiness on release")
+        rendered = {}
+        hud.updatePickupPoints(player)
+        hud.draw()
+        assert(findRendered("jack/lower.dds") and findRendered("jack/pump.dds") and hud.getWorldControlFocus(player) == nil,
+            "the pump icon stays visible between strokes without claiming the click")
+        pumping = false
+        aimedX = byNode[111].x
+        hud.updatePickupPoints(player)
+        assert(hud.getWorldControlFocus(player, true).label == lowerKey)
+        access = false
+        assert(hud.getWorldControlFocus(player, true) == nil, "clicking rechecks jack permissions")
+        ADS_TractorJack = oldJack
+        byNode[110], byNode[111], byNode[112], byNode[113], items[#items] = nil, nil, nil, nil, nil
+        player.currentHandTool = canister
+        hud.clearPickupPoints()
+    end
+
+    do
+        local cart = {rootNode = 114, x = -0.5}
+        local compressor = {rootNode = 117, x = -1.4}
+        local charger = {rootNode = 119, x = -1.85}
+        local dispenser = {rootNode = 121, x = -2.3}
+        local take = {takeText = "Take %s", storeText = "Return %s"}
+        local holders = {
+            [compressor] = {holderNode = 118, icon = "airGun", tool = {typeDesc = "airGun"}, activatable = take},
+            [charger] = {holderNode = 120, icon = "jumperCables", tool = {typeDesc = "jumperCables"}, activatable = take},
+            [dispenser] = {holderNode = 122, icon = "oilGun", tool = {typeDesc = "oilGun"}, activatable = take}
+        }
+        local previousCart, previousHands = ADS_OilDrainCart, adsHandTools
+        local folded, docked, taken = false, true, nil
+        local drainHolder = {parent = cart}
+        local drainGun = {spec_tethered = {attachedHolder = drainHolder}}
+        for item, holder in pairs(holders) do holder.parent = item end
+        ADS_OilDrainCart = {
+            getControlPositions = function(item) if item == cart then return 115, 116 end end,
+            getControlKey = function(item, p, gun)
+                assert(item == cart and p == player)
+                if gun and not docked and p:getHeldHandTool() == drainGun then
+                    return "ads_oil_drain_cart_return_gun", drainGun
+                end
+                if not docked then return end
+                if gun then return "ads_oil_drain_cart_take_gun" end
+                return folded and "ads_oil_drain_cart_retract" or "ads_oil_drain_cart_insert"
+            end,
+            activateControlPoint = function(item, p, gun, key, expected)
+                assert(item == cart and p == player and key == ADS_OilDrainCart.getControlKey(item, p, gun))
+                if gun then
+                    if docked then docked = false else docked = expected == drainGun end
+                else
+                    folded = not folded
+                end
+            end
+        }
+        adsHandTools = {
+            getEquipmentPickupHolder = function(item)
+                local holder = holders[item]
+                if holder ~= nil then return holder, holder.icon end
+            end,
+            getEquipmentControlTool = function(holder, p)
+                assert(p == player)
+                local held = p:getHeldHandTool()
+                if held ~= nil then
+                    if held.spec_tethered.attachedHolder == holder then return held, true end
+                    return
+                end
+                return holder.tool, false
+            end,
+            activateEquipmentControl = function(holder, p, expected, returning)
+                assert(p == player)
+                if returning then holder.tool = expected
+                elseif holder.tool ~= nil and holder.tool == expected then taken, holder.tool = holder, nil end
+            end,
+            getGreaseReloadPoint = function() end
+        }
+        for _, item in ipairs({cart, compressor, charger, dispenser}) do
+            items[#items + 1] = item
+            byNode[item.rootNode] = item
+        end
+        local coordinates = {[115] = -0.5, [116] = -0.95, [118] = -1.4, [120] = -1.85, [122] = -2.3}
+        for id, x in pairs(coordinates) do byNode[id] = {x = x} end
+        player.currentHandTool = hands
+        aimedX = coordinates[115]
+        hud.updatePickupPoints(player)
+        rendered = {}
+        hud.draw()
+        for _, icon in ipairs({"unfoldHandle", "wasteGun", "airGun", "jumperCables", "oilGun"}) do
+            local glyph = findRendered("portableEquipment/" .. icon .. ".dds")
+            assert(glyph ~= nil and math.abs(glyph.height - 0.039 * 0.68) < 1e-6, icon)
+        end
+        hud.updatePickupPoints(player, nil, cart)
+        rendered = {}
+        hud.draw()
+        assert(findRendered("portableEquipment/unfoldHandle.dds") and not findRendered("portableEquipment/airGun.dds"))
+        local point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.kind == "drainHandle")
+        hud.activateWorldControl(player, point, "ads_oil_drain_cart_insert")
+        hud.activateWorldControl(player, point, "ads_oil_drain_cart_insert")
+        assert(folded, "a stale unfold click does not fold the handle back")
+        rendered = {}
+        hud.draw()
+        assert(findRendered("portableEquipment/foldHandle.dds"))
+        aimedX = coordinates[116]
+        hud.updatePickupPoints(player, nil, cart)
+        point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.kind == "drainGun")
+        hud.activateWorldControl(player, point, point.label)
+        assert(not docked)
+        aimedX = coordinates[118]
+        hud.updatePickupPoints(player)
+        point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.kind == "holder" and point.label == "Take airGun")
+        local tool = point.tool
+        holders[compressor].tool = {typeDesc = "airGun"}
+        hud.activateWorldControl(player, point, "Take airGun", tool)
+        assert(taken == nil, "the native point must not equip another tool after a stale press")
+        hud.activateWorldControl(player, point, point.label, point.tool)
+        assert(taken == holders[compressor])
+        local held = {typeDesc = "airGun", spec_tethered = {attachedHolder = taken}}
+        player.currentHandTool = held
+        hud.updatePickupPoints(player)
+        point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.returning and point.label == "Return airGun" and point.tool == held)
+        rendered = {}
+        hud.draw()
+        assert(findRendered("portableEquipment/airGun.dds") and not findRendered("portableEquipment/jumperCables.dds"),
+            "while holding the gun only its own rack is marked")
+        hud.activateWorldControl(player, point, point.label, held, false)
+        assert(taken.tool == nil)
+        hud.activateWorldControl(player, point, point.label, held, true)
+        assert(taken.tool == held)
+        player.currentHandTool = drainGun
+        aimedX = coordinates[116]
+        hud.updatePickupPoints(player, nil, cart)
+        point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.returning and point.label == "ads_oil_drain_cart_return_gun" and point.tool == drainGun)
+        hud.activateWorldControl(player, point, point.label, drainGun, true)
+        assert(docked)
+        ADS_OilDrainCart, adsHandTools = previousCart, previousHands
+        for id = 114, 122 do byNode[id] = nil end
+        for _ = 1, 4 do items[#items] = nil end
+        player.currentHandTool = canister
+        hud.clearPickupPoints()
+    end
+
+    do
+        local previousBarrels, previousTransform = ADS_BarrelPallet, localToWorld
+        ADS_OilBarrels = {getPointTransfer = function() end, isGun = function() return false end}
+        local pallet, socket = {rootNode = 130, x = -0.75}, {node = 131, index = 2}
+        local pump = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {isDrumPump = true}}
+        local mounted, calls = false, 0
+        localToWorld = function(node, x, y, z)
+            if node == socket.node then return pallet.x, 1 + y, 0 end
+            return previousTransform(node, x, y, z)
+        end
+        ADS_BarrelPallet = {
+            getPumpSockets = function(item) if item == pallet then return {{index = 1, node = 132}, socket} end end,
+            hasPump = function(_, index) return index == 2 and mounted end,
+            getHeldDrum = function() end,
+            isCarryable = function() return false end,
+            isDrumPresent = function() return true end,
+            canTakeDrum = function() return false end,
+            canReachPump = function(_, index) return index == 2 end,
+            requestPump = function(item, index, p, mounting)
+                assert(item == pallet and index == 2 and p == player and mounting ~= mounted)
+                mounted, calls = mounting, calls + 1
+            end
+        }
+        items[#items + 1], byNode[130] = pallet, pallet
+        aimedX, player.currentHandTool = pallet.x, pump
+        hud.updatePickupPoints(player)
+        local point = hud.getWorldControlFocus(player, true)
+        assert(point and point.tool == pump and point.returning and point.label == "ads_drum_pump_mount")
+        wall = true
+        hud.activateWorldControl(player, point, point.label, pump, true)
+        assert(calls == 0, "occluded mounting point rejects release")
+        wall = false
+        hud.activateWorldControl(player, point, point.label, pump, true)
+        assert(mounted and calls == 1 and hud.getWorldControlFocus(player, true) == nil)
+        local oldPump, refusal = ADS_DrumPump, nil
+        ADS_DrumPump = {getBlockKey = function() return refusal end}
+        player.currentHandTool = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {canPour = true}}
+        hud.updatePickupPoints(player)
+        point = hud.getWorldControlFocus(player, true)
+        assert(point and point.kind == "pumpFill" and point.tool == player.currentHandTool and point.control == socket)
+        assert(point.label == "ads_drum_pump_fill" and not point.returning)
+        refusal = "ads_drum_pump_mismatch"
+        assert(hud.getWorldControlFocus(player, true).fillBlock == refusal, "blocked pump retains primary focus")
+        wall = true
+        assert(hud.getWorldControlFocus(player, true) == nil)
+        wall, ADS_DrumPump = false, oldPump
+        player.currentHandTool = hands
+        hud.updatePickupPoints(player)
+        point = hud.getWorldControlFocus(player, true)
+        assert(point and not point.returning and point.label == "ads_drum_pump_remove")
+        hud.activateWorldControl(player, point, point.label, nil, false)
+        assert(not mounted and calls == 2)
+        ADS_BarrelPallet, ADS_OilBarrels, localToWorld = previousBarrels, nil, previousTransform
+    end
+
+    -- Drum places: free hands choose a drum or place for the nearby trolley and
+    -- take empty drums off; a drum in the hands goes on a vacant place.
+    do
+        local previousBarrels, previousOil, previousTransform = ADS_BarrelPallet, ADS_OilBarrels, localToWorld
+        local pallet = {rootNode = 133, x = -1.0}
+        local sockets, present = {}, {true, false}
+        for index = 1, 2 do
+            sockets[index] = {index = index, node = 133 + index, placeNode = 135 + index,
+                trolleyPoint = {index = index}, handPoint = {index = index}}
+        end
+        local held, trolley, mode, empty = nil, {}, 1, false
+        local transfers, handled = {}, {}
+        localToWorld = function(node, x, y, z)
+            for index, socket in ipairs(sockets) do
+                -- The aim is a line along x: keep the points of one place apart by z.
+                if node == socket.placeNode then return pallet.x - (index - 1) - z, y, 0 end
+            end
+            return previousTransform(node, x, y, z)
+        end
+        ADS_BarrelPallet = {
+            getPumpSockets = function(item) if item == pallet then return sockets end end,
+            hasPump = function() return false end,
+            getHeldDrum = function() return held end,
+            isCarryable = function() return false end,
+            isDrumPresent = function(_, index) return present[index] end,
+            canReachPlace = function() return true end,
+            canTakeDrum = function(_, index) return empty and present[index] end,
+            canPlaceDrum = function(_, index) return held ~= nil and not present[index] end,
+            requestDrum = function(item, index, p, placing)
+                assert(item == pallet and p == player)
+                handled[#handled + 1] = {index, placing}
+            end
+        }
+        ADS_OilBarrels = {
+            MODE_LOAD = 1, MODE_UNLOAD = 2, isGun = function() return false end,
+            getPointTransfer = function(_, index)
+                if trolley ~= nil and present[index] == (mode == 1) then return mode, trolley end
+            end,
+            getTransferContents = function() return 7, 140.4 end,
+            getDrumText = function(fillType, liters) return fillType .. ", " .. liters end,
+            requestTransfer = function(...) transfers[#transfers + 1] = {...} end
+        }
+        items[#items + 1], byNode[133] = pallet, pallet
+        local function focus(x, tool)
+            aimedX, player.currentHandTool = x, tool or hands
+            hud.clearPickupPoints()
+            hud.updatePickupPoints(player)
+            return hud.getWorldControlFocus(player, true)
+        end
+        local function click(point)
+            hud.activateWorldControl(player, point, point.label, point.tool, point.returning)
+        end
+        local lid = pallet.x - 0.2 -- the trolley point sits at the bung
+        local point = focus(lid)
+        assert(point and point.kind == "drumTrolley" and point.text == "ads_barrel_load_action: 7, 140")
+        click(point)
+        assert(transfers[1][1] == pallet and transfers[1][2] == trolley and transfers[1][3] == 1 and transfers[1][4] == 1)
+        assert(focus(pallet.x + 0.2) == nil, "a filled drum is not carried by hand")
+        assert(focus(pallet.x - 1) == nil, "a vacant place has no drum for the trolley")
+        mode = 2
+        point = focus(pallet.x - 1)
+        assert(point and point.label == "ads_barrel_unload_action")
+        click(point)
+        assert(transfers[2][3] == 2 and transfers[2][4] == 2, "the chosen vacant place is sent")
+        assert(focus(lid) == nil)
+        trolley, empty = nil, true
+        assert(focus(lid) == nil, "no trolley, no trolley points")
+        point = focus(pallet.x + 0.2)
+        assert(point and point.kind == "drumTake" and not point.returning)
+        click(point)
+        assert(handled[1][1] == 1 and not handled[1][2])
+        trolley, held = {}, {}
+        local grip = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {isDrumProxy = true}}
+        assert(focus(lid, grip) == nil, "a held drum has no use for an occupied place")
+        point = focus(pallet.x - 1, grip)
+        assert(point and point.kind == "drumPut" and point.returning and point.tool == grip)
+        click(point)
+        assert(handled[2][1] == 2 and handled[2][2])
+        items[#items], byNode[133] = nil, nil
+
+        -- The drum on a standing trolley has its own point, on foot with free hands.
+        local cart = {rootNode = 140, x = -1.0, trolleySpec = {drum = {}}}
+        local spotFree, grounded = true, nil
+        ADS_OilBarrels.DISPENSER_SPEC, ADS_OilBarrels.MODE_GROUND = "trolleySpec", 6
+        ADS_OilBarrels.getGroundSpot = function(item)
+            assert(item == cart)
+            if spotFree then return 1, 0, 1 end
+        end
+        ADS_OilBarrels.requestGroundUnload = function(item) grounded = item end
+        local palletTransform = localToWorld
+        localToWorld = function(node, x, y, z)
+            if node == 140 then return cart.x, y, 0 end
+            return palletTransform(node, x, y, z)
+        end
+        items[#items + 1], byNode[140] = cart, cart
+        held = nil
+        point = focus(cart.x)
+        assert(point and point.kind == "drumGround" and point.text == "ads_barrel_ground_action: 7, 140")
+        click(point)
+        assert(grounded == cart)
+        spotFree = false
+        assert(focus(cart.x) == nil, "no free ground, no point")
+        items[#items], byNode[140] = nil, nil
+        player.currentHandTool = hands
+        hud.clearPickupPoints()
+        ADS_BarrelPallet, ADS_OilBarrels, localToWorld = previousBarrels, previousOil, previousTransform
+        items[#items], byNode[130], player.currentHandTool = nil, nil, canister
+        hud.clearPickupPoints()
+    end
 
     -- Only the wall outlet has a marker. Aiming at the machine selects the other end.
     dofile("scripts/items/ADS_Cables.lua")

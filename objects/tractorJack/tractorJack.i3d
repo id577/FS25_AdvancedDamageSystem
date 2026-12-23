@@ -96,6 +96,12 @@
       </TransformGroup>
       <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
       <ReferenceNode name="tractorJackBeltHulls" referenceId="34" referenceRuntimeLoaded="true" nodeId="43"/>
+      <Shape name="saddleAdapter" translation="0 0.113 0.49" shapeId="11" kinematic="true" compound="true" collision="true" density="0.001" collisionFilterGroup="0x10004" collisionFilterMask="0x0" nodeId="44" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+        <Shape name="saddleAdapterVisual" shapeId="12" collision="false" clipDistance="90" nodeId="45" visibility="false" castsShadows="true" receiveShadows="true" materialIds="10,8,6,3"/>
+      </Shape>
+      <TransformGroup name="jackAnchorPoint" translation="-0.13 0.32 -0.40" nodeId="46"/>
+      <TransformGroup name="jackAdapterPoint" translation="0.13 0.22 0.45" nodeId="47"/>
+      <TransformGroup name="jackPumpPoint" translation="0 1.12 -0.647" nodeId="48"/>
     </Shape>
   </Scene>
 

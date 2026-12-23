@@ -21,6 +21,10 @@
     <File fileId="100" filename="../../images/textures/oilDispenser/labels/label_barrel_gear_oil_lizard.dds"/>
     <File fileId="101" filename="../../images/textures/oilDispenser/labels/label_barrel_gear_oil_original.dds"/>
     <File fileId="102" filename="../../images/textures/oilDispenser/labels/label_barrel_gear_oil_premium.dds"/>
+    <File fileId="110" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="111" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="112" filename="$data/shared/default_normal.dds"/>
+    <File fileId="113" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
   </Files>
 
 
@@ -84,6 +88,14 @@
     </Material>
     <Material name="mat_drum_gear_oil" materialId="103" diffuseColor="0.035 0.36 0.285 1" specularColor="0.68 1 0.75">
     </Material>
+    <Material name="mat_drum_waste_paint" materialId="110" customShaderId="110">
+      <CustomParameter name="colorScale" value="0.0725 0.0886 0.1128"/>
+      <CustomParameter name="smoothnessScale" value="0.62"/>
+      <CustomParameter name="metalnessScale" value="0"/>
+      <Custommap name="detailDiffuse" fileId="111"/>
+      <Custommap name="detailNormal" fileId="112"/>
+      <Custommap name="detailSpecular" fileId="113"/>
+    </Material>
   </Materials>
 
 
@@ -115,6 +127,8 @@
         <Shape name="barrel_label_gear_oil_lizard" visibility="false" shapeId="2" clipDistance="60" nodeId="101" castsShadows="true" receiveShadows="true" materialIds="100"/>
         <Shape name="barrel_label_gear_oil_original" visibility="false" shapeId="2" clipDistance="60" nodeId="102" castsShadows="true" receiveShadows="true" materialIds="101"/>
         <Shape name="barrel_label_gear_oil_premium" visibility="false" shapeId="2" clipDistance="60" nodeId="103" castsShadows="true" receiveShadows="true" materialIds="102"/>
+        <!-- Purchased empty drum: ADS_BarrelPallet.applyPaint sets its color. -->
+        <Shape name="tr_drum_waste_paint" visibility="false" shapeId="3" clipDistance="300" nodeId="110" castsShadows="true" receiveShadows="true" materialIds="110"/>
       </TransformGroup>
     </TransformGroup>
   </Scene>

@@ -185,7 +185,8 @@ assert(ADS_Consumables.updateAirFilterDustPresentation(nil, 100, 1) == nil)
 assert(not ADS_Audio.updateLoop(v, "test", {volume = 1}))
 assert(spec.exhaustSmoke == nil and spec.radiatorFanDust == nil and played == 0)
 local file = assert(io.open("scripts/core/ADS_Specialization.lua", "r"))
-local code = file:read("*a")
+-- Lua on Linux keeps the CRLF line endings of a Windows checkout.
+local code = file:read("*a"):gsub("\r\n", "\n")
 file:close()
 for _, method in ipairs({"onUpdate", "onPostUpdate"}) do
     assert(loadstring(assert(code:match("function AdvancedDamageSystem:" .. method .. "%(.-\nend\n"))))()
@@ -204,6 +205,15 @@ ADS_Hydraulic.updateSound = visual
 ADS_ExhaustPuffs = {skipDistantPresentation = no, update = visual}
 P.syncIgnitionLockInput, P.syncSideNotifications = noop, visual
 P.syncRuntimeStates, P.syncDisableAiWorkers, P.updateActiveFunctions = simulate, simulate, simulate
+-- A shop update without ADS state must not enter the excluded vehicle cleanup.
+local preview = {getIsADSExcluded = yes}
+AdvancedDamageSystem.onUpdate(preview, 16)
+preview.spec_AdvancedDamageSystem = {radiatorFanDust = {}}
+ADS_Consumables.releaseRadiatorFanDust = visual
+AdvancedDamageSystem.onUpdate(preview, 16)
+assert(presentation == 1 and simulation == 0, "cleanup resumes when ADS state becomes available")
+presentation = 0
+
 spec.onUpdateTimer, spec.radiatorFanDust, spec.radiatorFanAudio = 0, {}, {}
 local function update()
     AdvancedDamageSystem.onUpdate(v, ADS_Config.SPECIALIZATION.UPDATE_DELAY)

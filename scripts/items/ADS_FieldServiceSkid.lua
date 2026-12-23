@@ -1389,7 +1389,8 @@ local function getRoom(station, index, fillType)
     return station:getFillUnitFreeCapacity(index, fillType) or 0
 end
 
-local function transfer(target, index, source, sourceIndex, fillType, liters, available)
+-- sourceDrumIndex: the source is this drum of a pallet with its own cost share.
+local function transfer(target, index, source, sourceIndex, fillType, liters, available, sourceDrumIndex)
     local farmId = target:getOwnerFarmId()
     local taken = -(source:addFillUnitFillLevel(farmId, sourceIndex, -liters, fillType, ToolType.UNDEFINED, nil) or 0)
     if taken <= 0 then return 0 end
@@ -1398,7 +1399,7 @@ local function transfer(target, index, source, sourceIndex, fillType, liters, av
         source:addFillUnitFillLevel(farmId, sourceIndex, taken - added, fillType, ToolType.UNDEFINED, nil)
     end
     if available ~= nil and added > 0 then
-        ADS_ServiceMaterial.transferCost(source, target, added, available)
+        ADS_ServiceMaterial.transferCost(source, target, added, available, sourceDrumIndex)
     end
     return added
 end
@@ -1475,16 +1476,31 @@ function M.canShopRefill(station, player)
     return getShopRefillDistance(station, player, getCarrier(player)) ~= nil
 end
 
+-- Tank with room for a fluid on the pallet: its drums can hold different ones.
+local function findBarrelFluid(station, pallet)
+    local drums = ADS_BarrelPallet.getDrums(pallet)
+    for unit in ipairs(drums or {pallet}) do
+        local fillType = pallet:getFillUnitFillType(unit)
+        if drums ~= nil then fillType = ADS_BarrelPallet.getDrumFillType(pallet, unit) end
+        local index = getServiceTank(station, fillType)
+        if index ~= nil then
+            local available = ADS_BarrelPallet.getTotalLiters(pallet, fillType)
+            local liters = math.min(available, getRoom(station, index, fillType))
+            if liters >= MIN_TRANSFER then return index, liters, fillType end
+        end
+    end
+end
+
+--- Tank, litres, fill type and distance of the refill this pallet offers, or nil.
 local function getBarrelTransfer(station, player, pallet, x, z)
     local spec = pallet ~= nil and pallet[ADS_OilBarrels.PALLET_SPEC] or nil
-    if spec == nil or spec.independentWasteDrums or pallet.isDeleted or pallet.isDeleting
+    if spec == nil or pallet.isDeleted or pallet.isDeleting
         or pallet.rootNode == nil or pallet.rootNode == 0 or pallet:getOwnerFarmId() ~= station:getOwnerFarmId()
         or not g_currentMission.accessHandler:canPlayerAccess(pallet, player) then
         return nil
     end
 
-    local fillType = pallet:getFillUnitFillType(1)
-    local index = getServiceTank(station, fillType)
+    local index, liters, fillType = findBarrelFluid(station, pallet)
     if index == nil then return nil end
     if isDaily(station) or station[SPEC] == nil then
         local filler = fluidSpec(station).fillers[index]
@@ -1496,22 +1512,33 @@ local function getBarrelTransfer(station, player, pallet, x, z)
     local sx, _, sz = getWorldTranslation(pallet.rootNode)
     local distance = MathUtil.vector2Length(sx - x, sz - z)
     if distance > ADS_Config.FIELD_SERVICE_SKID.BARREL_REACH then return nil end
-    local available = ADS_OilBarrels.getPalletLiters(pallet)
-    if available < MIN_TRANSFER then return nil end
-    local liters = math.min(available, getRoom(station, index, fillType))
-    if liters >= MIN_TRANSFER then return index, liters, fillType, distance, available end
+    return index, liters, fillType, distance
 end
 
 function M.fillFromBarrel(station, player, index, pallet)
     if not M.isFluidStation(station) or not station.isServer
         or not canRefillFromCab(station, player, getCarrier(player)) then return 0 end
     local x, _, z = getWorldTranslation(station.rootNode)
-    local tank, liters, fillType, _, available = getBarrelTransfer(station, player, pallet, x, z)
+    local tank, liters, fillType = getBarrelTransfer(station, player, pallet, x, z)
     -- External fill-unit indices can exceed the three-bit request field.
     -- Only the logical slot crosses the network. Resolve it on the server.
     if station[SPEC] == nil then index = station[FLUIDS].tanks[index] end
     if tank == nil or tank ~= index then return 0 end
-    return transfer(station, index, pallet, 1, fillType, liters, available)
+    if ADS_BarrelPallet.getDrums(pallet) == nil then
+        return transfer(station, index, pallet, 1, fillType, liters, ADS_BarrelPallet.getTotalLiters(pallet))
+    end
+    -- One press empties the drums of this fluid in turn until the tank is full.
+    local moved = 0
+    for drumIndex in ipairs(ADS_BarrelPallet.getDrums(pallet)) do
+        if ADS_BarrelPallet.getDrumFillType(pallet, drumIndex) == fillType then
+            local available = ADS_BarrelPallet.getDrumLiters(pallet, drumIndex)
+            local amount = math.min(available, getRoom(station, index, fillType))
+            if amount > 0 then
+                moved = moved + transfer(station, index, pallet, drumIndex, fillType, amount, available, drumIndex)
+            end
+        end
+    end
+    return moved
 end
 
 local function scanDriver(player, carrier)
@@ -1843,10 +1870,10 @@ local function getDieselPosition(vehicle, player, offset)
     if offset == nil or player == nil or player.rootNode == nil or player.rootNode == 0 then return end
     local x, y, z = ADS_ServicePoints.getOffsetPosition(vehicle, offset)
     local px, py, pz = getWorldTranslation(player.rootNode)
-    local reachable
-    if offset.exteriorSide ~= nil then
-        reachable = ADS_ServicePoints.isExteriorWithinReach(vehicle, offset, px, py, pz)
-    else
+    local reachable = offset.exteriorSide ~= nil
+        and ADS_ServicePoints.isExteriorWithinReach(vehicle, offset, px, py, pz)
+    -- A saved position has no side restriction, see ADS_ServicePoints.isDrainWithinReach.
+    if not reachable and (offset.exteriorSide == nil or offset.edited) then
         local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
         reachable = distance <= ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_REACH
     end
@@ -1866,8 +1893,7 @@ function M.getDieselPoint(gun, vehicle)
     if x == nil then return nil end
     local aimed = reachable and getAimOffset(player, x, y, z) <= ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_AIM_RADIUS
     return {vehicle = vehicle, x = x, y = y, z = z, aimed = aimed,
-        fillType = station:getFillUnitFillType(tank), exterior = offset.exteriorSide ~= nil,
-        onBody = offset.exteriorReach ~= nil}
+        fillType = station:getFillUnitFillType(tank), exterior = offset.exteriorSide ~= nil}
 end
 
 function M.getDieselFillInfo(vehicle, player, fillType)

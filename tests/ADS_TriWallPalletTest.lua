@@ -36,7 +36,7 @@ local access, speed = true, 0
 g_server = {}
 g_currentMission = {accessHandler = {canPlayerAccess = function() return access end}, vehicleSystem = {vehicles = {}}}
 g_i18n = {getText = function(_, key)
-    local texts = {ads_triwall_pallet_store = "Put into this side (%d/%d)", ads_vehicle_toolbox_take = "Take: %s",
+    local texts = {ads_triwall_pallet_store = "Put into this side (%d/%d)", ads_canister_title = "Canister", ads_vehicle_toolbox_take = "Take: %s",
         ads_vehicle_toolbox_empty_slot = "Empty slot %d of %d", ads_vehicle_toolbox_canister = "%s (%s / %s)"}
     return texts[key] or key
 end}
@@ -47,6 +47,7 @@ ADS_Utils = {getDropPositionBesideVehicle = function() return 0, 0, 0 end}
 -- Parked items: stored = hidden in a container, held = in the player's hands.
 local held
 ADS_Canisters = {
+    TITLE_KEY = "ads_canister_title",
     CANISTER_CAPACITY_LITERS = 10,
     getCanisterFluid = function(item) return item.fluid, 10, 10 end,
     isGreaseCartridgeItem = function() return false end,
@@ -140,7 +141,7 @@ assert(used == 1 and total == perSide)
 -- The wheel shows this side: entry 1 is b, the others are empty.
 held = nil
 local options = Box.getMenuOptions(pallet, player)
-assert(#options == perSide and options[1].text == "Take: Engine oil (10 l / 10 l)" and options[2].empty)
+assert(#options == perSide and options[1].text == "Take: Canister — Engine oil (10 l / 10 l)" and options[2].empty)
 -- Taking wheel entry 1 here takes slot perSide + 1, never compartment 1's item.
 assert(Box.requestServer(pallet, player, 1))
 assert(held ~= nil and held.canister == b and Box.getSlots(pallet)[perSide + 1] == nil and Box.getSlots(pallet)[1] == a)

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_drum_pump_name</name>
+        <functions>
+            <function>$l10n_ads_drum_pump_function</function>
+        </functions>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>125</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.42</shopHeight>
+        <shopTranslationOffset>0 0.005 0</shopTranslationOffset>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_drum_pump_name</typeDesc>
+        <filename>objects/drumPump/drumPumpItem.i3d</filename>
+        <size width="0.56" length="1.2" height="0.42"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <!-- Match the physics mass of other small tools for stable native pickup. -->
+            <component centerOfMass="0.16 0.06 -0.22" solverIterationCount="10" mass="12"/>
+        </components>
+    </base>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody"/>
+            <meshNode node="beltIntake"/>
+            <meshNode node="beltOutlet"/>
+            <meshNode node="beltOutletTip"/>
+            <meshNode node="beltLever"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="drumPumpVisual" node="0>0|0"/>
+        <i3dMapping id="beltBody" node="0>5|0"/>
+        <i3dMapping id="beltIntake" node="0>5|1"/>
+        <i3dMapping id="beltOutlet" node="0>5|2"/>
+        <i3dMapping id="beltOutletTip" node="0>5|3"/>
+        <i3dMapping id="beltLever" node="0>5|4"/>
+    </i3dMappings>
+</vehicle>

@@ -11,6 +11,7 @@
 -- Both peers derive the pose from the same flow state. Clients animate the hose, cap and keeper
 -- and play the canister pour loop for the active fluid. R returns the tool
 -- through player input; a primary click on its HUD pickup point also returns it.
+-- Model setup waits for both detached hoses and in-progress pickups to clear.
 
 ADS_DrainHose = ADS_DrainHose or {}
 local M = ADS_DrainHose
@@ -62,13 +63,14 @@ local function updatePourSound(tool, spec, active)
 end
 
 function M.hasHose(vehicle, key)
-    return vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystem ~= nil
-        and ADS_VehicleProfile.getHasDrainHose(vehicle, key) == true
+    return vehicle ~= nil and not vehicle.isDeleted and ADS_VehicleProfile.getHasDrainHose(vehicle, key) == true
         and ADS_Consumables.isConsumableApplicable(vehicle, key)
 end
 
 function M.hasHoses(vehicle)
-    for _, key in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
+    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
+    local keys = header and ADS_ServicePoints.HEADER_FLUID_KEYS or ADS_ServicePoints.DRAIN_KEYS
+    for _, key in ipairs(keys) do
         if M.hasHose(vehicle, key) then return true end
     end
     return false
@@ -86,6 +88,11 @@ function M.getTool(vehicle, key)
     end
 end
 
+function M.isDetachedOrPending(vehicle, key)
+    local slots = reservations[vehicle]
+    return (slots ~= nil and slots[key] ~= nil) or M.getTool(vehicle, key) ~= nil
+end
+
 function M.isPourPoseReady(vehicle, key)
     local tool = M.getTool(vehicle, key)
     return tool ~= nil and tool[SPEC].capProgress >= 1
@@ -100,8 +107,7 @@ function M.getTakeBlockKey(vehicle, player, key)
     end
     local px, py, pz = getWorldTranslation(player.rootNode)
     if not ADS_ServicePoints.isDrainWithinReach(vehicle, offset, px, py, pz)
-        or M.getTool(vehicle, key) ~= nil
-        or (reservations[vehicle] ~= nil and reservations[vehicle][key] ~= nil) then
+        or M.isDetachedOrPending(vehicle, key) then
         return "ads_service_point_unavailable"
     end
     return ADS_ServicePoints.getDrainVehicleBlockKey(vehicle, key)
@@ -313,8 +319,10 @@ end
 
 function M:onRegisterActionEvents()
     if not self:getIsActiveForInput(true) then return end
+    -- Press and release: a nearby door or gate holds the press-only setup, and the
+    -- input refuses a second one. Without it the hose could not be opened there.
     local _, id = self:addActionEvent(InputAction.ACTIVATE_HANDTOOL, self, M.onToggle,
-        false, true, false, true, nil)
+        true, true, false, true, nil)
     if id ~= nil then
         g_inputBinding:setActionEventText(id, g_i18n:getText("ads_drain_hose_toggle"))
         g_inputBinding:setActionEventTextPriority(id, GS_PRIO_VERY_HIGH)

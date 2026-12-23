@@ -153,7 +153,7 @@ Design each mechanic for both a single vehicle and a large multiplayer fleet. Ac
 - Send a complete initial state to joining clients. For ongoing updates, raise the appropriate dirty flag or send the designated event when replicated state changes. Avoid duplicate delivery, repeated unchanged updates and sending server-only intermediates. Use the smallest existing update group that preserves consistency.
 - When filtering small changes, compare against the last state marked for replication so gradual changes accumulate. Preserve gameplay thresholds even when rounded values match. Replicate failures, repair eligibility, action availability and charge changes promptly. Keep one-shot events distinct even when their payloads match.
 - Preserve backward compatibility with existing savegames, public names, and the network protocol unless explicitly changing them. Load new fields with safe defaults.
-- **Public APIs and external integrations:** Keep public symbols and contracts backward-compatible in `ADS_Workshop` / `ADS_WorkshopState`, `ADS_RepairContracts` (*The Contractor*), `ADS_UsedVehicles.registerSeller` (*Used Equipment Yards*), and `<advancedDamageSystem>` vehicle XML overrides used by vehicle modders.
+- **Public APIs and external integrations:** Keep public symbols and contracts backward-compatible in `ADS_Workshop` / `ADS_WorkshopState`, `ADS_RepairContracts` (*The Contractor*), `ADS_UsedVehicles.registerSeller` (*Used Equipment Yards*), `ADS_Canisters.getCanisterRoom` / `fillCanister` / `getHeldPourFluid` (storage and rack mods), and `<advancedDamageSystem>` vehicle XML overrides used by vehicle modders.
 
 ## Localization, Changelog, and Tooltips
 

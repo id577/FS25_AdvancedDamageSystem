@@ -29,8 +29,12 @@ local adsChargerActionId = nil
 local adsChargerTarget = nil
 local adsChargerPressTarget = nil
 local adsJackTarget, adsJackPressTarget = nil, nil
+local adsWorldControlPress
 local adsJackNextAimTime = 0
 local adsChargerHandTool = nil
+-- The grip shortcut shares the LP-200 world control with the primary button.
+-- Keep ownership until key-up even when installing changes the held tool.
+local adsPumpPoint, adsPumpKey
 local adsCanisterActionId = nil
 local adsCanisterTarget = nil
 local adsCanisterHeldTool = nil
@@ -63,6 +67,8 @@ local adsWorkTargetVehicle = nil
 -- once that event is gone instead of staying without input.
 local adsWorkPendingTool = nil
 local adsWorkRetryTime = 0
+-- Input controls of the door whose F1 line is hidden while the drain hose is held.
+local adsHiddenDoorControls = nil
 local WORK_ACTION_RETRY_MS = 250
 local adsPointPress = false
 -- The native hands pick up on release only and keep no press state of their
@@ -262,6 +268,7 @@ function M.onKeyEvent(key, isDown)
     if key == nil then return end
     if not isDown then
         adsKeyDownOrder[key] = nil
+        if key == adsPumpKey then adsPumpKey = nil end
     elseif adsKeyDownOrder[key] == nil then
         adsKeySequence = adsKeySequence + 1
         adsKeyDownOrder[key] = adsKeySequence
@@ -414,8 +421,31 @@ local function adsOnInputChargerDisconnect(inputComponent, actionName, inputValu
     adsHandTools.requestParkedChargerAction(tool, "jumperDisconnect", target)
 end
 
--- Route only the hands' existing primary action. Held tools retain their
--- own bindings; there is no extra ACTIVATE_HANDTOOL event on player input.
+local function adsOnWorldControlPrimary(player, inputValue, heldTool)
+    if adsWorldControlPress ~= nil then
+        local pressed = adsWorldControlPress
+        if pressed.heldTool ~= heldTool then
+            adsWorldControlPress = nil
+        else
+            if inputValue <= 0 then
+                adsWorldControlPress = nil
+                ADS_ServicePointHud.activateWorldControl(player, pressed.point, pressed.label, pressed.tool, pressed.returning)
+            end
+            return true
+        end
+    end
+    if inputValue <= 0 or player ~= g_localPlayer or ADS_ServicePointHud == nil
+        or ADS_ServicePointHud.getWorldControlFocus == nil then return false end
+    local point = ADS_ServicePointHud.getWorldControlFocus(player, true)
+    if point ~= nil and ((heldTool == nil and not point.returning) or (point.returning and point.tool == heldTool)) then
+        adsWorldControlPress = {point = point, label = point.label, tool = point.tool, heldTool = heldTool,
+            returning = point.returning}
+        return true
+    end
+    return false
+end
+
+-- Route the existing primary action without registering a separate binding.
 local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inputValue, ...)
     local player = hands:getCarryingPlayer()
     local pickupPressed = adsHandsPickupPress
@@ -424,6 +454,18 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
         if inputValue <= 0 then adsPointPress = false end
         return
     end
+    if adsJackPressTarget ~= nil then
+        if inputValue <= 0 then
+            local pressed = adsJackPressTarget
+            adsJackPressTarget = nil
+            if ADS_TractorJack.getTarget(player) == pressed
+                and ADS_TractorJack.getActionKey(pressed, ADS_TractorJack.ACTION.PUMP) ~= nil then
+                ADS_TractorJack.request(player, pressed, ADS_TractorJack.ACTION.PUMP)
+            end
+        end
+        return
+    end
+    if adsOnWorldControlPrimary(player, inputValue) then return end
     -- A dimmed sector of an open tool case / tool box wheel: the click only says "no".
     if player == g_localPlayer and ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isDeniedCaseChoice ~= nil
         and ADS_ServicePointHud.isDeniedCaseChoice(player) then
@@ -442,24 +484,17 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
         end
         return
     end
-    if adsJackPressTarget ~= nil then
-        if inputValue <= 0 then
-            local pressed = adsJackPressTarget
-            adsJackPressTarget = nil
-            if ADS_TractorJack.getTarget(player) == pressed and ADS_TractorJack.getActionKey(pressed, true) ~= nil then
-                ADS_TractorJack.request(player, pressed, true)
-            end
-        end
-        return
-    end
     local tool = ADS_MobileCharger ~= nil and ADS_MobileCharger.getDisconnectTarget(player) or nil
     if tool ~= nil or adsChargerPressTarget ~= nil then
         adsOnInputChargerDisconnect({player = player}, actionName, inputValue)
         return
     end
-    if inputValue > 0 and adsJackTarget ~= nil and ADS_TractorJack.getActionKey(adsJackTarget, true) ~= nil then
-        adsJackPressTarget = adsJackTarget
-        return
+    if inputValue > 0 and adsJackTarget ~= nil then
+        local key = ADS_TractorJack.getActionKey(adsJackTarget, ADS_TractorJack.ACTION.PUMP)
+        if key ~= nil then
+            adsJackPressTarget = adsJackTarget
+            return
+        end
     end
     -- Vanilla hands pick up/drop on release. The additional press callback
     -- only arms ADS interactions and must not pick up ordinary objects.
@@ -475,7 +510,7 @@ local function adsUpdateHandsAction(player)
     if adsChargerActionId == nil then return end
     if adsChargerHandTool == nil or adsChargerHandTool.isDeleted or not adsChargerHandTool:getIsHeld() then
         adsChargerActionId, adsChargerHandTool, adsChargerPressTarget = nil, nil, nil
-        adsJackPressTarget = nil
+        adsJackPressTarget, adsWorldControlPress = nil, nil
         return
     end
     local shutterTitle = ADS_DailyShutters ~= nil and ADS_DailyShutters.getFocusTitle(player)
@@ -488,6 +523,16 @@ local function adsUpdateHandsAction(player)
     if skidPoint ~= nil or adsSkidPressPoint ~= nil then
         g_inputBinding:setActionEventActive(adsChargerActionId, true)
         if skidPoint ~= nil then g_inputBinding:setActionEventText(adsChargerActionId, skidPoint.title) end
+        return
+    end
+    local control = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getWorldControlFocus ~= nil
+        and ADS_ServicePointHud.getWorldControlFocus(player) or nil
+    if control ~= nil or adsWorldControlPress ~= nil then
+        g_inputBinding:setActionEventActive(adsChargerActionId, true)
+        if control ~= nil then
+            local label = control.text or control.kind == "holder" and control.label or g_i18n:getText(control.label)
+            g_inputBinding:setActionEventText(adsChargerActionId, label)
+        end
         return
     end
     local pickupTarget, pickupLabel
@@ -513,7 +558,10 @@ local function adsUpdateHandsAction(player)
             g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText(label))
             return
         end
-        local jackKey = adsJackTarget ~= nil and ADS_TractorJack.getActionKey(adsJackTarget, true) or nil
+        local jackKey
+        if adsJackTarget ~= nil then
+            jackKey = ADS_TractorJack.getActionKey(adsJackTarget, ADS_TractorJack.ACTION.PUMP)
+        end
         if adsChargerPressTarget ~= nil or adsJackPressTarget ~= nil or jackKey ~= nil then
             g_inputBinding:setActionEventActive(adsChargerActionId, true)
         end
@@ -536,15 +584,38 @@ end
 --                     CANISTER GRIP AND JACK
 -- ==========================================================
 
+-- The nearby trolley registers a separate native ACTIVATE_OBJECT action.
+-- It must yield both while aiming and through a grip change on the same press.
+function M.ownsDrumPumpInput()
+    if adsPumpPoint ~= nil or adsPumpKey ~= nil then return true end
+    -- Away from a socket the same shortcut puts the held pump down.
+    local grip = adsCanisterHeldTool ~= nil and adsCanisterHeldTool[ADS_Canisters.HAND_TOOL_SPEC_NAME] or nil
+    return grip ~= nil and (grip.isDrumPump == true or grip.pumpLabel ~= nil)
+end
+
+-- R takes or puts down an item of the hands, so a drum transfer must not use
+-- the same press.
+function M.ownsGripInput()
+    return M.ownsDrumPumpInput() or adsCanisterHeldTool ~= nil or adsCanisterTarget ~= nil
+end
+
 -- One action toggles the firm grip: take the targeted or hand-carried
 -- canister into the hand, or put the held one down.
 local function adsUpdateCanisterAction(player)
+    adsPumpPoint = nil
     adsCanisterTarget = nil
     adsCanisterHeldTool = nil
 
-    if adsActiveInspectionVehicle ~= nil or adsHasEquipmentAction(player) then
-        if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.clearPickupPoints ~= nil then
-            ADS_ServicePointHud.clearPickupPoints()
+    local drainCart = ADS_OilDrainCart ~= nil and ADS_OilDrainCart.getLookAction(player)
+    local caseAction = adsHasCaseAction(player)
+    if adsActiveInspectionVehicle ~= nil or drainCart or caseAction then
+        if ADS_ServicePointHud ~= nil then
+            if drainCart and adsActiveInspectionVehicle == nil and not caseAction
+                and ADS_ServicePointHud.updatePickupPoints ~= nil then
+                ADS_ServicePointHud.updatePickupPoints(player, nil, drainCart)
+            elseif ADS_ServicePointHud.clearPickupPoints ~= nil then
+                ADS_ServicePointHud.clearPickupPoints()
+            end
         end
         if adsCanisterActionId ~= nil then g_inputBinding:setActionEventActive(adsCanisterActionId, false) end
         return
@@ -572,8 +643,14 @@ local function adsUpdateCanisterAction(player)
         pickupTarget = ADS_ServicePointHud.getPickupFocus(player)
     end
     if adsCanisterActionId == nil then return end
+    local point = ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getWorldControlFocus ~= nil
+        and ADS_ServicePointHud.getWorldControlFocus(player) or nil
+    if point ~= nil and point.kind == "drumPump" then
+        adsPumpPoint = point
+        text = g_i18n:getText(point.label)
+    end
     if text == nil and adsJackTarget ~= nil then
-        local jackKey = ADS_TractorJack.getActionKey(adsJackTarget, false)
+        local jackKey = ADS_TractorJack.getActionKey(adsJackTarget, ADS_TractorJack.ACTION.ANCHOR_OR_LOWER)
         if jackKey ~= nil then text = g_i18n:getText(jackKey) end
     end
 
@@ -585,7 +662,7 @@ local function adsUpdateCanisterAction(player)
     -- (ACTIVATE_HANDTOOL_SECONDARY, bound on every device). This action still
     -- releases it, but stays out of the help list to avoid a duplicate entry.
     g_inputBinding:setActionEventTextVisibility(adsCanisterActionId,
-        adsCanisterHeldTool == nil and (adsCanisterTarget == nil or adsCanisterTarget ~= pickupTarget))
+        adsPumpPoint ~= nil or (adsCanisterHeldTool == nil and (adsCanisterTarget == nil or adsCanisterTarget ~= pickupTarget)))
 end
 
 -- Ctrl + G destroys the held item (ADS_ITEM_DESTROY); Ctrl + R must not
@@ -601,14 +678,25 @@ local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, ca
         return
     end
 
-    if adsCanisterHeldTool ~= nil then
+    if adsPumpKey ~= nil or inputValue <= 0 then return end
+    if M.ownsDrumPumpInput() then
+        local key = adsGetBindingKey(binding)
+        if key ~= nil and adsKeyDownOrder[key] ~= nil then adsPumpKey = key end
+        adsResetInspectionHoldState()
+    end
+    if adsPumpPoint ~= nil then
+        -- Recheck the exact socket, sight line and hands. Losing focus must
+        -- cancel the request, never drop the pump or pick up another item.
+        local point = adsPumpPoint
+        ADS_ServicePointHud.activateWorldControl(inputComponent.player, point, point.label, point.tool, point.returning)
+    elseif adsCanisterHeldTool ~= nil then
         ADS_Canisters.requestRelease(adsCanisterHeldTool)
     elseif adsCanisterTarget ~= nil then
         if ADS_Canisters.getTargetCanister(inputComponent.player) == adsCanisterTarget then
             ADS_Canisters.requestGrip(inputComponent.player, adsCanisterTarget)
         end
     elseif adsJackTarget ~= nil and ADS_TractorJack.getTarget(inputComponent.player) == adsJackTarget then
-        ADS_TractorJack.request(inputComponent.player, adsJackTarget, false)
+        ADS_TractorJack.request(inputComponent.player, adsJackTarget, ADS_TractorJack.ACTION.ANCHOR_OR_LOWER)
     end
 end
 
@@ -893,11 +981,39 @@ local function adsRegisterActivatableAfterTool()
     system:addActivatable(activatable)
 end
 
+-- The held drain hose takes every left click, so a door or gate in range must not
+-- offer that button in F1. The door registers its event again with a visible text
+-- whenever it comes into range, so the hidden state is set on every update.
+local function adsUpdateDoorHint(player)
+    local controls = nil
+    if ADS_DrainHose ~= nil and ADS_DrainHose.getSpec(player:getHeldHandTool()) ~= nil then
+        local activatable = adsGetCurrentActivatable()
+        local door = activatable ~= nil and activatable.animatedObject or nil
+        controls = door ~= nil and door.controls or nil
+        if controls ~= nil and controls.posAction ~= InputAction.ACTIVATE_HANDTOOL then controls = nil end
+    end
+    local previous = adsHiddenDoorControls
+    if previous ~= nil and previous ~= controls and previous.posActionEventId ~= nil then
+        g_inputBinding:setActionEventTextVisibility(previous.posActionEventId, true)
+    end
+    if controls ~= nil and controls.posActionEventId ~= nil then
+        g_inputBinding:setActionEventTextVisibility(controls.posActionEventId, false)
+    end
+    adsHiddenDoorControls = controls
+end
+
 -- Register primary work input on the held tool itself, so the native hand-tool
 -- lifecycle removes it before another held item's primary action is added.
 -- click and release, like the native hands: doors and gates register press only,
 -- and the input refuses a second event with the same action and trigger setup.
 local function adsOnHandToolRegisterActionEvents(handTool)
+    -- The drain hose and the battery tester register their own click. A door or
+    -- gate already in range must not take it from them.
+    if (ADS_DrainHose ~= nil and ADS_DrainHose.getSpec(handTool) ~= nil)
+        or (ADS_BatteryTester ~= nil and ADS_BatteryTester.getSpec(handTool) ~= nil) then
+        if handTool:getIsActiveForInput(true) then adsRegisterActivatableAfterTool() end
+        return
+    end
     local isPointTool = adsIsPointTool(handTool)
     if ADS_PlayerWorkshop == nil or (not isPointTool and not ADS_PlayerWorkshop.isImpactWrench(handTool))
         or not handTool:getIsActiveForInput(true) then
@@ -987,7 +1103,7 @@ local function adsRetryWorkActionRegistration(player)
 end
 
 local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
-    if adsIsServicePointsKeyConsumed(binding, inputValue) then
+    if M.ownsDrumPumpInput() or adsIsServicePointsKeyConsumed(binding, inputValue) then
         adsResetInspectionHoldState()
         return
     end
@@ -996,7 +1112,7 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
         return
     end
     adsSyncInspectionHandTool(inputComponent.player)
-    if adsHasEquipmentAction(inputComponent.player) then
+    if adsJackTarget ~= nil or adsHasEquipmentAction(inputComponent.player) then
         adsResetInspectionHoldState()
         return
     end
@@ -1064,6 +1180,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     if inputComponent.player.isOwner then
         adsInputFrameSequence = adsKeySequence
         local key = adsServicePointsConsumedKey
+        if adsPumpKey ~= nil and not Input.isKeyPressed(adsPumpKey) then adsPumpKey = nil end
         if key ~= nil and not Input.isKeyPressed(key) then
             adsServicePointsConsumedKey, adsServicePointsConsumedPress = nil, nil
         end
@@ -1071,9 +1188,10 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     if not inputComponent.player.isOwner
         or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME then
         if inputComponent.player.isOwner then
+            adsPumpPoint, adsPumpKey, adsCanisterHeldTool = nil, nil, nil
             if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
             adsChargerPressTarget, adsChargerTarget = nil, nil
-            adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
+            adsJackPressTarget, adsWorldControlPress, adsJackTarget, adsJackNextAimTime = nil, nil, nil, 0
             adsPointPress, adsHandsPickupPress = false, false
             if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear(true) end
             adsClearCaseAction()
@@ -1098,6 +1216,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
     adsUpdateCanisterAction(inputComponent.player)
     adsUpdateHandoverAction(inputComponent.player)
+    adsUpdateDoorHint(inputComponent.player)
 
     if adsInspectionConsumeUntilRelease and (g_time or 0) - adsInspectionLastHeldTime > RELEASE_TIMEOUT_MS then
         adsInspectionConsumeUntilRelease = false
@@ -1197,7 +1316,8 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
 
     local hasInspectionTarget = adsInspectionVehicle ~= nil and adsCanisterTarget == nil
     local hasDrainHose = ADS_DrainHose ~= nil and ADS_DrainHose.getSpec(player:getHeldHandTool()) ~= nil
-    local isActive = hasDrainHose or not adsHasEquipmentAction(player) and (hasInspectionTarget or adsInspectionConsumeUntilRelease)
+    local isActive = hasDrainHose or not M.ownsDrumPumpInput() and adsJackTarget == nil and not adsHasEquipmentAction(player)
+        and (hasInspectionTarget or adsInspectionConsumeUntilRelease)
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
     -- The action may be active solely to consume R. F1 needs a target. With the impact wrench the
     -- R hold (self-service window) has no vanilla prompt: the wrench wheel offers the window too.
@@ -1244,9 +1364,10 @@ local function adsOnPlayerEnterVehicle(player)
         return
     end
     adsInputFrameSequence = adsKeySequence
+    adsPumpPoint, adsPumpKey, adsCanisterHeldTool = nil, nil, nil
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
     adsChargerPressTarget, adsChargerTarget = nil, nil
-    adsJackPressTarget, adsJackTarget, adsJackNextAimTime = nil, nil, 0
+    adsJackPressTarget, adsWorldControlPress, adsJackTarget, adsJackNextAimTime = nil, nil, nil, 0
     adsPointPress, adsHandsPickupPress = false, false
     if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.clear(true) end
     adsClearCaseAction()
@@ -1399,9 +1520,10 @@ local function installHooks()
                 end
                 if handTool.spec_hands == nil then
                     local function onToolPrimary(target, name, value, ...)
-                        if adsOnSkidPrimary(handTool:getCarryingPlayer(), value) then return end
+                        local player = handTool:getCarryingPlayer()
+                        if adsOnSkidPrimary(player, value) or adsOnWorldControlPrimary(player, value, handTool) then return end
                         -- Let release callbacks finish any action started before the case was in focus.
-                        if value <= 0 or not adsCaseOwnsPrimary(handTool:getCarryingPlayer()) then
+                        if value <= 0 or not adsCaseOwnsPrimary(player) then
                             return callback(target, name, value, ...)
                         end
                     end
@@ -1422,7 +1544,7 @@ local function installHooks()
                     if adsCaseOwnsPrimary(player) then
                         if value <= 0 then
                             adsPointPress, adsHandsPickupPress = false, false
-                            adsJackPressTarget, adsChargerPressTarget = nil, nil
+                            adsJackPressTarget, adsWorldControlPress, adsChargerPressTarget = nil, nil, nil
                         end
                         return
                     end
@@ -1432,7 +1554,7 @@ local function installHooks()
                     true, true, triggerAlways, startActive, callbackState, ...)
                 adsChargerHandTool, adsChargerActionId = handTool, eventId
                 adsChargerPressTarget = nil
-                adsJackPressTarget = nil
+                adsJackPressTarget, adsWorldControlPress = nil, nil
                 adsPointPress, adsHandsPickupPress = false, false
                 return success, eventId
             end)

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<i3D name="canisterTape" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+    <Files>
+        <File fileId="1" filename="../../images/textures/canister/tape/10_empty.dds"/>
+    </Files>
+    <Materials>
+        <Material name="canisterTape" materialId="1" alphaBlending="true" specularColor="0.13 0 0">
+            <Texture fileId="1"/>
+        </Material>
+    </Materials>
+    <Shapes externalShapesFile="canister.i3d.shapes"/>
+    <Scene>
+        <Shape name="tapeMaterial" shapeId="5" materialIds="1" visibility="false" castsShadows="false" receiveShadows="true" nodeId="1"/>
+    </Scene>
+</i3D>

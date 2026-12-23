@@ -317,7 +317,7 @@ function M.getContract(vehicle)
     if key == nil then
         return nil
     end
-    local record = ADS_WorkshopState.get(M.STATE_MODULE, key)
+    local record = ADS_WorkshopState.peek(M.STATE_MODULE, key)
     if type(record) ~= "table" or record.kind == nil then
         return nil
     end

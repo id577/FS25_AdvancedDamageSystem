@@ -45,7 +45,8 @@ cart[cartSpec] = {phase = 0}
 local pallet = container(200, 100, oil, 2)
 local first, second = {x = 0.7, y = 0.6}, {x = 1.3, y = 0.6}
 pallet.rootNode = {x = 1, y = 0}
-pallet[palletSpec] = {independentWasteDrums = true, barrels = {{collision = first}, {collision = second}}}
+pallet[palletSpec] = {paintedDrums = true, litersPerBarrel = 200,
+    barrels = {{collision = first}, {collision = second}}, drums = {{present = true, paint = 1}, {present = true, paint = 1}}}
 local player = {rootNode = {x = 0, y = 0}, getIsInVehicle = function() return false end}
 player.targeter = {getLastLookRay = function() return 0, 1.6, 0, 1, 0, 0 end}
 local gun = {isServer = true, [gunSpec] = {}, spec_tethered = {maximumRange = 6,

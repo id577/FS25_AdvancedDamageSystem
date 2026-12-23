@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="drumPumpItem" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="2" filename="drumPump.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="drumPumpItem.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="drumPumpItem" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" solverIterationCount="10" clipDistance="85" nodeId="8" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <!-- Solid supports under the body, lever and intake keep the grip and tube off the ground. -->
+      <TransformGroup name="placement" translation="0.208 0.0388 -0.301" rotation="-88.9 0 0" nodeId="9">
+        <ReferenceNode name="pumpModel" rotation="0 -2.6 0" referenceId="2" referenceRuntimeLoaded="true" nodeId="14"/>
+      </TransformGroup>
+      <Shape name="intakeTubeCollision" translation="0.208 0.038 0.158" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" nodeId="20" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      <Shape name="outletTubeCollision" translation="0.2185 0.224 -0.4555" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" nodeId="21" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      <Shape name="outletTipCollision" translation="0.192 0.3875 -0.377" shapeId="4" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" nodeId="22" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      <Shape name="pumpLeverCollision" translation="0.0005 0.0425 -0.5325" shapeId="5" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" nodeId="23" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      <!-- Native tension belts follow the visible profile. -->
+      <TransformGroup name="beltHulls" nodeId="24">
+        <Shape name="beltBody" shapeId="6" nodeId="25" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltIntake" shapeId="7" nodeId="26" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltOutlet" shapeId="8" nodeId="27" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltOutletTip" shapeId="9" nodeId="28" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltLever" shapeId="10" nodeId="29" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

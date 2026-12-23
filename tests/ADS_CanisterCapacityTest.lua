@@ -130,6 +130,167 @@ for _, item in ipairs({
     assert(vehicle.level == 10 and target.liters == 30, item.path .. " transfers 20 of its 30 litres")
     assert(spec.fillLevel == 10 and spec.capacity == 30)
 end
+
+-- Emptying the canister stops pouring and leaves the held item available for manual disposal.
+vehicle.getFillUnitFillType = function(self) return self.level > 0 and self.fillType or FillType.UNKNOWN end
+vehicle.getFillUnitFirstSupportedFillType = function(self) return self.fillType end
+vehicle.delete = function(self) self.isDeleted = true end
+tool.delete = function(self) self.isDeleted = true end
+for _ = 1, 10 do M.updatePourServer(tool, 1000) end
+assert(vehicle.level == 0 and target.liters == 40, "the last litres reach the vehicle")
+assert(not spec.isPouring and spec.fillLevel == 0, "pouring stops with a synchronized empty level")
+assert(not spec.isReleased and not vehicle.isDeleted and not tool.isDeleted, "empty canister stays in hand")
+assert(M.isGrippable(vehicle), "empty canister keeps its fluid identity")
+g_server = {}
+assert(M.destroyServer(nil, tool), "the held empty canister can still be destroyed manually")
+assert(vehicle.isDeleted and tool.isDeleted and spec.isReleased, "manual disposal removes the canister and its proxy")
+g_server = nil
+
+-- Empty retail canisters use the native fill unit for every ADS grade. The
+-- factory label comes from the original configuration even after a refill.
+VehiclePropertyState = { SHOP_CONFIG = 1 }
+g_i18n = { getText = function(_, key) return key end }
+AdvancedDamageSystem = { sanitizeNumber = function(value, default) return tonumber(value) or default end }
+streamWriteFloat32 = function(stream, value) stream[#stream + 1] = value end
+streamWriteBool = streamWriteFloat32
+streamReadFloat32 = function(stream) return table.remove(stream, 1) end
+streamReadBool = streamReadFloat32
+ADS_Utils = { isHeadlessServer = function() return false end }
+g_i3DManager = { loadSharedI3DFile = function() return 1, 1 end }
+getChildAt = function() return 2 end
+getMaterial = function() return 1 end
+setMaterialDiffuseMapFromFile = function(_, path) return path end
+local nextTapeNode, tapeTextures = 10, {}
+clone = function() nextTapeNode = nextTapeNode + 1; return nextTapeNode end
+link = function() end
+getParent = function() return 3 end
+getRotation = function() return 0, 0, 0 end
+getTranslation = getRotation
+localToLocal = getRotation
+getScale = function() return 1, 1, 1 end
+setRotation = function() end
+setTranslation = function() end
+setScale = function() end
+setShapeCastShadowmap = function() end
+setVisibility = function() end
+setMaterial = function(node, path) tapeTextures[node] = path end
+I3DUtil = { indexToObject = function() return 4 end }
+g_fillTypeManager.getFillTypeIndexByName = function(_, name)
+    for index, fillName in ipairs(fillNames) do
+        if fillName == name then return index end
+    end
+    return FillType.UNKNOWN
+end
+for name in pairs(M.FLUIDS) do
+    if g_fillTypeManager:getFillTypeIndexByName(name) == FillType.UNKNOWN then
+        fillNames[#fillNames + 1] = name
+    end
+end
+ADS_Config.HAND_TOOLS = {POUR_STREAM = {GRAVITY = 9.81}}
+ADS_Config.MAIN = {UPDATE_DELAY = 250}
+dofile("scripts/items/ADS_CanisterHandTool.lua")
+for _, size in ipairs({10, 30}) do
+    local unit = { startFillTypeIndex = 3, supportedFillTypes = {[3] = true}, capacity = size }
+    local canister = {
+        typeName = "ADS.adsCanister", customEnvironment = "ADS", level = size, fillType = 3,
+        isServer = true, isClient = true, dirtyWrites = 0, i3dMappings = { labelOriginal = true },
+        spec_fillUnit = { fillUnits = {unit}, fillTypeChangeThreshold = 0.05 },
+        ["spec_ADS.adsServiceMaterial"] = {},
+        getFillUnitByIndex = function() return unit end,
+        getFillUnitFillType = function(self) return self.fillType end,
+        getFillUnitFillLevel = function(self) return self.level end,
+        getFillUnitCapacity = function() return size end,
+        getNextDirtyFlag = function() return 1 end,
+        raiseDirtyFlags = function(self) self.dirtyWrites = self.dirtyWrites + 1 end
+    }
+    ADS_ServiceMaterial.onLoad(canister)
+    for index in ipairs(fillNames) do
+        assert(unit.supportedFillTypes[index], "supports " .. fillNames[index])
+    end
+    assert(canister.spec_fillUnit.fillTypeChangeThreshold * size <= 0.001)
+    local originalName = function() return "Coolant Canister (Original)" end
+    assert(ADS_ServiceMaterial.getName(canister, originalName) == M.TITLE_KEY)
+    canister.propertyState = VehiclePropertyState.SHOP_CONFIG
+    assert(ADS_ServiceMaterial.getName(canister, originalName) == originalName())
+    canister.propertyState = nil
+    local material = canister["spec_ADS.adsServiceMaterial"]
+    material.isNewMaterial = false
+    ADS_ServiceMaterial.onLoadFinished(canister)
+    assert(not material.hasCanisterTape and canister.dirtyWrites == 0, "factory canister has its original label")
+    local handView = { capacity = size }
+    M.bindHandTape(canister, handView, 5)
+    assert(handView.tapeNode == nil, "the factory canister has no tape in hand")
+    canister.fillType, canister.level = FillType.UNKNOWN, 0
+    ADS_ServiceMaterial.onFillUnitFillLevelChanged(canister, 1)
+    assert(material.hasCanisterTape and canister.dirtyWrites == 1, "emptying permanently marks the canister")
+    local worldNode, handNode = material.tapeNode, handView.tapeNode
+    local emptySuffix = size .. "_empty.dds"
+    assert(tapeTextures[worldNode]:sub(-#emptySuffix) == emptySuffix and tapeTextures[worldNode] == tapeTextures[handNode],
+        "empty canister shows EMPTY in the world and in hand")
+    assert(ADS_ServiceMaterial.getName(canister, originalName) == M.TITLE_KEY)
+    local _, emptyLevel, capacity, _, isEmpty = M.getCanisterFluid(canister)
+    assert(isEmpty and emptyLevel == 0 and capacity == size)
+
+    -- Simulate a refill or a non-original fill type restored by FillUnit.
+    canister.fillType, canister.level = 1, 5
+    ADS_ServiceMaterial.onFillUnitFillLevelChanged(canister, 1)
+    assert(material.hasCanisterTape and canister.dirtyWrites == 1, "refilling preserves the tape without another flag change")
+    local refillSuffix = size .. "_ads_motor_oil_original.dds"
+    assert(tapeTextures[worldNode]:sub(-#refillSuffix) == refillSuffix and tapeTextures[worldNode] == tapeTextures[handNode],
+        "refill replaces the marking with the current fluid and grade on the existing tape")
+    assert(M.getFactoryFillType(canister) == 3, "the original coolant label stays on the canister")
+    local fillType, level, _, info = M.getCanisterFluid(canister)
+    assert(fillType == 1 and level == 5 and info.consumableKey == "motorOil")
+    local held = { [M.HAND_TOOL_SPEC_NAME] = {
+        canPour = true, vehicle = canister, fillTypeIndex = 3, fillLevel = 0
+    } }
+    local heldFillType, heldLevel = M.getHeldPourFluid(held)
+    assert(heldFillType == 1 and heldLevel == 5, "a held canister reports the actual refill")
+
+    local stored = {}
+    local saveKey = "vehicles.vehicle(0)"
+    local storedXml = { setValue = function(_, key, value) stored[key] = value end,
+        getValue = function(_, key) return stored[key] end }
+    ADS_ServiceMaterial.saveToXMLFile(canister, storedXml, saveKey .. ".ADS.adsServiceMaterial")
+    local stream = {}
+    ADS_ServiceMaterial.onWriteStream(canister, stream)
+    material.hasCanisterTape = nil
+    ADS_ServiceMaterial.onReadStream(canister, stream)
+    assert(material.hasCanisterTape and #stream == 0, "a joining client receives the tape state")
+    material.hasCanisterTape = nil
+    ADS_ServiceMaterial.onLoad(canister, { key = saveKey, xmlFile = storedXml })
+    assert(material.hasCanisterTape, "the tape remains after saving and loading a refilled canister")
+    M.unbindHandTape(canister, handView)
+
+    -- A joining player can resolve the object id before its factory unit
+    -- exists. A 30 L coolant proxy has no motor oil body to fall back to.
+    local visible = {}
+    setVisibility = function(node, value) visible[node] = value end
+    local ready = false
+    canister.getIsSynchronized = function() return ready end
+    canister.setVisibility = function() assert(ready) end
+    canister.spec_fillUnit.fillUnits = nil
+    local view = {canPour = true, visualNodes = {bodyCoolant = 71, labelCoolantOriginal = 72}}
+    local proxy = {[M.HAND_TOOL_SPEC_NAME] = view, isClient = true,
+        getCarryingPlayer = function() end, raiseActive = function() end}
+    NetworkUtil = {getObject = function() return canister end, readNodeObjectId = function() return 13 end}
+    FillTypeManager = {SEND_NUM_BITS = 5}
+    streamReadUIntN = streamReadFloat32
+    adsCanisterHandTool.onReadStream(proxy, {true, 1, 5, size}, {getIsServer = function() return true end})
+    adsCanisterHandTool.onUpdate(proxy, 16)
+    canister.components, canister.spec_fillUnit.fillUnits = {{}}, {unit}
+    adsCanisterHandTool.onUpdate(proxy, 16)
+    assert(view.vehicle == nil and not M.isParked(canister), "wait for native synchronization")
+    if size == 30 then M.applyParkLocal(canister, false) end
+    ready = true
+    M.updatePendingParkStates(250)
+    adsCanisterHandTool.onUpdate(proxy, 16)
+    assert(M.isParked(canister) == (size == 10), "a newer release wins over a delayed snapshot")
+    assert(view.vehicle == canister and visible[71] and visible[72], "factory body and label restored")
+    assert(tapeTextures[view.tapeNode] == tapeTextures[worldNode], "held refill tape matches the world item")
+    M.unbindHandTape(canister, view)
+end
+
 -- PlayerTargeter filters the physical actor. The pallet must be visible to
 -- VEHICLE targeting before the existing extraction action can appear.
 dofile("scripts/items/ADS_ConsumablePack.lua")
@@ -138,6 +299,41 @@ g_i18n = {getText = function(_, key) return key end}
 local pallet = {customEnvironment = "ADS", rootNode = 99,
     ["spec_ADS.adsConsumablePack"] = {isPallet = true, remainingCount = 4,
         looseItemFilename = "/mod/objects/canister/items/motorOil30.xml"}}
+-- A 200 l drum gets its own strip mesh once; later contents only swap the material.
+do
+    local meshes, shown = {}, nil
+    local oldChild, oldClone, oldVisibility = getChildAt, clone, setVisibility
+    getChildAt = function(_, index) return "mesh" .. index end
+    clone = function(node) meshes[#meshes + 1] = node; return oldClone(node) end
+    setVisibility = function(_, visible) shown = visible end
+    setName = setName or function() end
+    getMaterial = function() return 1 end
+    for index, name in pairs({[M.DRUM_TAPE_PALLET] = "drumTapePallet", [M.DRUM_TAPE_TROLLEY] = "drumTapeTrolley"}) do
+        local file = assert(io.open("objects/canister/drumTape.i3d", "rb"))
+        local scene = file:read("*a"):match("<Scene>(.*)</Scene>")
+        file:close()
+        local position = 0
+        for shape in scene:gmatch('<Shape name="([^"]+)"') do
+            if position == index then assert(shape == name, "mesh index matches the i3d") end
+            position = position + 1
+        end
+        local view = {}
+        M.applyDrumTape(view, 50, false, nil, index)
+        assert(view.tapeNode == nil, "a drum without tape creates nothing")
+        meshes = {}
+        M.applyDrumTape(view, 50, true, nil, index)
+        assert(meshes[#meshes] == "mesh" .. index and shown == true)
+        assert(tapeTextures[view.tapeNode]:find("/10_empty.dds", 1, true))
+        local node, count = view.tapeNode, #meshes
+        M.applyDrumTape(view, 50, true, 3, index)
+        assert(view.tapeNode == node and view.tapeTexture ~= "10_empty")
+        for i = count + 1, #meshes do assert(meshes[i] == "mesh0", "only the material holder is cloned") end
+        M.applyDrumTape(view, 50, false, 3, index)
+        assert(shown == false)
+    end
+    getChildAt, clone, setVisibility = oldChild, oldClone, oldVisibility
+end
+
 local actorGroup = 255
 g_currentMission = {getNodeObject = function(_, node) return node == 99 and pallet or nil end}
 local player = {targeter = {getClosestTargetedNodeFromType = function(_, targetType)

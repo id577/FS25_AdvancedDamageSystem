@@ -45,6 +45,17 @@ ADS_Config = {
             PROBE_MARGIN = 0.35, -- start outside the size box
             PROBE_STEPS = {0, -0.45, 0.45} -- adjacent positions along the same service bay
         },
+        -- Automatic points against the machine's own collision. The declared vehicle size may be
+        -- much larger than the body; a point beyond these tolerances is pulled back onto it.
+        BODY_CHECK = {
+            SECTION_STEP = 0.25, -- m between measured cross-sections
+            HEIGHTS = {0.70, 1.10, 1.50, 1.90, 2.20}, -- m above the body bottom, below a folded auger
+            MIN_HALF_WIDTH = 2.5, -- m, start of the probe when the declared size is too narrow
+            SIDE_TOLERANCE = 0.25, -- coarse outline only; visible markers end exactly on the surface
+            MAX_RECESS = 0.35, -- a deeper gap beside a marker is a recess: use the panel above or below it
+            HEIGHT_STEP = 0.10, -- m between the heights searched for that panel
+            END_TOLERANCE = 0.60 -- hitches, grilles and lights often have no collision of their own
+        },
         HARVEST_LUBRICATION_ACCESS = {
             AUGER_PIVOT_RADIUS = 0.22, -- m from the swing axis to the outer face of the swivel
             HEIGHTS = {1.35, 1.65, 1.90}, -- ground-level hand heights
@@ -1463,6 +1474,12 @@ ADS_Config = {
             SMALL_WEIGHT = 0.25,
             MEDIUM_WEIGHT = 0.60,
             LARGE_WEIGHT = 1.00,
+            -- Rows are stone sizes, columns are sound variants, both small to large.
+            SOUND_VARIANT_WEIGHTS = {
+                {75, 20, 5},
+                {15, 70, 15},
+                {5, 20, 75},
+            },
             FULL_EFFECT_SPEED_KMH = 15.0,
             HIT_COOLDOWN_MS = 1000,
             CONTINUOUS_HIT_DISTANCE_M = 5.0,
@@ -1481,6 +1498,8 @@ ADS_Config = {
 
         IMPLEMENT_TURN_IN_SOIL = {
             ENABLED = true,
+            SOUND_ENABLED = true,
+            SOUND_MIN_INTENSITY = 0.20,
             SAFE_CURVATURE_DEG_PER_M = 1.6,
             FULL_EFFECT_CURVATURE_DEG_PER_M = 6.0,
             OFFSET_ASYMMETRY_THRESHOLD_M = 0.35,
@@ -1532,6 +1551,8 @@ ADS_Config = {
 
         IMPLEMENT_HARD_SURFACE_DRAG = {
             ENABLED = true,
+            SOUND_ENABLED = true,
+            SOUND_MIN_INTENSITY = 0.04,
             MIN_SPEED_KMH = 1.0,
             FULL_EFFECT_SPEED_KMH = 10.0
         },
@@ -3591,6 +3612,9 @@ ADS_Config = {
 -- ==========================================================
 
     MAINTENANCE = {
+        -- Real time between network updates that carry only work progress.
+        PROGRESS_SYNC_INTERVAL_MS = 5000,
+        PLAYER_PROGRESS_SYNC_INTERVAL_MS = 1000, -- the player's own work, shown on the HUD
         -- Base wear interval in operating hours: consumable and wear rates are
         -- expressed per this interval, and new vehicles inherit it as their
         -- default service interval. The player setting is
@@ -5950,6 +5974,27 @@ ADS_Config = {
             STREAM_RADIUS = 0.020,
             FLUID_REFRESH_MS = 200        -- copy the pan's fill animation to the held model
         },
+        -- Oil trolley: while it is pushed, R uses the drum or place nearest to it.
+        DRUM_TROLLEY = {
+            SWITCH_MARGIN = 0.15, -- m another drum must be nearer before the choice changes
+            -- Setting the drum on the ground: spots in the trolley's frame {x, z} [m], the
+            -- first free one is used (front, then the sides), the room a drum needs there,
+            -- and the speed [km/h] up to which the action is offered.
+            GROUND_SPOTS = {{0, 0.95}, {0.85, 0.1}, {-0.85, 0.1}},
+            DRUM_HALF_EXTENTS = {0.31, 0.46, 0.31},
+            GROUND_MAX_SPEED = 0.5
+        },
+        -- A 200 l drum moved by hand (objects/oilBarrel/drumHand.xml), held at the rim of the
+        -- lid. OFFSET moves its bottom centre in the proxy's space [m], ROTATION turns it
+        -- [deg]; both are visual only.
+        DRUM_HAND = {
+            EMPTY_MASS_KG = 20, -- same as the component mass in looseDrum.xml
+            -- Drum and fluid together: about 45 l of oil or 38 l of coolant. Heavier drums
+            -- need the trolley, on a pallet as well as on the ground.
+            MAX_MASS_KG = 60,
+            OFFSET = {0, -0.84, 0.26},
+            ROTATION = {0, 90, 0}
+        },
         GREASE_CARTRIDGE_HAND = {
             OFFSET = {0, -0.05, 0},
             ROTATION = {0, 0, 0}
@@ -6069,6 +6114,15 @@ ADS_Config = {
         -- the player than MIN_FORWARD m.
         CANISTER_GRIP_MAX_DISTANCE = 3.0,
         GRIP_MARKER_DISTANCE = 1.5,
+        DRUM_PUMP = {
+            APPROACH_MS = 480, -- Move the open neck under the outlet before dispensing.
+            RETURN_MS = 380,
+            OUTLET_GAP = 0.055, -- m from outlet to lip
+            APPROACH_DIP = 0.09, -- m of clearance for the handle during insertion
+            CYCLE_MS = 1582, -- One complete lever sound.
+            LITERS_PER_CYCLE = 2,
+            TRANSFER_INTERVAL_MS = 100
+        },
         CANISTER_RELEASE_MAX_DISTANCE = 2.5,
         CANISTER_RELEASE_FORWARD_OFFSET = 0.7,
         CANISTER_RELEASE_DROP_HEIGHT = 0.3,

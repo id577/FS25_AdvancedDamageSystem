@@ -1,8 +1,10 @@
 -- ==========================================================
 --                     SERVICE POINT HUD
 -- ==========================================================
+-- The setup wheel icon shows the current battery terminal state. The label names the action.
 -- Periodic look checks select a vehicle by its body or projected service points and
 -- retain it within its body range. Applicable points share that range for display.
+-- Captive drain hoses can be taken from a header through its own or its carrier's wheel.
 -- A mounted front loader shares the tractor's grease selection. Its marker,
 -- reach and service action follow the loader.
 -- Harvester grease markers use the same gun and mechanism icons as the inspection report.
@@ -57,13 +59,15 @@
 -- A zone read at the chosen depth stays closed until its data goes stale, the engine has
 -- been started since (the pre-shift cache rule) or the workshop asks to recheck its system.
 -- A blocked point shows the reason in smaller orange text inside its action label.
--- Every ADS hand tool keeps the native first-person reticle above service overlays.
+-- Every ADS hand tool, and any tool that pours through ADS_Canisters.getHeldPourFluid,
+-- keeps the native first-person reticle above service overlays.
 -- While holding a service item, its vehicle point outlines pulse, including the aimed point.
 -- Nearby grease cartridges and boxes show markers; the aimed point carries reload progress.
 -- Empty hands can take one item from a loaded pallet or cartridge box via its world pickup point.
 -- Mains outlets have pickup markers. The player targets the vehicle body directly
 -- to connect a held lead or disconnect it with empty hands.
--- Canisters and the oil dispenser show the inspection point for the fluid they carry.
+-- Canisters and the oil dispenser show the inspection point for the fluid they carry,
+-- and nearby 200 l drums that still have room (without a mounted LP-200) as pour targets.
 -- The grease gun shows the selected machine's lubrication points and uses its own held action.
 -- The shop blow gun in hand shows the air outlet of machines with service air; its own click
 -- connects there (handleAirGunClick), and the connected machine's outlet opens a two-sector
@@ -157,6 +161,19 @@ local CASE_SECTOR_INNER, CASE_SECTOR_OUTER = 55 / MASK_SIZE, 120 / MASK_SIZE
 local caseWheel, caseIcons, wheelLayouts = {}, {}, {}
 -- Outlet markers share pickup occlusion and the primary hands action.
 local pickup = {}
+pickup.jackIcons = {
+    ads_tractor_jack_anchor = "images/icons/service/jack/anchor.dds",
+    ads_tractor_jack_lower = "images/icons/service/jack/lower.dds",
+    ads_tractor_jack_fit_adapter = "images/icons/service/jack/fitAdapter.dds",
+    ads_tractor_jack_remove_adapter = "images/icons/service/jack/removeAdapter.dds",
+    ads_tractor_jack_pump = "images/icons/service/jack/pump.dds"
+}
+pickup.equipmentIcons = {
+    drainGun = "images/icons/service/portableEquipment/wasteGun.dds",
+    airGun = "images/icons/service/portableEquipment/airGun.dds",
+    jumperCables = "images/icons/service/portableEquipment/jumperCables.dds",
+    oilGun = "images/icons/service/portableEquipment/oilGun.dds"
+}
 
 function STYLE.getCaseMarkerDiameter(target)
     return ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.isLocker(target)
@@ -271,8 +288,8 @@ local function getGreaseName(key, target)
 end
 local pointPulseStartedAt
 local inspectionWheel = {expanded = false, progress = 0}
-M.drainHoseMode = false
-M.drainHoseKeys = {"inspection", "motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil"}
+M.drainHoseMode = false -- The hose owner while its markers are active.
+M.drainHoseKeys = {"inspection", "motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil", "gearOil"}
 local manualInspectionVehicle
 local dismantleMode = false
 local dismantlePointKeys = {"inspection", "airFilter", "battery"}
@@ -818,13 +835,13 @@ M.setupWheelEditorOptions = {}
 M.setupWheelImplementOptions = {}
 M.SETUP_WHEEL_BATTERY_DISCONNECT = {
     label = "ads_battery_terminals_disconnect",
-    icon = WHEEL_ICON_DIRECTORY .. "batteryTerminalsDisconnect.dds",
+    icon = WHEEL_ICON_DIRECTORY .. "batteryTerminalsConnect.dds",
     action = "batteryTerminals",
     disconnected = true
 }
 M.SETUP_WHEEL_BATTERY_CONNECT = {
     label = "ads_battery_terminals_connect",
-    icon = WHEEL_ICON_DIRECTORY .. "batteryTerminalsConnect.dds",
+    icon = WHEEL_ICON_DIRECTORY .. "batteryTerminalsDisconnect.dds",
     action = "batteryTerminals",
     disconnected = false
 }
@@ -898,11 +915,29 @@ M.frontLoaderInspectionOptionsWithSetup = {
     inspectionOptions[1], M.evacuationOption, inspectionOptions[5], inspectionOptions[4], inspectionOptions[3]
 }
 M.extraInspectionOptions = {}
+function M.getAttachedDrainHoseHeader(target)
+    if ADS_Headers ~= nil and ADS_Headers.getAttachedHeader ~= nil then
+        return ADS_Headers.getAttachedHeader(target)
+    end
+end
+
+function M.getDrainHoseTarget(target)
+    local owner = M.drainHoseMode
+    if owner and not owner.isDeleted and not owner.isDeleting
+        and (owner == target or M.getAttachedDrainHoseHeader(target) == owner) then
+        return owner
+    end
+end
+
 function M.getVehicleInspectionOptions(options)
-    local hoses = ADS_DrainHose ~= nil and ADS_DrainHose.hasHoses(vehicle)
+    local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
+    local hoses = ADS_DrainHose ~= nil and (not implement or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil))
+        and ADS_DrainHose.hasHoses(vehicle)
+    local attached = ADS_DrainHose ~= nil and not implement and M.getAttachedDrainHoseHeader(vehicle) or nil
+    local headerHoses = attached ~= nil and ADS_DrainHose.hasHoses(attached)
     local farmId = g_currentMission ~= nil and g_currentMission.getFarmId ~= nil and g_currentMission:getFarmId() or nil
-    local evacuation = ADS_Evacuation ~= nil and ADS_Evacuation.canOffer(vehicle, farmId)
-    local variant = (hoses and 1 or 0) + (evacuation and 2 or 0)
+    local evacuation = ADS_Evacuation ~= nil and vehicle ~= nil and not implement and ADS_Evacuation.canOffer(vehicle, farmId)
+    local variant = (hoses and 1 or 0) + (evacuation and 2 or 0) + (headerHoses and 4 or 0)
     if variant == 0 then return options end
     local variants = M.extraInspectionOptions[options]
     if variants == nil then
@@ -915,6 +950,10 @@ function M.getVehicleInspectionOptions(options)
         if hoses then
             list[#list + 1] = {label = "ads_drain_hoses", icon = WHEEL_ICON_DIRECTORY .. "oilDrainHose.dds",
                 action = "drainHoses"}
+        end
+        if headerHoses then
+            list[#list + 1] = {label = "ads_vs_header_drain_hoses", icon = WHEEL_ICON_DIRECTORY .. "oilDrainHose.dds",
+                action = "headerDrainHoses"}
         end
         if evacuation then list[#list + 1] = M.evacuationOption end
         variants[variant] = list
@@ -930,7 +969,8 @@ local function getInspectionOptions()
             return #M.getSetupWheelOptions(vehicle) > 0
                 and M.frontLoaderInspectionOptionsWithSetup or M.frontLoaderInspectionOptions
         end
-        return #M.getSetupWheelOptions(vehicle) > 0 and M.implementInspectionOptionsWithSetup or M.implementInspectionOptions
+        return M.getVehicleInspectionOptions(#M.getSetupWheelOptions(vehicle) > 0
+            and M.implementInspectionOptionsWithSetup or M.implementInspectionOptions)
     end
     if not hasToolBox(vehicle) then return M.getVehicleInspectionOptions(inspectionOptionsWithoutBox) end
     return M.getVehicleInspectionOptions(airGun.hasServiceAir(vehicle) and airGun.inspectionOptions or inspectionOptions)
@@ -1011,6 +1051,12 @@ local function isOccluded(vehicle, cx, cy, cz, x, y, z, exterior, mask, tractor,
 end
 
 local pointLook = {service = {}, store = {}, holder = {}, filler = {}, layout = {}}
+
+-- Only an automatic marker on a confirmed panel is hidden by its own machine.
+-- A saved position can sit inside the body and must stay visible there.
+function pointLook.isHiddenByBody(offset)
+    return offset.onBodyPanel == true and not offset.edited
+end
 
 function pointLook.project(camera, x, y, z)
     if camera ~= nil then
@@ -1133,6 +1179,12 @@ local function getPointOffset(target, key, player)
     end
     if serviceTool == nil then
         if key == "inspection" then return ADS_ServicePoints.getInspectionOffset(target) end
+        if M.drainHoseMode then
+            local owner = M.getDrainHoseTarget(target)
+            if owner == nil then return nil end
+            local marker, reach = ADS_DrainHose.getOffset(owner, key)
+            return marker, reach, owner ~= target and owner or nil
+        end
         local point = points[key]
         if point.headerPoint then
             local header = manualPoints.getOwner(target, key)
@@ -1147,7 +1199,6 @@ local function getPointOffset(target, key, player)
             end
             return marker, reach, header
         end
-        if M.drainHoseMode then return ADS_DrainHose.getOffset(target, key) end
         -- Wrench filters are inspection points too, placed where the filter pliers work.
         if points[key].wrenchFilter then
             return ADS_ServicePoints.getFilterInteractionOffset(target, key)
@@ -1208,7 +1259,9 @@ end
 local function getPointBlockKey(target, player, key)
     if M.heldDrainHose ~= nil then return ADS_DrainHose.getReturnBlockKey(M.heldDrainHose, player) end
     if M.drainHoseMode and key ~= "inspection" then
-        return ADS_DrainHose.getTakeBlockKey(target, player, key)
+        local owner = M.getDrainHoseTarget(target)
+        if owner == nil then return "ads_service_point_unavailable" end
+        return ADS_DrainHose.getTakeBlockKey(owner, player, key)
     end
     if serviceTool == nil then
         if dismantleMode and key ~= "inspection" then
@@ -1242,6 +1295,10 @@ local function getPointBlockKey(target, player, key)
         if option ~= nil and option.action == "takeAirGun" then return airGun.getTakeBlockKey(target, player) end
         if option ~= nil and option.action == "zoneDepth" then return wrench.getDepthBlock(target, option.level) end
         if option ~= nil and option.action == "zoneRepair" then return wrench.getRepairModeBlock(target) end
+        if option ~= nil and option.action == "headerDrainHoses" then
+            local header = M.getAttachedDrainHoseHeader(target)
+            if header == nil or not ADS_ServicePoints.canAccess(header, player) then return "ads_service_point_unavailable" end
+        end
         if option == inspectionOptions[1] then return wrench.getPreShiftBlock(target, player) end
         -- Opening a container or service dialog does not perform an inspection.
         if option ~= nil and option.action ~= nil then return end
@@ -1320,9 +1377,9 @@ local function getVisibleAnchorAim(target, player, camera, bestAim)
         if offset ~= nil then
             local owner = greaseVehicle or target
             local x, y, z = getAnchorPosition(owner, offset, key == "inspection")
-            local aim = pointLook.markerAim(owner, camera, x, y, z, bestAim,
-                offset.onBodyPanel or (offset.exteriorSide ~= nil and offset.exteriorReach == nil),
-                owner ~= target and target or nil, offset.onBodyPanel)
+            local onPanel = pointLook.isHiddenByBody(offset)
+            local aim = pointLook.markerAim(owner, camera, x, y, z, bestAim, onPanel,
+                owner ~= target and target or nil, onPanel)
             if aim ~= nil then match, bestAim = aim, aim end
         end
     end
@@ -1391,7 +1448,7 @@ local function updateLook(player, held, camera, config, pourKey)
             pointKeys = wrench.tool ~= nil and M.wrenchImplementHandKeys or ADS_ServicePoints.HAND_KEYS
         end
         if M.heldDrainHose ~= nil then
-            manualInspectionVehicle, M.drainHoseMode = target, true
+            manualInspectionVehicle, M.drainHoseMode = target, target
             pointKeys = M.drainHoseKeys
         end
         vehicle = target
@@ -3154,8 +3211,10 @@ end
 function pointLook.isWithinReach(point, px, py, pz)
     local config = ADS_Config.SERVICE_POINTS
     local offset, reach = point.offset, point.drainOffset
-    if offset.onBodyPanel or offset.exteriorSide ~= nil then
-        return ADS_ServicePoints.isDrainWithinReach(point.greaseVehicle or vehicle, reach or offset, px, py, pz)
+    if offset.onBodyPanel or offset.exteriorSide ~= nil or (M.drainHoseMode and point.key ~= "inspection") then
+        -- Pouring keeps the shorter distance that the server checks.
+        return ADS_ServicePoints.isDrainWithinReach(point.greaseVehicle or vehicle, reach or offset, px, py, pz,
+            pourFluidKey ~= nil and config.FLUID_ACCESS.POUR_DISTANCE or nil)
     end
     if pourFluidKey ~= nil then return point.distance <= config.FLUID_ACCESS.POUR_DISTANCE end
     if serviceTool ~= nil then
@@ -3180,9 +3239,9 @@ local function projectPoint(point, camera, px, py, pz, checkReach)
 
     if g_time >= (point.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
-        point.occluded = isOccluded(owner, cx, cy, cz, x, y, z,
-            offset.onBodyPanel or (offset.exteriorSide ~= nil and offset.exteriorReach == nil), nil,
-            owner ~= vehicle and vehicle or nil, offset.onBodyPanel)
+        local onPanel = pointLook.isHiddenByBody(offset)
+        point.occluded = isOccluded(owner, cx, cy, cz, x, y, z, onPanel, nil,
+            owner ~= vehicle and vehicle or nil, onPanel)
         point.nextProbe = g_time + config.OCCLUSION_INTERVAL_MS
     end
     if point.occluded then return end
@@ -3239,7 +3298,7 @@ function M.getSkidGunPoint(handTool, aimOnly)
             function(target) return pointLook.getFillerPoint(target, handTool) ~= nil end,
             function(target, _, _, bestAim)
                 local point = pointLook.getFillerPoint(target, handTool)
-                return pointLook.markerAim(target, camera, point.x, point.y, point.z, bestAim, point.exterior and not point.onBody)
+                return pointLook.markerAim(target, camera, point.x, point.y, point.z, bestAim)
             end, config.VEHICLE_AIM_RADIUS)
     end
     if look.target == nil then return nil end
@@ -3253,17 +3312,21 @@ function M.getSkidGunPoint(handTool, aimOnly)
     if skidGunProbe.target ~= target or skidGunProbe.fillType ~= point.fillType
         or g_time >= (skidGunProbe.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
-        skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z, point.exterior and not point.onBody)
+        skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z)
         skidGunProbe.target, skidGunProbe.fillType = target, point.fillType
         skidGunProbe.nextProbe = g_time + config.OCCLUSION_INTERVAL_MS
     end
     if not skidGunProbe.occluded then return point end
 end
 
+--- Vehicle under the crosshair that takes the held fluid; for a drum the
+--- pallet and the drum's place.
 function M.getPourTarget(handTool)
     if g_gui == nil or not g_gui:getIsGuiVisible() then
         local point = M.getSkidGunPoint(handTool, true)
         if point ~= nil then return point.station or point.vehicle end
+        local pallet, drumIndex = M.getDrumPourTarget(handTool)
+        if pallet ~= nil then return pallet, drumIndex end
     end
     if pourFluidKey == nil or handTool ~= serviceTool or focus == nil or vehicle == nil or vehicle.isDeleted
         or ADS_Canisters.getHeldPourKey(handTool) ~= pourFluidKey then return nil end
@@ -3319,7 +3382,7 @@ function M.syncDrainHose(held)
         M.heldDrainHose = hose
     end
     if hose ~= nil then
-        M.drainHoseMode = true
+        M.drainHoseMode = spec.vehicle
         manualInspectionVehicle = spec.vehicle
     end
     return hose ~= nil
@@ -3732,7 +3795,10 @@ function M.startAction(player)
     end
     if serviceTool == nil and point.key ~= "inspection" then
         if M.drainHoseMode then
-            ADS_DrainHoseEvent.send(target, point.key, M.heldDrainHose ~= nil and "return" or "take")
+            local owner = M.getDrainHoseTarget(target)
+            if owner ~= nil then
+                ADS_DrainHoseEvent.send(owner, point.key, M.heldDrainHose ~= nil and "return" or "take")
+            end
             return
         end
         if dismantleMode then
@@ -3823,8 +3889,11 @@ function M.startAction(player)
                 pointKeys, nextLook = getManualPointKeys(target), nil
                 applyManualCache(target)
                 closeInspectionChoice()
-            elseif option.action == "drainHoses" then
-                manualInspectionVehicle, M.drainHoseMode = target, true
+            elseif option.action == "drainHoses" or option.action == "headerDrainHoses" then
+                local owner = target
+                if option.action == "headerDrainHoses" then owner = M.getAttachedDrainHoseHeader(target) end
+                if owner == nil then return end
+                manualInspectionVehicle, M.drainHoseMode = target, owner
                 dismantleMode = false
                 clearFluidInspections()
                 pointKeys, nextLook = M.drainHoseKeys, nil
@@ -4880,7 +4949,7 @@ local function drawMarker(point, pulse, pulseStartedAt)
                 point.title or "ads_ws_consumable_motor_oil")
             title = title .. " · " .. g_i18n:getText(fluidName)
         elseif serviceTool == nil and M.drainHoseMode then
-            local fluidName = ADS_Consumables.getConsumableNameKey(vehicle, point.key, point.title or point.label)
+            local fluidName = ADS_Consumables.getConsumableNameKey(point.greaseVehicle or vehicle, point.key, point.title or point.label)
             title = title .. " · " .. g_i18n:getText(fluidName)
         elseif serviceTool == nil and dismantleMode then
             title = title .. " · " .. g_i18n:getText(point.title)
@@ -5706,20 +5775,21 @@ function wrench.drawSectionPanel(x, top, section)
     }, 1)
 end
 
-function pickup.drawMarker(x, y, icon, title, notice, blocked, progress)
+function pickup.drawMarker(x, y, icon, title, notice, blocked, progress, diameter)
     ensureMarkerOverlays()
-    local diameter = CASE_MARKER_DIAMETER
+    diameter = diameter or CASE_MARKER_DIAMETER
     local aimed = title ~= nil
     local accent = aimed and MARKER_ACCENT_AIMED or MARKER_ACCENT
     if blocked then accent = UNSCANNED_ACCENT_AIMED end
     drawCentered(background, x, y, diameter, aimed and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND, 0.98)
     drawCentered(outline, x, y, diameter, accent, 1)
-    drawCentered(icon, x, y, diameter * 0.68, blocked and UNSCANNED_ICON or CREAM, 1)
+    if icon ~= nil then drawCentered(icon, x, y, diameter * 0.68, blocked and UNSCANNED_ICON or CREAM, 1) end
     if progress ~= nil then drawProgressRing(x, y, diameter, progress, accent, 1) end
     if not aimed then return end
 
     local direction = y < 0.12 and 1 or -1
-    drawLabel(x, y + direction * 0.053, title, 1, 0.017, notice, not blocked and CREAM or nil, direction > 0)
+    local offset = 0.053 - (CASE_MARKER_DIAMETER - diameter) * 0.5
+    drawLabel(x, y + direction * offset, title, 1, 0.017, notice, not blocked and CREAM or nil, direction > 0)
 end
 
 function pickup.drawGreaseReload(source, title, notice, blocked, progress)
@@ -5767,10 +5837,129 @@ function pickup.getLeadTarget(player)
     if outlet ~= nil then return vehicle, outlet, "disconnect" end
 end
 
+function pickup.addControl(key, item, kind, node, icon)
+    if pickup.points[key] == nil then
+        local previous = pickup.previous[key]
+        pickup.points[key] = previous ~= nil and previous.kind == kind and previous or {
+            item = item, control = key, kind = kind, node = node, icon = icon, diameter = STYLE.SKID_MARKER_DIAMETER
+        }
+    end
+end
+
+-- Artist-supplied icons are optional. Keep the standard ring until installed.
+function pickup.pumpIcon(name)
+    local path = "images/icons/service/drumPump/" .. name .. ".dds"
+    if fileExists ~= nil and fileExists(modDirectory .. path) then return path end
+end
+
+-- Free hands: move the drum of this place to or from a trolley, take a light
+-- one off. With a drum in the hands: put it on a vacant place.
+function pickup.addDrumControls(item, socket)
+    if pickup.heldTool ~= nil and not pickup.heldDrum then return end
+    local isPresent = ADS_BarrelPallet.isDrumPresent(item, socket.index)
+    if pickup.heldDrum then
+        if not isPresent then pickup.addControl(socket.handPoint, item, "drumPut", socket.placeNode) end
+    else
+        if ADS_OilBarrels.getPointTransfer(item, socket.index) ~= nil then
+            pickup.addControl(socket.trolleyPoint, item, "drumTrolley", socket.placeNode)
+        end
+        if isPresent and ADS_BarrelPallet.canTakeDrum(item, socket.index, pickup.player) then
+            pickup.addControl(socket.handPoint, item, "drumTake", socket.placeNode)
+        end
+    end
+end
+
+-- Marker heights above the pallet deck and the drum lid [m]. The trolley point
+-- sits at the large bung, the hand point at the opposite rim, so both fit.
+pickup.DRUM_LID_Y, pickup.DRUM_VACANT_Y, pickup.DRUM_POINT_Z = 0.955, 0.10, 0.20
+-- Lid of the drum on the oil trolley, in the trolley's frame, clear of its pump.
+pickup.TROLLEY_LID_Y, pickup.TROLLEY_LID_Z = 1.12, 0.25
+
+-- Free hands: set the drum of a standing trolley on the ground.
+function pickup.addTrolleyControl(item)
+    local spec = ADS_OilBarrels ~= nil and pickup.heldTool == nil and item[ADS_OilBarrels.DISPENSER_SPEC or ""] or nil
+    if spec ~= nil and ADS_OilBarrels.getGroundSpot(item) ~= nil then
+        pickup.addControl(spec.drum, item, "drumGround", item.rootNode)
+    end
+end
+
+-- "Action: contents" of a drum point, rebuilt only when it changes.
+function pickup.setDrumText(point, mode, fillType, liters)
+    liters = math.floor(liters + 0.5)
+    if point.text == nil or point.textMode ~= mode or point.textFillType ~= fillType or point.textLiters ~= liters then
+        point.textMode, point.textFillType, point.textLiters = mode, fillType, liters
+        point.text = g_i18n:getText(point.label) .. ": " .. ADS_OilBarrels.getDrumText(fillType, liters)
+    end
+end
+
+-- Label, icon and height offsets of a drum place point; no label: not possible now.
+function pickup.updateDrumPoint(point)
+    local item, index = point.item, point.control.index
+    point.label = nil
+    point.lx, point.ly, point.lz = 0, pickup.DRUM_VACANT_Y, 0
+    if point.kind == "drumTrolley" then
+        if not ADS_BarrelPallet.canReachPlace(item, index, pickup.player) then return end
+        local mode, trolley = ADS_OilBarrels.getPointTransfer(item, index)
+        if mode == nil then return end
+        local isUnload = mode == ADS_OilBarrels.MODE_UNLOAD
+        point.mode, point.trolley, point.tool, point.returning = mode, trolley, nil, false
+        point.label = isUnload and "ads_barrel_unload_action" or "ads_barrel_load_action"
+        point.icon = pickup.pumpIcon(isUnload and "toPallet" or "toTrolley")
+        if not isUnload then point.ly, point.lz = pickup.DRUM_LID_Y, pickup.DRUM_POINT_Z end
+        pickup.setDrumText(point, mode, ADS_OilBarrels.getTransferContents(item, trolley, mode, index))
+    elseif point.kind == "drumGround" then
+        if ADS_OilBarrels.getGroundSpot(item) == nil then return end
+        local mode = ADS_OilBarrels.MODE_GROUND
+        point.label, point.icon = "ads_barrel_ground_action", pickup.pumpIcon("put")
+        point.ly, point.lz = pickup.TROLLEY_LID_Y, pickup.TROLLEY_LID_Z
+        pickup.setDrumText(point, mode, ADS_OilBarrels.getTransferContents(item, item, mode))
+    elseif point.kind == "drumTake" then
+        if not ADS_BarrelPallet.canTakeDrum(item, index, pickup.player) then return end
+        point.label, point.icon = "ads_drum_take", pickup.pumpIcon("take")
+        point.ly, point.lz = pickup.DRUM_LID_Y, -pickup.DRUM_POINT_Z
+    elseif ADS_BarrelPallet.canPlaceDrum(item, index, pickup.player) then
+        point.label, point.icon = "ads_drum_put", pickup.pumpIcon("put")
+        point.returning, point.tool = true, pickup.heldTool
+    end
+end
+
 function pickup:onOverlap(node)
     while node ~= nil and node ~= 0 do
         local item = g_currentMission:getNodeObject(node)
         if item ~= nil then
+            local sockets = ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getPumpSockets(item)
+            if sockets then
+                for index, socket in ipairs(sockets) do
+                    self.addDrumControls(item, socket)
+                    local hasPump = ADS_BarrelPallet.hasPump(item, index)
+                    if self.heldDrum then
+                        -- A drum in the hands only goes on a vacant place.
+                    elseif self.pouring and not hasPump then
+                        self.addControl(socket, item, "drumFill", socket.node)
+                    elseif not self.pouringGun and (self.heldTool == nil or self.filling) == hasPump then
+                        self.addControl(socket, item, self.filling and "pumpFill" or "drumPump", socket.node)
+                    end
+                end
+                break
+            end
+            if self.heldTool ~= nil then break end
+            self.addTrolleyControl(item)
+            local controls = ADS_TractorJack ~= nil and ADS_TractorJack.getControlPoints(item, self.player)
+            if controls then
+                for _, control in ipairs(controls) do
+                    self.addControl(control, item, "jack", control.node)
+                end
+                break
+            end
+            if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.getControlPositions ~= nil then
+                local handle, gun = ADS_OilDrainCart.getControlPositions(item)
+                if handle ~= nil and handle ~= 0 then self.addControl(handle, item, "drainHandle", handle) end
+                if gun ~= nil and gun ~= 0 then self.addControl(gun, item, "drainGun", gun, self.equipmentIcons.drainGun) end
+            end
+            if adsHandTools ~= nil and adsHandTools.getEquipmentPickupHolder ~= nil then
+                local holder, icon = adsHandTools.getEquipmentPickupHolder(item)
+                if holder ~= nil then self.addControl(holder, item, "holder", holder.holderNode, self.equipmentIcons[icon]) end
+            end
             if self.points[item] == nil and ADS_Canisters.canUsePickupPoint(self.player, item) then
                 local x, y, z = getWorldTranslation(item.rootNode)
                 if (x - self.px)^2 + (y - self.py)^2 + (z - self.pz)^2 <= self.radius^2 then
@@ -5789,7 +5978,66 @@ function pickup.project(point, camera, recheck)
     point.visible = false
     if item.isDeleted or item.markedForDeletion then return end
     local x, y, z
-    if point.outlet ~= nil then
+    if point.control ~= nil then
+        if point.kind == "pumpFill" then
+            local index = point.control.index
+            if not ADS_BarrelPallet.hasPump(item, index)
+                or not ADS_BarrelPallet.canReachPump(item, index, pickup.player) then return end
+            point.tool = pickup.heldTool
+            -- A refused refill still owns the click so it cannot start a pour.
+            point.fillBlock = ADS_DrumPump.getBlockKey(item, point.control, point.tool)
+            point.label = point.fillBlock or "ads_drum_pump_fill"
+            if point.icon == nil then point.icon = pickup.pumpIcon("fill") or false end
+        elseif point.kind == "drumFill" then
+            local index = point.control.index
+            if not ADS_BarrelPallet.canReachPump(item, index, pickup.player)
+                or ADS_BarrelPallet.getDrumLiters(item, index) >= ADS_BarrelPallet.getDrumCapacity(item) then return end
+            point.tool = pickup.heldTool
+            local fillType = ADS_Canisters.getHeldPourFluid(point.tool)
+            local blockKey = ADS_Canisters.getDrumPourBlockKey(fillType, item, index, pickup.player)
+            point.label = blockKey or "ads_drain_pan_pour"
+            if point.icon == nil then point.icon = pickup.pumpIcon("fill") or false end
+        elseif point.kind == "drumPump" then
+            local index = point.control.index
+            local mounting = pickup.heldTool ~= nil
+            if mounting == ADS_BarrelPallet.hasPump(item, index)
+                or not ADS_BarrelPallet.canReachPump(item, index, pickup.player) then return end
+            point.returning, point.tool = mounting, pickup.heldTool
+            point.blocked = point.control.operatorId ~= nil
+            point.label = point.blocked and "ads_drum_pump_busy" or mounting and "ads_drum_pump_mount" or "ads_drum_pump_remove"
+            if point.icon == nil then point.icon = pickup.pumpIcon(mounting and "mount" or "remove") or false end
+        elseif point.kind == "drumTrolley" or point.kind == "drumGround"
+            or point.kind == "drumTake" or point.kind == "drumPut" then
+            pickup.updateDrumPoint(point)
+        elseif point.kind == "jack" then
+            local enabled, disabled = ADS_TractorJack.getActionKey(item, point.control.action)
+            point.label, point.blocked = enabled or disabled, enabled == nil
+            point.icon = pickup.jackIcons[point.label]
+        elseif point.kind == "holder" then
+            local tool, returning = adsHandTools.getEquipmentControlTool(point.control, pickup.player)
+            if tool ~= point.tool or returning ~= point.returning then
+                point.tool, point.returning = tool, returning
+                local activatable = point.control.activatable
+                local template = returning and activatable.storeText or activatable.takeText
+                point.label = tool ~= nil and string.format(template, tool.typeDesc) or nil
+            end
+        else
+            point.label, point.tool = ADS_OilDrainCart.getControlKey(item, pickup.player, point.kind == "drainGun")
+            point.returning = point.tool ~= nil
+            if point.kind == "drainHandle" then
+                point.icon = point.label == "ads_oil_drain_cart_retract" and "images/icons/service/portableEquipment/foldHandle.dds"
+                    or "images/icons/service/portableEquipment/unfoldHandle.dds"
+            end
+        end
+        if point.label == nil then return end
+        if point.lx ~= nil then
+            x, y, z = localToWorld(point.node, point.lx, point.ly, point.lz)
+        elseif point.kind == "drumPump" or point.kind == "pumpFill" or point.kind == "drumFill" then
+            x, y, z = localToWorld(point.node, 0, (point.returning or point.kind == "drumFill") and 0.035 or 0.125, 0)
+        else
+            x, y, z = getWorldTranslation(point.node)
+        end
+    elseif point.outlet ~= nil then
         local state = point.outlet.adsPowerOutlet
         if state == nil or point.outlet.isDeleted or state.node == nil or state.node == 0 then return end
         if state.mobile and not point.outlet:adsGetIsDailyServiceBayOpen(2) then return end
@@ -5814,26 +6062,79 @@ function pickup.project(point, camera, recheck)
     return dx * dx + dy * dy
 end
 
+function pickup.isAimed(point, aim)
+    return aim ~= nil and not point.blocked and aim <= ((point.diameter or CASE_MARKER_DIAMETER) * 0.5)^2
+end
+
 function pickup.consider(point, camera)
     local aim = pickup.project(point, camera, false)
     if aim == nil then return end
     pickup.visible = true
-    if aim <= (CASE_MARKER_DIAMETER * 0.5)^2
+    if pickup.isAimed(point, aim)
         and (pickup.focus == nil or aim < pickup.aim or (aim == pickup.aim and point.depth < pickup.focus.depth)) then
         pickup.focus, pickup.aim = point, aim
     end
 end
 
 function M.clearPickupPoints()
-    pickup.heldOutlet = nil
+    pickup.heldOutlet, pickup.heldTool = nil, nil
     pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = nil, nil, nil
     pickup.player, pickup.points, pickup.direct, pickup.focus, pickup.nextScan = nil, nil, nil, nil, nil
     pickup.visible = false
 end
 
-function M.updatePickupPoints(player, aimed)
+function pickup.updateReturnPoint(held, camera)
+    pickup.focus, pickup.visible = nil, false
+    local tether = held.spec_tethered
+    local holder = tether ~= nil and tether.attachedHolder or nil
+    local item = holder ~= nil and holder.parent or nil
+    if item == nil then
+        pickup.direct = nil
+        return
+    end
+    local equipmentHolder, icon
+    if adsHandTools ~= nil and adsHandTools.getEquipmentPickupHolder ~= nil then
+        equipmentHolder, icon = adsHandTools.getEquipmentPickupHolder(item)
+    end
+    local kind, node
+    if holder == equipmentHolder then
+        kind, node = "holder", holder.holderNode
+    elseif ADS_OilDrainCart ~= nil and ADS_OilDrainCart.getControlPositions ~= nil then
+        local _, gunNode = ADS_OilDrainCart.getControlPositions(item)
+        kind, node, icon = "drainGun", gunNode, "drainGun"
+    end
+    if node == nil or node == 0 then
+        pickup.direct = nil
+        return
+    end
+    if pickup.direct == nil or pickup.direct.control ~= holder then
+        pickup.direct = {item = item, control = holder, kind = kind, node = node,
+            icon = pickup.equipmentIcons[icon], diameter = STYLE.SKID_MARKER_DIAMETER}
+    end
+    pickup.consider(pickup.direct, camera)
+end
+
+function pickup.scanNearby(player)
+    pickup.px, pickup.py, pickup.pz = getWorldTranslation(player.rootNode)
+    pickup.radius = ADS_Config.HAND_TOOLS.GRIP_MARKER_DISTANCE
+    overlapSphere(pickup.px, pickup.py, pickup.pz, pickup.radius, "onOverlap", pickup,
+        CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.VEHICLE, true, true, true)
+end
+
+-- Drums beside the dispensing gun's own return point.
+function pickup.updateGunDrums(player, camera)
+    if pickup.points == nil or g_time >= (pickup.nextScan or 0) then
+        pickup.nextScan = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+        pickup.previous, pickup.points = pickup.points or {}, {}
+        pickup.scanNearby(player)
+        pickup.previous = nil
+    end
+    for _, point in pairs(pickup.points) do pickup.consider(point, camera) end
+end
+
+function M.updatePickupPoints(player, aimed, onlyCart)
     if not isHandsEnabled() or ADS_Canisters == nil or ADS_Canisters.canUsePickupPoint == nil or not player.isControlled
-        or player:getIsInVehicle() or player:getHeldHandTool() ~= nil or player:getAreHandsHoldingObject()
+        or player:getIsInVehicle() or player:getAreHandsHoldingObject()
         or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible()
         or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown() then
         M.clearPickupPoints()
@@ -5844,8 +6145,23 @@ function M.updatePickupPoints(player, aimed)
         M.clearPickupPoints()
         return
     end
-    if pickup.player ~= player then M.clearPickupPoints() end
-    pickup.player = player
+    local held = player:getHeldHandTool()
+    if pickup.player ~= player or pickup.heldTool ~= held then M.clearPickupPoints() end
+    pickup.player, pickup.heldTool = player, held
+    local grip = held ~= nil and held[ADS_Canisters.HAND_TOOL_SPEC_NAME] or nil
+    pickup.filling = grip ~= nil and grip.canPour == true
+    pickup.heldDrum = grip ~= nil and ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getHeldDrum(player) ~= nil
+    -- Held items used on drum places.
+    local pump = pickup.filling or grip ~= nil and grip.isDrumPump or pickup.heldDrum
+    pickup.pouring = held ~= nil and ADS_Canisters.getHeldPourKey ~= nil and ADS_Canisters.getHeldPourKey(held) ~= nil
+    -- Pouring tools of other mods answer through getHeldPourFluid and know only
+    -- vehicles as targets, so drums are offered to the ADS gun alone.
+    pickup.pouringGun = pickup.pouring and not pump and ADS_OilBarrels ~= nil and ADS_OilBarrels.isGun(held)
+    if held ~= nil and not pump then
+        pickup.updateReturnPoint(held, camera)
+        if pickup.pouringGun then pickup.updateGunDrums(player, camera) else pickup.points = nil end
+        return
+    end
     local heldOutlet = ADS_PowerOutlet ~= nil and ADS_PowerOutlet.getHeldOutlet(player) or nil
     local rescan = pickup.nextScan == nil or g_time >= pickup.nextScan or pickup.heldOutlet ~= heldOutlet
     if rescan then
@@ -5855,7 +6171,7 @@ function M.updatePickupPoints(player, aimed)
         -- Wall-mounted outlets may have no physics shape.
         if heldOutlet ~= nil then
             pickup.addOutletPoint(heldOutlet, "return")
-        elseif ADS_PowerOutlet ~= nil then
+        elseif not pump and ADS_PowerOutlet ~= nil then
             for outlet in pairs(ADS_PowerOutlet.outlets) do
                 local state = outlet.adsPowerOutlet
                 if state.vehicle ~= nil then
@@ -5866,15 +6182,23 @@ function M.updatePickupPoints(player, aimed)
             end
         end
         if heldOutlet == nil then
-            pickup.px, pickup.py, pickup.pz = getWorldTranslation(player.rootNode)
-            pickup.radius = ADS_Config.HAND_TOOLS.GRIP_MARKER_DISTANCE
-            overlapSphere(pickup.px, pickup.py, pickup.pz, pickup.radius, "onOverlap", pickup,
-                CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.VEHICLE, true, true, true)
+            pickup.scanNearby(player)
         end
         pickup.previous = nil
     end
     pickup.focus, pickup.visible = nil, false
-    for _, point in pairs(pickup.points) do pickup.consider(point, camera) end
+    for _, point in pairs(pickup.points) do
+        if onlyCart == nil or point.item == onlyCart then
+            pickup.consider(point, camera)
+        else
+            point.visible = false
+        end
+    end
+    if onlyCart ~= nil or pump then
+        pickup.direct = nil
+        pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = nil, nil, nil
+        return
+    end
     if heldOutlet ~= nil or aimed == nil or pickup.points[aimed] ~= nil or not ADS_Canisters.canUsePickupPoint(player, aimed) then
         pickup.direct = nil
     else
@@ -5898,9 +6222,57 @@ end
 
 function M.getPickupFocus(player)
     if pickup.player ~= player then return end
-    if pickup.focus ~= nil then return pickup.focus.item, pickup.focus.label end
+    if pickup.focus ~= nil then
+        if pickup.focus.control == nil then return pickup.focus.item, pickup.focus.label end
+        return
+    end
     if pickup.leadAction ~= nil then
         return pickup.leadVehicle, pickup.leadAction == "connect" and "ads_outlet_connect" or "ads_outlet_disconnect"
+    end
+end
+
+function M.getWorldControlFocus(player, recheck)
+    local point = pickup.player == player and pickup.focus or nil
+    if point == nil or point.control == nil or pickup.heldTool ~= player:getHeldHandTool()
+        or not isHandsEnabled() then return end
+    if recheck then
+        if g_gui:getIsGuiVisible() or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown()
+            or (point.kind == "jack" and ADS_TractorJack.getControlPoints(point.item, player) == nil) then return end
+        local camera = g_cameraManager:getActiveCamera()
+        if camera == nil or camera == 0 then return end
+        local aim = pickup.project(point, camera, true)
+        if not pickup.isAimed(point, aim) then return end
+    end
+    if not point.blocked then return point end
+end
+
+--- Pallet and place of the drum under the crosshair the held fluid is poured into.
+function M.getDrumPourTarget(handTool)
+    local point = handTool ~= nil and M.getWorldControlFocus(handTool:getCarryingPlayer()) or nil
+    if point ~= nil and point.kind == "drumFill" and point.tool == handTool then return point.item, point.control.index end
+end
+
+function M.activateWorldControl(player, pressed, label, tool, returning)
+    local point = M.getWorldControlFocus(player, true)
+    if point == nil or point.kind == "pumpFill" or point.kind == "drumFill" or point.item ~= pressed.item or point.control ~= pressed.control or point.label ~= label then return end
+    if (point.returning == true) ~= (returning == true) then return end
+    if point.kind == "drumPump" then
+        ADS_BarrelPallet.requestPump(point.item, point.control.index, player, returning)
+    elseif point.kind == "drumTrolley" then
+        ADS_OilBarrels.requestTransfer(point.item, point.trolley, point.mode, point.control.index)
+        pickup.nextScan = nil
+    elseif point.kind == "drumGround" then
+        ADS_OilBarrels.requestGroundUnload(point.item)
+        pickup.nextScan = nil
+    elseif point.kind == "drumTake" or point.kind == "drumPut" then
+        ADS_BarrelPallet.requestDrum(point.item, point.control.index, player, point.kind == "drumPut")
+        pickup.nextScan = nil
+    elseif point.kind == "jack" then
+        ADS_TractorJack.request(player, point.item, point.control.action)
+    elseif point.kind == "holder" then
+        adsHandTools.activateEquipmentControl(point.control, player, tool, returning == true)
+    else
+        ADS_OilDrainCart.activateControlPoint(point.item, player, point.kind == "drainGun", label, tool)
     end
 end
 
@@ -5922,7 +6294,7 @@ function M.takeAtPickupPoint(player)
     local point = pickup.focus
     if camera ~= nil and camera ~= 0 then
         local aim = pickup.project(point, camera, true)
-        if aim ~= nil and aim <= (CASE_MARKER_DIAMETER * 0.5)^2 then
+        if pickup.isAimed(point, aim) then
             if point.outlet ~= nil then
                 ADS_PowerOutlet.request(point.outlet, point.action)
                 pickup.nextScan = nil
@@ -5938,10 +6310,10 @@ function pickup.draw(point)
     if not point.visible or point.item.isDeleted or point.item.markedForDeletion then return end
     local x, y = pointLook.project(nil, point.worldX, point.worldY, point.worldZ)
     if x == nil then return end
-    local title = pickup.focus == point and (point.label ~= nil and g_i18n:getText(point.label)
+    local title = pickup.focus == point and (point.text or point.kind == "holder" and point.label or point.label ~= nil and g_i18n:getText(point.label)
         or ADS_Canisters.getTakeInHandText(point.item)) or nil
-    local icon = point.caseTile ~= nil and getCaseIcon(point.caseTile) or getPathIcon(point.icon)
-    pickup.drawMarker(x, y, icon, title)
+    local icon = point.caseTile ~= nil and getCaseIcon(point.caseTile) or point.icon and getPathIcon(point.icon) or nil
+    pickup.drawMarker(x, y, icon, title, nil, point.blocked, nil, point.diameter)
 end
 
 local function getOutlinePulse(startedAt)
@@ -6135,6 +6507,30 @@ local function canDrawCrosshair(player)
     return player.isOwner and player.camera ~= nil and player.camera.isFirstPerson and player.hands ~= nil
 end
 
+-- The drum or vacant place R uses while the player pushes the oil trolley. The
+-- trolley chooses it by distance (ADS_OilBarrels.findDriverCandidate), without aiming.
+function pickup.drawDriverChoice(player)
+    local trolley = player.getCurrentVehicle ~= nil and player:getCurrentVehicle() or nil
+    if trolley == nil or ADS_OilDispenser == nil then return end
+    local pallet, mode, place = ADS_OilDispenser.getDriverChoice(trolley)
+    if pallet == nil then return end
+    local isUnload, wx, wy, wz = mode == ADS_OilBarrels.MODE_UNLOAD, nil, nil, nil
+    if mode == ADS_OilBarrels.MODE_GROUND then
+        wx, wy, wz = ADS_OilBarrels.getGroundSpot(trolley)
+        if wx == nil then return end
+        wy = wy + pickup.DRUM_VACANT_Y
+    else
+        wx, wy, wz = localToWorld(ADS_BarrelPallet.getPumpSockets(pallet)[place].placeNode, 0,
+            isUnload and pickup.DRUM_VACANT_Y or pickup.DRUM_LID_Y, 0)
+    end
+    local x, y, depth = project(wx, wy, wz)
+    if x <= 0 or x >= 1 or y <= 0 or y >= 1 or depth < 0 or depth > 1 then return end
+    local icon = pickup.pumpIcon(mode == ADS_OilBarrels.MODE_GROUND and "put" or isUnload and "toPallet" or "toTrolley")
+    pickup.drawMarker(x, y, icon ~= nil and getPathIcon(icon) or nil,
+        ADS_OilBarrels.getDrumText(ADS_OilBarrels.getTransferContents(pallet, trolley, mode, place)),
+        nil, false, nil, STYLE.SKID_MARKER_DIAMETER)
+end
+
 function M.draw()
     local enabled = isHandsEnabled()
     -- ads_inspectionPoints draw on: world gizmos of every point, independent of the mode and of the held tool.
@@ -6142,6 +6538,7 @@ function M.draw()
     local player = g_localPlayer
     if player == nil or g_gui:getIsGuiVisible() or player:getIsInVehicle() then
         M.skidFillerPulseStartedAt = nil
+        if enabled and player ~= nil and not g_gui:getIsGuiVisible() then pickup.drawDriverChoice(player) end
         return
     end
     local held = player:getHeldHandTool()
@@ -6155,7 +6552,8 @@ function M.draw()
     if not canDrawCrosshair(player) then return end
     if held == nil and showReticle and nativeHandsDraw ~= nil then
         nativeHandsDraw(player.hands)
-    elseif held ~= nil and held.typeName ~= nil and held.typeName:find(modTypePrefix, 1, true) == 1 then
+    elseif held ~= nil and held.typeName ~= nil and (held.typeName:find(modTypePrefix, 1, true) == 1
+        or ADS_Canisters.getHeldPourKey ~= nil and ADS_Canisters.getHeldPourKey(held) ~= nil) then
         local spec = player.hands.spec_hands
         if spec ~= nil and spec.crosshair ~= nil then spec.crosshair:render() end
     end
@@ -6165,10 +6563,13 @@ function pointLook.drawWorldPoints(player, held)
     local showCase, showDrain, showStore = getVisiblePoints(player, held)
     if showCase or showDrain or showStore then drawPoints(showCase, showDrain, showStore) end
     M.drawSkidHolderPoints(player)
-    local showPickup = held == nil and pickup.player == player and pickup.visible and not player:getAreHandsHoldingObject()
+    local showPickup = pickup.heldTool == held and pickup.player == player and pickup.visible
+        and not player:getAreHandsHoldingObject()
     if showPickup then
-        for _, point in pairs(pickup.points) do
-            if point ~= pickup.focus then pickup.draw(point) end
+        if pickup.points ~= nil then
+            for _, point in pairs(pickup.points) do
+                if point ~= pickup.focus then pickup.draw(point) end
+            end
         end
         if pickup.direct ~= nil and pickup.direct ~= pickup.focus then pickup.draw(pickup.direct) end
         if pickup.focus ~= nil then pickup.draw(pickup.focus) end
@@ -6201,7 +6602,7 @@ if nativeHandsDraw ~= nil then
             local showCase, showDrain, showStore = getVisiblePoints(player, nil)
             -- ADS_Hud draws after this callback. Move the stock reticle there
             -- only when it would otherwise be covered by a service overlay.
-            if showCase or showDrain or showStore or (pickup.player == player and pickup.visible
+            if showCase or showDrain or showStore or (pickup.player == player and pickup.heldTool == nil and pickup.visible
                 and not player:getAreHandsHoldingObject()) then return end
         end
         return nativeHandsDraw(self, ...)

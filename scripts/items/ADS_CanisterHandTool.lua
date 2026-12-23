@@ -10,16 +10,23 @@ local M = adsCanisterHandTool
 -- vehicle itself stays alive (parked by ADS_Canisters); this tool only shows
 -- it in the hand and carries its fill state. It is never saved: on save or
 -- disconnect the canister simply returns to where it was taken.
+-- On join, defer the factory body, label and tape until the parked vehicle
+-- has synchronized. Its current fluid can differ from its factory label.
 -- On clients the canister tilts smoothly around its grip while the server
 -- reports a pour, then returns to rest. This pose is purely visual; it does
 -- not move the parked vehicle or add saved/networked state.
 -- The same proxy also carries single fixed-size parts (battery, air filter;
 -- objects/<part>/<part>Hand.xml): they have no fill level and cannot pour,
 -- their grade and label come from ADS_ConsumablePack.
--- A carry proxy (parts box, grease cartridge) maps only carryGrip: the client
+-- A carry proxy (parts box, grease cartridge, empty drum) maps only carryGrip: the client
 -- copies the held item's own visuals there (ADS_Canisters.applyCarryVisuals);
 -- like a part it only carries, and can be put down, stored or destroyed.
 -- Their primary action and progress belong to ADS_ServicePointHud, never the vehicle-wide context.
+-- An LP-200 hold moves only the visual pivot. The hand tool keeps its native
+-- grip while the open neck follows the outlet, then returns on release.
+-- The LP-200 proxy maps drumPumpVisual and only registers the primary
+-- input for the drum socket under the crosshair. It never pours. An empty drum
+-- (drumGrip) uses the same input for the vacant pallet place under the crosshair.
 -- A tool item (grease gun; objects/greaseGun/greaseGunHand.xml) combines
 -- this proxy with adsHandTools: this specialization only keeps the parked
 -- item (put down, destroy), the tool's primary action, hint line and sounds
@@ -109,7 +116,8 @@ local function updateVisuals(handTool)
         setVisibility(node, false)
     end
 
-    local info = ADS_Canisters.getFluidInfo(spec.fillTypeIndex)
+    local factoryFillType = spec.vehicle ~= nil and ADS_Canisters.getFactoryFillType(spec.vehicle) or spec.fillTypeIndex
+    local info = ADS_Canisters.getFluidInfo(factoryFillType)
     if info == nil then
         return
     end
@@ -122,6 +130,9 @@ local function updateVisuals(handTool)
     local labelNode = spec.visualNodes[info.labelNode]
     if labelNode ~= nil then
         setVisibility(labelNode, true)
+        if spec.vehicle ~= nil and handTool.isClient and not ADS_Utils.isHeadlessServer() then
+            ADS_Canisters.bindHandTape(spec.vehicle, spec, labelNode)
+        end
     end
 end
 
@@ -135,6 +146,12 @@ local function resetPourAnimation(handTool)
     resetPourEffect(handTool)
 
     local animation = getSpec(handTool).pourAnimation
+    local pose = getSpec(handTool).fillPose
+    if pose ~= nil then
+        setTranslation(animation.node, pose.x, pose.y, pose.z)
+        setRotation(animation.node, animation.rx, animation.ry, animation.rz)
+        getSpec(handTool).fillPose = nil
+    end
     if animation == nil or animation.progress == 0 then
         return
     end
@@ -655,6 +672,104 @@ resetPourEffect = function(handTool)
     setCapOff(effect, false)
 end
 
+-- ----------------------------------------------------------
+--                  LP-200 RECEIVING POSE
+-- ----------------------------------------------------------
+
+function M.beginPumpFill(tool, socket, pallet)
+    local spec = getSpec(tool)
+    if spec == nil or spec.pourEffect == nil or spec.isReleased or spec.isPouring
+        or not tool:getIsHeld() then return false end
+    local outlet = getChild(socket.visual, "outlet")
+    local info = ADS_Canisters.getFluidInfo(pallet:getFillUnitFillType(socket.index))
+    if outlet == nil or outlet == 0 or info == nil then return false end
+
+    local progress = spec.fillPose ~= nil and spec.fillPose.socket == socket and spec.fillPose.progress or 0
+    resetPourAnimation(tool)
+    local node = spec.pourAnimation.node
+    local x, y, z = getTranslation(node)
+    local qx, qy, qz, qw = getQuaternion(node)
+    local mx, my, mz = localToLocal(spec.pourEffect.stream.spout, node, 0, 0, 0)
+    spec.fillPose = {socket = socket, visual = socket.visual, outlet = outlet, key = info.consumableKey,
+        startX = qx, startY = qy, startZ = qz, startW = qw,
+        x = x, y = y, z = z, mx = mx, my = my, mz = mz, progress = progress}
+    tool:raiseActive()
+    return true
+end
+
+-- The neck is the origin of the existing pour effect, with +Z pointing
+-- out of the opening. Use one short segment back into it, without a raycast.
+local function showPumpStream(stream, key, gap)
+    local segments = stream.segments[key]
+    if segments == nil or stream.activeKey == key then return end
+    setActiveStream(stream, key)
+    for i = 2, #segments do setVisibility(segments[i], false) end
+    local radius = math.min(0.008, getEffectConfig().STREAM_RADIUS[key] or 0.008)
+    placeSegment(segments[1], 0, 0, gap, 0, 0, -0.01, 0, gap + 0.01, radius)
+end
+
+local function updatePumpFill(tool, dt)
+    local spec = getSpec(tool)
+    local pose = spec.fillPose
+    if pose == nil then return false end
+    if spec.isReleased or spec.isPouring or not tool:getIsHeld() then
+        resetPourAnimation(tool)
+        return false
+    end
+
+    local config = ADS_Config.HAND_TOOLS.DRUM_PUMP
+    local socket = pose.socket
+    local attached = socket.visual == pose.visual and socket.fillTool == tool
+    if attached then
+        pose.progress = math.max(pose.progress, socket.fillElapsed / config.APPROACH_MS)
+    else
+        pose.progress = math.max(0, pose.progress - dt / config.RETURN_MS)
+        if pose.progress == 0 then
+            resetPourAnimation(tool)
+            return false
+        end
+    end
+
+    local node = spec.pourAnimation.node
+    local t = pose.progress * pose.progress * (3 - 2 * pose.progress)
+    -- Face the neck toward the drum so the body extends outboard on either
+    -- row. Measure the lip relative to the grip, including each model's offset.
+    -- Recompute in hand space every frame as the player and camera can move.
+    if socket.visual == pose.visual then
+        local parent = getParent(node)
+        local dx, dy, dz = localDirectionToLocal(pose.visual, parent, 0, 0, -1)
+        local ux, uy, uz = localDirectionToLocal(pose.visual, parent, 0, 1, 0)
+        setDirection(node, dx, dy, dz, ux, uy, uz)
+        pose.qx, pose.qy, pose.qz, pose.qw = getQuaternion(node)
+        local x, y, z = localToLocal(pose.outlet, parent, 0, 0, config.OUTLET_GAP)
+        local mx, my, mz = localDirectionToLocal(node, parent, pose.mx, pose.my, pose.mz)
+        pose.tx, pose.ty, pose.tz = x - mx, y - my, z - mz
+        pose.ux, pose.uy, pose.uz = ux, uy, uz
+    end
+    if pose.tx == nil then
+        resetPourAnimation(tool)
+        return false
+    end
+
+    local dip = 4 * t * (1 - t) * config.APPROACH_DIP
+    setTranslation(node, pose.x + (pose.tx - pose.x) * t - pose.ux * dip,
+        pose.y + (pose.ty - pose.y) * t - pose.uy * dip, pose.z + (pose.tz - pose.z) * t - pose.uz * dip)
+    if t < 1 then
+        setQuaternion(node, MathUtil.slerpQuaternionShortestPath(pose.startX, pose.startY, pose.startZ, pose.startW,
+            pose.qx, pose.qy, pose.qz, pose.qw, t))
+    end
+
+    local effect = spec.pourEffect
+    setCapOff(effect, t >= getEffectConfig().CAP_OFF_PROGRESS)
+    if attached and socket.fillElapsed >= config.APPROACH_MS then
+        showPumpStream(effect.stream, pose.key, config.OUTLET_GAP)
+    else
+        M.resetPourStream(effect.stream)
+    end
+    tool:raiseActive()
+    return true
+end
+
 local function updatePourEffect(handTool, dt)
     local spec = getSpec(handTool)
     local effect = spec.pourEffect
@@ -673,7 +788,7 @@ local function updatePourEffect(handTool, dt)
 
     local isFlowing = spec.isPouring and not spec.isReleased
         and animation.progress >= config.STREAM_START_PROGRESS
-    local info = ADS_Canisters.getFluidInfo(spec.fillTypeIndex)
+    local info = ADS_Canisters.getFluidInfo(ADS_Canisters.getHeldPourFluid(handTool))
     local key = info ~= nil and info.consumableKey or nil
     if M.updatePourStream(effect.stream, isFlowing, key, config.STREAM_RADIUS[key or ""], config.EXIT_SPEED, dt,
         config.LEVEL_EXIT) then
@@ -703,7 +818,7 @@ local function updatePourSound(handTool)
 
     local soundId = nil
     if spec.isPouring then
-        local info = ADS_Canisters.getFluidInfo(spec.fillTypeIndex)
+        local info = ADS_Canisters.getFluidInfo(ADS_Canisters.getHeldPourFluid(handTool))
         soundId = info ~= nil and POUR_SOUND_IDS[info.consumableKey] or nil
     end
 
@@ -734,6 +849,20 @@ local function updatePrimaryActionTarget(handTool, dt)
     if not spec.canPour then
         spec.actionHintText = nil
         spec.actionNoticeText = nil
+        return
+    end
+
+    local point = ADS_DrumPump ~= nil and ADS_ServicePointHud.getWorldControlFocus(g_localPlayer) or nil
+    local label = point ~= nil and point.kind == "pumpFill" and point.tool == handTool and point.label or nil
+    if spec.pumpLabel ~= label then
+        spec.pumpLabel, spec.actionTargetTimer = label, 0
+        if spec.pourActionEventId ~= nil then
+            g_inputBinding:setActionEventText(spec.pourActionEventId, g_i18n:getText(label or "ads_canister_pour"))
+        end
+    end
+    if label ~= nil then
+        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = nil, nil, nil
+        handTool:raiseActive()
         return
     end
 
@@ -802,7 +931,9 @@ function M:onLoad(xmlFile, baseDirectory)
     -- A tool proxy has its own function (adsHandTools on the same type).
     -- Case tools use their own actions, either through service points or
     -- through a specialization on the hand tool.
-    spec.isToolProxy = hasToolFunction(self) or ADS_Canisters.isCaseToolHandTool(self)
+    spec.isDrumPump = self.i3dMappings ~= nil and self.i3dMappings.drumPumpVisual ~= nil
+    spec.isDrumProxy = self.i3dMappings ~= nil and self.i3dMappings.drumGrip ~= nil
+    spec.isToolProxy = spec.isDrumPump or hasToolFunction(self) or ADS_Canisters.isCaseToolHandTool(self)
     spec.filterGripNode = resolveMappedNode(self, "filterGrip")
     spec.carryGripNode = resolveMappedNode(self, "carryGrip")
 
@@ -845,6 +976,9 @@ function M:onDelete()
     local spec = getSpec(self)
     if spec == nil then
         return
+    end
+    if spec.tapeLabel ~= nil then
+        ADS_Canisters.unbindHandTape(spec.vehicle, spec)
     end
     if spec.filterGripNode ~= nil then
         ADS_SparePartsBox.clearHandVisuals(spec.vehicle, self)
@@ -995,6 +1129,8 @@ end
 
 function M:onHeldEnd()
     local spec = getSpec(self)
+    if ADS_DrumPump ~= nil then ADS_DrumPump.stopLocal(self) end
+    spec.pumpLabel = nil
     spec.actionHintText = nil
     spec.actionNoticeText = nil
     spec.actionTargetTimer = 0
@@ -1063,6 +1199,15 @@ function M:onRegisterActionEvents()
         g_inputBinding:setActionEventActive(destroyEventId, true)
     end
 
+    if spec.isDrumPump or spec.isDrumProxy then
+        -- ADS_PlayerInput routes press/release to the focused in-world control.
+        -- Outside that control the pump or drum has no primary action.
+        local _, id = self:addActionEvent(InputAction.ACTIVATE_HANDTOOL, self, function() end,
+            true, true, false, true, nil)
+        if id ~= nil then g_inputBinding:setActionEventTextVisibility(id, false) end
+        return
+    end
+
     -- Parts and loose filters use the service-point action registered by ADS_PlayerInput.
     if spec.isToolProxy or spec.filterGripNode ~= nil or not spec.canPour then
         return
@@ -1081,6 +1226,7 @@ function M:onRegisterActionEvents()
     )
 
     spec.pourActionEventId = pourEventId
+    spec.pumpLabel = nil
     if pourEventId ~= nil then
         g_inputBinding:setActionEventTextPriority(pourEventId, GS_PRIO_VERY_HIGH)
         g_inputBinding:setActionEventText(pourEventId, g_i18n:getText("ads_canister_pour"))
@@ -1111,8 +1257,15 @@ end
 
 function M:onPourAction(actionName, inputValue)
     if inputValue > 0 then
+        if ADS_DrumPump ~= nil then
+            local point = ADS_ServicePointHud.getWorldControlFocus(g_localPlayer, true)
+            if point ~= nil and point.kind == "pumpFill" and point.tool == self then
+                ADS_DrumPump.startLocal(self, point)
+                return
+            end
+        end
         ADS_Canisters.requestPourStart(self)
-    else
+    elseif ADS_DrumPump == nil or not ADS_DrumPump.stopLocal(self) then
         ADS_Canisters.requestPourStop(self)
     end
 end
@@ -1132,11 +1285,31 @@ function M:onUpdate(dt)
     if spec.pendingVehicleId ~= nil then
         local vehicle = NetworkUtil.getObject(spec.pendingVehicleId)
         if vehicle ~= nil then
-            spec.vehicle = vehicle
             spec.pendingVehicleId = nil
             if not spec.isReleased then
                 ADS_Canisters.parkFromClientSnapshot(vehicle)
             end
+            if spec.canPour then
+                spec.pendingCanister = vehicle
+            else
+                spec.vehicle = vehicle
+                updateVisuals(self)
+            end
+        else
+            self:raiseActive()
+        end
+    end
+
+    -- Park exactly once above. Replaying a snapshot when loading finishes
+    -- could hide a canister already released by a newer network event.
+    local pending = spec.pendingCanister
+    if pending ~= nil then
+        local units = pending.spec_fillUnit ~= nil and pending.spec_fillUnit.fillUnits or nil
+        if spec.isReleased or pending.isDeleted then
+            spec.pendingCanister = nil
+        elseif pending.components ~= nil and units ~= nil and units[ADS_Canisters.FILL_UNIT_INDEX] ~= nil
+            and (pending.getIsSynchronized == nil or pending:getIsSynchronized()) then
+            spec.vehicle, spec.pendingCanister = pending, nil
             updateVisuals(self)
         else
             self:raiseActive()
@@ -1197,8 +1370,10 @@ function M:onUpdate(dt)
         end
     end
 
-    updatePourAnimation(self, dt)
-    updatePourEffect(self, dt)
+    if not updatePumpFill(self, dt) then
+        updatePourAnimation(self, dt)
+        updatePourEffect(self, dt)
+    end
 end
 
 function M:onDraw()
@@ -1212,7 +1387,7 @@ function M:onDraw()
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
         ADS_Hud.setHandActionHint(spec.actionNoticeText, spec.actionHintIcon, ADS_Hud.COLOR_HINT_WARNING)
     end
-    if spec.canPour and ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
+    if spec.canPour and spec.pumpLabel == nil and ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
             g_i18n:getText("ads_canister_pour"))
     end
@@ -1227,9 +1402,13 @@ function M:onDraw()
         return
     end
 
-    local fillType = spec.fillTypeIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(spec.fillTypeIndex) or nil
-    local title = fillType ~= nil and fillType.title or "?"
-    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title, spec.fillLevel or 0, spec.capacity or 0))
+    local fillTypeIndex, liters = ADS_Canisters.getHeldPourFluid(self)
+    local fillType = fillTypeIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex) or nil
+    local title = g_i18n:getText(ADS_Canisters.TITLE_KEY)
+    if (liters or 0) > 0 and fillType ~= nil then
+        title = title .. " (" .. fillType.title .. ")"
+    end
+    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title, liters or 0, spec.capacity or 0))
 end
 
 -- ==========================================================

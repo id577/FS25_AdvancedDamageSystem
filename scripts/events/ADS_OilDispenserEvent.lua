@@ -3,7 +3,11 @@ local ADS_OilDispenserEvent_mt = Class(ADS_OilDispenserEvent, Event)
 
 InitEventClass(ADS_OilDispenserEvent, "ADS_OilDispenserEvent")
 
--- Client -> server: BARREL_TRANSFER (drum pallet <-> trolley), POUR_REQUEST (gun start/stop),
+-- Client -> server: BARREL_TRANSFER (drum pallet <-> trolley; the chosen place,
+-- 0 for the automatic choice), DRUM_HAND (light drum: take it from this place
+-- into the hands, or put the held one there), DRUM_GROUND (set the trolley's
+-- drum on the ground; the server chooses the spot), POUR_REQUEST (gun start/stop;
+-- the drum index follows the target, 0 for a vehicle or station),
 -- PALLET_REMOVE (empty ADS drum or part pallet), USED_FLUIDS (dealer pickup
 -- or joint dealer delivery of fluids/parts, or discounted part collection,
 -- ADS_UsedFluids). The confirmed quote signature is checked by the server.
@@ -13,11 +17,14 @@ ADS_OilDispenserEvent.ACTION = {
     POUR_REQUEST = 2,
     FEEDBACK = 3,
     PALLET_REMOVE = 4,
-    USED_FLUIDS = 5
+    USED_FLUIDS = 5,
+    DRUM_HAND = 6,
+    DRUM_GROUND = 7
 }
 
 local ACTION_NUM_BITS = 3
 local FEEDBACK_NUM_BITS = 4
+local PLACE_NUM_BITS = 3
 local ACTION = ADS_OilDispenserEvent.ACTION
 
 
@@ -40,11 +47,21 @@ function ADS_OilDispenserEvent:writeStream(streamId, connection)
         NetworkUtil.writeNodeObject(streamId, self.pallet)
         NetworkUtil.writeNodeObject(streamId, self.trolley)
         streamWriteBool(streamId, self.isUnload == true)
+        streamWriteUIntN(streamId, self.place or 0, PLACE_NUM_BITS)
+
+    elseif self.action == ACTION.DRUM_HAND then
+        NetworkUtil.writeNodeObject(streamId, self.pallet)
+        streamWriteUIntN(streamId, self.place, PLACE_NUM_BITS)
+        streamWriteBool(streamId, self.isPlacing == true)
+
+    elseif self.action == ACTION.DRUM_GROUND then
+        NetworkUtil.writeNodeObject(streamId, self.trolley)
 
     elseif self.action == ACTION.POUR_REQUEST then
         NetworkUtil.writeNodeObject(streamId, self.handTool)
         if streamWriteBool(streamId, self.isStart == true) then
             NetworkUtil.writeNodeObject(streamId, self.vehicle)
+            streamWriteUIntN(streamId, self.drumIndex or 0, 3)
         end
 
     elseif self.action == ACTION.FEEDBACK then
@@ -73,12 +90,24 @@ function ADS_OilDispenserEvent:readStream(streamId, connection)
         self.pallet = NetworkUtil.readNodeObject(streamId)
         self.trolley = NetworkUtil.readNodeObject(streamId)
         self.isUnload = streamReadBool(streamId)
+        local place = streamReadUIntN(streamId, PLACE_NUM_BITS)
+        self.place = place > 0 and place or nil
+
+    elseif self.action == ACTION.DRUM_HAND then
+        self.pallet = NetworkUtil.readNodeObject(streamId)
+        self.place = streamReadUIntN(streamId, PLACE_NUM_BITS)
+        self.isPlacing = streamReadBool(streamId)
+
+    elseif self.action == ACTION.DRUM_GROUND then
+        self.trolley = NetworkUtil.readNodeObject(streamId)
 
     elseif self.action == ACTION.POUR_REQUEST then
         self.handTool = NetworkUtil.readNodeObject(streamId)
         self.isStart = streamReadBool(streamId)
         if self.isStart then
             self.vehicle = NetworkUtil.readNodeObject(streamId)
+            local drumIndex = streamReadUIntN(streamId, 3)
+            self.drumIndex = drumIndex > 0 and drumIndex or nil
         end
 
     elseif self.action == ACTION.FEEDBACK then
@@ -115,7 +144,15 @@ function ADS_OilDispenserEvent:run(connection)
         end
 
         if self.action == ACTION.BARREL_TRANSFER then
-            ADS_OilBarrels.transferBarrelServer(self.pallet, self.trolley, self.isUnload, connection)
+            ADS_OilBarrels.transferBarrelServer(self.pallet, self.trolley, self.isUnload, connection, self.place)
+        elseif self.action == ACTION.DRUM_HAND then
+            if self.isPlacing then
+                ADS_BarrelPallet.placeDrumServer(self.pallet, self.place, player, connection)
+            else
+                ADS_BarrelPallet.takeDrumServer(self.pallet, self.place, player, connection)
+            end
+        elseif self.action == ACTION.DRUM_GROUND then
+            ADS_OilBarrels.unloadToGroundServer(self.trolley, connection)
         elseif self.action == ACTION.PALLET_REMOVE then
             ADS_OilBarrels.removePalletServer(self.pallet, connection)
         elseif self.action == ACTION.USED_FLUIDS then
@@ -132,7 +169,7 @@ function ADS_OilDispenserEvent:run(connection)
                 return
             end
             if self.isStart then
-                ADS_OilBarrels.startGunPourServer(player, self.handTool, self.vehicle, connection)
+                ADS_OilBarrels.startGunPourServer(player, self.handTool, self.vehicle, connection, self.drumIndex)
             else
                 ADS_OilBarrels.stopGunPourServer(self.handTool, nil)
             end
@@ -146,7 +183,7 @@ function ADS_OilDispenserEvent:run(connection)
 end
 
 
-function ADS_OilDispenserEvent.sendBarrelTransfer(pallet, trolley, isUnload)
+function ADS_OilDispenserEvent.sendBarrelTransfer(pallet, trolley, isUnload, place)
     if g_client == nil then
         return
     end
@@ -155,6 +192,30 @@ function ADS_OilDispenserEvent.sendBarrelTransfer(pallet, trolley, isUnload)
     event.pallet = pallet
     event.trolley = trolley
     event.isUnload = isUnload
+    event.place = place
+    g_client:getServerConnection():sendEvent(event)
+end
+
+
+--- isPlacing: put the held drum on this place; false: take the drum there.
+function ADS_OilDispenserEvent.sendDrumRequest(pallet, place, isPlacing)
+    if g_client == nil then
+        return
+    end
+
+    local event = ADS_OilDispenserEvent.new(ACTION.DRUM_HAND)
+    event.pallet, event.place, event.isPlacing = pallet, place, isPlacing
+    g_client:getServerConnection():sendEvent(event)
+end
+
+
+function ADS_OilDispenserEvent.sendGroundUnload(trolley)
+    if g_client == nil then
+        return
+    end
+
+    local event = ADS_OilDispenserEvent.new(ACTION.DRUM_GROUND)
+    event.trolley = trolley
     g_client:getServerConnection():sendEvent(event)
 end
 
@@ -185,7 +246,7 @@ function ADS_OilDispenserEvent.sendUsedFluidsRequest(pallet, isDelivery, quoteSi
 end
 
 
-function ADS_OilDispenserEvent.sendPourRequest(handTool, vehicle, isStart)
+function ADS_OilDispenserEvent.sendPourRequest(handTool, vehicle, isStart, drumIndex)
     if g_client == nil then
         return
     end
@@ -193,6 +254,7 @@ function ADS_OilDispenserEvent.sendPourRequest(handTool, vehicle, isStart)
     local event = ADS_OilDispenserEvent.new(ACTION.POUR_REQUEST)
     event.handTool = handTool
     event.vehicle = vehicle
+    event.drumIndex = drumIndex
     event.isStart = isStart
     g_client:getServerConnection():sendEvent(event)
 end

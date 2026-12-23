@@ -253,7 +253,7 @@
         <text name="ads_intake_heater_preheat_hint" text="ADS: Подогреть впускной воздух"/>
         <text name="ads_preheat_not_equipped" text="На этой технике нет системы предпускового подогрева."/>
         <text name="ads_glow_plug_temperature" text="Подогрев нужен при температуре двигателя ниже +%d °C."/>
-        <text name="ads_hud_preheating" text="PREHEATING"/>
+        <text name="ads_hud_preheating" text="ПРЕДПУСКОВОЙ ПОДОГРЕВ"/>
         <text name="ads_hud_preheat_ready" text="ГОТОВО"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продувка радиатора (удерживать)"/>
         <text name="ads_throttle_zero_warning" text="Газ ограничен до 0%.&#10;Удерживайте левый Alt и прокрутите колесо мыши вверх, чтобы увеличить предел газа."/>
@@ -271,7 +271,7 @@
         <text name="ads_fan_reversal_settings_automatic" text="Автоматическая продувка"/>
         <text name="ads_fan_reversal_settings_off" text="Отключено"/>
         <text name="ads_fan_reversal_settings_hint" text="Интервал отсчитывается только при работающем двигателе."/>
-        <text name="ads_throttle_wheel_input" text="MOUSE WHEEL"/>
+        <text name="ads_throttle_wheel_input" text="КОЛЕСО МЫШИ"/>
         <text name="input_ADS_CANISTER_GRIP" text="Взять / поставить канистру"/>
         <text name="input_ADS_ITEM_DESTROY" text="Уничтожить предмет в руках"/>
         <text name="input_ADS_ITEM_HANDOVER" text="Продажа / утилизация предметов"/>
@@ -286,7 +286,7 @@
         <text name="ads_service_partners_status_granted" text="Разрешён"/>
         <text name="ads_service_partners_status_none" text="Не разрешён"/>
         <text name="ads_service_partners_count" text="Партнёров: %d"/>
-        <text name="ads_service_partners_hint" text="Партнёр обслуживает вашу технику своими руками, своими инструментами и запчастями. Разрешение действует только в одну сторону, его можно отозвать в любой момент."/>
+        <text name="ads_service_partners_hint" text="Партнёр работает вручную своим инструментом, ставит ваши или свои запчасти и оплачивает заказы со счёта своей фермы. Доступ односторонний, его можно отозвать."/>
         <text name="ads_service_partners_manager_only" text="Изменять партнёров может только менеджер фермы."/>
         <text name="ads_own_setting_guest_service" text="Обслуживать другие фермы"/>
         <text name="ads_own_guest_action" text="Открыть гостевую мастерскую"/>
@@ -2235,18 +2235,18 @@
         <text name="ads_daily_guard_paint" text="Цвет дуги"/>
         <text name="ads_daily_guard_lights" text="Свет на дуге"/>
         <text name="ads_daily_guard_lights_none" text="Без дополнительного света"/>
-        <text name="ads_daily_guard_lights_spot" text="Spot"/>
-        <text name="ads_daily_guard_lights_linear" text="Linear"/>
-        <text name="ads_daily_guard_lights_professional" text="Professional"/>
+        <text name="ads_daily_guard_lights_spot" text="Точечные"/>
+        <text name="ads_daily_guard_lights_linear" text="Линейные"/>
+        <text name="ads_daily_guard_lights_professional" text="Профессиональные"/>
         <text name="ads_daily_roof_lights" text="Свет на крыше"/>
-        <text name="ads_daily_roof_lights_slim" text="Slim"/>
-        <text name="ads_daily_roof_lights_twin" text="Twin"/>
-        <text name="ads_daily_roof_lights_heavyDuty" text="Heavy Duty"/>
-        <text name="ads_daily_roof_lights_expedition" text="Expedition"/>
+        <text name="ads_daily_roof_lights_slim" text="Компактные"/>
+        <text name="ads_daily_roof_lights_twin" text="Сдвоенные"/>
+        <text name="ads_daily_roof_lights_heavyDuty" text="Усиленные"/>
+        <text name="ads_daily_roof_lights_expedition" text="Экспедиционные"/>
         <text name="ads_daily_beacons" text="Маяки на крыше"/>
-        <text name="ads_daily_beacons_classic" text="Classic"/>
-        <text name="ads_daily_beacons_standard" text="Standard"/>
-        <text name="ads_daily_beacons_professional" text="Professional"/>
+        <text name="ads_daily_beacons_classic" text="Классический"/>
+        <text name="ads_daily_beacons_standard" text="Стандартный"/>
+        <text name="ads_daily_beacons_professional" text="Профессиональный"/>
         <text name="ads_daily_visor" text="Солнцезащитный козырёк"/>
         <text name="ads_daily_visor_none" text="Без козырька"/>
         <text name="ads_daily_visor_smoked" text="Тонированный акрил"/>
@@ -2261,16 +2261,16 @@
         <text name="ads_daily_livery" text="Оформление"/>
         <text name="ads_daily_livery_clean" text="Без наклеек"/>
         <text name="ads_daily_livery_original" text="ADS Original"/>
-        <text name="ads_daily_livery_technical" text="ADS Technical"/>
+        <text name="ads_daily_livery_technical" text="ADS Техническая"/>
         <text name="ads_daily_livery_safety" text="Сигнальное"/>
         <text name="ads_daily_grille" text="Решётка радиатора"/>
         <text name="ads_daily_emblem" text="Эмблема IVECO"/>
         <text name="ads_daily_finish_chrome" text="Хром"/>
         <text name="ads_daily_finish_black" text="Чёрный"/>
         <text name="ads_daily_guard_none" text="Без защиты"/>
-        <text name="ads_daily_guard_classic" text="Classic"/>
-        <text name="ads_daily_guard_expedition" text="Expedition"/>
-        <text name="ads_daily_guard_heavyDuty" text="Heavy Duty"/>
+        <text name="ads_daily_guard_classic" text="Классическая"/>
+        <text name="ads_daily_guard_expedition" text="Экспедиционная"/>
+        <text name="ads_daily_guard_heavyDuty" text="Усиленная"/>
         <text name="ads_daily_rim_paint" text="Цвет колёсных дисков"/>
         <text name="ads_daily_tire_all_terrain" text="Универсальные (A/T)"/>
         <text name="ads_daily_tire_road" text="Дорожные (H/T)"/>
@@ -2383,8 +2383,8 @@
         <text name="ads_barrel_pallet_used_oil_function" text="Слитое моторное и трансмиссионное масло в бочках по 200 л. Сдаётся на переработку, не смешивать с антифризом"/>
         <text name="ads_barrel_pallet_used_coolant" text="Бочка для отработанных жидкостей"/>
         <text name="ads_barrel_pallet_used_coolant_function" text="Бочка на 200 л для сбора и утилизации отработанных жидкостей"/>
-        <text name="ads_waste_drum_name" text="Пустая бочка для отработки"/>
-        <text name="ads_waste_drum_function" text="Пустые бочки по 200 л для сбора отработанного масла и отработанных жидкостей"/>
+        <text name="ads_waste_drum_name" text="Пустая бочка"/>
+        <text name="ads_waste_drum_function" text="Пустые бочки по 200 л для любой сервисной или отработанной жидкости. Содержимое подписано на малярном скотче"/>
         <text name="ads_waste_drum_count" text="Бочки на палете"/>
         <text name="ads_waste_pump_action" text="Перекачать отработку"/>
         <text name="ads_drain_pan_pour" text="Слить в бочку"/>
@@ -2392,6 +2392,7 @@
         <text name="ads_waste_pump_target" text="Бочка %d · %.1f / %.0f л"/>
         <text name="ads_waste_pump_empty" text="Сливная ванна пуста"/>
         <text name="ads_waste_pump_full" text="Эта бочка полная"/>
+        <text name="ads_waste_drum_fresh_fluid" text="В этой бочке свежая жидкость"/>
         <text name="ads_skid_waste_oil_hose" text="Шланг нижней кассеты"/>
         <text name="ads_skid_waste_coolant_hose" text="Шланг верхней кассеты"/>
         <text name="ads_skid_waste_suction" text="Засосать жидкость"/>
@@ -2577,12 +2578,17 @@
         <text name="ads_canister_pour_already_max" text="Уровень уже на отметке MAX"/>
         <text name="ads_canister_pour_reached_max" text="Уровень достиг отметки MAX"/>
         <text name="ads_canister_pour_overflow" text="Перелив: лишнее проливается"/>
-        <text name="ads_canister_pour_emptied" text="Канистра опустела и выброшена"/>
+        <text name="ads_canister_pour_emptied" text="Канистра пуста"/>
+        <text name="ads_canister_title" text="Канистра"/>
         <text name="ads_canister_pour_engine_running" text="Заглушите двигатель перед доливкой"/>
         <text name="ads_barrel_load_action" text="Поставить бочку на тележку"/>
         <text name="ads_barrel_unload_action" text="Поставить бочку на паллету"/>
+        <text name="ads_barrel_ground_action" text="Поставить бочку на землю"/>
+        <text name="ads_drum_take" text="Взять бочку"/>
+        <text name="ads_drum_put" text="Поставить бочку сюда"/>
+        <text name="ads_infohud_drum" text="Бочка 200 л"/>
         <text name="ads_oil_gun_no_barrel" text="На тележке нет бочки"/>
-        <text name="ads_oil_gun_barrel_emptied" text="Бочка опустела и снята с тележки"/>
+        <text name="ads_oil_gun_barrel_emptied" text="Бочка пуста"/>
         <text name="ads_barrel_pallet_remove_action" text="Убрать пустую паллету"/>
         <text name="ads_part_take_in_hand" text="Взять в руку"/>
         <text name="ads_part_put_down" text="Поставить"/>
@@ -3250,9 +3256,11 @@
         <text name="ads_tractor_jack_function" text="Подкатной гидравлический домкрат для тракторов" />
         <text name="ads_farm_jack_name" text="ADS FS-30" />
         <text name="ads_farm_jack_function" text="Подкатной гидравлический домкрат с вертикальным штоком для сельхозтехники" />
-        <text name="ads_tractor_jack_anchor" text="Зафиксировать домкрат" />
         <text name="ads_tractor_jack_lower" text="Опустить и освободить домкрат" />
         <text name="ads_tractor_jack_pump" text="Качнуть домкрат" />
+        <text name="ads_tractor_jack_anchor" text="Зафиксировать домкрат" />
+        <text name="ads_tractor_jack_fit_adapter" text="Установить проставку (+20 см)" />
+        <text name="ads_tractor_jack_remove_adapter" text="Снять проставку" />
         <text name="ads_vehicle_toolbox" text="Ящик с инструментами"/>
         <text name="ads_vehicle_toolbox_title" text="Ящик с инструментами: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Взять: %s"/>
@@ -3285,6 +3293,12 @@
         <text name="ads_vs_column_value" text="Значение"/>
         <text name="ads_vs_column_default" text="По умолчанию"/>
         <text name="ads_vs_column_source" text="Источник"/>
+        <text name="ads_vs_section_drain_methods" text="Способы слива"/>
+        <text name="ads_vs_drain_default" text="По умолчанию"/>
+        <text name="ads_vs_drain_plug" text="Пробка (трещотка)"/>
+        <text name="ads_vs_drain_hose" text="Шланг"/>
+        <text name="ads_vs_header_drain_hoses" text="Сливные шланги жатки"/>
+        <text name="ads_vs_result_drainInUse" text="Перед сменой способа слива закройте слив и верните шланг на место на всех машинах этой модели."/>
         <text name="ads_vs_section_parameters" text="Параметры"/>
         <text name="ads_vs_section_components" text="Компоненты (только удаление)"/>
         <text name="ads_vs_source_player" text="Изменено"/>
@@ -3530,6 +3544,9 @@
         <text name="ads_pointEditor_exportVehiclePoints" text="Экспорт точек этой машины"/>
         <text name="ads_pointEditor_exportDone" text="Файл экспорта создан.&#10;%s"/>
         <text name="ads_pointEditor_exportFailed" text="Ошибка экспорта. Подробности в логе игры."/>
+        <text name="ads_pointEditor_exportUnsaved" text="Есть несохранённые правки. Сначала сохраните их: экспортируются только сохранённые точки."/>
+        <text name="ads_pointEditor_discardTitle" text="Несохранённые правки"/>
+        <text name="ads_pointEditor_discardConfirm" text="Выйти из редактора без сохранения? Несохранённые правки будут потеряны."/>
         <text name="ads_pointEditor_restoreConfirm" text="Вернуть стандартные позиции всех сервисных точек у машин этой конфигурации? Несохранённые правки в редакторе тоже будут сброшены."/>
         <text name="ads_pointEditor_defaultsRestored" text="Стандартные позиции сервисных точек восстановлены."/>
         <text name="ads_pointEditor_savePending" text="Ожидание ответа сервера…"/>
@@ -4351,6 +4368,16 @@
         <text name="ads_lab_preview_gearOilLubrication" text="Смазка редуктора"/>
         <text name="ads_lab_preview_headerOilQuality" text="Качество масла жатки"/>
         <text name="ads_lab_preview_headerOilDeficit" text="Фактор недостаточной смазки под нагрузкой"/>
+        <text name="ads_drum_pump_name" text="Ручной бочковой насос ADS LP-200"/>
+        <text name="ads_drum_pump_function" text="Переносной рычажный насос устанавливается на 200-литровые бочки ADS на поддонах с сервисными жидкостями"/>
+        <text name="ads_drum_pump_mount" text="Установить насос"/>
+        <text name="ads_drum_pump_remove" text="Снять насос"/>
+        <text name="ads_drum_pump_fill" text="Наполнить канистру"/>
+        <text name="ads_drum_pump_progress" text="Наполнение канистры"/>
+        <text name="ads_drum_pump_full" text="Канистра полна"/>
+        <text name="ads_drum_pump_mismatch" text="Не совпадает жидкость или её качество"/>
+        <text name="ads_drum_pump_empty" text="Бочка пуста"/>
+        <text name="ads_drum_pump_busy" text="Насос занят"/>
     </texts>
 </l10n>
 

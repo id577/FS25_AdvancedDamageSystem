@@ -52,10 +52,11 @@
         <material materialSlotName="adsJackLiftArm" materialTemplateUseColorOnly="true"/>
     </baseColorConfigurations>
 
-    <!-- The saddle and its collision body travel vertically through the 203.2 mm cylinder stroke. -->
+    <!-- The intermediate hydraulic stage extends 105 mm over the 300 mm saddle stroke. -->
     <animations>
         <animation name="jackLift">
-            <part node="saddle" startTime="0" endTime="1" startTrans="0 0.59 0.08" endTrans="0 0.7932 0.08" />
+            <part node="saddle" startTime="0" endTime="1" startTrans="0 0.59 0.08" endTrans="0 0.89 0.08" />
+            <part node="hydraulicStage" startTime="0" endTime="1" startTrans="0 0 0" endTrans="0 0.105 0" />
             <part node="casters" startTime="0" endTime="0.125" startTrans="0 0 0" endTrans="0 0.012 0" />
         </animation>
         <animation name="jackPump">
@@ -83,5 +84,11 @@
         <i3dMapping id="beltRam" node="0&gt;5|0|2" />
         <i3dMapping id="beltRamTop" node="0&gt;5|0|3" />
         <i3dMapping id="beltHandleGrip" node="0&gt;5|0|4" />
+        <i3dMapping id="saddleAdapter" node="0&gt;6" />
+        <i3dMapping id="saddleAdapterVisual" node="0&gt;6|0" />
+        <i3dMapping id="hydraulicStage" node="0&gt;7" />
+        <i3dMapping id="jackAnchorPoint" node="0&gt;8" />
+        <i3dMapping id="jackAdapterPoint" node="0&gt;9" />
+        <i3dMapping id="jackPumpPoint" node="0&gt;10" />
     </i3dMappings>
 </vehicle>

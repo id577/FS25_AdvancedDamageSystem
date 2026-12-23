@@ -1,8 +1,10 @@
 -- ==========================================================
 --                        TRACTOR JACK
 -- ==========================================================
--- Native hands move the lowered jack. The server anchors the chassis
--- while the lifting assembly moves through the authored animation.
+-- Native hands move the lowered jack. The server anchors the chassis before
+-- pumping and releases it once the jack is fully lowered.
+-- The chassis carries world points for the anchor, pump and saddle adapter.
+-- An optional saddle adapter is fitted before anchoring and follows the saddle.
 -- Both jacks share paint slot names but use different meshes and material indices.
 -- Every client hears a pump stroke and the pressure release when a motion starts.
 
@@ -11,6 +13,8 @@ local M = ADS_TractorJack
 local SPEC = "spec_" .. g_currentModName .. ".adsTractorJack"
 local SAVE_KEY = g_currentModName .. ".adsTractorJack"
 local jackCount = 0
+
+M.ACTION = {ANCHOR_OR_LOWER = 0, PUMP = 1, TOGGLE_ADAPTER = 2}
 
 local function config()
     return ADS_Config.TRACTOR_JACK
@@ -22,10 +26,12 @@ local function getMappedNode(self, name)
 end
 
 local function setLiftCollision(spec, active)
-    if spec.liftCollisionActive == active then return end
-    spec.liftCollisionActive = active
     for _, body in ipairs(spec.liftBodies) do
-        setCollisionFilter(body.node, active and body.group or 0, active and body.mask or 0)
+        local enabled = active and (body.node ~= spec.adapterNode or spec.adapterInstalled)
+        if body.enabled ~= enabled then
+            setCollisionFilter(body.node, enabled and body.group or 0, enabled and body.mask or 0)
+            body.enabled = enabled
+        end
     end
 end
 
@@ -43,10 +49,26 @@ local function setAnchored(self, anchored)
     if anchored then setLiftCollision(spec, true) end
 end
 
+local function alignAdapter(spec)
+    if spec.adapterInstalled then
+        setTranslation(spec.adapterNode, getTranslation(spec.saddleNode))
+    end
+end
+
+local function setAdapterInstalled(self, spec, installed)
+    if spec.adapterNode == nil or spec.adapterInstalled == installed then return end
+    spec.adapterInstalled = installed
+    alignAdapter(spec)
+    if spec.adapterVisual ~= nil and spec.adapterVisual ~= 0 and self.isClient and not ADS_Utils.isHeadlessServer() then
+        setVisibility(spec.adapterVisual, installed)
+    end
+end
+
 local function updatePose(self, spec, extension, handle)
     if spec.extension ~= extension then
         self:setAnimationTime("jackLift", extension, true)
         spec.extension = extension
+        alignAdapter(spec)
     end
     if spec.handle ~= handle then
         self:setAnimationTime("jackPump", handle, true)
@@ -114,30 +136,44 @@ function M.getTarget(player)
     if canUse(probe.target, player) then return probe.target end
 end
 
-function M.getActionKey(jack, pump)
+function M.getActionKey(jack, action)
     local spec = jack ~= nil and not jack.isDeleted and jack[SPEC] or nil
     if spec == nil or spec.lowering then return nil end
-    if pump then
-        if spec.anchored and spec.elapsed == nil and spec.stroke < config().PUMP_STROKES then
+    if action == M.ACTION.PUMP and spec.anchored then
+        if spec.elapsed == nil and spec.stroke < config().PUMP_STROKES then
             return "ads_tractor_jack_pump"
         end
-    else
+        -- Keep the pump marker visible between strokes and at full height.
+        return nil, "ads_tractor_jack_pump"
+    elseif action == M.ACTION.ANCHOR_OR_LOWER then
         return spec.anchored and "ads_tractor_jack_lower" or "ads_tractor_jack_anchor"
+    elseif action == M.ACTION.TOGGLE_ADAPTER and spec.adapterNode ~= nil
+        and not spec.anchored and spec.stroke == 0 and spec.elapsed == nil then
+        return spec.adapterInstalled and "ads_tractor_jack_remove_adapter" or "ads_tractor_jack_fit_adapter"
     end
 end
 
-function M.request(player, jack, pump)
+function M.getControlPoints(jack, player)
+    if jack ~= nil and jack[SPEC] ~= nil and canUse(jack, player) then
+        return jack[SPEC].controlPoints
+    end
+end
+
+function M.request(player, jack, action)
     if g_server ~= nil then
-        M.requestServer(jack, player, pump)
+        M.requestServer(jack, player, action)
     else
-        ADS_TractorJackEvent.sendRequest(jack, pump)
+        ADS_TractorJackEvent.sendRequest(jack, action)
     end
 end
 
-function M.requestServer(jack, player, pump)
-    if not canUse(jack, player) or not jack.isServer or M.getActionKey(jack, pump) == nil then return end
+function M.requestServer(jack, player, action)
+    if not canUse(jack, player) or not jack.isServer or M.getActionKey(jack, action) == nil then return end
     local spec = jack[SPEC]
-    if pump then
+    if action == M.ACTION.TOGGLE_ADAPTER then
+        if isHeld(jack) then return end
+        setAdapterInstalled(jack, spec, not spec.adapterInstalled)
+    elseif action == M.ACTION.PUMP then
         spec.stroke = spec.stroke + 1
         startMotion(jack, spec, 0)
     elseif spec.anchored then
@@ -160,6 +196,7 @@ function M.initSpecialization()
     local key = "vehicles.vehicle(?)." .. SAVE_KEY
     Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#anchored", "Jack anchored")
     Vehicle.xmlSchemaSavegame:register(XMLValueType.INT, key .. "#stroke", "Jack extension in pump strokes")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#adapterInstalled", "Saddle adapter installed")
 end
 
 function M.registerEventListeners(vehicleType)
@@ -182,6 +219,19 @@ function M:onLoad(savegame)
     spec.dirtyFlag = self:getNextDirtyFlag()
     spec.anchored, spec.lowering, spec.stroke = false, false, 0
     spec.lowerStart = 0
+    spec.controlPoints = {}
+    local anchorPoint = getMappedNode(self, "jackAnchorPoint")
+    local adapterPoint = getMappedNode(self, "jackAdapterPoint")
+    local pumpPoint = getMappedNode(self, "jackPumpPoint")
+    if anchorPoint ~= nil and anchorPoint ~= 0 then
+        table.insert(spec.controlPoints, {node = anchorPoint, action = M.ACTION.ANCHOR_OR_LOWER})
+    end
+    if adapterPoint ~= nil and adapterPoint ~= 0 then
+        table.insert(spec.controlPoints, {node = adapterPoint, action = M.ACTION.TOGGLE_ADAPTER})
+    end
+    if pumpPoint ~= nil and pumpPoint ~= 0 then
+        table.insert(spec.controlPoints, {node = pumpPoint, action = M.ACTION.PUMP})
+    end
 
     -- FS-30: powder-coated frame and painted extension sleeve.
     local frame = getMappedNode(self, "frameMesh")
@@ -216,8 +266,20 @@ function M:onLoad(savegame)
         if node ~= nil and node ~= 0 then
             table.insert(spec.liftBodies, {node = node, group = getCollisionFilterGroup(node),
                 mask = getCollisionFilterMask(node)})
+            if name == "saddle" then
+                spec.saddleNode = node
+            end
         end
     end
+    local adapterNode = getMappedNode(self, "saddleAdapter")
+    if adapterNode ~= nil and adapterNode ~= 0 and spec.saddleNode ~= nil then
+        spec.adapterNode = adapterNode
+        -- The optional body ships with a disabled mask until a jack is anchored.
+        table.insert(spec.liftBodies, {node = adapterNode, group = getCollisionFilterGroup(spec.saddleNode),
+            mask = getCollisionFilterMask(spec.saddleNode)})
+    end
+    spec.adapterVisual = getMappedNode(self, "saddleAdapterVisual")
+    spec.adapterInstalled = false
     setLiftCollision(spec, false)
     if self.isClient and ADS_Audio ~= nil then
         self.adsAudioToolKind = "tractorJack"
@@ -228,6 +290,9 @@ function M:onLoad(savegame)
         spec.anchored = savegame.xmlFile:getValue(key .. "#anchored", false)
         if spec.anchored then
             spec.stroke = math.max(0, math.min(config().PUMP_STROKES, savegame.xmlFile:getValue(key .. "#stroke", 0)))
+        end
+        if savegame.xmlFile:getValue(key .. "#adapterInstalled", false) then
+            setAdapterInstalled(self, spec, true)
         end
     end
 end
@@ -288,6 +353,7 @@ function M:saveToXMLFile(xmlFile, key)
     local anchored = spec.anchored and not spec.lowering
     xmlFile:setValue(key .. "#anchored", anchored)
     xmlFile:setValue(key .. "#stroke", anchored and spec.stroke or 0)
+    xmlFile:setValue(key .. "#adapterInstalled", spec.adapterInstalled)
 end
 
 local function writeState(self, streamId)
@@ -295,6 +361,7 @@ local function writeState(self, streamId)
     streamWriteBool(streamId, spec.anchored)
     streamWriteBool(streamId, spec.lowering)
     streamWriteUInt8(streamId, spec.stroke)
+    streamWriteBool(streamId, spec.adapterInstalled)
     streamWriteFloat32(streamId, spec.lowerStart)
     if streamWriteBool(streamId, spec.elapsed ~= nil) then
         streamWriteUInt16(streamId, math.floor(spec.elapsed))
@@ -306,6 +373,7 @@ local function readState(self, streamId)
     spec.anchored = streamReadBool(streamId)
     spec.lowering = streamReadBool(streamId)
     spec.stroke = streamReadUInt8(streamId)
+    local adapterInstalled = streamReadBool(streamId)
     spec.lowerStart = streamReadFloat32(streamId)
     if streamReadBool(streamId) then
         startMotion(self, spec, streamReadUInt16(streamId))
@@ -314,6 +382,7 @@ local function readState(self, streamId)
         startMotion(self, spec, nil)
         updatePose(self, spec, spec.lowering and 0 or spec.stroke / config().PUMP_STROKES, 0)
     end
+    setAdapterInstalled(self, spec, adapterInstalled)
     setLiftCollision(spec, spec.anchored)
 end
 

@@ -4,6 +4,8 @@
 -- ==========================================================
 -- Dedicated hosts register definitions but never load or play samples.
 -- Implement cues load on the first audible event and live until implement deletion.
+-- The server chooses a stone cue variant by size; the sound manager varies pitch and gain per playback.
+-- Continuous operation sounds follow the replicated soil-turn or hard-surface drag intensity.
 -- Fan layers load with ADS-only gain and source settings; vehicle sound XML
 -- and model volume factors cannot alter their common playback profile.
 
@@ -394,34 +396,48 @@ end
 
 -- Stable numeric IDs travel over the network. A cue owns its own variant bank.
 M.STONE_IMPACT = 1
+M.TURN_IN_SOIL_CREAK = "turnInSoil"
+M.HARD_SURFACE_SCRAPE = "hardSurfaceScrape"
 local cues = {
     [M.STONE_IMPACT] = {
         id = "implement.stoneImpact", scope = "implement", useVehicleVolumeFactor = false,
         variants = {"stoneImpactSmall", "stoneImpactMedium", "stoneImpactLarge"},
         radius = 60, minGain = 0.45
+    },
+    [M.TURN_IN_SOIL_CREAK] = {
+        id = "implement.turnInSoil", scope = "implement", useVehicleVolumeFactor = false,
+        variants = {"turnInSoilCreak1", "turnInSoilCreak2", "turnInSoilCreak3", "turnInSoilCreak4"},
+        radius = 45, minGain = 0
+    },
+    [M.HARD_SURFACE_SCRAPE] = {
+        id = "implement.hardSurfaceScrape", scope = "implement", useVehicleVolumeFactor = false,
+        variants = {"hardSurfaceScrape"}, radius = 45
     }
 }
 for _, cue in pairs(cues) do M.register(cue) end
 
-function M.playOperation(vehicle, cueId, variant, intensity)
-    local cue = cues[cueId]
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
-    if spec == nil or not vehicle.isClient or vehicle.isDeleted or ADS_Utils.isHeadlessServer()
-        or cue == nil or cue.variants[variant] == nil or intensity <= 0 or g_soundManager == nil then
-        return false
-    end
-    local volume = ADS_Config.HUD.OPERATION_SOUND_VOLUME
-    if volume <= 0 or spec.isExcludedByPlayer then return false end
+function M.selectStoneImpactVariant(stoneLevel)
+    local size = math.min(stoneLevel, 3)
+    local weights = ADS_Config.FACTORS.IMPLEMENT_STONE_IMPACT.SOUND_VARIANT_WEIGHTS[size]
+    local roll = math.random(weights[1] + weights[2] + weights[3])
+    if roll <= weights[1] then return 1 end
+    if roll <= weights[1] + weights[2] then return 2 end
+    return 3
+end
 
+local function isOperationInRange(vehicle, radius)
     local camera = g_cameraManager ~= nil and g_cameraManager:getActiveCamera() or nil
     local node = vehicle.rootNode
     if node == nil or node == 0 or not entityExists(node) then return false end
     if camera ~= nil and camera ~= 0 and entityExists(camera) then
         local x, y, z = getWorldTranslation(node)
         local cx, cy, cz = getWorldTranslation(camera)
-        if (x - cx)^2 + (y - cy)^2 + (z - cz)^2 > cue.radius^2 then return false end
+        if (x - cx)^2 + (y - cy)^2 + (z - cz)^2 > radius^2 then return false end
     end
+    return true
+end
 
+local function getOperationSamples(vehicle, spec, cueId, cue)
     local banks = spec.operationSamples
     if banks == nil then
         banks = {}
@@ -430,12 +446,75 @@ function M.playOperation(vehicle, cueId, variant, intensity)
     if banks[cueId] == nil then
         banks[cueId] = loadSamples(vehicle, cue.scope, AudioGroup.VEHICLE, cue.id)
     end
-    local sample = banks[cueId][cue.variants[variant]]
+    return banks[cueId]
+end
+
+function M.playOperation(vehicle, cueId, variant, intensity)
+    local cue = cues[cueId]
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement or nil
+    if spec == nil or not vehicle.isClient or vehicle.isDeleted or ADS_Utils.isHeadlessServer()
+        or cue == nil or cue.minGain == nil or cue.variants[variant] == nil or intensity <= 0 or g_soundManager == nil then
+        return false
+    end
+    local volume = ADS_Config.HUD.OPERATION_SOUND_VOLUME
+    if volume <= 0 or spec.isExcludedByPlayer or not isOperationInRange(vehicle, cue.radius) then return false end
+
+    local sample = getOperationSamples(vehicle, spec, cueId, cue)[cue.variants[variant]]
     if sample == nil then return false end
     local gain = cue.minGain + (1 - cue.minGain) * math.min(intensity, 1)
     g_soundManager:setSampleVolumeScale(sample, volume * gain)
     g_soundManager:playSample(sample)
     return true
+end
+
+function M.stopContinuousOperationSound(spec)
+    if spec.operationSoundSample ~= nil and g_soundManager ~= nil then
+        g_soundManager:stopSample(spec.operationSoundSample)
+    end
+    spec.operationSoundSample = nil
+end
+
+function M.updateContinuousOperationSound(vehicle, spec, intensity, dt)
+    local remaining = (spec.operationSoundUpdateRemaining or 0) - dt
+    if remaining > 0 then
+        spec.operationSoundUpdateRemaining = remaining
+        return
+    end
+    local interval = ADS_Config.SPECIALIZATION.UPDATE_DELAY
+    spec.operationSoundUpdateRemaining = interval - ((-remaining) % interval)
+
+    if ADS_Utils.isHeadlessServer() or g_soundManager == nil then return end
+    local cueId = spec.operationSoundCue
+    local cue = cues[cueId]
+    -- Keep moderate contact audible over the engine while preserving stronger sounds at high load.
+    local gain = math.sqrt(intensity) * ADS_Config.HUD.OPERATION_SOUND_VOLUME
+    local distance = vehicle.lastDistanceToCamera
+    if gain <= 0 or spec.isExcludedByPlayer or vehicle.isDeleted
+        or (distance ~= nil and distance > cue.radius)
+        or (distance == nil and not isOperationInRange(vehicle, cue.radius)) then
+        M.stopContinuousOperationSound(spec)
+        return
+    end
+
+    local sample = spec.operationSoundSample
+    if sample ~= nil and g_soundManager:getIsSamplePlaying(sample) then
+        if sample.volumeScale ~= gain then g_soundManager:setSampleVolumeScale(sample, gain) end
+        return
+    end
+
+    local samples = getOperationSamples(vehicle, spec, cueId, cue)
+    local variant = 1
+    if #cue.variants > 1 then
+        local lastVariant = spec.operationSoundVariant
+        variant = math.random(#cue.variants - (lastVariant ~= nil and 1 or 0))
+        if lastVariant ~= nil and variant >= lastVariant then variant = variant + 1 end
+    end
+    sample = samples[cue.variants[variant]]
+    spec.operationSoundSample, spec.operationSoundVariant = sample, variant
+    if sample ~= nil then
+        g_soundManager:setSampleVolumeScale(sample, gain)
+        g_soundManager:playSample(sample)
+    end
 end
 
 function M.releaseOperationSamples(spec)
@@ -444,6 +523,7 @@ function M.releaseOperationSamples(spec)
         g_soundManager:deleteSamples(samples)
     end
     spec.operationSamples = nil
+    spec.operationSoundSample = nil
 end
 
 -- Built-in definitions preserve the existing XML/sample names.
@@ -474,6 +554,7 @@ for _, entry in ipairs({
     {id = "tool.canister.pourOil", xmlKey = "oilTopUpTool", linkNode = 0, toolKind = "canister"},
     {id = "tool.canister.pourCoolant", xmlKey = "coolantTopUpTool", linkNode = 0, toolKind = "canister"},
     {id = "tool.oilDispenser.pump", xmlKey = "oilDispenserTool", linkNode = 0, toolKind = "oilGun"},
+    {id = "tool.drumPump.stroke", xmlKey = "drumPumpStroke", toolKind = "mountedDrumPump"},
     {id = "tool.toolCase.open", xmlKey = "toolCaseOpen", toolKind = "toolCase"},
     {id = "tool.toolCase.close", xmlKey = "toolCaseClose", toolKind = "toolCase"},
     {id = "tool.tractorJack.pump", xmlKey = "tractorJackPump", toolKind = "tractorJack"},

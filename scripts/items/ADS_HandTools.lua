@@ -371,6 +371,51 @@ local function isConnectedChargerHolder(holder)
     return spec ~= nil and spec.isMobileChargerCables and spec.connectedVehicleA ~= nil
 end
 
+local EQUIPMENT_PICKUP = {
+    [MOD_NAME .. ".adsPushableAirCompressor"] = "airGun",
+    [MOD_NAME .. ".adsPushableMobileCharger"] = "jumperCables",
+    [MOD_NAME .. ".adsPushableOilDispenser"] = "oilGun"
+}
+
+function M.getEquipmentPickupHolder(vehicle)
+    local icon = vehicle ~= nil and EQUIPMENT_PICKUP[vehicle.typeName] or nil
+    if icon == nil then return end
+    local spec = vehicle.spec_handToolHolders
+    local holder = spec ~= nil and spec.handToolHolders ~= nil and spec.handToolHolders[1] or nil
+    if holder ~= nil and holder.holderNode ~= nil and holder.holderNode ~= 0 and holder.activatable ~= nil then
+        return holder, icon
+    end
+end
+
+function M.getEquipmentControlTool(holder, player)
+    if holder == nil or player == nil or player ~= g_localPlayer then return end
+    local vehicle = holder.parent
+    if player:getIsInVehicle() or player:getAreHandsHoldingObject()
+        or vehicle == nil or vehicle.isDeleted or vehicle.markedForDeletion
+        or vehicle.dynamicMountObject ~= nil or vehicle.tensionMountObject ~= nil
+        or not holder.isPlayerInRange or isConnectedChargerHolder(holder) then return end
+    local held = player:getHeldHandTool()
+    if held ~= nil then
+        local tether = held.spec_tethered
+        if not held.isDeleted and tether ~= nil and tether.attachedHolder == holder
+            and holder:getCanPickupHandTool(held) then
+            return held, true
+        end
+        return
+    end
+    local tool = holder:getHandTool()
+    if tool ~= nil and not tool.isDeleted and player:getCanPickupHandTool(tool) then
+        return tool, false
+    end
+end
+
+function M.activateEquipmentControl(holder, player, expectedTool, returning)
+    local tool, isReturn = M.getEquipmentControlTool(holder, player)
+    if tool ~= nil and tool == expectedTool and isReturn == returning and holder.activatable:getIsActivatable() then
+        holder.activatable:run()
+    end
+end
+
 function M.installToolBoxColorHooks()
     if VehicleLoadingData ~= nil then
         VehicleLoadingData.setSavegameData = Utils.appendedFunction(VehicleLoadingData.setSavegameData, migrateEquipmentPaint)

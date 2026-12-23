@@ -117,15 +117,12 @@ local function getVehicleName(vehicle)
     return "-"
 end
 
--- Balance of the farm that pays: the vehicle owner, or the player's farm
--- when buying from the vehicle shop.
-local function getFarmBalance(vehicle, isShop)
-    local farmId = nil
-    if isShop then
-        farmId = g_currentMission ~= nil and g_currentMission:getFarmId() or nil
-    elseif vehicle ~= nil then
-        farmId = vehicle:getOwnerFarmId()
-    end
+local function getBuyerFarmId()
+    return g_currentMission ~= nil and g_currentMission:getFarmId() or nil
+end
+
+local function getFarmBalance()
+    local farmId = getBuyerFarmId()
     local farm = farmId ~= nil and g_farmManager:getFarmById(farmId) or nil
     if farm == nil then
         return nil
@@ -143,15 +140,6 @@ local function getTierText(entry, tier)
         return getText("ads_ws_quality_" .. string.lower(quality or ""), quality)
     end
     return getText("ads_spec_part_types_" .. string.lower(tier), tier)
-end
-
--- Farm that receives the parts: the vehicle owner, or the player's farm in
--- the vehicle shop.
-local function getBuyerFarmId(vehicle, isShop)
-    if isShop then
-        return g_currentMission ~= nil and g_currentMission:getFarmId() or nil
-    end
-    return vehicle ~= nil and vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
 end
 
 local function getDeliveryText(option, vehicle)
@@ -383,8 +371,7 @@ local function open(vehicle, shopTarget, name, requestedParts, repairCart)
     dialog:prefillOrder(requestedParts)
     dialog.vehicleNameText:setText(name)
     -- Delivery: pickup at the shop by default, the vehicle, own workshops.
-    dialog.deliveryOptions = ADS_PartsShop.getDeliveryOptions(shopTarget == nil and vehicle or nil,
-        getBuyerFarmId(vehicle, shopTarget ~= nil))
+    dialog.deliveryOptions = ADS_PartsShop.getDeliveryOptions(shopTarget == nil and vehicle or nil, getBuyerFarmId())
     dialog.packaged = false
     if dialog.packagingOption ~= nil then
         dialog.packagingOption:setTexts({getText("ads_ws_option_no"), getText("ads_ws_option_yes")})
@@ -657,7 +644,7 @@ function ADS_PartsDialog:getOrderTotal(items)
         return nil
     end
     local fee, packagingFee = ADS_PartsShop.getOrderFees(self:getDelivery(),
-        self.shopTarget == nil and self.vehicle or nil, getBuyerFarmId(self.vehicle, self.shopTarget ~= nil), units)
+        self.shopTarget == nil and self.vehicle or nil, getBuyerFarmId(), units)
     if fee == nil then
         return nil
     end
@@ -667,7 +654,7 @@ end
 function ADS_PartsDialog:updateSummary()
     local units = self:getOrderUnits()
     local total, _, fee, packagingFee = self:getOrderTotal()
-    local balance = getFarmBalance(self.vehicle, self.shopTarget ~= nil)
+    local balance = getFarmBalance()
     local overLimit, limit = self:isOverDeliveryLimit(units)
     self.unitsText:setText(string.format(getText("ads_parts_units"), units))
     self.unitsText:setTextColor(unpack(overLimit and NEGATIVE_COLOR or TEXT_COLOR))

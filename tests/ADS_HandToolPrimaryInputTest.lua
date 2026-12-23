@@ -187,39 +187,88 @@ click(hands)
 assert(not shutterFocus and pickups == 1)
 ADS_DailyShutters = nil
 
-local jackTarget, anchored, pumps = {}, false, 0
+local jackTarget, anchored, pumps = {rootNode = 25}, false, 0
+local adapterInstalled = false
+local jackAction = {ANCHOR_OR_LOWER = 0, PUMP = 1, TOGGLE_ADAPTER = 2}
 local aimedAtJack = jackTarget
+local marker
+local anchorMarker = {label = "anchorJack", action = jackAction.ANCHOR_OR_LOWER}
+local adapterMarker = {label = "fitAdapter", action = jackAction.TOGGLE_ADAPTER}
+local pumpMarker = {label = "pumpJack", action = jackAction.PUMP}
 ADS_TractorJack = {
+    ACTION = jackAction,
     getTarget = function() return aimedAtJack end,
-    getActionKey = function(_, pump)
-        if pump then return anchored and "pumpJack" or nil end
-        return anchored and "lowerJack" or "anchorJack"
+    getActionKey = function(_, action)
+        if action == jackAction.PUMP then return anchored and "pumpJack" or nil end
+        if action == jackAction.ANCHOR_OR_LOWER then return anchored and "lowerJack" or "anchorJack" end
     end,
-    request = function(_, target, pump)
+    request = function(_, target, action)
         assert(target == jackTarget)
-        if pump then pumps = pumps + 1 else anchored = not anchored end
+        if action == jackAction.PUMP then
+            pumps = pumps + 1
+        elseif action == jackAction.TOGGLE_ADAPTER then
+            adapterInstalled = not adapterInstalled
+        else
+            anchored = not anchored
+        end
     end
 }
+ADS_ServicePointHud.getWorldControlFocus = function() return marker end
+ADS_ServicePointHud.activateWorldControl = function(p, pressed, label)
+    if marker == pressed and marker.label == label then ADS_TractorJack.request(p, jackTarget, marker.action) end
+end
 tick()
 local grip
 for id = nextEvent, 1, -1 do
-    if events[id] ~= nil and events[id].action == "grip" then grip = events[id]; break end
+    local event = events[id]
+    if event ~= nil and event.action == "grip" then grip = event; break end
 end
 assert(grip.active and grip.text == "anchorJack")
-grip.callback(input, "grip", 1)
-assert(anchored, "R targets the jack through the existing grip binding")
 local handsPrimary = events[hands.spec_hands.pickUpActionEventId]
-handsPrimary.active = false
+click(hands)
+assert(pickups == 2 and pumps == 0 and not anchored, "clicking the lowered chassis preserves native pickup")
+marker = adapterMarker
+HandToolHands.onUpdate(hands)
+assert(handsPrimary.text == "fitAdapter")
+click(hands)
+assert(adapterInstalled and pickups == 2 and not anchored)
+marker = anchorMarker
+handsPrimary.callback(hands, "primary", 1)
+marker = adapterMarker
+handsPrimary.callback(hands, "primary", 0)
+assert(adapterInstalled and pickups == 2 and not anchored, "crossing points mid-click performs neither action")
+marker = anchorMarker
+click(hands)
+assert(anchored and pumps == 0 and pickups == 2, "the world point duplicates the anchor shortcut")
+marker = pumpMarker
+aimedAtJack = nil
+tick()
 HandToolHands.onUpdate(hands)
 assert(handsPrimary.active and handsPrimary.text == "pumpJack")
 click(hands)
-assert(pumps == 1 and pickups == 1, "jack pumping consumes one native hands click")
+assert(pumps == 1 and pickups == 2, "the pump marker works even without a hit on the chassis")
+marker = nil
+aimedAtJack = jackTarget
+tick()
+HandToolHands.onUpdate(hands)
+assert(handsPrimary.text == "pumpJack" and grip.text == "lowerJack")
+click(hands)
+assert(pumps == 2 and pickups == 2, "the anchored chassis pumps outside its control point")
 handsPrimary.callback(hands, "primary", 1)
 aimedAtJack = nil
 tick()
 handsPrimary.callback(hands, "primary", 0)
-assert(pumps == 1 and pickups == 1, "looking away mid-click neither pumps nor picks up")
+assert(pumps == 2 and pickups == 2, "looking away mid-click neither pumps nor picks up")
+aimedAtJack = jackTarget
+tick()
+grip.callback(input, "grip", 1)
+assert(not anchored and adapterInstalled, "R lowers an anchored jack without modifying the adapter")
+grip.callback(input, "grip", 1)
+assert(anchored and adapterInstalled, "R still anchors an unanchored jack")
+aimedAtJack = nil
+tick()
 ADS_TractorJack = nil
+ADS_ServicePointHud.getWorldControlFocus = nil
 equip(canister); click(canister)
 assert(pourStart == 2 and pourStop == 2, "returning from hands restores canister primary input")
 
@@ -346,11 +395,12 @@ local function pressPrimary()
         if event.action == "primary" and event.active and event.up then event.callback(event.target, "primary", 0) end
     end
 end
-local door, doorEvent, doorClicks = {}, nil, 0
+local door, doorEvent, doorClicks = {animatedObject = {controls = {posAction = "primary"}}}, nil, 0
 local function registerDoor()
     local ok, id = g_inputBinding:registerActionEvent("primary", door, function() doorClicks = doorClicks + 1 end,
         false, true, false, true)
     doorEvent = ok and id or nil
+    door.animatedObject.controls.posActionEventId = doorEvent
 end
 g_currentMission.activatableObjectsSystem = {
     getActivatable = function(self) return self.current end,
@@ -358,6 +408,7 @@ g_currentMission.activatableObjectsSystem = {
         assert(activatable == door)
         if doorEvent ~= nil then events[doorEvent] = nil end
         doorEvent, self.current = nil, nil
+        door.animatedObject.controls.posActionEventId = nil
     end,
     addActivatable = function(self, activatable)
         assert(activatable == door)
@@ -388,6 +439,41 @@ g_currentMission.activatableObjectsSystem:addActivatable(door)
 assert(doorEvent ~= nil, "a door coming into range while the pliers are held still registers")
 g_currentMission.activatableObjectsSystem:removeActivatable(door)
 
+-- The drain hose and the battery tester own their click and must get it beside a door too.
+dofile("scripts/items/ADS_DrainHose.lua")
+dofile("scripts/items/ADS_BatteryTester.lua")
+local toggles, probes = 0, 0
+ADS_DrainHose.onToggle = function(_, _, value) if value > 0 then toggles = toggles + 1 end end
+ADS_BatteryTester.onProbeAction = function(_, _, value) if value > 0 then probes = probes + 1 end end
+local drainHose = newTool(ADS_DrainHose.onRegisterActionEvents)
+drainHose["spec_ADS_TEST.adsDrainHose"] = {}
+local tester = newTool(ADS_BatteryTester.onRegisterActionEvents)
+tester["spec_ADS_TEST.adsBatteryTester"] = {}
+equip(hands)
+g_currentMission.activatableObjectsSystem:addActivatable(door)
+local doorClicksBefore = doorClicks
+equip(drainHose)
+assert(primaryOf(drainHose) ~= nil and doorEvent ~= nil, "a hose taken near a door gets its toggle")
+pressPrimary()
+assert(toggles == 1 and doorClicks == doorClicksBefore, "the click opens the hose, not the door")
+assert(events[doorEvent].visible == false, "F1 does not offer the door while the hose owns the click")
+g_currentMission.activatableObjectsSystem:removeActivatable(door)
+tick()
+g_currentMission.activatableObjectsSystem:addActivatable(door)
+tick()
+assert(events[doorEvent].visible == false, "a door reached with the hose in hand stays out of F1")
+equip(hands)
+assert(events[doorEvent].visible == true, "returning the hose brings the door line back")
+equip(tester)
+assert(primaryOf(tester) ~= nil and doorEvent ~= nil, "a tester taken near a door gets its action")
+pressPrimary()
+assert(probes == 0 and doorClicks == doorClicksBefore + 1, "without a battery in view the click opens the door")
+g_inputBinding:setActionEventActive(tester["spec_ADS_TEST.adsBatteryTester"].actionId, true)
+pressPrimary()
+assert(probes == 1 and doorClicks == doorClicksBefore + 1, "an aimed battery takes the click from the door")
+clearTool()
+g_currentMission.activatableObjectsSystem:removeActivatable(door)
+
 -- A tool whose registration is refused anyway retries until the blocking event is gone.
 clearTool()
 local _, blockerId = g_inputBinding:registerActionEvent("primary", {}, function() end, true, true, false, false)
@@ -399,4 +485,146 @@ tick(); tick(); tick()
 click(pliers)
 assert(filterClicks == 2, "the pliers register again once the blocking event is gone")
 g_inputBinding.registerActionEvent = registerEvent
+
+do
+    clearTool()
+    local compressor = {typeName = g_currentModName .. ".adsPushableAirCompressor"}
+    local tool = {}
+    local runs = 0
+    function player:getCanPickupHandTool(candidate) return candidate == tool end
+    local holder = {parent = compressor, holderNode = 25, isPlayerInRange = true,
+        getHandTool = function() return tool end,
+        activatable = {
+            activateText = "Take air gun", getIsActivatable = function() return true end,
+            run = function() runs = runs + 1 end
+        }}
+    compressor.spec_handToolHolders = {handToolHolders = {holder}}
+    local found, icon = adsHandTools.getEquipmentPickupHolder(compressor)
+    assert(found == holder and icon == "airGun")
+    assert(adsHandTools.getEquipmentControlTool(holder, player) == tool)
+    adsHandTools.activateEquipmentControl(holder, player, {}, false)
+    assert(runs == 0, "a tool change before release must not equip the replacement")
+    adsHandTools.activateEquipmentControl(holder, player, tool, false)
+    assert(runs == 1, "the point invokes the native holder activation")
+    holder.isPlayerInRange = false
+    adsHandTools.activateEquipmentControl(holder, player, tool, false)
+    assert(runs == 1 and adsHandTools.getEquipmentControlTool(holder, player) == nil)
+    holder.isPlayerInRange = true
+    compressor.typeName = g_currentModName .. ".adsPushableMobileCharger"
+    tool["spec_" .. g_currentModName .. ".adsHandTools"] = {isMobileChargerCables = true, connectedVehicleA = vehicle}
+    assert(adsHandTools.getEquipmentControlTool(holder, player) == nil, "connected leads keep their existing disconnect action")
+    function holder:getHandTool() return nil end
+    function holder:getCanPickupHandTool(candidate) return candidate == tool end
+    player.currentHandTool = tool
+    tool.spec_tethered = {attachedHolder = {}}
+    assert(adsHandTools.getEquipmentControlTool(holder, player) == nil, "another dock cannot take the tool")
+    tool.spec_tethered.attachedHolder = holder
+    local returning, isReturn = adsHandTools.getEquipmentControlTool(holder, player)
+    assert(returning == tool and isReturn, "the native point exposes the exact held tool for return")
+    adsHandTools.activateEquipmentControl(holder, player, tool, false)
+    assert(runs == 1, "a take press cannot become a return")
+    adsHandTools.activateEquipmentControl(holder, player, tool, true)
+    assert(runs == 2, "return invokes the native holder action")
+    player.currentHandTool = nil
+end
+
+do
+    equip(canister)
+    local marker = {returning = true, tool = canister, label = "returnTool"}
+    local hovered, returns = nil, 0
+    ADS_ServicePointHud.getWorldControlFocus = function() return hovered end
+    ADS_ServicePointHud.activateWorldControl = function(p, point, label, tool, returning)
+        assert(p == player and point == marker and label == marker.label and tool == canister and returning)
+        if hovered == marker then returns = returns + 1 end
+    end
+    local starts, ends = pourStart, pourStop
+    local event = primaryOf(canister)
+    event.callback(canister, "primary", 1)
+    hovered = marker
+    event.callback(canister, "primary", 0)
+    assert(pourStart == starts + 1 and pourStop == ends + 1 and returns == 0,
+        "aiming at the dock mid-pour leaves the normal release intact")
+    event.callback(canister, "primary", 1)
+    hovered = nil
+    event.callback(canister, "primary", 0)
+    assert(pourStart == starts + 1 and pourStop == ends + 1 and returns == 0,
+        "leaving the dock before release cancels the return without pouring")
+    hovered = marker
+    click(canister)
+    assert(pourStart == starts + 1 and pourStop == ends + 1 and returns == 1, "clicking the dock returns without pouring")
+    ADS_ServicePointHud.getWorldControlFocus, ADS_ServicePointHud.activateWorldControl = nil, nil
+end
+
+-- A pump point takes the shared grip key even while a nearby trolley
+-- is offering the native barrel transfer. A repeated key-down must not
+-- reverse the operation when the server equips the removed pump.
+do
+    dofile("scripts/items/ADS_OilDispenser.lua")
+    local barrels = ADS_OilBarrels
+    barrels.candidateMode, barrels.candidatePallet, barrels.candidateTrolley = barrels.MODE_LOAD, {}, {}
+    local pump = newTool(adsCanisterHandTool.onRegisterActionEvents)
+    local spec = "spec_ADS_TEST.adsCanisterHandTool"
+    pump[spec] = {isDrumPump = true, isToolProxy = true}
+    ADS_Canisters.HAND_TOOL_SPEC_NAME = spec
+    ADS_Canisters.isCanisterHandTool = function(tool) return tool == pump end
+    local drops, mounts, removals = 0, 0, 0
+    ADS_Canisters.requestRelease = function(tool) assert(tool == pump); drops = drops + 1 end
+    local attach = {kind = "drumPump", label = "mount", tool = pump, returning = true}
+    local detach = {kind = "drumPump", label = "remove", returning = false}
+    local focus = detach
+    ADS_ServicePointHud.getWorldControlFocus = function() return focus end
+    ADS_ServicePointHud.activateWorldControl = function(p, point, label, tool, returning)
+        if point ~= focus then return end
+        assert(p == player and label == point.label and tool == point.tool)
+        if returning then mounts = mounts + 1 else removals = removals + 1 end
+    end
+    local down = false
+    Input = {KEY_r = 82, isKeyPressed = function(key) return key == 82 and down end}
+    local function shortcut()
+        local event
+        for id = nextEvent, 1, -1 do
+            if events[id] and events[id].action == "grip" then event = events[id]; break end
+        end
+        assert(event.active)
+        if focus then assert(event.visible and event.text == focus.label) end
+        down = true
+        ADS_PlayerInput.onKeyEvent(82, true)
+        event.callback(input, "grip", 1, nil, false, false, nil, {axisNames = {"KEY_r"}})
+    end
+    local function release()
+        down = false
+        ADS_PlayerInput.onKeyEvent(82, false)
+    end
+    equip(hands)
+    assert(not barrels.activatable:getIsActivatable())
+    shortcut()
+    assert(removals == 1)
+    focus = attach
+    equip(pump)
+    shortcut()
+    assert(mounts == 0 and drops == 0)
+    release()
+    shortcut()
+    assert(mounts == 1 and drops == 0)
+    release()
+    click(pump)
+    assert(mounts == 2, "left click still mounts")
+    focus = nil
+    shortcut()
+    assert(mounts == 2 and drops == 0, "losing the target does not drop the pump")
+    release()
+    tick()
+    shortcut()
+    shortcut()
+    assert(drops == 1 and not barrels.activatable:getIsActivatable())
+    release()
+    focus = detach
+    equip(hands)
+    click(hands)
+    assert(removals == 2, "left click still removes")
+    focus = nil
+    tick()
+    assert(barrels.activatable:getIsActivatable(), "trolley resumes outside the point")
+end
+
 print("ADS_HandToolPrimaryInputTest: PASS")

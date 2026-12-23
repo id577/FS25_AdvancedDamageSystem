@@ -6,6 +6,8 @@
 -- the same versioned XML. Positions apply only to matching anchors. Nodes
 -- outside the component hierarchy have no repeatable path, so edits to those
 -- points use the vehicle root and a distinct anchor from native root points.
+-- A resolved position carries edited = true: the machine's own body never hides
+-- it, and it is reachable from any side at the usual point distance.
 ADS_ServicePointOverrides = ADS_ServicePointOverrides or {}
 local M = ADS_ServicePointOverrides
 
@@ -307,6 +309,8 @@ local function resolveRecord(context, vehicle, id, offset, saved, source)
     local resolved = {}
     for key, value in pairs(offset) do resolved[key] = value end
     resolved[1], resolved[2], resolved[3] = saved[1], saved[2], saved[3]
+    -- Tells placed points from automatic ones, whose own panel can hide them.
+    resolved.edited = true
     if saved.anchor == M.EXTERNAL_ANCHOR then
         -- Preserve the distinct anchor for validation when reopening the editor.
         resolved.node, resolved.saveAnchor = vehicle.rootNode, saved.anchor

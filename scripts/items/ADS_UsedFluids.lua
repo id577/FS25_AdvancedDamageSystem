@@ -29,10 +29,13 @@
 --    spawned pallet is a regular synchronized vehicle. No own events or state.
 --    Waste fill units send full float32 levels: compressed percentages can
 --    disagree with the confirmed disposal quote after a second drain.
---  * Shop waste pallets use one native fill unit per drum. They are filled
---    separately from the automatically spawned drums. Handover selects the
---    pallet once and prices each of its drums by its own contents. With
---    manual draining enabled the dealer empties and leaves the bought drums.
+--  * The purchased empty drums (objects/oilBarrel/wasteDrums.xml) use one
+--    native fill unit per drum and take fresh service fluids as well as waste.
+--    Waste goes into empty drums and drums with waste, never onto a fresh
+--    fluid. Handover selects the pallet once and prices the waste of each
+--    drum by its own contents; fresh fluid stays in its drum. With manual
+--    draining enabled, or fresh fluid on the pallet, the dealer empties and
+--    leaves the bought drums.
 --
 --  * Disposal (section DISPOSAL): dealer pickup at the pallet, delivery to a
 --    dealer workshop, and the own workshop storekeeper for its own service.
@@ -137,15 +140,18 @@ function M.getStreamForConsumable(consumableKey)
     return M.STREAM_BY_CONSUMABLE[consumableKey]
 end
 
+--- A pallet with purchased drums: the one they were bought on, or any drum
+--- pallet (or loose drum) with a painted drum, which can hold waste.
 function M.isPurchasedPallet(vehicle)
     local spec = isValidVehicle(vehicle) and vehicle[PALLET_SPEC] or nil
-    return spec ~= nil and spec.independentWasteDrums == true and vehicle.customEnvironment == MOD_NAME
+    return spec ~= nil and spec.drums ~= nil and vehicle.customEnvironment == MOD_NAME
+        and (spec.paintedDrums == true or ADS_BarrelPallet.hasPaintedDrum(vehicle))
 end
 
 --- Stream of an automatically spawned used fluids pallet.
 function M.getPalletStream(vehicle)
     if not isValidVehicle(vehicle) or vehicle[PALLET_SPEC] == nil
-        or vehicle.customEnvironment ~= MOD_NAME or vehicle[PALLET_SPEC].independentWasteDrums then
+        or vehicle.customEnvironment ~= MOD_NAME or vehicle[PALLET_SPEC].drums ~= nil then
         return nil
     end
     for _, stream in ipairs(M.STREAM_ORDER) do
@@ -207,6 +213,8 @@ function M.addWasteToFillUnitServer(container, fillUnitIndex, fillType, liters)
 
     local previousType = container:getFillUnitFillType(fillUnitIndex)
     if previousType == nil then return 0 end
+    -- A trace of another fluid is an empty drum; FillUnit replaces it.
+    if (container:getFillUnitFillLevel(fillUnitIndex) or 0) <= EPSILON then previousType = FillType.UNKNOWN end
     if previousType == fluids then fillType = fluids end
     local mix = previousType == oil and fillType == fluids
     if previousType ~= FillType.UNKNOWN and previousType ~= fillType and not mix then return 0 end
@@ -381,8 +389,8 @@ end
 --- Why the pallet footprint around x, z on floorY is unusable, or nil:
 --- "obstacle" something stands on the floor, "slope" the floor is uneven,
 --- "wall" a wall or post crosses the footprint.
-local function checkFootprint(x, floorY, z, probeTop, family)
-    local extents = getSetting("PALLET_HALF_EXTENTS", {0.7, 0.5, 0.5})
+local function checkFootprint(x, floorY, z, probeTop, family, extents)
+    extents = extents or getSetting("PALLET_HALF_EXTENTS", {0.7, 0.5, 0.5})
     local ex, ez = extents[1], extents[3]
 
     local lowest, highest = floorY, floorY
@@ -415,6 +423,24 @@ local function checkFootprint(x, floorY, z, probeTop, family)
         end
     end
     return nil
+end
+
+--- Floor height at x, z when an item of these half extents can stand there next
+--- to the vehicle: free, fairly level, on the vehicle's floor, no wall between.
+function M.getFreeFloor(vehicle, x, z, extents)
+    local root = getVehicleRoot(vehicle)
+    if root == nil or g_terrainNode == nil then return nil end
+    local family = getVehicleFamily(vehicle)
+    local rootX, rootY, rootZ = getWorldTranslation(root)
+    local vehicleFloor = getSurfaceHeight(rootX, rootZ, rootY + 0.5, family)
+    -- Not from a trailer or a ramp down to the ground.
+    if math.abs(rootY - vehicleFloor) > MAX_FLOOR_STEP then return nil end
+    local probeTop = vehicleFloor + PROBE_TOP_HEIGHT
+    local floorY = getSurfaceHeight(x, z, probeTop, family)
+    if math.abs(floorY - vehicleFloor) > MAX_FLOOR_STEP
+        or castSegment(rootX, vehicleFloor + SIGHT_HEIGHT, rootZ, x, floorY + SIGHT_HEIGHT, z, family)
+        or checkFootprint(x, floorY, z, probeTop, family, extents) ~= nil then return nil end
+    return floorY
 end
 
 --- A spot next to a pallet still loading or an existing ADS drum pallet is
@@ -704,6 +730,14 @@ local function getPalletLiters(pallet, fillUnitIndex)
     return ADS_Utils.toFloat32(liters)
 end
 
+local function getPalletContentsCount(pallet)
+    local count = 0
+    for index in ipairs(pallet:getFillUnits()) do
+        if getPalletLiters(pallet, index) > 0 then count = count + 1 end
+    end
+    return count
+end
+
 local function getWasteContents(pallet)
     local drums = {}
     for index in ipairs(pallet:getFillUnits()) do
@@ -852,8 +886,12 @@ local function addQuoteLine(quote, stream, liters, palletCount, dealerRate, item
         dealerAmount = roundMoney(liters * dealerRate), items = items})
 end
 
+-- Emptied and left with the player instead of being taken along. Fresh fluid in
+-- another drum of the pallet is never handed over with the waste, and only a
+-- pallet bought with its drums leaves together with them.
 local function keepsWasteContainer(quote, vehicle)
-    return isDrainPan(vehicle) or (quote.keepPurchasedDrums and M.isPurchasedPallet(vehicle))
+    return isDrainPan(vehicle) or (M.isPurchasedPallet(vehicle)
+        and (quote.keepPurchasedDrums or not vehicle[PALLET_SPEC].paintedDrums or getPalletContentsCount(vehicle) > #getWasteContents(vehicle)))
 end
 
 local function addReusableContainerLine(quote, pallet, drums, rates, isDelivery)
@@ -1264,7 +1302,7 @@ local function buildCatalogRows(quote)
             local name = part:getName()
             local qualityKey = info.isCanister and "ads_ws_quality_" .. string.lower(info.quality)
                 or (info.tier ~= nil and "ads_spec_part_types_" .. string.lower(info.tier) or nil)
-            if qualityKey ~= nil then
+            if qualityKey ~= nil and (not info.isCanister or info.resource > 0) then
                 local suffix = " (" .. g_i18n:getText(qualityKey) .. ")"
                 -- Older canisters include quality in their configured vehicle name.
                 if string.sub(name, -#suffix) ~= suffix then name = name .. suffix end

@@ -146,6 +146,25 @@ do
     end}
     local zone = assert(S.getInspectionZoneOffset(v, "engine"))
     assert(zone.exteriorSide == 1 and math.abs(zone[1] - panelX) < 1e-6, "wrench inspection zones are accessible from the same side")
+    do
+        -- A point moved to the nose works from both sides of the centre line.
+        local moved = {0.05, 1.2, 3, exteriorSide = 1}
+        assert(not S.isDrainWithinReach(v, moved, -0.6, 0, 3.8), "an automatic side marker keeps its side")
+        moved.edited = true
+        assert(S.isDrainWithinReach(v, moved, -0.6, 0, 3.8), "a moved point is reachable from either side")
+        assert(not S.isDrainWithinReach(v, moved, -0.6, 0, 6), "a moved point keeps the usual reach distance")
+        -- Checking a filler moved to the opposite bank must not require the old approach.
+        ADS_ServicePointOverrides = {
+            pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
+            resolve = function(_, id, offset)
+                if id == "fluid/motorOil/check" then return {-1.5, 1.2, 0, exteriorSide = -1, edited = true} end
+                return offset
+            end
+        }
+        local check, checkReach = S.getInspectionFluidOffset(v, "motorOil", true)
+        assert(check == checkReach and check[1] == -1.5, "a moved fluid check takes its reach along")
+        ADS_ServicePointOverrides = nil
+    end
 
     continuousTyre = true
     S.resetGeometryCache(v)
@@ -179,6 +198,9 @@ do
         if path == "servicePoints.airFilterMarker" or path == "servicePoints.motorOilFill" then return authored end
     end
     S.resetGeometryCache(v)
+    -- Measure the body for the remaining automatic points first.
+    S.getInspectionPointOffset(v, "battery")
+    S.getInspectionFluidOffset(v, "coolant")
     afterFirstLookup = probes
     assert(S.getInspectionPointOffset(v, "airFilter")[1] == authored[1]
         and S.getInspectionFluidOffset(v, "motorOil") == authored and probes == afterFirstLookup,
@@ -345,5 +367,143 @@ do
         checkAccess(2.05, "crawler belt stays centred on the drive node")
         v.spec_crawlers = nil
     end
+end
+-- FS25_JS_S700_crossplay S770: the shop size (6 x 13 m) includes the folded auger and
+-- the ladder, while the body is 3.8 m wide and ends 1.6 m before the size box does.
+do
+    local originalInspectionZones = ADS_Maintenance
+    ADS_Consumables.isConsumableApplicable = function(_, key) return key ~= "hitchLubrication" and key ~= "loaderLubrication" end
+    ADS_VehicleProfile.getCatalogValue = function() return nil end
+    ADS_VehicleProfile.hasServiceAir = function() return true end
+    ADS_VehicleProfile.getRadiatorFanDustEmitters = function(vehicle)
+        return {}, "test", {{node = vehicle.rootNode, offset = {-2.88, 3.27, -1.80}}}
+    end
+    ADS_Maintenance = {getInspectionZones = function()
+        local list = {}
+        for _, zone in ipairs(ADS_Config.MAINTENANCE.PLAYER_WORKSHOP.INSPECTION_ZONES.LIST) do
+            if zone.id == "engine" or zone.id == "rearAxle" or zone.id == "transmission" then
+                list[#list + 1] = {id = zone.id, definition = zone}
+            end
+        end
+        return list
+    end}
+    getParent = function() return 0 end
+    local halfWidth, rearZ, frontZ, hasCollision, casts = 1.9, -6.7, 3.9, true, 0
+    raycastAll = function(x, y, z, dx, _, _, length, callback, probe)
+        casts = casts + 1
+        local function hit(surfaceX)
+            local distance = (surfaceX - x) / dx
+            if distance >= 0 and distance <= length then probe[callback](probe, v.rootNode, surfaceX, y, z, distance) end
+        end
+        if not hasCollision then return end
+        if z >= rearZ and z <= frontZ and y <= 4 then hit(-dx * halfWidth) end
+        if dx < 0 and y > 3 and z < 1 then hit(1.3) end -- The folded auger overhangs the tail.
+    end
+    local function s770()
+        local machine = combine(true)
+        machine.size = {width = 6, height = 4, length = 13, widthOffset = 0, heightOffset = 0, lengthOffset = -1.8}
+        machine.spec_wheels.wheels = {wheel(-2.25, 1.05, 1.84, 1.05), wheel(2.25, 1.05, 1.84, 1.05),
+            wheel(-1.56, 0.80, -1.69, 0.8, 0.6), wheel(1.56, 0.80, -1.69, 0.8, 0.6)}
+        return machine
+    end
+    local function check(label, offset)
+        local x, _, z = S.getOffsetPosition(v, assert(offset, label))
+        assert(math.abs(x) <= halfWidth + config.BODY_CHECK.SIDE_TOLERANCE + 1e-6
+            and z >= rearZ - config.BODY_CHECK.END_TOLERANCE - config.BODY_CHECK.SECTION_STEP
+            and z <= frontZ + config.BODY_CHECK.END_TOLERANCE + config.BODY_CHECK.SECTION_STEP,
+            string.format("%s is outside the body: %.2f, %.2f", label, x, z))
+    end
+    v = s770()
+    for _, zone in ipairs(ADS_Maintenance.getInspectionZones()) do
+        check("zone " .. zone.id, S.getInspectionZoneOffset(v, zone.id))
+    end
+    local axle = S.getInspectionZoneOffset(v, "rearAxle")
+    assert(axle[3] > -4, "the rear axle zone does not hang on a tractor hitch")
+    for _, sphere in ipairs(S.getBlowOutZones(v).radiator) do check("radiator " .. sphere.source, sphere.offset) end
+    check("air supply", (S.getAirSupplyOffset(v)))
+    for _, key in ipairs(S.DRAIN_KEYS) do
+        check("fluid " .. key, (S.getInspectionFluidOffset(v, key)))
+        check("drain " .. key, (S.getDrainInteractionOffset(v, key)))
+    end
+    for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
+        local marker = S.getInspectionPointOffset(v, key)
+        if marker ~= nil then check("point " .. key, marker) end
+    end
+    check("unapplicable hitch fallback", S.getPointInfo(v, "hitchLubrication").marker)
+    check("finding with that anchor", (S.getFindingOffset(v, "unloadingConveyor")))
+    local built = casts
+    S.getInspectionZoneOffset(v, "rearAxle"); S.getBlowOutZones(v); S.getAirSupplyOffset(v)
+    assert(casts == built, "the body is measured once")
+
+    -- Side panels end 1.45 m above the ground, with only a narrow chassis below them.
+    -- The drive oil markers used to hang under the panel or up to 0.25 m beside it.
+    local bodyRaycast = raycastAll
+    local function surfaceAt(y) return y >= 1.45 and 1.40 or 0.60 end
+    raycastAll = function(x, y, z, dx, _, _, length, callback, probe)
+        local surfaceX = -dx * surfaceAt(y)
+        local distance = (surfaceX - x) / dx
+        if z >= rearZ and z <= frontZ and distance >= 0 and distance <= length then
+            probe[callback](probe, v.rootNode, surfaceX, y, z, distance)
+        end
+    end
+    v = s770()
+    local function checkSurface(label, offset)
+        local x, y = S.getOffsetPosition(v, assert(offset, label))
+        assert(math.abs(x) <= surfaceAt(y) + 1e-6, string.format("%s hangs in the air: %.2f, %.2f", label, x, y))
+        assert(y <= config.POINT_MAX_HEIGHT_ABOVE_GROUND + 1e-6, label .. " is out of hand reach")
+        return x, y
+    end
+    for _, key in ipairs(S.DRAIN_KEYS) do
+        checkSurface("fluid " .. key, (S.getInspectionFluidOffset(v, key)))
+        checkSurface("fluid check " .. key, (S.getInspectionFluidOffset(v, key, true)))
+        checkSurface("drain " .. key, (S.getDrainInteractionOffset(v, key)))
+    end
+    for _, key in ipairs(S.INSPECTION_POINT_KEYS) do
+        local marker = S.getInspectionPointOffset(v, key)
+        if marker ~= nil then checkSurface("point " .. key, marker) end
+    end
+    local panelX, panelY = checkSurface("hydraulic oil", (S.getInspectionFluidOffset(v, "hydraulicOil")))
+    assert(math.abs(math.abs(panelX) - 1.40) < 1e-6 and panelY >= 1.45, "the marker sits on the panel, not on the hidden chassis")
+    raycastAll = bodyRaycast
+
+    -- A drain or filter marker moved in the editor is worked at its new place.
+    local movedId, reachId
+    ADS_ServicePointOverrides = {
+        pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
+        resolve = function(_, id, offset, defaultsOnly)
+            if defaultsOnly then return offset end
+            if id == movedId then return {0.5, 1, 3.5, edited = true} end
+            if id == reachId then return {0.7, 1, 3.5, edited = true} end
+            return offset
+        end
+    }
+    for _, case in ipairs({{"drain", "motorOil", S.getDrainInteractionOffset},
+        {"filter", "oilFilter", S.getFilterInteractionOffset}}) do
+        movedId, reachId = case[1] .. "/" .. case[2] .. "/marker", nil
+        local marker, reach = case[3](v, case[2])
+        assert(marker[3] == 3.5 and reach == marker, "a moved " .. case[1] .. " marker takes its reach along")
+        local _, automatic = case[3](v, case[2], true)
+        assert(automatic[3] ~= 3.5, "the default reach stays available to the editor")
+        reachId = case[1] .. "/" .. case[2] .. "/reach"
+        marker, reach = case[3](v, case[2])
+        assert(marker[1] == 0.5 and reach[1] == 0.7, "a separately saved reach is kept")
+    end
+    ADS_ServicePointOverrides = nil
+
+    -- A deliberate player position is not limited, even far outside the body.
+    ADS_ServicePointOverrides = {
+        pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
+        resolve = function(_, id, offset, defaultsOnly)
+            if id == "zone/rearAxle/marker" and not defaultsOnly then return {5, 1, -9} end
+            return offset
+        end
+    }
+    assert(S.getInspectionZoneOffset(v, "rearAxle")[1] == 5, "the player's point stays where it was put")
+    ADS_ServicePointOverrides = nil
+
+    -- Without a usable collision nothing is moved.
+    hasCollision, v = false, s770()
+    assert(math.abs(S.getBlowOutZones(v).radiator[2].offset[1] + 2.88) < 1e-6, "no collision, no correction")
+    ADS_Maintenance = originalInspectionZones
 end
 print("ADS harvester inspection points: engine bank, hints, steered axle and feeder house passed")

@@ -344,6 +344,33 @@ do
     equal(d.buyButton.disabled, true, "limit reapplied")
     d:onClickDelivery(2)
     equal(d.deliveryHintText.text, "", "pickup has no six-part warning")
+
+    local ownerFarm, partnerFarm = {money = 1000}, {money = 80}
+    vehicle.getOwnerFarmId = function() return 1 end
+    g_currentMission = {getFarmId = function() return 2 end}
+    g_farmManager = {getFarmById = function(_, id) return id == 2 and partnerFarm or ownerFarm end}
+    local partnerWorkshop = {kind = ADS_PartsShop.DELIVERY.WORKSHOP}
+    ADS_PartsShop.getDeliveryOptions = function(target, farmId)
+        equal(target, vehicle, "delivery list retains the serviced vehicle")
+        equal(farmId, 2, "delivery list uses buyer farm's workshops")
+        return {partnerWorkshop}
+    end
+    ADS_PartsShop.getOrderFees = function(delivery, target, farmId)
+        equal(delivery.kind, partnerWorkshop.kind, "quote uses selected workshop")
+        equal(target, vehicle, "quote retains the serviced vehicle")
+        equal(farmId, 2, "courier quote uses buyer farm")
+        return 10, 0
+    end
+    dialog.buyButton, dialog.unitsText, dialog.totalText = field(), field(), field()
+    dialog.updateSummary = nil
+    ADS_PartsDialog.show(vehicle, {{componentId = "radiator", tier = "OEM", count = 1}})
+    equal(dialog.deliveryOptions[1], partnerWorkshop, "parts window offers buyer workshop")
+    equal(dialog:getOrderTotal(), 110, "workshop delivery included in the quote")
+    dialog:updateSummary()
+    equal(dialog.buyButton.disabled, true, "owner's balance cannot pay for partner order")
+    partnerFarm.money = 110
+    dialog:updateSummary()
+    equal(dialog.buyButton.disabled, false, "partner's balance funds the order")
 end
 
 -- The original one-byte delivery field carries both choices. Only a
@@ -377,4 +404,65 @@ end
             equal(#stream, 0, "complete stream consumed")
         end
     end
+
+    local partnerGranted, canBuy, isServer = true, true, false
+    local requestFarm, authorizedFarm, purchaseFarm, result = 2
+    FarmManager = {SPECTATOR_FARM_ID = 0}
+    Farm = {PERMISSION = {BUY_VEHICLE = "buyVehicle"}}
+    local connection = {
+        getIsServer = function() return isServer end,
+        sendEvent = function(_, event) result = event end
+    }
+    g_currentMission.userManager = {getUserIdByConnection = function(_, con)
+        equal(con, connection, "buyer resolved from the requester connection")
+        return "requester"
+    end}
+    g_currentMission.getHasPlayerPermission = function(_, permission, con, farmId)
+        equal(permission, Farm.PERMISSION.BUY_VEHICLE, "normal purchase permission still required")
+        equal(con, connection, "permission belongs to requester")
+        authorizedFarm = farmId
+        return canBuy
+    end
+    g_farmManager.getFarmByUserId = function(_, userId)
+        equal(userId, "requester", "buyer uses server user identity")
+        return {farmId = requestFarm}
+    end
+    ADS_Workshop = {hasServicePartner = function(target, farmId)
+        equal(target, vehicle, "grant checked on ordered vehicle")
+        return farmId == 2 and partnerGranted
+    end}
+    ADS_PartsShop.ERRORS.NO_PERMISSION = "noPermission"
+    ADS_PartsShop.purchase = function(target, items, farmId, total, model, delivery)
+        equal(target, vehicle, "original target used to price and deliver parts")
+        equal(delivery.placeable, workshop, "buyer destination is validated by shop")
+        purchaseFarm = farmId
+        return true, 1
+    end
+    local order = ADS_PartsPurchaseEvent.new(vehicle, {{componentId = "radiator", count = 1}}, 110, nil,
+        {kind = ADS_PartsShop.DELIVERY.WORKSHOP, placeable = workshop})
+    order:run(connection)
+    equal(result.success, true, "granted partner can order parts for the serviced vehicle")
+    equal(authorizedFarm, 2, "permission checked for partner farm")
+    equal(purchaseFarm, 2, "shop receives partner as payer and owner of parts")
+
+    local function expectDenied(message)
+        purchaseFarm = nil
+        order:run(connection)
+        equal(result.errorCode, ADS_PartsShop.ERRORS.NO_PERMISSION, message)
+        equal(purchaseFarm, nil, "denied order never reaches purchase")
+    end
+    canBuy = false
+    expectDenied("partner employee without purchase rights denied")
+    canBuy, partnerGranted = true, false
+    expectDenied("revoked partner denied")
+    requestFarm, partnerGranted = 3, true
+    expectDenied("unrelated farm denied")
+    requestFarm = FarmManager.SPECTATOR_FARM_ID
+    expectDenied("spectator denied")
+    requestFarm = 1
+    order:run(connection)
+    equal(result.success, true, "owner can still buy parts")
+    equal(purchaseFarm, 1, "owner pays own order")
+    isServer = true
+    expectDenied("requests from server connections denied")
 end)()

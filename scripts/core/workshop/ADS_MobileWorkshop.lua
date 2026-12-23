@@ -266,14 +266,17 @@ ADS_WorkshopState.registerModule(M.STATE_MODULE, {
     end
 })
 
+-- Shared empty record of vehicles without a quick fix; never mutated.
+local NO_FIXED_BREAKDOWNS = {}
+
 -- Faults of the vehicle that already had their quick fix: {[breakdownId] =
 -- true} (read only).
 local function getFixedBreakdowns(vehicle)
     local key = ADS_WorkshopState.getVehicleKey(vehicle)
     if key == nil then
-        return {}
+        return NO_FIXED_BREAKDOWNS
     end
-    return ADS_WorkshopState.get(M.STATE_MODULE, key) or {}
+    return ADS_WorkshopState.peek(M.STATE_MODULE, key) or NO_FIXED_BREAKDOWNS
 end
 
 -- A hidden fault on the same component cannot unlock another visit or

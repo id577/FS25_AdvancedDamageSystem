@@ -128,18 +128,16 @@ function M.updateServer(vehicle)
         spec.parkedLeaks = nil
         return
     end
-    if isPressurizedByEngine(vehicle, spec, isImplement)
+    -- Most of the fleet has no faults: skip it before the sale lookup.
+    local failures = ADS_VehiclePerformance.getActiveBreakdowns(vehicle)
+    if next(failures) == nil
+        or isPressurizedByEngine(vehicle, spec, isImplement)
         or (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle)) then
         spec.parkedLeaks = nil
         return
     end
 
-    local failures = ADS_VehiclePerformance.getActiveBreakdowns(vehicle)
     local state = spec.parkedLeaks
-    if next(failures) == nil then
-        spec.parkedLeaks = nil
-        return
-    end
     local config = getConfig()
     local now = ADS_Workshop.getAbsoluteHours()
     local moving = vehicle.getLastSpeed ~= nil and math.abs(vehicle:getLastSpeed()) > ADS_Config.MAIN.INACTIVE_SPEED_THRESHOLD

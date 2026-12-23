@@ -286,7 +286,7 @@
         <text name="ads_service_partners_status_granted" text="Allowed"/>
         <text name="ads_service_partners_status_none" text="Not allowed"/>
         <text name="ads_service_partners_count" text="Partners: %d"/>
-        <text name="ads_service_partners_hint" text="A partner services your vehicles by hand, with its own tools and spare parts. The permission works one way only and can be revoked at any time."/>
+        <text name="ads_service_partners_hint" text="Partners work by hand with their own tools. They can use your parts or theirs and pay for orders from their farm. Access is one-way and can be revoked."/>
         <text name="ads_service_partners_manager_only" text="Only the farm manager can change partners."/>
         <text name="ads_own_setting_guest_service" text="Allow service for other farms"/>
         <text name="ads_own_guest_action" text="Open guest workshop"/>
@@ -2383,8 +2383,8 @@
         <text name="ads_barrel_pallet_used_oil_function" text="Drained motor and UTTO oil in 200 l waste drums. Collected for re-refining, keep it free of coolant"/>
         <text name="ads_barrel_pallet_used_coolant" text="Used Fluids Drum"/>
         <text name="ads_barrel_pallet_used_coolant_function" text="200 L drum for collecting and disposing of used fluids"/>
-        <text name="ads_waste_drum_name" text="Empty Waste Drum"/>
-        <text name="ads_waste_drum_function" text="Empty 200 L drums for collecting used oil and used fluids"/>
+        <text name="ads_waste_drum_name" text="Empty Drum"/>
+        <text name="ads_waste_drum_function" text="Empty 200 L drums for any service or used fluid. Masking tape shows the contents"/>
         <text name="ads_waste_drum_count" text="Drums on pallet"/>
         <text name="ads_waste_pump_action" text="Pump waste fluids"/>
         <text name="ads_drain_pan_pour" text="Pour into drum"/>
@@ -2392,6 +2392,7 @@
         <text name="ads_waste_pump_target" text="Drum %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="The drain cart is empty"/>
         <text name="ads_waste_pump_full" text="This drum is full"/>
+        <text name="ads_waste_drum_fresh_fluid" text="This drum holds fresh fluid"/>
         <text name="ads_skid_waste_oil_hose" text="Lower tank hose"/>
         <text name="ads_skid_waste_coolant_hose" text="Upper tank hose"/>
         <text name="ads_skid_waste_suction" text="Draw in waste fluid"/>
@@ -2577,12 +2578,17 @@
         <text name="ads_canister_pour_already_max" text="The level is already at MAX"/>
         <text name="ads_canister_pour_reached_max" text="The level has reached MAX"/>
         <text name="ads_canister_pour_overflow" text="Overfilled: the excess is spilling"/>
-        <text name="ads_canister_pour_emptied" text="The canister is empty and has been discarded"/>
+        <text name="ads_canister_pour_emptied" text="The canister is empty"/>
+        <text name="ads_canister_title" text="Canister"/>
         <text name="ads_canister_pour_engine_running" text="Stop the engine before topping up"/>
         <text name="ads_barrel_load_action" text="Put a drum on the trolley"/>
         <text name="ads_barrel_unload_action" text="Put the drum back on the pallet"/>
+        <text name="ads_barrel_ground_action" text="Put the drum on the ground"/>
+        <text name="ads_drum_take" text="Take the drum"/>
+        <text name="ads_drum_put" text="Put the drum here"/>
+        <text name="ads_infohud_drum" text="200 L Drum"/>
         <text name="ads_oil_gun_no_barrel" text="No drum on the trolley"/>
-        <text name="ads_oil_gun_barrel_emptied" text="The drum is empty and has been taken off the trolley"/>
+        <text name="ads_oil_gun_barrel_emptied" text="The drum is empty"/>
         <text name="ads_barrel_pallet_remove_action" text="Remove the empty pallet"/>
         <text name="ads_part_take_in_hand" text="Take in hand"/>
         <text name="ads_part_put_down" text="Put down"/>
@@ -3250,9 +3256,11 @@
         <text name="ads_tractor_jack_function" text="Mobile hydraulic jack for tractors" />
         <text name="ads_farm_jack_name" text="ADS FS-30" />
         <text name="ads_farm_jack_function" text="Mobile vertical-ram hydraulic jack for farm machinery" />
-        <text name="ads_tractor_jack_anchor" text="Anchor jack" />
         <text name="ads_tractor_jack_lower" text="Lower and release jack" />
         <text name="ads_tractor_jack_pump" text="Pump jack" />
+        <text name="ads_tractor_jack_anchor" text="Anchor jack" />
+        <text name="ads_tractor_jack_fit_adapter" text="Fit jack adapter (+20 cm)" />
+        <text name="ads_tractor_jack_remove_adapter" text="Remove jack adapter" />
         <text name="ads_vehicle_toolbox" text="Tool box"/>
         <text name="ads_vehicle_toolbox_title" text="Tool box: %d / %d"/>
         <text name="ads_vehicle_toolbox_take" text="Take: %s"/>
@@ -3285,6 +3293,12 @@
         <text name="ads_vs_column_value" text="Value"/>
         <text name="ads_vs_column_default" text="Default"/>
         <text name="ads_vs_column_source" text="Source"/>
+        <text name="ads_vs_section_drain_methods" text="Drain methods"/>
+        <text name="ads_vs_drain_default" text="Default"/>
+        <text name="ads_vs_drain_plug" text="Plug (ratchet)"/>
+        <text name="ads_vs_drain_hose" text="Hose"/>
+        <text name="ads_vs_header_drain_hoses" text="Header drain hoses"/>
+        <text name="ads_vs_result_drainInUse" text="Close the drain and return the hose on any machine of this model before changing the drain method."/>
         <text name="ads_vs_section_parameters" text="Parameters"/>
         <text name="ads_vs_section_components" text="Components (removal only)"/>
         <text name="ads_vs_source_player" text="Changed"/>
@@ -3530,6 +3544,9 @@
         <text name="ads_pointEditor_exportVehiclePoints" text="Export this vehicle’s points"/>
         <text name="ads_pointEditor_exportDone" text="Export created.&#10;%s"/>
         <text name="ads_pointEditor_exportFailed" text="Could not write the export. See the game log."/>
+        <text name="ads_pointEditor_exportUnsaved" text="You have unsaved changes. Save them first: only saved points are exported."/>
+        <text name="ads_pointEditor_discardTitle" text="Unsaved changes"/>
+        <text name="ads_pointEditor_discardConfirm" text="Leave the editor without saving? Your unsaved changes will be lost."/>
         <text name="ads_pointEditor_restoreConfirm" text="Restore the default service point positions for every vehicle with this configuration? Unsaved edits in the editor will also be discarded."/>
         <text name="ads_pointEditor_defaultsRestored" text="Default service point positions restored."/>
         <text name="ads_pointEditor_savePending" text="Waiting for the server…"/>
@@ -4351,5 +4368,15 @@
         <text name="ads_lab_preview_gearOilLubrication" text="Gearbox lubrication"/>
         <text name="ads_lab_preview_headerOilQuality" text="Header oil quality"/>
         <text name="ads_lab_preview_headerOilDeficit" text="Oil deficit factor under load"/>
+        <text name="ads_drum_pump_name" text="ADS LP-200 Hand Drum Pump"/>
+        <text name="ads_drum_pump_function" text="Portable lever pump that mounts on ADS 200 l drums on service fluid pallets"/>
+        <text name="ads_drum_pump_mount" text="Mount pump"/>
+        <text name="ads_drum_pump_remove" text="Remove pump"/>
+        <text name="ads_drum_pump_fill" text="Fill canister"/>
+        <text name="ads_drum_pump_progress" text="Filling canister"/>
+        <text name="ads_drum_pump_full" text="The canister is full"/>
+        <text name="ads_drum_pump_mismatch" text="The fluid or its quality grade does not match"/>
+        <text name="ads_drum_pump_empty" text="The drum is empty"/>
+        <text name="ads_drum_pump_busy" text="The pump is in use"/>
     </texts>
 </l10n>

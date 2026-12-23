@@ -4,6 +4,7 @@
 -- Client-only screen. Edits a preview draft and waits for the authoritative
 -- response before accepting a save or reset. Every row carries all its persisted
 -- roles. A draft is submitted as a whole. Exports confirmed positions.
+-- A typed coordinate counts without Enter, and unsaved edits are never dropped silently.
 -- The electrical filter exposes the cable socket on vehicles with a block heater.
 -- Header grease points use the same mechanism names as the inspection report.
 -- Harvester grease icons follow the selected vehicle's processing and unloading equipment.
@@ -343,6 +344,7 @@ function M:onClose()
     end
     ADS_PointEditorScene.close(self.scene)
     self.scene, self.vehicle, self.selected, self.drag, self.cameraDrag = nil, nil, nil, nil, nil
+    self.typing = nil
     self.points, self.visiblePoints, self.groups = {}, {}, {}
     self.markers, self.handles, self.mouseX, self.mouseY = nil, nil, nil, nil
     self.previewLoading = nil
@@ -401,6 +403,7 @@ function M:populateCellForItemInSection(_, _, index, cell)
 end
 
 function M:selectPoint(index)
+    self:commitTyping()
     local point = self.visiblePoints[index]
     if point ~= self.selected then
         self.selected, self.drag = point, nil
@@ -418,6 +421,7 @@ function M:onPointClick(_, _, index)
 end
 
 function M:onFilterClick(button)
+    self:commitTyping()
     for i, group in ipairs(GROUPS) do
         if self["filter" .. i] == button then
             self.groups[group] = not self.groups[group]
@@ -430,6 +434,13 @@ end
 local function hasDraftChange(point)
     local xyz, original = point.xyz, point.original
     return xyz ~= nil and (xyz[1] ~= original[1] or xyz[2] ~= original[2] or xyz[3] ~= original[3])
+end
+
+local function hasUnsavedEdits(self)
+    for _, point in ipairs(self.points) do
+        if hasDraftChange(point) and point.saveAnchor ~= nil then return true end
+    end
+    return false
 end
 
 function M:refreshPointActions()
@@ -475,35 +486,82 @@ local function parseCoordinate(value)
     if number ~= nil and number > -math.huge and number < math.huge then return number end
 end
 
-function M:onCoordEnter(input)
+local function formatCoordinate(value)
+    return string.format("%.3f", value)
+end
+
+local function showCoordinate(self, axis)
+    if self.selected == nil or self.selected.xyz == nil or self.pendingChange ~= nil then return end
+    self.coords[axis]:setText(formatCoordinate(self.selected.xyz[axis]))
+    self.statusText:setText("")
+end
+
+local function applyCoordinate(self, axis, value)
     local point = self.selected
-    if point == nil or point.xyz == nil or self.pendingChange ~= nil then return end
+    if point == nil or point.xyz == nil or self.pendingChange ~= nil then return true end
+    local number = parseCoordinate(value)
+    -- The field shows three decimals. Leaving it untouched must not round the point.
+    if number ~= nil and value ~= formatCoordinate(point.xyz[axis]) then
+        point.xyz[axis] = number
+        self:refreshPointActions()
+    end
+    showCoordinate(self, axis)
+    if number == nil then self.statusText:setText(editorText("invalid")) end
+    return number ~= nil
+end
+
+-- Clicking elsewhere ends text input without Enter. Apply the last typed value then,
+-- before the selection, a save or an export can replace it. False for invalid text.
+function M:commitTyping()
+    local typing = self.typing
+    self.typing = nil
+    if typing == nil or typing.point ~= self.selected then return true end
+    local input = self.coords[typing.axis]
+    if input.forcePressed then
+        typing.text = input:getText()
+        input:setForcePressed(false)
+    end
+    return applyCoordinate(self, typing.axis, typing.text)
+end
+
+function M:trackTyping()
+    for axis, input in ipairs(self.coords) do
+        if input.forcePressed then
+            if self.typing ~= nil and self.typing.axis ~= axis then self:commitTyping() end
+            self.typing = {axis = axis, point = self.selected, text = input:getText()}
+            return
+        end
+    end
+    if self.typing ~= nil then self:commitTyping() end
+end
+
+function M:onCoordEnter(input)
+    self.typing = nil
     for axis, element in ipairs(self.coords) do
         if element == input then
-            local value = parseCoordinate(input:getText())
-            if value ~= nil and value ~= point.xyz[axis] then
-                point.xyz[axis] = value
-                self:refreshPointActions()
-            end
-            self:onCoordCancel(input)
-            if value == nil then self.statusText:setText(editorText("invalid")) end
+            applyCoordinate(self, axis, input:getText())
             return
         end
     end
 end
 
+-- Only Escape discards the typed value. The element may report a lost focus here too.
 function M:onCoordCancel(input)
-    if self.selected == nil or self.selected.xyz == nil or self.pendingChange ~= nil then return end
     for axis, element in ipairs(self.coords) do
         if element == input then
-            input:setText(string.format("%.3f", self.selected.xyz[axis]))
-            self.statusText:setText("")
+            if self.typing ~= nil and self.typing.axis == axis and not Input.isKeyPressed(Input.KEY_esc) then
+                self:commitTyping()
+            else
+                self.typing = nil
+                showCoordinate(self, axis)
+            end
             return
         end
     end
 end
 
 function M:onResetPoint()
+    self.typing = nil
     if self.selected == nil or self.selected.xyz == nil or self.pendingChange ~= nil then return end
     self.selected.xyz = {unpack(self.selected.original)}
     self:refreshSelection()
@@ -540,10 +598,18 @@ function M.onChangeResult(requestId, result, revision)
         self:refreshList()
         self.statusText:setText(editorText("defaultsRestored"))
     else
+        -- Read the positions back: this shows what was really stored, and automatic
+        -- points may have made room for a moved one.
+        local selectedId = self.selected ~= nil and self.selected.ids[1] or nil
+        self.selected = nil
+        self.points = collectEditablePoints(self)
+        ADS_PointEditorScene.bindPoints(self.scene, self.vehicle, self.points)
         for _, point in ipairs(self.points) do
-            if point.saveAnchor ~= nil and hasDraftChange(point) then point.original = {unpack(point.xyz)} end
+            for _, id in ipairs(point.ids) do
+                if id == selectedId then self.selected = point end
+            end
         end
-        self:refreshSelection()
+        self:refreshList()
         self.statusText:setText(editorText("saved"))
     end
 end
@@ -568,6 +634,7 @@ function M:onRestoreDefault()
 end
 
 function M:onSavePoints()
+    if not self:commitTyping() then return end
     if not self.canSavePoints or self.drag ~= nil or self.pendingChange ~= nil or not M.isUsable(self.vehicle) then return end
     local changes = {}
     for _, point in ipairs(self.points) do
@@ -587,9 +654,14 @@ function M:onSavePoints()
 end
 
 function M:onExportPoints()
+    if not self:commitTyping() then return end
     local vehicle = self.vehicle
     local overrides = ADS_ServicePointOverrides
     if self.drag ~= nil or self.pendingChange ~= nil or not overrides.canExport(vehicle) then return end
+    if hasUnsavedEdits(self) then
+        InfoDialog.show(editorText("exportUnsaved"))
+        return
+    end
     local path = overrides.export(vehicle)
     if path ~= nil then
         InfoDialog.show(string.format(editorText("exportDone"), path))
@@ -611,17 +683,26 @@ function M:onResetView()
 end
 
 function M:onClickBack()
-    for _, input in ipairs(self.coords or {}) do
+    for axis, input in ipairs(self.coords or {}) do
         if input.forcePressed then
+            self.typing = nil
             input:setForcePressed(false)
-            self:onCoordCancel(input)
+            showCoordinate(self, axis)
             return
         end
     end
+    self:commitTyping()
     if self.drag ~= nil then
         self.drag.point.xyz[self.drag.axis] = self.drag.original
         self.drag = nil
         self:refreshSelection()
+        return
+    end
+    if self.pendingChange == nil and hasUnsavedEdits(self) then
+        local scene = self.scene
+        YesNoDialog.show(function(confirmed)
+            if confirmed and self.scene == scene then M.close() end
+        end, nil, editorText("discardConfirm"), editorText("discardTitle"))
         return
     end
     M.close()
@@ -665,6 +746,7 @@ end
 function M:selectFromViewport(x, y, u, v)
     local axis = self:getHoveredHandle(x, y)
     if axis ~= nil and self.selected ~= nil and self.pendingChange == nil then
+        self:commitTyping()
         self.drag = ADS_PointEditorScene.beginDrag(self.scene, self.selected, axis, u, v)
         if self.drag ~= nil then self:refreshPointActions() end
         return
@@ -694,7 +776,7 @@ function M:mouseEvent(x, y, isDown, isUp, button)
             self:refreshPointActions()
         else
             ADS_PointEditorScene.drag(scene, self.drag, u, v)
-            self:onCoordCancel(self.coords[self.drag.axis])
+            showCoordinate(self, self.drag.axis)
         end
         return
     end
@@ -725,6 +807,7 @@ function M:update(dt)
     M:superClass().update(self, dt)
     if not M.isUsable(self.vehicle) or not ADS_ServicePointOverrides.isLocalAdmin() then M.close() return end
     layout(self)
+    self:trackTyping()
     if self.drag ~= nil and not Input.isMouseButtonPressed(Input.MOUSE_BUTTON_LEFT) then
         self.drag = nil
         self:refreshPointActions()

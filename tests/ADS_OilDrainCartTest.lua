@@ -211,6 +211,11 @@ holder.docked = gun
 assert(not M.getIsMoving(server), "permission and a docked gun are required")
 
 g_server = {}
+local handlePoint = M.getControlPositions(server)
+assert(handlePoint == spec.handleGrip and M.getControlKey(server, player, false) == "ads_oil_drain_cart_insert")
+assert(M.getControlKey(server, player, true) == "ads_oil_drain_cart_take_gun")
+M.activateControlPoint(server, player, true, "ads_oil_drain_cart_insert")
+assert(holder.docked == gun, "the gun point rejects a stale or mismatched label")
 local action = {handToolHolder = holder}
 assert(M.blocksHolderAction(action), "only the aimed gesture may use the holder")
 aimNode = nodes.serveruprightCollision.children[1]
@@ -257,8 +262,17 @@ M.updateLookInput(player)
 actionCallback(0)
 assert(not M.getIsMoving(server) and not M.getIsMoving(otherCart) and holder.docked == gun,
     "holding or releasing the return press cannot move the cart or take the gun again")
+M.activateControlPoint(server, player, true, "ads_oil_drain_cart_take_gun")
+assert(player:getHeldHandTool() == gun and holder.docked == nil, "the gun point uses the regular pickup request")
+local returnKey, heldGun = M.getControlKey(server, player, true)
+assert(returnKey == "ads_oil_drain_cart_return_gun" and heldGun == gun and M.getControlKey(otherCart, player, true) == nil)
+M.activateControlPoint(server, player, true, returnKey, {})
+assert(player:getHeldHandTool() == gun and holder.docked == nil, "a stale tool cannot return the current gun")
+M.activateControlPoint(server, player, true, returnKey, gun)
+assert(player:getHeldHandTool() == nil and holder.docked == gun, "the dock point uses the original return request")
 holdR()
 assert(M.getIsMoving(server) and holder.docked == gun, "holding R slides the cart without taking the gun on release")
+assert(M.getControlKey(server, player, true) == nil and M.getControlKey(server, player, false) == nil)
 tapR()
 M.requestGunServer(server, player, false)
 assert(holder.docked == gun, "the gun cannot be taken while the cart is moving")
@@ -454,6 +468,10 @@ end
 function receiver:getFillUnitSupportsToolTypeAndFillType(index, tool, fillType)
     return index == 1 and tool == ToolType.UNDEFINED and (fillType == oil or fillType == fluids)
 end
+function receiver:getFillUnitFillLevel(index)
+    assert(index == 1)
+    return waste
+end
 function receiver:getFillUnitFreeCapacity(index)
     assert(index == 1)
     return 65 - waste
@@ -534,7 +552,7 @@ assert(close(M.getStreamOverflowPosition(pan, 0, 0, 0), -0.296006), "overflow ex
 
 pan.getOwnerFarmId = receiver.getOwnerFarmId
 pan.getFillUnitSupportsToolTypeAndFillType = receiver.getFillUnitSupportsToolTypeAndFillType
-pan.setFillUnitFillType = receiver.setFillUnitFillType
+pan.setFillUnitFillType, pan.getFillUnitFillLevel = receiver.setFillUnitFillType, receiver.getFillUnitFillLevel
 function pan:getFillUnitFreeCapacity(index)
     assert(index == 1)
     return 18 - waste

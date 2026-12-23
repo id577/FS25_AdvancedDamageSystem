@@ -273,3 +273,25 @@ Use one native fill unit per entry. The filler is the target for a drum trolley 
 Replace each asterisk with LIZARD, ORIGINAL or PREMIUM. List each accepted grade separately. Omit unused entries. The purchase dialog disables missing supply tanks. See [the Daily](objects/ivecoDaily/daily.xml) for native fill unit and holder examples.
 
 Test the vehicle with ADS enabled. Check the game log for unknown specializations and tool paths. Park and move across the service boundary, buy fluid at a workshop, take and return the gun, dispense into a second vehicle, then reload a copy of the save. Repeat with a remote player and compare tank levels and farm charges after a late join.
+
+## Filling canisters from other mods
+
+Emptied ADS canisters stay in the world and in the player's hands. A rack, stand or tank of another mod can refill them from its own stock. Call these functions through the ADS environment, for example `FS25_AdvancedDamageSystem.ADS_Canisters`:
+
+| Function | Side | Result |
+| --- | --- | --- |
+| `isCanister(vehicle)` | both | true for an ADS canister |
+| `getCanisterRoom(canister, fillTypeIndex)` | both | litres it takes now; with 0 also the text key of the reason |
+| `fillCanister(canister, fillTypeIndex, liters, cost)` | server | accepted litres and their cost |
+
+`cost` is the purchase value of the offered litres. The canister takes the share of what fits, so subtract both returned values from your stock. An empty canister accepts every fresh ADS fluid; one with fluid accepts only the same fluid and grade.
+
+```lua
+local canisters = FS25_AdvancedDamageSystem.ADS_Canisters
+local liters, cost = canisters.fillCanister(canister, stock.fillType, step, stock.cost * step / stock.liters)
+stock.liters, stock.cost = stock.liters - liters, stock.cost - cost
+```
+
+For a held canister, pass `handTool:getCanisterVehicle()`. The fill level, tape label and held model update and synchronize by themselves. If the fluid is still in an ADS drum pallet, use `transferPumpLiters(pallet, drumIndex, canister, liters)` instead. It moves the litres and the cost and returns the litres moved. ADS checks no distance or farm access here, so check them before the call.
+
+A mod with its own pouring hand tool may wrap `ADS_Canisters.getHeldPourFluid(handTool)`, which returns the fill type index and the litres. ADS then shows the matching filler points and the reticle for that tool. The pour itself stays with the mod.

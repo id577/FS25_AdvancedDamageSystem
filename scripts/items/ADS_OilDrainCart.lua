@@ -3,12 +3,13 @@
 -- ==========================================================
 -- A short activation takes the gun; holding rolls the cart. While holding
 -- the gun, activation returns it to its dock from anywhere on foot.
+-- World points at the moving handle and gun dock use the same requests.
 -- The server owns motion and clearance. Native vehicle sync moves the
 -- chassis, while this specialization streams the handle transition.
 -- Scripted travel controls the chassis pose only between the start and
 -- stop of a slide. At rest the cart uses its normal wheel physics.
 -- The cart and portable drain pan share stream interception and FillUnit collection.
--- The tethered gun pumps that fill unit into the aimed purchased waste drum; a
+-- The tethered gun pumps that fill unit into the aimed purchased empty or waste drum; a
 -- drain pan held in a firm grip (ADS_DrainPanHandTool) is poured into a drum
 -- through the same transfer, rules and request protocol (WASTE TRANSFER).
 
@@ -297,7 +298,7 @@ local function getPumpTransfer(gun, player, pallet, index)
     if taking then
         if getSpec(pallet) ~= nil and M.getIsMoving(pallet) then return nil end
         node = pallet.rootNode
-    elseif (index == 1 or index == 2) and ADS_UsedFluids.isPurchasedPallet(pallet) then
+    elseif index ~= nil and ADS_UsedFluids.isPurchasedPallet(pallet) then
         node = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
     end
     if node == nil or node == 0 then return nil end
@@ -328,7 +329,16 @@ local function getPumpRate(tool)
     return isPanTool(tool) and config().PAN_POUR_LITERS_PER_SECOND or config().PUMP_LITERS_PER_SECOND
 end
 
+-- A purchased drum can also hold a fresh service fluid: no waste on top of it.
+local function holdsFreshFluid(target, index)
+    local contents = ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getDrums ~= nil
+        and ADS_BarrelPallet.getDrumFillType(target, index) or nil
+    return contents ~= nil and contents ~= ADS_UsedFluids.getFillTypeIndex("oil")
+        and contents ~= ADS_UsedFluids.getFillTypeIndex("coolant")
+end
+
 local function getPumpRoom(pallet, index, fillType)
+    if holdsFreshFluid(pallet, index) then return 0 end
     return pallet:getFillUnitFreeCapacity(index, fillType) or 0
 end
 
@@ -424,6 +434,8 @@ local function updatePumpHint(gun, cart, pallet, index)
         local fillType, liters = M.getWasteFluid(source, sourceIndex)
         if liters <= 0 then
             notice = g_i18n:getText(spec.isWastePickup and "ads_skid_waste_source_empty" or "ads_waste_pump_empty")
+        elseif holdsFreshFluid(target, targetIndex) then
+            notice = g_i18n:getText("ads_waste_drum_fresh_fluid")
         elseif getPumpRoom(target, targetIndex, fillType) <= 0 then
             notice = g_i18n:getText(taking and "ads_skid_waste_tank_full" or "ads_waste_pump_full")
         elseif taking then
@@ -659,6 +671,39 @@ local function getGunForPickup(cart, player)
     end
 end
 
+local function getIdleControlKeys(cart, spec, player)
+    if player:getHeldHandTool() == nil and hasDockedGun(cart) then
+        local moveKey = spec.lowered and "ads_oil_drain_cart_retract" or "ads_oil_drain_cart_insert"
+        local gunKey = getGunForPickup(cart, player) ~= nil and "ads_oil_drain_cart_take_gun" or nil
+        return moveKey, gunKey
+    end
+end
+
+function M.getControlPositions(cart)
+    local spec = getSpec(cart)
+    if spec == nil then return end
+    local holder = getGunHolder(cart)
+    return spec.handleGrip, holder ~= nil and holder.holderNode or nil
+end
+
+function M.getControlKey(cart, player, takeGun)
+    local spec = getSpec(cart)
+    if spec == nil or not canUse(cart, player) then return end
+    local held = takeGun and player:getHeldHandTool() or nil
+    if held ~= nil then
+        local holder = getGunHolder(cart)
+        if holder ~= nil and holder:getSpawnedHandTool() == held and held:getCarryingPlayer() == player
+            and holder:getCanPickupHandTool(held) then
+            return "ads_oil_drain_cart_return_gun", held
+        end
+        return
+    end
+    if spec.phase ~= IDLE then return end
+    local moveKey, gunKey = getIdleControlKeys(cart, spec, player)
+    if takeGun then return gunKey end
+    return moveKey
+end
+
 function M.getLookAction(player)
     if player == nil or not player.isControlled or player:getIsInVehicle() or g_currentMission == nil then return nil end
     local held = player:getHeldHandTool()
@@ -679,11 +724,8 @@ function M.getLookAction(player)
     local spec = getSpec(cart)
     if spec == nil or not canUse(cart, player) then return nil end
     if spec.phase ~= IDLE then return cart, "ads_oil_drain_cart_moving" end
-    if held == nil and hasDockedGun(cart) then
-        local moveKey = spec.lowered and "ads_oil_drain_cart_retract" or "ads_oil_drain_cart_insert"
-        local gunKey = getGunForPickup(cart, player) ~= nil and "ads_oil_drain_cart_take_gun" or nil
-        return cart, moveKey, gunKey
-    end
+    local moveKey, gunKey = getIdleControlKeys(cart, spec, player)
+    if moveKey ~= nil then return cart, moveKey, gunKey end
 end
 
 function lookActivatable:getIsActivatable()
@@ -716,6 +758,16 @@ local function requestGun(cart, player, returning)
         M.requestGunServer(cart, player, returning)
     else
         ADS_OilDrainCartGunEvent.sendRequest(cart, returning)
+    end
+end
+
+function M.activateControlPoint(cart, player, takeGun, key, expectedTool)
+    local currentKey, held = M.getControlKey(cart, player, takeGun)
+    if key == nil or currentKey ~= key or held ~= expectedTool then return end
+    if takeGun then
+        requestGun(cart, player, held ~= nil)
+    else
+        M.request(cart, player, key == "ads_oil_drain_cart_retract")
     end
 end
 
@@ -935,7 +987,8 @@ function M:onLoad(savegame)
     spec.handle = node("foldHandle")
     spec.hose = node("foldHose")
     spec.pushStance = node("pushStance")
-    local _, gripY, gripZ = getTranslation(node("handTargets"))
+    spec.handleGrip = node("handTargets")
+    local _, gripY, gripZ = getTranslation(spec.handleGrip)
     spec.gripY, spec.gripZ = gripY, gripZ
     spec.foldAngle = math.rad(-30) -- 15 to 45 degrees rearward of vertical
     spec.upright = getChildren(node("uprightCollision"), collisionBody)

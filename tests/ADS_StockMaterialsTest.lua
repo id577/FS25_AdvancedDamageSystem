@@ -1,9 +1,9 @@
 -- Stock materials of the own workshop staff (D1, claude/self-service-plan.md):
 -- without a storekeeper the staff takes fluids, grease, battery and air
 -- filter from the workshop storage: opened drums, opened canisters, full
--- drums, full canisters; an empty canister disappears; the purchase cost
+-- drums, full canisters; an empty canister stays; the purchase cost
 -- moves with the material.
--- Run with: node tmp/lua-check/run-lua.js tests/ADS_StockMaterialsTest.lua
+-- Run with: python tests/run_tests.py ADS_StockMaterialsTest.lua
 
 local function equal(actual, expected, message)
     if actual ~= expected then
@@ -80,12 +80,14 @@ do
     equal(P.isBoxAllowed(box, mode), false, "revealed defect rejects a nearly new used part")
 end
 ToolType = ToolType or {UNDEFINED = 0}
+FillType = FillType or {UNKNOWN = 0}
 
 -- Stubs of the physical items.
 ADS_Canisters = ADS_Canisters or {}
 local fluids = {[1] = {consumableKey = "motorOil", tier = "ORIGINAL"}, [2] = {consumableKey = "motorOil", tier = "PREMIUM"}}
 ADS_Canisters.getFluidInfo = function(fillType) return fluids[fillType] end
 ADS_Canisters.getCanisterFluid = function(object) return object.canister and 1 or nil end
+ADS_Canisters.isEmptyVolume = function(liters) return liters <= 0.001 end
 ADS_Canisters.isParked = function(object) return object.parked == true end
 ADS_Canisters.isToolItem = function() return false end
 local costs = {}
@@ -125,15 +127,15 @@ equal(table.concat(order, ","), "openDrum,openCan,openDrum,fullDrums,fullCan", "
 equal(P.getStockAmount(need, inventory), 744, "original oil on the shelves")
 print("ADS_StockMaterials: sources and order passed")
 
--- Taking 140 l: the opened drum gives 130, the opened canister 4 and is
--- removed, the next full drum of that pallet the rest.
+-- Taking 140 l: the opened drum gives 130, the opened canister 4 and the
+-- next full drum of that pallet the rest.
 local vehicle = {isServer = true}
 local ok, cost = P.takeStock(vehicle, {kind = P.STOCK_KINDS.FLUID, key = "motorOil", tier = "ORIGINAL",
     amount = 140}, inventory)
 equal(ok, true, "taken")
 equal(openDrum.level, 194, "opened drum, then its next drum")
 equal(openCan.level, 0, "opened canister emptied")
-equal(openCan.isDeleted, true, "empty canister removed")
+equal(openCan.isDeleted, nil, "empty canister kept for refilling")
 equal(fullDrums.level, 400, "full drums untouched")
 equal(fullDrums.isDeleted, nil, "a drum pallet stays")
 equal(math.floor(cost + 0.5), 140, "purchase cost moves with the litres")
@@ -143,6 +145,67 @@ local tooMuch = P.takeStock(vehicle, {kind = P.STOCK_KINDS.FLUID, key = "motorOi
 equal(tooMuch, false, "not enough premium")
 equal(premium.level, 10, "nothing taken when short")
 print("ADS_StockMaterials: taking passed")
+
+do
+    local nearlyEmpty = container("nearlyEmpty", 4.005, 10, true)
+    local lastDrop = container("lastDrop", 4.0005, 10, true)
+    local fluidNeed = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 4}
+    local stock = {stock = {}}
+    P.collectStockSources(nearlyEmpty, stock.stock)
+    equal(P.takeStock(vehicle, fluidNeed, stock), true, "canister supplied the requested four litres")
+    equal(math.floor(nearlyEmpty.level * 1000 + 0.5), 5, "usable residue remains in the canister")
+    stock.stock = {}
+    P.collectStockSources(nearlyEmpty, stock.stock)
+    equal(#stock.stock, 1, "usable residue remains available to the workshop")
+    stock.stock = {}
+    P.collectStockSources(lastDrop, stock.stock)
+    equal(P.takeStock(vehicle, fluidNeed, stock), true, "last-drop canister supplied the requested four litres")
+    equal(lastDrop.level, 0, "residue below the canister threshold is cleared")
+    equal(lastDrop.isDeleted, nil, "drained canister kept for refilling")
+    equal(costs[lastDrop], 0, "a later refill cannot inherit purchase cost from the cleared residue")
+end
+
+-- Every drum of a pallet is a source of its own with its own fill unit,
+-- fluid and cost; a drum of another fluid beside it stays untouched.
+do
+    local palletSpec = "spec_ADS_TEST.adsBarrelPallet"
+    local savedOilBarrels = ADS_OilBarrels
+    ADS_OilBarrels = {PALLET_SPEC = palletSpec, getLabelKey = function() return "motor_oil_original" end}
+    dofile("scripts/items/ADS_BarrelPallet.lua")
+    local pallet = container("trackedDrums", 400, 800, false)
+    local drumTypes, drumLiters = {1, 1, 1, 1, 2}, {70, 0, 130, 200, 90}
+    pallet[palletSpec] = {drums = {}}
+    for index in ipairs(drumLiters) do pallet[palletSpec].drums[index] = {present = true, cost = 0} end
+    pallet.spec_fillUnit = {fillUnits = drumLiters}
+    pallet.getFillUnitFillLevel = function(_, index) return drumLiters[index] end
+    pallet.getFillUnitCapacity = function() return 200 end
+    pallet.getFillUnitFillType = function(_, index) return drumTypes[index] end
+    pallet.addFillUnitFillLevel = function(_, _, index, delta)
+        drumLiters[index] = drumLiters[index] + delta
+        return delta
+    end
+
+    local opened = container("opened", 4, 10, true)
+    local stock = {stock = {}}
+    for _, object in ipairs({fullCan, pallet, opened}) do P.collectStockSources(object, stock.stock) end
+    local fluidNeed = {kind = "fluid", key = "motorOil", tier = "ORIGINAL", amount = 75}
+    local sources = P.getStockSources(fluidNeed, stock)
+    equal(#sources, 5, "each occupied physical drum is listed")
+    equal(sources[1].drumIndex, 1, "emptiest opened drum first")
+    equal(sources[2].drumIndex, 3, "second opened drum before canister")
+    equal(sources[3].object, opened, "opened canister before full drum")
+    equal(sources[4].drumIndex, 4, "full drum after opened sources")
+    equal(sources[5].object, fullCan, "full canister last")
+    equal(P.getStockAmount(fluidNeed, stock), 414, "only drums with this fluid count")
+    equal(P.takeStock(vehicle, fluidNeed, stock), true, "oil taken from tracked pallet")
+    equal(drumLiters[1], 0, "the first open drum has been drained")
+    equal(drumLiters[2], 0, "the empty drum is untouched")
+    equal(drumLiters[3], 125, "the second open drum gave the balance")
+    equal(drumLiters[4], 200, "the last drum of this fluid stayed full")
+    equal(drumLiters[5], 90, "the drum with another fluid is untouched")
+    equal(opened.level, 4, "opened canister untouched")
+    ADS_OilBarrels = savedOilBarrels
+end
 
 -- A canister kept in a tri-wall pallet near the vehicle: listed only when
 -- scanParts allows it, and taken out of the pallet when it is used.

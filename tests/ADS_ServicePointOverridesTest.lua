@@ -97,6 +97,7 @@ local applied = overrides.resolve(first, fill, exterior)
 assert(applied[1] == -1 and applied.node == 5 and applied.exteriorSide == -1)
 assert(exterior[1] == 1 and exterior.exteriorSide == 1)
 assert(applied.exteriorReach == nil and exterior.exteriorReach[1] == 4, "edits replace only the resolved approach")
+assert(applied.edited and exterior.edited == nil, "only the resolved copy is marked as placed by the player")
 
 switchMission(false)
 assert(overrides.resolve(first, plug, plain)[2] == 8)

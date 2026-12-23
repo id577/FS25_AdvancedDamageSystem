@@ -652,6 +652,7 @@ assert(title.x + getTextWidth(title.size, title.value) <= badge.x - 0.01 + 1e-10
 -- Exercise the actual distributed main traversal with 291 mixed vehicles.
 ADS_Canisters = {updateFillTypeWarning = noop, updatePendingParkStates = noop}
 ADS_Cables = {update = noop}
+dofile("scripts/items/ADS_DrumPump.lua")
 ADS_VehicleToolBox = {update = noop}
 ADS_Compat = {tryInstallAll = function() end}
 ADS_WorkshopState = nil

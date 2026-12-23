@@ -155,8 +155,8 @@ local function getModelTarget(xmlFilename)
     return ADS_PartsShop.createModelTarget(storeItem)
 end
 
--- The buyer may buy for their farm; parts for a vehicle only for the farm
--- that owns it.
+-- The connection identifies the paying farm. Vehicle orders require
+-- ownership or an active service partnership.
 local function getBuyerFarmId(connection, vehicle, isShop)
     if connection:getIsServer() then
         return nil
@@ -168,8 +168,10 @@ local function getBuyerFarmId(connection, vehicle, isShop)
     local userId = g_currentMission.userManager:getUserIdByConnection(connection)
     local farm = g_farmManager:getFarmByUserId(userId)
     local farmId = farm ~= nil and farm.farmId or nil
-    if farmId == nil or farmId == FarmManager.SPECTATOR_FARM_ID
-        or (not isShop and vehicle:getOwnerFarmId() ~= farmId) then
+    if farmId == nil or farmId == FarmManager.SPECTATOR_FARM_ID then
+        return nil
+    end
+    if not isShop and vehicle:getOwnerFarmId() ~= farmId and not ADS_Workshop.hasServicePartner(vehicle, farmId) then
         return nil
     end
     if g_currentMission.getHasPlayerPermission ~= nil

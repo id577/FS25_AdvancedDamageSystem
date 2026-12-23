@@ -491,3 +491,22 @@ do
     screen:onClose()
     assert(not screen.headerOwner and not screen.headerRefreshPending)
 end
+
+-- A configured header uses the same hose tool as powered vehicles, and its
+-- gearbox selector does not change the separate hydraulic point.
+do
+    dofile("scripts/items/ADS_DrainHose.lua")
+    local headerVehicle = header("macDon/fd250/fd250")
+    local profile, setup, hose = ADS_VehicleProfile, ADS_VehicleSetup, ADS_DrainHose
+    local key = profile.getCatalogKey(headerVehicle)
+    assert(not hose.hasHoses(headerVehicle), "header defaults to plugs")
+    setup.applyModelValues(key, {["servicePoints.gearOilHose"] = true})
+    profile.resolveImplementProfile(headerVehicle)
+    assert(hose.hasHoses(headerVehicle) and hose.getOffset(headerVehicle, "gearOil") ~= nil)
+    assert(not hose.hasHose(headerVehicle, "hydraulicOil"), "gearbox method is independent of hydraulics")
+    assert(P.getDrainBlockKey(headerVehicle, player, "gearOil") == "ads_service_point_unavailable",
+        "the ratchet cannot open a hose-equipped point")
+    setup.applyModelValues(key, {})
+    profile.resolveImplementProfile(headerVehicle)
+    assert(not hose.hasHoses(headerVehicle), "clearing the setting restores the plug")
+end

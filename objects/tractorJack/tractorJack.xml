@@ -129,5 +129,10 @@
         <i3dMapping id="beltValve" node="0&gt;7|0|4" />
         <i3dMapping id="beltHandleShaft" node="0&gt;7|0|5" />
         <i3dMapping id="beltHandleTop" node="0&gt;7|0|6" />
+        <i3dMapping id="saddleAdapter" node="0&gt;8" />
+        <i3dMapping id="saddleAdapterVisual" node="0&gt;8|0" />
+        <i3dMapping id="jackAnchorPoint" node="0&gt;9" />
+        <i3dMapping id="jackAdapterPoint" node="0&gt;10" />
+        <i3dMapping id="jackPumpPoint" node="0&gt;11" />
     </i3dMappings>
 </vehicle>

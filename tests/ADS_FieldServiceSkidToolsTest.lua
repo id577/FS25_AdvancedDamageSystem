@@ -15,6 +15,7 @@ dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
 dofile("scripts/items/ADS_FieldServiceSkid.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
+dofile("scripts/items/ADS_BarrelPallet.lua")
 
 local Skid, Oil = ADS_FieldServiceSkid, ADS_OilBarrels
 local specKey = "spec_ADS_TEST.adsFieldServiceSkid"
@@ -624,9 +625,9 @@ end
 assert(not Oil.startGunPourServer(player, motorGun, station), "oil cannot be poured back into any station")
 assert(Oil.startGunPourServer(player, motorGun, tractor))
 assert(not Oil.getLocalPourDisplay().targetIsTank, "vehicle maintenance keeps its fluid marks")
-motorGun[Oil.GUN_SPEC].pourHudTargetIsSkid = true
+motorGun[Oil.GUN_SPEC].pourHudTargetIsTank = true
 assert(Oil.getLocalPourDisplay().targetIsTank, "the local barrel-gun request also identifies a station tank")
-motorGun[Oil.GUN_SPEC].pourHudTargetIsSkid = nil
+motorGun[Oil.GUN_SPEC].pourHudTargetIsTank = nil
 Oil.updateGunPourServer(motorGun, 55)
 assert(used == 0, "the station waits for the timed pour step")
 Oil.updateGunPourServer(motorGun, 65)
@@ -644,22 +645,24 @@ local carrier = {
 player.getCurrentVehicle = function() return carrier end
 player.isOwner = true
 MathUtil.vector2Length = function(x, y) return math.sqrt(x * x + y * y) end
-local barrelVolume = 40
+-- One press takes the UTTO of both drums and leaves the other fluid alone.
+local drumTypes, drumLiters = {99, 12, 12}, {150, 25, 15}
+local function barrelVolume() return drumLiters[2] + drumLiters[3] end
 local pallet = {
-    [Oil.PALLET_SPEC] = {}, rootNode = "barrel",
+    [Oil.PALLET_SPEC] = {drums = {{present = true}, {present = true}, {present = true}}}, rootNode = "barrel",
     getOwnerFarmId = function() return 1 end,
-    getFillUnitFillType = function() return 12 end,
-    getFillUnitFillLevel = function() return barrelVolume end,
+    getFillUnitFillType = function(_, index) return drumTypes[index] end,
+    getFillUnitFillLevel = function(_, index) return drumLiters[index] end,
     addFillUnitFillLevel = function(_, _, index, amount, fillType)
-        assert(index == 1 and fillType == 12)
-        barrelVolume = barrelVolume + amount
+        assert(index >= 2 and fillType == 12)
+        drumLiters[index] = drumLiters[index] + amount
         return amount
     end
 }
 Oil.pallets[pallet] = true
 local materialTransferred = 0
-ADS_ServiceMaterial = {transferCost = function(source, target, amount, available)
-    assert(source == pallet and target == station and available == 40)
+ADS_ServiceMaterial = {transferCost = function(source, target, amount, available, drumIndex)
+    assert(source == pallet and target == station and available == amount and drumLiters[drumIndex] == 0)
     materialTransferred = materialTransferred + amount
 end}
 Vehicle = {INPUT_CONTEXT_NAME = "vehicle"}
@@ -685,10 +688,10 @@ Skid.updateDriverAction()
 assert(active and click ~= nil, "the cab prompt is registered even when the station is on a trailer")
 onTrailer = false
 click()
-assert(barrelVolume == 40 and levels[2] == 20, "detach between prompt and click is rejected")
+assert(barrelVolume() == 40 and levels[2] == 20, "detach between prompt and click is rejected")
 onTrailer = true
 click()
-assert(barrelVolume == 0 and levels[2] == 60 and materialTransferred == 40)
+assert(barrelVolume() == 0 and drumLiters[1] == 150 and levels[2] == 60 and materialTransferred == 40)
 Skid.updateDriverAction()
 assert(not active, "the empty barrel no longer offers the cab action")
 

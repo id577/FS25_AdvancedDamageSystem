@@ -3,7 +3,8 @@ local ADS_CanisterEvent_mt = Class(ADS_CanisterEvent, Event)
 
 InitEventClass(ADS_CanisterEvent, "ADS_CanisterEvent")
 
--- Client -> server: GRIP_REQUEST, RELEASE_REQUEST, POUR_REQUEST (start/stop),
+-- Client -> server: GRIP_REQUEST, RELEASE_REQUEST, POUR_REQUEST / PUMP_REQUEST (start/stop; a drum
+-- pallet comes with the index of the drum, 0 in POUR_REQUEST is a vehicle),
 -- INSTALL_REQUEST (put the carried part into the targeted vehicle),
 -- DISMANTLE_REQUEST / DISMANTLE_POINT_REQUEST (dialog removal / reachable service-point removal),
 -- DESTROY_REQUEST (destroy the item held in a firm grip).
@@ -17,7 +18,8 @@ ADS_CanisterEvent.ACTION = {
     INSTALL_REQUEST = 6,
     DISMANTLE_REQUEST = 7,
     DESTROY_REQUEST = 8,
-    DISMANTLE_POINT_REQUEST = 9
+    DISMANTLE_POINT_REQUEST = 9,
+    PUMP_REQUEST = 10
 }
 
 -- 4 bits: action values up to 15.
@@ -76,10 +78,11 @@ function ADS_CanisterEvent:writeStream(streamId, connection)
     elseif self.action == ACTION.FEEDBACK then
         streamWriteUIntN(streamId, self.feedback or 1, FEEDBACK_NUM_BITS)
 
-    elseif self.action == ACTION.POUR_REQUEST then
+    elseif self.action == ACTION.POUR_REQUEST or self.action == ACTION.PUMP_REQUEST then
         NetworkUtil.writeNodeObject(streamId, self.handTool)
         if streamWriteBool(streamId, self.isStart == true) then
             NetworkUtil.writeNodeObject(streamId, self.vehicle)
+            streamWriteUIntN(streamId, self.index or 0, 3)
         end
 
     elseif self.action == ACTION.INSTALL_REQUEST then
@@ -114,11 +117,13 @@ function ADS_CanisterEvent:readStream(streamId, connection)
     elseif self.action == ACTION.FEEDBACK then
         self.feedback = streamReadUIntN(streamId, FEEDBACK_NUM_BITS)
 
-    elseif self.action == ACTION.POUR_REQUEST then
+    elseif self.action == ACTION.POUR_REQUEST or self.action == ACTION.PUMP_REQUEST then
         self.handTool = NetworkUtil.readNodeObject(streamId)
         self.isStart = streamReadBool(streamId)
         if self.isStart then
             self.vehicle = NetworkUtil.readNodeObject(streamId)
+            local index = streamReadUIntN(streamId, 3)
+            self.index = index > 0 and index or nil
         end
 
     elseif self.action == ACTION.INSTALL_REQUEST then
@@ -151,13 +156,15 @@ function ADS_CanisterEvent:run(connection)
             ADS_Canisters.gripServer(player, self.vehicle, connection)
         elseif self.action == ACTION.RELEASE_REQUEST then
             ADS_Canisters.releaseServer(player, self.handTool, self.x, self.y, self.z, self.rotY)
+        elseif self.action == ACTION.PUMP_REQUEST then
+            ADS_DrumPump.requestServer(player, self.handTool, self.vehicle, self.index, self.isStart)
         elseif self.action == ACTION.POUR_REQUEST then
             if self.handTool == nil or not ADS_Canisters.isCanisterHandTool(self.handTool)
                 or self.handTool:getCarryingPlayer() ~= player then
                 return
             end
             if self.isStart then
-                ADS_Canisters.startPourServer(player, self.handTool, self.vehicle, connection)
+                ADS_Canisters.startPourServer(player, self.handTool, self.vehicle, connection, self.index)
             else
                 ADS_Canisters.stopPourServer(self.handTool, nil)
             end
@@ -213,7 +220,14 @@ function ADS_CanisterEvent.sendReleaseRequest(handTool, x, y, z, rotY)
 end
 
 
-function ADS_CanisterEvent.sendPourRequest(handTool, vehicle, isStart)
+function ADS_CanisterEvent.sendPumpRequest(handTool, pallet, index, isStart)
+    if g_client == nil then return end
+    local event = ADS_CanisterEvent.new(ACTION.PUMP_REQUEST)
+    event.handTool, event.vehicle, event.index, event.isStart = handTool, pallet, index, isStart
+    g_client:getServerConnection():sendEvent(event)
+end
+
+function ADS_CanisterEvent.sendPourRequest(handTool, vehicle, isStart, drumIndex)
     if g_client == nil then
         return
     end
@@ -221,6 +235,7 @@ function ADS_CanisterEvent.sendPourRequest(handTool, vehicle, isStart)
     local event = ADS_CanisterEvent.new(ACTION.POUR_REQUEST)
     event.handTool = handTool
     event.vehicle = vehicle
+    event.index = drumIndex
     event.isStart = isStart
     g_client:getServerConnection():sendEvent(event)
 end

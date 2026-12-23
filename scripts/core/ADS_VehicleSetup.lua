@@ -4,6 +4,7 @@
 
 -- The electrical tab can override the cab terminal detected from dashboard XML.
 -- Seeders expose continuous hydraulic demand separately from cylinder motion.
+-- Fluid drain methods override each model's service point defaults per fluid.
 -- Purchased options determine hopper packers and seed kits. Combined tools keep
 -- their soil settings and expose only drives installed on the implement itself.
 -- Per-model construction values an admin enters in game ("vehicle setup"): a
@@ -62,6 +63,7 @@ M.RESULTS = {
     UNKNOWN_MODEL = "unknownModel",
     INVALID_VALUE = "invalidValue",
     MODEL_IN_SERVICE = "modelInService",
+    DRAIN_IN_USE = "drainInUse",
     SAVE_FAILED = "saveFailed"
 }
 
@@ -287,6 +289,15 @@ local implementMotorFlow = numberField("hydraulics.motorFlowLpm", "hydraulics", 
     end)
 
 M.FIELDS_BY_PATH = {[implementMotorFlow.path] = implementMotorFlow}
+local drainFields = {}
+for _, key in ipairs({"motorOil", "coolant", "transmissionHydraulicOil", "hydraulicOil", "gearOil"}) do
+    local field = booleanField("servicePoints." .. key .. "Hose", "fluids",
+        function(vehicle) return ADS_VehicleProfile.getHasDrainHose(vehicle, key) end)
+    field.drainKey = key
+    drainFields[#drainFields + 1] = field
+    M.FIELDS_BY_PATH[field.path] = field
+end
+
 local frontLoaderLiftCapacity = numberField("hydraulics.liftCapacityKg", "hydraulics", 100, 100000, 100, "kg",
     readImplementLiftCapacity)
 frontLoaderLiftCapacity.labelKey = "ads_vs_field_hydraulics_boomLiftCapacityKg"
@@ -745,6 +756,32 @@ local function isModelInService(key)
     return inService
 end
 
+local function isModelDrainInUse(key, previous, values)
+    local affected = {}
+    local circuitChanged = previous["hydraulics.sharedTransmissionCircuit"] ~= values["hydraulics.sharedTransmissionCircuit"]
+    for _, field in ipairs(drainFields) do
+        local fluid = field.drainKey
+        if previous[field.path] ~= values[field.path]
+            or (circuitChanged and (fluid == "hydraulicOil" or fluid == "transmissionHydraulicOil")) then
+            affected[#affected + 1] = fluid
+        end
+    end
+    if #affected == 0 then return false end
+
+    local inUse = false
+    forEachMissionVehicle(function(vehicle)
+        if inUse or not isResolvedVehicle(vehicle) or ADS_VehicleProfile.getCatalogKey(vehicle) ~= key then return end
+        for _, fluid in ipairs(affected) do
+            if (ADS_FieldDrain ~= nil and ADS_FieldDrain.isActive(vehicle, fluid, true))
+                or (ADS_DrainHose ~= nil and ADS_DrainHose.isDetachedOrPending(vehicle, fluid)) then
+                inUse = true
+                return
+            end
+        end
+    end)
+    return inUse
+end
+
 --- Re-resolves every loaded machine of a model; returns how many.
 function M.refreshModel(key)
     local count = 0
@@ -860,6 +897,7 @@ function M.getFieldStates(vehicle)
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end
         collectComponentFields(vehicle, fields, overrides["engine.fuelType"])
     end
+    local drainDefaults = readValues(vehicle, drainFields)
     local defaults = readValues(vehicle, fields)
     local overrideCount = 0
     for _ in pairs(overrides) do overrideCount = overrideCount + 1 end
@@ -893,6 +931,20 @@ function M.getFieldStates(vehicle)
             baseValue = baseValue, hasBaseValue = true,
             playerValue = overrides[field.path]
         }
+    end
+    if ADS_ServicePoints ~= nil and ADS_ServicePoints.getDrainOffset ~= nil then
+        for _, field in ipairs(drainFields) do
+            if ADS_ServicePoints.getDrainOffset(vehicle, field.drainKey) ~= nil then
+                local value = overrides[field.path]
+                local source = ADS_VehicleProfile.PLAYER_SOURCE
+                if value == nil then value, source = "default", "default" end
+                states[#states + 1] = {
+                    field = field, path = field.path, tab = field.tab, kind = field.kind,
+                    value = value, source = source, defaultValue = drainDefaults[field.path].value,
+                    baseValue = "default", hasBaseValue = true, playerValue = overrides[field.path]
+                }
+            end
+        end
     end
     return states, key
 end
@@ -941,8 +993,11 @@ function M.handleRequest(vehicle, values, isAdmin)
     local stored, dropped = sanitizeValues(values)
     if type(values) ~= "table" or dropped then return M.RESULTS.INVALID_VALUE end
     local key = ADS_VehicleProfile.getCatalogKey(vehicle)
-    local updated = copyValues(ensureStore())
-    updated[key] = stored or {}
+    local current = ensureStore()
+    local requested = stored or {}
+    if isModelDrainInUse(key, current[key] or {}, requested) then return M.RESULTS.DRAIN_IN_USE end
+    local updated = copyValues(current)
+    updated[key] = requested
     if not persist(updated) then
         if Logging ~= nil then
             Logging.warning("[ADS VehicleSetup] Could not save %s to %s", key, tostring(storagePath))

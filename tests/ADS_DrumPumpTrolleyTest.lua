@@ -1,0 +1,269 @@
+-- The trolley moves one physical drum with its contents, label and cost.
+local world = dofile("tests/ADS_DrumFixture.lua")
+local B, O, S = ADS_BarrelPallet, ADS_OilBarrels, ADS_ServiceMaterial
+local pallet, trolley, expect, near, ids = world.pallet, world.trolley, world.expect, world.near, world.ids
+local OIL, PREMIUM, COOLANT = "ADS_MOTOR_OIL_ORIGINAL", "ADS_MOTOR_OIL_PREMIUM", "ADS_COOLANT_ORIGINAL"
+local function change(vehicle, index, liters, fluid)
+    return vehicle:addFillUnitFillLevel(1, index, liters, ids[fluid or OIL])
+end
+local function drumOf(cart) return cart[O.DISPENSER_SPEC].drum end
+local function load(source, cart) return O.transferBarrelServer(source, cart, false) end
+local function unload(target, cart) return O.transferBarrelServer(target, cart, true) end
+
+-- An opened, an empty and a full drum on four places.
+local function openedPallet()
+    local result = pallet({count = 3})
+    change(result, 1, -80)
+    change(result, 2, -200)
+    S.setCost(result, 640) -- 240 for the first drum, 400 for the third
+    return result
+end
+
+-- Loading: the last filled drum without a pump comes first, then the empty ones.
+local source, cart = openedPallet(), trolley()
+source.pumps[3] = {pallet = source}
+assert(O.getTransferMode(source, cart) == O.MODE_LOAD and load(source, cart))
+expect(source, false, "~EMPTY", OIL .. " 200", false)
+assert(cart:getFillUnitFillLevel(1) == 120 and drumOf(cart).present and not drumOf(cart).taped and drumOf(cart).origin == ids[OIL])
+near(S.getCost(cart), 240, "the drum takes its own cost along")
+near(S.getCost(source), 400, "remaining cost of the pallet")
+assert(source.pumps[3] ~= nil, "a drum with a pump stays on the pallet")
+assert(not load(source, cart), "one drum at a time")
+
+-- Unloading goes onto the first vacant place, whatever the other drums hold.
+local mixed = pallet({places = 2, count = 1, fluid = COOLANT})
+assert(O.getTransferMode(mixed, cart) == O.MODE_UNLOAD and unload(mixed, cart))
+expect(mixed, COOLANT .. " 200", OIL .. " 120")
+near(S.getCost(mixed, 2), 240, "cost arrives with the drum")
+assert(not drumOf(cart).present and cart:getFillUnitFillLevel(1) == 0 and S.getCost(cart) == 0)
+assert(not unload(mixed, cart) and O.getTransferMode(mixed, cart) == O.MODE_LOAD)
+
+-- The player's choice wins over the automatic order; impossible choices are refused.
+local chosen = openedPallet()
+cart = trolley()
+assert(O.transferBarrelServer(chosen, cart, false, nil, 2))
+expect(chosen, OIL .. " 120", false, OIL .. " 200", false)
+assert(drumOf(cart).taped and cart:getFillUnitFillLevel(1) == 0)
+assert(not O.transferBarrelServer(chosen, cart, true, nil, 1), "the place is occupied")
+assert(not O.transferBarrelServer(chosen, cart, true, nil, 7) and not O.transferBarrelServer(chosen, cart, false, nil, 7))
+assert(O.transferBarrelServer(chosen, cart, true, nil, 4))
+expect(chosen, OIL .. " 120", false, OIL .. " 200", "~EMPTY")
+cart = trolley(nil, nil, {origin = COOLANT, taped = true})
+assert(not O.transferBarrelServer(chosen, cart, false, nil, 4), "empty drums are not swapped")
+assert(O.transferBarrelServer(chosen, cart, false, nil, 1), "a chosen filled drum is swapped although a place is vacant")
+expect(chosen, "~EMPTY", false, OIL .. " 200", "~EMPTY")
+chosen.pumps[3] = {pallet = chosen}
+assert(not O.transferBarrelServer(chosen, trolley(), false, nil, 3), "a drum with a pump stays")
+
+-- Purchased painted drums bring paint and waste along; other drums refuse waste.
+local bought, target = pallet({places = 2, painted = true}), pallet({places = 2, count = 1})
+bought[O.PALLET_SPEC].drums[2].paint = 5
+change(bought, 2, 50, "ADS_USED_OIL")
+cart = trolley()
+assert(O.getTransferMode(bought, cart) == O.MODE_LOAD and load(bought, cart))
+assert(drumOf(cart).paint == 5 and drumOf(cart).taped and cart:getFillUnitFillLevel(1) == 50)
+local painted, paintedStream = {key = "vehicles.vehicle(0)", xmlFile = world.xml()}, {}
+ADS_OilDispenser.saveToXMLFile(cart, painted.xmlFile, painted.key .. world.trolleyKey)
+local restored = trolley("ADS_USED_OIL", 50)
+ADS_OilDispenser.onPostLoad(restored, painted)
+assert(drumOf(restored).paint == 5 and drumOf(restored).origin == nil)
+ADS_OilDispenser.onWriteStream(cart, paintedStream, world.toClient)
+restored = trolley()
+ADS_OilDispenser.onReadStream(restored, paintedStream, world.toServer)
+assert(paintedStream.cursor == #paintedStream and drumOf(restored).paint == 5)
+assert(unload(target, cart))
+expect(target, OIL .. " 200", "~ADS_USED_OIL 50")
+assert(target[O.PALLET_SPEC].drums[2].paint == 5 and B.getWasteDrumCollider(target, 2) ~= nil)
+assert(B.getWasteDrumCollider(target, 1) == nil and change(target, 1, 10, "ADS_USED_OIL") == 0)
+target = pallet({places = 2, savegame = world.savePallet(target)})
+expect(target, OIL .. " 200", "~ADS_USED_OIL 50")
+assert(target[O.PALLET_SPEC].drums[2].paint == 5 and target[O.PALLET_SPEC].drums[1].paint == nil)
+
+-- Pushing the trolley: the nearest drum or place, without flickering between two.
+g_localPlayer = {}
+ADS_Workshop = {canUseServiceTools = function() return true end}
+local near4 = pallet({count = 3})
+for index, barrel in ipairs(near4[O.PALLET_SPEC].barrels) do barrel.node.x = index * 0.6 end
+O.pallets = {[near4] = true}
+cart = trolley()
+cart.rootNode.x = 1.0
+local _, mode, place = O.findDriverCandidate(cart)
+assert(mode == O.MODE_LOAD and place == 2)
+cart.rootNode.x = 1.55 -- 0.35 m to the second drum, 0.25 m to the third
+assert(select(3, O.findDriverCandidate(cart)) == 3)
+assert(select(3, O.findDriverCandidate(cart, near4, 2)) == 2, "a slightly nearer drum does not take over")
+cart.rootNode.x = 1.7
+assert(select(3, O.findDriverCandidate(cart, near4, 2)) == 3)
+near4.pumps[3] = {pallet = near4}
+assert(select(3, O.findDriverCandidate(cart, near4, 3)) == 2, "a drum with a pump is skipped")
+cart.rootNode.x = 0.5
+change(cart, 1, 100)
+_, mode, place = O.findDriverCandidate(cart, near4, 2)
+assert(mode == O.MODE_UNLOAD and place == 4, "a drum on the trolley goes to a vacant place")
+cart.rootNode.x = 9
+assert(O.findDriverCandidate(cart) == nil)
+O.pallets = {}
+
+-- An empty drum is taken when nothing else is left, and returned with its tape.
+local empties = pallet({places = 2, count = 1})
+change(empties, 1, -200)
+cart = trolley()
+assert(load(empties, cart))
+expect(empties, false, false)
+assert(O.isEmptyPallet(empties) and drumOf(cart).present and drumOf(cart).taped)
+assert(unload(empties, cart))
+expect(empties, "~EMPTY", false)
+
+-- An empty drum is swapped for a filled one only without a vacant place.
+local full = pallet({places = 2, count = 2, fluid = PREMIUM})
+cart = trolley(nil, nil, {origin = OIL, taped = true})
+assert(O.getTransferMode(full, cart) == O.MODE_LOAD and load(full, cart))
+expect(full, PREMIUM .. " 200", "~EMPTY")
+assert(full[O.PALLET_SPEC].drums[2].origin == ids[OIL], "the exchanged drum keeps its printed label")
+assert(cart:getFillUnitFillLevel(1) == 200 and not drumOf(cart).taped and drumOf(cart).origin == ids[PREMIUM])
+cart = trolley(nil, nil, {origin = OIL, taped = true})
+assert(O.getTransferMode(pallet({places = 2, count = 1}), cart) == O.MODE_UNLOAD, "a vacant place takes the empty drum first")
+local drained = pallet({places = 2, count = 2})
+change(drained, 1, -200)
+change(drained, 2, -200)
+assert(O.getTransferMode(drained, cart) == nil, "empty drums are not swapped for each other")
+
+-- A drum moves completely or not at all.
+for _, failure in ipairs({"refuseDebit", "maxCredit"}) do
+    source, cart = openedPallet(), trolley(nil, nil, {origin = COOLANT, taped = true})
+    change(source, 2, 60, COOLANT)
+    B.setDrum(source, 4, {origin = ids[OIL], taped = true})
+    if failure == "refuseDebit" then source.refuseDebit = true else cart.maxCredit = 40 end
+    assert(not load(source, cart))
+    expect(source, OIL .. " 120", "~" .. COOLANT .. " 60", OIL .. " 200", "~EMPTY")
+    assert(cart:getFillUnitFillLevel(1) == 0 and drumOf(cart).present and drumOf(cart).taped and drumOf(cart).origin == ids[COOLANT])
+    near(S.getCost(source), 640, "cost stays with the refused drum")
+
+    source, cart = openedPallet(), trolley(COOLANT, 70)
+    S.setCost(cart, 35)
+    if failure == "refuseDebit" then cart.refuseDebit = true else source.maxCredit = 40 end
+    assert(not unload(source, cart))
+    expect(source, OIL .. " 120", "~EMPTY", OIL .. " 200", false)
+    assert(cart:getFillUnitFillLevel(1) == 70 and drumOf(cart).present and not drumOf(cart).taped)
+    near(S.getCost(cart), 35, "cost stays on the trolley")
+end
+
+-- The dispensing gun empties the drum: it stays on the trolley with EMPTY on tape.
+cart = trolley(OIL, 30)
+change(cart, 1, -30)
+assert(O.hasTrolleyDrum(cart) and drumOf(cart).taped)
+
+-- Saving keeps an empty drum; older saves have a drum only with litres.
+local file, saved = world.xml(), {key = "vehicles.vehicle(0)"}
+ADS_OilDispenser.saveToXMLFile(cart, file, saved.key .. world.trolleyKey)
+saved.xmlFile = file
+local loaded = trolley()
+ADS_OilDispenser.onPostLoad(loaded, saved)
+ADS_OilDispenser.onLoadFinished(loaded, saved)
+assert(drumOf(loaded).present and drumOf(loaded).taped and drumOf(loaded).origin == ids[OIL])
+saved.xmlFile = world.xml()
+for liters, present in pairs({[0] = false, [90] = true}) do
+    loaded = trolley(liters > 0 and OIL or nil, liters)
+    ADS_OilDispenser.onPostLoad(loaded, saved)
+    ADS_OilDispenser.onLoadFinished(loaded, saved)
+    assert(drumOf(loaded).present == present and not drumOf(loaded).taped)
+end
+
+-- Late join and live update of the trolley's drum.
+local remote, stream = trolley(), {}
+ADS_OilDispenser.onWriteStream(cart, stream, world.toClient)
+ADS_OilDispenser.onReadStream(remote, stream, world.toServer)
+assert(stream.cursor == #stream and drumOf(remote).present and drumOf(remote).taped and drumOf(remote).origin == ids[OIL])
+cart.dirty = 0
+assert(unload(pallet({places = 2, count = 1}), cart))
+stream = {}
+ADS_OilDispenser.onWriteUpdateStream(cart, stream, world.toClient, cart.dirty)
+ADS_OilDispenser.onReadUpdateStream(remote, stream, 0, world.toServer)
+assert(stream.cursor == #stream and not drumOf(remote).present and drumOf(remote).origin == nil)
+stream = {}
+ADS_OilDispenser.onWriteUpdateStream(cart, stream, world.toClient, 1)
+ADS_OilDispenser.onReadUpdateStream(remote, stream, 0, world.toServer)
+assert(#stream == 1, "an unrelated update has no drum payload")
+
+-- On the ground: the first free spot, and the drum brings everything along.
+g_currentMission = {}
+VehicleLoadingState = {OK = 1, FAILED = 2}
+local spawn, taken, probes = nil, {}, 0
+VehicleLoadingData = {new = function()
+    local data = {setPropertyState = function() end, setFilename = function(_, name) assert(name:find("looseDrum.xml", 1, true)) end,
+        setOwnerFarmId = function(_, farmId) assert(farmId == 1) end}
+    function data:setPosition(x, y, z) self.position = {x, y, z} end
+    function data:load(callback, target, arguments)
+        spawn = function(state)
+            local loose = pallet({places = 1, loose = true})
+            loose.delete = function(self) self.isDeleted = true end
+            spawn = nil
+            callback(target, {loose}, state or VehicleLoadingState.OK, arguments)
+            return loose, self.position
+        end
+    end
+    return data
+end}
+ADS_UsedFluids = ADS_UsedFluids or {}
+ADS_UsedFluids.getFreeFloor = function(_, x, z)
+    probes = probes + 1
+    return not taken[z == 0.95 and "front" or x > 0 and "left" or "right"] and 0.02 or nil
+end
+cart = trolley(OIL, 180)
+S.setCost(cart, 360)
+taken.front = true
+assert(O.unloadToGroundServer(cart, nil) and spawn ~= nil)
+assert(not O.unloadToGroundServer(cart, nil), "one request at a time")
+assert(not unload(pallet({places = 2, count = 1}), cart), "the drum is already on its way")
+change(cart, 1, -30) -- the gun still pours
+local grounded, position = spawn()
+assert(position[1] == 0.85 and position[2] == 0.02 and position[3] == 0.1, "beside the trolley when the front is taken")
+expect(grounded, OIL .. " 150")
+assert(not drumOf(cart).present and cart:getFillUnitFillLevel(1) == 0)
+near(S.getCost(grounded) + S.getCost(cart), 360, "cost arrives with the drum")
+assert(not O.unloadToGroundServer(cart, nil), "nothing left to set down")
+assert(load(grounded, cart) and grounded.isDeleted and cart:getFillUnitFillLevel(1) == 150, "and back on the trolley")
+
+-- A failed load, a refused transfer and a missing spot leave the drum on the trolley.
+assert(O.unloadToGroundServer(cart, nil))
+assert(spawn(VehicleLoadingState.FAILED).isDeleted and drumOf(cart).present and cart:getFillUnitFillLevel(1) == 150)
+cart.refuseDebit = true
+assert(O.unloadToGroundServer(cart, nil))
+assert(spawn().isDeleted and drumOf(cart).present and cart:getFillUnitFillLevel(1) == 150)
+cart.refuseDebit = nil
+taken.left, taken.right = true, true
+assert(not O.unloadToGroundServer(cart, nil) and spawn == nil)
+taken = {}
+
+-- The handle offers it only without a pallet place, standing, and probes rarely.
+g_time, probes = 1000, 0
+assert(O.getGroundSpot(cart) == 0 and O.getGroundSpot(cart) == 0 and probes == 1)
+cart.getLastSpeed = function() return 2 end
+assert(O.getGroundSpot(cart) == nil and not O.requestDriverTransfer(cart, cart, O.MODE_GROUND, nil))
+cart.getLastSpeed = function() return 0 end
+g_inputBinding = {}
+for _, name in ipairs({"setActionEventActive", "setActionEventTextVisibility", "setActionEventText"}) do g_inputBinding[name] = function() end end
+local driver = cart[O.DISPENSER_SPEC]
+O.pallets = {} -- the pallets above registered themselves
+cart.getIsEntered, driver.barrelActionEventId = function() return true end, 1
+ADS_OilDispenser.updateDriverAction(cart, driver, 1000)
+local choice, choiceMode = ADS_OilDispenser.getDriverChoice(cart)
+assert(choice == cart and choiceMode == O.MODE_GROUND)
+local vacant = pallet({places = 2, count = 1})
+O.pallets = {[vacant] = true}
+ADS_OilDispenser.updateDriverAction(cart, driver, 1000)
+choice, choiceMode = ADS_OilDispenser.getDriverChoice(cart)
+assert(choice == vacant and choiceMode == O.MODE_UNLOAD, "a pallet place comes first")
+O.pallets = {}
+ADS_OilDispenser.updateDriverAction(cart, driver, 1000)
+assert(O.requestDriverTransfer(cart, driver.driverPallet, driver.driverMode, driver.driverPlace))
+expect(spawn(), OIL .. " 150")
+ADS_UsedFluids = nil
+
+-- Native permission checks also apply through a pallet's carrier.
+local mounted = pallet({places = 2, count = 1})
+mounted.getDynamicMountObject = function() return {getActiveFarm = function() return 2 end} end
+g_currentMission = {accessHandler = {canFarmAccess = function(_, farmId) return farmId == 1 end}}
+assert(not load(mounted, trolley()))
+assert(not unload(mounted, trolley(OIL, 200)))
+expect(mounted, OIL .. " 200", false)

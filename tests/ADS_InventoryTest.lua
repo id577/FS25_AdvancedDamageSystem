@@ -158,6 +158,7 @@ dofile("scripts/ADS_Config.lua")
 local heldByMap = {}
 local parkedSet = {}
 ADS_Canisters = {
+    isEmptyVolume = function(level) return level <= 0.001 end,
     CASE_TOOL_ITEMS = {
         "objects/toolBox/impactWrenchItem.xml",
         "objects/toolBox/ratchetItem.xml",
@@ -174,7 +175,14 @@ ADS_Canisters = {
         end
         return nil
     end,
-    getFluidInfo = function() return { consumableKey = "motorOil", tier = "ORIGINAL" } end
+    getFluidInfo = function(fillTypeIndex)
+        local fluids = {
+            [1] = { consumableKey = "motorOil", tier = "ORIGINAL" },
+            [4] = { consumableKey = "coolant", tier = "PREMIUM" },
+            [5] = { consumableKey = "gearOil", tier = "LIZARD" }
+        }
+        return fluids[fillTypeIndex]
+    end
 }
 
 local containerMap = {}
@@ -406,6 +414,7 @@ local storagePlaceable = {
             },
             {
                 getXMLFilename = function() return "/mod/objects/canister/pallets/motorOil10.xml" end,
+                palletAttributes = { fillLevel = 0 },
                 adsItemState = '<vehicles><vehicle><ADS_TEST><adsConsumablePack remainingCount="4"/></ADS_TEST></vehicle></vehicles>'
             }
         }
@@ -730,6 +739,47 @@ assert(consByObj[greaseBox].groupKey == "grease" and consByObj[greaseBox].quanti
 assert(consByObj[airFilterPack].groupKey == "airFilter" and consByObj[airFilterPack].quantityValue == 1 and consByObj[airFilterPack].quantityUnit == "pcs")
 assert(storageConsEntry ~= nil and storageConsEntry.groupKey == "motorOil" and storageConsEntry.quantityValue == 40 and storageConsEntry.quantityUnit == "liters",
     "Storage canister pallet computes total liters in group metadata")
+
+local looseCanisterCases = {
+    { path = "items/motorOil30.xml", fill = { fillType = 4, fillLevel = 4 },
+        key = "coolant", tier = "PREMIUM", liters = 4, text = "4.0 / 30 l" },
+    { path = "items/coolant_premium.xml", fill = { fillType = 5, fillLevel = 2.5 },
+        key = "gearOil", tier = "LIZARD", liters = 2.5, text = "2.5 / 10 l" },
+    { path = "items/hydraulicOil.xml", fill = { fillType = 4, fillLevel = 0.0005 },
+        key = "other:canister", text = "0 / 10 l" },
+    { path = "items/gearOil30.xml", fill = { fillType = 5, fillLevel = 0 },
+        key = "other:canister", text = "0 / 30 l" },
+    { path = "items/uttoOil30.xml", fill = { fillLevel = 7 },
+        key = "transmissionHydraulicOil", liters = 7, text = "7.0 / 30 l" },
+    { path = "items/gearOil.xml", key = "gearOil", liters = 10, text = "1 × 10 l" },
+    { path = "coolantCanister.xml", key = "coolant", liters = 10, text = "1 × 10 l" }
+}
+local storedObjects = storagePlaceable.spec_objectStorage.storedObjects
+for _, case in ipairs(looseCanisterCases) do
+    storedObjects[#storedObjects + 1] = {
+        getXMLFilename = function() return "/mod/objects/canister/" .. case.path end,
+        palletAttributes = case.fill
+    }
+end
+local warehoused = {}
+for _, row in ipairs(ADS_Inventory.collectItems(1, player1).consumables) do
+    if row.isStorage then
+        warehoused[row.storeItem.xmlFilename] = row
+    end
+end
+for _, case in ipairs(looseCanisterCases) do
+    local row = warehoused["/mod/objects/canister/" .. case.path]
+    assert(row ~= nil and row.name == "Canister", "Missing stored canister " .. case.path)
+    assert(row.groupKey == case.key and row.quantityText == case.text, "Unexpected contents for " .. case.path)
+    assert(row.quantityValue == (case.liters or 1) and row.quantityUnit == (case.liters and "liters" or "pcs"),
+        "Storage group totals use actual liters or count empty canisters as pieces")
+    if case.tier ~= nil then
+        assert(#row.badges == 1 and row.badges[1].text == "consumable:" .. case.tier)
+        assert(row.iconFilename == row.groupIcon and row.iconFilename:find(case.key .. ".dds", 1, true))
+    else
+        assert(#row.badges == 0)
+    end
+end
 
 local sampleConsumables = {
     { uniqueId = "oil_can1", category = "consumables", groupKey = "motorOil", groupName = "Engine oil", iconFilename = "motorOil.dds", name = "Engine oil", quantityValue = 10.5, quantityUnit = "liters", quantityText = "10.5 / 30 l", isStorage = false, sellPrice = 60 },

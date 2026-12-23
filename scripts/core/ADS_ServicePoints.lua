@@ -73,6 +73,12 @@
 -- Trucks and light vehicles place them in the root frame around their service bays.
 -- Other machines and forestry keep them on the drains' service frame (a rotating
 -- platform carries all of its points), bounded in that frame's own box.
+-- vehicle.size is authored by the vehicle's modder and may reserve room for a folded
+-- auger or an open platform. Automatic points of powered machines are therefore also
+-- checked against the machine's own collision (keepOnBody) and pulled back onto it. A
+-- visible marker also needs a surface at its own height: beside a recess or under a
+-- side panel it moves to the panel instead of hanging in the air.
+-- Catalog and player positions, real joints and articulated frames are left alone.
 -- The blow gun's air outlet (getAirSupplyOffset) uses the red trailer supply coupling
 -- or, without one, the engine-side body side; it exists only on machines with service air.
 -- The block heater uses a root-local socket. Only the automatic position needs
@@ -1595,6 +1601,8 @@ local function inferMachineGeometry(vehicle, kind, forestry)
     return geometry
 end
 
+local keepOnBody
+
 local function getInferredGeometry(vehicle)
     local geometry = inferredGeometry[vehicle]
     if geometry == nil then
@@ -1642,6 +1650,13 @@ local function getInferredGeometry(vehicle)
         else
             geometry = inferGeometry(vehicle) or (vehicle.spec_motorized ~= nil and inferMachineGeometry(vehicle, kind, false)) or false
         end
+        if geometry and joint == nil then
+            for _, group in ipairs({geometry.markers, geometry.filters, geometry.points}) do
+                for _, offset in pairs(group) do keepOnBody(vehicle, offset) end
+            end
+            -- Drain plugs belong under the body and keep their height.
+            for _, offset in pairs(geometry.drains) do keepOnBody(vehicle, offset, true) end
+        end
         inferredGeometry[vehicle] = geometry
     end
     return geometry
@@ -1674,6 +1689,118 @@ local function createExteriorProbe(vehicle)
     local nodes = {[root] = true}
     for _, component in ipairs(vehicle.components or {}) do nodes[component.node] = true end
     return {nodes = nodes, hit = onExteriorHit}
+end
+
+-- Cross-sections of the machine's own collision, in the root frame: how far the body
+-- reaches to each side at a given length. Built on demand, once per section.
+local bodySections = setmetatable({}, {__mode = "k"})
+
+local function castToBody(vehicle, body, side, y, z)
+    local limits = body.limits
+    local x = limits.centerX + side * body.startX
+    local wx, wy, wz = localToWorld(vehicle.rootNode, x, y, z)
+    local dx, dy, dz = localDirectionToWorld(vehicle.rootNode, -side, 0, 0)
+    body.probe.distance = math.huge
+    raycastAll(wx, wy, wz, dx, dy, dz, body.startX, "hit", body.probe, CollisionFlag.VEHICLE, false, true)
+    if body.probe.distance ~= math.huge then return body.startX - body.probe.distance end
+end
+
+local function getBodySection(vehicle, body, z)
+    local config = ADS_Config.SERVICE_POINTS.BODY_CHECK
+    local index = math.floor(z / config.SECTION_STEP + 0.5)
+    local section = body.sections[index]
+    if section == nil then
+        section = {}
+        for side = -1, 1, 2 do
+            for _, height in ipairs(config.HEIGHTS) do
+                local reach = castToBody(vehicle, body, side, body.limits.bottomY + height, index * config.SECTION_STEP)
+                if reach ~= nil then section[side] = math.max(section[side] or reach, reach) end
+            end
+        end
+        body.sections[index] = section
+    end
+    if section[-1] ~= nil or section[1] ~= nil then return section end
+end
+
+-- Finds the panel for a point that has no body beside it at its own height: the nearest
+-- hand height where the machine is about as wide as anywhere in this cross-section.
+local function findPanel(vehicle, body, side, y, z, reach)
+    local config = ADS_Config.SERVICE_POINTS.BODY_CHECK
+    local bottomY = body.limits.bottomY
+    local minY = bottomY + config.HEIGHTS[1]
+    local maxY = bottomY + ADS_Config.SERVICE_POINTS.POINT_MAX_HEIGHT_ABOVE_GROUND
+    local bestX, bestY
+    for step = 1, math.ceil((maxY - minY) / config.HEIGHT_STEP) do
+        for direction = 1, -1, -2 do
+            local height = y + direction * step * config.HEIGHT_STEP
+            if height >= minY and height <= maxY then
+                local surface = castToBody(vehicle, body, side, height, z)
+                if surface ~= nil then
+                    if surface >= reach - config.MAX_RECESS then return surface, height end
+                    if bestX == nil or surface > bestX then bestX, bestY = surface, height end
+                end
+            end
+        end
+    end
+    return bestX, bestY
+end
+
+-- Pulls an automatic point back when it hangs beyond the real body. Points on or inside
+-- the body, and machines without a usable collision, keep their position. keepHeight
+-- skips the surface search and only applies the coarse outline.
+-- The table is changed in place: callers pass offsets they own, never catalog values.
+keepOnBody = function(vehicle, offset, keepHeight)
+    if offset == nil or offset.hitchPivot or raycastAll == nil or localDirectionToWorld == nil
+        or getParent == nil or CollisionFlag == nil or CollisionFlag.VEHICLE == nil
+        or vehicle.spec_AdvancedDamageSystem == nil or vehicle.size == nil
+        or (vehicle.spec_articulatedAxis ~= nil and vehicle.spec_articulatedAxis.componentJoint ~= nil) then return end
+    local root, node = vehicle.rootNode, offset.node
+    -- Harvester banks follow the chassis even when their aggregate names a component.
+    if node ~= nil and node ~= root and ADS_VehicleProfile.getFluidCapacityFamily(vehicle) ~= "harvester" then return end
+    local config = ADS_Config.SERVICE_POINTS.BODY_CHECK
+    local body = bodySections[vehicle]
+    if body == nil then
+        local limits = getPointLimits(vehicle)
+        body = {limits = limits, sections = {}, probe = createExteriorProbe(vehicle),
+            startX = math.max(limits.width * 0.5, config.MIN_HALF_WIDTH) + ADS_Config.SERVICE_POINTS.EXTERIOR_ACCESS.PROBE_MARGIN}
+        bodySections[vehicle] = body
+    end
+    local limits = body.limits
+    local x, y, z = getRootPosition(vehicle, offset)
+    local inward = z > limits.centerZ and -1 or 1
+    local bodyZ = z
+    local section = getBodySection(vehicle, body, z)
+        or getBodySection(vehicle, body, z + inward * config.END_TOLERANCE)
+    while section == nil do
+        bodyZ = bodyZ + inward * config.SECTION_STEP
+        if (limits.centerZ - bodyZ) * inward < 0 then return end
+        section = getBodySection(vehicle, body, bodyZ)
+    end
+
+    local side = x < limits.centerX and -1 or 1
+    local reach = section[side] or section[-side]
+    -- The sections cover hand height only; a higher part has its own surface.
+    if y > limits.bottomY + config.HEIGHTS[#config.HEIGHTS] then
+        reach = castToBody(vehicle, body, side, y, bodyZ) or reach
+    end
+    local bodyX, bodyY = x, y
+    local depth = (x - limits.centerX) * side
+    if depth > reach + config.SIDE_TOLERANCE then bodyX = limits.centerX + side * reach end
+    -- Anything above hand height (fan outlets, a roof line) keeps its own level.
+    if not keepHeight and y <= limits.bottomY + ADS_Config.SERVICE_POINTS.POINT_MAX_HEIGHT_ABOVE_GROUND then
+        local surface = castToBody(vehicle, body, side, y, bodyZ)
+        if surface == nil or depth > surface + config.MAX_RECESS then
+            local panel, panelY = findPanel(vehicle, body, side, y, bodyZ, reach)
+            if panel ~= nil and (surface == nil or panel > surface) then surface, bodyY = panel, panelY end
+        end
+        if surface ~= nil then bodyX = limits.centerX + side * math.min(depth, surface) end
+    end
+    if bodyX == x and bodyY == y and bodyZ == z then return end
+    if node ~= nil and node ~= root then
+        offset[1], offset[2], offset[3] = localToLocal(root, node, bodyX, bodyY, bodyZ)
+    else
+        offset[1], offset[2], offset[3] = bodyX, bodyY, bodyZ
+    end
 end
 
 local function findExteriorSurface(vehicle, x, y, z, side, edgeX, limits, config)
@@ -1784,6 +1911,14 @@ local function resolveOverride(vehicle, family, key, role, offset, defaultsOnly)
     local overrides = ADS_ServicePointOverrides
     if offset == nil or overrides == nil then return offset end
     return overrides.resolve(vehicle, overrides.pointId(family, key, role), offset, defaultsOnly)
+end
+
+-- A marker moved in the editor takes its reach along. A separately saved reach is kept.
+local function resolveMarkerAndReach(vehicle, family, key, marker, reach, defaultsOnly)
+    local edited = resolveOverride(vehicle, family, key, "marker", marker, defaultsOnly)
+    local editedReach = resolveOverride(vehicle, family, key, "reach", reach, defaultsOnly)
+    if edited ~= marker and editedReach == reach then editedReach = edited end
+    return edited, editedReach
 end
 
 -- The native node still belongs to the original fuel unit. Only the nozzle's aim point moves.
@@ -1934,8 +2069,7 @@ function M.getDrainInteractionOffset(vehicle, key, defaultsOnly)
         or ADS_VehicleProfile.getCatalogValue(vehicle, drainCatalogPaths[key]) ~= nil
         or ADS_VehicleProfile.getCatalogValue(vehicle, "servicePoints." .. key .. "Marker") ~= nil
     marker, drain = resolveInteractionOffset(vehicle, "drain", key, marker, marker.headerReach or drain, authored)
-    return resolveOverride(vehicle, "drain", key, "marker", marker, defaultsOnly),
-        resolveOverride(vehicle, "drain", key, "reach", drain, defaultsOnly)
+    return resolveMarkerAndReach(vehicle, "drain", key, marker, drain, defaultsOnly)
 end
 
 local function getBaseFilterOffset(vehicle, key)
@@ -1962,8 +2096,7 @@ function M.getFilterInteractionOffset(vehicle, key, defaultsOnly)
     local body = getBaseFilterOffset(vehicle, key)
     local authored = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil
     local marker, reach = resolveInteractionOffset(vehicle, "filter", key, body, body and body.headerReach or body, authored)
-    return resolveOverride(vehicle, "filter", key, "marker", marker, defaultsOnly),
-        resolveOverride(vehicle, "filter", key, "reach", reach, defaultsOnly)
+    return resolveMarkerAndReach(vehicle, "filter", key, marker, reach, defaultsOnly)
 end
 
 function M.getOffsetPosition(vehicle, offset)
@@ -1993,14 +2126,17 @@ end
 
 local function isOffsetWithinReach(vehicle, offset, px, py, pz, distance, tolerance)
     if offset.exteriorSide ~= nil then
-        return M.isExteriorWithinReach(vehicle, offset, px, py, pz, tolerance)
+        if M.isExteriorWithinReach(vehicle, offset, px, py, pz, tolerance) then return true end
+        -- A saved position can be on the nose or the tail, where the side it was
+        -- inferred for has no meaning. It also works at the usual point distance.
+        if not offset.edited then return false end
     end
     local x, y, z = M.getOffsetPosition(vehicle, offset)
     return (px - x)^2 + (py - y)^2 + (pz - z)^2 <= (distance + (tolerance or 0))^2
 end
 
-function M.isDrainWithinReach(vehicle, offset, px, py, pz)
-    return isOffsetWithinReach(vehicle, offset, px, py, pz, ADS_Config.SERVICE_POINTS.USE_DISTANCE)
+function M.isDrainWithinReach(vehicle, offset, px, py, pz, distance)
+    return isOffsetWithinReach(vehicle, offset, px, py, pz, distance or ADS_Config.SERVICE_POINTS.USE_DISTANCE)
 end
 
 -- Same one-metre position-lag allowance as the impact-wrench zone request.
@@ -2084,6 +2220,9 @@ local function getFluidAccessInfo(vehicle, key)
     if points == nil then
         local geometry = getInferredGeometry(vehicle)
         points = geometry and geometry.fluidAccess or buildFluidAccessPoints(vehicle, geometry, nil, getPointEntry(vehicle))
+        for _, point in pairs(points) do
+            if point.source ~= "catalog" then keepOnBody(vehicle, point.marker) end
+        end
         fluidAccessCache[vehicle] = points
     end
     return points[key]
@@ -2114,7 +2253,8 @@ function M.getInspectionFluidOffset(vehicle, key, forInspection, defaultsOnly)
     local marker, reach = getBaseInspectionFluidOffset(vehicle, key, forInspection)
     local role = forInspection and "check" or "fill"
     local edited = resolveOverride(vehicle, "fluid", key, role, marker, defaultsOnly)
-    if not forInspection and edited ~= marker then return edited, edited end
+    -- A moved side marker takes its reach along; the old approach may be on the other side.
+    if edited ~= marker and (not forInspection or edited.exteriorSide ~= nil) then return edited, edited end
     return edited, reach
 end
 
@@ -2414,6 +2554,7 @@ local function buildPointEntry(vehicle)
         -- Catalog markers are authored positions. Component-local inferred points are
         -- bounded by the inferring family in their own frame; both skip the passes below.
         if source ~= "catalog" and not marker.hitchPivot and resolved.node == nil then
+            keepOnBody(vehicle, resolved)
             local x = math.max(minX, math.min(resolved[1], maxX))
             local y = math.min(resolved[2], maxY)
             local z = math.max(minZ, math.min(resolved[3], maxZ))
@@ -2424,6 +2565,7 @@ local function buildPointEntry(vehicle)
             shifts.separation = (shifts.separation or 0) + clearZ - z
             shifts.separationFailed = shifts.separationFailed or not clear
             resolved[1], resolved[2], resolved[3] = x, y, clearZ
+            if clearZ ~= z then keepOnBody(vehicle, resolved) end
         end
         local applicable = isPointApplicable(vehicle, key)
         if applicable then occupied[#occupied + 1] = {getRootPosition(vehicle, resolved)} end
@@ -2771,6 +2913,7 @@ do
                 if marker == nil then marker, reach = findPanel(vehicle, probe, categoryZ, -side, occupied) end
                 local editorAnchor = {limits.centerX + side * limits.width * 0.4,
                     limits.bottomY + layout.HEIGHTS[1], hintZ, onBodyPanel = true}
+                keepOnBody(vehicle, editorAnchor)
                 points[key] = {marker = marker, reach = reach, editorAnchor = editorAnchor, source = "panel"}
                 occupy(marker, layout.MIN_GREASE_SEPARATION)
             end
@@ -2853,7 +2996,9 @@ function M.getInspectionPointOffset(vehicle, key, forInspection, defaultsOnly)
             if grease ~= marker then reach = grease end
             if not forInspection then return grease, reach end
             if keepsTractorInspectionMarker(vehicle) then marker = point.marker end
-            return resolveOverride(vehicle, "grease", key, "check", marker, defaultsOnly), reach
+            local check = resolveOverride(vehicle, "grease", key, "check", marker, defaultsOnly)
+            if check ~= marker and check.exteriorSide ~= nil then reach = check end
+            return check, reach
         end
         if forInspection and keepsTractorInspectionMarker(vehicle) then marker = point.marker end
         local edited = resolveOverride(vehicle, "manual", key, "marker", marker, defaultsOnly)
@@ -3347,7 +3492,9 @@ local function buildAirSupplyOffset(vehicle)
     -- The body side nearer the radiator point; +x is the machine's left side.
     local sideX = x >= limits.centerX and limits.maxX or limits.minX
     local y = math.min(limits.bottomY + (tonumber(ADS_Config.SERVICE_POINTS.AIR_SUPPLY_POINT_HEIGHT) or 1.2), limits.maxY)
-    return {sideX, y, math.max(limits.minZ, math.min(z, limits.maxZ)), source = "body"}
+    local offset = {sideX, y, math.max(limits.minZ, math.min(z, limits.maxZ)), source = "body"}
+    keepOnBody(vehicle, offset)
+    return offset
 end
 
 --- The air outlet point, or nil where the machine has no compressed air for the blow gun.
@@ -3402,8 +3549,10 @@ local function buildBlowOutZones(vehicle, defaultsOnly)
                 for _, placement in ipairs(placements or {}) do
                     local offset = placement.offset
                     if offset ~= nil and placement.node ~= nil and placement.node ~= 0 then
-                        spheres[#spheres + 1] = {offset = {offset[1], offset[2], offset[3], node = placement.node},
-                            radius = radius, source = "fan"}
+                        -- Dust is born beside the grille; the place to aim at is on it.
+                        local outlet = {offset[1], offset[2], offset[3], node = placement.node}
+                        keepOnBody(vehicle, outlet)
+                        spheres[#spheres + 1] = {offset = outlet, radius = radius, source = "fan"}
                     end
                 end
             end
@@ -3719,6 +3868,8 @@ local function buildSeedMarkers(vehicle, seeding, folded)
     return markers
 end
 
+-- The second result marks a size-ratio position of a point this machine does not have,
+-- such as a tractor hitch on a combine.
 local function getAnchorMarker(vehicle, key)
     if key == "inspection" then return M.getInspectionOffset(vehicle) end
     if implementGreaseKeys[key] then return M.getLubricationPointOffset(vehicle, key) end
@@ -3728,7 +3879,8 @@ local function getAnchorMarker(vehicle, key)
     if key == "implementWorkingTools" then return getImplementWorkingToolsOffset(vehicle) end
     if pointCatalogPaths[key] ~= nil then
         local info = M.getPointInfo(vehicle, key)
-        return info ~= nil and info.marker or nil
+        if info == nil then return nil end
+        return info.marker, not info.applicable and info.source == "fallback"
     end
     local marker = getBaseDrainMarker(vehicle, key)
     if marker ~= nil then return marker end
@@ -3742,11 +3894,11 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
     local config = ADS_Config.SERVICE_POINTS
     local anchor, base = anchors[1], nil
     for _, candidate in ipairs(anchors) do
-        base = placed.seedMarkers and placed.seedMarkers[candidate[1]] or getAnchorMarker(vehicle, candidate[1])
-        if base ~= nil then
-            anchor = candidate
-            break
-        end
+        local marker, assumed = placed.seedMarkers and placed.seedMarkers[candidate[1]] or nil, false
+        if marker == nil then marker, assumed = getAnchorMarker(vehicle, candidate[1]) end
+        -- An assumed position serves only when no later anchor is real.
+        if marker ~= nil and (base == nil or not assumed) then anchor, base = candidate, marker end
+        if marker ~= nil and not assumed then break end
     end
     local offset
     if base ~= nil then
@@ -3760,6 +3912,7 @@ local function placeBesideAnchor(vehicle, anchors, placed, keepMarker)
     local _, rootY = getRootPosition(vehicle, offset)
     if rootY + lift > limits.maxY then lift = -math.abs(lift) end
     offset[2], offset[3] = offset[2] + lift, offset[3] + (anchor[3] or 0)
+    keepOnBody(vehicle, offset)
     local seedPoint = placed.seedMarkers ~= nil and placed.seedMarkers[anchor[1]] ~= nil
     local anchorOffset = offset
     if not keepMarker and not seedPoint then offset = buildExteriorOffset(vehicle, offset) or offset end
@@ -4011,6 +4164,7 @@ function M.resetGeometryCache(vehicle)
         implementGreasePoints[vehicle] = nil
         implementFastenersPoints[vehicle] = nil
         exteriorAccessCache[vehicle] = nil
+        bodySections[vehicle] = nil
         zoneCache[vehicle] = nil
         fluidAccessCache[vehicle] = nil
         blowOutZoneCache[vehicle] = nil
@@ -4025,6 +4179,7 @@ function M.resetGeometryCache(vehicle)
     for key in pairs(airSupplyCache) do airSupplyCache[key] = nil end
     for key in pairs(inferredGeometry) do inferredGeometry[key] = nil end
     for key in pairs(exteriorAccessCache) do exteriorAccessCache[key] = nil end
+    for key in pairs(bodySections) do bodySections[key] = nil end
     for key in pairs(fluidAccessCache) do fluidAccessCache[key] = nil end
     for key in pairs(pointCache) do pointCache[key] = nil end
     for key in pairs(findingCache) do findingCache[key] = nil end

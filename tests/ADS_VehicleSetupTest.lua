@@ -642,4 +642,74 @@ do
     equal(points[outlet].level, 0.35, "auger level preserved")
 end
 
+-- A drain override belongs to the model, including an explicit plug that
+-- happens to match the selected machine's current factory method.
+do
+    local oilPath = "servicePoints.motorOilHose"
+    local coolantPath = "servicePoints.coolantHose"
+    local circuitPath = "hydraulics.sharedTransmissionCircuit"
+    switchMission("C:/drainSetup", false, true, true)
+    g_currentMission.vehicleSystem.vehicles = {vehicle, server, other}
+    S.applyModelValues(key, {})
+    ADS_ServicePoints = {getDrainOffset = function(_, fluid)
+        if fluid == "motorOil" then return {0, 0, 0} end
+    end}
+
+    local setup = D.new()
+    setup.fieldList = {reloadData = function() end}
+    setup.activeTab = "fluids"
+    equal(setup:setVehicle(vehicle), true, "open vehicle's fluid settings")
+    setup:reloadFields()
+    local drainSection = setup.sections[2]
+    equal(drainSection.title, "ads_vs_section_drain_methods", "drains have their own section")
+    equal(#drainSection.items, 1, "only supported drain points are listed")
+    equal(drainSection.items[1].path, oilPath, "engine oil point")
+    local cell = makeCell()
+    setup:populateCellForItemInSection(nil, 2, 1, cell)
+    local option = cell.attrs.fieldValue
+    equal(option.state, 1, "no override selects Default")
+    equal(cell.attrs.fieldDefault.text, "ads_vs_drain_plug", "default column shows factory plug")
+    equal(option.texts[2], "ads_vs_drain_plug", "plug choice")
+    equal(option.texts[3], "ads_vs_drain_hose", "hose choice")
+    setup:onClickValue(2, option)
+    equal(setup.draft[oilPath], false, "an explicit plug is distinct from Default")
+    equal(S.handleRequest(vehicle, setup.draft, true), S.RESULTS.OK, "save explicit plug")
+    local saved = roundTrip(E.newModel(key, S.getOverrides(key)))
+    equal(saved.values[oilPath], false, "explicit plug survives network serialization")
+    switchMission("C:/drainSetupReloaded", false, true, true)
+    g_currentMission.vehicleSystem.vehicles = {vehicle, server, other}
+    equal(S.getOverrides(key)[oilPath], false, "explicit plug survives storage reload")
+
+    local activeFluid, detachedFluid
+    ADS_FieldDrain = {isActive = function(target, fluid, includePending)
+        return target == server and fluid == activeFluid and includePending == true
+    end}
+    ADS_DrainHose = {isDetachedOrPending = function(target, fluid)
+        return target == server and fluid == detachedFluid
+    end}
+    activeFluid = "motorOil"
+    equal(S.handleRequest(vehicle, {[oilPath] = true}, true), S.RESULTS.DRAIN_IN_USE,
+        "active or opening plug on another machine of the model blocks change")
+    equal(S.getOverrides(key)[oilPath], false, "refusal leaves the stored method")
+    equal(S.handleRequest(vehicle, {[oilPath] = false, [coolantPath] = true}, true), S.RESULTS.OK,
+        "a drain in progress does not block changes to another fluid")
+    activeFluid = "transmissionHydraulicOil"
+    equal(S.handleRequest(vehicle, {[oilPath] = false, [coolantPath] = true, [circuitPath] = false}, true),
+        S.RESULTS.DRAIN_IN_USE, "changing circuit cannot invalidate an active drain")
+    activeFluid = nil
+    equal(S.handleRequest(vehicle, {[oilPath] = true}, true), S.RESULTS.OK, "apply after closing the plug")
+    equal(P.getHasDrainHose(server, "motorOil"), true, "other machine resolves the hose after apply")
+    setup:setVehicle(server)
+    setup:reloadFields()
+    setup:populateCellForItemInSection(nil, 2, 1, cell)
+    equal(option.state, 3, "applied hose remains selected")
+    setup:onClickValue(1, option)
+    equal(setup.draft[oilPath], nil, "Default clears the override")
+    detachedFluid = "motorOil"
+    equal(S.handleRequest(vehicle, setup.draft, true), S.RESULTS.DRAIN_IN_USE, "detached hose blocks model reset")
+    detachedFluid = nil
+    equal(S.handleRequest(vehicle, setup.draft, true), S.RESULTS.OK, "reset after returning the hose")
+    equal(P.getHasDrainHose(server, "motorOil"), false, "factory method restored")
+end
+
 print("ADS_VehicleSetupTest: PASS (" .. checks .. " checks)")

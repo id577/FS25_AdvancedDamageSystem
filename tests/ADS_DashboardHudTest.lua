@@ -129,6 +129,7 @@ local function draw()
             assert(statusText == nil, "exactly one status label")
             statusText = text
         elseif text.text == "°C" or text.text == "°F" or text.text == "V" then
+            assert(not spec.instrumentsOff and spec.systemVoltageV ~= 0, "unpowered units must dim with the digits")
             local digits = texts[#texts]
             assert(text.color[4] == 1 and text.y == digits.y, "inline units retain full opacity")
             assert(math.abs(text.x - digits.x - getTextWidth(digits.size, digits.text)) < 0.000001)
@@ -729,6 +730,9 @@ do
     spec.systemVoltageV = 11.5
     spec.instrumentsOff = true; draw()
     assert(texts[4].text == "0.0V" and texts[4].color[4] == 0.20, "instrument cutoff overrides the preview")
+    fahrenheit = true; draw()
+    assert(texts[2].text == "0°F" and texts[2].color[4] == 0.20, "Fahrenheit dims with the unpowered gauge")
+    assert(captions[2].color[4] == ADS_Hud.DASHBOARD_ARC.captionColor[4], "caption contrast stays unchanged")
     spec.instrumentsOff = false; fahrenheit = true; draw()
     assert(texts[2].text == "196°F" and texts[5].text == "104°F" and hud.dashboardStartupProgress == nil)
     assert(texts[4].text == "11.5V" and texts[4].color[2] == warningColor[2] and texts[4].color[4] == 0.70)

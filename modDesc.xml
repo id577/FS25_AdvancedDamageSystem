@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.3.1</version>
+    <version>0.13.4</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,10 +12,25 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
-Changelog 0.13.3.1:
-- Empty gauge slots now show the same dots before and after engine start.
-- Optimized the service cart and improved its worktop, grips and drawer tools.
-- Tension belts now follow the service cart and the items on its worktop.
+Changelog 0.13.4:
+- Added the portable ADS LP-200 lever pump for filling canisters from 200 L drums. Aim at the marker and press R or left-click to fit or remove it, then hold the left mouse button to fill a canister.
+- Canisters and 200 L drums are now reusable. Empty ones stay in the world and take any ADS service fluid; masking tape shows EMPTY or the current fluid and grade. Top up only with the same fluid and grade.
+- Every drum is now independent, so one pallet can hold different fluids and empty drums. The purchased waste drum is now an Empty Drum for any service or used fluid.
+- The oil trolley takes any drum you choose, swaps its empty drum for a full one and can set a drum on the ground. Drums weighing up to 60 kg with their fluid (about 45 L of oil) can also be carried by hand.
+- Service partners can order parts for your vehicles at their own expense and install parts from either farm.
+- Vehicle Setup now lets you choose a drain plug or a hose for each serviceable fluid on a model.
+- Both jacks now have a removable 20 cm saddle adapter and markers for all actions. The FS-30 has a 30 cm lifting stroke.
+- Added markers for folding the fluid drain cart and for taking or returning the guns and leads of the drain cart, compressor, jump starter and oil trolley.
+- Automatic service points now sit on the vehicle body. Points moved in the point editor work at their new position, from either side of the vehicle and with every tool.
+- The point editor warns about unsaved changes and applies typed coordinates without Enter.
+- Added sounds for implements turning sharply in the soil or dragged on paved surfaces, and more varied stone impacts.
+- Improved the service cart worktop, grips and drawer tools. Tension belts now follow the cart and the items on it.
+- The radial menu shows whether the battery terminals are connected. Dashboard units and empty gauge slots now display consistently.
+- Workshops use opened drums first and keep empty canisters.
+- Reduced server load and network traffic from worn engines, equipment parked outdoors and vehicles being repaired.
+- Fixed canisters disappearing on multiplayer join, extra or misplaced drums after loading, syncing or storage, and fluid duplicated by failed trolley transfers.
+- Fixed the drain hose and battery tester not responding to the left mouse button near doors and gates, and repeated errors in shop previews.
+- Completed missing translations.
 
 Changelog 0.13.3.0:
 - The IVECO Daily and Field Service Station now store 30 L canisters and spare parts boxes of all sizes.
@@ -364,10 +379,25 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
-Changelog 0.13.3.1:
-- Unbelegte Anzeigefelder zeigen vor und nach dem Motorstart dieselben Punkte.
-- Servicewagen optimiert und Arbeitsfläche, Griffe und Werkzeuge in der Schublade überarbeitet.
-- Spanngurte folgen jetzt der Form des Servicewagens und der Gegenstände auf seiner Arbeitsfläche.
+Changelog 0.13.4:
+- Neue tragbare Hebelpumpe ADS LP-200 zum Füllen von Kanistern aus 200-l-Fässern. Zum Anbringen oder Abnehmen auf die Markierung zielen und R oder die linke Maustaste drücken, zum Füllen die linke Maustaste halten.
+- Kanister und 200-l-Fässer sind jetzt wiederverwendbar. Leere Behälter bleiben erhalten und nehmen jede ADS-Betriebsflüssigkeit auf; auf Kreppband steht EMPTY oder die aktuelle Flüssigkeit samt Qualitätsstufe. Nur dieselbe Flüssigkeit derselben Qualität nachfüllen.
+- Jedes Fass ist jetzt unabhängig, eine Palette kann also verschiedene Flüssigkeiten und leere Fässer tragen. Das gekaufte Sammelfass ist jetzt ein leeres Fass für jede Betriebs- oder Altflüssigkeit.
+- Der Ölausgabewagen nimmt jedes gewünschte Fass, tauscht sein leeres Fass gegen ein volles und kann ein Fass auf den Boden stellen. Fässer bis 60 kg samt Inhalt (etwa 45 l Öl) lassen sich auch von Hand tragen.
+- Servicepartner können Teile für eure Fahrzeuge auf eigene Kosten bestellen und Teile beider Höfe einbauen.
+- In den Fahrzeugeinstellungen kann je Modell für jede Flüssigkeit mit Ablasspunkt zwischen Ablassschraube und Schlauch gewählt werden.
+- Beide Wagenheber haben jetzt einen abnehmbaren 20-cm-Aufsatz und Interaktionspunkte für alle Aktionen. Der Hub des FS-30 beträgt 30 cm.
+- Interaktionspunkte zum Ein- und Ausklappen des Flüssigkeitsauffangwagens sowie zum Entnehmen und Zurücklegen der Pistolen und Kabel an Auffangwagen, Kompressor, Starthilfegerät und Ölausgabewagen hinzugefügt.
+- Automatische Servicepunkte sitzen jetzt direkt am Fahrzeug. Im Punkteeditor verschobene Punkte funktionieren an ihrer neuen Position, von beiden Fahrzeugseiten und mit jedem Werkzeug.
+- Der Punkteeditor warnt vor ungespeicherten Änderungen und übernimmt eingetippte Koordinaten auch ohne Enter.
+- Neue Geräusche für Anbaugeräte bei engen Kurven im Boden und beim Schleifen über befestigte Flächen sowie abwechslungsreichere Steinschläge.
+- Arbeitsfläche, Griffe und Schubladenwerkzeuge des Servicewagens verbessert. Spanngurte folgen jetzt der Form des Wagens und der Gegenstände darauf.
+- Das Radialmenü zeigt, ob die Batteriepole angeschlossen sind. Einheiten und unbelegte Anzeigefelder im Armaturenbrett werden jetzt einheitlich dargestellt.
+- Werkstätten verbrauchen angebrochene Fässer zuerst und behalten leere Kanister.
+- Serverlast und Netzwerkverkehr durch verschlissene Motoren, im Freien abgestellte Geräte und Fahrzeuge in Reparatur verringert.
+- Behoben: unsichtbare Kanister beim Spielbeitritt, zusätzliche oder vertauschte Fässer nach dem Laden, Synchronisieren oder Einlagern sowie verdoppelte Flüssigkeit bei fehlgeschlagenen Fasswechseln am Ölwagen.
+- Behoben: Ablassschlauch und Batterietester reagierten neben Türen und Toren nicht auf die linke Maustaste; wiederholte Fehler in der Shop-Vorschau.
+- Fehlende Übersetzungen ergänzt.
 
 Changelog 0.13.3.0:
 - Im IVECO Daily und in der mobilen Servicestation lassen sich jetzt 30-Liter-Kanister und Ersatzteilkartons aller Größen verstauen.
@@ -709,10 +739,25 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
-Changelog 0.13.3.1:
-- Les emplacements des instruments absents affichent les mêmes points avant et après le démarrage.
-- Chariot de service optimisé avec un plateau, des poignées et des outils de tiroir retravaillés.
-- Les sangles épousent désormais la forme du chariot de service et des objets posés sur son plateau.
+Changelog 0.13.4:
+- Nouvelle pompe à levier portative ADS LP-200 pour remplir les bidons depuis les fûts de 200 l. Visez le repère et appuyez sur R ou faites un clic gauche pour la monter ou la retirer, puis maintenez le clic gauche pour remplir un bidon.
+- Les bidons et les fûts de 200 l sont désormais réutilisables. Une fois vides, ils sont conservés et acceptent tout fluide d’entretien ADS ; un ruban de masquage indique EMPTY ou le fluide et sa qualité. L’appoint se fait uniquement avec le même fluide de même qualité.
+- Chaque fût est désormais indépendant : une palette peut porter des fluides différents et des fûts vides. Le fût de collecte acheté devient un fût vide pour tout fluide d’entretien ou usagé.
+- Le chariot d’huile prend le fût de votre choix, échange son fût vide contre un plein et peut poser un fût au sol. Les fûts pesant jusqu’à 60 kg avec leur contenu (environ 45 l d’huile) se portent aussi à la main.
+- Les partenaires peuvent commander des pièces pour vos véhicules à leurs frais et monter les pièces des deux fermes.
+- La configuration des véhicules permet de choisir par modèle le bouchon ou le tuyau de vidange pour chaque fluide vidangeable.
+- Les deux crics disposent d’une rehausse amovible de 20 cm et de points d’interaction pour toutes les actions. Le FS-30 a désormais une course de 30 cm.
+- Ajout de points d’interaction pour plier ou déplier le bac de vidange et prendre ou ranger les pistolets et les câbles du bac, du compresseur, du démarreur d’appoint et du chariot d’huile.
+- Les points d’entretien automatiques sont désormais placés sur la carrosserie. Les points déplacés dans l’éditeur fonctionnent à leur nouvel emplacement, des deux côtés du véhicule et avec tous les outils.
+- L’éditeur de points signale les modifications non enregistrées et applique les coordonnées saisies sans Entrée.
+- Ajout de sons pour les outils dans les virages serrés en terre ou traînés sur une surface revêtue, et impacts de pierres plus variés.
+- Plateau, poignées et outils de tiroir du chariot de service améliorés. Les sangles épousent désormais la forme du chariot et des objets posés dessus.
+- Le menu radial indique si les cosses de la batterie sont branchées. Les unités et les emplacements vides du tableau de bord s’affichent désormais de façon cohérente.
+- Les ateliers utilisent d’abord les fûts entamés et conservent les bidons vides.
+- Réduction de la charge du serveur et du trafic réseau liés aux moteurs usés, au matériel stationné dehors et aux véhicules en réparation.
+- Correction des bidons invisibles à la connexion, des fûts en trop ou mal placés après chargement, synchronisation ou stockage, et du fluide dupliqué lors d’un transfert refusé avec le chariot.
+- Correction du tuyau de vidange et du testeur de batterie qui ne réagissaient pas au clic gauche près des portes et portails, et des erreurs répétées dans l’aperçu du magasin.
+- Ajout des traductions manquantes.
 
 Changelog 0.13.3.0:
 - L’IVECO Daily et la station de service mobile acceptent désormais les bidons de 30 L et les boîtes de pièces de toutes tailles.
@@ -1091,6 +1136,8 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/airCompressor/compressorAirBlower.xml"/>
         <storeItem xmlFilename="objects/airCompressor/compressorAirBlowerSkid.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
+        <storeItem xmlFilename="objects/drumPump/drumPumpItem.xml"/>
+        <storeItem xmlFilename="objects/drumPump/drumPumpHand.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCablesItem.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCablesHand.xml"/>
         <storeItem xmlFilename="objects/airGun/airGunItem.xml"/>
@@ -1154,6 +1201,8 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/oilBarrel/usedOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/usedCoolant.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/wasteDrums.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/looseDrum.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/drumHand.xml"/>
         <storeItem xmlFilename="objects/battery/battery.xml"/>
         <storeItem xmlFilename="objects/airFilterBox/airFilterBox.xml"/>
         <storeItem xmlFilename="objects/battery/batteryHand.xml"/>

@@ -30,6 +30,7 @@ g_i18n = {getText = function(_, text)
     local labels = {
         ads_tool_case_return = "Put into the case (%d/%d)",
         ads_tool_case_gun_slot = "Grease gun %d",
+        ads_canister_title = "Canister",
         ads_vehicle_toolbox_take = "Take: %s",
         ads_vehicle_toolbox_empty_slot = "Empty slot %d of %d",
         ads_activity_source_grams = "%d g",
@@ -191,6 +192,7 @@ fileExists = function() return true end
 ADS_Canisters = {
     CASE_TOOL_ITEMS = {"impact", "ratchet", "pliers"},
     CANISTER_CAPACITY_LITERS = 10,
+    TITLE_KEY = "ads_canister_title",
     getCanisterFluid = function(item)
         if item == canister then return 1, 5, 10, {consumableKey = "oil"} end
     end,
@@ -360,6 +362,12 @@ local afterToolDraw = crosshairDraws
 player.held = {typeName = "chainsaw"}
 hud.draw()
 assert(crosshairDraws == afterToolDraw, "unrelated tools keep their own reticle behavior")
+local getHeldPourKey = ADS_Canisters.getHeldPourKey
+ADS_Canisters.getHeldPourKey = function(tool) return tool.typeName == "OTHER_MOD.oilCan" and "motorOil" or nil end
+player.held = {typeName = "OTHER_MOD.oilCan"}
+hud.draw()
+assert(crosshairDraws == afterToolDraw + 1, "another mod's pouring tool gets the reticle")
+ADS_Canisters.getHeldPourKey = getHeldPourKey
 player.held = nil
 for slot = 1, 4 do
     assert(M.requestServer(case, player, slot) and player.held == proxies[slot], "selected item goes in hand")

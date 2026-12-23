@@ -23,6 +23,8 @@
 -- requests use the slots of the compartment on the player's side
 -- (getSlotRange): wheel entry n is slot first + n - 1.
 --
+-- Each LP-200 socket on a service fluid pallet uses the drum index as
+-- its slot. Only the matching in-world action can store or take a pump.
 -- A stored item stays the same world object, parked by ADS_Canisters
 -- (hidden, out of physics, skipped by every parked-aware scan), so its whole
 -- state (fill, tier, condition, cost, reservation) is kept without a copy.
@@ -121,6 +123,12 @@ end
 --                        ELIGIBILITY
 -- ==========================================================
 
+-- Drum sockets share the parked-item lifecycle but never open the tool box menu.
+local function hasPumpSockets(vehicle)
+    return ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getPumpSockets ~= nil
+        and ADS_BarrelPallet.getPumpSockets(vehicle) ~= nil
+end
+
 local function isCase(vehicle)
     return ADS_ToolCase ~= nil and ADS_ToolCase.isCase(vehicle)
 end
@@ -200,6 +208,7 @@ end
 
 --- All slots of the container, over every compartment.
 function M.getSlotCount(vehicle)
+    if hasPumpSockets(vehicle) then return #ADS_BarrelPallet.getPumpSockets(vehicle) end
     if isCase(vehicle) then return ADS_ToolCase.getSlotCount() end
     local owner = getLockerOwner(vehicle)
     if owner ~= nil then
@@ -332,6 +341,9 @@ local PART_KINDS = {canister = true, partsBox = true, filter = true, battery = t
 --- player: whose compartment it would go to, for lockers whose compartments
 --- take different items (owner acceptsKind); nil checks the whole locker.
 function M.getItemKind(item, container, player)
+    if hasPumpSockets(container) and not ADS_Canisters.isDrumPump(item) then
+        return nil, M.FEEDBACK.NOT_ALLOWED
+    end
     local kind, reason = classifyItem(item, container)
     if kind ~= nil then
         local owner = container ~= nil and getLockerOwner(container) or nil
@@ -460,6 +472,16 @@ local function isSlotTaken(vehicle, items, slot)
     return false
 end
 
+--- A barrel may be reserved while its saved pump is still loading.
+function M.isSlotOccupied(vehicle, slot)
+    if g_server ~= nil then
+        local state = serverStates[vehicle]
+        return state ~= nil and isSlotTaken(vehicle, state.slots, slot)
+    end
+    local state = clientStates[NetworkUtil.getObjectId(vehicle)]
+    return state ~= nil and (state.ids[slot] or 0) ~= 0
+end
+
 --- First slot holding an item that passes filter(item), or nil.
 function M.findItemSlot(vehicle, filter)
     local items, count = M.getSlots(vehicle)
@@ -534,8 +556,9 @@ end
 --- Size and quality chips for a stored part or consumable, or nil for tools.
 function M.getItemBadges(item)
     if item == nil or item.isDeleted or ADS_Utils == nil then return nil end
-    local fillType, _, _, info = ADS_Canisters.getCanisterFluid(item)
+    local fillType, _, _, info, isEmpty = ADS_Canisters.getCanisterFluid(item)
     if fillType ~= nil then
+        if isEmpty then return nil end
         local badge = info ~= nil and info.tier ~= nil and ADS_Utils.getTierBadge ~= nil
             and ADS_Utils.getTierBadge("consumable", info.tier) or nil
         return badge ~= nil and { badge } or nil
@@ -580,12 +603,16 @@ end
 --- beside the radial menu badge.
 local function formatItemLabel(item, omitTierText)
     if item == nil or item.isDeleted then return "" end
-    local fillType, level, capacity, info = ADS_Canisters.getCanisterFluid(item)
+    local fillType, level, capacity, info, isEmpty = ADS_Canisters.getCanisterFluid(item)
     if fillType ~= nil then
-        local title = omitTierText and info ~= nil and getLocalizedCanisterName(info.consumableKey) or nil
-        if title == nil then
-            local fillTypeObject = g_fillTypeManager:getFillTypeByIndex(fillType)
-            title = fillTypeObject ~= nil and fillTypeObject.title or item:getFullName()
+        local title = getText(ADS_Canisters.TITLE_KEY)
+        if not isEmpty then
+            local contents = omitTierText and info ~= nil and getLocalizedCanisterName(info.consumableKey) or nil
+            if contents == nil then
+                local fillTypeObject = g_fillTypeManager:getFillTypeByIndex(fillType)
+                contents = fillTypeObject ~= nil and fillTypeObject.title or nil
+            end
+            if contents ~= nil then title = title .. " — " .. contents end
         end
         return string.format(getText("ads_vehicle_toolbox_canister"), title,
             g_i18n:formatVolume(level or 0, 1), g_i18n:formatVolume(capacity or 0, 0))
@@ -817,7 +844,12 @@ local function restoreItem(vehicle, slot, item)
     if not ADS_Canisters.isStored(item) then
         ADS_Canisters.parkStoredServer(item)
     end
-    local state = M.isContainer(vehicle) and getServerState(vehicle, true) or nil
+    -- The drum or its entire pallet can disappear during the asynchronous grip.
+    local live = vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting
+        and not vehicle.markedForDeletion and vehicle.rootNode ~= nil and vehicle.rootNode ~= 0
+    local valid = live and (M.isContainer(vehicle) or (hasPumpSockets(vehicle)
+        and ADS_BarrelPallet.isDrumPresent(vehicle, slot)))
+    local state = valid and getServerState(vehicle, true) or nil
     if state ~= nil and state.slots[slot] == nil then
         setSlot(vehicle, slot, item)
         placeAtFallback(vehicle, item, slot, M.getSlotCount(vehicle))
@@ -825,7 +857,7 @@ local function restoreItem(vehicle, slot, item)
         return
     end
     local x, y, z, rotY
-    if vehicle ~= nil and not vehicle.isDeleted then
+    if live then
         x, y, z, rotY = getFallbackPose(vehicle, slot, M.getSlotCount(vehicle))
     end
     ADS_Canisters.unparkStoredServer(item, x, y, z, rotY)
@@ -1065,10 +1097,34 @@ local function requestServerScoped(vehicle, player, action, connection, released
     return false
 end
 
+-- For a drum pallet the compartment is the physical drum index. Never
+-- substitute another empty slot when two players select the same socket.
+local function requestPumpServer(vehicle, player, action, connection, slot)
+    if not ADS_BarrelPallet.canReachPump(vehicle, slot, player, config().SERVER_DISTANCE_TOLERANCE) then
+        return false
+    end
+    if ADS_BarrelPallet.getPumpSockets(vehicle)[slot].operatorId ~= nil then return false end
+    if action == slot and M.isSlotOccupied(vehicle, slot) then
+        return takeServer(vehicle, player, slot, connection) == true
+    end
+    if action ~= M.ACTION_STORE or M.isSlotOccupied(vehicle, slot) then return false end
+    local item, tool, mode = M.getHeldItem(player)
+    if mode ~= "proxy" or not ADS_Canisters.isDrumPump(item)
+        or item:getOwnerFarmId() ~= vehicle:getOwnerFarmId()
+        or not ADS_Canisters.storeHeldServer(player, tool, item) then return false end
+    setSlot(vehicle, slot, item)
+    placeAtFallback(vehicle, item, slot, M.getSlotCount(vehicle))
+    broadcastState(vehicle)
+    return true
+end
+
 --- compartment: the compartment index the requesting client chose (0 or nil:
 --- the distance rules).
 function M.requestServer(vehicle, player, action, connection, releasedItem, compartment)
     if g_server == nil then return false end
+    if hasPumpSockets(vehicle) then
+        return requestPumpServer(vehicle, player, action, connection, compartment)
+    end
     local owner = getLockerOwner(vehicle)
     if owner == nil or owner.setRequestCompartment == nil then
         return requestServerScoped(vehicle, player, action, connection, releasedItem)
@@ -1237,6 +1293,8 @@ local function resolvePending(dt)
                 for _, entry in ipairs(state.pending) do
                     local item = byUniqueId[entry.uniqueId]
                     if item ~= nil and storedBy[item] == nil and state.slots[entry.slot] == nil
+                        and (not hasPumpSockets(vehicle) or (ADS_BarrelPallet.isDrumPresent(vehicle, entry.slot)
+                            and item:getOwnerFarmId() == vehicle:getOwnerFarmId()))
                         and M.getItemKind(item, vehicle) ~= nil
                         and (ADS_Canisters.isStored(item) or not ADS_Canisters.isParked(item)) then
                         for i = #orphans, 1, -1 do
@@ -1346,6 +1404,10 @@ end
 -- service cart its tools and shelf contents (ADS_FieldServiceSkid).
 local function updateStoredVisuals(vehicle)
     if vehicle == nil or vehicle.isDeleted then return end
+    if hasPumpSockets(vehicle) then
+        ADS_BarrelPallet.updatePumpVisuals(vehicle)
+        return
+    end
     if isCase(vehicle) then
         ADS_ToolCase.updateToolVisuals(vehicle)
     elseif ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isCart(vehicle) then

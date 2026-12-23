@@ -1,5 +1,6 @@
 -- With power but no ignition, show dim temperatures, bus voltage and service
--- hours. Only the digits dim. Labels and gauge artwork retain their normal contrast.
+-- hours. Only the digits dim in preview. Without power the inline units dim
+-- with the digits, while captions and gauge artwork keep their normal contrast.
 -- Missing instruments keep their placeholder dots in every power state.
 -- Preheating retains its independent status lamp while the key is off.
 -- The engine cell pairs measured load with the driver's pedal setting.
@@ -893,12 +894,11 @@ function ADS_Hud:drawThrottlePedalLimit()
 end
 
 -- =====================================================================================
---                     ACTIVITY PANEL (POURING / FIELD INSPECTION)
+--                  ACTIVITY PANEL (FLUID TRANSFER / FIELD INSPECTION)
 -- =====================================================================================
 
--- Bottom-center activity panel shown while a canister is poured and during the
--- pre-shift field inspection: an operation icon and status title sit above the
--- progress track.
+-- Bottom-center activity panel for fluid transfers and pre-shift field
+-- inspections. An operation icon and status title sit above the progress track.
 
 local ACTIVITY_SPINNER_PROFILE = "adsWsStatusBlockSpinner"
 local ACTIVITY_FALLBACK_SPINNER_PROFILE = "fs25_dialogLoading"
@@ -1043,7 +1043,8 @@ end
 ---                   there to progress is drawn in highlightColor
 ---   legend          {{color = ..., text = ...}, ...} chips under the track
 ---   source          {label, fraction = 0..1, valueText, color}: thin bar of
----                   the container the refill comes from
+---                   the container the refill comes from. Optional labelWidth
+---                   allows longer labels, in HUD pixels.
 function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks, fillColor, details)
     details = details or {}
     local progressValue = math.max(tonumber(progress) or 0, 0)
@@ -1185,7 +1186,7 @@ function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks
         local valueText = source.valueText or ""
         local valueWidth = getTextWidth(smallTextSize, valueText)
         local sourceLabel, sourceLabelSize = fitActivityTitle(self, source.label, smallTextSize,
-            self:scalePixelToScreenWidth(150))
+            self:scalePixelToScreenWidth(source.labelWidth or 150))
         local labelWidth = getTextWidth(sourceLabelSize, sourceLabel)
         local rowCenterY = sourceY + sourceHeight * 0.5
         local barX = contentX + labelWidth + barGap
@@ -1233,9 +1234,9 @@ function ADS_Hud:drawHandActivity()
 end
 
 -- Bottom-center activity panel while a canister or the oil dispenser gun
--- is poured into a vehicle, and after a grease gun stroke. Both show the
--- amount in the vehicle (litres / grams) and a thin bar of the container it
--- comes from. Fluids are coloured by the level like the inspection dipstick;
+-- is poured into a vehicle, while a drum pump fills a canister, and after a
+-- grease gun stroke. These show the amount in the receiver (litres / grams)
+-- and a thin bar for the source. Vehicle fluids use the inspection dipstick colours;
 -- the grease bar is split by grease type, each in its own colour, with the
 -- last stroke in a lighter shade.
 
@@ -1356,13 +1357,70 @@ local function buildPourDetails(display)
     return details
 end
 
+local function getDrumFillDisplay(previous)
+    if ADS_DrumPump == nil then
+        return nil
+    end
+
+    local item, pallet, fillType, drumLiters, drumCapacity = ADS_DrumPump.getLocalFillDisplay()
+    if item == nil then
+        return nil
+    end
+
+    local capacity = item:getFillUnitCapacity(1)
+    local liters = item:getFillUnitFillLevel(1)
+    if capacity <= 0 then
+        return nil
+    end
+
+    if previous ~= nil and previous.isDrumFill and previous.item == item and previous.pallet == pallet
+        and previous.fillType == fillType and previous.liters == liters and previous.capacity == capacity
+        and previous.drumLiters == drumLiters and previous.drumCapacity == drumCapacity then
+        return previous
+    end
+
+    local fluid = ADS_Canisters.getFluidInfo(fillType)
+    local color = fluid ~= nil and POUR_SOURCE_COLORS[fluid.consumableKey] or nil
+    local source
+    if drumCapacity > 0 then
+        local labelKey = ADS_OilBarrels.getLabelKey(fillType)
+        labelKey = labelKey ~= nil and "ads_barrel_pallet_" .. labelKey or nil
+        source = {
+            label = labelKey ~= nil and g_i18n:hasText(labelKey) and g_i18n:getText(labelKey)
+                or g_fillTypeManager:getFillTypeTitleByIndex(fillType),
+            labelWidth = 210,
+            fraction = drumLiters / drumCapacity,
+            valueText = string.format(g_i18n:getText("ads_activity_source_liters"), drumLiters),
+            color = color
+        }
+    end
+
+    return {
+        isDrumFill = true,
+        item = item,
+        pallet = pallet,
+        fillType = fillType,
+        liters = liters,
+        capacity = capacity,
+        drumLiters = drumLiters,
+        drumCapacity = drumCapacity,
+        level = liters / capacity,
+        title = g_i18n:getText("ads_drum_pump_progress"),
+        details = {
+            valueText = string.format(g_i18n:getText("ads_activity_amount_liters"), liters, capacity),
+            fillColor = color,
+            source = source
+        }
+    }
+end
+
 function ADS_Hud:drawCanisterPour()
     if ADS_Canisters == nil then
         return
     end
 
     local now = g_time or 0
-    local display = ADS_Canisters.getLocalPourDisplay()
+    local display = getDrumFillDisplay(self.canisterPourDisplayCache) or ADS_Canisters.getLocalPourDisplay()
     if display == nil and ADS_OilBarrels ~= nil then
         display = ADS_OilBarrels.getLocalPourDisplay()
     end
@@ -1396,6 +1454,12 @@ function ADS_Hud:drawCanisterPour()
     if display.isLubrication then
         display.details = display.details or buildGreaseDetails(display)
         self:drawActivityPanel(display.title, display.level, ACTIVITY_LUBRICATION_ICON, false, nil, display.details)
+        return
+    end
+
+    if display.isDrumFill then
+        self:drawActivityPanel(display.title, display.level, ACTIVITY_TOP_UP_ICON, false,
+            display.details.fillColor, display.details)
         return
     end
 
@@ -3010,8 +3074,8 @@ function ADS_Hud:drawDashboard()
             reading.text = text .. reading.unit
             reading.textSize = getDashboardTextSize(reading.indicator, reading.text,
                 self.indicatorValueTextSize, width, "textGeometry")
-            if isMotorOff and reading.unit ~= "" then
-                -- Fit the combined text as usual, then draw the unit at normal opacity.
+            if isMotorOff and not lostPower and reading.unit ~= "" then
+                -- Only the powered preview needs a separate, brighter unit.
                 local geometry = reading.indicator.textGeometry
                 geometry.unitOffset = geometry.unitOffset or getTextWidth(reading.textSize, text)
                 reading.digits, reading.unitOffset = text, geometry.unitOffset
