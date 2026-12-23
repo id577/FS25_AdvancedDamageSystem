@@ -33,6 +33,10 @@ function streamWriteBool(stream, value) stream[#stream + 1] = value; return valu
 function streamWriteFloat32(stream, value) stream[#stream + 1] = value end
 bit32 = { btest = function(mask, flag) return mask == flag end }
 
+function getTranslation() return 0, 0, 0 end
+function setTranslation() end
+g_currentModDirectory = g_currentModDirectory or ""
+dofile("scripts/items/ADS_DrumBung.lua")
 dofile("scripts/items/ADS_CanisterHandTool.lua")
 local M = adsCanisterHandTool
 local nextNode = 100
@@ -68,6 +72,7 @@ local function feedPour(tool, pouring)
     if pouring then
         packet[#packet + 1] = 3
         packet[#packet + 1] = 10
+        packet[#packet + 1] = false -- a vehicle, no drum
     end
     M.onReadUpdateStream(tool, packet, 0, connection)
     assert(#packet == 0, "the update reader consumes exactly the existing wire format")
@@ -188,14 +193,14 @@ end
 local serverTool, serverSpec = newTool(nil, false)
 assert(serverSpec.pourAnimation == nil, "a dedicated server creates no visual animation")
 
--- Writing a pour still uses the existing dirty/fill/pour/level/capacity block.
+-- Writing a pour: dirty/fill/pour/level/capacity and whether it goes into a drum.
 local output = {}
 rotatedSpec.fillLevel = 7
 rotatedSpec.isPouring = true
 rotatedSpec.pourLevel = 3
 rotatedSpec.pourCapacity = 10
 M.onWriteUpdateStream(rotated, output, { getIsServer = function() return false end }, rotatedSpec.dirtyFlag)
-assert(#output == 5 and output[1] == true and output[2] == 7 and output[3] == true
+assert(#output == 6 and output[6] == false and output[1] == true and output[2] == 7 and output[3] == true
     and output[4] == 3 and output[5] == 10, "no animation fields are added to the protocol")
 
 -- LP-200 alignment in the hand frame. The two real I3Ds place their

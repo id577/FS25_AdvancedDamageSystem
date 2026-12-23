@@ -25,6 +25,8 @@ source(modDirectory .. "scripts/ADS_Leasing.lua")
 source(modDirectory .. "scripts/ADS_Tutorial.lua")
 source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 source(modDirectory .. "scripts/items/ADS_DrumPump.lua")
+source(modDirectory .. "scripts/items/ADS_DrumPlacement.lua")
+source(modDirectory .. "scripts/items/ADS_DrumBung.lua")
 source(modDirectory .. "scripts/items/ADS_VehicleToolBox.lua")
 source(modDirectory .. "scripts/items/ADS_UsedFluids.lua")
 source(modDirectory .. "scripts/core/ADS_ServicePointOverrides.lua")
@@ -1274,6 +1276,8 @@ function M:update(dt)
     ADS_Canisters.updatePendingParkStates(dt)
     ADS_VehicleToolBox.update(dt)
     ADS_DrumPump.update(dt)
+    ADS_DrumPlacement.update()
+    ADS_DrumBung.update(dt)
     -- Workshop state changes of the previous frame travel as one batch.
     if ADS_WorkshopState ~= nil then
         ADS_WorkshopState.flushPendingSync()
@@ -1463,6 +1467,8 @@ function M:deleteMap()
     if ADS_PowerOutletView ~= nil then ADS_PowerOutletView.clear() end
     ADS_Cables.deleteAll()
     ADS_DrumPump.reset()
+    ADS_DrumPlacement.reset()
+    ADS_DrumBung.reset()
     ADS_VehicleToolBox.reset()
 end
 

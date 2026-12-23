@@ -242,14 +242,22 @@ function M.findWasteDrumTarget(player, allowSuction)
     local pallet = getRayTarget(pumpRay.shape, allowSuction) or getRayTarget(pumpRay.actor, allowSuction)
     if pallet == nil then return nil end
     if allowSuction and isDrainContainer(pallet) then return pallet, WASTE_FILL_UNIT end
+    return M.getWasteDrumAt(pumpRay.actor, pumpRay.shape, pumpRay.x, pumpRay.y, pumpRay.z)
+end
+
+--- Bought drum under a ray hit (actor and shape as reported by raycastAll). Some
+--- compound hits report only the actor. The two drum colliders are 0.556 m across
+--- and 0.911 m tall.
+function M.getWasteDrumAt(actor, shape, x, y, z)
+    local pallet = getRayTarget(shape, false) or getRayTarget(actor, false)
+    if pallet == nil then return nil end
     for index in ipairs(pallet:getFillUnits()) do
         local collider = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
         if collider ~= nil and collider ~= 0 then
-            if collider == pumpRay.shape or collider == pumpRay.actor then return pallet, index end
-            -- Some compound hits report only the actor. The two drum
-            -- colliders are 0.556 m across and 0.911 m tall.
-            local hx, hy, hz = worldToLocal(collider, pumpRay.x, pumpRay.y, pumpRay.z)
-            if math.abs(hy) <= 0.46 and hx * hx + hz * hz <= 0.28^2 then return pallet, index end
+            local px, py, pz = worldToLocal(collider, x, y, z)
+            if collider == shape or collider == actor or (math.abs(py) <= 0.46 and px * px + pz * pz <= 0.28^2) then
+                return pallet, index
+            end
         end
     end
 end
@@ -261,18 +269,9 @@ function M.findWasteStreamReceiver(x, y, z, maxDrop, player)
     local mask = CollisionFlag.VEHICLE + CollisionFlag.DYNAMIC_OBJECT + CollisionFlag.STATIC_OBJECT
         + CollisionFlag.TERRAIN + CollisionFlag.ROAD + CollisionFlag.BUILDING
     raycastAll(x, y, z, 0, -1, 0, maxDrop, "hit", pumpRay, mask, false, true)
-    local pallet = getRayTarget(pumpRay.shape, false) or getRayTarget(pumpRay.actor, false)
+    local pallet, index = M.getWasteDrumAt(pumpRay.actor, pumpRay.shape, pumpRay.x, pumpRay.y, pumpRay.z)
     if pallet == nil or (player ~= nil and not g_currentMission.accessHandler:canPlayerAccess(pallet, player)) then return nil end
-    for index in ipairs(pallet:getFillUnits()) do
-        local node = ADS_BarrelPallet.getWasteDrumCollider(pallet, index)
-        if node ~= nil and node ~= 0 then
-            local px, py, pz = worldToLocal(node, pumpRay.x, pumpRay.y, pumpRay.z)
-            if (node == pumpRay.shape or node == pumpRay.actor)
-                or (math.abs(py) <= 0.46 and px * px + pz * pz <= 0.28^2) then
-                return pallet, pumpRay.distance, index
-            end
-        end
-    end
+    return pallet, pumpRay.distance, index
 end
 
 local function withinHoseRange(gun, x, y, z)

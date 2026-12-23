@@ -475,6 +475,7 @@ local equipmentIcons = {
     ["mobileCharger/mobileCharger.xml"] = "workshop/workshop_performance_battery_charge.dds",
     ["oilDrainCart/oilDrainCart.xml"] = "inventory/fluidDrainCart.dds",
     ["oilDispenser/oilDispenser.xml"] = "inventory/oilDispenserTrolley.dds",
+    ["drumTrolley/drumTrolley.xml"] = "inventory/drumTrolley.dds",
     ["fieldServiceSkid/fieldServiceSkid.xml"] = "service/radial/mobileService.dds",
     ["airGun/airGunItem.xml"] = "service/radial/airBlower.dds",
     ["batteryTester/batteryTesterItem.xml"] = "service/batteryTester.dds",

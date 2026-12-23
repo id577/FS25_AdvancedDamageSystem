@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="캐니스터 (손에 있음)"/>
         <text name="ads_oil_dispenser_name" text="오일 분배 카트"/>
         <text name="ads_oil_dispenser_function" text="차량 유체 보충용 펌프 및 분배건 장착 이동식 200 l 드럼"/>
+        <text name="ads_drum_trolley_name" text="DT-200 드럼 운반 카트"/>
+        <text name="ads_drum_trolley_function" text="200 l 드럼을 팔레트 사이로 옮기고 바닥에 내려놓음, 펌프 없음"/>
         <text name="ads_mobile_charger_name" text="휴대용 시동 보조기"/>
         <text name="ads_mobile_charger_function" text="바퀴 달린 배터리 충전기 및 시동 보조기"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="드럼을 카트에 올리기"/>
         <text name="ads_barrel_unload_action" text="드럼을 팔레트에 되돌리기"/>
         <text name="ads_barrel_ground_action" text="드럼을 바닥에 내려놓기"/>
+        <text name="ads_drum_place_blocked" text="여기에는 드럼을 놓을 공간이 없습니다"/>
+        <text name="ads_drum_place_cancel" text="취소"/>
         <text name="ads_drum_take" text="드럼 들기"/>
         <text name="ads_drum_put" text="드럼을 여기에 놓기"/>
         <text name="ads_infohud_drum" text="200 L 드럼"/>

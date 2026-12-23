@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Kanister (w ręce)"/>
         <text name="ads_oil_dispenser_name" text="Wózek dystrybutora oleju"/>
         <text name="ads_oil_dispenser_function" text="Mobilna beczka 200 l z pompą i pistoletem do uzupełniania płynów pojazdu"/>
+        <text name="ads_drum_trolley_name" text="Wózek do beczek DT-200"/>
+        <text name="ads_drum_trolley_function" text="Przewozi beczki 200 l między paletami i stawia je na ziemi; bez pompy"/>
         <text name="ads_mobile_charger_name" text="Prostownik rozruchowy"/>
         <text name="ads_mobile_charger_function" text="Kołowy prostownik akumulatorowy z rozruchem"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Postaw beczkę na wózku"/>
         <text name="ads_barrel_unload_action" text="Odłóż beczkę z powrotem na paletę"/>
         <text name="ads_barrel_ground_action" text="Postaw beczkę na ziemi"/>
+        <text name="ads_drum_place_blocked" text="Nie ma tu miejsca na beczkę"/>
+        <text name="ads_drum_place_cancel" text="Anuluj"/>
         <text name="ads_drum_take" text="Weź beczkę"/>
         <text name="ads_drum_put" text="Postaw beczkę tutaj"/>
         <text name="ads_infohud_drum" text="Beczka 200 l"/>

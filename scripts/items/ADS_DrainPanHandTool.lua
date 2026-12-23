@@ -11,7 +11,8 @@
 --  follows the parked pan's fill animation and colour on a timer. While the
 --  server reports a pour the pan rises, tilts around its handle, then pours
 --  straight down from the spout (shared POUR STREAM of adsCanisterHandTool).
---  Pose, tilt and stream values: ADS_Config HAND_TOOLS.DRAIN_PAN.
+--  Pose, tilt and stream values: ADS_Config HAND_TOOLS.DRAIN_PAN. The spout
+--  stands above the drum's open bung (ADS_DrumBung).
 --  Nothing here is saved; only the transient pour state is streamed.
 -- ==========================================================
 
@@ -138,6 +139,7 @@ end
 
 local function resetPourPose(spec)
     spec.poseProgress = 0
+    spec.bungPallet, spec.bungSocket = nil, nil
     if spec.pivotNode ~= nil then applyPourPose(spec, config(), 0) end
     adsCanisterHandTool.resetPourStream(spec.stream)
 end
@@ -145,22 +147,29 @@ end
 -- Per frame only while the pose changes or the stream is visible.
 local function updatePourPose(self, spec, dt)
     if spec.pivotNode == nil then return end
-    local pose = config()
+    local pose, bung = config(), ADS_Config.HAND_TOOLS.DRUM_BUNG
     local target = (spec.isPouring and self:getIsHeld()) and 1 or 0
     local progress = spec.poseProgress
-    if progress ~= target then
+    local socket = spec.stream ~= nil and ADS_DrumBung ~= nil and ADS_DrumBung.updateTool(self, spec, progress) or nil
+    -- Over a drum the pose also follows the player and the camera.
+    if progress ~= target or (socket ~= nil and progress > 0) then
         local duration = target > progress and pose.POUR_POSE_DURATION_MS or pose.RETURN_DURATION_MS
         local step = math.max(dt, 0) / math.max(duration, 1)
         progress = target > progress and math.min(progress + step, 1) or math.max(progress - step, 0)
         spec.poseProgress = progress
-        applyPourPose(spec, pose, progress)
+        applyPourPose(spec, pose, socket == nil and progress or 0)
+        if socket ~= nil then
+            ADS_DrumBung.blendPose(self, socket, spec.pivotNode, spec.stream.spout, bung.PAN, progress)
+        end
         self:raiseActive()
     end
 
     local isFlowing = target == 1 and progress >= pose.STREAM_START_PROGRESS
     local key = spec.pourConsumableKey or getContentKey(M.getPan(self))
     -- With no horizontal launch speed the shared stream falls straight from the lip.
-    if adsCanisterHandTool.updatePourStream(spec.stream, isFlowing, key, pose.STREAM_RADIUS, 0, dt) then
+    local depth = socket ~= nil and bung.PAN.HEIGHT + bung.STREAM_DEPTH or nil
+    if adsCanisterHandTool.updatePourStream(spec.stream, isFlowing and (socket == nil or progress >= 1), key,
+        pose.STREAM_RADIUS, 0, dt, nil, depth) then
         self:raiseActive()
     end
 end
@@ -247,6 +256,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
             streamWriteBool(streamId, spec.pourConsumableKey == "coolant")
             streamWriteFloat32(streamId, spec.pourLevel or 0)
             streamWriteFloat32(streamId, spec.pourCapacity or 0)
+            ADS_DrumBung.writeTarget(streamId, spec)
         end
     end
 end
@@ -260,6 +270,7 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
             spec.pourConsumableKey = streamReadBool(streamId) and "coolant" or "motorOil"
             spec.pourLevel = streamReadFloat32(streamId)
             spec.pourCapacity = streamReadFloat32(streamId)
+            ADS_DrumBung.readTarget(streamId, spec)
         else
             spec.pourConsumableKey = nil
         end

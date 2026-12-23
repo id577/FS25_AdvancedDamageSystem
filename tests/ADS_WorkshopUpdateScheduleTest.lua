@@ -35,6 +35,8 @@ ADS_Canisters = {releaseAssets = noop, updateFillTypeWarning = noop,
     updatePendingParkStates = noop, resetPendingParkStates = noop, resetFillTypeAvailability = noop}
 ADS_Cables = {update = noop, deleteAll = noop}
 dofile("scripts/items/ADS_DrumPump.lua")
+ADS_DrumPlacement = {update = function() end, reset = function() end}
+ADS_DrumBung = {update = function() end, reset = function() end}
 ADS_VehicleToolBox = {update = noop, reset = noop}
 ADS_UsedFluids = {reset = noop}
 ADS_ServicePointHud = {delete = noop}

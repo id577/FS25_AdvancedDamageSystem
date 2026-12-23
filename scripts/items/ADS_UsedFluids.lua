@@ -427,19 +427,21 @@ end
 
 --- Floor height at x, z when an item of these half extents can stand there next
 --- to the vehicle: free, fairly level, on the vehicle's floor, no wall between.
+--- Otherwise nil and the reason.
 function M.getFreeFloor(vehicle, x, z, extents)
     local root = getVehicleRoot(vehicle)
-    if root == nil or g_terrainNode == nil then return nil end
+    if root == nil or g_terrainNode == nil then return nil, "noVehicle" end
     local family = getVehicleFamily(vehicle)
     local rootX, rootY, rootZ = getWorldTranslation(root)
     local vehicleFloor = getSurfaceHeight(rootX, rootZ, rootY + 0.5, family)
     -- Not from a trailer or a ramp down to the ground.
-    if math.abs(rootY - vehicleFloor) > MAX_FLOOR_STEP then return nil end
+    if math.abs(rootY - vehicleFloor) > MAX_FLOOR_STEP then return nil, "vehicle" end
     local probeTop = vehicleFloor + PROBE_TOP_HEIGHT
     local floorY = getSurfaceHeight(x, z, probeTop, family)
-    if math.abs(floorY - vehicleFloor) > MAX_FLOOR_STEP
-        or castSegment(rootX, vehicleFloor + SIGHT_HEIGHT, rootZ, x, floorY + SIGHT_HEIGHT, z, family)
-        or checkFootprint(x, floorY, z, probeTop, family, extents) ~= nil then return nil end
+    if math.abs(floorY - vehicleFloor) > MAX_FLOOR_STEP then return nil, "floor" end
+    if castSegment(rootX, vehicleFloor + SIGHT_HEIGHT, rootZ, x, floorY + SIGHT_HEIGHT, z, family) then return nil, "sight" end
+    local reason = checkFootprint(x, floorY, z, probeTop, family, extents)
+    if reason ~= nil then return nil, reason end
     return floorY
 end
 

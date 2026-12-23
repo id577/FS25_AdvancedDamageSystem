@@ -560,6 +560,7 @@ for _, entry in ipairs({
     {id = "tool.tractorJack.pump", xmlKey = "tractorJackPump", toolKind = "tractorJack"},
     {id = "tool.tractorJack.release", xmlKey = "tractorJackRelease", toolKind = "tractorJack"},
     -- Rolling loops of the push carts (ADS_PushCart): toolKind = the id named in the cart XML.
+    -- The drum trolley shares the dispenser trolley's id, with the drum handling sound below.
     {id = "tool.pushCart.oilDispenser", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDispenser"},
     -- One-shot drum handling on the dispenser trolley (ADS_OilDispenser), loaded with its rolling loop.
     {id = "tool.oilDispenser.barrel", xmlKey = "oilDispenserBarrel", toolKind = "tool.pushCart.oilDispenser"},

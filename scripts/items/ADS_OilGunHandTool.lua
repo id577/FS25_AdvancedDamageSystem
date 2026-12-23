@@ -16,6 +16,8 @@ local M = ADS_OilGunHandTool
 -- Once the nozzle is lowered, liquid leaves pourSpout along the nozzle in a
 -- short arc and falls down: the stream shared with the canisters
 -- (adsCanisterHandTool, POUR STREAM).
+-- Pouring into a drum, the nozzle reaches into its open bung instead and no
+-- stream is visible (ADS_DrumBung). The waste wand does the same.
 -- While held, a client-only rubber hose follows the pump outlet and the
 -- animated gun inlet through ADS_Cables. Carts with a stowed hose mesh show
 -- that mesh again when the gun is returned; the oil dispenser has none, so
@@ -341,6 +343,7 @@ local function resetPourAnimation(handTool)
         return
     end
 
+    spec.bungPallet, spec.bungSocket = nil, nil
     animation.progress, animation.suctionProgress = 0, 0
     animation.pulsePhase = 0
     animation.holdX, animation.holdY, animation.holdZ, animation.holdDy = nil, nil, nil, nil -- applyHoldPose re-applies
@@ -374,7 +377,9 @@ local function updatePourAnimation(handTool, dt)
     local elapsed = math.max(dt or 0, 0)
     local taking = spec.isPouring and spec.wasteTaking == true
     local pouring = spec.isPouring and not taking
-    local pour = stepPose(animation.progress, pouring, elapsed / (pouring and animation.raiseDuration or animation.returnDuration))
+    local socket = ADS_DrumBung ~= nil and ADS_DrumBung.updateTool(handTool, spec, animation.progress) or nil
+    local raiseDuration = socket ~= nil and ADS_Config.HAND_TOOLS.DRUM_BUNG.GUN_APPROACH_MS or animation.raiseDuration
+    local pour = stepPose(animation.progress, pouring, elapsed / (pouring and raiseDuration or animation.returnDuration))
     local suction = stepPose(animation.suctionProgress, taking, elapsed / (taking and animation.raiseDuration or animation.returnDuration))
     if not spec.isPouring and pour == 0 and suction == 0 then
         resetPourAnimation(handTool)
@@ -402,6 +407,10 @@ local function updatePourAnimation(handTool, dt)
     setRotation(animation.node, animation.rx + holdX + animation.workTilt * blend,
         animation.ry + holdY + animation.workYaw * blend, animation.rz + holdZ)
     setTranslation(animation.node, animation.x, animation.y + holdDy + lift, animation.z + holdDz + reach + pulse)
+    if socket ~= nil and spec.pourStream ~= nil then
+        ADS_DrumBung.blendPose(handTool, socket, animation.node, spec.pourStream.spout,
+            ADS_Config.HAND_TOOLS.DRUM_BUNG.GUN, pour)
+    end
     if not spec.isPouring then
         -- A remote gun must finish returning even after its sound loop stops.
         handTool:raiseActive()
@@ -416,7 +425,7 @@ local function updatePourStream(handTool, dt)
 
     local config = ADS_Config.HAND_TOOLS.OIL_GUN_POUR_EFFECT
     local key = spec.pourConsumableKey or spec.pourStream.activeKey
-    local isFlowing = spec.isPouring and handTool:getIsHeld() and not spec.wasteTaking
+    local isFlowing = spec.isPouring and handTool:getIsHeld() and not spec.wasteTaking and spec.bungSocket == nil
         and spec.pourAnimation.progress >= config.STREAM_START_PROGRESS
     if adsCanisterHandTool.updatePourStream(spec.pourStream, isFlowing, key, config.STREAM_RADIUS[key or ""],
         config.EXIT_SPEED, dt) then
@@ -676,6 +685,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
             streamWriteUIntN(streamId, getConsumableKeyIndex(spec.pourConsumableKey), CONSUMABLE_KEY_BITS)
             streamWriteFloat32(streamId, spec.pourLevel or 0)
             streamWriteFloat32(streamId, spec.pourCapacity or 0)
+            ADS_DrumBung.writeTarget(streamId, spec)
         end
     end
 end
@@ -693,6 +703,7 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
             spec.pourConsumableKey = CONSUMABLE_KEYS[streamReadUIntN(streamId, CONSUMABLE_KEY_BITS)]
             spec.pourLevel = streamReadFloat32(streamId)
             spec.pourCapacity = streamReadFloat32(streamId)
+            ADS_DrumBung.readTarget(streamId, spec)
         else
             spec.pourConsumableKey, spec.wasteTaking = nil, nil
         end

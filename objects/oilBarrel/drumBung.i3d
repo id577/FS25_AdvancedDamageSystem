@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Open large bung of a 200 l drum (ADS_DrumBung), linked to the pump socket whose origin is
+     the top centre of the bung. The neck covers the screwed-in plug of oilBarrelDrum.i3d; the
+     plug here is the one taken out. No physics. -->
+<i3D name="drumBung" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files/>
+  <Materials>
+    <Material name="adsDrumZinc" materialId="1" diffuseColor="0.35 0.37 0.38 1" specularColor="0.54 1 0.8"/>
+    <Material name="adsDrumHole" materialId="2" diffuseColor="0.002 0.002 0.002 1" specularColor="0.05 1 0"/>
+  </Materials>
+  <Shapes externalShapesFile="drumBung.i3d.shapes"/>
+  <Scene>
+    <TransformGroup name="drumBung" nodeId="1">
+      <Shape name="neck" shapeId="1" clipDistance="60" nodeId="2" castsShadows="false" receiveShadows="true" materialIds="1,2"/>
+      <Shape name="plug" shapeId="2" clipDistance="60" nodeId="3" castsShadows="true" receiveShadows="true" materialIds="1"/>
+    </TransformGroup>
+  </Scene>
+</i3D>

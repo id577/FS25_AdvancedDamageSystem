@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Jerrycan (in hand)"/>
         <text name="ads_oil_dispenser_name" text="Olieverdeelwagen"/>
         <text name="ads_oil_dispenser_function" text="Mobiel vat van 200 l met pomp en tappistool voor het bijvullen van voertuigvloeistoffen"/>
+        <text name="ads_drum_trolley_name" text="Vatenkar DT-200"/>
+        <text name="ads_drum_trolley_function" text="Verplaatst vaten van 200 l tussen pallets en zet ze op de grond; zonder pomp"/>
         <text name="ads_mobile_charger_name" text="Mobiele starthulp"/>
         <text name="ads_mobile_charger_function" text="Acculader en starthulp op wielen"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Vat op de wagen zetten"/>
         <text name="ads_barrel_unload_action" text="Vat terug op de pallet zetten"/>
         <text name="ads_barrel_ground_action" text="Vat op de grond zetten"/>
+        <text name="ads_drum_place_blocked" text="Hier is geen plaats voor het vat"/>
+        <text name="ads_drum_place_cancel" text="Annuleren"/>
         <text name="ads_drum_take" text="Vat pakken"/>
         <text name="ads_drum_put" text="Vat hier neerzetten"/>
         <text name="ads_infohud_drum" text="Vat van 200 l"/>

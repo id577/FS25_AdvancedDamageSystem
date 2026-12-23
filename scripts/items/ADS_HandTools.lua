@@ -181,6 +181,9 @@ local TETHERED_PAINT = {
     [string.lower(g_currentModDirectory .. "objects/oilDispenser/oilDispenser.xml"):gsub("\\", "/")] = {
         body = "body", bodyMaterial = 1, tool = "gun_body", toolMaterial = 2
     },
+    [string.lower(g_currentModDirectory .. "objects/drumTrolley/drumTrolley.xml"):gsub("\\", "/")] = {
+        body = "body", bodyMaterial = 0
+    },
     [string.lower(g_currentModDirectory .. "objects/oilDrainCart/oilDrainCart.xml"):gsub("\\", "/")] = {
         body = "cartVisual", bodyMaterial = 2, tool = "gun_body", toolMaterial = 2
     }
@@ -450,6 +453,8 @@ function M.installToolBoxColorHooks()
     if HandToolHolderActivatable.getIsActivatable ~= nil then
         HandToolHolderActivatable.getIsActivatable = Utils.overwrittenFunction(
             HandToolHolderActivatable.getIsActivatable, function(activatable, superFunc)
+                -- R cancels the placement of a drum next to its trolley's gun.
+                if ADS_DrumPlacement ~= nil and ADS_DrumPlacement.isActive() then return false end
                 if ADS_ToolCase ~= nil and ADS_ToolCase.blocksHolderAction ~= nil
                     and ADS_ToolCase.blocksHolderAction(activatable) then return false end
                 if isConnectedChargerHolder(activatable.handToolHolder) then

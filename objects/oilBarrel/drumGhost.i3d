@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Silhouette of a 200 l drum for choosing its place on the ground (ADS_DrumPlacement):
+     the first scene node on free ground, the second one where the drum does not fit. No physics.
+     Both stand directly in the scene: loading adds a parent node of its own. -->
+<i3D name="drumGhost" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files/>
+  <Materials>
+    <Material name="ads_drum_ghost_free" materialId="1" diffuseColor="0.35 0.85 0.15 0.4" alphaBlending="true" emissiveColor="0.12 0.3 0.04 1" specularColor="0.3 1 0"/>
+    <Material name="ads_drum_ghost_blocked" materialId="2" diffuseColor="0.9 0.1 0.05 0.4" alphaBlending="true" emissiveColor="0.35 0.03 0.02 1" specularColor="0.3 1 0"/>
+  </Materials>
+  <Shapes externalShapesFile="oilBarrelDrum.i3d.shapes"/>
+  <Scene>
+    <Shape name="free" shapeId="1" nodeId="1" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="1,1"/>
+    <Shape name="blocked" shapeId="1" visibility="false" nodeId="2" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="2,2"/>
+  </Scene>
+</i3D>

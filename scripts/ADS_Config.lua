@@ -5977,11 +5977,14 @@ ADS_Config = {
         -- Oil trolley: while it is pushed, R uses the drum or place nearest to it.
         DRUM_TROLLEY = {
             SWITCH_MARGIN = 0.15, -- m another drum must be nearer before the choice changes
-            -- Setting the drum on the ground: spots in the trolley's frame {x, z} [m], the
-            -- first free one is used (front, then the sides), the room a drum needs there,
-            -- and the speed [km/h] up to which the action is offered.
-            GROUND_SPOTS = {{0, 0.95}, {0.85, 0.1}, {-0.85, 0.1}},
+            -- Setting the drum on the ground (ADS_DrumPlacement): how far its middle may be
+            -- from the trolley [m], how far the player may walk from the trolley meanwhile,
+            -- the room of the drum and of the trolley (half width, half length), and the
+            -- trolley's speed [km/h] up to which the action is offered.
+            GROUND_RANGE = 2.0,
+            GROUND_PLAYER_RANGE = 4.0,
             DRUM_HALF_EXTENTS = {0.31, 0.46, 0.31},
+            TROLLEY_HALF_SIZE = {0.42, 0.52},
             GROUND_MAX_SPEED = 0.5
         },
         -- A 200 l drum moved by hand (objects/oilBarrel/drumHand.xml), held at the rim of the
@@ -6122,6 +6125,26 @@ ADS_Config = {
             CYCLE_MS = 1582, -- One complete lever sound.
             LITERS_PER_CYCLE = 2,
             TRANSFER_INTERVAL_MS = 100
+        },
+        -- Pouring into a drum goes through its large bung (ADS_DrumBung, visual only).
+        DRUM_BUNG = {
+            OPEN_MS = 350,          -- plug out or back in
+            HOLD_MS = 120,          -- stays open this long after a tool last asked for it
+            CLOSE_PROGRESS = 0.5,   -- the plug returns once the tool is this far back (0..1)
+            RIM_HEIGHT = 0.004,     -- m of the open neck above the pump socket
+            PLUG_START = 0.004,     -- m the plug sits higher when the neck appears
+            PLUG_OFFSET = {0.09, -0.003, 0}, -- m: the removed plug lies on the lid beside the neck
+            APPROACH_LIFT = 0.12,   -- m a tool rises on its way over the edge of the drum
+            GUN_APPROACH_MS = 450,
+            -- Final pose per tool, see ADS_DrumBung.blendPose. The gun and the waste wand
+            -- reach into the neck, the canister and the drain pan pour from above it.
+            -- SIDE turns the tool to the player's right [deg]: 0 comes from the player's
+            -- side and hides the opening, 90 comes straight from the right.
+            CANISTER = {SPOUT_PITCH = -50, HEIGHT = 0.05, SIDE = 65},
+            GUN = {SPOUT_PITCH = -65, HEIGHT = -0.045, SIDE = 50},
+            PAN = {PIVOT_PITCH = -40, HEIGHT = 0.09, SIDE = 65},
+            HOSE = {SPOUT_PITCH = -35, SIDE = 60}, -- a vehicle's drain hose (ADS_DrainHose)
+            STREAM_DEPTH = 0.03     -- m the liquid falls on below the rim
         },
         CANISTER_RELEASE_MAX_DISTANCE = 2.5,
         CANISTER_RELEASE_FORWARD_OFFSET = 0.7,

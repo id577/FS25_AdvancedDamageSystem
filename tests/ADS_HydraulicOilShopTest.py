@@ -25,7 +25,7 @@ prices = [float(fill_types[name].find('economy').get('pricePerLiter')) for name 
 assert prices == sorted(prices) and len(set(prices)) == 3, 'tier prices rise Lizard < Original < Premium'
 
 # Every drum carrier accepts HVLP: an empty pallet takes any drum back from the trolley.
-carriers = ['objects/oilDispenser/oilDispenser.xml'] + [
+carriers = ['objects/oilDispenser/oilDispenser.xml', 'objects/drumTrolley/drumTrolley.xml'] + [
     f'objects/oilBarrel/{prefix}{fluid}{suffix}.xml'
     for fluid in ('motorOil', 'uttoOil', 'hydraulicOil', 'coolant')
     for prefix, suffix in (('buy_', ''), ('', ''), ('', 'Small'))]

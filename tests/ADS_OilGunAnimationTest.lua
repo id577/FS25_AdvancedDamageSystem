@@ -41,6 +41,8 @@ ADS_Audio = { updateLoop = function(tool, id, options)
     tool.sounds = tool.sounds or {}
     tool.sounds[id] = options.active
 end }
+g_currentModDirectory = g_currentModDirectory or ""
+dofile("scripts/items/ADS_DrumBung.lua")
 dofile("scripts/items/ADS_OilGunHandTool.lua")
 local M = ADS_OilGunHandTool
 local nextNode = 100
@@ -95,6 +97,7 @@ local function feedPour(tool, pouring, keyIndex)
         write("uint", keyIndex or 1, 3)
         write("float", 3)
         write("float", 10)
+        write("bool", false) -- a vehicle, no drum
     end
     M.onReadUpdateStream(tool, 1, 0, serverConnection)
     assert(cursor == #tokens + 1, "reader consumes exactly the existing payload")
@@ -214,13 +217,13 @@ local missing = { isClient = true, components = {}, i3dMappings = {},
 M.onLoad(missing)
 assert(missing[specName].pourAnimation == nil, "missing optional pivots are safe")
 
--- Animation does not add bytes to the existing dirty update protocol.
+-- Animation adds nothing to the dirty update; its last bit tells a drum from a vehicle.
 for index, key in ipairs({ "motorOil", "transmissionHydraulicOil", "coolant", "hydraulicOil" }) do
     spec.isPouring, spec.pourConsumableKey = true, key
     spec.pourLevel, spec.pourCapacity = 3, 10
     tokens, cursor = {}, 1
     M.onWriteUpdateStream(tool, 1, clientConnection, spec.dirtyFlag)
-    assert(#tokens == 5 and tokens[3].value == index and tokens[3].bits == 3, "existing pour wire format")
+    assert(#tokens == 6 and tokens[6].value == false and tokens[3].value == index and tokens[3].bits == 3, "existing pour wire format")
     M.onReadUpdateStream(remote, 1, 0, serverConnection)
     assert(cursor == #tokens + 1 and remoteSpec.pourConsumableKey == key, "consumable stream symmetry")
 end
@@ -240,7 +243,7 @@ for _, taking in ipairs({true, false}) do
     spec.pourLevel, spec.pourCapacity = 0.25, 40
     tokens, cursor = {}, 1
     M.onWriteUpdateStream(tool, 1, clientConnection, spec.dirtyFlag)
-    assert(#tokens == 6 and tokens[3].value == taking, "station hose writes a direction bit")
+    assert(#tokens == 7 and tokens[3].value == taking, "station hose writes a direction bit")
     M.onReadUpdateStream(remote, 1, 0, serverConnection)
     assert(cursor == #tokens + 1 and (remoteSpec.wasteTaking == true) == taking
         and remoteSpec.pourLevel == 0.25 and remoteSpec.pourCapacity == 40)

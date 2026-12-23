@@ -59,7 +59,11 @@ end}
 CollisionFlag = {TERRAIN = 1, STATIC_OBJECT = 2, BUILDING = 4, ROAD = 8, VEHICLE = 16, DYNAMIC_OBJECT = 32}
 raycastAll = function() end
 getTerrainHeightAtWorldPos = function() return 0 end
+local aimedDrum
+ADS_DrumBung = {getSocket = function(pallet, index) return pallet and pallet.sockets[index] or nil end, hold = function(pallet, socket) pallet.held = socket end,
+    turnToSide = function(x, z, side) assert(side == ADS_Config.HAND_TOOLS.DRUM_BUNG.HOSE.SIDE); return z, -x end}
 ADS_OilDrainCart = {
+    getWasteDrumAt = function(actor, shape) if shape == 11 and aimedDrum then return aimedDrum, 2 end end,
     findStreamReceiver = function() return nil end,
     findWasteStreamReceiver = function(x, y, z)
         assert(math.abs(x) < 0.5 and y > 0 and z < 0, "flow follows the held outlet in front of the player")
@@ -283,6 +287,35 @@ for _, target in ipairs({{0, 0.1, -0.85}, {0.25, 0.6, -1}, {-0.2, 1, -0.7}}) do
         and math.abs(y + vy*travel - gravityDrop - target[2] - pose.POUR_CLEARANCE_METERS) < 1e-8,
         "the pressure arc and final fall align with the aimed container")
     assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+end
+
+-- Aimed at the side of a drum, the stream still ends in its open large bung.
+do
+    local bung = {{x = 0.1, y = 0.92, z = -1.2}}
+    aimedDrum = {sockets = {nil, {node = bung}}}
+    local worldTranslation = getWorldTranslation
+    getWorldTranslation = function(node)
+        if node == bung then return 0.1, 0.92, -1.2 end
+        return worldTranslation(node)
+    end
+    raycastAll = function(_, _, _, _, _, _, maximum, callback, probe)
+        if maximum == ADS_Config.SERVICE_POINTS.DRAIN_HOSE.AIM_MAX_DISTANCE then
+            probe[callback](probe, 10, 0, 0.4, -0.9, 1.5, 0, 0, 1, 0, 11)
+        end
+    end
+    assert(M.handleRequestServer(vehicle, "motorOil", "take", player))
+    hose = completeLoad(true)
+    hose:onUpdate(1)
+    assert(aimedDrum.held == nil, "a closed hose leaves the plug in")
+    assert(M.handleRequestServer(vehicle, "motorOil", "toggle", player))
+    hose:onUpdate(ADS_Config.SERVICE_POINTS.DRAIN_HOSE.CAP_DURATION_MS)
+    local x, _, z, vx, _, vz = M.getOutletPosition(vehicle, "motorOil")
+    local travel = ADS_Config.SERVICE_POINTS.DRAIN_HOSE.EXIT_SPEED * ADS_Config.SERVICE_POINTS.DRAIN_HOSE.ARC_TIME
+    assert(math.abs(x + vx * travel - 0.1) < 1e-8 and math.abs(z + vz * travel + 1.2) < 1e-8)
+    assert(aimedDrum.held == aimedDrum.sockets[2])
+    assert(x > 0.15, "the end stands to the right of the opening")
+    assert(M.handleRequestServer(vehicle, "motorOil", "return", player))
+    aimedDrum, getWorldTranslation = nil, worldTranslation
 end
 
 -- One stationary combine, one uninterrupted drain. The operator first fills

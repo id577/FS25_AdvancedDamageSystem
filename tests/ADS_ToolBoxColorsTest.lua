@@ -177,6 +177,13 @@ for _, data in ipairs({
     equal(paint[6][1], selectedPaint[1], "existing gun follows cart configuration")
 end
 
+-- The drum trolley has no gun: only its frame is painted.
+local drumTrolley = {configFileName = "objects/drumTrolley/drumTrolley.xml", configurations = {baseColor = 2}, components = {},
+    i3dMappings = {body = 5}}
+VehicleConfigurationDataMaterial.onLoadFinished(drumTrolley, cartConfig)
+equal(paint[5][4], 0, "drum trolley paint slot")
+equal(paint[5][1], selectedPaint[1], "drum trolley follows its configuration")
+
 local saved = {
     ["c0#name"] = "design", ["c0#id"] = "1", ["c0#isActive"] = false,
     ["c1#name"] = "design", ["c1#id"] = "2", ["c1#isActive"] = true

@@ -382,6 +382,8 @@ ADS_FieldDrain = {reset = function() end}
 ADS_FieldFilters = {reset = function() end}
 ADS_Cables = {deleteAll = function() end}
 dofile("scripts/items/ADS_DrumPump.lua")
+ADS_DrumPlacement = {update = function() end, reset = function() end}
+ADS_DrumBung = {update = function() end, reset = function() end}
 ADS_VehicleToolBox = {reset = function() end}
 for _, tutorialFirst in ipairs({true, false}) do
     fresh("NEEDS_REPAIR")

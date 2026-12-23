@@ -10,7 +10,9 @@
 --                        the trolley (entered): ACTIVATE_OBJECT (R, as on
 --                        foot) with the native context hint at the bottom of
 --                        the screen, like attaching an implement.
---  ADS_OilDispenser      vehicle specialization of the trolley: carries one
+--  ADS_OilDispenser      vehicle specialization of the trolleys: the oil dispenser
+--                        and the plain drum trolley DT-200 (objects/drumTrolley),
+--                        which has no pump, hose or gun. Carries one
 --                        drum (spec.drum, as on a pallet: present, taped,
 --                        origin, paint) with its fluid in the 200 l fill unit.
 --                        An emptied drum stays on it, marked EMPTY. The pump box
@@ -27,9 +29,9 @@
 --     last empty one, and puts a drum on the first vacant place.
 --   * while pushing, R moves the drum or uses the place nearest to the trolley.
 --     DRUM_TROLLEY.SWITCH_MARGIN keeps the choice from flickering.
---   * without a pallet place in range the standing trolley sets its drum on the
---     ground (MODE_GROUND), in front of it or beside it; on foot the point on
---     the trolley's drum does the same. The drum becomes a loose drum there.
+--   * on foot, a click on the point of the trolley's own drum lets the player
+--     choose a spot on the ground (ADS_DrumPlacement). The drum becomes a loose
+--     drum there.
 --  An empty drum on the trolley is swapped with a filled one by R when the
 --  pallet has no vacant place. The purchased painted drums move like any other
 --  and bring their paint, also with used fluids in them. A loose drum without
@@ -353,27 +355,22 @@ function M.canLoadFromPallet(pallet, trolley, place)
     return index ~= nil, index
 end
 
--- Free spot for the trolley's drum on the ground (world x, y, z), or nil.
-local function findGroundSpot(trolley)
-    if not M.hasTrolleyDrum(trolley) or trolley[M.DISPENSER_SPEC].isUnloading or ADS_Canisters.isParked(trolley) then return nil end
-    local config = ADS_Config.HAND_TOOLS.DRUM_TROLLEY
-    for _, spot in ipairs(config.GROUND_SPOTS) do
-        local x, _, z = localToWorld(trolley.rootNode, spot[1], 0, spot[2])
-        local y = ADS_UsedFluids.getFreeFloor(trolley, x, z, config.DRUM_HALF_EXTENTS)
-        if y ~= nil then return x, y, z end
-    end
+--- The trolley holds a drum that can be set on the ground now.
+function M.canChooseGround(trolley)
+    return M.hasTrolleyDrum(trolley) and not trolley[M.DISPENSER_SPEC].isUnloading and not ADS_Canisters.isParked(trolley)
+        and canAccess(trolley) and trolley:getLastSpeed() <= ADS_Config.HAND_TOOLS.DRUM_TROLLEY.GROUND_MAX_SPEED
 end
 
---- Client: where the standing trolley would set its drum down, or nil. The
---- probes are repeated only every UPDATE_INTERVAL; the server looks again.
-function M.getGroundSpot(trolley)
-    if not M.hasTrolleyDrum(trolley) or not canAccess(trolley)
-        or trolley:getLastSpeed() > ADS_Config.HAND_TOOLS.DRUM_TROLLEY.GROUND_MAX_SPEED then return nil end
-    local spec, now = trolley[M.DISPENSER_SPEC], g_time or 0
-    if spec.groundSpotTime == nil or now - spec.groundSpotTime >= M.UPDATE_INTERVAL then
-        spec.groundSpotTime, spec.groundSpot = now, {findGroundSpot(trolley)}
-    end
-    return spec.groundSpot[1], spec.groundSpot[2], spec.groundSpot[3]
+--- Floor height where the trolley's drum can stand at x, z, or nil and the reason.
+--- tolerance: extra range for the server, whose trolley may stand a little elsewhere.
+function M.getGroundFloor(trolley, x, z, tolerance)
+    local config = ADS_Config.HAND_TOOLS.DRUM_TROLLEY
+    local tx, ty, tz = getWorldTranslation(trolley.rootNode)
+    if not (horizontalDistance(x, z, tx, tz) <= config.GROUND_RANGE + 0.01 + (tolerance or 0)) then return nil, "range" end
+    local lx, _, lz = worldToLocal(trolley.rootNode, x, ty, z)
+    local drum, size = config.DRUM_HALF_EXTENTS, config.TROLLEY_HALF_SIZE
+    if math.abs(lx) < size[1] + drum[1] and math.abs(lz) < size[2] + drum[3] then return nil, "trolley" end
+    return ADS_UsedFluids.getFreeFloor(trolley, x, z, drum)
 end
 
 --- MODE_LOAD / MODE_UNLOAD for this pallet and trolley, or nil.
@@ -589,8 +586,7 @@ M.activatable.activateText = "Put drum on trolley"
 
 local ACTIVATE_TEXT_KEYS = {
     [M.MODE_LOAD] = "ads_barrel_load_action",
-    [M.MODE_UNLOAD] = "ads_barrel_unload_action",
-    [M.MODE_GROUND] = "ads_barrel_ground_action"
+    [M.MODE_UNLOAD] = "ads_barrel_unload_action"
 }
 
 local HANDOVER_TEXT_KEYS = {
@@ -655,12 +651,12 @@ function M.requestTransfer(pallet, trolley, mode, place)
     M.scanTimer = 0
 end
 
---- Client: set the trolley's drum on the ground, on foot or from the handle.
-function M.requestGroundUnload(trolley)
+--- Client: set the trolley's drum on the ground at x, z.
+function M.requestGroundUnload(trolley, x, z)
     if g_server ~= nil then
-        M.unloadToGroundServer(trolley, nil)
+        M.unloadToGroundServer(trolley, x, z, nil)
     else
-        ADS_OilDispenserEvent.sendGroundUnload(trolley)
+        ADS_OilDispenserEvent.sendGroundUnload(trolley, x, z)
     end
     M.scanTimer = 0
 end
@@ -726,11 +722,6 @@ end
 --- Client: the driver presses ACTIVATE_OBJECT. The pairing is checked again first, so
 --- a stale scan result never sends a request.
 function M.requestDriverTransfer(trolley, pallet, mode, place)
-    if mode == M.MODE_GROUND then
-        if M.getGroundSpot(trolley) == nil then return false end
-        M.requestGroundUnload(trolley)
-        return true
-    end
     if not isValidVehicle(trolley) or not isValidVehicle(pallet) or mode == nil then
         print("ADS: oil dispenser - drum transfer: no pallet paired with the trolley")
         return false
@@ -917,13 +908,17 @@ local function onGroundDrumLoaded(_, vehicles, loadingState, arguments)
     end
 end
 
---- Server: set the trolley's drum on a free spot of the ground next to it. The
---- drum stays on the trolley until its loose drum exists.
-function M.unloadToGroundServer(trolley, connection)
+--- Server: set the trolley's drum on the ground at the player's spot. The drum
+--- stays on the trolley until its loose drum exists.
+function M.unloadToGroundServer(trolley, x, z, connection)
     if g_server == nil or not isValidVehicle(trolley) or trolley[M.DISPENSER_SPEC] == nil
-        or not isConnectionOwner(connection, trolley) then return false end
-    local x, y, z = findGroundSpot(trolley)
-    if x == nil then return false end
+        or not isConnectionOwner(connection, trolley) or not M.hasTrolleyDrum(trolley)
+        or trolley[M.DISPENSER_SPEC].isUnloading or ADS_Canisters.isParked(trolley) then return false end
+    local y, reason = M.getGroundFloor(trolley, x, z, connection ~= nil and M.SERVER_RANGE_MARGIN or nil)
+    if y == nil then
+        print(string.format("ADS: oil dispenser - drum not set on the ground (%s)", tostring(reason)))
+        return false
+    end
     trolley[M.DISPENSER_SPEC].isUnloading = true
     ADS_BarrelPallet.loadLooseDrum(x, y, z, trolley:getOwnerFarmId(), onGroundDrumLoaded, {trolley = trolley})
     return true
@@ -1637,7 +1632,8 @@ function ADS_OilDispenser.initSpecialization()
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#labels", "Parent of the label shapes (..._label_<fluid>_<tier>)")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#collision", "Drum collider, disabled without a drum")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#beltDrumHull", "Drum outline for tension belts, used while the drum is shown")
-    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#hoseNode", "Delivery hose connection at the pump outlet")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#hoseNode", "Delivery hose connection at the pump outlet; without it the trolley has no pump and the drum shows no suction hose")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#drumPointNode", "Place of the drum's action point; without it above the root node (ADS_ServicePointHud)")
     schema:setXMLSpecializationType()
     local key = "vehicles.vehicle(?)" .. DRUM_SAVE_KEY
     Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#present", "A drum stands on the trolley")
@@ -1673,6 +1669,10 @@ function ADS_OilDispenser:onLoad(savegame)
     spec.collisionEntry = { collision = self.xmlFile:getValue(key .. "#collision", nil, self.components, self.i3dMappings) }
     spec.beltDrumHull = self.xmlFile:getValue(key .. "#beltDrumHull", nil, self.components, self.i3dMappings)
     spec.hoseNode = self.xmlFile:getValue(key .. "#hoseNode", nil, self.components, self.i3dMappings)
+    spec.drumPointNode = self.xmlFile:getValue(key .. "#drumPointNode", nil, self.components, self.i3dMappings)
+    -- Both trolleys share one drum model; its suction hose belongs to the pump.
+    local suctionHose = spec.hoseNode == nil and spec.barrelNode ~= nil and findChild(spec.barrelNode, "hose") or nil
+    if suctionHose ~= nil then setVisibility(suctionHose, false) end
     M.initCollision(spec.collisionEntry)
     -- litre meter in the pump box (shapes below "pumpDisplay")
     spec.meter = self.isClient and M.collectMeter(findChild(self.rootNode, "pumpDisplay")) or nil
@@ -1808,11 +1808,9 @@ function ADS_OilDispenser.actionEventBarrelTransfer(self, actionName, inputValue
     requestDriverTransferOnce(self, spec, "input event")
 end
 
---- Client: pallet, mode and place the pushed trolley uses on R, or nil. For
---- MODE_GROUND the trolley itself stands in for the pallet, without a place.
+--- Client: pallet, mode and place the pushed trolley uses on R, or nil.
 function ADS_OilDispenser.getDriverChoice(trolley)
     local spec = trolley ~= nil and trolley[SPEC] or nil
-    if spec ~= nil and spec.driverMode == M.MODE_GROUND then return trolley, M.MODE_GROUND, nil end
     if spec == nil or not hasDrumPlaces(spec.driverPallet) or spec.driverPlace == nil then return nil end
     return spec.driverPallet, spec.driverMode, spec.driverPlace
 end
@@ -1834,9 +1832,6 @@ function ADS_OilDispenser.updateDriverAction(self, spec, dt)
         spec.driverScanTimer = M.UPDATE_INTERVAL
         spec.driverPallet, spec.driverMode, spec.driverPlace =
             M.findDriverCandidate(self, spec.driverPallet, spec.driverPlace)
-        if spec.driverPallet == nil and M.getGroundSpot(self) ~= nil then
-            spec.driverPallet, spec.driverMode = self, M.MODE_GROUND
-        end
     end
 
     local pallet, mode = spec.driverPallet, spec.driverMode

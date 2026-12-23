@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Канистра (в руке)"/>
         <text name="ads_oil_dispenser_name" text="Раздаточная бочка на тележке"/>
         <text name="ads_oil_dispenser_function" text="Передвижная бочка 200 л с насосом и раздаточным пистолетом для доливки жидкостей в технику"/>
+        <text name="ads_drum_trolley_name" text="Тележка для бочек DT-200"/>
+        <text name="ads_drum_trolley_function" text="Перевозит бочки 200 л между паллетами и ставит их на землю; без насоса"/>
         <text name="ads_mobile_charger_name" text="Пуско-зарядное устройство"/>
         <text name="ads_mobile_charger_function" text="Передвижное пуско-зарядное устройство для аккумуляторов техники"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Поставить бочку на тележку"/>
         <text name="ads_barrel_unload_action" text="Поставить бочку на паллету"/>
         <text name="ads_barrel_ground_action" text="Поставить бочку на землю"/>
+        <text name="ads_drum_place_blocked" text="Здесь бочка не поместится"/>
+        <text name="ads_drum_place_cancel" text="Не ставить бочку"/>
         <text name="ads_drum_take" text="Взять бочку"/>
         <text name="ads_drum_put" text="Поставить бочку сюда"/>
         <text name="ads_infohud_drum" text="Бочка 200 л"/>

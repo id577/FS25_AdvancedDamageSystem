@@ -185,10 +185,11 @@ ADS_OilDispenser.onWriteUpdateStream(cart, stream, world.toClient, 1)
 ADS_OilDispenser.onReadUpdateStream(remote, stream, 0, world.toServer)
 assert(#stream == 1, "an unrelated update has no drum payload")
 
--- On the ground: the first free spot, and the drum brings everything along.
+-- On the ground: at the player's spot, and the drum brings everything along.
 g_currentMission = {}
 VehicleLoadingState = {OK = 1, FAILED = 2}
-local spawn, taken, probes = nil, {}, 0
+local spawn, blocked = nil, nil
+function worldToLocal(_, x, y, z) return x, y, z end
 VehicleLoadingData = {new = function()
     local data = {setPropertyState = function() end, setFilename = function(_, name) assert(name:find("looseDrum.xml", 1, true)) end,
         setOwnerFarmId = function(_, farmId) assert(farmId == 1) end}
@@ -205,41 +206,45 @@ VehicleLoadingData = {new = function()
     return data
 end}
 ADS_UsedFluids = ADS_UsedFluids or {}
-ADS_UsedFluids.getFreeFloor = function(_, x, z)
-    probes = probes + 1
-    return not taken[z == 0.95 and "front" or x > 0 and "left" or "right"] and 0.02 or nil
+ADS_UsedFluids.getFreeFloor = function(vehicle, _, _, extents)
+    assert(vehicle == cart and extents[2] > 0.4)
+    if blocked then return nil, blocked end
+    return 0.02
 end
+local setDown = function(x, z, connection) return O.unloadToGroundServer(cart, x or 1.5, z or 0.4, connection) end
 cart = trolley(OIL, 180)
 S.setCost(cart, 360)
-taken.front = true
-assert(O.unloadToGroundServer(cart, nil) and spawn ~= nil)
-assert(not O.unloadToGroundServer(cart, nil), "one request at a time")
+assert(setDown() and spawn ~= nil)
+assert(not setDown(), "one request at a time")
 assert(not unload(pallet({places = 2, count = 1}), cart), "the drum is already on its way")
 change(cart, 1, -30) -- the gun still pours
 local grounded, position = spawn()
-assert(position[1] == 0.85 and position[2] == 0.02 and position[3] == 0.1, "beside the trolley when the front is taken")
+assert(position[1] == 1.5 and position[2] == 0.02 and position[3] == 0.4, "where the player chose")
 expect(grounded, OIL .. " 150")
 assert(not drumOf(cart).present and cart:getFillUnitFillLevel(1) == 0)
 near(S.getCost(grounded) + S.getCost(cart), 360, "cost arrives with the drum")
-assert(not O.unloadToGroundServer(cart, nil), "nothing left to set down")
+assert(not setDown(), "nothing left to set down")
 assert(load(grounded, cart) and grounded.isDeleted and cart:getFillUnitFillLevel(1) == 150, "and back on the trolley")
 
 -- A failed load, a refused transfer and a missing spot leave the drum on the trolley.
-assert(O.unloadToGroundServer(cart, nil))
+assert(setDown())
 assert(spawn(VehicleLoadingState.FAILED).isDeleted and drumOf(cart).present and cart:getFillUnitFillLevel(1) == 150)
 cart.refuseDebit = true
-assert(O.unloadToGroundServer(cart, nil))
+assert(setDown())
 assert(spawn().isDeleted and drumOf(cart).present and cart:getFillUnitFillLevel(1) == 150)
 cart.refuseDebit = nil
-taken.left, taken.right = true, true
-assert(not O.unloadToGroundServer(cart, nil) and spawn == nil)
-taken = {}
+blocked = "object"
+assert(not setDown() and spawn == nil)
+blocked = nil
+assert(not setDown(0.5, 0.3) and spawn == nil, "not into the trolley")
+assert(not setDown(0, 2.1) and not setDown(0 / 0, 1) and spawn == nil, "not out of range")
+assert(select(2, O.getGroundFloor(cart, 0, 2.1)) == "range" and select(2, O.getGroundFloor(cart, 0, 0.6)) == "trolley")
+assert(O.getGroundFloor(cart, 0, 2.0) == 0.02 and O.getGroundFloor(cart, 0, 2.1, 1.5) == 0.02, "the server allows for lag")
 
--- The handle offers it only without a pallet place, standing, and probes rarely.
-g_time, probes = 1000, 0
-assert(O.getGroundSpot(cart) == 0 and O.getGroundSpot(cart) == 0 and probes == 1)
+-- Only a standing trolley offers it, and its handle never does.
+assert(O.canChooseGround(cart))
 cart.getLastSpeed = function() return 2 end
-assert(O.getGroundSpot(cart) == nil and not O.requestDriverTransfer(cart, cart, O.MODE_GROUND, nil))
+assert(not O.canChooseGround(cart))
 cart.getLastSpeed = function() return 0 end
 g_inputBinding = {}
 for _, name in ipairs({"setActionEventActive", "setActionEventTextVisibility", "setActionEventText"}) do g_inputBinding[name] = function() end end
@@ -247,17 +252,17 @@ local driver = cart[O.DISPENSER_SPEC]
 O.pallets = {} -- the pallets above registered themselves
 cart.getIsEntered, driver.barrelActionEventId = function() return true end, 1
 ADS_OilDispenser.updateDriverAction(cart, driver, 1000)
-local choice, choiceMode = ADS_OilDispenser.getDriverChoice(cart)
-assert(choice == cart and choiceMode == O.MODE_GROUND)
+assert(ADS_OilDispenser.getDriverChoice(cart) == nil, "no pallet, nothing on R")
 local vacant = pallet({places = 2, count = 1})
 O.pallets = {[vacant] = true}
 ADS_OilDispenser.updateDriverAction(cart, driver, 1000)
-choice, choiceMode = ADS_OilDispenser.getDriverChoice(cart)
-assert(choice == vacant and choiceMode == O.MODE_UNLOAD, "a pallet place comes first")
+local choice, choiceMode = ADS_OilDispenser.getDriverChoice(cart)
+assert(choice == vacant and choiceMode == O.MODE_UNLOAD, "a pallet still takes the drum")
 O.pallets = {}
-ADS_OilDispenser.updateDriverAction(cart, driver, 1000)
-assert(O.requestDriverTransfer(cart, driver.driverPallet, driver.driverMode, driver.driverPlace))
+assert(setDown())
+assert(not O.canChooseGround(cart), "already on its way")
 expect(spawn(), OIL .. " 150")
+assert(not O.canChooseGround(cart), "no drum left")
 ADS_UsedFluids = nil
 
 -- Native permission checks also apply through a pallet's carrier.

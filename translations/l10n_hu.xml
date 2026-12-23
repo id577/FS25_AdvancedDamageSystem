@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Kanna (kézben)"/>
         <text name="ads_oil_dispenser_name" text="Olajadagoló kocsi"/>
         <text name="ads_oil_dispenser_function" text="Mozgó 200 l-es hordó szivattyúval és adagolópisztollyal a jármű folyadékainak utántöltéséhez"/>
+        <text name="ads_drum_trolley_name" text="DT-200 hordószállító kocsi"/>
+        <text name="ads_drum_trolley_function" text="200 l-es hordókat mozgat raklapok között, és leteszi őket a földre; szivattyú nélkül"/>
         <text name="ads_mobile_charger_name" text="Indító-segédberendezés"/>
         <text name="ads_mobile_charger_function" text="Kerekes akkumulátortöltő és indító-segédberendezés"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Hordó felhelyezése a kocsira"/>
         <text name="ads_barrel_unload_action" text="Hordó visszahelyezése a raklapra"/>
         <text name="ads_barrel_ground_action" text="Hordó letétele a földre"/>
+        <text name="ads_drum_place_blocked" text="Itt nincs hely a hordónak"/>
+        <text name="ads_drum_place_cancel" text="Mégse"/>
         <text name="ads_drum_take" text="Hordó felvétele"/>
         <text name="ads_drum_put" text="Hordó lerakása ide"/>
         <text name="ads_infohud_drum" text="200 literes hordó"/>

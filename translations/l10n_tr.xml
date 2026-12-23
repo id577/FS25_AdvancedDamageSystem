@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Bidon (elde)"/>
         <text name="ads_oil_dispenser_name" text="Yağ Dağıtım Arabası"/>
         <text name="ads_oil_dispenser_function" text="Araç sıvılarını tamamlamak için pompa ve dağıtım tabancalı hareketli 200 l varil"/>
+        <text name="ads_drum_trolley_name" text="DT-200 Varil Arabası"/>
+        <text name="ads_drum_trolley_function" text="200 l varilleri paletler arasında taşır ve yere bırakır; pompasız"/>
         <text name="ads_mobile_charger_name" text="Marş Yardımı"/>
         <text name="ads_mobile_charger_function" text="Tekerlekli akü şarj cihazı ve marş yardımı"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Varili arabaya koy"/>
         <text name="ads_barrel_unload_action" text="Varili paletten geri koy"/>
         <text name="ads_barrel_ground_action" text="Varili yere koy"/>
+        <text name="ads_drum_place_blocked" text="Burada varil için yer yok"/>
+        <text name="ads_drum_place_cancel" text="İptal"/>
         <text name="ads_drum_take" text="Varili al"/>
         <text name="ads_drum_put" text="Varili buraya koy"/>
         <text name="ads_infohud_drum" text="200 l varil"/>

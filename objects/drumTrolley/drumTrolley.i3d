@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="drumTrolley" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="16" filename="../oilDispenser/oilDispenserDrum.i3d"/>
+    <File fileId="30" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="31" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="32" filename="$data/shared/default_normal.dds"/>
+    <File fileId="33" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+  </Files>
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.501961 0.501961 0.501961 1" specularColor="0.6 1 0"/>
+    <Material name="ADS | powder coated steel" materialId="2" customShaderId="30">
+      <CustomParameter name="colorScale" value="0.058 0.070 0.087"/>
+      <CustomParameter name="smoothnessScale" value="0.55"/>
+      <CustomParameter name="metalnessScale" value="0.26"/>
+      <Custommap name="detailDiffuse" fileId="31"/>
+      <Custommap name="detailNormal" fileId="32"/>
+      <Custommap name="detailSpecular" fileId="33"/>
+    </Material>
+    <Material name="Black rubber | grips and caps" materialId="3" diffuseColor="0.009 0.011 0.014 1" specularColor="0.33 1 0"/>
+    <Material name="Galvanized stamped steel" materialId="4" diffuseColor="0.44 0.48 0.51 1" specularColor="0.65 1 0.89"/>
+    <Material name="Machined stainless steel" materialId="5" diffuseColor="0.35 0.39 0.43 1" specularColor="0.72 1 0.9"/>
+    <Material name="ADS | white silkscreen" materialId="6" diffuseColor="0.8549 0.8784 0.8863 1" specularColor="0.49 1 0"/>
+    <Material name="ADS | charcoal nameplate" materialId="7" diffuseColor="0.0235 0.0314 0.0471 1" specularColor="0.58 1 0.2"/>
+    <Material name="ADS | safety red" materialId="8" diffuseColor="0.5451 0.0392 0.0392 1" specularColor="0.62 1 0"/>
+    <Material name="ADS | secondary silkscreen" materialId="9" diffuseColor="0.4078 0.4863 0.5451 1" specularColor="0.49 1 0"/>
+    <Material name="Tread | carbon rubber" materialId="10" diffuseColor="0.0118 0.0118 0.0118 1" specularColor="0.22 1 0"/>
+    <Material name="ads_beltHull" materialId="11" diffuseColor="1 1 1 1"/>
+  </Materials>
+
+  <Shapes externalShapesFile="drumTrolley.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="drumTrolley" shapeId="18" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" clipDistance="300" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="1">
+      <TransformGroup name="cameras" nodeId="2">
+        <TransformGroup name="cameraRaycastNode1" translation="0 0.75 0.186" nodeId="3"/>
+        <TransformGroup name="cameraRaycastNode2" translation="0 0.95 -1" nodeId="4"/>
+        <Camera name="indoorCamera1" translation="0 1.65 -1.58" rotation="-18 -180 0" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1" nodeId="5"/>
+        <TransformGroup name="outdoorCameraTarget" translation="0 0.8 -0.35" rotation="-24 -180 0" nodeId="6">
+          <Camera name="outdoorCamera1" fov="54" nearClip="0.3" farClip="5000" orthographicHeight="1" nodeId="7"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="exitPoint" translation="0 0 -1.73" nodeId="8"/>
+      <TransformGroup name="tiltNode" translation="0 0.125 0" nodeId="9">
+        <TransformGroup name="collisions" visibility="false" nodeId="10">
+          <Shape name="colToes" translation="0 -0.107 0.12" shapeId="17" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="11"/>
+          <Shape name="colMast" translation="0 0.61 0.006" shapeId="15" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="12"/>
+          <Shape name="colCradle" translation="0 0.585 0.071" shapeId="12" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="13"/>
+          <Shape name="colRear" translation="0 0.4275 -0.156" shapeId="16" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="14"/>
+          <Shape name="colCaster" translation="0 0.38 -0.32" shapeId="11" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="15"/>
+          <Shape name="colHandle" translation="0 1.2425 -0.0115" shapeId="14" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="16"/>
+          <Shape name="colDrum" translation="0 0.344 0.335" shapeId="13" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="17"/>
+        </TransformGroup>
+        <Shape name="body" shapeId="8" clipDistance="300" castsShadows="true" receiveShadows="true" materialIds="2,5,4,8,3,7,6,9" nodeId="18"/>
+        <Shape name="stand" translation="0 0.035 -0.058" shapeId="22" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="4,3,8" nodeId="19"/>
+        <TransformGroup name="casterMount" translation="0 0.37008 -0.17233" rotation="53.5 0 0" nodeId="20">
+          <TransformGroup name="casterSteer" nodeId="21">
+            <Shape name="casterFork" shapeId="9" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="4,5" nodeId="22"/>
+            <Shape name="casterWheel" translation="0 -0.1266 -0.0514" shapeId="10" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="10,4,5" nodeId="23"/>
+          </TransformGroup>
+        </TransformGroup>
+        <ReferenceNode name="barrel" translation="0 -0.2708 0.2332" referenceId="16" referenceRuntimeLoaded="true" nodeId="24"/>
+        <TransformGroup name="drumPoint" translation="0 0.845 0.3" nodeId="25"/>
+        <TransformGroup name="fillNode" translation="0 0.8 0.335" nodeId="26"/>
+        <TransformGroup name="handTargets" translation="0 1.286 -0.0235" nodeId="27">
+          <TransformGroup name="playerLeftHandTarget" translation="0.3 0 0" rotation="79.7283 -6.7366 -49.8026" nodeId="28"/>
+          <TransformGroup name="playerRightHandTarget" translation="-0.3 0 0" rotation="82.1993 4.3876 55.478" nodeId="29"/>
+        </TransformGroup>
+        <TransformGroup name="beltHulls" nodeId="30">
+          <Shape name="beltMast" shapeId="4" collision="false" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="11" nodeId="31"/>
+          <Shape name="beltHandle" shapeId="3" collision="false" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="11" nodeId="32"/>
+          <Shape name="beltCradle" shapeId="1" collision="false" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="11" nodeId="33"/>
+          <Shape name="beltRear" shapeId="5" collision="false" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="11" nodeId="34"/>
+          <Shape name="beltToes" shapeId="6" collision="false" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="11" nodeId="35"/>
+          <Shape name="beltDrum" shapeId="2" collision="false" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="11" nodeId="36"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="player" translation="0 0 -1.38" nodeId="37">
+        <Shape name="playerCollision01" translation="0 0.55 1.26" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="38">
+          <Shape name="playerCollision02" translation="0 0 0" shapeId="21" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="39"/>
+        </Shape>
+        <TransformGroup name="playerNode" nodeId="40">
+          <TransformGroup name="skeleton" translation="0 -0.01 0" nodeId="41"/>
+        </TransformGroup>
+        <TransformGroup name="raycast01" translation="0 0.757 0" rotation="-10 0 0" nodeId="42"/>
+        <TransformGroup name="raycast02" translation="0 0.757 0" rotation="10 0 0" nodeId="43"/>
+      </TransformGroup>
+      <TransformGroup name="wheels" nodeId="44">
+        <Shape name="wheelFrontLeft" translation="0.299 0.125 0" shapeId="19" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="10,4,5" nodeId="45"/>
+        <Shape name="wheelFrontRight" translation="-0.299 0.125 0" shapeId="19" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="10,4,5" nodeId="46"/>
+        <TransformGroup name="wheelRearSteer" translation="0 0.08 -0.4" nodeId="47">
+          <TransformGroup name="wheelRear" translation="0 0 -0.0514" nodeId="48"/>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="beltWheels" shapeId="7" collision="false" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="11" nodeId="49"/>
+    </Shape>
+  </Scene>
+</i3D>

@@ -182,6 +182,11 @@ NetworkUtil.readNodeObject = function(stream)
     assert(stream[stream.cursor][2] == "object")
     return stream[stream.cursor][1]
 end
+function streamWriteFloat32(stream, value) stream[#stream + 1] = value end
+function streamReadFloat32(stream)
+    stream.cursor = (stream.cursor or 0) + 1
+    return stream[stream.cursor]
+end
 dofile("scripts/events/ADS_OilDispenserEvent.lua")
 g_currentMission = {connectionsToPlayer = {[world.toClient] = player}}
 g_client = {getServerConnection = function()
@@ -201,10 +206,11 @@ ADS_OilDispenserEvent.sendBarrelTransfer(bought, cart, true, 4)
 ADS_OilDispenserEvent.sendBarrelTransfer(bought, cart, false)
 ADS_OilDispenserEvent.sendDrumRequest(bought, 3, false)
 ADS_OilDispenserEvent.sendDrumRequest(bought, 2, true)
-ADS_OilDispenserEvent.sendGroundUnload(cart)
+ADS_OilDispenserEvent.sendGroundUnload(cart, -1204.25, 87.5)
 assert(calls[1][1] == bought and calls[1][2] == cart and calls[1][3] == true and calls[1][5] == 4)
 assert(calls[2][3] == false and calls[2][5] == nil)
 assert(calls[3][1] == "take" and calls[3][3] == 3 and calls[3][4] == player)
 assert(calls[4][1] == "place" and calls[4][3] == 2)
-assert(calls[5][1] == "ground" and calls[5][2] == cart and calls[5][3] == world.toClient)
+assert(calls[5][1] == "ground" and calls[5][2] == cart and calls[5][3] == -1204.25 and calls[5][4] == 87.5
+    and calls[5][5] == world.toClient)
 print("ADS_DrumCarryTest: passed")

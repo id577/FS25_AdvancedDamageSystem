@@ -5873,13 +5873,14 @@ end
 -- sits at the large bung, the hand point at the opposite rim, so both fit.
 pickup.DRUM_LID_Y, pickup.DRUM_VACANT_Y, pickup.DRUM_POINT_Z = 0.955, 0.10, 0.20
 -- Lid of the drum on the oil trolley, in the trolley's frame, clear of its pump.
+-- A trolley with its own drumPointNode uses that node instead.
 pickup.TROLLEY_LID_Y, pickup.TROLLEY_LID_Z = 1.12, 0.25
 
--- Free hands: set the drum of a standing trolley on the ground.
+-- Free hands: choose a spot on the ground for the drum of a standing trolley.
 function pickup.addTrolleyControl(item)
     local spec = ADS_OilBarrels ~= nil and pickup.heldTool == nil and item[ADS_OilBarrels.DISPENSER_SPEC or ""] or nil
-    if spec ~= nil and ADS_OilBarrels.getGroundSpot(item) ~= nil then
-        pickup.addControl(spec.drum, item, "drumGround", item.rootNode)
+    if spec ~= nil and ADS_OilBarrels.canChooseGround(item) then
+        pickup.addControl(spec.drum, item, "drumGround", spec.drumPointNode or item.rootNode)
     end
 end
 
@@ -5908,10 +5909,11 @@ function pickup.updateDrumPoint(point)
         if not isUnload then point.ly, point.lz = pickup.DRUM_LID_Y, pickup.DRUM_POINT_Z end
         pickup.setDrumText(point, mode, ADS_OilBarrels.getTransferContents(item, trolley, mode, index))
     elseif point.kind == "drumGround" then
-        if ADS_OilBarrels.getGroundSpot(item) == nil then return end
+        if not ADS_OilBarrels.canChooseGround(item) then return end
         local mode = ADS_OilBarrels.MODE_GROUND
         point.label, point.icon = "ads_barrel_ground_action", pickup.pumpIcon("put")
-        point.ly, point.lz = pickup.TROLLEY_LID_Y, pickup.TROLLEY_LID_Z
+        local hasPoint = item[ADS_OilBarrels.DISPENSER_SPEC].drumPointNode ~= nil
+        point.ly, point.lz = hasPoint and 0 or pickup.TROLLEY_LID_Y, hasPoint and 0 or pickup.TROLLEY_LID_Z
         pickup.setDrumText(point, mode, ADS_OilBarrels.getTransferContents(item, item, mode))
     elseif point.kind == "drumTake" then
         if not ADS_BarrelPallet.canTakeDrum(item, index, pickup.player) then return end
@@ -6262,7 +6264,7 @@ function M.activateWorldControl(player, pressed, label, tool, returning)
         ADS_OilBarrels.requestTransfer(point.item, point.trolley, point.mode, point.control.index)
         pickup.nextScan = nil
     elseif point.kind == "drumGround" then
-        ADS_OilBarrels.requestGroundUnload(point.item)
+        ADS_DrumPlacement.start(point.item)
         pickup.nextScan = nil
     elseif point.kind == "drumTake" or point.kind == "drumPut" then
         ADS_BarrelPallet.requestDrum(point.item, point.control.index, player, point.kind == "drumPut")
@@ -6514,18 +6516,12 @@ function pickup.drawDriverChoice(player)
     if trolley == nil or ADS_OilDispenser == nil then return end
     local pallet, mode, place = ADS_OilDispenser.getDriverChoice(trolley)
     if pallet == nil then return end
-    local isUnload, wx, wy, wz = mode == ADS_OilBarrels.MODE_UNLOAD, nil, nil, nil
-    if mode == ADS_OilBarrels.MODE_GROUND then
-        wx, wy, wz = ADS_OilBarrels.getGroundSpot(trolley)
-        if wx == nil then return end
-        wy = wy + pickup.DRUM_VACANT_Y
-    else
-        wx, wy, wz = localToWorld(ADS_BarrelPallet.getPumpSockets(pallet)[place].placeNode, 0,
-            isUnload and pickup.DRUM_VACANT_Y or pickup.DRUM_LID_Y, 0)
-    end
+    local isUnload = mode == ADS_OilBarrels.MODE_UNLOAD
+    local wx, wy, wz = localToWorld(ADS_BarrelPallet.getPumpSockets(pallet)[place].placeNode, 0,
+        isUnload and pickup.DRUM_VACANT_Y or pickup.DRUM_LID_Y, 0)
     local x, y, depth = project(wx, wy, wz)
     if x <= 0 or x >= 1 or y <= 0 or y >= 1 or depth < 0 or depth > 1 then return end
-    local icon = pickup.pumpIcon(mode == ADS_OilBarrels.MODE_GROUND and "put" or isUnload and "toPallet" or "toTrolley")
+    local icon = pickup.pumpIcon(isUnload and "toPallet" or "toTrolley")
     pickup.drawMarker(x, y, icon ~= nil and getPathIcon(icon) or nil,
         ADS_OilBarrels.getDrumText(ADS_OilBarrels.getTransferContents(pallet, trolley, mode, place)),
         nil, false, nil, STYLE.SKID_MARKER_DIAMETER)

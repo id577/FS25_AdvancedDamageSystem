@@ -627,4 +627,31 @@ do
     assert(barrels.activatable:getIsActivatable(), "trolley resumes outside the point")
 end
 
+-- Choosing the place of a drum owns the click and R, also with nothing in reach.
+do
+    local placing, confirms, cancels, vanilla = true, 0, 0, pickups
+    ADS_DrumPlacement = {isActive = function() return placing end,
+        confirm = function() confirms, placing = confirms + 1, false end,
+        cancel = function() cancels, placing = cancels + 1, false end}
+    equip(hands)
+    local function event(action)
+        for id = nextEvent, 1, -1 do
+            if events[id] and events[id].action == action then return events[id] end
+        end
+    end
+    HandToolHands.onUpdate(hands)
+    assert(event("primary").active and event("primary").text == "ads_barrel_ground_action")
+    assert(event("grip").active and event("grip").text == "ads_drum_place_cancel")
+    assert(ADS_PlayerInput.ownsDrumPumpInput(), "the trolley's own R yields")
+    click(hands)
+    assert(confirms == 1 and pickups == vanilla, "the release after the click picks nothing up")
+    click(hands)
+    assert(pickups == vanilla + 1 and confirms == 1, "then the hands work again")
+    placing = true
+    tick()
+    event("grip").callback(input, "grip", 1)
+    assert(cancels == 1 and confirms == 1)
+    ADS_DrumPlacement = nil
+end
+
 print("ADS_HandToolPrimaryInputTest: PASS")

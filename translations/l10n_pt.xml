@@ -2222,6 +2222,8 @@
         <text name="ads_canister_hand_name" text="Bidão (na mão)"/>
         <text name="ads_oil_dispenser_name" text="Carro distribuidor de óleo"/>
         <text name="ads_oil_dispenser_function" text="Tambor móvel de 200 l com bomba e pistola de abastecimento para completar os fluidos do veículo"/>
+        <text name="ads_drum_trolley_name" text="Carrinho para tambores DT-200"/>
+        <text name="ads_drum_trolley_function" text="Move tambores de 200 l entre paletes e coloca-os no chão; sem bomba"/>
         <text name="ads_mobile_charger_name" text="Arrancador auxiliar"/>
         <text name="ads_mobile_charger_function" text="Carregador de baterias e arrancador auxiliar sobre rodas"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2583,6 +2585,8 @@
         <text name="ads_barrel_load_action" text="Pôr um tambor no carro"/>
         <text name="ads_barrel_unload_action" text="Devolução do tambor ao palete"/>
         <text name="ads_barrel_ground_action" text="Colocar o tambor no chão"/>
+        <text name="ads_drum_place_blocked" text="Não há espaço para o tambor aqui"/>
+        <text name="ads_drum_place_cancel" text="Cancelar"/>
         <text name="ads_drum_take" text="Pegar o tambor"/>
         <text name="ads_drum_put" text="Colocar o tambor aqui"/>
         <text name="ads_infohud_drum" text="Tambor de 200 l"/>

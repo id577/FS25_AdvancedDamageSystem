@@ -43,7 +43,8 @@ for name, box in pairs({
     barrier = {-2, 0.5, 0.55, 2, 0.7, 0.6, 50}
 }) do
     solids = {own, box}
-    assert(floor() == nil, name)
+    local y, reason = floor()
+    assert(y == nil and reason ~= nil, name)
 end
 solids = {own, {-2, 0, 1.4, 2, 3, 1.5, 50}}
 assert(floor() == 0, "a wall behind the drum leaves room")

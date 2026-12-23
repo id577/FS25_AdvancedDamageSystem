@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Kanister (in der Hand)"/>
         <text name="ads_oil_dispenser_name" text="Öl-Abfüllwagen"/>
         <text name="ads_oil_dispenser_function" text="Fahrbares 200-l-Fass mit Pumpe und Zapfpistole zum Nachfüllen von Betriebsflüssigkeiten"/>
+        <text name="ads_drum_trolley_name" text="Fasskarren DT-200"/>
+        <text name="ads_drum_trolley_function" text="Bewegt 200-l-Fässer zwischen Paletten und auf den Boden; ohne Pumpe"/>
         <text name="ads_mobile_charger_name" text="Mobiles Starthilfegerät"/>
         <text name="ads_mobile_charger_function" text="Fahrbares Batterieladegerät mit Starthilfefunktion"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Fass auf den Wagen stellen"/>
         <text name="ads_barrel_unload_action" text="Fass zurück auf die Palette stellen"/>
         <text name="ads_barrel_ground_action" text="Fass auf den Boden stellen"/>
+        <text name="ads_drum_place_blocked" text="Hier ist kein Platz für das Fass"/>
+        <text name="ads_drum_place_cancel" text="Abbrechen"/>
         <text name="ads_drum_take" text="Fass nehmen"/>
         <text name="ads_drum_put" text="Fass hier abstellen"/>
         <text name="ads_infohud_drum" text="200-l-Fass"/>

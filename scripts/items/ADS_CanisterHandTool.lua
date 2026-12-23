@@ -22,6 +22,7 @@ local M = adsCanisterHandTool
 -- copies the held item's own visuals there (ADS_Canisters.applyCarryVisuals);
 -- like a part it only carries, and can be put down, stored or destroyed.
 -- Their primary action and progress belong to ADS_ServicePointHud, never the vehicle-wide context.
+-- Pouring into a drum, the canister moves over the drum's open bung (ADS_DrumBung).
 -- An LP-200 hold moves only the visual pivot. The hand tool keeps its native
 -- grip while the open neck follows the outlet, then returns on release.
 -- The LP-200 proxy maps drumPumpVisual and only registers the primary
@@ -158,6 +159,8 @@ local function resetPourAnimation(handTool)
 
     animation.progress = 0
     setRotation(animation.node, animation.rx, animation.ry, animation.rz)
+    setTranslation(animation.node, animation.x, animation.y, animation.z)
+    getSpec(handTool).bungPallet, getSpec(handTool).bungSocket = nil, nil
 end
 
 local function updatePourAnimation(handTool, dt)
@@ -174,7 +177,9 @@ local function updatePourAnimation(handTool, dt)
 
     local target = spec.isPouring and 1 or 0
     local progress = animation.progress
-    if progress == target then
+    local socket = ADS_DrumBung ~= nil and ADS_DrumBung.updateTool(handTool, spec, progress) or nil
+    -- Over a drum the pose also follows the player and the camera.
+    if progress == target and (socket == nil or progress == 0) then
         return
     end
 
@@ -190,7 +195,15 @@ local function updatePourAnimation(handTool, dt)
     -- Only the smooth pose transition runs per frame. The pivot in the I3D
     -- keeps the grip fixed and carries every fluid body and label together.
     local blend = progress * progress * (3 - 2 * progress)
-    setRotation(animation.node, animation.rx + animation.tiltAngle * blend, animation.ry, animation.rz)
+    if socket ~= nil and spec.pourEffect ~= nil then
+        setRotation(animation.node, animation.rx, animation.ry, animation.rz)
+        setTranslation(animation.node, animation.x, animation.y, animation.z)
+        ADS_DrumBung.blendPose(handTool, socket, animation.node, spec.pourEffect.stream.spout,
+            ADS_Config.HAND_TOOLS.DRUM_BUNG.CANISTER, progress)
+    else
+        setRotation(animation.node, animation.rx + animation.tiltAngle * blend, animation.ry, animation.rz)
+        setTranslation(animation.node, animation.x, animation.y, animation.z)
+    end
     if progress ~= target then
         -- Remote tools must keep updating through the return after the
         -- server stops pouring and the looped sound no longer keeps them active.
@@ -790,8 +803,15 @@ local function updatePourEffect(handTool, dt)
         and animation.progress >= config.STREAM_START_PROGRESS
     local info = ADS_Canisters.getFluidInfo(ADS_Canisters.getHeldPourFluid(handTool))
     local key = info ~= nil and info.consumableKey or nil
-    if M.updatePourStream(effect.stream, isFlowing, key, config.STREAM_RADIUS[key or ""], config.EXIT_SPEED, dt,
-        config.LEVEL_EXIT) then
+    local exitSpeed, depth = config.EXIT_SPEED, nil
+    if spec.bungSocket ~= nil then
+        -- Straight down through the open bung.
+        local bung = ADS_Config.HAND_TOOLS.DRUM_BUNG
+        exitSpeed, depth = 0, bung.CANISTER.HEIGHT + bung.STREAM_DEPTH
+        isFlowing = isFlowing and animation.progress >= 1
+    end
+    if M.updatePourStream(effect.stream, isFlowing, key, config.STREAM_RADIUS[key or ""], exitSpeed, dt,
+        config.LEVEL_EXIT, depth) then
         handTool:raiseActive()
     end
 end
@@ -947,9 +967,11 @@ function M:onLoad(xmlFile, baseDirectory)
         if node ~= nil and node ~= 0 then
             local config = ADS_Config.HAND_TOOLS.CANISTER_POUR_ANIMATION
             local rx, ry, rz = getRotation(node)
+            local x, y, z = getTranslation(node)
             spec.pourAnimation = {
                 node = node,
                 rx = rx, ry = ry, rz = rz,
+                x = x, y = y, z = z,
                 progress = 0,
                 tiltAngle = math.rad(config.TILT_DEGREES),
                 tiltDuration = math.max(config.TILT_DURATION_MS, 1),
@@ -1075,6 +1097,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
         if streamWriteBool(streamId, spec.isPouring == true) then
             streamWriteFloat32(streamId, spec.pourLevel or 0)
             streamWriteFloat32(streamId, spec.pourCapacity or 0)
+            ADS_DrumBung.writeTarget(streamId, spec)
         end
     end
 end
@@ -1091,6 +1114,7 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
         if spec.isPouring then
             spec.pourLevel = streamReadFloat32(streamId)
             spec.pourCapacity = streamReadFloat32(streamId)
+            ADS_DrumBung.readTarget(streamId, spec)
         end
     end
 

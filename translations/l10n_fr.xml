@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Bidon (en main)"/>
         <text name="ads_oil_dispenser_name" text="Chariot distributeur d&apos;huile"/>
         <text name="ads_oil_dispenser_function" text="Fût mobile de 200 l avec pompe et pistolet distributeur pour compléter les fluides du véhicule"/>
+        <text name="ads_drum_trolley_name" text="Diable à fûts DT-200"/>
+        <text name="ads_drum_trolley_function" text="Déplace les fûts de 200 l entre les palettes et les pose au sol ; sans pompe"/>
         <text name="ads_mobile_charger_name" text="Démarreur d&apos;appoint"/>
         <text name="ads_mobile_charger_function" text="Chargeur de batterie et démarreur d&apos;appoint sur roues"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Mettre un fût sur le chariot"/>
         <text name="ads_barrel_unload_action" text="Remettre le fût sur la palette"/>
         <text name="ads_barrel_ground_action" text="Poser le fût au sol"/>
+        <text name="ads_drum_place_blocked" text="Pas de place pour le fût ici"/>
+        <text name="ads_drum_place_cancel" text="Annuler"/>
         <text name="ads_drum_take" text="Prendre le fût"/>
         <text name="ads_drum_put" text="Poser le fût ici"/>
         <text name="ads_infohud_drum" text="Fût de 200 l"/>

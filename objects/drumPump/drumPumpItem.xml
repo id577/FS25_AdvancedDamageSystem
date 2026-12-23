@@ -5,7 +5,7 @@
         <functions>
             <function>$l10n_ads_drum_pump_function</function>
         </functions>
-        <image>images/icons/mod/icon_ads.dds</image>
+        <image>images/pictures/store/drumPump.dds</image>
         <price>125</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

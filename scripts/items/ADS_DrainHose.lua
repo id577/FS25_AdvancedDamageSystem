@@ -129,9 +129,10 @@ function M.isUsable(tool)
 end
 
 local aimProbe = {distance = math.huge}
-function aimProbe:hit(actor, x, y, z, distance)
+function aimProbe:hit(actor, x, y, z, distance, nx, ny, nz, subShapeIndex, shape)
     if distance > 0 and distance < self.distance then
         self.distance, self.x, self.y, self.z = distance, x, y, z
+        self.actor, self.shape = actor, shape
     end
     return true
 end
@@ -148,9 +149,14 @@ local function updateAimPoint(tool, spec, dt)
     local mask = CollisionFlag.TERRAIN + CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING
         + CollisionFlag.ROAD + CollisionFlag.VEHICLE + CollisionFlag.DYNAMIC_OBJECT
     raycastAll(x, y, z, dx, dy, dz, config().AIM_MAX_DISTANCE, "hit", aimProbe, mask, false, true)
-    spec.aimPoint = nil
+    spec.aimPoint, spec.bungPallet, spec.bungSocket = nil, nil, nil
     if aimProbe.distance < math.huge then
         spec.aimPoint = {aimProbe.x, aimProbe.y, aimProbe.z}
+        -- A drum takes the stream through its large bung, wherever on it the player looks.
+        -- The server does the same, so the intake test sees this stream too.
+        local pallet, index = ADS_OilDrainCart.getWasteDrumAt(aimProbe.actor, aimProbe.shape, aimProbe.x, aimProbe.y, aimProbe.z)
+        spec.bungPallet, spec.bungSocket = pallet, ADS_DrumBung.getSocket(pallet, index)
+        if spec.bungSocket ~= nil then spec.aimPoint = {getWorldTranslation(spec.bungSocket.node)} end
     end
 end
 
@@ -176,7 +182,15 @@ local function getHeldPose(tool, spec)
         z + dz * pose.AIM_DISTANCE - gz
     local length = math.sqrt(fx * fx + fy * fy + fz * fz)
     fx, fy, fz = fx / length, fy / length, fz / length
-    fx, fy, fz = fx + (dx - fx) * progress, fy + (dy - fy) * progress, fz + (dz - fz) * progress
+    -- Over a drum the end comes from the right, like the other tools (ADS_DrumBung).
+    local tx, ty, tz = dx, dy, dz
+    if spec.bungSocket ~= nil and horizontal > 0.0001 then
+        local bung = ADS_Config.HAND_TOOLS.DRUM_BUNG.HOSE
+        local level = math.cos(math.rad(bung.SPOUT_PITCH))
+        tx, tz = ADS_DrumBung.turnToSide(dx / horizontal, dz / horizontal, bung.SIDE)
+        tx, ty, tz = tx * level, math.sin(math.rad(bung.SPOUT_PITCH)), tz * level
+    end
+    fx, fy, fz = fx + (tx - fx) * progress, fy + (ty - fy) * progress, fz + (tz - fz) * progress
     length = math.sqrt(fx * fx + fy * fy + fz * fz)
     fx, fy, fz = fx / length, fy / length, fz / length
     -- Orthonormal model axes match setDirection's +Z forward, +Y up.
@@ -385,6 +399,7 @@ local function updateVisuals(tool, spec, active)
             getEndDirection = function() return localDirectionToWorld(spec.attach, 0, 0, 1) end,
             getFloorIgnoreObjects = function() return spec.vehicle, tool end})
     end
+    if active and spec.bungSocket ~= nil and tool:getIsHeld() then ADS_DrumBung.hold(spec.bungPallet, spec.bungSocket) end
     updatePourSound(tool, spec, active and spec.capProgress >= 1 and tool:getIsHeld())
     updateCap(spec)
 end

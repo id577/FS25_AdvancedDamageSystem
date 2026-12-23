@@ -1768,13 +1768,13 @@ do
 
         -- The drum on a standing trolley has its own point, on foot with free hands.
         local cart = {rootNode = 140, x = -1.0, trolleySpec = {drum = {}}}
-        local spotFree, grounded = true, nil
+        local canChoose, placing = true, nil
         ADS_OilBarrels.DISPENSER_SPEC, ADS_OilBarrels.MODE_GROUND = "trolleySpec", 6
-        ADS_OilBarrels.getGroundSpot = function(item)
+        ADS_OilBarrels.canChooseGround = function(item)
             assert(item == cart)
-            if spotFree then return 1, 0, 1 end
+            return canChoose
         end
-        ADS_OilBarrels.requestGroundUnload = function(item) grounded = item end
+        ADS_DrumPlacement = {start = function(item) placing = item end}
         local palletTransform = localToWorld
         localToWorld = function(node, x, y, z)
             if node == 140 then return cart.x, y, 0 end
@@ -1785,9 +1785,10 @@ do
         point = focus(cart.x)
         assert(point and point.kind == "drumGround" and point.text == "ads_barrel_ground_action: 7, 140")
         click(point)
-        assert(grounded == cart)
-        spotFree = false
-        assert(focus(cart.x) == nil, "no free ground, no point")
+        assert(placing == cart, "the click starts the choice of the place")
+        canChoose = false
+        assert(focus(cart.x) == nil, "a rolling trolley has no point")
+        ADS_DrumPlacement = nil
         items[#items], byNode[140] = nil, nil
         player.currentHandTool = hands
         hud.clearPickupPoints()

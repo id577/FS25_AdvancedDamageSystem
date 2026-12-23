@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Bidón (en la mano)"/>
         <text name="ads_oil_dispenser_name" text="Carro distribuidor de aceite"/>
         <text name="ads_oil_dispenser_function" text="Bidón móvil de 200 l con bomba y pistola de suministro para rellenar fluidos del vehículo"/>
+        <text name="ads_drum_trolley_name" text="Carretilla para bidones DT-200"/>
+        <text name="ads_drum_trolley_function" text="Mueve bidones de 200 l entre palés y los deja en el suelo; sin bomba"/>
         <text name="ads_mobile_charger_name" text="Arrancador auxiliar"/>
         <text name="ads_mobile_charger_function" text="Cargador de baterías con arrancador, sobre ruedas"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Poner un bidón en el carro"/>
         <text name="ads_barrel_unload_action" text="Devolver el bidón al palé"/>
         <text name="ads_barrel_ground_action" text="Dejar el bidón en el suelo"/>
+        <text name="ads_drum_place_blocked" text="Aquí no hay sitio para el bidón"/>
+        <text name="ads_drum_place_cancel" text="Cancelar"/>
         <text name="ads_drum_take" text="Coger el bidón"/>
         <text name="ads_drum_put" text="Poner el bidón aquí"/>
         <text name="ads_infohud_drum" text="Bidón de 200 l"/>

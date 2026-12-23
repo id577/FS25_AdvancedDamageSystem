@@ -143,6 +143,7 @@ end
 assert(#missing(gun) == 3, 'empty gun cannot be loaded with any grease')
 assert(missing('objects/canister/multipurchase/buy_motorOil.xml', 2) == nil)
 assert(missing('objects/oilDispenser/oilDispenser.xml') == nil)
+assert(missing('objects/drumTrolley/drumTrolley.xml') == nil)
 assert(missing('objects/battery/battery.xml') == nil)
 assert(M.getMissingShopFillTypes({xmlFilename='/otherMod/grease.xml'}, {}) == nil)
 
@@ -226,6 +227,7 @@ for _, path in ipairs({'objects/canister/items/gearOil.xml', 'objects/canister/i
     assert(missing(path, 1) == nil and missing(path, 3) == nil, path)
 end
 assert(missing('objects/oilDispenser/oilDispenser.xml') == nil)
+assert(missing('objects/drumTrolley/drumTrolley.xml') == nil)
 assert(missing('objects/oilBarrel/buy_uttoOil.xml', 2) == nil)
 registered.ADS_GEAR_OIL_ORIGINAL = gearOriginal
 local count = #getDialogs()

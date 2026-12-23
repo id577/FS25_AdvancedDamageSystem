@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Kanystr (v ruce)"/>
         <text name="ads_oil_dispenser_name" text="Pojízdný výdejník oleje"/>
         <text name="ads_oil_dispenser_function" text="Pojízdný sud 200 l s čerpadlem a výdejní pistolí pro dolévání kapalin vozidla"/>
+        <text name="ads_drum_trolley_name" text="Vozík na sudy DT-200"/>
+        <text name="ads_drum_trolley_function" text="Převáží sudy 200 l mezi paletami a staví je na zem; bez čerpadla"/>
         <text name="ads_mobile_charger_name" text="Startovací nabíječka"/>
         <text name="ads_mobile_charger_function" text="Pojízdná nabíječka baterií se startovacím zařízením"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Naložit sud na vozík"/>
         <text name="ads_barrel_unload_action" text="Vrátit sud zpět na paletu"/>
         <text name="ads_barrel_ground_action" text="Postavit sud na zem"/>
+        <text name="ads_drum_place_blocked" text="Tady není pro sud místo"/>
+        <text name="ads_drum_place_cancel" text="Zrušit"/>
         <text name="ads_drum_take" text="Vzít sud"/>
         <text name="ads_drum_put" text="Postavit sud sem"/>
         <text name="ads_infohud_drum" text="Sud 200 l"/>

@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Bidone (in mano)"/>
         <text name="ads_oil_dispenser_name" text="Carrello distributore d&apos;olio"/>
         <text name="ads_oil_dispenser_function" text="Fusto mobile da 200 l con pompa e pistola distributore per rabboccare i fluidi del veicolo"/>
+        <text name="ads_drum_trolley_name" text="Carrello portafusti DT-200"/>
+        <text name="ads_drum_trolley_function" text="Sposta fusti da 200 l tra i pallet e li posa a terra; senza pompa"/>
         <text name="ads_mobile_charger_name" text="Avviatore d&apos;emergenza"/>
         <text name="ads_mobile_charger_function" text="Carica batterie e avviatore d&apos;emergenza su ruote"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Metti un fusto sul carrello"/>
         <text name="ads_barrel_unload_action" text="Rimetti il fusto sul pallet"/>
         <text name="ads_barrel_ground_action" text="Posa il fusto a terra"/>
+        <text name="ads_drum_place_blocked" text="Qui non c'è spazio per il fusto"/>
+        <text name="ads_drum_place_cancel" text="Annulla"/>
         <text name="ads_drum_take" text="Prendi il fusto"/>
         <text name="ads_drum_put" text="Metti qui il fusto"/>
         <text name="ads_infohud_drum" text="Fusto da 200 l"/>

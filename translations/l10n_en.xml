@@ -2223,6 +2223,8 @@
         <text name="ads_canister_hand_name" text="Canister (in hand)"/>
         <text name="ads_oil_dispenser_name" text="Oil Dispenser Trolley"/>
         <text name="ads_oil_dispenser_function" text="Mobile 200 l drum with pump and dispensing gun for topping up vehicle fluids"/>
+        <text name="ads_drum_trolley_name" text="DT-200 Drum Trolley"/>
+        <text name="ads_drum_trolley_function" text="Moves 200 l drums between pallets and onto the ground; no pump"/>
         <text name="ads_mobile_charger_name" text="Mobile Jump Starter"/>
         <text name="ads_mobile_charger_function" text="Wheeled battery charger and jump starter"/>
         <text name="ads_tool_box_name" text="ADS Field Service 620"/>
@@ -2584,6 +2586,8 @@
         <text name="ads_barrel_load_action" text="Put a drum on the trolley"/>
         <text name="ads_barrel_unload_action" text="Put the drum back on the pallet"/>
         <text name="ads_barrel_ground_action" text="Put the drum on the ground"/>
+        <text name="ads_drum_place_blocked" text="No room for the drum here"/>
+        <text name="ads_drum_place_cancel" text="Cancel placing the drum"/>
         <text name="ads_drum_take" text="Take the drum"/>
         <text name="ads_drum_put" text="Put the drum here"/>
         <text name="ads_infohud_drum" text="200 L Drum"/>

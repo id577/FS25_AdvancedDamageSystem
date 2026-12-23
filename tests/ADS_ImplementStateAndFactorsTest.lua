@@ -167,6 +167,8 @@ adsHandTools = { installToolBoxColorHooks = noop }
 ADS_ObjectStorage = { installHooks = noop }
 ADS_Cables = { update = noop, deleteAll = noop }
 dofile("scripts/items/ADS_DrumPump.lua")
+ADS_DrumPlacement = {update = function() end, reset = function() end}
+ADS_DrumBung = {update = function() end, reset = function() end}
 ADS_VehicleToolBox = { update = noop, reset = noop }
 ADS_Compat = { tryInstallAll = noop }
 ADS_WorkshopDialog = {}
