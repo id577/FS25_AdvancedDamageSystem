@@ -344,13 +344,13 @@ for _, narrow in ipairs({false, true}) do
     equal(reason.visible, true, "declined claim has an explanation")
     equal(reason.position[2] + reason.size[2] < finding.position[2], true, "explanation is below finding")
     equal(footer.position[2] + footer.size[2] < reason.position[2], true, "source footer stays below explanation")
-    equal(reason.size[1], (narrow and 262 or 306) / 1920, "explanation follows action-card column width")
+    equal(reason.size[1], (narrow and 352 or 366) / 1920, "explanation follows action-card column width")
     populate(dialog, cell, row, true)
     equal(reason.visible, false, "inspection mask hides claim explanation")
     row.warrantyDenialDescription = nil
     populate(dialog, cell, row, false)
     equal(reason.visible, false, "reused normal component hides old explanation")
-    equal(finding.size[2], 39 / 1080, "normal component restores description height")
+    equal(finding.size[2], 55 / 1080, "normal component restores description height")
     equal(footer.position[2], 12 / 1080, "normal component restores footer")
     row.warrantyDenialDescription = "Owner pays for this maintenance-related failure."
 end

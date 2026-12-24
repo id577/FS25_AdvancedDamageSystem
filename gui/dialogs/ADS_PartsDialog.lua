@@ -22,6 +22,11 @@ local modDirectory = g_currentModDirectory
 -- remove button instead. The order table below lists the chosen parts.
 -- The wrench's repair cart keeps an unsubmitted order per vehicle on this client.
 local repairCarts = setmetatable({}, {__mode = "k"})
+-- Parts this client bought for a vehicle and has not seen fitted yet:
+-- {[vehicle] = {[partId] = last service log id at the purchase}}. With the
+-- cart it marks the ordered components on the wrench's zone markers
+-- (getPartOrderState); like the cart it is kept for the session only.
+local boughtParts = setmetatable({}, {__mode = "k"})
 
 local WORKSHOP_ICON_DIRECTORY = "images/icons/workshop/"
 local HEADER_ICON = "badge_spare_parts.dds"
@@ -457,6 +462,58 @@ function ADS_PartsDialog.addToRepairCart(vehicle, partId, tier)
     return true, nil, false
 end
 
+local function getServiceLog(vehicle)
+    local spec = ADS_Maintenance ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) or nil
+    return spec ~= nil and spec.maintenanceLog or {}
+end
+
+local function rememberPurchase(order)
+    local log = getServiceLog(order.vehicle)
+    local lastEntry = log[#log]
+    local lastId = lastEntry ~= nil and tonumber(lastEntry.id) or 0
+    local parts = boughtParts[order.vehicle] or {}
+    boughtParts[order.vehicle] = parts
+    for _, item in ipairs(order.items) do
+        parts[item.componentId] = lastId
+    end
+end
+
+-- The service log reaches every client, so a part fitted by hand, by a
+-- workshop or by another player ends the mark alike.
+local function isFittedSince(vehicle, partId, lastId)
+    local log = getServiceLog(vehicle)
+    local types = ADS_Maintenance ~= nil and ADS_Maintenance.PROCEDURE_TYPES or {}
+    for index = #log, 1, -1 do
+        local entry = log[index]
+        if (tonumber(entry.id) or 0) <= lastId then
+            return false
+        end
+        if entry.targetId == partId and entry.attachmentId == nil and entry.procedureType ~= nil
+            and (entry.procedureType == types.REPLACE_COMPONENT or entry.procedureType == types.INSTALL_COMPONENT) then
+            return true
+        end
+    end
+    return false
+end
+
+--- Order state of a vehicle's part on this client: "cart" (chosen, not paid
+--- yet), "bought" (paid, not fitted yet) or nil.
+function ADS_PartsDialog.getPartOrderState(vehicle, partId)
+    local cart = repairCarts[vehicle]
+    if cart ~= nil and cart.order[partId] ~= nil then
+        return "cart"
+    end
+    local parts = boughtParts[vehicle]
+    if parts == nil or parts[partId] == nil then
+        return nil
+    end
+    if isFittedSince(vehicle, partId, parts[partId]) then
+        parts[partId] = nil
+        return nil
+    end
+    return "bought"
+end
+
 function ADS_PartsDialog.showRepairCart(vehicle)
     if vehicle == nil then return false end
     local cart = repairCarts[vehicle]
@@ -846,6 +903,7 @@ function ADS_PartsDialog:onClickBuy()
         local shopTarget = target.shopTarget
         target.pendingDelivery = delivery
         target.pendingRepairCart = target.repairCart
+        target.pendingPurchase = shopTarget == nil and {vehicle = target.vehicle, items = items} or nil
         ADS_PartsPurchaseEvent.send(shopTarget == nil and target.vehicle or nil, items, total, shopTarget, delivery)
     end, self, confirmation,
         getText("ads_parts_title"))
@@ -882,9 +940,13 @@ function ADS_PartsDialog.onPurchaseResult(success, errorCode, units, failedUnits
     if dialog ~= nil then
         local repairCart = dialog.pendingRepairCart
         local wasPending = dialog.requestPending
-        dialog.pendingDelivery, dialog.pendingRepairCart = nil, nil
+        local purchase = dialog.pendingPurchase
+        dialog.pendingDelivery, dialog.pendingRepairCart, dialog.pendingPurchase = nil, nil, nil
         dialog.requestPending = false
         if success then
+            -- The reply does not name the parts that failed to deliver, so
+            -- an incomplete order marks nothing.
+            if purchase ~= nil and (tonumber(failedUnits) or 0) == 0 then rememberPurchase(purchase) end
             if repairCart ~= nil then repairCart.order = {} end
             if wasPending and dialog.vehicle ~= nil then
                 dialog.order = {}

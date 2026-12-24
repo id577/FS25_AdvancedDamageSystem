@@ -47,7 +47,8 @@ local function site(x, kind)
 end
 g_currentMission = {placeableSystem = {placeables = {site(0, "dealer"), site(100, "dealer"), site(200, "own")}},
     accessHandler = {canPlayerAccess = function(_, object) return object.access ~= false end},
-    connectionsToPlayer = {}, activatableObjectsSystem = {addActivatable = function() end, removeActivatable = function() end}}
+    connectionsToPlayer = {}, activatableObjectsSystem = {addActivatable = function() end, removeActivatable = function() end},
+    showBlinkingWarning = function() end}
 g_server = {}
 FillType = {UNKNOWN = 0}
 g_fillTypeManager = {getFillTypeIndexByName = function(_, name) return name == "ADS_USED_OIL" and 1 or 2 end}
@@ -183,7 +184,7 @@ local stale = quoteSignature(fresh)
 O.pallets[box("arrivedLater", 1)] = true
 equal(F.deliverServer(fresh, nil, stale), false, "changed contents require a new confirmation")
 for object in pairs(O.pallets) do if object.uniqueId == "arrivedLater" then O.pallets[object] = nil end end
-local connection = {getIsServer = function() return false end}
+local connection = {getIsServer = function() return false end, sendEvent = function() end}
 g_currentMission.connectionsToPlayer[connection] = {farmId = 2, getPosition = g_localPlayer.getPosition}
 equal(F.deliverServer(fresh, connection, quoteSignature(fresh)), false, "another farm cannot sell the part")
 equal(F.deliverServer(oil, connection, quoteSignature(oil)), false, "a fluid anchor cannot bypass the farm check")

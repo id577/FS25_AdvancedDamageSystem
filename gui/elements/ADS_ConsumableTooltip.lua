@@ -3,7 +3,6 @@
 -- Both dialogs use the same localized content, configured service intervals,
 -- colored names, inline section headings and bold hour spans. Callers supply their lists/hover targets;
 -- each dialog supplies its existing status palette for its own state help.
--- Inspection gauges include the measured amount and capacity in their level help.
 -- Consumable descriptions include the drain or removal method for the vehicle.
 -- Text types follow the circuit: the shared UTTO reads as hydraulicOil or
 -- transmissionOil, the HVLP oil of separate work hydraulics as hvlpOil.
@@ -117,6 +116,7 @@ local FLUID_TOOLTIP_TARGETS = {
     {"inspectionCondition", "states"},
     {"inspectionHoursAction", "hours"},
     {"inspectionLevelContainer", "level"},
+    {"inspectionVolumeSurface", "level"},
     {"inspectionDrainAction", "drain"}, {"inspectionRemoveAction", "remove"},
     {"inspectionIcon", "info"}, {"inspectionTitle", "info"}
 }
@@ -739,10 +739,6 @@ local function getFluidTooltipParagraphs(row, fluidType, kind, getStatusColor, v
             table.insert(paragraphs, paragraph)
         end
     elseif kind == "level" then
-        if row.supported ~= false and row.capacity ~= nil and row.capacity ~= "-" then
-            table.insert(paragraphs, "[h]" .. g_i18n:getText("ads_inspection_tip_title_volume") .. "[/h] " .. row.capacity)
-            table.insert(paragraphs, "")
-        end
         table.insert(paragraphs, g_i18n:getText("ads_inspection_tip_level_intro"))
         table.insert(paragraphs, "")
         for _, state in ipairs(FLUID_TOOLTIP_LEVEL_STATES) do

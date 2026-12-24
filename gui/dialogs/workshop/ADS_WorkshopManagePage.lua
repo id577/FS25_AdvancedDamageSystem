@@ -881,18 +881,7 @@ function W:isManageSectionHeaderHidden(list, section)
 end
 
 function W:onCreateManageList(list)
-    list.buildSectionInfo = Utils.appendedFunction(list.buildSectionInfo, function(element)
-        for sectionIndex, section in ipairs(element.sections) do
-            if section.itemOffsets[0] == nil and section.numItems > 0 then
-                -- SmoothList can choose index 0 when only the trailing gap
-                -- of a headerless section is visible. Exclude that gap from
-                -- its visible range, keeping row offsets and spacing intact.
-                local lastIndex = section.numItems
-                section.endOffset = section.itemOffsets[lastIndex]
-                    + element:getLengthOfItemFast(sectionIndex, lastIndex)
-            end
-        end
-    end)
+    ADS_Utils.trimHeaderlessListSections(list)
 end
 
 local function populateStorageRow(self, cell, row)
@@ -920,11 +909,11 @@ local function populateStorageRow(self, cell, row)
                 local pixel = GuiUtils.getNormalizedScreenValues("1px 0px")[1]
                 -- SmoothList reuses cells: restore the full label width before
                 -- measuring, and leave room before the option for long locales.
-                label:setSize(370 * pixel, label.size[2])
+                label:setSize(580 * pixel, label.size[2])
                 if visible then
                     reason:setText("* " .. setting.disabledReason)
-                    local right, gap = 410 * pixel, 5 * pixel
-                    local reasonWidth = math.min(reason:getTextWidth(false), 220 * pixel)
+                    local right, gap = 620 * pixel, 5 * pixel
+                    local reasonWidth = math.min(reason:getTextWidth(false), 320 * pixel)
                     local nameWidth = math.min(label:getTextWidth(false),
                         math.max(right - label.position[1] - reasonWidth - gap, 0))
                     label:setSize(nameWidth, label.size[2])
@@ -1196,41 +1185,41 @@ local function layoutCard(cell, slot, card)
     local bounds = helpers().setElementBoundsPx
     -- Staff keeps three aligned levels; equipment needs only its description.
     local height = card.levels ~= nil and CARD_HEIGHT or EQUIPMENT_CARD_HEIGHT
-    bounds(cell:getAttribute(prefix), (slot - 1) * 261, 2, 248, height)
-    bounds(cell:getAttribute(prefix .. "Border"), 0, 0, 248, height)
-    bounds(cell:getAttribute(prefix .. "Surface"), 2, 2, 244, height - 4)
-    bounds(cell:getAttribute(prefix .. "InstalledFrame"), 0, 0, 248, height)
-    bounds(cell:getAttribute(prefix .. "InstalledSurface"), 2, 2, 244, height - 4)
-    bounds(cell:getAttribute(prefix .. "Banner"), 2, height - 24, 244, 22)
+    bounds(cell:getAttribute(prefix), (slot - 1) * 331, 2, 318, height)
+    bounds(cell:getAttribute(prefix .. "Border"), 0, 0, 318, height)
+    bounds(cell:getAttribute(prefix .. "Surface"), 2, 2, 314, height - 4)
+    bounds(cell:getAttribute(prefix .. "InstalledFrame"), 0, 0, 318, height)
+    bounds(cell:getAttribute(prefix .. "InstalledSurface"), 2, 2, 314, height - 4)
+    bounds(cell:getAttribute(prefix .. "Banner"), 2, height - 24, 314, 22)
     bounds(cell:getAttribute(prefix .. "StatusIcon"), 10, height - 20, 14, 14)
     bounds(cell:getAttribute(prefix .. "StatusLockedIcon"), 10, height - 20, 14, 14)
-    bounds(cell:getAttribute(prefix .. "Status"), 28, height - 22, 144, 18)
-    bounds(cell:getAttribute(prefix .. "Value"), 176, height - 22, 62, 18)
+    bounds(cell:getAttribute(prefix .. "Status"), 28, height - 22, 214, 18)
+    bounds(cell:getAttribute(prefix .. "Value"), 246, height - 22, 62, 18)
     bounds(cell:getAttribute(prefix .. "Icon"), 10, height - 74, 40, 40)
-    bounds(cell:getAttribute(prefix .. "Title"), 54, height - 54, 184, 24)
-    bounds(cell:getAttribute(prefix .. "Note"), 54, height - 72, 184, 18)
-    bounds(cell:getAttribute(prefix .. "HeaderDivider"), 10, height - 80, 228, 1)
+    bounds(cell:getAttribute(prefix .. "Title"), 54, height - 54, 254, 24)
+    bounds(cell:getAttribute(prefix .. "Note"), 54, height - 72, 254, 18)
+    bounds(cell:getAttribute(prefix .. "HeaderDivider"), 10, height - 80, 298, 1)
     -- Reserve the smaller action slot only while the remove button is visible.
-    bounds(cell:getAttribute(prefix .. "Action"), 10, 9, card.remove ~= nil and 190 or 228, 27)
-    bounds(cell:getAttribute(prefix .. "Remove"), 206, 9, 28, 27)
+    bounds(cell:getAttribute(prefix .. "Action"), 10, 9, card.remove ~= nil and 260 or 298, 27)
+    bounds(cell:getAttribute(prefix .. "Remove"), 276, 9, 28, 27)
     bounds(cell:getAttribute(prefix .. "RemoveIcon"), 5, 4.5, 18, 18)
     if card.levels ~= nil then
         local top = height - 80
         for index, level in ipairs(card.levels) do
             local levelPrefix = prefix .. "Level" .. index
             top = top - LEVEL_HEIGHT
-            bounds(cell:getAttribute(levelPrefix), 10, top, 228, LEVEL_HEIGHT)
+            bounds(cell:getAttribute(levelPrefix), 10, top, 298, LEVEL_HEIGHT)
             bounds(cell:getAttribute(levelPrefix .. "Icon"), 0, LEVEL_HEIGHT - 18, 14, 14)
             bounds(cell:getAttribute(levelPrefix .. "LockedIcon"), 0, LEVEL_HEIGHT - 18, 14, 14)
             bounds(cell:getAttribute(levelPrefix .. "Title"), 18, LEVEL_HEIGHT - 20, 68, 18)
-            bounds(cell:getAttribute(levelPrefix .. "State"), 90, LEVEL_HEIGHT - 20, 138, 18)
+            bounds(cell:getAttribute(levelPrefix .. "State"), 90, LEVEL_HEIGHT - 20, 208, 18)
             bounds(cell:getAttribute(levelPrefix .. "Description"), 2, 6,
-                224, LEVEL_HEIGHT - 30)
+                294, LEVEL_HEIGHT - 30)
             setVisible(cell:getAttribute(levelPrefix .. "Divider"), index < LEVEL_COUNT)
         end
     else
-        bounds(cell:getAttribute(prefix .. "Description"), 10, 48, 228, height - 134)
-        bounds(cell:getAttribute(prefix .. "FooterDivider"), 10, 42, 228, 1)
+        bounds(cell:getAttribute(prefix .. "Description"), 10, 48, 298, height - 134)
+        bounds(cell:getAttribute(prefix .. "FooterDivider"), 10, 42, 298, 1)
     end
 end
 

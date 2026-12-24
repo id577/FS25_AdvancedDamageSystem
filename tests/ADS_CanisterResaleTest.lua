@@ -35,7 +35,7 @@ ADS_Workshop = {getSiteType = function() return "dealer" end,isSiteAccessibleToF
 local playerPosition = {x=51,y=0,z=0}
 g_localPlayer = {farmId=1,getPosition=function() return playerPosition.x,0,0 end,getIsInVehicle=function() return false end}
 g_currentMission = {placeableSystem={placeables={{spec_workshop={sellingPoint={sellTriggerNode={x=0,y=0,z=0}}}}}},
-    accessHandler={canPlayerAccess=function(_,object) return object.access~=false end},connectionsToPlayer={}}
+    accessHandler={canPlayerAccess=function(_,object) return object.access~=false end},connectionsToPlayer={},showBlinkingWarning=function() end}
 g_server = {}
 dofile("scripts/items/ADS_Canisters.lua")
 dofile("scripts/items/ADS_ConsumablePack.lua")

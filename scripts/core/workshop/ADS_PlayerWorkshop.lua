@@ -1241,6 +1241,43 @@ function M.checkOrderParts(vehicle, procedures, inventory, options)
     return allowed, firstReason, results
 end
 
+--- Everything a farm owns that can supply a work, wherever it lies. Same
+--- shape as scanParts, for overviews that are not tied to one work place.
+function M.scanFarmParts(farmId)
+    local inventory = {boxes = {}, stock = {}}
+    local vehicleSystem = g_currentMission ~= nil and g_currentMission.vehicleSystem or nil
+    for _, object in pairs(vehicleSystem ~= nil and vehicleSystem.vehicles or {}) do
+        if not object.isDeleted and object.getOwnerFarmId ~= nil and object:getOwnerFarmId() == farmId then
+            if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object) then
+                if not ADS_SparePartsBox.isReserved(object) then
+                    inventory.boxes[#inventory.boxes + 1] = object
+                end
+            else
+                M.collectStockSources(object, inventory.stock, true)
+            end
+        end
+    end
+    return inventory
+end
+
+--- Whether the inventory covers a procedure in any quality; nil when the
+--- procedure takes no parts or materials.
+function M.isProcedureSupplied(vehicle, procedure, inventory)
+    if ADS_Maintenance.getProcedurePartRequirement(procedure) ~= nil then
+        local isComponent = procedure.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
+        for _, quality in pairs(isComponent and AdvancedDamageSystem.PART_TYPES
+            or ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES) do
+            if M.checkOrderParts(vehicle, {{type = procedure.type, targetId = procedure.targetId,
+                partType = quality, consumableQuality = quality}}, inventory) then
+                return true
+            end
+        end
+        return false
+    end
+    if not M.isStockProcedure(procedure) then return nil end
+    return #M.getStockQualities(vehicle, procedure, inventory) > 0
+end
+
 --- Purchase requests for the shortage of the whole order, preserving
 --- requested tiers. Both the cart and PARTS use the same box allocation.
 function M.getMissingParts(vehicle, procedures, inventory, partVehicle)

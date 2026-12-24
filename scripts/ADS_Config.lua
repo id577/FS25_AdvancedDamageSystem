@@ -3631,6 +3631,16 @@ ADS_Config = {
         -- confirmed results and never blocks workshop operations.
         INSPECTION_RECHECK_OPERATING_HOURS = 0.1,
 
+        -- Service plan of the fleet menu: when it asks for an inspection
+        -- (share of the service interval since the last one) and warns about
+        -- the end of the factory warranty (game months or operating hours).
+        SERVICE_PLAN = {
+            INSPECTION_AGE_FRACTION = 0.5,
+            VISIT_WINDOW_FRACTION = 0.5, -- Consumables due within this share of the interval join one visit.
+            WARRANTY_MONTHS = 1,
+            WARRANTY_HOURS = 2
+        },
+
         WORKSHOP = {
             EQUIPMENT_TOOLTIP_DELAY = 500, -- ms of hovering over one equipment icon.
             HEADER_STATUS_UPDATE_DELAY = 1000, -- ms between vehicle-header status checks.
@@ -4180,7 +4190,6 @@ ADS_Config = {
         EVACUATION = {
             INSTANT = false,
             DELAY_HOURS = 1,
-            REQUEST_DISTANCE = 6,
             ROAD_FACTOR = 1.25,
             ROUND = 5,
             CATEGORY_CLASS = {

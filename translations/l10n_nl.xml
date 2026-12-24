@@ -292,15 +292,16 @@
         <text name="ads_own_setting_guest_service" text="Andere boerderijen toelaten"/>
         <text name="ads_own_guest_action" text="Gastwerkplaats openen"/>
         <text name="ads_own_guest_no_vehicle" text="Breng een voertuig van je boerderij naar de werkplaatszone."/>
-        <text name="ads_settings_title" text="ADS-INSTELLINGEN"/>
+        <text name="ads_settings_title" text="INSTELLINGEN"/>
         <text name="ads_settings_admin_required" text="ADS-instellingen vereisen beheerdersrechten in multiplayer."/>
         <text name="ads_ws_label_maintenance_log" text="Onderhoudslogboek"/>
         <text name="ads_ws_age_unit" text="maanden"/>
         <text name="ads_ws_hours_unit" text="u"/>
         <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Advanced Damage System"/>
-        <text name="ads_ingame_menu_section_active" text="ADS-voertuigen"/>
+        <text name="ads_ingame_menu_section_active" text="Voertuigen"/>
         <text name="ads_ingame_menu_section_service" text="In onderhoud"/>
+        <text name="ads_ingame_menu_section_operating" text="In bedrijf"/>
         <text name="ads_ingame_menu_header_vehicle" text="Voertuig"/>
         <text name="ads_ingame_menu_header_type" text="Type"/>
         <text name="ads_ingame_menu_header_age" text="Leeftijd"/>
@@ -316,19 +317,69 @@
         <text name="ads_ingame_menu_header_finish_time" text="Eindtijd"/>
         <text name="ads_ingame_menu_header_service_cost" text="Kosten"/>
         <text name="ads_ingame_menu_section_other" text="Overige voertuigen"/>
-        <text name="ads_ingame_menu_empty_other" text="Geen niet-ADS-voertuigen beschikbaar"/>
-        <text name="ads_ingame_menu_row_log" text="Onderhoudslogboek"/>
         <text name="ads_ingame_menu_row_exclude" text="Uitsluiten van ADS"/>
         <text name="ads_ingame_menu_row_include" text="Opnemen in ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="%s uitsluiten van ADS? ADS simuleert dan geen slijtage en staat meer. Aangesloten startkabels en acculaders worden losgekoppeld. Je kunt het weer opnemen onder Overige voertuigen."/>
-        <text name="ads_ingame_menu_empty_active" text="Geen ADS-voertuigen beschikbaar"/>
-        <text name="ads_ingame_menu_empty_service" text="Er zijn momenteel geen voertuigen in onderhoud"/>
+        <text name="ads_ingame_menu_empty_active" text="Geen voertuigen beschikbaar"/>
+        <text name="ads_fleet_log" text="Logboek"/>
+        <text name="ads_fleet_exclude" text="Uitsluiten"/>
+        <text name="ads_fleet_include" text="Opnemen"/>
+        <text name="ads_fleet_specs" text="Gegevens"/>
+        <text name="ads_fleet_specs_soon" text="Hier komen de kenmerken en prestaties van de machine. Aan deze pagina wordt gewerkt."/>
+        <text name="ads_fleet_on_map" text="Op kaart"/>
+        <text name="ads_fleet_fact_invest" text="Nu investeren"/>
+        <text name="ads_fleet_fact_time" text="Werktijd"/>
+        <text name="ads_fleet_fact_hourly" text="Kosten per uur"/>
+        <text name="ads_fleet_fact_none" text="Niet nodig"/>
+        <text name="ads_fleet_note_works" text="Werk: %d"/>
+        <text name="ads_fleet_note_works_urgent" text="Werk: %d, dringend: %d"/>
+        <text name="ads_fleet_note_dealer" text="bij de dealer"/>
+        <text name="ads_fleet_note_all_parts" text="alles op voorraad"/>
+        <text name="ads_fleet_note_buy_parts" text="bijkopen voor %s"/>
+        <text name="ads_fleet_note_total_cost" text="totaal %s"/>
+        <text name="ads_fleet_none_selected" text="Geen machine geselecteerd"/>
+        <text name="ads_fleet_totals" text="Hele wagenpark"/>
+        <text name="ads_fleet_totals_average" text="gemiddeld"/>
+        <text name="ads_fleet_totals_sum" text="totaal"/>
+        <text name="ads_fleet_weak_title" text="Zwakke punten"/>
+        <text name="ads_fleet_weak_none" text="De laatste inspectie vond geen slijtage."/>
+        <text name="ads_fleet_weak_unknown" text="Inspecteer de machine om de zwakke punten te kennen."/>
+        <text name="ads_fleet_weak_not_managed" text="ADS volgt deze machine niet."/>
+        <text name="ads_fleet_weak_fault" text="Defect"/>
+        <text name="ads_fleet_weak_attention" text="Opletten"/>
+        <text name="ads_fleet_weak_load" text="Belasting %d%%"/>
+        <text name="ads_fleet_plan_title" text="Werkplan machinepark"/>
+        <text name="ads_fleet_plan_subject" text="Onderdeel of beurt"/>
+        <text name="ads_fleet_plan_work" text="Werk"/>
+        <text name="ads_fleet_plan_when" text="Wanneer"/>
+        <text name="ads_fleet_plan_parts" text="Onderdelen"/>
+        <text name="ads_fleet_plan_estimate" text="Schatting"/>
+        <text name="ads_fleet_plan_empty" text="Geen bekend werk. Inspecties voegen nieuw werk vanzelf toe."/>
+        <text name="ads_fleet_plan_count" text="Werk: %d, dealertarieven"/>
+        <text name="ads_fleet_plan_total" text="Totaal: %s"/>
+        <text name="ads_fleet_count_ready" text="Gereed: %d"/>
+        <text name="ads_fleet_count_attention" text="Werk nodig: %d"/>
+        <text name="ads_fleet_count_service" text="In onderhoud: %d"/>
+        <text name="ads_fleet_when_now" text="Nu"/>
+        <text name="ads_fleet_when_soon" text="Binnenkort"/>
+        <text name="ads_fleet_when_planned" text="Kan wachten"/>
+        <text name="ads_fleet_when_hours" text="Over %s u"/>
+        <text name="ads_fleet_when_overdue" text="%s u te laat"/>
+        <text name="ads_fleet_when_warranty" text="%s mnd of %s u"/>
+        <text name="ads_fleet_work_service" text="Periodieke beurt"/>
+        <text name="ads_fleet_visit_filters" text="Filters: %d"/>
+        <text name="ads_fleet_visit_lubrication" text="Smering: %d"/>
+        <text name="ads_fleet_work_inspection" text="Nieuwe inspectie"/>
+        <text name="ads_fleet_work_first_inspection" text="Eerste inspectie"/>
+        <text name="ads_fleet_work_warranty" text="Garantie loopt af"/>
+        <text name="ads_fleet_parts_in_stock" text="Op voorraad"/>
+        <text name="ads_fleet_parts_missing" text="Te kopen"/>
+        <text name="ads_fleet_free" text="Gratis"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventaris"/>
         <text name="ads_ingame_menu_inv_section_tools" text="Gereedschap en uitrusting"/>
         <text name="ads_ingame_menu_inv_section_consumables" text="Verbruiksmaterialen"/>
         <text name="ads_ingame_menu_inv_section_parts" text="Reserveonderdelen"/>
         <text name="ads_ingame_menu_inv_header_tool" text="Gereedschap / uitrusting"/>
-        <text name="ads_ingame_menu_inv_header_details" text="Details"/>
         <text name="ads_ingame_menu_inv_header_consumable" text="Verbruiksmateriaal"/>
         <text name="ads_ingame_menu_inv_header_class" text="Klasse / maat"/>
         <text name="ads_ingame_menu_inv_header_quantity" text="Aantal"/>
@@ -336,7 +387,6 @@
         <text name="ads_ingame_menu_inv_header_for_vehicle" text="Voor voertuig"/>
         <text name="ads_ingame_menu_inv_header_status" text="Klasse / status"/>
         <text name="ads_ingame_menu_inv_header_location" text="Locatie"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="Acties"/>
         <text name="ads_ingame_menu_inv_empty_tools" text="Geen ADS-gereedschap of onderhoudsuitrusting in bezit"/>
         <text name="ads_ingame_menu_inv_empty_consumables" text="Geen ADS-verbruiksmaterialen in bezit"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="Geen ADS-reserveonderdelen in bezit"/>
@@ -366,6 +416,42 @@
         <text name="ads_ingame_menu_inv_reserved" text="Gereserveerd"/>
         <text name="ads_ingame_menu_inv_waste" text="Afval"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Palletopslag"/>
+        <text name="ads_inv_header_purpose" text="Doel"/>
+        <text name="ads_inv_header_contents" text="Inhoud"/>
+        <text name="ads_inv_header_distance" text="Afstand"/>
+        <text name="ads_inv_distance" text="%d m"/>
+        <text name="ads_inv_to_shop" text="Naar winkel"/>
+        <text name="ads_inv_note_sale" text="bij verkoop"/>
+        <text name="ads_inv_note_disposal" text="afvoer"/>
+        <text name="ads_inv_note_free" text="Vrij: %d"/>
+        <text name="ads_inv_fact_slots" text="Plaatsen"/>
+        <text name="ads_inv_fact_fluid" text="Vloeistof"/>
+        <text name="ads_inv_title_about" text="Waarvoor"/>
+        <text name="ads_inv_none_selected" text="Geen voorwerp geselecteerd"/>
+        <text name="ads_inv_summary_title" text="Inventarisoverzicht"/>
+        <text name="ads_inv_total_value" text="Totale waarde: %s"/>
+        <text name="ads_inv_count_items" text="Voorwerpen: %d"/>
+        <text name="ads_inv_count_in_use" text="In gebruik: %d"/>
+        <text name="ads_inv_count_kinds" text="Soorten: %d"/>
+        <text name="ads_inv_count_reserved" text="Gereserveerd: %d"/>
+        <text name="ads_inv_fluids_title" text="Vloeistofvoorraad"/>
+        <text name="ads_inv_purpose_repair" text="Reparatie"/>
+        <text name="ads_inv_purpose_drain" text="Aftappen"/>
+        <text name="ads_inv_purpose_filters" text="Filters"/>
+        <text name="ads_inv_purpose_storage" text="Opslag"/>
+        <text name="ads_inv_purpose_service" text="Mobiele service"/>
+        <text name="ads_inv_purpose_lubrication" text="Smering"/>
+        <text name="ads_inv_purpose_cleaning" text="Reiniging"/>
+        <text name="ads_inv_purpose_electrics" text="Elektra"/>
+        <text name="ads_inv_purpose_fluids" text="Vloeistoffen"/>
+        <text name="ads_inv_purpose_lifting" text="Heffen"/>
+        <text name="ads_inv_fact_places" text="Locaties"/>
+        <text name="ads_inv_fact_nearest" text="Dichtstbij"/>
+        <text name="ads_inv_part_fits" text="Past op een machine van je boerderij."/>
+        <text name="ads_inv_part_unused" text="Geen machine op je boerderij gebruikt dit onderdeel."/>
+        <text name="ads_inv_part_any" text="Geen specifieke machine"/>
+        <text name="ads_inv_part_missing" text="Niet op je boerderij"/>
+        <text name="ads_inv_note_each" text="%s per stuk"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Standaardwaarden Herstellen"/>
@@ -534,7 +620,7 @@
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
         <text name="ads_summary_lift_capacity" text="Hefvermogen"/>
-        <text name="ads_summary_tip_value" text="Links: de geschatte huidige verkoopwaarde. Rechts: de nieuwprijs met dezelfde configuratie.&#10;De waardering houdt rekening met onderdelen, verbruiksmiddelen, defecten en lak. Onderhoud en reparaties kunnen de waarde verhogen, maar maken het voertuig op zichzelf niet weer als nieuw."/>
+        <text name="ads_summary_tip_value" text="Toont de geschatte huidige verkoopwaarde en de nieuwprijs met dezelfde configuratie.&#10;De waardering houdt rekening met onderdelen, verbruiksmiddelen, defecten en lak. Onderhoud en reparaties kunnen de waarde verhogen, maar maken het voertuig op zichzelf niet weer als nieuw."/>
         <text name="ads_summary_tip_age" text="Leeftijd in spelmaanden. Stijgt met de spelkalender, ook als het voertuig niet wordt gebruikt.&#10;Reparaties, onderhoud en vervanging van onderdelen zetten de leeftijd niet terug."/>
         <text name="ads_summary_tip_hours" text="Totale bedrijfsuren over de levensduur van het voertuig. Stijgen wanneer de motor draait.&#10;Reparaties en onderhoud zetten dit getal niet terug. Uren sinds afzonderlijke verbruiksmiddelwissels worden apart bijgehouden."/>
         <text name="ads_summary_tip_service" text="Links: bedrijfsuren sinds de laatste reset van de serviceteller. Rechts: het ingestelde onderhoudsinterval.&#10;Dit is een herinnering voor gepland onderhoud. De werkelijke staat van onderdelen en verbruiksmiddelen wordt niet beoordeeld: onderhoud kan eerder nodig zijn.&#10;Via ‘%s’ kunt u het interval instellen en de teller resetten. Dit verandert alleen de herinnering: het herstelt het voertuig niet en beïnvloedt slijtagetempo of storingsrisico niet."/>
@@ -591,7 +677,6 @@
         <text name="ads_evacuation_cost" text="Bergingskosten"/>
         <text name="ads_evacuation_action" text="Bergen"/>
         <text name="ads_evacuation_noPermission" text="Je boerderij heeft geen toestemming om dit voertuig te laten bergen."/>
-        <text name="ads_evacuation_tooFar" text="Ga naast het voertuig staan om berging aan te vragen."/>
         <text name="ads_evacuation_busy" text="Zet de motor uit, stap uit en rond lopende werkzaamheden af."/>
         <text name="ads_evacuation_attached" text="Koppel aanbouwwerktuigen los en laad vastgezette lading eerst uit."/>
         <text name="ads_evacuation_destinationUnavailable" text="Deze bestemming is niet beschikbaar."/>
@@ -1696,7 +1781,6 @@
         <text name="ads_inspection_tip_intro_tiers" text="Bepaalt levensduur, belastbaarheid en werkeigenschappen. Kies de klasse voor het gebruik van het voertuig; slijtage verandert de klasse niet. Bij het mengen van vloeistoffen bepaalt de laagste klasse het mengsel. Bijvullen met een andere klasse kan de klasse van de hele vulling verlagen, maar niet verhogen."/>
         <text name="ads_inspection_tip_title_hours" text="Uren sinds vervanging"/>
         <text name="ads_inspection_tip_title_level" text="Vloeistofpeil"/>
-        <text name="ads_inspection_tip_title_volume" text="Vloeistofvolume"/>
         <text name="ads_inspection_tip_hours" text="Toont de bedrijfsuren sinds de laatste geregistreerde vervanging van vloeistof of verbruiksmiddel. De registratie wordt normaal automatisch bijgewerkt bij vervanging. Klik in de inspectie vóór de dienst op de weergegeven uren om de tellerstand bij de laatste vervanging te wijzigen.&#10;De teller meet de kwaliteit niet: zwaar werk kan een eerdere vervanging vereisen. Controleer ook de toestand."/>
         <text name="ads_inspection_tip_level_intro" text="Toont het peil ten opzichte van MIN en MAX. Daartussen ligt het toegestane werkbereik."/>
         <text name="ads_inspection_tip_level_green" text="Groen — normaal peil."/>
@@ -1879,6 +1963,9 @@
         <text name="ads_log_services_completed_title" text="Uitgevoerde beurten"/>
         <text name="ads_log_total_breakdowns_count_title" text="Verholpen storingen"/>
         <text name="ads_log_empty" text="Logboek is leeg"/>
+        <text name="ads_log_header_over_hours" text="Over %s u"/>
+        <text name="ads_log_header_last" text="Laatste: %s"/>
+        <text name="ads_log_header_none" text="Nog geen"/>
         <text name="ads_report_state_optimal" text="Optimaal"/>
         <text name="ads_report_system_condition_power" text="Huidig vermogen"/>
         <text name="ads_report_system_condition_brakes" text="Remefficiëntie"/>
@@ -1939,7 +2026,8 @@
         <text name="ads_log_tab_components" text="Onderdelen"/>
         <text name="ads_log_no_completed_works" text="Geen voltooide werkzaamheden geregistreerd"/>
         <text name="ads_log_tab_completed_works" text="Voltooide werkzaamheden"/>
-        <text name="ads_log_no_historical_data" text="Geen historische gegevens"/>
+        <text name="ads_log_no_historical_data" text="Geen conditiegegevens geregistreerd"/>
+        <text name="ads_log_component_history" text="Verloop"/>
         <text name="ads_log_vehicle_state_title" text="Prestatiemoment"/>
         <text name="ads_log_condition_history_title" text="Staatsgeschiedenis"/>
         <text name="ads_log_unknown_type" text="Onbekend"/>
@@ -2324,6 +2412,7 @@
         <text name="ads_station_refill_cost" text="Kosten"/>
         <text name="ads_station_refill_all" text="Alles vullen"/>
         <text name="ads_station_refill_total" text="Totaal"/>
+        <text name="ads_station_refill_volume" text="Vloeistofvolume"/>
         <text name="ads_station_refill_buy" text="Bijvullen"/>
         <text name="ads_station_refill_hint" text="Toeslag voor bijvullen: %d%%. Je kunt alleen van merk wisselen als de tank leeg is."/>
         <text name="ads_station_refill_failed" text="Het station kon niet worden bijgevuld. Controleer het vloeistofpeil, de toegang tot de werkplaats en het saldo van de boerderij."/>
@@ -2887,6 +2976,21 @@
         <text name="ads_ws_warranty_claim_denied_description" text="Deze claim is afgewezen: vóór de storing ondervond het onderdeel aanzienlijke belasting door onvoldoende olie of vet of verstopte filters. De eigenaar betaalt de reparatie. Andere componenten behouden hun garantie."/>
         <text name="ads_ws_vehicle_under_warranty" text="Onder garantie"/>
         <text name="ads_ws_vehicle_leased" text="Geleased"/>
+        <text name="ads_header_inspected" text="Inspectie: %s"/>
+        <text name="ads_header_inspection_outdated" text="Inspectie verouderd"/>
+        <text name="ads_header_service_left" text="%s u tot onderhoud"/>
+        <text name="ads_header_service_overdue" text="%s u over tijd"/>
+        <text name="ads_header_value_new" text="Nieuw: %s"/>
+        <text name="ads_header_warranty_left" text="Nog %s mnd · %s u"/>
+        <text name="ads_header_no_warranty" text="Geen garantie"/>
+        <text name="ads_header_no_warranty_note" text="Reparaties op eigen kosten"/>
+        <text name="ads_header_leasing_rate" text="%s per draaiuur"/>
+        <text name="ads_header_owned" text="Eigendom"/>
+        <text name="ads_header_owned_note" text="Geen leasekosten"/>
+        <text name="ads_header_service_none" text="Niet voor werktuigen"/>
+        <text name="ads_header_tuning_none" text="Dit type machine kan niet worden getuned"/>
+        <text name="ads_header_contract" text="Contractmachine"/>
+        <text name="ads_header_contract_note" text="Terug na het contract"/>
         <text name="ads_summary_tip_warranty" text="Dit voertuig heeft fabrieksgarantie. Gedekte defecten worden gratis bij de dealer verholpen. De garantie is begrensd door tijd en bedrijfsuren en eindigt zodra een van die grenzen is bereikt."/>
         <text name="ads_summary_tip_warranty_remaining" text="Resterend: %s spelmaanden / %s bedrijfsuren."/>
         <text name="ads_summary_tip_warranty_note" text="Onderhoud van verbruiksartikelen en natuurlijke slijtage op zichzelf vallen niet onder garantie. Een claim voor een bepaald defect kan worden afgewezen als aanzienlijke belasting door onvoldoende onderhoud eraan heeft bijgedragen. De dekking van andere onderdelen blijft actief."/>
@@ -2973,6 +3077,8 @@
         <text name="ads_wrench_buy_component" text="%s kopen"/>
         <text name="ads_wrench_cart_added" text="Toegevoegd aan winkelwagen. Open ‘%s’ om te bestellen."/>
         <text name="ads_wrench_cart_quality_changed" text="Kwaliteit gewijzigd. Open ‘%s’ om te bestellen."/>
+        <text name="ads_wrench_order_cart" text="In winkelwagen"/>
+        <text name="ads_wrench_order_bought" text="Gekocht"/>
         <text name="ads_wrench_auto_inspect" text="Auto-inspectie"/>
         <text name="ads_wrench_view_report" text="Rapport bekijken"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Deze firmware of instelling is al geïnstalleerd."/>
@@ -3289,7 +3395,7 @@
         <text name="ads_vehicle_toolbox_unavailable" text="De gereedschapskist van het voertuig is niet beschikbaar"/>
         <text name="ads_vs_title" text="Voertuiginstellingen"/>
         <text name="ads_vs_radial" text="Voertuiginstellingen"/>
-        <text name="ads_vs_note" text="Toegepaste waarden gelden voor alle voertuigen van dit model in de opgeslagen spellen van hetzelfde profiel."/>
+        <text name="ads_vs_note" text="* Toegepaste waarden gelden voor alle voertuigen van dit model in de opgeslagen spellen van hetzelfde profiel."/>
         <text name="ads_vs_warning_text" text="Gebruik de voertuiginstellingen om modelgegevens te corrigeren, zoals onderdelen, transmissie, hydrauliek en vloeistofcapaciteiten. Toegepaste wijzigingen gelden voor alle opgeslagen spellen van hetzelfde profiel."/>
         <text name="ads_vs_exportEmpty" text="Dit model heeft geen toegepaste instellingen om te exporteren."/>
         <text name="ads_vs_result_saveFailed" text="De voertuiginstellingen konden niet worden opgeslagen. Raadpleeg het spellogboek."/>

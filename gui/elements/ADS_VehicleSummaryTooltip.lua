@@ -4,8 +4,12 @@
 -- A switched-off accessory keeps its equipment icon but loses the active badge.
 -- Only installed upgrades and non-stock calibrations get a green badge.
 -- All three dialogs use the same small, prefiltered header icons.
+-- The workshop and inspection share a compact header: key figures, warranty and
+-- leasing cards, and tuning as icons only (green installed, amber switched off).
+-- Condition keeps five steps there, so a visual check never implies a percentage.
+-- The maintenance log adds the split of its total cost to the help of that figure.
 -- A whole metric row is one hover target, including its icon, label and values.
--- Warranty and leasing chips share header layout and a periodic status refresh.
+-- Warranty and leasing chips or cards share a periodic status refresh.
 -- Saved XML supplies the frame and line template; body lines are cloned once
 -- as needed. Text is measured only after the existing workshop hover delay.
 ADS_VehicleSummaryTooltip = ADS_VehicleSummaryTooltip or {}
@@ -16,15 +20,27 @@ local ICON_DIRECTORY = g_currentModDirectory .. "images/icons/workshop/summary/"
 -- PRESENTATION
 -- ====================================================================
 
+-- The workshop and inspection show the overall state on one plate: a dark
+-- shade of its accent, green, amber, red or blue at a glance.
+function M.getStatusPlateColor(accent)
+    local green = accent[2] > accent[1] and 0.012 or 0.004
+    return {0.004 + accent[1] * 0.055, green + accent[2] * 0.055, 0.004 + accent[3] * 0.055, 1}
+end
+
 local TARGETS = {
     {row = "vehicleWarrantyBadge", label = "vehicleWarrantyBadgeText", title = "ads_ws_vehicle_under_warranty",
         text = "ads_summary_tip_warranty", note = "ads_summary_tip_warranty_note", warranty = true},
     {row = "vehicleLeasingBadge", label = "vehicleLeasingBadgeText", title = "ads_ws_vehicle_leased",
         text = "ads_summary_tip_leasing", note = "ads_summary_tip_leasing_note"},
+    -- Cards of the compact header explain a status only while it applies.
+    {row = "summaryWarrantyCard", active = "warranty", title = "ads_ws_vehicle_under_warranty",
+        text = "ads_summary_tip_warranty", note = "ads_summary_tip_warranty_note", warranty = true},
+    {row = "summaryLeasingCard", active = "leased", title = "ads_ws_vehicle_leased",
+        text = "ads_summary_tip_leasing", note = "ads_summary_tip_leasing_note"},
     {row = "summaryValueRow", title = "ads_ws_label_value", text = "ads_summary_tip_value"},
     {row = "summaryAgeRow", title = "ads_ws_label_age", text = "ads_summary_tip_age"},
     {row = "summaryHoursRow", title = "ads_ws_label_operating_hours", text = "ads_summary_tip_hours"},
-    {row = "summaryServiceRow", title = "ads_ws_label_service_interval", text = "ads_summary_tip_service",
+    {row = "summaryServiceRow", active = "service", title = "ads_ws_label_service_interval", text = "ads_summary_tip_service",
         setting = "ads_service_interval_button"},
     {row = "summaryConditionRow", title = "ads_ws_label_overall_condition", text = "ads_summary_tip_condition",
         emphasizeIntro = true, labels = {"ads_spec_state_unknown", "ads_ws_state_outdated"}},
@@ -57,13 +73,15 @@ local HEADER_ICONS = {
     costPerHourIcon = "workshop_work_time.dds",
     servicesCompletedIcon = "workshop_completed_work.dds",
     totalBreakdownsIcon = "workshop_repair.dds",
+    summaryWarrantyIcon = "workshop_vehicle_reliability.dds",
+    summaryLeasingIcon = "workshop_log_date.dds",
     summaryPumpIcon = "mainHydraulicPump.dds",
     summaryReliefIcon = "hydraulicValveBlock.dds",
     summaryLiftIcon = "workEquipmentHydraulicCylinders.dds",
     summaryTuningIcon = "workshop_additional_works.dds"
 }
 
--- Called once after XML loading. The log has different middle-column metrics.
+-- Called once after XML loading.
 function M.loadIcons(dialog)
     for name, filename in pairs(HEADER_ICONS) do
         local icon = dialog[name]
@@ -86,6 +104,14 @@ local TUNING_SLOTS = {
     {row = "summaryTuningAntiTheft", details = true, work = "antiTheftSystem"}
 }
 local TUNING_INACTIVE = {0.40, 0.40, 0.40, 1}
+local TUNING_BADGE_INSTALLED = {0.0528, 0.1033, 0.0163, 1}
+local TUNING_BADGE_SWITCHED_OFF = {0.1126, 0.0683, 0.0153, 1}
+
+local function setFill(element, color)
+    local fill = {color[1], color[2], color[3], color[4] or 1}
+    element.color, element.colorDisabled, element.colorFocused = fill, fill, fill
+    element.colorHighlighted, element.colorSelected, element.colorPressed = fill, fill, fill
+end
 
 local function resolveTuningWork(vehicle, base)
     if base.stateId ~= nil then
@@ -101,6 +127,7 @@ end
 
 local function updateTuning(dialog, details)
     local vehicle = dialog.vehicle
+    local countElement, installedCount = dialog.summaryTuningCount, 0
     for _, slot in ipairs(TUNING_SLOTS) do
         local icon = dialog[slot.row]
         local base = ADS_Maintenance.getAdditionalWorkDefinition(slot.work)
@@ -116,10 +143,18 @@ local function updateTuning(dialog, details)
             icon:setImageFilename(ICON_DIRECTORY .. (slot.icon or work.icon))
             icon.adsTuningWork = work
         end
-        if icon.adsTuningInstalled ~= installed then
-            icon:setImageColor(nil, unpack(installed and ADS_Utils.COLOR_WORKSHOP_POSITIVE or TUNING_INACTIVE))
-            dialog[slot.row .. "Badge"]:setVisible(installed)
-            icon.adsTuningInstalled = installed
+        if installed then installedCount = installedCount + 1 end
+        -- Only the compact header marks a switched-off accessory in amber.
+        local markedOff = switchedOff and countElement ~= nil
+        if icon.adsTuningInstalled ~= installed or icon.adsTuningMarkedOff ~= markedOff then
+            local badge = dialog[slot.row .. "Badge"]
+            icon:setImageColor(nil, unpack(installed and ADS_Utils.COLOR_WORKSHOP_POSITIVE
+                or markedOff and ADS_Utils.COLOR_ORANGE or TUNING_INACTIVE))
+            if countElement ~= nil then
+                setFill(badge, markedOff and TUNING_BADGE_SWITCHED_OFF or TUNING_BADGE_INSTALLED)
+            end
+            badge:setVisible(installed or markedOff)
+            icon.adsTuningInstalled, icon.adsTuningMarkedOff = installed, markedOff
         end
         if switchedOff then
             details[slot.row] = g_i18n:getText("ads_ws_additional_disabled")
@@ -130,6 +165,9 @@ local function updateTuning(dialog, details)
         else
             details[slot.row] = g_i18n:getText(installed and "ads_ws_additional_installed" or "ads_ws_additional_not_installed")
         end
+    end
+    if countElement ~= nil then
+        countElement:setText(string.format("%d / %d", installedCount, #TUNING_SLOTS))
     end
 end
 
@@ -207,11 +245,28 @@ local function updateVehicleCharacteristics(dialog)
     if panel == nil then return end
     local vehicle = dialog.vehicle
     local visible = vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded()
-    panel:setVisible(visible)
-    if not visible then return end
+    if dialog.summaryTuningNote ~= nil then
+        -- The compact header keeps the block and names the missing option.
+        panel:setVisible(true)
+        dialog.summaryTuningRow:setVisible(visible)
+        dialog.summaryTuningCount:setVisible(visible)
+        dialog.summaryTuningValue:setVisible(not visible)
+        dialog.summaryTuningNote:setVisible(not visible)
+    else
+        panel:setVisible(visible)
+    end
+    if not visible then
+        dialog.vehicleSummaryDetails = nil
+        return
+    end
 
     local details = {}
     updateTuning(dialog, details)
+    if dialog.summaryPumpValue == nil then
+        -- The compact header has no hydraulic rows.
+        dialog.vehicleSummaryDetails = details
+        return
+    end
     if ADS_Hydraulic.hasWorkHydraulics(vehicle) then
         updateHydraulicCharacteristics(vehicle, dialog, details)
         dialog.summaryLiftRow:setVisible(details.summaryLiftRow ~= nil)
@@ -222,6 +277,171 @@ local function updateVehicleCharacteristics(dialog)
         dialog.summaryLiftRow:setVisible(true)
     end
     dialog.vehicleSummaryDetails = details
+end
+
+-- ====================================================================
+-- COMPACT HEADER
+-- ====================================================================
+
+local TEXT_NORMAL = {0.8513, 0.8513, 0.8513, 1}
+local TEXT_MUTED = {0.40, 0.40, 0.40, 1}
+local TEXT_UNKNOWN = {0.65, 0.65, 0.65, 1}
+local CONDITION_STEPS = {0, 0.2, 0.4, 0.6, 0.8}
+-- Five steps from worst to best in the muted shades of the inspection report.
+local CONDITION_COLORS = {
+    {0.88, 0.18, 0.10, 1}, {0.95, 0.43, 0.10, 1}, {0.96, 0.68, 0.16, 1}, {0.72, 0.74, 0.12, 1}, {0.482, 0.726, 0.098, 1}
+}
+local SEGMENT_EMPTY = {0.0945, 0.0945, 0.0945, 1}
+local CARD_COLORS = {
+    warranty = {border = {0.1224, 0.2424, 0.0331, 1}, surface = {0.0300, 0.0549, 0.0134, 1}},
+    leased = {border = {0.0945, 0.2136, 0.4330, 1}, surface = {0.0207, 0.0450, 0.0888, 1}, title = {0.40, 0.58, 0.85, 1}},
+    inactive = {border = {0.0707, 0.0707, 0.0707, 1}, surface = {0.0100, 0.0100, 0.0100, 1}}
+}
+
+local function setBar(track, fill, share, color)
+    fill:setVisible(share > 0)
+    fill:setSize(track.size[1] * math.min(math.max(share, 0), 1), nil)
+    setFill(fill, color)
+end
+
+local function setCard(dialog, prefix, style, titleColor, title, text)
+    setFill(dialog[prefix .. "Border"], style.border)
+    setFill(dialog[prefix .. "Surface"], style.surface)
+    dialog[prefix .. "Icon"]:setImageColor(nil, unpack(titleColor))
+    dialog[prefix .. "Title"]:setTextColor(unpack(titleColor))
+    dialog[prefix .. "Title"]:setText(title)
+    dialog[prefix .. "Text"]:setText(text)
+    dialog[prefix .. "Card"]:setVisible(true)
+end
+
+-- The game charges a leased vehicle each operating hour. Without a known rate
+-- the card names the status only.
+local function getLeasingRateText(vehicle)
+    local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
+    local factor = tonumber(storeItem ~= nil and storeItem.runningLeasingFactor or nil)
+        or tonumber(EconomyManager.DEFAULT_RUNNING_LEASING_FACTOR)
+    local price = vehicle.getPrice ~= nil and tonumber(vehicle:getPrice()) or nil
+    if factor == nil or price == nil then return "" end
+    return string.format(g_i18n:getText("ads_header_leasing_rate"), g_i18n:formatMoney(price * factor, 0, true, false))
+end
+
+local function updateStatusCards(dialog)
+    local vehicle = dialog.vehicle
+    local remaining = ADS_Warranty.getFactoryWarrantyRemaining(vehicle)
+    local leased = ADS_Leasing.isLeasedVehicle(vehicle)
+    dialog.vehicleSummaryStatus = {
+        warranty = remaining ~= nil,
+        leased = leased,
+        service = vehicle.spec_AdvancedDamageSystem ~= nil
+    }
+    dialog.summaryWarrantyBar:setVisible(remaining ~= nil)
+    if remaining ~= nil then
+        local months, hours = ADS_Warranty.getFactoryWarrantyLimits()
+        setCard(dialog, "summaryWarranty", CARD_COLORS.warranty, ADS_Utils.COLOR_WORKSHOP_POSITIVE,
+            g_i18n:getText("ads_ws_vehicle_under_warranty"),
+            string.format(g_i18n:getText("ads_header_warranty_left"), string.format("%.1f", remaining.months),
+                string.format("%.1f", remaining.operatingHours * ADS_Utils.getServiceIntervalDisplayScale())))
+        -- Coverage ends at the first limit, so the bar follows the closer one.
+        setBar(dialog.summaryWarrantyBar, dialog.summaryWarrantyBarFill,
+            math.min(remaining.months / math.max(months, 0.001), remaining.operatingHours / math.max(hours, 0.001)),
+            ADS_Utils.COLOR_WORKSHOP_POSITIVE)
+    else
+        setCard(dialog, "summaryWarranty", CARD_COLORS.inactive, TEXT_MUTED,
+            g_i18n:getText("ads_header_no_warranty"), g_i18n:getText("ads_header_no_warranty_note"))
+    end
+    if leased then
+        setCard(dialog, "summaryLeasing", CARD_COLORS.leased, CARD_COLORS.leased.title,
+            g_i18n:getText("ads_ws_vehicle_leased"), getLeasingRateText(vehicle))
+    elseif VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.OWNED then
+        setCard(dialog, "summaryLeasing", CARD_COLORS.inactive, TEXT_NORMAL,
+            g_i18n:getText("ads_header_owned"), g_i18n:getText("ads_header_owned_note"))
+    elseif VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.MISSION then
+        -- Contract vehicles are neither bought nor leased by the farm.
+        setCard(dialog, "summaryLeasing", CARD_COLORS.inactive, TEXT_NORMAL,
+            g_i18n:getText("ads_header_contract"), g_i18n:getText("ads_header_contract_note"))
+    else
+        dialog.summaryLeasingCard:setVisible(false)
+    end
+end
+
+-- The maintenance log shares the coverage cards and has its own figures.
+M.updateStatusCards = updateStatusCards
+
+function M.updateInspectionNote(dialog, date, isStale)
+    local text
+    -- An empty history reports 0 instead of a date.
+    if type(date) ~= "table" then
+        text = g_i18n:getText("ads_ws_component_status_not_inspected")
+    elseif isStale then
+        text = g_i18n:getText("ads_header_inspection_outdated")
+    else
+        text = string.format(g_i18n:getText("ads_header_inspected"), ADS_Utils.formatVehicleDate(date))
+    end
+    dialog.conditionNoteElement:setText(text)
+end
+
+local function updateConditionMetric(dialog, inspection)
+    local condition = tonumber(inspection.condition)
+    local color = TEXT_UNKNOWN
+    for index, threshold in ipairs(CONDITION_STEPS) do
+        if condition ~= nil and condition >= threshold then color = CONDITION_COLORS[index] end
+    end
+    dialog.conditionValueElement:setText(ADS_Utils.formatCondition(condition, inspection.isComplete))
+    dialog.conditionValueElement:setTextColor(unpack(color))
+    for index, threshold in ipairs(CONDITION_STEPS) do
+        setFill(dialog["conditionSegment" .. index],
+            condition ~= nil and condition >= threshold and color or SEGMENT_EMPTY)
+    end
+    M.updateInspectionNote(dialog, inspection.date, condition ~= nil and inspection.isStale)
+end
+
+local function updateServiceMetric(dialog, isImplement)
+    if isImplement then
+        -- Implements have no service counter: the column says so and keeps its place.
+        dialog.serviceIntervalValueElement:setText(g_i18n:getText("ads_inspection_not_applicable"))
+        dialog.serviceIntervalValueElement:setTextColor(unpack(TEXT_UNKNOWN))
+        dialog.serviceIntervalNoteElement:setText(g_i18n:getText("ads_header_service_none"))
+        setBar(dialog.serviceIntervalBar, dialog.serviceIntervalBarFill, 0, SEGMENT_EMPTY)
+        return
+    end
+    local elapsed, interval = ADS_Utils.getServiceIntervalDisplayHours(dialog.vehicle)
+    local overdue = elapsed > interval
+    local isNormal = interval <= 0 or elapsed / interval < ADS_Config.MAINTENANCE.SERVICE_INTERVAL_WARNING_FRACTION
+    local color = isNormal and TEXT_NORMAL or CONDITION_COLORS[overdue and 1 or 2]
+    dialog.serviceIntervalValueElement:setText(ADS_Utils.formatServiceInterval(dialog.vehicle))
+    dialog.serviceIntervalValueElement:setTextColor(unpack(color))
+    dialog.serviceIntervalNoteElement:setText(interval > 0 and string.format(
+        g_i18n:getText(overdue and "ads_header_service_overdue" or "ads_header_service_left"),
+        string.format("%.1f", math.abs(interval - elapsed))) or "")
+    setBar(dialog.serviceIntervalBar, dialog.serviceIntervalBarFill, interval > 0 and elapsed / interval or 0,
+        isNormal and ADS_Utils.COLOR_WORKSHOP_POSITIVE or color)
+end
+
+local function updateValueMetrics(dialog)
+    local vehicle = dialog.vehicle
+    local hours = dialog.operatingHoursValue or dialog.operatingHoursElement
+    hours:setText(string.format("%s %s", ADS_Utils.formatVehicleOperatingHours(vehicle), g_i18n:getText("ads_ws_hours_unit")))
+    dialog.vehicleAgeElement:setText(string.format("%s: %d %s", g_i18n:getText("ads_ws_label_age"),
+        math.floor(tonumber(vehicle.age) or 0), g_i18n:getText("ads_ws_age_unit")))
+
+    local sellPrice = vehicle.getSellPrice ~= nil and tonumber(vehicle:getSellPrice()) or 0
+    local purchasePrice = vehicle.getPrice ~= nil and tonumber(vehicle:getPrice()) or sellPrice
+    dialog.vehicleValueElement:setText(g_i18n:formatMoney(
+        math.min(math.floor(sellPrice * EconomyManager.DIRECT_SELL_MULTIPLIER), purchasePrice), 0, true, false))
+    local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
+    local newPrice = storeItem ~= nil and StoreItemUtil.getDefaultPrice(storeItem, vehicle.configurations) or nil
+    if storeItem ~= nil and (newPrice == nil or newPrice <= 0) then newPrice = storeItem.price end
+    dialog.vehicleNewPriceElement:setText(newPrice ~= nil and newPrice > 0
+        and string.format(g_i18n:getText("ads_header_value_new"), g_i18n:formatMoney(newPrice, 0, true, false)) or "")
+end
+
+---Fills the compact header. The caller supplies only confirmed inspection data:
+---condition, isComplete, isStale and date. Data that does not apply reads "N/A".
+function M.updateHeader(dialog, inspection)
+    updateConditionMetric(dialog, inspection)
+    updateServiceMetric(dialog, dialog.vehicle.spec_AdvancedDamageSystem == nil)
+    updateValueMetrics(dialog)
+    updateStatusCards(dialog)
 end
 
 -- ====================================================================
@@ -242,6 +462,11 @@ local function overlapsCursor(element)
 end
 
 local function getHoveredTarget(dialog)
+    -- A dialog can explain its own elements with the same popup.
+    if dialog.getHoveredSummaryTarget ~= nil then
+        local target, element = dialog:getHoveredSummaryTarget()
+        if target ~= nil then return target, element end
+    end
     local details = dialog.vehicleSummaryDetails
     local tuningRow = dialog.summaryTuningRow
     if tuningRow ~= nil and details ~= nil and overlapsCursor(tuningRow) and isVisible(tuningRow) then
@@ -252,8 +477,10 @@ local function getHoveredTarget(dialog)
             end
         end
     end
+    local status = dialog.vehicleSummaryStatus
     for _, target in ipairs(TARGETS) do
         local row = dialog[target.row]
+        if target.active ~= nil and (status == nil or not status[target.active]) then row = nil end
         for _, element in ipairs({row, target.label ~= nil and dialog[target.label] or nil}) do
             if element ~= nil and (not target.details or (details ~= nil and details[target.row] ~= nil))
                 and overlapsCursor(element) and isVisible(element) then
@@ -332,7 +559,12 @@ local function showTooltip(dialog, target, row, remainingText)
         appendParagraph(g_i18n:getText(target.note), false, ADS_Utils.COLOR_ORANGE)
     end
     local _, headerHeight = getNormalizedScreenValues(0, 50)
-    local popupWidth, popupHeight = width + 2 * padding[1], #lines * lineHeight + 2 * padding[2] + headerHeight
+    local bodyHeight = #lines * lineHeight
+    -- A dialog can place its own rows between the title and the text.
+    if dialog.layoutSummaryTooltip ~= nil then
+        bodyHeight = bodyHeight + dialog:layoutSummaryTooltip(target, padding[1], padding[2] + bodyHeight)
+    end
+    local popupWidth, popupHeight = width + 2 * padding[1], bodyHeight + 2 * padding[2] + headerHeight
     popup:setSize(popupWidth, popupHeight)
     local inset = GuiUtils.getNormalizedScreenValues("2px 2px")
     dialog.vehicleSummaryTooltipSurface:setSize(popupWidth - 2 * inset[1], popupHeight - 2 * inset[2])
@@ -382,6 +614,10 @@ local function updateHeaderBadges(dialog, dt)
     state.elapsed = state.elapsed + dt
     if state.elapsed < interval then return false end
     state.elapsed = state.elapsed % interval
+    if dialog.summaryWarrantyCard ~= nil then
+        updateStatusCards(dialog)
+        return true
+    end
     local warranty = ADS_Warranty ~= nil and ADS_Warranty.isFactoryWarrantyActive ~= nil
         and ADS_Warranty.isFactoryWarrantyActive(dialog.vehicle) or false
     local leased = ADS_Leasing ~= nil and ADS_Leasing.isLeasedVehicle ~= nil

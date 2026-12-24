@@ -45,17 +45,11 @@ function M.canOffer(vehicle, farmId)
         and (ADS_UsedVehicles == nil or not ADS_UsedVehicles.isVehicleForSale(vehicle))
 end
 
+-- The truck comes to the machine, so the player may order it from anywhere.
 local function getRequestBlockReason(vehicle, player, farmId, connection)
-    if not M.canOffer(vehicle, farmId) or player == nil or player.rootNode == nil
-        or player.rootNode == 0 or not vehicle:getIsSynchronized()
+    if not M.canOffer(vehicle, farmId) or player == nil or not vehicle:getIsSynchronized()
         or not g_currentMission:getHasPlayerPermission(Farm.PERMISSION.BUY_VEHICLE, connection, farmId) then
         return "noPermission"
-    end
-    local x, y, z = getWorldTranslation(player.rootNode)
-    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
-    if (player.getIsInVehicle ~= nil and player:getIsInVehicle())
-        or distance == nil or distance > ADS_Config.MAINTENANCE.EVACUATION.REQUEST_DISTANCE then
-        return "tooFar"
     end
 end
 

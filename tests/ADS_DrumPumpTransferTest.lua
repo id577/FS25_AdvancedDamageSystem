@@ -146,6 +146,14 @@ do
         local printed = world.pallet({count = 1})
         change(printed, 1, -200)
         assert(C.getDrumPourBlockKey(ids[USED_OIL], printed, 1) == "ads_drum_pump_mismatch", "a drum for fresh oil stays clean")
+        -- A client knows it too; the server names the reason to canister and gun.
+        printed.isServer = false
+        assert(C.getDrumPourBlockKey(ids[USED_OIL], printed, 1) == "ads_drum_pump_mismatch", "no pour offered on a client")
+        assert(C.getDrumPourBlockKey(ids[OIL], printed, 1) == nil, "fresh oil still goes in")
+        printed.isServer = true
+        assert(C.getDrumPourFeedback(ids[USED_OIL], printed, 1, nil, C.FEEDBACK) == C.FEEDBACK.POUR_DRUM_MISMATCH)
+        assert(C.getDrumPourFeedback(ids[USED_OIL], printed, 1, nil, {DRUM_MISMATCH = 13, NO_VEHICLE = 3}) == 13)
+        assert(C.getFeedbackText(C.FEEDBACK.POUR_DRUM_MISMATCH) == g_i18n:getText("ads_drum_pump_mismatch"))
         C.canReachPourTarget = reach
         close(C.pourIntoDrum(can, 1, ids[USED_OIL], waste, 1, 4, 4), 4)
         close(B.getDrumLiters(waste, 1), 50)
@@ -362,7 +370,7 @@ local gun = {[O.GUN_SPEC] = gunSpec, spec_tethered = {attachedHolder = {parent =
 O.showGunFeedback = function(reason) feedback = reason end
 target = world.pallet({count = 2, fluid = COOLANT})
 S.setCost(target, 100)
-assert(not O.startGunPourServer(player, gun, target, nil, 1) and feedback == O.GUN_FEEDBACK.NO_VEHICLE, "another fluid is refused")
+assert(not O.startGunPourServer(player, gun, target, nil, 1) and feedback == O.GUN_FEEDBACK.DRUM_MISMATCH, "another fluid is refused")
 change(target, 1, -200, COOLANT)
 assert(O.startGunPourServer(player, gun, target, nil, 1))
 O.updateGunPourServer(gun, 1000)
@@ -494,3 +502,30 @@ close(receiver:getFillUnitFillLevel(1), 30)
 close(supply:getFillUnitFillLevel(1), 30)
 close(S.getCost(receiver), 60)
 assert(not O.startGunPourServer(player, gun, receiver, nil, 1), "already full")
+
+-- A used fluid goes from the trolley's drum into painted drums and canisters.
+for name, key in pairs({ADS_USED_OIL = "motorOil", ADS_USED_COOLANT = "coolant"}) do
+    supply = world.trolley(OIL, 0)
+    change(supply, 1, 60, name)
+    gun.spec_tethered.attachedHolder.parent = supply
+    assert(C.getHeldPourKey(gun) == nil and C.getHeldContentKey(gun) == C.WASTE_FLUIDS[name].consumableKey)
+    local waste = world.pallet({places = 2, painted = true})
+    change(waste, 2, 50, name == "ADS_USED_OIL" and "ADS_USED_COOLANT" or "ADS_USED_OIL")
+    assert(not O.startGunPourServer(player, gun, waste, nil, 2), "used fluids do not mix")
+    assert(O.startGunPourServer(player, gun, waste, nil, 1))
+    assert(gunSpec.pourConsumableKey == key, "the stream carries the visual key")
+    O.updateGunPourServer(gun, 1000)
+    assert(gunSpec.isPouring)
+    local moved = waste:getFillUnitFillLevel(1)
+    assert(moved > 0 and waste:getFillUnitFillType(1) == ids[name])
+    close(supply:getFillUnitFillLevel(1), 60 - moved)
+    O.stopGunPourServer(gun, nil)
+    receiver = world.canister(30, nil, nil, COOLANT)
+    assert(O.startGunPourServer(player, gun, receiver, nil, 1))
+    O.updateGunPourServer(gun, 600000)
+    assert(not gunSpec.isPouring)
+    close(receiver:getFillUnitFillLevel(1), 30)
+    local fresh = world.pallet({count = 1})
+    change(fresh, 1, -200)
+    assert(not O.startGunPourServer(player, gun, fresh, nil, 1), "a drum for fresh oil stays clean")
+end

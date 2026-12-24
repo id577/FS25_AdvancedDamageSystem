@@ -338,6 +338,33 @@ local mixed = dialogFor({inspection(L.CONSUMABLES), replacement})
 equal(rowFor(mixed.componentSections, "radiator").metrics[1].value, "73%", "replacement confirms its own part exactly")
 equal(rowFor(mixed.componentSections, "starterMotor").metrics[1].value, "", "replacement leaves other parts approximate")
 
+-- The component history keeps what every single visit measured or did.
+do
+    local first, visual, repair = inspection(L.COMPONENTS, 1), inspection(L.BREAKDOWNS, 2), work(P.REPAIR_COMPONENT, "radiator", 3)
+    local replaced, last = work(P.REPLACE_COMPONENT, "radiator", 4), inspection(L.CONSUMABLES, 5)
+    local hidden = work(P.REPAIR_COMPONENT, "radiator", 6)
+    hidden.isCompleted = false
+    replaced.conditionData.components.radiator.resource = 1
+    last.conditionData.operatingHours = 20
+    local historyVehicle = vehicleWith({first, visual, repair, replaced, hidden, last})
+    local radiator = M.getConfirmedComponentHistory(historyVehicle, last).radiator
+    equal(#radiator, 4, "a visual check measures nothing and an unfinished work is no event")
+    equal(radiator[1].isResourceExact, true, "full diagnostics are exact")
+    equal(string.format("%.2f", radiator[1].stressRatio), "0.42", "full diagnostics measure the load")
+    equal(radiator[2].procedureType, P.REPAIR_COMPONENT, "a repair is an event")
+    equal(radiator[2].resource, nil, "a repair measures no resource")
+    equal(string.format("%.2f", radiator[2].stressRatio), "0.42", "its load is relative to the last known resource")
+    equal(radiator[3].isNewPart, true, "a replacement starts a new part")
+    equal(radiator[3].resource, 1, "the new part has its own resource")
+    equal(radiator[4].isResourceExact, false, "a standard inspection stays approximate")
+    equal(radiator[4].stressRatio, nil, "a standard inspection cannot reveal the load")
+    equal(radiator[4].operatingHours, 20, "an event keeps its hours")
+    equal(#M.getConfirmedComponentHistory(historyVehicle, last).starterMotor, 2, "works say nothing about other parts")
+    equal(#M.getConfirmedComponentHistory(historyVehicle, first).radiator, 1, "later visits stay out of an earlier one")
+    local repairOnly = M.getConfirmedComponentHistory(vehicleWith({repair}), repair).radiator
+    equal(repairOnly[1].stressRatio, nil, "without a known resource the load stays unknown")
+end
+
 local workOnly = dialogFor({work(P.TOP_UP_FLUID, "motorOil")})
 equal(#workOnly.componentSections, 0, "work without inspection does not diagnose other components")
 equal(workOnly.selectedEntry.conditionData.consumables.motorOil.quality, nil, "work-only quality stays unknown")

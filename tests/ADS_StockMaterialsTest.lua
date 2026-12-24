@@ -308,23 +308,25 @@ job.hold = {labelKey = "ads_ws_hold_stock_storage"}
 equal(W.formatHoldStatus(M.deserializeWorkOrder(M.serializeWorkOrder(job)).hold),
     "ads_ws_hold_stock_storage", "older order fallback")
 
--- The workshop card and the fleet hint use the same localized details.
+-- The workshop card and the fleet card use the same localized details.
 Class = function() return {} end
 dofile("gui/pages/ADS_InGameMenuFrame.lua")
-local hint = {
-    setText = function(self, value) self.text = value end,
-    setVisible = function(self, value) self.visible = value end
-}
-local frame = {serviceRows = {{stockHint = detail}, {}}, selectedServiceRowIndex = 1,
-    serviceVehicleList = {}, serviceStockHint = hint}
-ADS_InGameMenuFrame.updateServiceStockHint(frame)
-equal(hint.text, detail, "controller selection")
-frame.serviceVehicleList.inputOverElement = {indexInSection = 2}
-ADS_InGameMenuFrame.updateServiceStockHint(frame)
-equal(hint.visible, false, "hovering another job clears the hint")
-frame.serviceVehicleList.inputOverElement = nil
-ADS_InGameMenuFrame.updateServiceStockHint(frame)
-equal(hint.visible, true, "return to selected job")
+local function newText()
+    return {setText = function(self, value) self.text = value end, setTextColor = function() end}
+end
+local frame = {fleetTypeText = newText()}
+for index = 1, 4 do
+    frame["fleetFactValue" .. index], frame["fleetFactNote" .. index] = newText(), newText()
+end
+local vehicleSpec = M.getVehicleSpec(vehicle)
+local savedState, savedOrder = vehicleSpec.currentState, vehicleSpec.workOrder
+vehicleSpec.currentState, vehicleSpec.workOrder = AdvancedDamageSystem.STATUS.MAINTENANCE, restored
+ADS_InGameMenuFrame.updateFleetFacts(frame, vehicle, nil)
+equal(frame.fleetTypeText.text, detail, "fleet card of a waiting order")
+vehicleSpec.workOrder = nil
+ADS_InGameMenuFrame.updateFleetFacts(frame, vehicle, nil)
+equal(frame.fleetTypeText.text ~= detail, true, "no shortage without a held order")
+vehicleSpec.currentState, vehicleSpec.workOrder = savedState, savedOrder
 dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 vehicle.getWorkOrder = function() return restored end
 local dialog = {vehicle = vehicle}

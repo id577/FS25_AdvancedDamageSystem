@@ -34,6 +34,7 @@ local COMMAND_RULES = {
     setOperatingTime = {},
     setPlowMaxForce = {},
     reinitializeVehicle = {},
+    fillServiceLog = {},
     printSpecVar = {},
     workEquipmentDrift = {},
     hitchHoldDrift = {},

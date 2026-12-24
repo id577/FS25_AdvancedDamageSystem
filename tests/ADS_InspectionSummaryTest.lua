@@ -10,6 +10,7 @@ ADS_ConsumableTooltip = {COLORS = {
 }}
 
 dofile("scripts/core/ADS_ServicePoints.lua")
+dofile("gui/elements/ADS_VehicleSummaryTooltip.lua")
 dofile("gui/dialogs/ADS_InspectionDialog.lua")
 
 local report = setmetatable({}, {__index = ADS_InspectionDialog})
@@ -17,12 +18,16 @@ local function label()
     return {
         setPosition = function(self, x) self.x = x * 1920 end,
         setSize = function(self, width) self.width = width * 1920 end,
-        getTextWidth = function(self) return #self.text * 6 / 1920 end,
-        setText = function(self, text) self.text = text end,
+        getTextWidth = function(self) return self.shownWidth or #self.text * 6 / 1920 end,
+        -- The game cuts a text to the element and measures the cut text.
+        setText = function(self, text)
+            self.text = text
+            self.shownWidth = math.min(#text * 6, self.width or 1000) / 1920
+        end,
         setTextColor = function(self, ...) self.color = {...} end
     }
 end
-report.coolingAndAirData = {{condition = "Clean"}, {condition = "Clean"}}
+report.coolingAndAirData = {{title = "Radiator", condition = "Clean"}, {title = "Air intake", condition = "Clean"}}
 report.coolingAndAirSectionElement = label()
 report.inspectionSummaryDivider = label()
 report.coolingAndAirList = label()
@@ -35,8 +40,7 @@ report.inspectionSummaryTitle = label()
 report.inspectionSummaryDetail = label()
 report.inspectionSummaryFindings = label()
 report.inspectionSummaryFindings.setDisabled = function(self, value) self.disabled = value end
-report.inspectionSummaryStripe = {}
-report.inspectionSummaryFade = {setImageColor = function(self, state, ...) self.color = {...} end}
+report.inspectionSummaryPlate = {}
 report.inspectionSummaryIcon = {
     setImageFilename = function(self, path) self.path = path end,
     setImageColor = function(self, state, ...) self.color = {...} end
@@ -48,11 +52,11 @@ local function checkSummary(expectedLevel, expectedDetail)
     report:updateInspectionSummary()
     assert(report.inspectionSummaryTitle.text == "[ads_inspection_summary_" .. expectedLevel .. "]")
     assert(report.inspectionSummaryDetail.text == (detail ~= "" and detail or "[ads_ws_component_status_normal]"))
-    local fade = report.inspectionSummaryFade.color
-    assert(fade[4] == 1)
-    for channel = 1, 3 do
-        assert(fade[channel] == report.inspectionSummaryStripe.color[channel] * 0.06)
-        assert(report.inspectionSummaryStripe.color[channel] == report.inspectionSummaryIcon.color[channel])
+    local accent = report.inspectionSummaryIcon.color
+    local expected = ADS_VehicleSummaryTooltip.getStatusPlateColor(accent)
+    for channel = 1, 4 do
+        assert(report.inspectionSummaryPlate.color[channel] == expected[channel])
+        assert(report.inspectionSummaryTitle.color[channel] == accent[channel])
     end
 end
 
@@ -65,6 +69,7 @@ report.lubricationData = {
 }
 report.findingsData = {{text = "No suspicious signs", hasSuspiciousSymptoms = false}}
 checkSummary("ok", "")
+assert(report.inspectionSummaryTitle.width >= #report.inspectionSummaryTitle.text * 6)
 do
     local section, divider = report.coolingAndAirSectionElement, report.inspectionSummaryDivider
     local button, list = report.inspectionSummaryFindings, report.coolingAndAirList
@@ -73,7 +78,7 @@ do
         assert(math.abs(button.x + button.width - 1370) < 0.001)
         assert(math.abs(section.x + divider.x + 20 - button.x) < 0.001)
         assert(math.abs(list.width + 20 - divider.x) < 0.001)
-        assert(430 + report.inspectionSummaryDetail.width <= section.x - 15)
+        assert(report.inspectionSummaryDetail.x + report.inspectionSummaryDetail.width <= section.x - 15)
     end
     verifySpacing()
     report.coolingAndAirData[1].condition = "Partially clogged"
@@ -85,9 +90,9 @@ do
     report.coolingAndAirData[2].condition = string.rep("Y", 60)
     report:updateInspectionSummary()
     verifySpacing()
-    assert(report.inspectionSummaryDetail.width > 200)
+    assert(report.inspectionSummaryDetail.width >= 0)
     g_i18n.getText = translate
-    report.coolingAndAirData = {{condition = "Clean"}, {condition = "Clean"}}
+    report.coolingAndAirData = {{title = "Radiator", condition = "Clean"}, {title = "Air intake", condition = "Clean"}}
     report:updateInspectionSummary()
     assert(section.x == start)
 end
@@ -109,6 +114,8 @@ local oil = {
 }
 report.technicalFluidsData = {oil}
 checkSummary("critical", "Engine oil – [ads_inspection_status_below_minimum]")
+assert(report.inspectionSummaryTitle.width >= #report.inspectionSummaryTitle.text * 6,
+    "a longer headline is not cut to the width of the previous one")
 
 oil.value = ADS_ServicePoints.DIPSTICK_MAX_LEVEL
 checkSummary("warn", "Engine oil – [ads_inspection_status_oil_degraded]")

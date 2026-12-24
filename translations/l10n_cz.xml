@@ -292,15 +292,16 @@
         <text name="ads_own_setting_guest_service" text="Povolit servis jiným farmám"/>
         <text name="ads_own_guest_action" text="Otevřít dílnu pro hosty"/>
         <text name="ads_own_guest_no_vehicle" text="Přistavte vozidlo své farmy do prostoru dílny."/>
-        <text name="ads_settings_title" text="NASTAVENÍ ADS"/>
+        <text name="ads_settings_title" text="NASTAVENÍ"/>
         <text name="ads_settings_admin_required" text="Nastavení ADS vyžaduje v režimu více hráčů oprávnění administrátora."/>
         <text name="ads_ws_label_maintenance_log" text="Deník údržby"/>
         <text name="ads_ws_age_unit" text="měsíců"/>
         <text name="ads_ws_hours_unit" text="h"/>
         <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Pokročilý systém poškození ADS"/>
-        <text name="ads_ingame_menu_section_active" text="ADS Vozidla"/>
+        <text name="ads_ingame_menu_section_active" text="Vozidla"/>
         <text name="ads_ingame_menu_section_service" text="V servisu"/>
+        <text name="ads_ingame_menu_section_operating" text="V provozu"/>
         <text name="ads_ingame_menu_header_vehicle" text="Vozidlo"/>
         <text name="ads_ingame_menu_header_type" text="Typ"/>
         <text name="ads_ingame_menu_header_age" text="Stáří"/>
@@ -316,19 +317,69 @@
         <text name="ads_ingame_menu_header_finish_time" text="Čas dokončení"/>
         <text name="ads_ingame_menu_header_service_cost" text="Cena"/>
         <text name="ads_ingame_menu_section_other" text="Ostatní vozidla"/>
-        <text name="ads_ingame_menu_empty_other" text="Nejsou k dispozici žádná vozidla bez ADS"/>
-        <text name="ads_ingame_menu_row_log" text="Servisní deník"/>
         <text name="ads_ingame_menu_row_exclude" text="Vyřadit z ADS"/>
         <text name="ads_ingame_menu_row_include" text="Zařadit do ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Vyřadit %s z ADS? ADS přestane simulovat jeho opotřebení a stav. Připojené startovací kabely a nabíječky se odpojí. Znovu ho můžete zařadit v části Ostatní vozidla."/>
-        <text name="ads_ingame_menu_empty_active" text="Nejsou k dispozici žádná ADS vozidla"/>
-        <text name="ads_ingame_menu_empty_service" text="V servisu aktuálně nejsou žádná vozidla"/>
+        <text name="ads_ingame_menu_empty_active" text="Nejsou k dispozici žádná vozidla"/>
+        <text name="ads_fleet_log" text="Deník"/>
+        <text name="ads_fleet_exclude" text="Vyřadit"/>
+        <text name="ads_fleet_include" text="Zařadit"/>
+        <text name="ads_fleet_specs" text="Parametry"/>
+        <text name="ads_fleet_specs_soon" text="Zde budou parametry a výkon stroje. Tato stránka se připravuje."/>
+        <text name="ads_fleet_on_map" text="Na mapě"/>
+        <text name="ads_fleet_fact_invest" text="Investovat teď"/>
+        <text name="ads_fleet_fact_time" text="Doba prací"/>
+        <text name="ads_fleet_fact_hourly" text="Náklady za hodinu"/>
+        <text name="ads_fleet_fact_none" text="Není třeba"/>
+        <text name="ads_fleet_note_works" text="Práce: %d"/>
+        <text name="ads_fleet_note_works_urgent" text="Práce: %d, ihned: %d"/>
+        <text name="ads_fleet_note_dealer" text="u prodejce"/>
+        <text name="ads_fleet_note_all_parts" text="vše skladem"/>
+        <text name="ads_fleet_note_buy_parts" text="dokoupit za %s"/>
+        <text name="ads_fleet_note_total_cost" text="celkem %s"/>
+        <text name="ads_fleet_none_selected" text="Není vybrán žádný stroj"/>
+        <text name="ads_fleet_totals" text="Celý vozový park"/>
+        <text name="ads_fleet_totals_average" text="průměr"/>
+        <text name="ads_fleet_totals_sum" text="celkem"/>
+        <text name="ads_fleet_weak_title" text="Slabá místa"/>
+        <text name="ads_fleet_weak_none" text="Poslední prohlídka nenašla žádné opotřebení."/>
+        <text name="ads_fleet_weak_unknown" text="Prohlédněte stroj a zjistěte jeho slabá místa."/>
+        <text name="ads_fleet_weak_not_managed" text="ADS tento stroj nesleduje."/>
+        <text name="ads_fleet_weak_fault" text="Závada"/>
+        <text name="ads_fleet_weak_attention" text="Sledovat"/>
+        <text name="ads_fleet_weak_load" text="Zátěž %d%%"/>
+        <text name="ads_fleet_plan_title" text="Plán prací vozového parku"/>
+        <text name="ads_fleet_plan_subject" text="Díl nebo servis"/>
+        <text name="ads_fleet_plan_work" text="Práce"/>
+        <text name="ads_fleet_plan_when" text="Kdy"/>
+        <text name="ads_fleet_plan_parts" text="Díly"/>
+        <text name="ads_fleet_plan_estimate" text="Odhad"/>
+        <text name="ads_fleet_plan_empty" text="Žádné známé práce. Prohlídky přidají nové samy."/>
+        <text name="ads_fleet_plan_count" text="Práce: %d, ceny prodejce"/>
+        <text name="ads_fleet_plan_total" text="Celkem: %s"/>
+        <text name="ads_fleet_count_ready" text="Připraveno: %d"/>
+        <text name="ads_fleet_count_attention" text="Vyžaduje práci: %d"/>
+        <text name="ads_fleet_count_service" text="V servisu: %d"/>
+        <text name="ads_fleet_when_now" text="Nyní"/>
+        <text name="ads_fleet_when_soon" text="Brzy"/>
+        <text name="ads_fleet_when_planned" text="Může počkat"/>
+        <text name="ads_fleet_when_hours" text="Za %s h"/>
+        <text name="ads_fleet_when_overdue" text="%s h po termínu"/>
+        <text name="ads_fleet_when_warranty" text="%s měs. nebo %s h"/>
+        <text name="ads_fleet_work_service" text="Pravidelný servis"/>
+        <text name="ads_fleet_visit_filters" text="Filtry: %d"/>
+        <text name="ads_fleet_visit_lubrication" text="Mazání: %d"/>
+        <text name="ads_fleet_work_inspection" text="Nová prohlídka"/>
+        <text name="ads_fleet_work_first_inspection" text="První prohlídka"/>
+        <text name="ads_fleet_work_warranty" text="Záruka končí"/>
+        <text name="ads_fleet_parts_in_stock" text="Skladem"/>
+        <text name="ads_fleet_parts_missing" text="Koupit"/>
+        <text name="ads_fleet_free" text="Zdarma"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventář"/>
         <text name="ads_ingame_menu_inv_section_tools" text="Nástroje a vybavení"/>
         <text name="ads_ingame_menu_inv_section_consumables" text="Spotřební materiál"/>
         <text name="ads_ingame_menu_inv_section_parts" text="Náhradní díly"/>
         <text name="ads_ingame_menu_inv_header_tool" text="Nástroj / vybavení"/>
-        <text name="ads_ingame_menu_inv_header_details" text="Podrobnosti"/>
         <text name="ads_ingame_menu_inv_header_consumable" text="Spotřební materiál"/>
         <text name="ads_ingame_menu_inv_header_class" text="Třída / Velikost"/>
         <text name="ads_ingame_menu_inv_header_quantity" text="Množství"/>
@@ -336,7 +387,6 @@
         <text name="ads_ingame_menu_inv_header_for_vehicle" text="Pro vozidlo"/>
         <text name="ads_ingame_menu_inv_header_status" text="Třída / Stav"/>
         <text name="ads_ingame_menu_inv_header_location" text="Umístění"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="Akce"/>
         <text name="ads_ingame_menu_inv_empty_tools" text="Nevlastní žádné nástroje ani servisní vybavení pro systémy ADS"/>
         <text name="ads_ingame_menu_inv_empty_consumables" text="Nevlastníte žádné spotřební předměty ADS"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="Žádné náhradní díly ADS ve vlastnictví"/>
@@ -366,6 +416,42 @@
         <text name="ads_ingame_menu_inv_reserved" text="Rezervováno"/>
         <text name="ads_ingame_menu_inv_waste" text="Odpad"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Sklad palet"/>
+        <text name="ads_inv_header_purpose" text="Účel"/>
+        <text name="ads_inv_header_contents" text="Obsah"/>
+        <text name="ads_inv_header_distance" text="Vzdálenost"/>
+        <text name="ads_inv_distance" text="%d m"/>
+        <text name="ads_inv_to_shop" text="Do obchodu"/>
+        <text name="ads_inv_note_sale" text="při prodeji"/>
+        <text name="ads_inv_note_disposal" text="likvidace"/>
+        <text name="ads_inv_note_free" text="Volné: %d"/>
+        <text name="ads_inv_fact_slots" text="Místa"/>
+        <text name="ads_inv_fact_fluid" text="Kapalina"/>
+        <text name="ads_inv_title_about" text="K čemu slouží"/>
+        <text name="ads_inv_none_selected" text="Není vybrán předmět"/>
+        <text name="ads_inv_summary_title" text="Přehled inventáře"/>
+        <text name="ads_inv_total_value" text="Celková hodnota: %s"/>
+        <text name="ads_inv_count_items" text="Předměty: %d"/>
+        <text name="ads_inv_count_in_use" text="Používá se: %d"/>
+        <text name="ads_inv_count_kinds" text="Druhy: %d"/>
+        <text name="ads_inv_count_reserved" text="Rezervace: %d"/>
+        <text name="ads_inv_fluids_title" text="Zásoba kapalin"/>
+        <text name="ads_inv_purpose_repair" text="Oprava"/>
+        <text name="ads_inv_purpose_drain" text="Vypouštění"/>
+        <text name="ads_inv_purpose_filters" text="Filtry"/>
+        <text name="ads_inv_purpose_storage" text="Uložení"/>
+        <text name="ads_inv_purpose_service" text="Mobilní servis"/>
+        <text name="ads_inv_purpose_lubrication" text="Mazání"/>
+        <text name="ads_inv_purpose_cleaning" text="Čištění"/>
+        <text name="ads_inv_purpose_electrics" text="Elektrika"/>
+        <text name="ads_inv_purpose_fluids" text="Kapaliny"/>
+        <text name="ads_inv_purpose_lifting" text="Zvedání"/>
+        <text name="ads_inv_fact_places" text="Místa"/>
+        <text name="ads_inv_fact_nearest" text="Nejblíže"/>
+        <text name="ads_inv_part_fits" text="Hodí se ke stroji na vaší farmě."/>
+        <text name="ads_inv_part_unused" text="Žádný stroj na vaší farmě tento díl nepoužívá."/>
+        <text name="ads_inv_part_any" text="Bez konkrétního stroje"/>
+        <text name="ads_inv_part_missing" text="Není na vaší farmě"/>
+        <text name="ads_inv_note_each" text="%s za kus"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Výchozí Nastavení"/>
@@ -534,7 +620,7 @@
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
         <text name="ads_summary_lift_capacity" text="Nosnost"/>
-        <text name="ads_summary_tip_value" text="Vlevo: odhadovaná současná prodejní hodnota. Vpravo: cena nového stroje ve stejné konfiguraci.&#10;Odhad zohledňuje stav součástí a spotřebního materiálu, závady a lak. Údržba a opravy mohou hodnotu zvýšit, ale samy nevrátí stroj do nového stavu."/>
+        <text name="ads_summary_tip_value" text="Ukazuje odhadovanou současnou prodejní hodnotu a cenu nového stroje ve stejné konfiguraci.&#10;Odhad zohledňuje stav součástí a spotřebního materiálu, závady a lak. Údržba a opravy mohou hodnotu zvýšit, ale samy nevrátí stroj do nového stavu."/>
         <text name="ads_summary_tip_age" text="Stáří stroje v herních měsících. Roste s herním kalendářem, i když se stroj nepoužívá.&#10;Opravy, údržba ani výměna součástí stáří nenulují."/>
         <text name="ads_summary_tip_hours" text="Celkové motohodiny za celou dobu provozu stroje. Přibývají při běžícím motoru.&#10;Opravy ani údržba údaj nenulují. Motohodiny od výměny jednotlivých spotřebních dílů se sledují zvlášť."/>
         <text name="ads_summary_tip_service" text="Vlevo: motohodiny od posledního vynulování servisního počítadla. Vpravo: nastavený interval údržby.&#10;Jde o připomínku plánované údržby. Nehodnotí skutečný stav součástí a spotřebního materiálu: údržba může být potřeba dříve.&#10;V „%s“ lze nastavit interval a vynulovat počítadlo. Mění se jen připomínka, neobnovuje se stroj ani nemění rychlost opotřebení či riziko závad."/>
@@ -591,7 +677,6 @@
         <text name="ads_evacuation_cost" text="Cena odtahu"/>
         <text name="ads_evacuation_action" text="Odtáhnout"/>
         <text name="ads_evacuation_noPermission" text="Vaše farma nemá oprávnění odtáhnout toto vozidlo."/>
-        <text name="ads_evacuation_tooFar" text="Pro objednání odtahu se postavte k vozidlu."/>
         <text name="ads_evacuation_busy" text="Vypněte motor, vystupte a dokončete probíhající práce."/>
         <text name="ads_evacuation_attached" text="Nejdříve odpojte nářadí a vyložte připevněný náklad."/>
         <text name="ads_evacuation_destinationUnavailable" text="Tento cíl není dostupný."/>
@@ -1696,7 +1781,6 @@
         <text name="ads_inspection_tip_intro_tiers" text="Určuje životnost, odolnost vůči zatížení a provozní vlastnosti. Třída se volí podle práce vozidla a nemění se opotřebením. Při míchání kapalin určuje směs nejnižší třída. Doplnění jiné třídy může snížit třídu celé náplně, ale nemůže ji zvýšit."/>
         <text name="ads_inspection_tip_title_hours" text="Motohodiny od výměny"/>
         <text name="ads_inspection_tip_title_level" text="Hladina kapaliny"/>
-        <text name="ads_inspection_tip_title_volume" text="Objem kapaliny"/>
         <text name="ads_inspection_tip_hours" text="Ukazuje motohodiny od poslední zaznamenané výměny kapaliny či spotřebního materiálu. Záznam se při výměně obvykle aktualizuje automaticky. Při prohlídce před směnou klikněte na údaj v motohodinách a upravte stav počítadla při poslední výměně.&#10;Počítadlo neměří kvalitu: těžká práce může vyžadovat dřívější výměnu. Sledujte také stav."/>
         <text name="ads_inspection_tip_level_intro" text="Ukazuje hladinu vzhledem ke značkám MIN a MAX. Mezi nimi leží přípustný pracovní rozsah."/>
         <text name="ads_inspection_tip_level_green" text="Zelená — normální hladina."/>
@@ -1879,6 +1963,9 @@
         <text name="ads_log_services_completed_title" text="Provedené údržby"/>
         <text name="ads_log_total_breakdowns_count_title" text="Opravené poruchy"/>
         <text name="ads_log_empty" text="Záznam je prázdný"/>
+        <text name="ads_log_header_over_hours" text="Za %s h"/>
+        <text name="ads_log_header_last" text="Naposledy: %s"/>
+        <text name="ads_log_header_none" text="Zatím žádné"/>
         <text name="ads_report_state_optimal" text="Optimální"/>
         <text name="ads_report_system_condition_power" text="Aktuální výkon"/>
         <text name="ads_report_system_condition_brakes" text="Účinnost brzd"/>
@@ -1939,7 +2026,8 @@
         <text name="ads_log_tab_components" text="Komponenty"/>
         <text name="ads_log_no_completed_works" text="Nejsou zaznamenány žádné provedené práce"/>
         <text name="ads_log_tab_completed_works" text="Provedené práce"/>
-        <text name="ads_log_no_historical_data" text="Žádná historická data"/>
+        <text name="ads_log_no_historical_data" text="Nejsou zaznamenána žádná data o stavu"/>
+        <text name="ads_log_component_history" text="Historie dílu"/>
         <text name="ads_log_vehicle_state_title" text="Snímek výkonu"/>
         <text name="ads_log_condition_history_title" text="Historie stavu"/>
         <text name="ads_log_unknown_type" text="Neznámý"/>
@@ -2324,6 +2412,7 @@
         <text name="ads_station_refill_cost" text="Cena"/>
         <text name="ads_station_refill_all" text="Doplnit vše"/>
         <text name="ads_station_refill_total" text="Celkem"/>
+        <text name="ads_station_refill_volume" text="Objem kapaliny"/>
         <text name="ads_station_refill_buy" text="Doplnit"/>
         <text name="ads_station_refill_hint" text="Příplatek za doplnění: %d%%. Značku lze změnit pouze tehdy, když je nádrž prázdná."/>
         <text name="ads_station_refill_failed" text="Stanici se nepodařilo doplnit. Zkontrolujte hladiny kapalin, přístup do dílny a stav účtu farmy."/>
@@ -2887,6 +2976,21 @@
         <text name="ads_ws_warranty_claim_denied_description" text="Tento nárok byl zamítnut: před poruchou byla součást výrazně zatížena nedostatkem oleje či maziva nebo ucpanými filtry. Opravu platí vlastník. Záruka na ostatní součásti zůstává platná."/>
         <text name="ads_ws_vehicle_under_warranty" text="V záruce"/>
         <text name="ads_ws_vehicle_leased" text="V pronájmu"/>
+        <text name="ads_header_inspected" text="Kontrola: %s"/>
+        <text name="ads_header_inspection_outdated" text="Kontrola zastaralá"/>
+        <text name="ads_header_service_left" text="%s h do servisu"/>
+        <text name="ads_header_service_overdue" text="Po termínu o %s h"/>
+        <text name="ads_header_value_new" text="Nový: %s"/>
+        <text name="ads_header_warranty_left" text="Zbývá %s měs. · %s h"/>
+        <text name="ads_header_no_warranty" text="Bez záruky"/>
+        <text name="ads_header_no_warranty_note" text="Opravy na vlastní náklady"/>
+        <text name="ads_header_leasing_rate" text="%s za motohodinu"/>
+        <text name="ads_header_owned" text="Vlastní"/>
+        <text name="ads_header_owned_note" text="Bez leasingových plateb"/>
+        <text name="ads_header_service_none" text="U nářadí se nesleduje"/>
+        <text name="ads_header_tuning_none" text="Tento typ stroje nelze upravovat"/>
+        <text name="ads_header_contract" text="Stroj ze zakázky"/>
+        <text name="ads_header_contract_note" text="Vrací se po zakázce"/>
         <text name="ads_summary_tip_warranty" text="Na vozidlo se vztahuje tovární záruka. Kryté závady dealer opraví zdarma. Záruka je omezena časem a motohodinami a končí dosažením kteréhokoli z těchto limitů."/>
         <text name="ads_summary_tip_warranty_remaining" text="Zbývá: %s herních měsíců / %s motohodin."/>
         <text name="ads_summary_tip_warranty_note" text="Údržba spotřebních materiálů a samotné přirozené opotřebení nejsou kryty zárukou. Nárok u konkrétní závady může být zamítnut, pokud k ní přispělo výrazné namáhání z nedostatečné údržby. Krytí ostatních součástí zůstává aktivní."/>
@@ -2973,6 +3077,8 @@
         <text name="ads_wrench_buy_component" text="Koupit díl: %s"/>
         <text name="ads_wrench_cart_added" text="Přidáno do košíku. Objednávku dokončíte v nabídce „%s“."/>
         <text name="ads_wrench_cart_quality_changed" text="Kvalita změněna. Objednávku dokončíte v nabídce „%s“."/>
+        <text name="ads_wrench_order_cart" text="V košíku"/>
+        <text name="ads_wrench_order_bought" text="Koupeno"/>
         <text name="ads_wrench_auto_inspect" text="Auto-inspekce"/>
         <text name="ads_wrench_view_report" text="Zobrazit zprávu"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tento software nebo nastavení je již nainstalováno."/>
@@ -3289,7 +3395,7 @@
         <text name="ads_vehicle_toolbox_unavailable" text="Bedna na nářadí stroje není dostupná"/>
         <text name="ads_vs_title" text="Nastavení stroje"/>
         <text name="ads_vs_radial" text="Nastavení stroje"/>
-        <text name="ads_vs_note" text="Použité hodnoty platí pro všechna vozidla tohoto modelu v uložených hrách stejného profilu."/>
+        <text name="ads_vs_note" text="* Použité hodnoty platí pro všechna vozidla tohoto modelu v uložených hrách stejného profilu."/>
         <text name="ads_vs_warning_text" text="V nastavení vozidla můžete opravit údaje o modelu, například součásti, převodovku, hydrauliku nebo objemy kapalin. Použité změny platí v uložených hrách stejného profilu."/>
         <text name="ads_vs_exportEmpty" text="Tento model nemá žádná použitá nastavení k exportu."/>
         <text name="ads_vs_result_saveFailed" text="Nastavení vozidla se nepodařilo uložit. Podívejte se do protokolu hry."/>

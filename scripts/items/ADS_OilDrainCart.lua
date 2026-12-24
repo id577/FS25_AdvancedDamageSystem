@@ -336,8 +336,14 @@ local function holdsFreshFluid(target, index)
         and contents ~= ADS_UsedFluids.getFillTypeIndex("coolant")
 end
 
+-- An empty factory drum takes no waste either; the server refuses it.
+local function isFreshOnlyDrum(target, index, fillType)
+    return ADS_BarrelPallet ~= nil and ADS_BarrelPallet.refusesUsedFluid ~= nil
+        and ADS_BarrelPallet.refusesUsedFluid(target, index, fillType)
+end
+
 local function getPumpRoom(pallet, index, fillType)
-    if holdsFreshFluid(pallet, index) then return 0 end
+    if holdsFreshFluid(pallet, index) or isFreshOnlyDrum(pallet, index, fillType) then return 0 end
     return pallet:getFillUnitFreeCapacity(index, fillType) or 0
 end
 
@@ -435,6 +441,8 @@ local function updatePumpHint(gun, cart, pallet, index)
             notice = g_i18n:getText(spec.isWastePickup and "ads_skid_waste_source_empty" or "ads_waste_pump_empty")
         elseif holdsFreshFluid(target, targetIndex) then
             notice = g_i18n:getText("ads_waste_drum_fresh_fluid")
+        elseif isFreshOnlyDrum(target, targetIndex, fillType) then
+            notice = g_i18n:getText("ads_drum_pump_mismatch")
         elseif getPumpRoom(target, targetIndex, fillType) <= 0 then
             notice = g_i18n:getText(taking and "ads_skid_waste_tank_full" or "ads_waste_pump_full")
         elseif taking then

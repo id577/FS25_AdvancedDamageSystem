@@ -43,6 +43,8 @@
 --  ADS_Canisters.getPourBlockReason. HVLP hydraulic oil serves only separate work
 --  hydraulics; at a shared circuit the gun refuses it with its own message
 --  (GUN_FEEDBACK.SHARED_HYDRAULIC) and the hint line names the oil to use.
+--  A used fluid in the trolley's drum goes into painted drums and canisters only,
+--  never into a vehicle. Its pour streams the visual key (motorOil / coolant).
 --  ADS_ServiceMaterial transfers unspent drum cost with the fluid; manual
 --  pouring uses the canister history path and the same daily grouping.
 --  The same periodic activatable scan includes parts: dealer handover with
@@ -104,7 +106,9 @@ M.GUN_FEEDBACK = {
     SHARED_HYDRAULIC = 9,
     OVERFLOW = 10,
     SKID_TANK_EMPTY = 11,
-    DRUM_FULL = 12
+    DRUM_FULL = 12,
+    DRUM_MISMATCH = 13,
+    HANDOVER_CHANGED = 14 -- dealer handover refused, see ADS_UsedFluids
 }
 
 local GUN_FEEDBACK_TEXT_KEYS = {
@@ -119,7 +123,9 @@ local GUN_FEEDBACK_TEXT_KEYS = {
     [M.GUN_FEEDBACK.SHARED_HYDRAULIC] = "ads_canister_pour_shared_hydraulic",
     [M.GUN_FEEDBACK.OVERFLOW] = "ads_canister_pour_overflow",
     [M.GUN_FEEDBACK.SKID_TANK_EMPTY] = "ads_skid_gun_tank_empty",
-    [M.GUN_FEEDBACK.DRUM_FULL] = "ads_waste_pump_full"
+    [M.GUN_FEEDBACK.DRUM_FULL] = "ads_waste_pump_full",
+    [M.GUN_FEEDBACK.DRUM_MISMATCH] = "ads_drum_pump_mismatch",
+    [M.GUN_FEEDBACK.HANDOVER_CHANGED] = "ads_disposal_quote_changed"
 }
 
 local DEFAULT_GUN_POUR_LITERS_PER_SECOND = 1.5
@@ -1048,7 +1054,8 @@ function M.getGunTrolley(gun)
     return nil
 end
 
---- Fill type, litres, fluid info, source, fill-unit index and capacity.
+--- Fill type, litres, fluid info (used fluids of the trolley included: isWaste),
+--- source, fill-unit index and capacity.
 function M.getGunFluid(gun)
     local station, _, tank, diesel
     if ADS_FieldServiceSkid ~= nil then station, _, tank, diesel = ADS_FieldServiceSkid.getToolSupply(gun) end
@@ -1059,7 +1066,8 @@ function M.getGunFluid(gun)
         return fillType, station:getFillUnitFillLevel(tank), info, station, tank, station:getFillUnitCapacity(tank), diesel
     end
     local trolley = M.getGunTrolley(gun)
-    local fillType, liters, info = M.getTrolleyFluid(trolley)
+    local fillType, liters = M.getTrolleyFluid(trolley)
+    local info = ADS_Canisters.getContentInfo(fillType)
     local index = trolley ~= nil and trolley[M.DISPENSER_SPEC].fillUnitIndex or nil
     return fillType, liters, info, trolley, index, M.LITERS_PER_BARREL
 end
@@ -1071,6 +1079,11 @@ local function getGunPourRate(consumableKey)
         return tonumber(rates[consumableKey]) or DEFAULT_GUN_POUR_LITERS_PER_SECOND
     end
     return tonumber(rates) or DEFAULT_GUN_POUR_LITERS_PER_SECOND
+end
+
+-- Key of a drum pour for the stream, the sounds and the rate.
+local function getDrumPourKey(info)
+    return info.visualKey or info.consumableKey
 end
 
 local function getGunFeedback(reason)
@@ -1126,13 +1139,14 @@ function M.showGunFeedback(feedback)
     end
 end
 
-local function sendGunFeedback(player, connection, feedback)
+function M.sendGunFeedback(player, connection, feedback)
     if connection ~= nil then
         ADS_OilDispenserEvent.sendFeedback(connection, feedback)
     elseif player ~= nil and player == g_localPlayer then
         M.showGunFeedback(feedback)
     end
 end
+local sendGunFeedback = M.sendGunFeedback
 
 local function sendGunOverflowFeedback(spec)
     sendGunFeedback(spec.pourPlayer, spec.pourConnection, M.GUN_FEEDBACK.OVERFLOW)
@@ -1205,7 +1219,7 @@ function M.startGunPourServer(player, gun, vehicle, connection, drumIndex)
     spec.pourSkidTank = not diesel and tank or nil
     spec.pourDieselTank = diesel and tank or nil
     spec.pourDrumIndex = drumIndex
-    spec.pourConsumableKey = diesel and "diesel" or ((tank ~= nil or drumIndex ~= nil) and info.consumableKey
+    spec.pourConsumableKey = diesel and "diesel" or (drumIndex ~= nil and getDrumPourKey(info) or tank ~= nil and info.consumableKey
         or ADS_Consumables.getFluidServiceKey(vehicle, info.consumableKey))
     spec.pourTier = info ~= nil and info.tier or nil
     local state = tank == nil and drumIndex == nil and ADS_Consumables.getConsumableState(vehicle, spec.pourConsumableKey) or nil
@@ -1289,7 +1303,7 @@ end
 local function updateDrumPour(gun, spec, source, sourceIndex, fillType, available, fluid, emptyFeedback, dt)
     local pallet, index = spec.pourVehicle, spec.pourDrumIndex
     local reason = M.getGunDrumBlock(gun, spec.pourPlayer, fillType, available, source, pallet, index)
-    if reason == nil and (fluid == nil or fluid.consumableKey ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier) then
+    if reason == nil and (fluid == nil or getDrumPourKey(fluid) ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier) then
         reason = M.GUN_FEEDBACK.NOT_APPLICABLE
     end
     if reason ~= nil then
@@ -1461,6 +1475,7 @@ function M.requestGunPourStart(gun)
     spec.pourRequestVehicle, spec.pourRequestDrumIndex = vehicle, drumIndex
     -- Keep the local HUD style through the last server update after release.
     spec.pourHudTargetIsTank = (tank ~= nil and not diesel) or drumIndex ~= nil
+    spec.pourHudKey = drumIndex ~= nil and ADS_Canisters.getHeldContentKey(gun) or nil
     spec.pourAcknowledged = false
     gun:raiseActive()
 
@@ -1569,7 +1584,7 @@ function M.getLocalPourDisplay()
     local _, sourceLiters, _, source, _, sourceCapacity = M.getGunFluid(handTool)
     local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(source)
     return {
-        consumableKey = spec.pourConsumableKey,
+        consumableKey = spec.pourHudKey or spec.pourConsumableKey,
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
         liters = (spec.pourLevel or 0) * spec.pourCapacity,

@@ -83,7 +83,8 @@ assert(second.tape == "ADS_USED_COOLANT")
 
 O.pallets = {[pallet] = true}
 local site = {spec_workshop = {sellingPoint = {sellTriggerNode = {x = 0}}}}
-g_currentMission = {placeableSystem = {placeables = {site}}, connectionsToPlayer = {}}
+g_currentMission = {placeableSystem = {placeables = {site}}, connectionsToPlayer = {},
+    showBlinkingWarning = function(self, text) self.warning = text end}
 g_localPlayer = {farmId = 1, getPosition = function() return 0, 0, 0 end}
 g_server = {}
 local balance, paymentAllowed = 0, true
@@ -122,6 +123,40 @@ paymentAllowed = false
 assert(not F.deliverServer(pallet, nil, signature, {pallet}) and units[1].fillLevel == 100 and units[2].fillLevel == 20,
     "failed settlement restores both drums")
 paymentAllowed = true
+-- FillUnit keeps back a last change below one network step, so the litres a
+-- client confirms can be a few thousandths off. That must not block the sale.
+local function confirm(oilLiters, wasteLiters)
+    units[1].fillLevel, units[2].fillLevel = oilLiters, wasteLiters
+    local confirmed = F.getQuoteSignature(F.getDeliveryQuote(pallet, {pallet}))
+    units[1].fillLevel, units[2].fillLevel = 100, 20
+    g_currentMission.warning = nil
+    paymentAllowed = false
+    local paid
+    local change = ADS_Workshop.changeFarmBalance
+    ADS_Workshop.changeFarmBalance = function(_, amount) paid = amount return false end
+    F.deliverServer(pallet, nil, confirmed, {pallet})
+    ADS_Workshop.changeFarmBalance, paymentAllowed = change, true
+    return paid
+end
+assert(confirm(99.997, 20.003) == 4, "an unsent network step does not refuse the handover")
+assert(g_currentMission.warning == nil)
+assert(confirm(94.9999, 20) == nil and g_currentMission.warning == "ads_disposal_quote_changed",
+    "really changed contents are refused with a message")
+assert(confirm(99.99, 20) == nil, "a small real change still needs a new confirmation")
+-- The same difference can move the rounded price by one: the server's price counts.
+units[1].fillLevel = 94.998
+assert(F.getDeliveryQuote(pallet, {pallet}).total == 3)
+signature = F.getQuoteSignature(F.getDeliveryQuote(pallet, {pallet}))
+units[1].fillLevel = 95.001
+assert(F.getDeliveryQuote(pallet, {pallet}).total == 4)
+assert(F.deliverServer(pallet, nil, signature, {pallet}) and balance == 4, "a rounding step passes")
+balance = 0
+pallet:addFillUnitFillLevel(1, 1, 100, oil, ToolType.UNDEFINED)
+pallet:addFillUnitFillLevel(1, 2, 20, fluids, ToolType.UNDEFINED)
+signature = F.getQuoteSignature(quote)
+ADS_Config.USED_FLUIDS.PRICES.DELIVERY.oil = ADS_Config.USED_FLUIDS.PRICES.DELIVERY.oil * 1.1
+assert(not F.deliverServer(pallet, nil, signature, {pallet}), "a changed price needs a new confirmation")
+ADS_Config.USED_FLUIDS.PRICES.DELIVERY.oil = ADS_Config.USED_FLUIDS.PRICES.DELIVERY.oil / 1.1
 assert(F.deliverServer(pallet, nil, signature, {pallet}) and balance == 4 and not pallet.isDeleted)
 assert(units[1].fillLevel == 0 and units[2].fillLevel == 0 and first.labels[1].visible and second.labels[1].visible)
 assert(first.tape == "EMPTY" and second.tape == "EMPTY", "manual mode leaves the empty drums with EMPTY on tape")

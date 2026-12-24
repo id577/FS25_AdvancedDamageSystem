@@ -292,15 +292,16 @@
         <text name="ads_own_setting_guest_service" text="Обслуживать другие фермы"/>
         <text name="ads_own_guest_action" text="Открыть гостевую мастерскую"/>
         <text name="ads_own_guest_no_vehicle" text="Поставьте технику своей фермы в зону мастерской."/>
-        <text name="ads_settings_title" text="ADS НАСТРОЙКИ"/>
+        <text name="ads_settings_title" text="НАСТРОЙКИ"/>
         <text name="ads_settings_admin_required" text="Для изменения настроек ADS нужны права администратора."/>
         <text name="ads_ws_label_maintenance_log" text="Журнал ТО"/>
         <text name="ads_ws_age_unit" text="мес."/>
         <text name="ads_ws_hours_unit" text="ч"/>
         <text name="ads_ws_minutes_unit" text="мин"/>
         <text name="ads_ingame_menu_title" text="Advanced Damage System"/>
-        <text name="ads_ingame_menu_section_active" text="Техника ADS"/>
+        <text name="ads_ingame_menu_section_active" text="Техника"/>
         <text name="ads_ingame_menu_section_service" text="На обслуживании"/>
+        <text name="ads_ingame_menu_section_operating" text="В работе"/>
         <text name="ads_ingame_menu_header_vehicle" text="Техника"/>
         <text name="ads_ingame_menu_header_type" text="Тип"/>
         <text name="ads_ingame_menu_header_age" text="Возраст"/>
@@ -311,24 +312,74 @@
         <text name="ads_ingame_menu_header_cost" text="Содерж."/>
         <text name="ads_ingame_menu_header_leasing_price" text="Лизинг"/>
         <text name="ads_ingame_menu_header_price" text="Стоимость"/>
-        <text name="ads_ingame_menu_header_procedure" text="Процед."/>
+        <text name="ads_ingame_menu_header_procedure" text="Процедура"/>
         <text name="ads_ingame_menu_header_time_left" text="Осталось"/>
         <text name="ads_ingame_menu_header_finish_time" text="Готово"/>
         <text name="ads_ingame_menu_header_service_cost" text="Стоимость"/>
         <text name="ads_ingame_menu_section_other" text="Другая техника"/>
-        <text name="ads_ingame_menu_empty_other" text="Техника без ADS отсутствует"/>
-        <text name="ads_ingame_menu_row_log" text="Журнал обслуживания"/>
         <text name="ads_ingame_menu_row_exclude" text="Исключить из ADS"/>
         <text name="ads_ingame_menu_row_include" text="Включить в ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Исключить %s из ADS? ADS перестанет моделировать её износ и состояние. Если подключены пусковые провода или зарядное устройство, они отсоединятся. Вернуть технику можно во вкладке «Другая техника»."/>
-        <text name="ads_ingame_menu_empty_active" text="У вас нет техники ADS"/>
-        <text name="ads_ingame_menu_empty_service" text="Нет техники на обслуживании"/>
+        <text name="ads_ingame_menu_empty_active" text="У вас нет техники"/>
+        <text name="ads_fleet_log" text="Журнал"/>
+        <text name="ads_fleet_exclude" text="Исключить"/>
+        <text name="ads_fleet_include" text="Включить"/>
+        <text name="ads_fleet_specs" text="Параметры"/>
+        <text name="ads_fleet_specs_soon" text="Здесь будут характеристики и производительность машины. Страница в разработке."/>
+        <text name="ads_fleet_on_map" text="На карте"/>
+        <text name="ads_fleet_fact_invest" text="Вложить сейчас"/>
+        <text name="ads_fleet_fact_time" text="Время работ"/>
+        <text name="ads_fleet_fact_hourly" text="Затраты в час"/>
+        <text name="ads_fleet_fact_none" text="Не требуется"/>
+        <text name="ads_fleet_note_works" text="Работ: %d"/>
+        <text name="ads_fleet_note_works_urgent" text="Работ: %d, срочно: %d"/>
+        <text name="ads_fleet_note_dealer" text="у дилера"/>
+        <text name="ads_fleet_note_all_parts" text="всё есть"/>
+        <text name="ads_fleet_note_buy_parts" text="докупить на %s"/>
+        <text name="ads_fleet_note_total_cost" text="всего %s"/>
+        <text name="ads_fleet_none_selected" text="Техника не выбрана"/>
+        <text name="ads_fleet_totals" text="Весь парк"/>
+        <text name="ads_fleet_totals_average" text="в среднем"/>
+        <text name="ads_fleet_totals_sum" text="всего"/>
+        <text name="ads_fleet_weak_title" text="Слабые места"/>
+        <text name="ads_fleet_weak_none" text="Последний осмотр износа не нашёл."/>
+        <text name="ads_fleet_weak_unknown" text="Осмотрите машину, чтобы узнать её слабые места."/>
+        <text name="ads_fleet_weak_not_managed" text="ADS не следит за этой машиной."/>
+        <text name="ads_fleet_weak_fault" text="Поломка"/>
+        <text name="ads_fleet_weak_attention" text="Следить"/>
+        <text name="ads_fleet_weak_load" text="Нагрузка %d%%"/>
+        <text name="ads_fleet_plan_title" text="План работ по парку"/>
+        <text name="ads_fleet_plan_subject" text="Деталь или ТО"/>
+        <text name="ads_fleet_plan_work" text="Работа"/>
+        <text name="ads_fleet_plan_when" text="Когда"/>
+        <text name="ads_fleet_plan_parts" text="Запчасти"/>
+        <text name="ads_fleet_plan_estimate" text="Примерно"/>
+        <text name="ads_fleet_plan_empty" text="Известных работ нет. После осмотров новые появятся здесь сами."/>
+        <text name="ads_fleet_plan_count" text="Работ: %d, цены по дилеру"/>
+        <text name="ads_fleet_plan_total" text="Всего: %s"/>
+        <text name="ads_fleet_count_ready" text="Готовы: %d"/>
+        <text name="ads_fleet_count_attention" text="Нужны работы: %d"/>
+        <text name="ads_fleet_count_service" text="На обслуживании: %d"/>
+        <text name="ads_fleet_when_now" text="Сейчас"/>
+        <text name="ads_fleet_when_soon" text="Скоро"/>
+        <text name="ads_fleet_when_planned" text="Может подождать"/>
+        <text name="ads_fleet_when_hours" text="Через %s ч"/>
+        <text name="ads_fleet_when_overdue" text="Опоздание %s ч"/>
+        <text name="ads_fleet_when_warranty" text="%s мес. или %s ч"/>
+        <text name="ads_fleet_work_service" text="Плановое ТО"/>
+        <text name="ads_fleet_visit_filters" text="Фильтры: %d"/>
+        <text name="ads_fleet_visit_lubrication" text="Смазка: %d"/>
+        <text name="ads_fleet_work_inspection" text="Повторный осмотр"/>
+        <text name="ads_fleet_work_first_inspection" text="Первый осмотр"/>
+        <text name="ads_fleet_work_warranty" text="Гарантия кончается"/>
+        <text name="ads_fleet_parts_in_stock" text="Есть"/>
+        <text name="ads_fleet_parts_missing" text="Купить"/>
+        <text name="ads_fleet_free" text="Бесплатно"/>
         <text name="ads_ingame_menu_section_inventory" text="Инвентарь"/>
         <text name="ads_ingame_menu_inv_section_tools" text="Инструменты и оборудование"/>
         <text name="ads_ingame_menu_inv_section_consumables" text="Расходники"/>
         <text name="ads_ingame_menu_inv_section_parts" text="Запчасти"/>
         <text name="ads_ingame_menu_inv_header_tool" text="Инструмент / оборудование"/>
-        <text name="ads_ingame_menu_inv_header_details" text="Состояние"/>
         <text name="ads_ingame_menu_inv_header_consumable" text="Расходник"/>
         <text name="ads_ingame_menu_inv_header_class" text="Класс / размер"/>
         <text name="ads_ingame_menu_inv_header_quantity" text="Количество"/>
@@ -336,7 +387,6 @@
         <text name="ads_ingame_menu_inv_header_for_vehicle" text="Для техники"/>
         <text name="ads_ingame_menu_inv_header_status" text="Класс / статус"/>
         <text name="ads_ingame_menu_inv_header_location" text="Местоположение"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="Действия"/>
         <text name="ads_ingame_menu_inv_empty_tools" text="Нет инструментов или сервисного оборудования ADS"/>
         <text name="ads_ingame_menu_inv_empty_consumables" text="Нет расходников ADS"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="Нет запчастей ADS"/>
@@ -366,6 +416,42 @@
         <text name="ads_ingame_menu_inv_reserved" text="В заказе"/>
         <text name="ads_ingame_menu_inv_waste" text="Отработка"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Склад поддонов"/>
+        <text name="ads_inv_header_purpose" text="Назначение"/>
+        <text name="ads_inv_header_contents" text="Содержимое"/>
+        <text name="ads_inv_header_distance" text="Расстояние"/>
+        <text name="ads_inv_distance" text="%d м"/>
+        <text name="ads_inv_to_shop" text="В магазин"/>
+        <text name="ads_inv_note_sale" text="при продаже"/>
+        <text name="ads_inv_note_disposal" text="утилизация"/>
+        <text name="ads_inv_note_free" text="Свободно: %d"/>
+        <text name="ads_inv_fact_slots" text="Слоты"/>
+        <text name="ads_inv_fact_fluid" text="Жидкость"/>
+        <text name="ads_inv_title_about" text="Для чего нужен"/>
+        <text name="ads_inv_none_selected" text="Предмет не выбран"/>
+        <text name="ads_inv_summary_title" text="Сводка по инвентарю"/>
+        <text name="ads_inv_total_value" text="Общая стоимость: %s"/>
+        <text name="ads_inv_count_items" text="Предметов: %d"/>
+        <text name="ads_inv_count_in_use" text="В работе: %d"/>
+        <text name="ads_inv_count_kinds" text="Видов: %d"/>
+        <text name="ads_inv_count_reserved" text="Резерв: %d"/>
+        <text name="ads_inv_fluids_title" text="Запас жидкостей"/>
+        <text name="ads_inv_purpose_repair" text="Ремонт"/>
+        <text name="ads_inv_purpose_drain" text="Слив жидкостей"/>
+        <text name="ads_inv_purpose_filters" text="Фильтры"/>
+        <text name="ads_inv_purpose_storage" text="Хранение"/>
+        <text name="ads_inv_purpose_service" text="Выездной сервис"/>
+        <text name="ads_inv_purpose_lubrication" text="Смазка"/>
+        <text name="ads_inv_purpose_cleaning" text="Очистка"/>
+        <text name="ads_inv_purpose_electrics" text="Электрика"/>
+        <text name="ads_inv_purpose_fluids" text="Жидкости"/>
+        <text name="ads_inv_purpose_lifting" text="Подъём"/>
+        <text name="ads_inv_fact_places" text="Мест хранения"/>
+        <text name="ads_inv_fact_nearest" text="Ближайший"/>
+        <text name="ads_inv_part_fits" text="Подходит к технике на вашей ферме."/>
+        <text name="ads_inv_part_unused" text="На вашей ферме нет техники, которой нужна эта деталь."/>
+        <text name="ads_inv_part_any" text="Без привязки к технике"/>
+        <text name="ads_inv_part_missing" text="Нет на вашей ферме"/>
+        <text name="ads_inv_note_each" text="%s за штуку"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Настройки по Умолчанию"/>
@@ -534,7 +620,7 @@
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
         <text name="ads_summary_lift_capacity" text="Грузоподъёмность"/>
-        <text name="ads_summary_tip_value" text="Слева — расчётная текущая стоимость продажи техники. Справа — стоимость новой техники в такой же конфигурации.&#10;Текущая оценка учитывает состояние компонентов и расходников, неисправности и состояние лакокрасочного покрытия. Обслуживание и ремонт могут повысить стоимость, но сами по себе не возвращают технику к состоянию новой."/>
+        <text name="ads_summary_tip_value" text="Показывает расчётную текущую стоимость продажи техники и стоимость новой техники в такой же конфигурации.&#10;Текущая оценка учитывает состояние компонентов и расходников, неисправности и состояние лакокрасочного покрытия. Обслуживание и ремонт могут повысить стоимость, но сами по себе не возвращают технику к состоянию новой."/>
         <text name="ads_summary_tip_age" text="Возраст техники в игровых месяцах. Увеличивается с течением игрового календаря, даже если техника не используется.&#10;Ремонт, обслуживание и замена компонентов не обнуляют возраст техники."/>
         <text name="ads_summary_tip_hours" text="Общая наработка техники за весь срок эксплуатации. Увеличивается при работе двигателя.&#10;Ремонт и обслуживание не обнуляют этот показатель. Наработка после замены отдельных расходников учитывается отдельно."/>
         <text name="ads_summary_tip_service" text="Слева — наработка после последнего сброса сервисного счётчика. Справа — установленный интервал между обслуживаниями.&#10;Это напоминание о плановом ТО. Оно не оценивает фактическое состояние компонентов и расходников: обслуживание может потребоваться раньше.&#10;Настроить интервал и сбросить счётчик можно через «%s». Настройка и сброс меняют только напоминание — они не восстанавливают технику и не влияют на скорость износа или риск поломок."/>
@@ -591,7 +677,6 @@
         <text name="ads_evacuation_cost" text="Стоимость эвакуации"/>
         <text name="ads_evacuation_action" text="Эвакуировать"/>
         <text name="ads_evacuation_noPermission" text="У вашей фермы нет разрешения на эвакуацию этой техники."/>
-        <text name="ads_evacuation_tooFar" text="Подойдите к технике, чтобы вызвать эвакуатор."/>
         <text name="ads_evacuation_busy" text="Заглушите двигатель, выйдите из техники и завершите текущие работы."/>
         <text name="ads_evacuation_attached" text="Сначала отсоедините навесное оборудование и снимите закреплённый груз."/>
         <text name="ads_evacuation_destinationUnavailable" text="Этот пункт назначения недоступен."/>
@@ -1696,7 +1781,6 @@
         <text name="ads_inspection_tip_intro_tiers" text="Определяет ресурс, устойчивость к нагрузкам и рабочие свойства расходника. Выбирается под условия работы техники и не меняется по мере износа. При смешивании жидкостей класс определяется самым низким из смешанных классов. Долив жидкости другого класса может понизить класс всей заправки, но не повысить его."/>
         <text name="ads_inspection_tip_title_hours" text="Наработка после замены"/>
         <text name="ads_inspection_tip_title_level" text="Уровень жидкости"/>
-        <text name="ads_inspection_tip_title_volume" text="Объём жидкости"/>
         <text name="ads_inspection_tip_hours" text="Показывает, сколько моточасов техника отработала после последней зарегистрированной замены жидкости или расходника. Обычно отметка обновляется автоматически при замене. В предсменном осмотре нажмите на значение моточасов, чтобы изменить показание счётчика на момент последней замены.&#10;Счётчик не измеряет качество жидкости: при тяжёлой работе она может потребовать замены раньше. Ориентируйтесь также на её состояние."/>
         <text name="ads_inspection_tip_level_intro" text="Показывает уровень жидкости относительно отметок MIN и MAX. Между ними находится допустимый рабочий диапазон."/>
         <text name="ads_inspection_tip_level_green" text="Зелёный — нормальный уровень."/>
@@ -1879,6 +1963,9 @@
         <text name="ads_log_services_completed_title" text="Выполнено ТО"/>
         <text name="ads_log_total_breakdowns_count_title" text="Устранено поломок"/>
         <text name="ads_log_empty" text="В журнале нет записей"/>
+        <text name="ads_log_header_over_hours" text="За %s ч"/>
+        <text name="ads_log_header_last" text="Последнее: %s"/>
+        <text name="ads_log_header_none" text="Пока не было"/>
         <text name="ads_report_state_optimal" text="Оптимальный"/>
         <text name="ads_report_system_condition_power" text="Текущая мощность"/>
         <text name="ads_report_system_condition_brakes" text="Эффективность тормозов"/>
@@ -1939,7 +2026,8 @@
         <text name="ads_log_tab_components" text="Компоненты"/>
         <text name="ads_log_no_completed_works" text="Выполненные работы отсутствуют"/>
         <text name="ads_log_tab_completed_works" text="Выполненные работы"/>
-        <text name="ads_log_no_historical_data" text="Исторические данные отсутствуют"/>
+        <text name="ads_log_no_historical_data" text="Данные о состоянии отсутствуют"/>
+        <text name="ads_log_component_history" text="История детали"/>
         <text name="ads_log_vehicle_state_title" text="Снимок характеристик"/>
         <text name="ads_log_condition_history_title" text="История состояния"/>
         <text name="ads_log_unknown_type" text="Неизвестно"/>
@@ -2324,6 +2412,7 @@
         <text name="ads_station_refill_cost" text="Стоимость"/>
         <text name="ads_station_refill_all" text="Заполнить всё"/>
         <text name="ads_station_refill_total" text="Итого"/>
+        <text name="ads_station_refill_volume" text="Объём жидкости"/>
         <text name="ads_station_refill_buy" text="Заправить"/>
         <text name="ads_station_refill_hint" text="Наценка за заправку — %d%%. Сменить марку можно только в пустом баке."/>
         <text name="ads_station_refill_failed" text="Не удалось заправить станцию. Проверьте остатки, доступ к мастерской и баланс фермы."/>
@@ -2887,6 +2976,21 @@
         <text name="ads_ws_warranty_claim_denied_description" text="Отказ по этой поломке: до её появления деталь получила значительную нагрузку из-за недостатка масла/смазки или забитых фильтров. Ремонт оплачивается владельцем. Гарантия остальных компонентов сохраняется."/>
         <text name="ads_ws_vehicle_under_warranty" text="На гарантии"/>
         <text name="ads_ws_vehicle_leased" text="В лизинге"/>
+        <text name="ads_header_inspected" text="Осмотр: %s"/>
+        <text name="ads_header_inspection_outdated" text="Осмотр устарел"/>
+        <text name="ads_header_service_left" text="До ТО %s ч"/>
+        <text name="ads_header_service_overdue" text="Просрочено на %s ч"/>
+        <text name="ads_header_value_new" text="Новая: %s"/>
+        <text name="ads_header_warranty_left" text="Осталось %s мес. · %s ч"/>
+        <text name="ads_header_no_warranty" text="Без гарантии"/>
+        <text name="ads_header_no_warranty_note" text="Ремонт за свой счёт"/>
+        <text name="ads_header_leasing_rate" text="%s за моточас"/>
+        <text name="ads_header_owned" text="В собственности"/>
+        <text name="ads_header_owned_note" text="Без лизинговых платежей"/>
+        <text name="ads_header_service_none" text="У навесного не ведётся"/>
+        <text name="ads_header_tuning_none" text="Этот тип техники нельзя тюнинговать"/>
+        <text name="ads_header_contract" text="Техника по контракту"/>
+        <text name="ads_header_contract_note" text="Вернётся после контракта"/>
         <text name="ads_summary_tip_warranty" text="На технику действует заводская гарантия. Покрываемые неисправности устраняются бесплатно у дилера. Гарантия ограничена сроком и наработкой: заканчивается при достижении любого из этих пределов."/>
         <text name="ads_summary_tip_warranty_remaining" text="Осталось: %s игровых мес. / %s моточасов."/>
         <text name="ads_summary_tip_warranty_note" text="Обслуживание расходников и естественный износ сами по себе не покрываются гарантией. В ремонте конкретной поломки могут отказать, если она связана со значительной нагрузкой из-за недостаточного обслуживания. Гарантия остальных компонентов сохраняется."/>
@@ -2973,6 +3077,8 @@
         <text name="ads_wrench_buy_component" text="Купить %s"/>
         <text name="ads_wrench_cart_added" text="Добавлено в корзину. Оформление в меню «%s»."/>
         <text name="ads_wrench_cart_quality_changed" text="Грейд изменён. Оформление в меню «%s»."/>
+        <text name="ads_wrench_order_cart" text="В корзине"/>
+        <text name="ads_wrench_order_bought" text="Куплено"/>
         <text name="ads_wrench_auto_inspect" text="Авто-осмотр"/>
         <text name="ads_wrench_view_report" text="Смотреть отчёт"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Эта прошивка или настройка уже установлена."/>
@@ -3289,7 +3395,7 @@
         <text name="ads_vehicle_toolbox_unavailable" text="Ящик техники недоступен"/>
         <text name="ads_vs_title" text="Настройка техники"/>
         <text name="ads_vs_radial" text="Настройка техники"/>
-        <text name="ads_vs_note" text="Применённые значения действуют для всех машин этой модели во всех сохранениях одного профиля."/>
+        <text name="ads_vs_note" text="* Применённые значения действуют для всех машин этой модели во всех сохранениях одного профиля."/>
         <text name="ads_vs_warning_text" text="Настройка техники позволяет исправлять данные модели, например состав компонентов, тип трансмиссии, параметры гидравлики и объёмы жидкостей. Применённые правки действуют во всех сохранениях одного профиля."/>
         <text name="ads_vs_exportEmpty" text="У этой модели нет применённых настроек для экспорта."/>
         <text name="ads_vs_result_saveFailed" text="Не удалось сохранить настройки техники. Подробности в логе игры."/>

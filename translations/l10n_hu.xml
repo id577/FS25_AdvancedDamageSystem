@@ -292,15 +292,16 @@
         <text name="ads_own_setting_guest_service" text="Más gazdaságok kiszolgálása"/>
         <text name="ads_own_guest_action" text="Vendégműhely megnyitása"/>
         <text name="ads_own_guest_no_vehicle" text="Vigyél egy járművet a gazdaságodból a műhely területére."/>
-        <text name="ads_settings_title" text="ADS BEÁLLÍTÁSOK"/>
+        <text name="ads_settings_title" text="BEÁLLÍTÁSOK"/>
         <text name="ads_settings_admin_required" text="Az ADS beállításai többjátékos módban rendszergazdai jogosultságot igényelnek."/>
         <text name="ads_ws_label_maintenance_log" text="Karbantartási napló"/>
         <text name="ads_ws_age_unit" text="hónap"/>
         <text name="ads_ws_hours_unit" text="ó"/>
         <text name="ads_ws_minutes_unit" text="perc"/>
         <text name="ads_ingame_menu_title" text="Advanced Damage System"/>
-        <text name="ads_ingame_menu_section_active" text="ADS járművek"/>
+        <text name="ads_ingame_menu_section_active" text="Járművek"/>
         <text name="ads_ingame_menu_section_service" text="Szervizben"/>
+        <text name="ads_ingame_menu_section_operating" text="Üzemben"/>
         <text name="ads_ingame_menu_header_vehicle" text="Jármű"/>
         <text name="ads_ingame_menu_header_type" text="Típus"/>
         <text name="ads_ingame_menu_header_age" text="Kor"/>
@@ -316,19 +317,69 @@
         <text name="ads_ingame_menu_header_finish_time" text="Befejezési idő"/>
         <text name="ads_ingame_menu_header_service_cost" text="Költség"/>
         <text name="ads_ingame_menu_section_other" text="Egyéb járművek"/>
-        <text name="ads_ingame_menu_empty_other" text="Nincs elérhető nem ADS jármű"/>
-        <text name="ads_ingame_menu_row_log" text="Karbantartási napló"/>
         <text name="ads_ingame_menu_row_exclude" text="Kizárás az ADS-ből"/>
         <text name="ads_ingame_menu_row_include" text="Felvétel az ADS-be"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Kizárod a(z) %s járművet az ADS-ből? Az ADS nem szimulálja tovább a kopását és állapotát. A csatlakoztatott indítókábelek és töltők lekapcsolódnak. Az Egyéb járművek alatt újra felveheted."/>
-        <text name="ads_ingame_menu_empty_active" text="Nincs elérhető ADS jármű"/>
-        <text name="ads_ingame_menu_empty_service" text="Jelenleg nincs jármű szervizben"/>
+        <text name="ads_ingame_menu_empty_active" text="Nincs elérhető jármű"/>
+        <text name="ads_fleet_log" text="Napló"/>
+        <text name="ads_fleet_exclude" text="Kizárás"/>
+        <text name="ads_fleet_include" text="Felvétel"/>
+        <text name="ads_fleet_specs" text="Adatok"/>
+        <text name="ads_fleet_specs_soon" text="Itt jelennek majd meg a gép jellemzői és teljesítménye. Az oldal fejlesztés alatt áll."/>
+        <text name="ads_fleet_on_map" text="Térképen"/>
+        <text name="ads_fleet_fact_invest" text="Ráfordítás most"/>
+        <text name="ads_fleet_fact_time" text="Munkaidő"/>
+        <text name="ads_fleet_fact_hourly" text="Óránkénti költség"/>
+        <text name="ads_fleet_fact_none" text="Nem kell"/>
+        <text name="ads_fleet_note_works" text="Munkák: %d"/>
+        <text name="ads_fleet_note_works_urgent" text="Munkák: %d, sürgős: %d"/>
+        <text name="ads_fleet_note_dealer" text="a kereskedőnél"/>
+        <text name="ads_fleet_note_all_parts" text="minden raktáron"/>
+        <text name="ads_fleet_note_buy_parts" text="vásárlás: %s"/>
+        <text name="ads_fleet_note_total_cost" text="összesen %s"/>
+        <text name="ads_fleet_none_selected" text="Nincs kiválasztott gép"/>
+        <text name="ads_fleet_totals" text="Teljes géppark"/>
+        <text name="ads_fleet_totals_average" text="átlag"/>
+        <text name="ads_fleet_totals_sum" text="összesen"/>
+        <text name="ads_fleet_weak_title" text="Gyenge pontok"/>
+        <text name="ads_fleet_weak_none" text="Az utolsó átvizsgálás nem talált kopást."/>
+        <text name="ads_fleet_weak_unknown" text="Vizsgáld át a gépet a gyenge pontok megismeréséhez."/>
+        <text name="ads_fleet_weak_not_managed" text="Az ADS nem követi ezt a gépet."/>
+        <text name="ads_fleet_weak_fault" text="Hiba"/>
+        <text name="ads_fleet_weak_attention" text="Figyelni"/>
+        <text name="ads_fleet_weak_load" text="Terhelés %d%%"/>
+        <text name="ads_fleet_plan_title" text="Géppark munkaterve"/>
+        <text name="ads_fleet_plan_subject" text="Alkatrész vagy szerviz"/>
+        <text name="ads_fleet_plan_work" text="Munka"/>
+        <text name="ads_fleet_plan_when" text="Mikor"/>
+        <text name="ads_fleet_plan_parts" text="Alkatrész"/>
+        <text name="ads_fleet_plan_estimate" text="Becslés"/>
+        <text name="ads_fleet_plan_empty" text="Nincs ismert munka. Az átvizsgálások maguk adják hozzá az újakat."/>
+        <text name="ads_fleet_plan_count" text="Munkák: %d, márkakereskedői áron"/>
+        <text name="ads_fleet_plan_total" text="Összesen: %s"/>
+        <text name="ads_fleet_count_ready" text="Kész: %d"/>
+        <text name="ads_fleet_count_attention" text="Munkára vár: %d"/>
+        <text name="ads_fleet_count_service" text="Szervizben: %d"/>
+        <text name="ads_fleet_when_now" text="Most"/>
+        <text name="ads_fleet_when_soon" text="Hamarosan"/>
+        <text name="ads_fleet_when_planned" text="Várhat"/>
+        <text name="ads_fleet_when_hours" text="%s óra múlva"/>
+        <text name="ads_fleet_when_overdue" text="%s óra késés"/>
+        <text name="ads_fleet_when_warranty" text="%s hó vagy %s ó"/>
+        <text name="ads_fleet_work_service" text="Időszakos szerviz"/>
+        <text name="ads_fleet_visit_filters" text="Szűrők: %d"/>
+        <text name="ads_fleet_visit_lubrication" text="Kenés: %d"/>
+        <text name="ads_fleet_work_inspection" text="Újbóli átvizsgálás"/>
+        <text name="ads_fleet_work_first_inspection" text="Első átvizsgálás"/>
+        <text name="ads_fleet_work_warranty" text="Lejáró garancia"/>
+        <text name="ads_fleet_parts_in_stock" text="Raktáron"/>
+        <text name="ads_fleet_parts_missing" text="Venni kell"/>
+        <text name="ads_fleet_free" text="Ingyen"/>
         <text name="ads_ingame_menu_section_inventory" text="Készlet"/>
         <text name="ads_ingame_menu_inv_section_tools" text="Szerszámok és felszerelés"/>
         <text name="ads_ingame_menu_inv_section_consumables" text="Fogyóanyagok"/>
         <text name="ads_ingame_menu_inv_section_parts" text="Alkatrészek"/>
         <text name="ads_ingame_menu_inv_header_tool" text="Szerszám / felszerelés"/>
-        <text name="ads_ingame_menu_inv_header_details" text="Részletek"/>
         <text name="ads_ingame_menu_inv_header_consumable" text="Fogyóanyag"/>
         <text name="ads_ingame_menu_inv_header_class" text="Osztály / méret"/>
         <text name="ads_ingame_menu_inv_header_quantity" text="Mennyiség"/>
@@ -336,7 +387,6 @@
         <text name="ads_ingame_menu_inv_header_for_vehicle" text="Járműhöz"/>
         <text name="ads_ingame_menu_inv_header_status" text="Osztály / állapot"/>
         <text name="ads_ingame_menu_inv_header_location" text="Hely"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="Műveletek"/>
         <text name="ads_ingame_menu_inv_empty_tools" text="Nincs ADS-szerszám vagy szervizfelszerelés"/>
         <text name="ads_ingame_menu_inv_empty_consumables" text="Nincs ADS-fogyóanyag"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="Nincs ADS-alkatrész"/>
@@ -366,6 +416,42 @@
         <text name="ads_ingame_menu_inv_reserved" text="Lefoglalva"/>
         <text name="ads_ingame_menu_inv_waste" text="Hulladék"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Raklaptároló"/>
+        <text name="ads_inv_header_purpose" text="Rendeltetés"/>
+        <text name="ads_inv_header_contents" text="Tartalom"/>
+        <text name="ads_inv_header_distance" text="Távolság"/>
+        <text name="ads_inv_distance" text="%d m"/>
+        <text name="ads_inv_to_shop" text="A boltba"/>
+        <text name="ads_inv_note_sale" text="eladáskor"/>
+        <text name="ads_inv_note_disposal" text="ártalmatlanítás"/>
+        <text name="ads_inv_note_free" text="Szabad: %d"/>
+        <text name="ads_inv_fact_slots" text="Helyek"/>
+        <text name="ads_inv_fact_fluid" text="Folyadék"/>
+        <text name="ads_inv_title_about" text="Mire való"/>
+        <text name="ads_inv_none_selected" text="Nincs kiválasztott tárgy"/>
+        <text name="ads_inv_summary_title" text="Készlet összesítő"/>
+        <text name="ads_inv_total_value" text="Összérték: %s"/>
+        <text name="ads_inv_count_items" text="Tárgyak: %d"/>
+        <text name="ads_inv_count_in_use" text="Használatban: %d"/>
+        <text name="ads_inv_count_kinds" text="Fajták: %d"/>
+        <text name="ads_inv_count_reserved" text="Foglalt: %d"/>
+        <text name="ads_inv_fluids_title" text="Folyadékkészlet"/>
+        <text name="ads_inv_purpose_repair" text="Javítás"/>
+        <text name="ads_inv_purpose_drain" text="Leeresztés"/>
+        <text name="ads_inv_purpose_filters" text="Szűrők"/>
+        <text name="ads_inv_purpose_storage" text="Tárolás"/>
+        <text name="ads_inv_purpose_service" text="Mobil szerviz"/>
+        <text name="ads_inv_purpose_lubrication" text="Kenés"/>
+        <text name="ads_inv_purpose_cleaning" text="Tisztítás"/>
+        <text name="ads_inv_purpose_electrics" text="Elektromosság"/>
+        <text name="ads_inv_purpose_fluids" text="Folyadékok"/>
+        <text name="ads_inv_purpose_lifting" text="Emelés"/>
+        <text name="ads_inv_fact_places" text="Helyszínek"/>
+        <text name="ads_inv_fact_nearest" text="Legközelebb"/>
+        <text name="ads_inv_part_fits" text="Illik egy géphez a gazdaságodban."/>
+        <text name="ads_inv_part_unused" text="A gazdaságodban egyetlen gép sem használja ezt az alkatrészt."/>
+        <text name="ads_inv_part_any" text="Nincs géphez kötve"/>
+        <text name="ads_inv_part_missing" text="Nincs a gazdaságodban"/>
+        <text name="ads_inv_note_each" text="%s / db"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Alapértelmezett Beállítások"/>
@@ -534,7 +620,7 @@
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
         <text name="ads_summary_lift_capacity" text="Emelőképesség"/>
-        <text name="ads_summary_tip_value" text="Balra: a becsült jelenlegi eladási érték. Jobbra: az új jármű ára azonos konfigurációval.&#10;A becslés figyelembe veszi az alkatrészek és fogyóanyagok állapotát, a hibákat és a fényezést. Karbantartás és javítás növelheti az értéket, de önmagában nem teszi újszerűvé a járművet."/>
+        <text name="ads_summary_tip_value" text="A becsült jelenlegi eladási értéket és az azonos konfigurációjú új jármű árát mutatja.&#10;A becslés figyelembe veszi az alkatrészek és fogyóanyagok állapotát, a hibákat és a fényezést. Karbantartás és javítás növelheti az értéket, de önmagában nem teszi újszerűvé a járművet."/>
         <text name="ads_summary_tip_age" text="A jármű kora játékbeli hónapokban. A játéknaptárral nő, használaton kívül is.&#10;Javítás, karbantartás és alkatrészcsere nem nullázza a kort."/>
         <text name="ads_summary_tip_hours" text="A jármű teljes élettartama alatti üzemórák. Járó motornál növekednek.&#10;Javítás és karbantartás nem nullázza ezt az értéket. Az egyes fogyóanyagok cseréje óta eltelt órákat külön követjük."/>
         <text name="ads_summary_tip_service" text="Balra: a szervizszámláló utolsó nullázása óta eltelt üzemórák. Jobbra: a beállított karbantartási időköz.&#10;Ez a tervezett szerviz emlékeztetője. Nem értékeli az alkatrészek és fogyóanyagok valódi állapotát: korábbi karbantartás is kellhet.&#10;A „%s” alatt beállítható az időköz és nullázható a számláló. Csak az emlékeztető változik: nem javítja meg a járművet, és nem hat a kopás ütemére vagy a meghibásodás kockázatára."/>
@@ -591,7 +677,6 @@
         <text name="ads_evacuation_cost" text="Elszállítás díja"/>
         <text name="ads_evacuation_action" text="Elszállítás kérése"/>
         <text name="ads_evacuation_noPermission" text="A gazdaságod nem jogosult elszállíttatni ezt a járművet."/>
-        <text name="ads_evacuation_tooFar" text="Állj a jármű mellé az elszállítás kéréséhez."/>
         <text name="ads_evacuation_busy" text="Állítsd le a motort, szállj ki, és fejezd be a folyamatban lévő munkát."/>
         <text name="ads_evacuation_attached" text="Előbb csatold le a munkaeszközöket, és rakodj le minden rögzített rakományt."/>
         <text name="ads_evacuation_destinationUnavailable" text="Ez a célállomás nem érhető el."/>
@@ -1696,7 +1781,6 @@
         <text name="ads_inspection_tip_intro_tiers" text="Meghatározza az élettartamot, a terhelhetőséget és az üzemi tulajdonságokat. Az osztályt a munkához kell választani, és kopással nem változik. Folyadékok keverésekor a legalacsonyabb osztály határozza meg a keveréket. Más osztály utántöltése csökkentheti a teljes töltet osztályát, de nem növelheti."/>
         <text name="ads_inspection_tip_title_hours" text="Üzemórák a csere óta"/>
         <text name="ads_inspection_tip_title_level" text="Folyadékszint"/>
-        <text name="ads_inspection_tip_title_volume" text="Folyadékmennyiség"/>
         <text name="ads_inspection_tip_hours" text="Az utolsó rögzített folyadék- vagy fogyóanyagcsere óta eltelt üzemórákat mutatja. A bejegyzés cserekor általában automatikusan frissül. A műszak előtti ellenőrzésben kattints az üzemórák értékére az utolsó cserekor rögzített számlálóállás módosításához.&#10;A számláló nem mér minőséget: nehéz munka korábbi cserét igényelhet. Az állapotot is ellenőrizd."/>
         <text name="ads_inspection_tip_level_intro" text="A szintet a MIN és MAX jelzéshez viszonyítja. Közöttük van az engedélyezett üzemi tartomány."/>
         <text name="ads_inspection_tip_level_green" text="Zöld — normál szint."/>
@@ -1879,6 +1963,9 @@
         <text name="ads_log_services_completed_title" text="Elvégzett karbantartások"/>
         <text name="ads_log_total_breakdowns_count_title" text="Kijavított hibák"/>
         <text name="ads_log_empty" text="A napló üres"/>
+        <text name="ads_log_header_over_hours" text="%s óra alatt"/>
+        <text name="ads_log_header_last" text="Utolsó: %s"/>
+        <text name="ads_log_header_none" text="Még nincs"/>
         <text name="ads_report_state_optimal" text="Optimális"/>
         <text name="ads_report_system_condition_power" text="Aktuális teljesítmény"/>
         <text name="ads_report_system_condition_brakes" text="Fékhatás"/>
@@ -1939,7 +2026,8 @@
         <text name="ads_log_tab_components" text="Alkatrészek"/>
         <text name="ads_log_no_completed_works" text="Nincsenek rögzített elvégzett munkák"/>
         <text name="ads_log_tab_completed_works" text="Elvégzett munkák"/>
-        <text name="ads_log_no_historical_data" text="Nincs előzményadat"/>
+        <text name="ads_log_no_historical_data" text="Nincsenek rögzített állapotadatok"/>
+        <text name="ads_log_component_history" text="Előzmények"/>
         <text name="ads_log_vehicle_state_title" text="Teljesítménypillanatkép"/>
         <text name="ads_log_condition_history_title" text="Állapotelőzmények"/>
         <text name="ads_log_unknown_type" text="Ismeretlen"/>
@@ -2324,6 +2412,7 @@
         <text name="ads_station_refill_cost" text="Költség"/>
         <text name="ads_station_refill_all" text="Összes feltöltése"/>
         <text name="ads_station_refill_total" text="Összesen"/>
+        <text name="ads_station_refill_volume" text="Folyadékmennyiség"/>
         <text name="ads_station_refill_buy" text="Feltöltés"/>
         <text name="ads_station_refill_hint" text="Feltöltési felár: %d%%. Márkát csak üres tartálynál válthatsz."/>
         <text name="ads_station_refill_failed" text="Nem sikerült feltölteni az állomást. Ellenőrizd a folyadékszinteket, a műhelyhez való hozzáférést és a gazdaság egyenlegét."/>
@@ -2887,6 +2976,21 @@
         <text name="ads_ws_warranty_claim_denied_description" text="Ez az igény elutasítva: a hiba előtt az alkatrészt jelentős terhelés érte olaj- vagy zsírhiány vagy eltömődött szűrők miatt. A javítást a tulajdonos fizeti. A többi alkatrész garanciája érvényben marad."/>
         <text name="ads_ws_vehicle_under_warranty" text="Garanciális"/>
         <text name="ads_ws_vehicle_leased" text="Lízingelt"/>
+        <text name="ads_header_inspected" text="Átvizsgálva: %s"/>
+        <text name="ads_header_inspection_outdated" text="Elavult átvizsgálás"/>
+        <text name="ads_header_service_left" text="%s ó a szervizig"/>
+        <text name="ads_header_service_overdue" text="%s ó késésben"/>
+        <text name="ads_header_value_new" text="Új: %s"/>
+        <text name="ads_header_warranty_left" text="Hátravan %s hó · %s ó"/>
+        <text name="ads_header_no_warranty" text="Nincs garancia"/>
+        <text name="ads_header_no_warranty_note" text="Javítás saját költségen"/>
+        <text name="ads_header_leasing_rate" text="%s üzemóránként"/>
+        <text name="ads_header_owned" text="Saját tulajdon"/>
+        <text name="ads_header_owned_note" text="Nincs lízingdíj"/>
+        <text name="ads_header_service_none" text="Munkagépnél nincs"/>
+        <text name="ads_header_tuning_none" text="Ez a géptípus nem tuningolható"/>
+        <text name="ads_header_contract" text="Szerződéses gép"/>
+        <text name="ads_header_contract_note" text="A szerződés után visszajár"/>
         <text name="ads_summary_tip_warranty" text="A járműre gyári garancia érvényes. A fedezett hibákat a kereskedő ingyen javítja. A garanciát idő és üzemóra korlátozza; bármelyik határ elérésekor lejár."/>
         <text name="ads_summary_tip_warranty_remaining" text="Hátralévő: %s játékhónap / %s üzemóra."/>
         <text name="ads_summary_tip_warranty_note" text="A fogyóanyagok karbantartását és önmagában a természetes kopást nem fedezi a garancia. Egy adott hiba garanciaigénye elutasítható, ha a hiányos karbantartásból eredő jelentős terhelés hozzájárult a hibához. Más alkatrészek garanciája megmarad."/>
@@ -2973,6 +3077,8 @@
         <text name="ads_wrench_buy_component" text="%s vásárlása"/>
         <text name="ads_wrench_cart_added" text="A kosárba került. A rendeléshez nyisd meg a(z) „%s” menüt."/>
         <text name="ads_wrench_cart_quality_changed" text="A minőség módosult. A rendeléshez nyisd meg a(z) „%s” menüt."/>
+        <text name="ads_wrench_order_cart" text="Kosárban"/>
+        <text name="ads_wrench_order_bought" text="Megvéve"/>
         <text name="ads_wrench_auto_inspect" text="Auto-átvizsgálás"/>
         <text name="ads_wrench_view_report" text="Jelentés megtekintése"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ez a szoftver vagy beállítás már telepítve van."/>
@@ -3289,7 +3395,7 @@
         <text name="ads_vehicle_toolbox_unavailable" text="A jármű szerszámládája nem érhető el"/>
         <text name="ads_vs_title" text="Jármű beállítása"/>
         <text name="ads_vs_radial" text="Jármű beállítása"/>
-        <text name="ads_vs_note" text="Az alkalmazott értékek az adott modell minden járművére érvényesek az azonos profilhoz tartozó mentésekben."/>
+        <text name="ads_vs_note" text="* Az alkalmazott értékek az adott modell minden járművére érvényesek az azonos profilhoz tartozó mentésekben."/>
         <text name="ads_vs_warning_text" text="A járműbeállításokban javíthatod a modell adatait, például az alkatrészeket, a sebességváltót, a hidraulikát vagy a folyadékkapacitásokat. Az alkalmazott módosítások az azonos profilhoz tartozó mentésekben érvényesek."/>
         <text name="ads_vs_exportEmpty" text="Ennek a modellnek nincsenek exportálható alkalmazott beállításai."/>
         <text name="ads_vs_result_saveFailed" text="Nem sikerült menteni a járműbeállításokat. Nézd meg a játéknaplót."/>

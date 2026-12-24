@@ -1,6 +1,7 @@
 -- Pre-shift inspection keeps the shared vehicle header above a visible-condition
--- summary, up to three full-width findings before scrolling, one fluid panel and independent lists.
--- Radiator and intake readings share the summary, leaving the full right
+-- summary, up to three full-width findings before scrolling, one card per fluid and independent lists.
+-- The summary uses the status plate of the workshop. Radiator and intake
+-- readings share it with the findings counter, leaving the full right
 -- column for grease.
 -- Drain and removal icons are available in simplified service mode.
 -- Click a replacement counter to edit the last recorded meter reading.
@@ -18,7 +19,7 @@
 -- Internal filters show replacement records only: their condition needs disassembly.
 -- Consumable hours since replacement share the service counter's display-only IOT scale.
 -- Consumable rows explain purpose, condition, tiers and replacement hours on hover;
--- fluid rows also explain level and volume. Internal filter condition stays hidden.
+-- fluid rows also explain the level. Their volume stands beside the gauge. Internal filter condition stays hidden.
 -- Timed world checks and server observations use the same visual reading rules;
 -- this dialog owns only their colors and the presentation of the MIN/MAX scale.
 -- Radiator and exterior intake help covers clogging, manual cleaning and CleanFix.
@@ -47,16 +48,15 @@ local FINDINGS_VISIBLE_ROWS = 3
 local INSPECTION_NAME_X = 55
 local INSPECTION_NAME_PADDING = 8
 
--- The third summary column starts 1055 px into the 1410 px content area.
+-- Implements have neither tuning nor a service counter, so three key figures
+-- of the shared header end inside the 1055 px content area.
 local IMPLEMENT_WIDTHS = {
-    dialogElement = 1085, vehicleInfoContainer = 1055, infoFrame = 1055,
-    vehicleNameElement = 645, summarySeparatorTop = 635, summarySeparatorMiddle = 635,
-    summarySeparatorBottom = 635, inspectionLowerLayout = 1055,
-    inspectionFluidsPanel = 1035, fluidsPanelBorder = 1035, fluidsPanelSurface = 1031,
-    technicalFluidsSectionElement = 1035, fluidSurface = 1011, technicalFluidsList = 1011,
+    dialogElement = 1085, windowSurface = 1063, vehicleInfoContainer = 1055, infoFrame = 1035, infoSurface = 1031,
+    inspectionLowerLayout = 1055,
+    inspectionFluidsPanel = 1035, technicalFluidsSectionElement = 1035, technicalFluidsList = 1035,
     inspectionRightPanel = 1035, rightPanelBorder = 1035, rightPanelSurface = 1031,
     lubricationSectionElement = 1035, lubricationList = 1011, lubricationEmpty = 1011,
-    inspectionSummary = 1035, inspectionSummaryBorder = 1035, inspectionSummarySurface = 1031,
+    inspectionSummary = 1035, inspectionSummaryPlate = 1035,
     visualFindingsSectionElement = 1035, findingsRowElement = 1011, findingsList = 1011
 }
 
@@ -114,8 +114,9 @@ local ROW_ICONS = {
     fuelFilter = "consumables/fuelFilter.dds",
     oilFilter = "consumables/oilFilter.dds",
     transmissionHydraulicOilFilter = "consumables/transmissionHydraulicOilFilter.dds",
+    transmissionHydraulicOil = "consumables/transmissionHydraulicOil.dds",
     hydraulicOil = "consumables/hydraulicOil.dds",
-    gearOil = "consumables/transmissionHydraulicOil.dds",
+    gearOil = "consumables/gearOil.dds",
     hydraulicOilFilter = "consumables/hydraulicOilFilter.dds",
     battery = "consumables/battery.dds",
     radiator = "summaryRadiator.dds",
@@ -511,10 +512,6 @@ function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
     ADS_VehicleSummaryTooltip.loadIcons(dialog)
-    dialog.inspectionSummaryFade:setImageFilename(modDirectory .. "images/textures/ui/inspectionStatusFade.dds")
-    if dialog.vehicleImageBg ~= nil and dialog.vehicleImageBg.setImageFilename ~= nil then
-        dialog.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
-    end
     ADS_InspectionDialog.INSTANCE = dialog
 end
 
@@ -695,116 +692,16 @@ function ADS_InspectionDialog:updateVehicleSummary()
 
     self.vehicleImageElement:setImageFilename(imageFilename)
     self.vehicleNameElement:setText(vehicleName)
-    ADS_Utils.applyVehicleWarrantyBadge(vehicle, self.vehicleNameElement,
-        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText,
-        self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)
-
-    local sellPrice = vehicle.getSellPrice ~= nil and tonumber(vehicle:getSellPrice()) or 0
-    local purchasePrice = vehicle.getPrice ~= nil and tonumber(vehicle:getPrice()) or sellPrice
-    local currentValue = math.min(
-        math.floor(sellPrice * EconomyManager.DIRECT_SELL_MULTIPLIER),
-        purchasePrice
-    )
-    local currentValueText = g_i18n:formatMoney(currentValue, 0, true, false)
-    local newPrice = nil
-    if storeItem ~= nil then
-        newPrice = StoreItemUtil.getDefaultPrice(storeItem, vehicle.configurations)
-        if newPrice == nil or newPrice <= 0 then
-            newPrice = storeItem.price
-        end
-    end
-    if newPrice ~= nil and newPrice > 0 then
-        self.vehicleValueElement:setText(string.format(
-            "%s / %s",
-            currentValueText,
-            g_i18n:formatMoney(newPrice, 0, true, false)
-        ))
-    else
-        self.vehicleValueElement:setText(currentValueText)
-    end
-
-    local formattedOperatingHours = ADS_Utils.formatVehicleOperatingHours(vehicle)
-    self.operatingHoursElement:setText(string.format("%s %s", formattedOperatingHours, g_i18n:getText("ads_ws_hours_unit")))
-    self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(vehicle.age) or 0), g_i18n:getText("ads_ws_age_unit")))
-
-    local condition, isCompleteConditionInspection
+    local inspection = {}
     if self.isImplement then
-        condition = ADS_Components.getConditionLevel(vehicle)
-        isCompleteConditionInspection = false
+        inspection.condition = ADS_Components.getConditionLevel(vehicle)
+        self.inspectionStateRevision = ADS_Workshop.getRevision()
+        inspection.date = ADS_Maintenance.getLastInspectionDate(vehicle)
     else
-        condition, isCompleteConditionInspection = vehicle:getLastInspectedCondition()
+        inspection.condition, inspection.isComplete, inspection.isStale = vehicle:getLastInspectedCondition()
+        inspection.date = vehicle:getLastInspectionDate()
     end
-    local conditionText = ADS_Utils.formatCondition(condition, isCompleteConditionInspection)
-    local conditionColor = condition ~= nil
-        and {ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false)}
-        or {0.65, 0.65, 0.65, 1}
-    self.conditionValueElement:setText(conditionText)
-    self.conditionValueElement:setTextColor(
-        conditionColor[1], conditionColor[2], conditionColor[3], conditionColor[4]
-    )
-    local conditionBadgeColor = condition ~= nil
-        and ADS_Utils.getValueBadgeColor(condition, 0.8, 0.6, 0.4, 0.2)
-        or {0.45, 0.45, 0.45, 1}
-    local conditionBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.conditionBadge,
-            self.conditionBadgeText,
-            conditionText,
-            conditionBadgeColor,
-            210,
-            10,
-            14
-        ) or false
-    self.conditionValueElement:setVisible(not conditionBadgeApplied)
-
-    local spec = vehicle.spec_AdvancedDamageSystem or vehicle.spec_AdvancedDamageSystemImplement
-    local reliability = spec.reliability or 1
-    local reliabilityText = ADS_Utils.formatReliability(reliability)
-    local reliabilityColor = {
-        ADS_Utils.getValueColor(reliability, 1.2, 1.1, 1.0, 0.9, false)
-    }
-    self.reliabilityValueElement:setText(reliabilityText)
-    self.reliabilityValueElement:setTextColor(
-        reliabilityColor[1], reliabilityColor[2], reliabilityColor[3], reliabilityColor[4]
-    )
-    local reliabilityBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.reliabilityBadge,
-            self.reliabilityBadgeText,
-            reliabilityText,
-            ADS_Utils.getValueBadgeColor(reliability, 1.2, 1.1, 1.0, 0.9),
-            210,
-            10,
-            14
-        ) or false
-    self.reliabilityValueElement:setVisible(not reliabilityBadgeApplied)
-
-    self:updateInspectionDate()
-    self.serviceIntervalValueElement:setText(self.isImplement and "-" or ADS_Utils.formatServiceInterval(vehicle))
-
-    local maintainability = spec.maintainability or 1
-    local maintainabilityText = ADS_Utils.formatMaintainability(maintainability)
-    local maintainabilityColor = {
-        ADS_Utils.getValueColor(maintainability, 1.2, 1.1, 1.0, 0.9, false)
-    }
-    self.maintainabilityValueElement:setText(maintainabilityText)
-    self.maintainabilityValueElement:setTextColor(
-        maintainabilityColor[1],
-        maintainabilityColor[2],
-        maintainabilityColor[3],
-        maintainabilityColor[4]
-    )
-    local maintainabilityBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.maintainabilityBadge,
-            self.maintainabilityBadgeText,
-            maintainabilityText,
-            ADS_Utils.getValueBadgeColor(maintainability, 1.2, 1.1, 1.0, 0.9),
-            210,
-            10,
-            14
-        ) or false
-    self.maintainabilityValueElement:setVisible(not maintainabilityBadgeApplied)
+    ADS_VehicleSummaryTooltip.updateHeader(self, inspection)
 
     if g_currentMission ~= nil then
         local balanceText = g_i18n:formatMoney(math.floor(g_currentMission:getMoney()), 0, true, false)
@@ -820,15 +717,10 @@ function ADS_InspectionDialog:updateVehicleSummary()
     end
 end
 
+-- The server can confirm an implement inspection while its report is open.
 function ADS_InspectionDialog:updateInspectionDate()
-    local date
-    if self.isImplement then
-        self.inspectionStateRevision = ADS_Workshop.getRevision()
-        date = ADS_Maintenance.getLastInspectionDate(self.vehicle)
-    else
-        date = self.vehicle:getLastInspectionDate()
-    end
-    self.lastInspectionElement:setText(ADS_Utils.formatVehicleDate(date))
+    self.inspectionStateRevision = ADS_Workshop.getRevision()
+    ADS_VehicleSummaryTooltip.updateInspectionNote(self, ADS_Maintenance.getLastInspectionDate(self.vehicle), false)
 end
 
 function ADS_InspectionDialog:updateModeLayout()
@@ -846,9 +738,11 @@ function ADS_InspectionDialog:updateModeLayout()
         element:setSize(width, nil)
     end
 
-    -- The shared badge layout restores this width before placing its chips.
-    self.vehicleNameElement.adsWarrantyFullWidth = self.vehicleNameElement.size[1]
-    if self.isImplement then self.vehicleSummarySpecs:setVisible(false) end
+    -- The narrow header has room for three figures: implements have no service interval.
+    if compact then self.vehicleSummarySpecs:setVisible(false) end
+    self.summaryServiceRow:setVisible(not compact)
+    setColumnPosition(self.summaryHoursRow, compact and 746 or 896)
+    setColumnPosition(self.summaryValueRow, compact and 896 or 1046)
 
     for _, element in ipairs({self.inspectionLeftPanel, self.coolingAndAirSectionElement}) do
         element:setVisible(not compact)
@@ -877,13 +771,22 @@ function ADS_InspectionDialog:updateFluidCardLayout()
 end
 
 local function layoutFluidCard(cell, width)
-    local barWidth = width - 30
+    -- The replacement counter and the volume share one column on the right;
+    -- six gauges side by side leave room only for the narrow one.
+    local counterWidth = width < 260 and 84 or 100
+    local counterX = width - 15 - counterWidth
+    local barWidth = counterX - 15 - 12
     local function resize(name, pixels)
         cell:getAttribute(name):setSize(getNormalizedScreenValues(pixels, 0), nil)
     end
     cell:setSize(getNormalizedScreenValues(width, 120))
-    resize("inspectionCondition", width - 122)
-    setColumnPosition(cell:getAttribute("inspectionHoursAction"), width - 99)
+    resize("fluidBorder", width)
+    resize("fluidSurface", width - 4)
+    resize("inspectionCondition", counterX - 14 - 8)
+    for name, inset in pairs({inspectionHoursAction = 0, inspectionVolumeSurface = 0, inspectionVolume = 4}) do
+        resize(name, counterWidth - inset * 2)
+        setColumnPosition(cell:getAttribute(name), counterX + inset)
+    end
     setColumnPosition(cell:getAttribute("inspectionDrainAction"), width - 45)
     resize("inspectionLevelContainer", barWidth)
     resize("inspectionLevelTrack", barWidth)
@@ -960,7 +863,7 @@ function ADS_InspectionDialog:updateFindingsLayout()
     self.inspectionFluidsPanel:setVisible(hasFluids)
     if hasFluids then
         position(self.inspectionFluidsPanel, 10, findingsY)
-        findingsY = findingsY + 140 + 8
+        findingsY = findingsY + 120 + 8
     end
 
     local listHeight = math.max(29, inset - 8)
@@ -974,10 +877,13 @@ function ADS_InspectionDialog:updateFindingsLayout()
     setHeight(self.findingsRowElement, listHeight)
     setHeight(self.findingsList, listHeight)
     position(self.inspectionSummary, 10, findingsY + inset)
-    local _, lower = getNormalizedScreenValues(0, findingsY + inset + 54)
-    local _, header = getNormalizedScreenValues(0, 320)
+    local _, lower = getNormalizedScreenValues(0, findingsY + inset + 58)
+    local _, header = getNormalizedScreenValues(0, 267)
     self.inspectionLowerLayout:setSize(nil, lower)
     self.dialogElement:setSize(nil, header + lower)
+    -- The vanilla frame and the action bar stay visible around the plate.
+    local _, frame = getNormalizedScreenValues(0, 82)
+    self.windowSurface:setSize(nil, header + lower - frame)
 end
 
 function ADS_InspectionDialog:onClickFindings()
@@ -1045,7 +951,8 @@ function ADS_InspectionDialog:appendHeaderRows(header)
         if ADS_Consumables.isConsumableApplicable(header, key) then
             local titleKey = key == "gearOil" and "ads_ws_consumable_gear_oil" or "ads_inspection_hydraulic_oil"
             local row = {
-                owner = header, target = key, consumableKey = key, iconKey = key,
+                owner = header, target = key, consumableKey = key,
+                iconKey = ADS_Consumables.getFluidMaterialKey(header, key),
                 sizeBadge = badge,
                 title = g_i18n:getText(ADS_Consumables.getConsumableNameKey(header, key, titleKey)),
                 supported = true, higherIsBetter = true, barMode = "dipstick", showBar = true
@@ -1393,7 +1300,6 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
     local showDrain = showActions and row.supported ~= false
     if list == self.technicalFluidsList and self.fluidCardWidth ~= nil then
         layoutFluidCard(cell, self.fluidCardWidth)
-        cell:getAttribute("fluidSeparator"):setVisible(index > 1)
         FLUID_BADGE_LAYOUT.MAX_RIGHT = self.fluidCardWidth - (showDrain and 51 or 15)
     end
 
@@ -1459,6 +1365,8 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         if list == self.coolingAndAirList and row.readingWidth ~= nil then
             cell:setSize(getNormalizedScreenValues(row.readingWidth, 0), nil)
             conditionElement:setSize(getNormalizedScreenValues(row.readingWidth - 37, 0), nil)
+            -- The text was set on the size of the previous report.
+            conditionElement:setText(getConditionText(row))
         end
         conditionElement:setTextColor(unpack(row.supported == false
             and MUTED_TEXT_COLOR
@@ -1509,6 +1417,14 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         hoursButton.adsVehicle = editable and (row.owner or self.vehicle) or nil
         hoursButton.adsConsumableKey = editable and row.consumableKey or nil
         hoursButton.adsConsumableTitle = editable and row.title or nil
+    end
+
+    local volume = cell:getAttribute("inspectionVolume")
+    if volume ~= nil then
+        local hasVolume = row.supported ~= false and row.capacity ~= nil
+        volume:setText(row.capacity or "")
+        volume:setVisible(hasVolume)
+        cell:getAttribute("inspectionVolumeSurface"):setVisible(hasVolume)
     end
 
     configureBar(cell, row)
@@ -1577,14 +1493,34 @@ function ADS_InspectionDialog:getInspectionSummary()
         bestTitle .. " – " .. g_i18n:getText(bestStatus)
 end
 
+-- The plate, icon and headline match the status plate of the workshop overview.
+local SUMMARY_TITLE_X = 66
+local MEASURE_WIDTH = 1000
 local SUMMARY_STYLES = {
     ok = {color = BAR_COLOR_OK, icon = "workshop_status_normal.dds", key = "ads_inspection_summary_ok"},
     warn = {color = BAR_COLOR_SEVERE, icon = FINDING_ICON_ATTENTION, key = "ads_inspection_summary_warn"},
     critical = {color = BAR_COLOR_CRITICAL, icon = "workshop_status_fault.dds", key = "ads_inspection_summary_critical"}
 }
 
+-- The detail starts after the measured headline and ends before the readings.
+local function layoutSummaryText(self)
+    local pixel = getNormalizedScreenValues(1, 0)
+    local width = math.min(460, math.ceil(self.inspectionSummaryTitle:getTextWidth(false) / pixel) + 12)
+    self.inspectionSummaryTitle:setSize(width * pixel, nil)
+    local left = SUMMARY_TITLE_X + width + 24
+    setColumnPosition(self.inspectionSummaryDetail, left)
+    self.inspectionSummaryDetail:setSize(math.max(self.summaryTextRight - left, 0) * pixel, nil)
+end
+
+local function measureSummaryText(label, text, maxWidth)
+    label:setSize(getNormalizedScreenValues(MEASURE_WIDTH, 0), nil)
+    label:setText(text)
+    return math.min(maxWidth, math.ceil(label:getTextWidth(false) / getNormalizedScreenValues(1, 0)) + 3)
+end
+
 -- Pack from the right edge once per report. SmoothList needs each translated
 -- reading's width on its template before reload, and on recycled cells above.
+-- The icons name the parts; the hover help spells them out.
 local function layoutSummaryReadings(self)
     local pixel = getNormalizedScreenValues(1, 0)
     local findings = self.inspectionSummaryFindings
@@ -1597,9 +1533,7 @@ local function layoutSummaryReadings(self)
     local total = 0
     for index, row in ipairs(self.coolingAndAirData) do
         local template = list.cellDatabase[self:getCellTypeForItemInSection(list, 1, index)]
-        local label = template:getAttribute("inspectionCondition")
-        label:setText(getConditionText(row))
-        row.readingWidth = 37 + math.min(155, math.ceil(label:getTextWidth(false) / pixel) + 3)
+        row.readingWidth = 37 + measureSummaryText(template:getAttribute("inspectionCondition"), getConditionText(row), 155)
         template:setSize(row.readingWidth * pixel, nil)
         if index > 1 then total = total + list.listItemSpacing / pixel end
         total = total + row.readingWidth
@@ -1611,32 +1545,33 @@ local function layoutSummaryReadings(self)
         list:setSize(total * pixel, nil)
         setColumnPosition(self.inspectionSummaryDivider, total + 20)
     end
-    self.inspectionSummaryDetail:setSize((left - 430 - 16) * pixel, nil)
+    self.summaryTextRight = left - 16
 end
 
 function ADS_InspectionDialog:updateInspectionSummary(readingsOnly)
     local level, detail = self:getInspectionSummary()
     local style = SUMMARY_STYLES[level]
     local color = style.color
+    -- A narrow element cuts its text and reports the width of the cut text,
+    -- so every label is measured on a wide one.
+    self.inspectionSummaryTitle:setSize(getNormalizedScreenValues(MEASURE_WIDTH, 0), nil)
     self.inspectionSummaryTitle:setText(g_i18n:getText(style.key))
     self.inspectionSummaryTitle:setTextColor(unpack(color))
     self.inspectionSummaryDetail:setText(detail ~= "" and detail or g_i18n:getText("ads_ws_component_status_normal"))
     if not readingsOnly then
         -- The all-clear placeholder is a real list item, but not a finding.
         local count = getFindingCount(self)
-        self.inspectionSummaryFindings:setSize(getNormalizedScreenValues(270, 0), nil)
+        self.inspectionSummaryFindings:setSize(getNormalizedScreenValues(MEASURE_WIDTH, 0), nil)
         self.inspectionSummaryFindings:setText(g_i18n:getText("ads_inspection_section_additional") .. " · " .. count)
         self.inspectionSummaryFindings:setDisabled(count == 0)
         layoutSummaryReadings(self)
     end
+    layoutSummaryText(self)
     if self.summaryLevel ~= level then
         self.summaryLevel = level
         self.inspectionSummaryIcon:setImageFilename(modDirectory .. WORKSHOP_ICON_DIRECTORY .. style.icon)
         self.inspectionSummaryIcon:setImageColor(nil, unpack(color))
-        self.inspectionSummaryStripe.color = color
-        -- The alpha mask dithers the fade. Tint it at full opacity so
-        -- the renderer need not interpolate a handful of low alpha values.
-        self.inspectionSummaryFade:setImageColor(nil, color[1] * 0.06, color[2] * 0.06, color[3] * 0.06, 1)
+        self.inspectionSummaryPlate.color = ADS_VehicleSummaryTooltip.getStatusPlateColor(color)
     end
 end
 
@@ -1677,7 +1612,6 @@ function ADS_InspectionDialog:update(dt)
     ADS_InspectionDialog:superClass().update(self, dt)
     if self.isImplement and self.vehicle ~= nil
         and self.inspectionStateRevision ~= ADS_Workshop.getRevision() then
-        -- The server can confirm the inspection date after the report is open.
         self:updateInspectionDate()
     end
     self.headerRefreshElapsed = (self.headerRefreshElapsed or 0) + dt

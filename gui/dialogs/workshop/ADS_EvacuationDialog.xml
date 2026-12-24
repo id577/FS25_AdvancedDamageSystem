@@ -47,8 +47,8 @@
         <Profile name="adsEvacuationTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 252px"/><size value="318px 30px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsEvacuationVehicle" extends="adsEvacuationTitle"><position value="81px 228px"/><size value="318px 22px"/><textSize value="14px"/><textBold value="false"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
 
-        <Profile name="adsEvacuationDestinationBorder" extends="adsWsMainPanelBorder"><position value="15px 108px"/><size value="384px 106px"/><cornerSize value="0.34"/></Profile>
-        <Profile name="adsEvacuationDestinationSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="380px 102px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsEvacuationDestinationBorder" extends="adsWsMainPanelBorder"><position value="15px 108px"/><size value="384px 106px"/></Profile>
+        <Profile name="adsEvacuationDestinationSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="380px 102px"/></Profile>
         <Profile name="adsEvacuationDestinationTitle" extends="adsEvacuationTitle"><position value="20px 69px"/><size value="344px 25px"/><textSize value="13px"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
         <Profile name="adsEvacuationDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 65px"/><size value="344px 1px"/></Profile>
         <Profile name="adsEvacuationDestinationOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 12px"/><size value="344px 36px"/><defaultProfileText value="adsEvacuationOptionText"/></Profile>

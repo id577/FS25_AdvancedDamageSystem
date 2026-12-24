@@ -1,21 +1,25 @@
 -- ==========================================================
 --                     INVENTORY PAGE
 -- ==========================================================
--- Controller for the Inventory sub-category in ADS_InGameMenuFrame
--- (workshop-style category buttons on the left, one table on the right).
+-- Controller for the Inventory sub-category in ADS_InGameMenuFrame. It looks like
+-- the vehicle page: one full-width table with the category switch on top and a
+-- lower zone (invZone) with the card of the selected item on the left (facts,
+-- purpose, map, actions; a group shows its stock), the value of every category
+-- and the stock of fluids on the right. Tools open to show what they hold, consumables are grouped by kind, parts by machine,
+-- identical parts share a row. All figures come from ADS_Inventory.
 
 ADS_InventoryPage = ADS_InventoryPage or {}
 
 local M = ADS_InventoryPage
 
-M.ROW_TELEPORT_ICON = "images/icons/inventory/teleport.dds"
-M.ROW_SELL_ICON = "images/icons/workshop/own_plan_sell.dds"
 M.ROW_EXPAND_ICON = "images/icons/workshop/workshop_expand.dds"
 M.ROW_COLLAPSE_ICON = "images/icons/workshop/workshop_collapse.dds"
 
 local LIST_SPECS = {
     {
         key = "tools",
+        itemTemplate = "invToolsTemplate",
+        nestedTemplate = "invToolsNestedTemplate",
         sectionField = "invToolsSection",
         listField = "invToolsList",
         headerField = "invToolsHeader",
@@ -24,12 +28,14 @@ local LIST_SPECS = {
         navSelectionField = "invNavToolsSelection",
         navIconField = "invNavToolsIcon",
         navTextField = "invNavToolsText",
-        navIcon = "images/icons/workshop/workshop_repair.dds",
+        navIcon = "images/icons/workshop/summary/workshop_visit_repair.dds",
         titleKey = "ads_ingame_menu_inv_section_tools",
         emptyKey = "ads_ingame_menu_inv_empty_tools"
     },
     {
         key = "consumables",
+        groupTemplate = "invConsumablesGroupTemplate",
+        itemTemplate = "invConsumablesItemTemplate",
         sectionField = "invConsumablesSection",
         listField = "invConsumablesList",
         headerField = "invConsumablesHeader",
@@ -44,6 +50,8 @@ local LIST_SPECS = {
     },
     {
         key = "parts",
+        groupTemplate = "invPartsGroupTemplate",
+        itemTemplate = "invPartsTemplate",
         sectionField = "invPartsSection",
         listField = "invPartsList",
         headerField = "invPartsHeader",
@@ -58,10 +66,25 @@ local LIST_SPECS = {
     }
 }
 
--- 11 visible rows inside 456px list (11 * 37px + 10 * 4px spacing = 447px).
-local VISIBLE_ROWS = 11
+local STATIC_ICONS = {
+    invTeleportIcon = "images/icons/inventory/teleport.dds",
+    invMapIcon = "images/icons/workshop/fleet_map.dds",
+    invSellIcon = "images/icons/workshop/own_plan_sell.dds",
+    invToolsTileIcon = "images/icons/workshop/summary/workshop_visit_repair.dds",
+    invConsumablesTileIcon = "images/icons/workshop/workshop_consumables.dds",
+    invPartsTileIcon = "images/icons/workshop/workshop_components.dds"
+}
 
-local CHIP_COLUMN_CENTER_X = 417
+local VISIBLE_ROWS = 9 -- Rows above the totals band.
+
+-- Widths of the meters in reference pixels.
+local ROW_METER_WIDTH, FLUID_METER_WIDTH = 100, 379
+
+-- Buttons with a centered symbol and label: the step runs from the symbol to the label.
+local BUTTON_LAYOUT = { width = 198, step = 28, iconY = 11, textY = 1, textHeight = 38 }
+local NAV_LAYOUT = { width = 508, step = 34, iconY = 8, textY = 0, textHeight = 40 }
+
+local CHIP_COLUMN_CENTER_X = 481
 local CHIP_Y = 11
 local CHIP_HEIGHT = 14
 local CHIP_PAIR_GAP = 6
@@ -70,6 +93,9 @@ local COLOR_NAV_ACTIVE = { 0.02, 0.02, 0.02, 1 }
 local COLOR_NAV_INACTIVE = { 0.86, 0.86, 0.86, 1 }
 local COLOR_NORMAL = { 1, 1, 1, 1 }
 local COLOR_MUTED = { 0.65, 0.65, 0.65, 1 }
+local COLOR_EMPTY = { 0.16, 0.16, 0.155, 1 }
+local COLOR_HEADER = { 0.584, 0.584, 0.552, 1 }
+local COLOR_IN_USE = { 0.40, 0.58, 0.85, 1 } -- As the machines in service.
 local COLOR_WARNING = { 0.95, 0.65, 0.25, 1 }
 local COLOR_NEGATIVE = { 0.88, 0.25, 0.20, 1 }
 
@@ -106,10 +132,8 @@ local function getRowsByCategory(frame, category)
     if frame == nil or frame.invRows == nil then
         return {}
     end
-    if category == "consumables" then
-        return frame.invConsumablesDisplayRows or {}
-    end
-    return frame.invRows[category] or {}
+    -- Grouped tables show rows of their own.
+    return frame.invDisplayRows ~= nil and frame.invDisplayRows[category] or frame.invRows[category] or {}
 end
 
 local function getTextSafe(key, fallback)
@@ -142,6 +166,23 @@ local function setElementBoundsPx(element, x, y, width, height)
     end
 end
 
+-- Centers a symbol and its label together in a button. False while the text has no width yet.
+local function centerIconText(icon, text, layout)
+    if icon == nil or text == nil or text.getTextWidth == nil then
+        return false
+    end
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")[1]
+    setElementBoundsPx(text, 0, layout.textY, layout.width, layout.textHeight)
+    local textWidth = math.ceil(text:getTextWidth(false) / pixel) + 2
+    if textWidth <= 2 then
+        return false
+    end
+    local x = math.floor((layout.width - layout.step - textWidth) * 0.5 + 0.5)
+    setElementBoundsPx(icon, x, layout.iconY)
+    setElementBoundsPx(text, x + layout.step, layout.textY, textWidth + 4, layout.textHeight)
+    return true
+end
+
 local function selectTargetInList(list, rows, targetUniqueId)
     if list == nil then
         return 1
@@ -160,14 +201,6 @@ local function selectTargetInList(list, rows, targetUniqueId)
     end
     list:setSelectedItem(1, selectedIndex, false, false)
     return selectedIndex
-end
-
-local function restoreListSelection(list, rows, targetUniqueId)
-    if list == nil then
-        return 1
-    end
-    list:reloadData()
-    return selectTargetInList(list, rows, targetUniqueId)
 end
 
 local function reloadListWithTemplates(list, rows, targetUniqueId)
@@ -191,6 +224,50 @@ local function formatMoneyValue(value)
         return g_i18n:formatMoney(amount, 0, true)
     end
     return tostring(amount)
+end
+
+-- A missing value is a dim dash.
+local function setValue(element, text, color)
+    if element == nil then
+        return
+    end
+    local isEmpty = text == nil or text == "" or text == "-"
+    element:setText(isEmpty and "-" or text)
+    element:setTextColor(unpack(isEmpty and COLOR_EMPTY or color or COLOR_NORMAL))
+end
+
+local function setVisible(element, isVisible)
+    if element ~= nil then
+        element:setVisible(isVisible)
+    end
+end
+
+local function setMeter(track, fill, share, width)
+    setVisible(track, share ~= nil)
+    if fill == nil then
+        return
+    end
+    fill:setVisible(share ~= nil and share > 0)
+    if share ~= nil and share > 0 then
+        local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+        fill:setSize(math.max(width * math.min(share, 1), 3) * pixel[1], nil)
+    end
+end
+
+local function getContentsShare(contents)
+    if contents == nil or (contents.capacity or 0) <= 0 or contents.capacity == math.huge then
+        return nil
+    end
+    return contents.used / contents.capacity
+end
+
+local function formatDistance(row)
+    return row.distance ~= nil
+        and string.format(g_i18n:getText("ads_inv_distance"), math.floor(row.distance + 0.5)) or "-"
+end
+
+local function formatLiters(liters)
+    return M.formatGroupQuantity(liters, "liters")
 end
 
 local function hideChips(cell)
@@ -305,19 +382,22 @@ local function compareRowsByColumn(a, b, column, ascending)
                 return distCmp
             end
         end
-        return compareDirectional(safeLower(a.locationText), safeLower(b.locationText), ascending)
+        return compareDirectional(safeLower(a.placeText or a.locationText), safeLower(b.placeText or b.locationText),
+            ascending)
+    elseif column == "distance" then
+        return compareDirectional(tonumber(a.distance) or math.huge, tonumber(b.distance) or math.huge, ascending)
+    elseif column == "purpose" then
+        return compareDirectional(safeLower(a.purposeText), safeLower(b.purposeText), ascending)
+    elseif column == "contents" then
+        return compareDirectional(getContentsShare(a.contents) or -1, getContentsShare(b.contents) or -1, ascending)
     elseif column == "price" then
         local pa = a.isStorage and -math.huge or (tonumber(a.sellPrice) or 0)
         local pb = b.isStorage and -math.huge or (tonumber(b.sellPrice) or 0)
         return compareDirectional(pa, pb, ascending)
-    elseif column == "detail" then
-        return compareDirectional(safeLower(a.detailText), safeLower(b.detailText), ascending)
     elseif column == "class" then
         return compareDirectional(safeLower(extractBadgeText(a, a.classText)), safeLower(extractBadgeText(b, b.classText)), ascending)
     elseif column == "status" then
         return compareDirectional(safeLower(extractBadgeText(a, a.statusText)), safeLower(extractBadgeText(b, b.statusText)), ascending)
-    elseif column == "vehicle" then
-        return compareDirectional(safeLower(a.vehicleLabel), safeLower(b.vehicleLabel), ascending)
     end
 
     return compareDirectional(safeLower(a.name), safeLower(b.name), ascending)
@@ -359,7 +439,46 @@ function M.formatGroupQuantity(value, unit)
     return string.format("%s %s", numberText, unitText)
 end
 
-function M.buildConsumableDisplayRows(items, expandedGroups, sortColumn, sortAsc)
+-- Parts nobody can tell apart: same kind, class, state and price. The nearest
+-- one stands first, the card and its buttons work with it.
+local function stackParts(items)
+    local stacks, byKey = {}, {}
+    for _, item in ipairs(items) do
+        local price = item.isStorage and "storage" or math.floor((tonumber(item.sellPrice) or 0) + 0.5)
+        local key = table.concat({ "stack", tostring(item.groupKey), tostring(item.name),
+            tostring(item.statusText), tostring(item.isReserved == true), tostring(price) }, "|")
+        if byKey[key] == nil then
+            byKey[key] = { uniqueId = key, category = "parts", units = {}, sellPrice = 0 }
+            stacks[#stacks + 1] = byKey[key]
+        end
+        local stack = byKey[key]
+        stack.units[#stack.units + 1] = item
+        stack.sellPrice = stack.sellPrice + (tonumber(item.sellPrice) or 0)
+    end
+
+    for _, stack in ipairs(stacks) do
+        M.sortRows(stack.units, "distance", true)
+        local nearest, places, placeCount = stack.units[1], {}, 0
+        for _, unit in ipairs(stack.units) do
+            local place = unit.placeText or ""
+            if not places[place] then
+                places[place] = true
+                placeCount = placeCount + 1
+            end
+        end
+        for _, field in ipairs({ "name", "iconFilename", "iconTile", "badges", "statusText", "statusColor",
+            "isReserved", "isStorage", "location", "distance" }) do
+            stack[field] = nearest[field]
+        end
+        stack.placeText = placeCount > 1
+            and string.format("%s: %d", g_i18n:getText("ads_inv_fact_places"), placeCount) or nearest.placeText
+        stack.quantityValue = #stack.units
+        stack.quantityText = M.formatGroupQuantity(#stack.units, "pcs")
+    end
+    return stacks
+end
+
+function M.buildDisplayRows(category, items, expandedGroups, sortColumn, sortAsc)
     local groups = {}
     local groupByKey = {}
 
@@ -414,18 +533,22 @@ function M.buildConsumableDisplayRows(items, expandedGroups, sortColumn, sortAsc
 
     local displayRows = {}
     for _, group in ipairs(groups) do
-        M.sortRows(group.items, col, asc)
+        local isParts = category == "parts"
+        local children = isParts and stackParts(group.items) or group.items
+        M.sortRows(children, col, asc)
         local isExpanded = expandedGroups ~= nil and expandedGroups[group.groupKey] == true
         displayRows[#displayRows + 1] = {
-            uniqueId = "group:consumables:" .. tostring(group.groupKey),
-            category = "consumables",
+            uniqueId = string.format("group:%s:%s", category, tostring(group.groupKey)),
+            category = category,
             isGroup = true,
             expanded = isExpanded,
             groupKey = group.groupKey,
-            name = string.format("%s (%d)", group.groupName, #group.items),
+            expandKey = group.groupKey,
+            name = isParts and group.groupName or string.format("%s (%d)", group.groupName, #group.items),
             groupTitle = group.groupName,
             itemCount = #group.items,
             iconFilename = group.iconFilename,
+            items = group.items,
             quantityValue = group.totalQuantity,
             quantityUnit = group.quantityUnit,
             quantityText = M.formatGroupQuantity(group.totalQuantity, group.quantityUnit),
@@ -433,12 +556,49 @@ function M.buildConsumableDisplayRows(items, expandedGroups, sortColumn, sortAsc
             hasPricedItem = group.hasPricedItem
         }
         if isExpanded then
-            for _, child in ipairs(group.items) do
+            for _, child in ipairs(children) do
                 displayRows[#displayRows + 1] = child
             end
         end
     end
 
+    return displayRows
+end
+
+-- Tools that hold something open to show it. What lies in a listed tool has its
+-- row there only.
+function M.buildToolRows(items, expandedGroups, sortColumn, sortAsc)
+    local tools = items.tools or {}
+    local stored = ADS_Inventory.getStoredItems(items)
+    local isListed = {}
+    for _, tool in ipairs(tools) do
+        isListed[tool.object or tool] = true
+    end
+
+    local displayRows = {}
+    local function addRows(rows, isNested)
+        M.sortRows(rows, sortColumn, sortAsc)
+        for _, row in ipairs(rows) do
+            local children = row.object ~= nil and stored[row.object] or nil
+            row.isNested = isNested
+            row.children = children
+            row.expandKey = children ~= nil and "container:" .. tostring(row.uniqueId) or nil
+            row.expanded = children ~= nil and expandedGroups ~= nil and expandedGroups[row.expandKey] == true
+            displayRows[#displayRows + 1] = row
+            if row.expanded then
+                addRows(children, true)
+            end
+        end
+    end
+
+    local topRows = {}
+    for _, tool in ipairs(tools) do
+        local container = tool.locationInfo ~= nil and tool.locationInfo.container or nil
+        if container == nil or not isListed[container] then
+            topRows[#topRows + 1] = tool
+        end
+    end
+    addRows(topRows, false)
     return displayRows
 end
 
@@ -451,8 +611,8 @@ function M.resetState(frame)
         return
     end
     frame.invRows = { tools = {}, consumables = {}, parts = {} }
-    frame.invConsumablesDisplayRows = {}
-    frame.invExpandedConsumableGroups = {}
+    frame.invDisplayRows = { tools = {}, consumables = {}, parts = {} }
+    frame.invExpandedGroups = {}
     frame.invSelectedIndex = { tools = 1, consumables = 1, parts = 1 }
     frame.invSelectedUniqueId = { tools = nil, consumables = nil, parts = nil }
     frame.invSortColumn = { tools = "name", consumables = "name", parts = "name" }
@@ -481,6 +641,11 @@ function M.initialize(frame)
             navIcon:setImageFilename(modDir .. spec.navIcon)
         end
     end
+    for id, filename in pairs(STATIC_ICONS) do
+        if frame[id] ~= nil then
+            frame[id]:setImageFilename(modDir .. filename)
+        end
+    end
 end
 
 function M.onFrameClose(frame)
@@ -494,8 +659,14 @@ function M.onFrameClose(frame)
         end
     end
     frame.invSelectedIndex = { tools = 1, consumables = 1, parts = 1 }
+    frame.invButtonsCentered = nil
     frame.pendingTeleportObject = nil
     frame.pendingSellObject = nil
+end
+
+function M.hasItems(frame)
+    local rows = frame ~= nil and frame.invRows or nil
+    return rows ~= nil and (#(rows.tools or {}) + #(rows.consumables or {}) + #(rows.parts or {})) > 0
 end
 
 function M.hasSelection(frame)
@@ -512,6 +683,10 @@ function M.getSelectedRow(frame)
     if row ~= nil and row.isGroup then
         return nil
     end
+    -- Of identical parts the nearest counts.
+    if row ~= nil and row.units ~= nil then
+        return row.units[1]
+    end
     return row
 end
 
@@ -526,27 +701,52 @@ function M.updateNavButtons(frame)
     local activeKey = frame.invActiveCategory or "tools"
     for _, spec in ipairs(LIST_SPECS) do
         local isActive = spec.key == activeKey
-        local rows = frame.invRows ~= nil and frame.invRows[spec.key] or {}
         local navButton = frame[spec.navButtonField]
         local navSelection = frame[spec.navSelectionField]
         local navIcon = frame[spec.navIconField]
         local navText = frame[spec.navTextField]
+        local textColor = isActive and COLOR_NAV_ACTIVE or COLOR_NAV_INACTIVE
 
         if navSelection ~= nil then
             navSelection:setVisible(isActive)
         end
         if navText ~= nil then
-            navText:setText(string.format("%s (%d)", g_i18n:getText(spec.titleKey), #rows))
-            local textColor = isActive and COLOR_NAV_ACTIVE or COLOR_NAV_INACTIVE
-            navText:setTextColor(textColor[1], textColor[2], textColor[3], textColor[4])
+            navText:setText(g_i18n:getText(spec.titleKey))
+            navText:setTextColor(unpack(textColor))
         end
+        centerIconText(navIcon, navText, NAV_LAYOUT)
         if navIcon ~= nil and navIcon.setImageColor ~= nil then
-            local iconColor = isActive and COLOR_NAV_ACTIVE or COLOR_NAV_INACTIVE
-            navIcon:setImageColor(nil, iconColor[1], iconColor[2], iconColor[3], iconColor[4])
+            navIcon:setImageColor(nil, unpack(textColor))
         end
         if navButton ~= nil and navButton.setSelected ~= nil then
             navButton:setSelected(isActive)
         end
+    end
+end
+
+-- The sorted column has a green heading.
+local function updateSortHeaders(frame)
+    for _, spec in ipairs(LIST_SPECS) do
+        local header = frame[spec.headerField]
+        local sortColumn = frame.invSortColumn ~= nil and frame.invSortColumn[spec.key] or "name"
+        for _, button in ipairs(header ~= nil and header.elements or {}) do
+            if button.name ~= nil and button.setTextColor ~= nil then
+                button:setTextColor(unpack(button.name == sortColumn
+                    and ADS_Utils.COLOR_WORKSHOP_POSITIVE or COLOR_HEADER))
+            end
+        end
+    end
+end
+
+-- Number and value of the open table. A short table gets a line above them.
+local function updateTotals(frame, spec)
+    local totals = frame.invSummary ~= nil and frame.invSummary.categories[spec.key] or nil
+    local hasRows = totals ~= nil and totals.count > 0
+    setVisible(frame.invTotals, hasRows)
+    if hasRows and frame.invTotalCount ~= nil then
+        frame.invTotalCount:setText(string.format(g_i18n:getText("ads_inv_count_items"), totals.count))
+        frame.invTotalValue:setText(formatMoneyValue(totals.value))
+        setVisible(frame.invTotalsDivider, #getRowsByCategory(frame, spec.key) < VISIBLE_ROWS)
     end
 end
 
@@ -555,12 +755,11 @@ function M.applyActiveCategoryView(frame)
         return
     end
 
-    local invRows = frame.invRows or {}
-    local totalItems = #(invRows.tools or {}) + #(invRows.consumables or {}) + #(invRows.parts or {})
-    if totalItems == 0 then
-        if frame.invNavContainer ~= nil then
-            frame.invNavContainer:setVisible(false)
-        end
+    local hasItems = M.hasItems(frame)
+    setVisible(frame.invZone, hasItems)
+    setVisible(frame.invTableFrame, hasItems)
+    setVisible(frame.invNavContainer, hasItems)
+    if not hasItems then
         if frame.invTableArea ~= nil then
             frame.invTableArea:setVisible(false)
         end
@@ -576,17 +775,11 @@ function M.applyActiveCategoryView(frame)
         if frame.inventoryEmptyAllText ~= nil then
             frame.inventoryEmptyAllText:setVisible(true)
         end
-        if frame.inventoryTableFooter ~= nil then
-            frame.inventoryTableFooter:setVisible(false)
-        end
         frame.invSelectedCategory = nil
         M.updateDetailsPanel(frame)
         return
     end
 
-    if frame.invNavContainer ~= nil then
-        frame.invNavContainer:setVisible(true)
-    end
     if frame.invTableArea ~= nil then
         frame.invTableArea:setVisible(true)
     end
@@ -598,6 +791,7 @@ function M.applyActiveCategoryView(frame)
     frame.invActiveCategory = activeSpec.key
 
     M.updateNavButtons(frame)
+    updateSortHeaders(frame)
 
     for _, spec in ipairs(LIST_SPECS) do
         local rows = frame.invRows ~= nil and frame.invRows[spec.key] or {}
@@ -624,39 +818,40 @@ function M.applyActiveCategoryView(frame)
             sectionEl:updateAbsolutePosition()
         end
     end
+    -- Laying out the section moves its slider back from the screen edge.
+    if frame.updateScreenEdgeSliders ~= nil then
+        frame:updateScreenEdgeSliders()
+    end
 
     local activeRows = frame.invRows ~= nil and frame.invRows[activeSpec.key] or {}
     if frame.inventoryEmptyTableText ~= nil then
         frame.inventoryEmptyTableText:setVisible(#activeRows == 0)
         frame.inventoryEmptyTableText:setText(g_i18n:getText(activeSpec.emptyKey))
     end
-    if frame.inventoryTableFooter ~= nil then
-        frame.inventoryTableFooter:setVisible(#activeRows > 0)
-    end
 
+    updateTotals(frame, activeSpec)
     frame.invSelectedCategory = (#activeRows > 0) and activeSpec.key or nil
     M.updateDetailsPanel(frame)
 end
 
-local function refreshConsumablesList(frame)
-    local rawRows = (frame.invRows and frame.invRows.consumables) or {}
-    local sortCol = frame.invSortColumn ~= nil and frame.invSortColumn.consumables or "name"
-    local sortAsc = frame.invSortAsc == nil or frame.invSortAsc.consumables ~= false
-    frame.invConsumablesDisplayRows = M.buildConsumableDisplayRows(
-        rawRows,
-        frame.invExpandedConsumableGroups,
-        sortCol,
-        sortAsc
-    )
-    local spec = getSpecByKey("consumables")
-    local listEl = spec ~= nil and frame[spec.listField] or nil
-    local displayRows = frame.invConsumablesDisplayRows
-    local index = reloadListWithTemplates(listEl, displayRows, frame.invSelectedUniqueId.consumables)
-    frame.invSelectedIndex.consumables = index
-    frame.invSelectedUniqueId.consumables = displayRows[index] ~= nil and displayRows[index].uniqueId or nil
-    if spec ~= nil and frame[spec.sliderField] ~= nil and frame.invActiveCategory == "consumables" then
+local function refreshList(frame, spec)
+    local rawRows = (frame.invRows and frame.invRows[spec.key]) or {}
+    local sortCol = frame.invSortColumn ~= nil and frame.invSortColumn[spec.key] or "name"
+    local sortAsc = frame.invSortAsc == nil or frame.invSortAsc[spec.key] ~= false
+    local displayRows
+    if spec.key == "tools" then
+        displayRows = M.buildToolRows(frame.invRows or {}, frame.invExpandedGroups, sortCol, sortAsc)
+    else
+        displayRows = M.buildDisplayRows(spec.key, rawRows, frame.invExpandedGroups, sortCol, sortAsc)
+    end
+    frame.invDisplayRows[spec.key] = displayRows
+    local index = reloadListWithTemplates(frame[spec.listField], displayRows, frame.invSelectedUniqueId[spec.key])
+    frame.invSelectedIndex[spec.key] = index
+    frame.invSelectedUniqueId[spec.key] = displayRows[index] ~= nil and displayRows[index].uniqueId or nil
+    if frame[spec.sliderField] ~= nil and frame.invActiveCategory == spec.key then
         frame[spec.sliderField]:setVisible(#rawRows > 0 and (#displayRows > VISIBLE_ROWS))
     end
+    updateTotals(frame, getSpecByKey(frame.invActiveCategory) or spec)
 end
 
 function M.reload(frame)
@@ -672,20 +867,11 @@ function M.reload(frame)
 
     frame.invReloading = true
     frame.invRows = ADS_Inventory.collectItems(currentFarmId, g_localPlayer)
+    frame.invSummary = ADS_Inventory.buildSummary(frame.invRows)
+    M.updateSummary(frame)
 
     for _, spec in ipairs(LIST_SPECS) do
-        if spec.key == "consumables" then
-            refreshConsumablesList(frame)
-        else
-            local rows = frame.invRows[spec.key] or {}
-            local sortCol = frame.invSortColumn ~= nil and frame.invSortColumn[spec.key] or "name"
-            local sortAsc = frame.invSortAsc == nil or frame.invSortAsc[spec.key] ~= false
-            M.sortRows(rows, sortCol, sortAsc)
-            local listEl = frame[spec.listField]
-            local index = restoreListSelection(listEl, rows, frame.invSelectedUniqueId[spec.key])
-            frame.invSelectedIndex[spec.key] = index
-            frame.invSelectedUniqueId[spec.key] = rows[index] ~= nil and rows[index].uniqueId or nil
-        end
+        refreshList(frame, spec)
     end
 
     frame.invReloading = false
@@ -708,84 +894,314 @@ local function setItemImage(element, filename, tile)
     end
 end
 
+-- ----------------------------------------------------------
+--                         ITEM CARD
+-- ----------------------------------------------------------
+
+-- An item in a container is shown on the map by its container.
+local function getMapVehicle(row)
+    local locInfo = row ~= nil and row.locationInfo or nil
+    for _, vehicle in ipairs({ row ~= nil and row.object or false, locInfo ~= nil and locInfo.container or false }) do
+        if vehicle and not vehicle.isDeleted and vehicle.getMapHotspot ~= nil and vehicle:getMapHotspot() ~= nil then
+            return vehicle
+        end
+    end
+    return nil
+end
+
+local function setFact(frame, index, label, value, note, color)
+    setVisible(frame["invFact" .. index], value ~= nil)
+    if value == nil or frame["invFactLabel" .. index] == nil then
+        return
+    end
+    frame["invFactLabel" .. index]:setText(label)
+    setValue(frame["invFactValue" .. index], value, color)
+    frame["invFactNote" .. index]:setText(note or "")
+end
+
+local function getPriceNote(price)
+    return g_i18n:getText(price < 0 and "ads_inv_note_disposal" or "ads_inv_note_sale")
+end
+
+-- The third fact is what the item holds, its amount or its class, the fourth
+-- names the contents.
+local function updateFacts(frame, row, stack)
+    local contents = row.contents
+    local price = tonumber(row.sellPrice) or 0
+    local note = not row.isStorage and getPriceNote(price) or nil
+    if stack ~= nil and not row.isStorage then
+        note = string.format(g_i18n:getText("ads_inv_note_each"), formatMoneyValue(price))
+    end
+    setFact(frame, 1, g_i18n:getText("ads_ingame_menu_header_price"),
+        row.isStorage and "-" or formatMoneyValue(stack ~= nil and stack.sellPrice or price),
+        note,
+        price < 0 and COLOR_NEGATIVE or nil)
+    setFact(frame, 2, g_i18n:getText("ads_ingame_menu_inv_header_location"),
+        ADS_Inventory.formatLocationText(row.locationInfo, true),
+        row.distance ~= nil and formatDistance(row) or nil)
+
+    if row.category == "consumables" then
+        setFact(frame, 3, g_i18n:getText("ads_ingame_menu_inv_header_quantity"), row.quantityText or "-")
+        setFact(frame, 4, g_i18n:getText("ads_ingame_menu_inv_header_class"), row.classText or "-")
+    elseif row.category == "parts" then
+        setFact(frame, 3, g_i18n:getText("ads_ingame_menu_inv_header_status"), row.statusText or "-")
+        setFact(frame, 4, g_i18n:getText("ads_ingame_menu_inv_header_quantity"),
+            stack ~= nil and stack.quantityText or nil)
+    elseif contents == nil then
+        setFact(frame, 3, nil, nil)
+        setFact(frame, 4, nil, nil)
+    elseif contents.unit == "slots" then
+        local count, value = 0, 0
+        for _, item in ipairs(row.children or {}) do
+            count, value = count + 1, value + (tonumber(item.sellPrice) or 0)
+        end
+        setFact(frame, 3, g_i18n:getText("ads_inv_fact_slots"),
+            string.format("%d / %d", contents.used, contents.capacity),
+            string.format(g_i18n:getText("ads_inv_note_free"), math.max(contents.capacity - contents.used, 0)))
+        setFact(frame, 4, g_i18n:getText("ads_inv_header_contents"), formatMoneyValue(value),
+            string.format(g_i18n:getText("ads_inv_count_items"), count))
+    else
+        setFact(frame, 3, g_i18n:getText("ads_inv_header_contents"), row.detailText)
+        setFact(frame, 4, g_i18n:getText("ads_inv_fact_fluid"), contents.fluidName or nil)
+    end
+end
+
+-- A list symbol is drawn smaller than a shop picture.
+local function updatePhoto(frame, imageFilename, iconFilename, iconTile)
+    local hasImage = imageFilename ~= nil
+    setItemImage(frame.invItemPhoto, imageFilename or iconFilename, not hasImage and iconTile or nil)
+    if hasImage then
+        setElementBoundsPx(frame.invItemPhoto, 21, 189, 98, 98)
+    else
+        setElementBoundsPx(frame.invItemPhoto, 42, 210, 56, 56)
+    end
+end
+
+local function updateMap(frame, row)
+    local hasPosition = row ~= nil and row.worldX ~= nil and row.worldZ ~= nil
+    setVisible(frame.itemDetailsMap, hasPosition)
+    setVisible(frame.invMapMarker, hasPosition)
+    if hasPosition and frame.itemDetailsMap ~= nil then
+        frame.itemDetailsMap:setCenterToWorldPosition(row.worldX, row.worldZ)
+        frame.itemDetailsMap:setMapZoom(7)
+        frame.itemDetailsMap:setMapAlpha(1)
+    end
+    frame.invMapButton.adsInvRow = row
+    frame.invMapButton:setDisabled(getMapVehicle(row) == nil)
+end
+
+-- The symbol and the label of a wide button are centered together.
+local function centerButtons(frame)
+    if frame.invButtonsCentered then
+        return
+    end
+    for _, name in ipairs({ "Teleport", "Map", "Sell" }) do
+        if not centerIconText(frame["inv" .. name .. "Icon"], frame["inv" .. name .. "Text"], BUTTON_LAYOUT) then
+            return
+        end
+    end
+    frame.invButtonsCentered = true
+end
+
+local function getSelectedDisplayRow(frame)
+    local category = frame.invSelectedCategory
+    return category ~= nil and getRowsByCategory(frame, category)[frame.invSelectedIndex[category] or 1] or nil
+end
+
+local function getSelectedGroup(frame)
+    local row = getSelectedDisplayRow(frame)
+    return row ~= nil and row.isGroup and row or nil
+end
+
+-- Parts have no description of their own: they tell whether they fit the farm;
+-- their machine is all a group has in common.
+local function getAboutText(row, isGroup)
+    if row.category == "parts" then
+        if (row.vehicleLabel or "-") == "-" then
+            return row.functionText or ""
+        end
+        local text = g_i18n:getText(row.hasMatchingVehicle and "ads_inv_part_fits" or "ads_inv_part_unused")
+        return not isGroup and (row.functionText or "") ~= "" and text .. " " .. row.functionText or text
+    end
+    return row.functionText or ""
+end
+
+-- A group shows its whole stock; the map leads to the nearest item.
+local function updateGroupCard(frame, group)
+    local nearest, places, placeCount = nil, {}, 0
+    for _, item in ipairs(group.items) do
+        if item.worldX ~= nil and (nearest == nil
+            or (item.distance or math.huge) < (nearest.distance or math.huge)) then
+            nearest = item
+        end
+        local place = item.placeText or ""
+        if not places[place] then
+            places[place] = true
+            placeCount = placeCount + 1
+        end
+    end
+    local first = group.items[1]
+    local price = tonumber(group.sellPrice) or 0
+    if group.category == "parts" then
+        updatePhoto(frame, first ~= nil and first.vehicleImage or nil,
+            group.iconFilename or getModDir() .. getSpecByKey("parts").navIcon)
+        if first ~= nil and first.vehicleImage == nil and group.iconFilename ~= nil then
+            setElementBoundsPx(frame.invItemPhoto, 21, 213, 98, 49)
+        end
+    else
+        updatePhoto(frame, first ~= nil and first.imageFilename or nil, group.iconFilename)
+    end
+    frame.invItemName:setText(group.groupTitle or "")
+    frame.invItemType:setText(string.format(g_i18n:getText("ads_inv_count_items"), group.itemCount))
+    frame.invAboutText:setText(first ~= nil and getAboutText(first, true) or "")
+    setFact(frame, 1, g_i18n:getText("ads_ingame_menu_header_price"),
+        group.hasPricedItem and formatMoneyValue(price) or "-",
+        group.hasPricedItem and getPriceNote(price) or nil, price < 0 and COLOR_NEGATIVE or nil)
+    setFact(frame, 2, g_i18n:getText("ads_ingame_menu_inv_header_quantity"), group.quantityText)
+    setFact(frame, 3, g_i18n:getText("ads_inv_fact_places"), tostring(placeCount))
+    setFact(frame, 4, g_i18n:getText("ads_inv_fact_nearest"), nearest ~= nil and formatDistance(nearest) or nil)
+    updateMap(frame, nearest)
+    frame.invTeleportButton.adsInvRow = nil
+    frame.invTeleportButton:setDisabled(true)
+    frame.invSellButton.adsInvRow = nil
+    frame.invSellButton:setDisabled(true)
+end
+
 function M.updateDetailsPanel(frame)
-    if frame == nil then
+    if frame == nil or frame.invItemPanel == nil then
         return
     end
 
     local row = M.getSelectedRow(frame)
-    frame:clearDetailElements()
-
-    if frame.detailBox ~= nil then
-        frame.detailBox:setVisible(row ~= nil)
+    local group = row == nil and getSelectedGroup(frame) or nil
+    frame.invItemPanel:setVisible(row ~= nil or group ~= nil)
+    setVisible(frame.invItemEmptyText, row == nil and group == nil)
+    if row == nil and group == nil then
+        return
     end
-    if row == nil then
+    centerButtons(frame)
+    if group ~= nil then
+        updateGroupCard(frame, group)
         return
     end
 
-    if frame.itemDetailsImage ~= nil then
-        setItemImage(frame.itemDetailsImage, row.imageFilename)
+    local displayRow = getSelectedDisplayRow(frame)
+    local stack = displayRow ~= nil and displayRow.units ~= nil and #displayRow.units > 1 and displayRow or nil
+    updatePhoto(frame, row.imageFilename, row.iconFilename, row.iconTile)
+    frame.invItemName:setText(ADS_Inventory.getItemTitle(row))
+    local subtitle = row.purposeText
+    if row.category == "consumables" then
+        subtitle = row.groupName
+    elseif row.category == "parts" then
+        subtitle = string.format("%s: %s", g_i18n:getText("ads_ingame_menu_inv_header_for_vehicle"),
+            row.vehicleLabel or "-")
     end
+    frame.invItemType:setText(subtitle or "")
 
-    if frame.itemDetailsName ~= nil then
-        local title = row.name or ""
-        if row.locationText ~= nil and row.locationText ~= "" then
-            title = string.format("%s  (%s)", title, row.locationText)
+    frame.invAboutText:setText(getAboutText(row))
+    updateFacts(frame, row, stack)
+    updateMap(frame, row)
+
+    frame.invTeleportButton.adsInvRow = row
+    frame.invTeleportButton:setDisabled(not row.canTeleport)
+    frame.invSellButton.adsInvRow = row
+    frame.invSellButton:setDisabled(row.isStorage or row.object == nil
+        or not ADS_Inventory.canLocalPlayerSell(row.object))
+end
+
+-- ----------------------------------------------------------
+--                         SUMMARY
+-- ----------------------------------------------------------
+
+-- Every fluid has its line, one out of stock is dimmed. The bars compare the
+-- stock with the largest one.
+local function updateFluids(frame, fluids)
+    local maxLiters = 0
+    for _, fluid in ipairs(fluids) do
+        maxLiters = math.max(maxLiters, fluid.liters)
+    end
+    for index, fluid in ipairs(fluids) do
+        local icon, name, value = frame["invFluidIcon" .. index], frame["invFluidName" .. index],
+            frame["invFluidValue" .. index]
+        if icon ~= nil and name ~= nil and value ~= nil then
+            local isInStock = fluid.liters > 0.05
+            local color = isInStock and COLOR_NORMAL or COLOR_HEADER
+            setItemImage(icon, fluid.iconFilename)
+            icon:setImageColor(nil, unpack(color))
+            name:setText(fluid.name)
+            name:setTextColor(unpack(color))
+            value:setText(formatLiters(fluid.liters))
+            value:setTextColor(unpack(color))
+            setMeter(frame["invFluidBar" .. index], frame["invFluidBarFill" .. index],
+                isInStock and fluid.liters / maxLiters or 0, FLUID_METER_WIDTH)
         end
-        frame.itemDetailsName:setText(title)
     end
+end
 
-    if frame.itemDetailsMap ~= nil then
-        if row.worldX ~= nil and row.worldZ ~= nil then
-            frame.itemDetailsMap:setVisible(true)
-            frame.itemDetailsMap:setCenterToWorldPosition(row.worldX, row.worldZ)
-            frame.itemDetailsMap:setMapZoom(7)
-            frame.itemDetailsMap:setMapAlpha(1)
-        else
-            frame.itemDetailsMap:setVisible(false)
-        end
-    end
-
-    if frame.attributesLayout == nil or frame.valueTemplate == nil or row.isStorage then
+-- Value of every category and the fluids in stock, whichever table is open.
+function M.updateSummary(frame)
+    local summary = frame.invSummary
+    if summary == nil or frame.invSummaryTotal == nil then
         return
     end
 
-    local element = frame.valueTemplate:clone(frame.attributesLayout)
-    table.insert(frame.elementCache, element)
+    frame.invSummaryTotal:setText(string.format("%s     %s",
+        string.format(g_i18n:getText("ads_inv_count_items"), summary.count),
+        string.format(g_i18n:getText("ads_inv_total_value"), formatMoneyValue(summary.value))))
 
-    local iconElement = element:getDescendantByName("icon")
-    local textElement = element:getDescendantByName("text")
-    if textElement ~= nil then
-        textElement:setText(formatMoneyValue(row.sellPrice))
+    local notes = {
+        tools = string.format(g_i18n:getText("ads_inv_count_in_use"), summary.inUse),
+        consumables = string.format(g_i18n:getText("ads_inv_count_kinds"), summary.kinds),
+        parts = string.format(g_i18n:getText("ads_inv_count_reserved"), summary.reserved)
+    }
+    for key, prefix in pairs({ tools = "invToolsTile", consumables = "invConsumablesTile", parts = "invPartsTile" }) do
+        local totals = summary.categories[key]
+        local hasItems = totals.count > 0
+        setValue(frame[prefix .. "Value"], hasItems and formatMoneyValue(totals.value) or "-")
+        frame[prefix .. "Note"]:setText(notes[key])
+        frame[prefix .. "Count"]:setText(tostring(totals.count))
+        frame[prefix .. "Count"]:setTextColor(unpack(hasItems and ADS_Utils.COLOR_WORKSHOP_POSITIVE or COLOR_EMPTY))
     end
-    element:setVisible(true)
-    if iconElement ~= nil and textElement ~= nil then
-        element:setSize(textElement.size[1] + iconElement.size[1] + 0.0025, textElement.size[2])
-    end
-    frame.attributesLayout:invalidateLayout()
+    updateFluids(frame, summary.fluids)
 end
 
 -- ==========================================================
 --                    LIST DATA & DELEGATE
 -- ==========================================================
 
+-- The value stands above its meter, without one in the row center.
+local function populateMeterCell(cell, element, text, contents)
+    local share = getContentsShare(contents)
+    setValue(element, text)
+    setMeter(cell:getAttribute("contentsBar"), cell:getAttribute("contentsBarFill"), share, ROW_METER_WIDTH)
+    if element ~= nil then
+        local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+        element:setPosition(element.position[1], (share ~= nil and 13 or 8.5) * pixel[2])
+    end
+end
+
+local function populateExpandButton(cell, spec, row)
+    local button, icon = cell:getAttribute("expandButton"), cell:getAttribute("expandIcon")
+    if button ~= nil then
+        button:setVisible(row.expandKey ~= nil)
+        button.adsInvRow = row
+        button.adsInvCategory = spec.key
+    end
+    if icon ~= nil then
+        icon:setImageFilename(getModDir() .. (row.expanded and M.ROW_COLLAPSE_ICON or M.ROW_EXPAND_ICON))
+    end
+end
+
 function M.getCellTypeForItemInSection(frame, list, index)
     local spec = getSpecByList(frame, list)
     if spec == nil then
         return nil
     end
-    if spec.key == "consumables" then
-        local row = getRowsByCategory(frame, "consumables")[index]
-        if row ~= nil and row.isGroup then
-            return "invConsumablesGroupTemplate"
-        end
-        return "invConsumablesItemTemplate"
-    elseif spec.key == "tools" then
-        return "invToolsTemplate"
-    elseif spec.key == "parts" then
-        return "invPartsTemplate"
+    local row = getRowsByCategory(frame, spec.key)[index]
+    if row ~= nil and row.isGroup then
+        return spec.groupTemplate
     end
-    return nil
+    return row ~= nil and row.isNested and spec.nestedTemplate or spec.itemTemplate
 end
 
 function M.getNumberOfItemsInSection(frame, list)
@@ -810,15 +1226,22 @@ function M.populateCellForItemInSection(frame, list, index, cell)
     local modDir = getModDir()
     local itemIcon = cell:getAttribute("itemIcon")
 
-    if spec.key == "consumables" and row.isGroup then
+    if row.isGroup then
         local groupNameText = cell:getAttribute("groupNameText")
         local groupQtyText = cell:getAttribute("groupQtyText")
-        local groupLocationText = cell:getAttribute("groupLocationText")
         local groupPriceText = cell:getAttribute("groupPriceText")
-        local expandButton = cell:getAttribute("expandButton")
-        local expandIcon = cell:getAttribute("expandIcon")
 
-        if itemIcon ~= nil then
+        if itemIcon ~= nil and spec.key == "parts" then
+            -- The brand logo is twice as wide as high.
+            setItemImage(itemIcon, row.iconFilename or modDir .. spec.navIcon)
+            if row.iconFilename ~= nil then
+                setElementBoundsPx(itemIcon, 16, 2.5, 64, 32)
+            else
+                setElementBoundsPx(itemIcon, 35, 5.5, 26, 26)
+            end
+            local first = row.items[1]
+            setVisible(cell:getAttribute("groupWarningText"), first ~= nil and first.hasMatchingVehicle == false)
+        elseif itemIcon ~= nil then
             setItemImage(itemIcon, row.iconFilename, row.iconTile)
             if row.iconFilename ~= nil then
                 itemIcon:setImageColor(nil, 1, 1, 1, 1)
@@ -832,10 +1255,6 @@ function M.populateCellForItemInSection(frame, list, index, cell)
             groupQtyText:setText(row.quantityText or "-")
             groupQtyText:setTextColor(unpack(COLOR_NORMAL))
         end
-        if groupLocationText ~= nil then
-            groupLocationText:setText("-")
-            groupLocationText:setTextColor(unpack(COLOR_MUTED))
-        end
         if groupPriceText ~= nil then
             if not row.hasPricedItem then
                 groupPriceText:setText("-")
@@ -846,22 +1265,13 @@ function M.populateCellForItemInSection(frame, list, index, cell)
                 groupPriceText:setTextColor(unpack(color))
             end
         end
-        if expandButton ~= nil then
-            expandButton.adsInvGroupKey = row.groupKey
-        end
-        if expandIcon ~= nil then
-            expandIcon:setImageFilename(modDir .. (row.expanded and M.ROW_COLLAPSE_ICON or M.ROW_EXPAND_ICON))
-        end
+        populateExpandButton(cell, spec, row)
         return true
     end
 
     local itemNameText = cell:getAttribute("itemNameText")
     local itemLocationText = cell:getAttribute("itemLocationText")
     local itemPriceText = cell:getAttribute("itemPriceText")
-    local teleportButton = cell:getAttribute("teleportButton")
-    local teleportIcon = cell:getAttribute("teleportIcon")
-    local sellButton = cell:getAttribute("sellButton")
-    local sellIcon = cell:getAttribute("sellIcon")
 
     if itemIcon ~= nil then
         setItemImage(itemIcon, row.iconFilename, row.iconTile)
@@ -871,14 +1281,14 @@ function M.populateCellForItemInSection(frame, list, index, cell)
     end
 
     if itemNameText ~= nil then
-        itemNameText:setText(row.name or "")
+        -- A nested row stands outside its group: a canister names its fluid.
+        itemNameText:setText(spec.key == "tools" and row.isNested and ADS_Inventory.getItemTitle(row) or row.name or "")
         itemNameText:setTextColor(unpack(COLOR_NORMAL))
     end
 
-    if itemLocationText ~= nil then
-        itemLocationText:setText(row.locationText or "")
-        itemLocationText:setTextColor(unpack(row.isStorage and COLOR_MUTED or COLOR_NORMAL))
-    end
+    local isInUse = row.location == ADS_Inventory.LOCATION.CONNECTED or row.location == ADS_Inventory.LOCATION.HANDS
+    setValue(itemLocationText, row.placeText, isInUse and COLOR_IN_USE or row.isStorage and COLOR_MUTED or nil)
+    setValue(cell:getAttribute("itemDistanceText"), formatDistance(row))
 
     if itemPriceText ~= nil then
         if row.isStorage then
@@ -892,18 +1302,10 @@ function M.populateCellForItemInSection(frame, list, index, cell)
     end
 
     if spec.key == "tools" then
-        local itemDetailText = cell:getAttribute("itemDetailText")
-        if itemDetailText ~= nil then
-            itemDetailText:setText(row.detailText or "-")
-            itemDetailText:setTextColor(unpack(COLOR_MUTED))
-        end
-        if teleportButton ~= nil then
-            teleportButton.adsInvRow = row
-            teleportButton:setDisabled(not row.canTeleport)
-            if teleportIcon ~= nil then
-                teleportIcon:setImageFilename(modDir .. M.ROW_TELEPORT_ICON)
-            end
-        end
+        -- Consumables and parts lie in tools too.
+        setValue(cell:getAttribute("itemPurposeText"), row.purposeText or row.classText or row.statusText)
+        populateMeterCell(cell, cell:getAttribute("itemContentsText"), row.detailText or row.quantityText, row.contents)
+        populateExpandButton(cell, spec, row)
     elseif spec.key == "consumables" then
         local itemClassText = cell:getAttribute("itemClassText")
         local itemQtyText = cell:getAttribute("itemQtyText")
@@ -914,12 +1316,8 @@ function M.populateCellForItemInSection(frame, list, index, cell)
             local color = row.classColor or COLOR_NORMAL
             itemClassText:setTextColor(color[1], color[2], color[3], color[4] or 1)
         end
-        if itemQtyText ~= nil then
-            itemQtyText:setText(row.quantityText or "-")
-            itemQtyText:setTextColor(unpack(COLOR_NORMAL))
-        end
+        populateMeterCell(cell, itemQtyText, row.quantityText, row.contents)
     elseif spec.key == "parts" then
-        local itemVehicleText = cell:getAttribute("itemVehicleText")
         local itemStatusText = cell:getAttribute("itemStatusText")
         local chipsApplied = applyBadgePair(cell, row.badges)
         if itemStatusText ~= nil then
@@ -928,26 +1326,7 @@ function M.populateCellForItemInSection(frame, list, index, cell)
             local color = row.isReserved and COLOR_WARNING or (row.statusColor or COLOR_NORMAL)
             itemStatusText:setTextColor(color[1], color[2], color[3], color[4] or 1)
         end
-        if itemVehicleText ~= nil then
-            local label = row.vehicleLabel or "-"
-            if row.hasMatchingVehicle == false and label ~= "-" then
-                label = label .. " (!)"
-                itemVehicleText:setTextColor(unpack(COLOR_WARNING))
-            else
-                itemVehicleText:setTextColor(unpack(COLOR_NORMAL))
-            end
-            itemVehicleText:setText(label)
-        end
-    end
-
-    if sellButton ~= nil then
-        sellButton.adsInvRow = row
-        local canSell = not row.isStorage and row.object ~= nil
-            and ADS_Inventory ~= nil and ADS_Inventory.canLocalPlayerSell(row.object)
-        sellButton:setDisabled(not canSell)
-        if sellIcon ~= nil then
-            sellIcon:setImageFilename(modDir .. M.ROW_SELL_ICON)
-        end
+        setValue(cell:getAttribute("itemQtyText"), row.quantityText)
     end
 
     return true
@@ -991,16 +1370,16 @@ function M.onClickCategory(frame, button)
     frame:updateActionButtons()
 end
 
-function M.toggleConsumableGroup(frame, groupKey)
-    if frame == nil or groupKey == nil or groupKey == "" then
+function M.toggleRow(frame, category, row)
+    local spec = getSpecByKey(category)
+    if frame == nil or spec == nil or row == nil or row.expandKey == nil then
         return
     end
-    frame.invExpandedConsumableGroups = frame.invExpandedConsumableGroups or {}
-    local nextExpanded = not (frame.invExpandedConsumableGroups[groupKey] == true)
-    frame.invExpandedConsumableGroups[groupKey] = nextExpanded
+    local nextExpanded = not (frame.invExpandedGroups[row.expandKey] == true)
+    frame.invExpandedGroups[row.expandKey] = nextExpanded
 
     if not nextExpanded then
-        frame.invSelectedUniqueId.consumables = "group:consumables:" .. tostring(groupKey)
+        frame.invSelectedUniqueId[category] = row.uniqueId
     end
 
     if frame.playSample ~= nil and GuiSoundPlayer ~= nil and GuiSoundPlayer.SOUND_SAMPLES ~= nil then
@@ -1008,27 +1387,25 @@ function M.toggleConsumableGroup(frame, groupKey)
     end
 
     frame.invReloading = true
-    refreshConsumablesList(frame)
+    refreshList(frame, spec)
     frame.invReloading = false
-    frame.invSelectedCategory = "consumables"
+    frame.invSelectedCategory = category
     M.updateDetailsPanel(frame)
     if frame.updateActionButtons ~= nil then
         frame:updateActionButtons()
     end
 end
 
-function M.onClickExpandGroup(frame, element)
-    local groupKey = element ~= nil and element.adsInvGroupKey or nil
-    M.toggleConsumableGroup(frame, groupKey)
+function M.onClickExpandRow(frame, element)
+    if element ~= nil then
+        M.toggleRow(frame, element.adsInvCategory, element.adsInvRow)
+    end
 end
 
-function M.onClickConsumablesRow(frame, list, index)
-    if frame == nil or list ~= frame.invConsumablesList then
-        return
-    end
-    local row = getRowsByCategory(frame, "consumables")[index]
-    if row ~= nil and row.isGroup and row.groupKey ~= nil then
-        M.toggleConsumableGroup(frame, row.groupKey)
+function M.onClickRow(frame, list, index)
+    local spec = getSpecByList(frame, list)
+    if spec ~= nil then
+        M.toggleRow(frame, spec.key, getRowsByCategory(frame, spec.key)[index])
     end
 end
 
@@ -1053,25 +1430,21 @@ function M.onClickSortHeader(frame, element)
         frame:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
     end
 
-    if category == "consumables" then
-        frame.invReloading = true
-        refreshConsumablesList(frame)
-        frame.invReloading = false
-    else
-        local rows = frame.invRows[category] or {}
-        M.sortRows(rows, frame.invSortColumn[category], frame.invSortAsc[category])
+    frame.invReloading = true
+    refreshList(frame, getSpecByKey(category))
+    frame.invReloading = false
 
-        local spec = getSpecByKey(category)
-        if spec ~= nil then
-            local index = restoreListSelection(frame[spec.listField], rows, frame.invSelectedUniqueId[category])
-            frame.invSelectedIndex[category] = index
-            frame.invSelectedUniqueId[category] = rows[index] ~= nil and rows[index].uniqueId or nil
-        end
-    end
-
+    updateSortHeaders(frame)
     M.updateDetailsPanel(frame)
     if frame.updateActionButtons ~= nil then
         frame:updateActionButtons()
+    end
+end
+
+function M.onClickOnMap(frame, element)
+    local vehicle = getMapVehicle(element ~= nil and element.adsInvRow or nil)
+    if vehicle ~= nil then
+        frame:showVehicleOnMap(vehicle)
     end
 end
 

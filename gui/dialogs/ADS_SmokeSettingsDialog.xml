@@ -50,8 +50,8 @@
         <Profile name="adsSmokeSettingsSubtitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 402px"/><size value="700px 24px"/><textSize value="13px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
 
         <!-- Match the bordered workshop panels used by the service dialogs. -->
-        <Profile name="adsSmokeSettingsPanel" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="700px 96px"/><cornerSize value="0.34"/></Profile>
-        <Profile name="adsSmokeSettingsPanelSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="696px 92px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsSmokeSettingsPanel" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="700px 96px"/></Profile>
+        <Profile name="adsSmokeSettingsPanelSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="696px 92px"/></Profile>
         <Profile name="adsSmokeSettingsPanelTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 58px"/><size value="660px 25px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsSmokeSettingsDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 54px"/><size value="660px 1px"/></Profile>
         <Profile name="adsSmokeSettingsDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 8px"/><size value="310px 38px"/><textSize value="12px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textMaxNumLines value="2"/></Profile>

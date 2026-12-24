@@ -1,3 +1,12 @@
+-- Maintenance log dialog: the visits of one vehicle and the details of a visit.
+-- The header shares its photo and coverage cards with the workshop and shows
+-- what the log is about: total cost with its split, cost per engine hour,
+-- completed services and fixed breakdowns. The timeline on the left lists the
+-- visits, the card on the right shows the works of the selected one and the
+-- vehicle state recorded with it (consumables, components, performance).
+-- Works and state rows are drawn in two columns. An expanded consumable opens
+-- in its own column; an expanded component takes a full row and shows a chart
+-- of its readings and works up to the selected visit. Only confirmed readings of the selected entry are shown.
 ADS_MaintenanceLogDialog = ADS_MaintenanceLogDialog or {}
 ADS_MaintenanceLogDialog.INSTANCE = nil
 
@@ -11,7 +20,7 @@ local SERVICE_ICON_DIRECTORY = modDirectory .. "images/icons/service/"
 -- CONSTANTS
 -- ====================================================================
 
-local TAB_CONSUMABLES, TAB_COMPONENTS, TAB_WORKS = 1, 2, 3
+local TAB_CONSUMABLES, TAB_COMPONENTS, TAB_PERFORMANCE = 1, 2, 3
 
 local CONSUMABLE_NAMES = {
     motorOil = "ads_ws_consumable_motor_oil",
@@ -125,15 +134,40 @@ local CONSUMABLE_STATUS_TEXT_KEYS = {
     normal = "ads_ws_component_status_normal"
 }
 
--- Tier chip of a work row sits between the work type and the price columns.
-local WORK_BADGE_LAYOUT = {
-    NAME_X = 355,
-    MAX_RIGHT = 668,
-    HEIGHT = 12,
-    PADDING = 4,
-    GAP = 6,
-    MIN_WIDTH = 18
+-- Pixel layout of the visit card. A row holds two parts side by side.
+local VISIT = {
+    X = 16, WIDTH = 818, BOTTOM = 16, TOP = 552,
+    ROW_HEIGHT = 38, ROW_SPACING = 4, MAX_WORK_ROWS = 3, TITLE_HEIGHT = 32,
+    TAB_WIDTH = 267, TAB_HEIGHT = 32, TAB_ICON_SIZE = 18, TAB_ICON_GAP = 8
 }
+local COLUMN_COUNT = 2
+local COLUMN_STEP = 414
+local EXPANDED_STEP = 414 -- the full-width row ends one column further right
+
+-- History chart of an expanded component, in pixels of the reference screen.
+local CHART = {
+    WIDTH = 336, HEIGHT = 90, DOT = 7, ACTIVE_DOT = 9, HALO = 2, BAND = 0.2, BAND_WIDTH = 5,
+    LINE = 2, DASH = 5, GRID_STEPS = 4,
+    ICON = 13, ICON_STEP = 14, ICON_OFFSET = 3,
+    WORK_ICON = "summary/workshop_visit_repair.dds",
+    DOT_TEXTURE = "workshop_chart_dot.dds",
+    -- The stroke fills the middle half of the texture; the rest is its soft edge.
+    LINE_TEXTURE = "workshop_chart_line.dds",
+    overlays = {},
+    GRID_COLOR = {0.0504, 0.0504, 0.0504, 1},
+    RESOURCE_COLOR = {0.35, 0.35, 0.35, 1},
+    -- The profile adsLogChartLoad repeats this color in the legend.
+    STRESS_COLOR = {0.35, 0.62, 0.85, 1},
+    WORK_COLOR = {0.25, 0.25, 0.25, 1},
+    ACTIVE_COLOR = {0.8513, 0.8513, 0.8513, 1},
+    HALO_COLOR = {0.0065, 0.0065, 0.0065, 1}
+}
+
+local COST_BAR_WIDTH = 246
+local COST_SPLIT_COUNT = 4
+local COST_TIP_HEIGHT, COST_TIP_BAR_X, COST_TIP_BAR_WIDTH = 118, 190, 230
+local COLOR_NO_VISIT = {0.65, 0.65, 0.65, 1}
+local COLOR_OTHER_COST = {0.20, 0.20, 0.20, 1}
 
 -- ====================================================================
 -- HISTORICAL DATA BUILDERS
@@ -197,7 +231,7 @@ local function ensureLogCategories()
         {
             labelKey = "ads_log_type_repair",
             fallback = "Repair",
-            icon = "workshop_repair.dds",
+            icon = "summary/workshop_visit_repair.dds",
             color = {1.00, 0.52, 0.02, 1},
             statusType = statusTypes.REPAIR,
             procedureTypes = {
@@ -211,7 +245,7 @@ local function ensureLogCategories()
         {
             labelKey = "ads_log_type_inspection",
             fallback = "Inspection",
-            icon = "workshop_overview.dds",
+            icon = "summary/workshop_visit_inspection.dds",
             color = {1.00, 0.727, 0.028, 1},
             statusType = statusTypes.INSPECTION,
             procedureTypes = {procedureTypes.INSPECTION}
@@ -219,7 +253,7 @@ local function ensureLogCategories()
         {
             labelKey = "ads_log_type_maintenance",
             fallback = "Service",
-            icon = "workshop_maintenance.dds",
+            icon = "summary/workshop_visit_service.dds",
             color = {0.482, 0.726, 0.098, 1},
             statusType = statusTypes.MAINTENANCE,
             procedureTypes = {
@@ -232,14 +266,14 @@ local function ensureLogCategories()
         {
             labelKey = "ads_log_type_order_charges",
             fallback = "Order charges",
-            icon = "workshop_supplies_diagnostics.dds",
+            icon = "summary/workshop_visit_charges.dds",
             color = {0.85, 0.5, 0.15, 1},
             procedureTypes = {"orderCharges"}
         },
         {
             labelKey = "ads_log_type_tuning",
             fallback = "Tuning",
-            icon = "workshop_additional_works.dds",
+            icon = "summary/workshop_visit_tuning.dds",
             color = {0.350, 0.620, 0.850, 1},
             procedureTypes = {procedureTypes.REPAINT, procedureTypes.ADDITIONAL_WORK}
         }
@@ -266,7 +300,7 @@ local function ensureLogCategories()
     local unknown = {
         labelKey = "ads_log_unknown_type",
         fallback = "Unknown",
-        icon = "workshop_service_log_entry.dds",
+        icon = "summary/workshop_visit_unknown.dds",
         color = {0.65, 0.65, 0.65, 1},
         priority = 999
     }
@@ -352,13 +386,14 @@ local function applyStatusPresentation(row, statusId, statusKind)
     row.status = getText(getStatusTextKey(statusId, statusKind), row.status)
     row.statusIcon = WORKSHOP_ICON_DIRECTORY .. presentation.icon
     row.statusColor = presentation.color
+    -- The finding behind the status is explained on hover.
+    row.statusTooltip = {title = getStatusTextKey(statusId, statusKind)}
     return row
 end
 
 local function applyStatusDescription(row, statusId, descriptionKey)
-    local key = descriptionKey or STATUS_DESCRIPTIONS[statusId]
+    row.statusTooltip.text = descriptionKey or STATUS_DESCRIPTIONS[statusId]
         or STATUS_DESCRIPTIONS.notInspected
-    row.description = getText(key, row.description)
     return row
 end
 
@@ -457,21 +492,19 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
                 state, kind, id)
             local iconFilename = kind == "fasteners"
                 and (SERVICE_ICON_DIRECTORY .. "components/implementFrame.dds")
-                or (SERVICE_ICON_DIRECTORY .. (ADS_Consumables.getHarvestLubricationIcon(vehicle, id)
-                    or "consumables/" .. id .. ".dds"))
+                or (SERVICE_ICON_DIRECTORY .. ADS_Consumables.getConsumableIcon(vehicle, id))
             local row = {
                 name = getText(ADS_Consumables.getConsumableNameKey(vehicle, id, CONSUMABLE_NAMES[id]), id),
                 sizeBadge = kind ~= "fasteners" and ADS_Utils.getConsumableSizeBadge(vehicle, id) or nil,
                 tierBadge = kind ~= "fasteners" and ADS_Utils.getTierBadge("consumable",
                     getConsumableTier(vehicle, id, state), id) or nil,
                 icon = iconFilename,
-                metrics = metrics,
-                description = getText("ads_ws_detail_consumable_unknown_description",
-                    "The consumable state at this entry is unavailable.")
+                metrics = metrics
             }
             local statusId = recommendation == "critical" and "fault"
                 or (recommendation == "recommended" and "attention" or "normal")
             applyStatusPresentation(row, statusId, statusKind)
+            row.statusTooltip.text = "ads_ws_detail_consumable_unknown_description"
             if statusKind ~= nil and statusKind ~= "unknown" then
                 local descriptionKey = "ads_ws_detail_" .. kind
                     .. (recommendation ~= nil and "_attention_description" or "_normal_description")
@@ -520,6 +553,7 @@ local function buildComponentSections(conditionData, confirmedData)
                 return ADS_Maintenance.isConfirmedFieldExact(record, field)
             end
             local row = {
+                componentId = id,
                 name = getText(definition.name, id),
                 tierBadge = ADS_Utils.getTierBadge("component", state.partType),
                 icon = definition.icon ~= nil and (modDirectory .. definition.icon)
@@ -593,14 +627,32 @@ local function buildWorkRow(vehicle, entry)
         icon = component ~= nil
             and (component.icon ~= nil and (modDirectory .. component.icon)
                 or (SERVICE_ICON_DIRECTORY .. "components/" .. entry.targetId .. ".dds"))
-            or (SERVICE_ICON_DIRECTORY .. (ADS_Consumables.getHarvestLubricationIcon(vehicle, entry.targetId)
-                or "consumables/" .. entry.targetId .. ".dds")),
+            or (SERVICE_ICON_DIRECTORY .. ADS_Consumables.getConsumableIcon(vehicle, entry.targetId)),
         workType = workTypeText,
         sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, entry.targetId),
         tierBadge = ADS_Utils.getTierBadge(
             component ~= nil and "component" or "consumable",
             entry.optionTwo,
             entry.targetId),
+        price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
+        noExpand = true
+    }
+end
+-- The fleet menu names planned works and weak spots the same way.
+M.buildWorkRow = buildWorkRow
+
+-- An inspection is a work of the visit too: it names its depth and its price.
+-- The hidden initialization record is no work.
+local function buildInspectionRow(entry)
+    local isInspection = entry.procedureType == ADS_Maintenance.PROCEDURE_TYPES.INSPECTION
+        or entry.procedureType == nil and entry.type == AdvancedDamageSystem.STATUS.INSPECTION
+    if not isInspection or not isLogEntryVisible(entry) then return nil end
+    local isKnownDepth = AdvancedDamageSystem.INSPECTION_TYPES ~= nil
+        and ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, entry.optionOne) ~= nil
+    return {
+        name = getText("ads_log_type_inspection", "Inspection"),
+        icon = WORKSHOP_ICON_DIRECTORY .. "workshop_log_inspection.dds",
+        workType = isKnownDepth and getText(entry.optionOne, "") or "",
         price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
         noExpand = true
     }
@@ -625,7 +677,7 @@ local function buildWorkSections(vehicle, entry)
     end
     for _, candidate in ipairs(entries) do
         if ADS_Maintenance.getLogRecordKey(candidate) == recordKey then
-            local row = buildWorkRow(vehicle, candidate)
+            local row = buildWorkRow(vehicle, candidate) or buildInspectionRow(candidate)
             if row ~= nil then
                 items[#items + 1] = row
                 totalCost = totalCost + (tonumber(candidate.price) or 0)
@@ -1385,33 +1437,88 @@ local function buildVehicleSpecRows(vehicle, entry)
             value = value,
             ratio = barRatio,
             colorIndex = spec.colorIndex,
+            tooltip = presentation.labelKey ~= nil and presentation.descriptionKey ~= nil
+                and {title = presentation.labelKey, text = presentation.descriptionKey} or nil,
             badWhenHigh = false
         }
     end
     return rows
 end
 local function getResolvedBreakdownsCount(entries)
-    local total = 0
+    local total, lastDate = 0, nil
     for _, entry in ipairs(entries or {}) do
         if entry ~= nil and entry.isCompleted ~= false and entry.type == AdvancedDamageSystem.STATUS.REPAIR then
             for _, breakdownId in ipairs(entry.conditionData ~= nil and entry.conditionData.selectedBreakdowns or {}) do
-                if breakdownId ~= nil then total = total + 1 end
+                if breakdownId ~= nil then total, lastDate = total + 1, entry.date end
             end
         end
     end
-    return total
+    return total, lastDate
 end
 
 local function getCompletedServicesCount(entries)
-    local total = 0
+    local total, lastDate = 0, nil
     for _, entry in ipairs(entries or {}) do
         if entry ~= nil and entry.isCompleted ~= false
             and entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE
             and isLogEntryVisible(entry) then
-            total = total + 1
+            total, lastDate = total + 1, entry.date
         end
     end
-    return total
+    return total, lastDate
+end
+
+-- Splits the logged expenses by the kind of work. Inspections, order charges
+-- and unknown records share the last group.
+local function getCostSplit(entries)
+    ensureLogCategories()
+    local groups = {
+        {labelKey = "ads_log_type_maintenance", cost = 0},
+        {labelKey = "ads_log_type_repair", cost = 0},
+        {labelKey = "ads_log_type_tuning", cost = 0},
+        {labelKey = "ads_ws_section_other", cost = 0, color = COLOR_OTHER_COST}
+    }
+    for _, group in ipairs(groups) do
+        for _, category in ipairs(LOG_CATEGORIES) do
+            if category.labelKey == group.labelKey then group.color = category.color end
+        end
+    end
+    for _, entry in ipairs(entries) do
+        local category, group = getEntryLogCategory(entry), groups[#groups]
+        for _, candidate in ipairs(groups) do
+            if candidate.labelKey == category.labelKey then group = candidate end
+        end
+        group.cost = group.cost + math.max(tonumber(entry.price) or 0, 0)
+    end
+    return groups
+end
+
+local function getEntryHoursText(entry)
+    local hours = tonumber(entry.operatingHours)
+        or (entry.conditionData ~= nil and tonumber(entry.conditionData.operatingHours))
+    return hours ~= nil and string.format("%.1f %s", hours, getText("ads_ws_hours_unit", "h"))
+        or getText("ads_report_state_not_available", "N/A")
+end
+
+-- Names the works of a visit for the timeline. An inspection without works
+-- shows its depth. The text is kept until the log data is rebuilt.
+local function getRecordSummary(vehicle, record)
+    if record.summary ~= nil then return record.summary end
+    local names, used, inspectionType = {}, {}, nil
+    for _, entry in ipairs(record.entries or {}) do
+        local row = entry.procedureType ~= "orderCharges" and buildWorkRow(vehicle, entry) or nil
+        if row ~= nil and not used[row.name] then
+            used[row.name] = true
+            names[#names + 1] = row.name
+        end
+        if AdvancedDamageSystem.INSPECTION_TYPES ~= nil and entry.type == AdvancedDamageSystem.STATUS.INSPECTION
+            and ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, entry.optionOne) ~= nil then
+            inspectionType = entry.optionOne
+        end
+    end
+    record.summary = #names > 0 and table.concat(names, ", ")
+        or inspectionType ~= nil and getText(inspectionType, "") or ""
+    return record.summary
 end
 
 -- ====================================================================
@@ -1470,13 +1577,26 @@ end
 -- DATA SOURCE
 -- ====================================================================
 
+function M:getSelectedLogRecord()
+    return self.selectedLogIndex ~= nil and self.logData[#self.logData - self.selectedLogIndex + 1] or nil
+end
+
 function M:getSelectedLogEntry()
-    local record = self.selectedLogIndex ~= nil
-        and self.logData[#self.logData - self.selectedLogIndex + 1] or nil
+    local record = M.getSelectedLogRecord(self)
     return record ~= nil and record.entry or nil
 end
 
+-- Built on the first expanded component of a visit: it reads the whole log.
+function M:getComponentHistory(componentId)
+    if self.componentHistory == nil then
+        self.componentHistory = ADS_Maintenance.getConfirmedComponentHistory(self.vehicle,
+            self:getSelectedLogEntry() or ADS_Maintenance.getBaselineLogEntry(self.vehicle))
+    end
+    return self.componentHistory[componentId] or {}
+end
+
 function M:rebuildHistoricalData()
+    self.componentHistory = nil
     local sourceEntry = self:getSelectedLogEntry()
     if sourceEntry == nil then
         -- With an empty service history the panel still shows the vehicle's
@@ -1487,7 +1607,6 @@ function M:rebuildHistoricalData()
     if sourceEntry ~= nil and sourceEntry.isManualService == true then
         self.consumableSections, self.componentSections, self.vehicleSpecRows = {}, {}, {}
         self.workSections = buildWorkSections(self.vehicle, sourceEntry)
-        self.selectedTab = TAB_WORKS
         return
     end
     local conditionData = self.selectedEntry ~= nil and self.selectedEntry.conditionData or {}
@@ -1510,155 +1629,6 @@ function M:rebuildHistoricalData()
         and buildWorkSections(self.vehicle, sourceEntry) or {}
     self.vehicleSpecRows = historicalEntry ~= nil and not isLegacyEntry
         and buildVehicleSpecRows(self.vehicle, historicalEntry) or {}
-end
-
-local TAB_ICON_SIZE = 18
-local TAB_ICON_GAP = 6
-
--- Keeps the icon and label of a tab button as one centered group.
-local function centerTabContent(icon, text, buttonWidth)
-    if icon == nil or text == nil then return end
-    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
-    local pixelWidth = pixel ~= nil and pixel[1] or nil
-    if pixelWidth == nil or pixelWidth <= 0 or pixelWidth >= 0.1 then return end
-
-    local textWidth = text:getTextWidth(false) / pixelWidth
-    local contentWidth = TAB_ICON_SIZE + TAB_ICON_GAP + textWidth
-    local contentX = math.max((buttonWidth - contentWidth) * 0.5, 0)
-    local iconPosition = GuiUtils.getNormalizedScreenValues(
-        string.format("%dpx 0px", math.floor(contentX + 0.5)))
-    icon:setPosition(iconPosition[1], icon.position[2])
-
-    local textPosition = GuiUtils.getNormalizedScreenValues(
-        string.format("%dpx 0px", math.floor(contentX + TAB_ICON_SIZE + TAB_ICON_GAP + 0.5)))
-    local textSize = GuiUtils.getNormalizedScreenValues(
-        string.format("%dpx 34px", math.ceil(textWidth) + 2))
-    text:setPosition(textPosition[1], textPosition[2])
-    text:setSize(textSize[1], textSize[2])
-end
-
-function M:updateScreen()
-    if self.vehicle == nil then return end
-    self:rebuildVisibleLogData()
-    if #self.logData == 0 then self.selectedLogIndex = nil
-    elseif self.selectedLogIndex == nil or self.selectedLogIndex > #self.logData then self.selectedLogIndex = 1 end
-    self:rebuildHistoricalData()
-    local balanceText = g_i18n:formatMoney(g_currentMission:getMoney(), 0, true)
-    self.balanceElement:setText(balanceText)
-    ADS_Utils.updateMoneyBoxLayout(self.balanceTitleElement, self.balanceElement, self.moneyBox, self.moneyBoxBg, g_i18n:getText("ui_balance"), balanceText)
-    self.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
-    self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
-    self.historyTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_service_history.dds")
-    self.detailsTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_condition_snapshot.dds")
-    self.specsTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_performance_snapshot.dds")
-    self.consumablesTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_consumables.dds")
-    self.componentsTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_components.dds")
-    self.worksTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_completed_work.dds")
-    centerTabContent(self.consumablesTabIcon, self.consumablesTabText, 244)
-    centerTabContent(self.componentsTabIcon, self.componentsTabText, 244)
-    centerTabContent(self.worksTabIcon, self.worksTabText, 244)
-    self.vehicleNameValue:setText(self.vehicle:getFullName())
-    ADS_Utils.applyVehicleWarrantyBadge(self.vehicle, self.vehicleNameValue,
-        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText,
-        self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)
-    self.operatingHoursValue:setText(ADS_Utils.formatVehicleOperatingHours(self.vehicle)
-        .. " " .. getText("ads_ws_hours_unit", "h"))
-    self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(self.vehicle.age) or 0), getText("ads_ws_age_unit", "months")))
-    local sellPrice = self.vehicle.getSellPrice ~= nil and tonumber(self.vehicle:getSellPrice()) or 0
-    local purchasePrice = self.vehicle.getPrice ~= nil and tonumber(self.vehicle:getPrice()) or sellPrice
-    local currentValue = math.min(math.floor(sellPrice * EconomyManager.DIRECT_SELL_MULTIPLIER), purchasePrice)
-    local currentValueText = g_i18n:formatMoney(currentValue, 0, true, false)
-    local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(self.vehicle.configFileName) or nil
-    local newPrice = nil
-    if storeItem ~= nil then
-        newPrice = StoreItemUtil.getDefaultPrice(storeItem, self.vehicle.configurations)
-        if newPrice == nil or newPrice <= 0 then newPrice = storeItem.price end
-    end
-    self.vehicleValueElement:setText(newPrice ~= nil and newPrice > 0
-        and string.format("%s / %s", currentValueText, g_i18n:formatMoney(newPrice, 0, true, false))
-        or currentValueText)
-    self.serviceIntervalValueElement:setText(self.vehicle.spec_AdvancedDamageSystem ~= nil
-        and ADS_Utils.formatServiceInterval(self.vehicle) or "-")
-    local allEntries, totalCost = ADS_Maintenance.getVehicleSpec(self.vehicle).maintenanceLog or {}, 0
-    for _, entry in ipairs(allEntries) do
-        totalCost = totalCost + (tonumber(entry.price) or 0)
-    end
-    local totalCostText = g_i18n:formatMoney(totalCost, 0, true)
-    self.totalCostValue:setText(totalCostText)
-    local totalCostBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.totalCostBadge,
-            self.totalCostBadgeText,
-            totalCostText,
-            {0.01, 0.01, 0.01, 1},
-            210,
-            10,
-            14
-        ) or false
-    self.totalCostValue:setVisible(not totalCostBadgeApplied)
-    -- The ownership cost per operating hour counts from the initialization
-    -- record, so pre-ownership hours do not dilute the figure.
-    local baselineEntry = allEntries[1]
-    local baselineOperatingHours = baselineEntry ~= nil
-        and baselineEntry.conditionData ~= nil
-        and (tonumber(baselineEntry.conditionData.operatingHours) or 0)
-        or 0
-    local operatingHours = math.max(
-        ADS_Utils.getOperatingHours(self.vehicle) - baselineOperatingHours,
-        0
-    )
-    local costPerHour = operatingHours > 0 and totalCost / operatingHours or 0
-    local costPerHourText = g_i18n:formatMoney(costPerHour, 0, true)
-        .. " / " .. getText("ads_ws_hours_unit", "h")
-    self.costPerHourValue:setText(costPerHourText)
-    local costPerHourBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.costPerHourBadge,
-            self.costPerHourBadgeText,
-            costPerHourText,
-            {0.01, 0.01, 0.01, 1},
-            210,
-            10,
-            14
-        ) or false
-    self.costPerHourValue:setVisible(not costPerHourBadgeApplied)
-    local servicesText = tostring(getCompletedServicesCount(allEntries))
-    self.servicesCompletedValue:setText(servicesText)
-    local servicesBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.servicesCompletedBadge,
-            self.servicesCompletedBadgeText,
-            servicesText,
-            {0.01, 0.01, 0.01, 1},
-            210,
-            10,
-            14
-        ) or false
-    self.servicesCompletedValue:setVisible(not servicesBadgeApplied)
-
-    local breakdownsText = tostring(getResolvedBreakdownsCount(allEntries))
-    self.totalBreakdownsCountValue:setText(breakdownsText)
-    local breakdownsBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.totalBreakdownsBadge,
-            self.totalBreakdownsBadgeText,
-            breakdownsText,
-            {0.01, 0.01, 0.01, 1},
-            210,
-            10,
-            14
-        ) or false
-    self.totalBreakdownsCountValue:setVisible(not breakdownsBadgeApplied)
-    for _, list in ipairs({self.logTable, self.detailsList, self.vehicleSpecsList}) do
-        list:setDataSource(self); list:setDelegate(self)
-        if list == self.detailsList and list.deleteListItems ~= nil then list:deleteListItems() end
-        list:reloadData(list == self.detailsList)
-    end
-    if self.selectedLogIndex ~= nil then self.logTable:setSelectedItem(1, self.selectedLogIndex, false, false) end
-    self.logTable:setVisible(#self.logData > 0); self.emptylogText:setVisible(#self.logData == 0)
-    self.vehicleSpecsList:setVisible(#self.vehicleSpecRows > 0)
-    self.emptySpecsText:setVisible(#self.vehicleSpecRows == 0)
-    self:updateTabState()
 end
 
 -- ====================================================================
@@ -1697,59 +1667,93 @@ local function setAttributeImageFilename(cell, attributeName, filename)
     element:setImageFilename(filename)
 end
 
-local function setAttributeImageColor(cell, attributeName, color)
-    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
-    if element == nil or color == nil then return end
-    element:setImageColor(nil, color[1], color[2], color[3], color[4])
-end
-
-local function setAttributePixelPosition(cell, attributeName, x, y)
-    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
-    if element == nil then return nil end
-    local normalized = GuiUtils.getNormalizedScreenValues(
-        string.format("%dpx %dpx", x, y), element.position)
-    element:setPosition(normalized[1], normalized[2])
-    return element
+-- Two parts share a row; an expanded part takes a row of its own, and the
+-- other part of its pair keeps its place in the reading order.
+local function buildDisplayRows(items, expandedRows)
+    local rows = {}
+    for index = 1, #items, COLUMN_COUNT do
+        local left, right = items[index], items[index + 1]
+        if expandedRows ~= nil and (expandedRows[left] or (right ~= nil and expandedRows[right])) then
+            for _, item in ipairs({left, right}) do
+                rows[#rows + 1] = expandedRows[item] and {expanded = item} or {item}
+            end
+        else
+            rows[#rows + 1] = {left, right}
+        end
+    end
+    return rows
 end
 
 function M:getCurrentSections()
     if self.selectedTab == TAB_COMPONENTS then return self.componentSections end
-    if self.selectedTab == TAB_WORKS then return self.workSections end
+    if self.selectedTab == TAB_PERFORMANCE then
+        return #self.vehicleSpecRows > 0 and {{items = self.vehicleSpecRows}} or {}
+    end
     return self.consumableSections
 end
 
+-- Rebuilt with the visit, the tab and the expanded parts; the lists only read it.
+function M:rebuildDisplayRows()
+    self.detailSections = {}
+    for _, section in ipairs(self:getCurrentSections()) do
+        self.detailSections[#self.detailSections + 1] = {
+            title = section.title,
+            -- An expanded consumable stays in its pair.
+            rows = buildDisplayRows(section.items, self.selectedTab ~= TAB_CONSUMABLES and self.expandedRows or nil)
+        }
+    end
+    local works = self.workSections[1]
+    local workItems = {}
+    for _, item in ipairs(works ~= nil and works.items or {}) do
+        -- The total has its own row under the list.
+        if not item.isTotal then workItems[#workItems + 1] = item end
+    end
+    self.workRows = buildDisplayRows(workItems)
+end
+
 function M:getNumberOfSections(list)
-    if list == self.detailsList then return #self:getCurrentSections() end
+    if list == self.detailsList then return #self.detailSections end
     return 1
 end
 
+-- A section without a title gets no header row.
 function M:getTitleForSectionHeader(list, section)
-    local data = self:getCurrentSections()[section]
-    return data ~= nil and data.title or ""
+    local data = list == self.detailsList and self.detailSections[section] or nil
+    return data ~= nil and data.title or nil
 end
 
 function M:populateSectionHeader(list, section, cell)
-    local data = self:getCurrentSections()[section]
-    setAttributeText(cell, "sectionTitle", data ~= nil and data.title or "")
+    setAttributeText(cell, "sectionTitle", self:getTitleForSectionHeader(list, section))
 end
 
 function M:getNumberOfItemsInSection(list, section)
     if list == self.logTable then return #self.logData end
-    if list == self.vehicleSpecsList then return #self.vehicleSpecRows end
-    local data = self:getCurrentSections()[section]
-    return data ~= nil and #data.items or 0
+    if list == self.worksList then return #self.workRows end
+    local data = self.detailSections[section]
+    return data ~= nil and #data.rows or 0
 end
 
 function M:getCellTypeForItemInSection(list, section, index)
-    if list ~= self.detailsList then return list == self.logTable and "logRowTemplate" or "specRowTemplate" end
-    if self.selectedTab == TAB_WORKS then
-        local data = self:getCurrentSections()[section]
-        local row = data ~= nil and data.items[index] or nil
-        return row ~= nil and row.isTotal == true and "worksTotalTemplate" or "workRowTemplate"
+    if list == self.logTable then return "logRowTemplate" end
+    if list == self.worksList then
+        -- A single work takes the full width, like the total under it.
+        return #self.workRows == 1 and self.workRows[1][2] == nil and "workWideRowTemplate" or "workRowTemplate"
     end
-    local data = self:getCurrentSections()[section]
-    local row = data ~= nil and data.items[index] or nil
-    return row ~= nil and self.expandedRows[row] == true and "detailExpandedRowTemplate" or "detailRowTemplate"
+    if self.selectedTab == TAB_PERFORMANCE then return "specRowTemplate" end
+    local data = self.detailSections[section]
+    local row = data ~= nil and data.rows[index] or nil
+    if row == nil then return "detailRowTemplate" end
+    if row.expanded ~= nil then return "detailExpandedRowTemplate" end
+    -- The row of an expanded consumable is as high as its readings need.
+    local metricCount = 0
+    for column = 1, COLUMN_COUNT do
+        local item = row[column]
+        if item ~= nil and self.expandedRows[item] and self.selectedTab == TAB_CONSUMABLES then
+            metricCount = math.max(metricCount, #(item.metrics or {}))
+        end
+    end
+    return metricCount > 1 and "detailHalfRowTemplate" or metricCount > 0 and "detailHalfShortRowTemplate"
+        or "detailRowTemplate"
 end
 
 local function getBarColor(value, badWhenHigh)
@@ -1761,6 +1765,8 @@ local function getBarColor(value, badWhenHigh)
     if score <= 0.80 then return 0.68, 0.72, 0.12, 1 end
     return 0.455, 0.565, 0.115, 1
 end
+-- The fleet menu colors its meters the same way.
+M.getBarColor = getBarColor
 
 local PERFORMANCE_BAR_COLORS = {
     {0.90, 0.16, 0.12, 1},
@@ -1832,14 +1838,12 @@ local function populateBar(cell, prefix, value, badWhenHigh, noData, visible,
     return color
 end
 
--- Mirrors the workshop detail card: metrics are stacked on the left and the
--- condition text moves up when fewer metric rows are used.
-local function populateExpandedMetrics(cell, row)
-    local metrics = row.metrics or {}
-    local metricCount = math.min(#metrics, 3)
+-- Metrics are stacked on the left of the expanded part, its finding on the right.
+local function populateExpandedMetrics(cell, row, cellPrefix)
+    local metrics = row ~= nil and row.metrics or {}
     for metricIndex = 1, 3 do
         local metric = metrics[metricIndex]
-        local prefix = ({"metricOne", "metricTwo", "metricThree"})[metricIndex]
+        local prefix = (cellPrefix or "") .. ({"metricOne", "metricTwo", "metricThree"})[metricIndex]
         setAttributeText(cell, prefix .. "Label", metric ~= nil and metric.label or "")
         setAttributeText(cell, prefix .. "Value", metric ~= nil and metric.value or "")
         populateBar(cell, prefix, metric ~= nil and metric.barValue or nil,
@@ -1847,112 +1851,596 @@ local function populateExpandedMetrics(cell, row)
             metric ~= nil and metric.noData,
             metric ~= nil)
     end
-    setAttributePixelPosition(cell, "conditionDescription", 18, 37 + (3 - metricCount) * 22)
 end
 
--- Chips of a detail or work row, in reading order: the size grade of a
--- fixed-size part precedes its quality tier.
-local function getRowBadgeChips(cell, row)
-    return {
-        {
-            element = cell:getAttribute("sizeBadge"),
-            textElement = cell:getAttribute("sizeBadgeText"),
-            badge = row.sizeBadge
-        },
-        {
-            element = cell:getAttribute("tierBadge"),
-            textElement = cell:getAttribute("tierBadgeText"),
-            badge = row.tierBadge
+local function setFill(element, color)
+    if element == nil then return end
+    element.color, element.colorDisabled, element.colorFocused = color, color, color
+    element.colorHighlighted, element.colorSelected, element.colorPressed = color, color, color
+end
+
+-- Places the name and its chips left of the right-aligned text of the row. The
+-- size grade of a fixed-size part precedes its quality tier. A name that does
+-- not fit is scaled down, so it never runs under its chips.
+local function populateNameAndBadges(cell, prefix, item, column, rightText, rightEdge)
+    local name = cell:getAttribute(prefix .. "Name")
+    if name == nil then return end
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")[1]
+    local chips = {}
+    for index, id in ipairs({"sizeBadge", "tierBadge"}) do
+        chips[index] = {
+            element = cell:getAttribute(prefix .. id),
+            textElement = cell:getAttribute(prefix .. id .. "Text"),
+            badge = item[id]
         }
-    }
+    end
+    local left = (column - 1) * COLUMN_STEP + 47
+    if pixel == nil or pixel <= 0 or name.getTextWidth == nil then
+        name:setText(item.name or "")
+        return
+    end
+    local right = rightEdge
+    if rightText ~= nil and rightText.text ~= nil and rightText.text ~= "" then
+        right = right - math.ceil(rightText:getTextWidth(false) / pixel) - 10
+    end
+    -- An element cuts its text to its own width: measure on a wide one.
+    name:setSize(1000 * pixel, nil)
+    name:setText(item.name or "")
+    local layout = {NAME_X = left, MAX_RIGHT = math.huge, HEIGHT = 12, PADDING = 4, GAP = 6, MIN_WIDTH = 18}
+    local width = math.ceil(name:getTextWidth(false) / pixel) + 2
+    ADS_Utils.applyNameBadges(name, chips, layout)
+    local badgesWidth = 0
+    for _, chip in ipairs(chips) do
+        if chip.badge ~= nil and chip.element ~= nil then
+            badgesWidth = badgesWidth + layout.GAP + chip.element.size[1] / pixel
+        end
+    end
+    local available = math.max(right - left - badgesWidth, 40)
+    if width > available then
+        name:setSize(available * pixel, nil)
+        name:setText(item.name or "")
+        layout.MAX_RIGHT = right
+        ADS_Utils.applyNameBadges(name, chips, layout)
+    end
+end
+
+local function setColumnVisible(cell, prefix, names, visible)
+    for _, name in ipairs(names) do setAttributeVisible(cell, prefix .. name, visible) end
+end
+
+local function populatePart(cell, prefix, item, column, isExpanded, isWide)
+    setColumnVisible(cell, prefix, {"Surface", "Icon", "Name", "sizeBadge", "sizeBadgeText",
+        "tierBadge", "tierBadgeText", "Status", "ExpandIcon"}, item ~= nil)
+    if item == nil then return end
+    setAttributeImageFilename(cell, prefix .. "Icon", item.icon)
+    setAttributeText(cell, prefix .. "Status", item.status)
+    setAttributeTextColor(cell, prefix .. "Status", item.statusColor or DEFAULT_TEXT_COLOR)
+    local status = cell:getAttribute(prefix .. "Status")
+    if status ~= nil then status.adsTooltipTarget = item.statusTooltip end
+    populateNameAndBadges(cell, prefix, item, column, cell:getAttribute(prefix .. "Status"),
+        (column - 1) * COLUMN_STEP + 370 + (isWide and EXPANDED_STEP or 0))
+    setAttributeVisible(cell, prefix .. "ExpandIcon", item.noExpand ~= true)
+    setAttributeImageFilename(cell, prefix .. "ExpandIcon", WORKSHOP_ICON_DIRECTORY
+        .. (isExpanded and "workshop_collapse.dds" or "workshop_expand.dds"))
+end
+
+-- An expanded consumable shows its readings under its own name; the other
+-- consumable of the pair keeps its compact plate.
+local function populateHalfPart(cell, prefix, item, column, isExpanded)
+    populatePart(cell, prefix, item, column, isExpanded)
+    setAttributeVisible(cell, prefix .. "Surface", item ~= nil and not isExpanded)
+    setColumnVisible(cell, prefix, {"OpenSurface", "Body", "Heading"}, isExpanded)
+    if isExpanded then
+        setAttributeText(cell, prefix .. "Heading",
+            getText("ads_ws_detail_current_condition", "Current condition"))
+    end
+    populateExpandedMetrics(cell, isExpanded and item or nil, prefix)
+end
+
+local function populateWork(cell, prefix, item, column, isWide)
+    setColumnVisible(cell, prefix, {"Surface", "Icon", "Name", "sizeBadge", "sizeBadgeText",
+        "tierBadge", "tierBadgeText", "Type", "Price"}, item ~= nil)
+    if item == nil then return end
+    setAttributeImageFilename(cell, prefix .. "Icon", item.icon)
+    setAttributeText(cell, prefix .. "Type", item.workType)
+    setAttributeText(cell, prefix .. "Price", item.price)
+    populateNameAndBadges(cell, prefix, item, column, cell:getAttribute(prefix .. "Type"),
+        (column - 1) * COLUMN_STEP + 318 + (isWide and EXPANDED_STEP or 0))
+end
+
+-- ====================================================================
+-- COMPONENT HISTORY CHART
+-- ====================================================================
+
+-- An approximate reading shows only its 20% band, like its bar does.
+local function getChartBand(value, isExact)
+    value = math.clamp(value, 0, 1)
+    if isExact then return value, value end
+    local top = math.max(math.ceil(value / CHART.BAND - 0.0001), 1) * CHART.BAND
+    return top - CHART.BAND, top
+end
+
+local function getChartValueText(labelKey, fallback, value, isExact)
+    local text = "-"
+    if value ~= nil then
+        local low, high = getChartBand(value, isExact)
+        text = isExact and formatPercent(value)
+            or string.format("%d-%d%%", math.floor(low * 100 + 0.5), math.floor(high * 100 + 0.5))
+    end
+    return getText(labelKey, fallback) .. " " .. text
+end
+
+local function getChartHoursText(event)
+    return string.format("%.1f %s", event.operatingHours, getText("ads_ws_hours_unit", "h"))
+end
+
+local function getChartOverlay(texture)
+    local overlay = CHART.overlays[texture]
+    if overlay == nil then
+        overlay = Overlay.new(WORKSHOP_ICON_DIRECTORY .. texture, 0, 0, 0, 0)
+        CHART.overlays[texture] = overlay
+    end
+    return overlay
+end
+
+-- A smooth line is a rotated soft-edged strip. A rotated overlay cannot be
+-- clipped, so a line on the lower or upper edge of the scrolled list is cut and
+-- drawn plainly.
+local function drawChartLine(x1, y1, x2, y2, thickness, color, clipY1, clipY2)
+    if math.min(y1, y2) - thickness >= (clipY1 or 0) and math.max(y1, y2) + thickness <= (clipY2 or 1) then
+        local deltaX, deltaY = (x2 - x1) * g_screenAspectRatio, y2 - y1
+        local length = math.sqrt(deltaX * deltaX + deltaY * deltaY)
+        local overlay, stripHeight = getChartOverlay(CHART.LINE_TEXTURE), thickness * 2
+        overlay:setDimension(length / g_screenAspectRatio, stripHeight)
+        overlay:setPosition(x1, y1 - stripHeight * 0.5)
+        overlay:setRotation(math.atan2(deltaY, deltaX), 0, stripHeight * 0.5)
+        overlay:setColor(color[1], color[2], color[3], color[4])
+        overlay:render()
+        return
+    end
+    if y1 > y2 then x1, y1, x2, y2 = x2, y2, x1, y1 end
+    clipY1, clipY2 = clipY1 or 0, clipY2 or 1
+    if y2 < clipY1 or y1 > clipY2 then return end
+    local slope = y2 > y1 and (x2 - x1) / (y2 - y1) or 0
+    if y1 < clipY1 then x1, y1 = x1 + slope * (clipY1 - y1), clipY1 end
+    if y2 > clipY2 then x2, y2 = x2 - slope * (y2 - clipY2), clipY2 end
+    drawLine2D(x1, y1, x2, y2, thickness, color[1], color[2], color[3], color[4])
+end
+
+-- Places the events once per frame: the chart moves with its scrolled list.
+local function layoutChart(chart, pixelX, pixelY)
+    local events = chart.adsEvents
+    local left, bottom = chart.absPosition[1], chart.absPosition[2]
+    local width, height = chart.absSize[1], chart.absSize[2]
+    local firstHours = events[1].operatingHours
+    local range = events[#events].operatingHours - firstHours
+    local points, works = {}, {}
+    for index, event in ipairs(events) do
+        local point = {
+            event = event,
+            x = left + width * (range > 0 and (event.operatingHours - firstHours) / range or 0.5)
+        }
+        for _, name in ipairs({"resource", "stress"}) do
+            local value, isExact = event.resource, event.isResourceExact
+            if name == "stress" then value, isExact = event.stressRatio, event.isStressExact end
+            if value ~= nil then
+                local low, high = getChartBand(value, isExact)
+                point[name] = {
+                    low = low, high = high, middle = (low + high) / 2,
+                    x = point.x, y = bottom + height * (low + high) / 2
+                }
+            end
+        end
+        if event.procedureType ~= nil then
+            works[#works + 1] = point
+            point.icon = {x = point.x, y = bottom + height + (CHART.ICON_OFFSET + CHART.ICON * 0.5) * pixelY}
+        end
+        points[index] = point
+    end
+    -- Works of one visit stand side by side and never leave the chart.
+    for index = 2, #works do
+        works[index].icon.x = math.max(works[index].icon.x, works[index - 1].icon.x + CHART.ICON_STEP * pixelX)
+    end
+    local limit = left + width
+    for index = #works, 1, -1 do
+        works[index].icon.x = math.min(works[index].icon.x, limit)
+        limit = works[index].icon.x - CHART.ICON_STEP * pixelX
+    end
+    return points, works
+end
+
+-- The event under the cursor is written out; otherwise the last one.
+local function findActiveChartPoint(chart, points, pixelX, pixelY)
+    local mouseX, mouseY = g_lastMousePosX, g_lastMousePosY
+    local left, bottom = chart.absPosition[1], chart.absPosition[2]
+    if mouseX == nil or mouseY == nil or mouseX < left - 8 * pixelX
+        or mouseX > left + chart.absSize[1] + 8 * pixelX or mouseY < bottom - 8 * pixelY
+        or mouseY > bottom + chart.absSize[2] + (CHART.ICON_OFFSET + CHART.ICON + 2) * pixelY then
+        return #points
+    end
+    local active, nearest = #points, math.huge
+    for index, point in ipairs(points) do
+        for _, name in ipairs({"resource", "stress", "icon"}) do
+            local mark = point[name]
+            if mark ~= nil then
+                -- Events of one visit share an x position; the height tells them apart.
+                local distance = math.abs(mark.x - mouseX) / pixelX + math.abs(mark.y - mouseY) / pixelY * 0.2
+                if distance < nearest then active, nearest = index, distance end
+            end
+        end
+    end
+    return active
+end
+
+local function writeChartEvent(chart, event)
+    local cell = chart.adsCell
+    local text = ADS_Utils.formatVehicleDate(event.date) .. LOG_TEXT_SEPARATOR .. getChartHoursText(event)
+    if event.procedureType ~= nil then
+        text = text .. LOG_TEXT_SEPARATOR .. getText(PROCEDURE_NAME_KEYS[event.procedureType], "")
+    end
+    setAttributeText(cell, "chartReading", text)
+    setAttributeText(cell, "chartResource",
+        getChartValueText("ads_ws_detail_resource", "Resource", event.resource, event.isResourceExact))
+    setAttributeText(cell, "chartLoad",
+        getChartValueText("ads_ws_detail_accumulated_load", "Accumulated load", event.stressRatio, event.isStressExact))
+end
+
+local function drawChart(chart, clipX1, clipY1, clipX2, clipY2)
+    local events = chart.adsEvents
+    if events == nil or #events == 0 then return end
+    local left, bottom = chart.absPosition[1], chart.absPosition[2]
+    local width, height = chart.absSize[1], chart.absSize[2]
+    local pixelX, pixelY = width / CHART.WIDTH, height / CHART.HEIGHT
+    local function rect(x, y, rectWidth, rectHeight, color, alpha)
+        drawFilledRect(x, y, rectWidth, rectHeight, color[1], color[2], color[3], alpha or color[4],
+            clipX1, clipY1, clipX2, clipY2)
+    end
+    local points, works = layoutChart(chart, pixelX, pixelY)
+    local active = findActiveChartPoint(chart, points, pixelX, pixelY)
+    if chart.adsActive ~= active then
+        chart.adsActive = active
+        writeChartEvent(chart, events[active])
+    end
+
+    local function image(texture, x, y, size, color)
+        local overlay, imageWidth, imageHeight = getChartOverlay(texture), size * pixelX, size * pixelY
+        overlay:setDimension(imageWidth, imageHeight)
+        overlay:setPosition(x - imageWidth * 0.5, y - imageHeight * 0.5)
+        overlay:setColor(color[1], color[2], color[3], color[4])
+        overlay:render(clipX1, clipY1, clipX2, clipY2)
+    end
+
+    for step = 0, CHART.GRID_STEPS do
+        rect(left, bottom + height * step / CHART.GRID_STEPS, width, pixelY, CHART.GRID_COLOR,
+            step % 2 == 0 and 1 or 0.5)
+    end
+    rect(points[active].x - pixelX * 0.5, bottom, pixelX, height, CHART.RESOURCE_COLOR, 0.5)
+    for _, point in ipairs(works) do
+        for dash = 0, 6 do
+            rect(point.x - pixelX * 0.5, bottom + height * dash / 7, pixelX, height / 14, CHART.WORK_COLOR)
+        end
+    end
+
+    -- Another part starts new lines. The load line is dashed over the visits
+    -- that could not measure the load.
+    local function drawSeries(name, color, isDashedOverGaps)
+        local previous, hasGap = nil, false
+        for _, point in ipairs(points) do
+            if point.event.isNewPart then previous = nil end
+            local mark = point[name]
+            if mark ~= nil then
+                if previous ~= nil then
+                    local dashes = 1
+                    if hasGap and isDashedOverGaps then
+                        local length = math.max(math.abs(mark.x - previous.x) / pixelX,
+                            math.abs(mark.y - previous.y) / pixelY)
+                        dashes = math.max(math.floor(length / CHART.DASH), 1)
+                    end
+                    for dash = 0, dashes - 1, 2 do
+                        local from, to = dash / dashes, (dash + 1) / dashes
+                        drawChartLine(previous.x + (mark.x - previous.x) * from, previous.y + (mark.y - previous.y) * from,
+                            previous.x + (mark.x - previous.x) * to, previous.y + (mark.y - previous.y) * to,
+                            CHART.LINE * pixelY, color, clipY1, clipY2)
+                    end
+                end
+                previous, hasGap = mark, false
+            elseif point.event.procedureType == nil then
+                hasGap = true
+            end
+        end
+    end
+    drawSeries("stress", CHART.STRESS_COLOR, true)
+    drawSeries("resource", CHART.RESOURCE_COLOR, false)
+
+    local function drawMark(mark, color, isActive)
+        if mark == nil then return end
+        if mark.high > mark.low then
+            rect(mark.x - CHART.BAND_WIDTH * 0.5 * pixelX, bottom + height * mark.low,
+                CHART.BAND_WIDTH * pixelX, height * (mark.high - mark.low), color, 0.25)
+        end
+        -- A dark rim parts the dot from the lines; the active one gets a light ring.
+        local size = isActive and CHART.ACTIVE_DOT or CHART.DOT
+        if isActive then image(CHART.DOT_TEXTURE, mark.x, mark.y, size + 3 * CHART.HALO, CHART.ACTIVE_COLOR) end
+        image(CHART.DOT_TEXTURE, mark.x, mark.y, size + (isActive and 1.5 or 2) * CHART.HALO, CHART.HALO_COLOR)
+        image(CHART.DOT_TEXTURE, mark.x, mark.y, size, color)
+    end
+    for index, point in ipairs(points) do
+        drawMark(point.stress, CHART.STRESS_COLOR, index == active)
+        if point.resource ~= nil then
+            drawMark(point.resource, {getBarColor(point.resource.middle, false)}, index == active)
+        end
+    end
+
+    for _, point in ipairs(works) do
+        local shade = point == points[active] and 1 or 0.45
+        image(CHART.WORK_ICON, point.icon.x, point.icon.y, CHART.ICON, {shade, shade, shade, 1})
+    end
+end
+
+local function populateHistoryChart(cell, events)
+    local chart = cell:getAttribute("historyChart")
+    if chart == nil then return end
+    local first, last = events[1], events[#events]
+    chart.adsEvents, chart.adsActive, chart.adsCell = events, nil, cell
+    if first ~= nil then writeChartEvent(chart, last) else setAttributeText(cell, "chartReading", "") end
+    setAttributeText(cell, "chartFirstHours", first ~= nil and getChartHoursText(first) or "")
+    setAttributeText(cell, "chartLastHours", last ~= nil and last.operatingHours > first.operatingHours
+        and getChartHoursText(last) or "")
+    setColumnVisible(cell, "chart", {"Scale100", "Scale75", "Scale50", "Scale25", "Scale0", "Resource", "Load"}, first ~= nil)
+    setAttributeVisible(cell, "chartEmpty", first == nil)
+    if not chart.adsDrawsEvents then
+        chart.adsDrawsEvents = true
+        local drawElement = chart.draw
+        chart.draw = function(element, ...)
+            drawElement(element, ...)
+            drawChart(element, ...)
+        end
+    end
+end
+
+local function populateSpec(cell, prefix, item)
+    setColumnVisible(cell, prefix, {"Surface", "Icon", "Label", "Value"}, item ~= nil)
+    populateBar(cell, prefix, item ~= nil and item.ratio or nil, item ~= nil and item.badWhenHigh,
+        item == nil or item.ratio == nil, item ~= nil, true, item ~= nil and item.colorIndex or nil)
+    local label = cell:getAttribute(prefix .. "Label")
+    if label ~= nil then label.adsTooltipTarget = item ~= nil and item.tooltip or nil end
+    if item == nil then return end
+    setAttributeVisible(cell, prefix .. "Icon", item.icon ~= nil)
+    if item.icon ~= nil then
+        setAttributeImageFilename(cell, prefix .. "Icon", WORKSHOP_ICON_DIRECTORY .. item.icon)
+    end
+    setAttributeText(cell, prefix .. "Label", item.label)
+    setAttributeText(cell, prefix .. "Value", item.value)
+    local fill = cell:getAttribute(prefix .. "BarFill")
+    setAttributeTextColor(cell, prefix .. "Value", item.ratio ~= nil and fill ~= nil and fill.color or DEFAULT_TEXT_COLOR)
+end
+
+function M:populateLogCell(index, cell)
+    local record = self.logData[#self.logData - index + 1]
+    if record == nil then return end
+    -- The leading category of the record colours its mark and supplies the
+    -- icon, while its last procedure supplies the date and the hours.
+    local leading = record.categories[1]
+    setFill(cell:getAttribute("logDot"), leading.color)
+    setAttributeImageFilename(cell, "logEntryIcon", WORKSHOP_ICON_DIRECTORY .. leading.icon)
+    setAttributeVisible(cell, "logLineTop", index > 1)
+    setAttributeVisible(cell, "logLineBottom", index < #self.logData)
+    setAttributeText(cell, "logDate", ADS_Utils.formatVehicleDate(record.entry.date))
+    setAttributeText(cell, "logHours", getEntryHoursText(record.entry))
+    setAttributeText(cell, "logType", getRecordTypeText(record))
+    setAttributeText(cell, "logWorks", getRecordSummary(self.vehicle, record))
+    setAttributeText(cell, "logCost", g_i18n:formatMoney(tonumber(record.totalCost) or 0, 0, true))
 end
 
 function M:populateCellForItemInSection(list, section, index, cell)
     if list == self.logTable then
-        local record = self.logData[#self.logData - index + 1]
-        if record == nil then return end
-        -- The leading category of the record colours the row and supplies the
-        -- icon, while its last procedure supplies the date and the hours.
-        local leading = record.categories[1]
-        local entry = record.entry
-        setAttributeImageFilename(cell, "logEntryIcon", WORKSHOP_ICON_DIRECTORY .. leading.icon)
-        setAttributeImageColor(cell, "logEntryIcon", leading.color)
-        setAttributeText(cell, "logDate", ADS_Utils.formatVehicleDate(entry.date))
-        setAttributeText(cell, "logType", getRecordTypeText(record))
-        setAttributeTextColor(cell, "logType", leading.color)
-        local hours = tonumber(entry.operatingHours)
-            or (entry.conditionData ~= nil and tonumber(entry.conditionData.operatingHours))
-        local hoursText = hours ~= nil
-            and string.format("%.1f %s", hours, getText("ads_ws_hours_unit", "h"))
-            or getText("ads_report_state_not_available", "N/A")
-        setAttributeText(cell, "logHours", string.format("%s%s%s",
-            hoursText,
-            LOG_TEXT_SEPARATOR,
-            g_i18n:formatMoney(tonumber(record.totalCost) or 0, 0, true)))
-    elseif list == self.vehicleSpecsList then
-        local spec = self.vehicleSpecRows[index]
-        setAttributeImageFilename(cell, "specIcon",
-            spec.icon ~= nil and WORKSHOP_ICON_DIRECTORY .. spec.icon or "")
-        setAttributeText(cell, "specLabel", spec.label)
-        setAttributeText(cell, "specDescription", spec.description)
-        setAttributeText(cell, "specValue", spec.value)
-        local color = populateBar(cell, "spec", spec.ratio, spec.badWhenHigh,
-            spec.ratio == nil, true, true, spec.colorIndex)
-        setAttributeTextColor(cell, "specValue", color or DEFAULT_TEXT_COLOR)
-    elseif self.selectedTab == TAB_WORKS then
-        local data = self:getCurrentSections()[section]
-        local row = data ~= nil and data.items[index] or nil
-        if row == nil then return end
-        if row.isTotal == true then
-            setAttributeImageFilename(cell, "worksTotalIcon",
-                WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds")
-            setAttributeText(cell, "worksTotalValue",
-                g_i18n:formatMoney(tonumber(row.totalCost) or 0, 0, true))
-            return
-        end
-        setAttributeImageFilename(cell, "workIcon", row.icon)
-        setAttributeText(cell, "workName", row.name)
-        setAttributeText(cell, "workType", row.workType)
-        setAttributeText(cell, "workPrice", row.price)
-        ADS_Utils.applyNameBadges(
-            cell:getAttribute("workType"),
-            getRowBadgeChips(cell, row),
-            WORK_BADGE_LAYOUT
-        )
-    else
-        local data = self:getCurrentSections()[section]
-        local row = data ~= nil and data.items[index] or nil
-        if row == nil then return end
-        setAttributeImageFilename(cell, "partIcon", row.icon)
-        setAttributeText(cell, "partName", row.name)
-        ADS_Utils.applyNameBadges(
-            cell:getAttribute("partName"),
-            getRowBadgeChips(cell, row)
-        )
-        local statusColor = row.statusColor or DEFAULT_TEXT_COLOR
-        setAttributeText(cell, "partStatus", row.status)
-        setAttributeTextColor(cell, "partStatus", statusColor)
-        setAttributeImageFilename(cell, "statusIcon", row.statusIcon)
-        setAttributeImageColor(cell, "statusIcon", statusColor)
-        setAttributeVisible(cell, "expandIcon", row.noExpand ~= true)
-        setAttributeImageFilename(cell, "expandIcon", WORKSHOP_ICON_DIRECTORY
-            .. (self.expandedRows[row] == true and "workshop_collapse.dds" or "workshop_expand.dds"))
-        if self.expandedRows[row] == true then
-            populateExpandedMetrics(cell, row)
-            setAttributeText(cell, "currentConditionTitle",
-                getText("ads_ws_detail_current_condition", "Current condition"))
-            setAttributeText(cell, "conditionHistoryTitle",
-                getText("ads_log_condition_history_title", "Condition history"))
-            setAttributeText(cell, "conditionDescription", row.description or "")
+        M.populateLogCell(self, index, cell)
+        return
+    end
+    local isWork = list == self.worksList
+    local data = not isWork and self.detailSections[section] or nil
+    local row = isWork and self.workRows[index] or data ~= nil and data.rows[index] or nil
+    if row == nil then return end
+    if row.expanded ~= nil then
+        populatePart(cell, "part1", row.expanded, 1, true, true)
+        setAttributeText(cell, "currentConditionTitle",
+            getText("ads_ws_detail_current_condition", "Current condition"))
+        populateExpandedMetrics(cell, row.expanded)
+        populateHistoryChart(cell, self:getComponentHistory(row.expanded.componentId))
+        return
+    end
+    for column = 1, COLUMN_COUNT do
+        if isWork then
+            populateWork(cell, "work" .. column, row[column], column, #self.workRows == 1 and row[2] == nil)
+        elseif self.selectedTab == TAB_PERFORMANCE then
+            populateSpec(cell, "spec" .. column, row[column])
+        else
+            local isExpanded = row[column] ~= nil and self.expandedRows[row[column]] == true
+            if self.selectedTab == TAB_CONSUMABLES and cell:getAttribute("part1Body") ~= nil then
+                populateHalfPart(cell, "part" .. column, row[column], column, isExpanded)
+            else
+                populatePart(cell, "part" .. column, row[column], column, false)
+            end
         end
     end
+end
+
+-- ====================================================================
+-- SCREEN
+-- ====================================================================
+
+local function setBounds(element, x, y, width, height)
+    local position = GuiUtils.getNormalizedScreenValues(string.format("%.2fpx %.2fpx", x, y))
+    element:setPosition(position[1], position[2])
+    local size = GuiUtils.getNormalizedScreenValues(string.format("%.2fpx %.2fpx", width, height))
+    element:setSize(size[1], size[2])
+end
+
+-- Keeps the icon and label of a tab button as one centered group.
+local function centerTabContent(icon, text)
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")[1]
+    setBounds(text, 0, 0, VISIT.TAB_WIDTH, VISIT.TAB_HEIGHT)
+    text:setText(text.text)
+    local textWidth = math.ceil(text:getTextWidth(false) / pixel) + 2
+    local x = math.max((VISIT.TAB_WIDTH - VISIT.TAB_ICON_SIZE - VISIT.TAB_ICON_GAP - textWidth) * 0.5, 4)
+    setBounds(icon, x, (VISIT.TAB_HEIGHT - VISIT.TAB_ICON_SIZE) / 2, VISIT.TAB_ICON_SIZE, VISIT.TAB_ICON_SIZE)
+    x = x + VISIT.TAB_ICON_SIZE + VISIT.TAB_ICON_GAP
+    setBounds(text, x, 0, math.min(textWidth, VISIT.TAB_WIDTH - x - 4), VISIT.TAB_HEIGHT)
+end
+
+-- One bar shows the share of each kind of work in the total; its legend names
+-- the kinds with expenses while they fit under the bar. The help of the total
+-- lists every kind with its share and amount.
+function M:updateCostSplit(entries, totalCost)
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")[1]
+    local groups = {}
+    for index, group in ipairs(getCostSplit(entries)) do
+        if group.cost > 0 then groups[#groups + 1] = group end
+        local share = group.cost / math.max(totalCost, group.cost, 1)
+        local fill = self["costTipBar" .. index]
+        setFill(self["costTipDot" .. index], group.color)
+        setFill(fill, group.color)
+        fill:setVisible(group.cost > 0)
+        setBounds(fill, COST_TIP_BAR_X, 25 + (COST_SPLIT_COUNT - index) * 26,
+            math.max(COST_TIP_BAR_WIDTH * share, 2), 4)
+        self["costTipLabel" .. index]:setText(getText(group.labelKey, ""))
+        self["costTipShare" .. index]:setText(group.cost > 0 and share < 0.01 and "<1%"
+            or string.format("%d%%", math.floor(share * 100 + 0.5)))
+        self["costTipValue" .. index]:setText(g_i18n:formatMoney(group.cost, 0, true))
+    end
+    local gap, barX, legendX = 2, 12, 12
+    local barWidth = COST_BAR_WIDTH - math.max(#groups - 1, 0) * gap
+    local legendFits = true
+    for index = 1, COST_SPLIT_COUNT do
+        local group = groups[index]
+        local bar, dot, text = self["costSplitBar" .. index], self["costSplitDot" .. index], self["costSplitText" .. index]
+        bar:setVisible(group ~= nil)
+        if group ~= nil then
+            local width = barWidth * group.cost / math.max(totalCost, group.cost)
+            setBounds(bar, barX, 37, math.max(width, 1), 4)
+            setFill(bar, group.color)
+            barX = barX + width + gap
+            setBounds(text, 0, 16, COST_BAR_WIDTH, 20)
+            text:setText(getText(group.labelKey, ""))
+            local textWidth = math.ceil(text:getTextWidth(false) / pixel) + 2
+            legendFits = legendFits and legendX + 10 + textWidth <= 12 + COST_BAR_WIDTH
+            if legendFits then
+                setBounds(dot, legendX, 23, 6, 6)
+                setFill(dot, group.color)
+                setBounds(text, legendX + 10, 16, textWidth, 20)
+                legendX = legendX + 10 + textWidth + 10
+            end
+        end
+        dot:setVisible(group ~= nil and legendFits)
+        text:setVisible(group ~= nil and legendFits)
+    end
+    self.costSplitTrack:setVisible(#groups == 0)
+end
+
+function M:updateHeader()
+    self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
+    self.vehicleNameValue:setText(self.vehicle:getFullName())
+    ADS_VehicleSummaryTooltip.updateStatusCards(self)
+
+    local entries, totalCost = ADS_Maintenance.getVehicleSpec(self.vehicle).maintenanceLog or {}, 0
+    for _, entry in ipairs(entries) do
+        totalCost = totalCost + (tonumber(entry.price) or 0)
+    end
+    self.totalCostValue:setText(g_i18n:formatMoney(totalCost, 0, true))
+    self:updateCostSplit(entries, totalCost)
+
+    -- The ownership cost per operating hour counts from the initialization
+    -- record, so pre-ownership hours do not dilute the figure.
+    local baseline = entries[1] ~= nil and entries[1].conditionData or nil
+    local operatingHours = math.max(ADS_Utils.getOperatingHours(self.vehicle)
+        - (baseline ~= nil and tonumber(baseline.operatingHours) or 0), 0)
+    self.costPerHourValue:setText(g_i18n:formatMoney(
+        operatingHours > 0 and totalCost / operatingHours or 0, 0, true))
+    self.costPerHourNote:setText(string.format(getText("ads_log_header_over_hours", "Over %s h"),
+        string.format("%.1f", operatingHours)))
+
+    for _, metric in ipairs({
+        {self.servicesCompletedValue, self.servicesCompletedNote, getCompletedServicesCount},
+        {self.totalBreakdownsCountValue, self.totalBreakdownsNote, getResolvedBreakdownsCount}
+    }) do
+        local count, lastDate = metric[3](entries)
+        metric[1]:setText(tostring(count))
+        metric[2]:setText(count > 0 and string.format(getText("ads_log_header_last", "Last: %s"),
+            ADS_Utils.formatVehicleDate(lastDate)) or getText("ads_log_header_none", "None yet"))
+    end
+end
+
+-- The works take the height they need, up to three rows of a scrolling list
+-- and their total, or one row that says there were none, and the recorded state gets the rest. A self-service receipt has no state.
+function M:layoutVisit()
+    local works = self.workSections[1]
+    local entry = self:getSelectedLogEntry()
+    local hasState = entry == nil or entry.isManualService ~= true
+    local top, rowStep = VISIT.TOP, VISIT.ROW_HEIGHT + VISIT.ROW_SPACING
+    self.worksList:setVisible(works ~= nil)
+    self.worksEmptySurface:setVisible(works == nil)
+    self.worksEmptyText:setVisible(works == nil)
+    self.worksTotal:setVisible(works ~= nil)
+    -- The total closes the list and is not a work.
+    self.worksTitle:setText(string.format("%s: %d",
+        getText("ads_log_tab_completed_works", "Completed works"), works ~= nil and #works.items - 1 or 0))
+    setBounds(self.worksTitle, VISIT.X, top - 20, VISIT.WIDTH, 18)
+    setBounds(self.worksDivider, VISIT.X, top - 24, VISIT.WIDTH, 1)
+    top = top - VISIT.TITLE_HEIGHT
+    if works ~= nil then
+        local maxRows = hasState and VISIT.MAX_WORK_ROWS or math.floor((top - VISIT.BOTTOM) / rowStep) - 1
+        local height = math.min(#self.workRows, maxRows) * rowStep - VISIT.ROW_SPACING
+        setBounds(self.worksList, VISIT.X, top - height, VISIT.WIDTH, height)
+        top = top - height - rowStep
+        setBounds(self.worksTotal, VISIT.X, top, VISIT.WIDTH, VISIT.ROW_HEIGHT)
+        self.worksTotalValue:setText(g_i18n:formatMoney(tonumber(works.totalCost) or 0, 0, true))
+        self.worksTotalValue:setTextColor(unpack(ADS_Utils.COLOR_WORKSHOP_POSITIVE))
+        top = top - 12
+    else
+        setBounds(self.worksEmptySurface, VISIT.X, top - VISIT.ROW_HEIGHT, VISIT.WIDTH, VISIT.ROW_HEIGHT)
+        setBounds(self.worksEmptyText, VISIT.X + 14, top - VISIT.ROW_HEIGHT, VISIT.WIDTH - 28, VISIT.ROW_HEIGHT)
+        top = top - VISIT.ROW_HEIGHT - 12
+    end
+    self.stateTitle:setVisible(hasState)
+    self.stateDivider:setVisible(hasState)
+    self.stateTabs:setVisible(hasState)
+    if hasState then
+        setBounds(self.stateTitle, VISIT.X, top - 20, VISIT.WIDTH, 18)
+        setBounds(self.stateDivider, VISIT.X, top - 24, VISIT.WIDTH, 1)
+        top = top - VISIT.TITLE_HEIGHT - VISIT.TAB_HEIGHT
+        setBounds(self.stateTabs, VISIT.X, top, VISIT.WIDTH, VISIT.TAB_HEIGHT)
+        top = top - 8
+        setBounds(self.detailsList, VISIT.X, VISIT.BOTTOM, VISIT.WIDTH, top - VISIT.BOTTOM)
+        setBounds(self.emptyDetailsSurface, VISIT.X, top - VISIT.ROW_HEIGHT, VISIT.WIDTH, VISIT.ROW_HEIGHT)
+        setBounds(self.emptyDetailsText, VISIT.X + 14, top - VISIT.ROW_HEIGHT, VISIT.WIDTH - 28, VISIT.ROW_HEIGHT)
+    end
+    self.detailsList:setVisible(hasState and #self.detailSections > 0)
+    self.emptyDetailsSurface:setVisible(hasState and #self.detailSections == 0)
+    self.emptyDetailsText:setVisible(hasState and #self.detailSections == 0)
+end
+
+function M:updateVisitPlate()
+    local record = self:getSelectedLogRecord()
+    -- Before the first visit the card describes the initialization record.
+    local entry = record ~= nil and record.entry or ADS_Maintenance.getBaselineLogEntry(self.vehicle)
+    local category = record ~= nil and record.categories[1] or nil
+    self.visitIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY
+        .. (category ~= nil and category.icon or "summary/workshop_visit_snapshot.dds"))
+    -- The stripe repeats the colour of the visit's mark in the timeline.
+    setFill(self.visitAccent, category ~= nil and category.color or COLOR_NO_VISIT)
+    self.visitTitle:setText(record ~= nil and getRecordTypeText(record)
+        or getText("ads_log_record_details_title", "Condition snapshot"))
+    self.visitDate:setText(entry ~= nil and ADS_Utils.formatVehicleDate(entry.date)
+        .. LOG_TEXT_SEPARATOR .. getEntryHoursText(entry) or "")
+    -- Without a cost the date takes its place at the right edge.
+    setBounds(self.visitDate, record ~= nil and 490 or 632, 562, 190, 46)
+    self.visitCost:setText(record ~= nil and g_i18n:formatMoney(tonumber(record.totalCost) or 0, 0, true) or "")
 end
 
 -- SmoothListElement:reloadData(true) updates section heights but can keep
 -- reusing an active cell built from the previous template (e.g. compact vs.
 -- expanded or another tab). Clearing active items forces fresh template lookup.
-local function reloadDetailsList(list, keepScroll)
-    if list == nil then return end
+local function reloadList(list, keepScroll)
     local viewOffset = keepScroll and list.viewOffset or nil
     if list.deleteListItems ~= nil then
         list:deleteListItems()
@@ -1963,44 +2451,115 @@ local function reloadDetailsList(list, keepScroll)
     end
 end
 
-function M:onRowClick(row)
-    if row == nil or row.indexInSection == nil then return end
-    self.selectedLogIndex, self.expandedRows, self.detailsListReloadPending = row.indexInSection, {}, nil
-    self:rebuildHistoricalData(); reloadDetailsList(self.detailsList, false); self.vehicleSpecsList:reloadData(); self:updateTabState()
+function M:updateDetails(keepScroll)
+    self:rebuildDisplayRows()
+    self:layoutVisit()
+    self.consumablesTabSelection:setVisible(self.selectedTab == TAB_CONSUMABLES)
+    self.componentsTabSelection:setVisible(self.selectedTab == TAB_COMPONENTS)
+    self.performanceTabSelection:setVisible(self.selectedTab == TAB_PERFORMANCE)
+    reloadList(self.detailsList, keepScroll)
+end
+
+function M:updateVisit()
+    self:updateVisitPlate()
+    self:updateDetails(false)
+    reloadList(self.worksList, false)
+end
+
+function M:updateScreen()
+    if self.vehicle == nil then return end
+    self:rebuildVisibleLogData()
+    if #self.logData == 0 then self.selectedLogIndex = nil
+    elseif self.selectedLogIndex == nil or self.selectedLogIndex > #self.logData then self.selectedLogIndex = 1 end
+    self:rebuildHistoricalData()
+    local balanceText = g_i18n:formatMoney(g_currentMission:getMoney(), 0, true)
+    self.balanceElement:setText(balanceText)
+    ADS_Utils.updateMoneyBoxLayout(self.balanceTitleElement, self.balanceElement, self.moneyBox, self.moneyBoxBg, g_i18n:getText("ui_balance"), balanceText)
+    self:updateHeader()
+    self.consumablesTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_consumables.dds")
+    self.componentsTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_components.dds")
+    self.worksTotalIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds")
+    self.performanceTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_performance_max_speed.dds")
+    centerTabContent(self.consumablesTabIcon, self.consumablesTabText)
+    centerTabContent(self.componentsTabIcon, self.componentsTabText)
+    centerTabContent(self.performanceTabIcon, self.performanceTabText)
+    for _, list in ipairs({self.logTable, self.worksList, self.detailsList}) do
+        list:setDataSource(self)
+        list:setDelegate(self)
+    end
+    self:updateVisit()
+    self.logTable:reloadData()
+    if self.selectedLogIndex ~= nil then self.logTable:setSelectedItem(1, self.selectedLogIndex, false, false) end
+    self.logTable:setVisible(#self.logData > 0)
+    self.emptylogText:setVisible(#self.logData == 0)
 end
 
 -- ====================================================================
 -- CALLBACKS
 -- ====================================================================
 
+function M:onRowClick(row)
+    if row == nil or row.indexInSection == nil then return end
+    self.selectedLogIndex, self.expandedRows, self.detailsListReloadPending = row.indexInSection, {}, nil
+    self:rebuildHistoricalData()
+    self:updateVisit()
+end
+
+-- The cursor picks the part of a row. Without a cursor the left part opens
+-- first; the right one then has its own row.
 function M:onClickDetailRow(list, section, index)
-    local data = self:getCurrentSections()[section]
-    local row = data ~= nil and data.items[index] or nil
-    if row == nil or row.noExpand == true then return end
-    self.expandedRows[row] = not (self.expandedRows[row] == true)
+    local data = self.detailSections[section]
+    local row = data ~= nil and data.rows[index] or nil
+    if row == nil then return end
+    local item = row.expanded or row[1]
+    if row.expanded == nil and g_inputBinding:getShowMouseCursor() and g_lastMousePosX ~= nil
+        and g_lastMousePosX > list.absPosition[1] + list.absSize[1] * 0.5 then
+        item = row[2]
+    end
+    if item == nil or item.noExpand == true or item.metrics == nil then return end
+    self.expandedRows[item] = not self.expandedRows[item] or nil
     self.detailsListReloadPending = true
 end
 
 function M:setSelectedTab(tab)
     self.selectedTab, self.expandedRows, self.detailsListReloadPending = tab, {}, nil
-    reloadDetailsList(self.detailsList, false); self:updateTabState()
+    self:updateDetails(false)
 end
 
 function M:onClickConsumables() self:setSelectedTab(TAB_CONSUMABLES) end
 function M:onClickComponents() self:setSelectedTab(TAB_COMPONENTS) end
-function M:onClickWorks() self:setSelectedTab(TAB_WORKS) end
-function M:updateTabState()
-    self.consumablesTab:setSelected(self.selectedTab == TAB_CONSUMABLES)
-    self.componentsTab:setSelected(self.selectedTab == TAB_COMPONENTS)
-    self.worksTab:setSelected(self.selectedTab == TAB_WORKS)
-    local empty = true
-    for _, section in ipairs(self:getCurrentSections()) do
-        if #section.items > 0 then empty = false break end
+function M:onClickPerformance() self:setSelectedTab(TAB_PERFORMANCE) end
+
+-- The shared header help also explains the performance readings and the
+-- status of a part on hover.
+function M:getHoveredSummaryTarget()
+    local list = self.detailsList
+    if not list:getIsVisible() then return nil end
+    local function isHovered(element)
+        return GuiUtils.checkOverlayOverlap(g_lastMousePosX, g_lastMousePosY,
+            element.absPosition[1], element.absPosition[2], element.absSize[1], element.absSize[2])
     end
-    self.emptyDetailsText:setText(self.selectedTab == TAB_WORKS
-        and getText("ads_log_no_completed_works", "No completed works recorded")
-        or getText("ads_log_no_historical_data", "No historical data"))
-    self.detailsList:setVisible(not empty); self.emptyDetailsText:setVisible(empty)
+    if not isHovered(list) then return nil end
+    local cell = list:getElementAtScreenPosition(g_lastMousePosX, g_lastMousePosY)
+    for column = 1, COLUMN_COUNT do
+        local name = self.selectedTab == TAB_PERFORMANCE and "spec" .. column .. "Label" or "part" .. column .. "Status"
+        local label = cell ~= nil and cell:getAttribute(name) or nil
+        if label ~= nil and label.adsTooltipTarget ~= nil and label:getIsVisible()
+            and isHovered(label) then
+            return label.adsTooltipTarget, label
+        end
+    end
+    return nil
+end
+
+-- Places the split of the total cost between the title and the text of its
+-- help and returns the height it takes there.
+function M:layoutSummaryTooltip(target, x, y)
+    local isCost = target.row == "summaryLogCostRow"
+    self.costTipRows:setVisible(isCost)
+    if not isCost then return 0 end
+    self.costTipRows:setPosition(x, y)
+    return GuiUtils.getNormalizedScreenValues(string.format("0px %dpx", COST_TIP_HEIGHT))[2]
 end
 
 function M:onClickBack() self:close() end
@@ -2008,7 +2567,7 @@ function M:update(dt)
     M:superClass().update(self, dt)
     if self.detailsListReloadPending then
         self.detailsListReloadPending = nil
-        reloadDetailsList(self.detailsList, true)
+        self:updateDetails(true)
     end
     ADS_VehicleSummaryTooltip.update(self, dt)
 end

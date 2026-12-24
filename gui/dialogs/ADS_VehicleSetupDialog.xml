@@ -14,69 +14,53 @@
                 <Text profile="adsVsTitle" id="titleText" text="$l10n_ads_vs_title"/>
                 <Text profile="adsVsModel" id="modelText" text="-"/>
 
-                <!-- Tabs in the workshop navigation style (ADS_VehicleSetupDialog:updateTabs). -->
+                <!-- Tabs in the inventory navigation style (ADS_VehicleSetupDialog:updateTabs). -->
                 <GuiElement profile="adsVsNavigation">
-                    <Button profile="adsVsNavButton" id="tabButton1" onClick="onClickTab" position="0px 490px">
-                        <RoundCorner profile="adsVsNavButtonBorder">
-                            <RoundCorner profile="adsVsNavButtonSurface"/>
-                            <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection1" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="adsVsNavButton" id="tabButton1" onClick="onClickTab" position="0px 481px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection1" visible="false"/>
                         <Bitmap profile="adsVsNavIcon" id="tabIcon1"/>
                         <Text profile="adsVsNavText" id="tabText1"/>
                     </Button>
-                    <Button profile="adsVsNavButton" id="tabButton2" onClick="onClickTab" position="0px 426px">
-                        <RoundCorner profile="adsVsNavButtonBorder">
-                            <RoundCorner profile="adsVsNavButtonSurface"/>
-                            <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection2" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="adsVsNavButton" id="tabButton2" onClick="onClickTab" position="0px 435px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection2" visible="false"/>
                         <Bitmap profile="adsVsNavIcon" id="tabIcon2"/>
                         <Text profile="adsVsNavText" id="tabText2"/>
                     </Button>
-                    <Button profile="adsVsNavButton" id="tabButton3" onClick="onClickTab" position="0px 362px">
-                        <RoundCorner profile="adsVsNavButtonBorder">
-                            <RoundCorner profile="adsVsNavButtonSurface"/>
-                            <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection3" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="adsVsNavButton" id="tabButton3" onClick="onClickTab" position="0px 389px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection3" visible="false"/>
                         <Bitmap profile="adsVsNavIcon" id="tabIcon3"/>
                         <Text profile="adsVsNavText" id="tabText3"/>
                     </Button>
-                    <Button profile="adsVsNavButton" id="tabButton4" onClick="onClickTab" position="0px 298px">
-                        <RoundCorner profile="adsVsNavButtonBorder">
-                            <RoundCorner profile="adsVsNavButtonSurface"/>
-                            <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection4" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="adsVsNavButton" id="tabButton4" onClick="onClickTab" position="0px 343px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection4" visible="false"/>
                         <Bitmap profile="adsVsNavIcon" id="tabIcon4"/>
                         <Text profile="adsVsNavText" id="tabText4"/>
                     </Button>
-                    <Button profile="adsVsNavButton" id="tabButton5" onClick="onClickTab" position="0px 234px">
-                        <RoundCorner profile="adsVsNavButtonBorder">
-                            <RoundCorner profile="adsVsNavButtonSurface"/>
-                            <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection5" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="adsVsNavButton" id="tabButton5" onClick="onClickTab" position="0px 297px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection5" visible="false"/>
                         <Bitmap profile="adsVsNavIcon" id="tabIcon5"/>
                         <Text profile="adsVsNavText" id="tabText5"/>
                     </Button>
-                    <Button profile="adsVsNavButton" id="tabButton6" onClick="onClickTab" position="0px 170px">
-                        <RoundCorner profile="adsVsNavButtonBorder">
-                            <RoundCorner profile="adsVsNavButtonSurface"/>
-                            <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection6" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="adsVsNavButton" id="tabButton6" onClick="onClickTab" position="0px 251px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection6" visible="false"/>
                         <Bitmap profile="adsVsNavIcon" id="tabIcon6"/>
                         <Text profile="adsVsNavText" id="tabText6"/>
                     </Button>
-                    <Button profile="adsVsNavButton" id="tabButton7" onClick="onClickTab" position="0px 106px">
-                        <RoundCorner profile="adsVsNavButtonBorder">
-                            <RoundCorner profile="adsVsNavButtonSurface"/>
-                            <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection7" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="adsVsNavButton" id="tabButton7" onClick="onClickTab" position="0px 205px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection7" visible="false"/>
                         <Bitmap profile="adsVsNavIcon" id="tabIcon7"/>
                         <Text profile="adsVsNavText" id="tabText7"/>
                     </Button>
-                    <Button profile="adsVsNavButton" id="tabButton8" onClick="onClickTab" position="0px 42px">
-                        <RoundCorner profile="adsVsNavButtonBorder">
-                            <RoundCorner profile="adsVsNavButtonSurface"/>
-                            <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection8" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="adsVsNavButton" id="tabButton8" onClick="onClickTab" position="0px 159px">
+                        <RoundCorner profile="adsVsNavButtonSurface"/>
+                        <RoundCorner profile="adsVsNavButtonSelected" id="tabSelection8" visible="false"/>
                         <Bitmap profile="adsVsNavIcon" id="tabIcon8"/>
                         <Text profile="adsVsNavText" id="tabText8"/>
                     </Button>
@@ -86,34 +70,34 @@
                     <RoundCorner profile="adsWsMainPanelBorder" size="900px 521px">
                         <RoundCorner profile="adsWsMainPanelSurface" size="896px 517px"/>
                     </RoundCorner>
-                    <Text profile="adsVsTabTitle" id="tabTitleText"/>
-                    <Text profile="adsVsColumnHeader" position="20px 453px" size="320px 20px" text="$l10n_ads_vs_column_parameter"/>
-                    <Text profile="adsVsColumnHeader" position="360px 453px" size="240px 20px" text="$l10n_ads_vs_column_value" textAlignment="center"/>
-                    <Text profile="adsVsColumnHeader" position="610px 453px" size="130px 20px" text="$l10n_ads_vs_column_default"/>
-                    <Text profile="adsVsColumnHeader" position="782px 453px" size="90px 20px" text="$l10n_ads_vs_column_source" textAlignment="center"/>
-                    <Bitmap profile="adsVsListHeader"/>
+                    <Text profile="adsVsColumnHeader" position="22px 485px" size="316px 36px" text="$l10n_ads_vs_column_parameter"/>
+                    <Text profile="adsVsColumnHeader" position="358px 485px" size="240px 36px" text="$l10n_ads_vs_column_value" textAlignment="center"/>
+                    <Text profile="adsVsColumnHeader" position="618px 485px" size="120px 36px" text="$l10n_ads_vs_column_default"/>
+                    <Text profile="adsVsColumnHeader" position="774px 485px" size="90px 36px" text="$l10n_ads_vs_column_source" textAlignment="center"/>
                     <SmoothList profile="adsVsList" id="fieldList" listSectionHeader="sectionHeader">
                         <ListItem profile="adsWsServiceSectionHeader" name="sectionHeader">
-                            <Text profile="adsWsServiceSectionTitle" name="sectionTitle" size="852px 18px"/>
-                            <Bitmap profile="adsWsServiceSectionDivider" size="852px 1px"/>
+                            <Text profile="adsWsServiceSectionTitle" name="sectionTitle" position="14px 5px" size="838px 18px"/>
                         </ListItem>
                         <ListItem profile="adsWsServiceListItem" name="fieldRowTemplate">
                             <RoundCorner profile="adsWsRowSurface"/>
-                            <Text profile="adsWsCell" position="10px 0px" size="320px 37px" name="fieldName" textLayoutMode="scrolling"/>
+                            <Text profile="adsWsCell" position="14px 0px" size="320px 37px" name="fieldName" textLayoutMode="scrolling"/>
                             <MultiTextOption profile="adsVsValueOption" name="fieldValue" onClick="onClickValue"/>
                             <Text profile="adsVsDefaultText" name="fieldDefault"/>
-                            <!-- Undo of a player value, in front of its source badge. -->
+                            <!-- Undo of a player value, in front of its source. -->
                             <Button profile="adsVsResetButton" name="fieldReset" onClick="onClickReset">
                                 <Bitmap profile="adsVsResetIcon" name="fieldResetIcon"/>
                             </Button>
-                            <RoundCorner profile="ads_tierBadge" name="sourceBadge" position="762px 9.5px" size="90px 18px"/>
-                            <Text profile="ads_tierBadgeText" name="sourceBadgeText" position="762px 9.5px" size="90px 18px" textSize="9px" textAlignment="center" textVerticalAlignment="middle"/>
-                            <Bitmap profile="adsWsServiceRowDivider" size="852px 0.5px"/>
+                            <!-- Only a source that needs attention has a badge behind its text. -->
+                            <RoundCorner profile="ads_tierBadge" name="sourceBadge" position="766px 9.5px" size="90px 18px"/>
+                            <Text profile="ads_tierBadgeText" name="sourceBadgeText" position="766px 9.5px" size="90px 18px" textSize="9px" textAlignment="center" textVerticalAlignment="middle"/>
                         </ListItem>
                     </SmoothList>
+                    <ThreePartBitmap profile="adsVsSliderBox" id="fieldSliderBox" visible="false">
+                        <Slider profile="ads_menuDockedSlider" dataElementId="fieldList"/>
+                    </ThreePartBitmap>
                 </GuiElement>
 
-                <!-- The reminder under the panel, in the service interval hint style: 10px to the panel above and to the buttons below. -->
+                <!-- The reminder between the panel and the buttons. -->
                 <GuiElement profile="adsVsNote">
                     <RoundCorner profile="adsVsNoteSurface"/>
                     <Text profile="adsVsNoteText" text="$l10n_ads_vs_note"/>
@@ -136,26 +120,24 @@
         <Profile name="adsVsTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 610px"/><size value="1110px 34px"/><textSize value="24px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsVsModel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 584px"/><size value="1110px 22px"/><textSize value="12px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
 
-        <Profile name="adsVsNavigation" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="200px 550px"/><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsVsNavButton" extends="adsWsNavButton"><size value="200px 60px"/></Profile>
-        <Profile name="adsVsNavButtonBorder" extends="adsWsNavButtonBorder"><size value="200px 60px"/></Profile>
-        <Profile name="adsVsNavButtonSurface" extends="adsWsNavButtonSurface"><size value="196px 56px"/></Profile>
-        <Profile name="adsVsNavButtonSelected" extends="adsWsNavButtonSelected"><size value="196px 56px"/></Profile>
-        <Profile name="adsVsNavIcon" extends="adsWsNavIcon"><position value="12px 13px"/><size value="34px 34px"/></Profile>
-        <Profile name="adsVsNavText" extends="adsWsNavText"><position value="54px 0px"/><size value="138px 60px"/><textSize value="13px"/></Profile>
+        <Profile name="adsVsNavigation" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 29px"/><size value="200px 521px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsVsNavButton" extends="adsWsNavButton"><size value="200px 40px"/></Profile>
+        <Profile name="adsVsNavButtonSurface" extends="ads_menuInvNavButtonSurface"><size value="200px 40px"/><colorFocused value="0.0549 0.0549 0.0549 1"/><colorHighlighted value="0.0549 0.0549 0.0549 1"/></Profile>
+        <Profile name="adsVsNavButtonSelected" extends="adsWsNavButtonSelected"><position value="0px 0px"/><size value="200px 40px"/><cornerSize value="0.24"/></Profile>
+        <Profile name="adsVsNavIcon" extends="adsWsNavIcon"><position value="12px 9px"/><size value="22px 22px"/></Profile>
+        <Profile name="adsVsNavText" extends="ads_menuInvNavText"><position value="44px 0px"/><size value="148px 40px"/><textSize value="13px"/></Profile>
 
         <Profile name="adsVsPanel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="210px 29px"/><size value="900px 521px"/><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsVsTabTitle" extends="adsWsPanelTitle"><position value="20px 481px"/><size value="860px 28px"/></Profile>
         <Profile name="adsVsColumnHeader" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsVsListHeader" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 447px"/><size value="860px 2px"/></Profile>
-        <Profile name="adsVsList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 12px"/><size value="860px 429px"/><listItemSpacing value="4px"/></Profile>
-        <Profile name="adsVsValueOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="340px 3.5px"/><size value="240px 30px"/><defaultProfileText value="adsVsValueOptionText"/></Profile>
+        <Profile name="adsVsList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 8px"/><size value="866px 477px"/><listItemSpacing value="3px"/></Profile>
+        <Profile name="adsVsSliderBox" extends="ads_menuFleetPlanSliderBox"><position value="880px 8px"/><height value="477px"/></Profile>
+        <Profile name="adsVsValueOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="350px 3.5px"/><size value="240px 30px"/><defaultProfileText value="adsVsValueOptionText"/></Profile>
         <Profile name="adsVsValueOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="32px 0px"/><size value="176px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textDisabledColor value="0.42 0.42 0.42 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsVsDefaultText" extends="adsWsCell"><position value="590px 0px"/><size value="130px 37px"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
-        <Profile name="adsVsResetButton" extends="adsWsExpandButton"><position value="730px 6.5px"/><size value="24px 24px"/></Profile>
+        <Profile name="adsVsDefaultText" extends="adsWsCell"><position value="610px 0px"/><size value="120px 37px"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
+        <Profile name="adsVsResetButton" extends="adsWsExpandButton"><position value="738px 6.5px"/><size value="24px 24px"/></Profile>
         <Profile name="adsVsResetIcon" extends="adsWsExpandIcon"><position value="3px 3px"/><size value="18px 18px"/><imageSize value="128 128"/><imageColor value="0.86 0.24 0.18 1"/><imageFocusedColor value="1 0.42 0.34 1"/><imageHighlightedColor value="1 0.42 0.34 1"/><imagePressedColor value="1 0.42 0.34 1"/></Profile>
         <Profile name="adsVsNote" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="210px -25px"/><size value="900px 44px"/><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsVsNoteSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="900px 44px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsVsNoteSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="900px 44px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.3"/></Profile>
         <Profile name="adsVsNoteText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 4px"/><size value="860px 36px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="2"/></Profile>
     </GuiProfiles>
 </GUI>

@@ -292,15 +292,16 @@
         <text name="ads_own_setting_guest_service" text="Dar servicio a otras granjas"/>
         <text name="ads_own_guest_action" text="Abrir taller para visitantes"/>
         <text name="ads_own_guest_no_vehicle" text="Lleva un vehículo de tu granja a la zona del taller."/>
-        <text name="ads_settings_title" text="ADS AJUSTES"/>
+        <text name="ads_settings_title" text="AJUSTES"/>
         <text name="ads_settings_admin_required" text="Los ajustes de ADS requieren permisos de administrador en multijugador."/>
         <text name="ads_ws_label_maintenance_log" text="Registro de mantenimiento"/>
         <text name="ads_ws_age_unit" text="meses"/>
         <text name="ads_ws_hours_unit" text="h"/>
         <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Sistema de Daños Avanzado"/>
-        <text name="ads_ingame_menu_section_active" text="Vehículos ADS"/>
+        <text name="ads_ingame_menu_section_active" text="Vehículos"/>
         <text name="ads_ingame_menu_section_service" text="En mantenimiento"/>
+        <text name="ads_ingame_menu_section_operating" text="En operación"/>
         <text name="ads_ingame_menu_header_vehicle" text="Vehículo"/>
         <text name="ads_ingame_menu_header_type" text="Tipo"/>
         <text name="ads_ingame_menu_header_age" text="Antigüedad"/>
@@ -316,19 +317,69 @@
         <text name="ads_ingame_menu_header_finish_time" text="Fin"/>
         <text name="ads_ingame_menu_header_service_cost" text="Coste"/>
         <text name="ads_ingame_menu_section_other" text="Otros vehículos"/>
-        <text name="ads_ingame_menu_empty_other" text="No hay vehículos sin ADS"/>
-        <text name="ads_ingame_menu_row_log" text="Registro de mantenimiento"/>
         <text name="ads_ingame_menu_row_exclude" text="Excluir de ADS"/>
         <text name="ads_ingame_menu_row_include" text="Incluir en ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="¿Excluir %s de ADS? ADS dejará de simular su desgaste y su estado. Se desconectarán los cables de arranque y los cargadores conectados. Puedes volver a incluirlo en Otros vehículos."/>
-        <text name="ads_ingame_menu_empty_active" text="No hay vehículos ADS"/>
-        <text name="ads_ingame_menu_empty_service" text="No hay vehículos en mantenimiento"/>
+        <text name="ads_ingame_menu_empty_active" text="No hay vehículos"/>
+        <text name="ads_fleet_log" text="Registro"/>
+        <text name="ads_fleet_exclude" text="Excluir"/>
+        <text name="ads_fleet_include" text="Incluir"/>
+        <text name="ads_fleet_specs" text="Ficha"/>
+        <text name="ads_fleet_specs_soon" text="Aquí se mostrarán las características y el rendimiento de la máquina. Esta página está en desarrollo."/>
+        <text name="ads_fleet_on_map" text="En mapa"/>
+        <text name="ads_fleet_fact_invest" text="Invertir ahora"/>
+        <text name="ads_fleet_fact_time" text="Tiempo de trabajo"/>
+        <text name="ads_fleet_fact_hourly" text="Coste por hora"/>
+        <text name="ads_fleet_fact_none" text="No hace falta"/>
+        <text name="ads_fleet_note_works" text="Trabajos: %d"/>
+        <text name="ads_fleet_note_works_urgent" text="Trabajos: %d, urgentes: %d"/>
+        <text name="ads_fleet_note_dealer" text="en el concesionario"/>
+        <text name="ads_fleet_note_all_parts" text="todo en stock"/>
+        <text name="ads_fleet_note_buy_parts" text="comprar por %s"/>
+        <text name="ads_fleet_note_total_cost" text="total: %s"/>
+        <text name="ads_fleet_none_selected" text="Ninguna máquina seleccionada"/>
+        <text name="ads_fleet_totals" text="Toda la flota"/>
+        <text name="ads_fleet_totals_average" text="media"/>
+        <text name="ads_fleet_totals_sum" text="total"/>
+        <text name="ads_fleet_weak_title" text="Puntos débiles"/>
+        <text name="ads_fleet_weak_none" text="La última inspección no encontró desgaste."/>
+        <text name="ads_fleet_weak_unknown" text="Inspecciona la máquina para conocer sus puntos débiles."/>
+        <text name="ads_fleet_weak_not_managed" text="ADS no controla esta máquina."/>
+        <text name="ads_fleet_weak_fault" text="Avería"/>
+        <text name="ads_fleet_weak_attention" text="Vigilar"/>
+        <text name="ads_fleet_weak_load" text="Carga %d%%"/>
+        <text name="ads_fleet_plan_title" text="Plan de trabajos de la flota"/>
+        <text name="ads_fleet_plan_subject" text="Pieza o servicio"/>
+        <text name="ads_fleet_plan_work" text="Trabajo"/>
+        <text name="ads_fleet_plan_when" text="Cuándo"/>
+        <text name="ads_fleet_plan_parts" text="Piezas"/>
+        <text name="ads_fleet_plan_estimate" text="Estimación"/>
+        <text name="ads_fleet_plan_empty" text="No hay trabajos conocidos. Las inspecciones añaden los nuevos."/>
+        <text name="ads_fleet_plan_count" text="Trabajos: %d, tarifas del concesionario"/>
+        <text name="ads_fleet_plan_total" text="Total: %s"/>
+        <text name="ads_fleet_count_ready" text="Listas: %d"/>
+        <text name="ads_fleet_count_attention" text="Con trabajos: %d"/>
+        <text name="ads_fleet_count_service" text="En servicio: %d"/>
+        <text name="ads_fleet_when_now" text="Ahora"/>
+        <text name="ads_fleet_when_soon" text="Pronto"/>
+        <text name="ads_fleet_when_planned" text="Puede esperar"/>
+        <text name="ads_fleet_when_hours" text="En %s h"/>
+        <text name="ads_fleet_when_overdue" text="Retraso %s h"/>
+        <text name="ads_fleet_when_warranty" text="%s mes. o %s h"/>
+        <text name="ads_fleet_work_service" text="Servicio periódico"/>
+        <text name="ads_fleet_visit_filters" text="Filtros: %d"/>
+        <text name="ads_fleet_visit_lubrication" text="Engrase: %d"/>
+        <text name="ads_fleet_work_inspection" text="Repetir inspección"/>
+        <text name="ads_fleet_work_first_inspection" text="Primera inspección"/>
+        <text name="ads_fleet_work_warranty" text="Garantía por acabar"/>
+        <text name="ads_fleet_parts_in_stock" text="En stock"/>
+        <text name="ads_fleet_parts_missing" text="Comprar"/>
+        <text name="ads_fleet_free" text="Gratis"/>
         <text name="ads_ingame_menu_section_inventory" text="Inventario"/>
         <text name="ads_ingame_menu_inv_section_tools" text="Herramientas y equipos"/>
         <text name="ads_ingame_menu_inv_section_consumables" text="Consumibles"/>
         <text name="ads_ingame_menu_inv_section_parts" text="Repuestos"/>
         <text name="ads_ingame_menu_inv_header_tool" text="Herramienta / Equipo"/>
-        <text name="ads_ingame_menu_inv_header_details" text="Detalles"/>
         <text name="ads_ingame_menu_inv_header_consumable" text="Consumible"/>
         <text name="ads_ingame_menu_inv_header_class" text="Clase / Tamaño"/>
         <text name="ads_ingame_menu_inv_header_quantity" text="Cantidad"/>
@@ -336,7 +387,6 @@
         <text name="ads_ingame_menu_inv_header_for_vehicle" text="Para el vehículo"/>
         <text name="ads_ingame_menu_inv_header_status" text="Clase / Estado"/>
         <text name="ads_ingame_menu_inv_header_location" text="Ubicación"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="Acciones"/>
         <text name="ads_ingame_menu_inv_empty_tools" text="No tienes herramientas ni equipos de servicio de ADS"/>
         <text name="ads_ingame_menu_inv_empty_consumables" text="No tienes consumibles de ADS"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="No tienes repuestos de ADS"/>
@@ -366,6 +416,42 @@
         <text name="ads_ingame_menu_inv_reserved" text="Reservado"/>
         <text name="ads_ingame_menu_inv_waste" text="Residuo"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Almacén de palés"/>
+        <text name="ads_inv_header_purpose" text="Uso"/>
+        <text name="ads_inv_header_contents" text="Contenido"/>
+        <text name="ads_inv_header_distance" text="Distancia"/>
+        <text name="ads_inv_distance" text="%d m"/>
+        <text name="ads_inv_to_shop" text="A la tienda"/>
+        <text name="ads_inv_note_sale" text="al vender"/>
+        <text name="ads_inv_note_disposal" text="eliminación"/>
+        <text name="ads_inv_note_free" text="Libres: %d"/>
+        <text name="ads_inv_fact_slots" text="Espacios"/>
+        <text name="ads_inv_fact_fluid" text="Fluido"/>
+        <text name="ads_inv_title_about" text="Para qué sirve"/>
+        <text name="ads_inv_none_selected" text="Ningún objeto seleccionado"/>
+        <text name="ads_inv_summary_title" text="Resumen del inventario"/>
+        <text name="ads_inv_total_value" text="Valor total: %s"/>
+        <text name="ads_inv_count_items" text="Objetos: %d"/>
+        <text name="ads_inv_count_in_use" text="En uso: %d"/>
+        <text name="ads_inv_count_kinds" text="Tipos: %d"/>
+        <text name="ads_inv_count_reserved" text="Reservados: %d"/>
+        <text name="ads_inv_fluids_title" text="Fluidos en stock"/>
+        <text name="ads_inv_purpose_repair" text="Reparación"/>
+        <text name="ads_inv_purpose_drain" text="Drenaje"/>
+        <text name="ads_inv_purpose_filters" text="Filtros"/>
+        <text name="ads_inv_purpose_storage" text="Almacenaje"/>
+        <text name="ads_inv_purpose_service" text="Servicio móvil"/>
+        <text name="ads_inv_purpose_lubrication" text="Lubricación"/>
+        <text name="ads_inv_purpose_cleaning" text="Limpieza"/>
+        <text name="ads_inv_purpose_electrics" text="Electricidad"/>
+        <text name="ads_inv_purpose_fluids" text="Fluidos"/>
+        <text name="ads_inv_purpose_lifting" text="Elevación"/>
+        <text name="ads_inv_fact_places" text="Lugares"/>
+        <text name="ads_inv_fact_nearest" text="Más cercano"/>
+        <text name="ads_inv_part_fits" text="Sirve para una máquina de tu granja."/>
+        <text name="ads_inv_part_unused" text="Ninguna máquina de tu granja usa esta pieza."/>
+        <text name="ads_inv_part_any" text="Sin máquina concreta"/>
+        <text name="ads_inv_part_missing" text="No está en tu granja"/>
+        <text name="ads_inv_note_each" text="%s por unidad"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Ajustes Predeterminados"/>
@@ -534,7 +620,7 @@
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
         <text name="ads_summary_lift_capacity" text="Capacidad de elevación"/>
-        <text name="ads_summary_tip_value" text="Izquierda: valor de venta actual estimado. Derecha: precio de un vehículo nuevo con la misma configuración.&#10;La valoración considera el estado de componentes y consumibles, las averías y la pintura. El mantenimiento y las reparaciones pueden aumentar el valor, pero no devuelven por sí solos el vehículo al estado de nuevo."/>
+        <text name="ads_summary_tip_value" text="Muestra el valor de venta actual estimado y el precio de un vehículo nuevo con la misma configuración.&#10;La valoración considera el estado de componentes y consumibles, las averías y la pintura. El mantenimiento y las reparaciones pueden aumentar el valor, pero no devuelven por sí solos el vehículo al estado de nuevo."/>
         <text name="ads_summary_tip_age" text="Edad del vehículo en meses del juego. Aumenta con el calendario, aunque el vehículo no se utilice.&#10;Las reparaciones, el mantenimiento y el cambio de componentes no reinician la edad."/>
         <text name="ads_summary_tip_hours" text="Horas totales de funcionamiento durante la vida del vehículo. Aumentan mientras el motor funciona.&#10;Las reparaciones y el mantenimiento no reinician esta lectura. Las horas desde el cambio de cada consumible se registran por separado."/>
         <text name="ads_summary_tip_service" text="Izquierda: horas desde el último reinicio del contador de servicio. Derecha: intervalo de mantenimiento elegido.&#10;Es un recordatorio de mantenimiento programado. No evalúa el estado real de componentes y consumibles: el servicio puede ser necesario antes.&#10;« %s » permite ajustar el intervalo y reiniciar el contador. Solo cambia el recordatorio: no restaura el vehículo ni modifica la velocidad de desgaste o el riesgo de avería."/>
@@ -591,7 +677,6 @@
         <text name="ads_evacuation_cost" text="Coste del remolque"/>
         <text name="ads_evacuation_action" text="Remolcar"/>
         <text name="ads_evacuation_noPermission" text="Tu granja no tiene permiso para remolcar este vehículo."/>
-        <text name="ads_evacuation_tooFar" text="Acércate al vehículo para solicitar el remolque."/>
         <text name="ads_evacuation_busy" text="Apaga el motor, sal del vehículo y termina los trabajos en curso."/>
         <text name="ads_evacuation_attached" text="Desengancha los aperos y descarga primero la carga sujeta."/>
         <text name="ads_evacuation_destinationUnavailable" text="Este destino no está disponible."/>
@@ -1696,7 +1781,6 @@
         <text name="ads_inspection_tip_intro_tiers" text="Determina la vida útil, la resistencia a las cargas y las propiedades de trabajo. Se elige según el uso del vehículo y no cambia con el desgaste. Al mezclar líquidos, la gama más baja determina la de la mezcla. Rellenar con otra gama puede bajar la gama de todo el circuito, pero no subirla."/>
         <text name="ads_inspection_tip_title_hours" text="Horas desde el cambio"/>
         <text name="ads_inspection_tip_title_level" text="Nivel del líquido"/>
-        <text name="ads_inspection_tip_title_volume" text="Volumen de líquido"/>
         <text name="ads_inspection_tip_hours" text="Muestra las horas de funcionamiento desde el último cambio registrado de líquido o consumible. El registro suele actualizarse automáticamente al cambiarlo. En la inspección previa al turno, haga clic en el valor de horas para editar la lectura del contador en el momento del último cambio.&#10;El contador no mide la calidad: un trabajo pesado puede requerir un cambio antes. Compruebe también el estado."/>
         <text name="ads_inspection_tip_level_intro" text="Muestra el nivel respecto a MIN y MAX. Entre ambas marcas está el rango de funcionamiento admisible."/>
         <text name="ads_inspection_tip_level_green" text="Verde — nivel normal."/>
@@ -1879,6 +1963,9 @@
         <text name="ads_log_services_completed_title" text="Mantenimientos realizados"/>
         <text name="ads_log_total_breakdowns_count_title" text="Averías reparadas"/>
         <text name="ads_log_empty" text="Registro vacío"/>
+        <text name="ads_log_header_over_hours" text="En %s h"/>
+        <text name="ads_log_header_last" text="Último: %s"/>
+        <text name="ads_log_header_none" text="Ninguno aún"/>
         <text name="ads_report_state_optimal" text="Óptimo"/>
         <text name="ads_report_system_condition_power" text="Potencia actual"/>
         <text name="ads_report_system_condition_brakes" text="Eficiencia de frenos"/>
@@ -1939,7 +2026,8 @@
         <text name="ads_log_tab_components" text="Componentes"/>
         <text name="ads_log_no_completed_works" text="No hay trabajos realizados registrados"/>
         <text name="ads_log_tab_completed_works" text="Trabajos realizados"/>
-        <text name="ads_log_no_historical_data" text="Sin datos históricos"/>
+        <text name="ads_log_no_historical_data" text="No hay datos de estado registrados"/>
+        <text name="ads_log_component_history" text="Historial"/>
         <text name="ads_log_vehicle_state_title" text="Instantánea del rendimiento"/>
         <text name="ads_log_condition_history_title" text="Historial de estado"/>
         <text name="ads_log_unknown_type" text="Desconocido"/>
@@ -2324,6 +2412,7 @@
         <text name="ads_station_refill_cost" text="Coste"/>
         <text name="ads_station_refill_all" text="Llenar todo"/>
         <text name="ads_station_refill_total" text="Total"/>
+        <text name="ads_station_refill_volume" text="Volumen de líquido"/>
         <text name="ads_station_refill_buy" text="Repostar"/>
         <text name="ads_station_refill_hint" text="Recargo por repostaje: %d%%. Solo se puede cambiar de marca con el depósito vacío."/>
         <text name="ads_station_refill_failed" text="No se pudo repostar la estación. Comprueba los niveles, el acceso al taller y el saldo de la granja."/>
@@ -2887,6 +2976,21 @@
         <text name="ads_ws_warranty_claim_denied_description" text="Se rechaza esta avería: antes del fallo, la pieza acumuló un estrés considerable por falta de aceite o grasa o filtros obstruidos. El propietario paga la reparación. La garantía de los demás componentes se mantiene."/>
         <text name="ads_ws_vehicle_under_warranty" text="En garantía"/>
         <text name="ads_ws_vehicle_leased" text="En alquiler"/>
+        <text name="ads_header_inspected" text="Inspección: %s"/>
+        <text name="ads_header_inspection_outdated" text="Inspección obsoleta"/>
+        <text name="ads_header_service_left" text="%s h para el servicio"/>
+        <text name="ads_header_service_overdue" text="Atrasado %s h"/>
+        <text name="ads_header_value_new" text="Nuevo: %s"/>
+        <text name="ads_header_warranty_left" text="Quedan %s meses · %s h"/>
+        <text name="ads_header_no_warranty" text="Sin garantía"/>
+        <text name="ads_header_no_warranty_note" text="Reparaciones a su cargo"/>
+        <text name="ads_header_leasing_rate" text="%s por hora de uso"/>
+        <text name="ads_header_owned" text="En propiedad"/>
+        <text name="ads_header_owned_note" text="Sin pagos de leasing"/>
+        <text name="ads_header_service_none" text="No se aplica a aperos"/>
+        <text name="ads_header_tuning_none" text="Este tipo de máquina no admite mejoras"/>
+        <text name="ads_header_contract" text="Máquina de contrato"/>
+        <text name="ads_header_contract_note" text="Se devuelve tras el contrato"/>
         <text name="ads_summary_tip_warranty" text="Este vehículo tiene garantía de fábrica. Las averías cubiertas se reparan gratis en el concesionario. La garantía está limitada por tiempo y horas de funcionamiento y termina cuando se alcanza cualquiera de esos límites."/>
         <text name="ads_summary_tip_warranty_remaining" text="Restante: %s meses de juego / %s horas de funcionamiento."/>
         <text name="ads_summary_tip_warranty_note" text="El mantenimiento de consumibles y el desgaste natural por sí solos no están cubiertos. Puede rechazarse una reclamación por una avería concreta si contribuyó a ella un estrés importante por mantenimiento insuficiente. La cobertura de los demás componentes sigue activa."/>
@@ -2973,6 +3077,8 @@
         <text name="ads_wrench_buy_component" text="Comprar %s"/>
         <text name="ads_wrench_cart_added" text="Añadido a la cesta. Abre «%s» para hacer el pedido."/>
         <text name="ads_wrench_cart_quality_changed" text="Calidad modificada. Abre «%s» para hacer el pedido."/>
+        <text name="ads_wrench_order_cart" text="En la cesta"/>
+        <text name="ads_wrench_order_bought" text="Comprada"/>
         <text name="ads_wrench_auto_inspect" text="Auto-inspección"/>
         <text name="ads_wrench_view_report" text="Ver informe"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software o ajuste ya está instalado."/>
@@ -3289,7 +3395,7 @@
         <text name="ads_vehicle_toolbox_unavailable" text="La caja de herramientas del vehículo no está disponible"/>
         <text name="ads_vs_title" text="Configuración del vehículo"/>
         <text name="ads_vs_radial" text="Configuración del vehículo"/>
-        <text name="ads_vs_note" text="Los valores aplicados se comparten entre todos los vehículos de este modelo en las partidas del mismo perfil."/>
+        <text name="ads_vs_note" text="* Los valores aplicados se comparten entre todos los vehículos de este modelo en las partidas del mismo perfil."/>
         <text name="ads_vs_warning_text" text="Usa la configuración del vehículo para corregir datos del modelo como los componentes, la transmisión, la hidráulica o las capacidades de fluidos. Los cambios aplicados se comparten entre las partidas del mismo perfil."/>
         <text name="ads_vs_exportEmpty" text="Este modelo no tiene ajustes aplicados que exportar."/>
         <text name="ads_vs_result_saveFailed" text="No se pudieron guardar los ajustes del vehículo. Consulta el registro del juego."/>

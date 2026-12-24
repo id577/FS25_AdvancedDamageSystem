@@ -662,6 +662,13 @@ do
     setup:reloadFields()
     local drainSection = setup.sections[2]
     equal(drainSection.title, "ads_vs_section_drain_methods", "drains have their own section")
+    equal(setup:getTitleForSectionHeader(nil, 1), "ads_vs_section_parameters", "several sections have headings")
+    setup.activeTab = "general"
+    setup:reloadFields()
+    equal(setup:getTitleForSectionHeader(nil, 1), nil, "parameters alone need no heading")
+    setup.activeTab = "fluids"
+    setup:reloadFields()
+    drainSection = setup.sections[2]
     equal(#drainSection.items, 1, "only supported drain points are listed")
     equal(drainSection.items[1].path, oilPath, "engine oil point")
     local cell = makeCell()

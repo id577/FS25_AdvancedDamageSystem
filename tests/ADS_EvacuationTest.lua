@@ -135,13 +135,13 @@ equal(request(true, ownWorkshop, workshopPrice), "insufficientFunds", "insuffici
 equal(money, 10, "no charge for refused move")
 equal(moves, 0, "no movement for refused requests")
 
-money = 1000
-equal(request(true, ownWorkshop, workshopPrice), nil, "successful move")
+money, playerLocation = 1000, 5000
+equal(request(true, ownWorkshop, workshopPrice), nil, "successful move ordered from afar")
 equal(location, 2000, "arrives at selected workshop")
 equal(money, 1000 - workshopPrice, "exact quote charged")
 equal(dirtyFlags, 9, "native vehicle transform stream dirtied")
 equal(vehicle.spec_AdvancedDamageSystem.failure, "engine", "condition survives the move")
-equal(request(true, ownWorkshop, workshopPrice), "tooFar", "cannot replay a completed request remotely")
+equal(request(true, ownWorkshop, workshopPrice), "alreadyThere", "cannot replay a completed request")
 
 -- A physics move must not leave the origin counting as a destination, even
 -- when both vanilla selling points still report the same vehicle shape.

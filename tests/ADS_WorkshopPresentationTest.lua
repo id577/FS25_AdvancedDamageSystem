@@ -270,7 +270,7 @@ dofile("scripts/core/ADS_Electrical.lua")
 
 ADS_Consumables = {
     getConsumableNameKey = function(_, _, defaultKey) return defaultKey end,
-    getHarvestLubricationIcon = function() return nil end,
+    getConsumableIcon = function(_, key) return "consumables/" .. key .. ".dds" end,
     OIL_TIERS = {
         LIZARD = 1, ORIGINAL = 2, PREMIUM = 3,
         [1] = "LIZARD", [2] = "ORIGINAL", [3] = "PREMIUM"
@@ -2951,7 +2951,7 @@ end)()
     assertNear(elements.card1Banner.color[1], elements.card1InstalledFrame.color[1], "active banner color")
     assertEqual(elements.card1Title.text, "Mechanic", "population reaches the card title")
     assertEqual(elements.card1Action.disabled, true, "population reaches the action button")
-    assertNear(elements.card1Action.size[1], 228, "no remove button leaves a full width action")
+    assertNear(elements.card1Action.size[1], 298, "no remove button leaves a full width action")
     assertEqual(elements.card1Level1.visible, true, "staff level block visible")
     assertEqual(elements.card1InstalledFrame.visible, true, "hired card uses tuning frame")
     assertNear(elements.card1Icon.imageColors[0][1], elements.card1InstalledFrame.color[1],
@@ -2969,7 +2969,7 @@ end)()
     card.levels[2].requirement = "Required equipment"
     card.remove = {kind = "fire", target = "mechanic"}
     ADS_WorkshopDialog.populateManageCell(page, {}, 1, 1, cell)
-    assertNear(elements.card1Action.size[1], 190, "visible fire button reserves action space")
+    assertNear(elements.card1Action.size[1], 260, "visible fire button reserves action space")
     assertEqual(elements.card1Remove.visible, true, "fire button is visible")
     assertNear(elements.card1.size[2], staffHeight, "different content keeps the same card height")
     for level = 1, 3 do
@@ -2982,7 +2982,7 @@ end)()
     ADS_WorkshopDialog.populateManageCell(page, {}, 1, 1, cell)
     assertNear(elements.card1Banner.color[1], elements.card1Border.color[1], "inactive reused banner color")
     assertEqual(elements.card1Description.visible, true, "equipment description visible")
-    assertNear(elements.card1Action.size[1], 228, "reused equipment action expands without a sale button")
+    assertNear(elements.card1Action.size[1], 298, "reused equipment action expands without a sale button")
     assertEqual(elements.card1Remove.visible, false, "reused equipment hides the fire button")
     assertEqual(elements.card1Level1.visible, false, "reused staff level block hidden")
     assertEqual(elements.card1InstalledFrame.visible, false, "unowned card hides tuning frame")
@@ -2995,7 +2995,7 @@ end)()
     assertNear(elements.card1Status.textColor[1], 1, "inactive header text is white")
     page.manageSections[1].cards[1].remove = {kind = "sell", target = "lift"}
     ADS_WorkshopDialog.populateManageCell(page, {}, 1, 1, cell)
-    assertNear(elements.card1Action.size[1], 190, "visible sale button reserves action space")
+    assertNear(elements.card1Action.size[1], 260, "visible sale button reserves action space")
     assertEqual(elements.card1Remove.visible, true, "sale button is visible")
     GuiOverlay = savedGuiOverlay
     GuiUtils = savedGuiUtils

@@ -131,13 +131,16 @@ local INSPECTION_BUTTON_TEXT_SHIFT_PX = 12
 local FOOTER_BUTTON_WIDTH_PX = 340
 local FOOTER_HALF_BUTTON_WIDTH_PX = 166
 
+-- Inner width of the page lists between the panel margins.
+local PAGE_CONTENT_WIDTH_PX = 980
+
 -- Text slots of the quality selectors that the tier badge replaces.
 local GLOBAL_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 80}
 local ORDER_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 104}
 
 local CONSUMABLE_HOURS_BADGE_LAYOUT = {
     NAME_X = 55, -- Include clipping allowance after the name's 47px origin.
-    MAX_RIGHT = 320,
+    MAX_RIGHT = 430,
     HEIGHT = 12,
     PADDING = 4,
     GAP = 6,
@@ -616,7 +619,7 @@ local METRIC_BAR_COLORS = {
     {0.68, 0.72, 0.12, 1},
     {0.455, 0.565, 0.115, 1}
 }
-local METRIC_BAR_TRACK_COLOR = {0.14, 0.14, 0.13, 1}
+local METRIC_BAR_TRACK_COLOR = {0.0945, 0.0945, 0.0945, 1}
 local METRIC_BAR_NO_DATA_COLOR = {0.025, 0.025, 0.023, 1}
 -- Values without data share one muted text color: a recycled cell must not
 -- leave the bar color of a previous reading on an "N/A" value.
@@ -1355,9 +1358,9 @@ end
 
 local PERFORMANCE_COLUMNS = 2
 
--- Performance rows of the last inspection. Each row holds two readings and
--- mirrors the maintenance log entry layout: icon, label, description, value
--- and a small bar. The values come from the same builder the log uses.
+-- Performance rows of the last inspection. Each row holds two readings as
+-- separate plates: icon, label, a small bar and the value; the description
+-- shows as a tooltip of the label. The values come from the same builder the log uses.
 local function buildPerformanceCells(vehicle, entry)
     if vehicle == nil or entry == nil or ADS_MaintenanceLogDialog == nil
         or ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs == nil then
@@ -1420,6 +1423,7 @@ local function buildPerformanceCells(vehicle, entry)
         cells[#cells + 1] = {
             label = getLocalizedText(presentation.labelKey or spec.key, spec.key),
             description = getLocalizedText(presentation.descriptionKey, ""),
+            descriptionKey = presentation.descriptionKey,
             icon = presentation.icon,
             value = valueText,
             barValue = barRatio,
@@ -1505,9 +1509,12 @@ local function populatePerformanceRow(cell, row, masked)
         setCellAttributeText(cell, prefix .. "Label",
             metric ~= nil and metric.label or "")
         setCellAttributeVisible(cell, prefix .. "Label", metric ~= nil)
-        setCellAttributeText(cell, prefix .. "Description",
-            metric ~= nil and metric.description or "")
-        setCellAttributeVisible(cell, prefix .. "Description", metric ~= nil)
+        setCellAttributeVisible(cell, prefix .. "Surface", metric ~= nil)
+        -- The explanation of the reading is its tooltip.
+        local label = cell:getAttribute(prefix .. "Label")
+        if label ~= nil then
+            label.adsTooltipKey = metric ~= nil and metric.descriptionKey or nil
+        end
         populateMetricBar(cell, prefix, displayMetric)
     end
 end
@@ -2333,144 +2340,18 @@ function ADS_WorkshopDialog:updateScreen()
     self.lastObservedStatus = self.vehicle:getCurrentStatus()
     self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
     self.vehicleNameValue:setText(self.vehicle:getFullName())
-    ADS_Utils.applyVehicleWarrantyBadge(self.vehicle, self.vehicleNameValue,
-        self.vehicleWarrantyBadge, self.vehicleWarrantyBadgeText,
-        self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)
-    self.operatingHoursValue:setText(string.format(
-        "%s %s",
-        ADS_Utils.formatVehicleOperatingHours(self.vehicle),
-        g_i18n:getText("ads_ws_hours_unit")
-    ))
-    self.vehicleAgeElement:setText(string.format(
-        "%d %s",
-        math.floor(tonumber(self.vehicle.age) or 0),
-        g_i18n:getText("ads_ws_age_unit")
-    ))
-
-    local sellPrice = self.vehicle.getSellPrice ~= nil and tonumber(self.vehicle:getSellPrice()) or 0
-    local purchasePrice = self.vehicle.getPrice ~= nil and tonumber(self.vehicle:getPrice()) or sellPrice
-    local currentValue = math.min(
-        math.floor(sellPrice * EconomyManager.DIRECT_SELL_MULTIPLIER),
-        purchasePrice
-    )
-    local currentValueText = g_i18n:formatMoney(currentValue, 0, true, false)
-    local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(self.vehicle.configFileName) or nil
-    local newPrice = nil
-    if storeItem ~= nil then
-        newPrice = StoreItemUtil.getDefaultPrice(storeItem, self.vehicle.configurations)
-        if newPrice == nil or newPrice <= 0 then
-            newPrice = storeItem.price
-        end
-    end
-    if newPrice ~= nil and newPrice > 0 then
-        self.vehicleValueElement:setText(string.format(
-            "%s / %s",
-            currentValueText,
-            g_i18n:formatMoney(newPrice, 0, true, false)
-        ))
-    else
-        self.vehicleValueElement:setText(currentValueText)
-    end
-
     local inspectionReport = self.vehicle.getLastInspectionReport ~= nil
         and self.vehicle:getLastInspectionReport() or nil
-
-    local condition, isCompleteConditionInspection, isConditionStale =
-        self.vehicle:getLastInspectedCondition()
+    local condition, isComplete, isStale = self.vehicle:getLastInspectedCondition()
     local hasInspectedCondition = inspectionReport ~= nil
         and inspectionReport.hasInspection == true
         and inspectionReport.condition ~= nil
-    local conditionStateText = hasInspectedCondition
-        and ADS_Utils.formatCondition(condition, isCompleteConditionInspection)
-        or getLocalizedText("ads_spec_state_unknown", "Unknown")
-    -- Keep the stale mark below the chip inside the narrower summary column.
-    local conditionStaleNote = hasInspectedCondition and isConditionStale
-        and getLocalizedText("ads_ws_state_outdated", "outdated") or nil
-    self.conditionValueElement:setText(conditionStaleNote ~= nil
-        and string.format("%s %s", conditionStateText, conditionStaleNote)
-        or conditionStateText)
-    local conditionColor = hasInspectedCondition
-        and {ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false)}
-        or {0.65, 0.65, 0.65, 1}
-    self.conditionValueElement:setTextColor(
-        conditionColor[1], conditionColor[2], conditionColor[3], conditionColor[4]
-    )
-    local conditionBadgeColor = hasInspectedCondition
-        and ADS_Utils.getValueBadgeColor(condition, 0.8, 0.6, 0.4, 0.2)
-        or {0.45, 0.45, 0.45, 1}
-    local conditionBadgeApplied = false
-    if ADS_Utils.applyValueBadge ~= nil then
-        conditionBadgeApplied = ADS_Utils.applyValueBadge(
-            self.conditionBadge,
-            self.conditionBadgeText,
-            conditionStateText,
-            conditionBadgeColor,
-            210,
-            conditionStaleNote ~= nil and 16 or 10,
-            14
-        )
-    end
-    self.conditionValueElement:setVisible(not conditionBadgeApplied)
-    if self.conditionStaleText ~= nil then
-        if conditionBadgeApplied and conditionStaleNote ~= nil then
-            self.conditionStaleText:setText(conditionStaleNote)
-            self.conditionStaleText:setVisible(true)
-        else
-            self.conditionStaleText:setVisible(false)
-        end
-    end
-
-    local reliability = ADS_Maintenance.getVehicleSpec(self.vehicle).reliability or 1
-    local reliabilityText = ADS_Utils.formatReliability(reliability)
-    local reliabilityColor = {
-        ADS_Utils.getValueColor(reliability, 1.2, 1.1, 1.0, 0.9, false)
-    }
-    self.reliabilityValueElement:setText(reliabilityText)
-    self.reliabilityValueElement:setTextColor(
-        reliabilityColor[1], reliabilityColor[2], reliabilityColor[3], reliabilityColor[4]
-    )
-    local reliabilityBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.reliabilityBadge,
-            self.reliabilityBadgeText,
-            reliabilityText,
-            ADS_Utils.getValueBadgeColor(reliability, 1.2, 1.1, 1.0, 0.9),
-            210,
-            10,
-            14
-        ) or false
-    self.reliabilityValueElement:setVisible(not reliabilityBadgeApplied)
-    if self.lastInspectionElement ~= nil then
-        self.lastInspectionElement:setText(
-            ADS_Utils.formatVehicleDate(self.vehicle:getLastInspectionDate())
-        )
-    end
-    self.serviceIntervalValueElement:setText(self.vehicle.spec_AdvancedDamageSystem ~= nil
-        and ADS_Utils.formatServiceInterval(self.vehicle) or "-")
-
-    local maintainability = ADS_Maintenance.getVehicleSpec(self.vehicle).maintainability or 1
-    local maintainabilityText = ADS_Utils.formatMaintainability(maintainability)
-    local maintainabilityColor = {
-        ADS_Utils.getValueColor(maintainability, 1.2, 1.1, 1.0, 0.9, false)
-    }
-    self.maintainabilityValueElement:setText(maintainabilityText)
-    self.maintainabilityValueElement:setTextColor(
-        maintainabilityColor[1],
-        maintainabilityColor[2],
-        maintainabilityColor[3],
-        maintainabilityColor[4]
-    )
-    local maintainabilityBadgeApplied = ADS_Utils.applyValueBadge ~= nil
-        and ADS_Utils.applyValueBadge(
-            self.maintainabilityBadge,
-            self.maintainabilityBadgeText,
-            maintainabilityText,
-            ADS_Utils.getValueBadgeColor(maintainability, 1.2, 1.1, 1.0, 0.9),
-            210,
-            10,
-            14
-        ) or false
-    self.maintainabilityValueElement:setVisible(not maintainabilityBadgeApplied)
+    ADS_VehicleSummaryTooltip.updateHeader(self, {
+        condition = hasInspectedCondition and condition or nil,
+        isComplete = isComplete,
+        isStale = isStale,
+        date = self.vehicle.getLastInspectionDate ~= nil and self.vehicle:getLastInspectionDate() or nil
+    })
 
     self:updateBalance()
 
@@ -2737,7 +2618,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 name = formatOrderActionName(orderName, "ads_ws_detail_replace", "Replace"),
                 price = replaceQuote.price or 0,
                 hours = replaceQuote.workHours or 0,
-                icon = "consumables/" .. definition.id .. ".dds",
+                icon = ADS_Consumables.getConsumableIcon(target, definition.id),
                 qualityType = QUALITY_TYPE_CONSUMABLE,
                 procedureType = replaceProcedureType,
                 targetId = definition.id,
@@ -2781,8 +2662,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 hours = lubricationQuote.workHours or 0,
                 icon = isLoaderLubrication and "consumables/loaderLubrication.dds"
                     or definition.icon
-                    or ADS_Consumables.getHarvestLubricationIcon(target, definition.id)
-                    or "consumables/" .. definition.id .. ".dds",
+                    or ADS_Consumables.getConsumableIcon(target, definition.id),
                 qualityType = QUALITY_TYPE_CONSUMABLE,
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
@@ -3456,23 +3336,6 @@ function ADS_WorkshopDialog:buildServiceData()
             items = recommendedItems
         }
     end
-    local exteriorRows = {}
-    for _, item in ipairs({{"radiator", "ads_inspection_radiator"}, {"airIntake", "ads_inspection_air_duct"}}) do
-        local record = confirmedItems.exterior ~= nil and confirmedItems.exterior[item[1]] or nil
-        if record ~= nil and record.fields.clogging ~= nil then
-            local source = formatConfirmedSourceText(record.lastSource, currentOperatingHours)
-            local stale = buildDataAsOfText(record.sources, currentOperatingHours, inspectionReport.recheckHours)
-            exteriorRows[#exteriorRows + 1] = {label = getLocalizedText(item[2], item[1]),
-                description = getLocalizedText(record.fields.clogging, record.fields.clogging)
-                    .. " · " .. (stale or source), value = "", textOnly = true, noData = false}
-        end
-    end
-    if #exteriorRows > 0 then
-        self.overviewSections[#self.overviewSections + 1] = {
-            id = "preShiftExterior", title = getLocalizedText("ads_ws_detail_source_preshift_short", "Pre-shift check"),
-            items = {{isPerformanceRow = true, performanceCells = exteriorRows}}
-        }
-    end
     -- Before any inspection the initial record lists the characteristics;
     -- for a vehicle with an unknown history every reading is unknown.
     local performanceInspection = inspectionReport.latestPerformanceInspection
@@ -3609,12 +3472,12 @@ end
 -- Row backgrounds keep the neutral surface brightness and take a small share of
 -- the section color, so a critical block reads reddish and a recommended block
 -- yellowish: enough to draw the eye, never enough to dominate the panel.
-local ROW_TINT_BASE = {0.025, 0.025, 0.025}
+local ROW_TINT_BASE = {0.0300, 0.0300, 0.0300}
 local ROW_TINT_MIX = 0.12
 
 local function getRowTintColor(sectionData)
     local accent = sectionData ~= nil and sectionData.statusColor or nil
-    local color = {ROW_TINT_BASE[1], ROW_TINT_BASE[2], ROW_TINT_BASE[3], 0.98}
+    local color = {ROW_TINT_BASE[1], ROW_TINT_BASE[2], ROW_TINT_BASE[3], 1}
     if accent ~= nil then
         for index = 1, 3 do
             color[index] = color[index] + (accent[index] - color[index]) * ROW_TINT_MIX
@@ -3642,12 +3505,12 @@ end
 -- secondary one, and a row with a third action (the mobile quick fix) shows it
 -- left of both. A single-action row and an ordered row both use the right
 -- slot, so the action, and later the cart button, stay in the same place.
-local ROW_ACTION_SLOT = {THIRD_X = 648, LEFT_X = 687, RIGHT_X = 726, Y = 1.5, SIZE = 34}
+local ROW_ACTION_SLOT = {THIRD_X = 858, LEFT_X = 897, RIGHT_X = 936, Y = 1.5, SIZE = 34}
 -- A row with the third button moves the expand arrow left of it and narrows
 -- the status and freshness texts to make room.
 local ROW_HEADER_LAYOUTS = {
-    [false] = {statusWidth = 140, freshnessX = 576, freshnessWidth = 71, expandX = 650},
-    [true] = {statusWidth = 125, freshnessX = 558, freshnessWidth = 51, expandX = 613}
+    [false] = {statusWidth = 190, freshnessX = 736, freshnessWidth = 121, expandX = 860},
+    [true] = {statusWidth = 190, freshnessX = 736, freshnessWidth = 83, expandX = 823}
 }
 local ROW_ACTION_PREFIXES = {"primary", "secondary", "tertiary"}
 local CART_ICON_FILENAME = "workshop_cart.dds"
@@ -3667,7 +3530,7 @@ local function applyRowActionSlot(cell, row, orderedActionId)
     end
     if tertiaryButton ~= nil then
         local header = ROW_HEADER_LAYOUTS[hasTertiary]
-        setElementBoundsPx(cell:getAttribute("partStatus"), 430, 0, header.statusWidth, 37)
+        setElementBoundsPx(cell:getAttribute("partStatus"), 540, 0, header.statusWidth, 37)
         setElementBoundsPx(cell:getAttribute("partFreshness"), header.freshnessX, 0,
             header.freshnessWidth, 37)
         setElementBoundsPx(cell:getAttribute("expandButton"), header.expandX, 1.5, 32, 34)
@@ -3954,7 +3817,7 @@ end
 local ACTION_TOOL_ICON_COUNT = 4
 local ACTION_TOOL_ICON_SIZE = 14
 local ACTION_TOOL_ICON_GAP = 4
-local ACTION_TOOL_ICON_Y = 121
+local ACTION_TOOL_ICON_Y = 137
 
 local function setActionCardVisible(cell, prefix, visible)
     for _, suffix in ipairs({
@@ -3981,29 +3844,29 @@ end
 -- Action cards of the expanded rows. Two cards share the action area; a row
 -- with a third action (the mobile quick fix) moves the divider left, narrows
 -- the condition column and lays out three cards with the third action first.
--- Narrow cards give their description a third line instead of the width.
+-- Every card has room for a description of three lines.
 -- Offsets are relative to the card, in pixels.
 local ACTION_CARD_LAYOUTS = {
-    [2] = {order = {"primary", "secondary"}, dividerX = 338, leftWidth = 306,
-        headingWidth = 310, valueX = 271,
-        x = 350, width = 195, gap = 10, padding = 12, titleX = 40,
-        priceX = 31, priceWidth = 96, durationIconX = 131, durationX = 150,
-        descriptionY = 86, descriptionHeight = 30, descriptionLines = 2},
-    [3] = {order = {"tertiary", "primary", "secondary"}, dividerX = 292, leftWidth = 262,
-        headingWidth = 266, valueX = 236,
-        x = 302, width = 147, gap = 8, padding = 8, titleX = 30,
-        priceX = 25, priceWidth = 60, durationIconX = 90, durationX = 107,
-        descriptionY = 83, descriptionHeight = 33, descriptionLines = 3}
+    [2] = {order = {"primary", "secondary"}, dividerX = 398, leftWidth = 366,
+        headingWidth = 370, valueX = 331,
+        x = 410, width = 270, gap = 10, padding = 12, titleX = 40,
+        priceX = 31, priceWidth = 160, durationIconX = 194, durationX = 213,
+        descriptionY = 86, descriptionHeight = 46},
+    [3] = {order = {"tertiary", "primary", "secondary"}, dividerX = 382, leftWidth = 352,
+        headingWidth = 356, valueX = 326,
+        x = 392, width = 184, gap = 8, padding = 8, titleX = 30,
+        priceX = 25, priceWidth = 88, durationIconX = 115, durationX = 131,
+        descriptionY = 83, descriptionHeight = 49}
 }
-local ACTION_CARD_Y = {surface = 14, icon = 118, title = 116,
+local ACTION_CARD_Y = {surface = 14, icon = 134, title = 132,
     divider = 81, metaIcon = 61.5, meta = 59, button = 23}
-local ACTION_CARD_HEIGHT = 132
-local ACTION_DURATION_WIDTH = 33
+local ACTION_CARD_HEIGHT = 148
+local ACTION_DURATION_WIDTH = 45
 local ACTION_BUTTON_HEIGHT = 28
 local DETAIL_METRIC_VALUES = {
-    {name = "metricOneValue", y = 128},
-    {name = "metricTwoValue", y = 106},
-    {name = "metricThreeValue", y = 84}
+    {name = "metricOneValue", y = 144},
+    {name = "metricTwoValue", y = 122},
+    {name = "metricThreeValue", y = 100}
 }
 
 local function setCellAttributeSizePx(cell, attributeName, width, height)
@@ -4024,7 +3887,7 @@ local function layoutActionCards(cell, cardCount)
     -- Condition column and divider.
     setCellAttributePositionPx(cell, "detailDivider", layout.dividerX, 12)
     setCellAttributeSizePx(cell, "currentConditionTitle", layout.headingWidth, 18)
-    setCellAttributeSizePx(cell, "conditionDescription", layout.leftWidth, 39)
+    setCellAttributeSizePx(cell, "conditionDescription", layout.leftWidth, 55)
     setCellAttributeSizePx(cell, "detailFooterValue", layout.leftWidth, 22)
     for _, value in ipairs(DETAIL_METRIC_VALUES) do
         setCellAttributePositionPx(cell, value.name, layout.valueX, value.y)
@@ -4045,10 +3908,6 @@ local function layoutActionCards(cell, cardCount)
             layout.width - layout.titleX - layout.padding, 24)
         place("ActionDescription", left, layout.descriptionY, inner,
             layout.descriptionHeight)
-        local description = cell:getAttribute(prefix .. "ActionDescription")
-        if description ~= nil then
-            description.textMaxNumLines = layout.descriptionLines
-        end
         place("ActionDivider", left, y.divider, inner, 1)
         place("ActionPriceIcon", left, y.metaIcon, 15, 15)
         place("ActionPrice", x + layout.priceX, y.meta, layout.priceWidth, 20)
@@ -4064,7 +3923,7 @@ local function layoutActionCards(cell, cardCount)
             child:setSize(size[1], size[2])
         end
     end
-    setCellAttributePositionPx(cell, "availableActionsTitle", layout.x, 153)
+    setCellAttributePositionPx(cell, "availableActionsTitle", layout.x, 169)
 end
 
 -- Shows the tools a repair or replacement needs (quote.requirements.tools,
@@ -4313,13 +4172,13 @@ local function populateServiceDetails(self, cell, row, masked)
     setCellAttributeText(cell, "warrantyDenialDescription", denial or "")
     setCellAttributeVisible(cell, "warrantyDenialDescription", denial ~= nil)
     if denial ~= nil then
-        setElementBoundsPx(description, 18, 56 + offset, detailLayout.leftWidth, 22)
+        setElementBoundsPx(description, 18, 70 + offset, detailLayout.leftWidth, 24)
         if description ~= nil then description.textMaxNumLines = 2 end
         setElementBoundsPx(cell:getAttribute("warrantyDenialDescription"), 18, 16,
-            detailLayout.leftWidth, 38 + offset)
+            detailLayout.leftWidth, 52 + offset)
         setElementBoundsPx(cell:getAttribute("detailFooterValue"), 18, 2, detailLayout.leftWidth, 12)
     else
-        setElementBoundsPx(description, 18, 37 + offset, detailLayout.leftWidth, 39)
+        setElementBoundsPx(description, 18, 37 + offset, detailLayout.leftWidth, 55)
         if description ~= nil then description.textMaxNumLines = 4 end
         setElementBoundsPx(cell:getAttribute("detailFooterValue"), 18, 12, detailLayout.leftWidth, 22)
     end
@@ -4877,7 +4736,7 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         replacementHours:setVisible(showReplacementHours)
         if name ~= nil then
             local width = GuiUtils.getNormalizedScreenValues(
-                showReplacementHours and "273px 0px" or "360px 0px")
+                showReplacementHours and "383px 0px" or "470px 0px")
             name:setSize(width[1], nil)
         end
     end
@@ -5239,6 +5098,12 @@ local function getHoveredWorkshopTooltip(self)
     if isMouseOverTooltipElement(list) then
         local cell = list:getElementAtScreenPosition(g_lastMousePosX, g_lastMousePosY)
         if cell ~= nil then
+            for index = 1, PERFORMANCE_COLUMNS do
+                local label = cell:getAttribute("spec" .. index .. "Label")
+                if isMouseOverTooltipElement(label) and label.adsTooltipKey ~= nil then
+                    return label, label.adsTooltipKey
+                end
+            end
             for _, prefix in ipairs(ROW_ACTION_PREFIXES) do
                 for index = 1, ACTION_TOOL_ICON_COUNT do
                     local icon = cell:getAttribute(prefix .. "ActionToolIcon" .. index)
@@ -5407,19 +5272,8 @@ function ADS_WorkshopDialog:onOpen()
 end
 
 function ADS_WorkshopDialog:loadWorkshopIcons()
-    if self.managementImageBg ~= nil then
-        self.managementImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
-    end
-    if self.vehicleImageBg ~= nil and self.vehicleImageBg.setImageFilename ~= nil then
-        self.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
-    end
-
     ADS_VehicleSummaryTooltip.loadIcons(self)
     local icons = {
-        {self.overviewTitleIcon, "badge_recommendations.dds"},
-        {self.maintenanceTitleIcon, "badge_maintenance.dds"},
-        {self.repairTitleIcon, "badge_repair.dds"},
-        {self.orderTitleIcon, "badge_work_order.dds"},
         {self.orderTotalIcon, "workshop_total_cost.dds"},
         {self.orderTimeIcon, "workshop_work_time.dds"},
         {self.orderFinishTimeIcon, "workshop_finish_time.dds"},
@@ -5431,19 +5285,16 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.maintenanceDataWarningIcon, "workshop_status_attention.dds"},
         {self.repairDataWarningIcon, "workshop_status_attention.dds"},
         {self.overviewStatusBlockIcon, "workshop_status_normal.dds"},
-        {self.overviewNavIcon, "workshop_overview.dds"},
-        {self.maintenanceNavIcon, "workshop_maintenance.dds"},
-        {self.repairNavIcon, "workshop_repair.dds"},
+        {self.overviewNavIcon, "summary/workshop_visit_inspection.dds"},
+        {self.maintenanceNavIcon, "summary/workshop_visit_service.dds"},
+        {self.repairNavIcon, "summary/workshop_visit_repair.dds"},
         {self.startWorkIcon, "workshop_start_work.dds"},
         {self.headerClockIcon, "workshop_work_time.dds"},
         {self.headerStatusIcon, "workshop_status_normal.dds"},
         {self.workshopTypeIcon, "workshop_type_dealer.dds"},
         {self.workshopTypeEditIcon, "workshop_edit_value.dds"},
-        {self.additionalWorksNavIcon, "workshop_additional_works.dds"},
-        {self.additionalWorksTitleIcon, "badge_additional_works.dds"},
-        {self.manageNavIcon, "workshop_manage.dds"},
-        {self.manageTitleIcon, "badge_manage.dds"},
-        {self.planTitleIcon, "own_plan.dds"},
+        {self.additionalWorksNavIcon, "summary/workshop_visit_tuning.dds"},
+        {self.manageNavIcon, "summary/workshop_visit_manage.dds"},
         {self.clearPlanIcon, "workshop_cart.dds"},
         {self.planEmptyIcon, "own_plan_empty.dds"},
         {self.startPlanIcon, "workshop_start_work.dds"},
@@ -5545,25 +5396,47 @@ function ADS_WorkshopDialog:updateNavigationAvailability()
     self:layoutNavigation()
 end
 
--- The navigation buttons stack from the top without gaps: a hidden tab
--- (tuning and body works, management) moves the ones below it up.
-local NAV_TOP_PX = 502
-local NAV_STEP_PX = 83
-local NAV_LEFT_PX = 10
+-- The tabs share one strip above the pages: a hidden tab (tuning and body
+-- works, management) leaves its space to the others.
+-- TEXT_SHIFT mirrors the textOffset of the tab label: half of the icon and gap.
+local NAV_LAYOUT = {STRIP_WIDTH = 1020, HEIGHT = 32, GAP = 8,
+    ICON_SIZE = 20, TEXT_SHIFT = 14}
+
+local function resizeTab(button, x, width)
+    setElementBoundsPx(button, x, 0, width, NAV_LAYOUT.HEIGHT)
+    -- The plates of the tab in drawing order: border, surface, selection.
+    for index = 1, 3 do
+        local inset = index == 1 and 0 or 1
+        setElementBoundsPx(button.elements ~= nil and button.elements[index] or nil,
+            inset, inset, width - 2 * inset, NAV_LAYOUT.HEIGHT - 2 * inset)
+    end
+end
 
 function ADS_WorkshopDialog:layoutNavigation()
     if GuiUtils == nil or GuiUtils.getNormalizedScreenValues == nil then
         return
     end
-    local y = NAV_TOP_PX
-    for _, button in ipairs({self.overviewNavButton, self.maintenanceNavButton, self.repairNavButton,
-        self.additionalWorksNavButton, self.manageNavButton}) do
+    local tabs = {}
+    for _, tab in ipairs({
+        {self.overviewNavButton, self.overviewNavText, self.overviewNavIcon},
+        {self.maintenanceNavButton, self.maintenanceNavText, self.maintenanceNavIcon},
+        {self.repairNavButton, self.repairNavText, self.repairNavIcon},
+        {self.additionalWorksNavButton, self.additionalWorksNavText, self.additionalWorksNavIcon},
+        {self.manageNavButton, self.manageNavText, self.manageNavIcon}
+    }) do
         -- The own flag: getIsVisible also reads the parents (closed dialog).
-        if button ~= nil and button.visible ~= false then
-            button:setPosition(unpack(GuiUtils.getNormalizedScreenValues(
-                string.format("%dpx %dpx", NAV_LEFT_PX, y), button.position)))
-            y = y - NAV_STEP_PX
+        if tab[1] ~= nil and tab[1].visible ~= false then
+            tabs[#tabs + 1] = tab
         end
+    end
+    local width = (NAV_LAYOUT.STRIP_WIDTH - (#tabs - 1) * NAV_LAYOUT.GAP) / math.max(#tabs, 1)
+    for index, tab in ipairs(tabs) do
+        local button, text, icon = tab[1], tab[2], tab[3]
+        resizeTab(button, (index - 1) * (width + NAV_LAYOUT.GAP), width)
+        setElementBoundsPx(text, 0, 0, width, NAV_LAYOUT.HEIGHT)
+        alignIconToCenteredText(icon, text, width, NAV_LAYOUT.ICON_SIZE, 8,
+            (NAV_LAYOUT.HEIGHT - NAV_LAYOUT.ICON_SIZE) / 2,
+            text ~= nil and text.text or "", 13, NAV_LAYOUT.TEXT_SHIFT)
     end
 end
 
@@ -5602,9 +5475,9 @@ function ADS_WorkshopDialog:setActivePage(pageName)
     self.repairNavSelection:setVisible(pageName == "repair")
     self.additionalWorksNavSelection:setVisible(pageName == "additionalWorks")
 
-    local activeTextColor = {0.02, 0.02, 0.02, 1}
+    local activeTextColor = {1, 1, 1, 1}
     local inactiveTextColor = {0.86, 0.86, 0.86, 1}
-    local activeIconColor = {0.02, 0.02, 0.02, 1}
+    local activeIconColor = {1, 1, 1, 1}
     local inactiveIconColor = {0.86, 0.86, 0.86, 1}
     local navigationButtons = {
         {self.overviewNavButton, self.overviewNavText, self.overviewNavIcon, "overview"},
@@ -5782,7 +5655,7 @@ function ADS_WorkshopDialog:updateInspectionState()
         end
         if warningText ~= nil then
             alignIconToCenteredText(
-                entry[3], entry[2], 770, 18, 6, 6, warningText, 11
+                entry[3], entry[2], PAGE_CONTENT_WIDTH_PX, 18, 6, 6, warningText, 11
             )
         end
     end
@@ -5791,24 +5664,9 @@ function ADS_WorkshopDialog:updateInspectionState()
     end
     if statusPresentation ~= nil then
         local accent = statusPresentation.accent
-        -- The plate is a muted shade of the accent, while its border keeps the
-        -- accent closer to full strength.
-        local fillRed = accent[1] * 0.13
-        local fillGreen = accent[2] * 0.13
-        local fillBlue = accent[3] * 0.13
-        local fillNeutral = (fillRed + fillGreen + fillBlue) / 3
-        setElementColor(self.overviewStatusBlockSurface, {
-            fillNeutral + (fillRed - fillNeutral) * 0.175,
-            fillNeutral + (fillGreen - fillNeutral) * 0.175,
-            fillNeutral + (fillBlue - fillNeutral) * 0.175,
-            1
-        })
-        setElementColor(self.overviewStatusBlockBorder, {
-            accent[1] * 0.45,
-            accent[2] * 0.45,
-            accent[3] * 0.45,
-            1
-        })
+        local plateColor = ADS_VehicleSummaryTooltip.getStatusPlateColor(accent)
+        setElementColor(self.overviewStatusBlockSurface, plateColor)
+        setElementColor(self.overviewStatusBlockBorder, plateColor)
         local progressMasked = statusPresentation.spinner == true
         if self.overviewStatusBlockIcon ~= nil then
             self.overviewStatusBlockIcon:setVisible(not progressMasked)
@@ -5835,7 +5693,6 @@ function ADS_WorkshopDialog:updateInspectionState()
                 )
             end
         end
-        local overlineText = getLocalizedText("ads_ws_status_overline", "Data status")
         local titleText = getLocalizedText(
             statusPresentation.titleKey,
             statusPresentation.titleFallback
@@ -5852,10 +5709,10 @@ function ADS_WorkshopDialog:updateInspectionState()
                 statusPresentation.descriptionFallback
             )
         end
-        if self.overviewStatusBlockOverline ~= nil then
-            self.overviewStatusBlockOverline:setText(overlineText)
-        end
         if self.overviewStatusBlockTitle ~= nil then
+            -- A title narrowed for an earlier status would cut the new text and
+            -- report the width of the cut one.
+            setElementBoundsPx(self.overviewStatusBlockTitle, 66, 0, PAGE_CONTENT_WIDTH_PX, 58)
             self.overviewStatusBlockTitle:setText(titleText)
             self.overviewStatusBlockTitle:setTextColor(
                 accent[1], accent[2], accent[3], 1
@@ -5865,68 +5722,41 @@ function ADS_WorkshopDialog:updateInspectionState()
             self.overviewStatusBlockDescription:setText(descriptionText)
         end
 
-        -- The icon and the text column form one group that is centered in the
-        -- plate. A safety pad keeps the longest line intact.
-        local textWidth = math.max(
-            measureTextWidthPx(self.overviewStatusBlockOverline, overlineText, 10) or 0,
-            measureTextWidthPx(self.overviewStatusBlockTitle, titleText, 18) or 0,
-            measureTextWidthPx(self.overviewStatusBlockDescription, descriptionText, 11) or 0,
+        -- One line: the state on the left, the explanation in the space that is
+        -- left of it. A safety pad keeps a long title apart from the text.
+        local textX = 66
+        local titleWidth = math.max(
+            measureTextWidthPx(self.overviewStatusBlockTitle, titleText, 22) or 0,
             120
-        ) + 16
-        local iconSize = 64
-        local gap = 10
-        local groupWidth = math.min(iconSize + gap + textWidth, 770 - 36)
-        local groupX = math.max((770 - groupWidth) * 0.5, 18)
-        local textX = groupX + iconSize + gap
-        local textColumnWidth = math.max(groupWidth - iconSize - gap, 120)
-        -- Keep the centered group, but let the text use the remaining card
-        -- width. getTextWidth can underestimate the rendered line.
-        local availableTextWidth = 770 - textX - 18
-        setElementBoundsPx(
-            self.overviewStatusBlockIcon, groupX, 18, iconSize, iconSize
-        )
+        ) + 24
+        titleWidth = math.min(titleWidth, PAGE_CONTENT_WIDTH_PX * 0.6)
         if progressMasked then
-            setElementBoundsPx(
-                self.overviewStatusBlockSpinner, groupX + 4, 22, 56, 56
-            )
-            setElementBoundsPx(
-                self.overviewStatusBlockPercent, groupX, 18, 64, 64
-            )
+            setElementBoundsPx(self.overviewStatusBlockSpinner, 12, 6, 46, 46)
+            setElementBoundsPx(self.overviewStatusBlockPercent, 12, 6, 46, 46)
         end
-        if self.overviewStatusBlockOverline ~= nil then
-            setElementBoundsPx(
-                self.overviewStatusBlockOverline, textX, 66, textColumnWidth, 12
-            )
-        end
-        if self.overviewStatusBlockTitle ~= nil then
-            setElementBoundsPx(
-                self.overviewStatusBlockTitle, textX, 38, textColumnWidth, 22
-            )
-        end
-        if self.overviewStatusBlockDescription ~= nil then
-            setElementBoundsPx(
-                self.overviewStatusBlockDescription, textX, 11, availableTextWidth, 25
-            )
-        end
+        setElementBoundsPx(self.overviewStatusBlockTitle, textX, 0, titleWidth, 58)
+        setElementBoundsPx(self.overviewStatusBlockDescription, textX + titleWidth, 0,
+            PAGE_CONTENT_WIDTH_PX - 16 - textX - titleWidth, 58)
     end
 
     -- Hidden banners must not reserve their space.
-    local sideListHeight = warningText ~= nil and 460 or 498
-    setElementBoundsPx(self.overviewStatusBlock, 20, warningText ~= nil and 379 or 411, 770, 101)
+    local sideListHeight = warningText ~= nil and 502 or 540
+    setElementBoundsPx(self.overviewStatusBlock, 20, warningText ~= nil and 464 or 502,
+        PAGE_CONTENT_WIDTH_PX, 58)
     local overviewListHeight = statusPresentation ~= nil
-        and (warningText ~= nil and 351 or 383)
+        and (warningText ~= nil and 436 or 474)
         or sideListHeight
-    setElementBoundsPx(self.overviewList, 20, 20, 770, overviewListHeight)
-    setElementBoundsPx(self.repairList, 20, 20, 770, sideListHeight)
+    setElementBoundsPx(self.overviewList, 20, 20, PAGE_CONTENT_WIDTH_PX, overviewListHeight)
+    setElementBoundsPx(self.repairList, 20, 20, PAGE_CONTENT_WIDTH_PX, sideListHeight)
     -- Without service packages the maintenance list takes their space.
     local showPackages = ADS_Maintenance ~= nil
         and ADS_Maintenance.supportsServicePackages ~= nil
         and ADS_Maintenance.supportsServicePackages(self.vehicle)
         and ADS_Workshop.offersServicePackages(getWorkshopContext(self))
-    setElementBoundsPx(self.maintenanceList, 20, 20, 770,
-        showPackages and (warningText ~= nil and 310 or 351) or sideListHeight)
+    setElementBoundsPx(self.maintenanceList, 20, 20, PAGE_CONTENT_WIDTH_PX,
+        showPackages and (warningText ~= nil and 352 or 390) or sideListHeight)
     setElementBoundsPx(self.servicePackagesContainer, 20,
-        warningText ~= nil and 338 or 379, 770, 142)
+        warningText ~= nil and 380 or 418, PAGE_CONTENT_WIDTH_PX, 142)
     if self.servicePackagesContainer ~= nil then
         self.servicePackagesContainer:setVisible(showPackages)
     end

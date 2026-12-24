@@ -368,7 +368,7 @@
     <GuiProfiles>
         <Profile name="adsLabPane" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/></Profile>
         <Profile name="adsLabTab" extends="adsWsNavButton"><size value="200px 118px"/></Profile>
-        <Profile name="adsLabTabText" extends="adsWsNavText"><position value="54px 0px"/><size value="140px 118px"/><textSize value="13px"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsLabTabText" extends="adsWsNavText"><position value="54px 0px"/><size value="140px 118px"/><textSize value="13px"/><textAlignment value="left"/><textOffset value="0px 0px"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsLabText" extends="baseReference">
             <anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="15px"/><textColor value="$preset_adsInspectionText"/>
             <textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/>

@@ -2218,6 +2218,21 @@ function ADS_Utils.applyVehicleWarrantyBadge(vehicle, nameElement, badgeElement,
     return warranty
 end
 
+---Lets a list mix sections with and without a header. SmoothList can choose
+---index 0 when only the trailing gap of a headerless section is visible.
+---Exclude that gap from its visible range, keeping row offsets and spacing.
+function ADS_Utils.trimHeaderlessListSections(list)
+    list.buildSectionInfo = Utils.appendedFunction(list.buildSectionInfo, function(element)
+        for sectionIndex, section in ipairs(element.sections) do
+            if section.itemOffsets[0] == nil and section.numItems > 0 then
+                local lastIndex = section.numItems
+                section.endOffset = section.itemOffsets[lastIndex]
+                    + element:getLengthOfItemFast(sectionIndex, lastIndex)
+            end
+        end
+    end)
+end
+
 -- ==========================================================
 --                     ITEM DELIVERY
 -- ==========================================================

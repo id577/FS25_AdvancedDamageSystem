@@ -292,15 +292,16 @@
         <text name="ads_own_setting_guest_service" text="Salli muiden tilojen huolto"/>
         <text name="ads_own_guest_action" text="Avaa vieraskorjaamo"/>
         <text name="ads_own_guest_no_vehicle" text="Tuo oman tilasi ajoneuvo korjaamoalueelle."/>
-        <text name="ads_settings_title" text="ADS-ASETUKSET"/>
+        <text name="ads_settings_title" text="ASETUKSET"/>
         <text name="ads_settings_admin_required" text="ADS-asetukset vaativat järjestelmänvalvojan oikeudet moninpelissä."/>
         <text name="ads_ws_label_maintenance_log" text="Huoltoloki"/>
         <text name="ads_ws_age_unit" text="kuukautta"/>
         <text name="ads_ws_hours_unit" text="t"/>
         <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Edistyksellinen vauriojärjestelmä"/>
-        <text name="ads_ingame_menu_section_active" text="ADS-ajoneuvot"/>
+        <text name="ads_ingame_menu_section_active" text="Ajoneuvot"/>
         <text name="ads_ingame_menu_section_service" text="Huollossa"/>
+        <text name="ads_ingame_menu_section_operating" text="Käytössä"/>
         <text name="ads_ingame_menu_header_vehicle" text="Ajoneuvo"/>
         <text name="ads_ingame_menu_header_type" text="Tyyppi"/>
         <text name="ads_ingame_menu_header_age" text="Ikä"/>
@@ -316,19 +317,69 @@
         <text name="ads_ingame_menu_header_finish_time" text="Valmistumisaika"/>
         <text name="ads_ingame_menu_header_service_cost" text="Kustannus"/>
         <text name="ads_ingame_menu_section_other" text="Muut ajoneuvot"/>
-        <text name="ads_ingame_menu_empty_other" text="Ei ei-ADS-ajoneuvoja saatavilla"/>
-        <text name="ads_ingame_menu_row_log" text="Huoltoloki"/>
         <text name="ads_ingame_menu_row_exclude" text="Poista ADS:stä"/>
         <text name="ads_ingame_menu_row_include" text="Lisää ADS:ään"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Poistetaanko %s ADS:stä? ADS lakkaa simuloimasta sen kulumista ja kuntoa. Kytketyt apukäynnistyskaapelit ja laturit irrotetaan. Voit lisätä sen takaisin kohdassa Muut ajoneuvot."/>
-        <text name="ads_ingame_menu_empty_active" text="Ei ADS-ajoneuvoja saatavilla"/>
-        <text name="ads_ingame_menu_empty_service" text="Yhtään ajoneuvoa ei ole tällä hetkellä huollossa"/>
+        <text name="ads_ingame_menu_empty_active" text="Ei ajoneuvoja saatavilla"/>
+        <text name="ads_fleet_log" text="Loki"/>
+        <text name="ads_fleet_exclude" text="Sulje pois"/>
+        <text name="ads_fleet_include" text="Ota mukaan"/>
+        <text name="ads_fleet_specs" text="Tiedot"/>
+        <text name="ads_fleet_specs_soon" text="Tähän tulevat koneen ominaisuudet ja suorituskyky. Sivu on työn alla."/>
+        <text name="ads_fleet_on_map" text="Kartalla"/>
+        <text name="ads_fleet_fact_invest" text="Kulut nyt"/>
+        <text name="ads_fleet_fact_time" text="Työaika"/>
+        <text name="ads_fleet_fact_hourly" text="Kulut tunnissa"/>
+        <text name="ads_fleet_fact_none" text="Ei tarvetta"/>
+        <text name="ads_fleet_note_works" text="Töitä: %d"/>
+        <text name="ads_fleet_note_works_urgent" text="Töitä: %d, kiireisiä: %d"/>
+        <text name="ads_fleet_note_dealer" text="jälleenmyyjällä"/>
+        <text name="ads_fleet_note_all_parts" text="kaikki varastossa"/>
+        <text name="ads_fleet_note_buy_parts" text="ostettavaa %s"/>
+        <text name="ads_fleet_note_total_cost" text="yhteensä %s"/>
+        <text name="ads_fleet_none_selected" text="Konetta ei ole valittu"/>
+        <text name="ads_fleet_totals" text="Koko kalusto"/>
+        <text name="ads_fleet_totals_average" text="keskiarvo"/>
+        <text name="ads_fleet_totals_sum" text="yhteensä"/>
+        <text name="ads_fleet_weak_title" text="Heikot kohdat"/>
+        <text name="ads_fleet_weak_none" text="Viimeisin tarkastus ei löytänyt kulumista."/>
+        <text name="ads_fleet_weak_unknown" text="Tarkasta kone, niin näet sen heikot kohdat."/>
+        <text name="ads_fleet_weak_not_managed" text="ADS ei seuraa tätä konetta."/>
+        <text name="ads_fleet_weak_fault" text="Vika"/>
+        <text name="ads_fleet_weak_attention" text="Seuraa"/>
+        <text name="ads_fleet_weak_load" text="Rasitus %d%%"/>
+        <text name="ads_fleet_plan_title" text="Kaluston työsuunnitelma"/>
+        <text name="ads_fleet_plan_subject" text="Osa tai huolto"/>
+        <text name="ads_fleet_plan_work" text="Työ"/>
+        <text name="ads_fleet_plan_when" text="Milloin"/>
+        <text name="ads_fleet_plan_parts" text="Osat"/>
+        <text name="ads_fleet_plan_estimate" text="Arvio"/>
+        <text name="ads_fleet_plan_empty" text="Ei tiedossa olevia töitä. Tarkastukset lisäävät uudet itse."/>
+        <text name="ads_fleet_plan_count" text="Töitä: %d, kauppiaan hinnoin"/>
+        <text name="ads_fleet_plan_total" text="Yhteensä: %s"/>
+        <text name="ads_fleet_count_ready" text="Valmiina: %d"/>
+        <text name="ads_fleet_count_attention" text="Töitä: %d"/>
+        <text name="ads_fleet_count_service" text="Huollossa: %d"/>
+        <text name="ads_fleet_when_now" text="Nyt"/>
+        <text name="ads_fleet_when_soon" text="Pian"/>
+        <text name="ads_fleet_when_planned" text="Voi odottaa"/>
+        <text name="ads_fleet_when_hours" text="%s h päästä"/>
+        <text name="ads_fleet_when_overdue" text="%s h myöhässä"/>
+        <text name="ads_fleet_when_warranty" text="%s kk tai %s h"/>
+        <text name="ads_fleet_work_service" text="Määräaikaishuolto"/>
+        <text name="ads_fleet_visit_filters" text="Suodattimet: %d"/>
+        <text name="ads_fleet_visit_lubrication" text="Voitelu: %d"/>
+        <text name="ads_fleet_work_inspection" text="Uusi tarkastus"/>
+        <text name="ads_fleet_work_first_inspection" text="Ensitarkastus"/>
+        <text name="ads_fleet_work_warranty" text="Takuu päättyy"/>
+        <text name="ads_fleet_parts_in_stock" text="Varastossa"/>
+        <text name="ads_fleet_parts_missing" text="Ostettava"/>
+        <text name="ads_fleet_free" text="Ilmainen"/>
         <text name="ads_ingame_menu_section_inventory" text="Varasto"/>
         <text name="ads_ingame_menu_inv_section_tools" text="Työkalut ja varusteet"/>
         <text name="ads_ingame_menu_inv_section_consumables" text="Kulutustarvikkeet"/>
         <text name="ads_ingame_menu_inv_section_parts" text="Varaosat"/>
         <text name="ads_ingame_menu_inv_header_tool" text="Työkalu / varuste"/>
-        <text name="ads_ingame_menu_inv_header_details" text="Tiedot"/>
         <text name="ads_ingame_menu_inv_header_consumable" text="Kulutustarvike"/>
         <text name="ads_ingame_menu_inv_header_class" text="Luokka / koko"/>
         <text name="ads_ingame_menu_inv_header_quantity" text="Määrä"/>
@@ -336,7 +387,6 @@
         <text name="ads_ingame_menu_inv_header_for_vehicle" text="Ajoneuvolle"/>
         <text name="ads_ingame_menu_inv_header_status" text="Luokka / tila"/>
         <text name="ads_ingame_menu_inv_header_location" text="Sijainti"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="Toiminnot"/>
         <text name="ads_ingame_menu_inv_empty_tools" text="Ei ADS-työkaluja tai huoltovarusteita"/>
         <text name="ads_ingame_menu_inv_empty_consumables" text="Ei ADS-kulutustarvikkeita"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="Ei ADS-varaosia"/>
@@ -366,6 +416,42 @@
         <text name="ads_ingame_menu_inv_reserved" text="Varattu"/>
         <text name="ads_ingame_menu_inv_waste" text="Jäte"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Lavavarasto"/>
+        <text name="ads_inv_header_purpose" text="Käyttö"/>
+        <text name="ads_inv_header_contents" text="Sisältö"/>
+        <text name="ads_inv_header_distance" text="Etäisyys"/>
+        <text name="ads_inv_distance" text="%d m"/>
+        <text name="ads_inv_to_shop" text="Kauppaan"/>
+        <text name="ads_inv_note_sale" text="myytäessä"/>
+        <text name="ads_inv_note_disposal" text="hävitys"/>
+        <text name="ads_inv_note_free" text="Vapaana: %d"/>
+        <text name="ads_inv_fact_slots" text="Paikat"/>
+        <text name="ads_inv_fact_fluid" text="Neste"/>
+        <text name="ads_inv_title_about" text="Käyttötarkoitus"/>
+        <text name="ads_inv_none_selected" text="Esinettä ei valittu"/>
+        <text name="ads_inv_summary_title" text="Varaston yhteenveto"/>
+        <text name="ads_inv_total_value" text="Kokonaisarvo: %s"/>
+        <text name="ads_inv_count_items" text="Esineitä: %d"/>
+        <text name="ads_inv_count_in_use" text="Käytössä: %d"/>
+        <text name="ads_inv_count_kinds" text="Lajeja: %d"/>
+        <text name="ads_inv_count_reserved" text="Varattu: %d"/>
+        <text name="ads_inv_fluids_title" text="Nestevarasto"/>
+        <text name="ads_inv_purpose_repair" text="Korjaus"/>
+        <text name="ads_inv_purpose_drain" text="Tyhjennys"/>
+        <text name="ads_inv_purpose_filters" text="Suodattimet"/>
+        <text name="ads_inv_purpose_storage" text="Säilytys"/>
+        <text name="ads_inv_purpose_service" text="Liikkuva huolto"/>
+        <text name="ads_inv_purpose_lubrication" text="Voitelu"/>
+        <text name="ads_inv_purpose_cleaning" text="Puhdistus"/>
+        <text name="ads_inv_purpose_electrics" text="Sähkö"/>
+        <text name="ads_inv_purpose_fluids" text="Nesteet"/>
+        <text name="ads_inv_purpose_lifting" text="Nosto"/>
+        <text name="ads_inv_fact_places" text="Sijainnit"/>
+        <text name="ads_inv_fact_nearest" text="Lähin"/>
+        <text name="ads_inv_part_fits" text="Sopii tilasi koneeseen."/>
+        <text name="ads_inv_part_unused" text="Mikään tilasi kone ei käytä tätä osaa."/>
+        <text name="ads_inv_part_any" text="Ei tiettyä konetta"/>
+        <text name="ads_inv_part_missing" text="Ei tilallasi"/>
+        <text name="ads_inv_note_each" text="%s / kpl"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Oletusasetukset"/>
@@ -534,7 +620,7 @@
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
         <text name="ads_summary_lift_capacity" text="Nostokyky"/>
-        <text name="ads_summary_tip_value" text="Vasemmalla: arvioitu nykyinen myyntiarvo. Oikealla: uuden ajoneuvon hinta samalla kokoonpanolla.&#10;Arvio huomioi osien ja kulutustarvikkeiden kunnon, viat ja maalipinnan. Huolto ja korjaukset voivat nostaa arvoa, mutta eivät yksin palauta ajoneuvoa uuden veroiseksi."/>
+        <text name="ads_summary_tip_value" text="Näyttää arvioidun nykyisen myyntiarvon ja uuden ajoneuvon hinnan samalla kokoonpanolla.&#10;Arvio huomioi osien ja kulutustarvikkeiden kunnon, viat ja maalipinnan. Huolto ja korjaukset voivat nostaa arvoa, mutta eivät yksin palauta ajoneuvoa uuden veroiseksi."/>
         <text name="ads_summary_tip_age" text="Ajoneuvon ikä pelikuukausina. Kasvaa pelikalenterin mukana, vaikka ajoneuvoa ei käytettäisi.&#10;Korjaukset, huolto ja osien vaihto eivät nollaa ikää."/>
         <text name="ads_summary_tip_hours" text="Ajoneuvon kaikki käyttötunnit koko käyttöajalta. Kasvavat moottorin käydessä.&#10;Korjaukset ja huolto eivät nollaa lukemaa. Kulutustarvikkeiden vaihdon jälkeisiä tunteja seurataan erikseen."/>
         <text name="ads_summary_tip_service" text="Vasemmalla: tunnit huoltolaskurin viime nollauksesta. Oikealla: asetettu huoltoväli.&#10;Tämä on määräaikaishuollon muistutus. Se ei arvioi osien ja kulutustarvikkeiden todellista kuntoa: huoltoa voidaan tarvita aiemmin.&#10;Huoltoväliä ja laskuria voi muuttaa kohdassa ”%s”. Muutos ja nollaus vaikuttavat vain muistutukseen: ne eivät kunnosta ajoneuvoa eivätkä muuta kulumisnopeutta tai vikaantumisriskiä."/>
@@ -591,7 +677,6 @@
         <text name="ads_evacuation_cost" text="Hinauksen hinta"/>
         <text name="ads_evacuation_action" text="Hinaa"/>
         <text name="ads_evacuation_noPermission" text="Tilallasi ei ole oikeutta hinata tätä ajoneuvoa."/>
-        <text name="ads_evacuation_tooFar" text="Siirry ajoneuvon viereen tilataksesi hinauksen."/>
         <text name="ads_evacuation_busy" text="Sammuta moottori, poistu ajoneuvosta ja viimeistele keskeneräiset työt."/>
         <text name="ads_evacuation_attached" text="Irrota työlaitteet ja pura kiinnitetty kuorma ensin."/>
         <text name="ads_evacuation_destinationUnavailable" text="Tämä määränpää ei ole käytettävissä."/>
@@ -1696,7 +1781,6 @@
         <text name="ads_inspection_tip_intro_tiers" text="Määrittää käyttöiän, kuormituskestävyyden ja käyttöominaisuudet. Luokka valitaan työn mukaan eikä muutu kulumisen myötä. Nesteitä sekoitettaessa alin luokka määrää seoksen luokan. Toisen luokan nesteen lisääminen voi laskea koko täytön luokkaa, mutta ei nostaa sitä."/>
         <text name="ads_inspection_tip_title_hours" text="Tunnit vaihdon jälkeen"/>
         <text name="ads_inspection_tip_title_level" text="Nestetaso"/>
-        <text name="ads_inspection_tip_title_volume" text="Nestemäärä"/>
         <text name="ads_inspection_tip_hours" text="Näyttää käyttötunnit viimeisestä kirjatusta nesteen tai kulutustarvikkeen vaihdosta. Kirjaus päivittyy yleensä automaattisesti vaihdossa. Napsauta vuoroa edeltävässä tarkastuksessa tuntiarvoa, jos haluat muokata viimeisen vaihdon aikaista tuntimittarilukemaa.&#10;Laskuri ei mittaa laatua: raskas työ voi edellyttää aiempaa vaihtoa. Tarkista myös kunto."/>
         <text name="ads_inspection_tip_level_intro" text="Näyttää tason suhteessa MIN- ja MAX-merkkeihin. Niiden välissä on sallittu käyttöalue."/>
         <text name="ads_inspection_tip_level_green" text="Vihreä — normaali taso."/>
@@ -1879,6 +1963,9 @@
         <text name="ads_log_services_completed_title" text="Tehdyt huollot"/>
         <text name="ads_log_total_breakdowns_count_title" text="Korjatut viat"/>
         <text name="ads_log_empty" text="Loki on tyhjä"/>
+        <text name="ads_log_header_over_hours" text="%s h aikana"/>
+        <text name="ads_log_header_last" text="Viimeksi: %s"/>
+        <text name="ads_log_header_none" text="Ei vielä"/>
         <text name="ads_report_state_optimal" text="Optimaalinen"/>
         <text name="ads_report_system_condition_power" text="Nykyinen teho"/>
         <text name="ads_report_system_condition_brakes" text="Jarrujen tehokkuus"/>
@@ -1939,7 +2026,8 @@
         <text name="ads_log_tab_components" text="Komponentit"/>
         <text name="ads_log_no_completed_works" text="Ei tallennettuja tehtyjä töitä"/>
         <text name="ads_log_tab_completed_works" text="Tehdyt työt"/>
-        <text name="ads_log_no_historical_data" text="Ei historiatietoja"/>
+        <text name="ads_log_no_historical_data" text="Ei tallennettuja kuntotietoja"/>
+        <text name="ads_log_component_history" text="Osan historia"/>
         <text name="ads_log_vehicle_state_title" text="Suorituskyvyn tilannekuva"/>
         <text name="ads_log_condition_history_title" text="Kunnon historia"/>
         <text name="ads_log_unknown_type" text="Tuntematon"/>
@@ -2324,6 +2412,7 @@
         <text name="ads_station_refill_cost" text="Hinta"/>
         <text name="ads_station_refill_all" text="Täytä kaikki"/>
         <text name="ads_station_refill_total" text="Yhteensä"/>
+        <text name="ads_station_refill_volume" text="Nestemäärä"/>
         <text name="ads_station_refill_buy" text="Täytä"/>
         <text name="ads_station_refill_hint" text="Täytön lisämaksu: %d%%. Merkkiä voi vaihtaa vain, kun säiliö on tyhjä."/>
         <text name="ads_station_refill_failed" text="Aseman täyttö epäonnistui. Tarkista nestemäärät, korjaamon käyttöoikeus ja tilan saldo."/>
@@ -2887,6 +2976,21 @@
         <text name="ads_ws_warranty_claim_denied_description" text="Tämä vaatimus on hylätty: ennen vikaa osaan kertyi merkittävää rasitusta öljyn tai rasvan puutteen tai tukkeutuneiden suodattimien takia. Omistaja maksaa korjauksen. Muiden osien takuu säilyy."/>
         <text name="ads_ws_vehicle_under_warranty" text="Takuun piirissä"/>
         <text name="ads_ws_vehicle_leased" text="Vuokrattu"/>
+        <text name="ads_header_inspected" text="Tarkastettu: %s"/>
+        <text name="ads_header_inspection_outdated" text="Tarkastus vanhentunut"/>
+        <text name="ads_header_service_left" text="%s t huoltoon"/>
+        <text name="ads_header_service_overdue" text="%s t myöhässä"/>
+        <text name="ads_header_value_new" text="Uusi: %s"/>
+        <text name="ads_header_warranty_left" text="Jäljellä %s kk · %s t"/>
+        <text name="ads_header_no_warranty" text="Ei takuuta"/>
+        <text name="ads_header_no_warranty_note" text="Korjaukset omaan laskuun"/>
+        <text name="ads_header_leasing_rate" text="%s käyttötunnilta"/>
+        <text name="ads_header_owned" text="Omistettu"/>
+        <text name="ads_header_owned_note" text="Ei vuokramaksuja"/>
+        <text name="ads_header_service_none" text="Ei käytössä työkoneissa"/>
+        <text name="ads_header_tuning_none" text="Tätä konetyyppiä ei voi virittää"/>
+        <text name="ads_header_contract" text="Urakkakone"/>
+        <text name="ads_header_contract_note" text="Palautetaan urakan jälkeen"/>
         <text name="ads_summary_tip_warranty" text="Ajoneuvolla on tehdastakuu. Sen kattamat viat korjataan jälleenmyyjällä maksutta. Takuuta rajoittavat aika ja käyttötunnit, ja se päättyy jommankumman rajan täyttyessä."/>
         <text name="ads_summary_tip_warranty_remaining" text="Jäljellä: %s pelikuukautta / %s käyttötuntia."/>
         <text name="ads_summary_tip_warranty_note" text="Kulutusosien huolto ja pelkkä luonnollinen kuluminen eivät kuulu takuuseen. Tietyn vian takuuvaatimus voidaan hylätä, jos puutteellisen huollon aiheuttama huomattava rasitus on vaikuttanut vikaan. Muiden osien takuu pysyy voimassa."/>
@@ -2973,6 +3077,8 @@
         <text name="ads_wrench_buy_component" text="Osta osa: %s"/>
         <text name="ads_wrench_cart_added" text="Lisätty ostoskoriin. Tee tilaus avaamalla ”%s”."/>
         <text name="ads_wrench_cart_quality_changed" text="Laatu vaihdettu. Tee tilaus avaamalla ”%s”."/>
+        <text name="ads_wrench_order_cart" text="Ostoskorissa"/>
+        <text name="ads_wrench_order_bought" text="Ostettu"/>
         <text name="ads_wrench_auto_inspect" text="Auto-tarkastus"/>
         <text name="ads_wrench_view_report" text="Näytä raportti"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tämä ohjelmisto tai asetus on jo asennettu."/>
@@ -3289,7 +3395,7 @@
         <text name="ads_vehicle_toolbox_unavailable" text="Ajoneuvon työkalulaatikko ei ole käytettävissä"/>
         <text name="ads_vs_title" text="Ajoneuvon asetukset"/>
         <text name="ads_vs_radial" text="Ajoneuvon asetukset"/>
-        <text name="ads_vs_note" text="Käyttöön otetut arvot koskevat kaikkia tämän mallin ajoneuvoja saman profiilin tallennuksissa."/>
+        <text name="ads_vs_note" text="* Käyttöön otetut arvot koskevat kaikkia tämän mallin ajoneuvoja saman profiilin tallennuksissa."/>
         <text name="ads_vs_warning_text" text="Ajoneuvon asetuksissa voi korjata mallin tietoja, kuten osia, vaihteistoa, hydrauliikkaa ja nestetilavuuksia. Käyttöön otetut muutokset koskevat saman profiilin tallennuksia."/>
         <text name="ads_vs_exportEmpty" text="Tällä mallilla ei ole vietäviä käyttöön otettuja asetuksia."/>
         <text name="ads_vs_result_saveFailed" text="Ajoneuvoasetuksia ei voitu tallentaa. Katso pelin loki."/>

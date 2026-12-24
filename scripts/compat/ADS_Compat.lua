@@ -135,3 +135,21 @@ if ConnectionHoses ~= nil and ConnectionHoses.updateConnectionHose ~= nil
         ConnectionHoses.updateConnectionHose, updateMxLocalConnectionHose)
     ConnectionHoses.adsMxLocalHoseGuardInstalled = true
 end
+
+-- When both ends of a hose coincide or line up vertically, both sag angles are
+-- zero and the native regulation divides zero by zero. The resulting NaN aborts
+-- the whole game update. Keeping the unregulated center point leaves the hose
+-- hanging straight. Runs only for hoses that need regulation.
+local function regulateCenterPointAngle(vehicle, superFunc, node, cX, cY, cZ, eX, eY, eZ, angle1, angle2, ...)
+    if angle1 + angle2 <= 0 then
+        return cX, cY, cZ
+    end
+    return superFunc(vehicle, node, cX, cY, cZ, eX, eY, eZ, angle1, angle2, ...)
+end
+
+if ConnectionHoses ~= nil and ConnectionHoses.getCenterPointAngleRegulation ~= nil
+    and not ConnectionHoses.adsCenterPointGuardInstalled then
+    ConnectionHoses.getCenterPointAngleRegulation = Utils.overwrittenFunction(
+        ConnectionHoses.getCenterPointAngleRegulation, regulateCenterPointAngle)
+    ConnectionHoses.adsCenterPointGuardInstalled = true
+end

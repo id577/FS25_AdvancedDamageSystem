@@ -2438,6 +2438,13 @@ function M.getFluidMaterialKey(vehicle, key)
     return key
 end
 
+--- Icon of a consumable under images/icons/service/. A fluid shows the material that is
+--- actually in the tank, so a header filled with UTTO never shows the HVLP drop.
+function M.getConsumableIcon(vehicle, key)
+    return M.getHarvestLubricationIcon(vehicle, key)
+        or "consumables/" .. M.getFluidMaterialKey(vehicle, key) .. ".dds"
+end
+
 function M.getFluidServiceKey(vehicle, materialKey)
     if materialKey == nil then return nil end
     local profile = getHeaderProfile(vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement)

@@ -28,7 +28,10 @@
 --  * Fill level, saving and multiplayer sync are the vanilla fill unit's; a
 --    spawned pallet is a regular synchronized vehicle. No own events or state.
 --    Waste fill units send full float32 levels: compressed percentages can
---    disagree with the confirmed disposal quote after a second drain.
+--    disagree with the confirmed disposal quote after a second drain. A last
+--    change below one network step is never sent, so the server compares the
+--    confirmed quote with a small tolerance (isQuoteConfirmed) and settles
+--    its own litres. A refused handover tells the player.
 --  * The purchased empty drums (objects/oilBarrel/wasteDrums.xml) use one
 --    native fill unit per drum and take fresh service fluids as well as waste.
 --    Waste goes into empty drums and drums with waste, never onto a fresh
@@ -1017,12 +1020,13 @@ local function getHandoverQuote(pallet, selection, isDelivery)
                 else
                     -- No resale value: handed over with the rest at 0, waste in a canister at its rate.
                     local amount, dealerAmount = 0, 0
-                    for _, drum in ipairs(isWasteVessel(part) and getWasteContents(part) or {}) do
+                    local drums = isWasteVessel(part) and getWasteContents(part) or {}
+                    for _, drum in ipairs(drums) do
                         local dealerRate = tonumber(rates[drum.stream]) or 0
                         amount = amount + roundMoney(drum.liters * getHandoverPrice(dealerRate, isDelivery))
                         dealerAmount = dealerAmount + roundMoney(drum.liters * dealerRate)
                     end
-                    table.insert(quote.lines, {part = part, info = {isUnpriced = true, count = 1, resource = 0},
+                    table.insert(quote.lines, {part = part, drums = drums, info = {isUnpriced = true, count = 1, resource = 0},
                         amount = amount, dealerAmount = dealerAmount})
                 end
             end
@@ -1102,6 +1106,10 @@ function M.getQuoteSignature(quote)
         elseif line.part ~= nil then
             fields[#fields + 1] = table.concat({"part", objectKey(line.part), tostring(line.amount),
                 tostring(line.info.tier), tostring(line.info.count), string.format("%.6f", line.info.resource)}, ":")
+            for _, drum in ipairs(line.drums or {}) do
+                fields[#fields + 1] = table.concat({"stored", objectKey(line.part), tostring(drum.index),
+                    drum.stream, string.format("%.3f", drum.liters)}, ":")
+            end
         elseif line.wastePallet ~= nil then
             for _, drum in ipairs(line.drums) do
                 fields[#fields + 1] = table.concat({"drum", objectKey(line.wastePallet), tostring(drum.index),
@@ -1111,6 +1119,57 @@ function M.getQuoteSignature(quote)
     end
     table.sort(fields)
     return table.concat(fields, "|")
+end
+
+-- Differences a client can keep after the last fill level packet: FillUnit does
+-- not send a change below capacity / 65535 (0.003 l of a 200 l drum).
+local LITERS_TOLERANCE = 0.005
+local RESOURCE_TOLERANCE = 0.0001
+-- Position of the numbers in the signature fields, by the first word.
+local CONTENT_VALUES = {
+    fluid = {[3] = LITERS_TOLERANCE}, drum = {[5] = LITERS_TOLERANCE}, stored = {[5] = LITERS_TOLERANCE},
+    part = {[6] = RESOURCE_TOLERANCE}
+}
+local MONEY_VALUES = {dealer = 2, part = 3, triwall = 3}
+
+local function splitText(text, separator)
+    local parts = {}
+    for part in string.gmatch(text .. separator, "(.-)" .. separator) do parts[#parts + 1] = part end
+    return parts
+end
+
+--- Server: the player confirmed these contents and prices. Tiny sync
+--- differences pass; each of them may move a rounded price by 1.
+local function isQuoteConfirmed(quote, expected)
+    local signature = M.getQuoteSignature(quote)
+    if expected == signature then return true end
+    if type(expected) ~= "string" then return false end
+    local fields, expectedFields = splitText(signature, "|"), splitText(expected, "|")
+    if #fields ~= #expectedFields then return false end
+    local driftCount, moneyDifference = 0, 0
+    for index, field in ipairs(fields) do
+        if field ~= expectedFields[index] then
+            local values, others = splitText(field, ":"), splitText(expectedFields[index], ":")
+            if #values ~= #others then return false end
+            local tolerances = CONTENT_VALUES[values[1]] or {}
+            local moneyIndex = #values == 1 and 1 or MONEY_VALUES[values[1]]
+            for position, value in ipairs(values) do
+                if value ~= others[position] then
+                    local a, b = tonumber(value), tonumber(others[position])
+                    if a == nil or b == nil then return false end
+                    local difference = math.abs(a - b)
+                    if position == moneyIndex then
+                        moneyDifference = math.max(moneyDifference, difference)
+                    elseif tolerances[position] ~= nil and difference <= tolerances[position] then
+                        driftCount = driftCount + 1
+                    else
+                        return false
+                    end
+                end
+            end
+        end
+    end
+    return moneyDifference <= driftCount
 end
 
 --- What the waste container offers to the player standing at it: delivery inside a
@@ -1213,6 +1272,14 @@ local function validateItemRequest(part, connection)
         <= ADS_OilBarrels.PLAYER_RANGE + ADS_OilBarrels.SERVER_RANGE_MARGIN
 end
 
+-- The contents changed after the confirmation: say so instead of doing nothing.
+local function refuseHandover(connection)
+    if ADS_OilBarrels.sendGunFeedback ~= nil then
+        ADS_OilBarrels.sendGunFeedback(g_localPlayer, connection, ADS_OilBarrels.GUN_FEEDBACK.HANDOVER_CHANGED)
+    end
+    return false
+end
+
 --- Server: settle the confirmed nearby fluids and discounted part buy-back.
 function M.pickupServer(pallet, connection, expectedQuote, selection)
     if g_server == nil or not validateItemRequest(pallet, connection) then
@@ -1220,26 +1287,28 @@ function M.pickupServer(pallet, connection, expectedQuote, selection)
     end
     local action = M.getPartAction(pallet) or M.getPalletAction(pallet)
     if action ~= M.ACTION_PICKUP and action ~= M.ACTION_DISPOSE then
-        return false
+        return refuseHandover(connection)
     end
     local quote = M.getPickupQuote(pallet, selection)
     if quote == nil or (#quote.parts == 0 and #quote.pallets == 0 and quote.triWall == nil)
-        or expectedQuote ~= M.getQuoteSignature(quote) then
-        return false
+        or not isQuoteConfirmed(quote, expectedQuote) then
+        return refuseHandover(connection)
     end
     return settleQuote(quote, pallet:getOwnerFarmId())
 end
 
 --- Server: settle the confirmed parts and fluid pallets in this dealer zone.
 function M.deliverServer(pallet, connection, expectedQuote, selection)
-    if g_server == nil or not validateItemRequest(pallet, connection)
-        or (M.getPartAction(pallet) or M.getPalletAction(pallet)) ~= M.ACTION_DELIVER then
+    if g_server == nil or not validateItemRequest(pallet, connection) then
         return false
+    end
+    if (M.getPartAction(pallet) or M.getPalletAction(pallet)) ~= M.ACTION_DELIVER then
+        return refuseHandover(connection)
     end
     local quote = M.getDeliveryQuote(pallet, selection)
     if quote == nil or (#quote.parts == 0 and #quote.pallets == 0 and quote.triWall == nil)
-        or expectedQuote ~= M.getQuoteSignature(quote) then
-        return false
+        or not isQuoteConfirmed(quote, expectedQuote) then
+        return refuseHandover(connection)
     end
     return settleQuote(quote, pallet:getOwnerFarmId())
 end

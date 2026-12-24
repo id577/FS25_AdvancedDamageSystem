@@ -17,6 +17,8 @@
 -- Stored loose canisters use the warehouse's saved fill type and volume.
 -- Single source of truth for classification, location resolution, teleport
 -- eligibility and remote sale valuation used by GUI, network events and tests.
+-- Tools also carry their purpose and what they hold (slots, litres or grams).
+-- buildSummary (values and fluid stock) and getStoredItems read the collected entries only.
 
 ADS_Inventory = ADS_Inventory or {}
 
@@ -56,11 +58,15 @@ local ICON_COMPONENTS = "images/icons/service/components/"
 local ICON_PART_FALLBACK = "images/icons/workshop/workshop_part_replacement.dds"
 local ICON_TOOL_FALLBACK = "images/icons/workshop/workshop_repair.dds"
 local ICON_TOOL_CASE = "images/icons/service/toolCase.dds"
+local ICON_EMPTY_CANISTER = "images/icons/inventory/emptyCanister.dds"
+local ICON_EMPTY_DRUM = "images/icons/inventory/emptyDrum.dds"
+local ICON_EMPTY_PALLET = "images/icons/inventory/emptyPallet.dds"
+local ICON_DRUM_PALLET = "images/icons/inventory/drumPallet.dds"
 local ICON_USED_OIL = "images/icons/inventory/usedOil.dds"
 local ICON_USED_FLUIDS = "images/icons/inventory/usedFluids.dds"
 local ICON_CARTRIDGE = "images/icons/service/radial/greaseCartridge.dds"
 local ICON_GREASE_BOX = "images/icons/inventory/greaseCartridgesBox.dds"
-local ICON_DIESEL = "images/icons/service/fieldServiceSkid/dieselGun.dds"
+local ICON_DIESEL = ICON_CONSUMABLES .. "diesel.dds"
 local ICON_CONSUMABLE_FALLBACK = "images/icons/workshop/workshop_consumables.dds"
 
 local TOOL_ICONS = {
@@ -69,17 +75,19 @@ local TOOL_ICONS = {
     airgun = "images/icons/service/radial/airBlower.dds",
     batterytester = "images/icons/service/batteryTester.dds",
     jumpercables = "images/icons/service/jumperCables.dds",
-    drumpump = "images/icons/service/jack/pump.dds",
+    drumpump = "images/icons/inventory/drumPump.dds",
     drainpan = "images/icons/inventory/portableDrainPan.dds",
-    tractorjack = "images/icons/workshop/workshop_symbol_jack.dds",
-    farmjack = "images/icons/workshop/workshop_symbol_jack.dds",
+    tractorjack = "images/icons/inventory/floorJack.dds",
+    farmjack = "images/icons/inventory/ramJack.dds",
     aircompressor = "images/icons/inventory/airCompressor.dds",
     oildispenser = "images/icons/inventory/oilDispenserTrolley.dds",
     drumtrolley = "images/icons/inventory/drumTrolley.dds",
     oildraincart = "images/icons/inventory/fluidDrainCart.dds",
-    mobilecharger = "images/icons/workshop/workshop_performance_battery_charge.dds",
-    fieldserviceskid = "images/icons/service/radial/mobileService.dds",
-    servicecart = ICON_TOOL_CASE
+    mobilecharger = "images/icons/inventory/mobileCharger.dds",
+    fieldserviceskid = "images/icons/inventory/fieldServiceStation.dds",
+    ivecodaily = "images/icons/inventory/ivecoDaily.dds",
+    triwallpallet = "images/icons/inventory/partsPallet.dds",
+    servicecart = "images/icons/inventory/serviceCart.dds"
 }
 
 local TOOL_TYPE_NAMES = {
@@ -93,6 +101,33 @@ local TOOL_TYPE_NAMES = {
     adsPushableOilDrainCart = true,
     adsPushableServiceCart = true,
     adsFieldServiceSkid = true
+}
+
+-- What a tool is for, by its file or its object folder (ads_inv_purpose_*).
+local TOOL_PURPOSES = {
+    ["objects/toolbox/impactwrenchitem.xml"] = "repair",
+    ["objects/toolbox/ratchetitem.xml"] = "drain",
+    ["objects/toolbox/filterpliersitem.xml"] = "filters",
+    toolbox = "storage",
+    servicecart = "storage",
+    triwallpallet = "storage",
+    fieldserviceskid = "service",
+    ivecodaily = "service",
+    greasegun = "lubrication",
+    airgun = "cleaning",
+    airblower = "cleaning",
+    aircompressor = "cleaning",
+    batterytester = "electrics",
+    jumpercables = "electrics",
+    mobilecharger = "electrics",
+    drumpump = "fluids",
+    drumtrolley = "fluids",
+    oildispenser = "fluids",
+    drainpan = "drain",
+    drainhose = "drain",
+    oildraincart = "drain",
+    tractorjack = "lifting",
+    farmjack = "lifting"
 }
 
 local PARTS_PATH_PREFIXES = {
@@ -648,7 +683,8 @@ function M.getLocationInfo(vehicle, referencePlayer)
     }
 end
 
-function M.formatLocationText(locInfo)
+-- The distance on the ground is left out where it has its own field.
+function M.formatLocationText(locInfo, hideDistance)
     if locInfo == nil then
         return ""
     end
@@ -682,11 +718,19 @@ function M.formatLocationText(locInfo)
             locInfo.storageName or "")
     end
 
-    if locInfo.distance ~= nil then
+    if locInfo.distance ~= nil and not hideDistance then
         return string.format(getTextSafe("ads_ingame_menu_inv_loc_ground_dist", "On ground · %d m"),
             math.floor(locInfo.distance + 0.5))
     end
     return getTextSafe("ads_ingame_menu_inv_loc_ground", "On ground")
+end
+
+-- Items inside a container are listed under its own name.
+local function getPlaceText(locInfo)
+    if locInfo.location ~= M.LOCATION.CONNECTED and (locInfo.containerName or "") ~= "" then
+        return locInfo.containerName
+    end
+    return M.formatLocationText(locInfo, true)
 end
 
 -- ==========================================================
@@ -882,15 +926,15 @@ local function hasDrums(vehicle)
     return ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getDrums ~= nil and ADS_BarrelPallet.getDrums(vehicle) ~= nil
 end
 
--- Name, group, fluid info and litres of a pallet with independent drums.
+-- Name, group, fluid info, litres and icon (without a common fluid) of a pallet with independent drums.
 local function getDrumPalletContents(vehicle)
     local fillType, liters, isMixed = ADS_BarrelPallet.getContents(vehicle)
-    if isMixed then return getTextSafe("ads_infohud_pallet_barrels", "Pallet of Drums"), nil, nil, liters end
+    if isMixed then return getTextSafe("ads_infohud_pallet_barrels", "Pallet of Drums"), nil, nil, liters, ICON_DRUM_PALLET end
     if fillType == nil then
         if ADS_BarrelPallet.getBarrelCount(vehicle) == 0 then
-            return getTextSafe("ads_infohud_pallet_empty", "Empty Pallet"), nil, nil, 0
+            return getTextSafe("ads_infohud_pallet_empty", "Empty Pallet"), nil, nil, 0, ICON_EMPTY_PALLET
         end
-        return getTextSafe("ads_waste_drum_name", "Empty Drum"), nil, nil, 0
+        return getTextSafe("ads_waste_drum_name", "Empty Drum"), nil, nil, 0, ICON_EMPTY_DRUM
     end
     local groupKey, info = getDrumFluidGroup(fillType)
     local fluidName = string.lower(g_fillTypeManager:getFillTypeNameByIndex(fillType) or "")
@@ -912,7 +956,10 @@ local function getVehicleIcon(vehicle, category, subpath, storeImage)
     if category == M.CATEGORY.CONSUMABLES then
         local fallback = storeImage or resolveIconPath(ICON_CONSUMABLE_FALLBACK)
         if ADS_Canisters ~= nil and ADS_Canisters.getCanisterFluid ~= nil then
-            local _, _, _, info = ADS_Canisters.getCanisterFluid(vehicle)
+            local _, _, _, info, isEmpty = ADS_Canisters.getCanisterFluid(vehicle)
+            if isEmpty then
+                return resolveIconPath(ICON_EMPTY_CANISTER) or fallback
+            end
             if info ~= nil and info.consumableKey ~= nil then
                 return resolveIconPath(DRUM_WASTE_ICONS[info.consumableKey]
                     or ICON_CONSUMABLES .. info.consumableKey .. ".dds") or fallback
@@ -928,9 +975,9 @@ local function getVehicleIcon(vehicle, category, subpath, storeImage)
             end
         end
         if hasDrums(vehicle) then
-            local _, groupKey = getDrumPalletContents(vehicle)
-            return groupKey ~= nil and resolveIconPath(DRUM_WASTE_ICONS[groupKey] or ICON_CONSUMABLES .. groupKey .. ".dds")
-                or fallback
+            local _, groupKey, _, _, icon = getDrumPalletContents(vehicle)
+            icon = icon or groupKey ~= nil and (DRUM_WASTE_ICONS[groupKey] or ICON_CONSUMABLES .. groupKey .. ".dds") or nil
+            return resolveIconPath(icon) or fallback
         end
         if ADS_UsedFluids ~= nil and ADS_UsedFluids.isPallet ~= nil and ADS_UsedFluids.isPallet(vehicle) then
             return resolveIconPath(ICON_USED_FLUIDS) or fallback
@@ -1026,61 +1073,6 @@ local function buildPartBadges(tier, isLooseFilter, isReserved, isUsed)
     return badges, fallbackText, fallbackColor
 end
 
-local function buildToolDetails(vehicle)
-    if ADS_ToolCase ~= nil and ADS_ToolCase.isCase ~= nil and ADS_ToolCase.isCase(vehicle)
-        and ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getUsedCount ~= nil then
-        local used, total = ADS_VehicleToolBox.getUsedCount(vehicle)
-        if total ~= nil and total > 0 then
-            return string.format(getTextSafe("ads_ingame_menu_inv_detail_slots", "%d/%d slots"), used or 0, total)
-        end
-    end
-
-    if isLocker(vehicle)
-        and ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getUsedCount ~= nil then
-        local used, total = ADS_VehicleToolBox.getUsedCount(vehicle)
-        if total ~= nil and total > 0 then
-            return string.format(getTextSafe("ads_ingame_menu_inv_detail_slots", "%d/%d slots"), used or 0, total)
-        end
-    end
-
-    local subpath = extractObjectSubpath(vehicle.configFileName) or ""
-    if subpath == "objects/greasegun/greasegunitem.xml" and vehicle.getFillUnitFillLevel ~= nil then
-        local grams = math.floor((tonumber(vehicle:getFillUnitFillLevel(1)) or 0) + 0.5)
-        if grams > 0 then
-            local unit = getTextSafe("ads_unit_gram_short", "g")
-            return string.format("%d %s", grams, unit)
-        end
-        return getTextSafe("ads_ingame_menu_inv_detail_empty", "Empty")
-    end
-
-    if ADS_DrainPan ~= nil and ADS_DrainPan.isPan ~= nil and ADS_DrainPan.isPan(vehicle)
-        and vehicle.getFillUnitFillLevel ~= nil then
-        local liters = tonumber(vehicle:getFillUnitFillLevel(1)) or 0
-        if liters > 0.05 then
-            return string.format("%.1f %s", liters, getTextSafe("unit_literShort", "l"))
-        end
-        return getTextSafe("ads_ingame_menu_inv_detail_empty", "Empty")
-    end
-
-    if getSpec(vehicle, "adsOilDrainCart") ~= nil and vehicle.getFillUnitFillLevel ~= nil then
-        local liters = tonumber(vehicle:getFillUnitFillLevel(1)) or 0
-        local cap = tonumber(vehicle.getFillUnitCapacity ~= nil and vehicle:getFillUnitCapacity(1) or 0) or 0
-        if cap > 0 then
-            return string.format("%.0f / %.0f %s", liters, cap, getTextSafe("unit_literShort", "l"))
-        end
-    end
-
-    if getSpec(vehicle, "adsOilDispenser") ~= nil and vehicle.getFillUnitFillLevel ~= nil then
-        local liters = tonumber(vehicle:getFillUnitFillLevel(1)) or 0
-        if liters > 0.05 then
-            return string.format("%.0f %s", liters, getTextSafe("unit_literShort", "l"))
-        end
-        return getTextSafe("ads_ingame_menu_inv_detail_empty", "Empty")
-    end
-
-    return "-"
-end
-
 local CONSUMABLE_GROUP_SPECS = {
     motorOil = { key = "motorOil", nameKey = "ads_ws_consumable_motor_oil", icon = ICON_CONSUMABLES .. "motorOil.dds", unit = "liters" },
     transmissionHydraulicOil = { key = "transmissionHydraulicOil", nameKey = "ads_ws_consumable_transmission_hydraulic_oil", icon = ICON_CONSUMABLES .. "transmissionHydraulicOil.dds", unit = "liters" },
@@ -1092,6 +1084,12 @@ local CONSUMABLE_GROUP_SPECS = {
     airFilter = { key = "airFilter", nameKey = "ads_ws_consumable_air_filter", icon = ICON_CONSUMABLES .. "airFilter.dds", unit = "pcs" },
     battery = { key = "battery", nameKey = "ads_ws_consumable_battery", icon = ICON_CONSUMABLES .. "battery.dds", unit = "pcs" },
     grease = { key = "grease", nameKey = "ads_own_storage_grease", icon = ICON_GREASE_BOX, unit = "pcs" }
+}
+
+-- Fluids of the stock overview in display order, waste last.
+local STOCK_FLUIDS = {
+    "motorOil", "gearOil", "hydraulicOil", "transmissionHydraulicOil",
+    "coolant", "diesel", "usedOil", "usedFluids"
 }
 
 local function normalizeConsumableGroupKey(key)
@@ -1407,11 +1405,137 @@ local function buildOwnedModelSet(farmId)
     end
     for _, vehicle in pairs(vehicles) do
         if vehicle ~= nil and not vehicle.isDeleted and isVehicleOwnedByFarm(vehicle, farmId)
-            and vehicle.configFileName ~= nil and M.classifyVehicle(vehicle) == nil then
+            and vehicle.configFileName ~= nil then
             ownedModels[normalizePath(vehicle.configFileName)] = true
         end
     end
     return ownedModels
+end
+
+-- ----------------------------------------------------------
+--                     TOOL PURPOSE AND CONTENTS
+-- ----------------------------------------------------------
+
+local function getToolPurposeText(subpath)
+    local purpose = TOOL_PURPOSES[subpath] or TOOL_PURPOSES[getObjectFolder(subpath) or ""]
+    return purpose ~= nil and getTextSafe("ads_inv_purpose_" .. purpose, purpose) or "-"
+end
+
+local function formatAmount(value)
+    local rounded = math.floor(value * 10 + 0.5) / 10
+    return string.format(rounded == math.floor(rounded) and "%d" or "%.1f", rounded)
+end
+
+local function getToolFluid(vehicle)
+    local fillType = vehicle.getFillUnitFillType ~= nil and vehicle:getFillUnitFillType(1) or nil
+    if fillType == nil or (FillType ~= nil and fillType == FillType.UNKNOWN) then
+        return nil, nil
+    end
+    local info = ADS_Canisters ~= nil and ADS_Canisters.getContentInfo ~= nil
+        and ADS_Canisters.getContentInfo(fillType) or nil
+    if info ~= nil and info.consumableKey ~= nil then
+        local group = getConsumableGroupInfo(info.consumableKey)
+        return group.groupKey, group.groupName
+    end
+    local desc = g_fillTypeManager ~= nil and g_fillTypeManager.getFillTypeByIndex ~= nil
+        and g_fillTypeManager:getFillTypeByIndex(fillType) or nil
+    return nil, desc ~= nil and desc.title or nil
+end
+
+-- What a tool holds: used and capacity in slots, liters or grams and the fluid
+-- in it. fluidKey is set for service and used fluids. Nil for plain tools.
+local function buildToolContents(vehicle, subpath)
+    if ((ADS_ToolCase ~= nil and ADS_ToolCase.isCase ~= nil and ADS_ToolCase.isCase(vehicle)) or isLocker(vehicle))
+        and ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getUsedCount ~= nil then
+        local used, total = ADS_VehicleToolBox.getUsedCount(vehicle)
+        if total ~= nil and total > 0 then
+            return {
+                unit = "slots",
+                used = used or 0,
+                capacity = total,
+                text = string.format(getTextSafe("ads_ingame_menu_inv_detail_slots", "%d/%d slots"), used or 0, total)
+            }
+        end
+    end
+
+    local isGreaseGun = subpath == "objects/greasegun/greasegunitem.xml"
+    local isPan = ADS_DrainPan ~= nil and ADS_DrainPan.isPan ~= nil and ADS_DrainPan.isPan(vehicle)
+    if vehicle.getFillUnitFillLevel == nil or not (isGreaseGun or isPan
+        or getSpec(vehicle, "adsOilDrainCart") ~= nil or getSpec(vehicle, "adsOilDispenser") ~= nil) then
+        return nil
+    end
+
+    local level = math.max(tonumber(vehicle:getFillUnitFillLevel(1)) or 0, 0)
+    local capacity = tonumber(vehicle.getFillUnitCapacity ~= nil and vehicle:getFillUnitCapacity(1) or 0) or 0
+    local unitText = isGreaseGun and getTextSafe("ads_unit_gram_short", "g") or getTextSafe("unit_literShort", "l")
+    local contents = { unit = isGreaseGun and "grams" or "liters", used = level, capacity = capacity }
+    if level > 0.05 and not isGreaseGun then
+        contents.fluidKey, contents.fluidName = getToolFluid(vehicle)
+    end
+    if capacity > 0 and capacity < math.huge then
+        contents.text = string.format("%s / %s %s", formatAmount(level), formatAmount(capacity), unitText)
+    elseif level > 0.05 then
+        contents.text = string.format("%s %s", formatAmount(level), unitText)
+    else
+        contents.text = getTextSafe("ads_ingame_menu_inv_detail_empty", "Empty")
+    end
+    return contents
+end
+
+-- Fill of a single canister, cartridge or grease box; packs and pallets have none.
+local function buildConsumableContents(vehicle)
+    if ADS_Canisters ~= nil and ADS_Canisters.getCanisterFluid ~= nil then
+        local fillType, level, capacity = ADS_Canisters.getCanisterFluid(vehicle)
+        if fillType ~= nil then
+            return { unit = "liters", used = tonumber(level) or 0, capacity = tonumber(capacity) or 0 }
+        end
+    end
+    local greaseBoxSpec = getSpec(vehicle, "adsGreaseBox")
+    if greaseBoxSpec ~= nil and ADS_GreaseBox ~= nil and ADS_GreaseBox.getCartridgeCount ~= nil then
+        return {
+            unit = "pcs",
+            used = ADS_GreaseBox.getCartridgeCount(vehicle) or 0,
+            capacity = greaseBoxSpec.slotCount or 10
+        }
+    end
+    if ADS_Canisters ~= nil and ADS_Canisters.isGreaseCartridgeItem ~= nil
+        and ADS_Canisters.isGreaseCartridgeItem(vehicle) and vehicle.getFillUnitCapacity ~= nil then
+        return {
+            unit = "grams",
+            used = tonumber(vehicle:getFillUnitFillLevel(1)) or 0,
+            capacity = tonumber(vehicle:getFillUnitCapacity(1)) or 0
+        }
+    end
+    return nil
+end
+
+local function getFunctionText(storeItem)
+    local functions = storeItem ~= nil and storeItem.functions or nil
+    return type(functions) == "table" and table.concat(functions, " ") or ""
+end
+
+-- The machine a part was bought for: its group in the parts table.
+local function applyPartVehicle(entry, part, ownedModels)
+    local label = part.vehicleName or ""
+    local brand = g_brandManager ~= nil and part.brandName ~= nil and part.brandName ~= "" and part.brandName ~= "NONE"
+        and g_brandManager:getBrandByName(part.brandName) or nil
+    if label ~= "" and brand ~= nil and (brand.title or "") ~= ""
+        and not string.find(string.lower(label), string.lower(brand.title), 1, true) then
+        label = brand.title .. " " .. label
+    end
+
+    local model = normalizePath(part.vehicleModel)
+    entry.vehicleLabel = label ~= "" and label or "-"
+    entry.hasMatchingVehicle = model == "" or ownedModels[model] == true
+    entry.groupKey = "vehicle:" .. (model ~= "" and model or string.lower(label))
+    entry.groupName = label ~= "" and label or getTextSafe("ads_inv_part_any", "No specific machine")
+    entry.groupIcon = brand ~= nil and brand.image ~= "" and brand.image or nil
+    -- Shop pictures of the game and other mods are listed as PNG but shipped as DDS, so
+    -- fileExists cannot check them (getStoreImage is for the mod's own objects).
+    local storeItem = model ~= "" and getStoreItem(model) or nil
+    entry.vehicleImage = storeItem ~= nil and storeItem.imageFilename ~= "" and storeItem.imageFilename or nil
+    entry.quantityValue = 1
+    entry.quantityUnit = "pcs"
 end
 
 local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels)
@@ -1440,6 +1564,8 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
         locationInfo = locInfo,
         location = locInfo.location,
         locationText = M.formatLocationText(locInfo),
+        placeText = getPlaceText(locInfo),
+        functionText = getFunctionText(storeItem),
         worldX = locInfo.worldX,
         worldZ = locInfo.worldZ,
         distance = locInfo.distance,
@@ -1452,13 +1578,16 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
     if category == M.CATEGORY.TOOLS then
         entry.name = vehicle.getFullName ~= nil and vehicle:getFullName()
             or (vehicle.getName ~= nil and vehicle:getName()) or ""
-        entry.detailText = buildToolDetails(vehicle)
+        entry.purposeText = getToolPurposeText(subpath)
+        entry.contents = buildToolContents(vehicle, subpath)
+        entry.detailText = entry.contents ~= nil and entry.contents.text or "-"
     elseif category == M.CATEGORY.CONSUMABLES then
         local name, classText, classColor, qtyText, badgeList, groupMeta = buildConsumableMeta(vehicle, subpath, iconPath)
         entry.name = name
         entry.classText = classText
         entry.classColor = classColor
         entry.quantityText = qtyText
+        entry.contents = buildConsumableContents(vehicle)
         entry.badges = badgeList
         if groupMeta ~= nil then
             entry.groupKey = groupMeta.groupKey
@@ -1475,11 +1604,6 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
         local partName = vehicle.getName ~= nil and vehicle:getName()
             or (def ~= nil and def.name ~= nil and getTextSafe(def.name, state.componentId))
             or (vehicle.getFullName ~= nil and vehicle:getFullName()) or ""
-        local vehicleLabel = state.vehicleName or ""
-        if state.brandName ~= nil and state.brandName ~= "" and state.brandName ~= "NONE"
-            and vehicleLabel ~= "" and not vehicleLabel:find(state.brandName, 1, true) then
-            vehicleLabel = state.brandName .. " " .. vehicleLabel
-        end
         local isReserved = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isReserved ~= nil
             and ADS_SparePartsBox.isReserved(vehicle)
         local isUsed = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isUsedPart ~= nil
@@ -1487,10 +1611,8 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
         local isLooseFilter = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isLooseFilter ~= nil
             and ADS_SparePartsBox.isLooseFilter(vehicle)
         local badgeList, statusText, statusColor = buildPartBadges(state.tier, isLooseFilter, isReserved, isUsed)
-        local normModel = normalizePath(state.vehicleModel)
         entry.name = partName
-        entry.vehicleLabel = vehicleLabel ~= "" and vehicleLabel or "-"
-        entry.hasMatchingVehicle = normModel == "" or ownedModels[normModel] == true
+        applyPartVehicle(entry, state, ownedModels)
         entry.badges = badgeList
         entry.statusText = statusText
         entry.statusColor = statusColor
@@ -1536,6 +1658,8 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         locationInfo = locInfo,
         location = M.LOCATION.STORAGE,
         locationText = M.formatLocationText(locInfo),
+        placeText = getPlaceText(locInfo),
+        functionText = getFunctionText(storeItem),
         worldX = sx,
         worldZ = sz,
         distance = locInfo.distance,
@@ -1548,10 +1672,11 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
     if category == M.CATEGORY.TOOLS then
         entry.iconFilename, entry.iconTile = resolveToolIcon(subpath)
         entry.name = baseName
+        entry.purposeText = getToolPurposeText(subpath)
         entry.detailText = "-"
     elseif category == M.CATEGORY.CONSUMABLES then
         local inferredKey, litersPerItem, defaultCount = inferConsumableGroupFromSubpath(subpath)
-        local level, fluid
+        local level, fluid, groupIcon
         if isLooseCanisterSubpath(subpath) then
             baseName = getTextSafe("ads_canister_title", "Canister")
             local attributes = storageObject.palletAttributes
@@ -1575,21 +1700,24 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
             inferredKey = nil
             if isMixed then
                 baseName = getTextSafe("ads_infohud_pallet_barrels", "Pallet of Drums")
+                groupIcon = ICON_DRUM_PALLET
             elseif drumLiters > 0.05 then
                 inferredKey, fluid = getDrumFluidGroup(drumAttributes.fillType)
             else
                 baseName = getTextSafe("ads_waste_drum_name", "Empty Drum")
+                groupIcon = ICON_EMPTY_DRUM
             end
         end
         local isEmptyCanister = level == 0
         if isEmptyCanister then
             inferredKey = nil
+            groupIcon = ICON_EMPTY_CANISTER
         elseif fluid ~= nil then
             inferredKey = fluid.consumableKey
         end
-        local groupInfo = getConsumableGroupInfo(inferredKey, baseName, iconOverride or storeImage)
-        entry.iconFilename = (fluid ~= nil and groupInfo.groupIcon)
-            or iconOverride or storeImage or groupInfo.groupIcon or resolveIconPath(ICON_CONSUMABLE_FALLBACK)
+        local groupInfo = getConsumableGroupInfo(inferredKey, baseName,
+            resolveIconPath(groupIcon) or iconOverride or storeImage)
+        entry.iconFilename = fluid == nil and iconOverride or groupInfo.groupIcon
         entry.name = baseName
         entry.classText = "-"
         entry.badges = {}
@@ -1605,6 +1733,7 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
         if level ~= nil then
             local capacity = litersPerItem or 10
             local litersUnit = getTextSafe("unit_literShort", "l")
+            entry.contents = { unit = "liters", used = level, capacity = capacity }
             if isEmptyCanister then
                 entry.quantityText = string.format("0 / %d %s", capacity, litersUnit)
             else
@@ -1634,20 +1763,13 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
             and part.componentId ~= nil and ADS_Components.getComponentDefinition(part.componentId) or nil
         local partName = def ~= nil and def.name ~= nil and getTextSafe(def.name, baseName) or baseName
         entry.iconFilename = resolvePartIcon(subpath, part.componentId)
-        local vehicleLabel = part.vehicleName or ""
-        if part.brandName ~= nil and part.brandName ~= "" and part.brandName ~= "NONE"
-            and vehicleLabel ~= "" and not vehicleLabel:find(part.brandName, 1, true) then
-            vehicleLabel = part.brandName .. " " .. vehicleLabel
-        end
         local isUsed = part.isUsed == true or part.tier == "USED"
         local isLooseFilter = matchesAnyPrefix(extractObjectSubpath(xmlFilename) or "", {
             "objects/engineoilfilter/", "objects/fuelfilter/", "objects/hydraulicoilfilter/"
         })
         local badgeList, statusText, statusColor = buildPartBadges(part.tier, isLooseFilter, false, isUsed)
-        local normModel = normalizePath(part.vehicleModel)
         entry.name = partName
-        entry.vehicleLabel = vehicleLabel ~= "" and vehicleLabel or "-"
-        entry.hasMatchingVehicle = normModel == "" or ownedModels[normModel] == true
+        applyPartVehicle(entry, part, ownedModels)
         entry.badges = badgeList
         entry.statusText = statusText
         entry.statusColor = statusColor
@@ -1724,6 +1846,90 @@ function M.collectItems(farmId, referencePlayer)
     table.sort(result.parts, sortEntries)
 
     return result
+end
+
+-- ==========================================================
+--                         SUMMARY
+-- ==========================================================
+
+-- Name of an item outside its group: a canister also tells its fluid.
+function M.getItemTitle(entry)
+    local name, groupName = entry.name or "", entry.groupName or ""
+    if entry.quantityUnit == "liters" and groupName ~= ""
+        and string.find(string.lower(name), string.lower(groupName), 1, true) == nil then
+        return groupName .. " · " .. name
+    end
+    return name
+end
+
+-- Entries of every category by the container that holds them.
+function M.getStoredItems(items)
+    local stored = {}
+    for _, category in ipairs({ M.CATEGORY.TOOLS, M.CATEGORY.PARTS, M.CATEGORY.CONSUMABLES }) do
+        for _, entry in ipairs(items[category] or {}) do
+            local container = entry.locationInfo ~= nil and entry.locationInfo.container or nil
+            if container ~= nil then
+                stored[container] = stored[container] or {}
+                table.insert(stored[container], entry)
+            end
+        end
+    end
+    return stored
+end
+
+-- Number and value of the items in total and per category, tools in use, kinds of
+-- consumables, reserved parts and the stock of every fluid, empty ones included.
+function M.buildSummary(items)
+    local summary = {
+        count = 0, value = 0,
+        inUse = 0, kinds = 0, reserved = 0,
+        categories = {}, fluids = {}
+    }
+    local liters, kinds = {}, {}
+    local function addLiters(key, amount)
+        if key ~= nil then
+            liters[key] = (liters[key] or 0) + (tonumber(amount) or 0)
+        end
+    end
+
+    for _, category in pairs(M.CATEGORY) do
+        local totals = { count = 0, value = 0 }
+        summary.categories[category] = totals
+        for _, entry in ipairs(items[category] or {}) do
+            totals.count = totals.count + 1
+            totals.value = totals.value + (tonumber(entry.sellPrice) or 0)
+            if category == M.CATEGORY.TOOLS then
+                if entry.location == M.LOCATION.CONNECTED or entry.location == M.LOCATION.HANDS then
+                    summary.inUse = summary.inUse + 1
+                end
+                if entry.contents ~= nil then
+                    addLiters(entry.contents.fluidKey, entry.contents.used)
+                end
+            elseif category == M.CATEGORY.CONSUMABLES then
+                local key = entry.groupKey or entry.name
+                if key ~= nil and not kinds[key] then
+                    kinds[key] = true
+                    summary.kinds = summary.kinds + 1
+                end
+                addLiters(entry.groupKey, entry.quantityValue)
+            elseif entry.isReserved then
+                summary.reserved = summary.reserved + 1
+            end
+        end
+        summary.count = summary.count + totals.count
+        summary.value = summary.value + totals.value
+    end
+
+    for _, key in ipairs(STOCK_FLUIDS) do
+        local info = getConsumableGroupInfo(key)
+        table.insert(summary.fluids, {
+            key = key,
+            name = info.groupName,
+            iconFilename = info.groupIcon,
+            liters = liters[key] or 0
+        })
+    end
+    return summary
 end
 
 -- ==========================================================

@@ -144,6 +144,7 @@ ADS_Utils = {
     end
 }
 ADS_Consumables = {
+    getFluidMaterialKey = function(_, key) return key end,
     getConsumableNameKey = function(vehicle, key, defaultKey)
         if vehicle.hydraulics == false then
             return key == "transmissionHydraulicOilFilter" and "ads_ws_consumable_transmission_filter"
@@ -618,7 +619,7 @@ for _, definition in ipairs({
         "the drain icon explains the simplified action")
     row.capacity = "35.3 / 36.5 L"
     local levelText = hover("inspectionLevelContainer")
-    check(levelText:find("35.3 / 36.5 L", 1, true), "level tooltip shows amount and capacity")
+    check(not levelText:find("35.3 / 36.5 L", 1, true), "the volume stands on the card, not in the level tooltip")
     local previousPosition = assert(levelText:find("ads_inspection_tip_level_intro", 1, true))
     for index, color in ipairs({"green", "yellow", "red"}) do
         local position = levelText:find("ads_inspection_tip_level_" .. color, 1, true)
@@ -1054,7 +1055,7 @@ do
     dofile("scripts/core/ADS_ServicePoints.lua")
     local template = element(0, 0)
     local list = element(0, 1366 / 1920)
-    list.listItemSpacing = 0
+    list.listItemSpacing = 10 / 1920
     list.cellDatabase = {technicalFluidsRowTemplate = template}
     local report = setmetatable({vehicle = {}, technicalFluidsList = list}, {__index = ADS_InspectionDialog})
     local attrs, card = {}, element(0, 0)
@@ -1064,7 +1065,8 @@ do
     for _, count in ipairs({2, 5, 3, 4, 6}) do
         report.technicalFluidsData = {}
         for i = 1, count do
-            report.technicalFluidsData[i] = {consumableKey = "motorOil", showBar = true, value = 0.8, barMode = "dipstick"}
+            report.technicalFluidsData[i] = {consumableKey = "motorOil", showBar = true, value = 0.8, barMode = "dipstick",
+                capacity = "4.8 / 6.0 L"}
         end
         report:updateFluidCardLayout()
         report:populateCellForItemInSection(list, 1, 1, card)
@@ -1072,16 +1074,18 @@ do
         check(math.abs(count * width + (count - 1) * list.listItemSpacing - list.size[1]) < 1e-6,
             "fluid cards fill the available width")
         check(math.abs(card.size[1] - width) < 1e-6 and card.size[2] == 120 / 1080
-            and not attrs.fluidSeparator.visible, "first fluid has no leading divider")
-        report:populateCellForItemInSection(list, 1, 2, card)
-        check(attrs.fluidSeparator.visible, "adjacent fluids share a single divider")
+            and math.abs(attrs.fluidBorder.size[1] - width) < 1e-6, "each fluid has its own frame")
+        local volume, counter = attrs.inspectionVolumeSurface, attrs.inspectionHoursAction
+        check(attrs.inspectionVolume.text == "4.8 / 6.0 L" and volume.visible
+            and volume.position[1] == counter.position[1] and volume.size[1] == counter.size[1],
+            "the volume lines up with the replacement counter")
         local bar = attrs.inspectionLevelTrack.size[1]
-        check(math.abs(bar - width + 30 / 1920) < 1e-6
+        check(math.abs(bar + 27 / 1920 - volume.position[1]) < 1e-6
             and math.abs(attrs.inspectionMinMarker.position[1] + 1 / 1920 - bar * 0.65) < 1e-6
             and math.abs(attrs.inspectionMaxMarker.position[1] + 1 / 1920 - bar * 0.85) < 1e-6,
             "scale limits follow the resized track")
         check(math.abs(attrs.inspectionDrainAction.position[1] + 45 / 1920 - width) < 1e-6
-            and attrs.inspectionHoursAction.position[1] + 84 / 1920 < width, "actions fit the narrowest card")
+            and counter.position[1] + counter.size[1] < width, "actions fit the narrowest card")
     end
     ADS_ServicePoints = oldServicePoints
 end
@@ -2315,9 +2319,9 @@ do
             check(#compact.technicalFluidsData == count and #compact.filtersData == 0, "no duplicate consumables")
             if count > 0 then
                 compact:updateFluidCardLayout()
-                check(math.abs(compact.fluidCardWidth * count - 1011) < 0.001, "gauges fill the compact panel")
+                check(math.abs(compact.fluidCardWidth * count - 1035) < 0.001, "gauges fill the compact panel")
                 check(compact.inspectionFluidsPanel.position[2] > compact.inspectionRightPanel.size[2]
-                    and compact.visualFindingsSectionElement.position[2] > compact.inspectionFluidsPanel.position[2] + 140 / 1080,
+                    and compact.visualFindingsSectionElement.position[2] > compact.inspectionFluidsPanel.position[2] + 120 / 1080,
                     "gauges sit between service rows and findings")
             end
             if count == 2 then
@@ -2342,12 +2346,13 @@ do
     compact:updateLubricationLayout()
     compact:updateFindingsLayout()
     check(compact.dialogElement.size[1] == 1085 / 1920, "window ends at the original hydraulics column")
-    check(math.abs(compact.dialogElement.size[2] - 596 / 1080) < 0.0001, "compact window keeps its original base height")
+    check(math.abs(compact.dialogElement.size[2] - 547 / 1080) < 0.0001, "compact window follows the lower shared header")
     check(compact.inspectionRightPanel.position[1] == 10 / 1920, "grease panel aligns with findings")
+    ADS_VehicleSummaryTooltip = ADS_VehicleSummaryTooltip or {}
+    ADS_VehicleSummaryTooltip.getStatusPlateColor = function(accent) return accent end
     compact:updateInspectionSummary()
     check(compact.inspectionSummary.visible and compact.inspectionSummary.size[1] == 1035 / 1920
-        and compact.inspectionSummaryBorder.size[1] == compact.inspectionSummary.size[1]
-        and compact.inspectionSummarySurface.size[1] == 1031 / 1920, "summary fits the narrow dialog")
+        and compact.inspectionSummaryPlate.size[1] == compact.inspectionSummary.size[1], "summary fits the narrow dialog")
     local toggle = compact.inspectionSummaryFindings
     check(math.abs(toggle.position[1] + toggle.size[1] - 1015 / 1920) < 1e-6 and not toggle.disabled,
         "findings counter stays at the compact right margin")
@@ -2375,10 +2380,8 @@ do
     compact:updateFindingsLayout()
     check(not compact.inspectionFluidsPanel.visible and not compact.coolingAndAirSectionElement.visible
         and not compact.vehicleSummarySpecs.visible, "compact dialog hides engine service panels and hydraulic specs")
-    check(compact.vehicleNameElement.adsWarrantyFullWidth == 645 / 1920,
-        "warranty badge layout cannot restore a name wider than the compact header")
-    check(compact.summaryMaintainabilityRow.visible and compact.summaryServiceRow.visible
-        and compact.summarySeparatorBottom.visible, "both columns retain four rows in the compact header")
+    check(not compact.summaryServiceRow.visible and compact.summaryHoursRow.position[1] == 746 / 1920
+        and compact.summaryValueRow.position[1] == 896 / 1920, "three header figures fit the narrow dialog")
     compact.vehicle.spec_AdvancedDamageSystemImplement = {reliability = 1, maintainability = 1.15}
     dofile("scripts/ADS_Utils.lua")
     AdvancedDamageSystem = {STATES = {EXCELLENT = "ads_spec_state_excellent"}}
@@ -2388,10 +2391,15 @@ do
     ADS_Components.getConditionLevel = function() return 1 end
     ADS_Workshop.getRevision = function() return 0 end
     ADS_Maintenance.getLastInspectionDate = function() return nil end
+    local savedTooltip, savedWarranty, savedLeasing = ADS_VehicleSummaryTooltip, ADS_Warranty, ADS_Leasing
+    dofile("gui/elements/ADS_VehicleSummaryTooltip.lua")
+    ADS_Warranty = {getFactoryWarrantyRemaining = function() return nil end}
+    ADS_Leasing = {isLeasedVehicle = function() return false end}
     compact:updateVehicleSummary()
-    check(compact.maintainabilityValueElement.text == ADS_Utils.formatMaintainability(1.15),
-        "compact header reads maintainability from the implement")
-    check(compact.serviceIntervalValueElement.text == "-", "service interval is a placeholder for implements")
+    check(compact.conditionValueElement.text == g_i18n:getText("ads_spec_state_excellent"),
+        "compact header reads condition from the implement")
+    check(compact.serviceIntervalValueElement.text == g_i18n:getText("ads_inspection_not_applicable"),
+        "implements have no service counter")
 
     local target = compact.vehicle
     target.operatingTime = 9000000
@@ -2407,8 +2415,11 @@ do
         updateServiceProgressText = function(self) self.headerComplete = true end}, {__index = ADS_WorkshopDialog})
     for _, name in ipairs({"vehicleInfoContainer", "managementInfoContainer", "serviceIntervalButton",
         "showLogButton", "actionButtonBox", "vehicleImage", "vehicleNameValue", "operatingHoursValue",
-        "vehicleAgeElement", "vehicleValueElement", "conditionValueElement", "reliabilityValueElement",
-        "serviceIntervalValueElement", "maintainabilityValueElement"}) do
+        "vehicleAgeElement", "vehicleValueElement", "vehicleNewPriceElement", "conditionValueElement",
+        "conditionNoteElement", "conditionSegment1", "conditionSegment2", "conditionSegment3", "conditionSegment4",
+        "conditionSegment5", "summaryConditionRow", "summaryServiceRow", "summaryHoursRow", "summaryValueRow",
+        "serviceIntervalValueElement", "serviceIntervalNoteElement", "serviceIntervalBar", "serviceIntervalBarFill", "summaryWarrantyCard", "summaryWarrantyBorder", "summaryWarrantySurface",
+        "summaryWarrantyIcon", "summaryWarrantyTitle", "summaryWarrantyText", "summaryWarrantyBar", "summaryLeasingCard"}) do
         header[name] = element(0, 0)
     end
     header.actionButtonBox.invalidateLayout = function() end
@@ -2416,6 +2427,7 @@ do
     header:updateScreen()
     check(header.headerComplete and header.operatingHoursValue.text == "2.5 " .. g_i18n:getText("ads_ws_hours_unit"),
         "workshop opens for an implement without the Enterable formatter and uses its operating hours")
+    ADS_VehicleSummaryTooltip, ADS_Warranty, ADS_Leasing = savedTooltip, savedWarranty, savedLeasing
     header.overviewNavButton, header.maintenanceNavButton, header.repairNavButton = element(0, 0), element(0, 0), element(0, 0)
     header.additionalWorksNavButton = element(0, 0)
     header.additionalWorkSections, header.activePage = {{id = "staleMotorizedTuning"}}, "additionalWorks"
@@ -2521,7 +2533,7 @@ do
     compact.findingsData = {}
     compact:updateModeLayout()
     compact:updateFindingsLayout()
-    check(compact.dialogElement.size[1] == 1440 / 1920 and math.abs(compact.dialogElement.size[2] - 864 / 1080) < 1e-6,
+    check(compact.dialogElement.size[1] == 1440 / 1920 and math.abs(compact.dialogElement.size[2] - 795 / 1080) < 1e-6,
         "motorized dialog returns to the original dimensions")
     check(compact.technicalFluidsList.size[1] == 1366 / 1920
         and compact.lubricationList.size[1] == 666 / 1920 and compact.findingsList.size[1] == 1366 / 1920,
@@ -2539,7 +2551,7 @@ do
             "motorized list returns its own XML template: " .. tostring(entry[2]))
     end
     check(compact.findingsRowElement.position[2] == 0 and xml:find('name="findingsRowTemplate" size="1366px 29px"', 1, true), "motorized findings fill one row")
-    check(compact.inspectionFluidsPanel.visible and compact.summaryServiceRow.visible,
+    check(compact.inspectionFluidsPanel.visible,
         "motorized information is visible after switching back")
 end
 
@@ -2702,7 +2714,7 @@ end
         "seven full rows fit with findings expanded and both columns stay aligned")
     check(screen.lubricationList.size[2] == 278 / 1080 and screen.findingsList.size[2] == 97 / 1080
         and screen.findingsSliderBox.visible
-        and screen.coolingAndAirList.position[2] == 0.2 and math.abs(screen.dialogElement.size[2] - 933 / 1080) < 1e-6,
+        and screen.coolingAndAirList.position[2] == 0.2 and math.abs(screen.dialogElement.size[2] - 864 / 1080) < 1e-6,
         "overflow scrolls inside each section without changing the report height")
     screen.hideFluidConditionTooltip = function() end
     for _, list in ipairs({screen.filtersList, screen.lubricationList, screen.coolingAndAirList, screen.findingsList}) do

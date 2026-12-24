@@ -3,6 +3,7 @@
 -- ==========================================================
 -- ads_tyreInfo prints a local, read-only snapshot of FS25 wheel and tyre identities.
 -- ads_testLab opens the client-side test bench for the current or closest ADS machine.
+-- ads_fillServiceLog replaces the service log with a generated test history.
 -- ads_blockHeater tests a fitted heater on the host without needing an outlet model.
 -- Read-only reports accept a per-call output function from Test Lab.
 -- Keep it local to each handler so ordinary commands still print to the log.
@@ -732,6 +733,30 @@ function AdvancedDamageSystem.ConsoleCommands:randomizeComponents()
     ))
 end
 
+local function applyConsumableConsoleChanges(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    ADS_Consumables.normalizeState(vehicle)
+    local effectiveFilterClogging = ADS_Consumables.isConsumableInstalled(vehicle, "airFilter")
+        and (tonumber(spec.consumables.airFilter.clogging) or 0)
+        or 0
+    spec.engineAirSupplyLevel = math.clamp(
+        1.0 - math.max(
+            tonumber(spec.airIntakeClogging) or 0,
+            effectiveFilterClogging
+        ),
+        0.0,
+        1.0
+    )
+    if ADS_Electrical ~= nil and ADS_Electrical.rescaleBatteryChargeFromSoc ~= nil then
+        ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
+        ADS_Electrical.raiseDirty(vehicle)
+    end
+    ADS_Consumables.raiseDirty(vehicle)
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:randomizeConsumables()
     if forwardRemoteCommand(self, "randomizeConsumables", nil, nil) then
         return
@@ -764,26 +789,7 @@ function AdvancedDamageSystem.ConsoleCommands:randomizeConsumables()
         return
     end
 
-    ADS_Consumables.normalizeState(vehicle)
-    local effectiveFilterClogging = ADS_Consumables.isConsumableInstalled(vehicle, "airFilter")
-        and (tonumber(spec.consumables.airFilter.clogging) or 0)
-        or 0
-    spec.engineAirSupplyLevel = math.clamp(
-        1.0 - math.max(
-            tonumber(spec.airIntakeClogging) or 0,
-            effectiveFilterClogging
-        ),
-        0.0,
-        1.0
-    )
-    if ADS_Electrical ~= nil and ADS_Electrical.rescaleBatteryChargeFromSoc ~= nil then
-        ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
-        ADS_Electrical.raiseDirty(vehicle)
-    end
-    ADS_Consumables.raiseDirty(vehicle)
-    if vehicle.reconcileEffectLifecycle ~= nil then
-        vehicle:reconcileEffectLifecycle()
-    end
+    applyConsumableConsoleChanges(vehicle)
 
     print(string.format(
         "ADS: Randomized %d consumable state values on '%s'.",
@@ -4839,6 +4845,339 @@ function AdvancedDamageSystem.ConsoleCommands:inspectionZones(rawArgs, ...)
     end
 end
 
+-- ----------------------------------------------------------
+--                   TEST SERVICE HISTORY
+-- ----------------------------------------------------------
+-- ads_fillServiceLog builds a readable log for reviewing the log window. The
+-- machine really ages between the visits and the works go through the workshop
+-- procedures, so prices, readings and statuses agree with each other. Nothing
+-- is charged. The final diagnosis leaves a fault, a worn part and a stressed
+-- one, so every status is on screen.
+
+local SERVICE_LOG_DEFAULT_VISITS, SERVICE_LOG_MAX_VISITS = 12, 40
+
+local function randomRange(minimum, maximum)
+    return minimum + math.random() * (maximum - minimum)
+end
+
+local function setServiceLogHours(vehicle, hours)
+    -- The loading flag keeps a leased machine from being billed for the hours.
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        ADS_VehicleState.setTrackedOperatingTime(vehicle, hours * 3600000, true)
+    else
+        vehicle:setOperatingTime(hours * 3600000, true)
+    end
+end
+
+local function wearServiceLogVehicle(vehicle)
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
+    for _, state in pairs(spec.components or {}) do
+        if state.installed ~= false then
+            state.resource = math.max(state.resource - randomRange(0.01, 0.07), 0.15)
+            state.stress = math.min(state.stress + randomRange(0, 0.10), state.resource * 0.7)
+        end
+    end
+    for key, state in pairs(spec.consumables or {}) do
+        if type(state) == "table" and state.installed ~= false
+            and ADS_Consumables.isConsumableApplicable(vehicle, key) then
+            if state.level ~= nil then state.level = math.max(state.level - randomRange(0.12, 0.35), 0.3) end
+            if state.quality ~= nil then state.quality = math.max(state.quality - randomRange(0.15, 0.40), 0.15) end
+            if state.clogging ~= nil then state.clogging = math.min(state.clogging + randomRange(0.10, 0.35), 0.9) end
+            if state.health ~= nil then state.health = math.max(state.health - randomRange(0.01, 0.06), 0.5) end
+        end
+    end
+    ADS_Components.recalculateSystemResources(vehicle)
+end
+
+-- Installed components a workshop can do the operation on, the most worn first.
+local function getServiceLogComponents(vehicle, ruleName)
+    local result = {}
+    for componentId, state in pairs(ADS_Maintenance.getVehicleSpec(vehicle).components or {}) do
+        local definition = ADS_Components.getComponentDefinition(componentId)
+        local workshop = definition ~= nil and definition.workshop or nil
+        if state.installed ~= false and workshop ~= nil and workshop[ruleName] ~= false
+            and (ruleName ~= "repairAllowed" or workshop.repairAllowed == true) then
+            result[#result + 1] = {id = componentId, state = state}
+        end
+    end
+    table.sort(result, function(first, second)
+        if first.state.resource ~= second.state.resource then
+            return first.state.resource < second.state.resource
+        end
+        return first.id < second.id
+    end)
+    return result
+end
+
+-- Adds a hidden fault that an inspection can find and a workshop can repair.
+local function addServiceLogFault(vehicle)
+    local repairable, faults = {}, {}
+    for _, component in ipairs(getServiceLogComponents(vehicle, "repairAllowed")) do
+        repairable[component.id] = component.state
+    end
+    for breakdownId, definition in pairs(ADS_VehiclePerformance.ConditionRegistry) do
+        if definition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
+            and repairable[definition.componentId] ~= nil then
+            faults[#faults + 1] = {id = breakdownId, componentId = definition.componentId}
+        end
+    end
+    if #faults == 0 then return nil end
+    table.sort(faults, function(first, second) return first.id < second.id end)
+    local fault = faults[math.random(#faults)]
+    -- A part below the repair limit could only be replaced.
+    local state = repairable[fault.componentId]
+    local repairLimit = tonumber(ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE) or 0.40
+    state.resource = math.max(state.resource, repairLimit + 0.1)
+    -- Restored rather than added: a new fault would play its sound now.
+    ADS_VehiclePerformance.restoreComponentBreakdowns(vehicle, fault.componentId, {
+        [fault.id] = {breakdownProgress = randomRange(0.3, 0.7), isVisible = false,
+            isSelectedForRepair = true, componentId = fault.componentId}
+    })
+    return fault.componentId
+end
+
+local function getServiceLogPackage(vehicle, packageId, quality)
+    if ADS_Maintenance.supportsServicePackages(vehicle) then
+        return ADS_Maintenance.getServicePackageDescriptors(packageId, quality)
+    end
+    local types, result = ADS_Maintenance.PROCEDURE_TYPES, {}
+    for _, key in ipairs(ADS_Consumables.IMPLEMENT_CONSUMABLE_KEYS) do
+        local procedureType = types.REPLACE_CONSUMABLE
+        if ADS_Consumables.LUBRICATION_KEYS[key] then
+            procedureType = types.LUBRICATE
+        elseif ADS_Consumables.FASTENERS_KEYS[key] then
+            procedureType = types.TIGHTEN_FASTENERS
+        elseif ADS_Consumables.FLUID_KEYS[key] then
+            procedureType = types.REPLACE_FLUID
+        end
+        result[#result + 1] = {type = procedureType, targetId = key, consumableQuality = quality}
+    end
+    return result
+end
+
+-- Top-ups, greasing and tightening beside the machine, by the player or by the
+-- hired worker. The worker also blows out the filter and the radiator.
+local function recordServiceLogFieldWork(vehicle, isWorker)
+    local types, count = ADS_Maintenance.PROCEDURE_TYPES, 0
+    local function record(procedureType, key, tier, price, liters)
+        if isWorker then
+            ADS_Maintenance.recordWorkerService(vehicle, procedureType, key, tier, price)
+        else
+            ADS_Maintenance.recordManualService(vehicle, procedureType, key, tier, price, liters)
+        end
+        count = count + 1
+    end
+    local spec, keys = ADS_Maintenance.getVehicleSpec(vehicle), {}
+    for key in pairs(spec.consumables or {}) do keys[#keys + 1] = key end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local state = spec.consumables[key]
+        if type(state) == "table" and state.level ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, key) then
+            local previousLevel = state.level
+            if ADS_Consumables.LUBRICATION_KEYS[key] then
+                if ADS_Consumables.lubricatePoint(vehicle, key) then
+                    record(types.LUBRICATE, key, state.tier, randomRange(2, 8))
+                end
+            elseif ADS_Consumables.FASTENERS_KEYS[key] then
+                if ADS_Consumables.tightenFasteners(vehicle, key) then
+                    record(types.TIGHTEN_FASTENERS, key, nil, 0)
+                end
+            elseif ADS_Consumables.topUpFluid(vehicle, key, state.tier) then
+                local liters = (state.level - previousLevel) * ADS_Consumables.getFluidCapacity(vehicle, key)
+                record(types.TOP_UP_FLUID, key, state.tier,
+                    liters * (ADS_Maintenance.getFluidPricePerLiter(key, state.tier) or 0), liters)
+            end
+        end
+    end
+    if isWorker and vehicle.spec_AdvancedDamageSystem ~= nil then
+        for _, targetId in ipairs({"airFilter", "radiator"}) do
+            record(ADS_Maintenance.BLOW_OUT_LOG_PROCEDURE_TYPE, targetId, nil, 0)
+        end
+    end
+    return count
+end
+
+local function getServiceLogInspection(levelName)
+    return {type = ADS_Maintenance.PROCEDURE_TYPES.INSPECTION,
+        inspectionLevel = ADS_Maintenance.INSPECTION_LEVELS[levelName]}
+end
+
+local function recordServiceLogRepair(vehicle, levelName)
+    local componentId = addServiceLogFault(vehicle)
+    local works = {getServiceLogInspection(levelName)}
+    if componentId ~= nil then
+        works[2] = {type = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT, targetId = componentId}
+    end
+    return ADS_Maintenance.recordPastWorkOrder(vehicle, AdvancedDamageSystem.WORKSHOP.DEALER, works)
+end
+
+local function recordServiceLogService(vehicle, packageId, quality, levelName)
+    local works = getServiceLogPackage(vehicle, packageId, quality)
+    if levelName ~= nil then table.insert(works, 1, getServiceLogInspection(levelName)) end
+    local count = ADS_Maintenance.recordPastWorkOrder(vehicle, AdvancedDamageSystem.WORKSHOP.DEALER, works)
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        ADS_Maintenance.updateServiceInterval(vehicle, nil, false, true)
+    end
+    return count
+end
+
+local function recordServiceLogReplacement(vehicle, partTypes)
+    local works = {getServiceLogInspection("COMPONENTS")}
+    local components = getServiceLogComponents(vehicle, "replacementAllowed")
+    for index, partType in ipairs(partTypes) do
+        if components[index] ~= nil then
+            works[#works + 1] = {type = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
+                targetId = components[index].id, partType = AdvancedDamageSystem.PART_TYPES[partType]}
+        end
+    end
+    return ADS_Maintenance.recordPastWorkOrder(vehicle, AdvancedDamageSystem.WORKSHOP.DEALER, works)
+end
+
+-- The visits repeat in this order; the last one is always the diagnosis.
+local SERVICE_LOG_VISITS = {
+    function(vehicle) return recordServiceLogService(vehicle, "basic", "ORIGINAL") end,
+    function(vehicle) return recordServiceLogFieldWork(vehicle, false) end,
+    function(vehicle)
+        local works = getServiceLogPackage(vehicle, "basic", "ORIGINAL")
+        table.insert(works, 1, getServiceLogInspection("BREAKDOWNS"))
+        return ADS_Maintenance.recordPastWorkOrder(vehicle, AdvancedDamageSystem.WORKSHOP.MOBILE, works)
+    end,
+    function(vehicle) return recordServiceLogRepair(vehicle, "CONSUMABLES") end,
+    function(vehicle) return recordServiceLogFieldWork(vehicle, true) end,
+    function(vehicle) return recordServiceLogService(vehicle, "seasonal", "ORIGINAL", "CONSUMABLES") end,
+    function(vehicle) return recordServiceLogReplacement(vehicle, {"AFTERMARKET", "OEM"}) end,
+    function(vehicle)
+        return ADS_Maintenance.recordPastWorkOrder(vehicle, AdvancedDamageSystem.WORKSHOP.DEALER,
+            {{type = ADS_Maintenance.PROCEDURE_TYPES.ADDITIONAL_WORK, targetId = "fullRepaint"}})
+    end,
+    function(vehicle) return recordServiceLogRepair(vehicle, "COMPONENTS") end,
+    function(vehicle) return recordServiceLogReplacement(vehicle, {"PREMIUM", "USED"}) end,
+    function(vehicle) return recordServiceLogService(vehicle, "full", "PREMIUM", "COMPONENTS") end
+}
+
+local function recordServiceLogDiagnosis(vehicle)
+    local faultyId = addServiceLogFault(vehicle)
+    local marked = 0
+    for _, component in ipairs(getServiceLogComponents(vehicle, "replacementAllowed")) do
+        if component.id ~= faultyId and marked < 2 then
+            marked = marked + 1
+            local state = component.state
+            state.resource = marked == 1 and 0.12 or math.max(state.resource, 0.6)
+            state.stress = state.resource * (marked == 1 and 0.3 or 0.9)
+        end
+    end
+    ADS_Components.recalculateSystemResources(vehicle)
+    return ADS_Maintenance.recordPastWorkOrder(vehicle, AdvancedDamageSystem.WORKSHOP.DEALER,
+        {getServiceLogInspection("COMPONENTS")})
+end
+
+local function getServiceLogDate(monthsAgo)
+    local environment = g_currentMission.environment
+    local month = environment.currentYear * 12 + environment.currentPeriod - 1 - monthsAgo
+    return {day = math.random(math.max(environment.daysPerPeriod or 1, 1)),
+        month = month % 12 + 1, year = math.floor(month / 12)}
+end
+
+local function generateServiceLog(vehicle, visitCount)
+    local spec = ADS_Maintenance.getVehicleSpec(vehicle)
+    -- Unwritten parked wear belongs to the state before the generated history.
+    if vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        AdvancedDamageSystemImplement.flushInactiveSimulation(vehicle)
+    else
+        AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+    end
+
+    -- Installed upgrades are states, not faults, and stay on the machine.
+    local faultIds = {}
+    for breakdownId in pairs(vehicle:getActiveBreakdowns() or {}) do
+        if ADS_VehiclePerformance.isComponentBreakdown(breakdownId) then faultIds[#faultIds + 1] = breakdownId end
+    end
+    if #faultIds > 0 then vehicle:removeBreakdown(unpack(faultIds)) end
+    for _, state in pairs(spec.components or {}) do
+        if state.installed ~= false then
+            state.resource, state.stress = randomRange(0.80, 1), randomRange(0, 0.10)
+        end
+    end
+    ADS_Components.recalculateSystemResources(vehicle)
+
+    local monthsAgo = {[visitCount] = 1}
+    for index = visitCount - 1, 0, -1 do monthsAgo[index] = monthsAgo[index + 1] + math.random(1, 2) end
+    ADS_Maintenance.runAtLogDate(getServiceLogDate(monthsAgo[0]), function()
+        ADS_LogEntrySyncEvent.replaceOnClients(vehicle, ADS_Maintenance.resetLogWithBaseline(vehicle))
+    end)
+
+    local interval = ADS_Config.getConsumablesWearIntervalHours()
+    local startHours = ADS_Utils.getOperatingHours(vehicle)
+    local hours = startHours
+    for index = 1, visitCount do
+        hours = hours + interval * randomRange(0.6, 1.1)
+        setServiceLogHours(vehicle, hours)
+        wearServiceLogVehicle(vehicle)
+        local visit = index == visitCount and recordServiceLogDiagnosis
+            or SERVICE_LOG_VISITS[(index - 1) % #SERVICE_LOG_VISITS + 1]
+        ADS_Maintenance.runAtLogDate(getServiceLogDate(monthsAgo[index]), function()
+            -- A machine without the works of a visit is inspected instead.
+            if visit(vehicle) == 0 then
+                ADS_Maintenance.recordPastWorkOrder(vehicle, AdvancedDamageSystem.WORKSHOP.DEALER,
+                    {getServiceLogInspection("CONSUMABLES")})
+            end
+        end)
+    end
+    hours = hours + interval * randomRange(0.1, 0.3)
+    setServiceLogHours(vehicle, hours)
+
+    applyComponentConsoleChanges(vehicle, true)
+    if vehicle.spec_AdvancedDamageSystem ~= nil then
+        applyConsumableConsoleChanges(vehicle)
+        ADS_VehicleState.raiseDirty(vehicle)
+    else
+        ADS_Consumables.raiseDirty(vehicle)
+    end
+    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
+    return hours - startHours, hours
+end
+
+function AdvancedDamageSystem.ConsoleCommands:fillServiceLog(rawArgs)
+    local vehicle = self._overrideVehicle or findInspectionPointsVehicle(15)
+    if vehicle == nil then
+        print("ADS Error: Sit in an ADS machine or stand within 15 m of one.")
+        return
+    end
+    if not g_currentMission:getIsServer() then
+        ADS_ConsoleCommandEvent.sendToServer("fillServiceLog", rawArgs, nil, vehicle)
+        return
+    end
+
+    local requested = parseArguments(rawArgs)[1]
+    local visitCount = tonumber(requested or SERVICE_LOG_DEFAULT_VISITS)
+    if visitCount == nil or visitCount < 1 or visitCount > SERVICE_LOG_MAX_VISITS then
+        print(string.format("ADS Error: Usage: ads_fillServiceLog [visits 1-%d]", SERVICE_LOG_MAX_VISITS))
+        return
+    end
+    visitCount = math.floor(visitCount)
+
+    local name = getVehicleDisplayName(vehicle)
+    if not ADS_Maintenance.isWorkshopVehicle(vehicle) then
+        print(string.format("ADS Error: '%s' is excluded from ADS or attached as a header or front loader. Detach it first.", name))
+        return
+    elseif ADS_Maintenance.isVehicleSaleBlocked(vehicle) then
+        print(string.format("ADS Error: '%s' is being serviced or inspected.", name))
+        return
+    elseif (ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle))
+        or (ADS_RepairContracts ~= nil and ADS_RepairContracts.isContractVehicle(vehicle)) then
+        print(string.format("ADS Error: '%s' is for sale or belongs to a repair contract.", name))
+        return
+    end
+
+    local addedHours, hours = generateServiceLog(vehicle, visitCount)
+    print(string.format("ADS: Replaced the service log of '%s' with %d test visits: +%.1f h, %.1f h in total.",
+        name, visitCount, addedHours, hours))
+    if self._overrideVehicle == nil and not ADS_Utils.isHeadlessServer()
+        and g_gui ~= nil and not g_gui:getIsGuiVisible() then
+        ADS_MaintenanceLogDialog.show(vehicle)
+    end
+end
+
 -- ==========================================================
 --                        REGISTRATION
 -- ==========================================================
@@ -4875,6 +5214,7 @@ addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reinitializeVehicle", "Generates ownership history and resets the log. Usage: ads_reinitializeVehicle [random|normal|careful|economical|neglected] [seed]", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_fillServiceLog", "Test tool: replaces the service log of the current or nearest machine with a generated history, adds operating hours, wears components and opens the log. Usage: ads_fillServiceLog [visits 1-40]", "fillServiceLog", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_vehicleSetup", "Vehicle setup of the current vehicle's model: default and effective construction values with sources; set/reset change the model (admin, engine off). Usage: ads_vehicleSetup [open | info [tab|text] | set <field> <value|clear> | reset | list | export]", "vehicleSetup", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_tyreInfo", "Prints wheel mounts and tyre assets of the current ADS vehicle. Usage: ads_tyreInfo [label]", "tyreInfo", AdvancedDamageSystem.ConsoleCommands)

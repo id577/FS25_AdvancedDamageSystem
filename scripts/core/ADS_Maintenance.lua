@@ -3697,11 +3697,12 @@ end
 
 --- Planned replacement cadence in real operating hours, independent of the
 --- vehicle's editable reminder. The earliest package replacing the item wins.
-function M.getRecommendedConsumableReplacementIntervalHours(consumableId)
+--- Greased points are asked for with the operation "lubricate".
+function M.getRecommendedConsumableReplacementIntervalHours(consumableId, operation)
     if type(consumableId) ~= "string" or consumableId == "" then
         return nil
     end
-    local replacementId = "consumable_" .. consumableId .. "_replace"
+    local replacementId = "consumable_" .. consumableId .. "_" .. (operation or "replace")
     local minimumMultiplier = nil
     for _, definition in ipairs(getServicePackageList()) do
         local multiplier = tonumber(definition.intervalMultiplier) or 1
@@ -3778,8 +3779,11 @@ local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
         local kind = ADS_Consumables.getConsumableKind(consumableId)
         if kind == "fluid" then
             -- Degraded quality needs a replacement; a healthy but low fluid
-            -- is only topped up.
-            if (tonumber(state.quality) or 1) < 0.65 then
+            -- is only topped up. A coarse reading has no number: a fluid whose
+            -- level is fine was flagged for its quality.
+            local isLevelLow = state.level == "ads_inspection_status_near_minimum"
+                or (tonumber(state.level) or 1) < 0.85
+            if (tonumber(state.quality) or 1) < 0.65 or not isLevelLow then
                 return {type = M.PROCEDURE_TYPES.REPLACE_FLUID, targetId = consumableId}
             elseif ADS_Consumables.canTopUpFluid(vehicle, consumableId) then
                 return {type = M.PROCEDURE_TYPES.TOP_UP_FLUID, targetId = consumableId}
@@ -4011,6 +4015,346 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
 end
 
 -- ----------------------------------------------------------
+--                         SERVICE PLAN
+-- ----------------------------------------------------------
+
+--- Urgency of a service plan entry, the higher the sooner.
+M.PLAN_URGENCY = {SOON = 1, ATTENTION = 2, NOW = 3}
+M.PLAN_KINDS = {
+    COMPONENT = "component",
+    CONSUMABLE = "consumable",
+    SERVICE = "service",
+    INSPECTION = "inspection",
+    WARRANTY = "warranty"
+}
+
+-- Dealer quote of one planned work and the work itself. A repair the part no longer allows falls
+-- back to its replacement, as in the inspection follow-up.
+function M.quotePlanProcedure(vehicle, descriptor)
+    local dealer = AdvancedDamageSystem.WORKSHOP.DEALER
+    local quote = M.quoteProcedure(vehicle, descriptor, dealer)
+    if descriptor.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT
+        and not quote.allowed and not quote.blockedByWorkshop then
+        descriptor = {type = M.PROCEDURE_TYPES.REPLACE_COMPONENT, targetId = descriptor.targetId}
+        quote = M.quoteProcedure(vehicle, descriptor, dealer)
+    end
+    return quote, descriptor
+end
+
+-- What the part, or the filter, fluid or grease of a planned work costs on its own.
+local function getPlanSuppliesPrice(quote, descriptor)
+    local price = tonumber(quote.partPrice) or 0
+    if descriptor.type ~= M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        price = price + (tonumber(quote.materialPrice) or 0)
+    end
+    return price
+end
+
+--- Operating hours until a consumable reaches its service limit, negative when
+--- it is past it. Counts from the last exact reading, otherwise from the
+--- replacement counter that every report shows. Nil without a planned interval.
+--- The second result is the most a consumable flagged by an inspection has left.
+function M.getConsumableServiceHours(vehicle, consumableId, record, currentHours)
+    local kind = ADS_Consumables.getConsumableKind(consumableId)
+    local life = M.getRecommendedConsumableReplacementIntervalHours(consumableId,
+        kind == "lubrication" and "lubricate" or nil)
+    if life == nil then return nil end
+    local config = ADS_Config.MAINTENANCE
+    local limit = tonumber(config.CONSUMABLE_STATUS_CRITICAL_CONDITION) or 0.50
+    local normal = tonumber(config.CONSUMABLE_STATUS_NORMAL_CONDITION) or 0.65
+    local flaggedHours = life * (normal - limit) / (1 - limit)
+    local field = kind == "fluid" and "quality" or kind == "filter" and "clogging" or "level"
+    local reading = record ~= nil and tonumber(record.fields[field]) or nil
+    local source = record ~= nil and record.sources[field] or nil
+    if reading ~= nil and source ~= nil and source.operatingHours ~= nil and M.isConfirmedSourceExact(source) then
+        local condition = kind == "filter" and 1 - reading or reading
+        return life * (condition - limit) / (1 - limit) - (currentHours - source.operatingHours), flaggedHours
+    end
+    local state = M.getVehicleSpec(vehicle).consumables[consumableId]
+    local replacementHours = type(state) == "table" and tonumber(state.lastReplacementOperatingHours) or nil
+    return replacementHours ~= nil and life - (currentHours - replacementHours) or nil, flaggedHours
+end
+
+--- Groups the consumable works and the regular service into workshop visits. A
+--- visit starts with the first work that is needed and takes along everything
+--- due within VISIT_WINDOW_FRACTION of the service interval after it. Each
+--- visit: urgency, items (descriptor, statusKind), serviceUrgency/serviceHours
+--- when the service counter asks for it.
+function M.getServiceVisits(vehicle, report)
+    local config, urgency = ADS_Config.MAINTENANCE, M.PLAN_URGENCY
+    local interval = M.getServiceInterval(vehicle)
+    local items, byId = {}, {}
+
+    local function addItem(consumableId)
+        local isLubrication = ADS_Consumables.getConsumableKind(consumableId) == "lubrication"
+        local procedureType = getConsumableProcedureType(consumableId, isLubrication and "lubricate" or "replace")
+        local item = {id = consumableId, renewal = procedureType ~= nil
+            and {type = procedureType, targetId = consumableId} or nil}
+        items[#items + 1] = item
+        byId[consumableId] = item
+        return item
+    end
+
+    for consumableId, state in pairs(M.getVehicleSpec(vehicle).consumables or {}) do
+        if ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
+            local record = report.items.consumables[consumableId]
+            local fields = record ~= nil and record.fields or nil
+            local recommendation, statusKind = M.getConsumableRecommendation(
+                fields, ADS_Consumables.getConsumableKind(consumableId), consumableId)
+            local isDismantled = type(state) == "table" and state.installed == false
+            if isDismantled then
+                recommendation, statusKind = "critical", "dismantled"
+            end
+            local descriptor = recommendation ~= nil and getConsumableFollowUpDescriptor(
+                vehicle, consumableId, fields or {}, recommendation, statusKind) or nil
+            local item = addItem(consumableId)
+            local flaggedHours
+            item.renewalHours, flaggedHours = M.getConsumableServiceHours(
+                vehicle, consumableId, record, report.currentOperatingHours)
+            item.hours = item.renewalHours
+            if descriptor ~= nil then
+                item.descriptor, item.statusKind = descriptor, statusKind
+                item.urgency = isDismantled and urgency.NOW
+                    or recommendation == "critical" and urgency.ATTENTION or urgency.SOON
+                local isDue = recommendation == "critical" or descriptor.type == M.PROCEDURE_TYPES.TOP_UP_FLUID
+                item.hours = isDue and 0 or math.max(math.min(item.renewalHours or 0, flaggedHours or 0), 0)
+            end
+        end
+    end
+
+    if M.supportsServicePackages(vehicle) then
+        local elapsed = M.getServiceIntervalElapsedHours(vehicle)
+        if interval > 0 and elapsed / interval >= config.SERVICE_INTERVAL_WARNING_FRACTION then
+            local serviceHours = interval - elapsed
+            local service = {id = "", urgency = elapsed > interval and urgency.NOW or urgency.SOON,
+                hours = math.max(serviceHours, 0), serviceHours = serviceHours}
+            items[#items + 1] = service
+            -- The first package is the regular one: its works belong to this visit.
+            local package = getServicePackageList()[1]
+            for _, descriptor in ipairs(M.getServicePackageDescriptors(package ~= nil and package.id)) do
+                if ADS_Consumables.isConsumableApplicable(vehicle, descriptor.targetId) then
+                    local item = byId[descriptor.targetId] or addItem(descriptor.targetId)
+                    item.descriptor = item.descriptor or descriptor
+                    item.hours = math.min(item.hours or service.hours, service.hours)
+                end
+            end
+        end
+    end
+
+    table.sort(items, function(a, b)
+        local hoursA, hoursB = a.hours or math.huge, b.hours or math.huge
+        if hoursA ~= hoursB then return hoursA < hoursB end
+        return a.id < b.id
+    end)
+
+    local visits = {}
+    local window = interval * config.SERVICE_PLAN.VISIT_WINDOW_FRACTION
+    while true do
+        local first = nil
+        for _, item in ipairs(items) do
+            if item.urgency ~= nil and not item.isPlanned then
+                first = item
+                break
+            end
+        end
+        if first == nil then return visits end
+        local visit = {urgency = 0, items = {}}
+        local lastHours = first.hours + window
+        for _, item in ipairs(items) do
+            if not item.isPlanned and item.hours ~= nil and item.hours <= lastHours then
+                item.isPlanned = true
+                visit.urgency = math.max(visit.urgency, item.urgency or 0)
+                if item.serviceHours ~= nil then
+                    visit.serviceUrgency, visit.serviceHours = item.urgency, item.serviceHours
+                else
+                    -- A fluid that is low now and worn out soon is changed at once.
+                    local isTopUp = item.descriptor ~= nil
+                        and item.descriptor.type == M.PROCEDURE_TYPES.TOP_UP_FLUID
+                    if item.descriptor == nil or isTopUp and item.renewalHours ~= nil
+                        and item.renewalHours <= lastHours then
+                        item.descriptor = item.renewal or item.descriptor
+                    end
+                    if item.descriptor ~= nil then visit.items[#visit.items + 1] = item end
+                end
+            end
+        end
+        visits[#visits + 1] = visit
+    end
+end
+
+--- Works a vehicle needs, from confirmed data only: known faults, worn parts
+--- by the workshop recommendations, consumables and the regular service grouped
+--- into visits (getServiceVisits), the age of the last inspection and the end
+--- of the factory warranty. An unconfirmed problem never appears here. Prices
+--- are dealer estimates.
+--- Most urgent first. Each entry: kind, urgency, and by kind targetId,
+--- procedure, statusId/statusKind, price, workHours, suppliesPrice, hours,
+--- months; a visit has works with the same fields instead of one procedure.
+function M.getServicePlan(vehicle, report)
+    local plan = {}
+    local spec = M.getVehicleSpec(vehicle)
+    if spec == nil then return plan end
+    report = report or M.getConfirmedData(vehicle)
+    local urgency, kinds = M.PLAN_URGENCY, M.PLAN_KINDS
+
+    local function addWork(kind, level, descriptor, statusId)
+        local quote, procedure = M.quotePlanProcedure(vehicle, descriptor)
+        plan[#plan + 1] = {kind = kind, urgency = level, targetId = descriptor.targetId,
+            procedure = procedure, statusId = statusId, price = quote.price,
+            workHours = quote.workHours, suppliesPrice = getPlanSuppliesPrice(quote, procedure)}
+    end
+
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+        local state = ADS_Components.getComponentState(vehicle, definition.id)
+        local statusId = state ~= nil and state.installed == false and M.COMPONENT_STATUS.DISMOUNTED
+            or M.getConfirmedComponentStatus(report, definition.id)
+        local procedureType = FOLLOW_UP_COMPONENT_PROCEDURES[statusId]
+            or (statusId == M.COMPONENT_STATUS.DEFECT and M.PROCEDURE_TYPES.REPLACE_COMPONENT) or nil
+        if procedureType ~= nil then
+            local isNow = statusId == M.COMPONENT_STATUS.FAULT or statusId == M.COMPONENT_STATUS.DISMOUNTED
+            addWork(kinds.COMPONENT, isNow and urgency.NOW
+                or M.getComponentRecommendation(statusId) == "critical" and urgency.ATTENTION
+                or urgency.SOON, {type = procedureType, targetId = definition.id}, statusId)
+        end
+    end
+
+    for _, visit in ipairs(M.getServiceVisits(vehicle, report)) do
+        local works, workHours, price = {}, 0, 0
+        for _, item in ipairs(visit.items) do
+            local quote, procedure = M.quotePlanProcedure(vehicle, item.descriptor)
+            works[#works + 1] = {targetId = item.descriptor.targetId, procedure = procedure,
+                price = quote.price, workHours = quote.workHours, suppliesPrice = getPlanSuppliesPrice(quote, procedure)}
+            price = price + (quote.price or 0)
+            workHours = workHours + (quote.workHours or 0)
+        end
+        if #works == 1 and visit.serviceUrgency == nil then
+            local entry = works[1]
+            entry.kind, entry.urgency, entry.statusKind = kinds.CONSUMABLE, visit.urgency, visit.items[1].statusKind
+            plan[#plan + 1] = entry
+        else
+            -- The counter is shown unless a work of the visit is more urgent.
+            plan[#plan + 1] = {kind = kinds.SERVICE, urgency = visit.urgency, works = works, price = price,
+                workHours = workHours, hours = visit.serviceUrgency == visit.urgency and visit.serviceHours or nil}
+        end
+    end
+
+    local config = ADS_Config.MAINTENANCE
+    local age = report.currentOperatingHours - M.getLastInspectionOperatingHours(vehicle)
+    if not report.hasData or age >= M.getServiceInterval(vehicle) * config.SERVICE_PLAN.INSPECTION_AGE_FRACTION then
+        local quote = M.quotePlanProcedure(vehicle, {type = M.PROCEDURE_TYPES.INSPECTION,
+            inspectionLevel = M.INSPECTION_LEVELS.CONSUMABLES})
+        plan[#plan + 1] = {kind = kinds.INSPECTION, urgency = urgency.SOON, neverInspected = not report.hasData,
+            price = quote.price, workHours = quote.workHours}
+    end
+
+    local warranty = ADS_Warranty ~= nil and ADS_Warranty.getFactoryWarrantyRemaining(vehicle) or nil
+    if warranty ~= nil and (warranty.months <= config.SERVICE_PLAN.WARRANTY_MONTHS
+        or warranty.operatingHours <= config.SERVICE_PLAN.WARRANTY_HOURS) then
+        plan[#plan + 1] = {kind = kinds.WARRANTY, urgency = urgency.SOON,
+            hours = warranty.operatingHours, months = warranty.months}
+    end
+
+    table.sort(plan, function(a, b)
+        if a.urgency ~= b.urgency then return a.urgency > b.urgency end
+        if a.kind ~= b.kind then return a.kind < b.kind end
+        return tostring(a.targetId) < tostring(b.targetId)
+    end)
+    return plan
+end
+
+-- The works that fix a weak spot, with dealer estimates: the repair only when
+-- the workshop would accept it, and a top-up for a fluid that is just low.
+local function getWeakSpotOffers(vehicle, spot)
+    local types = M.PROCEDURE_TYPES
+    local procedureTypes
+    if spot.procedureType == types.REPLACE_COMPONENT then
+        procedureTypes = {types.REPAIR_COMPONENT, types.REPLACE_COMPONENT}
+    else
+        local renewal = getConsumableProcedureType(spot.targetId, "replace")
+        local canTopUp = spot.levelKey ~= nil and ADS_Consumables.canTopUpFluid(vehicle, spot.targetId)
+        procedureTypes = canTopUp and {types.TOP_UP_FLUID, renewal} or {renewal}
+    end
+    local offers = {}
+    for _, procedureType in ipairs(procedureTypes) do
+        local quote = M.quoteProcedure(vehicle, {type = procedureType, targetId = spot.targetId},
+            AdvancedDamageSystem.WORKSHOP.DEALER)
+        if quote.price ~= nil and (quote.allowed or quote.blockedByWorkshop) then
+            offers[#offers + 1] = {procedureType = procedureType, price = quote.price}
+        end
+    end
+    return offers
+end
+
+--- The weakest confirmed components and consumables of a vehicle, worst
+--- first: targetId, procedureType (for its name), value 0-1, isExact, and
+--- recommendation when only a coarse observation is known, levelKey (dipstick
+--- band) for low fluids, offers (procedureType, price) of the dealer. Items in
+--- good order are left out.
+function M.getWeakSpots(vehicle, report, limit)
+    local spots = {}
+    local spec = M.getVehicleSpec(vehicle)
+    if spec == nil then return spots end
+    report = report or M.getConfirmedData(vehicle)
+
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+        local statusId, _, resource, stressRatio = M.getConfirmedComponentStatus(report, definition.id)
+        local record = report.items.components[definition.id]
+        local value, field = resource, "resource"
+        if stressRatio ~= nil and 1 - stressRatio < (value or 1) then
+            value, field = math.max(1 - stressRatio, 0), "stress"
+        end
+        local hasFault = statusId == M.COMPONENT_STATUS.FAULT
+        if hasFault or (value ~= nil and value < 0.8) then
+            spots[#spots + 1] = {targetId = definition.id, procedureType = M.PROCEDURE_TYPES.REPLACE_COMPONENT,
+                hasFault = hasFault, isLoad = field == "stress", value = hasFault and 0 or value,
+                isExact = M.isConfirmedFieldExact(record, field)}
+        end
+    end
+
+    for consumableId in pairs(spec.consumables or {}) do
+        local record = report.items.consumables[consumableId]
+        if record ~= nil and ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
+            local fields = record.fields
+            local value, isExact, weakField = nil, false, nil
+            for _, field in ipairs({"level", "quality", "clogging", "health"}) do
+                local reading = tonumber(fields[field])
+                if reading ~= nil then
+                    reading = math.clamp(field == "clogging" and 1 - reading or reading, 0, 1)
+                    if value == nil or reading < value then
+                        value, isExact, weakField = reading, M.isConfirmedFieldExact(record, field), field
+                    end
+                end
+            end
+            local kind = ADS_Consumables.getConsumableKind(consumableId)
+            local recommendation, action = M.getConsumableRecommendation(fields, kind, consumableId)
+            -- A coarse observation has no number: its recommendation stands in.
+            local isCoarse = recommendation ~= nil and (value == nil or value >= 0.8)
+            -- Low fluid is no wear, so the dipstick band names it, as in the inspection.
+            local levelKey = nil
+            if kind == "fluid" and weakField == "level" and value < ADS_ServicePoints.DIPSTICK_NEAR_MIN_LEVEL then
+                levelKey = ADS_ServicePoints.getDipstickLevelKey(value)
+            elseif isCoarse and action == "topUp" and type(fields.level) == "string" then
+                levelKey = fields.level
+            end
+            if isCoarse then value = recommendation == "critical" and 0.1 or 0.5 end
+            if value ~= nil and value < 0.8 then
+                spots[#spots + 1] = {targetId = consumableId, procedureType = M.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
+                    value = value, isExact = isExact and not isCoarse, recommendation = isCoarse and recommendation or nil,
+                    levelKey = levelKey}
+            end
+        end
+    end
+
+    table.sort(spots, function(a, b)
+        if a.value ~= b.value then return a.value < b.value end
+        return a.targetId < b.targetId
+    end)
+    while #spots > (limit or #spots) do table.remove(spots) end
+    for _, spot in ipairs(spots) do spot.offers = getWeakSpotOffers(vehicle, spot) end
+    return spots
+end
+
+-- ----------------------------------------------------------
 --                         SCHEDULING
 -- ----------------------------------------------------------
 
@@ -4114,6 +4458,13 @@ function M.getServiceFinishTime(vehicle, serviceType, optionOne, optionTwo, opti
     local currentDay = math.floor(currentDayTime / 24)
     local finishDay = math.floor(finishDayTimeAbsolute / 24)
     return finishDayTimeAbsolute % 24, finishDay - currentDay
+end
+
+--- Calendar hours until all works of the running service are done: the queue or
+--- another hold with a known end, the closed hours and the works themselves.
+function M.getServiceRemainingHours(vehicle)
+    local finishTime, daysToAdd = M.getServiceFinishTime(vehicle)
+    return math.max((daysToAdd or 0) * 24 + (finishTime or 0) - ADS_Workshop.getAbsoluteHours() % 24, 0)
 end
 
 function M.getWorkOrderCalendarDuration(vehicle, workDurationMs, workshopType)
@@ -7326,6 +7677,67 @@ function M.getConfirmedLogData(vehicle, entry)
     return buildConfirmedData(vehicle, {entry})
 end
 
+local COMPONENT_WORK_TYPES = {
+    [M.PROCEDURE_TYPES.REPAIR_COMPONENT] = true,
+    [M.PROCEDURE_TYPES.QUICK_FIX_COMPONENT] = true,
+    [M.PROCEDURE_TYPES.REPLACE_COMPONENT] = true,
+    [M.PROCEDURE_TYPES.DISMANTLE_COMPONENT] = true,
+    [M.PROCEDURE_TYPES.INSTALL_COMPONENT] = true
+}
+
+--- What the log tells about every component over time, oldest first, up to the
+--- given entry: the readings of each inspection and the works on the part.
+--- Every event holds only what its own entry measured, with the precision of
+--- that entry; a value it did not measure is nil. Returns
+--- {componentId = {{procedureType, date, operatingHours, resource,
+--- isResourceExact, stressRatio, isStressExact, isNewPart}, ...}}, where
+--- procedureType is nil for an inspection.
+function M.getConfirmedComponentHistory(vehicle, lastEntry)
+    local spec = M.getVehicleSpec(vehicle)
+    local history, knownResource = {}, {}
+    local function addEvent(entry, componentId, record, procedureType)
+        local fields = record ~= nil and record.fields or {}
+        local resource = tonumber(fields.resource)
+        knownResource[componentId] = resource or knownResource[componentId]
+        -- The accumulated load is relative to the resource, which a repair
+        -- leaves unmeasured; the last confirmed one stands in, as in the report.
+        local stressRatio = nil
+        if fields.stress ~= nil and knownResource[componentId] ~= nil then
+            stressRatio = ADS_Components.getComponentStressRatio({
+                resource = knownResource[componentId], stress = fields.stress
+            })
+        end
+        if procedureType == nil and resource == nil and stressRatio == nil then return end
+        local events = history[componentId] or {}
+        history[componentId] = events
+        events[#events + 1] = {
+            procedureType = procedureType,
+            date = entry.date,
+            operatingHours = getConfirmedEntryOperatingHours(entry),
+            resource = resource,
+            isResourceExact = M.isConfirmedFieldExact(record, "resource"),
+            stressRatio = stressRatio,
+            isStressExact = M.isConfirmedFieldExact(record, "stress"),
+            isNewPart = procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT
+                or procedureType == M.PROCEDURE_TYPES.INSTALL_COMPONENT
+        }
+    end
+    for _, entry in ipairs(spec ~= nil and spec.maintenanceLog or {}) do
+        if isConfirmedLogEntry(entry) then
+            if isConfirmedInspectionEntry(entry) then
+                for componentId, record in pairs(buildConfirmedData(vehicle, {entry}).items.components) do
+                    addEvent(entry, componentId, record, nil)
+                end
+            elseif COMPONENT_WORK_TYPES[entry.procedureType] and (entry.targetId or "") ~= "" then
+                addEvent(entry, entry.targetId,
+                    buildConfirmedData(vehicle, {entry}).items.components[entry.targetId], entry.procedureType)
+            end
+        end
+        if entry == lastEntry then break end
+    end
+    return history
+end
+
 function M.getLastInspectionReport(vehicle)
     return buildConfirmedData(vehicle)
 end
@@ -7809,6 +8221,42 @@ local function appendProcedure(workOrder, procedure, price, duration,
     workOrder.nextProcedureId = workOrder.nextProcedureId + 1
     workOrder.procedures[#workOrder.procedures + 1] = procedure
     return procedure
+end
+
+--- Server: applies the works of an already finished order at once and writes
+--- the same log entries as a real one. Nothing is charged, scheduled or
+--- announced; works the workshop would refuse are skipped. Works on attached
+--- implements are skipped too, because those keep their own state and history.
+--- Combine with runAtLogDate for a past visit. Returns the applied work count.
+function M.recordPastWorkOrder(vehicle, workshopType, descriptors)
+    local spec = M.getVehicleSpec(vehicle)
+    if spec == nil or not vehicle.isServer then
+        return 0
+    end
+    local ctx = ADS_Workshop.resolveContext(workshopType, vehicle)
+    local workOrder = {id = spec.nextWorkOrderId or 1, workshopType = workshopType, options = {}}
+    local appliedCount = 0
+    for _, descriptor in ipairs(descriptors) do
+        -- Quoted one by one: an inspection reveals the fault the next work repairs.
+        local quote = M.quoteProcedure(vehicle, descriptor, ctx)
+        local procedure = quote.procedure
+        if procedure.type == M.PROCEDURE_TYPES.INSPECTION then
+            procedure.attachmentId = nil
+        end
+        if quote.allowed and procedure.attachmentId == nil then
+            if workOrder.orderLines == nil then
+                spec.nextWorkOrderId = workOrder.id + 1
+                workOrder.orderLines = M.calculateOrderTotals(vehicle, ctx, {quote}).orderLines
+                addOrderChargeLogEntry(vehicle, workOrder)
+            end
+            procedure.price = quote.price
+            procedure.priceLines = copyPriceLines(quote.lines)
+            if applyWorkOrderProcedure(vehicle, workOrder, procedure) then
+                appliedCount = appliedCount + 1
+            end
+        end
+    end
+    return appliedCount
 end
 
 function M.addWorkOrderProcedure(vehicle, descriptor)
@@ -9288,13 +9736,39 @@ end
 --                      ADDING ENTRIES
 -- ----------------------------------------------------------
 
+-- Set only while runAtLogDate runs its callback.
+local logDateOverride = nil
+
+local function getLogDate()
+    if logDateOverride ~= nil then
+        return ADS_Utils.shallowCopy(logDateOverride)
+    end
+    local environment = g_currentMission.environment
+    return {
+        day = environment.currentDayInPeriod or 1,
+        month = environment.currentPeriod,
+        year = environment.currentYear
+    }
+end
+
+--- Runs the callback with every new log entry dated {day, month, year} instead
+--- of today. Used to generate a test history (ads_fillServiceLog).
+function M.runAtLogDate(date, callback)
+    logDateOverride = date
+    local success, result = pcall(callback)
+    logDateOverride = nil
+    if not success then
+        error(result, 0)
+    end
+    return result
+end
+
 function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, optionThree, price, isCompleted, metadata)
     local spec = M.getVehicleSpec(vehicle)
     if spec == nil then
         return
     end
 
-    local environment = g_currentMission.environment
     local realHours = getServiceCounterOperatingHours(vehicle)
 
     metadata = type(metadata) == "table" and metadata or {}
@@ -9305,11 +9779,7 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
             and price
             or vehicle:getServicePrice(serviceType, optionOne, optionTwo, optionThree),
         location = metadata.location or spec.workshopType,
-        date = {
-            day = environment.currentDayInPeriod or 1,
-            month = environment.currentPeriod,
-            year = environment.currentYear
-        },
+        date = getLogDate(),
         optionOne = optionOne,
         optionTwo = optionTwo or "NONE",
         optionThree = optionThree,
@@ -9426,12 +9896,7 @@ function M.recordManualService(vehicle, procedureType, targetId, tier, price, li
     if spec == nil or not vehicle.isServer then return nil end
     if isUsedAirFilterReplacement(vehicle, procedureType, targetId) then return nil end
 
-    local environment = g_currentMission.environment
-    local date = {
-        day = environment.currentDayInPeriod or 1,
-        month = environment.currentPeriod,
-        year = environment.currentYear
-    }
+    local date = getLogDate()
     local entry = spec.maintenanceLog[#spec.maintenanceLog]
     local isLubrication = procedureType == M.PROCEDURE_TYPES.LUBRICATE
         or procedureType == M.PROCEDURE_TYPES.TIGHTEN_FASTENERS
@@ -9493,12 +9958,7 @@ function M.recordWorkerService(vehicle, procedureType, targetId, tier, price)
     local spec = M.getVehicleSpec(vehicle)
     if spec == nil or not vehicle.isServer or spec.maintenanceLog == nil then return nil end
 
-    local environment = g_currentMission.environment
-    local dateKey = ADS_Utils.serializeDate({
-        day = environment.currentDayInPeriod or 1,
-        month = environment.currentPeriod,
-        year = environment.currentYear
-    })
+    local dateKey = ADS_Utils.serializeDate(getLogDate())
     price = AdvancedDamageSystem.sanitizeNumber(price, 0, 0)
     local entry = nil
     for index = #spec.maintenanceLog, 1, -1 do

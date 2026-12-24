@@ -2235,18 +2235,23 @@ do
         page:reloadRows()
         check(page.rows[1].conditionValue >= 0 and page.rows[1].costValue > 0, "fleet reads saved inspection and service costs")
         equal(page.rows[1].serviceInterval, nil, "implement does not offer a motorized service interval")
-        equal(#page.serviceRows, 1, "client shows the mobile work order in active service")
-        equal(page.serviceRows[1].serviceCostValue, mobileOrder.paidAmount, "service list uses the paid implement order")
+        local serviceRow
+        for _, row in ipairs(page.rows) do
+            if row.isInService then serviceRow = row end
+        end
+        check(serviceRow ~= nil, "client shows the mobile work order in active service")
+        equal(serviceRow.serviceCost, g_i18n:formatMoney(mobileOrder.paidAmount, 0, true), "service list uses the paid implement order")
         equal(page.otherRows[1].vehicle, untreated, "unrelated attachable remains in Other")
 
         local logTarget
         ADS_MaintenanceLogDialog = {show = function(vehicle) logTarget = vehicle end}
-        page:onClickRowLog({adsVehicle = remote})
+        page.getSelectedVehicle = function() return remote end
+        page:onClickFleetLog()
+        page.getSelectedVehicle = nil
         equal(logTarget, remote, "fleet opens implement service history")
         remote.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = true
         page:reloadRows()
         equal(#page.rows, 0, "excluded implement leaves the active fleet")
-        equal(#page.serviceRows, 0, "excluded implement leaves active service")
         equal(#page.otherRows, 2, "excluded implement returns to Other")
         remote.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = false
 

@@ -15,8 +15,11 @@ end
 local dialogs = {
     {"gui/dialogs/ADS_InspectionDialog", "operatingHoursElement", "ADS_InspectionDialog", true},
     {"gui/dialogs/workshop/ADS_WorkshopDialog", "operatingHoursValue", "ADS_WorkshopDialog", true},
-    {"gui/dialogs/ADS_MaintenanceLogDialog", "operatingHoursValue", "M"}
+    {"gui/dialogs/ADS_MaintenanceLogDialog", nil, "M"}
 }
+-- The compact headers have no row icons; age and the new price share the rows
+-- of operating hours and value. The maintenance log has its own figures.
+local compactMetrics = {summaryConditionRow = true, summaryServiceRow = true, summaryHoursRow = true, summaryValueRow = true}
 local metrics = {
     {"summaryValueRow", "vehicleValueIcon", "vehicleValueElement", "ads_ws_label_value", "ads_summary_tip_value"},
     {"summaryAgeRow", "vehicleAgeIcon", "vehicleAgeElement", "ads_ws_label_age", "ads_summary_tip_age"},
@@ -35,7 +38,8 @@ local tuningSlots = {"Engine", "Transmission", "Body", "Fan", "Air", "Heater", "
 local function metricsFor(definition)
     local result = {}
     for index, metric in ipairs(metrics) do
-        if index <= 4 or (index <= 8 and definition[4]) or (index > 8 and not definition[4]) then
+        if (definition[4] and compactMetrics[metric[1]])
+            or (not definition[4] and index > 8) then
             result[#result + 1] = metric
         end
     end
@@ -53,7 +57,9 @@ for _, definition in ipairs(dialogs) do
     end
     for _, metric in ipairs(metricsFor(definition)) do
         local row = assert(xml:match('<GuiElement[^>]-id="' .. metric[1] .. '"[^>]*>(.-)</GuiElement>'))
-        for _, name in ipairs({metric[2], metric[3] or definition[2], metric[4]}) do
+        local names = {metric[3] or definition[2], definition[4] and metric[1] == "summaryConditionRow"
+            and "ads_ws_label_condition" or metric[4]}
+        for _, name in ipairs(names) do
             check(row:find(name, 1, true), "shared target contains icon, label and complete value: " .. name)
         end
     end
@@ -67,36 +73,43 @@ for _, definition in ipairs(dialogs) do
             "log statistics are not bound to the inspection/workshop header")
     end
     for _, id in ipairs({"vehicleSummaryTooltipBox", "vehicleSummaryTooltipSurface", "vehicleSummaryTooltipTitle",
-        "vehicleSummaryTooltipDivider", "vehicleSummaryTooltipInfo", "vehicleSummaryTooltipText",
-        "vehicleWarrantyBadge", "vehicleWarrantyBadgeText", "vehicleLeasingBadge", "vehicleLeasingBadgeText",
-        "vehicleSummarySpecs", "summaryPumpRow", "summaryPumpValue", "summaryReliefRow", "summaryReliefValue",
-        "summaryLiftRow", "summaryLiftValue"}) do
+        "vehicleSummaryTooltipDivider", "vehicleSummaryTooltipInfo", "vehicleSummaryTooltipText"}) do
         check(ids[id], "each dialog supplies the saved popup template: " .. id)
     end
-    local liftRow = assert(xml:match('<GuiElement[^>]-id="summaryLiftRow"[^>]*>(.-)</GuiElement>'))
-    local tuningRow = assert(xml:match('<GuiElement[^>]-id="summaryTuningRow" position="0px 0px">(.-)</GuiElement>'))
-    check(tuningRow:find('<Bitmap profile="adsVehicleSummaryIcon" id="summaryTuningIcon"', 1, true)
-        and tuningRow:find('profile="adsVehicleSummarySpecLabel"', 1, true)
-        and tuningRow:find('$l10n_ads_ws_additional_title', 1, true),
-        "tuning shares its label and leading icon profiles with the other summary rows")
-    check(tuningRow:match('id="summaryTuningTransmission".-profile="ads_divider".-id="summaryTuningBody"'),
-        "a divider separates the two calibrations from equipment")
-    for _, suffix in ipairs(tuningSlots) do
-        local id = "summaryTuning" .. suffix
-        check(tuningRow:match('id="' .. id .. 'Badge"[^>]-visible="false".-id="' .. id .. '"'),
-            "each tuning icon has an initially hidden badge behind it: " .. suffix)
+    for _, id in ipairs({"vehicleWarrantyBadge", "vehicleWarrantyBadgeText", "vehicleLeasingBadge", "vehicleLeasingBadgeText",
+        "summaryPumpRow", "summaryPumpValue", "summaryReliefRow", "summaryReliefValue", "summaryLiftRow", "summaryLiftValue"}) do
+        check(not ids[id], "no compact header keeps chips or hydraulic rows: " .. id)
     end
-    check(liftRow:find('text="$l10n_ads_summary_lift_capacity"', 1, true)
-        and liftRow:find('profile="adsVehicleSummarySpecLabel"', 1, true),
-        "capacity row uses the same uppercase label profile as the other hydraulic rows")
-    if not definition[4] then
+    for _, id in ipairs({"summaryWarrantyCard", "summaryWarrantyBorder", "summaryWarrantySurface", "summaryWarrantyIcon",
+        "summaryWarrantyTitle", "summaryWarrantyText", "summaryWarrantyBar", "summaryWarrantyBarFill",
+        "summaryLeasingCard", "summaryLeasingBorder", "summaryLeasingSurface", "summaryLeasingIcon",
+        "summaryLeasingTitle", "summaryLeasingText"}) do
+        check(ids[id], "every header has the shared coverage cards: " .. id)
+    end
+    for _, id in ipairs({"conditionNoteElement", "conditionSegment1", "conditionSegment5",
+        "serviceIntervalNoteElement", "serviceIntervalBar", "serviceIntervalBarFill", "vehicleNewPriceElement",
+        "vehicleAgeElement", "summaryTuningCount", "summaryTuningRow"}) do
+        check(not definition[4] or ids[id], "compact header supplies every element filled by the controller: " .. id)
+    end
+    if definition[4] then
+        local grid = assert(xml:match('<GuiElement[^>]-id="summaryTuningRow">(.-)</GuiElement>'))
+        for _, suffix in ipairs(tuningSlots) do
+            local id = "summaryTuning" .. suffix
+            check(grid:match('id="' .. id .. 'Badge"[^>]-visible="false".-id="' .. id .. '"'),
+                "each tuning cell has an initially hidden badge behind its icon: " .. suffix)
+        end
+        check(not grid:find("<Text", 1, true), "the compact tuning grid shows icons without labels")
+    else
+        check(not ids.vehicleSummarySpecs and not ids.summaryTuningRow,
+            "the maintenance log shows only its own figures and the coverage cards")
         check(xml:match('<GuiElement[^>]-newLayer="true"[^>]*>%s*<RoundCorner[^>]-id="vehicleSummaryTooltipBox"'),
             "the log summary popup has its own rendering layer above header text")
     end
     local source = read(definition[1] .. ".lua")
     check(source:find("ADS_VehicleSummaryTooltip.loadIcons(", 1, true), "dialog loads shared header artwork")
-    check(source:find("self.vehicleLeasingBadge, self.vehicleLeasingBadgeText)", 1, true),
-        "each header passes both status chips to the shared layout")
+    check(source:find(definition[4] and "ADS_VehicleSummaryTooltip.updateHeader(self, "
+        or "ADS_VehicleSummaryTooltip.updateStatusCards(self)", 1, true),
+        "each header fills its warranty and leasing status through the shared layout")
     check(source:find("ADS_VehicleSummaryTooltip.update(self, dt)", 1, true), "dialog updates shared hover")
     local _, hides = source:gsub("ADS_VehicleSummaryTooltip.hide%(self, true%)", "")
     check(hides == 2, "dialog resets summary help on both open and close")
@@ -204,6 +217,7 @@ local function newDialog(definition)
         dialog["vehicleSummaryTooltip" .. name] = element(0, 0, 600 / 1920, 22 / 1080)
     end
     M.hide(dialog)
+    dialog.vehicleSummaryStatus = {service = true}
     return dialog
 end
 local function pointAt(dialog, metric, offset)
@@ -274,7 +288,7 @@ for _, definition in ipairs(dialogs) do
             "maintenance-log statistics open their own expense help")
     end
     local before = clones
-    open(dialog, metrics[2])
+    open(dialog, metrics[definition[4] and 3 or 2])
     check(clones == before, "body elements are reused after a longer tooltip")
     for index, line in ipairs(dialog.vehicleSummaryTooltipLines) do
         if index > 2 then check(not line.visible, "shorter help clears extra body lines") end
@@ -413,6 +427,124 @@ do
             "closing or reopening releases both header and hover state")
         scale = 1
     end
+end
+
+-- The compact header shows confirmed data only: five condition steps, the
+-- service counter, value, and warranty and leasing cards.
+do
+    local savedUtils, savedWarranty, savedLeasing = ADS_Utils, ADS_Warranty, ADS_Leasing
+    dofile("scripts/ADS_Utils.lua")
+    ADS_VehiclePerformance = {COLORS = {CRITICAL = {1, 0, 0, 1}, WARNING = {1, 0.5, 0, 1}}}
+    AdvancedDamageSystem = {STATES = {EXCELLENT = "excellent", GOOD = "good", NORMAL = "normal", BAD = "bad", TERRIBLE = "terrible"}}
+    math.clamp = math.clamp or function(value, low, high) return math.max(low, math.min(high, value)) end
+    unpack = unpack or table.unpack
+    VehiclePropertyState = {OWNED = 1, LEASED = 2, MISSION = 3}
+    EconomyManager = {DIRECT_SELL_MULTIPLIER = 1, DEFAULT_RUNNING_LEASING_FACTOR = 0.021}
+    local leasingFactor
+    g_storeManager = {getItemByXMLFilename = function() return {price = 42500, runningLeasingFactor = leasingFactor} end}
+    StoreItemUtil = {getDefaultPrice = function() return 42500 end}
+    g_i18n.formatMoney = function(_, value) return string.format("%d $", math.floor(value + 0.5)) end
+    g_i18n.formatPeriod = function() return "Aug" end
+    for key, value in read("translations/l10n_en.xml"):gmatch('<text name="([^"]+)" text="([^"]*)"') do
+        if key:find("ads_header_", 1, true) == 1 then texts[key] = value end
+    end
+    ADS_Warranty = {
+        getFactoryWarrantyRemaining = function(v) return v.warranty end,
+        getFactoryWarrantyLimits = function() return 12, 20 end
+    }
+    ADS_Leasing = {isLeasedVehicle = function(v) return v.propertyState == VehiclePropertyState.LEASED end}
+
+    local dialog = {isDialogOpen = true}
+    for id in read(dialogs[2][1] .. ".xml"):gmatch('id="([^"]+)"') do
+        dialog[id] = element(0, 0, 130 / 1920, 20 / 1080)
+        dialog[id].setImageColor = function(self, _, r, g, b, a) self.imageColor = {r, g, b, a} end
+    end
+    local elapsed = 3.4
+    dialog.vehicle = {
+        spec_AdvancedDamageSystem = {}, age = 5, propertyState = VehiclePropertyState.LEASED, operatingTime = 8.4 * 3600000,
+        warranty = {months = 7, operatingHours = 5},
+        getSellPrice = function() return 34180 end, getPrice = function() return 42500 end,
+        getServiceInterval = function() return 5 end, getServiceIntervalElapsedHours = function() return elapsed end
+    }
+    local date = {day = 1, month = 6, year = 1}
+    local function filledSegments()
+        local count = 0
+        for index = 1, 5 do
+            if dialog["conditionSegment" .. index].color[1] ~= 0.0945 then count = count + 1 end
+        end
+        return count
+    end
+    M.updateHeader(dialog, {condition = 0.87, isComplete = false, isStale = false, date = date})
+    check(dialog.conditionValueElement.text == "excellent" and filledSegments() == 5,
+        "an incomplete inspection shows a word and five steps, never a percentage")
+    check(dialog.conditionNoteElement.text == "Inspected: 01 Aug 1", "the condition names its inspection date")
+    check(dialog.serviceIntervalNoteElement.text == "1.6 h until service"
+        and math.abs(dialog.serviceIntervalBarFill.size[1] / dialog.serviceIntervalBar.size[1] - 0.68) < 0.001,
+        "service shows the remaining hours and its share of the interval")
+    check(dialog.vehicleValueElement.text == "34180 $" and dialog.vehicleNewPriceElement.text == "New: 42500 $",
+        "current value and new price are separate")
+    check(dialog.vehicleAgeElement.text == "ads_ws_label_age: 5 ads_ws_age_unit", "age is the note of operating hours")
+    check(dialog.summaryWarrantyText.text == "7.0 mo · 5.0 h left" and dialog.summaryWarrantyBar.visible
+        and math.abs(dialog.summaryWarrantyBarFill.size[1] / dialog.summaryWarrantyBar.size[1] - 0.25) < 0.001,
+        "the warranty bar follows the limit that ends first")
+    check(dialog.summaryLeasingText.text == "893 $ per operating hour", "leasing shows the default hourly rate")
+    leasingFactor = 0.01
+    M.updateHeader(dialog, {condition = 0.5, isComplete = true, isStale = true, date = date})
+    check(dialog.summaryLeasingText.text == "425 $ per operating hour", "a store item rate replaces the default")
+    check(dialog.conditionValueElement.text == "50%" and filledSegments() == 3
+        and dialog.conditionNoteElement.text == "Inspection outdated", "a complete but old inspection is marked")
+
+    elapsed, dialog.vehicle.warranty, dialog.vehicle.propertyState = 6.1, nil, VehiclePropertyState.OWNED
+    M.updateHeader(dialog, {condition = nil, date = 0})
+    check(dialog.conditionValueElement.text == "Unknown" and filledSegments() == 0
+        and dialog.conditionNoteElement.text == "ads_ws_component_status_not_inspected", "an uninspected vehicle reveals nothing")
+    check(dialog.serviceIntervalNoteElement.text == "Overdue by 1.1 h"
+        and dialog.serviceIntervalBarFill.size[1] == dialog.serviceIntervalBar.size[1], "an overdue counter fills its bar")
+    check(dialog.summaryWarrantyTitle.text == "No warranty" and not dialog.summaryWarrantyBar.visible
+        and dialog.summaryLeasingTitle.text == "Owned", "owned vehicles without coverage keep neutral cards")
+    dialog.vehicle.propertyState = VehiclePropertyState.MISSION
+    M.updateHeader(dialog, {})
+    check(dialog.summaryLeasingCard.visible and dialog.summaryLeasingTitle.text == "Contract machine", "a contract vehicle is not presented as owned")
+
+    dialog.vehicle.spec_AdvancedDamageSystem = nil
+    M.updateHeader(dialog, {condition = 1, date = date})
+    check(dialog.serviceIntervalValueElement.text == "ads_inspection_not_applicable"
+        and dialog.serviceIntervalNoteElement.text == "Not used on implements"
+        and not dialog.serviceIntervalBarFill.visible and not dialog.vehicleSummaryStatus.service,
+        "implements name the missing service counter instead of leaving a gap")
+    dialog.vehicle.spec_AdvancedDamageSystem = {}
+    M.updateHeader(dialog, {condition = 1, date = date})
+    check(dialog.serviceIntervalNoteElement.text == "Overdue by 1.1 h" and dialog.serviceIntervalBarFill.visible
+        and dialog.vehicleSummaryStatus.service, "the next vehicle restores the service counter")
+
+    -- Card help follows the status and updates with the shared header timer.
+    -- Machines without tuning keep the block and read why it is empty.
+    dialog.vehicle.getIsADSExcluded = function() return true end
+    pointAt(dialog, {"summaryValueRow"})
+    M.update(dialog, ADS_Config.MAINTENANCE.WORKSHOP.HEADER_STATUS_UPDATE_DELAY)
+    check(dialog.vehicleSummarySpecs.visible and dialog.summaryTuningValue.visible and dialog.summaryTuningNote.visible
+        and not dialog.summaryTuningRow.visible and not dialog.summaryTuningCount.visible
+        and dialog.vehicleSummaryDetails == nil, "the tuning block says when a machine cannot be tuned")
+    M.hide(dialog, true)
+    for _, id in ipairs({"summaryWarrantyCard", "summaryLeasingCard", "summaryConditionRow", "summaryServiceRow",
+        "summaryHoursRow", "summaryValueRow", "summaryTuningRow", "vehicleSummarySpecs"}) do
+        dialog[id].absPosition = {0.9, 0}
+    end
+    dialog.summaryWarrantyCard.absPosition = {0.2, 0.5}
+    dialog.vehicle.getIsADSExcluded = function() return true end
+    pointAt(dialog, {"summaryWarrantyCard"})
+    M.update(dialog, 16)
+    M.update(dialog, 600)
+    check(not dialog.vehicleSummaryTooltipBox.visible or dialog.vehicleSummaryTooltipState == nil,
+        "a card without coverage opens no warranty help")
+    dialog.vehicle.warranty = {months = 2.5, operatingHours = 12.5}
+    M.update(dialog, ADS_Config.MAINTENANCE.WORKSHOP.HEADER_STATUS_UPDATE_DELAY)
+    M.update(dialog, 16)
+    M.update(dialog, 600)
+    check(dialog.vehicleSummaryTooltipBox.visible and bodyText(dialog):find("2.5 game months", 1, true),
+        "an active card opens the shared warranty help")
+    M.hide(dialog, true)
+    ADS_Utils, ADS_Warranty, ADS_Leasing = savedUtils, savedWarranty, savedLeasing
 end
 
 -- The same header is reused for vehicles with different hardware on clients.

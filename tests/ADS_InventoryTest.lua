@@ -467,20 +467,24 @@ assert(checkedToolIcons[wrench].iconFilename == "/mod/images/icons/service/toolC
     and checkedToolIcons[wrench].iconTile == 1, "Impact wrench uses its atlas tile")
 assert(checkedToolIcons[wrench].imageFilename == wrench.configFileName .. ".dds",
     "Impact wrench keeps its store thumbnail for the detail panel")
-assert(checkedToolIcons[skid].iconFilename == "/mod/images/icons/service/radial/mobileService.dds"
-    and checkedToolIcons[skid].iconTile == nil, "Field service skid uses the full mobileService texture")
+assert(checkedToolIcons[skid].iconFilename == "/mod/images/icons/inventory/fieldServiceStation.dds"
+    and checkedToolIcons[skid].iconTile == nil, "Field service skid uses its own full texture")
 
 local equipmentIcons = {
     ["greaseGun/greaseGunItem.xml"] = "workshop/workshop_lubrication.dds",
     ["drainPan/drainPan.xml"] = "inventory/portableDrainPan.dds",
-    ["tractorJack/tractorJack.xml"] = "workshop/workshop_symbol_jack.dds",
-    ["farmJack/farmJack.xml"] = "workshop/workshop_symbol_jack.dds",
+    ["tractorJack/tractorJack.xml"] = "inventory/floorJack.dds",
+    ["farmJack/farmJack.xml"] = "inventory/ramJack.dds",
+    ["drumPump/drumPumpItem.xml"] = "inventory/drumPump.dds",
+    ["serviceCart/serviceCart.xml"] = "inventory/serviceCart.dds",
+    ["ivecoDaily/daily.xml"] = "inventory/ivecoDaily.dds",
+    ["triWallPallet/triWallPallet.xml"] = "inventory/partsPallet.dds",
     ["airCompressor/airCompressor.xml"] = "inventory/airCompressor.dds",
-    ["mobileCharger/mobileCharger.xml"] = "workshop/workshop_performance_battery_charge.dds",
+    ["mobileCharger/mobileCharger.xml"] = "inventory/mobileCharger.dds",
     ["oilDrainCart/oilDrainCart.xml"] = "inventory/fluidDrainCart.dds",
     ["oilDispenser/oilDispenser.xml"] = "inventory/oilDispenserTrolley.dds",
     ["drumTrolley/drumTrolley.xml"] = "inventory/drumTrolley.dds",
-    ["fieldServiceSkid/fieldServiceSkid.xml"] = "service/radial/mobileService.dds",
+    ["fieldServiceSkid/fieldServiceSkid.xml"] = "inventory/fieldServiceStation.dds",
     ["airGun/airGunItem.xml"] = "service/radial/airBlower.dds",
     ["batteryTester/batteryTesterItem.xml"] = "service/batteryTester.dds",
     ["jumperCables/jumperCablesItem.xml"] = "service/jumperCables.dds"
@@ -518,6 +522,16 @@ for _, c in ipairs(collected.consumables) do
     end
 end
 assert(foundPackBadges and foundWasteBadges, "Consumable badges verified")
+do
+    local oldFileExists = fileExists
+    fileExists = function(filename) return not filename:find("fendt724", 1, true) and oldFileExists(filename) end
+    local found = false
+    for _, part in ipairs(ADS_Inventory.collectItems(1, nil).parts) do
+        found = found or part.vehicleImage == "/mod/vehicles/fendt724.xml.dds"
+    end
+    fileExists = oldFileExists
+    assert(found, "The machine keeps its shop picture although the listed file is not on disk")
+end
 
 local usedOil = makeVehicle({ xml = "/mod/objects/oilBarrel/usedOil.xml", flags = { isWastePallet = true } })
 local wasteDrums = makeVehicle({ xml = "/mod/objects/oilBarrel/wasteDrums.xml", flags = { isWastePallet = true } })
@@ -718,8 +732,8 @@ local partRows = {
     { uniqueId = "p2", name = "Filter A", badges = { { text = "Aftermarket" }, { text = "new" } }, vehicleLabel = "CASE IH", isStorage = false, sellPrice = 45 },
     { uniqueId = "p3", name = "Alternator", badges = { { text = "OEM" }, { text = "used" } }, vehicleLabel = "FENDT 724", isStorage = true, sellPrice = 0 }
 }
-ADS_InventoryPage.sortRows(partRows, "vehicle", true)
-assert(partRows[1].uniqueId == "p2" and partRows[2].uniqueId == "p3" and partRows[3].uniqueId == "p1", "Parts vehicle asc")
+ADS_InventoryPage.sortRows(partRows, "name", true)
+assert(partRows[1].uniqueId == "p3" and partRows[2].uniqueId == "p2" and partRows[3].uniqueId == "p1", "Parts name asc")
 ADS_InventoryPage.sortRows(partRows, "status", true)
 assert(partRows[1].uniqueId == "p2" and partRows[2].uniqueId == "p1" and partRows[3].uniqueId == "p3", "Parts status asc")
 ADS_InventoryPage.sortRows(partRows, "price", true)
@@ -786,6 +800,10 @@ for _, case in ipairs(looseCanisterCases) do
     else
         assert(#row.badges == 0)
     end
+    assert(not row.iconFilename:find("%.xml%.dds$"), "Stored consumables must not use the store thumbnail")
+    if case.key == "other:canister" then
+        assert(row.iconFilename == "/mod/images/icons/inventory/emptyCanister.dds" and row.groupIcon == row.iconFilename)
+    end
 end
 
 local sampleConsumables = {
@@ -797,14 +815,14 @@ local sampleConsumables = {
     { uniqueId = "stor_only", category = "consumables", groupKey = "coolant", groupName = "Coolant", iconFilename = "coolant.dds", name = "Coolant 10L", quantityValue = 20, quantityUnit = "liters", quantityText = "2 × 10 l", isStorage = true, sellPrice = 0 }
 }
 
-local collapsedRows = ADS_InventoryPage.buildConsumableDisplayRows(sampleConsumables, {}, "name", true)
+local collapsedRows = ADS_InventoryPage.buildDisplayRows("consumables", sampleConsumables, {}, "name", true)
 assert(#collapsedRows == 4, "Expected 4 collapsed consumable groups, got " .. #collapsedRows)
 assert(collapsedRows[1].isGroup and collapsedRows[1].groupKey == "airFilter" and collapsedRows[1].quantityText == "3 pcs")
 assert(collapsedRows[2].isGroup and collapsedRows[2].groupKey == "coolant" and collapsedRows[2].quantityText == "20 l" and collapsedRows[2].hasPricedItem == false)
 assert(collapsedRows[3].isGroup and collapsedRows[3].groupKey == "motorOil" and collapsedRows[3].quantityText == "250.5 l" and collapsedRows[3].sellPrice == 460 and collapsedRows[3].itemCount == 3)
 assert(collapsedRows[4].isGroup and collapsedRows[4].groupKey == "grease" and collapsedRows[4].quantityText == "7 pcs" and collapsedRows[4].sellPrice == 50)
 
-local expandedRows = ADS_InventoryPage.buildConsumableDisplayRows(sampleConsumables, { motorOil = true }, "quantity", false)
+local expandedRows = ADS_InventoryPage.buildDisplayRows("consumables", sampleConsumables, { motorOil = true }, "quantity", false)
 assert(#expandedRows == 7, "Expanded motorOil inserts 3 children (4 groups + 3 items)")
 assert(expandedRows[1].isGroup and expandedRows[1].groupKey == "motorOil" and expandedRows[1].expanded == true, "Quantity desc sorts motorOil (250.5) first")
 assert(not expandedRows[2].isGroup and expandedRows[2].uniqueId == "oil_pal1", "Children sorted by quantity desc (200 -> 40 -> 10.5)")
@@ -815,7 +833,7 @@ assert(expandedRows[5].isGroup and expandedRows[5].groupKey == "coolant")
 local mockConsList = {}
 local mockFrame = {
     invConsumablesList = mockConsList,
-    invConsumablesDisplayRows = expandedRows,
+    invDisplayRows = { consumables = expandedRows },
     invRows = { tools = {}, consumables = sampleConsumables, parts = {} },
     invSelectedIndex = { consumables = 1 },
     invSelectedCategory = "consumables"
@@ -827,5 +845,170 @@ assert(ADS_InventoryPage.getSelectedRow(mockFrame) == nil and not ADS_InventoryP
 mockFrame.invSelectedIndex.consumables = 2
 assert(ADS_InventoryPage.getSelectedRow(mockFrame).uniqueId == "oil_pal1" and ADS_InventoryPage.hasSelection(mockFrame),
     "Expanded child item selection populates item details panel")
+
+-- ==========================================================
+-- 8. PURPOSE, CONTENTS AND SUMMARY
+-- ==========================================================
+local caseRow = checkedToolIcons[toolCase]
+assert(caseRow.purposeText == "ads_inv_purpose_storage" or caseRow.purposeText == "storage", "Tool case purpose")
+assert(caseRow.contents.unit == "slots" and caseRow.contents.capacity > 0
+    and caseRow.detailText == caseRow.contents.text, "Tool case reports its slots")
+assert(checkedToolIcons[wrench].contents == nil and checkedToolIcons[wrench].detailText == "-",
+    "Hand tools hold nothing")
+
+local case = {}
+local summaryItems = {
+    tools = {
+        { name = "Case", location = "ground", sellPrice = 230, contents = { unit = "slots", used = 3, capacity = 8, text = "3/8" }, object = case },
+        { name = "Van", location = "ground", sellPrice = 1000, contents = { unit = "slots", used = 11, capacity = 24, text = "11/24" } },
+        { name = "Dispenser", location = "connected", sellPrice = 300,
+            contents = { unit = "liters", used = 190, capacity = 200, fluidKey = "motorOil", fluidName = "Engine oil" } },
+        { name = "Drain cart", location = "ground", sellPrice = 100,
+            contents = { unit = "liters", used = 20, capacity = 65, text = "20 / 65 l", fluidKey = "usedOil" } },
+        { name = "Ratchet", location = "toolcase", sellPrice = 20, locationInfo = { container = case } }
+    },
+    consumables = {
+        { name = "Canister", groupKey = "motorOil", groupName = "Engine oil", quantityValue = 4.2, sellPrice = 13 },
+        { name = "Drum", groupKey = "gearOil", groupName = "Gearbox oil", quantityValue = 225.1, sellPrice = 1977 },
+        { name = "Used oil", groupKey = "usedOil", groupName = "Used oil", quantityValue = 100, sellPrice = -20 },
+        { name = "Cartridge", groupKey = "grease", quantityValue = 1, sellPrice = 6, locationInfo = { container = case } },
+        { name = "Cartridge", groupKey = "grease", quantityValue = 1, sellPrice = 6, locationInfo = { container = case } }
+    },
+    parts = { { name = "Fan", isReserved = true, sellPrice = 50 } }
+}
+local summary = ADS_Inventory.buildSummary(summaryItems)
+assert(summary.categories.tools.count == 5 and summary.categories.tools.value == 1650)
+assert(summary.count == 11 and summary.value == 3682)
+assert(summary.inUse == 1 and summary.kinds == 4 and summary.reserved == 1)
+local liters = {}
+for _, fluid in ipairs(summary.fluids) do
+    assert(fluid.name ~= nil and fluid.iconFilename ~= nil, fluid.key)
+    liters[fluid.key] = fluid.liters
+end
+assert(#summary.fluids == 8 and liters.coolant == 0, "Fluids out of stock are listed too")
+assert(math.abs(liters.motorOil - 194.2) < 0.001 and liters.usedOil == 120, "Tanks and canisters add up")
+
+local storedRows = ADS_Inventory.getStoredItems(summaryItems)[case]
+assert(#storedRows == 3 and storedRows[1].name == "Ratchet", "The case holds a tool and two consumables")
+local closedTools = ADS_InventoryPage.buildToolRows(summaryItems, {}, "name", true)
+assert(#closedTools == 4 and closedTools[1].name == "Case" and closedTools[1].expandKey ~= nil
+    and closedTools[4].expandKey == nil, "A stored tool has its row in its container only")
+local openTools = ADS_InventoryPage.buildToolRows(summaryItems, { [closedTools[1].expandKey] = true }, "name", true)
+assert(#openTools == 7 and openTools[2].isNested and openTools[4].isNested and not openTools[5].isNested)
+
+-- The card and the summary are filled for every kind of item.
+local function makeStub()
+    return setmetatable({ position = { 0, 0 } }, { __index = function(_, key)
+        if key == "setText" then return function(self, text)
+            assert(type(text) == "string", "setText expects a string")
+            self.text = text
+        end end
+        if key == "setVisible" then return function(self, value) self.visible = value == true end end
+        if key == "setDisabled" then return function(self, value) self.disabled = value == true end end
+        if type(key) == "string" and key:find("^set") or key == "reloadData" then return function() end end
+        return nil
+    end })
+end
+local cardFrame = setmetatable({}, { __index = function(self, key)
+    if type(key) == "string" and (key:find("^inv") or key == "itemDetailsMap") then
+        local stub = makeStub()
+        rawset(self, key, stub)
+        return stub
+    end
+    return nil
+end })
+GuiUtils = GuiUtils or {}
+GuiUtils.getNormalizedScreenValues = GuiUtils.getNormalizedScreenValues or function() return { 1, 1 } end
+GuiUtils.getUVs = GuiUtils.getUVs or function() return { 0, 0, 0, 1, 1, 0, 1, 1 } end
+GuiOverlay = GuiOverlay or { STATE_NORMAL = 1 }
+Overlay = Overlay or { DEFAULT_UVS = { 0, 0, 0, 1, 1, 0, 1, 1 } }
+ADS_Utils = ADS_Utils or {}
+ADS_Utils.COLOR_WORKSHOP_POSITIVE = ADS_Utils.COLOR_WORKSHOP_POSITIVE or { 0, 1, 0, 1 }
+cardFrame.invRows = collected
+cardFrame.invDisplayRows = { consumables = collected.consumables, parts = collected.parts, tools = collected.tools }
+cardFrame.invSummary = ADS_Inventory.buildSummary(collected)
+ADS_InventoryPage.updateSummary(cardFrame)
+assert(cardFrame.invToolsTileCount.text == "9" and cardFrame.invToolsTileValue.text ~= nil)
+-- The slider must end up at the screen edge after the section is laid out, in the same frame.
+local layoutCalls = {}
+cardFrame.invToolsSection.updateAbsolutePosition = function() table.insert(layoutCalls, "section") end
+cardFrame.updateScreenEdgeSliders = function() table.insert(layoutCalls, "slider") end
+ADS_InventoryPage.applyActiveCategoryView(cardFrame)
+assert(layoutCalls[#layoutCalls] == "slider" and layoutCalls[1] == "section", "Slider returns to the screen edge")
+assert(cardFrame.invTotals.visible and cardFrame.invTotalValue.text ~= nil, "The band under the table sums it up")
+assert(cardFrame.invFluidValue8.text:find(" l$") and cardFrame.invFluidName1.text ~= nil)
+for _, category in ipairs({ "tools", "consumables", "parts" }) do
+    for index, row in ipairs(collected[category]) do
+        cardFrame.invSelectedCategory = category
+        cardFrame.invSelectedIndex = { [category] = index }
+        ADS_InventoryPage.updateDetailsPanel(cardFrame)
+        assert(cardFrame.invItemPanel.visible and cardFrame.invItemName.text == row.name)
+        assert(cardFrame.invTeleportButton.adsInvRow == row
+            and cardFrame.invTeleportButton.disabled == not row.canTeleport)
+        assert(not row.isStorage or cardFrame.invSellButton.disabled, "Stored items cannot be sold from the menu")
+    end
+end
+
+-- A click opens a container, its items have cards of their own.
+local canisterRow = { uniqueId = "can", category = "consumables", name = "Canister", groupKey = "motorOil",
+    groupName = "Engine oil", quantityUnit = "liters", quantityValue = 4, quantityText = "4 / 10 l", sellPrice = 13,
+    placeText = "Case", distance = 5, worldX = 1, worldZ = 1,
+    contents = { unit = "liters", used = 4, capacity = 10 }, locationInfo = { container = case, location = "toolcase" } }
+assert(ADS_Inventory.getItemTitle(canisterRow) == "Engine oil · Canister", "A canister names its fluid")
+local clickFrame = setmetatable({}, getmetatable(cardFrame))
+ADS_InventoryPage.resetState(clickFrame)
+clickFrame.updateActionButtons, clickFrame.playSample = function() end, function() end
+GuiSoundPlayer = GuiSoundPlayer or { SOUND_SAMPLES = { CLICK = 1 } }
+clickFrame.invToolsList, clickFrame.invConsumablesList = makeStub(), makeStub()
+clickFrame.invRows = { consumables = { canisterRow }, parts = {},
+    tools = { { uniqueId = "case", category = "tools", name = "Case", object = case, sellPrice = 230,
+        contents = { unit = "slots", used = 1, capacity = 8, text = "1/8" } } } }
+clickFrame.invSummary = ADS_Inventory.buildSummary(clickFrame.invRows)
+clickFrame.invSelectedCategory = "tools"
+clickFrame.invDisplayRows.tools = ADS_InventoryPage.buildToolRows(clickFrame.invRows, {}, "name", true)
+ADS_InventoryPage.onClickRow(clickFrame, clickFrame.invToolsList, 1)
+assert(#clickFrame.invDisplayRows.tools == 2 and clickFrame.invFactValue3.text == "1 / 8")
+assert(ADS_InventoryPage.getCellTypeForItemInSection(clickFrame, clickFrame.invToolsList, 2) == "invToolsNestedTemplate")
+clickFrame.invSelectedIndex.tools = 2
+assert(ADS_InventoryPage.getSelectedRow(clickFrame) == canisterRow)
+local cell, attributes = {}, {}
+function cell:getAttribute(name)
+    attributes[name] = attributes[name] or makeStub()
+    return attributes[name]
+end
+for index, isShown in ipairs({ true, false }) do
+    ADS_InventoryPage.populateCellForItemInSection(clickFrame, clickFrame.invToolsList, index, cell)
+    assert(attributes.expandButton.visible == isShown, "Only a tool with contents opens")
+end
+assert(attributes.itemNameText.text == "Engine oil · Canister" and attributes.itemContentsText.text == "4 / 10 l")
+
+clickFrame.invDisplayRows.consumables =
+    ADS_InventoryPage.buildDisplayRows("consumables", clickFrame.invRows.consumables, {}, "name", true)
+clickFrame.invSelectedCategory = "consumables"
+ADS_InventoryPage.updateDetailsPanel(clickFrame)
+assert(clickFrame.invItemName.text == "Engine oil" and clickFrame.invFactValue2.text == "4 l"
+    and clickFrame.invSellButton.disabled, "A group card sums up its stock")
+
+-- Parts are grouped by machine, identical ones share a row.
+local function part(id, name, model, distance)
+    return { uniqueId = id, category = "parts", name = name, statusText = "OEM · new", sellPrice = 100,
+        groupKey = "vehicle:" .. model, groupName = model, vehicleLabel = model, hasMatchingVehicle = model == "JD",
+        quantityValue = 1, quantityUnit = "pcs", placeText = "On ground", distance = distance, worldX = 1, worldZ = 1 }
+end
+local farClutch, nearClutch = part("c1", "Clutch", "JD", 45), part("c2", "Clutch", "JD", 41)
+clickFrame.invRows = { tools = {}, consumables = {},
+    parts = { farClutch, part("p", "Pump", "JD", 5), nearClutch, part("i", "Clutch", "IVECO", 9) } }
+local partGroups = ADS_InventoryPage.buildDisplayRows("parts", clickFrame.invRows.parts, { ["vehicle:JD"] = true }, "name", true)
+assert(#partGroups == 4 and partGroups[1].groupTitle == "IVECO" and partGroups[2].quantityText:find("^3 ")
+    and partGroups[3].quantityValue == 2 and partGroups[3].sellPrice == 200 and partGroups[3].distance == 41,
+    "Identical parts of one machine share a row")
+clickFrame.invDisplayRows.parts, clickFrame.invSelectedCategory = partGroups, "parts"
+clickFrame.invSelectedIndex.parts = 3
+ADS_InventoryPage.updateDetailsPanel(clickFrame)
+assert(ADS_InventoryPage.getSelectedRow(clickFrame) == nearClutch and clickFrame.invFactValue4.text:find("^2 "),
+    "The nearest of identical parts acts")
+clickFrame.invSelectedIndex.parts = 1
+ADS_InventoryPage.updateDetailsPanel(clickFrame)
+assert(clickFrame.invItemName.text == "IVECO" and clickFrame.invSellButton.disabled, "A machine has a card of its own")
 
 print("ADS_InventoryTest: PASS")

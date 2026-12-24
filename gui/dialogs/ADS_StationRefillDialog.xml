@@ -98,7 +98,7 @@
             <RoundCorner profile="adsPartsSummarySurface" size="1010px 70px">
                 <GuiElement profile="adsPartsSummaryRow" position="0px 35px" size="1010px 31px">
                     <Bitmap profile="adsPartsSummaryIcon" id="volumeIcon"/>
-                    <Text profile="adsPartsSummaryLabel" text="$l10n_ads_inspection_tip_title_volume"/>
+                    <Text profile="adsPartsSummaryLabel" text="$l10n_ads_station_refill_volume"/>
                     <Text profile="adsPartsSummaryValue" position="600px 0px" id="volumeText"/>
                 </GuiElement>
                 <GuiElement profile="adsPartsSummaryRow" position="0px 4px" size="1010px 31px">

@@ -452,17 +452,36 @@ equal(trailerBreakdown.charge.total, 0, "leased unsupported trailer incurs zero 
 -- ADS_InGameMenuFrame:onSellSelectedVehicle
 local sellDialogShownFor = nil
 ADS_SellItemDialog = {
-    show = function(v) sellDialogShownFor = v end
+    show = function(v, _, callback, target, args)
+        sellDialogShownFor = v
+        ADS_SellItemDialog.confirm = function() callback(target, true, unpack(args or {})) end
+    end
 }
 local menuFrame = {
     selectedVehicle = leasedImpl,
     getSelectedVehicle = function(self) return self.selectedVehicle end,
-    onADSSellDialogCallback = noop
+    onADSSellDialogCallback = ADS_InGameMenuFrame.onADSSellDialogCallback
 }
 g_shopController.sellCalls = 0
 ADS_InGameMenuFrame.onSellSelectedVehicle(menuFrame)
 equal(sellDialogShownFor, leasedImpl, "InGameMenuFrame opens ADS_SellItemDialog for leased supported implement")
 equal(g_shopController.sellCalls, 0, "InGameMenuFrame skips direct vanilla sell for leased supported implement")
+
+-- The selection moves while the dialog is open: the shown implement is sold.
+do
+    local oldEvent, oldClient, oldBlock, sold = SellVehicleEvent, g_client, ADS_Leasing.showVehicleSaleBlock, nil
+    SellVehicleEvent = {new = function(vehicle) return vehicle end}
+    g_client = {getServerConnection = function() return {sendEvent = function(_, vehicle) sold = vehicle end} end}
+    ADS_Leasing.showVehicleSaleBlock = function() return false end
+    menuFrame.selectedVehicle = leasedTrailer
+    ADS_SellItemDialog.confirm()
+    equal(sold, leasedImpl, "the confirmed vehicle is the one shown in the dialog")
+    sold, leasedImpl.isDeleted = nil, true
+    ADS_SellItemDialog.confirm()
+    equal(sold, nil, "a vehicle gone meanwhile sells nothing")
+    leasedImpl.isDeleted = nil
+    SellVehicleEvent, g_client, ADS_Leasing.showVehicleSaleBlock = oldEvent, oldClient, oldBlock
+end
 
 sellDialogShownFor = nil
 menuFrame.selectedVehicle = leasedTrailer

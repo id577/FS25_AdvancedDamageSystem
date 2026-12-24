@@ -622,6 +622,40 @@
         <textBold value="false"/><textUpperCase value="false"/>
         <textColor value="$preset_adsInspectionText"/>
     </Profile>
+    <!-- Compact vehicle header of the workshop and the pre-shift inspection:
+         photo, coverage cards, four key figures and the tuning icon grid.
+         Tuning cells are dark; the badge above a cell turns green or amber. -->
+    <Profile name="adsWindowSurface" extends="baseReference" with="anchorTopCenter"><position value="0px 0px"/><size value="1418px 818px"/><color value="0.0116 0.0116 0.0116 1"/><cornerSize value="0.5"/></Profile>
+    <Profile name="adsHeaderContainer" extends="baseReference" with="anchorTopCenter"><position value="0px -21px"/><size value="1410px 146px"/></Profile>
+    <Profile name="adsHeaderFrame" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 0px"/><size value="1390px 146px"/><color value="0.0432 0.0432 0.0432 1"/><cornerSize value="0.40"/></Profile>
+    <Profile name="adsHeaderSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 2px"/><size value="1386px 142px"/><color value="0.0232 0.0232 0.0232 1"/><cornerSize value="0.30"/></Profile>
+    <Profile name="adsHeaderImageBg" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="22px 12px"/><size value="160px 122px"/><color value="0.0066 0.0066 0.0066 1"/><cornerSize value="0.40"/></Profile>
+    <Profile name="adsHeaderImage" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="41px 21px"/><size value="122px 122px"/><imageSliceId value="noSlice"/></Profile>
+    <Profile name="adsHeaderName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="194px 99px"/><size value="390px 28px"/><textSize value="20px"/><textBold value="true"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textColor value="$preset_adsInspectionText"/></Profile>
+    <Profile name="adsHeaderDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="1px 108px"/></Profile>
+    <Profile name="adsHeaderMetricDivider" extends="adsHeaderDivider"><position value="0px 16px"/><size value="1px 76px"/></Profile>
+    <Profile name="adsHeaderCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="192px 72px"/></Profile>
+    <Profile name="adsHeaderCardBorder" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="192px 72px"/><color value="0.0707 0.0707 0.0707 1"/><cornerSize value="0.24"/></Profile>
+    <Profile name="adsHeaderCardSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1px 1px"/><size value="190px 70px"/><color value="0.0100 0.0100 0.0100 1"/><cornerSize value="0.22"/></Profile>
+    <Profile name="adsHeaderCardIcon" extends="adsVehicleSummaryIcon"><position value="10px 44px"/><size value="18px 18px"/></Profile>
+    <Profile name="adsHeaderCardTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="34px 42px"/><size value="148px 22px"/><textSize value="13px"/><textBold value="true"/><textLayoutMode value="resize"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsHeaderCardText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 18px"/><size value="172px 20px"/><textSize value="11px"/><textLayoutMode value="resize"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsHeaderMetric" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="148px 108px"/></Profile>
+    <Profile name="adsHeaderMetricLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 73px"/><size value="130px 18px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textLayoutMode value="resize"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsHeaderMetricValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 44px"/><size value="130px 28px"/><textSize value="18px"/><textBold value="true"/><textLayoutMode value="resize"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsHeaderMetricNote" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 16px"/><size value="130px 20px"/><textSize value="11px"/><textLayoutMode value="resize"/><textColor value="0.65 0.65 0.65 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="adsHeaderBarTrack" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="130px 4px"/><color value="0.0945 0.0945 0.0945 1"/><cornerSize value="0.06"/></Profile>
+    <Profile name="adsHeaderBarFill" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="0px 4px"/><color value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.06"/></Profile>
+    <Profile name="adsHeaderSegment" extends="adsHeaderBarTrack"><size value="22px 4px"/></Profile>
+    <Profile name="adsHeaderTuning" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1196px 19px"/><size value="194px 108px"/></Profile>
+    <Profile name="adsHeaderTuningTitle" extends="adsHeaderMetricLabel"><position value="14px 90px"/><size value="130px 18px"/></Profile>
+    <Profile name="adsHeaderTuningCount" extends="adsHeaderMetricLabel"><position value="144px 90px"/><size value="48px 18px"/><textAlignment value="right"/></Profile>
+    <Profile name="adsHeaderTuningValue" extends="adsHeaderMetricValue"><position value="14px 44px"/><size value="178px 28px"/><textColor value="0.65 0.65 0.65 1"/></Profile>
+    <Profile name="adsHeaderTuningNote" extends="adsHeaderMetricNote"><position value="14px 8px"/><size value="178px 32px"/><textLayoutMode value="truncate"/><textMaxNumLines value="2"/><textVerticalAlignment value="top"/></Profile>
+    <Profile name="adsHeaderTuningGrid" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 0px"/><size value="178px 86px"/></Profile>
+    <Profile name="adsHeaderTuningCell" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="40px 40px"/><color value="0.0100 0.0100 0.0100 1"/><cornerSize value="0.24"/><handleFocus value="false"/></Profile>
+    <Profile name="adsHeaderTuningBadge" extends="adsHeaderTuningCell"><color value="0.0362 0.0592 0.0143 1"/></Profile>
+    <Profile name="adsHeaderTuningIcon" extends="adsVehicleSummaryIcon"><size value="28px 28px"/></Profile>
     <Profile name="shopListAttributeIconReliability" extends="shopListAttributeIconLifeTime">
         <imageSliceId value="ads_WorkshopVehicleAttributes.reliability"/>
     </Profile>
@@ -678,6 +712,10 @@
     <Profile name="ads_menuTableContainer" extends="emptyPanel" with="anchorTopStretchingX">
         <size value="1550px 510px"/>
         <position value="-10px 16px"/>
+    </Profile>
+    <!-- The vehicle tables end above the fleet zone: 11 rows fit. -->
+    <Profile name="ads_menuFleetTableContainer" extends="ads_menuTableContainer">
+        <size value="1550px 484px"/>
     </Profile>
     <Profile name="ads_menuSettingsContainer" extends="emptyPanel" with="anchorTopStretchingX">
         <size value="1650px 775px"/>
@@ -748,10 +786,10 @@
         <imageColor value="0 0 0 0"/>
         <textFocusedColor value="$preset_fs25_colorMainHighlight"/>
         <textHighlightedColor value="$preset_fs25_colorMainHighlight"/>
-        <textSize value="15px"/>
+        <textSize value="14px"/>
         <textBold value="true"/>
         <textUpperCase value="true"/>
-        <textColor value="$preset_colorWhite_50"/>
+        <textColor value="0.5840 0.5840 0.5520 1"/>
         <textAlignment value="center"/>
         <textVerticalAlignment value="middle"/>
         <textMaxNumLines value="2"/>
@@ -778,24 +816,33 @@
         <textColor value="$preset_colorWhite"/>
     </Profile>
     <Profile name="ads_menuVehicleList" extends="emptyPanel" with="anchorStretchingYLeft pivotTopLeft">
-        <!-- The rows start 4px below the header separator, the same gap the rows
-             keep between each other: 40px header band + 3px separator offset +
-             4px gap. -->
-        <position value="0px -47px"/>
-        <absoluteSizeOffset value="0px 20px"/>
-        <listItemSpacing value="4px"/>
+        <!-- The rows start right below the header. -->
+        <position value="0px -41px"/>
+        <absoluteSizeOffset value="0px 45px"/>
+        <listItemSpacing value="3px"/>
     </Profile>
     <!-- Column header band of the fleet tables. The height is pinned to the 40px
-         the sort buttons fill, so the separator below and the first row stay at
+         the sort buttons fill, so the first row stays at
          fixed offsets from the table top. -->
     <Profile name="ads_menuTableHeaderBox" extends="fs25_statisticsHeaderBox">
         <height value="40px"/>
+        <position value="0px -2px"/>
     </Profile>
-    <Profile name="ads_menuTableHeaderSeparator" extends="fs25_lineSeparatorBottom">
-        <anchors value="0 0 0 0"/>
-        <pivot value="0 0"/>
-        <position value="0px -3px"/>
-    </Profile>
+    <!-- Dark frame behind the header and the rows: 8px to every side of the rows,
+         darker than the insets because it lies on the page background. -->
+    <Profile name="ads_menuFleetTableFrame" extends="ads_menuFleetInset"><position value="0px -2px"/><size value="1550px 486px"/><color value="0.0112 0.0112 0.0109 1"/><colorSelected value="0.0112 0.0112 0.0109 1"/><colorFocused value="0.0112 0.0112 0.0109 1"/><colorHighlighted value="0.0112 0.0112 0.0109 1"/><colorPressed value="0.0112 0.0112 0.0109 1"/><colorDisabled value="0.0112 0.0112 0.0109 1"/></Profile>
+    <Profile name="ads_menuFleetTotals" extends="ads_menuFleetPanel"><position value="0px -2px"/><size value="1550px 48px"/></Profile>
+    <Profile name="ads_menuFleetTotalsDivider" extends="ads_menuFleetDivider"><position value="8px 46px"/><size value="1534px 1px"/></Profile>
+    <Profile name="ads_menuFleetTotalsTitle" extends="ads_menuFleetTitle"><position value="51px 0px"/><size value="370px 48px"/></Profile>
+    <Profile name="ads_menuFleetTotalsValue" extends="ads_menuFleetText"><textSize value="14px"/><textBold value="true"/><textAlignment value="center"/><textLayoutMode value="resize"/></Profile>
+    <Profile name="ads_menuFleetTotalsNote" extends="ads_menuFleetMuted"><textSize value="10px"/><textAlignment value="center"/></Profile>
+    <!-- Heading of a vehicle group inside the table, as high as a row. -->
+    <Profile name="ads_menuFleetSectionHeader" extends="fs25_calendarListItem" with="anchorTopStretchingX"><height value="37px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/></Profile>
+    <Profile name="ads_menuFleetSectionTitle" extends="ads_menuFleetTitle"><position value="51px 0px"/><size value="600px 32px"/></Profile>
+    <Profile name="ads_menuFleetSectionTitleService" extends="ads_menuFleetSectionTitle"><textColor value="0.4000 0.5800 0.8500 1"/><textSelectedColor value="0.4000 0.5800 0.8500 1"/><textFocusedColor value="0.4000 0.5800 0.8500 1"/><textHighlightedColor value="0.4000 0.5800 0.8500 1"/><textDisabledColor value="0.4000 0.5800 0.8500 1"/></Profile>
+    <Profile name="ads_menuFleetSectionColumn" extends="ads_menuFleetMuted"><textSize value="11px"/><textBold value="true"/><textAlignment value="center"/><textUpperCase value="true"/><textLayoutMode value="resize"/></Profile>
+    <Profile name="ads_menuFleetSectionDivider" extends="ads_menuFleetDivider"><position value="8px 2px"/><size value="1534px 1px"/></Profile>
+    <Profile name="ads_menuFleetTableEmpty" extends="ads_menuFleetEmpty"><position value="0px 0px"/><size value="1550px 484px"/><textSize value="20px"/><textBold value="true"/></Profile>
     <!-- Condition chip of the fleet rows: the shape and label style of the
          workshop summary chip. The fill is picked per level at runtime
          (ADS_Utils.getValueBadgeColor) and the width follows the label
@@ -821,12 +868,10 @@
         <textAlignment value="center"/>
         <textVerticalAlignment value="middle"/>
     </Profile>
-    <!-- Fleet table rows repeat the workshop row: a 37px card holding a 31px
-         vehicle icon, 13px cells and a hairline divider on its bottom edge. The
-         workshop tints a row by its section and marks ordered work with the
-         selection green; the fleet table instead marks the row under the
-         keyboard cursor, so the card keeps the workshop surface with the state
-         colors of the other card rows (maintenance log history). -->
+    <!-- Fleet table rows are 37px cards apart from each other, without lines. The
+         service interval and the condition have a meter below; the whole
+         interval is a button that lights up under the cursor. The selected row is green like the
+         selected visit of the maintenance log. -->
     <Profile name="ads_menuTableListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating">
         <height value="37px"/>
         <hideSelection value="false"/>
@@ -836,12 +881,18 @@
         <alternateBackgroundColor value="0 0 0 0"/>
     </Profile>
     <Profile name="ads_menuTableRowSurface" extends="baseReference" with="anchorStretchingYStretchingX">
-        <color value="0.025 0.025 0.025 0.98"/>
-        <colorFocused value="0.060 0.066 0.048 1"/>
-        <colorHighlighted value="0.060 0.066 0.048 1"/>
-        <colorSelected value="0.105 0.125 0.045 1"/>
+        <color value="0.0265 0.0265 0.0256 1"/>
+        <colorFocused value="0.042 0.042 0.040 1"/>
+        <colorHighlighted value="0.042 0.042 0.040 1"/>
+        <colorSelected value="0.0549 0.0834 0.0153 1"/>
         <cornerSize value="0.20"/>
     </Profile>
+    <Profile name="ads_menuFleetRowSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 0px"/><size value="1534px 37px"/><color value="0.0330 0.0330 0.0320 1"/><colorSelected value="0.0549 0.0834 0.0153 1"/><colorFocused value="0.0430 0.0430 0.0415 1"/><colorHighlighted value="0.0430 0.0430 0.0415 1"/><colorPressed value="0.0330 0.0330 0.0320 1"/><colorDisabled value="0.0330 0.0330 0.0320 1"/><cornerSize value="0.24"/></Profile>
+    <Profile name="ads_menuFleetIntervalButton" extends="ads_menuRowActionButton"><position value="696px 3px"/><size value="120px 31px"/></Profile>
+    <Profile name="ads_menuFleetIntervalButtonSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="120px 31px"/><color value="0 0 0 0"/><colorSelected value="0 0 0 0"/><colorFocused value="0.0850 0.0850 0.0800 1"/><colorHighlighted value="0.0850 0.0850 0.0800 1"/><colorPressed value="0.0850 0.0850 0.0800 1"/><colorDisabled value="0 0 0 0"/><cornerSize value="0.18"/></Profile>
+    <Profile name="ads_menuFleetMeter" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="100px 4px"/><color value="0.0945 0.0945 0.0945 1"/><colorSelected value="0.0945 0.0945 0.0945 1"/><colorFocused value="0.0945 0.0945 0.0945 1"/><colorHighlighted value="0.0945 0.0945 0.0945 1"/><colorPressed value="0.0945 0.0945 0.0945 1"/><colorDisabled value="0.0945 0.0945 0.0945 1"/><cornerSize value="0.06"/></Profile>
+    <Profile name="ads_menuFleetMeterFill" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="0px 4px"/><color value="1 1 1 1"/><colorSelected value="1 1 1 1"/><colorFocused value="1 1 1 1"/><colorHighlighted value="1 1 1 1"/><colorPressed value="1 1 1 1"/><colorDisabled value="1 1 1 1"/><cornerSize value="0.06"/></Profile>
+    <Profile name="ads_menuFleetRowIcon" extends="ads_menuTableRowIcon"><position value="16px 5.5px"/><size value="26px 26px"/></Profile>
     <Profile name="ads_menuTableRowIcon" extends="baseReference">
         <anchors value="0 0 0 0"/>
         <pivot value="0 0"/>
@@ -850,12 +901,6 @@
         <imageSliceId value="noSlice"/>
         <imageUVs value="0 0 1 1"/>
         <imageColor value="1 1 1 1"/>
-    </Profile>
-    <Profile name="ads_menuTableRowDivider" extends="ads_divider">
-        <anchors value="0 0 0 0"/>
-        <pivot value="0 0"/>
-        <position value="3.5px 0px"/>
-        <size value="1543px 0.5px"/>
     </Profile>
     <Profile name="ads_menuTableRowCellLeft" extends="baseReference" with="anchorStretchingYLeft">
         <textBold value="false"/>
@@ -868,23 +913,13 @@
     <Profile name="ads_menuTableRowCellCenter" extends="ads_menuTableRowCellLeft">
         <textAlignment value="center"/>
     </Profile>
-    <Profile name="ads_menuServiceIntervalEditButton" extends="baseReference">
-        <anchors value="0 0 0 0"/><pivot value="0 0"/>
-        <position value="795px 4.5px"/><size value="28px 28px"/>
-        <focusOnHighlight value="true"/><updateChildrenState value="true"/>
-        <imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/>
-        <imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/>
-        <imageDisabledColor value="0 0 0 0"/>
+    <Profile name="ads_menuTableRowName" extends="ads_menuTableRowCellLeft">
+        <textBold value="true"/>
+        <textSize value="14px"/>
     </Profile>
-    <Profile name="ads_menuServiceIntervalEditIcon" extends="baseReference">
-        <anchors value="0 0 0 0"/><pivot value="0 0"/>
-        <position value="6px 6px"/><size value="16px 16px"/>
-        <imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/>
-        <imageColor value="0.6 0.6 0.58 1"/>
-        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
-        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
-        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
-        <imageDisabledColor value="0.25 0.25 0.24 0.55"/>
+    <Profile name="ads_menuTableRowValue" extends="ads_menuTableRowCellCenter">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
     </Profile>
     <!-- Square action buttons at the end of a fleet row (maintenance log, exclude/include).
          The button itself stays transparent: its own image is drawn over the children,
@@ -899,7 +934,7 @@
     </Profile>
     <Profile name="ads_menuRowActionButtonBg" extends="baseReference" with="anchorStretchingYStretchingX">
         <color value="0.050 0.050 0.050 1"/>
-        <colorSelected value="0.060 0.072 0.026 1"/>
+        <colorSelected value="0.050 0.050 0.050 1"/>
         <colorFocused value="0.150 0.180 0.065 1"/>
         <colorHighlighted value="0.150 0.180 0.065 1"/>
         <colorPressed value="0.150 0.180 0.065 1"/>
@@ -907,14 +942,6 @@
         <cornerSize value="0.25"/>
     </Profile>
     <!-- Exclude from ADS: the same button with a reddish background. -->
-    <Profile name="ads_menuRowActionButtonBgDanger" extends="ads_menuRowActionButtonBg">
-        <color value="0.110 0.022 0.018 1"/>
-        <colorSelected value="0.130 0.030 0.020 1"/>
-        <colorFocused value="0.300 0.045 0.035 1"/>
-        <colorHighlighted value="0.300 0.045 0.035 1"/>
-        <colorPressed value="0.300 0.045 0.035 1"/>
-        <colorDisabled value="0.050 0.025 0.023 1"/>
-    </Profile>
     <Profile name="ads_menuRowActionIcon" extends="baseReference">
         <anchors value="0 0 0 0"/><pivot value="0 0"/>
         <position value="6px 6px"/><size value="18px 18px"/>
@@ -925,125 +952,53 @@
         <imagePressedColor value="1 1 1 1"/>
         <imageDisabledColor value="0.30 0.30 0.29 0.6"/>
     </Profile>
-    <Profile name="ads_menuFooterBox" extends="baseReference" with="anchorBottomStretchingX">
-        <size value="100% 30px"/>
-        <!-- Keep the lower separator fixed when the table is raised by 16px. -->
-        <position value="0px -16px"/>
-    </Profile>
-    <!-- Inventory page: workshop-style sidebar buttons on the left and one full-height table on the right. -->
-    <Profile name="ads_menuInvNavContainer" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
-        <!-- Align top edge with first table row (40px header + 3px separator + 4px gap = -47px). -->
-        <position value="0px -47px"/>
-        <size value="200px 463px"/>
-    </Profile>
+    <!-- Inventory page: the frame and the rows of the vehicle table, on top the
+         switch of the three categories. -->
+    <Profile name="ads_menuInvNavContainer" extends="emptyPanel" with="anchorTopLeft pivotTopLeft"><position value="8px -6px"/><size value="1534px 40px"/></Profile>
     <Profile name="ads_menuInvNavButton" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
-        <size value="200px 78px"/>
+        <size value="508px 40px"/>
         <focusOnHighlight value="true"/>
         <updateChildrenState value="false"/>
         <ignorePressedOverlayState value="true"/>
     </Profile>
-    <Profile name="ads_menuInvNavButtonBorder" extends="baseReference">
-        <anchors value="0 0 0 0"/>
-        <pivot value="0 0"/>
-        <position value="0px 0px"/>
-        <size value="200px 78px"/>
-        <color value="0.02217 0.02315 0.02029 1"/>
-        <cornerSize value="0.32"/>
-    </Profile>
-    <Profile name="ads_menuInvNavButtonSurface" extends="baseReference">
-        <anchors value="0 0 0 0"/>
-        <pivot value="0 0"/>
-        <position value="2px 2px"/>
-        <size value="196px 74px"/>
-        <color value="0.006 0.006 0.0055 1"/>
-        <cornerSize value="0.24"/>
-    </Profile>
-    <Profile name="ads_menuInvNavButtonSelected" extends="ads_menuInvNavButtonSurface">
-        <color value="$preset_fs25_colorMainHighlight"/>
-    </Profile>
-    <Profile name="ads_menuInvNavIcon" extends="baseReference">
-        <anchors value="0 0 0 0"/>
-        <pivot value="0 0"/>
-        <position value="14px 19px"/>
-        <size value="40px 40px"/>
-        <imageSize value="512 512"/>
-        <imageSliceId value="noSlice"/>
-        <imageUVs value="0 0 1 1"/>
-        <imageColor value="$preset_fs25_colorMainLight"/>
-        <imageFocusedColor value="$preset_fs25_colorMainLight"/>
-        <imageHighlightedColor value="$preset_fs25_colorMainLight"/>
-        <imageSelectedColor value="$preset_fs25_colorMainLight"/>
-        <imageDisabledColor value="0.25 0.25 0.24 0.55"/>
-    </Profile>
-    <Profile name="ads_menuInvNavText" extends="baseReference">
-        <anchors value="0 0 0 0"/>
-        <pivot value="0 0"/>
-        <position value="62px 0px"/>
-        <size value="126px 78px"/>
-        <textSize value="13px"/>
-        <textBold value="true"/>
-        <textUpperCase value="true"/>
-        <textMaxNumLines value="2"/>
-        <textLineHeightScale value="0.95"/>
-        <textColor value="$preset_fs25_colorMainLight"/>
-        <textAlignment value="left"/>
-        <textVerticalAlignment value="middle"/>
-    </Profile>
-    <Profile name="ads_menuInvTableArea" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
-        <position value="216px 0px"/>
-        <size value="1334px 510px"/>
-    </Profile>
-    <Profile name="ads_menuInvSectionBox" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
-        <position value="0px 0px"/>
-        <size value="1334px 510px"/>
-    </Profile>
+    <Profile name="ads_menuInvNavButtonSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="508px 40px"/><color value="0.0330 0.0330 0.0320 1"/><cornerSize value="0.24"/></Profile>
+    <Profile name="ads_menuInvNavButtonSelected" extends="ads_menuInvNavButtonSurface"><color value="$preset_fs25_colorMainHighlight"/></Profile>
+    <Profile name="ads_menuInvNavIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="13px 8px"/><size value="24px 24px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/></Profile>
+    <Profile name="ads_menuInvNavText" extends="ads_menuFleetText"><position value="51px 0px"/><size value="270px 40px"/><textSize value="15px"/><textBold value="true"/><textLayoutMode value="resize"/></Profile>
+    <Profile name="ads_menuInvTableArea" extends="emptyPanel" with="anchorTopLeft pivotTopLeft"><position value="0px 0px"/><size value="1550px 484px"/></Profile>
+    <Profile name="ads_menuInvTotals" extends="ads_menuFleetTotals"><size value="1550px 44px"/></Profile>
+    <Profile name="ads_menuInvSectionBox" extends="ads_menuInvTableArea"/>
     <Profile name="ads_menuInvTableHeaderBox" extends="fs25_statisticsHeaderBox" with="anchorTopLeft pivotTopLeft">
-        <position value="0px 0px"/>
-        <size value="1316px 40px"/>
+        <position value="0px -46px"/>
+        <size value="1550px 40px"/>
         <height value="40px"/>
     </Profile>
-    <Profile name="ads_menuInvHeaderSeparator" extends="fs25_lineSeparatorBottom">
-        <anchors value="0 0 0 0"/>
-        <pivot value="0 0"/>
-        <position value="0px -3px"/>
-        <size value="1316px 3px"/>
-    </Profile>
-    <Profile name="ads_menuInvHeaderFirst" extends="ads_menuHeaderButtonFirst">
-        <textSize value="14px"/>
-        <textMaxNumLines value="2"/>
-    </Profile>
-    <Profile name="ads_menuInvHeaderCenter" extends="ads_menuHeaderButtonCenter">
-        <textSize value="14px"/>
-        <textMaxNumLines value="2"/>
-    </Profile>
+    <Profile name="ads_menuInvHeaderFirst" extends="ads_menuHeaderButtonFirst"/>
+    <Profile name="ads_menuInvHeaderCenter" extends="ads_menuHeaderButtonCenter"/>
+    <!-- Ten rows below the switch and the header. -->
     <Profile name="ads_menuInvList" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
-        <!-- 40px header + 3px separator + 4px gap = -47px. -->
-        <position value="0px -47px"/>
-        <size value="1316px 456px"/>
-        <listItemSpacing value="4px"/>
+        <position value="0px -84px"/>
+        <size value="1550px 357px"/>
+        <listItemSpacing value="3px"/>
     </Profile>
-    <Profile name="ads_menuInvListItem" extends="ads_menuTableListItem">
-        <height value="37px"/>
-    </Profile>
-    <Profile name="ads_menuInvRowDivider" extends="ads_menuTableRowDivider">
-        <size value="1309px 0.5px"/>
-    </Profile>
-    <Profile name="ads_menuInvSliderBg" extends="fs25_sliderDockedBg" with="anchorTopLeft pivotTopLeft">
-        <position value="1320px -49px"/>
-        <size value="12px 452px"/>
-    </Profile>
-    <Profile name="ads_menuInvSubRowSurface" extends="ads_menuTableRowSurface">
-        <color value="0.015 0.015 0.014 0.98"/>
-    </Profile>
-    <Profile name="ads_menuInvSubRowIcon" extends="ads_menuTableRowIcon">
-        <position value="24px 3px"/>
-    </Profile>
-    <Profile name="ads_menuInvGroupName" extends="ads_menuTableRowCellLeft">
-        <textBold value="true"/>
-    </Profile>
-    <Profile name="ads_menuInvGroupQty" extends="ads_menuTableRowCellCenter">
-        <textBold value="true"/>
-    </Profile>
+    <Profile name="ads_menuInvListItem" extends="ads_menuTableListItem"/>
+    <Profile name="ads_menuInvSubRowSurface" extends="ads_menuFleetRowSurface"><color value="0.0190 0.0190 0.0185 1"/><colorPressed value="0.0190 0.0190 0.0185 1"/><colorDisabled value="0.0190 0.0190 0.0185 1"/></Profile>
+    <Profile name="ads_menuInvSubRowIcon" extends="ads_menuFleetRowIcon"><position value="36px 5.5px"/></Profile>
+    <Profile name="ads_menuInvGroupName" extends="ads_menuTableRowName"/>
+    <Profile name="ads_menuInvGroupQty" extends="ads_menuTableRowCellCenter"><textBold value="true"/></Profile>
+    <Profile name="ads_menuInvGroupWarning" extends="ads_menuTableRowCellCenter"><textColor value="0.95 0.65 0.25 1"/></Profile>
+    <Profile name="ads_menuInvMeterFill" extends="ads_menuFleetMeterFill"><color value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorPressed value="$preset_fs25_colorMainHighlight"/><colorDisabled value="$preset_fs25_colorMainHighlight"/></Profile>
+    <!-- Lower zone of the inventory, built from the parts of the fleet zone. -->
+    <Profile name="ads_menuInvAbout" extends="ads_menuFleetText"><textLayoutMode value="truncate"/><textMaxNumLines value="5"/><textVerticalAlignment value="top"/></Profile>
+    <Profile name="ads_menuInvMap" extends="fs25_vehiclesIngameMap"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="504px 63px"/><size value="111px 111px"/></Profile>
+    <Profile name="ads_menuInvMapMarker" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="554px 113px"/><size value="11px 11px"/><color value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorPressed value="$preset_fs25_colorMainHighlight"/><colorDisabled value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.25"/></Profile>
+    <Profile name="ads_menuInvFluidIcon" extends="ads_menuFleetWeakIcon"><size value="26px 26px"/><imageColor value="1 1 1 1"/></Profile>
+    <Profile name="ads_menuInvTileLabel" extends="ads_menuFleetFactLabel"><size value="206px 16px"/></Profile>
+    <Profile name="ads_menuInvTileValue" extends="ads_menuFleetFactValue"><size value="138px 26px"/><textSize value="20px"/></Profile>
+    <Profile name="ads_menuInvTileNote" extends="ads_menuFleetFactNote"><size value="138px 17px"/></Profile>
+    <Profile name="ads_menuInvTileCount" extends="ads_menuFleetName"><size value="66px 50px"/><textSize value="34px"/><textAlignment value="right"/><textLayoutMode value="resize"/></Profile>
+    <Profile name="ads_menuInvButton" extends="ads_menuFleetButton"><size value="198px 40px"/></Profile>
+    <Profile name="ads_menuInvButtonText" extends="ads_menuFleetButtonText"><position value="78px 1px"/><size value="114px 38px"/><textSize value="13px"/><textAlignment value="left"/></Profile>
     <!-- Settings page of the fleet menu. The rows repeat the fleet table card
          (same surface, 37px, 13px label), the sections repeat the workshop list
          header: a green uppercase title with a divider under it. -->
@@ -1140,8 +1095,42 @@
         <position value="0px 1px"/>
         <size value="100% 1px"/>
     </Profile>
-    <Profile name="ads_menuDetailBox" extends="fs25_shopItemsDetailsContainer" with="anchorTopStretchingX">
-        <size value="1550px 180px"/>
-        <position value="-10px -635px"/>
-    </Profile>
+    <!-- Lower zone of the fleet tables: the card of the selected machine and the
+         work plan of the whole fleet (ADS_InGameMenuFrame). -->
+    <Profile name="ads_menuFleetZone" extends="emptyPanel" with="anchorTopStretchingX"><size value="1550px 304px"/><position value="-10px -557px"/></Profile>
+    <Profile name="ads_menuFleetPanel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/></Profile>
+    <Profile name="ads_menuFleetSection" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><color value="0.0235 0.0235 0.0227 1"/><colorSelected value="0.0235 0.0235 0.0227 1"/><colorFocused value="0.0235 0.0235 0.0227 1"/><colorHighlighted value="0.0235 0.0235 0.0227 1"/><colorPressed value="0.0235 0.0235 0.0227 1"/><colorDisabled value="0.0235 0.0235 0.0227 1"/><cornerSize value="0.34"/></Profile>
+    <Profile name="ads_menuFleetDivider" extends="ads_divider"><size value="1px 52px"/><imageColor value="0.0610 0.0610 0.0590 1"/></Profile>
+    <Profile name="ads_menuFleetInset" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><color value="0.0145 0.0145 0.0141 1"/><colorSelected value="0.0145 0.0145 0.0141 1"/><colorFocused value="0.0145 0.0145 0.0141 1"/><colorHighlighted value="0.0145 0.0145 0.0141 1"/><colorPressed value="0.0145 0.0145 0.0141 1"/><colorDisabled value="0.0145 0.0145 0.0141 1"/><cornerSize value="0.26"/></Profile>
+    <Profile name="ads_menuFleetPhoto" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 193px"/><size value="104px 96px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+    <Profile name="ads_menuFleetName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="20px"/><textBold value="true"/><textColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textDisabledColor value="1 1 1 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="ads_menuFleetTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textSelectedColor value="$preset_fs25_colorMainHighlight"/><textFocusedColor value="$preset_fs25_colorMainHighlight"/><textHighlightedColor value="$preset_fs25_colorMainHighlight"/><textDisabledColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textUpperCase value="true"/></Profile>
+    <Profile name="ads_menuFleetWeakTitle" extends="ads_menuFleetTitle"><textSize value="12px"/></Profile>
+    <Profile name="ads_menuFleetFactLabel" extends="adsHeaderMetricLabel"><size value="108px 14px"/></Profile>
+    <Profile name="ads_menuFleetFactValue" extends="adsHeaderMetricValue"><size value="108px 24px"/></Profile>
+    <Profile name="ads_menuFleetFactNote" extends="adsHeaderMetricNote"><size value="108px 16px"/></Profile>
+    <Profile name="ads_menuFleetText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="13px"/><textBold value="false"/><textColor value="0.8513 0.8513 0.8513 1"/><textSelectedColor value="0.8513 0.8513 0.8513 1"/><textFocusedColor value="0.8513 0.8513 0.8513 1"/><textHighlightedColor value="0.8513 0.8513 0.8513 1"/><textDisabledColor value="0.8513 0.8513 0.8513 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="ads_menuFleetTextRight" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="13px"/><textBold value="false"/><textColor value="0.8513 0.8513 0.8513 1"/><textSelectedColor value="0.8513 0.8513 0.8513 1"/><textFocusedColor value="0.8513 0.8513 0.8513 1"/><textHighlightedColor value="0.8513 0.8513 0.8513 1"/><textDisabledColor value="0.8513 0.8513 0.8513 1"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="ads_menuFleetMuted" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="12px"/><textBold value="false"/><textColor value="0.5270 0.5270 0.4970 1"/><textSelectedColor value="0.5270 0.5270 0.4970 1"/><textFocusedColor value="0.5270 0.5270 0.4970 1"/><textHighlightedColor value="0.5270 0.5270 0.4970 1"/><textDisabledColor value="0.5270 0.5270 0.4970 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="ads_menuFleetColumn" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="12px"/><textBold value="true"/><textColor value="0.5840 0.5840 0.5520 1"/><textSelectedColor value="0.5840 0.5840 0.5520 1"/><textFocusedColor value="0.5840 0.5840 0.5520 1"/><textHighlightedColor value="0.5840 0.5840 0.5520 1"/><textDisabledColor value="0.5840 0.5840 0.5520 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="ads_menuFleetColumnRight" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="12px"/><textBold value="true"/><textColor value="0.5840 0.5840 0.5520 1"/><textSelectedColor value="0.5840 0.5840 0.5520 1"/><textFocusedColor value="0.5840 0.5840 0.5520 1"/><textHighlightedColor value="0.5840 0.5840 0.5520 1"/><textDisabledColor value="0.5840 0.5840 0.5520 1"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="ads_menuFleetValueRight" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="13px"/><textBold value="true"/><textColor value="0.8513 0.8513 0.8513 1"/><textSelectedColor value="0.8513 0.8513 0.8513 1"/><textFocusedColor value="0.8513 0.8513 0.8513 1"/><textHighlightedColor value="0.8513 0.8513 0.8513 1"/><textDisabledColor value="0.8513 0.8513 0.8513 1"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="ads_menuFleetTotal" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="17px"/><textBold value="true"/><textColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textDisabledColor value="1 1 1 1"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+    <Profile name="ads_menuFleetEmpty" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="13px"/><textBold value="false"/><textColor value="0.5270 0.5270 0.4970 1"/><textSelectedColor value="0.5270 0.5270 0.4970 1"/><textFocusedColor value="0.5270 0.5270 0.4970 1"/><textHighlightedColor value="0.5270 0.5270 0.4970 1"/><textDisabledColor value="0.5270 0.5270 0.4970 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="3"/></Profile>
+    <Profile name="ads_menuFleetWeakIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 6px"/><size value="26px 26px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.76 0.76 0.73 1"/></Profile>
+    <Profile name="ads_menuFleetWeakPrice" extends="ads_menuFleetText"><textSize value="12px"/></Profile>
+    <Profile name="ads_menuFleetWeakOfferIcon" extends="ads_menuFleetWeakIcon"><size value="15px 15px"/><imageColor value="0.5270 0.5270 0.4970 1"/></Profile>
+    <!-- Actions of the selected machine: equal tiles, the icon above a short label. -->
+    <Profile name="ads_menuFleetButton" extends="ads_menuRowActionButton"><size value="82px 40px"/></Profile>
+    <Profile name="ads_menuFleetButtonBorder" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="82px 40px"/><color value="0.0850 0.0850 0.0820 1"/><colorSelected value="0.0850 0.0850 0.0820 1"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorPressed value="$preset_fs25_colorMainHighlight"/><colorDisabled value="0.0400 0.0400 0.0390 1"/><cornerSize value="0.26"/></Profile>
+    <Profile name="ads_menuFleetButtonSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1px 1px"/><size value="80px 38px"/><color value="0.0520 0.0520 0.0500 1"/><colorSelected value="0.0520 0.0520 0.0500 1"/><colorFocused value="0.0850 0.0850 0.0800 1"/><colorHighlighted value="0.0850 0.0850 0.0800 1"/><colorPressed value="0.0850 0.0850 0.0800 1"/><colorDisabled value="0.0260 0.0260 0.0250 1"/><cornerSize value="0.24"/></Profile>
+    <!-- Covers the grey border, so the last button is reddish as a whole. -->
+    <Profile name="ads_menuFleetButtonSurfaceDanger" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="82px 40px"/><color value="0.1100 0.0220 0.0180 1"/><colorSelected value="0.1100 0.0220 0.0180 1"/><colorFocused value="0.3000 0.0450 0.0350 1"/><colorHighlighted value="0.3000 0.0450 0.0350 1"/><colorPressed value="0.3000 0.0450 0.0350 1"/><colorDisabled value="0.0400 0.0220 0.0200 1"/><cornerSize value="0.26"/></Profile>
+    <Profile name="ads_menuFleetButtonIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="32px 18px"/><size value="18px 18px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/><imageDisabledColor value="0.20 0.20 0.19 1"/></Profile>
+    <Profile name="ads_menuFleetButtonText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3px 2px"/><textSize value="11px"/><textBold value="true"/><textColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textDisabledColor value="0.20 0.20 0.19 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textLayoutMode value="resize"/><size value="76px 16px"/></Profile>
+    <Profile name="ads_menuFleetPlanList" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="664px 54px"/><size value="858px 173px"/><listItemSpacing value="2px"/></Profile>
+    <Profile name="ads_menuFleetPlanSliderBox" extends="ads_menuDockedSliderBox"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1534px 46px"/><height value="216px"/></Profile>
+    <Profile name="ads_menuFleetPlanItem" extends="ads_menuTableListItem"><height value="27px"/></Profile>
+    <Profile name="ads_menuFleetPlanSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="858px 27px"/><color value="0.0310 0.0310 0.0300 1"/><colorSelected value="0.0310 0.0310 0.0300 1"/><colorFocused value="0.0430 0.0430 0.0415 1"/><colorHighlighted value="0.0430 0.0430 0.0415 1"/><colorPressed value="0.0310 0.0310 0.0300 1"/><colorDisabled value="0.0310 0.0310 0.0300 1"/><cornerSize value="0.18"/></Profile>
+    <Profile name="ads_menuFleetPlanSurfaceOwn" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="858px 27px"/><color value="0.0549 0.0834 0.0153 1"/><colorSelected value="0.0549 0.0834 0.0153 1"/><colorFocused value="0.0549 0.0834 0.0153 1"/><colorHighlighted value="0.0549 0.0834 0.0153 1"/><colorPressed value="0.0549 0.0834 0.0153 1"/><colorDisabled value="0.0549 0.0834 0.0153 1"/><cornerSize value="0.18"/></Profile>
 </GUIProfiles>

@@ -17,16 +17,10 @@
             <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[1]" text="$l10n_ads_ingame_menu_section_active" onClick="onClickActiveSection">
                 <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
             </Button>
-            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[2]" text="$l10n_ads_ingame_menu_section_service" onClick="onClickServiceSection">
+            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[2]" text="$l10n_ads_ingame_menu_section_inventory" onClick="onClickInventorySection">
                 <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
             </Button>
-            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[3]" text="$l10n_ads_ingame_menu_section_other" onClick="onClickOtherSection">
-                <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
-            </Button>
-            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_ads_ingame_menu_section_inventory" onClick="onClickInventorySection">
-                <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
-            </Button>
-            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[5]" text="$l10n_ads_settings_title" onClick="onClickSettingsSection">
+            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[3]" text="$l10n_ads_settings_title" onClick="onClickSettingsSection">
                 <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
             </Button>
         </BoxLayout>
@@ -34,62 +28,80 @@
         <MultiTextOption profile="fs25_subCategorySelectorTabbed" id="subCategoryPaging" position="-10px -10px" onClick="updateSubCategoryPages"/>
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[1]">
-            <GuiElement profile="ads_menuTableContainer">
+            <GuiElement profile="ads_menuFleetTableContainer">
+                <RoundCorner profile="ads_menuFleetTableFrame" id="activeTableFrame"/>
                 <GuiElement profile="ads_menuTableHeaderBox" id="activeTableHeader">
-                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="232px 40px" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicleHeader">
+                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="232px 40px" text="$l10n_ads_ingame_menu_header_vehicle" name="sort_vehicle" onClick="onClickVehicleHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="283px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_type" onClick="onClickTypeHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="290px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_type" name="sort_vehicleType" onClick="onClickTypeHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="419px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_age" onClick="onClickAgeHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="433px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_age" name="sort_age" onClick="onClickAgeHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="525px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_working_hours" onClick="onClickWorkingHoursHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="546px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_working_hours" name="sort_workingHours" onClick="onClickWorkingHoursHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="631px 0px" size="192px 40px" text="$l10n_ads_ws_label_service_interval" onClick="onClickServiceIntervalHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="660px 0px" size="192px 40px" text="$l10n_ads_ws_label_service_interval" name="sort_serviceInterval" onClick="onClickServiceIntervalHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="829px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="865px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" name="sort_condition" onClick="onClickConditionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="965px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1008px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" name="sort_lastInspection" onClick="onClickLastInspectionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1071px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1121px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" name="sort_lastMaintenance" onClick="onClickLastMaintenanceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1177px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1235px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_cost" name="sort_cost" onClick="onClickCostHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1275px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1340px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" name="sort_leasingPrice" onClick="onClickLeasingPriceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1373px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1445px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_price" name="sort_price" onClick="onClickPriceHeader">
                     </Button>
-                    <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
                 </GuiElement>
 
-                <SmoothList profile="ads_menuVehicleList" id="vehicleList">
+                <SmoothList profile="ads_menuVehicleList" id="vehicleList" absoluteSizeOffset="0px 85px" listSectionHeader="vehicleSectionHeader" onCreate="onCreateVehicleList">
+                    <ListItem profile="ads_menuFleetSectionHeader" name="vehicleSectionHeader">
+                        <Text profile="ads_menuFleetSectionTitle" name="sectionTitle"/>
+                        <Text profile="ads_menuFleetSectionTitleService" name="serviceTitle"/>
+                        <Text profile="ads_menuFleetSectionColumn" name="procedureTitle" position="660px 0px" size="192px 32px" text="$l10n_ads_ingame_menu_header_procedure"/>
+                        <Text profile="ads_menuFleetSectionColumn" name="remainingTimeTitle" position="865px 0px" size="130px 32px" text="$l10n_ads_ingame_menu_header_time_left"/>
+                        <Text profile="ads_menuFleetSectionColumn" name="finishTimeTitle" position="1008px 0px" size="213px 32px" text="$l10n_ads_ingame_menu_header_finish_time"/>
+                        <Text profile="ads_menuFleetSectionColumn" name="serviceCostTitle" position="1235px 0px" size="92px 32px" text="$l10n_ads_ingame_menu_header_service_cost"/>
+                        <Bitmap profile="ads_menuFleetSectionDivider"/>
+                    </ListItem>
                     <ListItem profile="ads_menuTableListItem" id="vehicleTemplate" name="vehicleTemplate" size="1550px 37px">
-                        <RoundCorner profile="ads_menuTableRowSurface"/>
-                        <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
-                        <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="232px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="283px 0px" size="130px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="419px 0px" size="100px 37px" name="ageText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="525px 0px" size="100px 37px" name="workingHoursText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="631px 0px" size="164px 37px" name="serviceIntervalText"/>
-                        <Button profile="ads_menuServiceIntervalEditButton" name="serviceIntervalEditButton" onClick="onClickServiceIntervalEdit" toolTip="$l10n_ads_service_interval_button">
-                            <Bitmap profile="ads_menuServiceIntervalEditIcon" name="serviceIntervalEditIcon"/>
+                        <RoundCorner profile="ads_menuFleetRowSurface"/>
+                        <Bitmap profile="ads_menuFleetRowIcon" name="vehicleIcon"/>
+                        <Text profile="ads_menuTableRowName" position="51px 0px" size="232px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="290px 0px" size="130px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="433px 0px" size="100px 37px" name="ageText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="546px 0px" size="100px 37px" name="workingHoursText"/>
+                        <Button profile="ads_menuFleetIntervalButton" name="serviceIntervalButton" onClick="onClickServiceIntervalEdit" toolTip="$l10n_ads_service_interval_button">
+                            <RoundCorner profile="ads_menuFleetIntervalButtonSurface"/>
                         </Button>
-                        <Text profile="ads_menuTableRowCellCenter" position="829px 0px" size="130px 37px" name="conditionText"/>
-                        <RoundCorner profile="ads_menuTableRowChip" name="conditionChip" visible="false"/>
-                        <Text profile="ads_menuTableRowChipText" name="conditionChipText" visible="false"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="965px 0px" size="100px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1071px 0px" size="100px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1177px 0px" size="92px 37px" name="costText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1275px 0px" size="92px 37px" name="leasingPriceText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1373px 0px" size="92px 37px" name="priceText"/>
-                        <Button profile="ads_menuRowActionButton" position="1473px 3.5px" name="logButton" onClick="onClickRowLog" toolTip="$l10n_ads_ingame_menu_row_log">
-                            <RoundCorner profile="ads_menuRowActionButtonBg"/>
-                            <Bitmap profile="ads_menuRowActionIcon" name="logIcon"/>
-                        </Button>
-                        <Button profile="ads_menuRowActionButton" position="1509px 3.5px" name="exclusionButton" onClick="onClickRowExclusion" toolTip="$l10n_ads_ingame_menu_row_exclude">
-                            <RoundCorner profile="ads_menuRowActionButtonBgDanger"/>
-                            <Bitmap profile="ads_menuRowActionIcon" name="exclusionIcon"/>
-                        </Button>
-                        <Bitmap profile="ads_menuTableRowDivider"/>
+                        <Text profile="ads_menuTableRowValue" position="700px 13px" size="112px 20px" name="serviceIntervalText" textLayoutMode="resize"/>
+                        <RoundCorner profile="ads_menuFleetMeter" name="serviceIntervalBar" position="706px 8px"/>
+                        <RoundCorner profile="ads_menuFleetMeterFill" name="serviceIntervalBarFill" position="706px 8px"/>
+                        <Text profile="ads_menuTableRowValue" position="874px 13px" size="112px 20px" name="conditionText" textLayoutMode="resize"/>
+                        <RoundCorner profile="ads_menuFleetMeter" name="conditionBar" position="880px 8px"/>
+                        <RoundCorner profile="ads_menuFleetMeterFill" name="conditionBarFill" position="880px 8px"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1008px 0px" size="100px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1121px 0px" size="100px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1235px 0px" size="92px 37px" name="costText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1340px 0px" size="92px 37px" name="leasingPriceText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1445px 0px" size="92px 37px" name="priceText"/>
+                    </ListItem>
+                    <ListItem profile="ads_menuTableListItem" id="serviceVehicleTemplate" name="serviceVehicleTemplate" size="1550px 37px">
+                        <RoundCorner profile="ads_menuFleetRowSurface"/>
+                        <Bitmap profile="ads_menuFleetRowIcon" name="vehicleIcon"/>
+                        <Text profile="ads_menuTableRowName" position="51px 0px" size="232px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="290px 0px" size="130px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="433px 0px" size="100px 37px" name="ageText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="546px 0px" size="100px 37px" name="workingHoursText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="660px 0px" size="192px 37px" name="procedureText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowValue" position="865px 13px" size="130px 20px" name="remainingTimeText" textLayoutMode="resize"/>
+                        <RoundCorner profile="ads_menuFleetMeter" position="880px 8px"/>
+                        <RoundCorner profile="ads_menuFleetMeterFill" name="progressBarFill" position="880px 8px"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1008px 0px" size="213px 37px" name="finishTimeText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1235px 0px" size="92px 37px" name="serviceCostText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1340px 0px" size="92px 37px" name="leasingPriceText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1445px 0px" size="92px 37px" name="priceText"/>
                     </ListItem>
                 </SmoothList>
 
@@ -98,288 +110,209 @@
                         <Slider profile="ads_menuDockedSlider" dataElementId="vehicleList"/>
                     </ThreePartBitmap>
                 </ThreePartBitmap>
-                <GuiElement profile="ads_menuFooterBox" id="activeTableFooter">
-                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
+                <!-- Averages and totals of the whole table, on the dark frame. -->
+                <GuiElement profile="ads_menuFleetTotals" id="activeTableFooter">
+                    <Bitmap profile="ads_menuFleetTotalsDivider" id="fleetTotalsDivider"/>
+                    <Text profile="ads_menuFleetTotalsTitle" id="fleetTotalsTitle" text="$l10n_ads_fleet_totals"/>
+                    <Text profile="ads_menuFleetTotalsValue" id="fleetTotalAge" position="433px 21px" size="100px 18px"/>
+                    <Text profile="ads_menuFleetTotalsNote" position="433px 8px" size="100px 12px" text="$l10n_ads_fleet_totals_average"/>
+                    <Text profile="ads_menuFleetTotalsValue" id="fleetTotalHours" position="546px 21px" size="100px 18px"/>
+                    <Text profile="ads_menuFleetTotalsNote" position="546px 8px" size="100px 12px" text="$l10n_ads_fleet_totals_average"/>
+                    <Text profile="ads_menuFleetTotalsValue" id="fleetTotalInterval" position="696px 21px" size="120px 18px"/>
+                    <Text profile="ads_menuFleetTotalsNote" position="696px 8px" size="120px 12px" text="$l10n_ads_fleet_totals_average"/>
+                    <Text profile="ads_menuFleetTotalsValue" id="fleetTotalCondition" position="874px 21px" size="112px 18px"/>
+                    <Text profile="ads_menuFleetTotalsNote" position="874px 8px" size="112px 12px" text="$l10n_ads_fleet_totals_average"/>
+                    <Text profile="ads_menuFleetTotalsValue" id="fleetTotalCost" position="1235px 21px" size="92px 18px"/>
+                    <Text profile="ads_menuFleetTotalsNote" position="1235px 8px" size="92px 12px" text="$l10n_ads_fleet_totals_sum"/>
+                    <Text profile="ads_menuFleetTotalsValue" id="fleetTotalLeasing" position="1340px 21px" size="92px 18px"/>
+                    <Text profile="ads_menuFleetTotalsNote" position="1340px 8px" size="92px 12px" text="$l10n_ads_fleet_totals_sum"/>
+                    <Text profile="ads_menuFleetTotalsValue" id="fleetTotalPrice" position="1445px 21px" size="92px 18px"/>
+                    <Text profile="ads_menuFleetTotalsNote" position="1445px 8px" size="92px 12px" text="$l10n_ads_fleet_totals_sum"/>
                 </GuiElement>
-                <Text profile="ads_textHeaderGrey" id="activeEmptyTableText" text="$l10n_ads_ingame_menu_empty_active" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
+                <Text profile="ads_menuFleetTableEmpty" id="activeEmptyTableText" text="$l10n_ads_ingame_menu_empty_active" visible="false"/>
             </GuiElement>
         </GuiElement>
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[2]">
-            <GuiElement profile="ads_menuTableContainer" id="serviceTableContainer">
-                <GuiElement profile="ads_menuTableHeaderBox" id="serviceTableHeader">
-                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="282px 40px" text="$l10n_ads_ingame_menu_header_vehicle">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="333px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="519px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_age">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="606px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_working_hours">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="693px 0px" size="260px 40px" text="$l10n_ads_ingame_menu_header_procedure">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="959px 0px" size="172px 40px" text="$l10n_ads_ingame_menu_header_time_left">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1137px 0px" size="172px 40px" text="$l10n_ads_ingame_menu_header_finish_time">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1315px 0px" size="228px 40px" text="$l10n_ads_ingame_menu_header_service_cost">
-                    </Button>
-                    <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
-                </GuiElement>
-
-                <SmoothList profile="ads_menuVehicleList" id="serviceVehicleList" absoluteSizeOffset="0px 64px">
-                    <ListItem profile="ads_menuTableListItem" id="serviceVehicleTemplate" name="serviceVehicleTemplate" size="1550px 37px">
-                        <RoundCorner profile="ads_menuTableRowSurface"/>
-                        <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
-                        <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="282px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="333px 0px" size="180px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="519px 0px" size="81px 37px" name="ageText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="606px 0px" size="81px 37px" name="workingHoursText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="693px 0px" size="260px 37px" name="procedureText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="959px 0px" size="172px 37px" name="remainingTimeText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1137px 0px" size="172px 37px" name="finishTimeText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1315px 0px" size="228px 37px" name="serviceCostText"/>
-                        <Bitmap profile="ads_menuTableRowDivider"/>
-                    </ListItem>
-                </SmoothList>
-
-                <ThreePartBitmap profile="ads_menuDockedSliderBg" id="serviceTableSliderBox">
-                    <ThreePartBitmap profile="ads_menuDockedSliderBox">
-                        <Slider profile="ads_menuDockedSlider" dataElementId="serviceVehicleList"/>
-                    </ThreePartBitmap>
-                </ThreePartBitmap>
-                <GuiElement profile="ads_menuFooterBox" id="serviceTableFooter">
-                    <Text profile="ads_menuTableRowCellCenter" id="serviceStockHint" size="1550px 30px" visible="false"/>
-                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
-                </GuiElement>
-                <Text profile="ads_textHeaderGrey" id="serviceEmptyTableText" text="$l10n_ads_ingame_menu_empty_service" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
-            </GuiElement>
-        </GuiElement>
-
-        <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[3]">
-            <GuiElement profile="ads_menuTableContainer">
-                <GuiElement profile="ads_menuTableHeaderBox" id="otherTableHeader">
-                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="282px 40px" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicleHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="333px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type" onClick="onClickTypeHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="519px 0px" size="149px 40px" text="$l10n_ads_ingame_menu_header_age" onClick="onClickAgeHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="674px 0px" size="149px 40px" text="$l10n_ads_ingame_menu_header_working_hours" onClick="onClickWorkingHoursHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="829px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="965px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1071px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1177px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1275px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
-                    </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1373px 0px" size="92px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
-                    </Button>
-                    <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
-                </GuiElement>
-
-                <SmoothList profile="ads_menuVehicleList" id="otherVehicleList">
-                    <ListItem profile="ads_menuTableListItem" id="otherVehicleTemplate" name="otherVehicleTemplate" size="1550px 37px">
-                        <RoundCorner profile="ads_menuTableRowSurface"/>
-                        <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
-                        <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="282px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="333px 0px" size="180px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="519px 0px" size="149px 37px" name="ageText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="674px 0px" size="149px 37px" name="workingHoursText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="829px 0px" size="130px 37px" name="conditionText"/>
-                        <RoundCorner profile="ads_menuTableRowChip" name="conditionChip" visible="false"/>
-                        <Text profile="ads_menuTableRowChipText" name="conditionChipText" visible="false"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="965px 0px" size="100px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1071px 0px" size="100px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1177px 0px" size="92px 37px" name="costText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1275px 0px" size="92px 37px" name="leasingPriceText"/>
-                        <Text profile="ads_menuTableRowCellCenter" position="1373px 0px" size="92px 37px" name="priceText"/>
-                        <Button profile="ads_menuRowActionButton" position="1509px 3.5px" name="exclusionButton" onClick="onClickRowExclusion" toolTip="$l10n_ads_ingame_menu_row_include">
-                            <RoundCorner profile="ads_menuRowActionButtonBg"/>
-                            <Bitmap profile="ads_menuRowActionIcon" name="exclusionIcon"/>
-                        </Button>
-                        <Bitmap profile="ads_menuTableRowDivider"/>
-                    </ListItem>
-                </SmoothList>
-
-                <ThreePartBitmap profile="ads_menuDockedSliderBg" id="otherTableSliderBox">
-                    <ThreePartBitmap profile="ads_menuDockedSliderBox">
-                        <Slider profile="ads_menuDockedSlider" dataElementId="otherVehicleList"/>
-                    </ThreePartBitmap>
-                </ThreePartBitmap>
-                <GuiElement profile="ads_menuFooterBox" id="otherTableFooter">
-                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
-                </GuiElement>
-                <Text profile="ads_textHeaderGrey" id="otherEmptyTableText" text="$l10n_ads_ingame_menu_empty_other" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
-            </GuiElement>
-        </GuiElement>
-
-        <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[4]">
-            <GuiElement profile="ads_menuTableContainer" id="inventoryTableContainer">
+            <GuiElement profile="ads_menuFleetTableContainer" id="inventoryTableContainer">
+                <RoundCorner profile="ads_menuFleetTableFrame" id="invTableFrame"/>
+                <!-- Category switch with the number and the value of the items. -->
                 <GuiElement profile="ads_menuInvNavContainer" id="invNavContainer">
                     <Button profile="ads_menuInvNavButton" id="invNavToolsButton" name="tools" onClick="onClickInventoryCategory" position="0px 0px">
-                        <RoundCorner profile="ads_menuInvNavButtonBorder">
-                            <RoundCorner profile="ads_menuInvNavButtonSurface"/>
-                            <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavToolsSelection" visible="false"/>
-                        </RoundCorner>
+                        <RoundCorner profile="ads_menuInvNavButtonSurface"/>
+                        <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavToolsSelection" visible="false"/>
                         <Bitmap profile="ads_menuInvNavIcon" id="invNavToolsIcon"/>
                         <Text profile="ads_menuInvNavText" id="invNavToolsText" text="$l10n_ads_ingame_menu_inv_section_tools"/>
                     </Button>
-                    <Button profile="ads_menuInvNavButton" id="invNavConsumablesButton" name="consumables" onClick="onClickInventoryCategory" position="0px -86px">
-                        <RoundCorner profile="ads_menuInvNavButtonBorder">
-                            <RoundCorner profile="ads_menuInvNavButtonSurface"/>
-                            <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavConsumablesSelection" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="ads_menuInvNavButton" id="invNavConsumablesButton" name="consumables" onClick="onClickInventoryCategory" position="513px 0px">
+                        <RoundCorner profile="ads_menuInvNavButtonSurface"/>
+                        <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavConsumablesSelection" visible="false"/>
                         <Bitmap profile="ads_menuInvNavIcon" id="invNavConsumablesIcon"/>
                         <Text profile="ads_menuInvNavText" id="invNavConsumablesText" text="$l10n_ads_ingame_menu_inv_section_consumables"/>
                     </Button>
-                    <Button profile="ads_menuInvNavButton" id="invNavPartsButton" name="parts" onClick="onClickInventoryCategory" position="0px -172px">
-                        <RoundCorner profile="ads_menuInvNavButtonBorder">
-                            <RoundCorner profile="ads_menuInvNavButtonSurface"/>
-                            <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavPartsSelection" visible="false"/>
-                        </RoundCorner>
+                    <Button profile="ads_menuInvNavButton" id="invNavPartsButton" name="parts" onClick="onClickInventoryCategory" position="1026px 0px">
+                        <RoundCorner profile="ads_menuInvNavButtonSurface"/>
+                        <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavPartsSelection" visible="false"/>
                         <Bitmap profile="ads_menuInvNavIcon" id="invNavPartsIcon"/>
                         <Text profile="ads_menuInvNavText" id="invNavPartsText" text="$l10n_ads_ingame_menu_inv_section_parts"/>
                     </Button>
                 </GuiElement>
 
                 <GuiElement profile="ads_menuInvTableArea" id="invTableArea">
-                    <GuiElement profile="ads_menuInvSectionBox" id="invToolsSection" position="0px 0px">
+                    <GuiElement profile="ads_menuInvSectionBox" id="invToolsSection">
                         <GuiElement profile="ads_menuInvTableHeaderBox" id="invToolsHeader">
-                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_tool" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" name="detail" text="$l10n_ads_ingame_menu_inv_header_details" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
-                            <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
+                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="340px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_tool" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="396px 0px" size="170px 40px" name="purpose" text="$l10n_ads_inv_header_purpose" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="596px 0px" size="230px 40px" name="contents" text="$l10n_ads_inv_header_contents" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="856px 0px" size="260px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1156px 0px" size="130px 40px" name="distance" text="$l10n_ads_inv_header_distance" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1346px 0px" size="190px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
                         </GuiElement>
-                        <SmoothList profile="ads_menuInvList" id="invToolsList">
-                            <ListItem profile="ads_menuInvListItem" id="invToolsTemplate" name="invToolsTemplate" size="1316px 37px">
-                                <RoundCorner profile="ads_menuTableRowSurface"/>
-                                <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
-                                <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="260px 37px" name="itemNameText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="317px 0px" size="200px 37px" name="itemDetailText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="769px 0px" size="285px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="1060px 0px" size="120px 37px" name="itemPriceText"/>
-                                <Button profile="ads_menuRowActionButton" position="1214px 3.5px" name="teleportButton" onClick="onClickInventoryTeleport" toolTip="$l10n_ads_ingame_menu_inv_teleport">
+                        <SmoothList profile="ads_menuInvList" id="invToolsList" onClick="onClickInventoryList">
+                            <ListItem profile="ads_menuInvListItem" id="invToolsTemplate" name="invToolsTemplate" size="1550px 37px">
+                                <RoundCorner profile="ads_menuFleetRowSurface"/>
+                                <Bitmap profile="ads_menuFleetRowIcon" name="itemIcon"/>
+                                <Text profile="ads_menuTableRowName" position="51px 0px" size="330px 37px" name="itemNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="396px 0px" size="170px 37px" name="itemPurposeText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowValue" position="596px 8.5px" size="230px 20px" name="itemContentsText"/>
+                                <RoundCorner profile="ads_menuFleetMeter" name="contentsBar" position="661px 8px"/>
+                                <RoundCorner profile="ads_menuInvMeterFill" name="contentsBarFill" position="661px 8px"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="856px 0px" size="260px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1156px 0px" size="130px 37px" name="itemDistanceText"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1346px 0px" size="190px 37px" name="itemPriceText"/>
+                                <Button profile="ads_menuRowActionButton" position="1504px 3.5px" name="expandButton" onClick="onClickInventoryExpandGroup">
                                     <RoundCorner profile="ads_menuRowActionButtonBg"/>
-                                    <Bitmap profile="ads_menuRowActionIcon" name="teleportIcon"/>
+                                    <Bitmap profile="ads_menuRowActionIcon" name="expandIcon"/>
                                 </Button>
-                                <Button profile="ads_menuRowActionButton" position="1252px 3.5px" name="sellButton" onClick="onClickInventorySell" toolTip="$l10n_ads_ingame_menu_inv_sell">
-                                    <RoundCorner profile="ads_menuRowActionButtonBgDanger"/>
-                                    <Bitmap profile="ads_menuRowActionIcon" name="sellIcon"/>
+                            </ListItem>
+                            <ListItem profile="ads_menuInvListItem" id="invToolsNestedTemplate" name="invToolsNestedTemplate" size="1550px 37px">
+                                <RoundCorner profile="ads_menuInvSubRowSurface"/>
+                                <Bitmap profile="ads_menuInvSubRowIcon" name="itemIcon"/>
+                                <Text profile="ads_menuTableRowCellLeft" position="71px 0px" size="310px 37px" name="itemNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="396px 0px" size="170px 37px" name="itemPurposeText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowValue" position="596px 8.5px" size="230px 20px" name="itemContentsText"/>
+                                <RoundCorner profile="ads_menuFleetMeter" name="contentsBar" position="661px 8px"/>
+                                <RoundCorner profile="ads_menuInvMeterFill" name="contentsBarFill" position="661px 8px"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="856px 0px" size="260px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1156px 0px" size="130px 37px" name="itemDistanceText"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1346px 0px" size="190px 37px" name="itemPriceText"/>
+                                <Button profile="ads_menuRowActionButton" position="1504px 3.5px" name="expandButton" onClick="onClickInventoryExpandGroup">
+                                    <RoundCorner profile="ads_menuRowActionButtonBg"/>
+                                    <Bitmap profile="ads_menuRowActionIcon" name="expandIcon"/>
                                 </Button>
-                                <Bitmap profile="ads_menuInvRowDivider"/>
                             </ListItem>
                         </SmoothList>
-                        <ThreePartBitmap profile="ads_menuInvSliderBg" id="invToolsSliderBox" visible="false">
+                        <ThreePartBitmap profile="ads_menuDockedSliderBg" id="invToolsSliderBox" visible="false">
                             <ThreePartBitmap profile="ads_menuDockedSliderBox">
                                 <Slider profile="ads_menuDockedSlider" id="invToolsSlider" dataElementId="invToolsList"/>
                             </ThreePartBitmap>
                         </ThreePartBitmap>
                     </GuiElement>
 
-                    <GuiElement profile="ads_menuInvSectionBox" id="invConsumablesSection" position="0px 0px" visible="false">
+                    <GuiElement profile="ads_menuInvSectionBox" id="invConsumablesSection" visible="false">
                         <GuiElement profile="ads_menuInvTableHeaderBox" id="invConsumablesHeader">
-                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_consumable" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" name="class" text="$l10n_ads_ingame_menu_inv_header_class" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="523px 0px" size="240px 40px" name="quantity" text="$l10n_ads_ingame_menu_inv_header_quantity" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
-                            <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
+                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="340px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_consumable" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="396px 0px" size="170px 40px" name="class" text="$l10n_ads_ingame_menu_inv_header_class" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="596px 0px" size="230px 40px" name="quantity" text="$l10n_ads_ingame_menu_inv_header_quantity" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="856px 0px" size="260px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1156px 0px" size="130px 40px" name="distance" text="$l10n_ads_inv_header_distance" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1346px 0px" size="190px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
                         </GuiElement>
-                        <SmoothList profile="ads_menuInvList" id="invConsumablesList" onClick="onClickInventoryConsumablesList">
-                            <ListItem profile="ads_menuInvListItem" id="invConsumablesGroupTemplate" name="invConsumablesGroupTemplate" size="1316px 37px">
-                                <RoundCorner profile="ads_menuTableRowSurface"/>
-                                <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
-                                <Text profile="ads_menuInvGroupName" position="51px 0px" size="466px 37px" name="groupNameText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuInvGroupQty" position="523px 0px" size="240px 37px" name="groupQtyText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="769px 0px" size="285px 37px" name="groupLocationText"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="1060px 0px" size="120px 37px" name="groupPriceText"/>
-                                <Button profile="ads_menuRowActionButton" position="1252px 3.5px" name="expandButton" onClick="onClickInventoryExpandGroup">
+                        <SmoothList profile="ads_menuInvList" id="invConsumablesList" onClick="onClickInventoryList">
+                            <ListItem profile="ads_menuInvListItem" id="invConsumablesGroupTemplate" name="invConsumablesGroupTemplate" size="1550px 37px">
+                                <RoundCorner profile="ads_menuFleetRowSurface"/>
+                                <Bitmap profile="ads_menuFleetRowIcon" name="itemIcon"/>
+                                <Text profile="ads_menuInvGroupName" position="51px 0px" size="515px 37px" name="groupNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuInvGroupQty" position="596px 0px" size="230px 37px" name="groupQtyText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1346px 0px" size="190px 37px" name="groupPriceText"/>
+                                <Button profile="ads_menuRowActionButton" position="1504px 3.5px" name="expandButton" onClick="onClickInventoryExpandGroup">
                                     <RoundCorner profile="ads_menuRowActionButtonBg"/>
                                     <Bitmap profile="ads_menuRowActionIcon" name="expandIcon"/>
                                 </Button>
-                                <Bitmap profile="ads_menuInvRowDivider"/>
                             </ListItem>
-                            <ListItem profile="ads_menuInvListItem" id="invConsumablesTemplate" name="invConsumablesItemTemplate" size="1316px 37px">
+                            <ListItem profile="ads_menuInvListItem" id="invConsumablesTemplate" name="invConsumablesItemTemplate" size="1550px 37px">
                                 <RoundCorner profile="ads_menuInvSubRowSurface"/>
                                 <Bitmap profile="ads_menuInvSubRowIcon" name="itemIcon"/>
-                                <Text profile="ads_menuTableRowCellLeft" position="65px 0px" size="246px 37px" name="itemNameText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="317px 0px" size="200px 37px" name="itemClassText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellLeft" position="71px 0px" size="310px 37px" name="itemNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="396px 0px" size="170px 37px" name="itemClassText" textLayoutMode="scrolling"/>
                                 <RoundCorner profile="ads_menuTableRowChip" name="chip1" visible="false"/>
                                 <Text profile="ads_menuTableRowChipText" name="chip1Text" visible="false"/>
                                 <RoundCorner profile="ads_menuTableRowChip" name="chip2" visible="false"/>
                                 <Text profile="ads_menuTableRowChipText" name="chip2Text" visible="false"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="523px 0px" size="240px 37px" name="itemQtyText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="769px 0px" size="285px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="1060px 0px" size="120px 37px" name="itemPriceText"/>
-                                <Button profile="ads_menuRowActionButton" position="1252px 3.5px" name="sellButton" onClick="onClickInventorySell" toolTip="$l10n_ads_ingame_menu_inv_sell">
-                                    <RoundCorner profile="ads_menuRowActionButtonBgDanger"/>
-                                    <Bitmap profile="ads_menuRowActionIcon" name="sellIcon"/>
-                                </Button>
-                                <Bitmap profile="ads_menuInvRowDivider"/>
+                                <Text profile="ads_menuTableRowValue" position="596px 8.5px" size="230px 20px" name="itemQtyText"/>
+                                <RoundCorner profile="ads_menuFleetMeter" name="contentsBar" position="661px 8px"/>
+                                <RoundCorner profile="ads_menuInvMeterFill" name="contentsBarFill" position="661px 8px"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="856px 0px" size="260px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1156px 0px" size="130px 37px" name="itemDistanceText"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1346px 0px" size="190px 37px" name="itemPriceText"/>
                             </ListItem>
                         </SmoothList>
-                        <ThreePartBitmap profile="ads_menuInvSliderBg" id="invConsumablesSliderBox" visible="false">
+                        <ThreePartBitmap profile="ads_menuDockedSliderBg" id="invConsumablesSliderBox" visible="false">
                             <ThreePartBitmap profile="ads_menuDockedSliderBox">
                                 <Slider profile="ads_menuDockedSlider" id="invConsumablesSlider" dataElementId="invConsumablesList"/>
                             </ThreePartBitmap>
                         </ThreePartBitmap>
                     </GuiElement>
 
-                    <GuiElement profile="ads_menuInvSectionBox" id="invPartsSection" position="0px 0px" visible="false">
+                    <GuiElement profile="ads_menuInvSectionBox" id="invPartsSection" visible="false">
                         <GuiElement profile="ads_menuInvTableHeaderBox" id="invPartsHeader">
-                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="270px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_part" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="317px 0px" size="200px 40px" name="status" text="$l10n_ads_ingame_menu_inv_header_status" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="523px 0px" size="240px 40px" name="vehicle" text="$l10n_ads_ingame_menu_inv_header_for_vehicle" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="769px 0px" size="285px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
-                            <Button profile="ads_menuInvHeaderCenter" position="1060px 0px" size="120px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
-                            <Text profile="ads_menuInvHeaderCenter" position="1186px 0px" size="124px 40px" text="$l10n_ads_ingame_menu_inv_header_actions"/>
-                            <ThreePartBitmap profile="ads_menuInvHeaderSeparator"/>
+                            <Button profile="ads_menuInvHeaderFirst" position="41px 0px" size="340px 40px" name="name" text="$l10n_ads_ingame_menu_inv_header_part" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="396px 0px" size="170px 40px" name="status" text="$l10n_ads_ingame_menu_inv_header_status" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="596px 0px" size="230px 40px" name="quantity" text="$l10n_ads_ingame_menu_inv_header_quantity" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="856px 0px" size="260px 40px" name="location" text="$l10n_ads_ingame_menu_inv_header_location" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1156px 0px" size="130px 40px" name="distance" text="$l10n_ads_inv_header_distance" onClick="onClickInventorySortHeader"/>
+                            <Button profile="ads_menuInvHeaderCenter" position="1346px 0px" size="190px 40px" name="price" text="$l10n_ads_ingame_menu_header_price" onClick="onClickInventorySortHeader"/>
                         </GuiElement>
-                        <SmoothList profile="ads_menuInvList" id="invPartsList">
-                            <ListItem profile="ads_menuInvListItem" id="invPartsTemplate" name="invPartsTemplate" size="1316px 37px">
-                                <RoundCorner profile="ads_menuTableRowSurface"/>
-                                <Bitmap profile="ads_menuTableRowIcon" name="itemIcon"/>
-                                <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="260px 37px" name="itemNameText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="317px 0px" size="200px 37px" name="itemStatusText" textLayoutMode="scrolling"/>
+                        <SmoothList profile="ads_menuInvList" id="invPartsList" onClick="onClickInventoryList">
+                            <ListItem profile="ads_menuInvListItem" id="invPartsGroupTemplate" name="invPartsGroupTemplate" size="1550px 37px">
+                                <RoundCorner profile="ads_menuFleetRowSurface"/>
+                                <Bitmap profile="ads_menuFleetRowIcon" name="itemIcon"/>
+                                <Text profile="ads_menuInvGroupName" position="102px 0px" size="464px 37px" name="groupNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuInvGroupQty" position="596px 0px" size="230px 37px" name="groupQtyText"/>
+                                <Text profile="ads_menuInvGroupWarning" position="856px 0px" size="260px 37px" name="groupWarningText" text="$l10n_ads_inv_part_missing" textLayoutMode="scrolling" visible="false"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1346px 0px" size="190px 37px" name="groupPriceText"/>
+                                <Button profile="ads_menuRowActionButton" position="1504px 3.5px" name="expandButton" onClick="onClickInventoryExpandGroup">
+                                    <RoundCorner profile="ads_menuRowActionButtonBg"/>
+                                    <Bitmap profile="ads_menuRowActionIcon" name="expandIcon"/>
+                                </Button>
+                            </ListItem>
+                            <ListItem profile="ads_menuInvListItem" id="invPartsTemplate" name="invPartsTemplate" size="1550px 37px">
+                                <RoundCorner profile="ads_menuInvSubRowSurface"/>
+                                <Bitmap profile="ads_menuInvSubRowIcon" position="68px 5.5px" name="itemIcon"/>
+                                <Text profile="ads_menuTableRowCellLeft" position="102px 0px" size="279px 37px" name="itemNameText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="396px 0px" size="170px 37px" name="itemStatusText" textLayoutMode="scrolling"/>
                                 <RoundCorner profile="ads_menuTableRowChip" name="chip1" visible="false"/>
                                 <Text profile="ads_menuTableRowChipText" name="chip1Text" visible="false"/>
                                 <RoundCorner profile="ads_menuTableRowChip" name="chip2" visible="false"/>
                                 <Text profile="ads_menuTableRowChipText" name="chip2Text" visible="false"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="523px 0px" size="240px 37px" name="itemVehicleText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="769px 0px" size="285px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
-                                <Text profile="ads_menuTableRowCellCenter" position="1060px 0px" size="120px 37px" name="itemPriceText"/>
-                                <Button profile="ads_menuRowActionButton" position="1252px 3.5px" name="sellButton" onClick="onClickInventorySell" toolTip="$l10n_ads_ingame_menu_inv_sell">
-                                    <RoundCorner profile="ads_menuRowActionButtonBgDanger"/>
-                                    <Bitmap profile="ads_menuRowActionIcon" name="sellIcon"/>
-                                </Button>
-                                <Bitmap profile="ads_menuInvRowDivider"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="596px 0px" size="230px 37px" name="itemQtyText"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="856px 0px" size="260px 37px" name="itemLocationText" textLayoutMode="scrolling"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1156px 0px" size="130px 37px" name="itemDistanceText"/>
+                                <Text profile="ads_menuTableRowCellCenter" position="1346px 0px" size="190px 37px" name="itemPriceText"/>
                             </ListItem>
                         </SmoothList>
-                        <ThreePartBitmap profile="ads_menuInvSliderBg" id="invPartsSliderBox" visible="false">
+                        <ThreePartBitmap profile="ads_menuDockedSliderBg" id="invPartsSliderBox" visible="false">
                             <ThreePartBitmap profile="ads_menuDockedSliderBox">
                                 <Slider profile="ads_menuDockedSlider" id="invPartsSlider" dataElementId="invPartsList"/>
                             </ThreePartBitmap>
                         </ThreePartBitmap>
                     </GuiElement>
 
-                    <Text profile="ads_textHeaderGrey" id="inventoryEmptyTableText" text="$l10n_ads_ingame_menu_inv_empty_tools" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
+                    <!-- Number and value of the open table, on the dark frame. -->
+                    <GuiElement profile="ads_menuInvTotals" id="invTotals" visible="false">
+                        <Bitmap profile="ads_menuFleetTotalsDivider" id="invTotalsDivider" position="8px 43px"/>
+                        <Text profile="ads_menuFleetTotalsTitle" id="invTotalCount" size="370px 44px"/>
+                        <Text profile="ads_menuFleetTotalsValue" id="invTotalValue" position="1346px 19px" size="190px 18px"/>
+                        <Text profile="ads_menuFleetTotalsNote" position="1346px 6px" size="190px 12px" text="$l10n_ads_fleet_totals_sum"/>
+                    </GuiElement>
+
+                    <Text profile="ads_menuFleetTableEmpty" id="inventoryEmptyTableText" text="$l10n_ads_ingame_menu_inv_empty_tools" visible="false"/>
                 </GuiElement>
-                <GuiElement profile="ads_menuFooterBox" id="inventoryTableFooter">
-                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -16px"/>
-                </GuiElement>
-                <Text profile="ads_textHeaderGrey" id="inventoryEmptyAllText" text="$l10n_ads_ingame_menu_inv_empty_all" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
+                <Text profile="ads_menuFleetTableEmpty" id="inventoryEmptyAllText" text="$l10n_ads_ingame_menu_inv_empty_all" visible="false"/>
             </GuiElement>
         </GuiElement>
 
-        <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[5]">
+        <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[3]">
             <GuiElement profile="ads_menuSettingsContainer" id="settingsPage">
                 <ScrollingLayout profile="ads_menuSettingsLayout" id="settingsLayout">
                     <Text profile="fs25_settingsSectionHeader" name="sectionHeader" id="subTitlePrefab"/>
@@ -408,22 +341,282 @@
             </GuiElement>
         </GuiElement>
 
-        <GuiElement profile="ads_menuDetailBox" id="detailBox">
-            <Bitmap profile="fs25_vehiclesDetailsImageBg" position="0px 0px">
-                <Bitmap profile="fs25_vehiclesDetailsImage" id="itemDetailsImage" imageUVs="0 0 1 1"/>
-            </Bitmap>
-            <InGameMapPreview profile="fs25_vehiclesIngameMap" id="itemDetailsMap" position="270px 12px"/>
-            <Text profile="fs25_vehiclesDetailsName" id="itemDetailsName" position="530px 5px"/>
-            <BoxLayout profile="fs25_vehiclesDetailsInfoBox" id="attributesLayout" position="530px -30px">
-                <GuiElement profile="fs25_itemDetailsTemplateBox" name="detailTemplate">
-                    <Bitmap profile="fs25_itemDetailsIcon" name="icon"/>
-                    <Text profile="fs25_itemDetailsText" text="Default" name="text" textAutoWidth="true"/>
+        <!-- Lower zone of the inventory: the selected item on the left, the
+             value of every category and the stock of fluids on the right. -->
+        <GuiElement profile="ads_menuFleetZone" id="invZone" visible="false">
+            <RoundCorner profile="ads_menuFleetSection" position="0px 0px" size="632px 304px"/>
+            <RoundCorner profile="ads_menuFleetSection" position="642px 0px" size="908px 304px"/>
+            <Text profile="ads_menuFleetEmpty" id="invItemEmptyText" position="14px 14px" size="604px 276px" text="$l10n_ads_inv_none_selected" visible="false"/>
+            <GuiElement profile="ads_menuFleetPanel" position="0px 0px" size="640px 304px" id="invItemPanel">
+                <RoundCorner profile="ads_menuFleetInset" position="14px 185px" size="112px 105px"/>
+                <Bitmap profile="ads_menuFleetPhoto" id="invItemPhoto" position="21px 189px" size="98px 98px"/>
+                <Text profile="ads_menuFleetName" id="invItemName" position="142px 265px" size="476px 26px"/>
+                <Text profile="ads_menuFleetMuted" id="invItemType" position="142px 247px" size="476px 17px"/>
+                <GuiElement profile="ads_menuFleetPanel" id="invFact1" position="129px 186px" size="121px 54px">
+                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel1" position="13px 40px"/>
+                    <Text profile="ads_menuFleetFactValue" id="invFactValue1" position="13px 16px"/>
+                    <Text profile="ads_menuFleetFactNote" id="invFactNote1" position="13px 0px"/>
                 </GuiElement>
-                <GuiElement profile="fs25_itemDetailsTemplateBox" name="valueTemplate">
-                    <Bitmap profile="shopListAttributeIconPrice" name="icon"/>
-                    <Text profile="fs25_itemDetailsText" text="Dummy" name="text"/>
+                <GuiElement profile="ads_menuFleetPanel" id="invFact2" position="249px 186px" size="121px 54px">
+                    <Bitmap profile="ads_menuFleetDivider" position="0px 1px"/>
+                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel2" position="13px 40px"/>
+                    <Text profile="ads_menuFleetFactValue" id="invFactValue2" position="13px 16px"/>
+                    <Text profile="ads_menuFleetFactNote" id="invFactNote2" position="13px 0px"/>
                 </GuiElement>
-            </BoxLayout>
+                <GuiElement profile="ads_menuFleetPanel" id="invFact3" position="369px 186px" size="121px 54px">
+                    <Bitmap profile="ads_menuFleetDivider" position="0px 1px"/>
+                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel3" position="13px 40px"/>
+                    <Text profile="ads_menuFleetFactValue" id="invFactValue3" position="13px 16px"/>
+                    <Text profile="ads_menuFleetFactNote" id="invFactNote3" position="13px 0px"/>
+                </GuiElement>
+                <GuiElement profile="ads_menuFleetPanel" id="invFact4" position="489px 186px" size="121px 54px">
+                    <Bitmap profile="ads_menuFleetDivider" position="0px 1px"/>
+                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel4" position="13px 40px"/>
+                    <Text profile="ads_menuFleetFactValue" id="invFactValue4" position="13px 16px"/>
+                    <Text profile="ads_menuFleetFactNote" id="invFactNote4" position="13px 0px"/>
+                </GuiElement>
+                <RoundCorner profile="ads_menuFleetInset" position="14px 60px" size="481px 117px"/>
+                <Text profile="ads_menuFleetWeakTitle" position="28px 156px" size="440px 17px" text="$l10n_ads_inv_title_about"/>
+                <Text profile="ads_menuInvAbout" id="invAboutText" position="28px 66px" size="453px 86px"/>
+                <RoundCorner profile="ads_menuFleetInset" position="501px 60px" size="117px 117px"/>
+                <InGameMapPreview profile="ads_menuInvMap" id="itemDetailsMap"/>
+                <RoundCorner profile="ads_menuInvMapMarker" id="invMapMarker"/>
+                <Button profile="ads_menuInvButton" id="invTeleportButton" position="14px 14px" onClick="onClickInventoryTeleport">
+                    <RoundCorner profile="ads_menuFleetButtonBorder" size="198px 40px"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface" size="196px 38px"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="invTeleportIcon" position="50px 11px"/>
+                    <Text profile="ads_menuInvButtonText" id="invTeleportText" text="$l10n_ads_inv_to_shop"/>
+                </Button>
+                <Button profile="ads_menuInvButton" id="invMapButton" position="217px 14px" onClick="onClickInventoryOnMap">
+                    <RoundCorner profile="ads_menuFleetButtonBorder" size="198px 40px"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface" size="196px 38px"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="invMapIcon" position="50px 11px"/>
+                    <Text profile="ads_menuInvButtonText" id="invMapText" text="$l10n_ads_fleet_on_map"/>
+                </Button>
+                <Button profile="ads_menuInvButton" id="invSellButton" position="420px 14px" onClick="onClickInventorySell">
+                    <RoundCorner profile="ads_menuFleetButtonBorder" size="198px 40px"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface" size="196px 38px"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="invSellIcon" position="50px 11px"/>
+                    <Text profile="ads_menuInvButtonText" id="invSellText" text="$l10n_ads_ingame_menu_inv_sell"/>
+                </Button>
+            </GuiElement>
+
+            <Text profile="ads_menuFleetTitle" position="656px 270px" size="380px 20px" text="$l10n_ads_inv_summary_title"/>
+            <Text profile="ads_menuFleetTextRight" id="invSummaryTotal" position="1030px 270px" size="500px 20px"/>
+            <RoundCorner profile="ads_menuFleetInset" position="656px 185px" size="286px 78px"/>
+            <Bitmap profile="ads_menuFleetWeakIcon" id="invToolsTileIcon" position="672px 206px" size="36px 36px"/>
+            <Text profile="ads_menuInvTileLabel" position="724px 238px" text="$l10n_ads_ingame_menu_inv_section_tools"/>
+            <Text profile="ads_menuInvTileValue" id="invToolsTileValue" position="724px 211px"/>
+            <Text profile="ads_menuInvTileNote" id="invToolsTileNote" position="724px 193px"/>
+            <Text profile="ads_menuInvTileCount" id="invToolsTileCount" position="862px 199px"/>
+            <RoundCorner profile="ads_menuFleetInset" position="950px 185px" size="286px 78px"/>
+            <Bitmap profile="ads_menuFleetWeakIcon" id="invConsumablesTileIcon" position="966px 206px" size="36px 36px"/>
+            <Text profile="ads_menuInvTileLabel" position="1018px 238px" text="$l10n_ads_ingame_menu_inv_section_consumables"/>
+            <Text profile="ads_menuInvTileValue" id="invConsumablesTileValue" position="1018px 211px"/>
+            <Text profile="ads_menuInvTileNote" id="invConsumablesTileNote" position="1018px 193px"/>
+            <Text profile="ads_menuInvTileCount" id="invConsumablesTileCount" position="1156px 199px"/>
+            <RoundCorner profile="ads_menuFleetInset" position="1244px 185px" size="286px 78px"/>
+            <Bitmap profile="ads_menuFleetWeakIcon" id="invPartsTileIcon" position="1260px 206px" size="36px 36px"/>
+            <Text profile="ads_menuInvTileLabel" position="1312px 238px" text="$l10n_ads_ingame_menu_inv_section_parts"/>
+            <Text profile="ads_menuInvTileValue" id="invPartsTileValue" position="1312px 211px"/>
+            <Text profile="ads_menuInvTileNote" id="invPartsTileNote" position="1312px 193px"/>
+            <Text profile="ads_menuInvTileCount" id="invPartsTileCount" position="1450px 199px"/>
+            <RoundCorner profile="ads_menuFleetInset" position="656px 14px" size="874px 163px"/>
+            <Text profile="ads_menuFleetWeakTitle" position="670px 153px" size="500px 17px" text="$l10n_ads_inv_fluids_title"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon1" position="670px 121px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName1" position="706px 129px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue1" position="1013px 129px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar1" position="706px 123px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill1" position="706px 123px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon2" position="670px 89px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName2" position="706px 97px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue2" position="1013px 97px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar2" position="706px 91px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill2" position="706px 91px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon3" position="670px 57px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName3" position="706px 65px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue3" position="1013px 65px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar3" position="706px 59px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill3" position="706px 59px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon4" position="670px 25px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName4" position="706px 33px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue4" position="1013px 33px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar4" position="706px 27px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill4" position="706px 27px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon5" position="1101px 121px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName5" position="1137px 129px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue5" position="1444px 129px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar5" position="1137px 123px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill5" position="1137px 123px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon6" position="1101px 89px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName6" position="1137px 97px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue6" position="1444px 97px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar6" position="1137px 91px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill6" position="1137px 91px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon7" position="1101px 57px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName7" position="1137px 65px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue7" position="1444px 65px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar7" position="1137px 59px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill7" position="1137px 59px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon8" position="1101px 25px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName8" position="1137px 33px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue8" position="1444px 33px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar8" position="1137px 27px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill8" position="1137px 27px"/>
+        </GuiElement>
+
+        <!-- Lower zone of the vehicle tables: the selected machine on the left,
+             the works of the whole fleet on the right. -->
+        <GuiElement profile="ads_menuFleetZone" id="fleetZone">
+            <RoundCorner profile="ads_menuFleetSection" position="0px 0px" size="632px 304px"/>
+            <RoundCorner profile="ads_menuFleetSection" position="642px 0px" size="908px 304px"/>
+            <Text profile="ads_menuFleetEmpty" id="fleetCardEmptyText" position="14px 14px" size="604px 276px" text="$l10n_ads_fleet_none_selected" visible="false"/>
+            <GuiElement profile="ads_menuFleetPanel" position="0px 0px" size="640px 304px" id="fleetVehiclePanel">
+                <RoundCorner profile="ads_menuFleetInset" position="14px 185px" size="112px 105px"/>
+                <Bitmap profile="ads_menuFleetPhoto" id="fleetPhoto"/>
+                <Text profile="ads_menuFleetName" id="fleetName" position="142px 265px" size="476px 26px"/>
+                <RoundCorner profile="ads_menuTableRowChip" id="fleetWarrantyBadge" visible="false"/>
+                <Text profile="ads_menuTableRowChipText" id="fleetWarrantyBadgeText" visible="false"/>
+                <RoundCorner profile="ads_menuTableRowChip" id="fleetLeasingBadge" visible="false"/>
+                <Text profile="ads_menuTableRowChipText" id="fleetLeasingBadgeText" visible="false"/>
+                <Text profile="ads_menuFleetMuted" id="fleetTypeText" position="142px 247px" size="476px 17px"/>
+                <Text profile="ads_menuFleetFactLabel" position="142px 226px" text="$l10n_ads_fleet_fact_invest"/>
+                <Text profile="ads_menuFleetFactValue" id="fleetFactValue1" position="142px 202px"/>
+                <Text profile="ads_menuFleetFactNote" id="fleetFactNote1" position="142px 186px"/>
+                <Bitmap profile="ads_menuFleetDivider" position="249px 187px"/>
+                <Text profile="ads_menuFleetFactLabel" position="262px 226px" text="$l10n_ads_fleet_fact_time"/>
+                <Text profile="ads_menuFleetFactValue" id="fleetFactValue2" position="262px 202px"/>
+                <Text profile="ads_menuFleetFactNote" id="fleetFactNote2" position="262px 186px"/>
+                <Bitmap profile="ads_menuFleetDivider" position="369px 187px"/>
+                <Text profile="ads_menuFleetFactLabel" position="382px 226px" text="$l10n_ads_fleet_plan_parts"/>
+                <Text profile="ads_menuFleetFactValue" id="fleetFactValue3" position="382px 202px"/>
+                <Text profile="ads_menuFleetFactNote" id="fleetFactNote3" position="382px 186px"/>
+                <Bitmap profile="ads_menuFleetDivider" position="489px 187px"/>
+                <Text profile="ads_menuFleetFactLabel" position="502px 226px" text="$l10n_ads_fleet_fact_hourly"/>
+                <Text profile="ads_menuFleetFactValue" id="fleetFactValue4" position="502px 202px"/>
+                <Text profile="ads_menuFleetFactNote" id="fleetFactNote4" position="502px 186px"/>
+                <RoundCorner profile="ads_menuFleetInset" position="14px 60px" size="604px 117px"/>
+                <Text profile="ads_menuFleetWeakTitle" id="fleetWeakTitle" position="28px 157px" size="400px 17px" text="$l10n_ads_fleet_weak_title"/>
+                <Text profile="ads_menuFleetEmpty" id="fleetWeakEmptyText" position="28px 60px" size="576px 117px" visible="false"/>
+                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow1" position="28px 117px" size="278px 37px" visible="false">
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon1"/>
+                    <Text profile="ads_menuFleetText" id="fleetWeakName1" position="34px 15px" size="100px 17px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue1" position="102px 15px" size="90px 17px" textLayoutMode="resize"/>
+                    <RoundCorner profile="ads_menuFleetMeter" id="fleetWeakBar1" position="34px 7px" size="158px 4px"/>
+                    <RoundCorner profile="ads_menuFleetMeterFill" id="fleetWeakBarFill1" position="34px 7px"/>
+                    <Bitmap profile="ads_menuFleetDivider" position="199px 2px" size="1px 32px"/>
+                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon1_1" position="206px 18px"/>
+                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice1_1" position="224px 18px" size="64px 15px" textLayoutMode="resize"/>
+                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon1_2" position="206px 1px"/>
+                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice1_2" position="224px 1px" size="64px 15px" textLayoutMode="resize"/>
+                </GuiElement>
+                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow2" position="326px 117px" size="278px 37px" visible="false">
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon2"/>
+                    <Text profile="ads_menuFleetText" id="fleetWeakName2" position="34px 15px" size="100px 17px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue2" position="102px 15px" size="90px 17px" textLayoutMode="resize"/>
+                    <RoundCorner profile="ads_menuFleetMeter" id="fleetWeakBar2" position="34px 7px" size="158px 4px"/>
+                    <RoundCorner profile="ads_menuFleetMeterFill" id="fleetWeakBarFill2" position="34px 7px"/>
+                    <Bitmap profile="ads_menuFleetDivider" position="199px 2px" size="1px 32px"/>
+                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon2_1" position="206px 18px"/>
+                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice2_1" position="224px 18px" size="64px 15px" textLayoutMode="resize"/>
+                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon2_2" position="206px 1px"/>
+                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice2_2" position="224px 1px" size="64px 15px" textLayoutMode="resize"/>
+                </GuiElement>
+                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow3" position="28px 73px" size="278px 37px" visible="false">
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon3"/>
+                    <Text profile="ads_menuFleetText" id="fleetWeakName3" position="34px 15px" size="100px 17px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue3" position="102px 15px" size="90px 17px" textLayoutMode="resize"/>
+                    <RoundCorner profile="ads_menuFleetMeter" id="fleetWeakBar3" position="34px 7px" size="158px 4px"/>
+                    <RoundCorner profile="ads_menuFleetMeterFill" id="fleetWeakBarFill3" position="34px 7px"/>
+                    <Bitmap profile="ads_menuFleetDivider" position="199px 2px" size="1px 32px"/>
+                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon3_1" position="206px 18px"/>
+                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice3_1" position="224px 18px" size="64px 15px" textLayoutMode="resize"/>
+                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon3_2" position="206px 1px"/>
+                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice3_2" position="224px 1px" size="64px 15px" textLayoutMode="resize"/>
+                </GuiElement>
+                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow4" position="326px 73px" size="278px 37px" visible="false">
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon4"/>
+                    <Text profile="ads_menuFleetText" id="fleetWeakName4" position="34px 15px" size="100px 17px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue4" position="102px 15px" size="90px 17px" textLayoutMode="resize"/>
+                    <RoundCorner profile="ads_menuFleetMeter" id="fleetWeakBar4" position="34px 7px" size="158px 4px"/>
+                    <RoundCorner profile="ads_menuFleetMeterFill" id="fleetWeakBarFill4" position="34px 7px"/>
+                    <Bitmap profile="ads_menuFleetDivider" position="199px 2px" size="1px 32px"/>
+                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon4_1" position="206px 18px"/>
+                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice4_1" position="224px 18px" size="64px 15px" textLayoutMode="resize"/>
+                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon4_2" position="206px 1px"/>
+                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice4_2" position="224px 1px" size="64px 15px" textLayoutMode="resize"/>
+                </GuiElement>
+                <Button profile="ads_menuFleetButton" id="fleetLogButton" position="14px 14px" onClick="onClickFleetLog">
+                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetLogIcon"/>
+                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_log"/>
+                </Button>
+                <Button profile="ads_menuFleetButton" id="fleetSpecsButton" position="101px 14px" onClick="onClickFleetSpecs">
+                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetSpecsIcon"/>
+                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_specs"/>
+                </Button>
+                <Button profile="ads_menuFleetButton" id="fleetPartsButton" position="188px 14px" onClick="onClickFleetParts">
+                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetPartsIcon"/>
+                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_parts_button"/>
+                </Button>
+                <Button profile="ads_menuFleetButton" id="fleetMapButton" position="275px 14px" onClick="onVehicleViewOnMap">
+                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetMapIcon"/>
+                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_on_map"/>
+                </Button>
+                <Button profile="ads_menuFleetButton" id="fleetEvacuateButton" position="362px 14px" onClick="onClickFleetEvacuate">
+                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetEvacuateIcon"/>
+                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_ws_evacuation"/>
+                </Button>
+                <Button profile="ads_menuFleetButton" id="fleetSellButton" position="449px 14px" onClick="onSellSelectedVehicle">
+                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetSellIcon"/>
+                    <Text profile="ads_menuFleetButtonText" id="fleetSellText" text="$l10n_ui_sellItem"/>
+                </Button>
+                <Button profile="ads_menuFleetButton" id="fleetExclusionButton" position="536px 14px" onClick="onClickFleetExclusion">
+                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
+                    <RoundCorner profile="ads_menuFleetButtonSurfaceDanger" id="fleetExclusionDanger"/>
+                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetExclusionIcon"/>
+                    <Text profile="ads_menuFleetButtonText" id="fleetExclusionText" text="$l10n_ads_fleet_exclude"/>
+                </Button>
+            </GuiElement>
+            <Text profile="ads_menuFleetTitle" id="fleetPlanTitle" position="656px 270px" size="380px 20px" text="$l10n_ads_fleet_plan_title"/>
+            <Text profile="ads_menuFleetTextRight" id="fleetCountText" position="1030px 270px" size="500px 20px"/>
+            <RoundCorner profile="ads_menuFleetInset" position="656px 46px" size="874px 216px"/>
+            <Text profile="ads_menuFleetColumn" position="678px 231px" size="168px 27px" text="$l10n_ads_ingame_menu_header_vehicle"/>
+            <Text profile="ads_menuFleetColumn" position="854px 231px" size="246px 27px" text="$l10n_ads_fleet_plan_subject"/>
+            <Text profile="ads_menuFleetColumn" position="1110px 231px" size="92px 27px" text="$l10n_ads_fleet_plan_work"/>
+            <Text profile="ads_menuFleetColumn" position="1210px 231px" size="134px 27px" text="$l10n_ads_fleet_plan_when"/>
+            <Text profile="ads_menuFleetColumn" position="1352px 231px" size="76px 27px" text="$l10n_ads_fleet_plan_parts"/>
+            <Text profile="ads_menuFleetColumnRight" position="1426px 231px" size="82px 27px" text="$l10n_ads_fleet_plan_estimate"/>
+            <SmoothList profile="ads_menuFleetPlanList" id="fleetPlanList" onClick="onClickFleetPlanList">
+                <ListItem profile="ads_menuFleetPlanItem" name="fleetPlanTemplate" size="858px 27px">
+                    <RoundCorner profile="ads_menuFleetPlanSurface"/>
+                    <RoundCorner profile="ads_menuFleetPlanSurfaceOwn" name="ownSurface" visible="false"/>
+                    <Text profile="ads_menuFleetText" name="planVehicleText" position="14px 0px" size="168px 27px" textLayoutMode="scrolling"/>
+                    <Text profile="ads_menuFleetText" name="planWorkText" position="190px 0px" size="246px 27px" textLayoutMode="scrolling"/>
+                    <Text profile="ads_menuFleetText" name="planActionText" position="446px 0px" size="92px 27px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetText" name="planWhenText" position="546px 0px" size="134px 27px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetText" name="planPartsText" position="688px 0px" size="76px 27px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" name="planPriceText" position="762px 0px" size="82px 27px"/>
+                </ListItem>
+            </SmoothList>
+            <ThreePartBitmap profile="ads_menuFleetPlanSliderBox" id="fleetPlanSliderBox" visible="false">
+                <Slider profile="ads_menuDockedSlider" dataElementId="fleetPlanList"/>
+            </ThreePartBitmap>
+            <Text profile="ads_menuFleetEmpty" id="fleetPlanEmptyText" position="664px 54px" size="858px 173px" text="$l10n_ads_fleet_plan_empty" visible="false"/>
+            <Text profile="ads_menuFleetMuted" id="fleetPlanCount" position="656px 14px" size="560px 24px"/>
+            <Text profile="ads_menuFleetTotal" id="fleetPlanTotal" position="1230px 14px" size="300px 24px"/>
         </GuiElement>
     </GuiElement>
 

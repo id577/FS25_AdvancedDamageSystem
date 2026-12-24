@@ -292,15 +292,16 @@
         <text name="ads_own_setting_guest_service" text="다른 농장 정비 허용"/>
         <text name="ads_own_guest_action" text="방문 정비소 열기"/>
         <text name="ads_own_guest_no_vehicle" text="내 농장의 차량을 정비소 구역으로 가져오세요."/>
-        <text name="ads_settings_title" text="ADS 설정"/>
+        <text name="ads_settings_title" text="설정"/>
         <text name="ads_settings_admin_required" text="멀티플레이어에서는 ADS 설정을 변경하려면 관리자 권한이 필요합니다."/>
         <text name="ads_ws_label_maintenance_log" text="정비 기록"/>
         <text name="ads_ws_age_unit" text="개월"/>
         <text name="ads_ws_hours_unit" text="시간"/>
         <text name="ads_ws_minutes_unit" text="분"/>
         <text name="ads_ingame_menu_title" text="고급 손상 시스템"/>
-        <text name="ads_ingame_menu_section_active" text="ADS 차량"/>
+        <text name="ads_ingame_menu_section_active" text="차량"/>
         <text name="ads_ingame_menu_section_service" text="정비 중"/>
+        <text name="ads_ingame_menu_section_operating" text="운용 중"/>
         <text name="ads_ingame_menu_header_vehicle" text="차량"/>
         <text name="ads_ingame_menu_header_type" text="종류"/>
         <text name="ads_ingame_menu_header_age" text="차령"/>
@@ -316,19 +317,69 @@
         <text name="ads_ingame_menu_header_finish_time" text="완료 시각"/>
         <text name="ads_ingame_menu_header_service_cost" text="비용"/>
         <text name="ads_ingame_menu_section_other" text="기타 차량"/>
-        <text name="ads_ingame_menu_empty_other" text="ADS 미적용 차량이 없습니다"/>
-        <text name="ads_ingame_menu_row_log" text="정비 기록"/>
         <text name="ads_ingame_menu_row_exclude" text="ADS에서 제외"/>
         <text name="ads_ingame_menu_row_include" text="ADS에 포함"/>
         <text name="ads_ingame_menu_exclude_confirm" text="%s을(를) ADS에서 제외하시겠습니까? ADS가 마모와 상태를 더 이상 시뮬레이션하지 않습니다. 연결된 점프 케이블과 충전기가 분리됩니다. 기타 차량에서 다시 포함할 수 있습니다."/>
-        <text name="ads_ingame_menu_empty_active" text="ADS 차량이 없습니다"/>
-        <text name="ads_ingame_menu_empty_service" text="현재 정비 중인 차량이 없습니다"/>
+        <text name="ads_ingame_menu_empty_active" text="차량이 없습니다"/>
+        <text name="ads_fleet_log" text="정비 기록"/>
+        <text name="ads_fleet_exclude" text="제외"/>
+        <text name="ads_fleet_include" text="포함"/>
+        <text name="ads_fleet_specs" text="제원"/>
+        <text name="ads_fleet_specs_soon" text="장비의 제원과 성능이 여기에 표시됩니다. 이 페이지는 개발 중입니다."/>
+        <text name="ads_fleet_on_map" text="지도"/>
+        <text name="ads_fleet_fact_invest" text="현재 필요 비용"/>
+        <text name="ads_fleet_fact_time" text="작업 시간"/>
+        <text name="ads_fleet_fact_hourly" text="시간당 비용"/>
+        <text name="ads_fleet_fact_none" text="필요 없음"/>
+        <text name="ads_fleet_note_works" text="작업: %d"/>
+        <text name="ads_fleet_note_works_urgent" text="작업: %d, 긴급: %d"/>
+        <text name="ads_fleet_note_dealer" text="딜러 기준"/>
+        <text name="ads_fleet_note_all_parts" text="모두 보유"/>
+        <text name="ads_fleet_note_buy_parts" text="구매 비용 %s"/>
+        <text name="ads_fleet_note_total_cost" text="총 %s"/>
+        <text name="ads_fleet_none_selected" text="선택한 장비가 없습니다"/>
+        <text name="ads_fleet_totals" text="전체 차량"/>
+        <text name="ads_fleet_totals_average" text="평균"/>
+        <text name="ads_fleet_totals_sum" text="합계"/>
+        <text name="ads_fleet_weak_title" text="취약 부위"/>
+        <text name="ads_fleet_weak_none" text="마지막 점검에서 마모가 발견되지 않았습니다."/>
+        <text name="ads_fleet_weak_unknown" text="취약 부위를 알려면 장비를 점검하세요."/>
+        <text name="ads_fleet_weak_not_managed" text="ADS가 이 장비를 관리하지 않습니다."/>
+        <text name="ads_fleet_weak_fault" text="고장"/>
+        <text name="ads_fleet_weak_attention" text="주의"/>
+        <text name="ads_fleet_weak_load" text="부하 %d%%"/>
+        <text name="ads_fleet_plan_title" text="장비 작업 계획"/>
+        <text name="ads_fleet_plan_subject" text="부품 또는 정비"/>
+        <text name="ads_fleet_plan_work" text="작업"/>
+        <text name="ads_fleet_plan_when" text="시기"/>
+        <text name="ads_fleet_plan_parts" text="부품"/>
+        <text name="ads_fleet_plan_estimate" text="예상 비용"/>
+        <text name="ads_fleet_plan_empty" text="예정된 작업이 없습니다. 점검하면 새 작업이 자동으로 추가됩니다."/>
+        <text name="ads_fleet_plan_count" text="작업 %d건, 딜러 요금 기준"/>
+        <text name="ads_fleet_plan_total" text="합계: %s"/>
+        <text name="ads_fleet_count_ready" text="준비 완료: %d"/>
+        <text name="ads_fleet_count_attention" text="작업 필요: %d"/>
+        <text name="ads_fleet_count_service" text="정비 중: %d"/>
+        <text name="ads_fleet_when_now" text="지금"/>
+        <text name="ads_fleet_when_soon" text="곧"/>
+        <text name="ads_fleet_when_planned" text="여유 있음"/>
+        <text name="ads_fleet_when_hours" text="%s시간 후"/>
+        <text name="ads_fleet_when_overdue" text="%s시간 초과"/>
+        <text name="ads_fleet_when_warranty" text="%s개월/%s시간"/>
+        <text name="ads_fleet_work_service" text="정기 정비"/>
+        <text name="ads_fleet_visit_filters" text="필터: %d"/>
+        <text name="ads_fleet_visit_lubrication" text="윤활: %d"/>
+        <text name="ads_fleet_work_inspection" text="재점검"/>
+        <text name="ads_fleet_work_first_inspection" text="첫 점검"/>
+        <text name="ads_fleet_work_warranty" text="보증 만료 예정"/>
+        <text name="ads_fleet_parts_in_stock" text="재고 있음"/>
+        <text name="ads_fleet_parts_missing" text="구매 필요"/>
+        <text name="ads_fleet_free" text="무료"/>
         <text name="ads_ingame_menu_section_inventory" text="보유 물품"/>
         <text name="ads_ingame_menu_inv_section_tools" text="공구 및 장비"/>
         <text name="ads_ingame_menu_inv_section_consumables" text="소모품"/>
         <text name="ads_ingame_menu_inv_section_parts" text="예비 부품"/>
         <text name="ads_ingame_menu_inv_header_tool" text="공구 / 장비"/>
-        <text name="ads_ingame_menu_inv_header_details" text="상세 정보"/>
         <text name="ads_ingame_menu_inv_header_consumable" text="소모품"/>
         <text name="ads_ingame_menu_inv_header_class" text="등급 / 크기"/>
         <text name="ads_ingame_menu_inv_header_quantity" text="수량"/>
@@ -336,7 +387,6 @@
         <text name="ads_ingame_menu_inv_header_for_vehicle" text="대상 차량"/>
         <text name="ads_ingame_menu_inv_header_status" text="등급 / 상태"/>
         <text name="ads_ingame_menu_inv_header_location" text="위치"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="작업"/>
         <text name="ads_ingame_menu_inv_empty_tools" text="보유한 ADS 공구 또는 정비 장비가 없습니다"/>
         <text name="ads_ingame_menu_inv_empty_consumables" text="보유한 ADS 소모품이 없습니다"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="보유한 ADS 예비 부품이 없습니다"/>
@@ -366,6 +416,42 @@
         <text name="ads_ingame_menu_inv_reserved" text="예약됨"/>
         <text name="ads_ingame_menu_inv_waste" text="폐기물"/>
         <text name="ads_ingame_menu_inv_storage_default" text="팔레트 보관소"/>
+        <text name="ads_inv_header_purpose" text="용도"/>
+        <text name="ads_inv_header_contents" text="내용물"/>
+        <text name="ads_inv_header_distance" text="거리"/>
+        <text name="ads_inv_distance" text="%d m"/>
+        <text name="ads_inv_to_shop" text="상점으로"/>
+        <text name="ads_inv_note_sale" text="판매 시"/>
+        <text name="ads_inv_note_disposal" text="폐기"/>
+        <text name="ads_inv_note_free" text="빈 칸: %d"/>
+        <text name="ads_inv_fact_slots" text="슬롯"/>
+        <text name="ads_inv_fact_fluid" text="유체"/>
+        <text name="ads_inv_title_about" text="용도"/>
+        <text name="ads_inv_none_selected" text="선택한 항목 없음"/>
+        <text name="ads_inv_summary_title" text="인벤토리 요약"/>
+        <text name="ads_inv_total_value" text="총 가치: %s"/>
+        <text name="ads_inv_count_items" text="항목: %d"/>
+        <text name="ads_inv_count_in_use" text="사용 중: %d"/>
+        <text name="ads_inv_count_kinds" text="종류: %d"/>
+        <text name="ads_inv_count_reserved" text="예약: %d"/>
+        <text name="ads_inv_fluids_title" text="유체 재고"/>
+        <text name="ads_inv_purpose_repair" text="수리"/>
+        <text name="ads_inv_purpose_drain" text="유체 배출"/>
+        <text name="ads_inv_purpose_filters" text="필터"/>
+        <text name="ads_inv_purpose_storage" text="보관"/>
+        <text name="ads_inv_purpose_service" text="이동 정비"/>
+        <text name="ads_inv_purpose_lubrication" text="윤활"/>
+        <text name="ads_inv_purpose_cleaning" text="청소"/>
+        <text name="ads_inv_purpose_electrics" text="전기"/>
+        <text name="ads_inv_purpose_fluids" text="유체"/>
+        <text name="ads_inv_purpose_lifting" text="리프팅"/>
+        <text name="ads_inv_fact_places" text="장소"/>
+        <text name="ads_inv_fact_nearest" text="가장 가까움"/>
+        <text name="ads_inv_part_fits" text="농장의 장비에 맞는 부품입니다."/>
+        <text name="ads_inv_part_unused" text="농장에 이 부품을 쓰는 장비가 없습니다."/>
+        <text name="ads_inv_part_any" text="지정된 장비 없음"/>
+        <text name="ads_inv_part_missing" text="농장에 없음"/>
+        <text name="ads_inv_note_each" text="개당 %s"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="기본 설정 복원"/>
@@ -534,7 +620,7 @@
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
         <text name="ads_summary_lift_capacity" text="인양 능력"/>
-        <text name="ads_summary_tip_value" text="왼쪽은 현재 예상 판매 가치이며, 오른쪽은 같은 구성의 새 차량 가격입니다.&#10;현재 평가는 부품과 소모품 상태, 고장, 도장 상태를 반영합니다. 정비와 수리로 가치가 오를 수 있지만, 그것만으로 차량이 새 상태로 돌아가지는 않습니다."/>
+        <text name="ads_summary_tip_value" text="현재 예상 판매 가치와 같은 구성의 새 차량 가격을 표시합니다.&#10;현재 평가는 부품과 소모품 상태, 고장, 도장 상태를 반영합니다. 정비와 수리로 가치가 오를 수 있지만, 그것만으로 차량이 새 상태로 돌아가지는 않습니다."/>
         <text name="ads_summary_tip_age" text="게임 내 개월 단위의 차량 나이입니다. 사용하지 않아도 게임 달력에 따라 증가합니다.&#10;수리, 정비, 부품 교체는 차량 나이를 초기화하지 않습니다."/>
         <text name="ads_summary_tip_hours" text="차량의 전체 사용 기간 동안 누적된 작동 시간입니다. 엔진이 작동할 때 증가합니다.&#10;수리와 정비는 이 수치를 초기화하지 않습니다. 개별 소모품 교체 후 작동 시간은 별도로 기록됩니다."/>
         <text name="ads_summary_tip_service" text="왼쪽은 정비 계수기를 마지막으로 초기화한 후의 작동 시간이며, 오른쪽은 설정된 정비 간격입니다.&#10;정기 정비 알림입니다. 부품과 소모품의 실제 상태를 평가하지 않으므로 정비가 더 일찍 필요할 수 있습니다.&#10;‘%s’에서 간격 설정과 계수기 초기화를 할 수 있습니다. 이는 알림만 바꾸며 차량을 복원하거나 마모 속도 및 고장 위험에 영향을 주지 않습니다."/>
@@ -591,7 +677,6 @@
         <text name="ads_evacuation_cost" text="견인 비용"/>
         <text name="ads_evacuation_action" text="견인 요청"/>
         <text name="ads_evacuation_noPermission" text="이 농장에는 이 장비를 견인할 권한이 없습니다."/>
-        <text name="ads_evacuation_tooFar" text="장비 옆에서 견인을 요청하세요."/>
         <text name="ads_evacuation_busy" text="엔진을 끄고 장비에서 내린 뒤 진행 중인 작업을 마치세요."/>
         <text name="ads_evacuation_attached" text="먼저 부착 장비를 분리하고 고정된 화물을 내리세요."/>
         <text name="ads_evacuation_destinationUnavailable" text="이 목적지는 이용할 수 없습니다."/>
@@ -1696,7 +1781,6 @@
         <text name="ads_inspection_tip_intro_tiers" text="수명, 부하에 대한 내성과 작동 특성을 결정합니다. 장비의 작업 조건에 맞춰 선택하며 마모에 따라 등급이 변하지는 않습니다. 유체를 혼합하면 가장 낮은 등급이 혼합물의 등급을 결정합니다. 다른 등급을 보충하면 전체 등급이 낮아질 수 있지만 높아지지는 않습니다."/>
         <text name="ads_inspection_tip_title_hours" text="교환 후 작동 시간"/>
         <text name="ads_inspection_tip_title_level" text="유체 수준"/>
-        <text name="ads_inspection_tip_title_volume" text="유체량"/>
         <text name="ads_inspection_tip_hours" text="마지막으로 기록된 유체 또는 소모품 교환 이후의 작동 시간을 표시합니다. 교환 시 보통 자동으로 갱신됩니다. 작업 전 점검에서 시간 값을 클릭하면 마지막 교환 당시의 시간계 수치를 수정할 수 있습니다.&#10;시간계는 품질을 측정하지 않습니다. 고부하 작업에서는 더 일찍 교환해야 할 수 있으므로 상태도 확인하십시오."/>
         <text name="ads_inspection_tip_level_intro" text="MIN과 MAX 표시를 기준으로 수준을 나타냅니다. 두 표시 사이가 허용 작동 범위입니다."/>
         <text name="ads_inspection_tip_level_green" text="초록색 — 정상 수준입니다."/>
@@ -1879,6 +1963,9 @@
         <text name="ads_log_services_completed_title" text="완료된 정비"/>
         <text name="ads_log_total_breakdowns_count_title" text="수리된 고장"/>
         <text name="ads_log_empty" text="기록이 없습니다"/>
+        <text name="ads_log_header_over_hours" text="%s시간 기준"/>
+        <text name="ads_log_header_last" text="최근: %s"/>
+        <text name="ads_log_header_none" text="아직 없음"/>
         <text name="ads_report_state_optimal" text="최적"/>
         <text name="ads_report_system_condition_power" text="현재 출력"/>
         <text name="ads_report_system_condition_brakes" text="브레이크 효율"/>
@@ -1939,7 +2026,8 @@
         <text name="ads_log_tab_components" text="구성품"/>
         <text name="ads_log_no_completed_works" text="기록된 완료 작업이 없습니다"/>
         <text name="ads_log_tab_completed_works" text="완료된 작업"/>
-        <text name="ads_log_no_historical_data" text="이력 데이터 없음"/>
+        <text name="ads_log_no_historical_data" text="기록된 상태 데이터가 없습니다"/>
+        <text name="ads_log_component_history" text="부품 이력"/>
         <text name="ads_log_vehicle_state_title" text="성능 스냅샛"/>
         <text name="ads_log_condition_history_title" text="상태 이력"/>
         <text name="ads_log_unknown_type" text="알 수 없음"/>
@@ -2324,6 +2412,7 @@
         <text name="ads_station_refill_cost" text="비용"/>
         <text name="ads_station_refill_all" text="모두 채우기"/>
         <text name="ads_station_refill_total" text="합계"/>
+        <text name="ads_station_refill_volume" text="유체량"/>
         <text name="ads_station_refill_buy" text="보충"/>
         <text name="ads_station_refill_hint" text="보충 할증률은 %d%%입니다. 탱크가 비어 있을 때만 브랜드를 바꿀 수 있습니다."/>
         <text name="ads_station_refill_failed" text="보충에 실패했습니다. 탱크 잔량, 정비소 이용 권한, 농장 잔액을 확인하세요."/>
@@ -2887,6 +2976,21 @@
         <text name="ads_ws_warranty_claim_denied_description" text="이 청구는 거절되었습니다. 고장 전에 부품이 오일이나 그리스 부족 또는 막힌 필터로 상당한 스트레스를 받았습니다. 수리비는 소유자가 부담하며 다른 부품의 보증은 유지됩니다."/>
         <text name="ads_ws_vehicle_under_warranty" text="보증 적용 중"/>
         <text name="ads_ws_vehicle_leased" text="임대 중"/>
+        <text name="ads_header_inspected" text="점검: %s"/>
+        <text name="ads_header_inspection_outdated" text="점검 정보 오래됨"/>
+        <text name="ads_header_service_left" text="정비까지 %s시간"/>
+        <text name="ads_header_service_overdue" text="%s시간 초과"/>
+        <text name="ads_header_value_new" text="신품: %s"/>
+        <text name="ads_header_warranty_left" text="%s개월 · %s시간 남음"/>
+        <text name="ads_header_no_warranty" text="보증 없음"/>
+        <text name="ads_header_no_warranty_note" text="수리비 본인 부담"/>
+        <text name="ads_header_leasing_rate" text="가동 시간당 %s"/>
+        <text name="ads_header_owned" text="소유 차량"/>
+        <text name="ads_header_owned_note" text="임대료 없음"/>
+        <text name="ads_header_service_none" text="작업기에는 적용 안 됨"/>
+        <text name="ads_header_tuning_none" text="이 종류의 기계는 튜닝할 수 없음"/>
+        <text name="ads_header_contract" text="계약 장비"/>
+        <text name="ads_header_contract_note" text="계약 종료 후 반납"/>
         <text name="ads_summary_tip_warranty" text="이 차량에는 공장 보증이 적용됩니다. 보증 대상 고장은 대리점에서 무료로 수리합니다. 보증은 기간과 가동 시간으로 제한되며 둘 중 하나라도 한도에 도달하면 끝납니다."/>
         <text name="ads_summary_tip_warranty_remaining" text="남은 보증: 게임 내 %s개월 / 가동 %s시간."/>
         <text name="ads_summary_tip_warranty_note" text="소모품 정비와 자연 마모 자체는 보증 대상이 아닙니다. 불충분한 정비로 인한 상당한 스트레스가 특정 고장에 기여했다면 해당 고장의 보증 청구가 거절될 수 있습니다. 다른 부품의 보증은 유지됩니다."/>
@@ -2973,6 +3077,8 @@
         <text name="ads_wrench_buy_component" text="%s 구매"/>
         <text name="ads_wrench_cart_added" text="장바구니에 추가했습니다. 주문하려면 ‘%s’ 메뉴를 여세요."/>
         <text name="ads_wrench_cart_quality_changed" text="품질을 변경했습니다. 주문하려면 ‘%s’ 메뉴를 여세요."/>
+        <text name="ads_wrench_order_cart" text="장바구니"/>
+        <text name="ads_wrench_order_bought" text="구매함"/>
         <text name="ads_wrench_auto_inspect" text="자동 점검"/>
         <text name="ads_wrench_view_report" text="보고서 보기"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="이 소프트웨어 또는 설정은 이미 설치되어 있습니다."/>
@@ -3289,7 +3395,7 @@
         <text name="ads_vehicle_toolbox_unavailable" text="차량 공구함을 사용할 수 없습니다"/>
         <text name="ads_vs_title" text="차량 설정"/>
         <text name="ads_vs_radial" text="차량 설정"/>
-        <text name="ads_vs_note" text="적용한 값은 같은 프로필의 모든 저장 파일에서 이 모델의 모든 차량에 적용됩니다."/>
+        <text name="ads_vs_note" text="* 적용한 값은 같은 프로필의 모든 저장 파일에서 이 모델의 모든 차량에 적용됩니다."/>
         <text name="ads_vs_warning_text" text="차량 설정에서 부품, 변속기, 유압 또는 유체 용량과 같은 모델 데이터를 수정할 수 있습니다. 적용한 변경 사항은 같은 프로필의 모든 저장 파일에 반영됩니다."/>
         <text name="ads_vs_exportEmpty" text="이 모델에는 내보낼 적용된 설정이 없습니다."/>
         <text name="ads_vs_result_saveFailed" text="차량 설정을 저장하지 못했습니다. 게임 로그를 확인하세요."/>

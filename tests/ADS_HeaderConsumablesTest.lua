@@ -51,6 +51,9 @@ end
 assert(M.getFluidServiceKey(vehicle, "transmissionHydraulicOil") == "hydraulicOil")
 assert(M.getFluidServiceKey(vehicle, "hydraulicOil") == nil, "the UTTO tank rejects HVLP")
 assert(M.getFluidMaterialKey(vehicle, "hydraulicOil") == "transmissionHydraulicOil")
+assert(M.getConsumableIcon(vehicle, "hydraulicOil") == "consumables/transmissionHydraulicOil.dds",
+    "a UTTO header tank shows the UTTO icon")
+assert(M.getConsumableIcon(nil, "hydraulicOil") == "consumables/hydraulicOil.dds")
 assert(M.getFluidServiceKey(plain, "transmissionHydraulicOil") == nil, "a shared circuit has no header filler")
 near(select(2, M.getFluidRoomLiters(vehicle, "gearOil")), 8)
 

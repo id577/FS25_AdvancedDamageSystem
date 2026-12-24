@@ -292,15 +292,16 @@
         <text name="ads_own_setting_guest_service" text="Diğer çiftliklere servis izni ver"/>
         <text name="ads_own_guest_action" text="Misafir atölyesini aç"/>
         <text name="ads_own_guest_no_vehicle" text="Çiftliğine ait bir aracı atölye alanına getir."/>
-        <text name="ads_settings_title" text="GHS AYARLARI"/>
+        <text name="ads_settings_title" text="AYARLAR"/>
         <text name="ads_settings_admin_required" text="GHS ayarları için çok oyunculu modda yönetici izinleri gereklidir."/>
         <text name="ads_ws_label_maintenance_log" text="Bakım Kaydı"/>
         <text name="ads_ws_age_unit" text="ay"/>
         <text name="ads_ws_hours_unit" text="sa"/>
         <text name="ads_ws_minutes_unit" text="dk"/>
         <text name="ads_ingame_menu_title" text="Gelişmiş Hasar Sistemi"/>
-        <text name="ads_ingame_menu_section_active" text="GHS Araçları"/>
+        <text name="ads_ingame_menu_section_active" text="Araçlar"/>
         <text name="ads_ingame_menu_section_service" text="Hizmet İçinde"/>
+        <text name="ads_ingame_menu_section_operating" text="Kullanımda"/>
         <text name="ads_ingame_menu_header_vehicle" text="Araç"/>
         <text name="ads_ingame_menu_header_type" text="Tür"/>
         <text name="ads_ingame_menu_header_age" text="Yaş"/>
@@ -316,19 +317,69 @@
         <text name="ads_ingame_menu_header_finish_time" text="Bitiş Saati"/>
         <text name="ads_ingame_menu_header_service_cost" text="Maliyet"/>
         <text name="ads_ingame_menu_section_other" text="Diğer Araçlar"/>
-        <text name="ads_ingame_menu_empty_other" text="GHS olmayan araç mevcut değil"/>
-        <text name="ads_ingame_menu_row_log" text="Bakım kaydı"/>
         <text name="ads_ingame_menu_row_exclude" text="ADS'den çıkar"/>
         <text name="ads_ingame_menu_row_include" text="ADS'ye dahil et"/>
         <text name="ads_ingame_menu_exclude_confirm" text="%s ADS'den çıkarılsın mı? ADS aşınmasını ve durumunu simüle etmeyi bırakır. Bağlı takviye kabloları ve şarj cihazları çıkarılacak. Diğer Araçlar bölümünden yeniden dahil edebilirsiniz."/>
-        <text name="ads_ingame_menu_empty_active" text="Mevcut GHS aracı yok"/>
-        <text name="ads_ingame_menu_empty_service" text="Şu anda hizmet veren araç bulunmamaktadır"/>
+        <text name="ads_ingame_menu_empty_active" text="Mevcut araç yok"/>
+        <text name="ads_fleet_log" text="Kayıt"/>
+        <text name="ads_fleet_exclude" text="Hariç tut"/>
+        <text name="ads_fleet_include" text="Dahil et"/>
+        <text name="ads_fleet_specs" text="Özellikler"/>
+        <text name="ads_fleet_specs_soon" text="Makinenin özellikleri ve performansı burada gösterilecek. Bu sayfa geliştirme aşamasında."/>
+        <text name="ads_fleet_on_map" text="Haritada"/>
+        <text name="ads_fleet_fact_invest" text="Şimdi gereken"/>
+        <text name="ads_fleet_fact_time" text="İş süresi"/>
+        <text name="ads_fleet_fact_hourly" text="Saatlik maliyet"/>
+        <text name="ads_fleet_fact_none" text="Gerekmiyor"/>
+        <text name="ads_fleet_note_works" text="İş: %d"/>
+        <text name="ads_fleet_note_works_urgent" text="İş: %d, acil: %d"/>
+        <text name="ads_fleet_note_dealer" text="bayide"/>
+        <text name="ads_fleet_note_all_parts" text="hepsi stokta"/>
+        <text name="ads_fleet_note_buy_parts" text="%s tutarında alım"/>
+        <text name="ads_fleet_note_total_cost" text="toplam %s"/>
+        <text name="ads_fleet_none_selected" text="Makine seçilmedi"/>
+        <text name="ads_fleet_totals" text="Tüm filo"/>
+        <text name="ads_fleet_totals_average" text="ortalama"/>
+        <text name="ads_fleet_totals_sum" text="toplam"/>
+        <text name="ads_fleet_weak_title" text="Zayıf noktalar"/>
+        <text name="ads_fleet_weak_none" text="Son muayenede aşınma bulunmadı."/>
+        <text name="ads_fleet_weak_unknown" text="Zayıf noktaları öğrenmek için makineyi muayene edin."/>
+        <text name="ads_fleet_weak_not_managed" text="ADS bu makineyi izlemiyor."/>
+        <text name="ads_fleet_weak_fault" text="Arıza"/>
+        <text name="ads_fleet_weak_attention" text="İzle"/>
+        <text name="ads_fleet_weak_load" text="Yük %d%%"/>
+        <text name="ads_fleet_plan_title" text="Filo iş planı"/>
+        <text name="ads_fleet_plan_subject" text="Parça veya bakım"/>
+        <text name="ads_fleet_plan_work" text="İş"/>
+        <text name="ads_fleet_plan_when" text="Ne zaman"/>
+        <text name="ads_fleet_plan_parts" text="Parça"/>
+        <text name="ads_fleet_plan_estimate" text="Tahmin"/>
+        <text name="ads_fleet_plan_empty" text="Bilinen iş yok. Muayeneler yenilerini kendisi ekler."/>
+        <text name="ads_fleet_plan_count" text="İş: %d, bayi fiyatlarıyla"/>
+        <text name="ads_fleet_plan_total" text="Toplam: %s"/>
+        <text name="ads_fleet_count_ready" text="Hazır: %d"/>
+        <text name="ads_fleet_count_attention" text="İş gerekli: %d"/>
+        <text name="ads_fleet_count_service" text="Bakımda: %d"/>
+        <text name="ads_fleet_when_now" text="Şimdi"/>
+        <text name="ads_fleet_when_soon" text="Yakında"/>
+        <text name="ads_fleet_when_planned" text="Bekleyebilir"/>
+        <text name="ads_fleet_when_hours" text="%s sa sonra"/>
+        <text name="ads_fleet_when_overdue" text="%s sa gecikti"/>
+        <text name="ads_fleet_when_warranty" text="%s ay veya %s sa"/>
+        <text name="ads_fleet_work_service" text="Periyodik bakım"/>
+        <text name="ads_fleet_visit_filters" text="Filtreler: %d"/>
+        <text name="ads_fleet_visit_lubrication" text="Yağlama: %d"/>
+        <text name="ads_fleet_work_inspection" text="Yeniden muayene"/>
+        <text name="ads_fleet_work_first_inspection" text="İlk muayene"/>
+        <text name="ads_fleet_work_warranty" text="Garanti bitiyor"/>
+        <text name="ads_fleet_parts_in_stock" text="Stokta"/>
+        <text name="ads_fleet_parts_missing" text="Alınacak"/>
+        <text name="ads_fleet_free" text="Ücretsiz"/>
         <text name="ads_ingame_menu_section_inventory" text="Envanter"/>
         <text name="ads_ingame_menu_inv_section_tools" text="Aletler ve ekipman"/>
         <text name="ads_ingame_menu_inv_section_consumables" text="Sarf malzemeleri"/>
         <text name="ads_ingame_menu_inv_section_parts" text="Yedek parçalar"/>
         <text name="ads_ingame_menu_inv_header_tool" text="Alet / Ekipman"/>
-        <text name="ads_ingame_menu_inv_header_details" text="Ayrıntılar"/>
         <text name="ads_ingame_menu_inv_header_consumable" text="Sarf malzemesi"/>
         <text name="ads_ingame_menu_inv_header_class" text="Sınıf / Boyut"/>
         <text name="ads_ingame_menu_inv_header_quantity" text="Miktar"/>
@@ -336,7 +387,6 @@
         <text name="ads_ingame_menu_inv_header_for_vehicle" text="Uyumlu araç"/>
         <text name="ads_ingame_menu_inv_header_status" text="Sınıf / Durum"/>
         <text name="ads_ingame_menu_inv_header_location" text="Konum"/>
-        <text name="ads_ingame_menu_inv_header_actions" text="İşlemler"/>
         <text name="ads_ingame_menu_inv_empty_tools" text="ADS aleti veya servis ekipmanı yok"/>
         <text name="ads_ingame_menu_inv_empty_consumables" text="ADS sarf malzemesi yok"/>
         <text name="ads_ingame_menu_inv_empty_parts" text="ADS yedek parçası yok"/>
@@ -366,6 +416,42 @@
         <text name="ads_ingame_menu_inv_reserved" text="Ayrılmış"/>
         <text name="ads_ingame_menu_inv_waste" text="Atık"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Palet deposu"/>
+        <text name="ads_inv_header_purpose" text="Kullanım"/>
+        <text name="ads_inv_header_contents" text="İçerik"/>
+        <text name="ads_inv_header_distance" text="Mesafe"/>
+        <text name="ads_inv_distance" text="%d m"/>
+        <text name="ads_inv_to_shop" text="Mağazaya"/>
+        <text name="ads_inv_note_sale" text="satışta"/>
+        <text name="ads_inv_note_disposal" text="bertaraf"/>
+        <text name="ads_inv_note_free" text="Boş: %d"/>
+        <text name="ads_inv_fact_slots" text="Yuvalar"/>
+        <text name="ads_inv_fact_fluid" text="Sıvı"/>
+        <text name="ads_inv_title_about" text="Ne işe yarar"/>
+        <text name="ads_inv_none_selected" text="Eşya seçilmedi"/>
+        <text name="ads_inv_summary_title" text="Envanter özeti"/>
+        <text name="ads_inv_total_value" text="Toplam değer: %s"/>
+        <text name="ads_inv_count_items" text="Eşya: %d"/>
+        <text name="ads_inv_count_in_use" text="Kullanımda: %d"/>
+        <text name="ads_inv_count_kinds" text="Tür: %d"/>
+        <text name="ads_inv_count_reserved" text="Ayrılmış: %d"/>
+        <text name="ads_inv_fluids_title" text="Sıvı stoku"/>
+        <text name="ads_inv_purpose_repair" text="Onarım"/>
+        <text name="ads_inv_purpose_drain" text="Sıvı boşaltma"/>
+        <text name="ads_inv_purpose_filters" text="Filtreler"/>
+        <text name="ads_inv_purpose_storage" text="Depolama"/>
+        <text name="ads_inv_purpose_service" text="Mobil servis"/>
+        <text name="ads_inv_purpose_lubrication" text="Yağlama"/>
+        <text name="ads_inv_purpose_cleaning" text="Temizlik"/>
+        <text name="ads_inv_purpose_electrics" text="Elektrik"/>
+        <text name="ads_inv_purpose_fluids" text="Sıvılar"/>
+        <text name="ads_inv_purpose_lifting" text="Kaldırma"/>
+        <text name="ads_inv_fact_places" text="Yerler"/>
+        <text name="ads_inv_fact_nearest" text="En yakın"/>
+        <text name="ads_inv_part_fits" text="Çiftliğinizdeki bir makineye uyar."/>
+        <text name="ads_inv_part_unused" text="Çiftliğinizde bu parçayı kullanan makine yok."/>
+        <text name="ads_inv_part_any" text="Belirli bir makine yok"/>
+        <text name="ads_inv_part_missing" text="Çiftliğinizde yok"/>
+        <text name="ads_inv_note_each" text="Tanesi %s"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Varsayılan Ayarlar"/>
@@ -534,7 +620,7 @@
 
         <!-- ===== WORKSHOP DIALOG (gui/dialogs/workshop/ADS_WorkshopDialog.lua|xml) ===== -->
         <text name="ads_summary_lift_capacity" text="Kaldırma kapasitesi"/>
-        <text name="ads_summary_tip_value" text="Solda: aracın tahmini güncel satış değeri. Sağda: aynı yapılandırmadaki yeni aracın fiyatı.&#10;Değerleme bileşenlerin ve sarf malzemelerinin durumunu, arızaları ve boyayı dikkate alır. Bakım ve onarım değeri artırabilir, ancak tek başına aracı yeni duruma getirmez."/>
+        <text name="ads_summary_tip_value" text="Aracın tahmini güncel satış değerini ve aynı yapılandırmadaki yeni aracın fiyatını gösterir.&#10;Değerleme bileşenlerin ve sarf malzemelerinin durumunu, arızaları ve boyayı dikkate alır. Bakım ve onarım değeri artırabilir, ancak tek başına aracı yeni duruma getirmez."/>
         <text name="ads_summary_tip_age" text="Aracın oyun ayı cinsinden yaşı. Araç kullanılmasa bile oyun takvimiyle artar.&#10;Onarım, bakım ve bileşen değişimi yaşı sıfırlamaz."/>
         <text name="ads_summary_tip_hours" text="Aracın ömrü boyunca toplam çalışma saati. Motor çalışırken artar.&#10;Onarım ve bakım bu değeri sıfırlamaz. Her sarf malzemesinin değişiminden sonraki saatler ayrıca tutulur."/>
         <text name="ads_summary_tip_service" text="Solda: servis sayacının son sıfırlanmasından sonraki çalışma saati. Sağda: seçilen bakım aralığı.&#10;Bu, planlı bakım hatırlatıcısıdır. Bileşen ve sarf malzemelerinin gerçek durumunu ölçmez: daha erken bakım gerekebilir.&#10;“%s” üzerinden aralığı ayarlayıp sayacı sıfırlayabilirsiniz. Yalnızca hatırlatıcı değişir: araç onarılmaz, aşınma hızı veya arıza riski etkilenmez."/>
@@ -591,7 +677,6 @@
         <text name="ads_evacuation_cost" text="Kurtarma ücreti"/>
         <text name="ads_evacuation_action" text="Kurtarma çağır"/>
         <text name="ads_evacuation_noPermission" text="Çiftliğinin bu aracı çektirme yetkisi yok."/>
-        <text name="ads_evacuation_tooFar" text="Kurtarma talebi için aracın yanına gel."/>
         <text name="ads_evacuation_busy" text="Motoru durdur, araçtan in ve devam eden işleri tamamla."/>
         <text name="ads_evacuation_attached" text="Önce ekipmanları ayır ve sabitlenmiş yükü indir."/>
         <text name="ads_evacuation_destinationUnavailable" text="Bu varış yeri kullanılamıyor."/>
@@ -1696,7 +1781,6 @@
         <text name="ads_inspection_tip_intro_tiers" text="Ömrü, yüke dayanımı ve çalışma özelliklerini belirler. Sınıf çalışma koşullarına göre seçilir ve aşınmayla değişmez. Sıvılar karıştırıldığında en düşük sınıf karışımın sınıfını belirler. Başka sınıftan ekleme tüm dolumun sınıfını düşürebilir, ancak yükseltemez."/>
         <text name="ads_inspection_tip_title_hours" text="Değişimden sonraki saatler"/>
         <text name="ads_inspection_tip_title_level" text="Sıvı seviyesi"/>
-        <text name="ads_inspection_tip_title_volume" text="Sıvı hacmi"/>
         <text name="ads_inspection_tip_hours" text="Son kaydedilen sıvı veya sarf malzemesi değişiminden beri geçen çalışma saatini gösterir. Kayıt değişim sırasında genellikle otomatik güncellenir. Vardiya öncesi kontrolde saat değerine tıklayarak son değişim anındaki çalışma saati sayacı değerini düzenleyebilirsiniz.&#10;Sayaç kaliteyi ölçmez: ağır çalışma daha erken değişim gerektirebilir. Durumu da kontrol edin."/>
         <text name="ads_inspection_tip_level_intro" text="Seviyeyi MIN ve MAX işaretlerine göre gösterir. Araları izin verilen çalışma aralığıdır."/>
         <text name="ads_inspection_tip_level_green" text="Yeşil — normal seviye."/>
@@ -1879,6 +1963,9 @@
         <text name="ads_log_services_completed_title" text="Yapılan bakımlar"/>
         <text name="ads_log_total_breakdowns_count_title" text="Giderilen arızalar"/>
         <text name="ads_log_empty" text="Günlük boş"/>
+        <text name="ads_log_header_over_hours" text="%s saatte"/>
+        <text name="ads_log_header_last" text="Son: %s"/>
+        <text name="ads_log_header_none" text="Henüz yok"/>
         <text name="ads_report_state_optimal" text="Optimal"/>
         <text name="ads_report_system_condition_power" text="Mevcut Güç"/>
         <text name="ads_report_system_condition_brakes" text="Fren Verimliliği"/>
@@ -1939,7 +2026,8 @@
         <text name="ads_log_tab_components" text="Bileşenler"/>
         <text name="ads_log_no_completed_works" text="Kayıtlı yapılmış iş yok"/>
         <text name="ads_log_tab_completed_works" text="Yapılan işler"/>
-        <text name="ads_log_no_historical_data" text="Geçmiş veri yok"/>
+        <text name="ads_log_no_historical_data" text="Kayıtlı durum verisi yok"/>
+        <text name="ads_log_component_history" text="Parça geçmişi"/>
         <text name="ads_log_vehicle_state_title" text="Performans anlık görüntüsü"/>
         <text name="ads_log_condition_history_title" text="Durum geçmişi"/>
         <text name="ads_log_unknown_type" text="Bilinmiyor"/>
@@ -2324,6 +2412,7 @@
         <text name="ads_station_refill_cost" text="Maliyet"/>
         <text name="ads_station_refill_all" text="Tümünü doldur"/>
         <text name="ads_station_refill_total" text="Toplam"/>
+        <text name="ads_station_refill_volume" text="Sıvı hacmi"/>
         <text name="ads_station_refill_buy" text="Doldur"/>
         <text name="ads_station_refill_hint" text="Dolum ek ücreti: %d%%. Marka yalnızca depo boşken değiştirilebilir."/>
         <text name="ads_station_refill_failed" text="İstasyon doldurulamadı. Sıvı seviyelerini, atölye erişimini ve çiftlik bakiyesini kontrol et."/>
@@ -2887,6 +2976,21 @@
         <text name="ads_ws_warranty_claim_denied_description" text="Bu talep reddedildi: arızadan önce parça yetersiz yağ veya gres ya da tıkalı filtreler nedeniyle önemli stres biriktirdi. Onarımı araç sahibi öder. Diğer parçaların garantisi geçerliliğini korur."/>
         <text name="ads_ws_vehicle_under_warranty" text="Garanti kapsamında"/>
         <text name="ads_ws_vehicle_leased" text="Kiralık"/>
+        <text name="ads_header_inspected" text="Muayene: %s"/>
+        <text name="ads_header_inspection_outdated" text="Muayene güncel değil"/>
+        <text name="ads_header_service_left" text="Bakıma %s sa"/>
+        <text name="ads_header_service_overdue" text="%s sa gecikti"/>
+        <text name="ads_header_value_new" text="Yeni: %s"/>
+        <text name="ads_header_warranty_left" text="Kalan %s ay · %s sa"/>
+        <text name="ads_header_no_warranty" text="Garanti yok"/>
+        <text name="ads_header_no_warranty_note" text="Onarım masrafı size ait"/>
+        <text name="ads_header_leasing_rate" text="Çalışma saati başına %s"/>
+        <text name="ads_header_owned" text="Kendi aracınız"/>
+        <text name="ads_header_owned_note" text="Kiralama ödemesi yok"/>
+        <text name="ads_header_service_none" text="Ekipmanlarda kullanılmaz"/>
+        <text name="ads_header_tuning_none" text="Bu makine türüne tuning yapılamaz"/>
+        <text name="ads_header_contract" text="Sözleşme makinesi"/>
+        <text name="ads_header_contract_note" text="Sözleşme sonunda iade edilir"/>
         <text name="ads_summary_tip_warranty" text="Bu araç fabrika garantisi kapsamındadır. Kapsanan arızalar bayide ücretsiz giderilir. Garanti süre ve çalışma saatiyle sınırlıdır; bu sınırlardan biri dolunca sona erer."/>
         <text name="ads_summary_tip_warranty_remaining" text="Kalan: %s oyun ayı / %s çalışma saati."/>
         <text name="ads_summary_tip_warranty_note" text="Sarf malzemesi bakımı ve tek başına doğal aşınma garanti kapsamında değildir. Yetersiz bakımdan doğan önemli stres belirli bir arızaya katkıda bulunduysa o arızanın garanti talebi reddedilebilir. Diğer bileşenlerin kapsamı sürer."/>
@@ -2973,6 +3077,8 @@
         <text name="ads_wrench_buy_component" text="%s satın al"/>
         <text name="ads_wrench_cart_added" text="Sepete eklendi. Sipariş vermek için “%s” menüsünü aç."/>
         <text name="ads_wrench_cart_quality_changed" text="Kalite değiştirildi. Sipariş vermek için “%s” menüsünü aç."/>
+        <text name="ads_wrench_order_cart" text="Sepette"/>
+        <text name="ads_wrench_order_bought" text="Satın alındı"/>
         <text name="ads_wrench_auto_inspect" text="Otomatik inceleme"/>
         <text name="ads_wrench_view_report" text="Raporu görüntüle"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Bu yazılım veya ayar zaten kurulu."/>
@@ -3289,7 +3395,7 @@
         <text name="ads_vehicle_toolbox_unavailable" text="Aracın alet kutusu kullanılamıyor"/>
         <text name="ads_vs_title" text="Araç ayarları"/>
         <text name="ads_vs_radial" text="Araç ayarları"/>
-        <text name="ads_vs_note" text="Uygulanan değerler aynı profildeki kayıtların tamamında bu modelin tüm araçları için geçerlidir."/>
+        <text name="ads_vs_note" text="* Uygulanan değerler aynı profildeki kayıtların tamamında bu modelin tüm araçları için geçerlidir."/>
         <text name="ads_vs_warning_text" text="Bileşenler, şanzıman, hidrolik veya sıvı kapasiteleri gibi model verilerini araç ayarlarından düzeltebilirsiniz. Uygulanan değişiklikler aynı profildeki kayıtların tamamında geçerlidir."/>
         <text name="ads_vs_exportEmpty" text="Bu modelde dışa aktarılacak uygulanmış ayar yok."/>
         <text name="ads_vs_result_saveFailed" text="Araç ayarları kaydedilemedi. Oyun günlüğüne bakın."/>

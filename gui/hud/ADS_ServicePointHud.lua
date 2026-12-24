@@ -55,6 +55,10 @@
 -- components in order, each recorded on the server when finished, so looking away keeps
 -- them. Sector states come from the confirmed data through the workshop window's own view
 -- (ADS_WorkshopDialog.getComponentStatusView). Zones and the filter points work the wrench.
+-- A component whose part is in the cart or bought but not fitted yet (ADS_PartsDialog
+-- .getPartOrderState) carries a blue parts badge on its sector and zone, and a chip in its
+-- card. In repair mode its icon turns blue, and so does the zone once nothing else in it is
+-- known to need work.
 -- A just-read point, a fully scanned zone and each revealed component send out one ring.
 -- A zone read at the chosen depth stays closed until its data goes stale, the engine has
 -- been started since (the pre-shift cache rule) or the workshop asks to recheck its system.
@@ -1470,8 +1474,9 @@ local function updateLook(player, held, camera, config, pourKey)
                     point.level, point.barMode, point.details, point.inspectionAttachment = nil, nil, nil, nil
                 end
             end
-            if point.harvestGrease then
-                point.harvestIcon = offset and M.getPointIconPath(key, vehicle) or nil
+            -- A header's hydraulic tank may hold UTTO, so its icon follows the vehicle too.
+            if point.harvestGrease or key == "hydraulicOil" then
+                point.vehicleIcon = offset and M.getPointIconPath(key, vehicle) or nil
             end
             point.offset, point.drainOffset, point.greaseVehicle = offset, reach, greaseVehicle
             point.partMissing = key ~= "inspection"
@@ -1652,6 +1657,13 @@ wrench.SEVERITY = {fault = 5, defect = 5, dismounted = 5, replacement = 5, preve
 -- The colours of the workshop overview's "Critical" and "Recommended" blocks.
 wrench.CRITICAL_COLOR = {0.758, 0.225, 0.197, 1}
 wrench.RECOMMENDED_COLOR = {0.847, 0.725, 0.178, 1}
+-- Ordered parts: blue is outside the condition scale. The badge is an outline while the
+-- part waits in the cart and filled once it is bought.
+wrench.ORDERED_COLOR = {0.10, 0.42, 0.85, 1}
+wrench.ORDER_BADGES = {
+    cart = {textKey = "ads_wrench_order_cart", color = {0.07, 0.16, 0.34, 1}, fill = MARKER_BACKGROUND},
+    bought = {textKey = "ads_wrench_order_bought", color = {0.05, 0.24, 0.52, 1}, fill = {0.05, 0.24, 0.52}}
+}
 
 --- Why the depth cannot be chosen or scanned here: an l10n key or the workshop's reason text.
 function wrench.getDepthBlock(target, level)
@@ -1696,6 +1708,7 @@ function wrench.refresh(target)
         local point = points[key]
         if point.zone then
             local known, doneCount, worstRank, worstColor, pending, allStale = 0, 0, 0, nil, false, true
+            local zoneOrder, needsOrder = nil, false
             local components = point.components or {}
             for i, definition in ipairs(components) do
                 local section = point.sections[i] or {}
@@ -1752,6 +1765,17 @@ function wrench.refresh(target)
                     and ADS_Utils ~= nil and ADS_Utils.getTierBadge ~= nil
                     and ADS_Utils.getTierBadge("component", liveState.partType) or nil
                 section.badges = tierBadge ~= nil and {tierBadge} or nil
+                local orderState = ADS_PartsDialog ~= nil and ADS_PartsDialog.getPartOrderState ~= nil
+                    and ADS_PartsDialog.getPartOrderState(target, definition.id) or nil
+                section.orderState = orderState
+                if orderState ~= nil then
+                    local badge = wrench.ORDER_BADGES[orderState]
+                    section.badges = section.badges or {}
+                    table.insert(section.badges, {text = g_i18n:getText(badge.textKey), color = badge.color})
+                    if zoneOrder ~= "cart" then zoneOrder = orderState end
+                elseif section.known and rank >= wrench.SEVERITY.preventiveRepair then
+                    needsOrder = true
+                end
                 local coverKey = covering ~= nil and string.format("%s|%s|%s", tostring(covering.time),
                     tostring(covering.operatingHours), tostring(covering.entryId or covering.order)) or nil
                 if captureBaseline then baseline[definition.id] = coverKey end
@@ -1784,6 +1808,7 @@ function wrench.refresh(target)
             point.knownCount, point.doneCount, point.pending = known, doneCount, pending
             point.allStale = known > 0 and allStale
             point.conditionColor = worstColor
+            point.orderState, point.allOrdered = zoneOrder, zoneOrder ~= nil and not needsOrder
         end
     end
     wrench.playReveal(target)
@@ -2099,6 +2124,7 @@ function wrench.clickRepair(target, point)
             detail = string.format(g_i18n:getText(noticeKey), g_i18n:getText("ads_parts_button")),
             expiresAt = g_time + ADS_Config.SERVICE_POINTS.REPAIR_CART_NOTICE_MS
         }
+        wrench.reportAt = 0 -- mark the component right away
         wrench.component = nil
         if qualityChanged then
             playMenuSound("select")
@@ -4085,6 +4111,9 @@ function M.getPointIconPath(key, target)
         local icon = ADS_Consumables.getHarvestLubricationIcon(target, key)
         if icon then return "images/icons/service/" .. icon end
     end
+    if key == "hydraulicOil" then
+        return ICON_DIRECTORY .. ADS_Consumables.getFluidMaterialKey(target, key) .. ".dds"
+    end
     return (point ~= nil and point.icon) or (ICON_DIRECTORY .. key .. ".dds")
 end
 
@@ -4106,7 +4135,7 @@ local function getIcon(point)
     if point == points.inspection and vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
         return getPathIcon(M.getPointIconPath("inspection", vehicle))
     end
-    if point.harvestIcon then return getPathIcon(point.harvestIcon) end
+    if point.vehicleIcon then return getPathIcon(point.vehicleIcon) end
     if point.caseTile ~= nil then return getCaseIcon(point.caseTile) end
     if point.overlay == nil then
         point.overlay = Overlay.new(modDirectory .. (point.icon or (ICON_DIRECTORY .. point.key .. ".dds")), 0, 0, 0, 0)
@@ -4991,6 +5020,17 @@ function M.drawPointBadge(iconPath, x, y, diameter, accent, ...)
     drawCentered(getPathIcon(iconPath), x, y, diameter * 0.59, CREAM, 1, ...)
 end
 
+-- The badge of an ordered part at the upper right edge of a sector icon or a marker.
+function wrench.drawOrderBadge(x, y, diameter, orderState)
+    local badge = wrench.ORDER_BADGES[orderState]
+    if badge == nil then return end
+    x, y = x + diameter * 0.40 / g_screenAspectRatio, y + diameter * 0.40
+    local size = 0.022
+    drawCentered(background, x, y, size, badge.fill, 1)
+    drawCentered(outline, x, y, size, wrench.ORDERED_COLOR, 1)
+    drawCentered(getPathIcon(wrench.PARTS_ICON), x, y, size * 0.62, CREAM, 1)
+end
+
 -- A zone marker: grey until a component is known, then the colour of its worst status.
 -- Aimed, its sectors unfold around it (one per component, in reveal order); the aimed
 -- sector names its component and status below, the hub names the zone and its progress.
@@ -5022,8 +5062,10 @@ function wrench.drawZone(point, selected)
     local inspectionMode = wrench.level ~= nil
     local zoneGreyed = (inspectionMode and point.pending ~= false) or (not inspectionMode and point.allStale == true)
     local accent, fill, iconColor
-    if point.conditionColor ~= nil and not zoneGreyed then
-        local color, tone = point.conditionColor, selected and 1 or 0.72
+    local markerColor = not zoneGreyed and point.conditionColor or nil
+    if wrench.repair and point.allOrdered then markerColor = wrench.ORDERED_COLOR end
+    if markerColor ~= nil then
+        local color, tone = markerColor, selected and 1 or 0.72
         accent = {color[1] * tone, color[2] * tone, color[3] * tone}
         local wash = selected and CONDITION_FILL_AIMED or CONDITION_FILL
         fill, iconColor = {color[1] * wash, color[2] * wash, color[3] * wash}, CREAM
@@ -5071,6 +5113,9 @@ function wrench.drawZone(point, selected)
                 iconAlpha = isScanning and (0.75 + 0.25 * scanPulse)
                     or (inspectionMode and section.known and wrench.SCAN_PENDING_ALPHA or 0.85)
             end
+            if wrench.repair and section.orderState ~= nil then
+                baseColor = wrench.ORDERED_COLOR
+            end
             if isScanning then
                 size = size * (1 + 0.14 * scanPulse)
             end
@@ -5091,6 +5136,7 @@ function wrench.drawZone(point, selected)
                 section.flashAt = nil
             end
             drawCentered(getPathIcon(section.icon), sx, sy, size, drawColor, iconAlpha)
+            wrench.drawOrderBadge(sx, sy, 0.036, section.orderState)
         end
     end
     local diameter = getMarkerDiameter(point, selected) * STYLE.ZONE_SCALE
@@ -5103,6 +5149,7 @@ function wrench.drawZone(point, selected)
     drawCentered(background, point.x, point.y, diameter, fill, 1)
     drawCentered(outline, point.x, point.y, diameter, accent, alpha)
     drawCentered(getIcon(point), point.x, point.y, diameter * 0.59, iconColor, alpha)
+    wrench.drawOrderBadge(point.x, point.y, diameter, point.orderState)
     if progress ~= nil then drawProgressRing(point.x, point.y, diameter, progress, CREAM, 1) end
     if not selected then return end
     local section = wrench.section ~= nil and sections[wrench.section] or nil
@@ -5167,6 +5214,7 @@ function wrench.drawRepairMenu(point, menu)
     drawCentered(getPathIcon(section.icon), point.x, point.y, diameter * 0.62,
         section.known and section.color or UNSCANNED_ICON,
         section.installed == false and STYLE.EMPTY_SLOT_ICON_ALPHA or 1)
+    wrench.drawOrderBadge(point.x, point.y, diameter, section.orderState)
 
     local option = options[menu.choice]
     local label = option ~= nil and (option.text or g_i18n:getText(option.label)) or nil

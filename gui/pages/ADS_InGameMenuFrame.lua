@@ -1,4 +1,12 @@
--- The service footer explains the hovered or selected order's material shortage.
+-- The vehicle table shows the whole fleet in groups: machines in service with
+-- their order, the other ADS machines and all remaining owned vehicles.
+-- Averages and totals cover every group.
+-- Below the vehicle tables lies the fleet zone: the card of the selected machine
+-- (key facts, weakest confirmed parts, actions) and the work plan of the whole
+-- fleet with dealer price estimates. Both read confirmed data only
+-- (ADS_Maintenance.getServicePlan, getWeakSpots). Plans are recalculated in the
+-- background, one vehicle per frame, so a big fleet never stalls the menu.
+-- The inventory has a lower zone of its own (ADS_InventoryPage).
 ADS_InGameMenuFrame = ADS_InGameMenuFrame or {}
 
 local M = ADS_InGameMenuFrame
@@ -11,13 +19,16 @@ M.MOD_DIR = g_currentModDirectory
 M.PAGE_NAME = "pageADSFleet"
 M.REFRESH_INTERVAL_MS = 1000
 M.SCREEN_EDGE_SLIDER_MARGIN_X = 0
+M.PLAN_REFRESH_INTERVAL_MS = 5000
+M.WEAK_SPOT_COUNT = 4
+M.WEAK_OFFER_COUNT = 2 -- Works with a price below each weak spot.
+M.PLAN_VISIBLE_ROWS = 6
+M.TABLE_VISIBLE_ROWS = 10 -- Rows above the totals band.
 
 M.SUB_CATEGORY = {
     ACTIVE = 1,
-    SERVICE = 2,
-    OTHER = 3,
-    INVENTORY = 4,
-    SETTINGS = 5,
+    INVENTORY = 2,
+    SETTINGS = 3,
 }
 
 M.SORT_COLUMN = {
@@ -34,17 +45,95 @@ M.SORT_COLUMN = {
     PRICE = "price"
 }
 
--- Condition chip inside a row: centered on the condition column (829px..959px),
--- 14px tall like the workshop chip and vertically centered in the 37px row.
-local CONDITION_CHIP_CENTER_X = 894
-local CONDITION_CHIP_Y = 11
-local CONDITION_CHIP_HEIGHT = 14
+-- Widths of the meters in the table and in the weak spots, in reference pixels.
+local ROW_METER_WIDTH, WEAK_METER_WIDTH = 100, 158
 
-local ROW_LOG_ICON = "images/icons/workshop/workshop_service_log_entry.dds"
-local ROW_EXCLUDE_ICON = "images/icons/workshop/fleet_exclude.dds"
-local ROW_INCLUDE_ICON = "images/icons/workshop/fleet_include.dds"
+-- Progress of the orders, as their heading (ads_menuFleetSectionTitleService).
+local SERVICE_COLOR = {0.40, 0.58, 0.85, 1}
+
+local TEXT_MAIN = {0.8513, 0.8513, 0.8513, 1}
+local TEXT_EMPTY = {0.16, 0.16, 0.155, 1}
+local HEADER_COLOR = {0.584, 0.584, 0.552, 1}
+local VEHICLE_ICON_COLOR = {0.76, 0.76, 0.73, 1}
+
+local FLEET_BUTTON_ICONS = {
+    fleetLogIcon = "images/icons/workshop/workshop_service_log_entry.dds",
+    fleetSpecsIcon = "images/icons/workshop/summary/workshop_visit_snapshot.dds",
+    fleetPartsIcon = "images/icons/service/radial/parts.dds",
+    fleetMapIcon = "images/icons/workshop/fleet_map.dds",
+    fleetEvacuateIcon = "images/icons/service/radial/evacuation.dds",
+    fleetSellIcon = "images/icons/workshop/own_plan_sell.dds"
+}
+
+-- Small drawings of the works that fix a weak spot.
+local WORK_ICON_DIR = "images/icons/workshop/summary/"
+local WORK_ICONS = {
+    repairComponent = "workshop_visit_repair.dds",
+    tightenFasteners = "workshop_visit_repair.dds",
+    replaceComponent = "workshop_work_replace.dds",
+    replaceConsumable = "workshop_work_replace.dds",
+    replaceFluid = "workshop_work_replace_fluid.dds",
+    topUpFluid = "workshop_work_top_up.dds",
+    lubricate = "workshop_work_lubricate.dds"
+}
+
+local EXCLUDE_ICON = "images/icons/workshop/fleet_exclude.dds"
+local INCLUDE_ICON = "images/icons/workshop/fleet_include.dds"
 
 local M_mt = Class(M, TabbedMenuFrameElement)
+
+-- The restrained condition colors of the maintenance log and the workshop.
+local function getLevelColor(value)
+    return {ADS_MaintenanceLogDialog.getBarColor(value, false)}
+end
+
+-- Red for now, orange for soon; what can wait stays plain.
+local function getUrgencyColor(urgency)
+    if urgency == ADS_Maintenance.PLAN_URGENCY.NOW then
+        return getLevelColor(0)
+    elseif urgency == ADS_Maintenance.PLAN_URGENCY.ATTENTION then
+        return getLevelColor(0.3)
+    end
+    return TEXT_MAIN
+end
+
+local function setFill(element, color)
+    local fill = {color[1], color[2], color[3], color[4] or 1}
+    element.color, element.colorDisabled, element.colorFocused = fill, fill, fill
+    element.colorHighlighted, element.colorSelected, element.colorPressed = fill, fill, fill
+end
+
+-- A rough reading fills whole fifths only, so the meter never tells more than
+-- the word above it.
+local function getMeterShare(value, isExact)
+    value = math.clamp(value, 0, 1)
+    return isExact and value or math.clamp(math.floor(value * 5) + 1, 1, 5) / 5
+end
+
+local function setMeter(fill, share, width, color)
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    fill:setVisible(share > 0)
+    fill:setSize(math.max(width * share, 3) * pixel[1], nil)
+    setFill(fill, color)
+end
+
+-- A value keeps its color on the selected list row as well.
+local function setCellColor(element, color)
+    element:setTextColor(unpack(color))
+    element:setTextSelectedColor(unpack(color))
+end
+
+-- A value stands above its meter; without one it returns to the row center.
+local function alignMeterText(element, hasMeter)
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    element:setPosition(element.position[1], (hasMeter and 13 or 8.5) * pixel[2])
+end
+
+local function setCell(element, text)
+    if element == nil then return end
+    element:setText(text or "")
+    element:setTextColor(unpack(text == "-" and TEXT_EMPTY or TEXT_MAIN))
+end
 
 -- ==========================================================
 --                         HELPERS
@@ -187,49 +276,6 @@ local function resolveVehicleIconName(categoryName)
     return DEFAULT_VEHICLE_ICON
 end
 
--- Type tint of the row icons. Machines of one family share a light color so the
--- table reads by kind at a glance; the tints stay light because the icons sit on
--- the near black row cards. Seven families plus the neutral fallback of the
--- generic icon, plus the tillage family:
---   tractors, harvesters, field care (sprayers and mowers), loaders,
---   road transport, trailers and forestry.
-local VEHICLE_ICON_TINT_DEFAULT = {0.78, 0.78, 0.78, 1}
-local VEHICLE_ICON_TINTS = {
-    -- tractors
-    ["tractor_small.dds"] = {0.66, 0.88, 0.44, 1},
-    ["tractor_medium.dds"] = {0.66, 0.88, 0.44, 1},
-    ["tractor_large.dds"] = {0.66, 0.88, 0.44, 1},
-    -- harvesters: combine, forage, root crop, cotton and grape harvesters
-    ["harvester.dds"] = {0.99, 0.84, 0.40, 1},
-    ["forage_harvester.dds"] = {0.99, 0.84, 0.40, 1},
-    ["root_harvester.dds"] = {0.99, 0.84, 0.40, 1},
-    ["cotton_harvester.dds"] = {0.99, 0.84, 0.40, 1},
-    ["grape_harvester.dds"] = {0.99, 0.84, 0.40, 1},
-    -- field care: self propelled sprayers and mowers
-    ["sprayer.dds"] = {0.46, 0.86, 0.90, 1},
-    ["mower.dds"] = {0.46, 0.86, 0.90, 1},
-    -- material handling: wheel, tele and skid steer loaders
-    ["wheel_loader.dds"] = {0.98, 0.62, 0.34, 1},
-    ["front_loader.dds"] = {0.98, 0.62, 0.34, 1},
-    ["telehandler.dds"] = {0.98, 0.62, 0.34, 1},
-    ["skid_steer.dds"] = {0.98, 0.62, 0.34, 1},
-    ["header.dds"] = {0.99, 0.84, 0.40, 1},
-    ["seeder.dds"] = {0.64, 0.84, 0.46, 1},
-    ["tillagePlow.dds"] = {0.86, 0.76, 0.58, 1},
-    -- road transport
-    ["truck.dds"] = {0.58, 0.74, 0.98, 1},
-    ["car.dds"] = {0.58, 0.74, 0.98, 1},
-    -- trailers
-    ["trailer.dds"] = {0.80, 0.70, 0.98, 1},
-    -- forestry
-    ["forestry.dds"] = {0.86, 0.76, 0.58, 1}
-}
-
-local function getVehicleIconTint(iconFilename)
-    local iconName = string.match(tostring(iconFilename or ""), "([^/\\]+)$")
-    return (iconName ~= nil and VEHICLE_ICON_TINTS[iconName]) or VEHICLE_ICON_TINT_DEFAULT
-end
-
 local function getVehicleIconFilename(vehicle)
     if vehicle == nil then
         return ""
@@ -312,6 +358,14 @@ end
 --                         ROW BUILDERS
 -- ----------------------------------------------------------
 
+-- Green until the service comes near, then orange, red once it is overdue.
+local function getIntervalColor(elapsedHours, intervalHours)
+    if intervalHours <= 0 or elapsedHours / intervalHours < ADS_Config.MAINTENANCE.SERVICE_INTERVAL_WARNING_FRACTION then
+        return getLevelColor(1)
+    end
+    return getLevelColor(elapsedHours > intervalHours and 0 or 0.3)
+end
+
 local function buildVehicleRow(vehicle)
     local conditionValue, isCompleteInspection = vehicle:getLastInspectedCondition()
     local totalCost = getVehicleTotalCost(vehicle)
@@ -345,22 +399,17 @@ local function buildVehicleRow(vehicle)
         vehicleName = vehicle:getFullName() or "",
         vehicleType = getLocalizedStoreCategoryTitle(vehicle),
         vehicleIconFilename = iconFilename,
-        vehicleIconTint = getVehicleIconTint(iconFilename),
         age = string.format("%d %s", vehicle.age or 0, g_i18n:getText("ads_ws_age_unit")),
         ageValue = vehicle.age or 0,
         workingHours = formatVehicleOperatingHours(vehicle),
         workingHoursValue = operatingHours,
         serviceInterval = hasServiceInterval and ADS_Utils.formatServiceInterval(vehicle) or nil,
         serviceIntervalValue = intervalHours > 0 and elapsedHours / intervalHours or 0,
-        serviceIntervalColor = hasServiceInterval and ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours) or nil,
+        serviceIntervalColor = hasServiceInterval and getIntervalColor(elapsedHours, intervalHours) or nil,
         condition = ADS_Utils.formatCondition(conditionValue, isCompleteInspection),
         conditionValue = conditionValue or -1,
-        conditionColor = conditionValue ~= nil
-            and {ADS_Utils.getValueColor(conditionValue, 0.8, 0.6, 0.4, 0.2, false)}
-            or {0.65, 0.65, 0.65, 1},
-        conditionChipColor = conditionValue ~= nil
-            and ADS_Utils.getValueBadgeColor(conditionValue, 0.8, 0.6, 0.4, 0.2)
-            or {0.45, 0.45, 0.45, 1},
+        conditionShare = conditionValue ~= nil and getMeterShare(conditionValue, isCompleteInspection) or nil,
+        isConditionExact = isCompleteInspection == true,
         lastInspection = ADS_Utils.formatTimeAgo(lastInspectionDate),
         lastInspectionValue = getDateSortValue(lastInspectionDate),
         lastMaintenance = ADS_Utils.formatTimeAgo(lastMaintenanceDate),
@@ -374,12 +423,60 @@ local function buildVehicleRow(vehicle)
     }
 end
 
+-- The fleet in one row, shaped like the rows it sums up: averages for the age,
+-- the hours, the interval and the condition, totals for the money. A rough
+-- inspection counts with the middle of its level, not with the hidden value.
+local function buildTotalsRow(rows)
+    local sums = {age = 0, hours = 0, elapsed = 0, interval = 0, intervals = 0, condition = 0,
+        conditions = 0, measured = 0, cost = 0, leasing = 0, price = 0}
+    for _, row in ipairs(rows) do
+        sums.age = sums.age + row.ageValue
+        sums.hours = sums.hours + row.workingHoursValue
+        if row.serviceInterval ~= nil then
+            local elapsedHours, intervalHours = ADS_Utils.getServiceIntervalDisplayHours(row.vehicle)
+            sums.intervals = sums.intervals + 1
+            sums.elapsed, sums.interval = sums.elapsed + elapsedHours, sums.interval + intervalHours
+        end
+        if row.conditionShare ~= nil then
+            sums.conditions = sums.conditions + 1
+            sums.condition = sums.condition + (row.isConditionExact and row.conditionValue or row.conditionShare - 0.1)
+            if row.isConditionExact then sums.measured = sums.measured + 1 end
+        end
+        sums.cost = sums.cost + math.max(row.costValue, 0)
+        sums.leasing = sums.leasing + row.leasingPriceValue
+        sums.price = sums.price + row.priceValue
+    end
+    local count = math.max(#rows, 1)
+    local condition = "-"
+    if sums.conditions > 0 then
+        condition = ADS_Utils.formatCondition(sums.condition / sums.conditions, sums.measured > 0)
+        if sums.measured > 0 and sums.measured < sums.conditions then condition = "~" .. condition end
+    end
+    local function formatTotal(value) return value > 0 and g_i18n:formatMoney(value, 0, true) or "-" end
+    return {
+        age = string.format("%d %s", math.floor(sums.age / count + 0.5), g_i18n:getText("ads_ws_age_unit")),
+        workingHours = string.format("%.1f %s", sums.hours / count, g_i18n:getText("ads_ws_hours_unit")),
+        serviceInterval = sums.intervals > 0 and ADS_Utils.formatOperatingHours(
+            sums.elapsed / sums.intervals, sums.interval / sums.intervals) or "-",
+        condition = condition,
+        cost = formatTotal(sums.cost),
+        leasingPrice = formatTotal(sums.leasing),
+        price = formatTotal(sums.price)
+    }
+end
+
+-- A broken machine stands still but is not in a workshop yet.
+local function isInService(vehicle)
+    local spec, status = ADS_Maintenance.getVehicleSpec(vehicle), AdvancedDamageSystem.STATUS
+    local state = spec ~= nil and spec.currentState or nil
+    return state == status.INSPECTION or state == status.MAINTENANCE or state == status.REPAIR
+end
+
 local function buildServiceRow(vehicle)
     local baseRow = buildVehicleRow(vehicle)
     local spec = ADS_Maintenance.getVehicleSpec(vehicle)
     local currentState = spec ~= nil and spec.currentState or nil
     local finishTime, daysToAdd = vehicle:getServiceFinishTime()
-    local duration = vehicle:getServiceDuration()
     local pendingServicePrice = spec ~= nil and spec.pendingServicePrice or nil
     local optionOne = spec ~= nil and spec.serviceOptionOne or nil
     local optionTwo = spec ~= nil and spec.serviceOptionTwo or nil
@@ -400,9 +497,9 @@ local function buildServiceRow(vehicle)
     end
 
     baseRow.procedure = currentState ~= nil and g_i18n:getText(currentState) or ""
-    baseRow.remainingTime = ADS_Utils.formatDuration(duration)
+    baseRow.remainingTime = ADS_Utils.formatDuration(ADS_Maintenance.getServiceRemainingHours(vehicle))
     if workOrder ~= nil and workOrder.hold ~= nil then
-        baseRow.finishTime, baseRow.stockHint = ADS_Workshop.formatHoldStatus(workOrder.hold)
+        baseRow.finishTime = ADS_Workshop.formatHoldStatus(workOrder.hold)
     else
         baseRow.finishTime = ADS_Utils.formatFinishTime(finishTime, daysToAdd)
     end
@@ -415,7 +512,10 @@ local function buildServiceRow(vehicle)
         end
     end
     baseRow.serviceCost = g_i18n:formatMoney(pendingServicePrice or 0, 0, true)
-    baseRow.serviceCostValue = pendingServicePrice or 0
+    local totalTime = spec ~= nil and tonumber(spec.pendingProgressTotalTime) or 0
+    baseRow.progress = totalTime > 0
+        and math.clamp((tonumber(spec.pendingProgressElapsedTime) or 0) / totalTime, 0, 1) or 0
+    baseRow.isInService = true
 
     return baseRow
 end
@@ -448,15 +548,14 @@ local function buildOtherVehicleRow(vehicle)
         vehicleName = vehicle:getFullName() or "",
         vehicleType = getLocalizedStoreCategoryTitle(vehicle),
         vehicleIconFilename = iconFilename,
-        vehicleIconTint = getVehicleIconTint(iconFilename),
         age = string.format("%d %s", vehicle.age or 0, g_i18n:getText("ads_ws_age_unit")),
         ageValue = vehicle.age or 0,
         workingHours = formatVehicleOperatingHours(vehicle),
         workingHoursValue = operatingHours,
         condition = string.format("%s%%", g_i18n:formatNumber(conditionValue * 100, 0)),
         conditionValue = conditionValue,
-        conditionColor = {ADS_Utils.getValueColor(conditionValue, 0.8, 0.6, 0.4, 0.2, false)},
-        conditionChipColor = ADS_Utils.getValueBadgeColor(conditionValue, 0.8, 0.6, 0.4, 0.2),
+        conditionShare = conditionValue,
+        isConditionExact = true,
         lastInspection = "-",
         lastInspectionValue = -1,
         lastMaintenance = "-",
@@ -487,28 +586,30 @@ local function selectSortColumnWithSound(frame, column)
     frame:selectSortColumn(column)
 end
 
-local function restoreListSelection(list, rows, selectedVehicleId, currentIndex)
+local function restoreListSelection(list, groups, selectedVehicleId)
     if list == nil then
-        return currentIndex or 1
+        return 1, 1
     end
 
     list:reloadData()
-    if #rows == 0 then
-        return 1
+    if #groups == 0 then
+        return 1, 1
     end
 
-    local selectedIndex = 1
+    local selectedSection, selectedIndex = 1, 1
     if selectedVehicleId ~= nil then
-        for index, row in ipairs(rows) do
-            if row.vehicle ~= nil and row.vehicle.uniqueId == selectedVehicleId then
-                selectedIndex = index
-                break
+        for section, group in ipairs(groups) do
+            for index, row in ipairs(group.rows) do
+                if row.vehicle ~= nil and row.vehicle.uniqueId == selectedVehicleId then
+                    selectedSection, selectedIndex = section, index
+                    break
+                end
             end
         end
     end
 
-    list:setSelectedItem(1, selectedIndex, false, false)
-    return selectedIndex
+    list:setSelectedItem(selectedSection, selectedIndex, false, false)
+    return selectedSection, selectedIndex
 end
 
 -- ==========================================================
@@ -527,17 +628,20 @@ function M.new(target, customMt)
 
     self.hasCustomMenuButtons = true
     self.rows = {}
-    self.serviceRows = {}
     self.otherRows = {}
+    self.fleetGroups = {}
     self.refreshTimerMs = 0
     self.selectedVehicleId = nil
+    self.selectedSection = 1
     self.selectedRowIndex = 1
-    self.selectedServiceRowIndex = 1
-    self.selectedOtherRowIndex = 1
     self.subCategoryState = M.SUB_CATEGORY.ACTIVE
     self.sortColumn = M.SORT_COLUMN.VEHICLE
     self.sortingAsc = true
-    self.elementCache = {}
+    -- Confirmed plan, weak spots and facts per vehicle, see updateServicePlans.
+    self.planByVehicle = setmetatable({}, {__mode = "k"})
+    self.planQueue = {}
+    self.planRows = {}
+    self.planTimerMs = 0
 
     return self
 end
@@ -545,22 +649,6 @@ end
 -- ==========================================================
 --                         INITIALIZATION
 -- ==========================================================
-
-function M:setTemplates()
-    if self.attributesLayout == nil then
-        return
-    end
-
-    self.detailTemplate = self.attributesLayout:getDescendantByName("detailTemplate")
-    self.valueTemplate = self.attributesLayout:getDescendantByName("valueTemplate")
-
-    if self.detailTemplate ~= nil then
-        self.detailTemplate:setVisible(false)
-    end
-    if self.valueTemplate ~= nil then
-        self.valueTemplate:setVisible(false)
-    end
-end
 
 function M:updateBalanceDisplay()
     if self.balanceElement == nil or self.balanceTitleElement == nil or self.moneyBox == nil or self.moneyBoxBg == nil then
@@ -668,7 +756,7 @@ function M:initialize()
     end
 
     if self.subCategoryPaging ~= nil then
-        self.subCategoryPaging:setTexts({"1", "2", "3", "4", "5"})
+        self.subCategoryPaging:setTexts({"1", "2", "3"})
         self.subCategoryPaging:setState(self.subCategoryState, false)
     end
 
@@ -680,13 +768,12 @@ function M:initialize()
         self.vehicleList:setDataSource(self)
         self.vehicleList:setDelegate(self)
     end
-    if self.serviceVehicleList ~= nil then
-        self.serviceVehicleList:setDataSource(self)
-        self.serviceVehicleList:setDelegate(self)
+    if self.fleetPlanList ~= nil then
+        self.fleetPlanList:setDataSource(self)
+        self.fleetPlanList:setDelegate(self)
     end
-    if self.otherVehicleList ~= nil then
-        self.otherVehicleList:setDataSource(self)
-        self.otherVehicleList:setDelegate(self)
+    for id, filename in pairs(FLEET_BUTTON_ICONS) do
+        if self[id] ~= nil then self[id]:setImageFilename(M.MOD_DIR .. filename) end
     end
     if ADS_InventoryPage ~= nil then
         ADS_InventoryPage.initialize(self)
@@ -705,7 +792,6 @@ function M:initialize()
         [M.SORT_COLUMN.PRICE] = {asc = self.iconPriceAscending, desc = self.iconPriceDescending}
     }
 
-    self:setTemplates()
     self:updateBalanceDisplay()
     self:updateSortIcons()
     self:updateSubCategoryPages(self.subCategoryState)
@@ -752,14 +838,17 @@ function M:updateSubCategoryPages(subCategoryIndex)
 end
 
 function M:updateDetailBoxVisibility()
-    if self.detailBox ~= nil then
+    if self.invZone ~= nil then
+        self.invZone:setVisible(self:getCurrentSubCategory() == M.SUB_CATEGORY.INVENTORY
+            and ADS_InventoryPage ~= nil and ADS_InventoryPage.hasItems(self))
+    end
+    if self.fleetZone ~= nil then
         local state = self:getCurrentSubCategory()
-        if state == M.SUB_CATEGORY.SETTINGS then
-            self.detailBox:setVisible(false)
-        elseif state == M.SUB_CATEGORY.INVENTORY then
-            self.detailBox:setVisible(ADS_InventoryPage ~= nil and ADS_InventoryPage.hasSelection(self))
-        else
-            self.detailBox:setVisible(self.selectedVehicleId ~= nil)
+        self.fleetZone:setVisible(state ~= M.SUB_CATEGORY.SETTINGS and state ~= M.SUB_CATEGORY.INVENTORY
+            and (#self.rows > 0 or self.selectedVehicleId ~= nil))
+        if self.fleetVehiclePanel ~= nil then
+            self.fleetVehiclePanel:setVisible(self.selectedVehicleId ~= nil)
+            self.fleetCardEmptyText:setVisible(self.selectedVehicleId == nil)
         end
     end
 end
@@ -767,8 +856,9 @@ end
 function M:updateScreenEdgeSliders()
     local sliderBoxes = {
         self.activeTableSliderBox,
-        self.serviceTableSliderBox,
-        self.otherTableSliderBox,
+        self.invToolsSliderBox,
+        self.invConsumablesSliderBox,
+        self.invPartsSliderBox,
         self.settingsSliderBox
     }
 
@@ -814,6 +904,8 @@ function M:onFrameOpen()
 
     M:superClass().onFrameOpen(self)
     self.refreshTimerMs = 0
+    self.planQueue = {}
+    self.planTimerMs = 0
     self:updateBalanceDisplay()
     self:reloadRows()
     self:updateScreenEdgeSliders()
@@ -821,16 +913,9 @@ end
 
 function M:onFrameClose()
     if self.vehicleList ~= nil then
+        self.vehicleList.selectedSectionIndex = 1
         self.vehicleList.selectedIndex = 1
     end
-    if self.serviceVehicleList ~= nil then
-        self.serviceVehicleList.selectedIndex = 1
-    end
-    if self.otherVehicleList ~= nil then
-        self.otherVehicleList.selectedIndex = 1
-    end
-    self.selectedServiceRowIndex = 1
-    self.selectedOtherRowIndex = 1
     if ADS_InventoryPage ~= nil then
         ADS_InventoryPage.onFrameClose(self)
     end
@@ -839,20 +924,6 @@ function M:onFrameClose()
         ADS_SettingsPage.embeddedPage = nil
     end
     M:superClass().onFrameClose(self)
-end
-
--- SmoothList tracks the hovered cell independently of keyboard/controller
--- selection. Rows already contain the server snapshot from the last refresh.
-function M:updateServiceStockHint()
-    if self.serviceStockHint == nil or self.serviceVehicleList == nil then return end
-    local cell = self.serviceVehicleList.inputOverElement
-    local row = self.serviceRows[cell ~= nil and cell.indexInSection or self.selectedServiceRowIndex]
-    local hint = row ~= nil and row.stockHint or nil
-    if self.lastStockHint ~= hint then
-        self.lastStockHint = hint
-        self.serviceStockHint:setText(hint or "")
-        self.serviceStockHint:setVisible(hint ~= nil)
-    end
 end
 
 function M:update(dt)
@@ -868,8 +939,8 @@ function M:update(dt)
         self.refreshTimerMs = M.REFRESH_INTERVAL_MS
         self:reloadRows()
     end
-    if self:getCurrentSubCategory() == M.SUB_CATEGORY.SERVICE then
-        self:updateServiceStockHint()
+    if self:getCurrentSubCategory() ~= M.SUB_CATEGORY.INVENTORY then
+        self:updateServicePlans(dt)
     end
 end
 
@@ -877,21 +948,34 @@ end
 --                         SELECTION AND ACTION BUTTONS
 -- ==========================================================
 
+-- Splits the rows into the groups of the table. Empty groups are left out. The
+-- operating machines need a heading only below those in service.
+function M:updateFleetGroups()
+    local inService, operating = {}, {}
+    for _, row in ipairs(self.rows) do
+        table.insert(row.isInService and inService or operating, row)
+    end
+    self.fleetGroups = {}
+    local function addGroup(rows, titleKey, isService)
+        if #rows > 0 then
+            table.insert(self.fleetGroups, {rows = rows, titleKey = titleKey, isService = isService})
+        end
+    end
+    addGroup(inService, "ads_ingame_menu_section_service", true)
+    addGroup(operating, #inService > 0 and "ads_ingame_menu_section_operating" or nil)
+    addGroup(self.otherRows, "ads_ingame_menu_section_other")
+end
+
+function M:getFleetRow(section, index)
+    local group = self.fleetGroups[section]
+    return group ~= nil and group.rows[index] or nil
+end
+
 function M:getSelectedVehicle()
-    local state = self:getCurrentSubCategory()
-    if state == M.SUB_CATEGORY.SETTINGS or state == M.SUB_CATEGORY.INVENTORY then
+    if self:getCurrentSubCategory() ~= M.SUB_CATEGORY.ACTIVE then
         return nil
     end
-    local row = nil
-
-    if state == M.SUB_CATEGORY.SERVICE then
-        row = self.serviceRows[self.selectedServiceRowIndex]
-    elseif state == M.SUB_CATEGORY.OTHER then
-        row = self.otherRows[self.selectedOtherRowIndex]
-    else
-        row = self.rows[self.selectedRowIndex]
-    end
-
+    local row = self:getFleetRow(self.selectedSection, self.selectedRowIndex)
     return row ~= nil and row.vehicle or nil
 end
 
@@ -909,10 +993,8 @@ function M:updateActionButtons()
         return
     end
 
-    local isVehicleSection = currentSection == M.SUB_CATEGORY.ACTIVE
-        or currentSection == M.SUB_CATEGORY.OTHER
     local vehicle = self:getSelectedVehicle()
-    local hasVehicle = isVehicleSection and vehicle ~= nil
+    local hasVehicle = vehicle ~= nil
     local isLeased = hasVehicle and vehicle.propertyState == 3
     local canEnterVehicle = hasVehicle and vehicle.getIsEnterableFromMenu ~= nil and vehicle:getIsEnterableFromMenu()
 
@@ -921,7 +1003,7 @@ function M:updateActionButtons()
     end
 
     if self.sellVehicleButtonInfo ~= nil then
-        self.sellVehicleButtonInfo.disabled = not hasVehicle
+        self.sellVehicleButtonInfo.disabled = not hasVehicle or isInService(vehicle)
         self.sellVehicleButtonInfo.text = g_i18n:getText(isLeased and "ui_returnThis" or "ui_sellItem")
     end
 
@@ -942,79 +1024,12 @@ end
 --                         DETAIL PANEL
 -- ==========================================================
 
-function M:clearDetailElements()
-    for _, element in pairs(self.elementCache) do
-        if element ~= nil then
-            element:delete()
-        end
-    end
-
-    self.elementCache = {}
-end
-
 function M:updateDetailsPanel(vehicle)
-    self:clearDetailElements()
-
-    if self.detailBox ~= nil then
-        self.detailBox:setVisible(vehicle ~= nil)
-    end
-
     self:updateDetailBoxVisibility()
-
-    if vehicle == nil then
-        return
+    self:updatePlanSelection(vehicle)
+    if vehicle ~= nil then
+        self:updateFleetCard(vehicle)
     end
-
-    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-    if storeItem == nil then
-        return
-    end
-
-    if self.itemDetailsImage ~= nil then
-        self.itemDetailsImage:setVisible(true)
-        self.itemDetailsImage:setImageFilename(storeItem.imageFilename or vehicle:getImageFilename())
-        self.itemDetailsImage:setImageUVs(GuiOverlay.STATE_NORMAL, unpack(Overlay.DEFAULT_UVS))
-    end
-    if self.itemDetailsName ~= nil then
-        self.itemDetailsName:setText(vehicle:getFullName())
-    end
-    if self.itemDetailsMap ~= nil and vehicle.rootNode ~= nil then
-        local x, _, z = getTranslation(vehicle.rootNode)
-        self.itemDetailsMap:setCenterToWorldPosition(x, z)
-        self.itemDetailsMap:setMapZoom(7)
-        self.itemDetailsMap:setMapAlpha(1)
-    end
-
-    if g_shopController == nil or self.attributesLayout == nil or self.detailTemplate == nil then
-        return
-    end
-
-    local displayItem = g_shopController:makeDisplayItem(storeItem, vehicle, vehicle.configurations)
-    if displayItem == nil or displayItem.attributeIconProfiles == nil then
-        return
-    end
-
-    for index, profile in pairs(displayItem.attributeIconProfiles) do
-        local element = self.detailTemplate:clone(self.attributesLayout)
-        table.insert(self.elementCache, element)
-
-        local iconElement = element:getDescendantByName("icon")
-        local textElement = element:getDescendantByName("text")
-
-        if iconElement ~= nil then
-            iconElement:applyProfile(profile)
-        end
-        if textElement ~= nil then
-            textElement:setText(displayItem.attributeValues[index] or "")
-        end
-
-        element:setVisible(true)
-        if iconElement ~= nil and textElement ~= nil then
-            element:setSize(textElement.size[1] + iconElement.size[1] + 0.0025, textElement.size[2])
-        end
-    end
-
-    self.attributesLayout:invalidateLayout()
 end
 
 function M:updateDetailsForCurrentSection()
@@ -1033,16 +1048,7 @@ function M:updateDetailsForCurrentSection()
         return
     end
 
-    local row = nil
-
-    if self:getCurrentSubCategory() == M.SUB_CATEGORY.SERVICE then
-        row = self.serviceRows[self.selectedServiceRowIndex]
-    elseif self:getCurrentSubCategory() == M.SUB_CATEGORY.OTHER then
-        row = self.otherRows[self.selectedOtherRowIndex]
-    else
-        row = self.rows[self.selectedRowIndex]
-    end
-
+    local row = self:getFleetRow(self.selectedSection, self.selectedRowIndex)
     if row ~= nil and row.vehicle ~= nil then
         self.selectedVehicleId = row.vehicle.uniqueId
         self:updateDetailsPanel(row.vehicle)
@@ -1052,10 +1058,38 @@ function M:updateDetailsForCurrentSection()
     end
 end
 
+-- The band below the rows sums up the whole table, every group of vehicles, not
+-- only its visible part.
+function M:updateFleetTotals()
+    if self.activeTableFooter == nil then return end
+    local allRows, headings = {}, 0
+    for _, group in ipairs(self.fleetGroups) do
+        if group.titleKey ~= nil then headings = headings + 1 end
+        for _, row in ipairs(group.rows) do
+            allRows[#allRows + 1] = row
+        end
+    end
+    -- Rows that reach the band already separate it from the table. A heading
+    -- takes the height of a row.
+    self.fleetTotalsDivider:setVisible(#allRows + headings < M.TABLE_VISIBLE_ROWS)
+    local totals = buildTotalsRow(allRows)
+    self.fleetTotalsTitle:setText(string.format("%s: %d", g_i18n:getText("ads_fleet_totals"), #allRows))
+    setCell(self.fleetTotalAge, totals.age)
+    setCell(self.fleetTotalHours, totals.workingHours)
+    setCell(self.fleetTotalInterval, totals.serviceInterval)
+    setCell(self.fleetTotalCondition, totals.condition)
+    setCell(self.fleetTotalCost, totals.cost)
+    setCell(self.fleetTotalLeasing, totals.leasingPrice)
+    setCell(self.fleetTotalPrice, totals.price)
+end
+
 function M:updateEmptyStates()
-    local activeHasItems = #self.rows > 0
-    local serviceHasItems = #self.serviceRows > 0
-    local otherHasItems = #self.otherRows > 0
+    local activeHasItems = #self.fleetGroups > 0
+
+    -- An empty table is only its message: no frame around nothing.
+    if self.activeTableFrame ~= nil then
+        self.activeTableFrame:setVisible(activeHasItems)
+    end
 
     if self.activeTableHeader ~= nil then
         self.activeTableHeader:setVisible(activeHasItems)
@@ -1072,37 +1106,401 @@ function M:updateEmptyStates()
     if self.activeEmptyTableText ~= nil then
         self.activeEmptyTableText:setVisible(not activeHasItems)
     end
+end
 
-    if self.serviceTableHeader ~= nil then
-        self.serviceTableHeader:setVisible(serviceHasItems)
+-- ==========================================================
+--                         FLEET ZONE
+-- ==========================================================
+
+-- The procedures of a plan entry: several for a workshop visit, none for a reminder.
+local function getEntryWorks(entry)
+    return entry.works or entry.procedure ~= nil and {entry} or {}
+end
+
+-- Everything the zone shows about one vehicle, from confirmed data only.
+local function buildVehiclePlan(vehicle, inventory)
+    local report = ADS_Maintenance.getConfirmedData(vehicle)
+    local entries = {}
+    if not isInService(vehicle) then
+        entries = ADS_Maintenance.getServicePlan(vehicle, report)
     end
-    if self.serviceVehicleList ~= nil then
-        self.serviceVehicleList:setVisible(serviceHasItems)
+    for _, entry in ipairs(entries) do
+        for _, work in ipairs(getEntryWorks(entry)) do
+            if ADS_PlayerWorkshop ~= nil then
+                work.isSupplied = ADS_PlayerWorkshop.isProcedureSupplied(vehicle, work.procedure, inventory)
+            end
+        end
     end
-    if self.serviceTableSliderBox ~= nil then
-        self.serviceTableSliderBox:setVisible(serviceHasItems)
+    local weakSpots = ADS_Maintenance.getWeakSpots(vehicle, report, M.WEAK_SPOT_COUNT)
+    return {
+        entries = entries,
+        weakSpots = weakSpots,
+        hasData = report.hasData
+    }
+end
+
+local function getFarmInventory()
+    local mission = g_currentMission
+    if mission == nil or ADS_PlayerWorkshop == nil then
+        return {boxes = {}, stock = {}}
     end
-    if self.serviceTableFooter ~= nil then
-        self.serviceTableFooter:setVisible(serviceHasItems)
+    return ADS_PlayerWorkshop.scanFarmParts(mission:getFarmId())
+end
+
+local function formatHours(hours)
+    return string.format("%.1f", math.abs(hours) * ADS_Utils.getServiceIntervalDisplayScale())
+end
+
+-- Estimates are rounded to tens: a repair price may still change with the damage.
+local function formatEstimate(price)
+    return "~" .. g_i18n:formatMoney(math.floor(price / 10 + 0.5) * 10, 0, true)
+end
+
+local PLAN_WHEN_KEYS = {"ads_fleet_when_planned", "ads_fleet_when_soon", "ads_fleet_when_now"}
+
+local function getPlanWorkRow(vehicle, work)
+    return ADS_MaintenanceLogDialog.buildWorkRow(vehicle,
+        {procedureType = work.procedure.type, targetId = work.targetId})
+end
+
+-- "Engine oil, Filters: 2, Lubrication: 3": filters and greased points are
+-- only counted when there are several of them.
+local function getVisitText(vehicle, works)
+    local names, counted = {}, {filter = {}, lubrication = {}}
+    for _, work in ipairs(works) do
+        local row = getPlanWorkRow(vehicle, work)
+        local group = counted[ADS_Consumables.getConsumableKind(work.targetId)] or names
+        group[#group + 1] = row ~= nil and row.name or work.targetId
     end
-    if self.serviceEmptyTableText ~= nil then
-        self.serviceEmptyTableText:setVisible(not serviceHasItems)
+    for _, group in ipairs({{counted.filter, "ads_fleet_visit_filters"}, {counted.lubrication, "ads_fleet_visit_lubrication"}}) do
+        local count = #group[1]
+        if count > 0 then
+            names[#names + 1] = count == 1 and group[1][1] or string.format(g_i18n:getText(group[2]), count)
+        end
+    end
+    return table.concat(names, ", ")
+end
+
+local function buildPlanRow(vehicle, entry)
+    local kinds = ADS_Maintenance.PLAN_KINDS
+    local row = {
+        vehicle = vehicle,
+        vehicleName = vehicle:getFullName() or "",
+        urgency = entry.urgency,
+        action = "",
+        when = g_i18n:getText(PLAN_WHEN_KEYS[entry.urgency]),
+        priceValue = tonumber(entry.price)
+    }
+    if entry.kind == kinds.SERVICE then
+        row.work = #entry.works > 0 and getVisitText(vehicle, entry.works) or g_i18n:getText("ads_fleet_work_service")
+        row.action = g_i18n:getText("ads_log_type_maintenance")
+        if entry.hours ~= nil then
+            row.when = string.format(g_i18n:getText(entry.hours < 0 and "ads_fleet_when_overdue"
+                or "ads_fleet_when_hours"), formatHours(entry.hours))
+        end
+    elseif entry.kind == kinds.INSPECTION then
+        row.work = g_i18n:getText(entry.neverInspected and "ads_fleet_work_first_inspection"
+            or "ads_fleet_work_inspection")
+        row.action = g_i18n:getText("ads_log_type_inspection")
+    elseif entry.kind == kinds.WARRANTY then
+        row.work = g_i18n:getText("ads_fleet_work_warranty")
+        row.when = string.format(g_i18n:getText("ads_fleet_when_warranty"),
+            string.format("%.1f", entry.months), formatHours(entry.hours))
+    else
+        local work = getPlanWorkRow(vehicle, entry)
+        row.work = work ~= nil and work.name or entry.targetId
+        row.action = work ~= nil and work.workType or ""
+    end
+    if row.priceValue == nil then
+        row.price = "-"
+    else
+        row.price = row.priceValue > 0 and formatEstimate(row.priceValue) or g_i18n:getText("ads_fleet_free")
+    end
+    local works, suppliedWorks = getEntryWorks(entry), 0
+    for _, work in ipairs(works) do
+        if work.isSupplied then suppliedWorks = suppliedWorks + 1 end
+    end
+    if #works > 0 and works[1].isSupplied ~= nil then
+        row.isMissingParts = suppliedWorks < #works
+        if #works > 1 and row.isMissingParts and suppliedWorks > 0 then
+            row.parts = string.format("%d / %d", suppliedWorks, #works)
+        else
+            row.parts = g_i18n:getText(row.isMissingParts and "ads_fleet_parts_missing" or "ads_fleet_parts_in_stock")
+        end
+    end
+    return row
+end
+
+--- Recalculates one vehicle per frame; the list changes once the whole fleet
+--- is done, so its rows do not jump around in between.
+function M:updateServicePlans(dt)
+    if self.fleetPlanList == nil then return end
+    if #self.planQueue == 0 then
+        self.planTimerMs = self.planTimerMs - dt
+        if self.planTimerMs > 0 then return end
+        self.planTimerMs = M.PLAN_REFRESH_INTERVAL_MS
+        self.planInventory = getFarmInventory()
+        for _, row in ipairs(self.rows) do
+            self.planQueue[#self.planQueue + 1] = row.vehicle
+        end
+    end
+    local vehicle = table.remove(self.planQueue)
+    if vehicle ~= nil and not vehicle.isDeleted then
+        self.planByVehicle[vehicle] = buildVehiclePlan(vehicle, self.planInventory)
+    end
+    if #self.planQueue == 0 then
+        self:rebuildPlanRows()
+    end
+end
+
+function M:rebuildPlanRows()
+    local rows, total = {}, 0
+    local inService, attention, fleetSize = 0, 0, 0
+    for _, fleetRow in ipairs(self.rows) do
+        local vehicle = fleetRow.vehicle
+        if not vehicle.isDeleted then
+            local plan = self.planByVehicle[vehicle]
+            local needsWork = false
+            for _, entry in ipairs(plan ~= nil and plan.entries or {}) do
+                local row = buildPlanRow(vehicle, entry)
+                rows[#rows + 1] = row
+                row.order = #rows
+                total = total + (row.priceValue or 0)
+                needsWork = needsWork or entry.kind ~= ADS_Maintenance.PLAN_KINDS.WARRANTY
+            end
+            fleetSize = fleetSize + 1
+            if isInService(vehicle) then
+                inService = inService + 1
+            elseif needsWork then
+                attention = attention + 1
+            end
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a.urgency ~= b.urgency then return a.urgency > b.urgency end
+        if a.vehicleName ~= b.vehicleName then return a.vehicleName < b.vehicleName end
+        return a.order < b.order
+    end)
+    self.planRows = rows
+    self.fleetPlanList:reloadData()
+    self.fleetPlanList:setVisible(#rows > 0)
+    self.fleetPlanSliderBox:setVisible(#rows > M.PLAN_VISIBLE_ROWS)
+    self.fleetPlanEmptyText:setVisible(#rows == 0)
+    self.fleetPlanCount:setText(#rows > 0 and string.format(g_i18n:getText("ads_fleet_plan_count"), #rows) or "")
+    self.fleetPlanTotal:setText(#rows > 0
+        and string.format(g_i18n:getText("ads_fleet_plan_total"), formatEstimate(total)) or "")
+    self.fleetCountText:setText(table.concat({
+        string.format(g_i18n:getText("ads_fleet_count_ready"), fleetSize - attention - inService),
+        string.format(g_i18n:getText("ads_fleet_count_attention"), attention),
+        string.format(g_i18n:getText("ads_fleet_count_service"), inService)
+    }, "      "))
+end
+
+-- Works of the selected machine stand out in the plan.
+function M:updatePlanSelection(vehicle)
+    if self.planSelectedVehicle == vehicle or self.fleetPlanList == nil then return end
+    self.planSelectedVehicle = vehicle
+    self.fleetPlanList:reloadData()
+end
+
+function M:populatePlanCell(row, cell)
+    local isOwn = row.vehicle == self.planSelectedVehicle
+    cell:getAttribute("ownSurface"):setVisible(isOwn)
+    cell:getAttribute("planVehicleText"):setText(row.vehicleName)
+    cell:getAttribute("planWorkText"):setText(row.work)
+    cell:getAttribute("planActionText"):setText(row.action)
+    local when = cell:getAttribute("planWhenText")
+    when:setText(row.when)
+    setCellColor(when, getUrgencyColor(row.urgency))
+    local parts = cell:getAttribute("planPartsText")
+    parts:setText(row.parts or "-")
+    setCellColor(parts, row.parts == nil and TEXT_EMPTY or TEXT_MAIN)
+    cell:getAttribute("planPriceText"):setText(row.price)
+end
+
+function M:updateFleetCard(vehicle)
+    if self.fleetVehiclePanel == nil then return end
+    local isManaged = ADS_Maintenance.getVehicleSpec(vehicle) ~= nil and not vehicle:getIsADSExcluded()
+    if isManaged and self.planByVehicle[vehicle] == nil then
+        self.planByVehicle[vehicle] = buildVehiclePlan(vehicle, getFarmInventory())
+    end
+    local plan = isManaged and self.planByVehicle[vehicle] or nil
+
+    if self.fleetPhotoVehicle ~= vehicle then
+        self.fleetPhotoVehicle = vehicle
+        local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+        self.fleetPhoto:setImageFilename(storeItem ~= nil and storeItem.imageFilename or vehicle:getImageFilename())
+        -- Shop pictures leave room above the machine, not below it. V counts from
+        -- the bottom edge, and the cut-out has the proportions of the element.
+        self.fleetPhoto:setImageUVs(GuiOverlay.STATE_NORMAL, 0.09, 0, 0.09, 0.79, 0.95, 0, 0.95, 0.79)
+    end
+    self.fleetName:setText(vehicle:getFullName() or "")
+    ADS_Utils.applyVehicleWarrantyBadge(isManaged and vehicle or nil, self.fleetName,
+        self.fleetWarrantyBadge, self.fleetWarrantyBadgeText, self.fleetLeasingBadge, self.fleetLeasingBadgeText)
+    self:updateFleetFacts(vehicle, plan)
+    self:updateWeakSpots(vehicle, plan)
+
+    self.fleetLogButton:setDisabled(not isManaged)
+    self.fleetPartsButton:setDisabled(ADS_PartsShop == nil or not ADS_PartsShop.supportsVehicle(vehicle))
+    -- A machine in the workshop stays there; only a pending order can still be cancelled.
+    local farmId = g_currentMission:getFarmId()
+    self.fleetEvacuateButton:setDisabled(ADS_Evacuation == nil or not ADS_Evacuation.canOffer(vehicle, farmId)
+        or isInService(vehicle) and not ADS_Evacuation.canCancel(vehicle, farmId))
+    self.fleetMapButton:setDisabled(vehicle.getMapHotspot == nil or vehicle:getMapHotspot() == nil)
+    self.fleetSellButton:setDisabled(isInService(vehicle))
+    self.fleetSellText:setText(g_i18n:getText(vehicle.propertyState == 3 and "ui_returnThis" or "ui_sellItem"))
+    -- The last button takes the machine out of ADS or back into it.
+    self.fleetExclusionButton:setDisabled(
+        not ADS_VehicleExclusionRequestEvent.canLocalPlayerSetExcluded(vehicle, isManaged))
+    self.fleetExclusionDanger:setVisible(isManaged)
+    self.fleetExclusionText:setText(g_i18n:getText(
+        isManaged and "ads_fleet_exclude" or "ads_fleet_include"))
+    self.fleetExclusionIcon:setImageFilename(M.MOD_DIR .. (isManaged and EXCLUDE_ICON or INCLUDE_ICON))
+end
+
+-- What it takes to bring the machine in order, summed over its planned works.
+local function getPlanTotals(plan)
+    local totals = {works = 0, urgent = 0, price = 0, workHours = 0, parts = 0, suppliedParts = 0, missingPrice = 0}
+    for _, entry in ipairs(plan.entries) do
+        if entry.kind ~= ADS_Maintenance.PLAN_KINDS.WARRANTY then
+            totals.works = totals.works + 1
+            totals.price = totals.price + (tonumber(entry.price) or 0)
+            totals.workHours = totals.workHours + (entry.workHours or 0)
+            if entry.urgency == ADS_Maintenance.PLAN_URGENCY.NOW then totals.urgent = totals.urgent + 1 end
+        end
+        for _, work in ipairs(getEntryWorks(entry)) do
+            if work.isSupplied then
+                totals.parts, totals.suppliedParts = totals.parts + 1, totals.suppliedParts + 1
+            elseif work.isSupplied == false then
+                totals.parts = totals.parts + 1
+                totals.missingPrice = totals.missingPrice + (work.suppliesPrice or 0)
+            end
+        end
+    end
+    return totals
+end
+
+-- A figure with its explanation below, as in the workshop header: the money,
+-- the time and the parts the plan needs, and what the machine costs per hour.
+function M:updateFleetFacts(vehicle, plan)
+    local function setFact(index, value, note)
+        local element = self["fleetFactValue" .. index]
+        element:setText(value)
+        element:setTextColor(unpack(value == "-" and TEXT_EMPTY or TEXT_MAIN))
+        self["fleetFactNote" .. index]:setText(note or "")
+    end
+    -- An order that waits for materials says what is missing.
+    local spec = isInService(vehicle) and ADS_Maintenance.getVehicleSpec(vehicle) or nil
+    local shortage = nil
+    if spec ~= nil and spec.workOrder ~= nil and spec.workOrder.hold ~= nil then
+        shortage = select(2, ADS_Workshop.formatHoldStatus(spec.workOrder.hold))
+    end
+    self.fleetTypeText:setText(shortage or getLocalizedStoreCategoryTitle(vehicle))
+    for index = 1, 4 do setFact(index, "-") end
+    if plan == nil then return end
+
+    if isInService(vehicle) then
+        setFact(1, "-", g_i18n:getText("ads_ingame_menu_section_service"))
+    else
+        local totals = getPlanTotals(plan)
+        local none = g_i18n:getText("ads_fleet_fact_none")
+        if totals.works > 0 then
+            setFact(1, totals.price > 0 and formatEstimate(totals.price) or g_i18n:getText("ads_fleet_free"),
+                totals.urgent > 0 and string.format(g_i18n:getText("ads_fleet_note_works_urgent"), totals.works, totals.urgent)
+                or string.format(g_i18n:getText("ads_fleet_note_works"), totals.works))
+        else
+            setFact(1, none)
+        end
+        if totals.workHours > 0 then
+            setFact(2, string.format("~%.1f %s", math.max(totals.workHours, 0.1),
+                g_i18n:getText("ads_ws_hours_unit")), g_i18n:getText("ads_fleet_note_dealer"))
+        else
+            setFact(2, none)
+        end
+        if totals.parts > 0 then
+            setFact(3, string.format("%d / %d", totals.suppliedParts, totals.parts),
+                totals.suppliedParts == totals.parts and g_i18n:getText("ads_fleet_note_all_parts")
+                or string.format(g_i18n:getText("ads_fleet_note_buy_parts"), formatEstimate(totals.missingPrice)))
+        else
+            setFact(3, none)
+        end
     end
 
-    if self.otherTableHeader ~= nil then
-        self.otherTableHeader:setVisible(otherHasItems)
+    local hours, cost = ADS_Utils.getOperatingHours(vehicle), getVehicleTotalCost(vehicle)
+    if hours >= 1 then
+        setFact(4, g_i18n:formatMoney(cost / hours, 0, true),
+            string.format(g_i18n:getText("ads_fleet_note_total_cost"), g_i18n:formatMoney(cost, 0, true)))
     end
-    if self.otherVehicleList ~= nil then
-        self.otherVehicleList:setVisible(otherHasItems)
+end
+
+local function getWeakSpotText(spot)
+    if spot.hasFault then
+        return g_i18n:getText("ads_fleet_weak_fault")
+    elseif spot.levelKey ~= nil then
+        return g_i18n:getText(spot.levelKey)
+    elseif spot.recommendation ~= nil then
+        return g_i18n:getText(spot.recommendation == "critical" and "ads_spec_state_required"
+            or "ads_fleet_weak_attention")
+    elseif spot.isLoad and spot.isExact then
+        return string.format(g_i18n:getText("ads_fleet_weak_load"), math.floor((1 - spot.value) * 100 + 0.5))
     end
-    if self.otherTableSliderBox ~= nil then
-        self.otherTableSliderBox:setVisible(otherHasItems)
+    return ADS_Utils.formatCondition(spot.value, spot.isExact)
+end
+
+-- What fixing the spot costs at the dealer: one drawing and price per work,
+-- stacked right of the meter. A single price stands in the middle.
+function M:updateWeakSpotPrices(index, spot)
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    local firstY = (#(spot.offers or {}) > 1 and 18 or 10) * pixel[2]
+    for slot = 1, M.WEAK_OFFER_COUNT do
+        local icon = self[string.format("fleetWeakOfferIcon%d_%d", index, slot)]
+        local price = self[string.format("fleetWeakOfferPrice%d_%d", index, slot)]
+        local offer = spot.offers ~= nil and spot.offers[slot] or nil
+        if slot == 1 then
+            icon:setPosition(icon.position[1], firstY)
+            price:setPosition(price.position[1], firstY)
+        end
+        icon:setVisible(offer ~= nil)
+        price:setVisible(offer ~= nil)
+        if offer ~= nil then
+            icon:setImageFilename(M.MOD_DIR .. WORK_ICON_DIR
+                .. (WORK_ICONS[offer.procedureType] or WORK_ICONS.repairComponent))
+            price:setText(offer.price > 0 and formatEstimate(offer.price) or g_i18n:getText("ads_fleet_free"))
+        end
     end
-    if self.otherTableFooter ~= nil then
-        self.otherTableFooter:setVisible(otherHasItems)
+end
+
+function M:updateWeakSpots(vehicle, plan)
+    local spots = plan ~= nil and plan.weakSpots or {}
+    -- A single line of spots stands in the middle of the block.
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    for index = 1, 2 do
+        local element = self["fleetWeakRow" .. index]
+        element:setPosition(element.position[1], (#spots > 2 and 117 or 90) * pixel[2])
     end
-    if self.otherEmptyTableText ~= nil then
-        self.otherEmptyTableText:setVisible(not otherHasItems)
+    for index = 1, M.WEAK_SPOT_COUNT do
+        local spot = spots[index]
+        self["fleetWeakRow" .. index]:setVisible(spot ~= nil)
+        if spot ~= nil then
+            local work = ADS_MaintenanceLogDialog.buildWorkRow(vehicle, spot)
+            -- The name takes the room that the value leaves above the meter.
+            local name, value = self["fleetWeakName" .. index], self["fleetWeakValue" .. index]
+            value:setText(getWeakSpotText(spot))
+            name:setSize(math.max(WEAK_METER_WIDTH * pixel[1] - value:getTextWidth() - 6 * pixel[1], 0), nil)
+            name:setText(work ~= nil and work.name or spot.targetId)
+            if work ~= nil then self["fleetWeakIcon" .. index]:setImageFilename(work.icon) end
+            self:updateWeakSpotPrices(index, spot)
+            -- A broken part has a full red meter: there is no wear to measure.
+            setMeter(self["fleetWeakBarFill" .. index],
+                spot.hasFault and 1 or getMeterShare(spot.value, spot.isExact), WEAK_METER_WIDTH, getLevelColor(spot.value))
+        end
+    end
+    -- Without spots a single line stands in the middle of the whole block.
+    self.fleetWeakTitle:setVisible(#spots > 0)
+    self.fleetWeakEmptyText:setVisible(#spots == 0)
+    if #spots == 0 then
+        self.fleetWeakEmptyText:setText(g_i18n:getText(plan == nil and "ads_fleet_weak_not_managed"
+            or plan.hasData and "ads_fleet_weak_none" or "ads_fleet_weak_unknown"))
     end
 end
 
@@ -1144,7 +1542,7 @@ function M:getSortValue(row)
 end
 
 function M:sortRows()
-    table.sort(self.rows, function(a, b)
+    local function isBefore(a, b)
         local va = self:getSortValue(a)
         local vb = self:getSortValue(b)
 
@@ -1156,7 +1554,9 @@ function M:sortRows()
             return va < vb
         end
         return va > vb
-    end)
+    end
+    table.sort(self.rows, isBefore)
+    table.sort(self.otherRows, isBefore)
 end
 
 function M:updateSortIcons()
@@ -1171,6 +1571,13 @@ function M:updateSortIcons()
         end
         if iconSet.desc ~= nil then
             iconSet.desc:setVisible(isActive and not self.sortingAsc)
+        end
+    end
+    for _, column in pairs(M.SORT_COLUMN) do
+        local button = self.activeTableHeader:getDescendantByName("sort_" .. column)
+        if button ~= nil then
+            button:setTextColor(unpack(column == self.sortColumn
+                and ADS_Utils.COLOR_WORKSHOP_POSITIVE or HEADER_COLOR))
         end
     end
 end
@@ -1189,30 +1596,21 @@ end
 
 function M:reloadRows()
     self.rows = {}
-    self.serviceRows = {}
     self.otherRows = {}
     local mission = g_currentMission
     local currentFarmId = mission ~= nil and mission:getFarmId() or FarmManager.SPECTATOR_FARM_ID
-    local serviceStates = {
-        [AdvancedDamageSystem.STATUS.INSPECTION] = true,
-        [AdvancedDamageSystem.STATUS.MAINTENANCE] = true,
-        [AdvancedDamageSystem.STATUS.REPAIR] = true
-    }
 
     self:updateBalanceDisplay()
 
-    local function addFleetVehicle(vehicle, spec)
-        table.insert(self.rows, buildVehicleRow(vehicle))
-        if serviceStates[spec.currentState] then
-            table.insert(self.serviceRows, buildServiceRow(vehicle))
-        end
+    local function addFleetVehicle(vehicle)
+        table.insert(self.rows, isInService(vehicle) and buildServiceRow(vehicle) or buildVehicleRow(vehicle))
     end
 
     for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
         local spec = vehicle.spec_AdvancedDamageSystem
         if spec ~= nil and not vehicle:getIsADSExcluded()
             and canDisplayOwnedVehicle(mission, vehicle, currentFarmId) then
-            addFleetVehicle(vehicle, spec)
+            addFleetVehicle(vehicle)
         end
     end
 
@@ -1225,43 +1623,19 @@ function M:reloadRows()
             if spec == nil or vehicle:getIsADSExcluded() then
                 table.insert(self.otherRows, buildOtherVehicleRow(vehicle))
             elseif vehicle.spec_AdvancedDamageSystem == nil then
-                addFleetVehicle(vehicle, spec)
+                addFleetVehicle(vehicle)
             end
         end
     end
 
     self:sortRows()
-    table.sort(self.otherRows, function(a, b)
-        local va = self:getSortValue(a)
-        local vb = self:getSortValue(b)
+    self:updateFleetGroups()
+    self:updateFleetTotals()
 
-        if va == vb then
-            return safeLower(a.vehicleName) < safeLower(b.vehicleName)
-        end
-
-        if self.sortingAsc then
-            return va < vb
-        end
-        return va > vb
-    end)
-
-    self.selectedRowIndex = restoreListSelection(
+    self.selectedSection, self.selectedRowIndex = restoreListSelection(
         self.vehicleList,
-        self.rows,
-        self.selectedVehicleId,
-        self.selectedRowIndex
-    )
-    self.selectedServiceRowIndex = restoreListSelection(
-        self.serviceVehicleList,
-        self.serviceRows,
-        self.selectedVehicleId,
-        self.selectedServiceRowIndex
-    )
-    self.selectedOtherRowIndex = restoreListSelection(
-        self.otherVehicleList,
-        self.otherRows,
-        self.selectedVehicleId,
-        self.selectedOtherRowIndex
+        self.fleetGroups,
+        self.selectedVehicleId
     )
     if self:getCurrentSubCategory() == M.SUB_CATEGORY.INVENTORY and ADS_InventoryPage ~= nil then
         ADS_InventoryPage.reload(self)
@@ -1275,12 +1649,39 @@ end
 --                         LIST DATA SOURCE
 -- ==========================================================
 
-function M:getNumberOfSections(_list)
-    return 1
+function M:onCreateVehicleList(list)
+    ADS_Utils.trimHeaderlessListSections(list)
 end
 
-function M:getTitleForSectionHeader(_list, _section)
-    return ""
+function M:getNumberOfSections(list)
+    return list == self.vehicleList and math.max(#self.fleetGroups, 1) or 1
+end
+
+-- A section without a title gets no header row.
+function M:getTitleForSectionHeader(list, section)
+    if list ~= self.vehicleList then
+        return ""
+    end
+    local group = self.fleetGroups[section]
+    if group == nil or group.titleKey == nil then
+        return nil
+    end
+    return string.format("%s: %d", g_i18n:getText(group.titleKey), #group.rows)
+end
+
+function M:populateSectionHeader(list, section, cell)
+    if list ~= self.vehicleList then return end
+    local group = self.fleetGroups[section]
+    local isService = group ~= nil and group.isService == true
+    for name, isShown in pairs({sectionTitle = not isService, serviceTitle = isService}) do
+        local title = cell:getAttribute(name)
+        title:setText(self:getTitleForSectionHeader(list, section) or "")
+        title:setVisible(isShown)
+    end
+    -- Orders have their own columns in the middle of the table.
+    for _, name in ipairs({"procedureTitle", "remainingTimeTitle", "finishTimeTitle", "serviceCostTitle"}) do
+        cell:getAttribute(name):setVisible(isService)
+    end
 end
 
 function M:getCellTypeForItemInSection(_list, _section, index)
@@ -1290,10 +1691,12 @@ function M:getCellTypeForItemInSection(_list, _section, index)
             return invCellType
         end
     end
-    if _list == self.serviceVehicleList then
+    if _list == self.fleetPlanList then
+        return "fleetPlanTemplate"
+    end
+    local row = self:getFleetRow(_section, index)
+    if row ~= nil and row.isInService then
         return "serviceVehicleTemplate"
-    elseif _list == self.otherVehicleList then
-        return "otherVehicleTemplate"
     end
     return "vehicleTemplate"
 end
@@ -1305,27 +1708,23 @@ function M:getNumberOfItemsInSection(_list, _section)
             return invCount
         end
     end
-    if _list == self.serviceVehicleList then
-        return #self.serviceRows
-    elseif _list == self.otherVehicleList then
-        return #self.otherRows
+    if _list == self.fleetPlanList then
+        return #self.planRows
     end
 
-    return #self.rows
+    local group = self.fleetGroups[_section]
+    return group ~= nil and #group.rows or 0
 end
 
 function M:populateCellForItemInSection(_list, _section, index, cell)
     if ADS_InventoryPage ~= nil and ADS_InventoryPage.populateCellForItemInSection(self, _list, index, cell) then
         return
     end
-    local row = nil
-    if _list == self.serviceVehicleList then
-        row = self.serviceRows[index]
-    elseif _list == self.otherVehicleList then
-        row = self.otherRows[index]
-    else
-        row = self.rows[index]
+    if _list == self.fleetPlanList then
+        if self.planRows[index] ~= nil then self:populatePlanCell(self.planRows[index], cell) end
+        return
     end
+    local row = self:getFleetRow(_section, index)
 
     if row == nil then
         return
@@ -1337,11 +1736,12 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
     local ageText = cell:getAttribute("ageText")
     local workingHoursText = cell:getAttribute("workingHoursText")
     local serviceIntervalText = cell:getAttribute("serviceIntervalText")
-    local serviceIntervalEditButton = cell:getAttribute("serviceIntervalEditButton")
-    local serviceIntervalEditIcon = cell:getAttribute("serviceIntervalEditIcon")
+    local serviceIntervalButton = cell:getAttribute("serviceIntervalButton")
+    local serviceIntervalBar = cell:getAttribute("serviceIntervalBar")
+    local serviceIntervalBarFill = cell:getAttribute("serviceIntervalBarFill")
     local conditionText = cell:getAttribute("conditionText")
-    local conditionChip = cell:getAttribute("conditionChip")
-    local conditionChipText = cell:getAttribute("conditionChipText")
+    local conditionBar = cell:getAttribute("conditionBar")
+    local conditionBarFill = cell:getAttribute("conditionBarFill")
     local lastInspectionText = cell:getAttribute("lastInspectionText")
     local lastMaintenanceText = cell:getAttribute("lastMaintenanceText")
     local costText = cell:getAttribute("costText")
@@ -1351,11 +1751,6 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
     local remainingTimeText = cell:getAttribute("remainingTimeText")
     local finishTimeText = cell:getAttribute("finishTimeText")
     local serviceCostText = cell:getAttribute("serviceCostText")
-    local logButton = cell:getAttribute("logButton")
-    local logIcon = cell:getAttribute("logIcon")
-    local exclusionButton = cell:getAttribute("exclusionButton")
-    local exclusionIcon = cell:getAttribute("exclusionIcon")
-    local conditionColor = row.conditionColor or {1, 1, 1, 1}
     if vehicleIcon ~= nil then
         local iconFilename = row.vehicleIconFilename or ""
         vehicleIcon:setVisible(iconFilename ~= "")
@@ -1363,139 +1758,68 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
             vehicleIcon:setImageFilename(iconFilename)
         end
 
-        -- The tint is the icon's base color, so it also holds on the selected
-        -- and highlighted rows.
-        local tint = row.vehicleIconTint
-        if tint ~= nil then
-            vehicleIcon:setImageColor(nil, tint[1], tint[2], tint[3], tint[4])
-        end
+        vehicleIcon:setImageColor(nil, unpack(VEHICLE_ICON_COLOR))
     end
     if vehicleNameText ~= nil then
         vehicleNameText:setText(row.vehicleName or "")
         vehicleNameText:setTextColor(1, 1, 1, 1)
     end
-    if vehicleTypeText ~= nil then
-        vehicleTypeText:setText(row.vehicleType or "")
-        vehicleTypeText:setTextColor(1, 1, 1, 1)
-    end
-    if ageText ~= nil then
-        ageText:setText(row.age or "")
-        ageText:setTextColor(1, 1, 1, 1)
-    end
-    if workingHoursText ~= nil then
-        workingHoursText:setText(row.workingHours or "")
-        workingHoursText:setTextColor(1, 1, 1, 1)
-    end
+    setCell(vehicleTypeText, row.vehicleType)
+    setCell(ageText, row.age)
+    setCell(workingHoursText, row.workingHours)
     if serviceIntervalText ~= nil then
-        local color = row.serviceIntervalColor or {1, 1, 1, 1}
-        serviceIntervalText:setText(row.serviceInterval or "-")
-        serviceIntervalText:setTextColor(color[1], color[2], color[3], color[4])
-    end
-    if serviceIntervalEditButton ~= nil then
-        -- List cells are recycled: bind the vehicle again after every reload or sort.
-        serviceIntervalEditButton.adsVehicle = row.vehicle
-        serviceIntervalEditButton:setVisible(row.serviceInterval ~= nil)
-        if serviceIntervalText ~= nil then
-            -- Keep a 10px visual gap; the pencil is inset 6px inside its button.
-            local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
-            local textRight = serviceIntervalText.position[1]
-                + (serviceIntervalText.size[1] + serviceIntervalText:getTextWidth(false)) * 0.5
-            serviceIntervalEditButton:setPosition(
-                math.min(textRight + 4 * pixel[1], 795 * pixel[1]),
-                serviceIntervalEditButton.position[2]
-            )
-        end
-    end
-    if serviceIntervalEditIcon ~= nil then
-        serviceIntervalEditIcon:setImageFilename(M.MOD_DIR .. "images/icons/workshop/workshop_edit_value.dds")
-    end
-    -- Row action buttons: the Active table excludes, the Other table includes.
-    if logButton ~= nil then
-        logButton.adsVehicle = row.vehicle
-    end
-    if logIcon ~= nil then
-        logIcon:setImageFilename(M.MOD_DIR .. ROW_LOG_ICON)
-    end
-    if exclusionButton ~= nil then
-        local isExcluded = _list ~= self.otherVehicleList
-        exclusionButton.adsVehicle = row.vehicle
-        exclusionButton.adsSetExcluded = isExcluded
-        exclusionButton:setDisabled(not ADS_VehicleExclusionRequestEvent.canLocalPlayerSetExcluded(row.vehicle, isExcluded))
-        if exclusionIcon ~= nil then
-            exclusionIcon:setImageFilename(M.MOD_DIR .. (isExcluded and ROW_EXCLUDE_ICON or ROW_INCLUDE_ICON))
-        end
+        local hasInterval = row.serviceInterval ~= nil
+        setCell(serviceIntervalText, row.serviceInterval or "-")
+        alignMeterText(serviceIntervalText, hasInterval)
+        serviceIntervalBar:setVisible(hasInterval)
+        setMeter(serviceIntervalBarFill, hasInterval and math.clamp(row.serviceIntervalValue, 0, 1) or 0,
+            ROW_METER_WIDTH, row.serviceIntervalColor or TEXT_EMPTY)
+        -- The whole interval opens its settings. List cells are recycled:
+        -- bind the vehicle again after every reload or sort.
+        serviceIntervalButton.adsVehicle = row.vehicle
+        serviceIntervalButton:setVisible(hasInterval)
     end
     if procedureText ~= nil then
         procedureText:setText(row.procedure or "")
-        procedureText:setTextColor(1, 1, 1, 1)
+        procedureText:setTextColor(unpack(TEXT_MAIN))
     end
     if remainingTimeText ~= nil then
         remainingTimeText:setText(row.remainingTime or "")
-        remainingTimeText:setTextColor(1, 1, 1, 1)
+        remainingTimeText:setTextColor(unpack(TEXT_MAIN))
+        setMeter(cell:getAttribute("progressBarFill"), row.progress or 0, ROW_METER_WIDTH, SERVICE_COLOR)
     end
     if finishTimeText ~= nil then
         finishTimeText:setText(row.finishTime or "")
-        finishTimeText:setTextColor(1, 1, 1, 1)
+        finishTimeText:setTextColor(unpack(TEXT_MAIN))
     end
     if serviceCostText ~= nil then
         serviceCostText:setText(row.serviceCost or "")
-        serviceCostText:setTextColor(1, 1, 1, 1)
+        serviceCostText:setTextColor(unpack(TEXT_MAIN))
     end
     if conditionText ~= nil then
-        -- The chip carries the level, the plain cell stays as the fallback for
-        -- a missing badge helper or an unreadable UI scale.
-        local chipApplied = ADS_Utils.applyValueBadgeCentered ~= nil
-            and ADS_Utils.applyValueBadgeCentered(
-                conditionChip,
-                conditionChipText,
-                row.condition,
-                row.conditionChipColor,
-                CONDITION_CHIP_CENTER_X,
-                CONDITION_CHIP_Y,
-                CONDITION_CHIP_HEIGHT
-            )
-        conditionText:setVisible(not chipApplied)
-        conditionText:setText(row.condition or "")
-        conditionText:setTextColor(conditionColor[1], conditionColor[2], conditionColor[3], conditionColor[4])
+        local hasCondition = row.conditionShare ~= nil
+        setCell(conditionText, row.condition)
+        alignMeterText(conditionText, hasCondition)
+        conditionBar:setVisible(hasCondition)
+        setMeter(conditionBarFill, row.conditionShare or 0, ROW_METER_WIDTH, getLevelColor(row.conditionValue))
     end
-    if lastInspectionText ~= nil then
-        lastInspectionText:setText(row.lastInspection or "")
-        lastInspectionText:setTextColor(1, 1, 1, 1)
-    end
-    if lastMaintenanceText ~= nil then
-        lastMaintenanceText:setText(row.lastMaintenance or "")
-        lastMaintenanceText:setTextColor(1, 1, 1, 1)
-    end
-    if costText ~= nil then
-        costText:setText(row.cost or "")
-        costText:setTextColor(1, 1, 1, 1)
-    end
-    if leasingPriceText ~= nil then
-        leasingPriceText:setText(row.leasingPrice or "")
-        leasingPriceText:setTextColor(1, 1, 1, 1)
-    end
-    if priceText ~= nil then
-        priceText:setText(row.price or "")
-        priceText:setTextColor(1, 1, 1, 1)
-    end
+    setCell(lastInspectionText, row.lastInspection)
+    setCell(lastMaintenanceText, row.lastMaintenance)
+    setCell(costText, row.cost)
+    setCell(leasingPriceText, row.leasingPrice)
+    setCell(priceText, row.price)
 end
 
 function M:onListSelectionChanged(_list, _section, index)
     if ADS_InventoryPage ~= nil and ADS_InventoryPage.onListSelectionChanged(self, _list, index) then
         return
     end
-    local row = nil
-
-    if _list == self.serviceVehicleList then
-        self.selectedServiceRowIndex = index
-        row = self.serviceRows[index]
-    elseif _list == self.otherVehicleList then
-        self.selectedOtherRowIndex = index
-        row = self.otherRows[index]
-    else
-        self.selectedRowIndex = index
-        row = self.rows[index]
+    -- The plan picks a machine by click only; its own cursor means nothing.
+    if _list == self.fleetPlanList then
+        return
     end
+    self.selectedSection, self.selectedRowIndex = _section, index
+    local row = self:getFleetRow(_section, index)
 
     if row ~= nil and row.vehicle ~= nil then
         self.selectedVehicleId = row.vehicle.uniqueId
@@ -1520,14 +1844,6 @@ function M:onClickActiveSection()
     selectSubCategory(self, M.SUB_CATEGORY.ACTIVE)
 end
 
-function M:onClickServiceSection()
-    selectSubCategory(self, M.SUB_CATEGORY.SERVICE)
-end
-
-function M:onClickOtherSection()
-    selectSubCategory(self, M.SUB_CATEGORY.OTHER)
-end
-
 function M:onClickInventorySection()
     selectSubCategory(self, M.SUB_CATEGORY.INVENTORY)
 end
@@ -1546,13 +1862,13 @@ end
 
 function M:onClickInventoryExpandGroup(element)
     if ADS_InventoryPage ~= nil then
-        ADS_InventoryPage.onClickExpandGroup(self, element)
+        ADS_InventoryPage.onClickExpandRow(self, element)
     end
 end
 
-function M:onClickInventoryConsumablesList(list, _section, index)
+function M:onClickInventoryList(list, _section, index)
     if ADS_InventoryPage ~= nil then
-        ADS_InventoryPage.onClickConsumablesRow(self, list, index)
+        ADS_InventoryPage.onClickRow(self, list, index)
     end
 end
 
@@ -1563,6 +1879,12 @@ end
 function M:onClickInventoryTeleport(element)
     if ADS_InventoryPage ~= nil then
         ADS_InventoryPage.onClickTeleport(self, element)
+    end
+end
+
+function M:onClickInventoryOnMap(element)
+    if ADS_InventoryPage ~= nil then
+        ADS_InventoryPage.onClickOnMap(self, element)
     end
 end
 
@@ -1633,8 +1955,8 @@ function M:onClickServiceIntervalEdit(element)
     ADS_ServiceIntervalDialog.show(vehicle)
 end
 
-function M:onClickRowLog(element)
-    local vehicle = element ~= nil and element.adsVehicle or nil
+function M:onClickFleetLog(_element)
+    local vehicle = self:getSelectedVehicle()
     if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return
     end
@@ -1642,10 +1964,78 @@ function M:onClickRowLog(element)
     ADS_MaintenanceLogDialog.show(vehicle)
 end
 
+-- Placeholder: the page with the characteristics and the performance follows.
+function M:onClickFleetSpecs(_element)
+    InfoDialog.show(g_i18n:getText("ads_fleet_specs_soon"))
+end
+
+-- The order starts with the parts the plan of this machine is missing. The
+-- stock is read again: it may have changed since the last background pass.
+function M:onClickFleetParts(_element)
+    local vehicle = self:getSelectedVehicle()
+    if vehicle == nil or vehicle.isDeleted or ADS_PartsDialog == nil then return end
+    local missing = {}
+    if ADS_PlayerWorkshop ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil then
+        local inventory = getFarmInventory()
+        local procedures = {}
+        for _, entry in ipairs(buildVehiclePlan(vehicle, inventory).entries) do
+            for _, work in ipairs(getEntryWorks(entry)) do
+                if work.isSupplied == false then procedures[#procedures + 1] = work.procedure end
+            end
+        end
+        missing = ADS_PlayerWorkshop.getMissingParts(vehicle, procedures, inventory)
+    end
+    ADS_PartsDialog.show(vehicle, #missing > 0 and missing or nil)
+end
+
+-- The evacuation rules stay with ADS_Evacuation; a refusal is explained. A
+-- pending order can be cancelled here as well as at the machine.
+function M:onClickFleetEvacuate(_element)
+    local vehicle = self:getSelectedVehicle()
+    if vehicle == nil or vehicle.isDeleted or ADS_Evacuation == nil then return end
+    if ADS_Evacuation.canCancel(vehicle, g_currentMission:getFarmId()) then
+        YesNoDialog.show(function(_, yes)
+            if yes and not vehicle.isDeleted then ADS_EvacuationEvent.send(vehicle) end
+        end, self, g_i18n:getText("ads_evacuation_inProgress") .. "\n\n" .. g_i18n:getText("ads_evacuation_cancel") .. "?",
+            g_i18n:getText("ads_ws_evacuation"))
+        return
+    end
+    local reason = ADS_Evacuation.getBlockReason(vehicle, g_localPlayer, g_currentMission:getFarmId())
+    if reason ~= nil then
+        InfoDialog.show(g_i18n:getText("ads_evacuation_" .. reason))
+        return
+    end
+    ADS_EvacuationDialog.show(vehicle)
+end
+
+-- A planned work leads to its machine in the fleet table.
+function M:onClickFleetPlanList(_list, _section, index)
+    local planRow = self.planRows[index]
+    if planRow == nil or planRow.vehicle.isDeleted then return end
+    if self:getCurrentSubCategory() ~= M.SUB_CATEGORY.ACTIVE then
+        selectSubCategory(self, M.SUB_CATEGORY.ACTIVE)
+    end
+    for section, group in ipairs(self.fleetGroups) do
+        for rowIndex, row in ipairs(group.rows) do
+            if row.vehicle == planRow.vehicle then
+                self.selectedSection, self.selectedRowIndex = section, rowIndex
+                self.vehicleList:setSelectedItem(section, rowIndex, false, false)
+                self:updateDetailsForCurrentSection()
+                self:updateActionButtons()
+                return
+            end
+        end
+    end
+end
+
 -- Excluding stops the simulation, so it asks first; including does not.
-function M:onClickRowExclusion(element)
-    local vehicle = element ~= nil and element.adsVehicle or nil
-    local isExcluded = element ~= nil and element.adsSetExcluded == true
+function M:onClickFleetExclusion(_element)
+    local vehicle = self:getSelectedVehicle()
+    if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
+        return
+    end
+
+    local isExcluded = not vehicle:getIsADSExcluded()
     if not ADS_VehicleExclusionRequestEvent.canLocalPlayerSetExcluded(vehicle, isExcluded) then
         return
     end
@@ -1680,8 +2070,10 @@ function M:requestVehicleExclusion(vehicle, isExcluded)
 end
 
 function M:onVehicleViewOnMap()
-    local row = self.rows[self.selectedRowIndex]
-    local vehicle = row ~= nil and row.vehicle or nil
+    self:showVehicleOnMap(self:getSelectedVehicle())
+end
+
+function M:showVehicleOnMap(vehicle)
     local hotspot = vehicle ~= nil and vehicle.getMapHotspot ~= nil and vehicle:getMapHotspot() or nil
 
     if hotspot ~= nil and g_inGameMenu ~= nil and g_inGameMenu.pageMapOverview ~= nil then
@@ -1719,20 +2111,16 @@ function M:onSellSelectedVehicle()
     )
 
     if isSupportedReturn then
-        ADS_SellItemDialog.show(vehicle, storeItem, self.onADSSellDialogCallback, self)
+        ADS_SellItemDialog.show(vehicle, storeItem, self.onADSSellDialogCallback, self, {vehicle})
         return
     end
 
     g_shopController:sell(storeItem, vehicle)
 end
 
-function M:onADSSellDialogCallback(yes)
-    if not yes then
-        return
-    end
-
-    local vehicle = self:getSelectedVehicle()
-    if vehicle == nil then
+--- Sells the vehicle the dialog showed: the selection can move while it is open.
+function M:onADSSellDialogCallback(yes, vehicle)
+    if not yes or vehicle == nil or vehicle.isDeleted or vehicle.isDeleting or vehicle.markedForDeletion then
         return
     end
     if ADS_Leasing.showVehicleSaleBlock(vehicle) then return end

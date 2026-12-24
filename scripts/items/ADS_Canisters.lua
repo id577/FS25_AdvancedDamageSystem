@@ -151,11 +151,12 @@ M.FEEDBACK = {
     -- The system is at the overfill ceiling: the pour goes on, the rest spills.
     POUR_OVERFLOW = 19,
     POUR_DRUM_FULL = 20,
+    POUR_DRUM_MISMATCH = 21,
     -- The install block reasons travel as INSTALL_BLOCK_BASE +
-    -- ADS_Consumables.PART_BLOCK_REASONS (21..31 with 5 feedback bits). The
+    -- ADS_Consumables.PART_BLOCK_REASONS (22..31 with 5 feedback bits). The
     -- range stays above every plain code, so a new block reason never lands
     -- on another message.
-    INSTALL_BLOCK_BASE = 20
+    INSTALL_BLOCK_BASE = 21
 }
 
 local FEEDBACK_TEXT_KEYS = {
@@ -178,7 +179,8 @@ local FEEDBACK_TEXT_KEYS = {
     [M.FEEDBACK.CONTRACT_LOCKED] = "ads_ws_error_contractNotAuthorized",
     [M.FEEDBACK.POUR_SHARED_HYDRAULIC] = "ads_canister_pour_shared_hydraulic",
     [M.FEEDBACK.POUR_OVERFLOW] = "ads_canister_pour_overflow",
-    [M.FEEDBACK.POUR_DRUM_FULL] = "ads_waste_pump_full"
+    [M.FEEDBACK.POUR_DRUM_FULL] = "ads_waste_pump_full",
+    [M.FEEDBACK.POUR_DRUM_MISMATCH] = "ads_drum_pump_mismatch"
 }
 
 -- Below this many liters a canister counts as empty and a system as full.
@@ -2627,11 +2629,12 @@ function M.getHeldPourKey(handTool)
     return info ~= nil and info.consumableKey or nil
 end
 
---- Like getHeldPourKey, but also for a canister with a used fluid, which goes
---- into drums and other canisters only.
+--- Like getHeldPourKey, but also for a canister or a dispenser drum with a used
+--- fluid, which goes into drums and other canisters only.
 function M.getHeldContentKey(handTool)
     local key = M.getHeldPourKey(handTool)
-    if key ~= nil or not M.isCanisterHandTool(handTool) then return key end
+    if key ~= nil or not M.isCanisterHandTool(handTool)
+        and not (ADS_OilBarrels ~= nil and ADS_OilBarrels.isGun ~= nil and ADS_OilBarrels.isGun(handTool)) then return key end
     local fillTypeIndex, liters = M.getHeldPourFluid(handTool)
     local info = liters ~= nil and liters > LITERS_EPSILON and M.getContentInfo(fillTypeIndex) or nil
     return info ~= nil and info.consumableKey or nil
@@ -2742,7 +2745,6 @@ function M.getDrumPourBlockKey(fillType, pallet, index, player, tolerance)
     if isOtherFluid then return "ads_drum_pump_mismatch" end
     if room > LITERS_EPSILON then return nil end
     if isStationTank(pallet, index) then return FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_ALREADY_MAX] end
-    -- A drum for fresh fluid never takes waste, however empty it is.
     if not pallet:getFillUnitSupportsFillType(index, fillType) then return "ads_drum_pump_mismatch" end
     return isRefillable(pallet) and "ads_drum_pump_full" or FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_DRUM_FULL]
 end
@@ -2755,6 +2757,7 @@ function M.getDrumPourFeedback(fillType, pallet, index, player, feedback)
     if key == nil then return nil end
     if key == FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_DRUM_FULL] then return feedback.POUR_DRUM_FULL or feedback.DRUM_FULL end
     if key == FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_ALREADY_MAX] then return feedback.POUR_ALREADY_MAX or feedback.ALREADY_MAX end
+    if key == "ads_drum_pump_mismatch" then return feedback.POUR_DRUM_MISMATCH or feedback.DRUM_MISMATCH end
     return feedback.POUR_NO_VEHICLE or feedback.NO_VEHICLE
 end
 
@@ -3480,13 +3483,14 @@ function M.getPourHintText(consumableKey, vehicle)
     if hint == nil then
         return nil
     end
-    local textKey = hint.textKey
+    local textKey, icon = hint.textKey, hint.icon
     if key == "hydraulicOil" and ADS_Consumables.getFluidMaterialKey(vehicle, key) == "transmissionHydraulicOil" then
         textKey = "ads_hint_top_up_header_hydraulic_utto"
+        icon = POUR_HINTS.transmissionHydraulicOil.icon
     elseif hint.separateTextKey ~= nil and ADS_Consumables.hasSeparateHydraulicOil(vehicle) then
         textKey = hint.separateTextKey
     end
-    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle)), hint.icon
+    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle)), icon
 end
 
 --- Client: hint line and icon for a drum under the crosshair, or nil; its

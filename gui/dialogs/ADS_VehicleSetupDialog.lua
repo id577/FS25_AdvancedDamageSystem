@@ -2,7 +2,7 @@
 --                    VEHICLE SETUP DIALOG
 -- ==========================================================
 -- The admin's window for the per-model construction values of ADS_VehicleSetup.
--- Tabs on the left (workshop navigation style), the fields of the tab on the
+-- Tabs on the left (inventory navigation style), the fields of the tab on the
 -- right: the value to choose, the default (catalog, game data or estimate)
 -- and where the shown value comes from. Edits are a draft for the whole
 -- model; Apply sends it, "Defaults" empties it, Back discards it. A value set
@@ -17,18 +17,23 @@ local dialogMt = Class(M, MessageDialog)
 local modDirectory = g_currentModDirectory
 
 local ICON_DIRECTORY = "images/icons/workshop/"
+local TAB_ICON_DIRECTORY = ICON_DIRECTORY .. "summary/"
 local TAB_ICONS = {
-    general = ICON_DIRECTORY .. "workshop_vehicle_reliability.dds",
-    seeding = ICON_DIRECTORY .. "workshop_components.dds",
-    tillage = ICON_DIRECTORY .. "workshop_components.dds",
-    engine = ICON_DIRECTORY .. "workshop_performance_engine_power.dds",
-    transmission = ICON_DIRECTORY .. "workshop_performance_transmission.dds",
-    hydraulics = ICON_DIRECTORY .. "workshop_performance_hydraulics.dds",
-    electrical = ICON_DIRECTORY .. "workshop_performance_battery_capacity.dds",
-    pneumatics = "images/icons/service/radial/airBlower.dds",
-    fluids = ICON_DIRECTORY .. "workshop_fluid_replacement.dds",
-    harvest = ICON_DIRECTORY .. "workshop_performance_harvest.dds"
+    general = TAB_ICON_DIRECTORY .. "workshop_vehicle_reliability.dds",
+    seeding = TAB_ICON_DIRECTORY .. "workshop_components.dds",
+    tillage = TAB_ICON_DIRECTORY .. "workshop_components.dds",
+    engine = TAB_ICON_DIRECTORY .. "workshop_performance_engine_power.dds",
+    transmission = TAB_ICON_DIRECTORY .. "workshop_performance_transmission.dds",
+    hydraulics = TAB_ICON_DIRECTORY .. "workshop_performance_hydraulics.dds",
+    electrical = TAB_ICON_DIRECTORY .. "workshop_performance_battery_capacity.dds",
+    pneumatics = TAB_ICON_DIRECTORY .. "airCompressor.dds",
+    fluids = TAB_ICON_DIRECTORY .. "workshop_work_replace_fluid.dds",
+    harvest = TAB_ICON_DIRECTORY .. "workshop_performance_harvest.dds"
 }
+local TAB_COLOR = {0.8513, 0.8513, 0.8513, 1}
+local TAB_ACTIVE_COLOR = {0.02, 0.02, 0.02, 1}
+-- Rows and section headings that fit the list without scrolling.
+local VISIBLE_ROWS = 12
 local MAX_TABS = 8
 -- White undo arrow (128 px, DXT5), tinted red by its profile.
 local RESET_ICON = ICON_DIRECTORY .. "vehicle_setup_undo.dds"
@@ -39,13 +44,14 @@ local FULL_LIST_MAX = 121
 local LADDER_FACTOR, LADDER_STEPS = 1.05, 28
 
 -- Badge colors follow ADS_Utils.VALUE_BADGE_COLORS (deep fill, white label).
+-- Factual sources have no badge, only a grey label.
 local SOURCE_KINDS = {
     player = {textKey = "ads_vs_source_player", color = {0.26, 0.12, 0.02, 1}},
-    catalog = {textKey = "ads_vs_source_catalog", color = {0.06, 0.20, 0.06, 1}},
-    xml = {textKey = "ads_vs_source_xml", color = {0.07, 0.16, 0.34, 1}},
-    game = {textKey = "ads_vs_source_game", color = {0.07, 0.16, 0.34, 1}},
-    estimate = {textKey = "ads_vs_source_estimate", color = {0.13, 0.13, 0.15, 1}},
-    default = {textKey = "ads_vs_source_default", color = {0.13, 0.13, 0.15, 1}},
+    catalog = {textKey = "ads_vs_source_catalog"},
+    xml = {textKey = "ads_vs_source_xml"},
+    game = {textKey = "ads_vs_source_game"},
+    estimate = {textKey = "ads_vs_source_estimate"},
+    default = {textKey = "ads_vs_source_default"},
     constraint = {textKey = "ads_vs_source_constraint", color = {0.24, 0.05, 0.04, 1}},
     pending = {textKey = "ads_vs_source_pending", color = {0.24, 0.18, 0.03, 1}}
 }
@@ -67,6 +73,8 @@ local DRAIN_NAMES = {
     hydraulicOil = "ads_ws_consumable_hydraulic_oil",
     gearOil = "ads_ws_consumable_gear_oil"
 }
+local SOURCE_TEXT_COLOR = {0.40, 0.40, 0.40, 1}
+local SOURCE_BADGE_TEXT_COLOR = {1, 1, 1, 1}
 local FIELD_NAME_COLOR = {0.8513, 0.8513, 0.8513, 1}
 local FIELD_NAME_DISABLED_COLOR = {0.42, 0.42, 0.42, 1}
 
@@ -446,8 +454,13 @@ function M:reloadFields()
     if #params > 0 then self.sections[#self.sections + 1] = {title = getText("ads_vs_section_parameters"), items = params} end
     if #drains > 0 then self.sections[#self.sections + 1] = {title = getText("ads_vs_section_drain_methods"), items = drains} end
     if #parts > 0 then self.sections[#self.sections + 1] = {title = getText("ads_vs_section_components"), items = parts} end
-    if self.tabTitleText ~= nil then self.tabTitleText:setText(getText("ads_vs_tab_" .. tostring(self.activeTab))) end
+    -- Parameters alone need no heading under the tab.
+    if #self.sections == 1 and #params > 0 then self.sections[1].title = nil end
     if self.fieldList ~= nil then self.fieldList:reloadData(true) end
+    if self.fieldSliderBox ~= nil then
+        local headings = #self.sections > 1 and #self.sections or 0
+        self.fieldSliderBox:setVisible(#params + #drains + #parts + headings > VISIBLE_ROWS)
+    end
 end
 
 function M:updateTabs()
@@ -460,7 +473,11 @@ function M:updateTabs()
             if tab ~= nil then
                 self["tabText" .. index]:setText(getText("ads_vs_tab_" .. tab))
                 self["tabIcon" .. index]:setImageFilename(modDirectory .. TAB_ICONS[tab])
-                self["tabSelection" .. index]:setVisible(tab == self.activeTab)
+                local isActive = tab == self.activeTab
+                local color = isActive and TAB_ACTIVE_COLOR or TAB_COLOR
+                self["tabSelection" .. index]:setVisible(isActive)
+                self["tabText" .. index]:setTextColor(unpack(color))
+                self["tabIcon" .. index]:setImageColor(nil, unpack(color))
             end
         end
     end
@@ -474,6 +491,7 @@ function M:getNumberOfSections()
     return #self.sections
 end
 
+-- A section without a title gets no header row.
 function M:getTitleForSectionHeader(list, section)
     local data = self.sections[section]
     return data ~= nil and data.title or nil
@@ -497,12 +515,18 @@ end
 local function applySourceBadge(cell, kind)
     local badge, text = cell:getAttribute("sourceBadge"), cell:getAttribute("sourceBadgeText")
     local definition = SOURCE_KINDS[kind] or SOURCE_KINDS.default
-    if badge ~= nil then
-        local color = definition.color
+    local color = definition.color
+    if badge ~= nil and badge.setVisible ~= nil then badge:setVisible(color ~= nil) end
+    if badge ~= nil and color ~= nil then
         badge.color, badge.colorDisabled, badge.colorFocused = color, color, color
         badge.colorHighlighted, badge.colorSelected, badge.colorPressed = color, color, color
     end
-    if text ~= nil then text:setText(getText(definition.textKey)) end
+    if text ~= nil then
+        text:setText(getText(definition.textKey))
+        if text.setTextColor ~= nil then
+            text:setTextColor(unpack(color ~= nil and SOURCE_BADGE_TEXT_COLOR or SOURCE_TEXT_COLOR))
+        end
+    end
 end
 
 function M:populateCellForItemInSection(list, section, index, cell)

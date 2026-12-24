@@ -21,10 +21,15 @@ ConnectionHoses = {
     updateConnectionHose = function(vehicle, hose, index)
         nativeCalls = nativeCalls + 1
         return vehicle, hose, index
+    end,
+    -- Same division as the native function: 0 / 0 when both sag angles are zero.
+    getCenterPointAngleRegulation = function(vehicle, node, cX, cY, cZ, eX, eY, eZ, angle1, angle2, targetAngle, useWorldSpace)
+        return cX, angle1 / (angle1 + angle2), cZ, targetAngle, useWorldSpace
     end
 }
 dofile("scripts/compat/ADS_Compat.lua")
 local update = ConnectionHoses.updateConnectionHose
+local regulate = ConnectionHoses.getCenterPointAngleRegulation
 dofile("scripts/compat/ADS_Compat.lua")
 equal(ConnectionHoses.updateConnectionHose, update, "compatibility hook is installed once")
 
@@ -54,3 +59,16 @@ hose.connectedObject = otherVehicle
 update(otherVehicle, hose, 3)
 equal(nativeCalls, 3, "external hoses and other mods use the native function")
 equal(conversions, checkedConversions, "the guard does not compute transforms for unrelated hoses")
+
+-- Coinciding or vertically aligned hose ends on any vehicle.
+equal(ConnectionHoses.getCenterPointAngleRegulation, regulate, "center point guard is installed once")
+local x, y, z = regulate(otherVehicle, 20, 1, 2, 3, 4, 5, 6, 0, 0, 1.5, true)
+equal(x, 1, "zero sag angles keep the center point X")
+equal(y, 2, "zero sag angles keep the center point Y")
+equal(z, 3, "zero sag angles keep the center point Z")
+local rx, ry, rz, target, worldSpace = regulate(otherVehicle, 20, 1, 2, 3, 4, 5, 6, 0.25, 0.75, 1.5, true)
+equal(rx, 1, "regular hoses get the native X")
+equal(ry, 0.25, "regular hoses use the native regulation")
+equal(rz, 3, "regular hoses get the native Z")
+equal(target, 1.5, "native regulation gets the target angle")
+equal(worldSpace, true, "native regulation gets the space flag")

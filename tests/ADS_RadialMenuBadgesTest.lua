@@ -57,6 +57,8 @@ g_i18n = {
             ads_wrench_buy_component = "Buy %s",
             ads_wrench_choose_work = "Choose work",
             ads_parts_button = "Parts",
+            ads_wrench_order_cart = "In cart",
+            ads_wrench_order_bought = "Bought",
             ads_wrench_cart_added = "Added to cart. Open %s to order.",
             ads_wrench_cart_quality_changed = "Quality changed. Open %s to order.",
             button_back = "Back"
@@ -430,7 +432,7 @@ do
     ADS_Maintenance.PROCEDURE_TYPES = {REPAIR_COMPONENT = "repair", REPLACE_COMPONENT = "replace"}
 
     local units, opened, guiVisible = 0, 0, false
-    local allowAddition = false
+    local allowAddition, orderState = false, nil
     local audioBefore, sounds = ADS_Audio, {}
     ADS_Audio = {play2D = function(name) sounds[#sounds + 1] = name end}
     local saleOptions = {
@@ -449,7 +451,12 @@ do
             if tier == "OEM" then return true, nil, true end
             assert(tier == "PREMIUM")
             units = units + 1
+            orderState = "cart"
             return true, nil, false
+        end,
+        getPartOrderState = function(target, id)
+            assert(target == tractor and id == "starterMotor")
+            return orderState
         end,
         showRepairCart = function(target)
             assert(target == tractor)
@@ -539,14 +546,26 @@ do
         and math.abs(action.y - notice.y - 0.046) <= 1 / g_screenHeight,
         "the notice is centered beneath Choose work with the same gap as above it")
     assert(not renderedTexts["Normal"], "the notice replaces the condition card")
-    assert(not renderedIcons["parts.dds"] and not hasRectColor(pulseColor),
-        "Parts does not pulse while its marker is offscreen")
+    assert(renderedIcons["parts.dds"], "the ordered component and its zone carry the parts badge at once")
+    assert(not hasRectColor(pulseColor), "Parts does not pulse while its marker is offscreen")
     update(ADS_Config.SERVICE_POINTS.REPAIR_CART_NOTICE_MS)
     hud.updateCase(player)
     renderedTexts, filledRects = {}, {}
     hud.draw()
     assert(not renderedTexts["Added to cart. Open Parts to order."], "the selection notice expires")
     assert(renderedTexts["Normal"], "the condition card returns after the notice")
+    assert(renderedTexts["IN CART"] and not renderedTexts["BOUGHT"], "the card says the part is in the cart")
+    orderState = "bought"
+    update(1000)
+    renderedTexts, renderedIcons = {}, {}
+    hud.draw()
+    assert(renderedTexts["BOUGHT"] and not renderedTexts["IN CART"] and renderedIcons["parts.dds"],
+        "a bought part keeps the badge and changes the chip")
+    orderState = nil
+    update(1000)
+    renderedTexts, renderedIcons = {}, {}
+    hud.draw()
+    assert(not renderedTexts["BOUGHT"] and not renderedIcons["parts.dds"], "a fitted part loses its mark")
 
     mainX, mainY, zoneX, zoneY = 0.5, 0.586, 0.8, 0.5
     update(300)

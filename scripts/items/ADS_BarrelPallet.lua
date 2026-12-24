@@ -143,13 +143,25 @@ local function isUsedFluid(fillType)
         or fillType == g_fillTypeManager:getFillTypeIndexByName("ADS_USED_COOLANT"))
 end
 
+-- A factory drum is for fresh fluid only, however empty it is.
+local function isFreshOnlyDrum(drum)
+    return drum ~= nil and drum.present and drum.paint == nil
+end
+
 --- Used fluids go into the purchased painted drums only; every place can hold one.
 --- The server decides: on a joining client the litres arrive before the drum state.
 function ADS_BarrelPallet.getFillUnitSupportsFillType(self, superFunc, fillUnitIndex, fillType)
     local spec = self[SPEC]
     local drum = spec ~= nil and spec.drums ~= nil and spec.drums[fillUnitIndex] or nil
-    if self.isServer and drum ~= nil and drum.present and drum.paint == nil and isUsedFluid(fillType) then return false end
+    if self.isServer and isFreshOnlyDrum(drum) and isUsedFluid(fillType) then return false end
     return superFunc(self, fillUnitIndex, fillType)
+end
+
+--- Client and server: the drum on this place refuses this used fluid. The client asks here
+--- before it offers a pour, the fill unit above must keep accepting the synced litres.
+function ADS_BarrelPallet.refusesUsedFluid(vehicle, index, fillType)
+    local spec = vehicle[SPEC]
+    return spec ~= nil and spec.drums ~= nil and isFreshOnlyDrum(spec.drums[index]) and isUsedFluid(fillType)
 end
 
 --- Client and server: a unit that takes whole drums also takes the used fluids in them.
@@ -363,10 +375,11 @@ function ADS_BarrelPallet.getDrumCapacity(vehicle)
     return vehicle[SPEC].litersPerBarrel
 end
 
---- Litres of this fluid the drum can still take, and whether another fluid is in it.
+--- Litres of this fluid the drum can still take, and whether it holds or is meant for another fluid.
 function ADS_BarrelPallet.getDrumRoom(vehicle, index, fillType)
-    if not ADS_BarrelPallet.isDrumPresent(vehicle, index) or fillType == nil
-        or not vehicle:getFillUnitSupportsFillType(index, fillType) then return 0, false end
+    if not ADS_BarrelPallet.isDrumPresent(vehicle, index) or fillType == nil then return 0, false end
+    if ADS_BarrelPallet.refusesUsedFluid(vehicle, index, fillType) then return 0, true end
+    if not vehicle:getFillUnitSupportsFillType(index, fillType) then return 0, false end
     local contents = ADS_BarrelPallet.getDrumFillType(vehicle, index)
     if contents ~= nil and contents ~= fillType then return 0, true end
     return math.max(vehicle[SPEC].litersPerBarrel - vehicle:getFillUnitFillLevel(index), 0), false

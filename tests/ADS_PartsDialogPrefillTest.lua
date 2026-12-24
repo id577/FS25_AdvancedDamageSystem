@@ -274,6 +274,38 @@ end)()
     assert(ADS_PartsDialog.showRepairCart(vehicle))
     equal(dialog:getOrderUnits(), 0, "clearing the shop order clears the repair draft")
     dialog:close()
+
+    -- The marker state follows a part from the cart through the purchase to
+    -- its installation, which the synchronized service log reports.
+    local log = {{id = 1, procedureType = "replace", targetId = "radiator"}}
+    ADS_Maintenance = {PROCEDURE_TYPES = {REPLACE_COMPONENT = "replace", INSTALL_COMPONENT = "install"},
+        getVehicleSpec = function(target) return {maintenanceLog = target == vehicle and log or {}} end}
+    ADS_PartsPurchaseEvent.send = function() end
+    local state = ADS_PartsDialog.getPartOrderState
+    local function buy(failedUnits)
+        assert(ADS_PartsDialog.addToRepairCart(vehicle, "radiator", "OEM"))
+        assert(ADS_PartsDialog.showRepairCart(vehicle))
+        dialog:onClickBuy()
+        dialog:close()
+        equal(state(vehicle, "radiator"), "cart", "an unanswered order is still in the cart")
+        ADS_PartsDialog.onPurchaseResult(true, nil, 1, failedUnits)
+    end
+    -- An earlier purchase in this test predates the log above.
+    log[2] = {id = 2, procedureType = "install", targetId = "radiator"}
+    equal(state(vehicle, "radiator"), nil, "a fitted part has no order state")
+    buy(1)
+    equal(state(vehicle, "radiator"), nil, "an undelivered part is not marked as bought")
+    buy(0)
+    equal(state(vehicle, "radiator"), "bought", "work before the purchase does not end the mark")
+    equal(state(otherVehicle, "radiator"), nil, "another vehicle is not marked")
+    log[3] = {id = 3, procedureType = "install", targetId = "oilFilter"}
+    log[4] = {id = 4, procedureType = "install", targetId = "radiator", attachmentId = "loader"}
+    log[5] = {id = 5, procedureType = "repair", targetId = "radiator"}
+    equal(state(vehicle, "radiator"), "bought", "other work does not end the mark")
+    log[6] = {id = 6, procedureType = "install", targetId = "radiator"}
+    log[7] = {id = 7, procedureType = "repair", targetId = "radiator"}
+    equal(state(vehicle, "radiator"), nil, "fitting the part ends the mark")
+    ADS_Maintenance = nil
     print("ADS_PartsDialog: repair cart isolation, edits, cap and purchase results passed")
 end)()
 

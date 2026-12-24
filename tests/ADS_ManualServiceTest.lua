@@ -268,8 +268,9 @@ near(dialog.logData[1].totalCost, 80, "daily manual total includes all materials
 equal(#dialog.logData[1].entries, 3, "manual group retains all work items")
 equal(dialog.logData[1].entry, coolantEntry, "manual group uses its latest work timestamp")
 dialog.selectedLogIndex = 2
+dialog.selectedTab = 2
 dialog:rebuildHistoricalData()
-equal(dialog.selectedTab, 3, "manual receipt opens Completed Works")
+equal(dialog.selectedTab, 2, "manual receipt keeps the chosen state tab for the next visit")
 equal(#dialog.consumableSections, 0, "manual receipt has no consumable snapshot")
 equal(#dialog.componentSections, 0, "manual receipt has no component snapshot")
 equal(#dialog.vehicleSpecRows, 0, "manual receipt has no performance snapshot")
