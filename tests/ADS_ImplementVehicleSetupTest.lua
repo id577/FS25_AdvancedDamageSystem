@@ -643,4 +643,94 @@ do
     end
 end
 
+-- Hitch share of a wheeled three-point implement.
+do
+    dofile("scripts/core/ADS_VehicleState.lua")
+    localToLocal = function(node, root) return 0, 0, node.z - root.z end
+    worldToLocal = function(root, x, y, z) return x, y, z - root.z end
+    local path = "hydraulics.hitchLoadShare"
+    local v = makeImplement("data/vehicles/test/wheeledDrill.xml", "SEEDERS",
+        {uniqueId = "wheeledDrill", isCultivator = false, seeder = true})
+    local function state(wanted)
+        for _, entry in ipairs(S.getFieldStates(v)) do
+            if entry.path == (wanted or path) then return entry end
+        end
+    end
+    equal(state(), nil, "no hitch share without wheels")
+    v.rootNode = {z = 0}
+    v.spec_wheels = {wheels = {{driveNode = {z = -2}, physics = {hasGroundContact = true}}}}
+    v.spec_attachable = {inputAttacherJoints = {{jointType = AttacherJoints.JOINTTYPE_IMPLEMENT, node = {z = 4}}}}
+    v.getOverallCenterOfMass = function() return 0, 0, -0.9 end
+    v.getTotalMass = function() return 10 end
+    local entry = state()
+    approx(entry.value, 0.18, "calculated hitch share")
+    equal(entry.source, "geometry", "calculated source")
+
+    local dialog = D.new()
+    dialog:setVehicle(v)
+    dialog.fieldList = {reloadData = function() end}
+    dialog.activeTab = "hydraulics"
+    dialog:reloadFields()
+    local cells = {}
+    local function element(name)
+        cells[name] = cells[name] or {setText = function(self, text) self.text = text end,
+            setTexts = function(self, texts) self.texts = texts end, setState = function(self, index) self.state = index end,
+            setDisabled = function(self, value) self.disabled = value end, setVisible = function() end,
+            setImageFilename = function() end}
+        return cells[name]
+    end
+    for index, item in ipairs(dialog.sections[1].items) do
+        if item.path == path then
+            dialog:populateCellForItemInSection(nil, 1, index, {getAttribute = function(_, name) return element(name) end})
+        end
+    end
+    local option = cells.fieldValue
+    equal(option.disabled, false, "hitch share is editable")
+    equal(option.texts[option.state], "18 % (1800 kg)", "share with its mass")
+    equal(cells.fieldDefault.text, "18 % (1800 kg)", "default with its mass")
+    equal(#option.texts, 96, "5 to 100 percent in steps of one")
+    dialog:onClickValue(option.state + 12, option)
+    approx(dialog.draft[path], 0.30, "chosen share")
+
+    equal(S.handleRequest(v, dialog.draft, true), S.RESULTS.OK, "apply hitch share")
+    entry = state()
+    approx(entry.value, 0.30, "applied hitch share")
+    approx(entry.defaultValue, 0.18, "default stays calculated")
+    local share, source = ADS_VehicleState.getHitchLoadShare(v)
+    approx(share, 0.30, "simulation uses the applied share")
+    equal(source, ADS_VehicleProfile.PLAYER_SOURCE, "player source")
+    equal(S.handleRequest(v, {[path] = 1.2}, true), S.RESULTS.INVALID_VALUE, "share above one is refused")
+    equal(S.handleRequest(v, {}, true), S.RESULTS.OK, "reset hitch share")
+    v.spec_attachable.attacherJoint = v.spec_attachable.inputAttacherJoints[1]
+    approx((ADS_VehicleState.getHitchLoadShare(v)), 1.1 / 6, "reset returns to the calculation")
+
+    -- Folding: two rows; the unseen position is "auto" but can be set.
+    local foldedPath = path .. "Folded"
+    equal(state(foldedPath), nil, "one row without folding parts")
+    v.spec_foldable = {hasFoldingParts = true, turnOnFoldDirection = -1, foldAnimTime = 0}
+    equal(state().field.labelKey, "ads_vs_field_hydraulics_hitchLoadShareUnfolded", "unfolded label")
+    equal(state(foldedPath).value, "auto", "unseen folded position")
+    dialog:setVehicle(v)
+    dialog:reloadFields()
+    for index, item in ipairs(dialog.sections[1].items) do
+        if item.path == foldedPath then
+            dialog:populateCellForItemInSection(nil, 1, index, {getAttribute = function(_, name) return element(name) end})
+        end
+    end
+    equal(option.disabled, false, "unseen position is editable")
+    equal(option.adsChoices[option.state], "auto", "auto is selected")
+    dialog:onClickValue(40, option)
+    approx(dialog.draft[foldedPath], 0.43, "folded share chosen")
+    equal(S.handleRequest(v, dialog.draft, true), S.RESULTS.OK, "apply folded share")
+    approx((ADS_VehicleState.getHitchLoadShare(v)), 1.1 / 6, "unfolded stays calculated")
+    v.spec_foldable.foldAnimTime = 1
+    approx((ADS_VehicleState.getHitchLoadShare(v)), 0.43, "folded share applies when folded")
+    dialog:setVehicle(v)
+    dialog:reloadFields()
+    option.adsPath, option.adsChoices = foldedPath, {"auto"}
+    dialog.draft[foldedPath] = nil
+    equal(S.handleRequest(v, dialog.draft, true), S.RESULTS.OK, "reset folded share")
+    approx((ADS_VehicleState.getHitchLoadShare(v)), 1.1 / 6, "folded returns to the calculation")
+end
+
 print("Assertions: " .. checks)

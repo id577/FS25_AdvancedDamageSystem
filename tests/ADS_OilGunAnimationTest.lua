@@ -94,6 +94,7 @@ local function feedPour(tool, pouring, keyIndex)
     write("bool", true)
     write("bool", pouring)
     if pouring then
+        write("bool", false) -- pours, does not suck
         write("uint", keyIndex or 1, 3)
         write("float", 3)
         write("float", 10)
@@ -223,7 +224,8 @@ for index, key in ipairs({ "motorOil", "transmissionHydraulicOil", "coolant", "h
     spec.pourLevel, spec.pourCapacity = 3, 10
     tokens, cursor = {}, 1
     M.onWriteUpdateStream(tool, 1, clientConnection, spec.dirtyFlag)
-    assert(#tokens == 6 and tokens[6].value == false and tokens[3].value == index and tokens[3].bits == 3, "existing pour wire format")
+    assert(#tokens == 7 and tokens[7].value == false and tokens[3].value == false
+        and tokens[4].value == index and tokens[4].bits == 3, "existing pour wire format")
     M.onReadUpdateStream(remote, 1, 0, serverConnection)
     assert(cursor == #tokens + 1 and remoteSpec.pourConsumableKey == key, "consumable stream symmetry")
 end
@@ -236,7 +238,7 @@ for _, dirty in ipairs({ 0, spec.dirtyFlag }) do
     assert(cursor == #tokens + 1, "no animation data in the return stream")
 end
 
--- Only the new hand tools add a direction bit to the active update.
+-- The direction bit of the waste tools.
 spec.isWastePickup, remoteSpec.isWastePickup = true, true
 for _, taking in ipairs({true, false}) do
     spec.isPouring, spec.wasteTaking, spec.pourConsumableKey = true, taking, "coolant"

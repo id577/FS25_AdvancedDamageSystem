@@ -50,7 +50,7 @@ local noArguments = {
     debug = true, randomizeComponents = true, randomizeConsumables = true,
     resetVehicle = true, finishMaintance = true
 }
-local emptyArguments = { workEquipmentDrift = true, hitchHoldDrift = true }
+local emptyArguments = { workEquipmentDrift = true, hitchHoldDrift = true, hitchLoad = true }
 local twoArguments = {
     setConfigVar = true, setSpecVar = true, setComponentResource = true,
     setComponentStress = true, setComponentDefect = true, addBreakdown = true,
@@ -88,7 +88,7 @@ for name in pairs(ADS_ConsoleCommandEvent.ALLOWED_COMMANDS) do
         end
     end
 end
-equal(routedCount, 36, "remote command count")
+equal(routedCount, 37, "remote command count")
 
 isServer = true
 requests = {}

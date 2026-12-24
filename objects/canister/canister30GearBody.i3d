@@ -14,6 +14,7 @@
       <Normalmap fileId="2"/>
       <Glossmap fileId="3"/>
     </Material>
+    <Material name="adsCanisterHole" materialId="3" diffuseColor="0.002 0.002 0.002 1" specularColor="0.05 1 0"/>
     <Material name="standardSurface1" materialId="2" diffuseColor="0.4 0.4 0.4 1">
     </Material>
   </Materials>
@@ -28,6 +29,8 @@
         <Shape name="LOD0" rotation="-0.000004 0 0" shapeId="1" castsShadows="true" receiveShadows="true" materialIds="1" nodeId="3"/>
         <Shape name="LOD1" rotation="-0.000004 0 0" shapeId="2" castsShadows="true" receiveShadows="true" materialIds="1" nodeId="4"/>
       </TransformGroup>
+      <!-- Open neck under the cap: rim and bore. LOD0 has no lid there, LOD1 stays closed. -->
+      <Shape name="neck" shapeId="4" clipDistance="10" castsShadows="false" receiveShadows="true" materialIds="1,3" nodeId="7"/>
       <ReferenceNode name="cap" referenceId="4" referenceRuntimeLoaded="true" nodeId="6"/>
     </TransformGroup>
   </Scene>

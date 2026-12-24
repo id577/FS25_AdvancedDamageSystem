@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsDrainPan" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <storeData>
-        <name>$l10n_ads_drain_pan_name</name>
+        <name>$l10n_ads_drain_pan_store_name</name>
         <specs>
             <capacity>18</capacity>
         </specs>

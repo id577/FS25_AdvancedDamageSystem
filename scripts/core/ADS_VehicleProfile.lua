@@ -254,12 +254,17 @@ for _, key in ipairs({"pumpFlowLpm", "reliefPressureBar", "ratedRpm", "rearLiftC
     "boomLiftCapacityKg", "liftCapacityKg", "strokeFlowLpm", "motorFlowLpm", "motorPressureBar", "steeringFlowLpm"}) do
     FEATURE_RULES["hydraulics." .. key] = {kind = "number", minimum = 0, maximum = 100000, exclusiveMinimum = true}
 end
+-- Share of the mass on the hitch, unfolded (or not foldable) and folded.
+for _, key in ipairs({"hitchLoadShare", "hitchLoadShareFolded"}) do
+    FEATURE_RULES["hydraulics." .. key] = {kind = "number", minimum = 0, maximum = 1, exclusiveMinimum = true}
+end
 M.HYDRAULIC_FIELDS = {
     pumpType = "string", autoThrottle = "string", separateSteeringPump = "boolean", powerSteering = "boolean",
     sharedTransmissionCircuit = "boolean", pumpFlowLpm = "number", reliefPressureBar = "number",
     ratedRpm = "number", rearLiftCapacityKg = "number", frontLiftCapacityKg = "number",
     boomLiftCapacityKg = "number", liftCapacityKg = "number", strokeFlowLpm = "number",
-    motorFlowLpm = "number", motorPressureBar = "number", steeringFlowLpm = "number"
+    motorFlowLpm = "number", motorPressureBar = "number", steeringFlowLpm = "number",
+    hitchLoadShare = "number", hitchLoadShareFolded = "number"
 }
 
 local function normalizePath(path)

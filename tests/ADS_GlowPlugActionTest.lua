@@ -11,6 +11,7 @@ dofile("scripts/ADS_Config.lua")
 GS_PRIO_VERY_HIGH = 100
 local headless, driver, now = false, false, 0
 local requests, changes, warnings = 0, 0, {}
+local keyTaken = false
 ADS_Utils = {isHeadlessServer = function() return headless end}
 ADS_Consumables = {registerMaintenanceState = function() end, hasReversibleFan = function() return true end,
     isConsumableInstalled = function() return true end}
@@ -62,6 +63,8 @@ local vehicle = {
         end
     end,
     addActionEvent = function(_, actionEvents, action, target, callback, up, down, always, active)
+        -- The game refuses an active event while another object holds the same key.
+        if active and keyTaken and (action == preheatAction or action == fanAction) then return false, "" end
         events[action] = {active = active, target = target, callback = callback}
         actionEvents[action] = {actionEventId = action}
         if action == preheatAction then
@@ -199,6 +202,18 @@ assertAvailable(preheatAction, false)
 assertAvailable(fanAction, false)
 register(false)
 assert(events[preheatAction] == nil and events[fanAction] == nil, "leaving input clears both events")
+
+-- A nearby object holding R while the driver gets in must not cost the preheat action.
+keyTaken = true
+register(true)
+assertAvailable(preheatAction, true)
+assertAvailable(fanAction, false)
+keyTaken = false
+input(1)
+input(1, 1000)
+input(0)
+assert(requests == 4, "preheat works after entering beside an object that uses R")
+register(false)
 
 headless = true
 register(true)

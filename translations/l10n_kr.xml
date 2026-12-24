@@ -1,6 +1,7 @@
 <l10n>
     <texts>
         <text name="ads_battery_tester_name" text="배터리 테스터"/>
+        <text name="ads_battery_tester_store_name" text="ADS BT-24 배터리 테스터"/>
         <text name="ads_battery_tester_function" text="배터리 전압과 충전 상태를 측정합니다."/>
         <text name="ads_battery_tester_connect" text="측정 클립 연결"/>
         <text name="ads_battery_tester_disconnect" text="측정 클립 분리"/>
@@ -2173,6 +2174,7 @@
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="그리스 건"/>
+        <text name="ads_grease_gun_store_name" text="ADS LG-400 그리스 건"/>
         <text name="ads_grease_gun_function" text="윤활 서비스 절차에 사용됩니다"/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="그리스 카트리지 400 g"/>
@@ -2198,15 +2200,17 @@
         <text name="ads_grease_box5_function" text="레버식 그리스건용 카트리지 5개. 그리스건은 상자에서 바로 충전됩니다"/>
         <text name="ads_air_blower_name" text="에어 블로워"/>
         <text name="ads_drain_pan_name" text="휴대용 폐액 받이"/>
-        <text name="ads_oil_drain_cart_name" text="이동식 폐액 받이"/>
+        <text name="ads_drain_pan_store_name" text="ADS DP-18 휴대용 폐액 받이"/>
+        <text name="ads_oil_drain_cart_name" text="ADS OD-65 이동식 폐액 받이"/>
         <text name="ads_oil_drain_cart_insert" text="폐액 받이 밀어 넣기" />
         <text name="ads_oil_drain_cart_retract" text="받이 빼내고 손잡이 올리기" />
         <text name="ads_oil_drain_cart_moving" text="받이 이동 중" />
         <text name="ads_oil_drain_cart_take_gun" text="주입건 들기" />
         <text name="ads_oil_drain_cart_return_gun" text="주입건 걸기" />
         <text name="ads_oil_drain_cart_hold" text="%s (길게 누르기)" />
-        <text name="ads_air_compressor_name" text="공기 압축기"/>
+        <text name="ads_air_compressor_name" text="ADS AC-100 공기 압축기"/>
         <text name="ads_air_gun_name" text="에어건"/>
+        <text name="ads_air_gun_store_name" text="ADS BG-10 에어건"/>
         <text name="ads_air_gun_item_function" text="차량의 자체 압축 공기에 연결하며, 엔진이 작동할 때 공기가 나옵니다"/>
         <text name="ads_air_supply_point" text="공기 배출구"/>
         <text name="ads_air_gun_connect" text="에어건 연결"/>
@@ -2219,15 +2223,17 @@
         <text name="ads_air_gun_hose_off" text="공기 호스가 빠졌습니다: %s에서 너무 멉니다"/>
         <text name="ads_air_blower_function" text="라디에이터, 공기 흡입구 및 분리한 에어 필터를 청소하는 데 사용"/>
         <text name="ads_jumper_cables_name" text="점프 케이블"/>
+        <text name="ads_jumper_cables_store_name" text="ADS JC-350 점프 케이블"/>
         <text name="ads_jumper_cables_function" text="차량 배터리를 연결하여 방전된 엔진의 시동을 거는 데 사용됩니다"/>
         <text name="ads_canister_hand_name" text="캐니스터 (손에 있음)"/>
-        <text name="ads_oil_dispenser_name" text="오일 분배 카트"/>
+        <text name="ads_oil_dispenser_name" text="ADS FD-200 유체 분배기"/>
         <text name="ads_oil_dispenser_function" text="차량 유체 보충용 펌프 및 분배건 장착 이동식 200 l 드럼"/>
-        <text name="ads_drum_trolley_name" text="DT-200 드럼 운반 카트"/>
+        <text name="ads_drum_trolley_name" text="ADS DT-200 드럼 운반 카트"/>
         <text name="ads_drum_trolley_function" text="200 l 드럼을 팔레트 사이로 옮기고 바닥에 내려놓음, 펌프 없음"/>
-        <text name="ads_mobile_charger_name" text="휴대용 시동 보조기"/>
+        <text name="ads_mobile_charger_name" text="ADS MC-60 휴대용 시동 보조기"/>
         <text name="ads_mobile_charger_function" text="바퀴 달린 배터리 충전기 및 시동 보조기"/>
-        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_name" text="공구 케이스"/>
+        <text name="ads_tool_box_store_name" text="ADS FS-620 공구 케이스"/>
         <text name="ads_tool_box_function" text="공구와 정비 용품을 보관할 수 있는 범용 슬롯 8개가 달린 휴대용 공구함"/>
         <text name="ads_daily_cab_paint" text="운전실 색상"/>
         <text name="ads_daily_body_paint" text="정비차 차체 색상"/>
@@ -2326,9 +2332,10 @@
         <text name="ads_station_refill_failed" text="보충에 실패했습니다. 탱크 잔량, 정비소 이용 권한, 농장 잔액을 확인하세요."/>
         <text name="ads_station_refill_done" text="%s에 보충을 완료했습니다."/>
         <text name="ads_station_refill_confirm" text="%s에 보충하시겠습니까?"/>
-        <text name="ads_field_service_skid_name" text="ADS 이동식 정비 스테이션"/>
+        <text name="ads_field_service_skid_name" text="이동식 정비 스테이션"/>
+        <text name="ads_field_service_skid_store_name" text="ADS SU-400 이동식 정비 스테이션"/>
         <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다. 폐유와 폐냉각수도 회수할 수 있습니다. 정차 시 반경 20m 안에서 이동식 정비소로 사용할 수 있습니다. 부품을 들어 올릴 때만 소형 크레인을 펼치세요."/>
-        <text name="ads_service_cart_name" text="ADS 서비스 카트"/>
+        <text name="ads_service_cart_name" text="ADS SC-341 서비스 카트"/>
         <text name="ads_service_cart_function" text="공구용 서랍과 예비 부품, 필터, 배터리, 유체 캔용 선반이 있는 손수레입니다. 보관한 공구는 서랍 폼에, 부품은 선반에 놓입니다. 기계까지 밀고 가서 공구와 부품을 가까이 두세요."/>
         <text name="ads_service_cart_drawer_store" text="서랍에 넣기 (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="카트에 올리기 (%d/%d)"/>
@@ -2336,15 +2343,16 @@
         <text name="ads_service_cart_drawer_close" text="서랍 닫기"/>
         <text name="ads_service_cart_drawer_interlock" text="카트를 밀려면 서랍을 닫으세요"/>
         <text name="ads_field_service_skid_locker_store" text="스테이션 보관함에 넣기 (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS Field Service 부품 팔레트"/>
+        <text name="ads_triwall_pallet_name" text="부품 팔레트"/>
+        <text name="ads_triwall_pallet_store_name" text="ADS FS-120 부품 팔레트"/>
         <text name="ads_triwall_pallet_function" text="블록 팔레트 위의 상자로, 양쪽에 부품, 필터, 배터리, 캔을 위한(공구 제외) 12칸 칸이 따로 있습니다. 위에 올려놓은 물품은 자동으로 보관됩니다"/>
         <text name="ads_triwall_pallet_store" text="팔레트의 이쪽에 넣기 (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="부품 팔레트에 있음"/>
         <text name="ads_tool_case_contents" text="구성"/>
         <text name="ads_tool_case_empty" text="빈 케이스"/>
         <text name="ads_tool_case_with_tools" text="공구 포함"/>
-        <text name="ads_tool_box_set_name" text="ADS Field Service 620 세트"/>
-        <text name="ads_tool_box_set_function" text="케이스 색상의 임팩트 렌치, 라쳇, 필터 플라이어가 포함된 Field Service 620 케이스"/>
+        <text name="ads_tool_box_set_name" text="ADS FS-620 공구 케이스 (세트)"/>
+        <text name="ads_tool_box_set_function" text="케이스 색상의 임팩트 렌치, 라쳇, 필터 플라이어가 포함된 ADS FS-620 케이스"/>
         <text name="ads_impact_wrench_function" text="수리 및 정비용 무선 임팩트 렌치. 공구 케이스나 차량 공구함에 보관할 수 있습니다"/>
         <text name="ads_ratchet_function" text="정비용 1/2&quot; 라쳇. 공구 케이스나 차량 공구함에 보관할 수 있습니다"/>
         <text name="ads_filter_pliers_function" text="오일 및 연료 필터 분리용 플라이어. 공구 케이스나 차량 공구함에 보관할 수 있습니다"/>
@@ -2353,12 +2361,15 @@
         <text name="ads_tool_case_tools" text="공구 선택"/>
         <text name="ads_tool_case_close" text="공구함 닫기"/>
         <text name="ads_tool_case_ratchet" text="라쳇 렌치"/>
+        <text name="ads_ratchet_store_name" text="ADS RT-12 라쳇 렌치"/>
         <text name="ads_tool_case_filter_pliers" text="필터 플라이어"/>
+        <text name="ads_filter_pliers_store_name" text="ADS FP-120 필터 플라이어"/>
         <text name="ads_tool_case_return" text="공구함에 넣기 (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="그리스 건 %d"/>
         <text name="ads_tool_case_empty_slot" text="빈 슬롯 %d"/>
         <text name="ads_tool_case_store_gun" text="그리스 건 %d 보관"/>
         <text name="ads_impact_wrench_name" text="충전식 임팩트 렌치"/>
+        <text name="ads_impact_wrench_store_name" text="ADS IW-18 충전식 임팩트 렌치"/>
         <text name="ads_impact_wrench_range_warning" text="공구함에서 너무 멀리 떨어져 있습니다! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="케이블이 너무 짧습니다! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="충전기에서 너무 멉니다 (최대 %g m)"/>
@@ -2850,6 +2861,7 @@
         <text name="ads_self_repair_hint_resume" text="%s. 좌클릭 — 수리 계속, R 길게 누르기 — 메뉴"/>
         <text name="ads_ws_error_playerPartRequired" text="호환되는 예비 부품 없음"/>
         <text name="ads_ws_error_stockMaterialMissing" text="작업장 창고에 재료가 부족합니다"/>
+        <text name="ads_ws_error_stockGreaseMissing" text="작업장 창고에 그리스가 부족합니다. 권장: %s"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="차량이 내 정비소 안에 없습니다: 정비소 구역으로 들어가세요."/>
         <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="차량이 내 이동식 정비소에 없습니다: 해당 구역으로 들어가세요."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="내 정비소 장비가 필요합니다: %s."/>
@@ -3256,9 +3268,9 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="모듈 공급 및 성형 고장으로 수확이 중단되었습니다"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="모듈 배출 고장으로 장치 이동이 차단되었습니다"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="손상된 수확 스핀들 또는 분리 장치"/>
-        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC 유압식 플로어 잭" />
         <text name="ads_tractor_jack_function" text="트랙터용 이동식 유압 잭" />
-        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_name" text="ADS FS-30 수직 램 잭" />
         <text name="ads_farm_jack_function" text="농기계용 이동식 수직 유압 잭" />
         <text name="ads_tractor_jack_lower" text="잭 내리고 고정 해제" />
         <text name="ads_tractor_jack_pump" text="잭 펌프 작동" />
@@ -3395,6 +3407,10 @@
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="유압 실린더"/>
         <text name="ads_vs_field_hydraulics_motorFlowLpm" text="작업 유량 (유압 모터)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="실린더 유량"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShare" text="히치 하중 비율"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareUnfolded" text="히치 하중 비율 (펼침)"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareFolded" text="히치 하중 비율 (접힘)"/>
+        <text name="ads_vs_value_auto" text="자동"/>
         <text name="ads_vs_value_plow" text="쟁기"/>
         <text name="ads_vs_value_subsoiler" text="심경쟁기"/>
         <text name="ads_vs_value_cultivator" text="경운기"/>
@@ -4372,7 +4388,8 @@
         <text name="ads_lab_preview_gearOilLubrication" text="기어박스 윤활"/>
         <text name="ads_lab_preview_headerOilQuality" text="헤더 오일 품질"/>
         <text name="ads_lab_preview_headerOilDeficit" text="부하 시 오일 부족 계수"/>
-        <text name="ads_drum_pump_name" text="ADS LP-200 수동 드럼 펌프"/>
+        <text name="ads_drum_pump_name" text="수동 드럼 펌프"/>
+        <text name="ads_drum_pump_store_name" text="ADS LP-200 수동 드럼 펌프"/>
         <text name="ads_drum_pump_function" text="정비용 액체 팔레트의 ADS 200리터 드럼에 장착하는 휴대용 레버 펌프"/>
         <text name="ads_drum_pump_mount" text="펌프 장착"/>
         <text name="ads_drum_pump_remove" text="펌프 분리"/>

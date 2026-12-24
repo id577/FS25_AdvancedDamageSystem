@@ -1,6 +1,7 @@
 <l10n>
     <texts>
         <text name="ads_battery_tester_name" text="Battery Tester"/>
+        <text name="ads_battery_tester_store_name" text="ADS BT-24 Battery Tester"/>
         <text name="ads_battery_tester_function" text="Measures battery voltage and state of charge."/>
         <text name="ads_battery_tester_connect" text="Connect tester clips"/>
         <text name="ads_battery_tester_disconnect" text="Disconnect tester clips"/>
@@ -2173,6 +2174,7 @@
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Grease Gun"/>
+        <text name="ads_grease_gun_store_name" text="ADS LG-400 Grease Gun"/>
         <text name="ads_grease_gun_function" text="Used for lubrication service procedures"/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Grease Cartridge 400 g"/>
@@ -2198,15 +2200,17 @@
         <text name="ads_grease_box5_function" text="5 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
         <text name="ads_air_blower_name" text="Air Blower"/>
         <text name="ads_drain_pan_name" text="Portable Drain Pan"/>
-        <text name="ads_oil_drain_cart_name" text="Fluid Drain Cart"/>
+        <text name="ads_drain_pan_store_name" text="ADS DP-18 Portable Drain Pan"/>
+        <text name="ads_oil_drain_cart_name" text="ADS OD-65 Fluid Drain Cart"/>
         <text name="ads_oil_drain_cart_insert" text="Slide in drain cart" />
         <text name="ads_oil_drain_cart_retract" text="Pull out drain cart and raise handle" />
         <text name="ads_oil_drain_cart_moving" text="Drain cart moving" />
         <text name="ads_oil_drain_cart_take_gun" text="Take gun" />
         <text name="ads_oil_drain_cart_return_gun" text="Return gun" />
         <text name="ads_oil_drain_cart_hold" text="%s (hold)" />
-        <text name="ads_air_compressor_name" text="Air Compressor"/>
+        <text name="ads_air_compressor_name" text="ADS AC-100 Air Compressor"/>
         <text name="ads_air_gun_name" text="Blow Gun"/>
+        <text name="ads_air_gun_store_name" text="ADS BG-10 Blow Gun"/>
         <text name="ads_air_gun_item_function" text="Connects to a vehicle's onboard compressed air; air flows while its engine runs"/>
         <text name="ads_air_supply_point" text="Air outlet"/>
         <text name="ads_air_gun_connect" text="Connect blow gun"/>
@@ -2219,15 +2223,17 @@
         <text name="ads_air_gun_hose_off" text="The air hose came off: too far from %s"/>
         <text name="ads_air_blower_function" text="Used to clean radiators, air intakes and removed air filters"/>
         <text name="ads_jumper_cables_name" text="Jumper Cables"/>
+        <text name="ads_jumper_cables_store_name" text="ADS JC-350 Jumper Cables"/>
         <text name="ads_jumper_cables_function" text="Used to to connect vehicle batteries and jump-start dead engines"/>
         <text name="ads_canister_hand_name" text="Canister (in hand)"/>
-        <text name="ads_oil_dispenser_name" text="Oil Dispenser Trolley"/>
+        <text name="ads_oil_dispenser_name" text="ADS FD-200 Fluid Dispenser"/>
         <text name="ads_oil_dispenser_function" text="Mobile 200 l drum with pump and dispensing gun for topping up vehicle fluids"/>
-        <text name="ads_drum_trolley_name" text="DT-200 Drum Trolley"/>
+        <text name="ads_drum_trolley_name" text="ADS DT-200 Drum Trolley"/>
         <text name="ads_drum_trolley_function" text="Moves 200 l drums between pallets and onto the ground; no pump"/>
-        <text name="ads_mobile_charger_name" text="Mobile Jump Starter"/>
+        <text name="ads_mobile_charger_name" text="ADS MC-60 Battery Charger &amp; Jump Starter"/>
         <text name="ads_mobile_charger_function" text="Wheeled battery charger and jump starter"/>
-        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_name" text="Tool Case"/>
+        <text name="ads_tool_box_store_name" text="ADS FS-620 Tool Case"/>
         <text name="ads_tool_box_function" text="Portable case with eight shared slots for tools and service supplies"/>
         <text name="ads_daily_cab_paint" text="Cab paint"/>
         <text name="ads_daily_body_paint" text="Workshop body paint"/>
@@ -2326,9 +2332,10 @@
         <text name="ads_station_refill_failed" text="Could not refill the station. Check tank levels, workshop access, and farm funds."/>
         <text name="ads_station_refill_done" text="Station refilled for %s."/>
         <text name="ads_station_refill_confirm" text="Refill the station for %s?"/>
-        <text name="ads_field_service_skid_name" text="ADS Field Service Station"/>
+        <text name="ads_field_service_skid_name" text="Field Service Station"/>
+        <text name="ads_field_service_skid_store_name" text="ADS SU-400 Field Service Station"/>
         <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport. Also handles used oil and coolant waste. When parked, the station serves as a mobile workshop within 20 m. Deploy the light crane only for lifting jobs."/>
-        <text name="ads_service_cart_name" text="ADS Service Cart"/>
+        <text name="ads_service_cart_name" text="ADS SC-341 Service Cart"/>
         <text name="ads_service_cart_function" text="Push cart with a drawer for tools and shelves for spare parts, filters, batteries and fluid canisters. Stored tools sit in the drawer's foam and parts on the shelves. Push it to the machine to keep tools and parts at hand."/>
         <text name="ads_service_cart_drawer_store" text="Put into the drawer (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="Put on the cart (%d/%d)"/>
@@ -2336,15 +2343,16 @@
         <text name="ads_service_cart_drawer_close" text="Close drawer"/>
         <text name="ads_service_cart_drawer_interlock" text="Close the drawer to push the cart"/>
         <text name="ads_field_service_skid_locker_store" text="Put into the station locker (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS Field Service Parts Pallet"/>
+        <text name="ads_triwall_pallet_name" text="Parts Pallet"/>
+        <text name="ads_triwall_pallet_store_name" text="ADS FS-120 Parts Pallet"/>
         <text name="ads_triwall_pallet_function" text="Carton on a block pallet with a separate 12-slot compartment on each side for parts, filters, batteries, canisters (no tools). Items dropped on top are stored automatically"/>
         <text name="ads_triwall_pallet_store" text="Put into this side of the pallet (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In parts pallet"/>
         <text name="ads_tool_case_contents" text="Contents"/>
         <text name="ads_tool_case_empty" text="Empty"/>
         <text name="ads_tool_case_with_tools" text="With tools"/>
-        <text name="ads_tool_box_set_name" text="ADS Field Service 620 Set"/>
-        <text name="ads_tool_box_set_function" text="Field Service 620 case with impact wrench, ratchet and filter pliers, painted in the case colour"/>
+        <text name="ads_tool_box_set_name" text="ADS FS-620 Tool Case (Set)"/>
+        <text name="ads_tool_box_set_function" text="ADS FS-620 case with impact wrench, ratchet and filter pliers, painted in the case colour"/>
         <text name="ads_impact_wrench_function" text="Cordless impact wrench for repairs and maintenance. Can be stored in a tool case or a vehicle tool box"/>
         <text name="ads_ratchet_function" text="1/2&quot; ratchet for maintenance work. Can be stored in a tool case or a vehicle tool box"/>
         <text name="ads_filter_pliers_function" text="Pliers for removing oil and fuel filters. Can be stored in a tool case or a vehicle tool box"/>
@@ -2353,12 +2361,15 @@
         <text name="ads_tool_case_tools" text="Tool selection"/>
         <text name="ads_tool_case_close" text="Close tool case"/>
         <text name="ads_tool_case_ratchet" text="Ratchet"/>
+        <text name="ads_ratchet_store_name" text="ADS RT-12 Ratchet"/>
         <text name="ads_tool_case_filter_pliers" text="Filter pliers"/>
+        <text name="ads_filter_pliers_store_name" text="ADS FP-120 Filter Pliers"/>
         <text name="ads_tool_case_return" text="Put into the case (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Grease gun %d"/>
         <text name="ads_tool_case_empty_slot" text="Empty slot %d"/>
         <text name="ads_tool_case_store_gun" text="Store grease gun %d"/>
         <text name="ads_impact_wrench_name" text="Cordless Impact Wrench"/>
+        <text name="ads_impact_wrench_store_name" text="ADS IW-18 Cordless Impact Wrench"/>
         <text name="ads_impact_wrench_range_warning" text="Too far from the tool box! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="The cables are too short! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Too far from the charger (maximum %g m)"/>
@@ -2850,6 +2861,7 @@
         <text name="ads_self_repair_hint_resume" text="%s. LMB — continue repair, hold R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="No compatible spare part"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Not enough material in the workshop storage"/>
+        <text name="ads_ws_error_stockGreaseMissing" text="Not enough grease in the workshop storage. Recommended: %s"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="The vehicle is not in your own workshop: drive it into the workshop area."/>
         <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="The vehicle is not at your own mobile workshop: drive it into its area."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Needs your workshop's equipment: %s."/>
@@ -3256,9 +3268,9 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Cotton module feed and forming failed; harvesting stopped"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Cotton module unloading failed; mechanism movement blocked"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Damaged picking spindles or doffers"/>
-        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC Floor Jack" />
         <text name="ads_tractor_jack_function" text="Mobile hydraulic jack for tractors" />
-        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_name" text="ADS FS-30 Vertical Ram Jack" />
         <text name="ads_farm_jack_function" text="Mobile vertical-ram hydraulic jack for farm machinery" />
         <text name="ads_tractor_jack_lower" text="Lower and release jack" />
         <text name="ads_tractor_jack_pump" text="Pump jack" />
@@ -3395,6 +3407,10 @@
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Hydraulic cylinders"/>
         <text name="ads_vs_field_hydraulics_motorFlowLpm" text="Working flow (hydraulic motors)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Cylinder flow"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShare" text="Share of weight on the hitch"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareUnfolded" text="Share of weight on the hitch (unfolded)"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareFolded" text="Share of weight on the hitch (folded)"/>
+        <text name="ads_vs_value_auto" text="Auto"/>
         <text name="ads_vs_value_plow" text="Plow"/>
         <text name="ads_vs_value_subsoiler" text="Subsoiler"/>
         <text name="ads_vs_value_cultivator" text="Cultivator"/>
@@ -4372,7 +4388,8 @@
         <text name="ads_lab_preview_gearOilLubrication" text="Gearbox lubrication"/>
         <text name="ads_lab_preview_headerOilQuality" text="Header oil quality"/>
         <text name="ads_lab_preview_headerOilDeficit" text="Oil deficit factor under load"/>
-        <text name="ads_drum_pump_name" text="ADS LP-200 Hand Drum Pump"/>
+        <text name="ads_drum_pump_name" text="Hand Drum Pump"/>
+        <text name="ads_drum_pump_store_name" text="ADS LP-200 Hand Drum Pump"/>
         <text name="ads_drum_pump_function" text="Portable lever pump that mounts on ADS 200 l drums on service fluid pallets"/>
         <text name="ads_drum_pump_mount" text="Mount pump"/>
         <text name="ads_drum_pump_remove" text="Remove pump"/>

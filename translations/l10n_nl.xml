@@ -1,6 +1,7 @@
 <l10n>
     <texts>
         <text name="ads_battery_tester_name" text="Accutester"/>
+        <text name="ads_battery_tester_store_name" text="ADS BT-24 Accutester"/>
         <text name="ads_battery_tester_function" text="Meet de accuspanning en laadtoestand."/>
         <text name="ads_battery_tester_connect" text="Meetklemmen aansluiten"/>
         <text name="ads_battery_tester_disconnect" text="Meetklemmen losmaken"/>
@@ -2173,6 +2174,7 @@
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Vetspuit"/>
+        <text name="ads_grease_gun_store_name" text="ADS LG-400 Vetspuit"/>
         <text name="ads_grease_gun_function" text="Gebruikt voor smeerwerkzaamheden"/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Vetpatroon 400 g"/>
@@ -2198,15 +2200,17 @@
         <text name="ads_grease_box5_function" text="5 patronen voor de hendelvetspuit. De spuit wordt direct uit de doos gevuld"/>
         <text name="ads_air_blower_name" text="Luchtblazer"/>
         <text name="ads_drain_pan_name" text="Draagbare opvangbak"/>
-        <text name="ads_oil_drain_cart_name" text="Verrijdbare opvangbak voor vloeistoffen"/>
+        <text name="ads_drain_pan_store_name" text="ADS DP-18 Draagbare opvangbak"/>
+        <text name="ads_oil_drain_cart_name" text="ADS OD-65 Verrijdbare opvangbak voor vloeistoffen"/>
         <text name="ads_oil_drain_cart_insert" text="Opvangbak inschuiven" />
         <text name="ads_oil_drain_cart_retract" text="Bak uittrekken en handgreep optillen" />
         <text name="ads_oil_drain_cart_moving" text="Opvangbak beweegt" />
         <text name="ads_oil_drain_cart_take_gun" text="Pistool pakken" />
         <text name="ads_oil_drain_cart_return_gun" text="Pistool terughangen" />
         <text name="ads_oil_drain_cart_hold" text="%s (vasthouden)" />
-        <text name="ads_air_compressor_name" text="Luchtcompressor"/>
+        <text name="ads_air_compressor_name" text="ADS AC-100 Luchtcompressor"/>
         <text name="ads_air_gun_name" text="Blaaspistool"/>
+        <text name="ads_air_gun_store_name" text="ADS BG-10 Blaaspistool"/>
         <text name="ads_air_gun_item_function" text="Wordt aangesloten op de boordperslucht van een voertuig; lucht komt bij draaiende motor"/>
         <text name="ads_air_supply_point" text="Persluchtaansluiting"/>
         <text name="ads_air_gun_connect" text="Blaaspistool aansluiten"/>
@@ -2219,15 +2223,17 @@
         <text name="ads_air_gun_hose_off" text="De luchtslang is losgeschoten: te ver van %s"/>
         <text name="ads_air_blower_function" text="Voor het reinigen van radiatoren, luchtinlaten en verwijderde luchtfilters"/>
         <text name="ads_jumper_cables_name" text="Startkabels"/>
+        <text name="ads_jumper_cables_store_name" text="ADS JC-350 Startkabels"/>
         <text name="ads_jumper_cables_function" text="Gebruikt om voertuigaccu's te verbinden en voertuigen met een lege accu te starten"/>
         <text name="ads_canister_hand_name" text="Jerrycan (in hand)"/>
-        <text name="ads_oil_dispenser_name" text="Olieverdeelwagen"/>
+        <text name="ads_oil_dispenser_name" text="ADS FD-200 Vloeistofdispenser"/>
         <text name="ads_oil_dispenser_function" text="Mobiel vat van 200 l met pomp en tappistool voor het bijvullen van voertuigvloeistoffen"/>
-        <text name="ads_drum_trolley_name" text="Vatenkar DT-200"/>
+        <text name="ads_drum_trolley_name" text="ADS DT-200 Vatenkar"/>
         <text name="ads_drum_trolley_function" text="Verplaatst vaten van 200 l tussen pallets en zet ze op de grond; zonder pomp"/>
-        <text name="ads_mobile_charger_name" text="Mobiele starthulp"/>
+        <text name="ads_mobile_charger_name" text="ADS MC-60 Mobiele starthulp"/>
         <text name="ads_mobile_charger_function" text="Acculader en starthulp op wielen"/>
-        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_name" text="Gereedschapskoffer"/>
+        <text name="ads_tool_box_store_name" text="ADS FS-620 Gereedschapskoffer"/>
         <text name="ads_tool_box_function" text="Draagbare koffer met acht universele plekken voor gereedschap en onderhoudsartikelen"/>
         <text name="ads_daily_cab_paint" text="Lakkleur cabine"/>
         <text name="ads_daily_body_paint" text="Lakkleur werkplaatsopbouw"/>
@@ -2326,9 +2332,10 @@
         <text name="ads_station_refill_failed" text="Het station kon niet worden bijgevuld. Controleer het vloeistofpeil, de toegang tot de werkplaats en het saldo van de boerderij."/>
         <text name="ads_station_refill_done" text="Station bijgevuld voor %s."/>
         <text name="ads_station_refill_confirm" text="Station bijvullen voor %s?"/>
-        <text name="ads_field_service_skid_name" text="Mobiel ADS-servicestation"/>
+        <text name="ads_field_service_skid_name" text="Mobiel servicestation"/>
+        <text name="ads_field_service_skid_store_name" text="ADS SU-400 Mobiel servicestation"/>
         <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport. Vangt ook afgewerkte olie en gebruikte koelvloeistof op. Bij stilstand werkt het station als mobiele werkplaats binnen een straal van 20 m. Klap de lichte kraan alleen uit voor hijswerk."/>
-        <text name="ads_service_cart_name" text="ADS-servicewagen"/>
+        <text name="ads_service_cart_name" text="ADS SC-341 Servicewagen"/>
         <text name="ads_service_cart_function" text="Duwwagen met lade voor gereedschap en schappen voor onderdelen, filters, accu's en vloeistofjerrycans. Opgeborgen gereedschap ligt in het schuim van de lade en onderdelen op de schappen. Duw hem naar de machine om gereedschap en onderdelen bij de hand te hebben."/>
         <text name="ads_service_cart_drawer_store" text="In de lade leggen (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="Op de wagen leggen (%d/%d)"/>
@@ -2336,15 +2343,16 @@
         <text name="ads_service_cart_drawer_close" text="Lade sluiten"/>
         <text name="ads_service_cart_drawer_interlock" text="Sluit de lade om de kar te duwen"/>
         <text name="ads_field_service_skid_locker_store" text="In de kast van het station leggen (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="ADS Field Service onderdelenpallet"/>
+        <text name="ads_triwall_pallet_name" text="Onderdelenpallet"/>
+        <text name="ads_triwall_pallet_store_name" text="ADS FS-120 Onderdelenpallet"/>
         <text name="ads_triwall_pallet_function" text="Doos op een blokpallet met aan elke kant een apart vak met 12 plaatsen voor onderdelen, filters, accu's, jerrycans (geen gereedschap). Spullen die je bovenop legt, worden automatisch opgeborgen"/>
         <text name="ads_triwall_pallet_store" text="In deze kant van de pallet leggen (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="In onderdelenpallet"/>
         <text name="ads_tool_case_contents" text="Inhoud"/>
         <text name="ads_tool_case_empty" text="Leeg"/>
         <text name="ads_tool_case_with_tools" text="Met gereedschap"/>
-        <text name="ads_tool_box_set_name" text="ADS Field Service 620 set"/>
-        <text name="ads_tool_box_set_function" text="Koffer Field Service 620 met slagmoersleutel, ratel en filtertang in de kleur van de koffer"/>
+        <text name="ads_tool_box_set_name" text="ADS FS-620 Gereedschapskoffer (set)"/>
+        <text name="ads_tool_box_set_function" text="Koffer ADS FS-620 met slagmoersleutel, ratel en filtertang in de kleur van de koffer"/>
         <text name="ads_impact_wrench_function" text="Accu-slagmoersleutel voor reparatie en onderhoud. Kan in een koffer of de gereedschapskist van het voertuig"/>
         <text name="ads_ratchet_function" text="1/2&quot;-ratel voor onderhoud. Kan in een koffer of de gereedschapskist van het voertuig"/>
         <text name="ads_filter_pliers_function" text="Tang voor het verwijderen van olie- en brandstoffilters. Kan in een koffer of de gereedschapskist van het voertuig"/>
@@ -2353,12 +2361,15 @@
         <text name="ads_tool_case_tools" text="Gereedschap kiezen"/>
         <text name="ads_tool_case_close" text="Gereedschapskoffer sluiten"/>
         <text name="ads_tool_case_ratchet" text="Ratel"/>
+        <text name="ads_ratchet_store_name" text="ADS RT-12 Ratel"/>
         <text name="ads_tool_case_filter_pliers" text="Filtertang"/>
+        <text name="ads_filter_pliers_store_name" text="ADS FP-120 Filtertang"/>
         <text name="ads_tool_case_return" text="In de gereedschapskoffer leggen (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Vetspuit %d"/>
         <text name="ads_tool_case_empty_slot" text="Lege plek %d"/>
         <text name="ads_tool_case_store_gun" text="Vetspuit %d opbergen"/>
         <text name="ads_impact_wrench_name" text="Snoerloze slagsleutel"/>
+        <text name="ads_impact_wrench_store_name" text="ADS IW-18 Snoerloze slagsleutel"/>
         <text name="ads_impact_wrench_range_warning" text="Te ver van de gereedschapskist! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="De kabels zijn te kort! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Te ver van de acculader (maximaal %g m)"/>
@@ -2850,6 +2861,7 @@
         <text name="ads_self_repair_hint_resume" text="%s. LMB — reparatie hervatten, houd R ingedrukt — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Geen passend reserveonderdeel"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Niet genoeg materiaal in het werkplaatsmagazijn"/>
+        <text name="ads_ws_error_stockGreaseMissing" text="Niet genoeg vet in het werkplaatsmagazijn. Aanbevolen: %s"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Het voertuig staat niet in je eigen werkplaats: rijd het werkplaatsgebied in."/>
         <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Het voertuig staat niet bij je eigen mobiele werkplaats: rijd het gebied in."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Heeft uitrusting van je werkplaats nodig: %s."/>
@@ -3256,9 +3268,9 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Moduletoevoer en -vorming defect; oogsten gestopt"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Modulelossen defect; beweging geblokkeerd"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Beschadigde plukspindels of afstrijkers"/>
-        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC Garagekrik" />
         <text name="ads_tractor_jack_function" text="Mobiele hydraulische krik voor tractoren" />
-        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_name" text="ADS FS-30 Krik met verticale cilinder" />
         <text name="ads_farm_jack_function" text="Verrijdbare hydraulische kolomkrik voor landbouwmachines" />
         <text name="ads_tractor_jack_lower" text="Krik laten zakken en losmaken" />
         <text name="ads_tractor_jack_pump" text="Krik pompen" />
@@ -3395,6 +3407,10 @@
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Hydraulische cilinders"/>
         <text name="ads_vs_field_hydraulics_motorFlowLpm" text="Werkdebiet (hydromotoren)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Cilinderdebiet"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShare" text="Gewichtsaandeel op de hefinrichting"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareUnfolded" text="Gewichtsaandeel op de hefinrichting (uitgeklapt)"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareFolded" text="Gewichtsaandeel op de hefinrichting (ingeklapt)"/>
+        <text name="ads_vs_value_auto" text="Auto"/>
         <text name="ads_vs_value_plow" text="Ploeg"/>
         <text name="ads_vs_value_subsoiler" text="Woeler"/>
         <text name="ads_vs_value_cultivator" text="Cultivator"/>
@@ -4372,7 +4388,8 @@
         <text name="ads_lab_preview_gearOilLubrication" text="Smering van de tandwielkast"/>
         <text name="ads_lab_preview_headerOilQuality" text="Oliekwaliteit van het maaibord"/>
         <text name="ads_lab_preview_headerOilDeficit" text="Factor voor olietekort onder belasting"/>
-        <text name="ads_drum_pump_name" text="ADS LP-200 handmatige vatpomp"/>
+        <text name="ads_drum_pump_name" text="Handmatige vatpomp"/>
+        <text name="ads_drum_pump_store_name" text="ADS LP-200 Handmatige vatpomp"/>
         <text name="ads_drum_pump_function" text="Draagbare hendelpomp voor montage op ADS-vaten van 200 l op pallets met onderhoudsvloeistoffen"/>
         <text name="ads_drum_pump_mount" text="Pomp monteren"/>
         <text name="ads_drum_pump_remove" text="Pomp verwijderen"/>

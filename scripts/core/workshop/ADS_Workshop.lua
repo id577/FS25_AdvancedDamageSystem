@@ -1412,6 +1412,12 @@ local REASON_RESTRICTION_KEYS = {
         keys = {
             quickFixTerminalDamage = "ads_ws_tip_block_quick_fix_terminal"
         }
+    },
+    stockMaterialMissing = {
+        field = "stockKind",
+        keys = {
+            grease = "ads_ws_error_stockGreaseMissing"
+        }
     }
 }
 

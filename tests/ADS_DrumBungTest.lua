@@ -71,7 +71,7 @@ local present, pumped, live, released = true, false, {}, 0
 local drumNode = newNode(nil, 5, 0.144, -3, 0, 70)
 local socket = {index = 2, node = newNode(drumNode, -0.00065, 0.91934, 0.19730)}
 local pallet = {}
-ADS_BarrelPallet = {isDrumPresent = function(item, index) assert(item == pallet); return present and index == 2 end,
+ADS_BarrelPallet = {isDrumPresent = function(item, index) return item == pallet and present and index == 2 end,
     hasPump = function() return pumped end, getPumpSockets = function() return {{}, socket} end}
 ADS_Utils = {isHeadlessServer = function() return false end}
 g_client, g_time = {}, 1000
@@ -138,6 +138,44 @@ for _, case in ipairs(cases) do
         near(select(2, localDirectionToWorld(pivot, 1, 0, 0)), 0, "held level")
     end
 end
+-- Over the neck of a standing canister the tool also clears its handle, whichever
+-- way the canister is turned (handNode in canisterHand.i3d and canister30Hand.i3d).
+local necks = {
+    {0, 0.4390, 0.1000, handle = {{0, 0.49, 0.05}, {0, 0.50, 0}, {0, 0.49, -0.05}}},
+    {0, 0.5923, -0.1398, handle = {{0, 0.575, -0.06}, {0, 0.575, 0.05}}}
+}
+for number, position in ipairs(necks) do
+    for turn = 0, 315, 45 do
+        local item = newNode(nil, 5, 0, -3, 0, turn)
+        local neck = {index = 1, pose = "NECK", node = newNode(item, position[1], position[2], position[3])}
+        local nx, ny, nz = getWorldTranslation(neck.node)
+        for _, case in ipairs(cases) do
+            local pose = case.name == "gun" and B.getPose(neck, "GUN") or B.getPose(neck, "CANISTER")
+            if case.name ~= "pan" then
+                assert(pose == config.NECK[case.name == "gun" and "GUN" or "CANISTER"])
+                tool.getCarryingPlayer = function() return {rootNode = newNode(nil, nx, 0, nz - 1)} end
+                local pivot = newNode(newNode(nil, nx, 1.2, nz - 1, 25, 10), 0.3, -0.2, 0.5)
+                local spout = newNode(pivot, unpack(case.spout))
+                B.blendPose(tool, neck, pivot, spout, pose, 1)
+                local x, y, z = getWorldTranslation(spout)
+                assert(math.sqrt((x - nx) ^ 2 + (z - nz) ^ 2) < 0.016, "at the neck")
+                near(y, ny + (pose.HEIGHT >= 0 and pose.HEIGHT or -math.sin(math.rad(pose.SPOUT_PITCH)) * pose.HEIGHT))
+                -- Underside of the held body: a line up from the spout's lower edge.
+                local dx, dy, dz = localDirectionToWorld(spout, 0, 0, 1)
+                local level = math.sqrt(dx * dx + dz * dz)
+                local edge = case.name == "gun" and 0.012 or 0.04
+                for _, h in ipairs(position.handle) do
+                    local hx, hy, hz = localToWorld(item, unpack(h))
+                    local along = -((hx - x) * dx + (hz - z) * dz) / level
+                    local beside = math.abs((hx - x) * dz - (hz - z) * dx) / level
+                    if along > 0 and beside < (case.name == "gun" and 0.03 or 0.09) then
+                        assert(y - edge / level + along * -dy / level > hy, case.name .. " " .. number .. " clears the handle")
+                    end
+                end
+            end
+        end
+    end
+end
 -- Facing +Z, the right hand is at -X: a tool from the right points to +X.
 do
     local x, z = B.turnToSide(0, 1, 90)
@@ -174,7 +212,8 @@ local function sent(spec)
     return result
 end
 local client = {}
-for name, spec in pairs({canister = {pourVehicle = pallet, pourDrumIndex = 2}, pump = {wastePump = {pallet = pallet, index = 2}}}) do
+for name, spec in pairs({canister = {pourVehicle = pallet, pourDrumIndex = 2}, pump = {wastePump = {pallet = pallet, index = 2, isDrum = true}},
+    suction = {wasteTaking = true, wastePump = {pallet = pallet, index = 2, isDrum = true}}}) do
     spec.isPouring = true
     assert(B.updateTool({isServer = true}, spec, 0) == socket, name)
     assert(B.updateTool(client, sent(spec), 0) == socket, name)
@@ -219,4 +258,25 @@ present = true
 frame(1)
 B.reset()
 assert(live[3].deleted and released == 1)
+
+-- ---- a standing canister has a cap instead of the plug
+local neck, canister, off = {index = 1, pose = "NECK", hasCap = true, node = newNode(nil)}, {}, 0
+local standing = true
+ADS_Canisters = {getPourSocket = function(item) if item == canister and standing then return neck end end}
+adsCanisterHandTool = {
+    takeItemCap = function(item, from) assert(item == canister and from == "stream"); off = off + 1; return "cap" end,
+    putItemCap = function(cap) assert(cap == "cap"); off = off - 1 end
+}
+live, present = {}, true
+spec = {isPouring = true, pourVehicle = canister, pourDrumIndex = 1, pourStream = "stream"}
+for _ = 1, 5 do frame(1) end
+assert(off == 1 and #live == 0 and spec.bungSocket == neck, "taken off once, no plug model")
+spec.isPouring = false
+for _ = 1, 14 do frame(0.2) end
+assert(off == 0, "back on after the pour")
+spec.isPouring = true
+frame(1)
+standing = false
+frame(1)
+assert(off == 0 and spec.bungSocket == nil, "picked up while it was filled")
 print("ADS_DrumBungTest: passed")

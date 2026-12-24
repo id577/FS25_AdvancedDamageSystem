@@ -7,7 +7,7 @@
          air outlet point of a machine with service air (ADS_VehicleProfile.hasServiceAir) and
          blows like the compressor's gun while that machine's engine runs. -->
     <storeData>
-        <name>$l10n_ads_air_gun_name</name>
+        <name>$l10n_ads_air_gun_store_name</name>
         <functions>
             <function>$l10n_ads_air_blower_function</function>
             <function>$l10n_ads_air_gun_item_function</function>

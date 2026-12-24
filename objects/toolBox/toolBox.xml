@@ -2,7 +2,7 @@
 <vehicle type="adsToolBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <!-- One shop entry with a color and a separate contents option. -->
     <storeData>
-        <name>$l10n_ads_tool_box_name</name>
+        <name>$l10n_ads_tool_box_store_name</name>
         <functions>
             <function>$l10n_ads_tool_box_function</function>
         </functions>

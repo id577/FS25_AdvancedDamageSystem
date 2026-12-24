@@ -2625,6 +2625,113 @@ print("ADS_WorkshopPresentationTest: PASS")
     end
 end)()
 
+-- Issue 361: the action button, the order and the service packages of the own
+-- workshop staff agree on the stock material they use.
+;(function()
+    local P, C, M, W = ADS_PlayerWorkshop, ADS_Consumables, ADS_Maintenance, ADS_Workshop
+    local saved = {}
+    local function replace(owner, key, value)
+        saved[#saved + 1] = {owner, key, owner[key]}
+        owner[key] = value
+    end
+    local grease, oil = "workUnitLubrication", "motorOil"
+    local amounts, buysMissing = {}, false
+    local applicability, getKind, quoteProcedure = C.isConsumableApplicable, C.getConsumableKind, M.quoteProcedure
+    replace(C, "isConsumableApplicable", function(vehicle, key) return key == grease or applicability(vehicle, key) end)
+    replace(C, "getConsumableKind", function(key) return key == grease and "lubrication" or getKind(key) end)
+    replace(C, "getRecommendedGreaseType", function() return "PREMIUM" end)
+    replace(P, "usesPhysicalParts", function() return true end)
+    replace(P, "isSelfService", function() return false end)
+    replace(P, "canBuyMissingParts", function() return buysMissing end)
+    replace(P, "getUsedPartsMode", function() return "any" end)
+    replace(P, "getStockNeed", function(_, procedure)
+        if procedure.targetId ~= grease and procedure.targetId ~= oil then return nil end
+        return {kind = procedure.targetId == grease and "grease" or "fluid", key = procedure.targetId,
+            tier = procedure.consumableQuality, amount = 60}
+    end)
+    replace(P, "getStockAmount", function(need) return amounts[need.key .. need.tier] or 0 end)
+    replace(M, "quoteProcedure", function(vehicle, procedure, ctx, options)
+        if procedure.targetId ~= grease and procedure.targetId ~= oil then
+            return quoteProcedure(vehicle, procedure, ctx, options)
+        end
+        local allowed, reason, args = W.checkProcedure({}, vehicle, procedure, {}, options)
+        if reason ~= nil and reason ~= "stockMaterialMissing" then error("unexpected refusal " .. reason) end
+        return {allowed = allowed, reason = reason, reasonArgs = args, blockedByWorkshop = not allowed,
+            procedure = procedure, price = 0, workHours = 1}
+    end)
+    local texts = {ads_ws_error_stockGreaseMissing = "No grease. Recommended: %s",
+        ads_grease_type_premium = "Bearing grease"}
+    local getText = g_i18n.getText
+    replace(g_i18n, "getText", function(self, key) return texts[key] or getText(self, key) end)
+
+    local function upvalue(handler, wanted)
+        for index = 1, 200 do
+            local name, value = debug.getupvalue(handler, index)
+            if name == wanted then return value end
+            if name == nil then break end
+        end
+        error("Missing workshop closure " .. wanted)
+    end
+    local getQuality = upvalue(ADS_WorkshopDialog.onClickOrderAction, "getOrderItemQuality")
+    local getBlockReason = upvalue(upvalue(ADS_WorkshopDialog.populateCellForItemInSection,
+        "populateServiceDetails"), "getWorkshopBlockReason")
+    local dialog = buildRows(makeVehicle({hours = 1, log = {makeBaselineEntry(1, 1, {
+        consumables = {[grease] = {level = 0.5}, [oil] = {level = 0.5, quality = 1}},
+        components = {}, activeBreakdowns = {}
+    })}}))
+    dialog.partsInventory = {boxes = {}, stock = {}}
+    dialog.syncOrderControls, dialog.refreshOrderSummary = function() end, function() end
+    dialog.setupServiceLists, dialog.updateHeaderTime = function() end, function() end
+    local greaseId, topUpId = "consumable_workUnitLubrication_lubricate", "consumable_motorOil_top_up"
+    local function stock(values)
+        amounts, dialog.orderSelection, dialog.orderQualityById = values, {}, {}
+        dialog:buildServiceData()
+        local items = upvalue(ADS_WorkshopDialog.onClickOrderAction, "ORDER_ITEM_BY_ID")
+        return assert(items[greaseId]), assert(items[topUpId])
+    end
+
+    local lubricate = stock({[grease .. "LIZARD"] = 2000})
+    assertEqual(lubricate.disabled, false, "another sufficient grease enables lubrication")
+    assertEqual(getQuality(dialog, lubricate), "LIZARD", "the order takes the grease in stock")
+    dialog:onClickServicePackage({name = "basic"})
+    assertEqual(dialog.orderSelection[greaseId], true, "a service package includes the lubrication")
+    assertEqual(dialog.orderQualityById[greaseId], "LIZARD", "a service package takes the grease in stock")
+    dialog:onClickApplyQuality()
+    assertEqual(dialog.orderQualityById[greaseId], "LIZARD", "applying a grade keeps the usable grease")
+
+    lubricate = stock({[grease .. "LIZARD"] = 2000, [grease .. "PREMIUM"] = 60})
+    assertEqual(getQuality(dialog, lubricate), "PREMIUM", "the recommended grease comes first")
+    lubricate = stock({[grease .. "LIZARD"] = 2000, [grease .. "PREMIUM"] = 59})
+    assertEqual(getQuality(dialog, lubricate), "LIZARD", "too little recommended grease is not chosen")
+    dialog.orderQualityById[greaseId] = "PREMIUM"
+    assertEqual(getQuality(dialog, lubricate), "PREMIUM", "a type picked by the player is kept")
+
+    lubricate = stock({})
+    assertEqual(lubricate.disabled, false, "lubrication can be planned without grease")
+    assertEqual(getQuality(dialog, lubricate), "PREMIUM", "the plan keeps the recommended grease")
+    local quote = M.quoteProcedure(dialog.vehicle, {type = M.PROCEDURE_TYPES.LUBRICATE, targetId = grease,
+        consumableQuality = "PREMIUM"}, {}, {partsInventory = dialog.partsInventory})
+    assertEqual(quote.allowed, false, "work still needs the grease")
+    assertEqual(getBlockReason(dialog, quote), "No grease. Recommended: Bearing grease",
+        "the shortage names the recommended grease")
+
+    local _, topUp = stock({[oil .. "PREMIUM"] = 60})
+    assertEqual(topUp.disabled, false, "another sufficient oil grade enables the top-up")
+    assertEqual(getQuality(dialog, topUp), "PREMIUM", "the top-up takes the oil in stock")
+    _, topUp = stock({[oil .. "LIZARD"] = 60, [oil .. "ORIGINAL"] = 60})
+    assertEqual(getQuality(dialog, topUp), "ORIGINAL", "the default oil grade comes first")
+    _, topUp = stock({})
+    assertEqual(topUp.disabled, false, "a top-up can be planned without oil")
+
+    buysMissing = true
+    lubricate = stock({})
+    assertEqual(lubricate.disabled, false, "the storekeeper buys missing grease")
+    assertEqual(getQuality(dialog, lubricate), "PREMIUM", "the storekeeper buys the recommended grease")
+
+    for index = #saved, 1, -1 do saved[index][1][saved[index][2]] = saved[index][3] end
+    print("ADS_WorkshopPresentation: stock material choice passed")
+end)()
+
 -- A different vehicle's maintenance counters change the global quote epoch.
 -- Rebuilding the self-service lists must preserve the player's open details.
 ;(function()

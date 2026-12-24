@@ -5,6 +5,9 @@
 -- The electrical tab can override the cab terminal detected from dashboard XML.
 -- Seeders expose continuous hydraulic demand separately from cylinder motion.
 -- Fluid drain methods override each model's service point defaults per fluid.
+-- Implements with wheels and a three-point coupling expose the share of their
+-- mass on the hitch, folding ones separately for both positions. Its default
+-- follows the live geometry and is "auto" until a position has been seen.
 -- Purchased options determine hopper packers and seed kits. Combined tools keep
 -- their soil settings and expose only drives installed on the implement itself.
 -- Per-model construction values an admin enters in game ("vehicle setup"): a
@@ -158,6 +161,13 @@ local function readImplementLiftCapacity(vehicle)
     return math.max(value, 100), source
 end
 
+-- Rounded to the window's step, so the calculated default is one of its choices.
+local function readHitchLoadShare(vehicle, field)
+    local share, source = ADS_VehicleState.getSupportedHitchLoadShare(vehicle, field.isFolded == true)
+    if share == nil then return source ~= nil and "auto" or nil, source end
+    return math.floor(share * 100 + 0.5) / 100, source
+end
+
 local function trigger(name)
     return function(vehicle)
         local resolver = ADS_VehicleProfile[name]
@@ -297,6 +307,19 @@ for _, key in ipairs({"motorOil", "coolant", "transmissionHydraulicOil", "hydrau
     drainFields[#drainFields + 1] = field
     M.FIELDS_BY_PATH[field.path] = field
 end
+
+-- Stored as a share; the window shows percent and the matching current mass.
+local function hitchShareField(path, isFolded, labelKey)
+    local field = numberField(path, "hydraulics", 0.05, 1, 0.01, "%", readHitchLoadShare)
+    field.isMassShare, field.isFolded, field.labelKey = true, isFolded, labelKey
+    M.FIELDS_BY_PATH[path] = field
+    return field
+end
+local hitchLoadShareUnfolded = hitchShareField("hydraulics.hitchLoadShare", false,
+    "ads_vs_field_hydraulics_hitchLoadShareUnfolded")
+local hitchLoadShareFolded = hitchShareField("hydraulics.hitchLoadShareFolded", true)
+-- Implements that do not fold use the same value without naming a position.
+local hitchLoadShare = hitchShareField("hydraulics.hitchLoadShare", false)
 
 local frontLoaderLiftCapacity = numberField("hydraulics.liftCapacityKg", "hydraulics", 100, 100000, 100, "kg",
     readImplementLiftCapacity)
@@ -892,6 +915,13 @@ function M.getFieldStates(vehicle)
                 if include then fields[#fields + 1] = field end
             end
             if seeding and not seeding.usesFrontHopper then fields[#fields + 1] = implementMotorFlow end
+        end
+        if ADS_VehicleState ~= nil and not ADS_ImplementState.isTractorFrontLoader(vehicle) then
+            local isSupported, isFoldable = ADS_VehicleState.getHasSupportedHitchLoad(vehicle)
+            if isSupported then
+                fields[#fields + 1] = isFoldable and hitchLoadShareUnfolded or hitchLoadShare
+                if isFoldable then fields[#fields + 1] = hitchLoadShareFolded end
+            end
         end
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end

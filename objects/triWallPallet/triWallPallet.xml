@@ -2,7 +2,7 @@
 <vehicle type="adsTriWallPallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <!-- Parts storage with a separate compartment on each side (ADS_TriWallPallet). -->
     <storeData>
-        <name>$l10n_ads_triwall_pallet_name</name>
+        <name>$l10n_ads_triwall_pallet_store_name</name>
         <functions>
             <function>$l10n_ads_triwall_pallet_function</function>
         </functions>

@@ -375,9 +375,10 @@ local function updatePourAnimation(handTool, dt)
     end
 
     local elapsed = math.max(dt or 0, 0)
-    local taking = spec.isPouring and spec.wasteTaking == true
-    local pouring = spec.isPouring and not taking
     local socket = ADS_DrumBung ~= nil and ADS_DrumBung.updateTool(handTool, spec, animation.progress) or nil
+    -- Out of a drum the nozzle stands in the bung, as for pouring.
+    local taking = spec.isPouring and spec.wasteTaking == true and socket == nil
+    local pouring = spec.isPouring and not taking
     local raiseDuration = socket ~= nil and ADS_Config.HAND_TOOLS.DRUM_BUNG.GUN_APPROACH_MS or animation.raiseDuration
     local pour = stepPose(animation.progress, pouring, elapsed / (pouring and raiseDuration or animation.returnDuration))
     local suction = stepPose(animation.suctionProgress, taking, elapsed / (taking and animation.raiseDuration or animation.returnDuration))
@@ -409,7 +410,7 @@ local function updatePourAnimation(handTool, dt)
     setTranslation(animation.node, animation.x, animation.y + holdDy + lift, animation.z + holdDz + reach + pulse)
     if socket ~= nil and spec.pourStream ~= nil then
         ADS_DrumBung.blendPose(handTool, socket, animation.node, spec.pourStream.spout,
-            ADS_Config.HAND_TOOLS.DRUM_BUNG.GUN, pour)
+            ADS_DrumBung.getPose(socket, "GUN"), pour)
     end
     if not spec.isPouring then
         -- A remote gun must finish returning even after its sound loop stops.
@@ -681,7 +682,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     local spec = getSpec(self)
     if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
         if streamWriteBool(streamId, spec.isPouring == true) then
-            if spec.isWastePickup then streamWriteBool(streamId, spec.wasteTaking == true) end
+            streamWriteBool(streamId, spec.wasteTaking == true)
             streamWriteUIntN(streamId, getConsumableKeyIndex(spec.pourConsumableKey), CONSUMABLE_KEY_BITS)
             streamWriteFloat32(streamId, spec.pourLevel or 0)
             streamWriteFloat32(streamId, spec.pourCapacity or 0)
@@ -699,7 +700,7 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
     if streamReadBool(streamId) then
         spec.isPouring = streamReadBool(streamId)
         if spec.isPouring then
-            spec.wasteTaking = spec.isWastePickup and streamReadBool(streamId) or nil
+            spec.wasteTaking = streamReadBool(streamId) or nil
             spec.pourConsumableKey = CONSUMABLE_KEYS[streamReadUIntN(streamId, CONSUMABLE_KEY_BITS)]
             spec.pourLevel = streamReadFloat32(streamId)
             spec.pourCapacity = streamReadFloat32(streamId)
@@ -741,10 +742,8 @@ function M:onRegisterActionEvents()
     if pourEventId ~= nil then
         g_inputBinding:setActionEventTextPriority(pourEventId, GS_PRIO_VERY_HIGH)
         local key = (spec.isWastePickup or getCarryCart(self) ~= nil) and "ads_waste_pump_action" or "ads_canister_pour"
-        if spec.isWastePickup then
-            g_inputBinding:setActionEventTextVisibility(pourEventId, false)
-            spec.wasteActionKey, spec.wasteActionVisible = nil, nil
-        end
+        if spec.isWastePickup then g_inputBinding:setActionEventTextVisibility(pourEventId, false) end
+        spec.wasteActionKey, spec.wasteActionVisible = nil, nil
         g_inputBinding:setActionEventText(pourEventId, g_i18n:getText(key))
         g_inputBinding:setActionEventActive(pourEventId, true)
     end
@@ -772,9 +771,9 @@ function M:onUpdate(dt)
     if isLocalOwner(self) then
         if cart ~= nil or spec.isWastePickup then
             ADS_OilDrainCart.updatePumpClient(self, cart)
-            if spec.isWastePickup and spec.pourActionEventId ~= nil then
+            if spec.pourActionEventId ~= nil then
                 local key = ADS_OilDrainCart.getPumpActionKey(self)
-                local available = spec.actionHintText ~= nil
+                local available = cart ~= nil or spec.actionHintText ~= nil
                 if key ~= spec.wasteActionKey or available ~= spec.wasteActionVisible then
                     g_inputBinding:setActionEventText(spec.pourActionEventId, g_i18n:getText(key))
                     g_inputBinding:setActionEventTextVisibility(spec.pourActionEventId, available)

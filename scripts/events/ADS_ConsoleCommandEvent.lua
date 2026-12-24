@@ -37,6 +37,7 @@ local COMMAND_RULES = {
     printSpecVar = {},
     workEquipmentDrift = {},
     hitchHoldDrift = {},
+    hitchLoad = {},
     aiWorker = {},
     contract = {},
     reverseFan = {},

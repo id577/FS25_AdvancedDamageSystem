@@ -6,7 +6,7 @@
          The paint follows the case colors: the native base color configuration fills the material
          slot that ADS_Canisters assigns (TOOL_ITEMS.paintNodes); the hand proxy copies it. -->
     <storeData>
-        <name>$l10n_ads_impact_wrench_name</name>
+        <name>$l10n_ads_impact_wrench_store_name</name>
         <functions>
             <function>$l10n_ads_impact_wrench_function</function>
         </functions>

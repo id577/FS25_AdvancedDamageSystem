@@ -230,7 +230,7 @@ for _, model in ipairs({{0.47, 0, 0.439, 0.1}, {0.55, -0.05, 0.5923, 0.1398}}) d
         if id == node then tx, ty, tz = x, y, z else near(z, pumpConfig.OUTLET_GAP, "stream origin") end
     end
     setVisibility = function(id, value) shown[id] = value end
-    setScale = function(_, _, _, length) near(length, pumpConfig.OUTLET_GAP + 0.01, "stream ends inside neck") end
+    setScale = function(_, _, _, length) near(length, pumpConfig.OUTLET_GAP + pumpConfig.STREAM_DEPTH, "stream ends inside neck") end
     getQuaternion = function() return 0, math.sqrt(1-qw*qw), 0, qw end
     setQuaternion = function(_, _, _, _, w) qw = w end
     setDirection = function(id, x, y, z)
@@ -269,6 +269,34 @@ for _, model in ipairs({{0.47, 0, 0.439, 0.1}, {0.55, -0.05, 0.5923, 0.1398}}) d
     near(tx, 0, "grip X")
     near(ty, model[1], "grip Y")
     near(tz, model[2], "grip Z")
+end
+
+-- The cap of a canister standing in the world: a node of the 30 l model, the
+-- second material of every level of detail of the 10 l one.
+do
+    local children, names, visible, materials = {}, {}, {}, {}
+    function getNumOfChildren(node) return #(children[node] or {}) end
+    function getChildAt(node, index) return children[node][index + 1] end
+    function getName(node) return names[node] or "" end
+    function getChild(node, name) return node == 60 and name == "capHidden" and 61 or 0 end
+    function setVisibility(node, state) visible[node] = state end
+    function getMaterial(node, slot) return node == 61 and 99 or materials[node][slot] end
+    function setMaterial(node, material, slot) materials[node][slot] = material end
+    children[50], children[51], names[52] = {51}, {52}, "cap"
+    local large = {components = {}, i3dMappings = {canisterVisual = 50}}
+    local cap = M.takeItemCap(large, nil)
+    assert(visible[52] == false)
+    M.putItemCap(cap)
+    assert(visible[52] == true)
+
+    children[70], children[71], names[71] = {71}, {72, 73}, "visualLOD"
+    materials[72], materials[73] = {[0] = 1, 2}, {[0] = 1, 2}
+    local small = {components = {}, i3dMappings = {canisterVisual = 70}}
+    assert(M.takeItemCap(small, nil) == nil, "no stream asset: the cap stays on")
+    cap = M.takeItemCap(small, {node = 60})
+    assert(materials[72][1] == 99 and materials[73][1] == 99 and materials[72][0] == 1)
+    M.putItemCap(cap)
+    assert(materials[72][1] == 2 and materials[73][1] == 2)
 end
 
 print("ADS_CanisterAnimationTest: PASS")

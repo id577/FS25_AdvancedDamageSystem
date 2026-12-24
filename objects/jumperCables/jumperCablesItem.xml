@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <storeData>
-        <name>$l10n_ads_jumper_cables_name</name>
+        <name>$l10n_ads_jumper_cables_store_name</name>
         <functions>
             <function>$l10n_ads_jumper_cables_function</function>
         </functions>

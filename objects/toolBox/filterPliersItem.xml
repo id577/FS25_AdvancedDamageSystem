@@ -6,7 +6,7 @@
          The paint follows the case colors: the native base color configuration fills the material
          slot that ADS_Canisters assigns (TOOL_ITEMS.paintNodes); the hand proxy copies it. -->
     <storeData>
-        <name>$l10n_ads_tool_case_filter_pliers</name>
+        <name>$l10n_ads_filter_pliers_store_name</name>
         <functions>
             <function>$l10n_ads_filter_pliers_function</function>
         </functions>

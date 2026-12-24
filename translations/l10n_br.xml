@@ -1,6 +1,7 @@
 <l10n>
     <texts>
         <text name="ads_battery_tester_name" text="Testador de bateria"/>
+        <text name="ads_battery_tester_store_name" text="ADS BT-24 Testador de bateria"/>
         <text name="ads_battery_tester_function" text="Mede a tensão e a carga da bateria."/>
         <text name="ads_battery_tester_connect" text="Conectar as pontas de teste"/>
         <text name="ads_battery_tester_disconnect" text="Desconectar as pontas de teste"/>
@@ -2173,6 +2174,7 @@
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistola de graxa"/>
+        <text name="ads_grease_gun_store_name" text="ADS LG-400 Pistola de graxa"/>
         <text name="ads_grease_gun_function" text="Usado para operações de lubrificação"/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartucho de graxa 400 g"/>
@@ -2198,15 +2200,17 @@
         <text name="ads_grease_box5_function" text="5 cartuchos para a pistola de graxa de alavanca. A pistola é carregada diretamente da caixa"/>
         <text name="ads_air_blower_name" text="Soprador de ar comprimido"/>
         <text name="ads_drain_pan_name" text="Bandeja portátil de drenagem"/>
-        <text name="ads_oil_drain_cart_name" text="Bandeja móvel para drenagem de fluidos"/>
+        <text name="ads_drain_pan_store_name" text="ADS DP-18 Bandeja portátil de drenagem"/>
+        <text name="ads_oil_drain_cart_name" text="ADS OD-65 Bandeja móvel para drenagem de fluidos"/>
         <text name="ads_oil_drain_cart_insert" text="Avançar a bandeja de drenagem" />
         <text name="ads_oil_drain_cart_retract" text="Recuar a bandeja e levantar a alça" />
         <text name="ads_oil_drain_cart_moving" text="Bandeja em movimento" />
         <text name="ads_oil_drain_cart_take_gun" text="Pegar a pistola" />
         <text name="ads_oil_drain_cart_return_gun" text="Devolver a pistola" />
         <text name="ads_oil_drain_cart_hold" text="%s (segure)" />
-        <text name="ads_air_compressor_name" text="Compressor de ar"/>
+        <text name="ads_air_compressor_name" text="ADS AC-100 Compressor de ar"/>
         <text name="ads_air_gun_name" text="Pistola de ar"/>
+        <text name="ads_air_gun_store_name" text="ADS BG-10 Pistola de ar"/>
         <text name="ads_air_gun_item_function" text="Conecta-se ao ar comprimido de bordo de um veículo; o ar sai com o motor ligado"/>
         <text name="ads_air_supply_point" text="Saída de ar"/>
         <text name="ads_air_gun_connect" text="Conectar a pistola de ar"/>
@@ -2219,15 +2223,17 @@
         <text name="ads_air_gun_hose_off" text="A mangueira de ar se soltou: muito longe de %s"/>
         <text name="ads_air_blower_function" text="Usado para limpar radiadores, entradas de ar e filtros de ar removidos"/>
         <text name="ads_jumper_cables_name" text="Cabos de ligação"/>
+        <text name="ads_jumper_cables_store_name" text="ADS JC-350 Cabos de ligação"/>
         <text name="ads_jumper_cables_function" text="Usados para conectar as baterias dos veículos e auxiliar na partida de motores com bateria descarregada"/>
         <text name="ads_canister_hand_name" text="Galão (na mão)"/>
-        <text name="ads_oil_dispenser_name" text="Carrinho distribuidor de óleo"/>
+        <text name="ads_oil_dispenser_name" text="ADS FD-200 Distribuidor de fluidos"/>
         <text name="ads_oil_dispenser_function" text="Tambor móvel de 200 l com bomba e pistola de abastecimento para completar fluidos do veículo"/>
-        <text name="ads_drum_trolley_name" text="Carrinho para tambores DT-200"/>
+        <text name="ads_drum_trolley_name" text="ADS DT-200 Carrinho para tambores"/>
         <text name="ads_drum_trolley_function" text="Move tambores de 200 l entre paletes e os coloca no chão; sem bomba"/>
-        <text name="ads_mobile_charger_name" text="Auxiliar de partida portátil"/>
+        <text name="ads_mobile_charger_name" text="ADS MC-60 Auxiliar de partida portátil"/>
         <text name="ads_mobile_charger_function" text="Carregador de bateria rodoviário com partida assistida"/>
-        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_name" text="Maleta de ferramentas"/>
+        <text name="ads_tool_box_store_name" text="ADS FS-620 Maleta de ferramentas"/>
         <text name="ads_tool_box_function" text="Maleta portátil com oito espaços para ferramentas e itens de manutenção"/>
         <text name="ads_daily_cab_paint" text="Cor da cabine"/>
         <text name="ads_daily_body_paint" text="Cor da carroceria da oficina"/>
@@ -2326,9 +2332,10 @@
         <text name="ads_station_refill_failed" text="Não foi possível abastecer a estação. Verifique os níveis, o acesso à oficina e o saldo da fazenda."/>
         <text name="ads_station_refill_done" text="Estação abastecida por %s."/>
         <text name="ads_station_refill_confirm" text="Abastecer a estação por %s?"/>
-        <text name="ads_field_service_skid_name" text="Estação móvel de serviço ADS"/>
+        <text name="ads_field_service_skid_name" text="Estação móvel de serviço"/>
+        <text name="ads_field_service_skid_store_name" text="ADS SU-400 Estação móvel de serviço"/>
         <text name="ads_field_service_skid_function" text="Estação portátil para completar fluidos, abastecer com diesel, limpar com ar e carregar baterias. Pode ser presa com cintas para transporte. Também recolhe óleo e líquido de arrefecimento usados. Quando parada, a estação funciona como oficina móvel em um raio de 20 m. Abra o guindaste leve apenas para levantar componentes."/>
-        <text name="ads_service_cart_name" text="Carrinho de serviço ADS"/>
+        <text name="ads_service_cart_name" text="ADS SC-341 Carrinho de serviço"/>
         <text name="ads_service_cart_function" text="Carrinho de empurrar com gaveta para ferramentas e prateleiras para peças, filtros, baterias e galões de fluido. As ferramentas guardadas ficam na espuma da gaveta e as peças nas prateleiras. Empurre-o até a máquina para ter ferramentas e peças à mão."/>
         <text name="ads_service_cart_drawer_store" text="Guardar na gaveta (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="Colocar no carrinho (%d/%d)"/>
@@ -2336,15 +2343,16 @@
         <text name="ads_service_cart_drawer_close" text="Fechar gaveta"/>
         <text name="ads_service_cart_drawer_interlock" text="Feche a gaveta para empurrar o carrinho"/>
         <text name="ads_field_service_skid_locker_store" text="Guardar no armário da estação (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="Palete de peças ADS Field Service"/>
+        <text name="ads_triwall_pallet_name" text="Palete de peças"/>
+        <text name="ads_triwall_pallet_store_name" text="ADS FS-120 Palete de peças"/>
         <text name="ads_triwall_pallet_function" text="Caixa de papelão sobre palete de blocos com um compartimento separado de 12 espaços de cada lado para peças, filtros, baterias, galões (sem ferramentas). Itens colocados em cima são guardados automaticamente"/>
         <text name="ads_triwall_pallet_store" text="Guardar neste lado do palete (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="No palete de peças"/>
         <text name="ads_tool_case_contents" text="Conteúdo"/>
         <text name="ads_tool_case_empty" text="Vazia"/>
         <text name="ads_tool_case_with_tools" text="Com ferramentas"/>
-        <text name="ads_tool_box_set_name" text="Conjunto ADS Field Service 620"/>
-        <text name="ads_tool_box_set_function" text="Maleta Field Service 620 com chave de impacto, catraca e alicate de filtro na cor da maleta"/>
+        <text name="ads_tool_box_set_name" text="ADS FS-620 Maleta de ferramentas (conjunto)"/>
+        <text name="ads_tool_box_set_function" text="Maleta ADS FS-620 com chave de impacto, catraca e alicate de filtro na cor da maleta"/>
         <text name="ads_impact_wrench_function" text="Chave de impacto a bateria para reparos e manutenção. Pode ser guardada na maleta ou na caixa de ferramentas do veículo"/>
         <text name="ads_ratchet_function" text="Catraca de 1/2&quot; para manutenção. Pode ser guardada na maleta ou na caixa de ferramentas do veículo"/>
         <text name="ads_filter_pliers_function" text="Alicate para remover filtros de óleo e combustível. Pode ser guardado na maleta ou na caixa de ferramentas do veículo"/>
@@ -2353,12 +2361,15 @@
         <text name="ads_tool_case_tools" text="Seleção de ferramenta"/>
         <text name="ads_tool_case_close" text="Fechar maleta"/>
         <text name="ads_tool_case_ratchet" text="Chave catraca"/>
+        <text name="ads_ratchet_store_name" text="ADS RT-12 Chave catraca"/>
         <text name="ads_tool_case_filter_pliers" text="Alicate para filtros"/>
+        <text name="ads_filter_pliers_store_name" text="ADS FP-120 Alicate para filtros"/>
         <text name="ads_tool_case_return" text="Guardar na maleta (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Engraxadeira %d"/>
         <text name="ads_tool_case_empty_slot" text="Espaço vazio %d"/>
         <text name="ads_tool_case_store_gun" text="Guardar engraxadeira %d"/>
         <text name="ads_impact_wrench_name" text="Chave de impacto a bateria"/>
+        <text name="ads_impact_wrench_store_name" text="ADS IW-18 Chave de impacto a bateria"/>
         <text name="ads_impact_wrench_range_warning" text="Longe demais da caixa de ferramentas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Os cabos são curtos demais! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Muito longe do carregador (máximo %g m)"/>
@@ -2850,6 +2861,7 @@
         <text name="ads_self_repair_hint_resume" text="%s. Botão esq. — continuar o reparo, segure R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Nenhuma peça compatível"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Material insuficiente no estoque da oficina"/>
+        <text name="ads_ws_error_stockGreaseMissing" text="Graxa insuficiente no estoque da oficina. Recomendada: %s"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="O veículo não está na sua oficina: leve-o para a área da oficina."/>
         <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="O veículo não está na sua oficina móvel: leve-o para a área dela."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Precisa do equipamento da sua oficina: %s."/>
@@ -3256,9 +3268,9 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Alimentação e formação do módulo avariadas; colheita parada"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Descarga do módulo avariada; movimento bloqueado"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Fusos de colheita ou desfibradores danificados"/>
-        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC Macaco hidráulico de piso" />
         <text name="ads_tractor_jack_function" text="Macaco hidráulico móvel para tratores" />
-        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_name" text="ADS FS-30 Macaco de haste vertical" />
         <text name="ads_farm_jack_function" text="Macaco hidráulico móvel de coluna para máquinas agrícolas" />
         <text name="ads_tractor_jack_lower" text="Baixar e soltar macaco" />
         <text name="ads_tractor_jack_pump" text="Bombear macaco" />
@@ -3395,6 +3407,10 @@
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Cilindros hidráulicos"/>
         <text name="ads_vs_field_hydraulics_motorFlowLpm" text="Vazão de trabalho (motores hidráulicos)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Vazão dos cilindros"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShare" text="Parcela do peso no engate"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareUnfolded" text="Parcela do peso no engate (desdobrado)"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareFolded" text="Parcela do peso no engate (dobrado)"/>
+        <text name="ads_vs_value_auto" text="Auto"/>
         <text name="ads_vs_value_plow" text="Arado"/>
         <text name="ads_vs_value_subsoiler" text="Subsolador"/>
         <text name="ads_vs_value_cultivator" text="Cultivador"/>
@@ -4372,7 +4388,8 @@
         <text name="ads_lab_preview_gearOilLubrication" text="Lubrificação da caixa de engrenagens"/>
         <text name="ads_lab_preview_headerOilQuality" text="Qualidade do óleo da plataforma"/>
         <text name="ads_lab_preview_headerOilDeficit" text="Fator por falta de óleo sob carga"/>
-        <text name="ads_drum_pump_name" text="Bomba manual de tambor ADS LP-200"/>
+        <text name="ads_drum_pump_name" text="Bomba manual de tambor"/>
+        <text name="ads_drum_pump_store_name" text="ADS LP-200 Bomba manual de tambor"/>
         <text name="ads_drum_pump_function" text="Bomba portátil de alavanca para montar em tambores ADS de 200 l em paletes de fluidos de manutenção"/>
         <text name="ads_drum_pump_mount" text="Instalar bomba"/>
         <text name="ads_drum_pump_remove" text="Remover bomba"/>

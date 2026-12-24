@@ -598,6 +598,16 @@ function M.getItemBadges(item)
     return nil
 end
 
+--- Name of an item for prompts and radial menus. Shop names of tools start with
+--- "ADS <model>"; their typeDesc holds the plain name, which fits these labels.
+local function getPlainName(item)
+    if (isGreaseGun(item) or ADS_Canisters.getToolItemIcon(item) ~= nil or ADS_Canisters.getCaseToolSlot(item) ~= nil)
+        and item.typeDesc ~= nil and item.typeDesc ~= "" then
+        return item.typeDesc
+    end
+    return item:getFullName()
+end
+
 --- Display name of a stored or held item. When omitTierText is true, canisters
 --- and loaded grease items drop their inline tier name so it is not repeated
 --- beside the radial menu badge.
@@ -624,7 +634,7 @@ local function formatItemLabel(item, omitTierText)
         if tier ~= nil and not omitTierText then
             contents = getText("ads_grease_type_short_" .. string.lower(tier)) .. ", " .. amount
         end
-        return string.format("%s (%s)", item:getFullName(), contents)
+        return string.format("%s (%s)", getPlainName(item), contents)
     end
     if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
         local state = ADS_SparePartsBox.getState(item)
@@ -636,7 +646,7 @@ local function formatItemLabel(item, omitTierText)
         end
         return name
     end
-    return item:getFullName()
+    return getPlainName(item)
 end
 
 --- Display name of a stored or held item.

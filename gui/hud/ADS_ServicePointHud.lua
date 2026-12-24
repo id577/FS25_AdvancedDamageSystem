@@ -3280,7 +3280,9 @@ function pointLook.getFillerPoint(target, gun)
 end
 
 function M.getSkidGunPoint(handTool, aimOnly)
-    if ADS_FieldServiceSkid == nil or ADS_OilBarrels == nil or not ADS_OilBarrels.isGun(handTool) then return nil end
+    if ADS_FieldServiceSkid == nil or ADS_OilBarrels == nil or not (ADS_OilBarrels.isGun(handTool)
+        or ADS_Canisters.isCanisterHandTool ~= nil and ADS_Canisters.isCanisterHandTool(handTool)
+            and ADS_Canisters.getHeldPourKey(handTool) ~= nil) then return nil end
     local player = handTool:getCarryingPlayer()
     if player == nil or player.rootNode == nil or player.rootNode == 0 or player:getIsInVehicle()
         or player:getHeldHandTool() ~= handTool then return nil end
@@ -3320,11 +3322,12 @@ function M.getSkidGunPoint(handTool, aimOnly)
 end
 
 --- Vehicle under the crosshair that takes the held fluid; for a drum the
---- pallet and the drum's place.
+--- pallet and the drum's place, for a canister at a service station the
+--- station and the tank's slot.
 function M.getPourTarget(handTool)
     if g_gui == nil or not g_gui:getIsGuiVisible() then
         local point = M.getSkidGunPoint(handTool, true)
-        if point ~= nil then return point.station or point.vehicle end
+        if point ~= nil then return point.station or point.vehicle, point.slot end
         local pallet, drumIndex = M.getDrumPourTarget(handTool)
         if pallet ~= nil then return pallet, drumIndex end
     end
@@ -5944,7 +5947,13 @@ function pickup:onOverlap(node)
                 end
                 break
             end
-            if self.heldTool ~= nil then break end
+            if self.heldTool ~= nil then
+                -- A standing canister is filled through its neck like a drum.
+                local neck = self.pouring and not self.heldDrum and ADS_Canisters.getPourNeck ~= nil
+                    and ADS_Canisters.getPourNeck(item) or nil
+                if neck ~= nil then self.addControl(neck, item, "drumFill", neck.node) end
+                break
+            end
             self.addTrolleyControl(item)
             local controls = ADS_TractorJack ~= nil and ADS_TractorJack.getControlPoints(item, self.player)
             if controls then
@@ -5992,12 +6001,12 @@ function pickup.project(point, camera, recheck)
             if point.icon == nil then point.icon = pickup.pumpIcon("fill") or false end
         elseif point.kind == "drumFill" then
             local index = point.control.index
-            if not ADS_BarrelPallet.canReachPump(item, index, pickup.player)
-                or ADS_BarrelPallet.getDrumLiters(item, index) >= ADS_BarrelPallet.getDrumCapacity(item) then return end
+            if not ADS_Canisters.canReachPourTarget(item, index, pickup.player)
+                or item:getFillUnitFillLevel(index) >= item:getFillUnitCapacity(index) then return end
             point.tool = pickup.heldTool
             local fillType = ADS_Canisters.getHeldPourFluid(point.tool)
             local blockKey = ADS_Canisters.getDrumPourBlockKey(fillType, item, index, pickup.player)
-            point.label = blockKey or "ads_drain_pan_pour"
+            point.label = blockKey or ADS_Canisters.getDrumPourTextKey(item, index)
             if point.icon == nil then point.icon = pickup.pumpIcon("fill") or false end
         elseif point.kind == "drumPump" then
             local index = point.control.index

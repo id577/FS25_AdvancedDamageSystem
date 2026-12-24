@@ -1093,7 +1093,8 @@ local function refreshGunPourDisplay(spec)
     end
 end
 
---- drumIndex: the vehicle is a drum pallet and the fluid goes into this drum.
+--- drumIndex: the vehicle is a drum pallet and the fluid goes into this drum,
+--- or a standing canister (index 1).
 function M.startGunPourServer(player, gun, vehicle, connection, drumIndex)
     if g_server == nil or not M.isGun(gun) then
         return false
@@ -1228,8 +1229,8 @@ local function updateDrumPour(gun, spec, source, sourceIndex, fillType, availabl
     local moved = ADS_Canisters.pourIntoDrum(source, sourceIndex, fillType, pallet, index, liters, materialLiters)
     refreshGunPourDisplay(spec)
     gun:raiseDirtyFlags(spec.dirtyFlag)
-    if ADS_BarrelPallet.getDrumRoom(pallet, index, fillType) < EPSILON then
-        M.stopGunPourServer(gun, M.GUN_FEEDBACK.DRUM_FULL)
+    if ADS_Canisters.getPourRoom(pallet, index, fillType) < EPSILON then
+        M.stopGunPourServer(gun, ADS_Canisters.getPourFullFeedback(pallet, M.GUN_FEEDBACK, index))
     elseif source:getFillUnitFillLevel(sourceIndex) < EPSILON then
         M.stopGunPourServer(gun, emptyFeedback)
     elseif moved <= 0 and liters > 0 then

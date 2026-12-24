@@ -1098,6 +1098,12 @@ ADS_Workshop.registerRule("staffStockMaterial", {priority = 31, check = function
     end
     local inventory = options ~= nil and options.partsInventory or nil
     if M.getStockAmount(need, inventory or M.scanParts(vehicle), M.getUsedPartsMode(ctx)) < need.amount - STOCK_EPSILON then
+        if need.kind == M.STOCK_KINDS.GREASE then
+            local target = ADS_Maintenance.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
+            local recommended = ADS_Consumables.getRecommendedGreaseType(procedure.targetId, target)
+            return false, "stockMaterialMissing", {stockKind = need.kind,
+                "$l10n_ads_grease_type_" .. string.lower(recommended)}
+        end
         return false, "stockMaterialMissing"
     end
     return true

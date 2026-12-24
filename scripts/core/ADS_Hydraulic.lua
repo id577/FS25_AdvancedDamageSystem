@@ -32,6 +32,8 @@
 -- spills the excess; a load-sensing pump delivers demand plus a pressure
 -- margin and idles at standby. Steering takes its share first; the rest is
 -- shared in proportion to demand. A load above the relief pressure stalls.
+-- An implement on its own wheels loads the hitch with its share only
+-- (hitchLoadShare data or ADS_VehicleState.getHitchLoadShare).
 -- Pressure follows the lifted mass against the lifting capacity when lifting;
 -- lowering runs at low pump pressure while the load's pressure is throttled
 -- into heat. Folding, plough turnover and motors use fixed pressure shares.
@@ -175,6 +177,7 @@ local function isValidValue(field, value)
     local kind = ADS_VehicleProfile.HYDRAULIC_FIELDS[field]
     if kind == "number" then
         return type(value) == "number" and value == value and value > 0 and value < math.huge
+            and ((field ~= "hitchLoadShare" and field ~= "hitchLoadShareFolded") or value <= 1)
     elseif kind == "boolean" then
         return type(value) == "boolean"
     elseif field == "pumpType" then
@@ -1082,7 +1085,7 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled, ob
         capacityKg, capacitySource = resolve(parent, "liftCapacityKg",
             getOwnMassKg(parent) * C.LIFT_CAPACITY_PER_MASS.IMPLEMENT)
     end
-    local loadKg = getMassKg(row.supportWheelCount == 0 and row.mass or number(row.mass, 0) / 2)
+    local loadKg = getMassKg(ADS_VehicleState.getRowHitchMass(row))
     capacityKg, capacitySource = fitDesignedTool(parent, object, jointDesc, loadKg, capacityKg, capacitySource)
     applyLoadPressure(consumer, pump, loadKg, capacityKg)
     consumer.capacitySource = capacitySource
@@ -1103,8 +1106,9 @@ local function addLiftConsumer(context, row, parent, jointDesc, isControlled, ob
     consumer.isActive = (jointDesc.isMoving == true or isControlled == true) and (moved or stalled)
     consumer.protectKey, consumer.commandKey = jointDesc, jointDesc.moveDown == true and "down" or "up"
     consumer.jointParent = parent
-    -- Held on the cylinders: raised and carried without own wheels (hydraulic shock).
-    consumer.isHolding = jointDesc.moveDown ~= true and number(row.supportWheelCount, 0) == 0
+    -- Held on the cylinders: raised, with the whole implement or its known share
+    -- of one standing on its own wheels (hydraulic shock, axle load).
+    consumer.isHolding = jointDesc.moveDown ~= true and ADS_VehicleState.isRowHeldByHitch(row, jointDesc)
     -- Lowered to work, a tool with work areas (header, mower) rides on the ground
     -- on its skids, not on the axle. A lowered weight still hangs on the hitch.
     local workAreas = object ~= nil and object.spec_workArea ~= nil and object.spec_workArea.workAreas or nil
@@ -2928,13 +2932,12 @@ function M.getRearHitchWearLoad(vehicle)
     for index, row in ipairs(spec.implements or {}) do
         local joint = joints[index]
         if parents[index] == vehicle and isThreePointJoint(joint) and not isFrontJoint(vehicle, joint) then
-            local mass = number(row.mass, 0, 0)
-            local hasWheelSupport = number(row.supportWheelCount, 0) > 0
+            local mass = ADS_VehicleState.getRowHitchMass(row)
             if row.isMoving then
-                operatingMass = operatingMass + (hasWheelSupport and mass / 2 or mass)
+                operatingMass = operatingMass + mass
                 isMoving = true
             end
-            if not row.isLowered and not hasWheelSupport then
+            if not row.isLowered and ADS_VehicleState.isRowHeldByHitch(row, joint) then
                 liftedMass = liftedMass + mass
             end
         end
@@ -2943,8 +2946,8 @@ function M.getRearHitchWearLoad(vehicle)
 end
 
 -- Share of its lifting capacity that the most loaded raised hitch or boom
--- holds now, 0..1. Lowered implements rest on the ground, implements on their
--- own wheels carry themselves. Equipment selects a specific boom or rear hitch.
+-- holds now, 0..1. Lowered implements rest on the ground; a raised one on its
+-- own wheels counts with its hitch share. Equipment selects a boom or rear hitch.
 -- Nil without a simulation state.
 function M.getHeldLoadRatio(vehicle, equipment)
     local state = M.getState(vehicle)

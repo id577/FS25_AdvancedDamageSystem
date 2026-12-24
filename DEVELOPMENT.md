@@ -157,6 +157,7 @@ Use single-player for these examples. Sit in an ADS-supported tractor. Check the
 | `ads_getDebugVehicleInfo` | Vehicle identity and capabilities. Compare a working machine with the affected one. |
 | `ads_getServiceState` | Service state and progress. Compare before and during a workshop order. |
 | `ads_hydraulicInfo` | Implement movement and hydraulic heat on the host. Check while operating the implement. |
+| `ads_hitchLoad` | Total, empty and hitch mass of each attached implement, the source of the share, lift load and tyre loads. Compare the calculated share with the game physics standing still with the implement raised. Folding implements have two shares, `hitchLoadShare` (unfolded) and `hitchLoadShareFolded`; the command lists both once each position has been measured. Test a value with `ads_hydraulicSim set hitchLoadShare 0.25 <index>`; set it for the model in Vehicle Setup, or keep it in the catalog or in `vehicle.advancedDamageSystem.hydraulics#hitchLoadShare` and `#hitchLoadShareFolded`. |
 
 ### Check a misplaced inspection point
 

@@ -23,6 +23,10 @@
 -- Work-equipment payload mass is derived live from boom attachments and held
 -- objects/wood, excluding hitch branches. Contact targets follow the same chain;
 -- both are derived data with no saved or networked fields.
+-- The hitch carries only a share of an implement standing on its own wheels,
+-- from the lever between its coupling, wheels in contact and centre of mass
+-- (getHitchLoadShare). Rows keep the share for lift, holding and wear loads.
+-- Folding moves the centre of mass, so declared shares exist per end position.
 -- Trailer couplings exclude chassis/payload mass from hydraulic lift and motion
 -- loads. Their own moving mechanisms still signal hydraulic activity.
 -- Hydraulic motion combines commanded hitch height, named folding/plow/tool
@@ -1326,24 +1330,192 @@ local function isTrailerJointType(jointType)
         or jointType == AttacherJoints.JOINTTYPE_TRAILERCAR
 end
 
+local function getHasGroundContact(wheel)
+    if wheel.physics ~= nil then
+        return wheel.physics.wheelShapeCreated ~= false and wheel.physics.hasGroundContact == true
+    end
+    return wheel.hasGroundContact == true
+end
+
 local function getSupportWheelCount(vehicle)
     local supportWheelCount = 0
     if vehicle ~= nil and vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels ~= nil then
         for _, wheel in ipairs(vehicle.spec_wheels.wheels) do
-            if wheel ~= nil then
-                local hasGroundContact = false
-                if wheel.physics ~= nil then
-                    hasGroundContact = wheel.physics.wheelShapeCreated ~= false and wheel.physics.hasGroundContact == true
-                elseif wheel.hasGroundContact ~= nil then
-                    hasGroundContact = wheel.hasGroundContact == true
-                end
-                if hasGroundContact then
-                    supportWheelCount = supportWheelCount + 1
-                end
+            if getHasGroundContact(wheel) then
+                supportWheelCount = supportWheelCount + 1
             end
         end
     end
     return supportWheelCount
+end
+
+local function isFiniteNumber(value)
+    return type(value) == "number" and value == value and math.abs(value) < math.huge
+end
+
+-- Lever of an implement resting on its coupling and its wheels in ground contact,
+-- along its own length: metres from the wheels to the centre of mass and to the
+-- coupling. The native centre of mass includes the material in the fill units.
+-- Wheels leaving the ground drop out, so the pivot moves with a raised implement.
+-- useAllWheels ignores the contact, for a reference value of a lifted implement.
+local function getHitchLever(object, jointDesc, inputJoint, useAllWheels)
+    local root = object.rootNode or ((object.components or {})[1] or {}).node
+    local attachable = object.spec_attachable
+    inputJoint = inputJoint or (attachable ~= nil and attachable.attacherJoint or nil)
+    local coupling = inputJoint ~= nil and inputJoint.node
+        or (jointDesc ~= nil and jointDesc.jointTransform) or nil
+    if root == nil or coupling == nil or object.getOverallCenterOfMass == nil
+        or localToLocal == nil or worldToLocal == nil then
+        return nil
+    end
+    local wheelSum, wheelCount = 0, 0
+    for _, wheel in ipairs((object.spec_wheels or {}).wheels or {}) do
+        local node = wheel.driveNode or wheel.repr or wheel.node
+        if node ~= nil and (useAllWheels or getHasGroundContact(wheel)) then
+            local _, _, z = localToLocal(node, root, 0, 0, 0)
+            if isFiniteNumber(z) then wheelSum, wheelCount = wheelSum + z, wheelCount + 1 end
+        end
+    end
+    if wheelCount == 0 then return nil end
+    local _, _, couplingZ = localToLocal(coupling, root, 0, 0, 0)
+    local x, y, z = object:getOverallCenterOfMass()
+    if not (isFiniteNumber(couplingZ) and isFiniteNumber(x) and isFiniteNumber(y) and isFiniteNumber(z)) then
+        return nil
+    end
+    local _, _, massZ = worldToLocal(root, x, y, z)
+    if not isFiniteNumber(massZ) then return nil end
+    local wheelZ = wheelSum / wheelCount
+    return massZ - wheelZ, couplingZ - wheelZ
+end
+
+-- 1 = unfolded (working or its raised middle position), 0 = folded. Implements
+-- without folding parts count as unfolded and return false as second value.
+local function getUnfoldRatio(object)
+    local fold = object.spec_foldable
+    if fold == nil or fold.hasFoldingParts ~= true or not isFiniteNumber(fold.foldAnimTime) then return 1, false end
+    local isReversed = fold.turnOnFoldDirection == -1
+    local ratio = isReversed and 1 - fold.foldAnimTime or fold.foldAnimTime
+    if isFiniteNumber(fold.foldMiddleAnimTime) then
+        local middle = isReversed and 1 - fold.foldMiddleAnimTime or fold.foldMiddleAnimTime
+        if middle > 0 then ratio = ratio / middle end
+    end
+    if ratio < 0.01 then return 0, true end
+    return ratio > 0.99 and 1 or ratio, true
+end
+
+local function getDeclaredHitchShare(object, field)
+    if ADS_Hydraulic == nil or ADS_Hydraulic.getDataValue == nil then return nil end
+    return ADS_Hydraulic.getDataValue(object, field)
+end
+
+-- Geometry of the current position. The end positions of a folding implement are
+-- remembered, so the vehicle setup can show both (runtime only, not saved).
+local function getGeometricHitchShare(object, jointDesc, inputJoint, useAllWheels, unfoldRatio)
+    local C = ADS_Config.HYDRAULICS.HITCH_LOAD_SHARE
+    local massLever, couplingLever = getHitchLever(object, jointDesc, inputJoint, useAllWheels)
+    if massLever ~= nil and math.abs(couplingLever) >= C.MIN_LEVER then
+        local share = massLever / couplingLever
+        if share >= C.PLAUSIBLE_RANGE[1] and share <= C.PLAUSIBLE_RANGE[2] then
+            share = math.min(math.max(share, C.LIMITS[1]), C.LIMITS[2])
+            if not useAllWheels then
+                if unfoldRatio == 1 then
+                    object.adsHitchShareUnfolded = share
+                elseif unfoldRatio == 0 then
+                    object.adsHitchShareFolded = share
+                end
+            end
+            return share, "geometry", massLever, couplingLever
+        end
+    end
+    return C.FALLBACK, "estimate", massLever, couplingLever
+end
+
+-- Folding implements declare a share per end position (hitchLoadShare unfolded,
+-- hitchLoadShareFolded folded); an undeclared end uses the geometry, and the
+-- share moves between both ends while folding.
+local function resolveSupportedHitchShare(object, jointDesc)
+    local ratio = getUnfoldRatio(object)
+    local unfolded, unfoldedSource, folded, foldedSource
+    if ratio > 0 then unfolded, unfoldedSource = getDeclaredHitchShare(object, "hitchLoadShare") end
+    if ratio < 1 then folded, foldedSource = getDeclaredHitchShare(object, "hitchLoadShareFolded") end
+    if ratio == 1 and unfolded ~= nil then return unfolded, unfoldedSource end
+    if ratio == 0 and folded ~= nil then return folded, foldedSource end
+    if unfolded ~= nil and folded ~= nil then
+        return folded + (unfolded - folded) * ratio, unfoldedSource
+    end
+    local share, source, massLever, couplingLever = getGeometricHitchShare(object, jointDesc, nil, false, ratio)
+    if unfolded ~= nil or folded ~= nil then
+        share = (folded or share) + ((unfolded or share) - (folded or share)) * ratio
+        source = unfoldedSource or foldedSource
+    end
+    return share, source, massLever, couplingLever
+end
+
+-- Share (0..1) of the implement's mass carried by its hitch and the source:
+-- "no wheel contact", declared data (console, "catalog:*", "xml"), "geometry"
+-- or "estimate". The levers in metres are returned with a geometry result.
+function M.getHitchLoadShare(object, jointDesc, supportWheelCount)
+    if object == nil then return 1, "no wheel contact" end
+    if (supportWheelCount or getSupportWheelCount(object)) == 0 then return 1, "no wheel contact" end
+    return resolveSupportedHitchShare(object, jointDesc)
+end
+
+local function getThreePointInputJoint(object)
+    local attachable = object ~= nil and object.spec_attachable or nil
+    if attachable == nil then return nil end
+    local implementType = (AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT) or 1
+    local active = attachable.attacherJoint
+    if active ~= nil and active.jointType == implementType then return active end
+    for _, joint in ipairs(attachable.inputAttacherJoints or {}) do
+        if joint.jointType == implementType then return joint end
+    end
+    return nil
+end
+
+-- Whether the hitch shares the implement's mass with its wheels, and whether
+-- that share has separate folded and unfolded values.
+function M.getHasSupportedHitchLoad(object)
+    local wheels = object ~= nil and object.spec_wheels ~= nil and object.spec_wheels.wheels or nil
+    if wheels == nil or #wheels == 0 or getThreePointInputJoint(object) == nil then return false, false end
+    local _, isFoldable = getUnfoldRatio(object)
+    return true, isFoldable
+end
+
+-- Share of one end position while the implement rests on its wheels, for the
+-- vehicle setup: also when it is detached or lifted off the ground. The geometry
+-- of a position is known once the implement has been in it; until then the
+-- result is nil, "unmeasured".
+function M.getSupportedHitchLoadShare(object, isFolded)
+    local isSupported, isFoldable = M.getHasSupportedHitchLoad(object)
+    if not isSupported or (isFolded and not isFoldable) then return nil, nil end
+    local value, source = getDeclaredHitchShare(object, isFolded and "hitchLoadShareFolded" or "hitchLoadShare")
+    if value ~= nil then return value, source end
+    local ratio = getUnfoldRatio(object)
+    if ratio == (isFolded and 0 or 1) then
+        local share, shareSource = getGeometricHitchShare(object, nil, getThreePointInputJoint(object),
+            getSupportWheelCount(object) == 0, ratio)
+        return share, shareSource
+    end
+    local measured
+    if isFolded then measured = object.adsHitchShareFolded else measured = object.adsHitchShareUnfolded end
+    if measured ~= nil then return measured, "geometry" end
+    return nil, "unmeasured"
+end
+
+-- Mass in tonnes that the hitch carries of a snapshot row.
+function M.getRowHitchMass(row)
+    local mass = tonumber(row.mass) or 0
+    if (tonumber(row.supportWheelCount) or 0) == 0 then return mass end
+    return mass * (tonumber(row.hitchLoadShare) or ADS_Config.HYDRAULICS.HITCH_LOAD_SHARE.FALLBACK)
+end
+
+-- A raised three-point hitch also holds its share of an implement on its own
+-- wheels. Without a known share such an implement counts as carrying itself.
+function M.isRowHeldByHitch(row, jointDesc)
+    if (tonumber(row.supportWheelCount) or 0) == 0 then return true end
+    local implementType = (AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT) or 1
+    local jointType = jointDesc ~= nil and jointDesc.jointType or row.jointTypeId
+    return jointType == implementType and row.hitchLoadShare ~= nil and row.hitchLoadSource ~= "estimate"
 end
 
 -- Shared live attachment traversal: fill, held objects and transferred masses
@@ -1912,6 +2084,12 @@ local function updateImplementChainState(vehicle)
             isLowered = jointDesc.moveDown == true
         end
 
+        local supportWheelCount = getSupportWheelCount(vehicleObj)
+        local hitchLoadShare, hitchLoadSource
+        if not isHead then
+            hitchLoadShare, hitchLoadSource = M.getHitchLoadShare(vehicleObj, jointDesc, supportWheelCount)
+        end
+
         table.insert(implements, {
             name = vehicleObj.getFullName ~= nil and vehicleObj:getFullName() or tostring(vehicleObj.configFileName or vehicleObj.customEnvironment or "implement"),
             mass = vehicleObj.getTotalMass ~= nil and (vehicleObj:getTotalMass(true) or 0) or 0,
@@ -1920,7 +2098,9 @@ local function updateImplementChainState(vehicle)
                 and jointDesc.jointType == AttacherJoints.JOINTTYPE_IMPLEMENT
                 and not ADS_VehicleProfile.isRearHitchJoint(vehicle, jointDesc) or nil,
             isLowered = isLowered,
-            supportWheelCount = getSupportWheelCount(vehicleObj),
+            supportWheelCount = supportWheelCount,
+            hitchLoadShare = hitchLoadShare,
+            hitchLoadSource = hitchLoadSource,
             isMoving = isMoving,
             moveSource = moveSource,
             isFoldMoving = isFoldMoving,
@@ -1961,8 +2141,9 @@ local function updateImplementChainState(vehicle)
         if impl.isLowered then
             spec.isImplementLowered = true
         end
-        if not impl.isHead and not isTrailer and not impl.isLowered and (impl.supportWheelCount or 0) == 0 then
-            spec.liftedMass = spec.liftedMass + (impl.mass or 0)
+        if not impl.isHead and not isTrailer and not impl.isLowered
+            and M.isRowHeldByHitch(impl, implementJointDescs[index]) then
+            spec.liftedMass = spec.liftedMass + M.getRowHitchMass(impl)
             spec.isImplementLifted = true
         end
         local isJointStroke = impl.isMoving and not impl.isHead and not isTrailer
@@ -1978,8 +2159,7 @@ local function updateImplementChainState(vehicle)
             -- Trailer hydraulics can be active without lifting the trailer's
             -- entire chassis and cargo, even when wheel contact is lost.
             if not impl.isHead and not isTrailer then
-                local impMass = impl.supportWheelCount == 0 and impl.mass or impl.mass / 2
-                spec.operatingMass = spec.operatingMass + (impMass or 0)
+                spec.operatingMass = spec.operatingMass + M.getRowHitchMass(impl)
             end
         end
     end

@@ -191,6 +191,64 @@ receive(net.ACTION.START, player)
 step(100)
 assert(not spec.isPouring and cart.units[1].liters == 0, "the pump stops when the source empties")
 
+-- The gun of an empty cart sucks the aimed drum out, then pours into another one.
+do
+    player.held, aimed, missingShape = gun, first, false
+    local one, two, tank = pallet.units[1], pallet.units[2], cart.units[1]
+    one.liters, one.fillType, two.liters, two.fillType, tank.liters = 80, oil, 100, oil, 0
+    local rate = cfg.PUMP_LITERS_PER_SECOND
+    local function run(seconds)
+        for _ = 1, seconds * 10 do
+            step(100)
+            pump.updatePumpClient(gun, cart)
+        end
+    end
+    pump.updatePumpClient(gun, cart)
+    g_time = g_time + cfg.PUMP_AIM_INTERVAL_MS
+    pump.updatePumpClient(gun, cart)
+    assert(spec.actionHintText == "Drum 1 80.0/200" and pump.getPumpActionKey(gun) == "ads_skid_waste_suction")
+    pump.requestPumpStart(gun, cart)
+    assert(spec.isPouring and spec.wasteTaking and spec.wastePump.isDrum)
+    run(2)
+    assert(spec.isPouring and math.abs(tank.liters - 2 * rate) < 1e-6 and math.abs(one.liters - 80 + 2 * rate) < 1e-6,
+        "the first litres do not turn the transfer round")
+    local shown = pump.getLocalPourDisplay()
+    assert(shown.sourceKind == "wasteDrum" and shown.sourceCapacity == 200 and shown.capacity == 65
+        and math.abs(shown.sourceLiters - one.liters) < 1e-6)
+    run(30)
+    assert(not spec.isPouring and tank.liters == 65 and math.abs(one.liters - 15) < 1e-6, "a full cart stops the pump")
+    pump.requestPumpStop(gun)
+
+    aimed = second
+    g_time = g_time + cfg.PUMP_AIM_INTERVAL_MS
+    pump.updatePumpClient(gun, cart)
+    assert(pump.getPumpActionKey(gun) == "ads_waste_pump_action")
+    pump.requestPumpStart(gun, cart)
+    assert(spec.isPouring and not spec.wasteTaking)
+    run(30)
+    assert(not spec.isPouring and tank.liters == 0 and math.abs(two.liters - 165) < 1e-6)
+    pump.requestPumpStop(gun)
+
+    aimed = first
+    pump.requestPumpStart(gun, cart)
+    run(10)
+    assert(not spec.isPouring and one.liters == 0 and math.abs(tank.liters - 15) < 1e-6, "an empty drum stops the pump")
+    pump.requestPumpStop(gun)
+
+    -- Nothing to suck, and never a fresh fluid.
+    tank.liters = 0
+    pump.requestPumpStart(gun, cart)
+    assert(not spec.isPouring and spec.actionNoticeText == "ads_waste_pump_empty")
+    one.liters, one.fillType = 50, 9
+    local getType = ADS_BarrelPallet.getDrumFillType
+    ADS_BarrelPallet.getDrumFillType = function(vehicle, index) return vehicle == pallet and pallet.units[index].fillType or nil end
+    pump.requestPumpStart(gun, cart)
+    assert(not spec.isPouring and spec.actionNoticeText == "ads_waste_drum_fresh_fluid")
+    assert(not pump.startPumpServer(gun, player, pallet, 1), "the server refuses it as well")
+    ADS_BarrelPallet.getDrumFillType = getType
+    one.liters, one.fillType = 0, FillType.UNKNOWN
+end
+
 -- A drain pan held in a firm grip pours through the same transfer at its own rate,
 -- and stops once it is no longer held (put down: no longer parked).
 dofile("scripts/items/ADS_DrainPanHandTool.lua")

@@ -1448,6 +1448,8 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
 
     -- Seat ownership and installed parts can arrive after registration.
     -- Keep a dormant event so the local update can enable it without re-entry.
+    -- Always register it dormant: the input refuses an active event while a
+    -- nearby object holds R, and would leave the whole stay in the cab without it.
     if InputAction.ADS_GLOW_PLUG_PREHEAT ~= nil and ADS_GlowPlugs ~= nil
         and not ADS_Utils.isHeadlessServer() and not self:getIsADSExcluded()
         and self.getIsEnteredForInput ~= nil then
@@ -1460,13 +1462,14 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
             true,
             true,
             true,
-            available,
+            false,
             nil,
             nil,
             true
         )
 
         if actionEventId ~= nil and actionEventId ~= "" then
+            if available then g_inputBinding:setActionEventActive(actionEventId, true) end
             spec.glowPlugActionEventId = actionEventId
             spec.glowPlugActionAvailable = available
             spec.glowPlugHelpVisible = available and not ADS_GlowPlugs.isActive(self) and ADS_GlowPlugs.hasPreheater(self)

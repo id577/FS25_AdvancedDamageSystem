@@ -5062,9 +5062,21 @@ ADS_Config = {
         HITCH_HOLD_DRIFT = {
             SELF_WEIGHT_RATIO = 0.05,
             HEALTHY_HOLD_LOAD_RATIO = 0.35,
-            MAX_SPEED_RATIO = 0.15,
-            -- Grounded gauge wheels share the load but do not lock the hitch.
-            SUPPORTED_LOAD_RATIO = 0.5
+            MAX_SPEED_RATIO = 0.15
+        },
+        -- Share of an implement's mass that its hitch carries while its own wheels
+        -- touch the ground (ADS_VehicleState.getHitchLoadShare). Without wheel
+        -- contact the hitch carries everything.
+        HITCH_LOAD_SHARE = {
+            -- Used without geometry data or with an implausible result.
+            FALLBACK = 0.5,
+            -- Shortest usable distance between the coupling and the wheels, metres.
+            MIN_LEVER = 0.5,
+            -- Raw results outside this range are treated as implausible.
+            PLAUSIBLE_RANGE = {-0.25, 1.25},
+            -- A plausible result is kept within these limits. A balanced implement
+            -- still loads the hitch a little.
+            LIMITS = {0.05, 1.0}
         },
         -- Local boom effects use authored controls, not every Cylindered tool:
         -- supports, blades, cab adjustment and hitch nodes have other roles.
@@ -6121,6 +6133,7 @@ ADS_Config = {
             APPROACH_MS = 480, -- Move the open neck under the outlet before dispensing.
             RETURN_MS = 380,
             OUTLET_GAP = 0.055, -- m from outlet to lip
+            STREAM_DEPTH = 0.07, -- m the liquid falls on below the lip
             APPROACH_DIP = 0.09, -- m of clearance for the handle during insertion
             CYCLE_MS = 1582, -- One complete lever sound.
             LITERS_PER_CYCLE = 2,
@@ -6144,7 +6157,18 @@ ADS_Config = {
             GUN = {SPOUT_PITCH = -65, HEIGHT = -0.045, SIDE = 50},
             PAN = {PIVOT_PITCH = -40, HEIGHT = 0.09, SIDE = 65},
             HOSE = {SPOUT_PITCH = -35, SIDE = 60}, -- a vehicle's drain hose (ADS_DrainHose)
-            STREAM_DEPTH = 0.03     -- m the liquid falls on below the rim
+            -- The same poses over the neck of a standing canister: higher and less deep,
+            -- because its handle rises next to the neck.
+            NECK = {
+                CANISTER = {SPOUT_PITCH = -50, HEIGHT = 0.10, SIDE = 65},
+                GUN = {SPOUT_PITCH = -65, HEIGHT = -0.02, SIDE = 50}
+            },
+            -- A canister over a tank filler of a service station; less to the side,
+            -- because the fillers stand in a row.
+            FILLER = {
+                CANISTER = {SPOUT_PITCH = -50, HEIGHT = 0.08, SIDE = 35}
+            },
+            STREAM_DEPTH = 0.07     -- m the liquid falls on below the rim, so that its end is out of sight
         },
         CANISTER_RELEASE_MAX_DISTANCE = 2.5,
         CANISTER_RELEASE_FORWARD_OFFSET = 0.7,
@@ -6195,13 +6219,15 @@ ADS_Config = {
         -- ballistic arc, drawn with equal turns at every joint (at most
         -- ARC_MAX_TIME s of flight), then drops vertically to the first
         -- surface below, probed every RAYCAST_INTERVAL_MS and limited to
-        -- MIN_LENGTH..MAX_LENGTH (m). It reaches down and drains away at
+        -- MIN_LENGTH..MAX_LENGTH (m). It runs on INTO_SURFACE m behind that
+        -- surface, so that no gap shows at a filler. It reaches down and drains away at
         -- FALL_SPEED (m/s), narrows by TAPER over its first TAPER_LENGTH (m)
         -- and pulses by WOBBLE at WOBBLE_HZ. Radius per fluid: below.
         POUR_STREAM = {
             FILENAME = "effects/canister/pourStream.i3d",
             MIN_LENGTH = 0.05,
             MAX_LENGTH = 1.6,
+            INTO_SURFACE = 0.04,
             FALL_SPEED = 3.5,
             RAYCAST_INTERVAL_MS = 100,
             WOBBLE = 0.12,

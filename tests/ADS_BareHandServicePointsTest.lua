@@ -1403,6 +1403,9 @@ do
             ADS_BarrelPallet = {getPumpSockets = function(item) if item == drums then return {socket} end end,
                 hasPump = function() return false end, canReachPump = function() return true end,
                 getDrumLiters = function() return 0 end, getDrumCapacity = function() return 200 end}
+            drums.getFillUnitFillLevel, drums.getFillUnitCapacity = function() return 0 end, function() return 200 end
+            local canReach, getNeck = ADS_Canisters.canReachPourTarget, ADS_Canisters.getPourNeck
+            ADS_Canisters.canReachPourTarget = function() return true end
             ADS_Canisters.getHeldPourKey = function(tool) return (tool == gun or tool == foreign) and "motorOil" or nil end
             ADS_Canisters.getHeldPourFluid = function() return 1, 5 end
             ADS_Canisters.getDrumPourBlockKey = function() end
@@ -1413,6 +1416,21 @@ do
                 hud.updatePickupPoints(player)
                 assert((hud.getDrumPourTarget(tool) == drums) == (tool == gun), "only the ADS gun targets a drum")
             end
+            -- A standing canister offers its neck to the same tools, until it is full.
+            local neck, level = {node = 121, index = 1, isNeck = true}, 0
+            drums.getFillUnitFillLevel = function() return level end
+            ADS_BarrelPallet.getPumpSockets = function() end
+            ADS_Canisters.getPourNeck = function(item) return item == drums and neck or nil end
+            local function aim(tool)
+                player.currentHandTool = tool
+                g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
+                hud.updatePickupPoints(player)
+                return hud.getDrumPourTarget(tool)
+            end
+            assert(aim(foreign) == nil and select(2, aim(gun)) == 1 and aim(gun) == drums)
+            level = 200
+            assert(aim(gun) == nil, "a full canister has no point")
+            ADS_Canisters.canReachPourTarget, ADS_Canisters.getPourNeck = canReach, getNeck
             ADS_BarrelPallet, ADS_OilBarrels = oldPallet, oldBarrels
             ADS_Canisters.getHeldPourKey, ADS_Canisters.getHeldPourFluid, ADS_Canisters.getDrumPourBlockKey = getKey, getFluid, getBlock
             items[#items], byNode[120], byNode[121] = nil, nil, nil

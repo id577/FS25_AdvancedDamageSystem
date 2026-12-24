@@ -8,7 +8,7 @@
          The gun is sold empty: its fill unit holds grease in grams, one fill type per quality tier,
          and is loaded from 400 g cartridges (objects/greaseCartridge). -->
     <storeData>
-        <name>$l10n_ads_grease_gun_name</name>
+        <name>$l10n_ads_grease_gun_store_name</name>
         <functions>
             <function>$l10n_ads_grease_gun_function</function>
             <function>$l10n_ads_grease_gun_function_refill</function>

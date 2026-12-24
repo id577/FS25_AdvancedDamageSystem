@@ -907,9 +907,10 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicInfo()
         tostring(spec.isImplementLowered == true)))
     for index, impl in ipairs(spec.implements or {}) do
         print(string.format(
-            "  [%d] %s | head=%s lowered=%s wheels=%d mass=%.3f t | joint=%s fold=%s plow=%s cylinders=%s | source=%s stroke=%.1f s suppressed=%s",
+            "  [%d] %s | head=%s lowered=%s wheels=%d mass=%.3f t hitch=%.0f%% (%s) | joint=%s fold=%s plow=%s cylinders=%s | source=%s stroke=%.1f s suppressed=%s",
             index, tostring(impl.name), tostring(impl.isHead == true), tostring(impl.isLowered == true),
             math.floor(tonumber(impl.supportWheelCount) or 0), tonumber(impl.mass) or 0,
+            (tonumber(impl.hitchLoadShare) or 0) * 100, tostring(impl.hitchLoadSource or "-"),
             tostring(impl.moveSource or "-"), tostring(impl.isFoldMoving == true),
             tostring(impl.isPlowRotationMoving == true), tostring(impl.isCylinderedMoving == true),
             tostring(impl.workSource or "-"), (tonumber(impl.strokeDurationMs) or 0) / 1000,
@@ -925,6 +926,98 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicInfo()
     local guard = ADS_Config.VEHICLE_STATE.HYDRAULIC_STROKE_GUARD or {}
     print(string.format("guard: max continuous stroke %.0f s above %.1f km/h",
         (tonumber(guard.MAX_CONTINUOUS_STROKE_MS) or 0) / 1000, tonumber(guard.MIN_SPEED_KMH) or 0))
+end
+
+-- Sum of the native tyre loads in tonnes, wheels in contact and all wheels.
+local function getImplementTyreLoad(object)
+    local load, touching, total = 0, 0, 0
+    for _, wheel in ipairs((object.spec_wheels or {}).wheels or {}) do
+        total = total + 1
+        local physics = wheel.physics
+        if physics ~= nil and physics.wheelShapeCreated ~= false and physics.hasGroundContact == true
+            and physics.getTireLoad ~= nil then
+            touching = touching + 1
+            load = load + (tonumber(physics:getTireLoad()) or 0)
+        end
+    end
+    return load, touching, total
+end
+
+local function printHitchLoad(print, index, object, row, parent, joint, consumer, relief)
+    local share, source, massLever, couplingLever =
+        ADS_VehicleState.getHitchLoadShare(object, joint, nil)
+    local totalKg = (tonumber(object:getTotalMass(true)) or 0) * 1000
+    local emptyKg = object.getDefaultMass ~= nil and (tonumber(object:getDefaultMass()) or 0) * 1000 or totalKg
+    local tyreLoad, touching, wheels = getImplementTyreLoad(object)
+    local isThreePoint = joint.jointType == ((AttacherJoints or {}).JOINTTYPE_IMPLEMENT or 1)
+    print(string.format("  [%d] %s | on %s | %s | %s", index, tostring(row.name),
+        parent ~= nil and parent.getFullName ~= nil and parent:getFullName() or "-",
+        isThreePoint and "three-point" or "joint type " .. tostring(joint.jointType),
+        joint.moveDown == true and "lowered" or "raised"))
+    print(string.format("      mass: total %.0f kg | empty %.0f kg | load %.0f kg", totalKg, emptyKg,
+        math.max(totalKg - emptyKg, 0)))
+    print(string.format("      on the hitch: %.0f kg = %.0f%% (%s) | on own wheels: %.0f kg | wheels touching %d of %d",
+        totalKg * share, share * 100, source, totalKg * (1 - share), touching, wheels))
+    local _, isFoldable = ADS_VehicleState.getHasSupportedHitchLoad(object)
+    if isFoldable then
+        local function describe(isFolded)
+            local value, valueSource = ADS_VehicleState.getSupportedHitchLoadShare(object, isFolded)
+            return value ~= nil and string.format("%.0f%% (%s)", value * 100, valueSource) or "not measured yet"
+        end
+        print(string.format("      on its wheels: unfolded %s | folded %s", describe(false), describe(true)))
+    end
+    if massLever ~= nil then
+        print(string.format("      lever: wheels to centre of mass %.2f m | wheels to coupling %.2f m | raw share %.0f%%",
+            massLever, couplingLever, couplingLever ~= 0 and massLever / couplingLever * 100 or 0))
+    end
+    if touching > 0 and totalKg > 0 then
+        local measuredKg = totalKg - tyreLoad * 1000
+        print(string.format("      game physics: tyres carry %.0f kg, the rest %.0f kg = %.0f%% (compare standing still and raised; tools in the ground distort it)",
+            tyreLoad * 1000, measuredKg, measuredKg / totalKg * 100))
+    end
+    if consumer ~= nil then
+        local capacity = tonumber(consumer.capacityKg) or 0
+        print(string.format("      lift: load %.0f / %.0f kg (%s) = %.0f%% | pressure to raise %.0f of %.0f bar | %s%s",
+            consumer.loadKg or 0, capacity, tostring(consumer.capacitySource or "-"),
+            capacity > 0 and (consumer.loadKg or 0) / capacity * 100 or 0,
+            capacity > 0 and relief * (consumer.loadKg or 0) / capacity or 0, relief,
+            consumer.isHolding and "held by the hitch" or "not held", consumer.isStalled and " | STALLED" or ""))
+    end
+end
+
+-- Mass split of every attached implement between its hitch and its own wheels,
+-- beside the tyre loads of the game physics to verify the calculated share.
+function AdvancedDamageSystem.ConsoleCommands:hitchLoad()
+    if forwardRemoteCommand(self, "hitchLoad", "", nil) then return end
+    local print = self.reportLine or print
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = ADS_Hydraulic.getState(vehicle)
+    local consumers = {}
+    for _, consumer in ipairs(state ~= nil and state.consumers or {}) do
+        if consumer.functionId == ADS_Hydraulic.FUNCTIONS.LIFT and consumer.protectKey ~= nil then
+            consumers[consumer.protectKey] = consumer
+        end
+    end
+    print(string.format("ADS hitch load: %s | own mass %.0f kg", vehicle:getFullName(),
+        (tonumber(vehicle:getTotalMass(true)) or 0) * 1000))
+    if state ~= nil then
+        local pump = state.pump
+        print(string.format("  lift capacity: rear %.0f kg (%s) | front %.0f kg (%s) | relief %.0f bar",
+            pump.rearLift, tostring(pump.sources.rearLift), pump.frontLift, tostring(pump.sources.frontLift), pump.relief))
+    end
+    local found = false
+    for index, row in ipairs(spec.implements or {}) do
+        local object, joint = (spec.implementObjects or {})[index], (spec.implementJointDescs or {})[index]
+        if row.isHead ~= true and object ~= nil and object.isDeleted ~= true and joint ~= nil
+            and object.getTotalMass ~= nil then
+            found = true
+            printHitchLoad(print, index, object, row, (spec.implementParents or {})[index], joint, consumers[joint],
+                state ~= nil and (state.pump.nominalRelief or state.pump.relief) or 0)
+        end
+    end
+    if not found then print("ADS hitch load: no implement attached.") end
 end
 
 -- Prints the hydraulic simulation with the source of every value. "set" stores
@@ -1086,7 +1179,8 @@ function AdvancedDamageSystem.ConsoleCommands:hydraulicSim(rawArgs, ...)
         if object ~= vehicle and object.isDeleted ~= true then
             local objectKey, objectCatalog = getHydraulicCatalogStatus(object)
             local values = {}
-            for _, field in ipairs({"strokeFlowLpm", "motorFlowLpm", "motorPressureBar", "liftCapacityKg"}) do
+            for _, field in ipairs({"strokeFlowLpm", "motorFlowLpm", "motorPressureBar", "liftCapacityKg",
+                "hitchLoadShare", "hitchLoadShareFolded"}) do
                 local value, source = ADS_Hydraulic.getDataValue(object, field)
                 if value ~= nil then values[#values + 1] = string.format("%s=%s (%s)", field, tostring(value), source) end
             end
@@ -2042,10 +2136,10 @@ function AdvancedDamageSystem.ConsoleCommands:hitchHoldDrift()
         local state = ADS_VehiclePerformance.getHitchHoldDriftState(vehicle, index)
         if state ~= nil then
             found = true
-            print(string.format("ADS hitch hold: joint=%d, strength=%.3f, machine=%.3ft, payload=%.3ft, load including hitch=%.3ft, holding threshold=%.3ft, drift=%.2f%% of normal speed, implement support wheels touching=%d, effective load=%.0f%%, ground clearance=%s, ground supported=%s, fold blocked=%s, vehicle wheel support lost=%s",
+            print(string.format("ADS hitch hold: joint=%d, strength=%.3f, machine=%.3ft, payload=%.3ft, load including hitch=%.3ft, holding threshold=%.3ft, drift=%.2f%% of normal speed, implement support wheels touching=%d, effective load=%.0f%% (%s), ground clearance=%s, ground supported=%s, fold blocked=%s, vehicle wheel support lost=%s",
                 index, state.strength, state.ownMassTons, state.payloadMassTons,
                 state.loadMassTons, state.holdingMassTons, state.speedRatio * 100, state.supportWheelCount,
-                state.supportedLoadRatio * 100,
+                state.supportedLoadRatio * 100, tostring(state.supportedLoadSource),
                 state.groundClearance ~= nil and string.format("%.3fm", state.groundClearance) or "unknown",
                 tostring(state.isGroundSupported), tostring(state.isFoldBlocked), tostring(state.isWheelSupportLost)))
         end
@@ -4803,6 +4897,7 @@ addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on cur
 addConsoleCommand("ads_breakdownsList", "Lists all component breakdown short IDs and names.", "breakdownsList", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_effectsList", "Lists all effect short IDs, names and parameters.", "effectsList", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_workEquipmentDrift", "Prints boom payload, holding threshold and passive drift speed.", "workEquipmentDrift", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_hitchLoad", "Prints how the mass of each attached implement splits between its hitch and its own wheels, with lift load and tyre loads.", "hitchLoad", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_hitchHoldDrift", "Prints rear hitch load, holding threshold and actual support wheel contact.", "hitchHoldDrift", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_addBreakdown", "Adds a breakdown or runtime state. Usage: ads_addBreakdown <shortId|name> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <shortId|name> <value> [parameters ...]", "addEffect", AdvancedDamageSystem.ConsoleCommands)

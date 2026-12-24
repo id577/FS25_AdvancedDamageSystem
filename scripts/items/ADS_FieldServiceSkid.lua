@@ -1374,11 +1374,12 @@ end
 --                       SERVICE FLUIDS
 -- ==========================================================
 
+--- Fill unit and logical slot (1..4) of the tank for this fluid, or nil.
 local function getServiceTank(station, fillType)
     if fillType == nil or fillType == FillType.UNKNOWN then return nil end
     for slot = 1, SERVICE_TANK_COUNT do
         local index = getTank(station, slot)
-        if index ~= nil and station:getFillUnitSupportsFillType(index, fillType) then return index end
+        if index ~= nil and station:getFillUnitSupportsFillType(index, fillType) then return index, slot end
     end
 end
 
@@ -1835,19 +1836,60 @@ local function getGunPosition(station, index, player, forDisplay)
     end
 end
 
+--- Filler for the fluid in the trolley's gun or in a held canister. Only a
+--- canister gets the slot: it pours by slot, see TANK SLOTS.
 function M.getGunPoint(gun, station)
-    if not M.isFluidStation(station) or not ADS_OilBarrels.isGun(gun) or M.getToolSupply(gun) ~= nil then return nil end
-    local player = gun:getCarryingPlayer()
-    local trolley = ADS_OilBarrels.getGunTrolley(gun)
-    local fillType, liters, fluid = ADS_OilBarrels.getTrolleyFluid(trolley)
+    if not M.isFluidStation(station) then return nil end
+    local isCanister = ADS_Canisters.isCanisterHandTool ~= nil and ADS_Canisters.isCanisterHandTool(gun)
+    local fillType, liters, fluid
+    if isCanister then
+        fillType, liters = ADS_Canisters.getHeldPourFluid(gun)
+        fluid = ADS_Canisters.getFluidInfo(fillType)
+    elseif ADS_OilBarrels.isGun(gun) and M.getToolSupply(gun) == nil then
+        fillType, liters, fluid = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(gun))
+    end
     if fluid == nil or liters < MIN_TRANSFER then return nil end
-    local index = getServiceTank(station, fillType)
+    local player = gun:getCarryingPlayer()
+    local index, slot = getServiceTank(station, fillType)
     if index == nil then return nil end
     local x, y, z, distance = getGunPosition(station, index, player, true)
     if x == nil then return nil end
     local limits = ADS_Config.FIELD_SERVICE_SKID
     local aimed = distance <= limits.FILL_REACH and getAimOffset(player, x, y, z) <= limits.FILL_AIM_RADIUS
-    return {station = station, x = x, y = y, z = z, aimed = aimed, fillType = fillType}
+    return {station = station, x = x, y = y, z = z, aimed = aimed, fillType = fillType, slot = isCanister and slot or nil}
+end
+
+-- ----------------------------------------------------------
+--                         TANK SLOTS
+-- ----------------------------------------------------------
+-- A held canister pours into a service tank through the drum code of
+-- ADS_Canisters: the station is the target and the logical slot its index.
+
+--- Fill unit behind a slot of a station, or nil for anything else.
+function M.getSlotTank(station, slot)
+    if not M.isFluidStation(station) or slot == nil or slot < 1 or slot > SERVICE_TANK_COUNT then return nil end
+    return getTank(station, slot)
+end
+
+--- Client and server: the player stands at the open filler of this slot.
+function M.canReachSlot(station, slot, player)
+    local index = M.getSlotTank(station, slot)
+    return index ~= nil and player.farmId == station:getOwnerFarmId() and getGunPosition(station, index, player) ~= nil
+end
+
+--- Litres of this fluid the tank still takes, and whether another grade is in it.
+function M.getSlotRoom(station, slot, fillType)
+    local index = M.getSlotTank(station, slot)
+    if index == nil or not station:getFillUnitSupportsFillType(index, fillType) then return 0, false end
+    if station:getFillUnitFillLevel(index) > 0 and station:getFillUnitFillType(index) ~= fillType then return 0, true end
+    return getRoom(station, index, fillType), false
+end
+
+--- Client: node a canister pours over (ADS_DrumBung), or nil without a filler.
+function M.getSlotFiller(station, slot)
+    local index = M.getSlotTank(station, slot)
+    local node = index ~= nil and fluidSpec(station).fillers[index] or nil
+    return node ~= nil and node ~= 0 and node or nil
 end
 
 function M.getDieselTank(vehicle)

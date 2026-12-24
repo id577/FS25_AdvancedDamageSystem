@@ -339,3 +339,117 @@ expect(target, "~" .. OIL .. " 60", COOLANT .. " 200", false, false)
 close(S.getCost(supply), 0)
 close(S.getCost(target, 1), 50 + 120)
 assert(O.hasTrolleyDrum(supply) and supply[O.DISPENSER_SPEC].drum.taped, "the empty drum stays on the trolley")
+
+-- ----------------------------------------------------------
+--               POURING INTO A STANDING CANISTER
+-- ----------------------------------------------------------
+
+local up, parked, stored = 1, nil, nil
+function localDirectionToWorld() return 0, up, 0 end
+C.isParked = function(item) return item == parked end
+C.getHeldByPlayer = function() return nil end
+ADS_VehicleToolBox.getStoredContainer = function(item) return stored == item and {} or nil end
+hold(world.canister(10, OIL, 6))
+parked = canister
+S.setCost(canister, 60)
+local receiver = world.canister(10, OIL, 7)
+S.setCost(receiver, 7)
+
+assert(not pour(receiver, 2), "a canister has one neck")
+assert(not pour(canister, 1), "not into itself")
+for _, wrong in ipairs({"ADS_MOTOR_OIL_PREMIUM", COOLANT}) do
+    local other = world.canister(30, wrong, 5)
+    assert(C.getDrumPourBlockKey(ids[OIL], other, 1, player) == "ads_drum_pump_mismatch")
+    assert(not pour(other, 1), "no mixing")
+end
+player.rootNode.x = 30
+assert(not pour(receiver, 1), "out of reach")
+player.rootNode.x = 0
+player.farmId = 2
+assert(not pour(receiver, 1), "another farm's canister")
+player.farmId = 1
+up = 0.2
+assert(not pour(receiver, 1), "a canister lying down")
+up, stored = 1, receiver
+assert(not pour(receiver, 1), "a canister in a tool box")
+stored = nil
+
+assert(pour(receiver, 1))
+C.updatePourServer(tool, 1000)
+local part = receiver:getFillUnitFillLevel(1) - 7
+assert(part > 0 and part < 3)
+close(S.getCost(receiver), 7 + 10 * part, "the cost moves with the litres")
+close(grip.pourLevel, (7 + part) / 10, "activity panel shows the canister")
+feedback = nil
+C.updatePourServer(tool, 60000)
+assert(not grip.isPouring and feedback == nil, "a full canister ends the pour like the pump does")
+close(receiver:getFillUnitFillLevel(1), 10)
+close(canister:getFillUnitFillLevel(1), 3)
+close(S.getCost(receiver) + S.getCost(canister), 67)
+assert(C.getDrumPourBlockKey(ids[OIL], receiver, 1, player) == "ads_drum_pump_full")
+
+-- An emptied canister takes any fluid; picking it up ends the pour.
+receiver = world.canister(30, COOLANT, 0.0005)
+assert(pour(receiver, 1))
+C.updatePourServer(tool, 500)
+assert(receiver:getFillUnitFillType(1) == ids[OIL])
+local before = canister:getFillUnitFillLevel(1)
+C.isParked = function(item) return item == parked or item == receiver end
+C.updatePourServer(tool, 500)
+assert(not grip.isPouring, "taken away")
+close(canister:getFillUnitFillLevel(1), before)
+C.isParked = function(item) return item == parked end
+
+-- A tank of a service station: slot 3 is fill unit 4, as on the Daily.
+do
+    local station = world.pallet({places = 4, painted = true})
+    change(station, 4, 190)
+    station[specName].remainingCost = 1000
+    local near, filler = true, {}
+    ADS_FieldServiceSkid = {
+        getSlotTank = function(vehicle, slot) return vehicle == station and slot == 3 and 4 or nil end,
+        canReachSlot = function(_, _, who) return who == player and near end,
+        getSlotRoom = function(_, _, fillType)
+            local unit = station.spec_fillUnit.fillUnits[4]
+            if unit.fillLevel > 0 and unit.fillType ~= fillType then return 0, true end
+            return unit.capacity - unit.fillLevel, false
+        end,
+        getSlotFiller = function() return filler end
+    }
+    local getDrums = B.getDrums
+    B.getDrums = function(vehicle) if vehicle ~= station then return getDrums(vehicle) end end
+    hold(world.canister(30, COOLANT, 5))
+    assert(C.getDrumPourBlockKey(ids[COOLANT], station, 3, player) == "ads_drum_pump_mismatch")
+    assert(not pour(station, 3), "no mixing in the tank")
+    hold(world.canister(30, OIL, 20))
+    S.setCost(canister, 40)
+    near = false
+    assert(not pour(station, 3), "out of reach")
+    near = true
+    assert(pour(station, 3))
+    assert(C.getPourSocket(station, 3).node == filler and C.getPourSocket(station, 3) == C.getPourSocket(station, 3))
+    C.updatePourServer(tool, 1000)
+    local part = station:getFillUnitFillLevel(4) - 190
+    assert(part > 0 and part < 10)
+    close(grip.pourLevel, (190 + part) / 200)
+    close(S.getCost(station), 1000 + 2 * part, "one cost balance of the station")
+    C.updatePourServer(tool, 60000)
+    assert(not grip.isPouring and feedback == C.FEEDBACK.POUR_REACHED_MAX)
+    close(station:getFillUnitFillLevel(4), 200)
+    close(canister:getFillUnitFillLevel(1), 10)
+    assert(not pour(station, 3) and feedback == C.FEEDBACK.POUR_ALREADY_MAX)
+    B.getDrums, ADS_FieldServiceSkid = getDrums, nil
+end
+
+-- The gun fills it from the trolley's drum.
+supply = world.trolley(OIL, 60)
+S.setCost(supply, 120)
+gun.spec_tethered.attachedHolder.parent = supply
+receiver = world.canister(30)
+assert(O.startGunPourServer(player, gun, receiver, nil, 1))
+O.updateGunPourServer(gun, 600000)
+assert(not gunSpec.isPouring)
+close(receiver:getFillUnitFillLevel(1), 30)
+close(supply:getFillUnitFillLevel(1), 30)
+close(S.getCost(receiver), 60)
+assert(not O.startGunPourServer(player, gun, receiver, nil, 1), "already full")

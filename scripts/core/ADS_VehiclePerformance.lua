@@ -13635,10 +13635,10 @@ function M.getHitchHoldDriftState(vehicle, jointIndex, strength)
     strength = math.clamp(tonumber(strength) or getHydraulicEffectValue(vehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT"), 0, 1)
     local config = ADS_Config.HYDRAULICS.HITCH_HOLD_DRIFT
     local payload, targets, supportWheels = ADS_VehicleState.getHitchLoadMass(implement)
-    local loadScale = supportWheels > 0 and config.SUPPORTED_LOAD_RATIO or 1
+    local loadScale, loadSource = ADS_VehicleState.getHitchLoadShare(implement, joint, supportWheels)
     local state = getHydraulicHoldBalance(ADS_VehicleProfile.getOwnMassTons(vehicle), strength,
         payload * loadScale, config, config.SELF_WEIGHT_RATIO * loadScale)
-    state.payloadMassTons, state.supportedLoadRatio = payload, loadScale
+    state.payloadMassTons, state.supportedLoadRatio, state.supportedLoadSource = payload, loadScale, loadSource
     local clearance, points, probe = M.getWorkEquipmentGroundClearance(vehicle, targets)
     local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
     -- Gauge wheels reduce the effective load; only body contact stops descent.

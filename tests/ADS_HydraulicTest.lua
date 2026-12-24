@@ -42,6 +42,9 @@ ADS_Components = {
     getComponentResource = function() return pumpResource end
 }
 ADS_VehicleState = {
+    -- Rows here carry no geometry: the fallback share and the wheel contact rule.
+    getRowHitchMass = function(row) return (row.supportWheelCount or 0) == 0 and row.mass or row.mass / 2 end,
+    isRowHeldByHitch = function(row) return (row.supportWheelCount or 0) == 0 end,
     getWorkEquipmentLoadMass = function() return 0 end,
     getHitchLoadMass = function(object) return object.mass + (object.payload or 0) end
 }

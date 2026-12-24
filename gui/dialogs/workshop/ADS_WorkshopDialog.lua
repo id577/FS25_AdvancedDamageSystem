@@ -867,7 +867,8 @@ end
 local function getDefaultQualityForType(self, qualityType, item)
     if item ~= nil and item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE
         and item.targetId ~= nil and ADS_Consumables.getRecommendedGreaseType ~= nil then
-        return ADS_Consumables.getRecommendedGreaseType(item.targetId, self.vehicle)
+        local target = ADS_Maintenance.getLubricationTarget(self.vehicle, item.targetId, item.attachmentId)
+        return ADS_Consumables.getRecommendedGreaseType(item.targetId, target or self.vehicle)
     end
     if qualityType == QUALITY_TYPE_COMPONENT then
         return self.defaultComponentQuality or AdvancedDamageSystem.PART_TYPES.OEM
@@ -937,6 +938,26 @@ local function getItemDescriptor(item, quality)
             and (quality or item.consumableQuality) or item.consumableQuality}
 end
 
+-- The quality a new order position starts with. Stock materials (fluids,
+-- grease, battery, air filter) keep the default when the workshop storage
+-- holds enough of it, otherwise take another sufficient one; when nothing is
+-- sufficient the default stays, so the shortage names what to buy.
+local function getInitialItemQuality(self, item)
+    local preferred = getDefaultQualityForType(self, item.qualityType, item)
+    local descriptor = getItemDescriptor(item)
+    if not usesNearbyParts(self) or not ADS_PlayerWorkshop.isStockProcedure(descriptor) then
+        return preferred
+    end
+    local available = ADS_PlayerWorkshop.getAvailableQualities(self.vehicle,
+        descriptor, self.partsInventory, getWorkshopContext(self))
+    for _, option in ipairs(available) do
+        if option.value == preferred then
+            return preferred
+        end
+    end
+    return available[1] ~= nil and available[1].value or preferred
+end
+
 local function getOrderItemQuality(self, item)
     if item == nil or item.qualityType == nil then
         return nil
@@ -945,14 +966,14 @@ local function getOrderItemQuality(self, item)
     if selected ~= nil then
         return selected
     end
-    if usesNearbyParts(self) then
+    if usesNearbyParts(self) and not ADS_PlayerWorkshop.isStockProcedure(getItemDescriptor(item)) then
         local available = ADS_PlayerWorkshop.getAvailableQualities(self.vehicle,
             getItemDescriptor(item), self.partsInventory, getWorkshopContext(self))
         if #available > 0 then
             return available[1].value
         end
     end
-    return getDefaultQualityForType(self, item.qualityType, item)
+    return getInitialItemQuality(self, item)
 end
 
 local function getItemQualityOptions(self, item)
@@ -977,9 +998,14 @@ local function getItemQualityOptions(self, item)
 end
 
 -- Catalog and cart use the same quality: a wishlist never silently switches
--- to another tier when stock changes.
-local function quoteDialogProcedure(self, descriptor, ctx)
-    if usesNearbyParts(self) and ADS_Maintenance.getProcedurePartRequirement(descriptor) ~= nil then
+-- to another tier when stock changes. itemId names the order position of a
+-- consumable, so its card is quoted with the material the order would use.
+local function quoteDialogProcedure(self, descriptor, ctx, itemId)
+    if itemId ~= nil and usesNearbyParts(self) and ADS_PlayerWorkshop.isStockProcedure(descriptor) then
+        descriptor.consumableQuality = getOrderItemQuality(self, {id = itemId,
+            procedureType = descriptor.type, targetId = descriptor.targetId,
+            attachmentId = descriptor.attachmentId, qualityType = QUALITY_TYPE_CONSUMABLE})
+    elseif usesNearbyParts(self) and ADS_Maintenance.getProcedurePartRequirement(descriptor) ~= nil then
         local component = descriptor.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
         local item = {id = (component and "component_" or "consumable_")
                 .. tostring(descriptor.targetId)
@@ -2705,7 +2731,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 targetId = definition.id,
                 attachmentId = attachmentId,
                 consumableQuality = self.defaultConsumableQuality
-            }, workshopContext)
+            }, workshopContext, replaceId)
             replaceItem = registerOrderItem({
                 id = replaceId,
                 name = formatOrderActionName(orderName, "ads_ws_detail_replace", "Replace"),
@@ -2725,7 +2751,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 targetId = definition.id,
                 attachmentId = attachmentId,
                 consumableQuality = self.defaultConsumableQuality
-            }, workshopContext)
+            }, workshopContext, topUpId)
             topUpItem = registerOrderItem({
                 id = topUpId,
                 name = formatOrderActionName(orderName, "ads_ws_detail_top_up", "Top up"),
@@ -2736,7 +2762,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
                 targetId = definition.id,
                 attachmentId = attachmentId,
-                disabled = isSelfService or not topUpQuote.allowed
+                disabled = isSelfService or not canAddQuotedItem(self, topUpQuote)
             })
             setExclusiveActions({topUpId, replaceId})
         end
@@ -2747,7 +2773,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 targetId = definition.id,
                 attachmentId = attachmentId,
                 consumableQuality = ADS_Consumables.getRecommendedGreaseType(definition.id, target)
-            }, workshopContext)
+            }, workshopContext, lubricationId)
             lubricationItem = registerOrderItem({
                 id = lubricationId,
                 name = orderName,
@@ -2761,7 +2787,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
                 attachmentId = attachmentId,
-                disabled = isSelfService or not lubricationQuote.allowed
+                disabled = isSelfService or not canAddQuotedItem(self, lubricationQuote)
             })
         end
         if isLevelService then
@@ -3029,12 +3055,12 @@ function ADS_WorkshopDialog:buildServiceData()
         local hasLiveConsumable = liveConsumable ~= nil
             and liveConsumable.installed ~= false
         if topUpItem ~= nil then
-            topUpItem.disabled = not topUpQuote.allowed
+            topUpItem.disabled = not canAddQuotedItem(self, topUpQuote)
                 or not hasConsumableData
                 or not hasLiveConsumable
         end
         if lubricationItem ~= nil then
-            lubricationItem.disabled = not lubricationQuote.allowed
+            lubricationItem.disabled = not canAddQuotedItem(self, lubricationQuote)
                 or not hasConsumableData
                 or not hasLiveConsumable
         end
@@ -6246,7 +6272,7 @@ function ADS_WorkshopDialog:updateServicePackageControls()
                     local item = ORDER_ITEM_BY_ID[actionId]
                     if item ~= nil and item.disabled ~= true then
                         availableActionCount = availableActionCount + 1
-                        local quality = getDefaultQualityForType(self, item.qualityType, item)
+                        local quality = getInitialItemQuality(self, item)
                         totalPrice = totalPrice + getOrderItemPrice(self, item, quality)
                         materialTotal = materialTotal
                             + getOrderItemMaterialPrice(self, item, quality)
@@ -6641,7 +6667,7 @@ function ADS_WorkshopDialog:onClickServicePackage(button)
             self.orderSelection[actionId] = true
             local item = ORDER_ITEM_BY_ID[actionId]
             if item.qualityType ~= nil then
-                self.orderQualityById[actionId] = getDefaultQualityForType(self, item.qualityType, item)
+                self.orderQualityById[actionId] = getInitialItemQuality(self, item)
             end
             addedAny = true
         end
@@ -6724,7 +6750,11 @@ function ADS_WorkshopDialog:onClickApplyQuality()
     refreshWorkshopContext(self)
     for _, item in ipairs(ORDER_ITEMS) do
         if self.orderSelection[item.id] == true and item.qualityType ~= nil then
-            self.orderQualityById[item.id] = getDefaultQualityForType(self, item.qualityType, item)
+            -- The applied grade does not concern grease: it follows its point
+            -- and the storage.
+            self.orderQualityById[item.id] = item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE
+                and getInitialItemQuality(self, item)
+                or getDefaultQualityForType(self, item.qualityType, item)
         end
     end
     self:syncOrderControls()

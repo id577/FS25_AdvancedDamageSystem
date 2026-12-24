@@ -42,6 +42,13 @@ materials = {m.get("materialId"): m for m in i3d.findall("Materials/Material")}
 for shape in root.iter("Shape"):
     assert all(i in materials for i in shape.get("materialIds").split(",")), shape.get("name")
 
+for entry in i3d.findall("Files/File"):
+    if not entry.get("filename").startswith("$data"):
+        assert (ROOT / "objects/drumTrolley" / entry.get("filename")).is_file(), entry.get("filename")
+# The print of the nameplate is a texture: letters floating over the plate flickered.
+plate = next(m for m in materials.values() if "nameplate" in m.get("name"))
+assert plate.find("Texture") is not None and not any("silkscreen" in m.get("name") for m in materials.values())
+
 
 # Same drum logic as the dispenser trolley, without pump, hose and gun.
 desc = ET.parse(ROOT / "modDesc.xml").getroot()

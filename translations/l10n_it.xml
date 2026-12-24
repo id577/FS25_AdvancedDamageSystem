@@ -1,6 +1,7 @@
 <l10n>
     <texts>
         <text name="ads_battery_tester_name" text="Tester per batterie"/>
+        <text name="ads_battery_tester_store_name" text="ADS BT-24 Tester per batterie"/>
         <text name="ads_battery_tester_function" text="Misura la tensione e lo stato di carica della batteria."/>
         <text name="ads_battery_tester_connect" text="Collega i morsetti di prova"/>
         <text name="ads_battery_tester_disconnect" text="Scollega i morsetti di prova"/>
@@ -2173,6 +2174,7 @@
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistola ingrassatrice"/>
+        <text name="ads_grease_gun_store_name" text="ADS LG-400 Pistola ingrassatrice"/>
         <text name="ads_grease_gun_function" text="Utilizzata per le operazioni di ingrassaggio"/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartuccia di grasso 400 g"/>
@@ -2198,15 +2200,17 @@
         <text name="ads_grease_box5_function" text="5 cartucce per la grassatrice a leva. La grassatrice si carica direttamente dalla scatola"/>
         <text name="ads_air_blower_name" text="Soffiatore ad aria"/>
         <text name="ads_drain_pan_name" text="Vasca di scarico portatile"/>
-        <text name="ads_oil_drain_cart_name" text="Vasca mobile per lo scarico dei fluidi"/>
+        <text name="ads_drain_pan_store_name" text="ADS DP-18 Vasca di scarico portatile"/>
+        <text name="ads_oil_drain_cart_name" text="ADS OD-65 Vasca mobile per lo scarico dei fluidi"/>
         <text name="ads_oil_drain_cart_insert" text="Spingi la vasca di scarico" />
         <text name="ads_oil_drain_cart_retract" text="Estrai la vasca e solleva la maniglia" />
         <text name="ads_oil_drain_cart_moving" text="Vasca in movimento" />
         <text name="ads_oil_drain_cart_take_gun" text="Prendi la pistola" />
         <text name="ads_oil_drain_cart_return_gun" text="Riponi la pistola" />
         <text name="ads_oil_drain_cart_hold" text="%s (tieni premuto)" />
-        <text name="ads_air_compressor_name" text="Compressore d’aria"/>
+        <text name="ads_air_compressor_name" text="ADS AC-100 Compressore d’aria"/>
         <text name="ads_air_gun_name" text="Pistola di soffiaggio"/>
+        <text name="ads_air_gun_store_name" text="ADS BG-10 Pistola di soffiaggio"/>
         <text name="ads_air_gun_item_function" text="Si collega all’aria compressa di bordo di un veicolo; l’aria arriva a motore acceso"/>
         <text name="ads_air_supply_point" text="Presa d’aria"/>
         <text name="ads_air_gun_connect" text="Collega la pistola di soffiaggio"/>
@@ -2219,15 +2223,17 @@
         <text name="ads_air_gun_hose_off" text="Il tubo dell’aria si è staccato: troppo lontano da %s"/>
         <text name="ads_air_blower_function" text="Usato per pulire radiatori, prese d’aria e filtri aria rimossi"/>
         <text name="ads_jumper_cables_name" text="Cavi di avviamento"/>
+        <text name="ads_jumper_cables_store_name" text="ADS JC-350 Cavi di avviamento"/>
         <text name="ads_jumper_cables_function" text="Utilizzati per collegare le batterie dei veicoli e avviare motori con batteria scarica"/>
         <text name="ads_canister_hand_name" text="Bidone (in mano)"/>
-        <text name="ads_oil_dispenser_name" text="Carrello distributore d&apos;olio"/>
+        <text name="ads_oil_dispenser_name" text="ADS FD-200 Distributore di fluidi"/>
         <text name="ads_oil_dispenser_function" text="Fusto mobile da 200 l con pompa e pistola distributore per rabboccare i fluidi del veicolo"/>
-        <text name="ads_drum_trolley_name" text="Carrello portafusti DT-200"/>
+        <text name="ads_drum_trolley_name" text="ADS DT-200 Carrello portafusti"/>
         <text name="ads_drum_trolley_function" text="Sposta fusti da 200 l tra i pallet e li posa a terra; senza pompa"/>
-        <text name="ads_mobile_charger_name" text="Avviatore d&apos;emergenza"/>
+        <text name="ads_mobile_charger_name" text="ADS MC-60 Avviatore d&apos;emergenza"/>
         <text name="ads_mobile_charger_function" text="Carica batterie e avviatore d&apos;emergenza su ruote"/>
-        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_name" text="Valigetta portautensili"/>
+        <text name="ads_tool_box_store_name" text="ADS FS-620 Valigetta portautensili"/>
         <text name="ads_tool_box_function" text="Valigetta portatile con otto scomparti universali per attrezzi e materiali di manutenzione"/>
         <text name="ads_daily_cab_paint" text="Vernice della cabina"/>
         <text name="ads_daily_body_paint" text="Vernice dell’allestimento officina"/>
@@ -2326,9 +2332,10 @@
         <text name="ads_station_refill_failed" text="Impossibile rifornire la stazione. Controlla i livelli, l’accesso all’officina e il saldo dell’azienda agricola."/>
         <text name="ads_station_refill_done" text="Stazione rifornita al costo di %s."/>
         <text name="ads_station_refill_confirm" text="Rifornire la stazione al costo di %s?"/>
-        <text name="ads_field_service_skid_name" text="Stazione di servizio mobile ADS"/>
+        <text name="ads_field_service_skid_name" text="Stazione di servizio mobile"/>
+        <text name="ads_field_service_skid_store_name" text="ADS SU-400 Stazione di servizio mobile"/>
         <text name="ads_field_service_skid_function" text="Stazione trasportabile per rabboccare fluidi, rifornire di gasolio, pulire ad aria e caricare batterie. Si può fissare con cinghie durante il trasporto. Raccoglie anche olio e refrigerante esausti. Da ferma, la stazione funge da officina mobile nel raggio di 20 m. Apri la gru leggera solo per sollevare i componenti."/>
-        <text name="ads_service_cart_name" text="Carrello di servizio ADS"/>
+        <text name="ads_service_cart_name" text="ADS SC-341 Carrello di servizio"/>
         <text name="ads_service_cart_function" text="Carrello a spinta con cassetto per gli attrezzi e ripiani per ricambi, filtri, batterie e taniche di fluidi. Gli attrezzi riposti stanno nella spugna del cassetto e i ricambi sui ripiani. Spingilo fino alla macchina per avere attrezzi e ricambi a portata di mano."/>
         <text name="ads_service_cart_drawer_store" text="Riponi nel cassetto (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="Metti sul carrello (%d/%d)"/>
@@ -2336,15 +2343,16 @@
         <text name="ads_service_cart_drawer_close" text="Chiudi cassetto"/>
         <text name="ads_service_cart_drawer_interlock" text="Chiudi il cassetto per spingere il carrello"/>
         <text name="ads_field_service_skid_locker_store" text="Riponi nell'armadietto della stazione (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="Pallet ricambi ADS Field Service"/>
+        <text name="ads_triwall_pallet_name" text="Pallet ricambi"/>
+        <text name="ads_triwall_pallet_store_name" text="ADS FS-120 Pallet ricambi"/>
         <text name="ads_triwall_pallet_function" text="Scatola di cartone su pallet a blocchi con un vano separato da 12 posti per lato per ricambi, filtri, batterie, taniche (niente attrezzi). Gli oggetti lasciati sopra vengono riposti automaticamente"/>
         <text name="ads_triwall_pallet_store" text="Riponi in questo lato del pallet (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Nel pallet ricambi"/>
         <text name="ads_tool_case_contents" text="Dotazione"/>
         <text name="ads_tool_case_empty" text="Vuota"/>
         <text name="ads_tool_case_with_tools" text="Con attrezzi"/>
-        <text name="ads_tool_box_set_name" text="Set ADS Field Service 620"/>
-        <text name="ads_tool_box_set_function" text="Valigetta Field Service 620 con avvitatore a impulsi, cricchetto e pinza per filtri nel colore della valigetta"/>
+        <text name="ads_tool_box_set_name" text="ADS FS-620 Valigetta portautensili (set)"/>
+        <text name="ads_tool_box_set_function" text="Valigetta ADS FS-620 con avvitatore a impulsi, cricchetto e pinza per filtri nel colore della valigetta"/>
         <text name="ads_impact_wrench_function" text="Avvitatore a impulsi a batteria per riparazioni e manutenzione. Si ripone nella valigetta o nella cassetta attrezzi del veicolo"/>
         <text name="ads_ratchet_function" text="Cricchetto da 1/2&quot; per la manutenzione. Si ripone nella valigetta o nella cassetta attrezzi del veicolo"/>
         <text name="ads_filter_pliers_function" text="Pinza per rimuovere filtri olio e carburante. Si ripone nella valigetta o nella cassetta attrezzi del veicolo"/>
@@ -2353,12 +2361,15 @@
         <text name="ads_tool_case_tools" text="Selezione attrezzo"/>
         <text name="ads_tool_case_close" text="Chiudi valigetta"/>
         <text name="ads_tool_case_ratchet" text="Cricchetto"/>
+        <text name="ads_ratchet_store_name" text="ADS RT-12 Cricchetto"/>
         <text name="ads_tool_case_filter_pliers" text="Pinza per filtri"/>
+        <text name="ads_filter_pliers_store_name" text="ADS FP-120 Pinza per filtri"/>
         <text name="ads_tool_case_return" text="Riponi nella valigetta (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Ingrassatore %d"/>
         <text name="ads_tool_case_empty_slot" text="Posto libero %d"/>
         <text name="ads_tool_case_store_gun" text="Riponi ingrassatore %d"/>
         <text name="ads_impact_wrench_name" text="Avvitatore a impulsi a batteria"/>
+        <text name="ads_impact_wrench_store_name" text="ADS IW-18 Avvitatore a impulsi a batteria"/>
         <text name="ads_impact_wrench_range_warning" text="Troppo lontano dalla cassetta degli attrezzi! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="I cavi sono troppo corti! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Troppo lontano dal caricabatterie (massimo %g m)"/>
@@ -2850,6 +2861,7 @@
         <text name="ads_self_repair_hint_resume" text="%s. Clic sinistro — riprendi la riparazione, tieni premuto R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Nessun ricambio compatibile"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Materiale insufficiente nel magazzino dell'officina"/>
+        <text name="ads_ws_error_stockGreaseMissing" text="Grasso insufficiente nel magazzino dell'officina. Consigliato: %s"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Il veicolo non è nella tua officina: portalo nell'area dell'officina."/>
         <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Il veicolo non è presso la tua officina mobile: portalo nella sua area."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Serve l'attrezzatura della tua officina: %s."/>
@@ -3256,9 +3268,9 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Alimentazione e formazione del modulo guaste; raccolta arrestata"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Scarico del modulo guasto; movimento bloccato"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Fusi di raccolta o estrattori danneggiati"/>
-        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC Cric a carrello" />
         <text name="ads_tractor_jack_function" text="Cric idraulico mobile per trattori" />
-        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_name" text="ADS FS-30 Cric a pistone verticale" />
         <text name="ads_farm_jack_function" text="Martinetto idraulico mobile a colonna per macchine agricole" />
         <text name="ads_tractor_jack_lower" text="Abbassa e sblocca il cric" />
         <text name="ads_tractor_jack_pump" text="Aziona la pompa del cric" />
@@ -3395,6 +3407,10 @@
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Cilindri idraulici"/>
         <text name="ads_vs_field_hydraulics_motorFlowLpm" text="Portata di lavoro (motori idraulici)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Portata cilindri"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShare" text="Quota di peso sull’attacco"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareUnfolded" text="Quota di peso sull’attacco (aperto)"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareFolded" text="Quota di peso sull’attacco (chiuso)"/>
+        <text name="ads_vs_value_auto" text="Auto"/>
         <text name="ads_vs_value_plow" text="Aratro"/>
         <text name="ads_vs_value_subsoiler" text="Ripuntatore"/>
         <text name="ads_vs_value_cultivator" text="Coltivatore"/>
@@ -4372,7 +4388,8 @@
         <text name="ads_lab_preview_gearOilLubrication" text="Lubrificazione dei riduttori"/>
         <text name="ads_lab_preview_headerOilQuality" text="Qualità dell’olio della testata"/>
         <text name="ads_lab_preview_headerOilDeficit" text="Fattore di carenza d’olio sotto carico"/>
-        <text name="ads_drum_pump_name" text="Pompa manuale per fusti ADS LP-200"/>
+        <text name="ads_drum_pump_name" text="Pompa manuale per fusti"/>
+        <text name="ads_drum_pump_store_name" text="ADS LP-200 Pompa manuale per fusti"/>
         <text name="ads_drum_pump_function" text="Pompa portatile a leva da montare sui fusti ADS da 200 l dei pallet di fluidi per la manutenzione"/>
         <text name="ads_drum_pump_mount" text="Montare la pompa"/>
         <text name="ads_drum_pump_remove" text="Rimuovere la pompa"/>

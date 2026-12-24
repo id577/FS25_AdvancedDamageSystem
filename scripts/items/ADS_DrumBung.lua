@@ -9,6 +9,9 @@
 --  (ADS_DrainHose). The plug goes back when the pour ends.
 --  The opening is the origin of the drum's pump socket (ADS_BarrelPallet), so
 --  a drum with a mounted LP-200 has no open bung and keeps the old pose.
+--  A canister standing in the world is filled the same way: its cap comes off
+--  and the tool moves to its neck (ADS_Canisters.getPourNeck). At a service
+--  station a canister moves over the tank's filler.
 --  Visual only: the server moves the fluid as before. The poured drum travels
 --  with the tool's streamed pour state (writeTarget / readTarget), so remote
 --  players see the same.
@@ -23,7 +26,8 @@ local PLACE_NUM_BITS = 3
 -- The plug: raised share of the motion, height and turn while it is unscrewed.
 local LIFT_SHARE, LIFT_HEIGHT, LIFT_TURN = 0.45, 0.045, 1.5 * math.pi
 
--- socket -> {pallet, progress, heldUntil, node, plug} of drums that are not closed.
+-- socket -> {pallet, progress, heldUntil, node, plug, cap} of drums and canisters
+-- that are not closed.
 local open = {}
 local template, templateRequest = nil, nil
 
@@ -39,11 +43,11 @@ end
 --                      THE POURED DRUM
 -- ----------------------------------------------------------
 
---- Server: pallet and drum the tool pours into, from its own pour state.
+--- Server: pallet and drum the tool pours into or sucks out, from its own pour state.
 local function getServerTarget(spec)
     local waste = spec.wastePump
     if waste ~= nil then
-        if spec.wasteTaking then return nil end
+        if not waste.isDrum then return nil end
         return waste.pallet, waste.index
     end
     return spec.pourDrumIndex ~= nil and spec.pourVehicle or nil, spec.pourDrumIndex
@@ -68,8 +72,18 @@ function M.readTarget(streamId, spec)
     end
 end
 
---- Socket of a drum whose bung can be used now, or nil.
+--- Final pose of a tool ("CANISTER", "GUN") over this drum, canister or tank.
+function M.getPose(socket, kind)
+    local config = getConfig()
+    return (config[socket.pose] or config)[kind]
+end
+
+--- Socket of a drum whose bung can be used now, of a standing canister or of a
+--- station's tank, or nil.
 function M.getSocket(pallet, index)
+    local other = ADS_Canisters ~= nil and ADS_Canisters.getPourSocket ~= nil
+        and ADS_Canisters.getPourSocket(pallet, index) or nil
+    if other ~= nil then return other end
     if pallet == nil or index == nil or pallet.isDeleted or not ADS_BarrelPallet.isDrumPresent(pallet, index)
         or ADS_BarrelPallet.hasPump(pallet, index) then return nil end
     local sockets = ADS_BarrelPallet.getPumpSockets(pallet)
@@ -93,7 +107,9 @@ function M.updateTool(tool, spec, progress)
     end
     local socket = spec.bungSocket
     -- The plug returns once the tool is out of the way.
-    if socket ~= nil and (spec.isPouring or progress > getConfig().CLOSE_PROGRESS) then M.hold(spec.bungPallet, socket) end
+    if socket ~= nil and (spec.isPouring or progress > getConfig().CLOSE_PROGRESS) then
+        M.hold(spec.bungPallet, socket, spec.pourStream or spec.pourEffect ~= nil and spec.pourEffect.stream or nil)
+    end
     return socket
 end
 
@@ -121,7 +137,7 @@ function M.blendPose(tool, socket, node, spout, pose, progress)
     local parent = getParent(node)
     local sx, sy, sz = getTranslation(node)
     local qx, qy, qz, qw = getQuaternion(node)
-    local bx, by, bz = localToWorld(socket.node, 0, getConfig().RIM_HEIGHT, 0)
+    local bx, by, bz = localToWorld(socket.node, 0, socket.pose ~= nil and 0 or getConfig().RIM_HEIGHT, 0)
 
     -- Level direction from the player to the drum; along the view from right above it.
     local player = tool:getCarryingPlayer()
@@ -175,8 +191,9 @@ end
 --                       PLUG AND OPENING
 -- ----------------------------------------------------------
 
---- Client: keeps the bung of this drum open for the next moment.
-function M.hold(pallet, socket)
+--- Client: keeps the bung of this drum or the neck of this canister open for
+--- the next moment. stream: pour stream of the tool, see takeItemCap.
+function M.hold(pallet, socket, stream)
     if g_client == nil or ADS_Utils.isHeadlessServer() then return end
     local state = open[socket]
     if state == nil then
@@ -184,10 +201,12 @@ function M.hold(pallet, socket)
         open[socket] = state
     end
     state.heldUntil = g_time + getConfig().HOLD_MS
+    if socket.hasCap and state.cap == nil then state.cap = adsCanisterHandTool.takeItemCap(pallet, stream) end
 end
 
 local function close(socket, state)
     if state.node ~= nil and entityExists(state.node) then delete(state.node) end
+    if state.cap ~= nil then adsCanisterHandTool.putItemCap(state.cap) end
     open[socket] = nil
 end
 
@@ -223,7 +242,7 @@ function M.update(dt)
             if state.progress <= 0 and not isHeld then
                 close(socket, state)
             else
-                if state.node == nil then show(socket, state) end
+                if state.node == nil and socket.pose == nil then show(socket, state) end
                 if state.plug ~= nil and state.shown ~= state.progress then
                     state.shown = state.progress
                     posePlug(state.plug, state.progress)

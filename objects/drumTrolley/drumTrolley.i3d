@@ -11,6 +11,7 @@
     <File fileId="31" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="32" filename="$data/shared/default_normal.dds"/>
     <File fileId="33" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="34" filename="../../images/textures/drumTrolley/nameplate.dds"/>
   </Files>
 
   <Materials>
@@ -26,10 +27,10 @@
     <Material name="Black rubber | grips and caps" materialId="3" diffuseColor="0.009 0.011 0.014 1" specularColor="0.33 1 0"/>
     <Material name="Galvanized stamped steel" materialId="4" diffuseColor="0.44 0.48 0.51 1" specularColor="0.65 1 0.89"/>
     <Material name="Machined stainless steel" materialId="5" diffuseColor="0.35 0.39 0.43 1" specularColor="0.72 1 0.9"/>
-    <Material name="ADS | white silkscreen" materialId="6" diffuseColor="0.8549 0.8784 0.8863 1" specularColor="0.49 1 0"/>
-    <Material name="ADS | charcoal nameplate" materialId="7" diffuseColor="0.0235 0.0314 0.0471 1" specularColor="0.58 1 0.2"/>
+    <Material name="ADS | charcoal nameplate" materialId="7" specularColor="0.58 1 0.2">
+      <Texture fileId="34"/>
+    </Material>
     <Material name="ADS | safety red" materialId="8" diffuseColor="0.5451 0.0392 0.0392 1" specularColor="0.62 1 0"/>
-    <Material name="ADS | secondary silkscreen" materialId="9" diffuseColor="0.4078 0.4863 0.5451 1" specularColor="0.49 1 0"/>
     <Material name="Tread | carbon rubber" materialId="10" diffuseColor="0.0118 0.0118 0.0118 1" specularColor="0.22 1 0"/>
     <Material name="ads_beltHull" materialId="11" diffuseColor="1 1 1 1"/>
   </Materials>
@@ -58,7 +59,7 @@
           <Shape name="colHandle" translation="0 1.2425 -0.0115" shapeId="14" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="16"/>
           <Shape name="colDrum" translation="0 0.344 0.335" shapeId="13" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="17"/>
         </TransformGroup>
-        <Shape name="body" shapeId="8" clipDistance="300" castsShadows="true" receiveShadows="true" materialIds="2,5,4,8,3,7,6,9" nodeId="18"/>
+        <Shape name="body" shapeId="8" clipDistance="300" castsShadows="true" receiveShadows="true" materialIds="2,5,4,8,3,7" nodeId="18"/>
         <Shape name="stand" translation="0 0.035 -0.058" shapeId="22" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="4,3,8" nodeId="19"/>
         <TransformGroup name="casterMount" translation="0 0.37008 -0.17233" rotation="53.5 0 0" nodeId="20">
           <TransformGroup name="casterSteer" nodeId="21">

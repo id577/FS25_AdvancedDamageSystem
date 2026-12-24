@@ -1259,11 +1259,12 @@ local POUR_SOURCE_LABEL_KEYS = {
     dispenser = "ads_activity_source_dispenser",
     fieldServiceSkid = "ads_field_service_skid_name",
     drainCart = "ads_activity_source_drain_cart",
+    wasteDrum = "ads_activity_source_dispenser",
     drainPan = "ads_activity_source_drain_pan",
     skidWaste = "ads_field_service_skid_name"
 }
 -- Waste transfers share the pump panel and keep the native action hint.
-local WASTE_POUR_SOURCES = { drainCart = true, drainPan = true, skidWaste = true }
+local WASTE_POUR_SOURCES = { drainCart = true, wasteDrum = true, drainPan = true, skidWaste = true }
 -- The panel stays up this long after the last pour frame or stroke.
 local REFILL_DISPLAY_HOLD_MS = 2000
 

@@ -2317,6 +2317,51 @@ function M.fillCanister(canister, fillType, liters, cost)
 end
 
 -- ----------------------------------------------------------
+--                       STANDING CANISTER
+-- ----------------------------------------------------------
+-- A canister that stands in the world is filled through its neck by a held
+-- canister or a dispensing gun. For the pouring code it is a "drum pallet"
+-- with one place: spec.pourVehicle is the canister, spec.pourDrumIndex is 1.
+
+-- Middle of the open neck in the item's frame, the same point as pourSpout in
+-- canisterHand.i3d and canister30Hand.i3d (the 30 l model is turned there).
+local NECK_POSITION = {[10] = {0, 0.4390, 0.1000}, [30] = {0, 0.5923, -0.1398}}
+-- Share of the item's up axis that points up; a canister lying down takes nothing.
+local MIN_UPRIGHT = 0.8
+-- Filler node of a service station -> its socket for ADS_DrumBung.
+local fillerSockets = setmetatable({}, {__mode = "v"})
+
+--- The neck a tool can pour into now ({index, node}, as a pump socket of
+--- ADS_BarrelPallet; pose and hasCap are for ADS_DrumBung), or nil while the
+--- canister is carried, stored or lying.
+function M.getPourNeck(canister)
+    if not isRefillable(canister) or M.isParked(canister) or M.getHeldByPlayer(canister) ~= nil
+        or canister.rootNode == nil or canister.rootNode == 0
+        or ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.getStoredContainer(canister) ~= nil then return nil end
+    local _, up = localDirectionToWorld(canister.rootNode, 0, 1, 0)
+    if up < MIN_UPRIGHT then return nil end
+    local spec = canister[MATERIAL_SPEC]
+    if spec.pourNeck == nil then
+        -- Deleted with the vehicle's own nodes.
+        local node = createTransformGroup("adsPourNeck")
+        link(canister.rootNode, node)
+        setTranslation(node, unpack(NECK_POSITION[canister:getFillUnitCapacity(M.FILL_UNIT_INDEX)]))
+        spec.pourNeck = {index = 1, node = node, pose = "NECK", hasCap = true}
+    end
+    return spec.pourNeck
+end
+
+local function canReachNeck(canister, player, tolerance)
+    local neck = M.getPourNeck(canister)
+    if neck == nil or player == nil or player.isDeleted or player.rootNode == nil or player:getIsInVehicle()
+        or player.farmId == nil or player.farmId == 0 or player.farmId ~= canister:getOwnerFarmId() then return false end
+    local x, y, z = localToWorld(player.rootNode, 0, 1, 0)
+    local nx, ny, nz = getWorldTranslation(neck.node)
+    local reach = ADS_Config.HAND_TOOLS.GRIP_MARKER_DISTANCE + (tolerance or 0)
+    return (x - nx) ^ 2 + (y - ny) ^ 2 + (z - nz) ^ 2 <= reach ^ 2
+end
+
+-- ----------------------------------------------------------
 --                       DRUM PUMP REFILL
 -- ----------------------------------------------------------
 
@@ -2581,16 +2626,66 @@ end
 -- A canister and the dispensing gun can also refill a 200 l drum on a pallet
 -- through its large bung (ADS_BarrelPallet). The pallet is then the pour target
 -- and spec.pourDrumIndex the drum; nothing spills and no service is recorded.
+-- The same functions take two more targets: a standing canister (STANDING
+-- CANISTER, index 1) and, for a canister, a tank of a service station
+-- (ADS_FieldServiceSkid, TANK SLOTS; the index is the tank's slot).
+
+local function isStationTank(target, index)
+    local skid = ADS_FieldServiceSkid
+    return skid ~= nil and skid.getSlotTank ~= nil and skid.getSlotTank(target, index) ~= nil
+end
+
+--- Fill unit behind the index of a pour target.
+local function getPourUnit(target, index)
+    return isStationTank(target, index) and ADS_FieldServiceSkid.getSlotTank(target, index) or index
+end
+
+--- Client: where the held tool goes at a canister neck or tank filler, or nil.
+function M.getPourSocket(target, index)
+    if target == nil or index == nil then return nil end
+    if isRefillable(target) then return index == 1 and M.getPourNeck(target) or nil end
+    if not isStationTank(target, index) then return nil end
+    local node = ADS_FieldServiceSkid.getSlotFiller(target, index)
+    if node == nil then return nil end
+    local socket = fillerSockets[node] or {node = node, pose = "FILLER"}
+    fillerSockets[node], socket.index = socket, index
+    return socket
+end
+
+--- Client and server: the player stands at this drum, neck or filler and it is open.
+function M.canReachPourTarget(target, index, player, tolerance)
+    if isRefillable(target) then return index == 1 and canReachNeck(target, player, tolerance) end
+    if isStationTank(target, index) then return player ~= nil and ADS_FieldServiceSkid.canReachSlot(target, index, player) end
+    return ADS_BarrelPallet ~= nil and ADS_BarrelPallet.canReachPump(target, index, player, tolerance)
+        and not ADS_BarrelPallet.hasPump(target, index)
+end
+
+--- Litres of this fluid the target still takes, and whether another fluid is in it.
+function M.getPourRoom(target, index, fillType)
+    if isRefillable(target) then
+        local room, key = M.getCanisterRoom(target, fillType)
+        return room, key == "ads_drum_pump_mismatch"
+    end
+    if isStationTank(target, index) then return ADS_FieldServiceSkid.getSlotRoom(target, index, fillType) end
+    return ADS_BarrelPallet.getDrumRoom(target, index, fillType)
+end
+
+--- Client: name of the action at this target.
+function M.getDrumPourTextKey(target, index)
+    if isStationTank(target, index) then return "ads_ws_detail_top_up" end
+    return isRefillable(target) and "ads_drum_pump_fill" or "ads_drain_pan_pour"
+end
 
 --- Text key of the reason why this fluid cannot go into the drum, or nil.
 function M.getDrumPourBlockKey(fillType, pallet, index, player, tolerance)
-    if ADS_BarrelPallet == nil or not ADS_BarrelPallet.canReachPump(pallet, index, player, tolerance)
-        or ADS_BarrelPallet.hasPump(pallet, index) or M.getFluidInfo(fillType) == nil then
+    if not M.canReachPourTarget(pallet, index, player, tolerance) or M.getFluidInfo(fillType) == nil then
         return FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_NO_VEHICLE]
     end
-    local room, isOtherFluid = ADS_BarrelPallet.getDrumRoom(pallet, index, fillType)
+    local room, isOtherFluid = M.getPourRoom(pallet, index, fillType)
     if isOtherFluid then return "ads_drum_pump_mismatch" end
-    return room <= LITERS_EPSILON and FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_DRUM_FULL] or nil
+    if room > LITERS_EPSILON then return nil end
+    if isStationTank(pallet, index) then return FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_ALREADY_MAX] end
+    return isRefillable(pallet) and "ads_drum_pump_full" or FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_DRUM_FULL]
 end
 
 --- Server: checks the pour step or start. Returns the matching feedback of
@@ -2600,28 +2695,44 @@ function M.getDrumPourFeedback(fillType, pallet, index, player, feedback)
         ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.SERVER_DISTANCE_TOLERANCE)
     if key == nil then return nil end
     if key == FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_DRUM_FULL] then return feedback.POUR_DRUM_FULL or feedback.DRUM_FULL end
+    if key == FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_ALREADY_MAX] then return feedback.POUR_ALREADY_MAX or feedback.ALREADY_MAX end
     return feedback.POUR_NO_VEHICLE or feedback.NO_VEHICLE
 end
 
 --- Server: moves litres from a fill unit into the drum with their share of the
 --- purchase cost. sourceLiters is the amount that cost belongs to.
 function M.pourIntoDrum(source, sourceUnit, fillType, pallet, index, liters, sourceLiters)
-    liters = math.min(liters, (ADS_BarrelPallet.getDrumRoom(pallet, index, fillType)))
+    liters = math.min(liters, (M.getPourRoom(pallet, index, fillType)))
     if liters <= 0 then return 0 end
-    local palletFarmId, sourceFarmId = pallet:getOwnerFarmId(), source:getOwnerFarmId()
-    local added = pallet:addFillUnitFillLevel(palletFarmId, index, liters, fillType, ToolType.UNDEFINED, nil) or 0
+    local palletFarmId, sourceFarmId, unit = pallet:getOwnerFarmId(), source:getOwnerFarmId(), getPourUnit(pallet, index)
+    local added = pallet:addFillUnitFillLevel(palletFarmId, unit, liters, fillType, ToolType.UNDEFINED, nil) or 0
     if added <= 0 then return 0 end
     local delta = source:addFillUnitFillLevel(sourceFarmId, sourceUnit, -added, fillType, ToolType.UNDEFINED, nil)
     local moved = math.clamp(-(delta or 0), 0, added)
     if moved < added then
-        pallet:addFillUnitFillLevel(palletFarmId, index, moved - added, fillType, ToolType.UNDEFINED, nil)
+        pallet:addFillUnitFillLevel(palletFarmId, unit, moved - added, fillType, ToolType.UNDEFINED, nil)
     end
     if moved > 0 then ADS_ServiceMaterial.transferCost(source, pallet, moved, sourceLiters, nil, index) end
     return moved
 end
 
---- Level of the poured drum for the activity panel.
+--- Feedback for a target that got full, or nil: like the drum pump, a full
+--- canister ends the pour without a message.
+function M.getPourFullFeedback(target, feedback, index)
+    if isRefillable(target) then return nil end
+    if isStationTank(target, index) then return feedback.POUR_REACHED_MAX or feedback.REACHED_MAX end
+    return feedback.POUR_DRUM_FULL or feedback.DRUM_FULL
+end
+
+--- Level of the poured drum, canister or tank for the activity panel.
 function M.refreshDrumPourDisplay(spec)
+    local target = spec.pourVehicle
+    if isRefillable(target) or isStationTank(target, spec.pourDrumIndex) then
+        local unit = getPourUnit(target, spec.pourDrumIndex)
+        spec.pourCapacity = target:getFillUnitCapacity(unit)
+        spec.pourLevel = target:getFillUnitFillLevel(unit) / spec.pourCapacity
+        return
+    end
     spec.pourCapacity = ADS_BarrelPallet.getDrumCapacity(spec.pourVehicle)
     spec.pourLevel = (ADS_BarrelPallet.getDrumLiters(spec.pourVehicle, spec.pourDrumIndex) or 0) / spec.pourCapacity
 end
@@ -2744,8 +2855,8 @@ local function updateDrumPour(handTool, spec, dt)
     handTool:raiseDirtyFlags(spec.dirtyFlag)
     if spec.fillLevel <= LITERS_EPSILON then
         M.stopPourServer(handTool, M.FEEDBACK.POUR_CANISTER_EMPTIED)
-    elseif ADS_BarrelPallet.getDrumRoom(pallet, index, fillType) <= LITERS_EPSILON then
-        M.stopPourServer(handTool, M.FEEDBACK.POUR_DRUM_FULL)
+    elseif M.getPourRoom(pallet, index, fillType) <= LITERS_EPSILON then
+        M.stopPourServer(handTool, M.getPourFullFeedback(pallet, M.FEEDBACK, index))
     elseif moved <= 0 and liters > 0 then
         M.stopPourServer(handTool, nil)
     else
@@ -3323,7 +3434,7 @@ end
 --- marker names the reason when the drum refuses the fluid.
 function M.getDrumPourHint(fillType, pallet, index, player)
     if M.getDrumPourBlockKey(fillType, pallet, index, player) ~= nil then return nil end
-    return g_i18n:getText("ads_drain_pan_pour"), "images/icons/workshop/workshop_fluid_top_up.dds"
+    return g_i18n:getText(M.getDrumPourTextKey(pallet, index)), "images/icons/workshop/workshop_fluid_top_up.dds"
 end
 
 --- Client: warning line and icon for HVLP aimed at a shared circuit, or nil.
@@ -3462,10 +3573,16 @@ end
 --                  FALL-THROUGH RESCUE (SERVER)
 -- ==========================================================
 
--- Tracks the physical ratchet and filter pliers.
+-- Tracks the loose tools marked groundRescue in TOOL_ITEMS. Shop previews are
+-- left out: the shop hall lies below the terrain, so a rescue would take the
+-- item out of the preview.
 -- Rebuilt every GROUND_RESCUE_SCAN_MS; checked every GROUND_RESCUE_CHECK_MS.
 local rescueObjects = setmetatable({}, { __mode = "k" })
 local rescueScanElapsed, rescueCheckElapsed = math.huge, 0
+
+local function isShopPreview(vehicle)
+    return VehiclePropertyState ~= nil and vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG
+end
 
 local function isLooseInWorld(vehicle)
     return not vehicle.isDeleted and not vehicle.isDeleting and vehicle.rootNode ~= nil
@@ -3498,7 +3615,7 @@ function M.updateGroundRescueServer(dt)
     if rescueScanElapsed >= config.GROUND_RESCUE_SCAN_MS then
         rescueScanElapsed = 0
         for _, vehicle in pairs(g_currentMission.vehicleSystem.vehicles) do
-            if rescueObjects[vehicle] == nil then
+            if rescueObjects[vehicle] == nil and not isShopPreview(vehicle) then
                 local definition = getToolItemDefinition(vehicle)
                 if definition ~= nil and definition.groundRescue then
                     rescueObjects[vehicle] = {}

@@ -13,26 +13,24 @@
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
 Changelog 0.13.4.0:
-- Added the portable ADS LP-200 lever pump for filling canisters from 200 L drums. Aim at the marker and press R or left-click to fit or remove it, then hold the left mouse button to fill a canister.
-- Canisters and 200 L drums are now reusable. Empty ones stay in the world and take any ADS service fluid; masking tape shows EMPTY or the current fluid and grade. Top up only with the same fluid and grade.
-- Every drum is now independent, so one pallet can hold different fluids and empty drums. The purchased waste drum is now an Empty Drum for any service or used fluid.
-- The oil trolley takes any drum you choose, swaps its empty drum for a full one and can set a drum on the ground at a spot you pick with a preview outline. Drums weighing up to 60 kg with their fluid (about 45 L of oil) can also be carried by hand.
-- Added the ADS DT-200 drum trolley, an inexpensive way to move 200 L drums between pallets and onto the ground, without a pump. It stands upright by itself, tilts back when you push it and comes in 14 colors.
-- Canisters, guns, waste hoses, drain hoses and the drain pan now pour through a drum's bung, whose plug comes out while they pour.
-- Service partners can order parts for your vehicles at their own expense and install parts from either farm.
+- Added the portable ADS LP-200 lever pump for filling canisters from 200 L drums, and the ADS DT-200 drum trolley, an inexpensive way to move drums without a pump.
+- Canisters and 200 L drums are now reusable. Empty ones stay in the world and take any ADS service fluid; masking tape shows the contents. One pallet can hold different fluids and empty drums.
+- Drums can be moved individually: trolleys take any drum you choose and set it on the ground at a spot you pick. Drums up to 60 kg with their fluid (about 45 L of oil) can be carried by hand.
+- Canisters can be filled from the dispensing gun or another canister, and emptied into the tanks of the IVECO Daily and the Field Service Station. Only the same fluid and grade mix.
+- The waste drain cart can now suck used fluid out of a drum as well as empty into it.
+- Rear and front hitch loads now follow the position of an implement's wheels and its fill level, so large drawn planters no longer overload the hitch. The share can be adjusted in Vehicle Setup.
 - Vehicle Setup now lets you choose a drain plug or a hose for each serviceable fluid on a model.
-- Both jacks now have a removable 20 cm saddle adapter and markers for all actions. The FS-30 has a 30 cm lifting stroke.
-- Added markers for folding the fluid drain cart and for taking or returning the guns and leads of the drain cart, compressor, jump starter and oil trolley.
-- Automatic service points now sit on the vehicle body. Points moved in the point editor work at their new position, from either side of the vehicle and with every tool.
-- The point editor warns about unsaved changes and applies typed coordinates without Enter.
+- Service partners can order parts for your vehicles at their own expense and install parts from either farm.
+- Your own workshop can now lubricate and top up with another suitable type or grade in stock when the preferred one is missing. It uses opened drums first and keeps empty canisters.
+- Both jacks now have a removable 20 cm saddle adapter, and the FS-30 has a 30 cm lifting stroke. Jacks, the drain cart, compressor, jump starter and fluid dispenser have markers for their actions.
+- Automatic service points now sit on the vehicle body. Points moved in the point editor work at their new position, from either side and with every tool; the editor warns about unsaved changes.
 - Added sounds for implements turning sharply in the soil or dragged on paved surfaces, and more varied stone impacts.
-- Improved the service cart worktop, grips and drawer tools. Tension belts now follow the cart and the items on it.
-- The radial menu shows whether the battery terminals are connected. Dashboard units and empty gauge slots now display consistently.
-- Workshops use opened drums first and keep empty canisters.
+- Improved the service cart model; tension belts now follow the cart and the items on it. The radial menu shows whether the battery terminals are connected.
+- ADS equipment now has consistent shop names with model numbers. Completed missing translations.
 - Reduced server load and network traffic from worn engines, equipment parked outdoors and vehicles being repaired.
-- Fixed canisters disappearing on multiplayer join, extra or misplaced drums after loading, syncing or storage, and fluid duplicated by failed trolley transfers.
-- Fixed the drain hose and battery tester not responding to the left mouse button near doors and gates, and repeated errors in shop previews.
-- Completed missing translations.
+- Fixed canisters disappearing on multiplayer join, extra or misplaced drums after loading or storage, and fluid duplicated by failed drum transfers.
+- Fixed engine preheating, the drain hose and the battery tester not responding near doors and other interactive objects.
+- Fixed tools disappearing from the shop preview and repeated preview errors.
 
 Changelog 0.13.3.0:
 - The IVECO Daily and Field Service Station now store 30 L canisters and spare parts boxes of all sizes.
@@ -382,26 +380,24 @@ Earlier releases 0.8.4.5-0.8.5.3:
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
 Changelog 0.13.4.0:
-- Neue tragbare Hebelpumpe ADS LP-200 zum Füllen von Kanistern aus 200-l-Fässern. Zum Anbringen oder Abnehmen auf die Markierung zielen und R oder die linke Maustaste drücken, zum Füllen die linke Maustaste halten.
-- Kanister und 200-l-Fässer sind jetzt wiederverwendbar. Leere Behälter bleiben erhalten und nehmen jede ADS-Betriebsflüssigkeit auf; auf Kreppband steht EMPTY oder die aktuelle Flüssigkeit samt Qualitätsstufe. Nur dieselbe Flüssigkeit derselben Qualität nachfüllen.
-- Jedes Fass ist jetzt unabhängig, eine Palette kann also verschiedene Flüssigkeiten und leere Fässer tragen. Das gekaufte Sammelfass ist jetzt ein leeres Fass für jede Betriebs- oder Altflüssigkeit.
-- Der Ölausgabewagen nimmt jedes gewünschte Fass, tauscht sein leeres Fass gegen ein volles und kann ein Fass auf den Boden stellen; die Stelle wählt ihr mit einer Umrissvorschau. Fässer bis 60 kg samt Inhalt (etwa 45 l Öl) lassen sich auch von Hand tragen.
-- Neuer Fasskarren ADS DT-200: eine günstige Möglichkeit, 200-l-Fässer zwischen Paletten zu bewegen und auf den Boden zu stellen, ohne Pumpe. Er steht von selbst aufrecht, wird zum Schieben gekippt und ist in 14 Farben erhältlich.
-- Kanister, Zapfpistolen, Altölschläuche, Ablassschläuche und die Auffangwanne gießen jetzt durch das Spundloch des Fasses; der Stopfen wird dabei herausgenommen.
-- Servicepartner können Teile für eure Fahrzeuge auf eigene Kosten bestellen und Teile beider Höfe einbauen.
+- Neu: die tragbare Hebelpumpe ADS LP-200 zum Füllen von Kanistern aus 200-l-Fässern und der Fasskarren ADS DT-200, eine günstige Möglichkeit, Fässer ohne Pumpe zu bewegen.
+- Kanister und 200-l-Fässer sind jetzt wiederverwendbar. Leere Behälter bleiben erhalten und nehmen jede ADS-Betriebsflüssigkeit auf; der Inhalt steht auf Kreppband. Eine Palette kann verschiedene Flüssigkeiten und leere Fässer tragen.
+- Fässer lassen sich einzeln bewegen: Die Wagen nehmen jedes gewünschte Fass und stellen es an einer gewählten Stelle auf den Boden. Fässer bis 60 kg samt Inhalt (etwa 45 l Öl) lassen sich von Hand tragen.
+- Kanister lassen sich mit der Zapfpistole oder aus einem anderen Kanister füllen und in die Tanks des IVECO Daily und der mobilen Servicestation entleeren. Nur dieselbe Flüssigkeit derselben Qualität lässt sich mischen.
+- Die fahrbare Auffangwanne kann Altflüssigkeit jetzt auch aus einem Fass absaugen, statt nur hinein abzupumpen.
+- Die Last am Heck- und Frontkraftheber richtet sich jetzt nach der Lage der Geräteräder und dem Füllstand. Große gezogene Sämaschinen überlasten den Kraftheber nicht mehr. Der Anteil ist in den Fahrzeugeinstellungen anpassbar.
 - In den Fahrzeugeinstellungen kann je Modell für jede Flüssigkeit mit Ablasspunkt zwischen Ablassschraube und Schlauch gewählt werden.
-- Beide Wagenheber haben jetzt einen abnehmbaren 20-cm-Aufsatz und Interaktionspunkte für alle Aktionen. Der Hub des FS-30 beträgt 30 cm.
-- Interaktionspunkte zum Ein- und Ausklappen des Flüssigkeitsauffangwagens sowie zum Entnehmen und Zurücklegen der Pistolen und Kabel an Auffangwagen, Kompressor, Starthilfegerät und Ölausgabewagen hinzugefügt.
-- Automatische Servicepunkte sitzen jetzt direkt am Fahrzeug. Im Punkteeditor verschobene Punkte funktionieren an ihrer neuen Position, von beiden Fahrzeugseiten und mit jedem Werkzeug.
-- Der Punkteeditor warnt vor ungespeicherten Änderungen und übernimmt eingetippte Koordinaten auch ohne Enter.
+- Servicepartner können Teile für eure Fahrzeuge auf eigene Kosten bestellen und Teile beider Höfe einbauen.
+- Die eigene Werkstatt kann jetzt mit einer anderen passenden Sorte oder Qualität aus dem Lager schmieren und nachfüllen, wenn die bevorzugte fehlt. Sie verbraucht angebrochene Fässer zuerst und behält leere Kanister.
+- Beide Wagenheber haben jetzt einen abnehmbaren 20-cm-Aufsatz, der Hub des FS-30 beträgt 30 cm. Wagenheber, Auffangwanne, Kompressor, Starthilfegerät und Flüssigkeitsspender haben Interaktionspunkte für ihre Aktionen.
+- Automatische Servicepunkte sitzen jetzt direkt am Fahrzeug. Im Punkteeditor verschobene Punkte funktionieren an ihrer neuen Position, von beiden Seiten und mit jedem Werkzeug; der Editor warnt vor ungespeicherten Änderungen.
 - Neue Geräusche für Anbaugeräte bei engen Kurven im Boden und beim Schleifen über befestigte Flächen sowie abwechslungsreichere Steinschläge.
-- Arbeitsfläche, Griffe und Schubladenwerkzeuge des Servicewagens verbessert. Spanngurte folgen jetzt der Form des Wagens und der Gegenstände darauf.
-- Das Radialmenü zeigt, ob die Batteriepole angeschlossen sind. Einheiten und unbelegte Anzeigefelder im Armaturenbrett werden jetzt einheitlich dargestellt.
-- Werkstätten verbrauchen angebrochene Fässer zuerst und behalten leere Kanister.
+- Modell des Servicewagens verbessert; Spanngurte folgen jetzt der Form des Wagens und der Gegenstände darauf. Das Radialmenü zeigt, ob die Batteriepole angeschlossen sind.
+- ADS-Ausrüstung trägt im Shop jetzt einheitliche Namen mit Modellnummer. Fehlende Übersetzungen ergänzt.
 - Serverlast und Netzwerkverkehr durch verschlissene Motoren, im Freien abgestellte Geräte und Fahrzeuge in Reparatur verringert.
-- Behoben: unsichtbare Kanister beim Spielbeitritt, zusätzliche oder vertauschte Fässer nach dem Laden, Synchronisieren oder Einlagern sowie verdoppelte Flüssigkeit bei fehlgeschlagenen Fasswechseln am Ölwagen.
-- Behoben: Ablassschlauch und Batterietester reagierten neben Türen und Toren nicht auf die linke Maustaste; wiederholte Fehler in der Shop-Vorschau.
-- Fehlende Übersetzungen ergänzt.
+- Behoben: unsichtbare Kanister beim Spielbeitritt, zusätzliche oder vertauschte Fässer nach dem Laden oder Einlagern sowie verdoppelte Flüssigkeit bei fehlgeschlagenen Fasswechseln.
+- Behoben: Vorglühen, Ablassschlauch und Batterietester reagierten neben Türen und anderen interaktiven Objekten nicht.
+- Behoben: aus der Shop-Vorschau verschwindende Werkzeuge und wiederholte Vorschaufehler.
 
 Changelog 0.13.3.0:
 - Im IVECO Daily und in der mobilen Servicestation lassen sich jetzt 30-Liter-Kanister und Ersatzteilkartons aller Größen verstauen.
@@ -744,26 +740,24 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
 Changelog 0.13.4.0:
-- Nouvelle pompe à levier portative ADS LP-200 pour remplir les bidons depuis les fûts de 200 l. Visez le repère et appuyez sur R ou faites un clic gauche pour la monter ou la retirer, puis maintenez le clic gauche pour remplir un bidon.
-- Les bidons et les fûts de 200 l sont désormais réutilisables. Une fois vides, ils sont conservés et acceptent tout fluide d’entretien ADS ; un ruban de masquage indique EMPTY ou le fluide et sa qualité. L’appoint se fait uniquement avec le même fluide de même qualité.
-- Chaque fût est désormais indépendant : une palette peut porter des fluides différents et des fûts vides. Le fût de collecte acheté devient un fût vide pour tout fluide d’entretien ou usagé.
-- Le chariot d’huile prend le fût de votre choix, échange son fût vide contre un plein et peut poser un fût au sol, à l’endroit choisi grâce à une silhouette. Les fûts pesant jusqu’à 60 kg avec leur contenu (environ 45 l d’huile) se portent aussi à la main.
-- Nouveau diable à fûts ADS DT-200 : un moyen économique de déplacer les fûts de 200 l entre les palettes et de les poser au sol, sans pompe. Il tient debout tout seul, s’incline quand vous le poussez et existe en 14 couleurs.
-- Les bidons, pistolets, tuyaux d’huile usagée, tuyaux de vidange et le bac de vidange versent désormais par la bonde du fût, dont le bouchon est retiré pendant le versement.
-- Les partenaires peuvent commander des pièces pour vos véhicules à leurs frais et monter les pièces des deux fermes.
+- Ajout de la pompe à levier portative ADS LP-200 pour remplir les bidons depuis les fûts de 200 l, et du diable à fûts ADS DT-200, un moyen économique de déplacer les fûts sans pompe.
+- Les bidons et les fûts de 200 l sont désormais réutilisables. Une fois vides, ils sont conservés et acceptent tout fluide d’entretien ADS ; un ruban de masquage indique le contenu. Une palette peut porter des fluides différents et des fûts vides.
+- Les fûts se déplacent individuellement : les chariots prennent le fût de votre choix et le posent au sol à l’endroit choisi. Les fûts pesant jusqu’à 60 kg avec leur contenu (environ 45 l d’huile) se portent à la main.
+- Les bidons peuvent être remplis avec le pistolet ou un autre bidon, et vidés dans les cuves de l’IVECO Daily et de la station de service mobile. Seul le même fluide de même qualité peut être mélangé.
+- Le bac mobile de vidange peut désormais aussi aspirer le fluide usagé d’un fût, et non plus seulement l’y verser.
+- La charge des relevages arrière et avant dépend désormais de la position des roues de l’outil et de son remplissage : les grands semoirs traînés ne surchargent plus le relevage. La part est réglable dans la configuration des véhicules.
 - La configuration des véhicules permet de choisir par modèle le bouchon ou le tuyau de vidange pour chaque fluide vidangeable.
-- Les deux crics disposent d’une rehausse amovible de 20 cm et de points d’interaction pour toutes les actions. Le FS-30 a désormais une course de 30 cm.
-- Ajout de points d’interaction pour plier ou déplier le bac de vidange et prendre ou ranger les pistolets et les câbles du bac, du compresseur, du démarreur d’appoint et du chariot d’huile.
-- Les points d’entretien automatiques sont désormais placés sur la carrosserie. Les points déplacés dans l’éditeur fonctionnent à leur nouvel emplacement, des deux côtés du véhicule et avec tous les outils.
-- L’éditeur de points signale les modifications non enregistrées et applique les coordonnées saisies sans Entrée.
+- Les partenaires peuvent commander des pièces pour vos véhicules à leurs frais et monter les pièces des deux fermes.
+- Votre atelier peut désormais graisser et faire l’appoint avec un autre type ou une autre qualité utilisable en stock lorsque le produit préféré manque. Il utilise d’abord les fûts entamés et conserve les bidons vides.
+- Les deux crics disposent d’une rehausse amovible de 20 cm et le FS-30 a une course de 30 cm. Les crics, le bac de vidange, le compresseur, le démarreur d’appoint et le distributeur de fluides ont des points d’interaction pour leurs actions.
+- Les points d’entretien automatiques sont désormais placés sur la carrosserie. Les points déplacés dans l’éditeur fonctionnent à leur nouvel emplacement, des deux côtés et avec tous les outils ; l’éditeur signale les modifications non enregistrées.
 - Ajout de sons pour les outils dans les virages serrés en terre ou traînés sur une surface revêtue, et impacts de pierres plus variés.
-- Plateau, poignées et outils de tiroir du chariot de service améliorés. Les sangles épousent désormais la forme du chariot et des objets posés dessus.
-- Le menu radial indique si les cosses de la batterie sont branchées. Les unités et les emplacements vides du tableau de bord s’affichent désormais de façon cohérente.
-- Les ateliers utilisent d’abord les fûts entamés et conservent les bidons vides.
+- Modèle du chariot de service amélioré ; les sangles épousent désormais la forme du chariot et des objets posés dessus. Le menu radial indique si les cosses de la batterie sont branchées.
+- L’équipement ADS porte désormais des noms homogènes avec numéro de modèle en magasin. Ajout des traductions manquantes.
 - Réduction de la charge du serveur et du trafic réseau liés aux moteurs usés, au matériel stationné dehors et aux véhicules en réparation.
-- Correction des bidons invisibles à la connexion, des fûts en trop ou mal placés après chargement, synchronisation ou stockage, et du fluide dupliqué lors d’un transfert refusé avec le chariot.
-- Correction du tuyau de vidange et du testeur de batterie qui ne réagissaient pas au clic gauche près des portes et portails, et des erreurs répétées dans l’aperçu du magasin.
-- Ajout des traductions manquantes.
+- Correction des bidons invisibles à la connexion, des fûts en trop ou mal placés après chargement ou stockage, et du fluide dupliqué lors d’un transfert de fût refusé.
+- Correction du préchauffage du moteur, du tuyau de vidange et du testeur de batterie qui ne réagissaient pas près des portes et d’autres objets interactifs.
+- Correction des outils qui disparaissaient de l’aperçu du magasin et des erreurs répétées dans l’aperçu.
 
 Changelog 0.13.3.0:
 - L’IVECO Daily et la station de service mobile acceptent désormais les bidons de 30 L et les boîtes de pièces de toutes tailles.

@@ -1,6 +1,7 @@
 <l10n>
     <texts>
         <text name="ads_battery_tester_name" text="Testeur de batterie"/>
+        <text name="ads_battery_tester_store_name" text="ADS BT-24 Testeur de batterie"/>
         <text name="ads_battery_tester_function" text="Mesure la tension et l’état de charge de la batterie."/>
         <text name="ads_battery_tester_connect" text="Brancher les pinces de mesure"/>
         <text name="ads_battery_tester_disconnect" text="Débrancher les pinces de mesure"/>
@@ -2173,6 +2174,7 @@
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistolet à graisse"/>
+        <text name="ads_grease_gun_store_name" text="ADS LG-400 Pistolet à graisse"/>
         <text name="ads_grease_gun_function" text="Utilisé pour les opérations de graissage"/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartouche de graisse 400 g"/>
@@ -2198,15 +2200,17 @@
         <text name="ads_grease_box5_function" text="5 cartouches pour la graisseuse à levier. La graisseuse se charge directement depuis la boîte"/>
         <text name="ads_air_blower_name" text="Souffleur d'air comprimé"/>
         <text name="ads_drain_pan_name" text="Bac de vidange portable"/>
-        <text name="ads_oil_drain_cart_name" text="Bac mobile de vidange des fluides"/>
+        <text name="ads_drain_pan_store_name" text="ADS DP-18 Bac de vidange portable"/>
+        <text name="ads_oil_drain_cart_name" text="ADS OD-65 Bac mobile de vidange des fluides"/>
         <text name="ads_oil_drain_cart_insert" text="Avancer le bac de vidange" />
         <text name="ads_oil_drain_cart_retract" text="Retirer le bac et relever la poignée" />
         <text name="ads_oil_drain_cart_moving" text="Bac en mouvement" />
         <text name="ads_oil_drain_cart_take_gun" text="Prendre le pistolet" />
         <text name="ads_oil_drain_cart_return_gun" text="Ranger le pistolet" />
         <text name="ads_oil_drain_cart_hold" text="%s (maintenir)" />
-        <text name="ads_air_compressor_name" text="Compresseur d’air"/>
+        <text name="ads_air_compressor_name" text="ADS AC-100 Compresseur d’air"/>
         <text name="ads_air_gun_name" text="Soufflette"/>
+        <text name="ads_air_gun_store_name" text="ADS BG-10 Soufflette"/>
         <text name="ads_air_gun_item_function" text="Se branche sur l’air comprimé embarqué d’un véhicule ; l’air arrive moteur en marche"/>
         <text name="ads_air_supply_point" text="Prise d’air"/>
         <text name="ads_air_gun_connect" text="Brancher la soufflette"/>
@@ -2219,15 +2223,17 @@
         <text name="ads_air_gun_hose_off" text="Le tuyau d’air s’est débranché : trop loin de %s"/>
         <text name="ads_air_blower_function" text="Permet de nettoyer les radiateurs, les prises d’air et les filtres à air démontés"/>
         <text name="ads_jumper_cables_name" text="Câbles de démarrage"/>
+        <text name="ads_jumper_cables_store_name" text="ADS JC-350 Câbles de démarrage"/>
         <text name="ads_jumper_cables_function" text="Utilisés pour relier les batteries des véhicules et aider au démarrage des moteurs avec batterie déchargée"/>
         <text name="ads_canister_hand_name" text="Bidon (en main)"/>
-        <text name="ads_oil_dispenser_name" text="Chariot distributeur d&apos;huile"/>
+        <text name="ads_oil_dispenser_name" text="ADS FD-200 Distributeur de fluides"/>
         <text name="ads_oil_dispenser_function" text="Fût mobile de 200 l avec pompe et pistolet distributeur pour compléter les fluides du véhicule"/>
-        <text name="ads_drum_trolley_name" text="Diable à fûts DT-200"/>
+        <text name="ads_drum_trolley_name" text="ADS DT-200 Diable à fûts"/>
         <text name="ads_drum_trolley_function" text="Déplace les fûts de 200 l entre les palettes et les pose au sol ; sans pompe"/>
-        <text name="ads_mobile_charger_name" text="Démarreur d&apos;appoint"/>
+        <text name="ads_mobile_charger_name" text="ADS MC-60 Démarreur d&apos;appoint"/>
         <text name="ads_mobile_charger_function" text="Chargeur de batterie et démarreur d&apos;appoint sur roues"/>
-        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_name" text="Mallette à outils"/>
+        <text name="ads_tool_box_store_name" text="ADS FS-620 Mallette à outils"/>
         <text name="ads_tool_box_function" text="Mallette portable avec huit emplacements polyvalents pour les outils et fournitures d’entretien"/>
         <text name="ads_daily_cab_paint" text="Peinture de la cabine"/>
         <text name="ads_daily_body_paint" text="Peinture de la caisse atelier"/>
@@ -2326,9 +2332,10 @@
         <text name="ads_station_refill_failed" text="Impossible de remplir la station. Vérifiez les niveaux, l’accès à l’atelier et le solde de la ferme."/>
         <text name="ads_station_refill_done" text="Station remplie pour %s."/>
         <text name="ads_station_refill_confirm" text="Remplir la station pour %s ?"/>
-        <text name="ads_field_service_skid_name" text="Station de service mobile ADS"/>
+        <text name="ads_field_service_skid_name" text="Station de service mobile"/>
+        <text name="ads_field_service_skid_store_name" text="ADS SU-400 Station de service mobile"/>
         <text name="ads_field_service_skid_function" text="Station transportable pour l’appoint de fluides, le ravitaillement en gazole, le nettoyage à l’air et la recharge de batteries. Peut être arrimée pour le transport. Récupère également l’huile et le liquide de refroidissement usagés. À l’arrêt, la station sert d’atelier mobile dans un rayon de 20 m. Déployez la grue légère uniquement pour les travaux de levage."/>
-        <text name="ads_service_cart_name" text="Chariot de service ADS"/>
+        <text name="ads_service_cart_name" text="ADS SC-341 Chariot de service"/>
         <text name="ads_service_cart_function" text="Chariot à pousser avec un tiroir pour l'outillage et des plateaux pour les pièces détachées, filtres, batteries et bidons de fluide. Les outils rangés reposent dans la mousse du tiroir et les pièces sur les plateaux. Poussez-le jusqu'à la machine pour avoir outils et pièces à portée de main."/>
         <text name="ads_service_cart_drawer_store" text="Ranger dans le tiroir (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="Poser sur le chariot (%d/%d)"/>
@@ -2336,15 +2343,16 @@
         <text name="ads_service_cart_drawer_close" text="Fermer le tiroir"/>
         <text name="ads_service_cart_drawer_interlock" text="Fermez le tiroir pour pousser le chariot"/>
         <text name="ads_field_service_skid_locker_store" text="Ranger dans le casier de la station (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="Palette de pièces ADS Field Service"/>
+        <text name="ads_triwall_pallet_name" text="Palette de pièces"/>
+        <text name="ads_triwall_pallet_store_name" text="ADS FS-120 Palette de pièces"/>
         <text name="ads_triwall_pallet_function" text="Carton sur palette à blocs avec un compartiment séparé de 12 emplacements de chaque côté pour pièces, filtres, batteries, bidons (pas d'outils). Les objets posés dessus sont rangés automatiquement"/>
         <text name="ads_triwall_pallet_store" text="Ranger de ce côté de la palette (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Dans la palette de pièces"/>
         <text name="ads_tool_case_contents" text="Contenu"/>
         <text name="ads_tool_case_empty" text="Vide"/>
         <text name="ads_tool_case_with_tools" text="Avec outils"/>
-        <text name="ads_tool_box_set_name" text="Ensemble ADS Field Service 620"/>
-        <text name="ads_tool_box_set_function" text="Mallette Field Service 620 avec clé à chocs, cliquet et pince à filtre, à la couleur de la mallette"/>
+        <text name="ads_tool_box_set_name" text="ADS FS-620 Mallette à outils (ensemble)"/>
+        <text name="ads_tool_box_set_function" text="Mallette ADS FS-620 avec clé à chocs, cliquet et pince à filtre, à la couleur de la mallette"/>
         <text name="ads_impact_wrench_function" text="Clé à chocs sans fil pour réparation et entretien. Se range dans une mallette ou la caisse à outils du véhicule"/>
         <text name="ads_ratchet_function" text="Cliquet 1/2&quot; pour l'entretien. Se range dans une mallette ou la caisse à outils du véhicule"/>
         <text name="ads_filter_pliers_function" text="Pince pour déposer les filtres à huile et à carburant. Se range dans une mallette ou la caisse à outils du véhicule"/>
@@ -2353,12 +2361,15 @@
         <text name="ads_tool_case_tools" text="Choix de l’outil"/>
         <text name="ads_tool_case_close" text="Fermer la mallette"/>
         <text name="ads_tool_case_ratchet" text="Cliquet"/>
+        <text name="ads_ratchet_store_name" text="ADS RT-12 Cliquet"/>
         <text name="ads_tool_case_filter_pliers" text="Pince à filtre"/>
+        <text name="ads_filter_pliers_store_name" text="ADS FP-120 Pince à filtre"/>
         <text name="ads_tool_case_return" text="Ranger dans la mallette (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Pompe à graisse %d"/>
         <text name="ads_tool_case_empty_slot" text="Emplacement vide %d"/>
         <text name="ads_tool_case_store_gun" text="Ranger la pompe %d"/>
         <text name="ads_impact_wrench_name" text="Clé à chocs sans fil"/>
+        <text name="ads_impact_wrench_store_name" text="ADS IW-18 Clé à chocs sans fil"/>
         <text name="ads_impact_wrench_range_warning" text="Trop loin de la caisse à outils ! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Les câbles sont trop courts ! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Trop loin du chargeur (maximum %g m)"/>
@@ -2850,6 +2861,7 @@
         <text name="ads_self_repair_hint_resume" text="%s. Clic gauche — reprendre la réparation, maintenez R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Aucune pièce compatible"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Pas assez de matériel dans le stock de l'atelier"/>
+        <text name="ads_ws_error_stockGreaseMissing" text="Pas assez de graisse dans le stock de l'atelier. Recommandé : %s"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Le véhicule n'est pas dans votre atelier : entrez dans la zone de l'atelier."/>
         <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Le véhicule n'est pas à votre atelier mobile : entrez dans sa zone."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Nécessite l'équipement de votre atelier : %s."/>
@@ -3256,9 +3268,9 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Alimentation et formation du module en panne ; récolte arrêtée"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Déchargement du module en panne ; mouvement bloqué"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Broches de récolte ou doffers endommagés"/>
-        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC Cric rouleur" />
         <text name="ads_tractor_jack_function" text="Cric hydraulique mobile pour tracteurs" />
-        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_name" text="ADS FS-30 Cric à vérin vertical" />
         <text name="ads_farm_jack_function" text="Cric hydraulique mobile à colonne pour machines agricoles" />
         <text name="ads_tractor_jack_lower" text="Abaisser et débloquer le cric" />
         <text name="ads_tractor_jack_pump" text="Pomper le cric" />
@@ -3395,6 +3407,10 @@
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Vérins hydrauliques"/>
         <text name="ads_vs_field_hydraulics_motorFlowLpm" text="Débit en travail (moteurs hydrauliques)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Débit des vérins"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShare" text="Part du poids sur l’attelage"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareUnfolded" text="Part du poids sur l’attelage (déplié)"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareFolded" text="Part du poids sur l’attelage (plié)"/>
+        <text name="ads_vs_value_auto" text="Auto"/>
         <text name="ads_vs_value_plow" text="Charrue"/>
         <text name="ads_vs_value_subsoiler" text="Sous-soleuse"/>
         <text name="ads_vs_value_cultivator" text="Cultivateur"/>
@@ -4372,7 +4388,8 @@
         <text name="ads_lab_preview_gearOilLubrication" text="Lubrification des engrenages"/>
         <text name="ads_lab_preview_headerOilQuality" text="Qualité de l’huile de la barre de coupe"/>
         <text name="ads_lab_preview_headerOilDeficit" text="Facteur de manque d’huile sous charge"/>
-        <text name="ads_drum_pump_name" text="Pompe manuelle à fût ADS LP-200"/>
+        <text name="ads_drum_pump_name" text="Pompe manuelle à fût"/>
+        <text name="ads_drum_pump_store_name" text="ADS LP-200 Pompe manuelle à fût"/>
         <text name="ads_drum_pump_function" text="Pompe portable à levier à monter sur les fûts ADS de 200 l des palettes de fluides d’entretien"/>
         <text name="ads_drum_pump_mount" text="Installer la pompe"/>
         <text name="ads_drum_pump_remove" text="Retirer la pompe"/>

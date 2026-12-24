@@ -113,8 +113,17 @@ local function formatNumber(field, value)
     return text
 end
 
-local function formatValue(field, value)
+-- "18 % (1930 kg)": the share of the machine's current mass, with its load.
+local function formatMassShare(value, vehicle)
+    local text = string.format("%.0f %%", value * 100)
+    local mass = vehicle ~= nil and vehicle.getTotalMass ~= nil and tonumber(vehicle:getTotalMass(true)) or 0
+    if mass <= 0 then return text end
+    return string.format("%s (%.0f %s)", text, roundToStep(value * mass * 1000, 10), getText(UNIT_KEYS.kg, "kg"))
+end
+
+local function formatValue(field, value, vehicle)
     if value == nil then return "-" end
+    if field.isMassShare and type(value) == "number" then return formatMassShare(value, vehicle) end
     if field.drainKey ~= nil then
         if value == "default" then return getText("ads_vs_drain_default") end
         return getText(value == true and "ads_vs_drain_hose" or "ads_vs_drain_plug")
@@ -168,7 +177,10 @@ local function getChoices(field, defaultValue, shownValue)
         values[#values + 1] = defaultValue
     end
     if type(shownValue) == "number" then values[#values + 1] = shownValue end
-    return sortedUnique(field, values)
+    values = sortedUnique(field, values)
+    -- Calculated later, for example in a position the implement has not been in yet.
+    if defaultValue == "auto" then table.insert(values, 1, defaultValue) end
+    return values
 end
 
 local function findChoice(field, choices, value)
@@ -515,7 +527,7 @@ function M:populateCellForItemInSection(list, section, index, cell)
         end
     end
     local defaultText = cell:getAttribute("fieldDefault")
-    if defaultText ~= nil then defaultText:setText(formatValue(field, state.defaultValue)) end
+    if defaultText ~= nil then defaultText:setText(formatValue(field, state.defaultValue, self.vehicle)) end
 
     local option = cell:getAttribute("fieldValue")
     if option ~= nil then
@@ -524,9 +536,9 @@ function M:populateCellForItemInSection(list, section, index, cell)
         -- absent default part is not offered at all (see getFieldStates).
         local texts = {}
         if locked then
-            texts[1] = formatValue(field, value)
+            texts[1] = formatValue(field, value, self.vehicle)
         else
-            for choiceIndex, choice in ipairs(choices) do texts[choiceIndex] = formatValue(field, choice) end
+            for choiceIndex, choice in ipairs(choices) do texts[choiceIndex] = formatValue(field, choice, self.vehicle) end
         end
         option.adsPath, option.adsChoices = state.path, choices
         option:setTexts(texts)

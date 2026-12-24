@@ -191,6 +191,42 @@ assert(Skid.getStorageSlotCount() == 12)
 assert(Skid.getMaterialLiters(station) == 100, "material allocation excludes diesel")
 assert(Skid.getGunPoint(motorGun, station) == nil, "a station gun cannot refill stations")
 
+-- A held canister gets the filler of its fluid with the tank's slot.
+do
+    local can = {getCarryingPlayer = function() return player end}
+    local fluid, amount = fillTypes[2], 5
+    position[station[specKey].fillers[2]] = {0, 1, 1}
+    ADS_Canisters.isCanisterHandTool = function(tool) return tool == can end
+    ADS_Canisters.getHeldPourFluid = function() return fluid, amount end
+    local point = Skid.getGunPoint(can, station)
+    assert(point ~= nil and point.station == station and point.slot == 2 and point.fillType == fluid)
+    amount = 0
+    assert(Skid.getGunPoint(can, station) == nil, "an empty canister")
+    assert(Skid.getSlotTank(station, 0) == nil and Skid.getSlotTank(station, 5) == nil, "no fuel and no waste tanks")
+    assert(Skid.getSlotTank({}, 1) == nil and Skid.getSlotTank(nil, 1) == nil)
+    assert(Skid.getSlotTank(station, 2) == 2)
+    local farm = player.farmId
+    player.farmId = station:getOwnerFarmId()
+    assert(Skid.canReachSlot(station, 2, player))
+    player.farmId = 77
+    assert(not Skid.canReachSlot(station, 2, player), "another farm's station")
+    player.farmId = station:getOwnerFarmId()
+    local z = position.player[3]
+    position.player[3] = 20
+    assert(not Skid.canReachSlot(station, 2, player), "out of reach")
+    position.player[3], player.farmId = z, farm
+    local supports, free = station.getFillUnitSupportsFillType, station.getFillUnitFreeCapacity
+    station.getFillUnitFreeCapacity = function(_, index) return 100 * index - levels[index] end
+    station.getFillUnitSupportsFillType = function(_, index, kind) return index == 2 and (kind == fillTypes[2] or kind == 999) end
+    local room, other = Skid.getSlotRoom(station, 2, fillTypes[2])
+    assert(room == 200 - levels[2] and not other)
+    room, other = Skid.getSlotRoom(station, 2, 999)
+    assert(room == 0 and other, "another grade")
+    assert(Skid.getSlotRoom(station, 2, 5000) == 0)
+    station.getFillUnitSupportsFillType, station.getFillUnitFreeCapacity = supports, free
+    ADS_Canisters.isCanisterHandTool = nil
+end
+
 assert(not motor.activatable:getIsActivatable(), "stations do not use the native R action")
 local _, takePoint = Skid.getHolderPoints(player, station)
 assert(takePoint.holder == motor and takePoint.title == "Take " .. motorGun.typeDesc)

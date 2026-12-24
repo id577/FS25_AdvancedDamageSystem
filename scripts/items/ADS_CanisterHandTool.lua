@@ -22,7 +22,8 @@ local M = adsCanisterHandTool
 -- copies the held item's own visuals there (ADS_Canisters.applyCarryVisuals);
 -- like a part it only carries, and can be put down, stored or destroyed.
 -- Their primary action and progress belong to ADS_ServicePointHud, never the vehicle-wide context.
--- Pouring into a drum, the canister moves over the drum's open bung (ADS_DrumBung).
+-- Pouring into a drum or a standing canister, the canister moves over the open
+-- bung or neck (ADS_DrumBung).
 -- An LP-200 hold moves only the visual pivot. The hand tool keeps its native
 -- grip while the open neck follows the outlet, then returns on release.
 -- The LP-200 proxy maps drumPumpVisual and only registers the primary
@@ -199,7 +200,7 @@ local function updatePourAnimation(handTool, dt)
         setRotation(animation.node, animation.rx, animation.ry, animation.rz)
         setTranslation(animation.node, animation.x, animation.y, animation.z)
         ADS_DrumBung.blendPose(handTool, socket, animation.node, spec.pourEffect.stream.spout,
-            ADS_Config.HAND_TOOLS.DRUM_BUNG.CANISTER, progress)
+            ADS_DrumBung.getPose(socket, "CANISTER"), progress)
     else
         setRotation(animation.node, animation.rx + animation.tiltAngle * blend, animation.ry, animation.rz)
         setTranslation(animation.node, animation.x, animation.y, animation.z)
@@ -457,13 +458,13 @@ local function probeStreamPath(stream, config, arcCount)
         local hit = probeStream(sx, sy, sz, (wx - sx) / chord, (wy - sy) / chord, (wz - sz) / chord, chord)
         if hit ~= nil then
             stream.arcFraction = hit / chord
-            stream.fallLength = 0
+            stream.fallLength = config.INTO_SURFACE -- room behind a hit at the end of the arc
             return
         end
     end
 
     local hit = probeStream(wx, wy, wz, 0, -1, 0, config.MAX_LENGTH)
-    stream.fallLength = math.max(hit or config.MAX_LENGTH, config.MIN_LENGTH)
+    stream.fallLength = math.max(hit ~= nil and hit + config.INTO_SURFACE or config.MAX_LENGTH, config.MIN_LENGTH)
 end
 
 local function placeSegment(segment, ax, ay, az, bx, by, bz, from, to, width)
@@ -529,7 +530,7 @@ function M.updatePourStream(stream, isFlowing, key, radius, exitSpeed, dt, level
             arcLength = buildStreamPath(stream, config, arcCount)
         end
     end
-    local pathEnd = stream.arcFraction < 1 and arcLength * stream.arcFraction
+    local pathEnd = stream.arcFraction < 1 and arcLength * stream.arcFraction + config.INTO_SURFACE
         or stream.lengths[arcCount + 2]
 
     local step = config.FALL_SPEED * math.max(dt or 0, 0) / 1000
@@ -674,6 +675,33 @@ local function setCapOff(effect, isOff)
     end
 end
 
+--- Client: takes the cap off a canister standing in the world while it is
+--- filled (ADS_DrumBung). stream belongs to the pouring tool: its file has the
+--- transparent material. Returns the state for putItemCap.
+function M.takeItemCap(item, stream)
+    local visual = item.i3dMappings ~= nil and item.i3dMappings.canisterVisual ~= nil
+        and I3DUtil.indexToObject(item.components, "canisterVisual", item.i3dMappings) or nil
+    if visual == nil or visual == 0 then return nil end
+    local effect = {capOff = false, item = item, capNode = findChildByName(visual, CAP_NODE_NAME)}
+    if effect.capNode == nil then
+        effect.capHiddenMaterial = M.getPourStreamHiddenMaterial(stream)
+        local bodies = findChildByName(visual, "visualLOD")
+        if effect.capHiddenMaterial == nil or effect.capHiddenMaterial == 0 or bodies == nil then return nil end
+        effect.capSlots = {}
+        for i = 0, getNumOfChildren(bodies) - 1 do
+            local body = getChildAt(bodies, i)
+            effect.capSlots[body] = getMaterial(body, CAP_MATERIAL_SLOT)
+        end
+    end
+    setCapOff(effect, true)
+    return effect
+end
+
+--- Client: counterpart of takeItemCap. The nodes are gone with a deleted item.
+function M.putItemCap(effect)
+    if effect ~= nil and not effect.item.isDeleted then setCapOff(effect, false) end
+end
+
 resetPourEffect = function(handTool)
     local spec = getSpec(handTool)
     local effect = spec ~= nil and spec.pourEffect or nil
@@ -712,13 +740,13 @@ end
 
 -- The neck is the origin of the existing pour effect, with +Z pointing
 -- out of the opening. Use one short segment back into it, without a raycast.
-local function showPumpStream(stream, key, gap)
+local function showPumpStream(stream, key, gap, depth)
     local segments = stream.segments[key]
     if segments == nil or stream.activeKey == key then return end
     setActiveStream(stream, key)
     for i = 2, #segments do setVisibility(segments[i], false) end
     local radius = math.min(0.008, getEffectConfig().STREAM_RADIUS[key] or 0.008)
-    placeSegment(segments[1], 0, 0, gap, 0, 0, -0.01, 0, gap + 0.01, radius)
+    placeSegment(segments[1], 0, 0, gap, 0, 0, -depth, 0, gap + depth, radius)
 end
 
 local function updatePumpFill(tool, dt)
@@ -775,7 +803,7 @@ local function updatePumpFill(tool, dt)
     local effect = spec.pourEffect
     setCapOff(effect, t >= getEffectConfig().CAP_OFF_PROGRESS)
     if attached and socket.fillElapsed >= config.APPROACH_MS then
-        showPumpStream(effect.stream, pose.key, config.OUTLET_GAP)
+        showPumpStream(effect.stream, pose.key, config.OUTLET_GAP, config.STREAM_DEPTH)
     else
         M.resetPourStream(effect.stream)
     end
@@ -805,9 +833,9 @@ local function updatePourEffect(handTool, dt)
     local key = info ~= nil and info.consumableKey or nil
     local exitSpeed, depth = config.EXIT_SPEED, nil
     if spec.bungSocket ~= nil then
-        -- Straight down through the open bung.
+        -- Straight down through the open bung or neck.
         local bung = ADS_Config.HAND_TOOLS.DRUM_BUNG
-        exitSpeed, depth = 0, bung.CANISTER.HEIGHT + bung.STREAM_DEPTH
+        exitSpeed, depth = 0, ADS_DrumBung.getPose(spec.bungSocket, "CANISTER").HEIGHT + bung.STREAM_DEPTH
         isFlowing = isFlowing and animation.progress >= 1
     end
     if M.updatePourStream(effect.stream, isFlowing, key, config.STREAM_RADIUS[key or ""], exitSpeed, dt,

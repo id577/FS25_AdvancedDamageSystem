@@ -1,6 +1,7 @@
 <l10n>
     <texts>
         <text name="ads_battery_tester_name" text="Tester akumulátorů"/>
+        <text name="ads_battery_tester_store_name" text="ADS BT-24 Tester akumulátorů"/>
         <text name="ads_battery_tester_function" text="Měří napětí a stav nabití akumulátoru."/>
         <text name="ads_battery_tester_connect" text="Připojit měřicí svorky"/>
         <text name="ads_battery_tester_disconnect" text="Odpojit měřicí svorky"/>
@@ -2173,6 +2174,7 @@
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Mazací pistole"/>
+        <text name="ads_grease_gun_store_name" text="ADS LG-400 Mazací pistole"/>
         <text name="ads_grease_gun_function" text="Používá se pro servisní postupy mazání"/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Tuková kartuš 400 g"/>
@@ -2198,15 +2200,17 @@
         <text name="ads_grease_box5_function" text="5 kartuší pro pákovou maznici. Maznice se plní přímo z krabice"/>
         <text name="ads_air_blower_name" text="Vzduchový kompresor"/>
         <text name="ads_drain_pan_name" text="Přenosná vypouštěcí vana"/>
-        <text name="ads_oil_drain_cart_name" text="Pojízdná vana na vypouštění kapalin"/>
+        <text name="ads_drain_pan_store_name" text="ADS DP-18 Přenosná vypouštěcí vana"/>
+        <text name="ads_oil_drain_cart_name" text="ADS OD-65 Pojízdná vana na vypouštění kapalin"/>
         <text name="ads_oil_drain_cart_insert" text="Zasunout vypouštěcí vanu" />
         <text name="ads_oil_drain_cart_retract" text="Vysunout vanu a zvednout rukojeť" />
         <text name="ads_oil_drain_cart_moving" text="Vana se pohybuje" />
         <text name="ads_oil_drain_cart_take_gun" text="Vzít pistoli" />
         <text name="ads_oil_drain_cart_return_gun" text="Vrátit pistoli" />
         <text name="ads_oil_drain_cart_hold" text="%s (podržet)" />
-        <text name="ads_air_compressor_name" text="Vzduchový kompresor"/>
+        <text name="ads_air_compressor_name" text="ADS AC-100 Vzduchový kompresor"/>
         <text name="ads_air_gun_name" text="Ofukovací pistole"/>
+        <text name="ads_air_gun_store_name" text="ADS BG-10 Ofukovací pistole"/>
         <text name="ads_air_gun_item_function" text="Připojuje se k palubnímu stlačenému vzduchu stroje; vzduch jde při běžícím motoru"/>
         <text name="ads_air_supply_point" text="Vývod vzduchu"/>
         <text name="ads_air_gun_connect" text="Připojit ofukovací pistoli"/>
@@ -2219,15 +2223,17 @@
         <text name="ads_air_gun_hose_off" text="Vzduchová hadice se odpojila: příliš daleko od %s"/>
         <text name="ads_air_blower_function" text="Slouží k čištění chladičů, přívodů vzduchu a vyjmutých vzduchových filtrů"/>
         <text name="ads_jumper_cables_name" text="Startovací kabely"/>
+        <text name="ads_jumper_cables_store_name" text="ADS JC-350 Startovací kabely"/>
         <text name="ads_jumper_cables_function" text="Používají se k propojení baterií vozidel a nastartování vybitých motorů"/>
         <text name="ads_canister_hand_name" text="Kanystr (v ruce)"/>
-        <text name="ads_oil_dispenser_name" text="Pojízdný výdejník oleje"/>
+        <text name="ads_oil_dispenser_name" text="ADS FD-200 Výdejník kapalin"/>
         <text name="ads_oil_dispenser_function" text="Pojízdný sud 200 l s čerpadlem a výdejní pistolí pro dolévání kapalin vozidla"/>
-        <text name="ads_drum_trolley_name" text="Vozík na sudy DT-200"/>
+        <text name="ads_drum_trolley_name" text="ADS DT-200 Vozík na sudy"/>
         <text name="ads_drum_trolley_function" text="Převáží sudy 200 l mezi paletami a staví je na zem; bez čerpadla"/>
-        <text name="ads_mobile_charger_name" text="Startovací nabíječka"/>
+        <text name="ads_mobile_charger_name" text="ADS MC-60 Startovací nabíječka"/>
         <text name="ads_mobile_charger_function" text="Pojízdná nabíječka baterií se startovacím zařízením"/>
-        <text name="ads_tool_box_name" text="ADS Field Service 620"/>
+        <text name="ads_tool_box_name" text="Kufr na nářadí"/>
+        <text name="ads_tool_box_store_name" text="ADS FS-620 Kufr na nářadí"/>
         <text name="ads_tool_box_function" text="Přenosný kufr s osmi univerzálními přihrádkami na nástroje a servisní potřeby"/>
         <text name="ads_daily_cab_paint" text="Barva kabiny"/>
         <text name="ads_daily_body_paint" text="Barva dílenské nástavby"/>
@@ -2326,9 +2332,10 @@
         <text name="ads_station_refill_failed" text="Stanici se nepodařilo doplnit. Zkontrolujte hladiny kapalin, přístup do dílny a stav účtu farmy."/>
         <text name="ads_station_refill_done" text="Stanice byla doplněna za %s."/>
         <text name="ads_station_refill_confirm" text="Doplnit stanici za %s?"/>
-        <text name="ads_field_service_skid_name" text="Mobilní servisní stanice ADS"/>
+        <text name="ads_field_service_skid_name" text="Mobilní servisní stanice"/>
+        <text name="ads_field_service_skid_store_name" text="ADS SU-400 Mobilní servisní stanice"/>
         <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy. Přijímá také použitý olej a chladicí kapalinu. Při stání slouží stanice jako mobilní dílna v okruhu 20 m. Lehký jeřáb rozložte jen pro zvedání dílů."/>
-        <text name="ads_service_cart_name" text="Servisní vozík ADS"/>
+        <text name="ads_service_cart_name" text="ADS SC-341 Servisní vozík"/>
         <text name="ads_service_cart_function" text="Vozík se zásuvkou na nářadí a policemi na náhradní díly, filtry, baterie a kanystry s kapalinami. Uložené nářadí leží v pěně zásuvky a díly na policích. Dotlačte ho ke stroji a mějte nářadí a díly po ruce."/>
         <text name="ads_service_cart_drawer_store" text="Vložit do zásuvky (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="Položit na vozík (%d/%d)"/>
@@ -2336,15 +2343,16 @@
         <text name="ads_service_cart_drawer_close" text="Zavřít zásuvku"/>
         <text name="ads_service_cart_drawer_interlock" text="Zavřete zásuvku, abyste mohli vozík tlačit"/>
         <text name="ads_field_service_skid_locker_store" text="Uložit do skříňky stanice (%d/%d)"/>
-        <text name="ads_triwall_pallet_name" text="Paleta na díly ADS Field Service"/>
+        <text name="ads_triwall_pallet_name" text="Paleta na díly"/>
+        <text name="ads_triwall_pallet_store_name" text="ADS FS-120 Paleta na díly"/>
         <text name="ads_triwall_pallet_function" text="Karton na blokové paletě se samostatnou přihrádkou na 12 míst na každé straně pro díly, filtry, baterie, kanystry (ne nářadí). Předměty položené nahoru se uloží automaticky"/>
         <text name="ads_triwall_pallet_store" text="Uložit do této strany palety (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="V paletě na díly"/>
         <text name="ads_tool_case_contents" text="Výbava"/>
         <text name="ads_tool_case_empty" text="Prázdný"/>
         <text name="ads_tool_case_with_tools" text="S nářadím"/>
-        <text name="ads_tool_box_set_name" text="Sada ADS Field Service 620"/>
-        <text name="ads_tool_box_set_function" text="Kufr Field Service 620 s rázovým utahovákem, ráčnou a kleštěmi na filtry v barvě kufru"/>
+        <text name="ads_tool_box_set_name" text="ADS FS-620 Kufr na nářadí (sada)"/>
+        <text name="ads_tool_box_set_function" text="Kufr ADS FS-620 s rázovým utahovákem, ráčnou a kleštěmi na filtry v barvě kufru"/>
         <text name="ads_impact_wrench_function" text="Akumulátorový rázový utahovák pro opravy a údržbu. Lze uložit do kufru nebo do schránky na nářadí ve vozidle"/>
         <text name="ads_ratchet_function" text="Ráčna 1/2&quot; pro údržbu. Lze uložit do kufru nebo do schránky na nářadí ve vozidle"/>
         <text name="ads_filter_pliers_function" text="Kleště na demontáž olejových a palivových filtrů. Lze uložit do kufru nebo do schránky na nářadí ve vozidle"/>
@@ -2353,12 +2361,15 @@
         <text name="ads_tool_case_tools" text="Výběr nástroje"/>
         <text name="ads_tool_case_close" text="Zavřít kufr"/>
         <text name="ads_tool_case_ratchet" text="Ráčna"/>
+        <text name="ads_ratchet_store_name" text="ADS RT-12 Ráčna"/>
         <text name="ads_tool_case_filter_pliers" text="Kleště na filtry"/>
+        <text name="ads_filter_pliers_store_name" text="ADS FP-120 Kleště na filtry"/>
         <text name="ads_tool_case_return" text="Uložit do kufru (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Mazací lis %d"/>
         <text name="ads_tool_case_empty_slot" text="Volné místo %d"/>
         <text name="ads_tool_case_store_gun" text="Uložit mazací lis %d"/>
         <text name="ads_impact_wrench_name" text="Aku rázový utahovák"/>
+        <text name="ads_impact_wrench_store_name" text="ADS IW-18 Aku rázový utahovák"/>
         <text name="ads_impact_wrench_range_warning" text="Příliš daleko od boxu na nářadí! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Kabely jsou příliš krátké! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Příliš daleko od nabíječky (maximálně %g m)"/>
@@ -2850,6 +2861,7 @@
         <text name="ads_self_repair_hint_resume" text="%s. LTM — pokračovat v opravě, podržte R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Chybí vhodný náhradní díl"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Ve skladu dílny není dost materiálu"/>
+        <text name="ads_ws_error_stockGreaseMissing" text="Ve skladu dílny není dost maziva. Doporučeno: %s"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Vozidlo není ve vaší dílně: zajeďte do zóny dílny."/>
         <text name="ads_ws_error_ownMobileWorkshopNotInZone" text="Vozidlo není u vaší mobilní dílny: zajeďte do její zóny."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Potřebuje vybavení vaší dílny: %s."/>
@@ -3256,9 +3268,9 @@
         <text name="ads_breakdowns_cotton_forming_stopped" text="Podávání a tvorba modulu vadné; sklizeň zastavena"/>
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Vykládání modulu vadné; pohyb zablokován"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Poškozená sběrací vřetena nebo stírače"/>
-        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC" />
+        <text name="ads_tractor_jack_name" text="ADS AJ-10 HC Pojízdný zvedák" />
         <text name="ads_tractor_jack_function" text="Mobilní hydraulický zvedák pro traktory" />
-        <text name="ads_farm_jack_name" text="ADS FS-30" />
+        <text name="ads_farm_jack_name" text="ADS FS-30 Zvedák se svislým pístem" />
         <text name="ads_farm_jack_function" text="Pojízdný hydraulický sloupový zvedák pro zemědělské stroje" />
         <text name="ads_tractor_jack_lower" text="Spustit a uvolnit zvedák" />
         <text name="ads_tractor_jack_pump" text="Zapumpovat zvedákem" />
@@ -3395,6 +3407,10 @@
         <text name="ads_vs_field_hydraulics_hasHydraulicCylinders" text="Hydraulické válce"/>
         <text name="ads_vs_field_hydraulics_motorFlowLpm" text="Pracovní průtok (hydromotory)"/>
         <text name="ads_vs_field_hydraulics_implementStrokeFlowLpm" text="Průtok válců"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShare" text="Podíl hmotnosti na závěsu"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareUnfolded" text="Podíl hmotnosti na závěsu (rozloženo)"/>
+        <text name="ads_vs_field_hydraulics_hitchLoadShareFolded" text="Podíl hmotnosti na závěsu (složeno)"/>
+        <text name="ads_vs_value_auto" text="Auto"/>
         <text name="ads_vs_value_plow" text="Pluh"/>
         <text name="ads_vs_value_subsoiler" text="Hloubkový kypřič"/>
         <text name="ads_vs_value_cultivator" text="Kultivátor"/>
@@ -4372,7 +4388,8 @@
         <text name="ads_lab_preview_gearOilLubrication" text="Mazání převodovky"/>
         <text name="ads_lab_preview_headerOilQuality" text="Kvalita oleje žací lišty"/>
         <text name="ads_lab_preview_headerOilDeficit" text="Faktor nedostatku oleje při zatížení"/>
-        <text name="ads_drum_pump_name" text="Ruční sudová pumpa ADS LP-200"/>
+        <text name="ads_drum_pump_name" text="Ruční sudová pumpa"/>
+        <text name="ads_drum_pump_store_name" text="ADS LP-200 Ruční sudová pumpa"/>
         <text name="ads_drum_pump_function" text="Přenosná páková pumpa pro montáž na 200l sudy ADS na paletách s provozními kapalinami"/>
         <text name="ads_drum_pump_mount" text="Namontovat pumpu"/>
         <text name="ads_drum_pump_remove" text="Odstranit pumpu"/>

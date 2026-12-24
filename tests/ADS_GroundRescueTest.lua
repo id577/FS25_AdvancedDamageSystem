@@ -1,5 +1,5 @@
 -- Fall-through rescue returns a loose ratchet or filter pliers to the surface.
--- Other items and tools in storage or in a service pit are left alone.
+-- Other items, shop previews and tools in storage or in a service pit are left alone.
 -- Run from the mod root: python tests/run_tests.py ADS_GroundRescueTest.lua
 
 unpack = unpack or table.unpack
@@ -46,7 +46,20 @@ local tractor = newObject(14)
 local wrench = newObject(16, "objects/toolBox/impactWrenchItem.xml")
 local cartridge = newObject(17, "objects/greaseCartridge/greaseCartridge.xml")
 assert(M.isGrippable(wrench) and M.isGrippable(cartridge), "excluded objects are still grippable")
-g_currentMission = {vehicleSystem = {vehicles = {pliers, pitTool, stored, tractor, wrench, cartridge}}}
+-- The shop hall lies far below the terrain: its preview items are not fallen tools.
+VehiclePropertyState = {OWNED = 1, SHOP_CONFIG = 4}
+local previews = {}
+for i, path in ipairs({"objects/drumPump/drumPumpItem.xml", "objects/toolBox/ratchetItem.xml",
+    "objects/toolBox/filterPliersItem.xml"}) do
+    previews[i] = newObject(20 + i, path)
+    previews[i].propertyState = VehiclePropertyState.SHOP_CONFIG
+    positions[20 + i] = {20 + i, -100, 20}
+end
+local ownedPump = newObject(24, "objects/drumPump/drumPumpItem.xml")
+ownedPump.propertyState = VehiclePropertyState.OWNED
+positions[24] = {24, -100, 24}
+g_currentMission = {vehicleSystem = {vehicles = {pliers, pitTool, stored, tractor, wrench, cartridge,
+    previews[1], previews[2], previews[3], ownedPump}}}
 
 local function tick()
     M.updateGroundRescueServer(config.GROUND_RESCUE_CHECK_MS)
@@ -77,6 +90,10 @@ assert(positions[13][2] == -50, "an object outside physics (stored or held) is n
 assert(positions[14][2] == -50, "the tractor is not rescued")
 assert(positions[16][2] == -50, "the impact wrench is not rescued")
 assert(positions[17][2] == -50, "the grease cartridge is not rescued")
+for i, preview in ipairs(previews) do
+    assert(positions[20 + i][2] == -100 and preview.placedRotation == nil, "a shop preview stays in the shop hall")
+end
+assert(positions[24][2] == terrainHeight + config.GROUND_RESCUE_LIFT, "an owned pump is still rescued")
 
 -- A sinking object (already a little into the ground) is not a safe place.
 positions[11] = {6, terrainHeight - 0.3, 6}
