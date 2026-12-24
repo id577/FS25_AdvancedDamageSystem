@@ -2329,6 +2329,17 @@
         <text name="ads_station_refill_failed" text="Nie udało się napełnić stacji. Sprawdź poziomy płynów, dostęp do warsztatu i stan konta gospodarstwa."/>
         <text name="ads_station_refill_done" text="Stacja została napełniona za %s."/>
         <text name="ads_station_refill_confirm" text="Napełnić stację za %s?"/>
+        <text name="ads_station_waste_title" text="Zbiorniki odpadów"/>
+        <text name="ads_station_waste_lower" text="Dolny zbiornik"/>
+        <text name="ads_station_waste_upper" text="Górny zbiornik"/>
+        <text name="ads_station_waste_contents" text="Zawartość"/>
+        <text name="ads_station_waste_settlement" text="Rozliczenie"/>
+        <text name="ads_station_waste_empty" text="Opróżnij"/>
+        <text name="ads_station_waste_confirm" text="Przekazanie dealerowi: %s. Rozliczenie: %s. Opróżnić ten zbiornik?"/>
+        <text name="ads_station_waste_done" text="Zbiornik odpadów opróżniony. Rozliczenie: %s."/>
+        <text name="ads_station_waste_failed" text="Nie udało się opróżnić zbiornika. Sprawdź, czy stacja stoi u dealera, i spróbuj ponownie."/>
+        <text name="ads_station_waste_coolant" text="Zużyty płyn chłodniczy lub mieszanina"/>
+        <text name="ads_station_waste_hint" text="Każdy zbiornik przyjmuje zużyty olej lub zużyty płyn chłodniczy; olej zmieszany z płynem chłodniczym liczy się jako mieszanina."/>
         <text name="ads_field_service_skid_name" text="Mobilna stacja serwisowa"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Mobilna stacja serwisowa"/>
         <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami. Zbiera także zużyty olej i płyn chłodniczy. Na postoju stacja działa jako mobilny warsztat w promieniu 20 m. Lekki żuraw rozkładaj tylko do podnoszenia podzespołów."/>

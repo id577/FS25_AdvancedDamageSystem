@@ -45,12 +45,14 @@ function Refill.emptyNew()
     return Event.new(refillMt)
 end
 
+local function canTrade(station, player, connection)
+    return player ~= nil and ADS_FieldServiceSkid.isFluidStation(station)
+        and (connection == nil or station:getIsSynchronized())
+        and g_currentMission:getHasPlayerPermission(Farm.PERMISSION.BUY_VEHICLE, connection, station:getOwnerFarmId())
+end
+
 local function purchase(station, player, order, total, connection)
-    if player == nil or not ADS_FieldServiceSkid.isFluidStation(station)
-        or (connection ~= nil and not station:getIsSynchronized())
-        or not g_currentMission:getHasPlayerPermission(Farm.PERMISSION.BUY_VEHICLE, connection, station:getOwnerFarmId()) then
-        return false, 0
-    end
+    if not canTrade(station, player, connection) then return false, 0 end
     return ADS_FieldServiceSkid.purchaseRefill(station, player, order, total)
 end
 
@@ -105,6 +107,71 @@ function Refill:run(connection)
     local result = Refill.emptyNew()
     local player = g_currentMission.connectionsToPlayer[connection]
     result.success, result.total = purchase(self.station, player, self.order, self.total, connection)
+    connection:sendEvent(result)
+end
+
+-- Hands the used fluid in one of the station's waste tanks to the dealer. The signature of the quote
+-- the player confirmed lets the server refuse changed contents or prices.
+ADS_StationWasteEvent = {}
+local Waste = ADS_StationWasteEvent
+local wasteMt = Class(Waste, Event)
+InitEventClass(Waste, "ADS_StationWasteEvent")
+
+function Waste.emptyNew()
+    return Event.new(wasteMt)
+end
+
+local function emptyWaste(station, player, tank, signature, connection)
+    if not canTrade(station, player, connection) then return false, 0 end
+    return ADS_FieldServiceSkid.emptyWasteTank(station, player, tank, signature)
+end
+
+function Waste.send(station, tank, signature)
+    if g_server ~= nil then
+        ADS_StationRefillDialog.onWasteResult(emptyWaste(station, g_localPlayer, tank, signature))
+        return
+    end
+    local server = g_client ~= nil and g_client:getServerConnection() or nil
+    if server == nil then
+        ADS_StationRefillDialog.onWasteResult(false, 0)
+        return
+    end
+    local request = Waste.emptyNew()
+    request.station, request.tank, request.signature = station, tank, signature
+    server:sendEvent(request)
+end
+
+function Waste:writeStream(streamId, connection)
+    if connection:getIsServer() then
+        NetworkUtil.writeNodeObject(streamId, self.station)
+        streamWriteUInt8(streamId, self.tank)
+        streamWriteString(streamId, self.signature)
+    else
+        streamWriteBool(streamId, self.success)
+        streamWriteFloat32(streamId, self.total)
+    end
+end
+
+function Waste:readStream(streamId, connection)
+    if connection:getIsServer() then
+        self.success = streamReadBool(streamId)
+        self.total = streamReadFloat32(streamId)
+    else
+        self.station = NetworkUtil.readNodeObject(streamId)
+        self.tank = streamReadUInt8(streamId)
+        self.signature = streamReadString(streamId)
+    end
+    self:run(connection)
+end
+
+function Waste:run(connection)
+    if connection:getIsServer() then
+        if not ADS_Utils.isHeadlessServer() then ADS_StationRefillDialog.onWasteResult(self.success, self.total) end
+        return
+    end
+    local result = Waste.emptyNew()
+    local player = g_currentMission.connectionsToPlayer[connection]
+    result.success, result.total = emptyWaste(self.station, player, self.tank, self.signature, connection)
     connection:sendEvent(result)
 end
 

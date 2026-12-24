@@ -2329,6 +2329,17 @@
         <text name="ads_station_refill_failed" text="Aseman täyttö epäonnistui. Tarkista nestemäärät, korjaamon käyttöoikeus ja tilan saldo."/>
         <text name="ads_station_refill_done" text="Asema täytetty. Hinta %s."/>
         <text name="ads_station_refill_confirm" text="Täytetäänkö asema hintaan %s?"/>
+        <text name="ads_station_waste_title" text="Jätesäiliöt"/>
+        <text name="ads_station_waste_lower" text="Alempi säiliö"/>
+        <text name="ads_station_waste_upper" text="Ylempi säiliö"/>
+        <text name="ads_station_waste_contents" text="Sisältö"/>
+        <text name="ads_station_waste_settlement" text="Tilitys"/>
+        <text name="ads_station_waste_empty" text="Tyhjennä säiliö"/>
+        <text name="ads_station_waste_confirm" text="Luovutus jälleenmyyjälle: %s. Tilitys: %s. Tyhjennetäänkö tämä säiliö?"/>
+        <text name="ads_station_waste_done" text="Jätesäiliö tyhjennetty. Tilitys: %s."/>
+        <text name="ads_station_waste_failed" text="Jätesäiliön tyhjennys epäonnistui. Tarkista, että asema on pysäköity jälleenmyyjälle, ja yritä uudelleen."/>
+        <text name="ads_station_waste_coolant" text="Käytetty jäähdytysneste tai seos"/>
+        <text name="ads_station_waste_hint" text="Kuhunkin säiliöön käy jäteöljy tai käytetty jäähdytysneste; jäähdytysnesteeseen sekoittunut öljy lasketaan seokseksi."/>
         <text name="ads_field_service_skid_name" text="Kenttähuoltoasema"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Kenttähuoltoasema"/>
         <text name="ads_field_service_skid_function" text="Siirrettävä asema nesteiden täyttöön, dieselin tankkaukseen, paineilmapuhdistukseen ja akkujen lataukseen. Voidaan sitoa liinoilla kuljetusta varten. Kerää myös käytettyä öljyä ja jäähdytysnestettä. Paikallaan oleva asema toimii liikkuvana korjaamona 20 metrin säteellä. Avaa kevyt nosturi vain nostotöitä varten."/>

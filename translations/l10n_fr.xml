@@ -2329,6 +2329,17 @@
         <text name="ads_station_refill_failed" text="Impossible de remplir la station. Vérifiez les niveaux, l’accès à l’atelier et le solde de la ferme."/>
         <text name="ads_station_refill_done" text="Station remplie pour %s."/>
         <text name="ads_station_refill_confirm" text="Remplir la station pour %s ?"/>
+        <text name="ads_station_waste_title" text="Cuves usagées"/>
+        <text name="ads_station_waste_lower" text="Cuve inférieure"/>
+        <text name="ads_station_waste_upper" text="Cuve supérieure"/>
+        <text name="ads_station_waste_contents" text="Contenu"/>
+        <text name="ads_station_waste_settlement" text="Règlement"/>
+        <text name="ads_station_waste_empty" text="Vider la cuve"/>
+        <text name="ads_station_waste_confirm" text="Remise au concessionnaire : %s. Règlement : %s. Vider cette cuve ?"/>
+        <text name="ads_station_waste_done" text="Cuve de fluide usagé vidée. Règlement : %s."/>
+        <text name="ads_station_waste_failed" text="Impossible de vider la cuve. Vérifiez que la station est garée chez un concessionnaire et réessayez."/>
+        <text name="ads_station_waste_coolant" text="Liquide de refroidissement usagé ou mélangé"/>
+        <text name="ads_station_waste_hint" text="Chaque cuve reçoit de l'huile usagée ou du liquide de refroidissement usagé ; l'huile mélangée au liquide de refroidissement compte comme mélange."/>
         <text name="ads_field_service_skid_name" text="Station de service mobile"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Station de service mobile"/>
         <text name="ads_field_service_skid_function" text="Station transportable pour l’appoint de fluides, le ravitaillement en gazole, le nettoyage à l’air et la recharge de batteries. Peut être arrimée pour le transport. Récupère également l’huile et le liquide de refroidissement usagés. À l’arrêt, la station sert d’atelier mobile dans un rayon de 20 m. Déployez la grue légère uniquement pour les travaux de levage."/>

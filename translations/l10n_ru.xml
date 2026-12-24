@@ -2329,6 +2329,17 @@
         <text name="ads_station_refill_failed" text="Не удалось заправить станцию. Проверьте остатки, доступ к мастерской и баланс фермы."/>
         <text name="ads_station_refill_done" text="Станция пополнена на сумму %s."/>
         <text name="ads_station_refill_confirm" text="Заправить станцию за %s?"/>
+        <text name="ads_station_waste_title" text="Баки отработки"/>
+        <text name="ads_station_waste_lower" text="Нижний бак"/>
+        <text name="ads_station_waste_upper" text="Верхний бак"/>
+        <text name="ads_station_waste_contents" text="Содержимое"/>
+        <text name="ads_station_waste_settlement" text="Расчёт"/>
+        <text name="ads_station_waste_empty" text="Опорожнить"/>
+        <text name="ads_station_waste_confirm" text="Сдача дилеру: %s. Расчёт: %s. Опорожнить этот бак?"/>
+        <text name="ads_station_waste_done" text="Бак отработки опорожнён. Расчёт: %s."/>
+        <text name="ads_station_waste_failed" text="Не удалось опорожнить бак. Убедитесь, что станция стоит у дилера, и попробуйте снова."/>
+        <text name="ads_station_waste_coolant" text="Отработанный антифриз или смесь"/>
+        <text name="ads_station_waste_hint" text="Каждый бак принимает отработанное масло или отработанный антифриз; масло, смешанное с антифризом, считается смесью."/>
         <text name="ads_field_service_skid_name" text="Выездная сервисная станция"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Выездная сервисная станция"/>
         <text name="ads_field_service_skid_function" text="Переносная станция для доливки жидкостей, заправки дизелем, продувки и зарядки аккумуляторов. При перевозке крепится ремнями. Принимает отработанное масло, антифриз и смесь. На стоянке работает как мобильная мастерская в радиусе 20 м. Лёгкий кран нужно раскладывать только для подъёма узлов."/>

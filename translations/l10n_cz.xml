@@ -2329,6 +2329,17 @@
         <text name="ads_station_refill_failed" text="Stanici se nepodařilo doplnit. Zkontrolujte hladiny kapalin, přístup do dílny a stav účtu farmy."/>
         <text name="ads_station_refill_done" text="Stanice byla doplněna za %s."/>
         <text name="ads_station_refill_confirm" text="Doplnit stanici za %s?"/>
+        <text name="ads_station_waste_title" text="Odpadní nádrže"/>
+        <text name="ads_station_waste_lower" text="Spodní nádrž"/>
+        <text name="ads_station_waste_upper" text="Horní nádrž"/>
+        <text name="ads_station_waste_contents" text="Obsah"/>
+        <text name="ads_station_waste_settlement" text="Vyúčtování"/>
+        <text name="ads_station_waste_empty" text="Vyprázdnit"/>
+        <text name="ads_station_waste_confirm" text="Předání prodejci: %s. Vyúčtování: %s. Vyprázdnit tuto nádrž?"/>
+        <text name="ads_station_waste_done" text="Odpadní nádrž vyprázdněna. Vyúčtování: %s."/>
+        <text name="ads_station_waste_failed" text="Odpadní nádrž se nepodařilo vyprázdnit. Zkontrolujte, zda stanice stojí u prodejce, a zkuste to znovu."/>
+        <text name="ads_station_waste_coolant" text="Použitá chladicí kapalina nebo směs"/>
+        <text name="ads_station_waste_hint" text="Každá nádrž pojme použitý olej nebo použitou chladicí kapalinu; olej smíchaný s chladicí kapalinou se počítá jako směs."/>
         <text name="ads_field_service_skid_name" text="Mobilní servisní stanice"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Mobilní servisní stanice"/>
         <text name="ads_field_service_skid_function" text="Přenosná stanice pro doplňování kapalin, tankování nafty, čištění vzduchem a nabíjení akumulátorů. Při přepravě ji lze zajistit popruhy. Přijímá také použitý olej a chladicí kapalinu. Při stání slouží stanice jako mobilní dílna v okruhu 20 m. Lehký jeřáb rozložte jen pro zvedání dílů."/>

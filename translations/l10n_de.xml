@@ -2329,6 +2329,17 @@
         <text name="ads_station_refill_failed" text="Die Station konnte nicht aufgefüllt werden. Prüfe die Füllstände, den Werkstattzugang und das Hofkonto."/>
         <text name="ads_station_refill_done" text="Station für %s aufgefüllt."/>
         <text name="ads_station_refill_confirm" text="Station für %s auffüllen?"/>
+        <text name="ads_station_waste_title" text="Abfalltanks"/>
+        <text name="ads_station_waste_lower" text="Unterer Tank"/>
+        <text name="ads_station_waste_upper" text="Oberer Tank"/>
+        <text name="ads_station_waste_contents" text="Inhalt"/>
+        <text name="ads_station_waste_settlement" text="Abrechnung"/>
+        <text name="ads_station_waste_empty" text="Tank leeren"/>
+        <text name="ads_station_waste_confirm" text="Abgabe beim Händler: %s. Abrechnung: %s. Diesen Tank leeren?"/>
+        <text name="ads_station_waste_done" text="Abfalltank geleert. Abrechnung: %s."/>
+        <text name="ads_station_waste_failed" text="Der Abfalltank konnte nicht geleert werden. Prüfe, ob die Station beim Händler steht, und versuche es erneut."/>
+        <text name="ads_station_waste_coolant" text="Altes Kühlmittel oder Gemisch"/>
+        <text name="ads_station_waste_hint" text="Jeder Tank nimmt Altöl oder altes Kühlmittel auf; mit Kühlmittel vermischtes Öl zählt als Gemisch."/>
         <text name="ads_field_service_skid_name" text="Feldservicestation"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Feldservicestation"/>
         <text name="ads_field_service_skid_function" text="Transportable Station zum Nachfüllen von Betriebsflüssigkeiten, Tanken, Ausblasen und Laden von Batterien. Zur Beförderung mit Gurten sichern. Nimmt auch Altöl und altes Kühlmittel auf. Im Stand dient die Station im Umkreis von 20 m als mobile Werkstatt. Den Leichtkran nur für Hebearbeiten ausklappen."/>

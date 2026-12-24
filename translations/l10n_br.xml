@@ -2329,6 +2329,17 @@
         <text name="ads_station_refill_failed" text="Não foi possível abastecer a estação. Verifique os níveis, o acesso à oficina e o saldo da fazenda."/>
         <text name="ads_station_refill_done" text="Estação abastecida por %s."/>
         <text name="ads_station_refill_confirm" text="Abastecer a estação por %s?"/>
+        <text name="ads_station_waste_title" text="Tanques usados"/>
+        <text name="ads_station_waste_lower" text="Tanque inferior"/>
+        <text name="ads_station_waste_upper" text="Tanque superior"/>
+        <text name="ads_station_waste_contents" text="Conteúdo"/>
+        <text name="ads_station_waste_settlement" text="Valor"/>
+        <text name="ads_station_waste_empty" text="Esvaziar tanque"/>
+        <text name="ads_station_waste_confirm" text="Entrega à concessionária: %s. Valor: %s. Esvaziar este tanque?"/>
+        <text name="ads_station_waste_done" text="Tanque de fluido usado esvaziado. Valor: %s."/>
+        <text name="ads_station_waste_failed" text="Não foi possível esvaziar o tanque. Verifique se a estação está estacionada em uma concessionária e tente novamente."/>
+        <text name="ads_station_waste_coolant" text="Líquido de arrefecimento usado ou mistura"/>
+        <text name="ads_station_waste_hint" text="Cada tanque recebe óleo usado ou líquido de arrefecimento usado; óleo misturado com esse líquido conta como mistura."/>
         <text name="ads_field_service_skid_name" text="Estação móvel de serviço"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Estação móvel de serviço"/>
         <text name="ads_field_service_skid_function" text="Estação portátil para completar fluidos, abastecer com diesel, limpar com ar e carregar baterias. Pode ser presa com cintas para transporte. Também recolhe óleo e líquido de arrefecimento usados. Quando parada, a estação funciona como oficina móvel em um raio de 20 m. Abra o guindaste leve apenas para levantar componentes."/>

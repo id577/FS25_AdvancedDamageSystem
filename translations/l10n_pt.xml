@@ -2328,6 +2328,17 @@
         <text name="ads_station_refill_failed" text="Não foi possível abastecer a estação. Verifica os níveis, o acesso à oficina e o saldo da quinta."/>
         <text name="ads_station_refill_done" text="Estação abastecida por %s."/>
         <text name="ads_station_refill_confirm" text="Abastecer a estação por %s?"/>
+        <text name="ads_station_waste_title" text="Depósitos usados"/>
+        <text name="ads_station_waste_lower" text="Depósito inferior"/>
+        <text name="ads_station_waste_upper" text="Depósito superior"/>
+        <text name="ads_station_waste_contents" text="Conteúdo"/>
+        <text name="ads_station_waste_settlement" text="Valor"/>
+        <text name="ads_station_waste_empty" text="Esvaziar depósito"/>
+        <text name="ads_station_waste_confirm" text="Entrega ao concessionário: %s. Valor: %s. Esvaziar este depósito?"/>
+        <text name="ads_station_waste_done" text="Depósito de fluido usado esvaziado. Valor: %s."/>
+        <text name="ads_station_waste_failed" text="Não foi possível esvaziar o depósito. Verifica se a estação está estacionada num concessionário e tenta novamente."/>
+        <text name="ads_station_waste_coolant" text="Líquido de refrigeração usado ou mistura"/>
+        <text name="ads_station_waste_hint" text="Cada depósito recebe óleo usado ou líquido de refrigeração usado; óleo misturado com esse líquido conta como mistura."/>
         <text name="ads_field_service_skid_name" text="Estação móvel de assistência"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Estação móvel de assistência"/>
         <text name="ads_field_service_skid_function" text="Estação portátil para atestar fluidos, abastecer com gasóleo, limpar com ar e carregar baterias. Pode ser presa com cintas para o transporte. Também recolhe óleo e líquido de refrigeração usados. Quando parada, a estação funciona como oficina móvel num raio de 20 m. Abra a grua ligeira apenas para levantar componentes."/>

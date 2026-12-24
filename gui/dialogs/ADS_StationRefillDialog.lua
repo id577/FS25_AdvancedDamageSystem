@@ -1,5 +1,7 @@
 -- Workshop restocking for both service stations. The server re-quotes the
 -- confirmed order and owns the fill units, material cost and farm debit.
+-- At a dealer a separate section shows what each waste tank holds and empties
+-- them one at a time. An own workshop shows the restocking part only.
 ADS_StationRefillDialog = {}
 local M = ADS_StationRefillDialog
 local dialogMt = Class(M, MessageDialog)
@@ -7,6 +9,8 @@ local icons = g_currentModDirectory .. "images/icons/"
 local directory = g_currentModDirectory
 local fluids = {"consumables/motorOil", "consumables/transmissionHydraulicOil",
     "consumables/hydraulicOil", "consumables/coolant", "fieldServiceSkid/dieselGun"}
+
+local WASTE_REFRESH_MS = 250
 
 local function text(key)
     return g_i18n:getText("ads_station_refill_" .. key)
@@ -25,6 +29,9 @@ function M.register()
     dialog.totalIcon:setImageFilename(icons .. "workshop/workshop_total_cost.dds")
     for slot, name in ipairs(fluids) do
         dialog["icon" .. slot]:setImageFilename(icons .. "service/" .. name .. ".dds")
+    end
+    for tank = 1, 2 do
+        dialog["wasteIcon" .. tank]:setImageFilename(icons .. "inventory/usedFluids.dds")
     end
     M.INSTANCE = dialog
 end
@@ -61,6 +68,7 @@ function M.show(station)
     end
     dialog.settingOptions = false
     dialog:onSelectionChanged()
+    dialog:layoutWaste(dialog:updateWaste())
     g_gui:showDialog("ADS_StationRefillDialog")
 end
 
@@ -122,6 +130,83 @@ function M:onClickBuy()
         target:close()
         ADS_StationRefillEvent.send(station, order, total)
     end, self, string.format(text("confirm"), money(total)), text("title"))
+end
+
+--- The XML holds the dealer layout. Without the waste section everything above
+--- it moves down and the window gets shorter.
+function M:layoutWaste(visible)
+    if self.baseLayout == nil then
+        local positions = {}
+        for _, element in ipairs({self.headerIcon, self.titleText, self.stationName, self.refillSection, self.hint,
+                self.summarySurface}) do
+            positions[element] = element.position[2]
+        end
+        self.baseLayout = {height = self.dialogElement.size[2], positions = positions,
+            wasteHeight = self.summarySurface.position[2] - self.wasteSection.position[2]}
+    end
+    local offset = visible and 0 or -self.baseLayout.wasteHeight
+    for element, y in pairs(self.baseLayout.positions) do element:setPosition(nil, y + offset) end
+    self.dialogElement:setSize(nil, self.baseLayout.height + offset)
+    self.wasteSection:setVisible(visible)
+end
+
+--- Returns false where no dealer takes the waste.
+function M:updateWaste()
+    self.nextWasteUpdate = g_time + WASTE_REFRESH_MS
+    local rows = ADS_FieldServiceSkid.getWasteRows(self.station, g_localPlayer)
+    for tank = 1, 2 do
+        local row = rows ~= nil and rows[tank] or {level = 0, capacity = 0}
+        local contents, rate, settlement = "-", "-", "-"
+        if row.quote ~= nil then contents, rate, settlement = ADS_UsedFluids.getStationQuoteLabels(row.quote) end
+        self["wasteContents" .. tank]:setText(contents)
+        self["wasteRate" .. tank]:setText(rate)
+        self["wasteLevel" .. tank]:setText(string.format("%.1f / %d %s", row.level, row.capacity, g_i18n:getText("unit_literShort")))
+        self["wasteSettlement" .. tank]:setText(settlement)
+        self["wasteButton" .. tank]:setDisabled(row.quote == nil or M.pending == true)
+    end
+    return rows ~= nil
+end
+
+-- The menu stays open after a tank is emptied, and a client's levels can
+-- arrive after the server's answer.
+function M:update(dt)
+    M:superClass().update(self, dt)
+    if self.station ~= nil and g_time >= (self.nextWasteUpdate or 0) then self:updateWaste() end
+end
+
+function M:onClickEmptyLower()
+    self:emptyWasteTank(1)
+end
+
+function M:onClickEmptyUpper()
+    self:emptyWasteTank(2)
+end
+
+function M:emptyWasteTank(tank)
+    if M.pending or self.station == nil then return end
+    local station = self.station
+    local quote = ADS_FieldServiceSkid.getWasteQuote(station, g_localPlayer, tank)
+    if quote == nil then
+        InfoDialog.show(ADS_UsedFluids.getStationResultText(false))
+        return
+    end
+    local signature = ADS_UsedFluids.getQuoteSignature(quote)
+    YesNoDialog.show(function(target, yes)
+        if not yes or M.pending or target.station ~= station then return end
+        M.pending = true
+        ADS_StationWasteEvent.send(station, tank, signature)
+    end, self, ADS_UsedFluids.getStationQuoteText(quote), g_i18n:getText("ads_station_waste_empty"))
+end
+
+function M.onWasteResult(success, total)
+    if not M.pending then return end
+    M.pending = false
+    local dialog = M.INSTANCE
+    if dialog ~= nil and dialog.station ~= nil then
+        dialog:updateWaste()
+        dialog:onSelectionChanged()
+    end
+    InfoDialog.show(ADS_UsedFluids.getStationResultText(success, total))
 end
 
 function M.onResult(success, cost)
