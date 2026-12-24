@@ -2408,8 +2408,12 @@
         <text name="ads_waste_drum_function" text="Puste beczki 200 l na dowolny płyn serwisowy lub zużyty. Zawartość jest opisana na taśmie malarskiej"/>
         <text name="ads_waste_drum_count" text="Beczki na palecie"/>
         <text name="ads_waste_pump_action" text="Przepompuj zużyty płyn"/>
+        <text name="ads_waste_pump_action_oil" text="Przepompuj zużyty olej"/>
+        <text name="ads_waste_pump_action_coolant" text="Przepompuj zużyty płyn chłodniczy lub mieszaninę"/>
         <text name="ads_drain_pan_pour" text="Wlej do beczki"/>
         <text name="ads_waste_pump_progress" text="Przepompowywanie zużytego płynu…"/>
+        <text name="ads_waste_pump_progress_oil" text="Przepompowywanie zużytego oleju…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Przepompowywanie zużytego płynu chłodniczego lub mieszaniny…"/>
         <text name="ads_waste_pump_target" text="Beczka %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="Wanna spustowa jest pusta"/>
         <text name="ads_waste_pump_full" text="Ta beczka jest pełna"/>
@@ -2417,6 +2421,8 @@
         <text name="ads_skid_waste_oil_hose" text="Wąż dolnego zbiornika"/>
         <text name="ads_skid_waste_coolant_hose" text="Wąż górnego zbiornika"/>
         <text name="ads_skid_waste_suction" text="Odessać zużyty płyn"/>
+        <text name="ads_skid_waste_suction_oil" text="Odessać zużyty olej"/>
+        <text name="ads_skid_waste_suction_coolant" text="Odessać zużyty płyn chłodniczy lub mieszaninę"/>
         <text name="ads_skid_waste_source_empty" text="Pojemnik źródłowy jest pusty"/>
         <text name="ads_skid_waste_tank_full" text="Zbiornik na zużyty płyn jest pełny"/>
         <text name="ads_skid_waste_target" text="Zbiornik na zużyty płyn · %.1f / %.0f l"/>
