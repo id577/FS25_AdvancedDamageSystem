@@ -733,6 +733,10 @@ function ADS_ConsumablePack.isGrippable(vehicle)
         and spec.chargerSource == nil
 end
 
+function ADS_ConsumablePack.isBattery(vehicle)
+    return ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC].targetId == "battery"
+end
+
 --- An empty base can be removed only after the last extraction has finished.
 function ADS_ConsumablePack.isEmptyPallet(vehicle)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil

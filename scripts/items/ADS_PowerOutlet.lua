@@ -227,8 +227,15 @@ function M.request(placeable, action, vehicle)
         end
         return false
     end
-    if placeable.isServer then return M.requestServer(placeable, g_localPlayer, action, vehicle) end
-    ADS_PowerOutletEvent.sendRequest(placeable, action, vehicle)
+    if placeable.isServer then
+        if not M.requestServer(placeable, g_localPlayer, action, vehicle) then return false end
+    else
+        ADS_PowerOutletEvent.sendRequest(placeable, action, vehicle)
+    end
+    -- The cable goes back to the outlet; taking and connecting sound on confirmation.
+    if (action == "return" or action == "disconnect") and ADS_Audio ~= nil then
+        ADS_Audio.play2D("ui.toolCase.return")
+    end
     return true
 end
 

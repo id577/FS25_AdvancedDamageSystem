@@ -750,4 +750,53 @@
         <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </hydraulicPumpStarving>
+    <!-- One-shots of loose items at a place in the world (ADS_Audio.playAt). -->
+    <itemCanisterTake file="sounds/items/canisterTake.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="0.8" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </itemCanisterTake>
+    <itemCanisterPut file="sounds/items/canisterPut.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </itemCanisterPut>
+    <itemBoxTake file="sounds/items/boxTake.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="0.8" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </itemBoxTake>
+    <itemBoxPut file="sounds/items/boxPut.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </itemBoxPut>
+    <canisterCapOpen file="sounds/items/capOpen.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1">
+        <volume indoor="0.8" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </canisterCapOpen>
+    <canisterCapClose file="sounds/items/capClose.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1">
+        <volume indoor="0.8" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </canisterCapClose>
+    <drumBungOpen file="sounds/items/capOpen.ogg" linkNode="0" innerRadius="1.5" outerRadius="9.0" loops="1">
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="0.7" outdoor="0.7" />
+    </drumBungOpen>
+    <drumBungClose file="sounds/items/capClose.ogg" linkNode="0" innerRadius="1.5" outerRadius="9.0" loops="1">
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="0.7" outdoor="0.7" />
+    </drumBungClose>
+    <drumPumpMount file="sounds/items/drumPumpMount.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="0.9" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </drumPumpMount>
+    <drumPumpUnmount file="sounds/items/drumPumpMount.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="0.9" outdoor="0.9" />
+        <pitch indoor="1.12" outdoor="1.12" />
+    </drumPumpUnmount>
+    <drainCartFold file="sounds/items/drainCartFold.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" loops="1">
+        <volume indoor="0.9" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </drainCartFold>
+    <drainCartUnfold file="sounds/items/drainCartUnfold.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" loops="1">
+        <volume indoor="0.9" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </drainCartUnfold>
 </sounds>

@@ -675,6 +675,14 @@ local function setCapOff(effect, isOff)
     end
 end
 
+-- A cap moved by the pour pose is heard; resets put it back silently.
+local function moveCap(effect, isOff)
+    if effect.capOff ~= isOff and ADS_Audio ~= nil then
+        ADS_Audio.playAt(isOff and "world.canister.capOpen" or "world.canister.capClose", effect.stream.spout)
+    end
+    setCapOff(effect, isOff)
+end
+
 --- Client: takes the cap off a canister standing in the world while it is
 --- filled (ADS_DrumBung). stream belongs to the pouring tool: its file has the
 --- transparent material. Returns the state for putItemCap.
@@ -772,6 +780,7 @@ local function updatePumpFill(tool, dt)
     else
         pose.progress = math.max(0, pose.progress - dt / config.RETURN_MS)
         if pose.progress == 0 then
+            moveCap(spec.pourEffect, false)
             resetPourAnimation(tool)
             return false
         end
@@ -807,8 +816,9 @@ local function updatePumpFill(tool, dt)
     end
 
     local effect = spec.pourEffect
-    setCapOff(effect, t >= getEffectConfig().CAP_OFF_PROGRESS)
-    if attached and socket.fillElapsed >= config.APPROACH_MS then
+    moveCap(effect, t >= getEffectConfig().CAP_OFF_PROGRESS)
+    pose.isFlowing = attached and socket.fillElapsed >= config.APPROACH_MS
+    if pose.isFlowing then
         showPumpStream(effect.stream, pose.key, config.OUTLET_GAP, config.STREAM_DEPTH)
     else
         M.resetPourStream(effect.stream)
@@ -828,9 +838,9 @@ local function updatePourEffect(handTool, dt)
 
     -- The cap stays off from early in the tilt until the canister is upright.
     if animation.progress >= config.CAP_OFF_PROGRESS then
-        setCapOff(effect, true)
+        moveCap(effect, true)
     elseif animation.progress <= 0 then
-        setCapOff(effect, false)
+        moveCap(effect, false)
     end
 
     local isFlowing = spec.isPouring and not spec.isReleased
@@ -872,6 +882,9 @@ local function updatePourSound(handTool)
     local soundId = nil
     if spec.isPouring then
         soundId = POUR_SOUND_IDS[getVisualKey((ADS_Canisters.getHeldPourFluid(handTool))) or ""]
+    elseif spec.fillPose ~= nil and spec.fillPose.isFlowing then
+        -- The LP-200 fills this canister.
+        soundId = POUR_SOUND_IDS[spec.fillPose.key]
     end
 
     if soundId == spec.pourSoundId then
@@ -1191,6 +1204,7 @@ function M:onHeldEnd()
     spec.actionNoticeText = nil
     spec.actionTargetTimer = 0
     resetPourAnimation(self)
+    updatePourSound(self)
 
     if isLocalOwner(self) then
         ADS_Canisters.requestPourStop(self)

@@ -251,6 +251,10 @@ for _, model in ipairs({{0.47, 0, 0.439, 0.1}, {0.55, -0.05, 0.5923, 0.1398}}) d
         return offset, 0.00165999 - z, 0.3487
     end
     assert(M.beginPumpFill(can, socket, pallet))
+    local sound
+    local caps = {}
+    ADS_Audio = {updateLoop = function(_, id, options) sound = options.active and id or nil end,
+        playAt = function(id) caps[#caps + 1] = id end}
     socket.fillElapsed = pumpConfig.APPROACH_MS / 2
     M.onUpdate(can, socket.fillElapsed)
     assert(qw > 0 and qw < 1 and shown[8] == false and not shown[5])
@@ -261,12 +265,16 @@ for _, model in ipairs({{0.47, 0, 0.439, 0.1}, {0.55, -0.05, 0.5923, 0.1398}}) d
     assert(shown[5] and shown[6] and not shown[7] and not shown[8])
     offset = 0.25
     M.onUpdate(can, 16)
+    assert(sound ~= nil and sound:find("^tool%.canister%.pour"), "the pumped stream is heard")
     near(tx, offset, "neck tracks outlet when camera moves")
     socket.fillTool, socket.visual = nil, nil
     M.onUpdate(can, pumpConfig.RETURN_MS / 2)
     assert(not shown[5] and tx > 0 and tx < offset, "flow ends before the return")
     M.onUpdate(can, pumpConfig.RETURN_MS / 2)
     assert(shown[8] and grip.fillPose == nil, "cap and hand restored if pump disappears")
+    assert(sound == nil, "and goes quiet with the pump")
+    assert(table.concat(caps, " ") == "world.canister.capOpen world.canister.capClose", "the cap is heard once each way")
+    ADS_Audio = nil
     near(tx, 0, "grip X")
     near(ty, model[1], "grip Y")
     near(tz, model[2], "grip Z")

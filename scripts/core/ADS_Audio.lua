@@ -180,7 +180,37 @@ function M.loadGlobalSamples()
     return M.samples
 end
 
+-- One-shots at a place in the world. The item itself is hidden or deleted when it
+-- is taken, so each sound has a scene node of its own, created on first use.
+local worldSounds = {}
+
+--- Client: plays a "world" sound at the node's current position. A repeat within
+--- guardMs belongs to the same action and stays silent.
+function M.playAt(id, node, guardMs)
+    if g_soundManager == nil or ADS_Utils.isHeadlessServer() or node == nil or node == 0
+        or g_currentMission == nil or g_currentMission.isMissionStarted == false then return false end
+    local owner, now = worldSounds[id], g_time or 0
+    if owner == nil then
+        owner = {rootNode = createTransformGroup("adsWorldSound")}
+        link(getRootNode(), owner.rootNode)
+        -- linkNode "0" of the sound XML is the first child of the owner's root.
+        link(owner.rootNode, createTransformGroup("sound"))
+        owner.adsAudio = {samples = loadSamples(owner, "world", AudioGroup.VEHICLE, id)}
+        worldSounds[id] = owner
+    elseif guardMs ~= nil and now - owner.playedAt < guardMs then
+        return false
+    end
+    owner.playedAt = now
+    setWorldTranslation(owner.rootNode, getWorldTranslation(node))
+    return M.play(owner, id)
+end
+
 function M.releaseGlobalSamples()
+    for _, owner in pairs(worldSounds) do
+        if g_soundManager ~= nil then g_soundManager:deleteSamples(owner.adsAudio.samples) end
+        delete(owner.rootNode)
+    end
+    worldSounds = {}
     if M.samples ~= nil and g_soundManager ~= nil then
         g_soundManager:deleteSamples(M.samples)
         M.samples = nil
@@ -591,6 +621,18 @@ end
 M.register({id = "player.servicePoint.ratchet", xmlKey = "drainRatchet2D", scope = "global2D", is2D = true})
 M.register({id = "player.servicePoint.filterUnscrew", xmlKey = "filterUnscrew2D", scope = "global2D", is2D = true})
 M.register({id = "player.servicePoint.filterScrewIn", xmlKey = "filterScrewIn2D", scope = "global2D", is2D = true})
+-- Loose items taken or set down, caps, the LP-200 on a drum and the drain cart's handle.
+for id, xmlKey in pairs({
+    ["world.canister.take"] = "itemCanisterTake", ["world.canister.put"] = "itemCanisterPut",
+    ["world.box.take"] = "itemBoxTake", ["world.box.put"] = "itemBoxPut",
+    ["world.canister.capOpen"] = "canisterCapOpen", ["world.canister.capClose"] = "canisterCapClose",
+    ["world.drum.bungOpen"] = "drumBungOpen", ["world.drum.bungClose"] = "drumBungClose",
+    ["world.drum.pumpMount"] = "drumPumpMount", ["world.drum.pumpUnmount"] = "drumPumpUnmount",
+    ["world.drum.move"] = "oilDispenserBarrel",
+    ["world.drainCart.fold"] = "drainCartFold", ["world.drainCart.unfold"] = "drainCartUnfold"
+}) do
+    M.register({id = id, xmlKey = xmlKey, scope = "world"})
+end
 M.register({id = "ui.notification", xmlKey = "notification2D", scope = "global2D", is2D = true})
 M.register({id = "ui.maintenance.completed", xmlKey = "maintenanceCompleted2D", scope = "global2D", is2D = true})
 M.register({id = "ui.toolCase.take", xmlKey = "toolCaseTake2D", scope = "global2D", is2D = true})

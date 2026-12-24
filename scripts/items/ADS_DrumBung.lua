@@ -191,6 +191,15 @@ end
 --                       PLUG AND OPENING
 -- ----------------------------------------------------------
 
+-- Aiming that wavers at the opening is one action.
+local SOUND_GUARD_MS = 400
+
+local function playSound(socket, isOpening)
+    if ADS_Audio == nil then return end
+    local kind = socket.hasCap and "world.canister.cap" or "world.drum.bung"
+    ADS_Audio.playAt(kind .. (isOpening and "Open" or "Close"), socket.node, SOUND_GUARD_MS)
+end
+
 --- Client: keeps the bung of this drum or the neck of this canister open for
 --- the next moment. stream: pour stream of the tool, see takeItemCap.
 function M.hold(pallet, socket, stream)
@@ -199,6 +208,7 @@ function M.hold(pallet, socket, stream)
     if state == nil then
         state = {pallet = pallet, progress = 0}
         open[socket] = state
+        playSound(socket, true)
     end
     state.heldUntil = g_time + getConfig().HOLD_MS
     if socket.hasCap and state.cap == nil then state.cap = adsCanisterHandTool.takeItemCap(pallet, stream) end
@@ -237,6 +247,8 @@ function M.update(dt)
             close(socket, state)
         else
             local isHeld = g_time <= state.heldUntil
+            if state.wasHeld and not isHeld then playSound(socket, false) end
+            state.wasHeld = isHeld
             local step = dt / getConfig().OPEN_MS
             state.progress = math.clamp(state.progress + (isHeld and step or -step), 0, 1)
             if state.progress <= 0 and not isHeld then

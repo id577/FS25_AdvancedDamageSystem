@@ -298,6 +298,17 @@ local function clearVisual(socket)
     end
 end
 
+-- State applied while loading or joining a game is not handling and stays silent.
+local HANDLING_SOUND_DELAY_MS = 3000
+
+local function isJustLoaded(vehicle)
+    return (g_time or 0) - (vehicle[SPEC].loadedTime or -math.huge) < HANDLING_SOUND_DELAY_MS
+end
+
+local function playPumpSound(vehicle, socket, id)
+    if ADS_Audio ~= nil and not isJustLoaded(vehicle) then ADS_Audio.playAt(id, socket.node) end
+end
+
 function ADS_BarrelPallet.updatePumpVisuals(vehicle)
     if not vehicle.isClient or ADS_Utils.isHeadlessServer() then return end
     for index, socket in ipairs(vehicle[SPEC].pumpSockets) do
@@ -309,11 +320,13 @@ function ADS_BarrelPallet.updatePumpVisuals(vehicle)
                 socket.visual = getChildAt(scene, 0)
                 link(socket.node, socket.visual)
                 delete(scene)
+                playPumpSound(vehicle, socket, "world.drum.pumpMount")
             else
                 clearVisual(socket)
             end
         elseif not mounted and socket.visual ~= nil then
             clearVisual(socket)
+            playPumpSound(vehicle, socket, "world.drum.pumpUnmount")
         end
     end
 end
@@ -629,6 +642,7 @@ function ADS_BarrelPallet:onLoad(savegame)
     spec.paintedDrums = self.xmlFile:getValue("vehicle.adsBarrelPallet#paintedDrums", false)
     spec.paint = spec.paintedDrums and getConfiguredPaint(self) or nil
     spec.isLoose = self.xmlFile:getValue("vehicle.adsBarrelPallet#looseDrum", false)
+    spec.loadedTime = g_time or 0
     spec.barrels = {}
     for _, key in self.xmlFile:iterator("vehicle.adsBarrelPallet.barrel") do
         local barrel = {
@@ -864,12 +878,48 @@ local function refreshCarryVisual(vehicle)
     ADS_BarrelPallet.applyCarryVisuals(vehicle, carry.handTool, carry.gripNode)
 end
 
+-- ----------------------------------------------------------
+--                    DRUM HANDLING SOUND
+-- ----------------------------------------------------------
+-- Every client plays it from the synced state: a drum appears on or leaves a
+-- pallet place, or a loose drum is taken from or set on the ground.
+
+-- Both ends of one move, a trolley included, report it: only the first one sounds.
+local DRUM_SOUND_GUARD_MS = 500
+local drumSoundTime
+
+--- Client: whether this drum move may sound now. Shared with the trolleys.
+function ADS_BarrelPallet.claimDrumSound()
+    local now = g_time or 0
+    -- g_time starts again with the next game.
+    if drumSoundTime ~= nil and now >= drumSoundTime and now - drumSoundTime < DRUM_SOUND_GUARD_MS then return false end
+    drumSoundTime = now
+    return true
+end
+
+local function playDrumSound(vehicle, node)
+    if ADS_Audio == nil or not vehicle.isClient or ADS_Utils.isHeadlessServer()
+        or vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG or not ADS_BarrelPallet.claimDrumSound() then return end
+    ADS_Audio.playAt("world.drum.move", node)
+end
+
+--- Client: a loose drum went into the hands or was set on the ground. One created
+--- for the hands was already heard leaving its place.
+function ADS_BarrelPallet.onDrumParked(vehicle, isParked)
+    if ADS_BarrelPallet.isLooseDrum(vehicle) and not (isParked and isJustLoaded(vehicle)) then
+        playDrumSound(vehicle, vehicle.rootNode)
+    end
+end
+
 local function updateDrumVisual(vehicle, spec, index, barrel)
     local drum = spec.drums[index]
     local visible = drum ~= nil and drum.present
     if not visible and barrel.wasVisible and vehicle.isServer and ADS_BarrelPallet.hasPump(vehicle, index) then
         local pump = ADS_VehicleToolBox.getSlots(vehicle)[index]
         if pump ~= nil then ADS_VehicleToolBox.removeStoredItemServer(pump) end
+    end
+    if barrel.wasVisible ~= nil and barrel.wasVisible ~= visible and not spec.isLoose and not isJustLoaded(vehicle) then
+        playDrumSound(vehicle, barrel.node)
     end
     barrel.wasVisible = visible
     setVisibility(barrel.node, visible)

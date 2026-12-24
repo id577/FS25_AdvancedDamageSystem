@@ -1406,8 +1406,30 @@ local function canApplyParkState(vehicle)
         and (vehicle.getIsSynchronized == nil or vehicle:getIsSynchronized())
 end
 
---- Hide a held or stored world item, or restore it at the release pose.
-function M.applyParkLocal(vehicle, isParked, x, y, z, rotY)
+--- Client: an item went from the world into the hands or was set down. Tool items
+--- have no sound of their own.
+local function playHandlingSound(vehicle, isTaken)
+    if ADS_Audio == nil or not vehicle.isClient then return end
+    if ADS_BarrelPallet ~= nil and ADS_BarrelPallet.isLooseDrum(vehicle) then
+        ADS_BarrelPallet.onDrumParked(vehicle, isTaken)
+        return
+    end
+    local kind
+    if M.isCanister(vehicle) or (ADS_DrainPan ~= nil and ADS_DrainPan.isPan(vehicle))
+        or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isBattery(vehicle)) then
+        kind = "canister"
+    elseif M.isGreaseCartridgeItem(vehicle) or (ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(vehicle))
+        or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle)) then
+        kind = "box"
+    end
+    if kind ~= nil then
+        ADS_Audio.playAt("world." .. kind .. (isTaken and ".take" or ".put"), vehicle.rootNode)
+    end
+end
+
+--- Hide a held or stored world item, or restore it at the release pose. isSilent:
+--- the state comes from a savegame, a storage or a late join, not from the hands.
+function M.applyParkLocal(vehicle, isParked, x, y, z, rotY, isSilent)
     if vehicle == nil or vehicle.isDeleted then
         return
     end
@@ -1428,6 +1450,7 @@ function M.applyParkLocal(vehicle, isParked, x, y, z, rotY)
         end
         vehicle:setVisibility(false)
         localParked[vehicle] = true
+        if not isSilent then playHandlingSound(vehicle, true) end
         log_dbg("Parked canister", vehicle.rootNode)
         return
     end
@@ -1443,6 +1466,7 @@ function M.applyParkLocal(vehicle, isParked, x, y, z, rotY)
     vehicle:setVisibility(true)
     vehicle:addToPhysics()
     localParked[vehicle] = nil
+    if not isSilent then playHandlingSound(vehicle, false) end
     if vehicle.raiseActive ~= nil then
         vehicle:raiseActive()
     end
@@ -1452,7 +1476,7 @@ end
 --- A storage or hand-tool snapshot must not replace a deferred park event.
 function M.parkFromClientSnapshot(vehicle)
     if pendingParkStates[vehicle] == nil then
-        M.applyParkLocal(vehicle, true)
+        M.applyParkLocal(vehicle, true, nil, nil, nil, nil, true)
     end
 end
 
@@ -1473,7 +1497,7 @@ function M.updatePendingParkStates(dt)
         if vehicle.isDeleted then
             pendingParkStates[vehicle] = nil
         elseif canApplyParkState(vehicle) then
-            M.applyParkLocal(vehicle, state.isParked, state.x, state.y, state.z, state.rotY)
+            M.applyParkLocal(vehicle, state.isParked, state.x, state.y, state.z, state.rotY, true)
         end
     end
 end
@@ -1521,8 +1545,8 @@ local function reserveServer(vehicle, player)
     serverParked[vehicle] = { player = player, handTool = nil, isPending = true }
 end
 
-local function parkServer(vehicle)
-    M.applyParkLocal(vehicle, true)
+local function parkServer(vehicle, isSilent)
+    M.applyParkLocal(vehicle, true, nil, nil, nil, nil, isSilent)
     ADS_CanisterEvent.broadcastParkState(vehicle, true)
 end
 
@@ -2009,7 +2033,7 @@ function M.parkStoredServer(vehicle)
         return false
     end
     serverParked[vehicle] = { stored = true }
-    parkServer(vehicle)
+    parkServer(vehicle, true)
     return true
 end
 

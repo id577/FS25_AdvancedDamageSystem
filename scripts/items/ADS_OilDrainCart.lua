@@ -557,6 +557,10 @@ local function stopRoll(cart, spec)
 end
 
 local function setPhase(cart, spec, phase)
+    -- The synced phase repeats; only the start of a handle movement is heard.
+    if phase ~= spec.phase and (phase == LOWER or phase == RAISE) and cart.isClient and ADS_Audio ~= nil then
+        ADS_Audio.playAt(phase == LOWER and "world.drainCart.fold" or "world.drainCart.unfold", spec.handleGrip)
+    end
     spec.phase = phase
     local tilting = phase == LOWER or phase == RAISE
     setCollision(spec.upright, not tilting and not spec.lowered)

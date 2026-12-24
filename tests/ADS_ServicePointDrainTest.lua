@@ -428,10 +428,27 @@ do
         return active
     end
     adsCanisterHandTool.deletePourStream = function() deleted = deleted + 1 end
+    -- Every stream has its own loop, which ends with the stream.
+    local savedAudio, playing, loaded, released = ADS_Audio, {}, 0, 0
+    ADS_Audio = {
+        loadToolSamples = function(owner)
+            assert(owner.toolKind == "canister" and owner.isClient and owner.rootNode ~= nil)
+            loaded = loaded + 1
+        end,
+        releaseToolSamples = function() released = released + 1 end,
+        updateLoop = function(owner, id, options) playing[owner] = options.active and id or nil end
+    }
+    local function countLoops(id)
+        local count = 0
+        for _, sound in pairs(playing) do if sound == id then count = count + 1 end end
+        return count
+    end
     for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
         ADS_FieldDrain.receive(vehicle, fluid, 0, tokens[fluid], 0)
     end
     ADS_FieldDrain.updateClient(16)
+    assert(countLoops("tool.canister.pourCoolant") == 1
+        and countLoops("tool.canister.pourOil") == #ADS_ServicePoints.DRAIN_KEYS - 1)
     for _, fluid in ipairs(ADS_ServicePoints.DRAIN_KEYS) do
         assert(rendered[fluid] == 1, "the client renders every concurrent stream")
     end
@@ -439,6 +456,7 @@ do
     ADS_FieldDrain.updateClient(16)
     assert(deleted == 1 and rendered.coolant == 1 and rendered.motorOil == 2,
         "stopping coolant deletes only its stream and leaves oil rendering")
+    assert(countLoops("tool.canister.pourCoolant") == 0 and released == 1, "the coolant loop ends with its stream")
     ADS_FieldDrain.receive(vehicle, "motorOil", 0, tokens.motorOil + 100, 0)
     ADS_FieldDrain.updateClient(16)
     assert(deleted == 2 and rendered.motorOil == 3 and rendered.hydraulicOil == 3,
@@ -446,6 +464,8 @@ do
     ADS_FieldDrain.reset()
     assert(deleted == created and not ADS_FieldDrain.isActive(vehicle),
         "reset releases every concurrent stream")
+    assert(next(playing) == nil and released == loaded, "reset stops and releases every loop")
+    ADS_Audio = savedAudio
 end
 
 -- Fluid run over a filler neck leaves a stain below the filler: one spill per

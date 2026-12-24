@@ -24,6 +24,7 @@ local SPILL_EFFECT_ID = "OVERFILL_SPILL"
 local SPILL_SLOT_PREFIX = "spill:"
 local PUDDLE_ASSET = "effects/fieldDrain/puddle.i3d"
 local SPILL_EPSILON = 0.000001
+local STREAM_LOOP_ACTIVE, STREAM_LOOP_STOP = {active = true, loops = 0}, {active = false}
 local modDirectory = g_currentModDirectory
 local serverFlows, pendingPlugs, clientFlows = {}, {}, {}
 local serverSpills = {}
@@ -500,7 +501,23 @@ local function sizePuddle(flow, config)
     M.setStainSize(flow.puddle, flow.visibleLiters)
 end
 
+--- Client: loop of the running stream at the outlet. A held drain hose plays its own.
+local function updateStreamSound(flow, isFlowing)
+    if ADS_Audio == nil or (flow.sound == nil and not isFlowing) then return end
+    if flow.sound == nil then
+        flow.sound = {rootNode = flow.spout, isClient = true, toolKind = "canister"}
+        ADS_Audio.loadToolSamples(flow.sound)
+    end
+    ADS_Audio.updateLoop(flow.sound, flow.key == "coolant" and "tool.canister.pourCoolant" or "tool.canister.pourOil",
+        isFlowing and STREAM_LOOP_ACTIVE or STREAM_LOOP_STOP)
+end
+
 local function finishVisual(vehicle, flow)
+    if flow.sound ~= nil then
+        updateStreamSound(flow, false)
+        ADS_Audio.releaseToolSamples(flow.sound)
+        flow.sound = nil
+    end
     if flow.stream ~= nil then adsCanisterHandTool.deletePourStream(flow.stream) end
     if flow.spout ~= nil then delete(flow.spout) end
     if flow.puddle ~= nil then
@@ -563,6 +580,8 @@ function M.receive(vehicle, key, liters, token, cartDrop)
     if active and flow.impactY ~= nil and flow.spout == nil then
         flow.spout = createTransformGroup("adsFieldDrain")
         link(getRootNode(), flow.spout)
+        -- The pour samples play at the first child of their owner's root.
+        link(flow.spout, createTransformGroup("sound"))
         updateOutlet(vehicle, flow)
         flow.stream = adsCanisterHandTool.createPourStream(flow.spout)
     elseif flow.impactY == nil and flow.stream ~= nil then
@@ -620,6 +639,7 @@ function M.updateClient(dt)
                 flow.hose and ADS_Config.SERVICE_POINTS.DRAIN_HOSE.EXIT_SPEED or 0, dt, false,
                 drop ~= nil and drop + (flow.intoDepth or 0) or nil,
                 flow.hose and ADS_Config.SERVICE_POINTS.DRAIN_HOSE.ARC_TIME or nil)
+            if flow.spout ~= nil and not flow.hose then updateStreamSound(flow, flow.active and flowing) end
             if flow.x ~= nil and flow.liters > SPILL_EPSILON and (not flowing or flow.stream.head >= drop) then
                 if flow.puddle == nil and not flow.puddleTried then addPuddle(flow) end
                 flow.visibleLiters = flow.visibleLiters + (flow.liters - flow.visibleLiters) * math.min(dt / config.SYNC_MS, 1)

@@ -404,12 +404,12 @@ vehicle.hasHeater = false
 assert(not M.request(host, "connect", vehicle) and #played == 1 and loaded == 0)
 vehicle.hasHeater = true
 assert(M.request(host, "connect", vehicle) and played[2] == "powerOutletConnect" and loaded == 1)
-assert(M.request(host, "disconnect", vehicle) and #played == 2)
+assert(M.request(host, "disconnect", vehicle) and #played == 3 and played[3] == "toolCaseReturn2D")
 g_dedicatedServer = {}
 player.rootNode.x = 1
 assert(M.requestServer(host, player, "take"))
 player.rootNode.x = 8
-assert(M.requestServer(host, player, "connect", vehicle) and #played == 2)
+assert(M.requestServer(host, player, "connect", vehicle) and #played == 3)
 g_dedicatedServer = nil
 M.onDelete(host)
 assert(freed == 1)
@@ -424,15 +424,15 @@ updateEnd(true, vehicle.id)
 updateEnd(false, nil)
 updateEnd(false, 45)
 updateEnd(false, nil)
-assert(#played == 2 and loaded == 1, "initial sync, repeats and another player's pickup are silent")
+assert(#played == 3 and loaded == 1, "initial sync, repeats and another player's pickup are silent")
 updateEnd(false, player.id)
 updateEnd(false, player.id)
 updateEnd(true, vehicle.id)
 updateEnd(true, vehicle.id)
-assert(#played == 4 and played[3] == "toolCaseTake2D" and played[4] == "powerOutletConnect")
+assert(#played == 5 and played[4] == "toolCaseTake2D" and played[5] == "powerOutletConnect")
 updateEnd(false, nil)
 updateEnd(false, 45)
 updateEnd(true, vehicle.id)
-assert(#played == 5 and played[5] == "powerOutletConnect" and loaded == 2, "reuse the spatial click")
+assert(#played == 6 and played[6] == "powerOutletConnect" and loaded == 2, "reuse the spatial click")
 M.onDelete(clientOutlet)
 assert(freed == 2)

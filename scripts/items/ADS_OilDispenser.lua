@@ -1963,7 +1963,8 @@ end
 --- the synced drum and fill changes, so the server needs no extra event.
 function ADS_OilDispenser.playBarrelSound(self, spec)
     local now = g_time or 0
-    if ADS_Audio == nil or spec.barrelSoundReadyTime == nil or now < spec.barrelSoundReadyTime then return end
+    if ADS_Audio == nil or spec.barrelSoundReadyTime == nil or now < spec.barrelSoundReadyTime
+        or not ADS_BarrelPallet.claimDrumSound() then return end
     spec.barrelSoundReadyTime = now + BARREL_SOUND_GUARD_MS
     ADS_Audio.play(self, "tool.oilDispenser.barrel")
 end
