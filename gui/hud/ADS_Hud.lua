@@ -1252,19 +1252,20 @@ local POUR_SOURCE_COLORS = {
     motorOil = {0.788, 0.694, 0.180, 1},
     transmissionHydraulicOil = {0.780, 0.451, 0.200, 1},
     hydraulicOil = {0.910, 0.800, 0.480, 1},
-    coolant = {0.365, 0.792, 0.647, 1}
+    coolant = {0.365, 0.792, 0.647, 1},
+    usedOil = {0.788, 0.694, 0.180, 1},
+    usedFluids = {0.365, 0.792, 0.647, 1}
 }
 local POUR_SOURCE_LABEL_KEYS = {
     canister = "ads_activity_source_canister",
     dispenser = "ads_activity_source_dispenser",
     fieldServiceSkid = "ads_field_service_skid_name",
     drainCart = "ads_activity_source_drain_cart",
-    wasteDrum = "ads_activity_source_dispenser",
     drainPan = "ads_activity_source_drain_pan",
     skidWaste = "ads_field_service_skid_name"
 }
 -- Waste transfers share the pump panel and keep the native action hint.
-local WASTE_POUR_SOURCES = { drainCart = true, wasteDrum = true, drainPan = true, skidWaste = true }
+local WASTE_POUR_SOURCES = { drainCart = true, drainPan = true, skidWaste = true }
 -- The panel stays up this long after the last pour frame or stroke.
 local REFILL_DISPLAY_HOLD_MS = 2000
 
@@ -1380,7 +1381,7 @@ local function getDrumFillDisplay(previous)
         return previous
     end
 
-    local fluid = ADS_Canisters.getFluidInfo(fillType)
+    local fluid = ADS_Canisters.getContentInfo(fillType)
     local color = fluid ~= nil and POUR_SOURCE_COLORS[fluid.consumableKey] or nil
     local source
     if drumCapacity > 0 then

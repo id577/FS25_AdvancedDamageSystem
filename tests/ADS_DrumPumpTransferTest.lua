@@ -118,6 +118,47 @@ do
     close(C.getCanisterRoom(can, ids[OIL]), 9, "clients can show the free room")
 end
 
+-- Used fluids go from a drum into canisters and back, never mixed with another
+-- fluid and never treated as something that refills a machine.
+do
+    local USED_OIL, USED_FLUIDS = "ADS_USED_OIL", "ADS_USED_COOLANT"
+    local waste = world.pallet({places = 3, painted = true})
+    change(waste, 1, 50, USED_OIL)
+    change(waste, 2, 50, USED_FLUIDS)
+    for _, size in ipairs({10, 30}) do
+        local can = world.canister(size, nil, nil, COOLANT)
+        close(C.transferPumpLiters(waste, 1, can, 4), 4)
+        local fillType, liters, _, info, isEmpty = C.getCanisterFluid(can)
+        assert(fillType == ids[USED_OIL] and liters == 4 and info.isWaste and info.tier == nil and not isEmpty)
+        assert(C.isCanister(can) and C.isWasteCanister(can) and C.getFluidInfo(fillType) == nil)
+        assert(C.getCanisterSaleState(can) == nil, "waste is not sold as fluid")
+        assert(not S.getCanBeSold(can, function() return true end), "nor thrown in with the canister")
+        assert(C.getPumpFillBlockKey(waste, 2, can) == "ads_drum_pump_mismatch", "used oil does not mix with used fluids")
+        close(C.transferPumpLiters(waste, 2, can, 4), 0)
+        assert(C.getPumpFillBlockKey(world.pallet({count = 1}), 1, can) == "ads_drum_pump_mismatch", "nor with fresh oil")
+        assert(C.getPumpFillBlockKey(waste, 1, world.canister(size, OIL, 1)) == "ads_drum_pump_mismatch")
+        assert(C.getHeldPourKey({[C.HAND_TOOL_SPEC_NAME] = {canPour = true, vehicle = can}}) == nil, "no vehicle takes it")
+        assert(C.getHeldContentKey({[C.HAND_TOOL_SPEC_NAME] = {canPour = true, vehicle = can}}) == "usedOil")
+        local reach = C.canReachPourTarget
+        C.canReachPourTarget = function() return true end
+        assert(C.getDrumPourBlockKey(ids[USED_OIL], waste, 1) == nil and C.getDrumPourBlockKey(ids[USED_OIL], waste, 3) == nil)
+        assert(C.getDrumPourBlockKey(ids[USED_OIL], waste, 2) == "ads_drum_pump_mismatch")
+        local printed = world.pallet({count = 1})
+        change(printed, 1, -200)
+        assert(C.getDrumPourBlockKey(ids[USED_OIL], printed, 1) == "ads_drum_pump_mismatch", "a drum for fresh oil stays clean")
+        C.canReachPourTarget = reach
+        close(C.pourIntoDrum(can, 1, ids[USED_OIL], waste, 1, 4, 4), 4)
+        close(B.getDrumLiters(waste, 1), 50)
+        assert(not C.isWasteCanister(can) and S.getCanBeSold(can, function() return true end))
+        close(C.transferPumpLiters(waste, 2, can, 1), 1)
+        assert(C.getCanisterFluid(can) == ids[USED_FLUIDS], "an emptied canister takes the other waste")
+        change(waste, 2, 1, USED_FLUIDS)
+    end
+    -- A drain pan holds waste too but is no canister.
+    local pan = world.canister(30, USED_OIL, 5)
+    assert(C.getCanisterFluid(pan) == nil)
+end
+
 -- Hold/release through the real hand tool and the same request used in MP.
 dofile("scripts/items/ADS_DrumPump.lua")
 dofile("scripts/items/ADS_CanisterHandTool.lua")

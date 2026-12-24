@@ -433,9 +433,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Прибирає показник навантаження під лампою двигуна на спідометрі. Особисте налаштування."/>
         <text name="ads_hudShowLightSymbols_label" text="Показувати Символи Освітлення"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Показує ліворуч від дуги приладів смугу з покажчиками повороту, ближнім і дальнім світлом, робочими фарами та проблисковим маячком. Особисте налаштування."/>
-        <text name="ads_settings_section_sound" text="Звук"/>
-        <text name="ads_operationSoundVolume_label" text="Гучність звуків роботи знарядь"/>
-        <text name="ads_operationSoundVolume_tooltip" text="Регулює гучність звуків знарядь ADS, наприклад ударів об каміння. За 0% ці звуки вимкнено. Особисте налаштування."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Показники замість Згаслих Ламп"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Поки лампа не світиться, замість її іконки в центрі комірки великим шрифтом показується значення (навантаження, температура, напруга). Коли лампа загоряється, іконка і значення повертаються на свої місця. Особисте налаштування."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Майстерня Дилера 24/7"/>

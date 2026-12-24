@@ -232,4 +232,33 @@ do
         "a foreign part keeps the pallet out of the sale instead of blocking it")
     C.isParked, ADS_TriWallPallet, ADS_VehicleToolBox, O.pallets = isParked, nil, nil, {}
 end
+-- A canister with waste is emptied at the waste rate and stays with the player.
+do
+    local can = canister("motorOil", "ADS_MOTOR_OIL", 30, 2, .5)
+    ToolType = {UNDEFINED = 0}
+    names[10], names[11] = "ADS_USED_OIL", "ADS_USED_COOLANT"
+    can.startFillTypeIndex = indices.ADS_MOTOR_OIL_ORIGINAL
+    can.getFillUnitFillType = function(self) return self.liters > 0 and indices.ADS_USED_COOLANT or FillType.UNKNOWN end
+    can.getFillUnitFirstSupportedFillType = function() return indices.ADS_MOTOR_OIL_ORIGINAL end
+    can.getFillUnits = function() return {{}} end
+    can.addFillUnitFillLevel = function(self, _, _, delta)
+        self.liters = self.liters + delta
+        return delta
+    end
+    O.pallets = {[can] = true}
+    assert(C.isWasteCanister(can) and not F.isPart(can) and F.getPartAction(can) == nil)
+    local action = F.getPalletAction(can)
+    assert(action ~= nil)
+    local isDelivery = action == F.ACTION_DELIVER
+    local quote = (isDelivery and F.getDeliveryQuote or F.getPickupQuote)(can)
+    assert(#quote.parts == 0 and #quote.pallets == 1 and quote.lines[1].drums[1].stream == "coolant"
+        and quote.lines[1].drums[1].liters == 15 and quote.total ~= 0)
+    F.showActionDialog(can)
+    assert(#dialog.items == 1 and dialog.items[1].kind == "fluids")
+    local paid = payment
+    assert((isDelivery and F.deliverServer or F.pickupServer)(can, nil, F.getQuoteSignature(quote), {can}))
+    assert(payment - paid == quote.total and can.liters == 0 and not can.isDeleted)
+    assert(F.isPart(can), "the emptied canister is an ordinary one again")
+    O.pallets = {}
+end
 print("ADS_CanisterResaleTest: PASS")

@@ -433,9 +433,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="속도계의 엔진 표시등 아래에 있는 엔진 부하 표시를 숨깁니다. 개인 설정입니다."/>
         <text name="ads_hudShowLightSymbols_label" text="조명 기호 표시"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="계기판 호 왼쪽에 방향 지시등, 하향등, 상향등, 작업등, 경광등을 보여주는 띠를 표시합니다. 개인 설정입니다."/>
-        <text name="ads_settings_section_sound" text="소리"/>
-        <text name="ads_operationSoundVolume_label" text="작업기 작동음 음량"/>
-        <text name="ads_operationSoundVolume_tooltip" text="돌에 부딪히는 소리 등 ADS 작업기 소리의 음량을 조절합니다. 0%로 설정하면 이 소리가 꺼집니다. 개인 설정입니다."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="꺼진 경고등 대신 수치 표시"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="경고등이 꺼져 있는 동안 아이콘 대신 해당 수치(부하, 온도, 전압)가 칸 중앙에 크게 표시됩니다. 경고등이 켜지면 아이콘과 수치가 원래 위치로 돌아갑니다. 개인 설정입니다."/>
         <text name="ads_dealerWorkshopAvailable_label" text="판매점 정비소 24/7"/>

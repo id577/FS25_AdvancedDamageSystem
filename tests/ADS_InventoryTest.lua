@@ -182,6 +182,10 @@ ADS_Canisters = {
             [5] = { consumableKey = "gearOil", tier = "LIZARD" }
         }
         return fluids[fillTypeIndex]
+    end,
+    getContentInfo = function(fillTypeIndex)
+        if fillTypeIndex == 9 then return { consumableKey = "usedOil", isWaste = true } end
+        return ADS_Canisters.getFluidInfo(fillTypeIndex)
     end
 }
 
@@ -750,6 +754,8 @@ local looseCanisterCases = {
         key = "other:canister", text = "0 / 10 l" },
     { path = "items/gearOil30.xml", fill = { fillType = 5, fillLevel = 0 },
         key = "other:canister", text = "0 / 30 l" },
+    { path = "items/hydraulicOil30.xml", fill = { fillType = 9, fillLevel = 12 },
+        key = "usedOil", liters = 12, text = "12.0 / 30 l" },
     { path = "items/uttoOil30.xml", fill = { fillLevel = 7 },
         key = "transmissionHydraulicOil", liters = 7, text = "7.0 / 30 l" },
     { path = "items/gearOil.xml", key = "gearOil", liters = 10, text = "1 × 10 l" },

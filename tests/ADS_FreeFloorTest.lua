@@ -7,6 +7,9 @@ local terrain = function() return 0 end
 function getTerrainHeightAtWorldPos(_, x, _, z) return terrain(x, z) end
 function getWorldTranslation(node) return node.x, node.y, node.z end
 function getParent() return 0 end
+function entityExists() return true end
+function getName(node) return "node" .. tostring(node) end
+function getHasTrigger(node) return node == 60 end
 -- Solids are axis-aligned boxes {x1, y1, z1, x2, y2, z2, node}; a ray starting inside one misses it.
 local solids = {}
 function raycastAll(x, y, z, dx, dy, dz, reach, callback, target)
@@ -48,6 +51,13 @@ for name, box in pairs({
 end
 solids = {own, {-2, 0, 1.4, 2, 3, 1.5, 50}}
 assert(floor() == 0, "a wall behind the drum leaves room")
+solids = {own, {0.1, 0, 0.7, 2.1, 3, 2.7, 60}}
+assert(floor() == 0, "the fill trigger of a canister nearby is no obstacle")
+solids = {own, {0.26, 0, 1.21, 0.6, 0.5, 1.5, 50}}
+assert(floor() == 0, "a round drum leaves the corners of its square free")
+solids = {own, {0.2, 0, 1.0, 0.6, 0.5, 1.5, 50}}
+local _, why = floor()
+assert(why == "obstacle: node50" or why == "wall: node50", why)
 solids = {own}
 terrain = function(_, z) return -0.15 * z end
 assert(floor() ~= nil, "a gentle slope")

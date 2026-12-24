@@ -15,6 +15,7 @@ MathUtil = {vector2Length = function(x, z) return math.sqrt(x*x + z*z) end,
     vector3Length = function(x, y, z) return math.sqrt(x*x + y*y + z*z) end}
 function getWorldTranslation(node) return node.x, node.y, node.z end
 ADS_Canisters = {isParked = function(object) return object.parked == true end,
+    isWasteCanister = function() return false end,
     GRADE_BY_DESIGN_CONFIG = {"S", "M", "L"}, QUALITY_BY_FILL_UNIT_CONFIG = {"LIZARD", "ORIGINAL", "PREMIUM"},
     getGradedPartPrice = function(_, _, quality) return quality == "PREMIUM" and 160 or 100 end}
 ADS_Components = {getConfiguredVehiclePrice = function() return 100000 end}

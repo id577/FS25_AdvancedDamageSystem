@@ -914,7 +914,8 @@ local function getVehicleIcon(vehicle, category, subpath, storeImage)
         if ADS_Canisters ~= nil and ADS_Canisters.getCanisterFluid ~= nil then
             local _, _, _, info = ADS_Canisters.getCanisterFluid(vehicle)
             if info ~= nil and info.consumableKey ~= nil then
-                return resolveIconPath(ICON_CONSUMABLES .. info.consumableKey .. ".dds") or fallback
+                return resolveIconPath(DRUM_WASTE_ICONS[info.consumableKey]
+                    or ICON_CONSUMABLES .. info.consumableKey .. ".dds") or fallback
             end
         end
         if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
@@ -1215,6 +1216,11 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
             end
             local key = info ~= nil and CANISTER_NAME_KEYS[info.consumableKey] or nil
             local contentsName = key ~= nil and getTextSafe(key, name) or name
+            if info ~= nil and info.isWaste then
+                contentsName = g_fillTypeManager:getFillTypeTitleByIndex(fillType) or name
+                classText, classColor = getTextSafe("ads_ingame_menu_inv_waste", "Waste"), { 0.32, 0.32, 0.34, 1 }
+                badgeList[#badgeList + 1] = { text = classText, color = classColor }
+            end
             if info ~= nil and info.tier ~= nil then
                 local tierBadge = makeTierBadge("consumable", info.tier)
                 if tierBadge ~= nil then
@@ -1551,8 +1557,8 @@ local function buildStorageEntry(storageObject, placeable, category, referencePl
             local attributes = storageObject.palletAttributes
             level = attributes ~= nil and tonumber(attributes.fillLevel) or nil
             if level ~= nil and ADS_Canisters.isEmptyVolume(level) then level = 0 end
-            if level ~= nil and level > 0 and ADS_Canisters ~= nil and ADS_Canisters.getFluidInfo ~= nil then
-                fluid = ADS_Canisters.getFluidInfo(attributes.fillType)
+            if level ~= nil and level > 0 and ADS_Canisters ~= nil and ADS_Canisters.getContentInfo ~= nil then
+                fluid = ADS_Canisters.getContentInfo(attributes.fillType)
             end
         end
         -- Drum pallets: the first fluid and the litres of all drums; the snapshot

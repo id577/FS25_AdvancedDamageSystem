@@ -107,7 +107,6 @@ ADS_Config.HUD.BACKGROUND_OPACITY_BOOST = 3
 ADS_Config.HUD.HIDE_ENGINE_LOAD = true
 ADS_Config.HUD.FUEL_UNIT = 3
 ADS_Config.HUD.SHOW_LIGHT_SYMBOLS = true
-ADS_Config.HUD.OPERATION_SOUND_VOLUME = 0.6
 ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS = true
 assertConfig(ADS_SettingsSyncEvent.captureDefaultConfig(), defaults, "defaults survive live changes")
 local copy = ADS_SettingsSyncEvent.captureDefaultConfig()
@@ -252,23 +251,5 @@ assertEqual(ADS_Config.HUD.FUEL_UNIT, 1, "unknown unit falls back to litres per 
 hudDocument["adsHudSettings.fuelUnit"] = nil
 ADS_Config.loadHudSettings()
 assertEqual(ADS_Config.HUD.FUEL_UNIT, 1, "old HUD profiles default to litres per hour")
-
-local volumeSteps = ADS_SettingsPage.steps.operationSoundVolume
-assertEqual(volumeSteps.texts[1], "0%", "equipment sounds can be muted")
-assertEqual(volumeSteps.texts[#volumeSteps.texts], "100%", "equipment sounds offer full volume")
-assertEqual(ADS_Config.HUD.OPERATION_SOUND_VOLUME, 1, "old profiles default equipment sounds to full volume")
-local volumeKey = "adsHudSettings.operationSoundVolume"
-ADS_SettingsPage:onOperationSoundVolumeChanged(9)
-assertEqual(ADS_Config.HUD.OPERATION_SOUND_VOLUME, 0.4, "equipment volume takes effect immediately")
-assertEqual(hudDocument[volumeKey], 0.4, "equipment volume is saved locally")
-ADS_SettingsPage:onOperationSoundVolumeChanged(1)
-assertEqual(hudDocument[volumeKey], 0, "mute is saved locally")
-ADS_Config.HUD.OPERATION_SOUND_VOLUME = 1
-ADS_Config.loadHudSettings()
-assertEqual(ADS_Config.HUD.OPERATION_SOUND_VOLUME, 0, "mute survives reloading the profile")
-hudDocument[volumeKey] = 2
-ADS_Config.loadHudSettings()
-assertEqual(ADS_Config.HUD.OPERATION_SOUND_VOLUME, 1, "invalid equipment volume falls back to default")
-assertEqual(broadcasts, previousBroadcasts, "equipment volume never broadcasts shared settings")
 
 print("ADS_SettingsResetTest: PASS")

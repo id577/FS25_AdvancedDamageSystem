@@ -433,9 +433,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Hides the engine load reading under the engine lamp on the speedometer. Personal setting."/>
         <text name="ads_hudShowLightSymbols_label" text="Show Light Symbols"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Shows a band with the turn signals, low and high beam, work lights and beacon to the left of the instrument arc. Personal setting."/>
-        <text name="ads_settings_section_sound" text="Sound"/>
-        <text name="ads_operationSoundVolume_label" text="Equipment Operation Volume"/>
-        <text name="ads_operationSoundVolume_tooltip" text="Adjusts the volume of ADS equipment sounds, such as stone impacts. At 0%, these sounds are muted. Personal setting."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Readings instead of Unlit Lamps"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="While a lamp is off, its reading (load, temperature, voltage) is shown larger in the centre of its cell instead of the icon. When the lamp lights up, the icon and the reading return to their places. Personal setting."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dealer Workshop 24/7"/>

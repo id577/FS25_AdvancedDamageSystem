@@ -355,6 +355,44 @@ function M.canLoadFromPallet(pallet, trolley, place)
     return index ~= nil, index
 end
 
+-- ----------------------------------------------------------
+--                    TROLLEY AND HANDS
+-- ----------------------------------------------------------
+-- A light drum goes between the trolley and the hands without standing on the
+-- ground first. Requests come through ADS_BarrelPallet.requestDrum.
+
+-- Height of the drum's lid above its base [m]: what the hands reach for.
+local DRUM_GRIP_HEIGHT = 0.9
+
+function M.isTrolley(vehicle)
+    return isValidVehicle(vehicle) and vehicle[M.DISPENSER_SPEC] ~= nil
+end
+
+local function canReachTrolleyDrum(trolley, player, tolerance)
+    local spec = trolley[M.DISPENSER_SPEC]
+    if spec.barrelNode == nil or spec.isUnloading or ADS_Canisters.isParked(trolley) then return false end
+    local x, y, z = localToWorld(spec.barrelNode, 0, DRUM_GRIP_HEIGHT, 0)
+    return ADS_BarrelPallet.canReachPoint(trolley, x, y, z, player, tolerance)
+end
+
+--- The player can take the trolley's light drum into free hands.
+function M.canTakeTrolleyDrum(trolley, player, tolerance)
+    if not M.hasTrolleyDrum(trolley) then return false end
+    local fillType, liters = M.getTrolleyFluid(trolley)
+    return ADS_BarrelPallet.isLightLoad(fillType, liters) and canReachTrolleyDrum(trolley, player, tolerance)
+        and ADS_Canisters.canTakeIntoHands(player)
+end
+
+--- The held drum and its hand tool when it fits on this empty trolley, or nil.
+function M.canPlaceOnTrolley(trolley, player, tolerance)
+    if M.hasTrolleyDrum(trolley) or not canReachTrolleyDrum(trolley, player, tolerance) then return nil end
+    local drum, handTool = ADS_BarrelPallet.getHeldDrum(player)
+    if drum == nil then return nil end
+    local fillType = ADS_BarrelPallet.getDrumFillType(drum, 1)
+    if fillType ~= nil and not trolley:getFillUnitSupportsFillType(trolley[M.DISPENSER_SPEC].fillUnitIndex, fillType) then return nil end
+    return drum, handTool
+end
+
 --- The trolley holds a drum that can be set on the ground now.
 function M.canChooseGround(trolley)
     return M.hasTrolleyDrum(trolley) and not trolley[M.DISPENSER_SPEC].isUnloading and not ADS_Canisters.isParked(trolley)
@@ -520,7 +558,8 @@ function M.findCandidate()
                                 mode = M.MODE_REMOVE
                             end
                         end
-                    elseif ADS_DrainPan ~= nil and ADS_DrainPan.isPan(pallet) then
+                    elseif ADS_DrainPan ~= nil and ADS_DrainPan.isPan(pallet)
+                        or ADS_Canisters.isWasteCanister(pallet) then
                         if pallet == lookTarget and hasFreeHands(player) and ADS_UsedFluids ~= nil
                             and ADS_UsedFluids.getPalletAction(pallet) ~= nil then
                             mode = M.MODE_USED_FLUIDS
@@ -822,6 +861,11 @@ function M.transferBarrelLiters(source, sourceUnit, target, targetUnit, farmId, 
     return false
 end
 
+-- Distance the server allows beyond the client's reach (latency).
+local function getHandTolerance()
+    return ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.SERVER_DISTANCE_TOLERANCE
+end
+
 -- Server: put a drum on the trolley, or take it off with nil.
 local function setTrolleyDrum(trolley, source)
     local spec = trolley[M.DISPENSER_SPEC]
@@ -889,13 +933,16 @@ function M.transferBarrelServer(pallet, trolley, isUnload, connection, place)
     return true
 end
 
-local function onGroundDrumLoaded(_, vehicles, loadingState, arguments)
-    local trolley = arguments.trolley
+-- The trolley's drum leaves it as a loose drum, for the ground or (with a player
+-- in the arguments) for that player's hands.
+local function onTrolleyDrumLoaded(_, vehicles, loadingState, arguments)
+    local trolley, player = arguments.trolley, arguments.player
     local loose = vehicles ~= nil and vehicles[1] or nil
     local spec = isValidVehicle(trolley) and trolley[M.DISPENSER_SPEC] or nil
     if spec ~= nil then spec.isUnloading = nil end
     local isMoved = false
-    if loadingState == VehicleLoadingState.OK and loose ~= nil and not loose.isDeleted and spec ~= nil and M.hasTrolleyDrum(trolley) then
+    if loadingState == VehicleLoadingState.OK and loose ~= nil and not loose.isDeleted and spec ~= nil and M.hasTrolleyDrum(trolley)
+        and (player == nil or M.canTakeTrolleyDrum(trolley, player, getHandTolerance())) then
         -- The gun may have poured meanwhile: move what is in the drum now.
         local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
         ADS_BarrelPallet.setDrum(loose, 1, ADS_BarrelPallet.copyDrum(spec.drum))
@@ -905,6 +952,13 @@ local function onGroundDrumLoaded(_, vehicles, loadingState, arguments)
         setTrolleyDrum(trolley, nil)
     elseif loose ~= nil and not loose.isDeleted then
         loose:delete()
+    end
+    if player == nil then return end
+    if isMoved then
+        -- If the grip fails, the drum stands next to the player and can be taken again.
+        ADS_Canisters.gripServer(player, loose, arguments.connection)
+    else
+        ADS_Canisters.sendFeedback(player, arguments.connection, ADS_Canisters.FEEDBACK.PART_UNAVAILABLE)
     end
 end
 
@@ -920,8 +974,26 @@ function M.unloadToGroundServer(trolley, x, z, connection)
         return false
     end
     trolley[M.DISPENSER_SPEC].isUnloading = true
-    ADS_BarrelPallet.loadLooseDrum(x, y, z, trolley:getOwnerFarmId(), onGroundDrumLoaded, {trolley = trolley})
+    ADS_BarrelPallet.loadLooseDrum(x, y, z, trolley:getOwnerFarmId(), onTrolleyDrumLoaded, {trolley = trolley})
     return true
+end
+
+--- Server: take the trolley's drum into the hands, checked by ADS_BarrelPallet.takeDrumServer.
+function M.takeTrolleyDrumServer(trolley, player, connection)
+    trolley[M.DISPENSER_SPEC].isUnloading = true
+    local x, y, z = ADS_BarrelPallet.getSpotBeside(player)
+    ADS_BarrelPallet.loadLooseDrum(x, y, z, trolley:getOwnerFarmId(), onTrolleyDrumLoaded,
+        {trolley = trolley, player = player, connection = connection})
+    return true
+end
+
+--- Server: move a loose drum with its contents, labels and cost onto the empty trolley, or nothing.
+function M.putOnTrolley(trolley, loose)
+    setTrolleyDrum(trolley, ADS_BarrelPallet.copyDrum(ADS_BarrelPallet.getDrums(loose)[1]))
+    if M.transferBarrelLiters(loose, 1, trolley, trolley[M.DISPENSER_SPEC].fillUnitIndex, trolley:getOwnerFarmId(),
+        loose:getFillUnitFillType(1), ADS_BarrelPallet.getDrumLiters(loose, 1), 1, nil) then return true end
+    setTrolleyDrum(trolley, nil)
+    return false
 end
 
 --- Server: a player request about a pallet is valid: the requesting farm
@@ -1692,6 +1764,7 @@ function ADS_OilDispenser:onLoad(savegame)
     spec.driverKeyWasDown = true -- a held key never fires on the first frame
     spec.barrelSoundReadyTime = nil
     spec.drum = {present = false, taped = false, origin = nil, paint = nil}
+    spec.handPoint = {index = 1} -- in-world point for the hands, as on a pallet's place
     ADS_BarrelPallet.allowUsedFluids(self.spec_fillUnit ~= nil and self.spec_fillUnit.fillUnits[spec.fillUnitIndex] or nil)
     spec.dirtyFlag = self:getNextDirtyFlag()
     ADS_OilDispenser.updateBarrel(self)

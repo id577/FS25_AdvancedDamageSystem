@@ -43,11 +43,11 @@ end
 --                      THE POURED DRUM
 -- ----------------------------------------------------------
 
---- Server: pallet and drum the tool pours into or sucks out, from its own pour state.
+--- Server: pallet and drum the tool pours into, from its own pour state.
 local function getServerTarget(spec)
     local waste = spec.wastePump
     if waste ~= nil then
-        if not waste.isDrum then return nil end
+        if spec.wasteTaking then return nil end
         return waste.pallet, waste.index
     end
     return spec.pourDrumIndex ~= nil and spec.pourVehicle or nil, spec.pourDrumIndex

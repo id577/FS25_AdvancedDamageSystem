@@ -456,13 +456,12 @@ function M.playOperation(vehicle, cueId, variant, intensity)
         or cue == nil or cue.minGain == nil or cue.variants[variant] == nil or intensity <= 0 or g_soundManager == nil then
         return false
     end
-    local volume = ADS_Config.HUD.OPERATION_SOUND_VOLUME
-    if volume <= 0 or spec.isExcludedByPlayer or not isOperationInRange(vehicle, cue.radius) then return false end
+    if spec.isExcludedByPlayer or not isOperationInRange(vehicle, cue.radius) then return false end
 
     local sample = getOperationSamples(vehicle, spec, cueId, cue)[cue.variants[variant]]
     if sample == nil then return false end
     local gain = cue.minGain + (1 - cue.minGain) * math.min(intensity, 1)
-    g_soundManager:setSampleVolumeScale(sample, volume * gain)
+    g_soundManager:setSampleVolumeScale(sample, gain)
     g_soundManager:playSample(sample)
     return true
 end
@@ -487,7 +486,7 @@ function M.updateContinuousOperationSound(vehicle, spec, intensity, dt)
     local cueId = spec.operationSoundCue
     local cue = cues[cueId]
     -- Keep moderate contact audible over the engine while preserving stronger sounds at high load.
-    local gain = math.sqrt(intensity) * ADS_Config.HUD.OPERATION_SOUND_VOLUME
+    local gain = math.sqrt(intensity)
     local distance = vehicle.lastDistanceToCamera
     if gain <= 0 or spec.isExcludedByPlayer or vehicle.isDeleted
         or (distance ~= nil and distance > cue.radius)

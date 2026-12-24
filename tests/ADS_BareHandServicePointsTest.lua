@@ -1714,7 +1714,7 @@ do
             sockets[index] = {index = index, node = 133 + index, placeNode = 135 + index,
                 trolleyPoint = {index = index}, handPoint = {index = index}}
         end
-        local held, trolley, mode, empty = nil, {}, 1, false
+        local held, trolley, mode, empty, standing = nil, {}, 1, false, false
         local transfers, handled = {}, {}
         localToWorld = function(node, x, y, z)
             for index, socket in ipairs(sockets) do
@@ -1731,7 +1731,7 @@ do
             isDrumPresent = function(_, index) return present[index] end,
             canReachPlace = function() return true end,
             canTakeDrum = function(_, index) return empty and present[index] end,
-            canPlaceDrum = function(_, index) return held ~= nil and not present[index] end,
+            canPlaceDrum = function(_, index) return (held ~= nil or standing) and not present[index] end,
             requestDrum = function(item, index, p, placing)
                 assert(item == pallet and p == player)
                 handled[#handled + 1] = {index, placing}
@@ -1739,6 +1739,7 @@ do
         }
         ADS_OilBarrels = {
             MODE_LOAD = 1, MODE_UNLOAD = 2, isGun = function() return false end,
+            isTrolley = function(item) return item.trolleySpec ~= nil end,
             getPointTransfer = function(_, index)
                 if trolley ~= nil and present[index] == (mode == 1) then return mode, trolley end
             end,
@@ -1775,6 +1776,17 @@ do
         assert(point and point.kind == "drumTake" and not point.returning)
         click(point)
         assert(handled[1][1] == 1 and not handled[1][2])
+        -- A light drum stands beside the pallet: its vacant place offers to put it on.
+        assert(focus(pallet.x - 1) == nil)
+        standing = true
+        point = focus(pallet.x - 1)
+        assert(point and point.kind == "drumPut" and point.label == "ads_drum_put" and not point.returning and point.tool == nil)
+        click(point)
+        assert(handled[2][1] == 2 and handled[2][2])
+        trolley = {}
+        assert(focus(pallet.x - 1).kind == "drumTrolley", "both points fit on the place")
+        assert(focus(pallet.x - 0.6).kind == "drumPut")
+        standing, handled[2] = false, nil
         trolley, held = {}, {}
         local grip = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {isDrumProxy = true}}
         assert(focus(lid, grip) == nil, "a held drum has no use for an occupied place")
@@ -1785,7 +1797,7 @@ do
         items[#items], byNode[133] = nil, nil
 
         -- The drum on a standing trolley has its own point, on foot with free hands.
-        local cart = {rootNode = 140, x = -1.0, trolleySpec = {drum = {}}}
+        local cart = {rootNode = 140, x = -1.0, trolleySpec = {drum = {}, handPoint = {index = 1}}}
         local canChoose, placing = true, nil
         ADS_OilBarrels.DISPENSER_SPEC, ADS_OilBarrels.MODE_GROUND = "trolleySpec", 6
         ADS_OilBarrels.canChooseGround = function(item)
@@ -1795,17 +1807,35 @@ do
         ADS_DrumPlacement = {start = function(item) placing = item end}
         local palletTransform = localToWorld
         localToWorld = function(node, x, y, z)
-            if node == 140 then return cart.x, y, 0 end
+            if node == 140 then return cart.x + x, y, 0 end
             return palletTransform(node, x, y, z)
         end
         items[#items + 1], byNode[140] = cart, cart
-        held = nil
+        held, empty = nil, false
         point = focus(cart.x)
         assert(point and point.kind == "drumGround" and point.text == "ads_barrel_ground_action: 7, 140")
         click(point)
         assert(placing == cart, "the click starts the choice of the place")
         canChoose = false
         assert(focus(cart.x) == nil, "a rolling trolley has no point")
+
+        -- A light drum is also taken by hand, a held one goes on the empty trolley.
+        local requested
+        canChoose = true
+        ADS_BarrelPallet.canTakeDrum = function(item) return item == cart and held == nil end
+        ADS_BarrelPallet.canPlaceDrum = function(item) return item == cart and held or nil end
+        ADS_BarrelPallet.requestDrum = function(item, index, _, isPlacing) requested = {item, index, isPlacing} end
+        assert(focus(cart.x - 0.2).kind == "drumGround")
+        point = focus(cart.x + 0.2)
+        assert(point.kind == "drumTake" and not point.returning)
+        click(point)
+        assert(requested[1] == cart and requested[2] == 1 and not requested[3])
+        held = {}
+        point = focus(cart.x, grip)
+        assert(point.kind == "drumPut" and point.returning and point.tool == grip)
+        click(point)
+        assert(requested[1] == cart and requested[3])
+        held = nil
         ADS_DrumPlacement = nil
         items[#items], byNode[140] = nil, nil
         player.currentHandTool = hands

@@ -285,7 +285,7 @@ Emptied ADS canisters stay in the world and in the player's hands. A rack, stand
 | `getCanisterRoom(canister, fillTypeIndex)` | both | litres it takes now; with 0 also the text key of the reason |
 | `fillCanister(canister, fillTypeIndex, liters, cost)` | server | accepted litres and their cost |
 
-`cost` is the purchase value of the offered litres. The canister takes the share of what fits, so subtract both returned values from your stock. An empty canister accepts every fresh ADS fluid; one with fluid accepts only the same fluid and grade.
+`cost` is the purchase value of the offered litres. The canister takes the share of what fits, so subtract both returned values from your stock. An empty canister accepts every fresh ADS fluid and both used ones (`ADS_USED_OIL`, `ADS_USED_COOLANT`); one with fluid accepts only the same fluid and grade.
 
 ```lua
 local canisters = FS25_AdvancedDamageSystem.ADS_Canisters

@@ -433,9 +433,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Hız göstergesindeki motor lambasının altındaki motor yükü göstergesini gizler. Kişisel ayardır."/>
         <text name="ads_hudShowLightSymbols_label" text="Işık Sembollerini Göster"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Gösterge yayının soluna; sinyalleri, kısa ve uzun farları, çalışma lambalarını ve ikaz lambasını gösteren bir şerit ekler. Kişisel ayardır."/>
-        <text name="ads_settings_section_sound" text="Ses"/>
-        <text name="ads_operationSoundVolume_label" text="Ekipman çalışma sesi düzeyi"/>
-        <text name="ads_operationSoundVolume_tooltip" text="Taşlara çarpma gibi ADS ekipman seslerinin düzeyini ayarlar. %0 ayarı bu sesleri susturur. Kişisel ayardır."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Sönük Lambalar yerine Değerler"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Bir lamba sönükken simgesi yerine değeri (yük, sıcaklık, voltaj) hücresinin ortasında daha büyük gösterilir. Lamba yandığında simge ve değer kendi yerlerine döner. Kişisel ayar."/>
         <text name="ads_dealerWorkshopAvailable_label" text="24/7 Bayi Atölyesi"/>

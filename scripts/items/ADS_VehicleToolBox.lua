@@ -658,6 +658,7 @@ end
 function M.getItemIcon(item)
     if item == nil or item.isDeleted then return {} end
     local _, _, _, info = ADS_Canisters.getCanisterFluid(item)
+    if info ~= nil and info.icon ~= nil then return { icon = iconIfExists(info.icon) or ICON_PART_FALLBACK } end
     if info ~= nil then
         return { icon = iconIfExists(ICON_CONSUMABLES .. info.consumableKey .. ".dds") or ICON_PART_FALLBACK }
     end

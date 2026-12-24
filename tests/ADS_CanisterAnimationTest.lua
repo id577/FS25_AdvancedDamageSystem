@@ -11,6 +11,7 @@ ADS_Canisters = {
     FLUIDS = { motorOil = fluid },
     isCaseToolHandTool = function() return false end,
     getFluidInfo = function() return fluid end,
+    getContentInfo = function() return fluid end,
     requestPourStop = function() end,
     cancelInstall = function() end,
     onProxyLostServer = function() end

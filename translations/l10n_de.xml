@@ -433,9 +433,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Blendet die Motorlastanzeige unter der Motorleuchte am Tacho aus. Persönliche Einstellung."/>
         <text name="ads_hudShowLightSymbols_label" text="Lichtsymbole Anzeigen"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Zeigt links neben dem Instrumentenbogen ein Band mit Blinkern, Abblend- und Fernlicht, Arbeitsscheinwerfern und Rundumleuchte an. Persönliche Einstellung."/>
-        <text name="ads_settings_section_sound" text="Ton"/>
-        <text name="ads_operationSoundVolume_label" text="Lautstärke der Arbeitsgeräusche"/>
-        <text name="ads_operationSoundVolume_tooltip" text="Regelt die Lautstärke der ADS-Geräusche von Anbaugeräten, etwa bei Steintreffern. Bei 0 % sind diese Geräusche stumm. Persönliche Einstellung."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Werte statt Erloschener Leuchten"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Solange eine Leuchte aus ist, wird statt ihres Symbols ihr Wert (Last, Temperatur, Spannung) größer in der Mitte ihres Feldes angezeigt. Sobald die Leuchte angeht, kehren Symbol und Wert an ihren Platz zurück. Persönliche Einstellung."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Haendlerwerkstatt 24/7"/>

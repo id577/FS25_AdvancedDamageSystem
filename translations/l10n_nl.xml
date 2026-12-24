@@ -433,9 +433,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Verbergt de weergave van de motorbelasting onder het motorlampje op de snelheidsmeter. Persoonlijke instelling."/>
         <text name="ads_hudShowLightSymbols_label" text="Lichtsymbolen Tonen"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Toont links van de instrumentenboog een band met de richtingaanwijzers, dimlicht, grootlicht, werklampen en zwaailicht. Persoonlijke instelling."/>
-        <text name="ads_settings_section_sound" text="Geluid"/>
-        <text name="ads_operationSoundVolume_label" text="Volume van werktuiggeluiden"/>
-        <text name="ads_operationSoundVolume_tooltip" text="Past het volume van ADS-werktuiggeluiden aan, bijvoorbeeld bij het raken van stenen. Bij 0% zijn deze geluiden gedempt. Persoonlijke instelling."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Waarden in Plaats van Gedoofde Lampjes"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Zolang een lampje uit is, wordt de bijbehorende waarde (belasting, temperatuur, spanning) groter in het midden van het vak weergegeven in plaats van het pictogram. Als het lampje gaat branden, keren het pictogram en de waarde terug naar hun plaats. Persoonlijke instelling."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dealerwerkplaats 24/7"/>

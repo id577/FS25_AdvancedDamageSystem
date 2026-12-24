@@ -717,13 +717,19 @@ end
 --                  LP-200 RECEIVING POSE
 -- ----------------------------------------------------------
 
+-- Stream, radius and sound of a fluid; used fluids borrow those of a fresh one.
+local function getVisualKey(fillType)
+    local info = ADS_Canisters.getContentInfo(fillType)
+    return info ~= nil and (info.visualKey or info.consumableKey) or nil
+end
+
 function M.beginPumpFill(tool, socket, pallet)
     local spec = getSpec(tool)
     if spec == nil or spec.pourEffect == nil or spec.isReleased or spec.isPouring
         or not tool:getIsHeld() then return false end
     local outlet = getChild(socket.visual, "outlet")
-    local info = ADS_Canisters.getFluidInfo(pallet:getFillUnitFillType(socket.index))
-    if outlet == nil or outlet == 0 or info == nil then return false end
+    local key = getVisualKey(pallet:getFillUnitFillType(socket.index))
+    if outlet == nil or outlet == 0 or key == nil then return false end
 
     local progress = spec.fillPose ~= nil and spec.fillPose.socket == socket and spec.fillPose.progress or 0
     resetPourAnimation(tool)
@@ -731,7 +737,7 @@ function M.beginPumpFill(tool, socket, pallet)
     local x, y, z = getTranslation(node)
     local qx, qy, qz, qw = getQuaternion(node)
     local mx, my, mz = localToLocal(spec.pourEffect.stream.spout, node, 0, 0, 0)
-    spec.fillPose = {socket = socket, visual = socket.visual, outlet = outlet, key = info.consumableKey,
+    spec.fillPose = {socket = socket, visual = socket.visual, outlet = outlet, key = key,
         startX = qx, startY = qy, startZ = qz, startW = qw,
         x = x, y = y, z = z, mx = mx, my = my, mz = mz, progress = progress}
     tool:raiseActive()
@@ -829,8 +835,7 @@ local function updatePourEffect(handTool, dt)
 
     local isFlowing = spec.isPouring and not spec.isReleased
         and animation.progress >= config.STREAM_START_PROGRESS
-    local info = ADS_Canisters.getFluidInfo(ADS_Canisters.getHeldPourFluid(handTool))
-    local key = info ~= nil and info.consumableKey or nil
+    local key = getVisualKey((ADS_Canisters.getHeldPourFluid(handTool)))
     local exitSpeed, depth = config.EXIT_SPEED, nil
     if spec.bungSocket ~= nil then
         -- Straight down through the open bung or neck.
@@ -866,8 +871,7 @@ local function updatePourSound(handTool)
 
     local soundId = nil
     if spec.isPouring then
-        local info = ADS_Canisters.getFluidInfo(ADS_Canisters.getHeldPourFluid(handTool))
-        soundId = info ~= nil and POUR_SOUND_IDS[info.consumableKey] or nil
+        soundId = POUR_SOUND_IDS[getVisualKey((ADS_Canisters.getHeldPourFluid(handTool))) or ""]
     end
 
     if soundId == spec.pourSoundId then

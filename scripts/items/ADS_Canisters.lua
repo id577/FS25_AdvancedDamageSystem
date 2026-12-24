@@ -213,6 +213,14 @@ M.FLUIDS = {
     ADS_COOLANT_PREMIUM = { consumableKey = "coolant", tier = "PREMIUM", bodyNode = "bodyCoolant", labelNode = "labelCoolantPremium" }
 }
 
+-- Used fluids an emptied canister can hold as well. They are no service fluid:
+-- everything that refills, sells or counts stock asks getFluidInfo and does not
+-- see them. consumableKey is the inventory group, visualKey the stream and sound.
+M.WASTE_FLUIDS = {
+    ADS_USED_OIL = { consumableKey = "usedOil", visualKey = "motorOil", isWaste = true, icon = "images/icons/inventory/usedOil.dds" },
+    ADS_USED_COOLANT = { consumableKey = "usedFluids", visualKey = "coolant", isWaste = true, icon = "images/icons/inventory/usedFluids.dds" }
+}
+
 -- Shop canisters select quality by fillUnit configuration index. The standard
 -- size below matches the 10 l item/multi-purchase XMLs; larger retail items
 -- override capacity in SHOP_ITEMS and carry their own hand proxy.
@@ -478,8 +486,15 @@ function M.getFluidInfo(fillTypeIndex)
     return M.FLUIDS[getFillTypeName(fillTypeIndex) or ""]
 end
 
+--- Info of a service fluid or a used fluid, for code that only moves liquid.
+function M.getContentInfo(fillTypeIndex)
+    local name = getFillTypeName(fillTypeIndex) or ""
+    return M.FLUIDS[name] or M.WASTE_FLUIDS[name]
+end
+
 --- Returns fillTypeIndex, fillLevel, capacity, fluidInfo for an ADS canister
---- vehicle, or nil for anything else.
+--- vehicle, or nil for anything else. With a used fluid in it, fluidInfo.isWaste
+--- is set and there is no tier.
 function M.getCanisterFluid(vehicle)
     if vehicle == nil or vehicle.isDeleted
         or vehicle.customEnvironment ~= MOD_NAME
@@ -490,15 +505,18 @@ function M.getCanisterFluid(vehicle)
 
     local fillTypeIndex = vehicle:getFillUnitFillType(M.FILL_UNIT_INDEX)
     local info = M.getFluidInfo(fillTypeIndex)
+    local fillLevel = vehicle:getFillUnitFillLevel(M.FILL_UNIT_INDEX) or 0
     if info == nil then
-        fillTypeIndex = M.getFactoryFillType(vehicle)
-        info = M.getFluidInfo(fillTypeIndex)
+        -- The factory fluid tells a canister with waste from a drain pan or cart.
+        local factoryFillType = M.getFactoryFillType(vehicle)
+        info = M.getFluidInfo(factoryFillType)
+        local waste = info ~= nil and not M.isEmptyVolume(fillLevel) and M.getContentInfo(fillTypeIndex) or nil
+        if waste ~= nil then info = waste else fillTypeIndex = factoryFillType end
     end
     if info == nil then
         return nil
     end
 
-    local fillLevel = vehicle:getFillUnitFillLevel(M.FILL_UNIT_INDEX) or 0
     local capacity = vehicle:getFillUnitCapacity(M.FILL_UNIT_INDEX) or 0
 
     -- Barrel pallets and the oil dispenser trolley use the same fill types but are not canisters.
@@ -511,6 +529,11 @@ end
 
 function M.isCanister(vehicle)
     return M.getCanisterFluid(vehicle) ~= nil
+end
+
+function M.isWasteCanister(vehicle)
+    local _, _, _, info = M.getCanisterFluid(vehicle)
+    return info ~= nil and info.isWaste == true
 end
 
 local toolItemsByFilename = nil
@@ -987,7 +1010,7 @@ function M.getCanisterSaleState(vehicle, allowStored)
     else
         local fillTypeIndex, info
         fillTypeIndex, liters, capacity, info = M.getCanisterFluid(vehicle)
-        if info == nil then return nil end
+        if info == nil or info.isWaste then return nil end
         consumableKey, quality, count = info.consumableKey, info.tier, 1
     end
     if capacity <= 0 or count <= 0 then return nil end
@@ -2274,7 +2297,7 @@ local function getRefillState(item, fillType)
     local fillLevel = item:getFillUnitFillLevel(M.FILL_UNIT_INDEX)
     local previousType = fillLevel > 0 and item:getFillUnitFillType(M.FILL_UNIT_INDEX) or nil
     local replacing = previousType ~= nil and previousType ~= fillType
-    if M.getFluidInfo(fillType) == nil or not item:getFillUnitSupportsFillType(M.FILL_UNIT_INDEX, fillType)
+    if M.getContentInfo(fillType) == nil or not item:getFillUnitSupportsFillType(M.FILL_UNIT_INDEX, fillType)
         or (replacing and not M.isEmptyVolume(fillLevel)) then
         return "ads_drum_pump_mismatch"
     end
@@ -2580,6 +2603,16 @@ function M.getHeldPourKey(handTool)
     return info ~= nil and info.consumableKey or nil
 end
 
+--- Like getHeldPourKey, but also for a canister with a used fluid, which goes
+--- into drums and other canisters only.
+function M.getHeldContentKey(handTool)
+    local key = M.getHeldPourKey(handTool)
+    if key ~= nil or not M.isCanisterHandTool(handTool) then return key end
+    local fillTypeIndex, liters = M.getHeldPourFluid(handTool)
+    local info = liters ~= nil and liters > LITERS_EPSILON and M.getContentInfo(fillTypeIndex) or nil
+    return info ~= nil and info.consumableKey or nil
+end
+
 function M.findPourTarget(handTool)
     if ADS_ServicePointHud ~= nil then return ADS_ServicePointHud.getPourTarget(handTool) end
 end
@@ -2678,13 +2711,15 @@ end
 
 --- Text key of the reason why this fluid cannot go into the drum, or nil.
 function M.getDrumPourBlockKey(fillType, pallet, index, player, tolerance)
-    if not M.canReachPourTarget(pallet, index, player, tolerance) or M.getFluidInfo(fillType) == nil then
+    if not M.canReachPourTarget(pallet, index, player, tolerance) or M.getContentInfo(fillType) == nil then
         return FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_NO_VEHICLE]
     end
     local room, isOtherFluid = M.getPourRoom(pallet, index, fillType)
     if isOtherFluid then return "ads_drum_pump_mismatch" end
     if room > LITERS_EPSILON then return nil end
     if isStationTank(pallet, index) then return FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_ALREADY_MAX] end
+    -- A drum for fresh fluid never takes waste, however empty it is.
+    if not pallet:getFillUnitSupportsFillType(index, fillType) then return "ads_drum_pump_mismatch" end
     return isRefillable(pallet) and "ads_drum_pump_full" or FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_DRUM_FULL]
 end
 
@@ -3054,7 +3089,7 @@ function M.getLocalPourDisplay()
 
     -- The proxy streams the canister's litres while pouring.
     return {
-        consumableKey = spec.pourConsumableKey or spec.pourHudTargetIsDrum and M.getHeldPourKey(handTool)
+        consumableKey = spec.pourConsumableKey or spec.pourHudTargetIsDrum and M.getHeldContentKey(handTool)
             or ADS_Consumables.getFluidServiceKey(spec.pourRequestVehicle, M.getHeldPourKey(handTool)),
         targetIsTank = spec.pourHudTargetIsDrum,
         level = spec.pourLevel or 0,
@@ -3684,6 +3719,7 @@ end
 
 function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", M.getSellPrice)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeSold", M.getCanBeSold)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getName", M.getName)
 end
 
@@ -3693,6 +3729,11 @@ function M.getName(self, superFunc)
         return g_i18n:getText(ADS_Canisters.TITLE_KEY)
     end
     return superFunc(self)
+end
+
+--- Waste goes through the dealer's waste rates, not away with its canister.
+function M.getCanBeSold(self, superFunc)
+    return not ADS_Canisters.isWasteCanister(self) and superFunc(self)
 end
 
 function M.getSellPrice(self, superFunc)
@@ -3718,10 +3759,12 @@ function M:onLoad(savegame)
             spec.isRefillableCanister = true
             -- The native default can replace up to 5% of a different liquid.
             self.spec_fillUnit.fillTypeChangeThreshold = LITERS_EPSILON / unit.capacity
-            for name in pairs(ADS_Canisters.FLUIDS) do
-                local fillType = g_fillTypeManager:getFillTypeIndexByName(name)
-                if fillType ~= nil and fillType ~= FillType.UNKNOWN then
-                    unit.supportedFillTypes[fillType] = true
+            for _, fluids in ipairs({ADS_Canisters.FLUIDS, ADS_Canisters.WASTE_FLUIDS}) do
+                for name in pairs(fluids) do
+                    local fillType = g_fillTypeManager:getFillTypeIndexByName(name)
+                    if fillType ~= nil and fillType ~= FillType.UNKNOWN then
+                        unit.supportedFillTypes[fillType] = true
+                    end
                 end
             end
         end

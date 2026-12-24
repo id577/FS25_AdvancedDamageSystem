@@ -62,23 +62,20 @@ end
 hit(1, 15)
 distance = 4
 hit(3, 0)
-ADS_Config.HUD.OPERATION_SOUND_VOLUME = 0
-hit(3, 15)
 assert(loads == 0 and plays == 0 and sends == 0)
-ADS_Config.HUD.OPERATION_SOUND_VOLUME = 0.5
 hit(1, 15)
-assert(last.name == "stoneImpactSmall" and last.volumeScale < 0.5)
+assert(last.name == "stoneImpactSmall" and last.volumeScale < 1)
 hit(2, 15)
 assert(last.name == "stoneImpactMedium")
 hit(3, 15)
-assert(last.name == "stoneImpactLarge" and last.volumeScale == 0.5)
+assert(last.name == "stoneImpactLarge" and last.volumeScale == 1)
 assert(loads == 3 and plays == 3 and sends == 0)
 
 g_currentMission.missionDynamicInfo.isMultiplayer = true
 roll = 1
 hit(3, 15)
 assert(plays == 4 and sends == 1 and sent.variant == 1 and last.name == "stoneImpactSmall")
-assert(sent.strength == 255 and last.volumeScale == 0.5)
+assert(sent.strength == 255 and last.volumeScale == 1)
 ADS_Audio.releaseOperationSamples(vehicle.spec_AdvancedDamageSystemImplement)
 assert(releases == 3)
 g_isDedicatedServer = true
@@ -147,29 +144,27 @@ assert(plays == 35 and loads == 6)
 g_isDedicatedServer = false
 updateTurn(0.25)
 assert(plays == 36 and loads == 10 and playingSample.name == "turnInSoilCreak1")
-assert(playingSample.volumeScale == 0.25)
+assert(playingSample.volumeScale == 0.5)
 updateTurn(1)
-assert(plays == 36 and playingSample.volumeScale == 0.5)
+assert(plays == 36 and playingSample.volumeScale == 1)
 playingSample = nil
 updateTurn(1)
 assert(plays == 37 and playingSample.name == "turnInSoilCreak2")
-ADS_Config.HUD.OPERATION_SOUND_VOLUME = 0
-updateTurn(1)
-updateTurn(1)
+updateTurn(0)
+updateTurn(0)
 assert(stops == 1 and plays == 37)
-ADS_Config.HUD.OPERATION_SOUND_VOLUME = 0.5
 updateTurn(1)
 assert(plays == 38)
 ADS_Audio.stopContinuousOperationSound(spec)
 assert(stops == 2 and playingSample == nil)
 assert(ADS_Audio.playOperation(vehicle, ADS_Audio.TURN_IN_SOIL_CREAK, 4, 1))
-assert(plays == 39 and playingSample.name == "turnInSoilCreak4" and playingSample.volumeScale == 0.5)
+assert(plays == 39 and playingSample.name == "turnInSoilCreak4" and playingSample.volumeScale == 1)
 spec.operationSoundCue = ADS_Audio.HARD_SURFACE_SCRAPE
 updateTurn(0.25)
 assert(plays == 40 and loads == 11 and playingSample.name == "hardSurfaceScrape")
-assert(playingSample.volumeScale == 0.25)
+assert(playingSample.volumeScale == 0.5)
 updateTurn(1)
-assert(plays == 40 and playingSample.volumeScale == 0.5)
+assert(plays == 40 and playingSample.volumeScale == 1)
 distance = 50
 updateTurn(1)
 assert(stops == 3 and playingSample == nil)

@@ -5856,7 +5856,7 @@ function pickup.pumpIcon(name)
 end
 
 -- Free hands: move the drum of this place to or from a trolley, take a light
--- one off. With a drum in the hands: put it on a vacant place.
+-- one off. A drum in the hands or standing beside a vacant place goes on it.
 function pickup.addDrumControls(item, socket)
     if pickup.heldTool ~= nil and not pickup.heldDrum then return end
     local isPresent = ADS_BarrelPallet.isDrumPresent(item, socket.index)
@@ -5868,6 +5868,8 @@ function pickup.addDrumControls(item, socket)
         end
         if isPresent and ADS_BarrelPallet.canTakeDrum(item, socket.index, pickup.player) then
             pickup.addControl(socket.handPoint, item, "drumTake", socket.placeNode)
+        elseif not isPresent and ADS_BarrelPallet.canPlaceDrum(item, socket.index, pickup.player) then
+            pickup.addControl(socket.handPoint, item, "drumPut", socket.placeNode)
         end
     end
 end
@@ -5879,12 +5881,27 @@ pickup.DRUM_LID_Y, pickup.DRUM_VACANT_Y, pickup.DRUM_POINT_Z = 0.955, 0.10, 0.20
 -- A trolley with its own drumPointNode uses that node instead.
 pickup.TROLLEY_LID_Y, pickup.TROLLEY_LID_Z = 1.12, 0.25
 
--- Free hands: choose a spot on the ground for the drum of a standing trolley.
+-- Free hands: choose a spot on the ground for the drum of a standing trolley, or
+-- take a light one. With a drum in the hands: put it on the empty trolley.
 function pickup.addTrolleyControl(item)
-    local spec = ADS_OilBarrels ~= nil and pickup.heldTool == nil and item[ADS_OilBarrels.DISPENSER_SPEC or ""] or nil
-    if spec ~= nil and ADS_OilBarrels.canChooseGround(item) then
-        pickup.addControl(spec.drum, item, "drumGround", spec.drumPointNode or item.rootNode)
+    local spec = ADS_OilBarrels ~= nil and (pickup.heldTool == nil or pickup.heldDrum)
+        and item[ADS_OilBarrels.DISPENSER_SPEC or ""] or nil
+    if spec == nil then return end
+    local node = spec.drumPointNode or item.rootNode
+    if pickup.heldDrum then
+        if ADS_BarrelPallet.canPlaceDrum(item, 1, pickup.player) then pickup.addControl(spec.handPoint, item, "drumPut", node) end
+        return
     end
+    if ADS_OilBarrels.canChooseGround(item) then pickup.addControl(spec.drum, item, "drumGround", node) end
+    if ADS_BarrelPallet.canTakeDrum(item, 1, pickup.player) then pickup.addControl(spec.handPoint, item, "drumTake", node) end
+end
+
+-- Points at the lid of the trolley's drum; the ground and the hand point move
+-- apart to the sides while both are offered.
+function pickup.setTrolleyPointOffset(point, side)
+    local hasPoint = point.item[ADS_OilBarrels.DISPENSER_SPEC].drumPointNode ~= nil
+    point.lx = side * pickup.DRUM_POINT_Z
+    point.ly, point.lz = hasPoint and 0 or pickup.TROLLEY_LID_Y, hasPoint and 0 or pickup.TROLLEY_LID_Z
 end
 
 -- "Action: contents" of a drum point, rebuilt only when it changes.
@@ -5915,16 +5932,25 @@ function pickup.updateDrumPoint(point)
         if not ADS_OilBarrels.canChooseGround(item) then return end
         local mode = ADS_OilBarrels.MODE_GROUND
         point.label, point.icon = "ads_barrel_ground_action", pickup.pumpIcon("put")
-        local hasPoint = item[ADS_OilBarrels.DISPENSER_SPEC].drumPointNode ~= nil
-        point.ly, point.lz = hasPoint and 0 or pickup.TROLLEY_LID_Y, hasPoint and 0 or pickup.TROLLEY_LID_Z
+        pickup.setTrolleyPointOffset(point, ADS_BarrelPallet.canTakeDrum(item, 1, pickup.player) and -1 or 0)
         pickup.setDrumText(point, mode, ADS_OilBarrels.getTransferContents(item, item, mode))
     elseif point.kind == "drumTake" then
         if not ADS_BarrelPallet.canTakeDrum(item, index, pickup.player) then return end
         point.label, point.icon = "ads_drum_take", pickup.pumpIcon("take")
-        point.ly, point.lz = pickup.DRUM_LID_Y, -pickup.DRUM_POINT_Z
+        if ADS_OilBarrels.isTrolley(item) then
+            pickup.setTrolleyPointOffset(point, 1)
+        else
+            point.ly, point.lz = pickup.DRUM_LID_Y, -pickup.DRUM_POINT_Z
+        end
     elseif ADS_BarrelPallet.canPlaceDrum(item, index, pickup.player) then
         point.label, point.icon = "ads_drum_put", pickup.pumpIcon("put")
-        point.returning, point.tool = true, pickup.heldTool
+        point.returning, point.tool = pickup.heldTool ~= nil, pickup.heldTool
+        if ADS_OilBarrels.isTrolley(item) then
+            pickup.setTrolleyPointOffset(point, 0)
+        -- Clear of the trolley's point in the middle of the same vacant place.
+        elseif not point.returning and ADS_OilBarrels.getPointTransfer(item, index) ~= nil then
+            point.lz = -2 * pickup.DRUM_POINT_Z
+        end
     end
 end
 
@@ -5947,9 +5973,13 @@ function pickup:onOverlap(node)
                 end
                 break
             end
+            if self.heldDrum then
+                self.addTrolleyControl(item)
+                break
+            end
             if self.heldTool ~= nil then
                 -- A standing canister is filled through its neck like a drum.
-                local neck = self.pouring and not self.heldDrum and ADS_Canisters.getPourNeck ~= nil
+                local neck = self.pouring and ADS_Canisters.getPourNeck ~= nil
                     and ADS_Canisters.getPourNeck(item) or nil
                 if neck ~= nil then self.addControl(neck, item, "drumFill", neck.node) end
                 break
@@ -6164,7 +6194,7 @@ function M.updatePickupPoints(player, aimed, onlyCart)
     pickup.heldDrum = grip ~= nil and ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getHeldDrum(player) ~= nil
     -- Held items used on drum places.
     local pump = pickup.filling or grip ~= nil and grip.isDrumPump or pickup.heldDrum
-    pickup.pouring = held ~= nil and ADS_Canisters.getHeldPourKey ~= nil and ADS_Canisters.getHeldPourKey(held) ~= nil
+    pickup.pouring = held ~= nil and ADS_Canisters.getHeldContentKey ~= nil and ADS_Canisters.getHeldContentKey(held) ~= nil
     -- Pouring tools of other mods answer through getHeldPourFluid and know only
     -- vehicles as targets, so drums are offered to the ADS gun alone.
     pickup.pouringGun = pickup.pouring and not pump and ADS_OilBarrels ~= nil and ADS_OilBarrels.isGun(held)

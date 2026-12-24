@@ -212,8 +212,7 @@ local function sent(spec)
     return result
 end
 local client = {}
-for name, spec in pairs({canister = {pourVehicle = pallet, pourDrumIndex = 2}, pump = {wastePump = {pallet = pallet, index = 2, isDrum = true}},
-    suction = {wasteTaking = true, wastePump = {pallet = pallet, index = 2, isDrum = true}}}) do
+for name, spec in pairs({canister = {pourVehicle = pallet, pourDrumIndex = 2}, pump = {wastePump = {pallet = pallet, index = 2}}}) do
     spec.isPouring = true
     assert(B.updateTool({isServer = true}, spec, 0) == socket, name)
     assert(B.updateTool(client, sent(spec), 0) == socket, name)

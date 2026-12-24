@@ -165,6 +165,90 @@ assert(B.isCarryable(coolant))
 coolant:addFillUnitFillLevel(1, 1, 1, ids.ADS_USED_COOLANT)
 assert(not B.isCarryable(coolant), "coolant is heavier than oil")
 
+-- Between the trolley and the hands without the ground in between.
+do
+    local cart = trolley(OIL, 40, {origin = OIL, taped = true})
+    local spec = cart[O.DISPENSER_SPEC]
+    spec.drum.paint = 7
+    S.setCost(cart, 80)
+    assert(B.takeDrumServer(cart, 1, player))
+    assert(not B.takeDrumServer(cart, 1, player) and not O.canChooseGround(cart), "one request per drum")
+    assert(spec.drum.present and spec.isUnloading, "the drum stays until its loose drum exists")
+    table.remove(loads, 1)(VehicleLoadingState.FAILED)
+    assert(spec.drum.present and not spec.isUnloading and cart:getFillUnitFillLevel(1) == 40)
+    assert(B.takeDrumServer(cart, 1, player))
+    local inHands = table.remove(loads, 1)()
+    assert(B.getHeldDrum(player) == inHands and not spec.drum.present and cart:getFillUnitFillLevel(1) == 0)
+    expect(inHands, "~" .. OIL .. " 40")
+    assert(inHands[SPEC].drums[1].paint == 7)
+    world.near(S.getCost(inHands), 80, "cost in the hands")
+    assert(not B.takeDrumServer(cart, 1, player))
+
+    -- Back on: a refused transfer keeps the drum in the hands.
+    cart.maxCredit = 5
+    assert(not B.placeDrumServer(cart, 1, player) and not spec.drum.present and not inHands.isDeleted)
+    expect(inHands, "~" .. OIL .. " 40")
+    cart.maxCredit = nil
+    local far = player.rootNode.x
+    player.rootNode.x = 9
+    assert(not B.canPlaceDrum(cart, 1, player), "out of reach")
+    player.rootNode.x = far
+    cart.getOwnerFarmId = function() return 2 end
+    assert(not B.placeDrumServer(cart, 1, player), "another farm's trolley")
+    cart.getOwnerFarmId = function() return 1 end
+    assert(B.placeDrumServer(cart, 1, player) and inHands.isDeleted and player.held == nil)
+    assert(spec.drum.present and spec.drum.paint == 7 and spec.drum.taped and cart:getFillUnitFillLevel(1) == 40)
+    world.near(S.getCost(cart), 80, "cost on the trolley")
+
+    -- An empty drum moves too, a heavy one does not; an occupied trolley takes none.
+    cart:addFillUnitFillLevel(1, 1, 10, ids[OIL])
+    assert(not B.takeDrumServer(cart, 1, player), "50 l of oil are too heavy")
+    cart:addFillUnitFillLevel(1, 1, -50, ids[OIL])
+    assert(B.takeDrumServer(cart, 1, player))
+    inHands = table.remove(loads, 1)()
+    expect(inHands, "~EMPTY")
+    assert(not B.canPlaceDrum(trolley(OIL, 40), 1, player), "a drum stands there")
+    assert(B.placeDrumServer(cart, 1, player) and spec.drum.present and player.held == nil)
+
+    -- The fluid can grow too heavy, or the player walk off, while the drum loads.
+    assert(B.takeDrumServer(cart, 1, player))
+    cart:addFillUnitFillLevel(1, 1, 60, ids[OIL])
+    assert(table.remove(loads, 1)().isDeleted and spec.drum.present and player.held == nil)
+end
+
+-- With free hands a light drum standing beside a vacant place goes straight on it.
+do
+    local free = pallet({places = 2, painted = true})
+    B.setDrum(free, 1, nil)
+    local function standing(x, liters)
+        local drum = pallet({places = 1, loose = true})
+        drum:addFillUnitFillLevel(1, 1, liters, ids[OIL])
+        drum[SPEC].pumpSockets[1].node.x = x
+        drum.delete = function(self) self.isDeleted = true end
+        return drum
+    end
+    local light, closer, heavy = standing(1.5, 20), standing(-1, 10), standing(0.2, 150)
+    local registry = O.pallets
+    O.pallets = {[free] = true, [light] = true, [closer] = true, [heavy] = true}
+    assert(B.canPlaceDrum(free, 1, player) == closer, "the closest drum one person can move")
+    assert(B.canPlaceDrum(free, 2, player) == nil, "an occupied place")
+    closer.pumps[1] = {pallet = closer}
+    assert(B.canPlaceDrum(free, 1, player) == light, "not with a pump")
+    light.getOwnerFarmId = function() return 2 end
+    assert(B.canPlaceDrum(free, 1, player) == nil, "not another farm's drum")
+    light.getOwnerFarmId = function() return 1 end
+    light[SPEC].pumpSockets[1].node.x = 2.1
+    assert(B.canPlaceDrum(free, 1, player) == nil and not B.placeDrumServer(free, 1, player), "too far from the place")
+    light[SPEC].pumpSockets[1].node.x = 1.9
+    player.held = {[C.HAND_TOOL_SPEC_NAME] = {}, getCanisterVehicle = function() return target end}
+    player.carriedHandTools = {player.held}
+    assert(B.canPlaceDrum(free, 1, player) == nil, "not with something else in the hands")
+    player.held, player.carriedHandTools = nil, nil
+    assert(B.placeDrumServer(free, 1, player) and light.isDeleted and not closer.isDeleted)
+    expect(free, "~" .. OIL .. " 20", "~EMPTY")
+    O.pallets = registry
+end
+
 -- Purchased pallets are worth the painted drums that still stand on them.
 local bought = pallet({places = 2, painted = true})
 local function price() return 200 end

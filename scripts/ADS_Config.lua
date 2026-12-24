@@ -5995,7 +5995,7 @@ ADS_Config = {
             -- trolley's speed [km/h] up to which the action is offered.
             GROUND_RANGE = 2.0,
             GROUND_PLAYER_RANGE = 4.0,
-            DRUM_HALF_EXTENTS = {0.31, 0.46, 0.31},
+            DRUM_HALF_EXTENTS = {0.31, 0.46, 0.31, isRound = true},
             TROLLEY_HALF_SIZE = {0.42, 0.52},
             GROUND_MAX_SPEED = 0.5
         },
@@ -6007,6 +6007,8 @@ ADS_Config = {
             -- Drum and fluid together: about 45 l of oil or 38 l of coolant. Heavier drums
             -- need the trolley, on a pallet as well as on the ground.
             MAX_MASS_KG = 60,
+            -- A drum standing this close to a vacant place [m] is offered to it without taking it first.
+            NEARBY_PLACE_RANGE = 2.0,
             OFFSET = {0, -0.84, 0.26},
             ROTATION = {0, 90, 0}
         },
@@ -6201,7 +6203,9 @@ ADS_Config = {
             motorOil = 0.8,
             transmissionHydraulicOil = 1.6,
             hydraulicOil = 1.6,
-            coolant = 1.6
+            coolant = 1.6,
+            usedOil = 0.8,
+            usedFluids = 1.6
         },
         CANISTER_POUR_MAX_VEHICLE_DISTANCE = 6.0,
 
@@ -6777,8 +6781,6 @@ ADS_Config.HUD = {
     -- Light symbol band (turn signals, beams, work lights, beacon) left of the
     -- instrument arc.
     SHOW_LIGHT_SYMBOLS = false,
-    -- Local gain for ADS equipment operation sounds, from muted (0) to full volume (1).
-    OPERATION_SOUND_VOLUME = 1,
     -- Legacy profile field retained for compatibility. The inline dashboard
     -- always keeps the icon beside its reading; this preference is unused.
     READINGS_REPLACE_UNLIT_LAMPS = false,
@@ -7153,8 +7155,6 @@ local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" },
     { xmlKey = "fuelUnit", valueType = "float", key = "FUEL_UNIT", validValues = ADS_Config.HUD_FUEL_UNITS },
     { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },
-    { xmlKey = "operationSoundVolume", valueType = "float", key = "OPERATION_SOUND_VOLUME",
-        validate = function(value) return value >= 0 and value <= 1 end },
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
     { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" },
     { xmlKey = "vehicleSetupWarningSeen", valueType = "bool", key = "VEHICLE_SETUP_WARNING_SEEN" }
@@ -7199,8 +7199,7 @@ function ADS_Config.loadHudSettings()
 
     for _, field in ipairs(HUD_PERSISTENCE_FIELDS) do
         local value = getXMLValue(xmlFile, "adsHudSettings." .. field.xmlKey, field.valueType)
-        if value ~= nil and (field.validValues == nil or field.validValues[value] ~= nil)
-            and (field.validate == nil or field.validate(value)) then
+        if value ~= nil and (field.validValues == nil or field.validValues[value] ~= nil) then
             ADS_Config.HUD[field.key] = value
         end
     end

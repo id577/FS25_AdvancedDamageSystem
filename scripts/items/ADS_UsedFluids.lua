@@ -167,9 +167,15 @@ local function isDrainPan(vehicle)
     return ADS_DrainPan ~= nil and ADS_DrainPan.isPan(vehicle)
 end
 
+-- Containers of the player that are emptied at a handover and stay with them.
+local function isWasteVessel(vehicle)
+    return isDrainPan(vehicle) or (ADS_Canisters ~= nil and ADS_Canisters.isWasteCanister ~= nil
+        and ADS_Canisters.isWasteCanister(vehicle))
+end
+
 --- A waste container for handover, or an automatic drum of the requested stream.
 function M.isPallet(vehicle, stream)
-    if M.isPurchasedPallet(vehicle) or isDrainPan(vehicle) then return stream == nil end
+    if M.isPurchasedPallet(vehicle) or isWasteVessel(vehicle) then return stream == nil end
     local palletStream = M.getPalletStream(vehicle)
     return palletStream ~= nil and (stream == nil or palletStream == stream)
 end
@@ -303,12 +309,12 @@ end
 -- ==========================================================
 -- Shared by the server (placing a pallet) and the client (asking before a
 -- drain); vehicle positions and pallet fill levels are synchronized.
--- Raycasts only (the same probe as the canister release): unlike an overlap
--- test they do not report trigger volumes, which fill whole sheds and would
--- mark every spot inside as taken. The drained vehicle and everything
+-- Raycasts only (the same probe as the canister release). Trigger volumes are
+-- skipped: they fill whole sheds, and the fill trigger of a 30 l canister alone
+-- reaches a metre around it. The drained vehicle and everything
 -- attached to it (front weight, implements) are ignored.
 
-local probe = { ignore = nil, closest = math.huge }
+local probe = { ignore = nil, closest = math.huge, node = nil }
 
 --- The vehicle, its root vehicle and all vehicles attached to that root.
 local function getVehicleFamily(vehicle)
@@ -345,18 +351,20 @@ local function isNodeOfFamily(node, family)
 end
 
 function M.onProbeRaycast(_, hitActorId, x, y, z, distance, nx, ny, nz, subShapeIndex, hitShapeId)
+    local hitNode = hitShapeId ~= nil and hitShapeId ~= 0 and hitShapeId or hitActorId
+    if getHasTrigger(hitNode) then return true end
     if isNodeOfFamily(hitActorId, probe.ignore) or isNodeOfFamily(hitShapeId, probe.ignore) then
         return true
     end
     if distance < probe.closest then
-        probe.closest = distance
+        probe.closest, probe.node = distance, hitNode
     end
     return true
 end
 
 --- Distance to the closest solid hit along the ray (the family ignored), or nil.
 local function castRay(x, y, z, dx, dy, dz, maxDistance, family)
-    probe.closest = math.huge
+    probe.closest, probe.node = math.huge, nil
     probe.ignore = family
     raycastAll(x, y, z, dx, dy, dz, maxDistance, "onProbeRaycast", M, nil, false, true)
     probe.ignore = nil
@@ -388,15 +396,18 @@ end
 
 --- Why the pallet footprint around x, z on floorY is unusable, or nil:
 --- "obstacle" something stands on the floor, "slope" the floor is uneven,
---- "wall" a wall or post crosses the footprint.
+--- "wall" a wall or post crosses the footprint. extents.isRound: a drum, whose
+--- corners do not need to be free.
 local function checkFootprint(x, floorY, z, probeTop, family, extents)
     extents = extents or getSetting("PALLET_HALF_EXTENTS", {0.7, 0.5, 0.5})
     local ex, ez = extents[1], extents[3]
 
+    local corner = extents.isRound and math.sqrt(0.5) or 1
     local lowest, highest = floorY, floorY
     for _, fx in ipairs({-1, 0, 1}) do
         for _, fz in ipairs({-1, 0, 1}) do
-            local y = getSurfaceHeight(x + fx * ex, z + fz * ez, probeTop, family)
+            local scale = fx ~= 0 and fz ~= 0 and corner or 1
+            local y = getSurfaceHeight(x + fx * ex * scale, z + fz * ez * scale, probeTop, family)
             if y > floorY + OBSTACLE_HEIGHT then
                 return "obstacle"
             end
@@ -412,6 +423,13 @@ local function checkFootprint(x, floorY, z, probeTop, family, extents)
     -- downward rays miss (a ray starting inside a shape does not hit it).
     local corners = {{x - ex, z - ez}, {x + ex, z - ez}, {x + ex, z + ez}, {x - ex, z + ez}}
     local segments = {{1, 2}, {2, 3}, {3, 4}, {4, 1}, {1, 3}, {2, 4}}
+    if extents.isRound then
+        -- An octagon with its diameters.
+        local cx, cz = ex * corner, ez * corner
+        corners = {{x, z - ez}, {x + cx, z - cz}, {x + ex, z}, {x + cx, z + cz},
+            {x, z + ez}, {x - cx, z + cz}, {x - ex, z}, {x - cx, z - cz}}
+        segments = {{1, 2}, {2, 3}, {3, 4}, {4, 5}, {5, 6}, {6, 7}, {7, 8}, {8, 1}, {1, 5}, {2, 6}, {3, 7}, {4, 8}}
+    end
     for _, height in ipairs(EDGE_RAY_HEIGHTS) do
         local y = floorY + height
         for _, segment in ipairs(segments) do
@@ -423,6 +441,13 @@ local function checkFootprint(x, floorY, z, probeTop, family, extents)
         end
     end
     return nil
+end
+
+--- For the log: the reason with the name of the node that was hit last.
+local function describeBlock(reason)
+    local node = probe.node
+    if reason == "slope" or node == nil or node == 0 or not entityExists(node) then return reason end
+    return string.format("%s: %s", reason, tostring(getName(node)))
 end
 
 --- Floor height at x, z when an item of these half extents can stand there next
@@ -439,9 +464,9 @@ function M.getFreeFloor(vehicle, x, z, extents)
     local probeTop = vehicleFloor + PROBE_TOP_HEIGHT
     local floorY = getSurfaceHeight(x, z, probeTop, family)
     if math.abs(floorY - vehicleFloor) > MAX_FLOOR_STEP then return nil, "floor" end
-    if castSegment(rootX, vehicleFloor + SIGHT_HEIGHT, rootZ, x, floorY + SIGHT_HEIGHT, z, family) then return nil, "sight" end
+    if castSegment(rootX, vehicleFloor + SIGHT_HEIGHT, rootZ, x, floorY + SIGHT_HEIGHT, z, family) then return nil, describeBlock("sight") end
     local reason = checkFootprint(x, floorY, z, probeTop, family, extents)
-    if reason ~= nil then return nil, reason end
+    if reason ~= nil then return nil, describeBlock(reason) end
     return floorY
 end
 
@@ -819,7 +844,8 @@ function M.isPart(object, allowStored)
     if not allowStored and ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil
         and ADS_Canisters.isParked(object) then return false end
     if ADS_Canisters ~= nil and ADS_Canisters.isCanister ~= nil and ADS_Canisters.isCanister(object) then
-        return true
+        -- Waste is handed over at its own rate and the canister stays.
+        return allowStored == true or not isWasteVessel(object)
     end
     if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(object) then
         return not ADS_SparePartsBox.getState(object).isPreview and not ADS_SparePartsBox.isReserved(object)
@@ -892,7 +918,9 @@ end
 -- another drum of the pallet is never handed over with the waste, and only a
 -- pallet bought with its drums leaves together with them.
 local function keepsWasteContainer(quote, vehicle)
-    return isDrainPan(vehicle) or (M.isPurchasedPallet(vehicle)
+    -- Asked again after emptying, when a canister holds no waste any more.
+    return isWasteVessel(vehicle) or ADS_Canisters ~= nil and ADS_Canisters.isCanister ~= nil and ADS_Canisters.isCanister(vehicle)
+        or (M.isPurchasedPallet(vehicle)
         and (quote.keepPurchasedDrums or not vehicle[PALLET_SPEC].paintedDrums or getPalletContentsCount(vehicle) > #getWasteContents(vehicle)))
 end
 
@@ -987,9 +1015,15 @@ local function getHandoverQuote(pallet, selection, isDelivery)
                     table.insert(quote.lines, {part = part, info = info,
                         amount = roundMoney(getHandoverPrice(info.value, isDelivery)), dealerAmount = info.value})
                 else
-                    -- No resale value: handed over with the rest at 0.
+                    -- No resale value: handed over with the rest at 0, waste in a canister at its rate.
+                    local amount, dealerAmount = 0, 0
+                    for _, drum in ipairs(isWasteVessel(part) and getWasteContents(part) or {}) do
+                        local dealerRate = tonumber(rates[drum.stream]) or 0
+                        amount = amount + roundMoney(drum.liters * getHandoverPrice(dealerRate, isDelivery))
+                        dealerAmount = dealerAmount + roundMoney(drum.liters * dealerRate)
+                    end
                     table.insert(quote.lines, {part = part, info = {isUnpriced = true, count = 1, resource = 0},
-                        amount = 0, dealerAmount = 0})
+                        amount = amount, dealerAmount = dealerAmount})
                 end
             end
         end
@@ -998,7 +1032,7 @@ local function getHandoverQuote(pallet, selection, isDelivery)
         local stream = M.getPalletStream(candidate)
         local liters = getPalletLiters(candidate)
         local selected = wanted == nil or wanted[candidate] == true
-        local drums = selected and (M.isPurchasedPallet(candidate) or isDrainPan(candidate))
+        local drums = selected and (M.isPurchasedPallet(candidate) or isWasteVessel(candidate))
             and getWasteContents(candidate) or nil
         -- A drain pan in a player's grip is not standing at the collection point.
         local isHeld = ADS_Canisters ~= nil and ADS_Canisters.isParked(candidate)
@@ -1058,7 +1092,7 @@ function M.getQuoteSignature(quote)
             or object.uniqueId or object)
     end
     for _, pallet in ipairs(quote.pallets) do
-        if not M.isPurchasedPallet(pallet) and not isDrainPan(pallet) then
+        if not M.isPurchasedPallet(pallet) and not isWasteVessel(pallet) then
             fields[#fields + 1] = "fluid:" .. objectKey(pallet) .. ":" .. string.format("%.3f", getPalletLiters(pallet))
         end
     end
@@ -1082,7 +1116,7 @@ end
 --- What the waste container offers to the player standing at it: delivery inside a
 --- dealer zone, pickup elsewhere, nil for an empty or other pallet.
 function M.getPalletAction(pallet)
-    if M.isPurchasedPallet(pallet) or isDrainPan(pallet) then
+    if M.isPurchasedPallet(pallet) or isWasteVessel(pallet) then
         if #getWasteContents(pallet) == 0 then return nil end
     elseif M.getPalletStream(pallet) == nil or getPalletLiters(pallet) < EPSILON then return nil end
     return M.getDealerSite(pallet) ~= nil and M.ACTION_DELIVER or M.ACTION_PICKUP

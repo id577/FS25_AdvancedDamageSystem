@@ -249,18 +249,24 @@ local function createSockets(spec)
     end
 end
 
---- The player stands at this drum place, occupied or not, and may use it.
-function ADS_BarrelPallet.canReachPlace(vehicle, index, player, tolerance)
-    local sockets = ADS_BarrelPallet.getPumpSockets(vehicle)
-    local socket = sockets ~= nil and sockets[index] or nil
-    if socket == nil or vehicle.isDeleted or vehicle.isDeleting or vehicle.markedForDeletion or player == nil or player.isDeleted
+--- The player on foot stands at this point of the standing vehicle and may use it.
+function ADS_BarrelPallet.canReachPoint(vehicle, bx, by, bz, player, tolerance)
+    if vehicle.isDeleted or vehicle.isDeleting or vehicle.markedForDeletion or player == nil or player.isDeleted
         or player.rootNode == nil or player:getIsInVehicle() or player.farmId == nil or player.farmId == 0
         or player.farmId ~= vehicle:getOwnerFarmId()
         or vehicle:getLastSpeed() > ADS_Config.HAND_TOOLS.VEHICLE_TOOL_BOX.MAX_SPEED_KMH then return false end
     local x, y, z = localToWorld(player.rootNode, 0, 1, 0)
-    local bx, by, bz = getWorldTranslation(socket.node)
     local reach = ADS_Config.HAND_TOOLS.GRIP_MARKER_DISTANCE + (tolerance or 0)
     return (x-bx)^2 + (y-by)^2 + (z-bz)^2 <= reach^2
+end
+
+--- The player stands at this drum place, occupied or not, and may use it.
+function ADS_BarrelPallet.canReachPlace(vehicle, index, player, tolerance)
+    local sockets = ADS_BarrelPallet.getPumpSockets(vehicle)
+    local socket = sockets ~= nil and sockets[index] or nil
+    if socket == nil then return false end
+    local x, y, z = getWorldTranslation(socket.node)
+    return ADS_BarrelPallet.canReachPoint(vehicle, x, y, z, player, tolerance)
 end
 
 function ADS_BarrelPallet.canReachPump(vehicle, index, player, tolerance)
@@ -921,16 +927,20 @@ function ADS_BarrelPallet.isLooseDrum(vehicle)
         and vehicle[SPEC] ~= nil and vehicle[SPEC].isLoose == true and vehicle[SPEC].drums ~= nil
 end
 
--- One person can move this drum: no pump on it and not too much fluid in it.
-local function isDrumLight(vehicle, index)
-    if not ADS_BarrelPallet.isDrumPresent(vehicle, index) or ADS_BarrelPallet.hasPump(vehicle, index) then return false end
-    local fillType = ADS_BarrelPallet.getDrumFillType(vehicle, index)
-    if fillType == nil then return true end
+--- One person can move a drum with this much fluid in it.
+function ADS_BarrelPallet.isLightLoad(fillType, liters)
+    if fillType == nil or liters <= EMPTY_LITERS then return true end
     local config = ADS_Config.HAND_TOOLS.DRUM_HAND
     -- The fill type manager keeps tonnes per litre.
-    local fluidMass = ADS_BarrelPallet.getDrumLiters(vehicle, index)
-        * g_fillTypeManager:getFillTypeByIndex(fillType).massPerLiter * 1000
+    local fluidMass = liters * g_fillTypeManager:getFillTypeByIndex(fillType).massPerLiter * 1000
     return config.EMPTY_MASS_KG + fluidMass <= config.MAX_MASS_KG
+end
+
+-- Light enough for the hands and without a pump.
+local function isDrumLight(vehicle, index)
+    if not ADS_BarrelPallet.isDrumPresent(vehicle, index) or ADS_BarrelPallet.hasPump(vehicle, index) then return false end
+    return ADS_BarrelPallet.isLightLoad(ADS_BarrelPallet.getDrumFillType(vehicle, index),
+        ADS_BarrelPallet.getDrumLiters(vehicle, index))
 end
 
 --- A loose drum light enough for the hands and without a pump.
@@ -948,20 +958,48 @@ function ADS_BarrelPallet.getHeldDrum(player)
     return item, handTool
 end
 
+-- The four functions below also serve the drum on a trolley: the trolley is then
+-- the vehicle and the place is 1 (ADS_OilDispenser.lua, TROLLEY AND HANDS).
+
 --- The player can take the drum on this place into free hands.
 function ADS_BarrelPallet.canTakeDrum(vehicle, index, player, tolerance)
+    if ADS_OilBarrels.isTrolley(vehicle) then return ADS_OilBarrels.canTakeTrolleyDrum(vehicle, player, tolerance) end
     local drums = ADS_BarrelPallet.getDrums(vehicle)
     return drums ~= nil and drums[index] ~= nil and not drums[index].isBeingTaken and isDrumLight(vehicle, index)
         and ADS_BarrelPallet.canReachPlace(vehicle, index, player, tolerance)
         and not ADS_Canisters.isParked(vehicle) and ADS_Canisters.canTakeIntoHands(player)
 end
 
---- The held drum fits on this vacant place.
+-- With free hands: the closest light drum standing beside this place. The range
+-- counts from the place, so the client and the server choose the same drum.
+local function findStandingDrum(vehicle, index, player, tolerance)
+    if not ADS_Canisters.canTakeIntoHands(player) then return nil end
+    local px, py, pz = getWorldTranslation(ADS_BarrelPallet.getPumpSockets(vehicle)[index].node)
+    local range = ADS_Config.HAND_TOOLS.DRUM_HAND.NEARBY_PLACE_RANGE
+    local best, bestDistance = nil, range * range
+    for drum in pairs(ADS_OilBarrels.pallets) do
+        if ADS_BarrelPallet.isLooseDrum(drum) and drum ~= vehicle and drum:getOwnerFarmId() == vehicle:getOwnerFarmId() then
+            local x, y, z = getWorldTranslation(drum[SPEC].pumpSockets[1].node)
+            local distance = (x - px) ^ 2 + (y - py) ^ 2 + (z - pz) ^ 2
+            -- The player stands at the place, the drum may be on its other side.
+            if distance <= bestDistance and ADS_BarrelPallet.canTakeDrum(drum, 1, player, range + (tolerance or 0)) then
+                best, bestDistance = drum, distance
+            end
+        end
+    end
+    return best
+end
+
+--- The drum the player can put on this vacant place: the held one with its hand
+--- tool, or with free hands one standing beside the place. Nil without one.
 function ADS_BarrelPallet.canPlaceDrum(vehicle, index, player, tolerance)
+    if ADS_OilBarrels.isTrolley(vehicle) then return ADS_OilBarrels.canPlaceOnTrolley(vehicle, player, tolerance) end
     local drums = ADS_BarrelPallet.getDrums(vehicle)
-    return drums ~= nil and drums[index] ~= nil and not drums[index].present
-        and ADS_BarrelPallet.canReachPlace(vehicle, index, player, tolerance)
-        and ADS_BarrelPallet.getHeldDrum(player) ~= nil
+    if drums == nil or drums[index] == nil or drums[index].present
+        or not ADS_BarrelPallet.canReachPlace(vehicle, index, player, tolerance) then return nil end
+    local drum, handTool = ADS_BarrelPallet.getHeldDrum(player)
+    if drum ~= nil then return drum, handTool end
+    return findStandingDrum(vehicle, index, player, tolerance)
 end
 
 local function getServerTolerance()
@@ -1014,29 +1052,50 @@ function ADS_BarrelPallet.loadLooseDrum(x, y, z, farmId, callback, arguments)
     data:load(callback, ADS_BarrelPallet, arguments)
 end
 
+--- Server: where a drum appears before the player grips it.
+function ADS_BarrelPallet.getSpotBeside(player)
+    return localToWorld(player.rootNode, 0.8, 0.1, 0.6)
+end
+
 --- Server: take the drum on this place into the hands.
 function ADS_BarrelPallet.takeDrumServer(vehicle, index, player, connection)
     if g_server == nil or player == nil or not ADS_BarrelPallet.canTakeDrum(vehicle, index, player, getServerTolerance()) then
         ADS_Canisters.sendFeedback(player, connection, ADS_Canisters.FEEDBACK.PART_UNAVAILABLE)
         return false
     end
+    if ADS_OilBarrels.isTrolley(vehicle) then return ADS_OilBarrels.takeTrolleyDrumServer(vehicle, player, connection) end
     if ADS_BarrelPallet.isLooseDrum(vehicle) then return ADS_Canisters.gripServer(player, vehicle, connection) end
     vehicle[SPEC].drums[index].isBeingTaken = true
-    local x, y, z = localToWorld(player.rootNode, 0.8, 0.1, 0.6)
+    local x, y, z = ADS_BarrelPallet.getSpotBeside(player)
     ADS_BarrelPallet.loadLooseDrum(x, y, z, vehicle:getOwnerFarmId(), onLooseDrumLoaded,
         {pallet = vehicle, index = index, player = player, connection = connection})
     return true
 end
 
---- Server: put the held drum on this vacant place; its loose vehicle and proxy end.
+--- Server: put the held or nearby drum on this vacant place; its loose vehicle
+--- and a proxy end.
 function ADS_BarrelPallet.placeDrumServer(vehicle, index, player, connection)
-    if g_server == nil or player == nil or not ADS_BarrelPallet.canPlaceDrum(vehicle, index, player, getServerTolerance()) then
+    local loose, handTool
+    if g_server ~= nil and player ~= nil then
+        loose, handTool = ADS_BarrelPallet.canPlaceDrum(vehicle, index, player, getServerTolerance())
+    end
+    if loose == nil then
         ADS_Canisters.sendFeedback(player, connection, ADS_Canisters.FEEDBACK.PART_UNAVAILABLE)
         return false
     end
-    local loose, handTool = ADS_BarrelPallet.getHeldDrum(player)
-    if loose:getOwnerFarmId() ~= vehicle:getOwnerFarmId() or not moveDrum(loose, 1, vehicle, index) then return false end
-    ADS_Canisters.destroyServer(player, handTool)
+    if loose:getOwnerFarmId() ~= vehicle:getOwnerFarmId() then return false end
+    local isMoved
+    if ADS_OilBarrels.isTrolley(vehicle) then
+        isMoved = ADS_OilBarrels.putOnTrolley(vehicle, loose)
+    else
+        isMoved = moveDrum(loose, 1, vehicle, index)
+    end
+    if not isMoved then return false end
+    if handTool ~= nil then
+        ADS_Canisters.destroyServer(player, handTool)
+    else
+        loose:delete()
+    end
     return true
 end
 

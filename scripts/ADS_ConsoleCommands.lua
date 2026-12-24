@@ -2816,7 +2816,7 @@ function AdvancedDamageSystem.ConsoleCommands:stoneImpact(...)
     end
 
     if not ADS_Audio.playOperation(implement, ADS_Audio.STONE_IMPACT, variant, 1) then
-        print("ADS: Stone impact did not play. Check equipment sound volume and that the implement is active in ADS and within listening range.")
+        print("ADS: Stone impact did not play. Check that the implement is active in ADS and within listening range.")
     end
 end
 
@@ -2844,14 +2844,14 @@ function AdvancedDamageSystem.ConsoleCommands:turnCreak(...)
         local factor = implement.isServer and string.format("%.3f", ADS_Factors.get(implement, "implementTurnInSoil")) or "server only"
         local drag = implement.isServer and string.format("%.3f", ADS_Factors.get(implement, "implementHardSurfaceDrag")) or "server only"
         local contact = implement.isServer and tostring(operatingState ~= nil and operatingState.hasWorkContact == true) or "server only"
-        print(string.format("ADS: %s | TRN %s | PAV %s | work contact %s | sound %s level %d | sample %s | equipment volume %.0f%%",
+        print(string.format("ADS: %s | TRN %s | PAV %s | work contact %s | sound %s level %d | sample %s",
             getVehicleDisplayName(implement), factor, drag, contact, spec.operationSoundCue or "none",
-            spec.operationSoundLevel or 0, tostring(spec.operationSoundSample ~= nil), ADS_Config.HUD.OPERATION_SOUND_VOLUME * 100))
+            spec.operationSoundLevel or 0, tostring(spec.operationSoundSample ~= nil)))
         return
     end
 
     if not ADS_Audio.playOperation(implement, ADS_Audio.TURN_IN_SOIL_CREAK, variant, 1) then
-        print("ADS: Creak did not play. Check equipment volume and that the implement is active in ADS and within listening range.")
+        print("ADS: Creak did not play. Check that the implement is active in ADS and within listening range.")
     end
 end
 

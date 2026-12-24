@@ -433,9 +433,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Oculta a leitura de carga do motor sob o ícone do motor no velocímetro. Configuração pessoal."/>
         <text name="ads_hudShowLightSymbols_label" text="Mostrar Símbolos Das Luzes"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Mostra à esquerda do arco dos instrumentos uma faixa com as setas, farol baixo, farol alto, faróis de trabalho e giroflex. Configuração pessoal."/>
-        <text name="ads_settings_section_sound" text="Som"/>
-        <text name="ads_operationSoundVolume_label" text="Volume de trabalho dos implementos"/>
-        <text name="ads_operationSoundVolume_tooltip" text="Ajusta o volume dos sons ADS dos implementos, como batidas em pedras. Em 0%, esses sons ficam mudos. Configuração pessoal."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Leituras no Lugar de Luzes Apagadas"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Enquanto uma luz estiver apagada, sua leitura (carga, temperatura, tensão) aparece maior no centro da célula, no lugar do ícone. Quando a luz acende, o ícone e a leitura voltam às suas posições. Configuração pessoal."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Oficina da Concessionária 24/7"/>
