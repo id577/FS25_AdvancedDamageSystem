@@ -24,6 +24,8 @@
         <input allowed="false" />
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>true</canBeReset>
+        <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
+        <showInVehicleMenu>false</showInVehicleMenu>
         <components>
             <component centerOfMass="0 0.13 0" solverIterationCount="10" mass="60" />
         </components>
@@ -91,4 +93,6 @@
         <i3dMapping id="jackAdapterPoint" node="0&gt;9" />
         <i3dMapping id="jackPumpPoint" node="0&gt;10" />
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

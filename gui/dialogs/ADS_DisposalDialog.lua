@@ -13,19 +13,26 @@ local M = ADS_DisposalDialog
 local dialogMt = Class(M, MessageDialog)
 local modDirectory = g_currentModDirectory
 local ICON_DIRECTORY = modDirectory .. "images/icons/workshop/"
+local SUMMARY_ICONS = {totalIcon = "workshop_total_cost.dds", incomeIcon = "own_info_salary.dds",
+    expenseIcon = "workshop_visit_charges.dds", lossIcon = "workshop_call_out.dds"}
 
-local ROW_COLOR = {0.025, 0.025, 0.025, 0.98}
-local SELECTED_COLOR = {0.154, 0.187, 0.052, 0.98}
-local DIALOG_WIDTH = 650
+local ROW_COLOR = {0.03, 0.03, 0.03, 1}
+local SELECTED_COLOR = {0.1575, 0.1905, 0.0555, 1}
+local DIALOG_WIDTH = 660
+local SECTION_X = 20
 local SECTION_WIDTH = 600
-local ROW_STEP = 44
-local LIST_PADDING = 56
+local LIST_WIDTH = 576
+local LIST_SCROLL_WIDTH = 562
+local ROW_STEP = 40
+local ROW_SPACING = 3
+local TITLE_HEIGHT = 32
+local LIST_PADDING = 10 + TITLE_HEIGHT
 local CATALOG_ROWS = 4
-local SUMMARY_Y = 22
+local SUMMARY_Y = 20
 local SUMMARY_STEP = 31
 local SECTION_GAP = 10
-local BULK_HEIGHT = 90
-local WARNING_HEIGHT = 72
+local BULK_HEIGHT = 76
+local WARNING_HEIGHT = 60
 
 -- ==========================================================
 --                         HELPERS
@@ -40,14 +47,19 @@ local function setBounds(element, x, y, width, height)
     end
 end
 
-local function layoutList(self, prefix, y, rows)
-    local height = rows * ROW_STEP - 4 + LIST_PADDING
-    setBounds(self[prefix .. "Section"], 15, y, SECTION_WIDTH, height)
-    setBounds(self[prefix .. "Surface"], 2, 2, SECTION_WIDTH - 4, height - 4)
-    setBounds(self[prefix .. "Title"], 20, height - 34)
-    setBounds(self[prefix .. "Divider"], 20, height - 38)
-    setBounds(self[prefix .. "List"], 12, 10, SECTION_WIDTH - 24, height - LIST_PADDING)
-    return y + height + SECTION_GAP
+-- The panel is as high as its rows up to CATALOG_ROWS, then the list scrolls
+-- and gives way to the scrollbar. Returns the top of the panel.
+local function layoutCatalog(self, y)
+    local rows = math.clamp(#self.catalog, 1, CATALOG_ROWS)
+    local scrolls = #self.catalog > CATALOG_ROWS
+    local listHeight = rows * ROW_STEP - ROW_SPACING
+    local height = listHeight + LIST_PADDING
+    setBounds(self.catalogSection, SECTION_X, y, SECTION_WIDTH, height)
+    setBounds(self.catalogSurface, 2, 2, SECTION_WIDTH - 4, height - 4)
+    setBounds(self.catalogTitle, 20, height - TITLE_HEIGHT)
+    setBounds(self.catalogList, 12, 10, scrolls and LIST_SCROLL_WIDTH or LIST_WIDTH, listHeight)
+    self.catalogSliderBox:setVisible(scrolls)
+    return y + height
 end
 
 local function findItem(self, object)
@@ -64,17 +76,17 @@ end
 local function layoutRow(cell, hasDetail)
     local reference = GuiUtils.getNormalizedScreenValues("576px 0px")
     local offset = cell.size[1] - reference[1]
-    for name, bounds in pairs({addButton = {476, 4}, removeButton = {516, 2}, itemPrice = {356, 0}}) do
+    for name, bounds in pairs({addButton = {476, 4}, removeButton = {516, 4}, itemPrice = {356, 0}}) do
         local position = GuiUtils.getNormalizedScreenValues(string.format("%dpx %dpx", bounds[1], bounds[2]))
         cell:getAttribute(name):setPosition(position[1] + offset, position[2])
     end
     local name = cell:getAttribute("itemName")
-    setBounds(name, 52, hasDetail and 18 or 0)
-    local size = GuiUtils.getNormalizedScreenValues(hasDetail and "288px 20px" or "288px 40px")
+    setBounds(name, 52, hasDetail and 16 or 0)
+    local size = GuiUtils.getNormalizedScreenValues(hasDetail and "288px 20px" or "288px 37px")
     name:setSize(size[1] + offset, size[2])
     local detail = cell:getAttribute("itemDetail")
-    setBounds(detail, 52, 2)
-    size = GuiUtils.getNormalizedScreenValues("288px 16px")
+    setBounds(detail, 52, 3)
+    size = GuiUtils.getNormalizedScreenValues("288px 15px")
     detail:setSize(size[1] + offset, size[2])
 end
 
@@ -85,10 +97,8 @@ end
 function M.register()
     local dialog = MessageDialog.new(nil, dialogMt)
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_DisposalDialog.xml", "ADS_DisposalDialog", dialog)
-    dialog.headerIcon:setImageFilename(ICON_DIRECTORY .. "badge_used_fluids.dds")
-    for id, filename in pairs({totalIcon = "workshop_total_cost.dds", incomeIcon = "workshop_cart.dds",
-        expenseIcon = "workshop_total_cost.dds", lossIcon = "workshop_total_cost.dds"}) do
-        dialog[id]:setImageFilename(ICON_DIRECTORY .. filename)
+    for id, filename in pairs(SUMMARY_ICONS) do
+        dialog[id]:setImageFilename(ICON_DIRECTORY .. "summary/" .. filename)
     end
     rawset(M, "INSTANCE", dialog)
 end
@@ -173,18 +183,18 @@ function M:layoutSections()
     local height = #rows * SUMMARY_STEP + 8
     local summaryY = SUMMARY_Y
     if isPickup then
-        setBounds(self.warningSurface, 15, SUMMARY_Y, SECTION_WIDTH, WARNING_HEIGHT)
+        setBounds(self.warningSurface, SECTION_X, SUMMARY_Y, SECTION_WIDTH, WARNING_HEIGHT)
         summaryY = summaryY + WARNING_HEIGHT + SECTION_GAP
     end
-    setBounds(self.summarySurface, 15, summaryY, SECTION_WIDTH, height)
+    setBounds(self.summarySurface, SECTION_X, summaryY, SECTION_WIDTH, height)
     local y = summaryY + height + SECTION_GAP
-    setBounds(self.bulkSection, 15, y, SECTION_WIDTH, BULK_HEIGHT)
+    setBounds(self.bulkSection, SECTION_X, y, SECTION_WIDTH, BULK_HEIGHT)
     y = y + BULK_HEIGHT + SECTION_GAP
-    y = layoutList(self, "catalog", y, math.clamp(#self.catalog, 1, CATALOG_ROWS))
-    setBounds(self.headerIcon, 15, y + 3)
-    setBounds(self.titleText, 81, y + 28)
-    setBounds(self.contextText, 81, y + 4)
-    self.layoutHeight = y + 167
+    y = layoutCatalog(self, y)
+    setBounds(self.contextText, SECTION_X, y + 8)
+    setBounds(self.titleText, SECTION_X, y + 28)
+    -- The title of 34px, the frame and the button bar.
+    self.layoutHeight = y + 163
     local size = GuiUtils.getNormalizedScreenValues(string.format("%dpx %dpx", DIALOG_WIDTH, self.layoutHeight))
     self.dialogElement:setSize(size[1], size[2])
 end

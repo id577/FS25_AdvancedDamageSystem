@@ -28,8 +28,9 @@
         <MultiTextOption profile="fs25_subCategorySelectorTabbed" id="subCategoryPaging" position="-10px -10px" onClick="updateSubCategoryPages"/>
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[1]">
-            <GuiElement profile="ads_menuFleetTableContainer">
+            <GuiElement profile="ads_menuFleetTableContainer" id="activeTableContainer">
                 <RoundCorner profile="ads_menuFleetTableFrame" id="activeTableFrame"/>
+                <RoundCorner profile="ads_menuFleetTableSurface" id="activeTableSurface"/>
                 <GuiElement profile="ads_menuTableHeaderBox" id="activeTableHeader">
                     <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="232px 40px" text="$l10n_ads_ingame_menu_header_vehicle" name="sort_vehicle" onClick="onClickVehicleHeader">
                     </Button>
@@ -55,7 +56,7 @@
                     </Button>
                 </GuiElement>
 
-                <SmoothList profile="ads_menuVehicleList" id="vehicleList" absoluteSizeOffset="0px 85px" listSectionHeader="vehicleSectionHeader" onCreate="onCreateVehicleList">
+                <SmoothList profile="ads_menuVehicleList" id="vehicleList" listSectionHeader="vehicleSectionHeader" onCreate="onCreateVehicleList">
                     <ListItem profile="ads_menuFleetSectionHeader" name="vehicleSectionHeader">
                         <Text profile="ads_menuFleetSectionTitle" name="sectionTitle"/>
                         <Text profile="ads_menuFleetSectionTitleService" name="serviceTitle"/>
@@ -122,6 +123,13 @@
                     <Text profile="ads_menuFleetTotalsNote" position="696px 8px" size="120px 12px" text="$l10n_ads_fleet_totals_average"/>
                     <Text profile="ads_menuFleetTotalsValue" id="fleetTotalCondition" position="874px 21px" size="112px 18px"/>
                     <Text profile="ads_menuFleetTotalsNote" position="874px 8px" size="112px 12px" text="$l10n_ads_fleet_totals_average"/>
+                    <!-- Hides the zone below, so that the table takes its place. -->
+                    <Button profile="ads_menuFleetDetailsButton" id="fleetDetailsButton" onClick="onClickFleetDetails">
+                        <RoundCorner profile="ads_menuFleetButtonBorder" size="190px 30px"/>
+                        <RoundCorner profile="ads_menuFleetButtonSurface" size="188px 28px"/>
+                        <Bitmap profile="ads_menuFleetButtonIcon" id="fleetDetailsIcon" position="12px 8px" size="14px 14px"/>
+                        <Text profile="ads_menuFleetButtonText" id="fleetDetailsText" position="32px 1px" size="146px 28px"/>
+                    </Button>
                     <Text profile="ads_menuFleetTotalsValue" id="fleetTotalCost" position="1235px 21px" size="92px 18px"/>
                     <Text profile="ads_menuFleetTotalsNote" position="1235px 8px" size="92px 12px" text="$l10n_ads_fleet_totals_sum"/>
                     <Text profile="ads_menuFleetTotalsValue" id="fleetTotalLeasing" position="1340px 21px" size="92px 18px"/>
@@ -135,28 +143,47 @@
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[2]">
             <GuiElement profile="ads_menuFleetTableContainer" id="inventoryTableContainer">
-                <RoundCorner profile="ads_menuFleetTableFrame" id="invTableFrame"/>
-                <!-- Category switch with the number and the value of the items. -->
+                <!-- Category switch: a card with the value and the number of the items. -->
                 <GuiElement profile="ads_menuInvNavContainer" id="invNavContainer">
-                    <Button profile="ads_menuInvNavButton" id="invNavToolsButton" name="tools" onClick="onClickInventoryCategory" position="0px 0px">
-                        <RoundCorner profile="ads_menuInvNavButtonSurface"/>
-                        <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavToolsSelection" visible="false"/>
-                        <Bitmap profile="ads_menuInvNavIcon" id="invNavToolsIcon"/>
-                        <Text profile="ads_menuInvNavText" id="invNavToolsText" text="$l10n_ads_ingame_menu_inv_section_tools"/>
+                    <Button profile="ads_menuInvNavCard" id="invNavToolsButton" name="tools" onClick="onClickInventoryCategory" position="0px 0px">
+                        <RoundCorner profile="ads_menuInvNavCardBorder"/>
+                        <RoundCorner profile="ads_menuInvNavCardSurface"/>
+                        <GuiElement profile="ads_menuFleetPanel" position="0px 0px" size="510px 62px" id="invNavToolsSelection" visible="false">
+                            <RoundCorner profile="ads_menuInvNavCardBorderActive"/>
+                            <RoundCorner profile="ads_menuInvNavCardSurfaceActive"/>
+                        </GuiElement>
+                        <Bitmap profile="ads_menuInvNavCardIcon" id="invNavToolsIcon"/>
+                        <Text profile="ads_menuInvNavCardTitle" text="$l10n_ads_ingame_menu_inv_section_tools"/>
+                        <Text profile="ads_menuInvNavCardNote" id="invNavToolsNote"/>
+                        <Text profile="ads_menuInvNavCardCount" id="invNavToolsCount"/>
                     </Button>
-                    <Button profile="ads_menuInvNavButton" id="invNavConsumablesButton" name="consumables" onClick="onClickInventoryCategory" position="513px 0px">
-                        <RoundCorner profile="ads_menuInvNavButtonSurface"/>
-                        <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavConsumablesSelection" visible="false"/>
-                        <Bitmap profile="ads_menuInvNavIcon" id="invNavConsumablesIcon"/>
-                        <Text profile="ads_menuInvNavText" id="invNavConsumablesText" text="$l10n_ads_ingame_menu_inv_section_consumables"/>
+                    <Button profile="ads_menuInvNavCard" id="invNavConsumablesButton" name="consumables" onClick="onClickInventoryCategory" position="520px 0px">
+                        <RoundCorner profile="ads_menuInvNavCardBorder"/>
+                        <RoundCorner profile="ads_menuInvNavCardSurface"/>
+                        <GuiElement profile="ads_menuFleetPanel" position="0px 0px" size="510px 62px" id="invNavConsumablesSelection" visible="false">
+                            <RoundCorner profile="ads_menuInvNavCardBorderActive"/>
+                            <RoundCorner profile="ads_menuInvNavCardSurfaceActive"/>
+                        </GuiElement>
+                        <Bitmap profile="ads_menuInvNavCardIcon" id="invNavConsumablesIcon"/>
+                        <Text profile="ads_menuInvNavCardTitle" text="$l10n_ads_ingame_menu_inv_section_consumables"/>
+                        <Text profile="ads_menuInvNavCardNote" id="invNavConsumablesNote"/>
+                        <Text profile="ads_menuInvNavCardCount" id="invNavConsumablesCount"/>
                     </Button>
-                    <Button profile="ads_menuInvNavButton" id="invNavPartsButton" name="parts" onClick="onClickInventoryCategory" position="1026px 0px">
-                        <RoundCorner profile="ads_menuInvNavButtonSurface"/>
-                        <RoundCorner profile="ads_menuInvNavButtonSelected" id="invNavPartsSelection" visible="false"/>
-                        <Bitmap profile="ads_menuInvNavIcon" id="invNavPartsIcon"/>
-                        <Text profile="ads_menuInvNavText" id="invNavPartsText" text="$l10n_ads_ingame_menu_inv_section_parts"/>
+                    <Button profile="ads_menuInvNavCard" id="invNavPartsButton" name="parts" onClick="onClickInventoryCategory" position="1040px 0px">
+                        <RoundCorner profile="ads_menuInvNavCardBorder"/>
+                        <RoundCorner profile="ads_menuInvNavCardSurface"/>
+                        <GuiElement profile="ads_menuFleetPanel" position="0px 0px" size="510px 62px" id="invNavPartsSelection" visible="false">
+                            <RoundCorner profile="ads_menuInvNavCardBorderActive"/>
+                            <RoundCorner profile="ads_menuInvNavCardSurfaceActive"/>
+                        </GuiElement>
+                        <Bitmap profile="ads_menuInvNavCardIcon" id="invNavPartsIcon"/>
+                        <Text profile="ads_menuInvNavCardTitle" text="$l10n_ads_ingame_menu_inv_section_parts"/>
+                        <Text profile="ads_menuInvNavCardNote" id="invNavPartsNote"/>
+                        <Text profile="ads_menuInvNavCardCount" id="invNavPartsCount"/>
                     </Button>
                 </GuiElement>
+                <RoundCorner profile="ads_menuInvTableFrame" id="invTableFrame"/>
+                <RoundCorner profile="ads_menuInvTableSurface" id="invTableSurface"/>
 
                 <GuiElement profile="ads_menuInvTableArea" id="invTableArea">
                     <GuiElement profile="ads_menuInvSectionBox" id="invToolsSection">
@@ -302,11 +329,18 @@
                     <GuiElement profile="ads_menuInvTotals" id="invTotals" visible="false">
                         <Bitmap profile="ads_menuFleetTotalsDivider" id="invTotalsDivider" position="8px 43px"/>
                         <Text profile="ads_menuFleetTotalsTitle" id="invTotalCount" size="370px 44px"/>
+                        <!-- Hides the zone below, as in the vehicle table. -->
+                        <Button profile="ads_menuFleetDetailsButton" id="invDetailsButton" position="1136px 7px" onClick="onClickInventoryDetails">
+                            <RoundCorner profile="ads_menuFleetButtonBorder" size="190px 30px"/>
+                            <RoundCorner profile="ads_menuFleetButtonSurface" size="188px 28px"/>
+                            <Bitmap profile="ads_menuFleetButtonIcon" id="invDetailsIcon" position="12px 8px" size="14px 14px"/>
+                            <Text profile="ads_menuFleetButtonText" id="invDetailsText" position="32px 1px" size="146px 28px"/>
+                        </Button>
                         <Text profile="ads_menuFleetTotalsValue" id="invTotalValue" position="1346px 19px" size="190px 18px"/>
                         <Text profile="ads_menuFleetTotalsNote" position="1346px 6px" size="190px 12px" text="$l10n_ads_fleet_totals_sum"/>
                     </GuiElement>
 
-                    <Text profile="ads_menuFleetTableEmpty" id="inventoryEmptyTableText" text="$l10n_ads_ingame_menu_inv_empty_tools" visible="false"/>
+                    <Text profile="ads_menuFleetTableEmpty" size="1550px 414px" id="inventoryEmptyTableText" text="$l10n_ads_ingame_menu_inv_empty_tools" visible="false"/>
                 </GuiElement>
                 <Text profile="ads_menuFleetTableEmpty" id="inventoryEmptyAllText" text="$l10n_ads_ingame_menu_inv_empty_all" visible="false"/>
             </GuiElement>
@@ -345,40 +379,40 @@
              value of every category and the stock of fluids on the right. -->
         <GuiElement profile="ads_menuFleetZone" id="invZone" visible="false">
             <RoundCorner profile="ads_menuFleetSection" position="0px 0px" size="632px 304px"/>
+            <RoundCorner profile="ads_menuFleetSectionSurface" position="2px 2px" size="628px 300px"/>
             <RoundCorner profile="ads_menuFleetSection" position="642px 0px" size="908px 304px"/>
+            <RoundCorner profile="ads_menuFleetSectionSurface" position="644px 2px" size="904px 300px"/>
             <Text profile="ads_menuFleetEmpty" id="invItemEmptyText" position="14px 14px" size="604px 276px" text="$l10n_ads_inv_none_selected" visible="false"/>
             <GuiElement profile="ads_menuFleetPanel" position="0px 0px" size="640px 304px" id="invItemPanel">
-                <RoundCorner profile="ads_menuFleetInset" position="14px 185px" size="112px 105px"/>
-                <Bitmap profile="ads_menuFleetPhoto" id="invItemPhoto" position="21px 189px" size="98px 98px"/>
-                <Text profile="ads_menuFleetName" id="invItemName" position="142px 265px" size="476px 26px"/>
-                <Text profile="ads_menuFleetMuted" id="invItemType" position="142px 247px" size="476px 17px"/>
-                <GuiElement profile="ads_menuFleetPanel" id="invFact1" position="129px 186px" size="121px 54px">
-                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel1" position="13px 40px"/>
-                    <Text profile="ads_menuFleetFactValue" id="invFactValue1" position="13px 16px"/>
-                    <Text profile="ads_menuFleetFactNote" id="invFactNote1" position="13px 0px"/>
+                <RoundCorner profile="ads_menuFleetInset" position="14px 150px" size="150px 140px"/>
+                <Bitmap profile="ads_menuFleetPhoto" id="invItemPhoto" position="25px 156px" size="128px 128px"/>
+                <Text profile="ads_menuFleetName" id="invItemName" position="178px 264px" size="440px 26px"/>
+                <Text profile="ads_menuFleetMuted" id="invItemType" position="178px 246px" size="440px 17px"/>
+                <GuiElement profile="ads_menuFleetPanel" id="invFact1" position="165px 184px" size="110px 54px">
+                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel1" position="13px 40px" size="92px 14px"/>
+                    <Text profile="ads_menuFleetFactValue" id="invFactValue1" position="13px 16px" size="92px 24px"/>
+                    <Text profile="ads_menuFleetFactNote" id="invFactNote1" position="13px 0px" size="92px 16px"/>
                 </GuiElement>
-                <GuiElement profile="ads_menuFleetPanel" id="invFact2" position="249px 186px" size="121px 54px">
+                <GuiElement profile="ads_menuFleetPanel" id="invFact2" position="275px 184px" size="110px 54px">
                     <Bitmap profile="ads_menuFleetDivider" position="0px 1px"/>
-                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel2" position="13px 40px"/>
-                    <Text profile="ads_menuFleetFactValue" id="invFactValue2" position="13px 16px"/>
-                    <Text profile="ads_menuFleetFactNote" id="invFactNote2" position="13px 0px"/>
+                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel2" position="13px 40px" size="92px 14px"/>
+                    <Text profile="ads_menuFleetFactValue" id="invFactValue2" position="13px 16px" size="92px 24px"/>
+                    <Text profile="ads_menuFleetFactNote" id="invFactNote2" position="13px 0px" size="92px 16px"/>
                 </GuiElement>
-                <GuiElement profile="ads_menuFleetPanel" id="invFact3" position="369px 186px" size="121px 54px">
+                <GuiElement profile="ads_menuFleetPanel" id="invFact3" position="385px 184px" size="110px 54px">
                     <Bitmap profile="ads_menuFleetDivider" position="0px 1px"/>
-                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel3" position="13px 40px"/>
-                    <Text profile="ads_menuFleetFactValue" id="invFactValue3" position="13px 16px"/>
-                    <Text profile="ads_menuFleetFactNote" id="invFactNote3" position="13px 0px"/>
+                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel3" position="13px 40px" size="92px 14px"/>
+                    <Text profile="ads_menuFleetFactValue" id="invFactValue3" position="13px 16px" size="92px 24px"/>
+                    <Text profile="ads_menuFleetFactNote" id="invFactNote3" position="13px 0px" size="92px 16px"/>
                 </GuiElement>
-                <GuiElement profile="ads_menuFleetPanel" id="invFact4" position="489px 186px" size="121px 54px">
+                <GuiElement profile="ads_menuFleetPanel" id="invFact4" position="495px 184px" size="110px 54px">
                     <Bitmap profile="ads_menuFleetDivider" position="0px 1px"/>
-                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel4" position="13px 40px"/>
-                    <Text profile="ads_menuFleetFactValue" id="invFactValue4" position="13px 16px"/>
-                    <Text profile="ads_menuFleetFactNote" id="invFactNote4" position="13px 0px"/>
+                    <Text profile="ads_menuFleetFactLabel" id="invFactLabel4" position="13px 40px" size="92px 14px"/>
+                    <Text profile="ads_menuFleetFactValue" id="invFactValue4" position="13px 16px" size="92px 24px"/>
+                    <Text profile="ads_menuFleetFactNote" id="invFactNote4" position="13px 0px" size="92px 16px"/>
                 </GuiElement>
-                <RoundCorner profile="ads_menuFleetInset" position="14px 60px" size="481px 117px"/>
-                <Text profile="ads_menuFleetWeakTitle" position="28px 156px" size="440px 17px" text="$l10n_ads_inv_title_about"/>
-                <Text profile="ads_menuInvAbout" id="invAboutText" position="28px 66px" size="453px 86px"/>
-                <RoundCorner profile="ads_menuFleetInset" position="501px 60px" size="117px 117px"/>
+                <Text profile="ads_menuFleetWeakTitle" position="14px 130px" size="467px 16px" text="$l10n_ads_inv_title_about"/>
+                <Text profile="ads_menuInvAbout" id="invAboutText" position="14px 55px" size="467px 75px"/>
                 <InGameMapPreview profile="ads_menuInvMap" id="itemDetailsMap"/>
                 <RoundCorner profile="ads_menuInvMapMarker" id="invMapMarker"/>
                 <Button profile="ads_menuInvButton" id="invTeleportButton" position="14px 14px" onClick="onClickInventoryTeleport">
@@ -401,188 +435,167 @@
                 </Button>
             </GuiElement>
 
-            <Text profile="ads_menuFleetTitle" position="656px 270px" size="380px 20px" text="$l10n_ads_inv_summary_title"/>
+            <Text profile="ads_menuFleetWeakTitle" position="656px 270px" size="380px 20px" text="$l10n_ads_inv_summary_title"/>
             <Text profile="ads_menuFleetTextRight" id="invSummaryTotal" position="1030px 270px" size="500px 20px"/>
-            <RoundCorner profile="ads_menuFleetInset" position="656px 185px" size="286px 78px"/>
-            <Bitmap profile="ads_menuFleetWeakIcon" id="invToolsTileIcon" position="672px 206px" size="36px 36px"/>
-            <Text profile="ads_menuInvTileLabel" position="724px 238px" text="$l10n_ads_ingame_menu_inv_section_tools"/>
-            <Text profile="ads_menuInvTileValue" id="invToolsTileValue" position="724px 211px"/>
-            <Text profile="ads_menuInvTileNote" id="invToolsTileNote" position="724px 193px"/>
-            <Text profile="ads_menuInvTileCount" id="invToolsTileCount" position="862px 199px"/>
-            <RoundCorner profile="ads_menuFleetInset" position="950px 185px" size="286px 78px"/>
-            <Bitmap profile="ads_menuFleetWeakIcon" id="invConsumablesTileIcon" position="966px 206px" size="36px 36px"/>
-            <Text profile="ads_menuInvTileLabel" position="1018px 238px" text="$l10n_ads_ingame_menu_inv_section_consumables"/>
-            <Text profile="ads_menuInvTileValue" id="invConsumablesTileValue" position="1018px 211px"/>
-            <Text profile="ads_menuInvTileNote" id="invConsumablesTileNote" position="1018px 193px"/>
-            <Text profile="ads_menuInvTileCount" id="invConsumablesTileCount" position="1156px 199px"/>
-            <RoundCorner profile="ads_menuFleetInset" position="1244px 185px" size="286px 78px"/>
+            <Bitmap profile="ads_menuFleetWeakIcon" id="invToolsTileIcon" position="656px 206px" size="36px 36px"/>
+            <Text profile="ads_menuInvTileLabel" position="708px 238px" text="$l10n_ads_ingame_menu_inv_section_tools"/>
+            <Text profile="ads_menuInvTileValue" id="invToolsTileValue" position="708px 211px"/>
+            <Text profile="ads_menuInvTileNote" id="invToolsTileNote" position="708px 193px"/>
+            <Text profile="ads_menuInvTileCount" id="invToolsTileCount" position="860px 199px"/>
+            <Bitmap profile="ads_menuFleetDivider" position="942px 197px"/>
+            <Bitmap profile="ads_menuFleetWeakIcon" id="invConsumablesTileIcon" position="958px 206px" size="36px 36px"/>
+            <Text profile="ads_menuInvTileLabel" position="1010px 238px" text="$l10n_ads_ingame_menu_inv_section_consumables"/>
+            <Text profile="ads_menuInvTileValue" id="invConsumablesTileValue" position="1010px 211px"/>
+            <Text profile="ads_menuInvTileNote" id="invConsumablesTileNote" position="1010px 193px"/>
+            <Text profile="ads_menuInvTileCount" id="invConsumablesTileCount" position="1162px 199px"/>
+            <Bitmap profile="ads_menuFleetDivider" position="1244px 197px"/>
             <Bitmap profile="ads_menuFleetWeakIcon" id="invPartsTileIcon" position="1260px 206px" size="36px 36px"/>
             <Text profile="ads_menuInvTileLabel" position="1312px 238px" text="$l10n_ads_ingame_menu_inv_section_parts"/>
             <Text profile="ads_menuInvTileValue" id="invPartsTileValue" position="1312px 211px"/>
             <Text profile="ads_menuInvTileNote" id="invPartsTileNote" position="1312px 193px"/>
-            <Text profile="ads_menuInvTileCount" id="invPartsTileCount" position="1450px 199px"/>
-            <RoundCorner profile="ads_menuFleetInset" position="656px 14px" size="874px 163px"/>
-            <Text profile="ads_menuFleetWeakTitle" position="670px 153px" size="500px 17px" text="$l10n_ads_inv_fluids_title"/>
-            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon1" position="670px 121px"/>
-            <Text profile="ads_menuFleetText" id="invFluidName1" position="706px 129px" size="307px 17px"/>
-            <Text profile="ads_menuFleetValueRight" id="invFluidValue1" position="1013px 129px" size="72px 17px"/>
-            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar1" position="706px 123px" size="379px 4px"/>
-            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill1" position="706px 123px"/>
-            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon2" position="670px 89px"/>
-            <Text profile="ads_menuFleetText" id="invFluidName2" position="706px 97px" size="307px 17px"/>
-            <Text profile="ads_menuFleetValueRight" id="invFluidValue2" position="1013px 97px" size="72px 17px"/>
-            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar2" position="706px 91px" size="379px 4px"/>
-            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill2" position="706px 91px"/>
-            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon3" position="670px 57px"/>
-            <Text profile="ads_menuFleetText" id="invFluidName3" position="706px 65px" size="307px 17px"/>
-            <Text profile="ads_menuFleetValueRight" id="invFluidValue3" position="1013px 65px" size="72px 17px"/>
-            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar3" position="706px 59px" size="379px 4px"/>
-            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill3" position="706px 59px"/>
-            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon4" position="670px 25px"/>
-            <Text profile="ads_menuFleetText" id="invFluidName4" position="706px 33px" size="307px 17px"/>
-            <Text profile="ads_menuFleetValueRight" id="invFluidValue4" position="1013px 33px" size="72px 17px"/>
-            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar4" position="706px 27px" size="379px 4px"/>
-            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill4" position="706px 27px"/>
-            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon5" position="1101px 121px"/>
-            <Text profile="ads_menuFleetText" id="invFluidName5" position="1137px 129px" size="307px 17px"/>
-            <Text profile="ads_menuFleetValueRight" id="invFluidValue5" position="1444px 129px" size="72px 17px"/>
-            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar5" position="1137px 123px" size="379px 4px"/>
-            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill5" position="1137px 123px"/>
-            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon6" position="1101px 89px"/>
-            <Text profile="ads_menuFleetText" id="invFluidName6" position="1137px 97px" size="307px 17px"/>
-            <Text profile="ads_menuFleetValueRight" id="invFluidValue6" position="1444px 97px" size="72px 17px"/>
-            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar6" position="1137px 91px" size="379px 4px"/>
-            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill6" position="1137px 91px"/>
-            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon7" position="1101px 57px"/>
-            <Text profile="ads_menuFleetText" id="invFluidName7" position="1137px 65px" size="307px 17px"/>
-            <Text profile="ads_menuFleetValueRight" id="invFluidValue7" position="1444px 65px" size="72px 17px"/>
-            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar7" position="1137px 59px" size="379px 4px"/>
-            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill7" position="1137px 59px"/>
-            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon8" position="1101px 25px"/>
-            <Text profile="ads_menuFleetText" id="invFluidName8" position="1137px 33px" size="307px 17px"/>
-            <Text profile="ads_menuFleetValueRight" id="invFluidValue8" position="1444px 33px" size="72px 17px"/>
-            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar8" position="1137px 27px" size="379px 4px"/>
-            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill8" position="1137px 27px"/>
+            <Text profile="ads_menuInvTileCount" id="invPartsTileCount" position="1464px 199px"/>
+            <Text profile="ads_menuFleetWeakTitle" position="656px 153px" size="500px 17px" text="$l10n_ads_inv_fluids_title"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon1" position="656px 121px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName1" position="692px 129px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue1" position="999px 129px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar1" position="692px 123px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill1" position="692px 123px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon2" position="656px 89px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName2" position="692px 97px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue2" position="999px 97px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar2" position="692px 91px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill2" position="692px 91px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon3" position="656px 57px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName3" position="692px 65px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue3" position="999px 65px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar3" position="692px 59px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill3" position="692px 59px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon4" position="656px 25px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName4" position="692px 33px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue4" position="999px 33px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar4" position="692px 27px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill4" position="692px 27px"/>
+            <Bitmap profile="ads_menuFleetDivider" position="1093px 25px" size="1px 121px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon5" position="1115px 121px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName5" position="1151px 129px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue5" position="1458px 129px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar5" position="1151px 123px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill5" position="1151px 123px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon6" position="1115px 89px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName6" position="1151px 97px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue6" position="1458px 97px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar6" position="1151px 91px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill6" position="1151px 91px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon7" position="1115px 57px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName7" position="1151px 65px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue7" position="1458px 65px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar7" position="1151px 59px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill7" position="1151px 59px"/>
+            <Bitmap profile="ads_menuInvFluidIcon" id="invFluidIcon8" position="1115px 25px"/>
+            <Text profile="ads_menuFleetText" id="invFluidName8" position="1151px 33px" size="307px 17px"/>
+            <Text profile="ads_menuFleetValueRight" id="invFluidValue8" position="1458px 33px" size="72px 17px"/>
+            <RoundCorner profile="ads_menuFleetMeter" id="invFluidBar8" position="1151px 27px" size="379px 4px"/>
+            <RoundCorner profile="ads_menuInvMeterFill" id="invFluidBarFill8" position="1151px 27px"/>
         </GuiElement>
 
         <!-- Lower zone of the vehicle tables: the selected machine on the left,
              the works of the whole fleet on the right. -->
         <GuiElement profile="ads_menuFleetZone" id="fleetZone">
-            <RoundCorner profile="ads_menuFleetSection" position="0px 0px" size="632px 304px"/>
+            <RoundCorner profile="ads_menuFleetSection" position="0px 54px" size="632px 250px"/>
+            <RoundCorner profile="ads_menuFleetSectionSurface" position="2px 56px" size="628px 246px"/>
             <RoundCorner profile="ads_menuFleetSection" position="642px 0px" size="908px 304px"/>
-            <Text profile="ads_menuFleetEmpty" id="fleetCardEmptyText" position="14px 14px" size="604px 276px" text="$l10n_ads_fleet_none_selected" visible="false"/>
+            <RoundCorner profile="ads_menuFleetSectionSurface" position="644px 2px" size="904px 300px"/>
+            <Text profile="ads_menuFleetEmpty" id="fleetCardEmptyText" position="14px 68px" size="604px 222px" text="$l10n_ads_fleet_none_selected" visible="false"/>
             <GuiElement profile="ads_menuFleetPanel" position="0px 0px" size="640px 304px" id="fleetVehiclePanel">
-                <RoundCorner profile="ads_menuFleetInset" position="14px 185px" size="112px 105px"/>
-                <Bitmap profile="ads_menuFleetPhoto" id="fleetPhoto"/>
-                <Text profile="ads_menuFleetName" id="fleetName" position="142px 265px" size="476px 26px"/>
-                <RoundCorner profile="ads_menuTableRowChip" id="fleetWarrantyBadge" visible="false"/>
-                <Text profile="ads_menuTableRowChipText" id="fleetWarrantyBadgeText" visible="false"/>
-                <RoundCorner profile="ads_menuTableRowChip" id="fleetLeasingBadge" visible="false"/>
-                <Text profile="ads_menuTableRowChipText" id="fleetLeasingBadgeText" visible="false"/>
-                <Text profile="ads_menuFleetMuted" id="fleetTypeText" position="142px 247px" size="476px 17px"/>
-                <Text profile="ads_menuFleetFactLabel" position="142px 226px" text="$l10n_ads_fleet_fact_invest"/>
-                <Text profile="ads_menuFleetFactValue" id="fleetFactValue1" position="142px 202px"/>
-                <Text profile="ads_menuFleetFactNote" id="fleetFactNote1" position="142px 186px"/>
-                <Bitmap profile="ads_menuFleetDivider" position="249px 187px"/>
-                <Text profile="ads_menuFleetFactLabel" position="262px 226px" text="$l10n_ads_fleet_fact_time"/>
-                <Text profile="ads_menuFleetFactValue" id="fleetFactValue2" position="262px 202px"/>
-                <Text profile="ads_menuFleetFactNote" id="fleetFactNote2" position="262px 186px"/>
-                <Bitmap profile="ads_menuFleetDivider" position="369px 187px"/>
-                <Text profile="ads_menuFleetFactLabel" position="382px 226px" text="$l10n_ads_fleet_plan_parts"/>
-                <Text profile="ads_menuFleetFactValue" id="fleetFactValue3" position="382px 202px"/>
-                <Text profile="ads_menuFleetFactNote" id="fleetFactNote3" position="382px 186px"/>
-                <Bitmap profile="ads_menuFleetDivider" position="489px 187px"/>
-                <Text profile="ads_menuFleetFactLabel" position="502px 226px" text="$l10n_ads_fleet_fact_hourly"/>
-                <Text profile="ads_menuFleetFactValue" id="fleetFactValue4" position="502px 202px"/>
-                <Text profile="ads_menuFleetFactNote" id="fleetFactNote4" position="502px 186px"/>
-                <RoundCorner profile="ads_menuFleetInset" position="14px 60px" size="604px 117px"/>
-                <Text profile="ads_menuFleetWeakTitle" id="fleetWeakTitle" position="28px 157px" size="400px 17px" text="$l10n_ads_fleet_weak_title"/>
-                <Text profile="ads_menuFleetEmpty" id="fleetWeakEmptyText" position="28px 60px" size="576px 117px" visible="false"/>
-                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow1" position="28px 117px" size="278px 37px" visible="false">
-                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon1"/>
-                    <Text profile="ads_menuFleetText" id="fleetWeakName1" position="34px 15px" size="100px 17px" textLayoutMode="resize"/>
-                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue1" position="102px 15px" size="90px 17px" textLayoutMode="resize"/>
-                    <RoundCorner profile="ads_menuFleetMeter" id="fleetWeakBar1" position="34px 7px" size="158px 4px"/>
-                    <RoundCorner profile="ads_menuFleetMeterFill" id="fleetWeakBarFill1" position="34px 7px"/>
-                    <Bitmap profile="ads_menuFleetDivider" position="199px 2px" size="1px 32px"/>
-                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon1_1" position="206px 18px"/>
-                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice1_1" position="224px 18px" size="64px 15px" textLayoutMode="resize"/>
-                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon1_2" position="206px 1px"/>
-                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice1_2" position="224px 1px" size="64px 15px" textLayoutMode="resize"/>
+                <RoundCorner profile="ads_menuFleetInset" position="14px 150px" size="150px 140px"/>
+                <Bitmap profile="ads_menuFleetPhoto" id="fleetPhoto" position="15px 152px" size="148px 136px"/>
+                <Text profile="ads_menuFleetCardName" id="fleetName" position="14px 105px" size="156px 40px"/>
+                <Text profile="ads_menuFleetFactLabel" position="14px 88px" size="156px 14px" text="$l10n_ads_fleet_fact_invest"/>
+                <Text profile="ads_menuFleetFactValue" id="fleetInvestValue" position="14px 64px" size="156px 24px"/>
+                <Text profile="ads_menuFleetWeakTitle" id="fleetWeakTitle" position="180px 275px" size="140px 17px" text="$l10n_ads_fleet_weak_title"/>
+                <Text profile="ads_menuFleetHold" id="fleetHoldText" position="326px 275px" size="290px 17px"/>
+                <Text profile="ads_menuFleetEmpty" id="fleetWeakEmptyText" position="190px 68px" size="416px 200px" visible="false"/>
+                <GuiElement profile="ads_menuFleetPanel" id="fleetNoProblemsBox" position="178px 68px" size="440px 200px" visible="false">
+                    <Bitmap profile="ads_menuFleetNoProblemsIcon" id="fleetNoProblemsIcon"/>
+                    <Text profile="ads_menuFleetNoProblemsText" text="$l10n_ads_fleet_weak_none"/>
                 </GuiElement>
-                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow2" position="326px 117px" size="278px 37px" visible="false">
-                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon2"/>
-                    <Text profile="ads_menuFleetText" id="fleetWeakName2" position="34px 15px" size="100px 17px" textLayoutMode="resize"/>
-                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue2" position="102px 15px" size="90px 17px" textLayoutMode="resize"/>
-                    <RoundCorner profile="ads_menuFleetMeter" id="fleetWeakBar2" position="34px 7px" size="158px 4px"/>
-                    <RoundCorner profile="ads_menuFleetMeterFill" id="fleetWeakBarFill2" position="34px 7px"/>
-                    <Bitmap profile="ads_menuFleetDivider" position="199px 2px" size="1px 32px"/>
-                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon2_1" position="206px 18px"/>
-                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice2_1" position="224px 18px" size="64px 15px" textLayoutMode="resize"/>
-                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon2_2" position="206px 1px"/>
-                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice2_2" position="224px 1px" size="64px 15px" textLayoutMode="resize"/>
+                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow1" position="178px 221px" size="440px 47px" visible="false">
+                    <RoundCorner profile="ads_menuFleetWeakSurface"/>
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon1" position="10px 8px" size="31px 31px"/>
+                    <Text profile="ads_menuFleetText" id="fleetWeakName1" position="52px 0px" size="200px 47px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue1" position="192px 0px" size="134px 47px"/>
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakWorkIcon1" position="337px 16px" size="15px 15px"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakPrice1" position="340px 0px" size="88px 47px"/>
+                    <RoundCorner profile="ads_menuTableRowChip" id="fleetWeakWarranty1" visible="false"/>
+                    <Text profile="ads_menuTableRowChipText" id="fleetWeakWarrantyText1" visible="false"/>
                 </GuiElement>
-                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow3" position="28px 73px" size="278px 37px" visible="false">
-                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon3"/>
-                    <Text profile="ads_menuFleetText" id="fleetWeakName3" position="34px 15px" size="100px 17px" textLayoutMode="resize"/>
-                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue3" position="102px 15px" size="90px 17px" textLayoutMode="resize"/>
-                    <RoundCorner profile="ads_menuFleetMeter" id="fleetWeakBar3" position="34px 7px" size="158px 4px"/>
-                    <RoundCorner profile="ads_menuFleetMeterFill" id="fleetWeakBarFill3" position="34px 7px"/>
-                    <Bitmap profile="ads_menuFleetDivider" position="199px 2px" size="1px 32px"/>
-                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon3_1" position="206px 18px"/>
-                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice3_1" position="224px 18px" size="64px 15px" textLayoutMode="resize"/>
-                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon3_2" position="206px 1px"/>
-                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice3_2" position="224px 1px" size="64px 15px" textLayoutMode="resize"/>
+                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow2" position="178px 170px" size="440px 47px" visible="false">
+                    <RoundCorner profile="ads_menuFleetWeakSurface"/>
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon2" position="10px 8px" size="31px 31px"/>
+                    <Text profile="ads_menuFleetText" id="fleetWeakName2" position="52px 0px" size="200px 47px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue2" position="192px 0px" size="134px 47px"/>
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakWorkIcon2" position="337px 16px" size="15px 15px"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakPrice2" position="340px 0px" size="88px 47px"/>
+                    <RoundCorner profile="ads_menuTableRowChip" id="fleetWeakWarranty2" visible="false"/>
+                    <Text profile="ads_menuTableRowChipText" id="fleetWeakWarrantyText2" visible="false"/>
                 </GuiElement>
-                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow4" position="326px 73px" size="278px 37px" visible="false">
-                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon4"/>
-                    <Text profile="ads_menuFleetText" id="fleetWeakName4" position="34px 15px" size="100px 17px" textLayoutMode="resize"/>
-                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue4" position="102px 15px" size="90px 17px" textLayoutMode="resize"/>
-                    <RoundCorner profile="ads_menuFleetMeter" id="fleetWeakBar4" position="34px 7px" size="158px 4px"/>
-                    <RoundCorner profile="ads_menuFleetMeterFill" id="fleetWeakBarFill4" position="34px 7px"/>
-                    <Bitmap profile="ads_menuFleetDivider" position="199px 2px" size="1px 32px"/>
-                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon4_1" position="206px 18px"/>
-                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice4_1" position="224px 18px" size="64px 15px" textLayoutMode="resize"/>
-                    <Bitmap profile="ads_menuFleetWeakOfferIcon" id="fleetWeakOfferIcon4_2" position="206px 1px"/>
-                    <Text profile="ads_menuFleetWeakPrice" id="fleetWeakOfferPrice4_2" position="224px 1px" size="64px 15px" textLayoutMode="resize"/>
+                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow3" position="178px 119px" size="440px 47px" visible="false">
+                    <RoundCorner profile="ads_menuFleetWeakSurface"/>
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon3" position="10px 8px" size="31px 31px"/>
+                    <Text profile="ads_menuFleetText" id="fleetWeakName3" position="52px 0px" size="200px 47px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue3" position="192px 0px" size="134px 47px"/>
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakWorkIcon3" position="337px 16px" size="15px 15px"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakPrice3" position="340px 0px" size="88px 47px"/>
+                    <RoundCorner profile="ads_menuTableRowChip" id="fleetWeakWarranty3" visible="false"/>
+                    <Text profile="ads_menuTableRowChipText" id="fleetWeakWarrantyText3" visible="false"/>
                 </GuiElement>
-                <Button profile="ads_menuFleetButton" id="fleetLogButton" position="14px 14px" onClick="onClickFleetLog">
+                <GuiElement profile="ads_menuFleetPanel" id="fleetWeakRow4" position="178px 68px" size="440px 47px" visible="false">
+                    <RoundCorner profile="ads_menuFleetWeakSurface"/>
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakIcon4" position="10px 8px" size="31px 31px"/>
+                    <Text profile="ads_menuFleetText" id="fleetWeakName4" position="52px 0px" size="200px 47px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakValue4" position="192px 0px" size="134px 47px"/>
+                    <Bitmap profile="ads_menuFleetWeakIcon" id="fleetWeakWorkIcon4" position="337px 16px" size="15px 15px"/>
+                    <Text profile="ads_menuFleetValueRight" id="fleetWeakPrice4" position="340px 0px" size="88px 47px"/>
+                    <RoundCorner profile="ads_menuTableRowChip" id="fleetWeakWarranty4" visible="false"/>
+                    <Text profile="ads_menuTableRowChipText" id="fleetWeakWarrantyText4" visible="false"/>
+                </GuiElement>
+                <Button profile="ads_menuFleetButton" id="fleetLogButton" position="0px 0px" onClick="onClickFleetLog">
                     <RoundCorner profile="ads_menuFleetButtonBorder"/>
                     <RoundCorner profile="ads_menuFleetButtonSurface"/>
                     <Bitmap profile="ads_menuFleetButtonIcon" id="fleetLogIcon"/>
                     <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_log"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetSpecsButton" position="101px 14px" onClick="onClickFleetSpecs">
+                <Button profile="ads_menuFleetButton" id="fleetSpecsButton" position="91px 0px" onClick="onClickFleetSpecs">
                     <RoundCorner profile="ads_menuFleetButtonBorder"/>
                     <RoundCorner profile="ads_menuFleetButtonSurface"/>
                     <Bitmap profile="ads_menuFleetButtonIcon" id="fleetSpecsIcon"/>
                     <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_specs"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetPartsButton" position="188px 14px" onClick="onClickFleetParts">
+                <Button profile="ads_menuFleetButton" id="fleetPartsButton" position="182px 0px" onClick="onClickFleetParts">
                     <RoundCorner profile="ads_menuFleetButtonBorder"/>
                     <RoundCorner profile="ads_menuFleetButtonSurface"/>
                     <Bitmap profile="ads_menuFleetButtonIcon" id="fleetPartsIcon"/>
                     <Text profile="ads_menuFleetButtonText" text="$l10n_ads_parts_button"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetMapButton" position="275px 14px" onClick="onVehicleViewOnMap">
+                <Button profile="ads_menuFleetButton" id="fleetMapButton" position="273px 0px" onClick="onVehicleViewOnMap">
                     <RoundCorner profile="ads_menuFleetButtonBorder"/>
                     <RoundCorner profile="ads_menuFleetButtonSurface"/>
                     <Bitmap profile="ads_menuFleetButtonIcon" id="fleetMapIcon"/>
                     <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_on_map"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetEvacuateButton" position="362px 14px" onClick="onClickFleetEvacuate">
+                <Button profile="ads_menuFleetButton" id="fleetEvacuateButton" position="364px 0px" onClick="onClickFleetEvacuate">
                     <RoundCorner profile="ads_menuFleetButtonBorder"/>
                     <RoundCorner profile="ads_menuFleetButtonSurface"/>
                     <Bitmap profile="ads_menuFleetButtonIcon" id="fleetEvacuateIcon"/>
                     <Text profile="ads_menuFleetButtonText" text="$l10n_ads_ws_evacuation"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetSellButton" position="449px 14px" onClick="onSellSelectedVehicle">
+                <Button profile="ads_menuFleetButton" id="fleetSellButton" position="455px 0px" onClick="onSellSelectedVehicle">
                     <RoundCorner profile="ads_menuFleetButtonBorder"/>
                     <RoundCorner profile="ads_menuFleetButtonSurface"/>
                     <Bitmap profile="ads_menuFleetButtonIcon" id="fleetSellIcon"/>
                     <Text profile="ads_menuFleetButtonText" id="fleetSellText" text="$l10n_ui_sellItem"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetExclusionButton" position="536px 14px" onClick="onClickFleetExclusion">
+                <Button profile="ads_menuFleetButton" id="fleetExclusionButton" position="546px 0px" onClick="onClickFleetExclusion">
                     <RoundCorner profile="ads_menuFleetButtonBorder"/>
                     <RoundCorner profile="ads_menuFleetButtonSurface"/>
                     <RoundCorner profile="ads_menuFleetButtonSurfaceDanger" id="fleetExclusionDanger"/>
@@ -590,33 +603,33 @@
                     <Text profile="ads_menuFleetButtonText" id="fleetExclusionText" text="$l10n_ads_fleet_exclude"/>
                 </Button>
             </GuiElement>
-            <Text profile="ads_menuFleetTitle" id="fleetPlanTitle" position="656px 270px" size="380px 20px" text="$l10n_ads_fleet_plan_title"/>
-            <Text profile="ads_menuFleetTextRight" id="fleetCountText" position="1030px 270px" size="500px 20px"/>
-            <RoundCorner profile="ads_menuFleetInset" position="656px 46px" size="874px 216px"/>
-            <Text profile="ads_menuFleetColumn" position="678px 231px" size="168px 27px" text="$l10n_ads_ingame_menu_header_vehicle"/>
-            <Text profile="ads_menuFleetColumn" position="854px 231px" size="246px 27px" text="$l10n_ads_fleet_plan_subject"/>
-            <Text profile="ads_menuFleetColumn" position="1110px 231px" size="92px 27px" text="$l10n_ads_fleet_plan_work"/>
-            <Text profile="ads_menuFleetColumn" position="1210px 231px" size="134px 27px" text="$l10n_ads_fleet_plan_when"/>
-            <Text profile="ads_menuFleetColumn" position="1352px 231px" size="76px 27px" text="$l10n_ads_fleet_plan_parts"/>
-            <Text profile="ads_menuFleetColumnRight" position="1426px 231px" size="82px 27px" text="$l10n_ads_fleet_plan_estimate"/>
+            <Text profile="ads_menuFleetWeakTitle" id="fleetPlanTitle" position="658px 275px" size="380px 17px" text="$l10n_ads_fleet_plan_title"/>
+            <Text profile="ads_menuFleetTotalLabel" id="fleetPlanTotalLabel" position="1230px 273px" size="120px 20px"/>
+            <Text profile="ads_menuFleetTotal" id="fleetPlanTotal" position="1230px 273px" size="302px 20px"/>
+            <Text profile="ads_menuFleetColumn" position="670px 251px" size="168px 17px" text="$l10n_ads_ingame_menu_header_vehicle"/>
+            <Text profile="ads_menuFleetColumn" position="846px 251px" size="250px 17px" text="$l10n_ads_fleet_plan_subject"/>
+            <Text profile="ads_menuFleetColumn" position="1106px 251px" size="92px 17px" text="$l10n_ads_fleet_plan_work"/>
+            <Text profile="ads_menuFleetColumn" position="1208px 251px" size="134px 17px" text="$l10n_ads_fleet_plan_when"/>
+            <Text profile="ads_menuFleetColumn" position="1350px 251px" size="76px 17px" text="$l10n_ads_fleet_plan_parts"/>
+            <Text profile="ads_menuFleetColumnRight" position="1426px 251px" size="82px 17px" text="$l10n_ads_fleet_plan_estimate"/>
             <SmoothList profile="ads_menuFleetPlanList" id="fleetPlanList" onClick="onClickFleetPlanList">
-                <ListItem profile="ads_menuFleetPlanItem" name="fleetPlanTemplate" size="858px 27px">
+                <ListItem profile="ads_menuFleetPlanItem" name="fleetPlanTemplate" size="866px 36px">
                     <RoundCorner profile="ads_menuFleetPlanSurface"/>
                     <RoundCorner profile="ads_menuFleetPlanSurfaceOwn" name="ownSurface" visible="false"/>
-                    <Text profile="ads_menuFleetText" name="planVehicleText" position="14px 0px" size="168px 27px" textLayoutMode="scrolling"/>
-                    <Text profile="ads_menuFleetText" name="planWorkText" position="190px 0px" size="246px 27px" textLayoutMode="scrolling"/>
-                    <Text profile="ads_menuFleetText" name="planActionText" position="446px 0px" size="92px 27px" textLayoutMode="resize"/>
-                    <Text profile="ads_menuFleetText" name="planWhenText" position="546px 0px" size="134px 27px" textLayoutMode="resize"/>
-                    <Text profile="ads_menuFleetText" name="planPartsText" position="688px 0px" size="76px 27px" textLayoutMode="resize"/>
-                    <Text profile="ads_menuFleetValueRight" name="planPriceText" position="762px 0px" size="82px 27px"/>
+                    <Text profile="ads_menuFleetText" name="planVehicleText" position="14px 0px" size="168px 36px" textLayoutMode="scrolling"/>
+                    <Text profile="ads_menuFleetText" name="planWorkText" position="190px 0px" size="250px 36px" textLayoutMode="scrolling"/>
+                    <Text profile="ads_menuFleetText" name="planActionText" position="450px 0px" size="92px 36px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetText" name="planWhenText" position="552px 0px" size="134px 36px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetText" name="planPartsText" position="694px 0px" size="76px 36px" textLayoutMode="resize"/>
+                    <Text profile="ads_menuFleetValueRight" name="planPriceText" position="770px 0px" size="82px 36px"/>
+                    <RoundCorner profile="ads_menuTableRowChip" name="planWarranty" visible="false"/>
+                    <Text profile="ads_menuTableRowChipText" name="planWarrantyText" visible="false"/>
                 </ListItem>
             </SmoothList>
             <ThreePartBitmap profile="ads_menuFleetPlanSliderBox" id="fleetPlanSliderBox" visible="false">
                 <Slider profile="ads_menuDockedSlider" dataElementId="fleetPlanList"/>
             </ThreePartBitmap>
-            <Text profile="ads_menuFleetEmpty" id="fleetPlanEmptyText" position="664px 54px" size="858px 173px" text="$l10n_ads_fleet_plan_empty" visible="false"/>
-            <Text profile="ads_menuFleetMuted" id="fleetPlanCount" position="656px 14px" size="560px 24px"/>
-            <Text profile="ads_menuFleetTotal" id="fleetPlanTotal" position="1230px 14px" size="300px 24px"/>
+            <Text profile="ads_menuFleetEmpty" id="fleetPlanEmptyText" position="656px 16px" size="866px 232px" text="$l10n_ads_fleet_plan_empty" visible="false"/>
         </GuiElement>
     </GuiElement>
 

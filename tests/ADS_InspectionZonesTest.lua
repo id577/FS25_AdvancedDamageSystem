@@ -296,6 +296,7 @@ assertEqual(#resumed.spec_AdvancedDamageSystem.maintenanceLog, 1, "reloading add
 Class = Class or function(members) return {__index = members} end
 MessageDialog = MessageDialog or {}
 g_currentModDirectory = g_currentModDirectory or ""
+g_i18n = g_i18n or {getText = function(_, key) return key end}
 dofile("gui/dialogs/ADS_MaintenanceLogDialog.lua")
 assertEqual(M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES), true, "another node is retained")
 assertEqual(#fullLog, 1, "no new record before completion")

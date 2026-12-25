@@ -53,16 +53,15 @@ function ADS_InspectionSetupDialog.new(target, customMt)
 end
 
 function ADS_InspectionSetupDialog:loadIcons()
-    self.headerIcon:setImageFilename(inspectionIconDirectory .. "inspection_start.dds")
     self.quickIcon:setImageFilename(inspectionIconDirectory .. "inspection_quick_visual.dds")
     self.standardIcon:setImageFilename(inspectionIconDirectory .. "inspection_standard.dds")
     self.fullIcon:setImageFilename(inspectionIconDirectory .. "inspection_full_diagnostics.dds")
 
     for _, element in ipairs({self.quickPriceIcon, self.standardPriceIcon, self.fullPriceIcon}) do
-        element:setImageFilename(workshopIconDirectory .. "workshop_total_cost.dds")
+        element:setImageFilename(workshopIconDirectory .. "summary/workshop_total_cost.dds")
     end
     for _, element in ipairs({self.quickTimeIcon, self.standardTimeIcon, self.fullTimeIcon}) do
-        element:setImageFilename(workshopIconDirectory .. "workshop_work_time.dds")
+        element:setImageFilename(workshopIconDirectory .. "summary/workshop_work_time.dds")
     end
 
 end
@@ -101,25 +100,44 @@ local function getUnavailableText(reason)
     return text
 end
 
--- Keep the card/header spacing when the compact personal-work hint replaces
--- the taller automatic follow-up section; restore the XML layout for staff.
-function ADS_InspectionSetupDialog:updateLayout(showFollowUp)
+-- Keep the card/header spacing when the area below the cards gets smaller: the
+-- follow-up section loses its maintenance row, or the compact personal-work
+-- hint replaces it. The XML layout is the full section with both rows.
+function ADS_InspectionSetupDialog:updateLayout(showFollowUp, showMaintenance)
     if self.baseLayout == nil then
         self.baseLayout = {
             height = self.dialogElement.size[2],
             hintOffset = self.followupSection.size[2] - self.selfServiceHint.size[2],
-            positions = {}
+            rowOffset = self.repairOption.position[2] - self.maintenanceOption.position[2],
+            sectionHeight = self.followupSection.size[2],
+            surfaceHeight = self.followupSurface.size[2],
+            positions = {},
+            sectionPositions = {}
         }
-        for _, element in ipairs({self.headerIcon, self.titleText,
+        for _, element in ipairs({self.titleText,
                 self.subtitleText, self.typeSection}) do
             self.baseLayout.positions[element] = element.position[2]
         end
+        for _, element in ipairs({self.followupTitle,
+                self.repairOptionLabel, self.repairOption}) do
+            self.baseLayout.sectionPositions[element] = element.position[2]
+        end
     end
-    local offset = showFollowUp and 0 or -self.baseLayout.hintOffset
-    for element, y in pairs(self.baseLayout.positions) do
+    local base = self.baseLayout
+    -- Element positions and sizes are in screen units, so the row step comes
+    -- from the laid out elements instead of pixel values.
+    local sectionOffset = showFollowUp and not showMaintenance and -base.rowOffset or 0
+    for element, y in pairs(base.sectionPositions) do
+        element:setPosition(nil, y + sectionOffset)
+    end
+    self.followupSection:setSize(nil, base.sectionHeight + sectionOffset)
+    self.followupSurface:setSize(nil, base.surfaceHeight + sectionOffset)
+
+    local offset = showFollowUp and sectionOffset or -base.hintOffset
+    for element, y in pairs(base.positions) do
         element:setPosition(nil, y + offset)
     end
-    self.dialogElement:setSize(nil, self.baseLayout.height + offset)
+    self.dialogElement:setSize(nil, base.height + offset)
 end
 
 function ADS_InspectionSetupDialog:updateContent()
@@ -134,32 +152,9 @@ function ADS_InspectionSetupDialog:updateContent()
     local showMaintenanceFollowUp = showFollowUp and supportsPackages
     self.followupSection:setVisible(showFollowUp)
     self.selfServiceHint:setVisible(selfService)
-    self:updateLayout(showFollowUp)
-    if self.maintenanceOptionLabel ~= nil then
-        self.maintenanceOptionLabel:setVisible(showMaintenanceFollowUp)
-    end
-    if self.maintenanceOption ~= nil then
-        self.maintenanceOption:setVisible(showMaintenanceFollowUp)
-    end
-    if self.repairOption ~= nil then
-        if self.baseRepairRowY == nil then
-            self.baseRepairRowY = {
-                label = self.repairOptionLabel ~= nil and self.repairOptionLabel.position[2] or nil,
-                option = self.repairOption.position[2]
-            }
-        end
-        if showFollowUp and not showMaintenanceFollowUp then
-            if self.repairOptionLabel ~= nil and self.baseRepairRowY.label ~= nil then
-                self.repairOptionLabel:setPosition(nil, 29)
-            end
-            self.repairOption:setPosition(nil, 26)
-        else
-            if self.repairOptionLabel ~= nil and self.baseRepairRowY.label ~= nil then
-                self.repairOptionLabel:setPosition(nil, self.baseRepairRowY.label)
-            end
-            self.repairOption:setPosition(nil, self.baseRepairRowY.option)
-        end
-    end
+    self:updateLayout(showFollowUp, showMaintenanceFollowUp)
+    self.maintenanceOptionLabel:setVisible(showMaintenanceFollowUp)
+    self.maintenanceOption:setVisible(showMaintenanceFollowUp)
     if not showFollowUp then
         -- The shared dialog can retain options from a previous staff inspection.
         self.repairFollowupState = 1

@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="Felvétel az ADS-be"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Kizárod a(z) %s járművet az ADS-ből? Az ADS nem szimulálja tovább a kopását és állapotát. A csatlakoztatott indítókábelek és töltők lekapcsolódnak. Az Egyéb járművek alatt újra felveheted."/>
         <text name="ads_ingame_menu_empty_active" text="Nincs elérhető jármű"/>
+        <text name="ads_fleet_details_hide" text="Részletek elrejtése"/>
+        <text name="ads_fleet_details_show" text="Részletek mutatása"/>
         <text name="ads_fleet_log" text="Napló"/>
         <text name="ads_fleet_exclude" text="Kizárás"/>
         <text name="ads_fleet_include" text="Felvétel"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="átlag"/>
         <text name="ads_fleet_totals_sum" text="összesen"/>
         <text name="ads_fleet_weak_title" text="Gyenge pontok"/>
-        <text name="ads_fleet_weak_none" text="Az utolsó átvizsgálás nem talált kopást."/>
+        <text name="ads_fleet_weak_none" text="Az utolsó átvizsgálás nem talált hibát"/>
         <text name="ads_fleet_weak_unknown" text="Vizsgáld át a gépet a gyenge pontok megismeréséhez."/>
         <text name="ads_fleet_weak_not_managed" text="Az ADS nem követi ezt a gépet."/>
         <text name="ads_fleet_weak_fault" text="Hiba"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Lefoglalva"/>
         <text name="ads_ingame_menu_inv_waste" text="Hulladék"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Raklaptároló"/>
+        <text name="ads_equipment_lease_ended" text="Az ADS-felszerelés már nem lízingelhető. Visszakerült a kereskedőhöz: %d"/>
         <text name="ads_inv_header_purpose" text="Rendeltetés"/>
         <text name="ads_inv_header_contents" text="Tartalom"/>
         <text name="ads_inv_header_distance" text="Távolság"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="A használaton kívüli eszköz a szabadban tárolva sem kopik."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="az éles kanyar talajba engedett munkagéppel, a vázcsuklók hiányos kenése, a túl nagy sebesség, a közúti rezgések, a kőütések, a kemény leengedés a fordulóban és a laza csavarkötések fokozzák a kopást és az igénybevételt."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="az erős kopás kissé elcsavarja a vázat, ami a menet egyik szélén keskeny, műveletlen sávot hagy."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="a szerkezeti repedés akár 60%-kal csökkenti a megengedett munka- és szállítási sebességet. Kanyarodáskor és fagyott talajon a váz tovább gyengül. Kiszerelés után a munkagép egyetlen traktorhoz sem csatlakoztatható."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="a szerkezeti repedés akár 60%-kal csökkenti a megengedett munkasebességet, és kanyarodáskor, valamint fagyott talajon nő. A gyors haladás felemelt munkagéppel hamar szétfeszíti, ezért lassan szállítsa. Kiszerelés után a munkagép egyetlen traktorhoz sem csatlakoztatható."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="kend a váz csuklóit, a fordulóban finoman engedd le a gépet, és kemény vagy fagyott talajon kerüld az éles kanyarokat. Átvizsgáláskor a kialakuló vázrepedések felismerhetők. A javításhoz műhelyi hegesztés, a cseréhez hegesztés és nehéz daru kell. Gyorsjavítás nem lehetséges."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Szállításkor és a fordulókban a vontatott munkagép súlyát a kerekekre és tengelyekre viszi át."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="A jelenlegi beállítások mellett egy új eredeti alkatrész normál körülmények között körülbelül [b]%s üzemórát[/b] bír aktív használatban. A tényleges élettartam a munkagép megbízhatóságától, az alkatrész minőségi osztályától és az üzemi körülményektől függ."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="A műhely %d m-es körzetében nincs semmi"/>
         <text name="ads_own_storage_no_site" text="A jármű nincs a műhely területén"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="LE"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Szint %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Karbantartja a gépeket és javítja a mechanikát&#10;Lassan dolgozik, még tapasztalatot gyűjt&#10;Javítás és összeszerelés közben hibázhat"/>
         <text name="ads_own_staff_mechanic_level2" text="Magabiztosan javít és szerel össze&#10;Tapasztalt szerelő tempójában dolgozik&#10;Meghosszabbítja a javított egységek élettartamát"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Betakarítási hatékonyság"/>
         <text name="ads_report_system_condition_cooling" text="Hűtési hatékonyság"/>
         <text name="ads_report_system_condition_consumption" text="Üzemanyag-fogyasztás"/>
-        <text name="ads_report_system_condition_hydraulic" text="Hidraulika hatékonysága"/>
+        <text name="ads_report_system_condition_pump_flow" text="Szivattyú szállítása"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Üzemi nyomás"/>
+        <text name="ads_report_system_condition_hitch" text="Függesztés"/>
+        <text name="ads_report_system_condition_boom" text="Gém emelése"/>
+        <text name="ads_report_system_condition_boom_hold" text="Teher megtartása"/>
+        <text name="ads_report_system_condition_boom_joints" text="Gém csuklói"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Betakarítási sebesség"/>
         <text name="ads_report_system_condition_max_speed" text="Maximális sebesség"/>
         <text name="ads_report_system_condition_pto" text="TLT nyomatékátvitel"/>
         <text name="ads_report_system_condition_unloading" text="Kirakodási sebesség"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Motor stabilitása"/>
         <text name="ads_report_system_condition_starting" text="Indítás megbízhatósága"/>
         <text name="ads_report_system_condition_fluid_losses" text="Szivárgás és folyadékfogyasztás"/>
+        <text name="ads_report_system_condition_lighting" text="Világítás"/>
+        <text name="ads_report_system_condition_work_speed" text="Munkasebesség"/>
+        <text name="ads_report_system_condition_work_quality" text="Munkaminőség"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Vetés minősége"/>
+        <text name="ads_report_system_condition_seed_usage" text="Vetőmag-felhasználás"/>
+        <text name="ads_report_system_condition_material_feed" text="Anyagadagolás"/>
+        <text name="ads_report_system_condition_material_usage" text="Anyagfelhasználás"/>
+        <text name="ads_report_system_condition_cut_quality" text="Vágás minősége"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Felszedés minősége"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Vágóasztal hidraulikája"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Vágóasztal olajszivárgása"/>
+        <text name="ads_report_system_condition_draft" text="Vontatási ellenállás"/>
+        <text name="ads_report_system_condition_side_pull" text="Oldalra húzás"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Munkagép hidraulikája"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Olajszivárgás"/>
         <text name="ads_report_system_condition_available_gears" text="Elérhető fokozatok"/>
         <text name="ads_report_engine_seizure" text="Beragadás kockázata"/>
         <text name="ads_report_engine_stalls" text="Motorleállás"/>
         <text name="ads_report_engine_hesitation" text="Rángatás"/>
         <text name="ads_report_engine_idle_hunting" text="Ingadozó alapjárat"/>
+        <text name="ads_report_engine_limp_mode" text="Vészüzem"/>
+        <text name="ads_report_engine_failed" text="A motor meghibásodott"/>
         <text name="ads_report_starting_hard" text="Nehéz indítás"/>
         <text name="ads_report_starting_starter_fault" text="Indítómotor hiba"/>
         <text name="ads_report_starting_failed" text="Indítás lehetetlen"/>
+        <text name="ads_report_starting_weak_preheat" text="Gyenge előmelegítés"/>
+        <text name="ads_report_lighting_bad_contact" text="Rossz érintkezés"/>
+        <text name="ads_report_lighting_low_voltage" text="Alacsony feszültség"/>
+        <text name="ads_report_lighting_failed" text="Nem működik"/>
+        <text name="ads_report_work_strip" text="Megműveletlen sáv"/>
+        <text name="ads_report_work_gaps" text="Kihagyások a munkában"/>
+        <text name="ads_report_work_none" text="Nem műveli a talajt"/>
+        <text name="ads_report_sowing_strip" text="Bevetetlen sáv"/>
+        <text name="ads_report_sowing_gaps" text="Kihagyások a sorokban"/>
+        <text name="ads_report_sowing_none" text="Nem vet"/>
+        <text name="ads_report_feed_gaps" text="Akadozó adagolás"/>
+        <text name="ads_report_feed_none" text="Nincs adagolás"/>
+        <text name="ads_report_cut_strip" text="Vágatlan sáv"/>
+        <text name="ads_report_cut_gaps" text="Kihagyások a vágásban"/>
+        <text name="ads_report_cut_none" text="Nem vág"/>
+        <text name="ads_report_pickup_strip" text="Felszedetlen sáv"/>
+        <text name="ads_report_pickup_gaps" text="Helyenként nem szed fel"/>
+        <text name="ads_report_pickup_none" text="Nem szed fel"/>
+        <text name="ads_report_limited_by_header" text="A vágóasztal korlátozza"/>
+        <text name="ads_report_header_leak_hydraulic" text="Hidraulikaszivárgás"/>
+        <text name="ads_report_header_leak_gear" text="Hajtóműszivárgás"/>
+        <text name="ads_report_side_pull" text="Oldalra húz"/>
+        <text name="ads_report_hydraulic_no_motion" text="Nem mozdul"/>
+        <text name="ads_report_implement_oil_leak" text="Olajat veszít"/>
         <text name="ads_report_fluid_coolant_leak" text="Hűtőfolyadék-szivárgás"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Hidraulikaolaj-fogyasztás"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Tömlőszakadás, elfolyik az olaj"/>
         <text name="ads_report_fluid_transmission_consumption" text="Váltóolaj-fogyasztás"/>
         <text name="ads_report_fluid_oil_consumption" text="Motorolaj-fogyasztás"/>
         <text name="ads_report_transmission_slipping" text="Csúszik"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Szíj/lánc csúszás"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Áttétel korlátozva"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Nyomás instabil"/>
+        <text name="ads_report_transmission_drive_interruption" text="Hajtáskimaradás"/>
         <text name="ads_report_hydraulic_slow" text="Lassabb működés"/>
         <text name="ads_report_hydraulic_drift" text="Terhelés alatti elmozdulás"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Lassú működés; terhelés alatti elmozdulás"/>
-        <text name="ads_report_hydraulic_no_movement" text="Nincs hidraulikus mozgás"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Nincs hidraulikus mozgás; terhelés alatti elmozdulás"/>
+        <text name="ads_report_hydraulic_no_lift" text="Nem emel"/>
+        <text name="ads_report_boom_backlash" text="Csuklók holtjátéka"/>
+        <text name="ads_report_boom_sticking" text="Akadozás"/>
+        <text name="ads_report_harvest_stopped" text="A betakarítás nem működik"/>
         <text name="ads_report_pto_reduced_transfer" text="Csökkent nyomatékátvitel"/>
         <text name="ads_report_pto_disengagement" text="Automatikus szétválás"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Csökkent átvitel; szétválás"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Kormányzás pontossága"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Csökkent érzékenység"/>
         <text name="ads_report_steering_pull" text="Kormányhúzás"/>
+        <text name="ads_report_steering_heavy" text="Nehéz kormányzás"/>
+        <text name="ads_report_wheel_seized" text="Kerék megszorult"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Csökkent érzékenység, kormányhúzás"/>
         <text name="ads_log_record_details_title" text="Állapotpillanatkép"/>
         <text name="ads_log_section_fluids" text="Folyadékok"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Rögzített betakarítás-feldolgozási hatékonyság"/>
         <text name="ads_log_spec_desc_cooling" text="A radiátor maximális hűtése egy egészséges rendszerhez viszonyítva, álló járművel, tiszta radiátorral, valamint névleges hűtőfolyadék-szinttel és -minőséggel. A szöveg a szabályozási hibákat írja le."/>
         <text name="ads_log_spec_desc_consumption" text="Üzemanyag-felhasználás a névleges fogyasztáshoz képest"/>
-        <text name="ads_log_spec_desc_hydraulic" text="A sáv a rögzített hidraulikasebességet mutatja; a szöveg lassabb működést, terhelés alatti elmozdulást vagy mozgás hiányát jelzi"/>
+        <text name="ads_log_spec_desc_pump_flow" text="A szivattyú szállítása munkaterhelés alatt névleges fordulaton, meleg, tiszta olajjal és teljes szinttel, a névleges értékhez képest"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="A hidraulika által tartott legnagyobb nyomás a névleges értékhez képest. Ez korlátozza a felemelhető terhet"/>
+        <text name="ads_log_spec_desc_hitch" text="A sáv a függesztés rögzített emelési sebességét mutatja terhelés alatt; a szöveg lassú emelést, süllyedést vagy emelési hibát jelez"/>
+        <text name="ads_log_spec_desc_boom" text="A gém rögzített emelési sebessége terhelés alatt"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Milyen biztosan tartja a felemelt gém a magasságát. Kopott hengerekkel magától süllyed"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Milyen szabadon követik a gém csuklói a kart. A szöveg holtjátékot vagy akadozást jelez"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="A munkasebesség rögzített korlátja betakarítás közben"/>
         <text name="ads_log_spec_desc_alternator" text="A generátor maximális teljesítménye a jármű névleges áramához viszonyítva; a szöveg töltéskimaradásokat vagy teljes meghibásodást jelez"/>
         <text name="ads_log_spec_desc_battery_charge" text="Az akkumulátor töltöttsége az átvizsgálás időpontjában mérve"/>
         <text name="ads_log_spec_desc_battery_health" text="A megmaradt kapacitás egy azonos méretű és minőségű új akkumulátorhoz viszonyítva"/>
         <text name="ads_log_spec_desc_max_speed" text="Becsült maximális sebesség a rögzített hangolással együtt, a gyári értékhez viszonyítva"/>
-        <text name="ads_log_spec_desc_pto" text="A sáv a rögzített TLT-nyomatékátvitelt mutatja; a szöveg megszakításokat vagy meghibásodást jelez"/>
-        <text name="ads_log_spec_desc_unloading" text="Rögzített kirakodási sebesség vagy a szállítócsiga teljes meghibásodása"/>
+        <text name="ads_log_spec_desc_pto" text="A sáv a TLT rögzített nyomatékátvitelét mutatja, és csökken, ha a TLT magától kikapcsol; a szöveg megszakadást vagy meghibásodást jelez"/>
+        <text name="ads_log_spec_desc_unloading" text="Rögzített ürítési sebesség vagy az ürítőszerkezet teljes meghibásodása"/>
         <text name="ads_log_spec_desc_transmission_losses" text="A rögzített hatások alapján becsült maximális veszteségek"/>
         <text name="ads_log_spec_desc_engine_stability" text="Rögzített motorjárási stabilitás"/>
-        <text name="ads_log_spec_desc_starting" text="Rögzített indítási megbízhatóság"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="A sáv a legnagyobb rögzített folyadékveszteséget mutatja a referenciarátájához viszonyítva; a szöveg minden rögzített hűtőfolyadék-, hidraulikaolaj- és motorolaj-veszteséget jelez"/>
+        <text name="ads_log_spec_desc_starting" text="Rögzített indítási megbízhatóság. A gyenge előmelegítés csak hideg motor indításakor érezhető"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Mennyi folyadék marad a tartályban a következő szervizig a legnagyobb rögzített veszteség mellett. A szöveg felsorolja a hűtőfolyadék, a hidraulika-, a váltó- és a motorolaj minden veszteségét, a legnagyobbal kezdve"/>
+        <text name="ads_log_spec_desc_lighting" text="A világítás áramellátásának rögzített állapota"/>
+        <text name="ads_log_spec_desc_work_speed" text="A rögzített munkasebesség-határ a névleges értékhez képest"/>
+        <text name="ads_log_spec_desc_work_quality" text="A munkaszélesség és az út mekkora részét műveli még meg a gép. A szöveg megnevezi a sávokat és kihagyásokat"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="A szélesség és az út mekkora részét veti még be a gép. A szöveg megnevezi a bevetetlen sávokat és kihagyásokat"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Területre jutó vetőmag a beállított mennyiséghez képest. A 100% a normális, a többi kárba vész"/>
+        <text name="ads_log_spec_desc_material_feed" text="Mennyire egyenletesen adagolja a tartály a vetőmagot vagy műtrágyát a vetőgépnek"/>
+        <text name="ads_log_spec_desc_material_usage" text="A tartályból felhasznált vetőmag vagy műtrágya a beállított mennyiséghez képest. A 100% a normális, a többi kárba vész"/>
+        <text name="ads_log_spec_desc_cut_quality" text="A szélesség és az út mekkora részét vágja még a vágóasztal. A szöveg megnevezi a vágatlan sávokat és kihagyásokat"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="A rend mekkora részét szedi még fel. A szöveg megnevezi a sávokat és a kihagyott helyeket"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="A vágóasztal hidraulikus hengereinek rögzített sebessége"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Mennyi olaj marad a következő szervizig a vágóasztal legerősebb rögzített szivárgása mellett"/>
+        <text name="ads_log_spec_desc_draft" text="Mennyire nehéz vontatni a gépet egy éphez képest. A 100% a normális, a több nagyobb terhelés a traktornak"/>
+        <text name="ads_log_spec_desc_side_pull" text="Mennyire húzza el a gép munka közben a traktort az irányától"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="A gép emelésének, összecsukásának és átfordításának rögzített sebessége"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Mennyi hidraulikaolaj marad a traktorban a következő szervizig a rögzített szivárgás mellett"/>
         <text name="ads_log_spec_desc_available_gears" text="A rögzített állapotban elérhető fokozatok"/>
         <text name="ads_ws_additional_work" text="Kiegészítő munka"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP 46 hidraulikaolaj hordó (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP 46 hidraulikaolaj hordó (Original)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP 46 hidraulikaolaj hordó (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Motorolaj (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Motorolaj (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Motorolaj (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Hűtőfolyadék (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Hűtőfolyadék (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="Hűtőfolyadék (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="UTTO-olaj (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="UTTO-olaj (Original)"/>
         <text name="ads_fillType_utto_oil_premium" text="UTTO-olaj (Premium)"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="Csavarok utánhúzása"/>
         <text name="ads_ws_tip_fasteners_level" text="Mutatja a váz és a munkaelemek csavarkötéseinek feszességét.&amp;#10;A kötések aktív talajmunka, szállítási rezgés, éles kanyarodás, fagyott talaj és kemény burkolaton való húzás során lazulnak.&amp;#10;A százalék az utolsó igazolt ellenőrzést vagy szervizt mutatja."/>
         <text name="ads_ws_tip_fasteners_action" text="Ellenőrzi és 100%-ra húzza meg a váz és a munkaelemek összes csavarkötését.&amp;#10;A laza csavarok jelentősen gyorsítják a váz, a talajművelő elemek, a csapágyak és a munkahengerek kopását.&amp;#10;Az utánhúzás megelőzi a további fokozott kopást, de a már kopott alkatrészeket nem állítja helyre."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="Mutatja, hogy a csavarkötések igényelnek-e utánhúzást az utolsó igazolt adatok alapján."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="Mutatja, hogy a csavarkötések igényelnek-e utánhúzást az utolsó igazolt adatok alapján. A kötések a szántóföldi munka és a szállítási rezgés hatására lazulnak."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Az igazolt adatok szerint a csavarkötések megfelelően meg vannak húzva."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="A csavarok lazulni kezdtek és közelednek a határértékhez. Hamarosan húzza utána."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="A csavarok kritikusan meglazultak. További munka előtt húzza meg őket."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Alkatrészkopás üteme"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Munkagép vonóerőigénye"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Munkagép munkasebesség-korlátja"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Munkagép szállításisebesség-korlátja"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Kihagyások a munkaterületen"/>
         <text name="ads_lab_effect_implement_side_pull" text="Munkagép oldalra húzása"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Munkagép hidraulikájának sebessége"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Az érintett alkatrész kopása közben szorozza annak ütemét. Az 1 érték megtartja a normál ütemet, a 0,5 megfelezi, a 2 pedig megduplázza."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Növeli a munkagép talajban vontatásához szükséges erőt. A 0,5 értéknél munka közben 50%-kal nagyobb vonóerő szükséges."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Munka közben csökkenti a munkagép normál sebességhatárát. A negatív érték adja meg a csökkentés mértékét."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Korlátozza a traktor szállítási sebességét, amíg a csatlakoztatott munkagép nem dolgozik. A negatívabb értékek tovább csökkentik a határt."/>
         <text name="ads_lab_description_implement_work_area_skip" text="A kihagyási módtól függően műveletlen sávokat, szakaszos hézagokat vagy mindkettőt hagy maga után. Nagyobb értéknél a sávok szélesebbek, illetve a hézagok gyakoribbak és hosszabbak."/>
         <text name="ads_lab_description_implement_side_pull" text="A talajjal érintkező, leengedett munkagépet munka közben oldalra húzza. A pozitív érték jobbra, a negatív balra húz, az abszolút érték pedig az erősséget adja meg."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Lassítja a hidraulikus mozgásokat, például a behajtást vagy az emelést. A negatívabb értékek tovább lassítják a munkagép mozgását."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="a kopás betakarításkor, járó hajtás mellett és a vágóasztal szállításakor is folytatódik."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="a közúti rezgések, a csuklók hiányos kenése és a laza rögzítések gyorsítják a kopást."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="a deformáció az egyik szélen betakarítatlan sávot hagyhat."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="a szerkezeti repedés korlátozza a munka- és haladási sebességet, amíg a vágóasztal a kombájnon van."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="a szerkezeti repedés korlátozza a munkasebességet. A gyors haladás felszerelt vágóasztallal hamar szétfeszíti."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Kend meg a megfelelő csuklókat és húzd meg a rögzítéseket. A javításhoz hegesztés kell. A cseréhez hegesztés és híddaru szükséges. Gyorsjavítás nem lehetséges."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="A jelenlegi beállítások mellett egy új eredeti alkatrész normál körülmények között körülbelül [b]%s üzemórát[/b] bír aktív használatban."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="A szabadban tárolva az alkatrész kis mértékben kopik. A fedett tárolás megóvja."/>

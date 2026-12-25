@@ -53,11 +53,8 @@ function ADS_ServiceIntervalDialog.new(target, customMt)
 end
 
 function ADS_ServiceIntervalDialog:loadIcons()
-    if self.headerIcon ~= nil then
-        self.headerIcon:setImageFilename(iconDirectory .. "workshop_service_interval.dds")
-    end
     if self.counterIcon ~= nil then
-        self.counterIcon:setImageFilename(iconDirectory .. "workshop_service_interval_monochrome.dds")
+        self.counterIcon:setImageFilename(iconDirectory .. "summary/workshop_service_interval_monochrome.dds")
     end
 end
 
@@ -122,7 +119,7 @@ function ADS_ServiceIntervalDialog:updateTimeScaleHint()
             hintTextY = self.hintText.position[2],
             positions = {}
         }
-        for _, element in ipairs({self.headerIcon, self.titleText, self.vehicleNameText,
+        for _, element in ipairs({self.titleText, self.vehicleNameText,
                 self.counterSection, self.intervalSection}) do
             self.baseLayout.positions[element] = element.position[2]
         end

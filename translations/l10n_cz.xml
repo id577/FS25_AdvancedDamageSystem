@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="Zařadit do ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Vyřadit %s z ADS? ADS přestane simulovat jeho opotřebení a stav. Připojené startovací kabely a nabíječky se odpojí. Znovu ho můžete zařadit v části Ostatní vozidla."/>
         <text name="ads_ingame_menu_empty_active" text="Nejsou k dispozici žádná vozidla"/>
+        <text name="ads_fleet_details_hide" text="Skrýt podrobnosti"/>
+        <text name="ads_fleet_details_show" text="Zobrazit podrobnosti"/>
         <text name="ads_fleet_log" text="Deník"/>
         <text name="ads_fleet_exclude" text="Vyřadit"/>
         <text name="ads_fleet_include" text="Zařadit"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="průměr"/>
         <text name="ads_fleet_totals_sum" text="celkem"/>
         <text name="ads_fleet_weak_title" text="Slabá místa"/>
-        <text name="ads_fleet_weak_none" text="Poslední prohlídka nenašla žádné opotřebení."/>
+        <text name="ads_fleet_weak_none" text="Poslední prohlídka nenašla žádné problémy"/>
         <text name="ads_fleet_weak_unknown" text="Prohlédněte stroj a zjistěte jeho slabá místa."/>
         <text name="ads_fleet_weak_not_managed" text="ADS tento stroj nesleduje."/>
         <text name="ads_fleet_weak_fault" text="Závada"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Rezervováno"/>
         <text name="ads_ingame_menu_inv_waste" text="Odpad"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Sklad palet"/>
+        <text name="ads_equipment_lease_ended" text="Vybavení ADS si již nelze pronajmout. Vráceno prodejci: %d"/>
         <text name="ads_inv_header_purpose" text="Účel"/>
         <text name="ads_inv_header_contents" text="Obsah"/>
         <text name="ads_inv_header_distance" text="Vzdálenost"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="Při odstavení bez používání se nářadí neopotřebovává ani venku."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="ostré zatáčky se spuštěným nářadím v půdě, nedostatek maziva v kloubech rámu, příliš vysoká rychlost, silniční vibrace, nárazy do kamenů, tvrdé dopady na souvrati a povolené šroubové spoje zvyšují opotřebení a namáhání."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="silné opotřebení rám mírně zkroutí a při práci na poli zůstává podél jednoho okraje úzký nezpracovaný pruh."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="prasklina rámu snižuje povolenou pracovní i přepravní rychlost až o 60 %. Zatáčení a zmrzlá půda poškození zhoršují. Po demontáži nelze nářadí připojit k žádnému traktoru."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="prasklina rámu snižuje povolenou pracovní rychlost až o 60 % a roste v zatáčkách a ve zmrzlé půdě. Rychlá jízda se zvednutým nářadím ji prudce rozšiřuje, proto ho převážejte pomalu. Po demontáži nelze nářadí připojit k žádnému traktoru."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="mažte klouby rámu, na souvrati nářadí spouštějte plynule a v tvrdé či zmrzlé půdě se vyhýbejte ostrým zatáčkám. Při kontrole lze odhalit vznikající praskliny rámu. Oprava vyžaduje svařování v dílně a výměna svařování a těžký jeřáb. Rychlá oprava není možná."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Přenáší hmotnost taženého nářadí na kola a nápravy při přepravě a otáčení na souvrati."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Při současném nastavení vydrží nový originální díl ve standardních podmínkách přibližně [b]%s hodin aktivního provozu[/b]. Skutečná životnost závisí na spolehlivosti nářadí, třídě dílu a provozních podmínkách."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="V okruhu %d m od dílny nic není"/>
         <text name="ads_own_storage_no_site" text="Vozidlo není v prostoru dílny"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="k"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Úroveň %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Provádí údržbu strojů a opravuje mechaniku&#10;Pracuje pomalu, zatím sbírá zkušenosti&#10;Při opravě a montáži se může dopustit chyby"/>
         <text name="ads_own_staff_mechanic_level2" text="Zvládá opravy a montáž s jistotou&#10;Pracuje tempem zkušeného mechanika&#10;Prodlužuje životnost opravených součástí"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Účinnost sklizně"/>
         <text name="ads_report_system_condition_cooling" text="Účinnost chlazení"/>
         <text name="ads_report_system_condition_consumption" text="Spotřeba paliva"/>
-        <text name="ads_report_system_condition_hydraulic" text="Účinnost hydrauliky"/>
+        <text name="ads_report_system_condition_pump_flow" text="Průtok čerpadla"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Pracovní tlak"/>
+        <text name="ads_report_system_condition_hitch" text="Závěs"/>
+        <text name="ads_report_system_condition_boom" text="Zvedání výložníku"/>
+        <text name="ads_report_system_condition_boom_hold" text="Držení nákladu"/>
+        <text name="ads_report_system_condition_boom_joints" text="Klouby výložníku"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Rychlost sklizně"/>
         <text name="ads_report_system_condition_max_speed" text="Maximální rychlost"/>
         <text name="ads_report_system_condition_pto" text="Přenos točivého momentu vývodového hřídele"/>
         <text name="ads_report_system_condition_unloading" text="Rychlost vykládky"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Stabilita motoru"/>
         <text name="ads_report_system_condition_starting" text="Spolehlivost startu"/>
         <text name="ads_report_system_condition_fluid_losses" text="Úniky a spotřeba kapalin"/>
+        <text name="ads_report_system_condition_lighting" text="Osvětlení"/>
+        <text name="ads_report_system_condition_work_speed" text="Pracovní rychlost"/>
+        <text name="ads_report_system_condition_work_quality" text="Kvalita zpracování"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Kvalita setí"/>
+        <text name="ads_report_system_condition_seed_usage" text="Spotřeba osiva"/>
+        <text name="ads_report_system_condition_material_feed" text="Podávání materiálu"/>
+        <text name="ads_report_system_condition_material_usage" text="Spotřeba materiálu"/>
+        <text name="ads_report_system_condition_cut_quality" text="Kvalita sečení"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Kvalita sběru"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Hydraulika žací lišty"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Únik oleje žací lišty"/>
+        <text name="ads_report_system_condition_draft" text="Tahový odpor"/>
+        <text name="ads_report_system_condition_side_pull" text="Tah do strany"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Hydraulika nářadí"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Únik oleje"/>
         <text name="ads_report_system_condition_available_gears" text="Dostupné rychlostní stupně"/>
         <text name="ads_report_engine_seizure" text="Riziko zadření"/>
         <text name="ads_report_engine_stalls" text="Zhasínání motoru"/>
         <text name="ads_report_engine_hesitation" text="Výpadky"/>
         <text name="ads_report_engine_idle_hunting" text="Kolísavé volnoběh"/>
+        <text name="ads_report_engine_limp_mode" text="Nouzový režim"/>
+        <text name="ads_report_engine_failed" text="Motor selhal"/>
         <text name="ads_report_starting_hard" text="Obtížný start"/>
         <text name="ads_report_starting_starter_fault" text="Závada startéru"/>
         <text name="ads_report_starting_failed" text="Start nemožný"/>
+        <text name="ads_report_starting_weak_preheat" text="Slabé žhavení"/>
+        <text name="ads_report_lighting_bad_contact" text="Špatný kontakt"/>
+        <text name="ads_report_lighting_low_voltage" text="Nízké napětí"/>
+        <text name="ads_report_lighting_failed" text="Nefunguje"/>
+        <text name="ads_report_work_strip" text="Nezpracovaný pruh"/>
+        <text name="ads_report_work_gaps" text="Mezery ve zpracování"/>
+        <text name="ads_report_work_none" text="Nezpracovává půdu"/>
+        <text name="ads_report_sowing_strip" text="Neosetý pás"/>
+        <text name="ads_report_sowing_gaps" text="Mezery v řádcích"/>
+        <text name="ads_report_sowing_none" text="Neseje"/>
+        <text name="ads_report_feed_gaps" text="Podávání s výpadky"/>
+        <text name="ads_report_feed_none" text="Nepodává"/>
+        <text name="ads_report_cut_strip" text="Neposečený pás"/>
+        <text name="ads_report_cut_gaps" text="Mezery v sečení"/>
+        <text name="ads_report_cut_none" text="Neseče"/>
+        <text name="ads_report_pickup_strip" text="Nesebraný pás"/>
+        <text name="ads_report_pickup_gaps" text="Místy nesbírá"/>
+        <text name="ads_report_pickup_none" text="Nesbírá"/>
+        <text name="ads_report_limited_by_header" text="Omezuje žací lišta"/>
+        <text name="ads_report_header_leak_hydraulic" text="Únik hydrauliky"/>
+        <text name="ads_report_header_leak_gear" text="Únik z převodovky"/>
+        <text name="ads_report_side_pull" text="Táhne do strany"/>
+        <text name="ads_report_hydraulic_no_motion" text="Nehýbe se"/>
+        <text name="ads_report_implement_oil_leak" text="Ztrácí olej"/>
         <text name="ads_report_fluid_coolant_leak" text="Únik chladicí kapaliny"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Spotřeba hydraulického oleje"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Praskla hadice, olej uniká"/>
         <text name="ads_report_fluid_transmission_consumption" text="Spotřeba převodového oleje"/>
         <text name="ads_report_fluid_oil_consumption" text="Spotřeba motorového oleje"/>
         <text name="ads_report_transmission_slipping" text="Prokluzování"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Prokluz řemenu/řetězu"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Omezený rozsah poměrů"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Nestabilita tlaku"/>
+        <text name="ads_report_transmission_drive_interruption" text="Přerušování pohonu"/>
         <text name="ads_report_hydraulic_slow" text="Pomalejší chod"/>
         <text name="ads_report_hydraulic_drift" text="Pohyb pod zatížením"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Pomalý chod; pohyb pod zatížením"/>
-        <text name="ads_report_hydraulic_no_movement" text="Žádný hydraulický pohyb"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Žádný hydraulický pohyb; pohyb pod zatížením"/>
+        <text name="ads_report_hydraulic_no_lift" text="Nezvedá"/>
+        <text name="ads_report_boom_backlash" text="Vůle kloubů"/>
+        <text name="ads_report_boom_sticking" text="Zadrhávání"/>
+        <text name="ads_report_harvest_stopped" text="Sklizeň nefunguje"/>
         <text name="ads_report_pto_reduced_transfer" text="Snížený přenos točivého momentu"/>
         <text name="ads_report_pto_disengagement" text="Automatické vypojení"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Snížený přenos; vypojení"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Přesnost řízení"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Snížená citlivost"/>
         <text name="ads_report_steering_pull" text="Tahání řízení"/>
+        <text name="ads_report_steering_heavy" text="Těžké řízení"/>
+        <text name="ads_report_wheel_seized" text="Zablokované kolo"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Snížená citlivost, tahání řízení"/>
         <text name="ads_log_record_details_title" text="Snímek stavu"/>
         <text name="ads_log_section_fluids" text="Kapaliny"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Zaznamenaná účinnost zpracování plodin"/>
         <text name="ads_log_spec_desc_cooling" text="Maximální chlazení chladiče ve srovnání se zdravým systémem, se stojícím vozidlem, čistým chladičem a jmenovitou hladinou a kvalitou chladicí kapaliny. Text popisuje regulační závady."/>
         <text name="ads_log_spec_desc_consumption" text="Spotřeba paliva vůči jmenovité"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Pruh zobrazuje zaznamenanou rychlost hydrauliky; text uvádí pomalejší chod, pokles pod zatížením nebo žádný pohyb"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Průtok čerpadla při pracovním zatížení a jmenovitých otáčkách s teplým čistým olejem a plnou hladinou oproti jmenovité hodnotě"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Nejvyšší tlak, který hydraulika udrží, oproti jmenovité hodnotě. Omezuje břemeno, které zvedne"/>
+        <text name="ads_log_spec_desc_hitch" text="Pruh ukazuje zaznamenanou rychlost zvedání závěsu při zatížení; text uvádí pomalé zvedání, klesání pod zatížením nebo závěs, který nezvedá"/>
+        <text name="ads_log_spec_desc_boom" text="Zaznamenaná rychlost zvedání výložníku při zatížení"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Jak pevně drží zvednutý výložník výšku. S opotřebenými válci sám klesá"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Jak volně klouby výložníku sledují páku. Text uvádí vůli nebo zadrhávání"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Zaznamenané omezení pracovní rychlosti při sklizni"/>
         <text name="ads_log_spec_desc_alternator" text="Maximální výkon alternátoru ve srovnání s jmenovitým proudem tohoto vozidla; text uvádí přerušení nabíjení nebo úplný výpadek"/>
         <text name="ads_log_spec_desc_battery_charge" text="Nabití baterie změřené v době prohlídky"/>
         <text name="ads_log_spec_desc_battery_health" text="Zbývající kapacita ve srovnání s novou baterií stejné velikosti a kvality"/>
         <text name="ads_log_spec_desc_max_speed" text="Odhadovaná maximální rychlost včetně zaznamenaného ladění ve srovnání s hodnotou z výroby"/>
-        <text name="ads_log_spec_desc_pto" text="Pruh zobrazuje zaznamenaný přenos točivého momentu vývodového hřídele; text uvádí přerušení nebo výpadek"/>
-        <text name="ads_log_spec_desc_unloading" text="Zaznamenaná rychlost vykládky nebo úplná porucha šneku"/>
+        <text name="ads_log_spec_desc_pto" text="Pruh ukazuje zaznamenaný přenos momentu PTO a klesá, když se samo odpojuje; text uvádí přerušení nebo poruchu"/>
+        <text name="ads_log_spec_desc_unloading" text="Zaznamenaná rychlost vykládky nebo úplná porucha vykládacího mechanismu"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Odhadované maximální ztráty na základě zaznamenaných vlivů"/>
         <text name="ads_log_spec_desc_engine_stability" text="Zaznamenaná stabilita chodu motoru"/>
-        <text name="ads_log_spec_desc_starting" text="Zaznamenaná spolehlivost startování"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Pruh zobrazuje nejzávažnější zaznamenanou ztrátu kapaliny vzhledem k její referenční míře; text uvádí každou zaznamenanou ztrátu chladicí kapaliny, hydraulického oleje a motorového oleje"/>
+        <text name="ads_log_spec_desc_starting" text="Zaznamenaná spolehlivost startu. Slabé žhavení se projeví jen při startu studeného motoru"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Kolik kapaliny zbude v nádrži do dalšího servisu při největší zaznamenané ztrátě. Text uvádí každou ztrátu chladicí kapaliny, hydraulického, převodového a motorového oleje od největší"/>
+        <text name="ads_log_spec_desc_lighting" text="Zaznamenaný stav napájení osvětlení"/>
+        <text name="ads_log_spec_desc_work_speed" text="Zaznamenaný limit pracovní rychlosti ve srovnání s nominální hodnotou"/>
+        <text name="ads_log_spec_desc_work_quality" text="Jakou část záběru a dráhy nářadí ještě zpracuje. Text uvádí pruhy a mezery"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Část záběru a dráhy, která se ještě osévá. Text uvádí neoseté pásy a mezery"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Spotřeba osiva na plochu oproti nastavené dávce. 100% je normální, vše navíc je ztráta"/>
+        <text name="ads_log_spec_desc_material_feed" text="Jak rovnoměrně zásobník podává osivo nebo hnojivo do secího stroje"/>
+        <text name="ads_log_spec_desc_material_usage" text="Spotřeba osiva nebo hnojiva ze zásobníku oproti nastavené dávce. 100% je normální, vše navíc je ztráta"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Část záběru a dráhy, kterou lišta ještě seče. Text uvádí neposečené pásy a mezery"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Část řádku, kterou sběrač ještě sebere. Text uvádí pásy a vynechaná místa"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Zaznamenaná rychlost hydraulických válců žací lišty"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Kolik oleje zbude do dalšího servisu při nejsilnějším zaznamenaném úniku žací lišty"/>
+        <text name="ads_log_spec_desc_draft" text="Jak těžko se nářadí táhne ve srovnání s nepoškozeným. 100 % je norma, více znamená větší zatížení traktoru"/>
+        <text name="ads_log_spec_desc_side_pull" text="Jak silně nářadí při práci stahuje traktor ze stopy"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Zaznamenaná rychlost zvedání, skládání a otáčení nářadí"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Kolik hydraulického oleje traktoru zbude do dalšího servisu při zaznamenaném úniku"/>
         <text name="ads_log_spec_desc_available_gears" text="Rychlosti dostupné v zaznamenaném stavu"/>
         <text name="ads_ws_additional_work" text="Doplňková práce"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Sud s hydraulickým olejem HVLP 46 (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="Sud s hydraulickým olejem HVLP 46 (Original)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Sud s hydraulickým olejem HVLP 46 (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Motorový olej (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Motorový olej (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Motorový olej (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Chladicí kapalina (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Chladicí kapalina (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="Chladicí kapalina (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="Olej UTTO (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="Olej UTTO (Original)"/>
         <text name="ads_fillType_utto_oil_premium" text="Olej UTTO (Premium)"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="Dotažení spojů"/>
         <text name="ads_ws_tip_fasteners_level" text="Zobrazuje aktuální dotažení šroubových spojů rámu a pracovních orgánů.&amp;#10;Spoje se uvolňují při práci v půdě, dopravních vibracích, ostrých zatáčkách v zemi, zmrzlé půdě a tažení po tvrdém povrchu.&amp;#10;Procento odpovídá poslední potvrzené kontrole nebo servisu."/>
         <text name="ads_ws_tip_fasteners_action" text="Zkontroluje a dotáhne všechny šroubové spoje rámu a pracovních orgánů na 100 %.&amp;#10;Uvolněné spoje výrazně urychlují opotřebení rámu, pracovních nástrojů, ložisek a hydraulických válců.&amp;#10;Dotažení zastaví další nadměrné opotřebení, ale neobnoví již opotřebené díly."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="Zobrazuje, zda šroubové spoje vyžadují dotažení podle posledních potvrzených údajů."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="Zobrazuje, zda šroubové spoje vyžadují dotažení podle posledních potvrzených údajů. Spoje se uvolňují při práci na poli a vlivem vibrací při přepravě."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Potvrzená data ukazují, že spoje jsou správně dotažené."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Spoje se začínají uvolňovat a blíží se ke kritické hranici. Brzy je dotáhněte."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="Spoje jsou kriticky uvolněné. Před další prací na poli je dotáhněte."/>
@@ -3724,7 +3809,7 @@
         <text name="ads_inspection_tip_fasteners_tight" text="Šrouby jsou pevně dotažené bez vůle."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="Objevila se mírná vůle; spoje brzy dotáhněte."/>
         <text name="ads_inspection_tip_fasteners_loose" text="Dotažení kleslo pod 50 %: spoje se rychleji uvolňují a prudce zrychlují opotřebení rámu, nástrojů i ložisek. Ihned dotáhněte."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="Sleduje dotažení hlavních šroubů rámu, závěsu, domečků ložisek a pracovních orgánů. Práce v půdě, ostré zatáčky, zmrzlá půda, tažení po tvrdém povrchu a dopravní vibrace spoje postupně uvolňují.&amp;#10;Dotáhnout lze přímo na bodě podržením LTM s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s), případně v dílně."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Sleduje dotažení hlavních šroubů rámu, závěsu, domečků ložisek a pracovních orgánů. Práce v půdě, ostré zatáčky, zmrzlá půda, tažení po tvrdém povrchu a dopravní vibrace spoje postupně uvolňují; pod 50 % se povolují rychleji a výrazně opotřebovávají připojené díly.&amp;#10;Dotáhnout lze přímo na bodě podržením LTM s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s), případně v dílně."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="Základní doba aktivní práce do 50 %%: [b]%s h[/b] (závisí na zatížení a vibracích)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Uvolněné spoje nářadí"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="Šroubové spoje na nářadí %s se uvolnily prací v půdě a dopravními vibracemi. Pod 50 %% se spoje uvolňují rychleji a prudce roste opotřebení rámu, pracovních orgánů i ložisek.&amp;#10;&amp;#10;Podržte levé tlačítko myši s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s) u bodu spojů vedle nářadí, nebo navštivte dílnu."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Rychlost opotřebení součásti"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Tahový odpor nářadí"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Omezení pracovní rychlosti nářadí"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Omezení přepravní rychlosti nářadí"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Vynechaná místa při práci"/>
         <text name="ads_lab_effect_implement_side_pull" text="Táhnutí nářadí do strany"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Rychlost hydrauliky nářadí"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Při opotřebovávání součásti násobí jeho rychlost. Hodnota 1 zachová běžnou rychlost, 0,5 ji sníží na polovinu a 2 ji zdvojnásobí."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Zvyšuje sílu potřebnou k tažení nářadí v půdě. Při hodnotě 0,5 potřebuje nářadí při práci o 50 % větší tažnou sílu."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Snižuje běžný rychlostní limit nářadí při práci. Záporná hodnota určuje velikost snížení."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Omezuje přepravní rychlost traktoru, když připojené nářadí nepracuje. Zápornější hodnoty limit dále snižují."/>
         <text name="ads_lab_description_implement_work_area_skip" text="Podle režimu vynechávání zůstávají nezpracované pruhy, občasné mezery nebo obojí. Vyšší hodnoty pruhy rozšiřují nebo způsobují častější a delší mezery."/>
         <text name="ads_lab_description_implement_side_pull" text="Táhne spuštěné nářadí při práci v kontaktu s půdou do strany. Kladné hodnoty táhnou doprava, záporné doleva a absolutní hodnota určuje sílu."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Zpomaluje hydraulické pohyby, například skládání nebo zvedání. Zápornější hodnoty pohyby nářadí dále zpomalují."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="opotřebení pokračuje při sklizni, při běžícím pohonu a při přepravě žací lišty."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="vibrace při silniční přepravě, nedostatečné mazání kloubů a povolené spoje urychlují opotřebení."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="deformace může na jedné straně zanechat nesklizený pruh."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="prasklina rámu omezuje pracovní i jízdní rychlost, pokud je žací lišta na kombajnu."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="prasklina rámu omezuje pracovní rychlost. Rychlá jízda s nasazenou žací lištou ji prudce rozšiřuje."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Promažte příslušné klouby a utáhněte spoje. Oprava vyžaduje svařování. K výměně je potřeba svařovací vybavení a mostový jeřáb. Rychlá oprava není možná."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="Při současném nastavení vydrží nový originální díl ve standardních podmínkách přibližně [b]%s hodin aktivního provozu[/b]."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="Při skladování venku se díl mírně opotřebovává. Uskladnění pod střechou jej chrání."/>

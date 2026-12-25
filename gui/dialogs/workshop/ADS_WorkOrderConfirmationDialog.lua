@@ -7,6 +7,7 @@ local ADS_WorkOrderConfirmationDialog_mt = Class(
 )
 local modDirectory = g_currentModDirectory
 local workshopIconDirectory = modDirectory .. "images/icons/workshop/"
+local summaryIconDirectory = workshopIconDirectory .. "summary/"
 
 local function setImageFilename(element, filename)
     if element ~= nil and filename ~= nil and element.setImageFilename ~= nil then
@@ -31,43 +32,45 @@ end
 
 -- Pixel metrics of ADS_WorkOrderConfirmationDialog.xml. Both pages are laid
 -- out from the bottom up in code: the start page stacks the toggle rows, the
--- summary, the procedure list, the section title, the divider, the question
--- and the header; the cancel page stacks the finance summary, the pending
--- list and the optional completed list the same way. Lists grow with their
--- rows up to a maximum and scroll beyond it, and the dialog height follows
--- the content.
+-- summary, the panel of the procedure list, the question and the title; the
+-- cancel page stacks the finance summary, the pending panel and the optional
+-- completed panel the same way. Lists grow with their rows up to a maximum and
+-- scroll beyond it, and the dialog height follows the content.
 -- Self-service orders add a separate compact hint below the summary.
 -- Dealer handover optionally supplies a row-removal callback. Excluding a
 -- row re-quotes the selection and totals without deleting physical objects.
 local LAYOUT = {
     -- The XML height of the start list, the reference for the screen unit.
-    START_LIST_XML_HEIGHT = 231,
+    START_LIST_XML_HEIGHT = 197,
+    LIST_WIDTH = 524,
+    LIST_SCROLL_WIDTH = 508,
+    PANEL_INNER_WIDTH = 536,
     -- Everything above the content top: the dialog top and the button bar.
     DIALOG_FRAME_HEIGHT = 94,
-    TOGGLE_BOTTOM = 13,
-    TOGGLE_STEP = 34,
-    TOGGLE_HEIGHT = 28,
-    TOGGLE_GAP = 8,
+    TOGGLE_BOTTOM = 20,
+    TOGGLE_STEP = 37,
+    TOGGLE_GAP = 7,
     START_SUMMARY_BOTTOM = 20,
-    SUMMARY_ROW_BOTTOM = 9,
-    SUMMARY_ROW_STEP = 36,
-    SUMMARY_PADDING = 12,
-    SELF_SERVICE_HINT_HEIGHT = 64,
+    SUMMARY_ROW_BOTTOM = 8,
+    SUMMARY_ROW_STEP = 32,
+    SUMMARY_PADDING = 14,
+    SELF_SERVICE_HINT_HEIGHT = 52,
     SELF_SERVICE_HINT_GAP = 10,
-    START_ROW_STEP = 45,
     START_MAX_ROWS = 5,
     CANCEL_FINANCE_BOTTOM = 20,
-    CANCEL_FINANCE_HEIGHT = 97,
-    CANCEL_ROW_STEP = 43,
+    CANCEL_FINANCE_HEIGHT = 79,
     CANCEL_PENDING_MAX_ROWS = 5,
     CANCEL_COMPLETED_MAX_ROWS = 3,
-    LIST_SPACING = 4,
+    ROW_STEP = 40,
+    LIST_SPACING = 3,
     SECTION_GAP = 10,
-    SECTION_TITLE_HEIGHT = 24,
-    QUESTION_BELOW_DIVIDER = 20,
-    TITLE_ABOVE_DIVIDER = 58,
-    ICON_BELOW_TITLE = 4,
-    ICON_HEIGHT = 52
+    PANEL_PADDING = 10,
+    PANEL_BORDER = 2,
+    SECTION_TITLE_HEIGHT = 32,
+    QUESTION_GAP = 8,
+    QUESTION_HEIGHT = 40,
+    TITLE_HEIGHT = 34,
+    TITLE_TOP_GAP = 7
 }
 local MAX_ORDER_OPTIONS = 3
 
@@ -136,23 +139,22 @@ function ADS_WorkOrderConfirmationDialog.new(target, customMt)
 end
 
 function ADS_WorkOrderConfirmationDialog:loadIcons()
-    setImageFilename(self.startHeaderIcon, workshopIconDirectory .. "workshop_work_order_start_confirm.dds")
-    setImageFilename(self.cancelHeaderIcon, workshopIconDirectory .. "workshop_work_order_cancel_confirm.dds")
-    setImageFilename(self.startTotalIcon, workshopIconDirectory .. "workshop_total_cost.dds")
-    setImageFilename(self.startDurationIcon, workshopIconDirectory .. "workshop_work_time.dds")
-    setImageFilename(self.startFinishIcon, workshopIconDirectory .. "workshop_finish_time.dds")
-    setImageFilename(self.startWaitIcon, workshopIconDirectory .. "workshop_queue.dds")
-    setImageFilename(self.chargedIcon, workshopIconDirectory .. "workshop_total_cost.dds")
-    setImageFilename(self.refundIcon, workshopIconDirectory .. "workshop_cart.dds")
+    setImageFilename(self.startTotalIcon, summaryIconDirectory .. "workshop_total_cost.dds")
+    setImageFilename(self.startDurationIcon, summaryIconDirectory .. "workshop_work_time.dds")
+    setImageFilename(self.startFinishIcon, summaryIconDirectory .. "workshop_finish_time.dds")
+    setImageFilename(self.startWaitIcon, summaryIconDirectory .. "workshop_queue.dds")
+    setImageFilename(self.chargedIcon, summaryIconDirectory .. "workshop_visit_charges.dds")
+    setImageFilename(self.refundIcon, summaryIconDirectory .. "workshop_total_cost.dds")
 end
 
--- Remembers the screen unit of one layout pixel and the dialog width; the
+-- Remembers the screen unit of one layout pixel in both directions; the
 -- XML start list is START_LIST_XML_HEIGHT pixels high.
 function ADS_WorkOrderConfirmationDialog:captureLayout()
     local list = self.startProcedureList
     if list == nil or list.size == nil or self.dialogElement == nil then
         return
     end
+    self.pixelUnitX = list.size[1] / LAYOUT.LIST_WIDTH
     self.pixelUnitY = list.size[2] / LAYOUT.START_LIST_XML_HEIGHT
 end
 
@@ -168,20 +170,36 @@ local function setPixelHeight(dialog, element, height)
     end
 end
 
-local function getListHeight(rowCount, maxRows, rowStep)
+-- A panel with its section title and a list as high as its rows. Beyond the
+-- maximum the list scrolls and gives a strip on the right to the slider.
+-- Returns the panel top.
+local function layoutListPanel(dialog, elements, rowCount, maxRows, panelY)
     local visibleRows = math.clamp(rowCount, 1, maxRows)
-    return visibleRows * rowStep - LAYOUT.LIST_SPACING
+    local listHeight = visibleRows * LAYOUT.ROW_STEP - LAYOUT.LIST_SPACING
+    local panelHeight = LAYOUT.PANEL_PADDING + listHeight + LAYOUT.SECTION_TITLE_HEIGHT
+    setPixelY(dialog, elements.panel, panelY)
+    setPixelHeight(dialog, elements.panel, panelHeight)
+    setPixelHeight(dialog, elements.surface, panelHeight - 2 * LAYOUT.PANEL_BORDER)
+
+    local scrolls = rowCount > maxRows
+    local listY = panelY + LAYOUT.PANEL_PADDING
+    setPixelY(dialog, elements.list, listY)
+    elements.list:setSize((scrolls and LAYOUT.LIST_SCROLL_WIDTH or LAYOUT.LIST_WIDTH)
+        * dialog.pixelUnitX, listHeight * dialog.pixelUnitY)
+    setPixelY(dialog, elements.sliderBox, listY)
+    setPixelHeight(dialog, elements.sliderBox, listHeight)
+    elements.sliderBox:setVisible(scrolls)
+    setPixelY(dialog, elements.title, listY + listHeight)
+    return panelY + panelHeight
 end
 
--- The header block above a divider: the divider, the question under it and
--- the title with its icon above it. Returns the content top.
-local function layoutHeader(dialog, divider, question, title, icon, dividerY)
-    setPixelY(dialog, divider, dividerY)
-    setPixelY(dialog, question, dividerY - LAYOUT.QUESTION_BELOW_DIVIDER)
-    local titleY = dividerY + LAYOUT.TITLE_ABOVE_DIVIDER
+-- The question and the title above the topmost panel. Returns the content top.
+local function layoutHeader(dialog, question, title, panelTop)
+    local questionY = panelTop + LAYOUT.QUESTION_GAP
+    setPixelY(dialog, question, questionY)
+    local titleY = questionY + LAYOUT.QUESTION_HEIGHT
     setPixelY(dialog, title, titleY)
-    setPixelY(dialog, icon, titleY - LAYOUT.ICON_BELOW_TITLE)
-    return titleY - LAYOUT.ICON_BELOW_TITLE + LAYOUT.ICON_HEIGHT
+    return titleY + LAYOUT.TITLE_HEIGHT + LAYOUT.TITLE_TOP_GAP
 end
 
 local function setDialogContentHeight(dialog, contentTop)
@@ -234,18 +252,14 @@ function ADS_WorkOrderConfirmationDialog:layoutStartPage(toggleRows)
         + LAYOUT.SUMMARY_PADDING
     setPixelHeight(self, self.startSummarySurface, summaryHeight)
 
-    local listY = summaryY + summaryHeight + LAYOUT.SECTION_GAP
-    local listHeight = getListHeight(#self.startProcedureData,
-        LAYOUT.START_MAX_ROWS, LAYOUT.START_ROW_STEP)
-    setPixelY(self, self.startProcedureList, listY)
-    setPixelHeight(self, self.startProcedureList, listHeight)
-
-    local sectionTitleY = listY + listHeight + LAYOUT.SECTION_GAP
-    setPixelY(self, self.startSectionTitle, sectionTitleY)
-    local contentTop = layoutHeader(self, self.startHeaderDivider,
-        self.startQuestionText, self.startTitleElement, self.startHeaderIcon,
-        sectionTitleY + LAYOUT.SECTION_TITLE_HEIGHT + LAYOUT.SECTION_GAP)
-    setDialogContentHeight(self, contentTop)
+    local panelTop = layoutListPanel(self, {
+        panel = self.startPanel, surface = self.startPanelSurface,
+        list = self.startProcedureList, sliderBox = self.startSliderBox,
+        title = self.startSectionTitle
+    }, #self.startProcedureData, LAYOUT.START_MAX_ROWS,
+        summaryY + summaryHeight + LAYOUT.SECTION_GAP)
+    setDialogContentHeight(self, layoutHeader(self,
+        self.startQuestionText, self.startTitleElement, panelTop))
 end
 
 -- Cancel page: the finance summary, the pending list and, only when work was
@@ -255,37 +269,28 @@ function ADS_WorkOrderConfirmationDialog:layoutCancelPage()
         return
     end
     setPixelY(self, self.cancelFinanceSurface, LAYOUT.CANCEL_FINANCE_BOTTOM)
-    local pendingY = LAYOUT.CANCEL_FINANCE_BOTTOM + LAYOUT.CANCEL_FINANCE_HEIGHT
-        + LAYOUT.SECTION_GAP
-    local pendingHeight = getListHeight(#self.pendingProcedureData,
-        LAYOUT.CANCEL_PENDING_MAX_ROWS, LAYOUT.CANCEL_ROW_STEP)
-    setPixelY(self, self.pendingProcedureList, pendingY)
-    setPixelHeight(self, self.pendingProcedureList, pendingHeight)
-    local pendingTitleY = pendingY + pendingHeight + LAYOUT.SECTION_GAP
-    setPixelY(self, self.cancelPendingTitle, pendingTitleY)
-    local topTitleY = pendingTitleY
+    local panelTop = layoutListPanel(self, {
+        panel = self.pendingPanel, surface = self.pendingPanelSurface,
+        list = self.pendingProcedureList, sliderBox = self.pendingSliderBox,
+        title = self.cancelPendingTitle
+    }, #self.pendingProcedureData, LAYOUT.CANCEL_PENDING_MAX_ROWS,
+        LAYOUT.CANCEL_FINANCE_BOTTOM + LAYOUT.CANCEL_FINANCE_HEIGHT + LAYOUT.SECTION_GAP)
 
     local hasCompleted = #self.completedProcedureData > 0
+    self.completedPanel:setVisible(hasCompleted)
     self.completedProcedureList:setVisible(hasCompleted)
-    if self.cancelCompletedTitle ~= nil then
-        self.cancelCompletedTitle:setVisible(hasCompleted)
-    end
-    if self.completedEmptyText ~= nil then
-        self.completedEmptyText:setVisible(false)
-    end
+    self.cancelCompletedTitle:setVisible(hasCompleted)
+    self.completedSliderBox:setVisible(false)
     if hasCompleted then
-        local completedY = pendingTitleY + LAYOUT.SECTION_TITLE_HEIGHT + LAYOUT.SECTION_GAP
-        local completedHeight = getListHeight(#self.completedProcedureData,
-            LAYOUT.CANCEL_COMPLETED_MAX_ROWS, LAYOUT.CANCEL_ROW_STEP)
-        setPixelY(self, self.completedProcedureList, completedY)
-        setPixelHeight(self, self.completedProcedureList, completedHeight)
-        topTitleY = completedY + completedHeight + LAYOUT.SECTION_GAP
-        setPixelY(self, self.cancelCompletedTitle, topTitleY)
+        panelTop = layoutListPanel(self, {
+            panel = self.completedPanel, surface = self.completedPanelSurface,
+            list = self.completedProcedureList, sliderBox = self.completedSliderBox,
+            title = self.cancelCompletedTitle
+        }, #self.completedProcedureData, LAYOUT.CANCEL_COMPLETED_MAX_ROWS,
+            panelTop + LAYOUT.SECTION_GAP)
     end
-    local contentTop = layoutHeader(self, self.cancelHeaderDivider,
-        self.cancelQuestionText, self.cancelTitleElement, self.cancelHeaderIcon,
-        topTitleY + LAYOUT.SECTION_TITLE_HEIGHT + LAYOUT.SECTION_GAP)
-    setDialogContentHeight(self, contentTop)
+    setDialogContentHeight(self, layoutHeader(self,
+        self.cancelQuestionText, self.cancelTitleElement, panelTop))
 end
 
 -- The visible toggle rows of the start page from top to bottom: the service
@@ -388,21 +393,18 @@ function ADS_WorkOrderConfirmationDialog.show(data)
         end
 
         -- Other confirmations (the own workshop upgrade plan) relabel the
-        -- summary rows and the header; the work order defaults come back on
-        -- every show.
+        -- summary rows; the work order defaults come back on every show.
         local labels = data.summaryLabels or {}
         local icons = data.summaryIcons or {}
         dialog.startTotalLabel:setText(labels.total or g_i18n:getText("ads_ws_order_total"))
         dialog.startDurationLabel:setText(labels.duration or g_i18n:getText("ads_ws_order_duration"))
         dialog.startFinishLabel:setText(labels.finish or g_i18n:getText("ads_ws_order_finish"))
         setImageFilename(dialog.startTotalIcon,
-            workshopIconDirectory .. (icons.total or "workshop_total_cost.dds"))
+            summaryIconDirectory .. (icons.total or "workshop_total_cost.dds"))
         setImageFilename(dialog.startDurationIcon,
-            workshopIconDirectory .. (icons.duration or "workshop_work_time.dds"))
+            summaryIconDirectory .. (icons.duration or "workshop_work_time.dds"))
         setImageFilename(dialog.startFinishIcon,
-            workshopIconDirectory .. (icons.finish or "workshop_finish_time.dds"))
-        setImageFilename(dialog.startHeaderIcon,
-            workshopIconDirectory .. (data.headerIcon or "workshop_work_order_start_confirm.dds"))
+            summaryIconDirectory .. (icons.finish or "workshop_finish_time.dds"))
 
         local summary = data.summary or {}
         dialog.startTotalValue:setText(summary.total or getInfoValue(data.infoData, 1))
@@ -488,7 +490,7 @@ end
 
 local function setProcedureColumn(element, x, width)
     local position = GuiUtils.getNormalizedScreenValues(string.format("%dpx 0px", x))
-    local size = GuiUtils.getNormalizedScreenValues(string.format("%dpx 41px", width))
+    local size = GuiUtils.getNormalizedScreenValues(string.format("%dpx 37px", width))
     element:setPosition(position[1], position[2])
     element:setSize(size[1], size[2])
 end
@@ -519,9 +521,9 @@ function ADS_WorkOrderConfirmationDialog:populateCellForItemInSection(list, sect
         end
         setImageFilename(cell:getAttribute("removeProcedureIcon"), workshopIconDirectory .. "workshop_cart.dds")
         -- Restore the full columns on reused work-order cells.
-        setProcedureColumn(cell:getAttribute("procedureName"), 45, removable and 235 or 250)
-        setProcedureColumn(cell:getAttribute("procedureDuration"), removable and 290 or 300, removable and 102 or 140)
-        setProcedureColumn(cell:getAttribute("procedurePrice"), removable and 402 or 450, 80)
+        setProcedureColumn(cell:getAttribute("procedureName"), 46, removable and 208 or 246)
+        setProcedureColumn(cell:getAttribute("procedureDuration"), removable and 262 or 300, removable and 106 or 110)
+        setProcedureColumn(cell:getAttribute("procedurePrice"), removable and 374 or 418, 80)
         return
     end
 
@@ -531,10 +533,6 @@ function ADS_WorkOrderConfirmationDialog:populateCellForItemInSection(list, sect
             return
         end
 
-        setImageFilename(
-            cell:getAttribute("statusIcon"),
-            workshopIconDirectory .. "workshop_work_order_completed.dds"
-        )
         cell:getAttribute("procedureName"):setText(procedure.name or "-")
         return
     end
@@ -545,10 +543,6 @@ function ADS_WorkOrderConfirmationDialog:populateCellForItemInSection(list, sect
             return
         end
 
-        setImageFilename(
-            cell:getAttribute("statusIcon"),
-            workshopIconDirectory .. "workshop_work_order_pending.dds"
-        )
         cell:getAttribute("procedureName"):setText(procedure.name or "-")
         cell:getAttribute("procedureRefund"):setText(procedure.refund or "-")
     end

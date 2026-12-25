@@ -307,7 +307,7 @@
         <text name="ads_ingame_menu_header_age" text="Wiek"/>
         <text name="ads_ingame_menu_header_working_hours" text="Godziny"/>
         <text name="ads_ingame_menu_header_condition" text="Kondycja"/>
-        <text name="ads_ingame_menu_header_last_inspection" text="Sprawdz."/>
+        <text name="ads_ingame_menu_header_last_inspection" text="Sprawdź."/>
         <text name="ads_ingame_menu_header_last_maintenance" text="Serwis."/>
         <text name="ads_ingame_menu_header_cost" text="Utrzym."/>
         <text name="ads_ingame_menu_header_leasing_price" text="Wynajem długoterminowy"/>
@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="Włącz do ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Wykluczyć %s z ADS? ADS przestanie symulować zużycie i stan pojazdu. Podłączone przewody rozruchowe i ładowarki zostaną odłączone. Możesz go ponownie włączyć w zakładce Inne pojazdy."/>
         <text name="ads_ingame_menu_empty_active" text="Brak pojazdów"/>
+        <text name="ads_fleet_details_hide" text="Ukryj szczegóły"/>
+        <text name="ads_fleet_details_show" text="Pokaż szczegóły"/>
         <text name="ads_fleet_log" text="Dziennik"/>
         <text name="ads_fleet_exclude" text="Wyklucz"/>
         <text name="ads_fleet_include" text="Włącz"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="średnio"/>
         <text name="ads_fleet_totals_sum" text="razem"/>
         <text name="ads_fleet_weak_title" text="Słabe punkty"/>
-        <text name="ads_fleet_weak_none" text="Ostatni przegląd nie wykazał zużycia."/>
+        <text name="ads_fleet_weak_none" text="Ostatni przegląd nie wykazał problemów"/>
         <text name="ads_fleet_weak_unknown" text="Sprawdź maszynę, aby poznać jej słabe punkty."/>
         <text name="ads_fleet_weak_not_managed" text="ADS nie śledzi tej maszyny."/>
         <text name="ads_fleet_weak_fault" text="Usterka"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Zarezerwowane"/>
         <text name="ads_ingame_menu_inv_waste" text="Odpad"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Magazyn palet"/>
+        <text name="ads_equipment_lease_ended" text="Sprzętu ADS nie można już leasingować. Zwrócono dealerowi: %d"/>
         <text name="ads_inv_header_purpose" text="Przeznaczenie"/>
         <text name="ads_inv_header_contents" text="Zawartość"/>
         <text name="ads_inv_header_distance" text="Odległość"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="Nieużywana maszyna nie zużywa się podczas postoju, również na zewnątrz."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="ostre skręty z opuszczoną maszyną w glebie, niedobór smaru w przegubach ramy, nadmierna prędkość, drgania drogowe, uderzenia w kamienie, gwałtowne opuszczanie na uwrociach i luźne połączenia śrubowe zwiększają zużycie i obciążenie."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="duże zużycie nieznacznie skręca ramę, pozostawiając wąski nieuprawiony pas przy krawędzi przejazdu."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="pęknięcie konstrukcji ogranicza dopuszczalną prędkość roboczą i transportową nawet o 60%. Skręcanie i praca w zamarzniętej glebie pogłębiają uszkodzenie. Po wymontowaniu nie można podłączyć maszyny do żadnego ciągnika."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="pęknięcie konstrukcji ogranicza dopuszczalną prędkość roboczą nawet o 60% i rośnie na zakrętach oraz w zamarzniętej glebie. Szybka jazda z podniesioną maszyną gwałtownie je powiększa, dlatego przewoź ją powoli. Po wymontowaniu nie można podłączyć maszyny do żadnego ciągnika."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="smaruj przeguby ramy, opuszczaj maszynę łagodnie na uwrociach i unikaj ostrych skrętów na twardej lub zamarzniętej glebie. Kontrola ujawnia powstające pęknięcia ramy. Naprawa wymaga spawania w warsztacie, a wymiana spawania i ciężkiego żurawia. Szybka naprawa jest niedostępna."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Przenosi ciężar maszyny ciągnionej na koła i osie podczas transportu i skrętów na uwrociach."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Przy obecnych ustawieniach nowa oryginalna część w standardowych warunkach wytrzymuje około [b]%s godzin aktywnej pracy[/b]. Rzeczywista trwałość zależy od niezawodności maszyny, klasy części i warunków pracy."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="W promieniu %d m od warsztatu nic nie ma"/>
         <text name="ads_own_storage_no_site" text="Pojazd nie stoi w strefie warsztatu"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="KM"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Poziom %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Serwisuje maszyny i naprawia mechanikę&#10;Pracuje powoli, bo dopiero zdobywa doświadczenie&#10;Może popełniać błędy przy naprawie i montażu"/>
         <text name="ads_own_staff_mechanic_level2" text="Pewnie wykonuje naprawy i montaż&#10;Pracuje w tempie doświadczonego mechanika&#10;Przedłuża żywotność naprawionych podzespołów"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Efektywność zbioru"/>
         <text name="ads_report_system_condition_cooling" text="Sprawność chłodzenia"/>
         <text name="ads_report_system_condition_consumption" text="Zużycie paliwa"/>
-        <text name="ads_report_system_condition_hydraulic" text="Sprawność hydrauliki"/>
+        <text name="ads_report_system_condition_pump_flow" text="Wydatek pompy"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Ciśnienie robocze"/>
+        <text name="ads_report_system_condition_hitch" text="Podnośnik"/>
+        <text name="ads_report_system_condition_boom" text="Podnoszenie wysięgnika"/>
+        <text name="ads_report_system_condition_boom_hold" text="Utrzymanie ładunku"/>
+        <text name="ads_report_system_condition_boom_joints" text="Przeguby wysięgnika"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Prędkość zbioru"/>
         <text name="ads_report_system_condition_max_speed" text="Prędkość maksymalna"/>
         <text name="ads_report_system_condition_pto" text="Przeniesienie momentu WOM"/>
         <text name="ads_report_system_condition_unloading" text="Prędkość rozładunku"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Stabilność silnika"/>
         <text name="ads_report_system_condition_starting" text="Niezawodność rozruchu"/>
         <text name="ads_report_system_condition_fluid_losses" text="Wycieki i zużycie płynów"/>
+        <text name="ads_report_system_condition_lighting" text="Oświetlenie"/>
+        <text name="ads_report_system_condition_work_speed" text="Prędkość robocza"/>
+        <text name="ads_report_system_condition_work_quality" text="Jakość uprawy"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Jakość siewu"/>
+        <text name="ads_report_system_condition_seed_usage" text="Zużycie nasion"/>
+        <text name="ads_report_system_condition_material_feed" text="Podawanie materiału"/>
+        <text name="ads_report_system_condition_material_usage" text="Zużycie materiału"/>
+        <text name="ads_report_system_condition_cut_quality" text="Jakość cięcia"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Jakość podbierania"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Hydraulika hedera"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Wyciek oleju z hedera"/>
+        <text name="ads_report_system_condition_draft" text="Opór uciągu"/>
+        <text name="ads_report_system_condition_side_pull" text="Ściąganie na bok"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Hydraulika narzędzia"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Wyciek oleju"/>
         <text name="ads_report_system_condition_available_gears" text="Dostępne biegi"/>
         <text name="ads_report_engine_seizure" text="Ryzyko zatarcia"/>
         <text name="ads_report_engine_stalls" text="Gaśnięcie silnika"/>
         <text name="ads_report_engine_hesitation" text="Szarpanie"/>
         <text name="ads_report_engine_idle_hunting" text="Niestabilne obroty"/>
+        <text name="ads_report_engine_limp_mode" text="Tryb awaryjny"/>
+        <text name="ads_report_engine_failed" text="Awaria silnika"/>
         <text name="ads_report_starting_hard" text="Trudny rozruch"/>
         <text name="ads_report_starting_starter_fault" text="Usterka rozrusznika"/>
         <text name="ads_report_starting_failed" text="Rozruch niemożliwy"/>
+        <text name="ads_report_starting_weak_preheat" text="Słabe podgrzewanie"/>
+        <text name="ads_report_lighting_bad_contact" text="Słaby styk"/>
+        <text name="ads_report_lighting_low_voltage" text="Niskie napięcie"/>
+        <text name="ads_report_lighting_failed" text="Nie działa"/>
+        <text name="ads_report_work_strip" text="Nieuprawiony pas"/>
+        <text name="ads_report_work_gaps" text="Przerwy w uprawie"/>
+        <text name="ads_report_work_none" text="Nie uprawia gleby"/>
+        <text name="ads_report_sowing_strip" text="Nieobsiany pas"/>
+        <text name="ads_report_sowing_gaps" text="Przerwy w rzędach"/>
+        <text name="ads_report_sowing_none" text="Nie sieje"/>
+        <text name="ads_report_feed_gaps" text="Podawanie z przerwami"/>
+        <text name="ads_report_feed_none" text="Brak podawania"/>
+        <text name="ads_report_cut_strip" text="Nieskoszony pas"/>
+        <text name="ads_report_cut_gaps" text="Przerwy w cięciu"/>
+        <text name="ads_report_cut_none" text="Nie kosi"/>
+        <text name="ads_report_pickup_strip" text="Niezebrany pas"/>
+        <text name="ads_report_pickup_gaps" text="Miejscami nie podbiera"/>
+        <text name="ads_report_pickup_none" text="Nie podbiera"/>
+        <text name="ads_report_limited_by_header" text="Ogranicza heder"/>
+        <text name="ads_report_header_leak_hydraulic" text="Wyciek hydrauliki"/>
+        <text name="ads_report_header_leak_gear" text="Wyciek z przekładni"/>
+        <text name="ads_report_side_pull" text="Ściąga na bok"/>
+        <text name="ads_report_hydraulic_no_motion" text="Nie porusza się"/>
+        <text name="ads_report_implement_oil_leak" text="Traci olej"/>
         <text name="ads_report_fluid_coolant_leak" text="Wyciek płynu chłodzącego"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Zużycie oleju hydraulicznego"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Pękł wąż, olej ucieka"/>
         <text name="ads_report_fluid_transmission_consumption" text="Zużycie oleju przekładniowego"/>
         <text name="ads_report_fluid_oil_consumption" text="Zużycie oleju silnikowego"/>
         <text name="ads_report_transmission_slipping" text="Poślizg"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Przeskakiwanie paska/łańcucha"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Ograniczony zakres przełożeń"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Niestabilność ciśnienia"/>
+        <text name="ads_report_transmission_drive_interruption" text="Przerwy w napędzie"/>
         <text name="ads_report_hydraulic_slow" text="Wolniejsza praca"/>
         <text name="ads_report_hydraulic_drift" text="Przechył pod obciążeniem"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Wolna praca; przechył pod obciążeniem"/>
-        <text name="ads_report_hydraulic_no_movement" text="Brak ruchu hydraulicznego"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Brak ruchu hydraulicznego; przechył pod obciążeniem"/>
+        <text name="ads_report_hydraulic_no_lift" text="Nie podnosi"/>
+        <text name="ads_report_boom_backlash" text="Luz przegubów"/>
+        <text name="ads_report_boom_sticking" text="Zacinanie się"/>
+        <text name="ads_report_harvest_stopped" text="Zbiór nie działa"/>
         <text name="ads_report_pto_reduced_transfer" text="Zmniejszony przenos momentu"/>
         <text name="ads_report_pto_disengagement" text="Automatyczne rozłączenie"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Zmniejszony przenos; rozłączenie"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Precyzja kierowania"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Zmniejszona czułość"/>
         <text name="ads_report_steering_pull" text="Ściąganie kierownicy"/>
+        <text name="ads_report_steering_heavy" text="Ciężki układ kierowniczy"/>
+        <text name="ads_report_wheel_seized" text="Zablokowane koło"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Zmniejszona czułość, ściąganie kierownicy"/>
         <text name="ads_log_record_details_title" text="Migawka stanu"/>
         <text name="ads_log_section_fluids" text="Płyny"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Zapisana wydajność przetwarzania plonów"/>
         <text name="ads_log_spec_desc_cooling" text="Maksymalne chłodzenie chłodnicy w porównaniu ze sprawnym układem, przy stojącym pojeździe, czystej chłodnicy oraz nominalnym poziomie i jakości płynu chłodzącego. Tekst opisuje usterki regulacji."/>
         <text name="ads_log_spec_desc_consumption" text="Zużycie paliwa względem zużycia znamionowego"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Pasek pokazuje zapisaną prędkość hydrauliki; tekst wskazuje wolniejszą pracę, opadanie pod obciążeniem lub brak ruchu"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Wydatek pompy pod obciążeniem roboczym przy obrotach znamionowych, z ciepłym, czystym olejem i pełnym poziomem, względem wartości znamionowej"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Najwyższe ciśnienie utrzymywane przez hydraulikę względem wartości znamionowej. Ogranicza ładunek, który może podnieść"/>
+        <text name="ads_log_spec_desc_hitch" text="Pasek pokazuje zapisaną prędkość podnoszenia podnośnika pod obciążeniem; tekst wskazuje wolne podnoszenie, opadanie pod obciążeniem lub brak podnoszenia"/>
+        <text name="ads_log_spec_desc_boom" text="Zapisana prędkość podnoszenia wysięgnika pod obciążeniem"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Jak pewnie podniesiony wysięgnik utrzymuje wysokość. Zużyte siłowniki pozwalają mu samemu opadać"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Jak swobodnie przeguby wysięgnika podążają za dźwignią. Tekst wskazuje luz lub zacinanie się"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Zapisane ograniczenie prędkości roboczej podczas zbioru"/>
         <text name="ads_log_spec_desc_alternator" text="Maksymalny prąd alternatora w porównaniu z prądem znamionowym tego pojazdu; tekst wskazuje przerwy w ładowaniu lub całkowitą awarię"/>
         <text name="ads_log_spec_desc_battery_charge" text="Poziom naładowania akumulatora zmierzony w momencie przeglądu"/>
         <text name="ads_log_spec_desc_battery_health" text="Pozostała pojemność w porównaniu z nowym akumulatorem o tym samym rozmiarze i jakości"/>
         <text name="ads_log_spec_desc_max_speed" text="Szacowana prędkość maksymalna z uwzględnieniem zapisanego dostrojenia, w porównaniu z wartością fabryczną"/>
-        <text name="ads_log_spec_desc_pto" text="Pasek pokazuje zapisany przenos momentu WOM; tekst wskazuje przerwy lub awarię"/>
-        <text name="ads_log_spec_desc_unloading" text="Zapisana prędkość rozładunku lub całkowita awaria ślimaka"/>
+        <text name="ads_log_spec_desc_pto" text="Pasek pokazuje zapisane przenoszenie momentu WOM i spada, gdy wałek sam się rozłącza; tekst wskazuje zakłócenia lub awarię"/>
+        <text name="ads_log_spec_desc_unloading" text="Zapisana prędkość rozładunku lub całkowita awaria mechanizmu rozładunku"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Szacowane maksymalne straty na podstawie zapisanych efektów"/>
         <text name="ads_log_spec_desc_engine_stability" text="Zapisana stabilność pracy silnika"/>
-        <text name="ads_log_spec_desc_starting" text="Zapisana niezawodność rozruchu"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Pasek pokazuje największą zapisaną utratę płynu względem jego wartości odniesienia; tekst wskazuje każdą zapisaną utratę płynu chłodzącego, oleju hydraulicznego i oleju silnikowego"/>
+        <text name="ads_log_spec_desc_starting" text="Zapisana niezawodność rozruchu. Słabe podgrzewanie widać tylko przy rozruchu zimnego silnika"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Ile płynu zostanie w zbiorniku do następnego serwisu przy największej zapisanej utracie. Tekst wymienia każdą utratę płynu chłodzącego, oleju hydraulicznego, przekładniowego i silnikowego, od największej"/>
+        <text name="ads_log_spec_desc_lighting" text="Zapisany stan zasilania oświetlenia"/>
+        <text name="ads_log_spec_desc_work_speed" text="Zapisany limit prędkości roboczej w porównaniu z wartością nominalną"/>
+        <text name="ads_log_spec_desc_work_quality" text="Jaką część szerokości i drogi narzędzie jeszcze uprawia. Tekst wymienia pasy i przerwy"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Część szerokości i drogi, która nadal jest obsiewana. Tekst wskazuje nieobsiane pasy i przerwy"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Zużycie nasion na powierzchnię w porównaniu z ustawioną dawką. 100% to norma, reszta się marnuje"/>
+        <text name="ads_log_spec_desc_material_feed" text="Jak równomiernie zbiornik podaje nasiona lub nawóz do siewnika"/>
+        <text name="ads_log_spec_desc_material_usage" text="Zużycie nasion lub nawozu ze zbiornika w porównaniu z ustawioną dawką. 100% to norma, reszta się marnuje"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Część szerokości i drogi, którą heder jeszcze kosi. Tekst wskazuje nieskoszone pasy i przerwy"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Część pokosu, którą podbieracz jeszcze zbiera. Tekst wskazuje pasy i pominięte miejsca"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Zapisana prędkość siłowników hydraulicznych hedera"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Ile oleju zostanie do następnego serwisu przy najsilniejszym zapisanym wycieku z hedera"/>
+        <text name="ads_log_spec_desc_draft" text="Jak ciężko ciągnąć narzędzie w porównaniu ze sprawnym. 100% to norma, więcej oznacza większe obciążenie ciągnika"/>
+        <text name="ads_log_spec_desc_side_pull" text="Jak mocno narzędzie ściąga ciągnik z linii podczas pracy"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Zapisana prędkość podnoszenia, składania i obracania narzędzia"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Ile oleju hydraulicznego ciągnika zostanie do następnego serwisu przy zapisanym wycieku"/>
         <text name="ads_log_spec_desc_available_gears" text="Biegi dostępne w zapisanym stanie"/>
         <text name="ads_ws_additional_work" text="Praca dodatkowa"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Beczka oleju hydraulicznego HVLP 46 (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="Beczka oleju hydraulicznego HVLP 46 (Original)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Beczka oleju hydraulicznego HVLP 46 (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Olej silnikowy (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Olej silnikowy (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Olej silnikowy (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Płyn chłodniczy (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Płyn chłodniczy (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="Płyn chłodniczy (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="Olej UTTO (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="Olej UTTO (Original)"/>
         <text name="ads_fillType_utto_oil_premium" text="Olej UTTO (Premium)"/>
@@ -2786,7 +2871,7 @@
         <text name="ads_breakdowns_transmission_slip_stage4_message" text="Uszkodzenie skrzyni biegów"/>
         <text name="ads_breakdowns_transmission_synchronizer_malfunction_stage4_message" text="Uszkodzenie skrzyni biegów"/>
         <text name="ads_breakdowns_cvt_chain_wear_stage4_message" text="Krytyczny poślizg przekładni CVT"/>
-        <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="Awaria przekladni CVT"/>
+        <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="Awaria przekładni CVT"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Usterka sterowania hydraulicznego CVT"/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage4_message" text="Awaria hydrauliki"/>
         <text name="ads_breakdowns_hydraulic_hose_burst_message" text="Pęknięcie węża hydraulicznego"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="Dokręcanie śrub"/>
         <text name="ads_ws_tip_fasteners_level" text="Pokazuje aktualny stan dokręcenia połączeń śrubowych ramy i elementów roboczych.&amp;#10;Śruby luzują się podczas pracy w glebie, drgań transportowych, ciasnych skrętów, zamarzniętej gleby oraz ciągnięcia po twardej nawierzchni.&amp;#10;Wartość pochodzi z ostatniego potwierdzonego przeglądu lub serwisu."/>
         <text name="ads_ws_tip_fasteners_action" text="Sprawdza i dokręca wszystkie połączenia śrubowe ramy i zespołów roboczych do 100%.&amp;#10;Luźne śruby gwałtownie przyspieszają zużycie ramy, elementów roboczych, łożysk i siłowników.&amp;#10;Dokręcenie zapobiega dalszemu nadmiernemu zużyciu, ale nie naprawia zużytych części."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="Pokazuje, czy połączenia śrubowe wymagają dokręcenia na podstawie ostatnich potwierdzonych danych."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="Pokazuje, czy połączenia śrubowe wymagają dokręcenia na podstawie ostatnich potwierdzonych danych. Połączenia luzują się podczas pracy w polu i od drgań w transporcie."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Potwierdzone dane wskazują, że śruby są prawidłowo dokręcone."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Śruby zaczęły się luzować i zbliżają się do progu. Zaplanuj dokręcenie."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="Śruby są krytycznie poluzowane. Dokręć je przed dalszą pracą w polu."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Tempo zużycia podzespołu"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Opór uciągu maszyny"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Ograniczenie prędkości roboczej maszyny"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Ograniczenie prędkości transportowej maszyny"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Pominięcia w obszarze roboczym"/>
         <text name="ads_lab_effect_implement_side_pull" text="Ściąganie maszyny na bok"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Prędkość hydrauliki maszyny"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Stosuje mnożnik tempa zużycia, gdy dany podzespół się zużywa. Wartość 1 utrzymuje normalne tempo, 0,5 zmniejsza je o połowę, a 2 je podwaja."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Zwiększa siłę potrzebną do ciągnięcia maszyny w glebie. Przy wartości 0,5 maszyna potrzebuje do pracy o 50% większej siły uciągu."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Obniża normalny limit prędkości maszyny podczas pracy. Wartość ujemna określa wielkość obniżenia."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Ogranicza prędkość transportową ciągnika, kiedy podłączona maszyna nie pracuje. Im bardziej ujemna wartość, tym niższy limit."/>
         <text name="ads_lab_description_implement_work_area_skip" text="W zależności od trybu pozostawia nieobrobione pasy, okresowe luki lub oba rodzaje pominięć. Wyższe wartości poszerzają pasy lub zwiększają częstotliwość i długość luk."/>
         <text name="ads_lab_description_implement_side_pull" text="Ściąga opuszczoną maszynę na bok podczas pracy w kontakcie z podłożem. Wartości dodatnie ściągają w prawo, ujemne w lewo, a wartość bezwzględna określa siłę."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Spowalnia ruchy hydrauliki, takie jak składanie lub podnoszenie. Im bardziej ujemna wartość, tym wolniej porusza się maszyna."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="zużycie postępuje podczas zbioru, pracy napędu i transportu hedera."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="drgania drogowe, niedobór smaru w przegubach i luźne mocowania przyspieszają zużycie."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="odkształcenie może pozostawić niezebrany pas przy jednej krawędzi."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="pęknięcie konstrukcji ogranicza prędkość roboczą i prędkość jazdy, gdy heder jest zamontowany na kombajnie."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="pęknięcie konstrukcji ogranicza prędkość roboczą. Szybka jazda z zamontowanym hederem gwałtownie je powiększa."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Nasmaruj odpowiednie przeguby i dokręć mocowania. Naprawa wymaga spawania. Wymiana wymaga spawania i suwnicy. Szybka naprawa jest niedostępna."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="Przy obecnych ustawieniach nowa oryginalna część w standardowych warunkach wytrzymuje około [b]%s godzin aktywnej pracy[/b]."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="Część zużywa się nieznacznie podczas przechowywania na zewnątrz. Przechowywanie pod dachem ją chroni."/>

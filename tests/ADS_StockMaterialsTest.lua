@@ -314,18 +314,15 @@ dofile("gui/pages/ADS_InGameMenuFrame.lua")
 local function newText()
     return {setText = function(self, value) self.text = value end, setTextColor = function() end}
 end
-local frame = {fleetTypeText = newText()}
-for index = 1, 4 do
-    frame["fleetFactValue" .. index], frame["fleetFactNote" .. index] = newText(), newText()
-end
+local frame = {fleetInvestValue = newText(), fleetHoldText = newText()}
 local vehicleSpec = M.getVehicleSpec(vehicle)
 local savedState, savedOrder = vehicleSpec.currentState, vehicleSpec.workOrder
 vehicleSpec.currentState, vehicleSpec.workOrder = AdvancedDamageSystem.STATUS.MAINTENANCE, restored
-ADS_InGameMenuFrame.updateFleetFacts(frame, vehicle, nil)
-equal(frame.fleetTypeText.text, detail, "fleet card of a waiting order")
+ADS_InGameMenuFrame.updateFleetInvestment(frame, vehicle, nil)
+equal(frame.fleetHoldText.text, detail, "fleet card of a waiting order")
 vehicleSpec.workOrder = nil
-ADS_InGameMenuFrame.updateFleetFacts(frame, vehicle, nil)
-equal(frame.fleetTypeText.text ~= detail, true, "no shortage without a held order")
+ADS_InGameMenuFrame.updateFleetInvestment(frame, vehicle, nil)
+equal(frame.fleetHoldText.text, "", "no shortage without a held order")
 vehicleSpec.currentState, vehicleSpec.workOrder = savedState, savedOrder
 dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 vehicle.getWorkOrder = function() return restored end

@@ -145,10 +145,10 @@ end
     end
     local d = setmetatable({deliveryOptions = {{kind = 1}, {kind = 2}}, deliveryIndex = 1, catalog = {1, 2, 3, 4, 5}},
         {__index = ADS_PartsDialog})
-    for _, name in ipairs({"optionsSection", "orderSection", "orderSurface", "orderTitle", "orderDivider",
+    for _, name in ipairs({"optionsSection", "orderSection", "orderSurface", "orderTitle", "catalogList",
         "orderList", "orderSliderBox", "orderSlider", "catalogSection", "catalogSliderBox",
         "summarySurface", "totalRow", "unitsRow", "deliveryFeeRow", "packagingFeeRow",
-        "headerIcon", "titleText", "vehicleNameText", "dialogElement"}) do
+        "titleText", "vehicleNameText", "dialogElement"}) do
         d[name] = element()
     end
     d.orderLines = {}
@@ -156,15 +156,16 @@ end
     equal(d.optionsSection.visible, false, "no options without an order")
     equal(d.orderSection.visible, false, "no order block without an order")
     equal(d.catalogSliderBox.visible, false, "no catalog scrollbar for five or fewer parts")
-    equal(d.catalogSection.y, 102, "catalog right above the summary")
-    equal(d.dialogElement.h, 102 + 272 + 13 + 54 + 110, "window as high as its content")
+    equal(d.catalogSection.y, 100, "catalog right above the summary")
+    equal(d.dialogElement.h, 100 + 239 + 8 + 20 + 34 + 101, "window as high as its content")
     d.catalog = {1, 2, 3, 4, 5, 6}
     d.orderLines = {1, 2, 3}
     d:layoutSections()
     equal(d.catalogSliderBox.visible, true, "catalog scrollbar shown above five parts")
     equal(d.orderSection.visible, true, "order block shown")
-    equal(d.orderList.h, 3 * 40 + 2 * 4, "order list fits three lines")
+    equal(d.orderList.h, 3 * 37 + 2 * 3, "order list fits three lines")
     equal(d.orderSliderBox.visible, false, "no order scrollbar for five or fewer lines")
+    equal(d.orderList.w, 826, "rows fill the panel without a scrollbar")
     equal(d.catalogSection.y, d.orderSection.y + d.orderSection.h + 10, "catalog above the order")
     equal(d.deliveryFeeRow.visible, false, "no fee row for pickup")
     d.deliveryIndex = 2
@@ -172,10 +173,12 @@ end
     d:layoutSections()
     equal(d.deliveryFeeRow.visible, true, "fee row with a delivery")
     equal(d.summarySurface.h, 3 * 31 + 8, "summary grows by the fee row")
-    equal(d.orderList.h, 5 * 40 + 4 * 4, "at most five rows, then it scrolls")
+    equal(d.orderList.h, 5 * 37 + 4 * 3, "at most five rows, then it scrolls")
     equal(d.orderSliderBox.visible, true, "order scrollbar shown above five lines")
-    equal(d.orderSliderBox.h, d.orderList.h - 8, "order scrollbar stays within list bounds")
-    equal(d.headerIcon.y, d.catalogSection.y + 272 + 13, "header above the catalog")
+    equal(d.orderSliderBox.h, d.orderList.h, "order scrollbar is as high as the list")
+    equal(d.orderList.w, 812, "rows give way to the scrollbar")
+    equal(d.vehicleNameText.y, d.catalogSection.y + 239 + 8, "vehicle name above the catalog")
+    equal(d.titleText.y, d.vehicleNameText.y + 20, "title above the vehicle name")
     d.packaged = true
     d:layoutSections()
     equal(d.packagingFeeRow.visible, true, "packing shown with courier")

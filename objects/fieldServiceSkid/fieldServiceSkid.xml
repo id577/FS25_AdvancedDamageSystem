@@ -24,6 +24,8 @@
         <input allowed="false"/>
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>true</canBeReset>
+        <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
+        <showInVehicleMenu>false</showInVehicleMenu>
         <components>
             <!-- Dry mass of the skid including the frame, crane and service equipment. -->
             <component centerOfMass="0 0.34 0" solverIterationCount="10" mass="450"/>
@@ -191,4 +193,6 @@
         <i3dMapping id="skidCraneChains" node="0&gt;50|0|0|0|0|0|0"/>
         <i3dMapping id="skidCraneHook" node="0&gt;50|0|0|0|0|0|1"/>
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

@@ -26,6 +26,7 @@ dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
 dofile("scripts/items/ADS_UsedFluids.lua")
+dofile("scripts/core/ADS_Inventory.lua")
 dofile("scripts/items/ADS_BarrelPallet.lua")
 local P, F, O = ADS_BarrelPallet, ADS_UsedFluids, ADS_OilBarrels
 -- Records the handwritten text instead of cloning a label shape.
@@ -40,7 +41,7 @@ end
 local first, second = makeBarrel(), makeBarrel()
 local units = {{fillLevel = 0, fillType = 0}}
 local pallet = {
-    uniqueId = "waste", rootNode = {x = 0}, customEnvironment = g_currentModName,
+    uniqueId = "waste", rootNode = {x = 0}, configFileName = "objects/oilBarrel/wastePallet.xml", customEnvironment = g_currentModName,
     propertyState = VehiclePropertyState.OWNED, spec_fillUnit = {fillUnits = units},
     [O.PALLET_SPEC] = {paintedDrums = true, litersPerBarrel = 200, barrels = {first, second},
         paint = 1, drums = {{present = true, taped = true, cost = 0, paint = 1}}},
@@ -107,6 +108,7 @@ F.showActionDialog(pallet)
 assert(#shown.items == 1 and shown.items[1].object == pallet)
 assert(shown.items[1].name:find("ads_filltype_used_oil", 1, true))
 assert(shown.items[1].detail:find("ads_filltype_used_coolant", 1, true))
+assert(shown.items[1].icon:find("images/icons/inventory/drumPallet.dds", 1, true), "different fluids share the inventory pallet icon")
 
 local signature = F.getQuoteSignature(quote)
 units[1], units[2] = units[2], units[1]

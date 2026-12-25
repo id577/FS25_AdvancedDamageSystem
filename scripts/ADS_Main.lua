@@ -461,7 +461,10 @@ end
 -- ==========================================================
 
 function M:onStartMission()
-    if g_server ~= nil then ADS_Electrical.updateStorageWeather() end
+    if g_server ~= nil then
+        ADS_Electrical.updateStorageWeather()
+        ADS_Inventory.settleEquipmentServer()
+    end
     if ADS_DailyShutters ~= nil then ADS_DailyShutters.registerStoreYear() end
     ADS_Canisters.validateRequiredFillTypes()
     ADS_Config.loadTutorialSettings()

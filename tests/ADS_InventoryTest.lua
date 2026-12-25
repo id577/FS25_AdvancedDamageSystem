@@ -929,6 +929,8 @@ cardFrame.invDisplayRows = { consumables = collected.consumables, parts = collec
 cardFrame.invSummary = ADS_Inventory.buildSummary(collected)
 ADS_InventoryPage.updateSummary(cardFrame)
 assert(cardFrame.invToolsTileCount.text == "9" and cardFrame.invToolsTileValue.text ~= nil)
+assert(cardFrame.invNavToolsCount.text == "9" and cardFrame.invNavToolsNote.text:find(" · ", 1, true),
+    "The card of a category repeats its value")
 -- The slider must end up at the screen edge after the section is laid out, in the same frame.
 local layoutCalls = {}
 cardFrame.invToolsSection.updateAbsolutePosition = function() table.insert(layoutCalls, "section") end
@@ -936,6 +938,13 @@ cardFrame.updateScreenEdgeSliders = function() table.insert(layoutCalls, "slider
 ADS_InventoryPage.applyActiveCategoryView(cardFrame)
 assert(layoutCalls[#layoutCalls] == "slider" and layoutCalls[1] == "section", "Slider returns to the screen edge")
 assert(cardFrame.invTotals.visible and cardFrame.invTotalValue.text ~= nil, "The band under the table sums it up")
+assert(cardFrame.invNavToolsSelection.visible and not cardFrame.invNavPartsSelection.visible and cardFrame.invZone.visible)
+ADS_InGameMenuFrame = ADS_InGameMenuFrame or {}
+ADS_InGameMenuFrame.TABLE_EXTRA_ROWS = ADS_InGameMenuFrame.TABLE_EXTRA_ROWS or 7
+ADS_Config.HUD.HIDE_INVENTORY_DETAILS = true
+ADS_InventoryPage.applyActiveCategoryView(cardFrame)
+assert(not cardFrame.invZone.visible, "The player can hide the zone below the table")
+ADS_Config.HUD.HIDE_INVENTORY_DETAILS = false
 assert(cardFrame.invFluidValue8.text:find(" l$") and cardFrame.invFluidName1.text ~= nil)
 for _, category in ipairs({ "tools", "consumables", "parts" }) do
     for index, row in ipairs(collected[category]) do
@@ -1010,5 +1019,49 @@ assert(ADS_InventoryPage.getSelectedRow(clickFrame) == nearClutch and clickFrame
 clickFrame.invSelectedIndex.parts = 1
 ADS_InventoryPage.updateDetailsPanel(clickFrame)
 assert(clickFrame.invItemName.text == "IVECO" and clickFrame.invSellButton.disabled, "A machine has a card of its own")
+
+-- ==========================================================
+-- OLDER SAVEGAMES: LEASED AND WORN EQUIPMENT
+-- ==========================================================
+do
+    local function worn(opts)
+        local v = makeVehicle(opts)
+        v.damage, v.wear = 0.4, 0.3
+        v.getDamageAmount = function(self) return self.damage end
+        v.setDamageAmount = function(self, amount) self.damage = amount end
+        v.getWearTotalAmount = function(self) return self.wear end
+        v.addWearAmount = function(self, amount) self.wear = math.clamp(self.wear + amount, 0, 1) end
+        return v
+    end
+    local LEASED = VehiclePropertyState.LEASED
+    local cartXml = "/mod/objects/oilDispenser/oilDispenser.xml"
+    local owned = worn({xml = cartXml, typeName = "ADS_TEST.adsPushableOilDispenser"})
+    local leasedCompressor = worn({xml = "/mod/objects/airCompressor/airCompressor.xml",
+        typeName = "ADS_TEST.adsPushableAirCompressor", propertyState = LEASED})
+    local leasedTrolley = worn({xml = cartXml, typeName = "ADS_TEST.adsPushableOilDispenser", propertyState = LEASED})
+    local daily = worn({xml = "/mod/objects/ivecoDaily/daily.xml", typeName = "ADS_TEST.adsDailyService", propertyState = LEASED})
+    local tractor = worn({xml = "/game/data/vehicles/fendt/tractor.xml", typeName = "tractor", propertyState = LEASED})
+    local savedVehicles, savedBarrels, savedHeadless = g_currentMission.vehicleSystem.vehicles, ADS_OilBarrels, ADS_Utils.isHeadlessServer
+    local savedServer, savedBase = g_server, FSBaseMission
+    local handedOver, notes = {}, 0
+    ADS_OilBarrels = {isTrolley = function(v) return v == leasedTrolley end, hasTrolleyDrum = function() return true end,
+        leaveDrumAndDeleteServer = function(v) handedOver[#handedOver + 1] = v end}
+    ADS_Utils.isHeadlessServer = function() return false end
+    FSBaseMission = {INGAME_NOTIFICATION_INFO = 1}
+    g_currentMission.addIngameNotification = function() notes = notes + 1 end
+    g_currentMission.vehicleSystem.vehicles = {owned, leasedCompressor, leasedTrolley, daily, tractor}
+
+    g_server = nil
+    assert(ADS_Inventory.settleEquipmentServer() == 0 and owned.damage == 0.4, "Clients change nothing")
+    g_server = savedServer or {}
+    assert(ADS_Inventory.settleEquipmentServer() == 2 and notes == 1)
+    assert(leasedCompressor.isDeleted and #handedOver == 1 and handedOver[1] == leasedTrolley, "Leased equipment is taken back")
+    assert(not owned.isDeleted and owned.damage == 0 and owned.wear == 0, "Owned equipment stays, without wear")
+    for _, vehicle in ipairs({daily, tractor}) do
+        assert(not vehicle.isDeleted and vehicle.damage == 0.4 and vehicle.wear == 0.3, "Real vehicles are untouched")
+    end
+    g_currentMission.vehicleSystem.vehicles, ADS_OilBarrels, ADS_Utils.isHeadlessServer = savedVehicles, savedBarrels, savedHeadless
+    g_server, FSBaseMission = savedServer, savedBase
+end
 
 print("ADS_InventoryTest: PASS")

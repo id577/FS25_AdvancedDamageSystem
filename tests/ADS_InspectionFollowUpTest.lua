@@ -2073,6 +2073,64 @@ do
     assertEqual(pkgOrder.followUpMaintenance, MAINTENANCE.NONE,
         "implement workOrder clamps followUpMaintenance to NONE")
 
+    -- An automatic repair chosen for an implement runs after its inspection.
+    local hoseFault = "IMPLEMENT_HYDRAULIC_HOSES_FAILURE"
+    assertTrue(M.cancelWorkOrder(implement), "previous implement order is cancelled")
+    implSpec.workOrder = nil
+    local savedApplicable = ADS_Components.getApplicableComponents
+    ADS_Components.getApplicableComponents = function()
+        return {ADS_Components.getComponentDefinition("implementHydraulicHoses")}
+    end
+    ADS_VehiclePerformance.ConditionRegistry[hoseFault] = {kind = "COMPONENT", componentId = "implementHydraulicHoses"}
+    implement._breakdowns = implSpec.activeBreakdowns
+    implement._breakdowns[hoseFault].isVisible = false
+    implement.removeBreakdown = function(self, ...)
+        for _, id in ipairs({...}) do self._breakdowns[id] = nil end
+    end
+    implement.repairADSComponent = ADS_Components.repairComponent
+    local repairStarted, repairOrder = M.submitWorkOrder(
+        implement,
+        AdvancedDamageSystem.WORKSHOP.DEALER,
+        {inspectionDescriptor},
+        false,
+        REPAIR.CRITICAL,
+        MAINTENANCE.NONE
+    )
+    assertTrue(repairStarted, "implement inspection with automatic repair starts")
+    assertEqual(repairOrder.followUpRepair, REPAIR.CRITICAL, "implement order keeps the automatic repair")
+    local inspectionPaid = repairOrder.paidAmount
+    M.processWorkOrder(implement, repairOrder.procedures[1].duration)
+    local hoseRepair
+    for _, procedure in ipairs(repairOrder.procedures) do
+        if procedure.targetId == "implementHydraulicHoses" then hoseRepair = procedure end
+    end
+    assertTrue(hoseRepair ~= nil, "implement inspection plans the hose repair")
+    assertEqual(hoseRepair.type, PROCEDURES.REPAIR_COMPONENT, "the implement fault is repaired")
+    assertTrue(repairOrder.paidAmount > inspectionPaid, "the implement repair is charged")
+    M.processWorkOrder(implement, 1000 * 3600000)
+    assertEqual(repairOrder.status, M.WORK_ORDER_STATUS.COMPLETED, "implement repair order completes")
+    assertNil(implSpec.activeBreakdowns[hoseFault], "automatic repair removes the implement fault")
+    ADS_VehiclePerformance.ConditionRegistry[hoseFault] = nil
+    ADS_Components.getApplicableComponents = savedApplicable
+
+    -- Implement discount: half the motorized price and half its upper limit.
+    local function inspectionPrices(target, price)
+        target.getPrice = function() return price end
+        local prices = {}
+        for index, level in ipairs({M.INSPECTION_LEVELS.BREAKDOWNS,
+            M.INSPECTION_LEVELS.CONSUMABLES, M.INSPECTION_LEVELS.COMPONENTS}) do
+            prices[index] = M.quoteProcedure(target, {
+                type = PROCEDURES.INSPECTION, inspectionLevel = level
+            }, AdvancedDamageSystem.WORKSHOP.DEALER).price
+        end
+        return table.concat(prices, "/")
+    end
+    assertEqual(inspectionPrices(bigTractor, 200000), "20/200/800", "motorized inspection prices")
+    assertEqual(inspectionPrices(implement, 200000), "10/100/400", "implement inspection prices")
+    assertEqual(inspectionPrices(bigTractor, 2000000), "100/400/1600", "motorized upper limits")
+    assertEqual(inspectionPrices(implement, 2000000), "50/200/800", "implement upper limits")
+    assertEqual(inspectionPrices(implement, 1000), "8/20/100", "implement lower limits")
+
     AdvancedDamageSystemImplement = savedImplModule
 end
 

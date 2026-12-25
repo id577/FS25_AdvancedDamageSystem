@@ -560,9 +560,7 @@
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card1Icon"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card1Title"/>
                             <Text profile="adsWsAdditionalCardNote" name="card1Note"/>
-                            <Bitmap profile="adsWsAdditionalCardHeaderDivider" name="card1HeaderDivider"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card1Description"/>
-                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card1FooterDivider"/>
                             <RoundCorner profile="adsWsAdditionalCardActionSurface" name="card1ActionSurface"/>
                             <Text profile="adsWsAdditionalCardAction" name="card1Action"/>
                         </Button>
@@ -578,9 +576,7 @@
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card2Icon"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card2Title"/>
                             <Text profile="adsWsAdditionalCardNote" name="card2Note"/>
-                            <Bitmap profile="adsWsAdditionalCardHeaderDivider" name="card2HeaderDivider"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card2Description"/>
-                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card2FooterDivider"/>
                             <RoundCorner profile="adsWsAdditionalCardActionSurface" name="card2ActionSurface"/>
                             <Text profile="adsWsAdditionalCardAction" name="card2Action"/>
                         </Button>
@@ -596,9 +592,7 @@
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card3Icon"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card3Title"/>
                             <Text profile="adsWsAdditionalCardNote" name="card3Note"/>
-                            <Bitmap profile="adsWsAdditionalCardHeaderDivider" name="card3HeaderDivider"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card3Description"/>
-                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card3FooterDivider"/>
                             <RoundCorner profile="adsWsAdditionalCardActionSurface" name="card3ActionSurface"/>
                             <Text profile="adsWsAdditionalCardAction" name="card3Action"/>
                         </Button>
@@ -619,29 +613,33 @@
                         <Bitmap profile="adsWsServiceSectionDivider" name="sectionDivider"/>
                     </ListItem>
                     <ListItem profile="adsOwnInfoItem" name="infoBlockTemplate">
-                        <RoundCorner profile="adsOwnInfoBlock">
-                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon1" position="14px 24px"/>
-                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel1" position="42px 36px"/>
-                            <Text profile="adsOwnInfoValue" name="ownInfoValue1" position="42px 12px" text="-"/>
-                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon2" position="207px 24px"/>
-                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel2" position="235px 36px"/>
-                            <Text profile="adsOwnInfoValue" name="ownInfoValue2" position="235px 12px" text="-"/>
-                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon3" position="400px 24px"/>
-                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel3" position="428px 36px"/>
-                            <Text profile="adsOwnInfoValue" name="ownInfoValue3" position="428px 12px" text="-"/>
-                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon4" position="593px 24px"/>
-                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel4" position="621px 36px"/>
-                            <Text profile="adsOwnInfoValue" name="ownInfoValue4" position="621px 12px" text="-"/>
-                            <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon5" position="786px 24px"/>
-                            <Text profile="adsOwnInfoLabel" name="ownInfoLabel5" position="814px 36px"/>
-                            <Text profile="adsOwnInfoValue" name="ownInfoValue5" position="814px 12px" text="-"/>
-                            <Bitmap profile="adsOwnManagementWarningIcon" name="ownManagementWarningIcon" visible="false"/>
-                            <Text profile="adsOwnManagementWarningTitle" name="ownManagementWarningTitle" visible="false"/>
-                            <Text profile="adsOwnManagementWarningText" name="ownManagementWarningDescription" position="60px 26px" visible="false"/>
-                            <Text profile="adsOwnManagementWarningText" name="ownManagementWarningHint" position="60px 8px" visible="false"/>
-                            <Text profile="adsOwnContractorHint" name="ownContractorHint" visible="false"/>
-                            <Button profile="adsOwnContractorButton" name="ownContractorButton" onClick="onClickManageContractorStaff" visible="false"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
-                        </RoundCorner>
+                        <RoundCorner profile="adsOwnInfoBlock" name="ownInfoPlate"/>
+                        <RoundCorner profile="adsOwnInfoSurface" name="ownInfoSurface1" position="0px 0px"/>
+                        <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon1" position="14px 14px"/>
+                        <Text profile="adsOwnInfoLabel" name="ownInfoLabel1" position="50px 28px"/>
+                        <Text profile="adsOwnInfoValue" name="ownInfoValue1" position="50px 7px" text="-"/>
+                        <RoundCorner profile="adsOwnInfoSurface" name="ownInfoSurface2" position="197px 0px"/>
+                        <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon2" position="211px 14px"/>
+                        <Text profile="adsOwnInfoLabel" name="ownInfoLabel2" position="247px 28px"/>
+                        <Text profile="adsOwnInfoValue" name="ownInfoValue2" position="247px 7px" text="-"/>
+                        <RoundCorner profile="adsOwnInfoSurface" name="ownInfoSurface3" position="394px 0px"/>
+                        <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon3" position="408px 14px"/>
+                        <Text profile="adsOwnInfoLabel" name="ownInfoLabel3" position="444px 28px"/>
+                        <Text profile="adsOwnInfoValue" name="ownInfoValue3" position="444px 7px" text="-"/>
+                        <RoundCorner profile="adsOwnInfoSurface" name="ownInfoSurface4" position="591px 0px"/>
+                        <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon4" position="605px 14px"/>
+                        <Text profile="adsOwnInfoLabel" name="ownInfoLabel4" position="641px 28px"/>
+                        <Text profile="adsOwnInfoValue" name="ownInfoValue4" position="641px 7px" text="-"/>
+                        <RoundCorner profile="adsOwnInfoSurface" name="ownInfoSurface5" position="788px 0px"/>
+                        <Bitmap profile="adsOwnInfoIcon" name="ownInfoIcon5" position="802px 14px"/>
+                        <Text profile="adsOwnInfoLabel" name="ownInfoLabel5" position="838px 28px"/>
+                        <Text profile="adsOwnInfoValue" name="ownInfoValue5" position="838px 7px" text="-"/>
+                        <Bitmap profile="adsOwnManagementWarningIcon" name="ownManagementWarningIcon" visible="false"/>
+                        <Text profile="adsOwnManagementWarningTitle" name="ownManagementWarningTitle" visible="false"/>
+                        <Text profile="adsOwnManagementWarningText" name="ownManagementWarningDescription" position="60px 18px" visible="false"/>
+                        <Text profile="adsOwnManagementWarningText" name="ownManagementWarningHint" position="60px 4px" visible="false"/>
+                        <Text profile="adsOwnContractorHint" name="ownContractorHint" visible="false"/>
+                        <Button profile="adsOwnContractorButton" name="ownContractorButton" onClick="onClickManageContractorStaff" visible="false"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                     </ListItem>
                     <ListItem profile="adsOwnCardRow" name="manageRowTemplate">
                         <GuiElement profile="adsOwnCard" name="card1" position="0px 2px">
@@ -657,33 +655,31 @@
                             <Bitmap profile="adsOwnCardIcon" name="card1Icon"/>
                             <Text profile="adsOwnCardTitle" name="card1Title"/>
                             <Text profile="adsOwnCardNote" name="card1Note"/>
-                            <Bitmap profile="adsOwnCardDivider" name="card1HeaderDivider" position="10px 306px"/>
                             <Text profile="adsOwnCardDescription" name="card1Description"/>
                             <GuiElement profile="adsOwnCardLevel" name="card1Level1" position="10px 218px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card1Level1Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card1Level1Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card1Level1LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card1Level1Title"/>
                                 <Text profile="adsOwnLevelState" name="card1Level1State"/>
                                 <Text profile="adsOwnLevelDescription" name="card1Level1Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card1Level1Divider" position="0px 0px"/>
                             </GuiElement>
                             <GuiElement profile="adsOwnCardLevel" name="card1Level2" position="10px 130px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card1Level2Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card1Level2Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card1Level2LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card1Level2Title"/>
                                 <Text profile="adsOwnLevelState" name="card1Level2State"/>
                                 <Text profile="adsOwnLevelDescription" name="card1Level2Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card1Level2Divider" position="0px 0px"/>
                             </GuiElement>
                             <GuiElement profile="adsOwnCardLevel" name="card1Level3" position="10px 42px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card1Level3Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card1Level3Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card1Level3LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card1Level3Title"/>
                                 <Text profile="adsOwnLevelState" name="card1Level3State"/>
                                 <Text profile="adsOwnLevelDescription" name="card1Level3Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card1Level3Divider" position="0px 0px"/>
                             </GuiElement>
-                            <Bitmap profile="adsOwnCardDivider" position="10px 42px"/>
                             <Button profile="adsOwnCardAction" name="card1Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card1Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card1RemoveIcon"/></Button>
                         </GuiElement>
@@ -700,33 +696,31 @@
                             <Bitmap profile="adsOwnCardIcon" name="card2Icon"/>
                             <Text profile="adsOwnCardTitle" name="card2Title"/>
                             <Text profile="adsOwnCardNote" name="card2Note"/>
-                            <Bitmap profile="adsOwnCardDivider" name="card2HeaderDivider" position="10px 306px"/>
                             <Text profile="adsOwnCardDescription" name="card2Description"/>
                             <GuiElement profile="adsOwnCardLevel" name="card2Level1" position="10px 218px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card2Level1Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card2Level1Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card2Level1LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card2Level1Title"/>
                                 <Text profile="adsOwnLevelState" name="card2Level1State"/>
                                 <Text profile="adsOwnLevelDescription" name="card2Level1Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card2Level1Divider" position="0px 0px"/>
                             </GuiElement>
                             <GuiElement profile="adsOwnCardLevel" name="card2Level2" position="10px 130px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card2Level2Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card2Level2Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card2Level2LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card2Level2Title"/>
                                 <Text profile="adsOwnLevelState" name="card2Level2State"/>
                                 <Text profile="adsOwnLevelDescription" name="card2Level2Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card2Level2Divider" position="0px 0px"/>
                             </GuiElement>
                             <GuiElement profile="adsOwnCardLevel" name="card2Level3" position="10px 42px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card2Level3Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card2Level3Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card2Level3LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card2Level3Title"/>
                                 <Text profile="adsOwnLevelState" name="card2Level3State"/>
                                 <Text profile="adsOwnLevelDescription" name="card2Level3Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card2Level3Divider" position="0px 0px"/>
                             </GuiElement>
-                            <Bitmap profile="adsOwnCardDivider" position="10px 42px"/>
                             <Button profile="adsOwnCardAction" name="card2Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card2Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card2RemoveIcon"/></Button>
                         </GuiElement>
@@ -743,33 +737,31 @@
                             <Bitmap profile="adsOwnCardIcon" name="card3Icon"/>
                             <Text profile="adsOwnCardTitle" name="card3Title"/>
                             <Text profile="adsOwnCardNote" name="card3Note"/>
-                            <Bitmap profile="adsOwnCardDivider" name="card3HeaderDivider" position="10px 306px"/>
                             <Text profile="adsOwnCardDescription" name="card3Description"/>
                             <GuiElement profile="adsOwnCardLevel" name="card3Level1" position="10px 218px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card3Level1Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card3Level1Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card3Level1LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card3Level1Title"/>
                                 <Text profile="adsOwnLevelState" name="card3Level1State"/>
                                 <Text profile="adsOwnLevelDescription" name="card3Level1Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card3Level1Divider" position="0px 0px"/>
                             </GuiElement>
                             <GuiElement profile="adsOwnCardLevel" name="card3Level2" position="10px 130px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card3Level2Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card3Level2Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card3Level2LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card3Level2Title"/>
                                 <Text profile="adsOwnLevelState" name="card3Level2State"/>
                                 <Text profile="adsOwnLevelDescription" name="card3Level2Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card3Level2Divider" position="0px 0px"/>
                             </GuiElement>
                             <GuiElement profile="adsOwnCardLevel" name="card3Level3" position="10px 42px">
+                                <RoundCorner profile="adsOwnLevelSurface" name="card3Level3Surface"/>
                                 <Bitmap profile="adsOwnLevelIcon" name="card3Level3Icon"/>
                                 <Bitmap profile="adsOwnLevelLockedIcon" name="card3Level3LockedIcon"/>
                                 <Text profile="adsOwnLevelTitle" name="card3Level3Title"/>
                                 <Text profile="adsOwnLevelState" name="card3Level3State"/>
                                 <Text profile="adsOwnLevelDescription" name="card3Level3Description"/>
-                                <Bitmap profile="adsOwnCardDivider" name="card3Level3Divider" position="0px 0px"/>
                             </GuiElement>
-                            <Bitmap profile="adsOwnCardDivider" position="10px 42px"/>
                             <Button profile="adsOwnCardAction" name="card3Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card3Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card3RemoveIcon"/></Button>
                         </GuiElement>
@@ -788,9 +780,7 @@
                             <Bitmap profile="adsOwnEquipmentIcon" name="card1Icon"/>
                             <Text profile="adsOwnEquipmentTitle" name="card1Title"/>
                             <Text profile="adsOwnEquipmentNote" name="card1Note"/>
-                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card1HeaderDivider"/>
                             <Text profile="adsOwnEquipmentDescription" name="card1Description"/>
-                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card1FooterDivider"/>
                             <Button profile="adsOwnEquipmentAction" name="card1Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnEquipmentRemove" name="card1Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnEquipmentRemoveIcon" name="card1RemoveIcon"/></Button>
                         </GuiElement>
@@ -807,9 +797,7 @@
                             <Bitmap profile="adsOwnEquipmentIcon" name="card2Icon"/>
                             <Text profile="adsOwnEquipmentTitle" name="card2Title"/>
                             <Text profile="adsOwnEquipmentNote" name="card2Note"/>
-                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card2HeaderDivider"/>
                             <Text profile="adsOwnEquipmentDescription" name="card2Description"/>
-                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card2FooterDivider"/>
                             <Button profile="adsOwnEquipmentAction" name="card2Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnEquipmentRemove" name="card2Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnEquipmentRemoveIcon" name="card2RemoveIcon"/></Button>
                         </GuiElement>
@@ -826,76 +814,87 @@
                             <Bitmap profile="adsOwnEquipmentIcon" name="card3Icon"/>
                             <Text profile="adsOwnEquipmentTitle" name="card3Title"/>
                             <Text profile="adsOwnEquipmentNote" name="card3Note"/>
-                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card3HeaderDivider"/>
                             <Text profile="adsOwnEquipmentDescription" name="card3Description"/>
-                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card3FooterDivider"/>
                             <Button profile="adsOwnEquipmentAction" name="card3Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnEquipmentRemove" name="card3Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnEquipmentRemoveIcon" name="card3RemoveIcon"/></Button>
                         </GuiElement>
                     </ListItem>
-                    <!-- Workshop settings: laid out like the automatic follow-up
-                         block of the inspection setup (title, divider, label and
-                         a 350x30 switch per line). -->
+                    <!-- Workshop settings: a section title and one row
+                         plate per setting with its label and a 350x30 switch. -->
                     <ListItem profile="adsOwnSettingsItem" name="settingsBlockTemplate">
-                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 121px"/>
-                        <Bitmap profile="adsOwnSettingsDivider" position="4px 115px"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 78px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="4px 89px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="626px 77px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 41px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="4px 52px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="626px 40px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="4px 4px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 15px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="626px 3px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 127px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 121px"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface1" position="0px 80px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="14px 84px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="14px 95px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="616px 83.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface2" position="0px 40px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="14px 44px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="14px 55px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="616px 43.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface3" position="0px 0px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="14px 4px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="14px 15px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="616px 3.5px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
                     <!-- Four settings: one more row on top. -->
                     <ListItem profile="adsOwnSettingsItemWide" name="settingsBlockWideTemplate">
-                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 158px"/>
-                        <Bitmap profile="adsOwnSettingsDivider" position="4px 152px"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 115px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="4px 126px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="626px 114px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 78px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="4px 89px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="626px 77px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="4px 41px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 52px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="626px 40px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel4" position="4px 4px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason4" position="4px 15px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption4" position="626px 3px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 167px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 161px"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface1" position="0px 120px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="14px 124px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="14px 135px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="616px 123.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface2" position="0px 80px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="14px 84px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="14px 95px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="616px 83.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface3" position="0px 40px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="14px 44px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="14px 55px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="616px 43.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface4" position="0px 0px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel4" position="14px 4px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason4" position="14px 15px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption4" position="616px 3.5px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
                     <!-- Five settings (with used parts and guest service): one more row on top. -->
                     <ListItem profile="adsOwnSettingsItemExtraWide" name="settingsBlockExtraWideTemplate">
-                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 195px"/>
-                        <Bitmap profile="adsOwnSettingsDivider" position="4px 189px"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 152px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="4px 163px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="626px 151px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 115px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="4px 126px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="626px 114px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="4px 78px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="4px 89px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="626px 77px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel4" position="4px 41px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason4" position="4px 52px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption4" position="626px 40px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel5" position="4px 4px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason5" position="4px 15px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption5" position="626px 3px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 207px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 201px"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface1" position="0px 160px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="14px 164px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="14px 175px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="616px 163.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface2" position="0px 120px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="14px 124px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="14px 135px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="616px 123.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface3" position="0px 80px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel3" position="14px 84px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason3" position="14px 95px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption3" position="616px 83.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface4" position="0px 40px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel4" position="14px 44px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason4" position="14px 55px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption4" position="616px 43.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface5" position="0px 0px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel5" position="14px 4px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason5" position="14px 15px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption5" position="616px 3.5px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
                     <!-- Two settings (overtime hidden): the same rows without the empty third one. -->
                     <ListItem profile="adsOwnSettingsItemCompact" name="settingsBlockCompactTemplate">
-                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 84px"/>
-                        <Bitmap profile="adsOwnSettingsDivider" position="4px 78px"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="4px 41px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="4px 52px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="626px 40px" onClick="onClickManageSetting" texts="-"/>
-                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="4px 4px"/>
-                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="4px 15px" visible="false"/>
-                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="626px 3px" onClick="onClickManageSetting" texts="-"/>
+                        <Text profile="adsOwnSettingsTitle" name="settingsTitle" position="4px 87px"/>
+                        <Bitmap profile="adsOwnSettingsDivider" position="4px 81px"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface1" position="0px 40px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel1" position="14px 44px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason1" position="14px 55px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption1" position="616px 43.5px" onClick="onClickManageSetting" texts="-"/>
+                        <RoundCorner profile="adsOwnSettingsSurface" name="settingSurface2" position="0px 0px"/>
+                        <Text profile="adsOwnSettingsLabel" name="settingLabel2" position="14px 4px"/>
+                        <Text profile="adsOwnSettingsReason" name="settingReason2" position="14px 15px" visible="false"/>
+                        <MultiTextOption profile="adsOwnSettingsOption" name="settingOption2" position="616px 3.5px" onClick="onClickManageSetting" texts="-"/>
                     </ListItem>
                     <ListItem profile="adsWsServiceListItem" name="storageRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
@@ -1240,7 +1239,6 @@
         <Profile name="adsWsAdditionalCardLockedIcon" extends="adsOwnEquipmentLockedIcon"><position value="10px 204px"/></Profile>
         <Profile name="adsWsAdditionalCardStatus" extends="adsOwnEquipmentStatus"><position value="28px 202px"/></Profile>
         <Profile name="adsWsAdditionalCardNote" extends="adsOwnEquipmentNote"><position value="54px 152px"/></Profile>
-        <Profile name="adsWsAdditionalCardHeaderDivider" extends="adsOwnEquipmentHeaderDivider"><position value="10px 144px"/></Profile>
         <Profile name="adsWsAdditionalCardIcon" extends="adsOwnEquipmentIcon"><position value="10px 150px"/></Profile>
         <Profile name="adsWsAdditionalCardTitle" extends="adsOwnEquipmentTitle"><position value="54px 170px"/></Profile>
         <Profile name="adsWsAdditionalCardDescription" extends="adsOwnEquipmentDescription"><size value="298px 90px"/><textMaxNumLines value="7"/></Profile>
@@ -1390,27 +1388,29 @@
         <Profile name="adsWsPrimaryButtonBg" extends="adsWsButtonBg"><imageColor value="$preset_fs25_colorMainHighlight"/><imageFocusedColor value="0.66 0.82 0.16 1"/><imageHighlightedColor value="0.66 0.82 0.16 1"/><imagePressedColor value="0.30 0.38 0.07 1"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="0.0504 0.0504 0.0504 1"/><startImageColor value="$preset_fs25_colorMainHighlight"/><startImageFocusedColor value="0.66 0.82 0.16 1"/><startImageHighlightedColor value="0.66 0.82 0.16 1"/><startImagePressedColor value="0.30 0.38 0.07 1"/><startImageSelectedColor value="$preset_fs25_colorMainHighlight"/><startImageDisabledColor value="0.0504 0.0504 0.0504 1"/><endImageColor value="$preset_fs25_colorMainHighlight"/><endImageFocusedColor value="0.66 0.82 0.16 1"/><endImageHighlightedColor value="0.66 0.82 0.16 1"/><endImagePressedColor value="0.30 0.38 0.07 1"/><endImageSelectedColor value="$preset_fs25_colorMainHighlight"/><endImageDisabledColor value="0.0504 0.0504 0.0504 1"/></Profile>
         <Profile name="adsWsCancelButtonBg" extends="adsWsButtonBg"><imageColor value="0.75 0.08 0.05 1"/><imageFocusedColor value="0.96 0.18 0.12 1"/><imageHighlightedColor value="0.96 0.18 0.12 1"/><imagePressedColor value="0.48 0.035 0.025 1"/><imageSelectedColor value="0.75 0.08 0.05 1"/><imageDisabledColor value="0.22 0.055 0.045 1"/><startImageColor value="0.75 0.08 0.05 1"/><startImageFocusedColor value="0.96 0.18 0.12 1"/><startImageHighlightedColor value="0.96 0.18 0.12 1"/><startImagePressedColor value="0.48 0.035 0.025 1"/><startImageSelectedColor value="0.75 0.08 0.05 1"/><startImageDisabledColor value="0.22 0.055 0.045 1"/><endImageColor value="0.75 0.08 0.05 1"/><endImageFocusedColor value="0.96 0.18 0.12 1"/><endImageHighlightedColor value="0.96 0.18 0.12 1"/><endImagePressedColor value="0.48 0.035 0.025 1"/><endImageSelectedColor value="0.75 0.08 0.05 1"/><endImageDisabledColor value="0.22 0.055 0.045 1"/></Profile>
         <!-- Own workshop management page and upgrade plan. -->
-        <Profile name="adsOwnInfoItem" extends="adsWsServiceListItem"><height value="68px"/></Profile>
-        <Profile name="adsOwnInfoBlock" extends="adsWsFooterSurface"><position value="0px 0px"/><size value="980px 68px"/></Profile>
-        <Profile name="adsOwnInfoIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsOwnInfoLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="158px 16px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsOwnInfoValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="158px 22px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
-        <Profile name="adsOwnManagementWarningIcon" extends="adsOwnInfoIcon"><position value="14px 18px"/><size value="32px 32px"/><imageColor value="0.95 0.78 0.02 1"/></Profile>
-        <Profile name="adsOwnManagementWarningTitle" extends="adsOwnInfoValue"><position value="60px 44px"/><size value="860px 16px"/><textSize value="12px"/><textColor value="0.95 0.78 0.02 1"/><textAlignment value="center"/><textLayoutMode value="resize"/></Profile>
+        <Profile name="adsOwnInfoItem" extends="adsWsServiceListItem"><height value="52px"/></Profile>
+        <Profile name="adsOwnInfoBlock" extends="adsWsFooterSurface"><position value="0px 0px"/><size value="980px 52px"/></Profile>
+        <Profile name="adsOwnInfoSurface" extends="adsWsPerfSurface"><size value="192px 52px"/><cornerSize value="0.25"/></Profile>
+        <Profile name="adsOwnInfoIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="24px 24px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/></Profile>
+        <Profile name="adsOwnInfoLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="134px 16px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="resize"/><textMinSize value="8px"/></Profile>
+        <Profile name="adsOwnInfoValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="134px 20px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsOwnManagementWarningIcon" extends="adsOwnInfoIcon"><position value="14px 10px"/><size value="32px 32px"/><imageColor value="0.95 0.78 0.02 1"/></Profile>
+        <Profile name="adsOwnManagementWarningTitle" extends="adsOwnInfoValue"><position value="60px 33px"/><size value="860px 16px"/><textSize value="12px"/><textColor value="0.95 0.78 0.02 1"/><textAlignment value="center"/><textLayoutMode value="resize"/></Profile>
         <!-- Contractor staff: the note and the staff menu button take the place of hours, salary and payday. -->
-        <Profile name="adsOwnContractorHint" extends="adsOwnInfoValue"><position value="400px 12px"/><size value="396px 44px"/><textSize value="11px"/><textMinSize value="8px"/><textBold value="false"/><textMaxNumLines value="2"/><textLayoutMode value="resize"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
-        <Profile name="adsOwnContractorButton" extends="adsWsRepairAddButtonLeft"><position value="808px 20px"/><size value="158px 28px"/><textSize value="10.8px"/><textUpperCase value="false"/></Profile>
+        <Profile name="adsOwnContractorHint" extends="adsOwnInfoValue"><position value="410px 4px"/><size value="384px 44px"/><textSize value="11px"/><textMinSize value="8px"/><textBold value="false"/><textMaxNumLines value="2"/><textLayoutMode value="resize"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
+        <Profile name="adsOwnContractorButton" extends="adsWsRepairAddButtonLeft"><position value="808px 12px"/><size value="158px 28px"/><textSize value="10.8px"/><textUpperCase value="false"/></Profile>
         <Profile name="adsOwnManagementWarningText" extends="adsOwnInfoValue"><size value="860px 14px"/><textSize value="10px"/><textBold value="false"/><textAlignment value="center"/><textLayoutMode value="resize"/></Profile>
         <!-- Keep the scrolling viewport below the title divider, matching
              the other workshop pages. -->
         <Profile name="adsOwnManageList" extends="adsWsServiceList"/>
-        <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="147px"/></Profile>
+        <Profile name="adsOwnSettingsItem" extends="adsWsServiceListItem"><height value="150px"/></Profile>
         <Profile name="adsOwnSettingsItemCompact" extends="adsOwnSettingsItem"><height value="110px"/></Profile>
-        <Profile name="adsOwnSettingsItemWide" extends="adsOwnSettingsItem"><height value="184px"/></Profile>
-        <Profile name="adsOwnSettingsItemExtraWide" extends="adsOwnSettingsItem"><height value="221px"/></Profile>
+        <Profile name="adsOwnSettingsItemWide" extends="adsOwnSettingsItem"><height value="190px"/></Profile>
+        <Profile name="adsOwnSettingsItemExtraWide" extends="adsOwnSettingsItem"><height value="230px"/></Profile>
         <Profile name="adsOwnSettingsTitle" extends="adsWsServiceSectionTitle"/>
         <Profile name="adsOwnSettingsDivider" extends="adsWsServiceSectionDivider"/>
-        <Profile name="adsOwnSettingsLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="580px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsOwnSettingsSurface" extends="adsOwnStorageDetailSurface"><position value="0px 0px"/><size value="980px 37px"/><color value="0.0300 0.0300 0.0300 1"/></Profile>
+        <Profile name="adsOwnSettingsLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="580px 28px"/><textSize value="13px"/><textColor value="$preset_adsInspectionText"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsOwnSettingsReason" extends="adsOwnSettingsLabel"><size value="220px 14px"/><textSize value="10px"/><textMinSize value="8px"/><textLayoutMode value="resize"/><textColor value="0.85 0.5 0.15 1"/><textDisabledColor value="0.85 0.5 0.15 1"/></Profile>
         <Profile name="adsOwnSettingsOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="350px 30px"/><defaultProfileText value="adsOwnSettingsOptionText"/></Profile>
         <Profile name="adsOwnSettingsOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textDisabledColor value="0.45 0.45 0.45 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
@@ -1430,13 +1430,13 @@
         <Profile name="adsOwnCardIcon" extends="adsWsServicePackageIcon"><position value="10px 312px"/><size value="40px 40px"/><imageColor value="0.64 0.64 0.64 1"/></Profile>
         <Profile name="adsOwnCardTitle" extends="adsWsServicePackageTitle"><position value="54px 332px"/><size value="254px 24px"/><textSize value="13.6px"/><textUpperCase value="true"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/></Profile>
         <Profile name="adsOwnCardNote" extends="adsWsServicePackageDescription"><position value="54px 314px"/><size value="254px 18px"/><textSize value="9.72px"/><textColor value="0.64 0.70 0.60 1"/><textLayoutMode value="scrolling"/></Profile>
-        <Profile name="adsOwnCardDivider" extends="adsWsServicePackageDivider"><size value="298px 1px"/></Profile>
         <Profile name="adsOwnCardDescription" extends="adsWsServicePackageDescription"><position value="10px 56px"/><size value="298px 252px"/><textSize value="11.88px"/><textMaxNumLines value="20"/><textLayoutMode value="resize"/><textMinSize value="9.72px"/><textVerticalAlignment value="top"/></Profile>
         <Profile name="adsOwnCardLevel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="298px 88px"/></Profile>
-        <Profile name="adsOwnLevelIcon" extends="adsOwnCardStatusIcon"><position value="0px 70px"/><imageColor value="$preset_fs25_colorMainHighlight"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/></Profile>
-        <Profile name="adsOwnLevelTitle" extends="adsWsServicePackageTitle"><position value="18px 68px"/><size value="68px 18px"/><textUpperCase value="false"/><textSize value="10.8px"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/></Profile>
-        <Profile name="adsOwnLevelState" extends="adsOwnLevelTitle"><position value="90px 68px"/><size value="208px 18px"/><textAlignment value="right"/><textSize value="8.64px"/><textMinSize value="7.56px"/><textLayoutMode value="resize"/><textMaxNumLines value="1"/><textColor value="0.64 0.70 0.60 1"/></Profile>
-        <Profile name="adsOwnLevelDescription" extends="adsOwnCardDescription"><position value="2px 6px"/><size value="294px 58px"/><textSize value="9.72px"/><textMinSize value="8.64px"/><textMaxNumLines value="5"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnLevelSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 2px"/><size value="298px 84px"/><color value="0.0100 0.0100 0.0100 1"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsOwnLevelIcon" extends="adsOwnCardStatusIcon"><position value="8px 66px"/><imageColor value="$preset_fs25_colorMainHighlight"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsOwnLevelTitle" extends="adsWsServicePackageTitle"><position value="28px 64px"/><size value="68px 18px"/><textUpperCase value="false"/><textSize value="10.8px"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnLevelState" extends="adsOwnLevelTitle"><position value="98px 64px"/><size value="192px 18px"/><textAlignment value="right"/><textSize value="8.64px"/><textMinSize value="7.56px"/><textLayoutMode value="resize"/><textMaxNumLines value="1"/><textColor value="0.64 0.70 0.60 1"/></Profile>
+        <Profile name="adsOwnLevelDescription" extends="adsOwnCardDescription"><position value="10px 5px"/><size value="280px 58px"/><textSize value="9.72px"/><textMinSize value="8.64px"/><textMaxNumLines value="5"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/></Profile>
                 <Profile name="adsOwnCardAction" extends="adsWsRepairAddButtonLeft"><position value="10px 9px"/><size value="298px 27px"/><textSize value="10.8px"/><textUpperCase value="false"/></Profile>
         <Profile name="adsOwnCardRemove" extends="adsWsRemoveButton"><position value="276px 9px"/><size value="28px 27px"/></Profile>
                 <Profile name="adsOwnEquipmentRow" extends="adsOwnCardRow"><height value="196px"/></Profile>
@@ -1454,15 +1454,13 @@
         <Profile name="adsOwnEquipmentInstalledFrame" extends="adsOwnCardInstalledFrame"><size value="318px 192px"/></Profile>
         <Profile name="adsOwnEquipmentInstalledSurface" extends="adsOwnCardInstalledSurface"><size value="314px 188px"/></Profile>
         <Profile name="adsOwnEquipmentLockedIcon" extends="adsOwnStatusLockedIcon"><position value="10px 172px"/></Profile>
-        <Profile name="adsOwnEquipmentHeaderDivider" extends="adsOwnCardDivider"><position value="10px 112px"/></Profile>
-        <Profile name="adsOwnEquipmentFooterDivider" extends="adsOwnCardDivider"><position value="10px 42px"/></Profile>
         <Profile name="adsOwnEquipmentAction" extends="adsOwnCardAction"/>
         <Profile name="adsOwnEquipmentRemove" extends="adsOwnCardRemove"/>
         <Profile name="adsOwnEquipmentRemoveIcon" extends="adsOwnCardRemoveIcon"/>
         <Profile name="adsOwnCardInstalledFrame" extends="adsWsAdditionalCardInstalledFrame"><size value="318px 386px"/></Profile>
         <Profile name="adsOwnCardInstalledSurface" extends="adsWsAdditionalCardInstalledSurface"><size value="314px 382px"/></Profile>
         <Profile name="adsOwnStatusLockedIcon" extends="adsOwnCardStatusIcon"><imageSliceId value="gui.multiplayer_lock"/><imageColor value="1 1 1 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/><imageSelectedColor value="1 1 1 1"/></Profile>
-        <Profile name="adsOwnLevelLockedIcon" extends="adsOwnStatusLockedIcon"><position value="0px 70px"/><imageColor value="0.64 0.64 0.64 1"/><imageFocusedColor value="0.64 0.64 0.64 1"/><imageHighlightedColor value="0.64 0.64 0.64 1"/><imageSelectedColor value="0.64 0.64 0.64 1"/></Profile>
+        <Profile name="adsOwnLevelLockedIcon" extends="adsOwnStatusLockedIcon"><position value="8px 66px"/><imageColor value="0.64 0.64 0.64 1"/><imageFocusedColor value="0.64 0.64 0.64 1"/><imageHighlightedColor value="0.64 0.64 0.64 1"/><imageSelectedColor value="0.64 0.64 0.64 1"/></Profile>
         <Profile name="adsOwnCardRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="5px 4.5px"/><size value="18px 18px"/></Profile>
         <Profile name="adsOwnPlanList" extends="adsWsOrderList"><position value="20px 162px"/><size value="320px 362px"/></Profile>
         <!-- The plan footer has no inspection button: the summary block sits

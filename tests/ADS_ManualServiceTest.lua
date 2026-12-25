@@ -726,4 +726,30 @@ near(M.getConfirmedData(greaseVehicle).items.consumables.workUnitLubrication.fie
     greaseSpec.consumables.workUnitLubrication.level, "intervening inspection cannot hide later grease work")
 g_fillTypeManager.getFillTypeNameByIndex = oldFillName
 
+-- The hired worker's greasing replaces the pre-shift observation, too, also
+-- when the later work of the day joins a line older than that observation.
+do
+    local key = "hitchLubrication"
+    local oldPoint = ADS_ServicePoints.getInspectionPointOffset
+    ADS_ServicePoints.getInspectionPointOffset = function(_, id) return id == key and {} or nil end
+    local function fields() return M.getConfirmedData(greaseVehicle).items.consumables[key].fields end
+    local workerEntry = nil
+    for _ = 1, 2 do
+        greaseSpec.consumables[key].level = 0.1
+        g_currentMission.environment.dayTime = (g_currentMission.environment.dayTime or 0) + 60000
+        equal(M.recordPreShiftInspection(greaseVehicle, key), true, "pre-shift inspection records the dry hitch")
+        equal(M.getConsumableRecommendation(fields(), "lubrication", key), "critical", "the dry hitch needs grease")
+        greaseSpec.consumables[key].level = 1
+        g_currentMission.environment.dayTime = g_currentMission.environment.dayTime + 60000
+        local entry = M.recordWorkerService(greaseVehicle, types.LUBRICATE, key, "ORIGINAL", 2)
+        equal(entry, workerEntry or entry, "the worker keeps one line per point and day")
+        workerEntry = entry
+        near(fields().level, 1, "worker greasing confirms the achieved level")
+        equal(M.getConsumableRecommendation(fields(), "lubrication", key), nil, "worker greasing clears the warning")
+    end
+    ADS_ServicePoints.getInspectionPointOffset = oldPoint
+    local blowOut = M.recordWorkerService(greaseVehicle, M.BLOW_OUT_LOG_PROCEDURE_TYPE, "airFilter", nil, 0)
+    equal(blowOut.servicedConsumables, nil, "a blow-out confirms no reading")
+end
+
 print("ADS_ManualServiceTest: PASS")

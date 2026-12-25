@@ -898,6 +898,11 @@ ADS_Config = {
                 implementFrozenSoil = 1.4,
                 implementJointGreaseDeficit = 1.2,
                 implementLooseFasteners = 6.0
+            },
+            -- Fast driving tears an existing crack open. The value counts in
+            -- hours of ordinary field work per hour at full transport speed.
+            CRACK_TRANSPORT_FACTORS = {
+                implementTransportSpeed = 20.0
             }
         },
         COLLISION = {
@@ -1559,6 +1564,13 @@ ADS_Config = {
 
         IMPLEMENT_VIBRATION = {
             ENABLED = true
+        },
+
+        -- Driving with a carried implement: harmless up to the threshold.
+        IMPLEMENT_TRANSPORT_SPEED = {
+            ENABLED = true,
+            SPEED_THRESHOLD_KMH = 15.0,
+            FULL_EFFECT_SPEED_KMH = 50.0
         },
 
         IMPLEMENT_JOINT_GREASE_DEFICIT = {
@@ -4675,6 +4687,9 @@ ADS_Config = {
             [2] = {min = 8,   max = 100},  VISUAL   = {min = 8,   max = 100},
             [3] = {min = 100, max = 1600}, COMPLETE = {min = 100, max = 1600},
         },
+        -- Implements are simpler to inspect than motorized vehicles: scales
+        -- their inspection price and its upper limit, the lower limit stays.
+        IMPLEMENT_INSPECTION_PRICE_MULTIPLIER = 0.5,
         AGE_FACTOR_PRICE_FACTOR = 0.01,
 
         -- Additional works are priced as a share of the configured new
@@ -5312,6 +5327,10 @@ ADS_Config = {
             -- delivery or cut-off still displaces MIN_DISPLACEMENT_SHARE of its flow.
             -- Pump wear and failure add their leakage (HYDRAULICS.PUMP) to BASE_LEAKAGE.
             VOLUMETRIC = { BASE_LEAKAGE = 0.05, MIN_EFFICIENCY = 0.02, MIN_DISPLACEMENT_SHARE = 0.25 },
+            -- Working load of the workshop readings (ADS_Hydraulic.estimateWorkPerformance),
+            -- a share of the relief pressure. Below what the worst relief loss leaves
+            -- (VALVE_BLOCK.FAILURE_RELIEF_LOSS): the pressure reading shows that loss.
+            REPORT_LOAD_PRESSURE_RATIO = 0.6,
             -- Boom tool height change per update that counts as lifting or lowering.
             BOOM_HEIGHT_EPSILON_M = 0.002,
             -- Overload protection: after SECONDS against the relief valve the control
@@ -6695,6 +6714,7 @@ ADS_Config = {
             IMPLEMENT_WET_SOIL = false,
             IMPLEMENT_FROZEN_SOIL = false,
             IMPLEMENT_VIBRATION = false,
+            IMPLEMENT_TRANSPORT_SPEED = false,
             IMPLEMENT_NEEDS_LUBRICATION = false,
             IMPLEMENT_LOOSE_FASTENERS = false
         }
@@ -6796,7 +6816,11 @@ ADS_Config.HUD = {
     -- Service-point markers on vehicles (Shift+R): enabled initially; keep this player's last choice across sessions.
     SHOW_SERVICE_POINTS = true,
     -- The vehicle setup window explained once that it is a correction, not a game mechanic.
-    VEHICLE_SETUP_WARNING_SEEN = false
+    VEHICLE_SETUP_WARNING_SEEN = false,
+    -- Fleet Management without the machine card and the work plan: the table takes their place.
+    HIDE_FLEET_DETAILS = false,
+    -- The same for the inventory: without the item card and the summary.
+    HIDE_INVENTORY_DETAILS = false
 }
 ADS_Config.HUD_DEFAULTS = {}
 for key, value in pairs(ADS_Config.HUD) do
@@ -7166,7 +7190,9 @@ local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "showLightSymbols", valueType = "bool", key = "SHOW_LIGHT_SYMBOLS" },
     { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" },
     { xmlKey = "showServicePoints", valueType = "bool", key = "SHOW_SERVICE_POINTS" },
-    { xmlKey = "vehicleSetupWarningSeen", valueType = "bool", key = "VEHICLE_SETUP_WARNING_SEEN" }
+    { xmlKey = "vehicleSetupWarningSeen", valueType = "bool", key = "VEHICLE_SETUP_WARNING_SEEN" },
+    { xmlKey = "hideFleetDetails", valueType = "bool", key = "HIDE_FLEET_DETAILS" },
+    { xmlKey = "hideInventoryDetails", valueType = "bool", key = "HIDE_INVENTORY_DETAILS" }
 }
 
 function ADS_Config.getHudSettingsFilePath()

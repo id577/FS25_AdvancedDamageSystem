@@ -7,7 +7,7 @@
 -- keeps its own component and fluid state, and uses ADS_Headers for cutting.
 -- Soil turns and paved contact share one compact, client-played operation sound state.
 -- Cutter limits stay native here. The powered carrier applies header work
--- or transport restrictions after FS25 has collected the attachment limits.
+-- restrictions after FS25 has collected the attachment limits.
 -- Supported soil and seeding profiles share workshop orders and
 -- history and condition-based resale with motorized equipment.
 -- A drill consumes only the delivery effects of the front hopper selected by
@@ -19,8 +19,7 @@
 -- protections for components used by both operations.
 -- Parked tillage implements use the shared roof probe
 -- from their own position to determine whether passive wear applies.
--- A cracked frame limits working speed and the carrier's
--- transport speed through the native implement speed query.
+-- A cracked frame limits working speed through the native implement speed query.
 -- Detachable front loaders run the shared boom grease and component wear on
 -- the implement schedule and retain their own component failures. Detached
 -- loaders also progress their own workshop orders on this schedule.
@@ -307,19 +306,9 @@ local function seedHopper(drill, sowing, params)
     return hopper
 end
 
--- The aggregate on a hopper may be dominated by a frame/packer fault. Select
--- only delivery contributions for the drill and only local ones for the packer.
+-- Only delivery contributions concern the drill, only local ones the packer.
 local function hopperEffect(hopper, id, delivery)
-    local effect = resolveImplementEffect(hopper, id)
-    if effect == nil then return nil end
-    local best
-    for _, part in ipairs(effect.contributions) do
-        if (ADS_VehiclePerformance.getFrontHopperDeliveryComponentId(part) ~= nil) == delivery
-            and (best == nil or math.abs(part.value) > math.abs(best.value)) then
-            best = part
-        end
-    end
-    return best
+    return ADS_VehiclePerformance.getFrontHopperEffect(resolveImplementEffect(hopper, id), delivery)
 end
 
 local function applyImplementSeedUsageModifier(self, spec, hopper)
@@ -1820,6 +1809,13 @@ function M:getPowerMultiplier(superFunc)
     return scaled
 end
 
+local function getSpeedLimitScale(effect)
+    local effects = ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS or nil
+    local minFactor = (effects ~= nil and tonumber(effects.MIN_SPEED_LIMIT_FACTOR)) or 0.20
+    return math.clamp(1 + (tonumber(effect.value) or 0), minFactor, 1.0)
+end
+
 function M:getSpeedLimit(superFunc, onlyIfWorking)
     local speedLimit, doCheckSpeedLimit
     if superFunc ~= nil then
@@ -1835,10 +1831,6 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
         return speedLimit, doCheckSpeedLimit
     end
     local excluded = isImplementEffectsExcluded(self)
-    local implEffectsCfg = ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
-        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS
-        or nil
-    local minFactor = (implEffectsCfg ~= nil and tonumber(implEffectsCfg.MIN_SPEED_LIMIT_FACTOR)) or 0.20
 
     if excluded
         or not doCheckSpeedLimit
@@ -1853,49 +1845,7 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
                 appliedLimitKmh = (speedLimit ~= nil and speedLimit ~= math.huge) and speedLimit or 0
             }
         end
-        if not excluded and not doCheckSpeedLimit and onlyIfWorking == true then
-            local transport = resolveImplementEffect(self, "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER")
-            if transport ~= nil and transport.value < 0 then
-                local root = self.getRootVehicle ~= nil and self:getRootVehicle() or nil
-                local motor = root ~= nil and root ~= self and root.getMotor ~= nil and root:getMotor() or nil
-                local maxSpeed = motor ~= nil and motor.getMaximumForwardSpeed ~= nil and motor:getMaximumForwardSpeed() or 0
-                if maxSpeed > 0 then
-                    local nativeLimit = speedLimit ~= nil and speedLimit > 0 and speedLimit or math.huge
-                    local scale = math.clamp(1 + (tonumber(transport.value) or 0), minFactor, 1.0)
-                    local baseLimitKmh = math.min(nativeLimit, maxSpeed * 3.6)
-                    local appliedLimit = math.min(nativeLimit, maxSpeed * 3.6 * scale)
-                    if spec ~= nil then
-                        spec.effectRuntime = spec.effectRuntime or {}
-                        spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = {
-                            status = "ACTIVE",
-                            active = true,
-                            baseLimitKmh = baseLimitKmh,
-                            appliedLimitKmh = appliedLimit
-                        }
-                    end
-                    return appliedLimit, true
-                end
-            elseif spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER ~= nil then
-                spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = nil
-            end
-        elseif spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER ~= nil then
-            spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = {
-                status = "IDLE",
-                active = false,
-                baseLimitKmh = 0,
-                appliedLimitKmh = 0
-            }
-        end
         return speedLimit, doCheckSpeedLimit
-    end
-
-    if spec ~= nil and spec.effectRuntime ~= nil and spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER ~= nil then
-        spec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = {
-            status = "IDLE",
-            active = false,
-            baseLimitKmh = 0,
-            appliedLimitKmh = 0
-        }
     end
 
     local id = "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER"
@@ -1926,8 +1876,7 @@ function M:getSpeedLimit(superFunc, onlyIfWorking)
         return speedLimit, doCheckSpeedLimit
     end
 
-    local scale = math.clamp(1 + (tonumber(effect.value) or 0), minFactor, 1.0)
-    local appliedLimit = speedLimit * scale
+    local appliedLimit = speedLimit * getSpeedLimitScale(effect)
     if spec ~= nil then
         spec.effectRuntime = spec.effectRuntime or {}
         spec.effectRuntime.IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = {
@@ -2086,6 +2035,77 @@ function M:getTurnedOnNotAllowedWarning(superFunc)
     return nil
 end
 
+-- Duty cycle of an interrupted work area and the width of its untreated strip,
+-- shared by the work itself and by the recorded reading.
+local function getSkipSettings(effect)
+    local cfg = (ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS ~= nil
+        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.WORK_AREA_SKIP)
+        or {}
+    local value = math.clamp(tonumber(effect.value) or 0, 0, 1)
+    local metadata = type(effect.metadata) == "table" and effect.metadata or {}
+    local mode = math.floor(tonumber(metadata.mode) or tonumber(cfg.DEFAULT_MODE) or 0)
+    local periodMs = math.max(tonumber(metadata.period) or tonumber(cfg.DEFAULT_PERIOD_MS) or 1400, 250)
+    local durationMs = math.max(tonumber(metadata.duration) or tonumber(cfg.DEFAULT_DURATION_MS) or 450, 80)
+    local combinedStripWidth = math.clamp(value * (tonumber(cfg.COMBINED_STRIP_SCALE) or 0.50),
+        tonumber(cfg.COMBINED_STRIP_MIN) or 0.05, tonumber(cfg.COMBINED_STRIP_MAX) or 0.85)
+    return {
+        cfg = cfg, value = value, metadata = metadata, mode = mode,
+        periodMs = periodMs, durationMs = durationMs,
+        workDurationMs = math.max(periodMs * (1.25 - 0.85 * value), 250),
+        skipDurationMs = durationMs * (0.65 + 0.70 * value),
+        stripWidth = mode == 2 and combinedStripWidth or mode == 0 and value or 0,
+        isFullSkip = value >= (tonumber(cfg.FULL_SKIP_THRESHOLD) or 0.99)
+    }
+end
+
+-- Share of the area an interrupted operation still covers, 1 when sound.
+local function estimateInterruption(effect)
+    local result = {workedShare = 1, hasStrip = false, hasGaps = false}
+    local skip = getSkipSettings(effect)
+    if skip.isFullSkip then
+        result.workedShare = 0
+    elseif skip.value > 0.0001 then
+        result.hasStrip = skip.stripWidth > 0
+        result.hasGaps = skip.mode == 1 or skip.mode == 2
+        result.workedShare = 1 - skip.stripWidth
+        if result.hasGaps then
+            result.workedShare = result.workedShare * skip.workDurationMs
+                / (skip.workDurationMs + skip.skipDurationMs)
+        end
+    end
+    return result
+end
+
+--- Field performance implied by a recorded effect snapshot, for the workshop
+--- readings. Ratios are 1 when sound, `soilWork` and `sowing` differ only where
+--- the machine records them apart. The oil loss is the share of the
+--- tractor's tank lost over one service interval at the reference burn rate.
+function M.estimatePerformance(activeEffects)
+    local function getEffect(effectId)
+        local effect = activeEffects ~= nil and activeEffects[effectId] or nil
+        return type(effect) == "table" and tonumber(effect.value) ~= nil and effect or {value = 0}
+    end
+    local result = {
+        workSpeedRatio = getSpeedLimitScale(getEffect("IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER")),
+        draftRatio = 1 + math.max(getEffect("IMPLEMENT_DRAFT_FORCE_MODIFIER").value, 0),
+        sidePull = math.min(math.abs(getEffect("IMPLEMENT_SIDE_PULL").value), 1),
+        hydraulicRatio = 1 + math.clamp(getEffect("IMPLEMENT_HYDRAULIC_SPEED_MODIFIER").value, -1, 0),
+        oilLoss = math.clamp(getEffect("IMPLEMENT_HYDRAULIC_LEAK_RATE").value
+            * ADS_Config.CONSUMABLES.HYDRAULIC_OIL_BURN_RATE, 0, 1),
+        seedUsageRatio = 1 + math.clamp(getEffect("IMPLEMENT_SEED_USAGE_MODIFIER").value, 0, 2)
+    }
+    local interruption = getEffect("IMPLEMENT_WORK_AREA_SKIP")
+    result.soilWork = estimateInterruption(interruption)
+    result.sowing = result.soilWork
+    local metadata = type(interruption.metadata) == "table" and interruption.metadata or {}
+    if metadata.seedValue ~= nil then
+        result.sowing = estimateInterruption({value = metadata.seedValue, metadata = {
+            mode = metadata.seedMode, period = metadata.seedPeriod, duration = metadata.seedDuration}})
+    end
+    return result
+end
+
 local function processAreaWithSkip(self, superFunc, workArea, dt, spec, effect, timerOwner, isCombinedSowing)
     local timerKey = isCombinedSowing and timerOwner == spec and "adsSowingWorkAreaSkipState" or "adsWorkAreaSkipState"
     local value = effect ~= nil and math.clamp(tonumber(effect.value) or 0, 0, 1) or 0
@@ -2095,21 +2115,15 @@ local function processAreaWithSkip(self, superFunc, workArea, dt, spec, effect, 
         return superFunc(self, workArea, dt)
     end
 
-    local cfg = (ADS_Config ~= nil and ADS_Config.VEHICLE_PERFORMANCE ~= nil
-        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS ~= nil
-        and ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.WORK_AREA_SKIP)
-        or {}
-    local metadata = type(effect.metadata) == "table" and effect.metadata or {}
-    local mode = math.floor(tonumber(metadata.mode) or tonumber(cfg.DEFAULT_MODE) or 0)
-    local pos = math.clamp(tonumber(metadata.pos) or tonumber(cfg.DEFAULT_POS) or 0.5, 0, 1)
-    local periodMs = math.max(tonumber(metadata.period) or tonumber(cfg.DEFAULT_PERIOD_MS) or 1400, 250)
-    local durationMs = math.max(tonumber(metadata.duration) or tonumber(cfg.DEFAULT_DURATION_MS) or 450, 80)
-    local fullSkipThreshold = tonumber(cfg.FULL_SKIP_THRESHOLD) or 0.99
+    local skip = getSkipSettings(effect)
+    local cfg, mode, stripWidth = skip.cfg, skip.mode, skip.stripWidth
+    local periodMs, durationMs = skip.periodMs, skip.durationMs
+    local pos = math.clamp(tonumber(skip.metadata.pos) or tonumber(cfg.DEFAULT_POS) or 0.5, 0, 1)
 
     spec.effectRuntime = spec.effectRuntime or {}
     spec.adsWorkAreaSkipRuntimeSowing = isCombinedSowing
 
-    if value >= fullSkipThreshold then
+    if skip.isFullSkip then
         timerOwner[timerKey] = nil
         spec.effectRuntime.IMPLEMENT_WORK_AREA_SKIP = {
             status = "SKIP",
@@ -2126,8 +2140,7 @@ local function processAreaWithSkip(self, superFunc, workArea, dt, spec, effect, 
         local now = (ADS_ImplementState ~= nil and ADS_ImplementState.getSimulationTime ~= nil)
             and ADS_ImplementState.getSimulationTime()
             or ((g_currentMission ~= nil and g_currentMission.time) or g_time or 0)
-        local workDurationMs = math.max(periodMs * (1.25 - 0.85 * value), 250)
-        local skipDurationMs = durationMs * (0.65 + 0.70 * value)
+        local workDurationMs, skipDurationMs = skip.workDurationMs, skip.skipDurationMs
         if timerOwner ~= spec and self.operatingTime ~= nil then
             -- All sections and late joiners share the drill's operating clock.
             -- Keep the period stable as progressive damage changes the duty cycle.
@@ -2166,11 +2179,7 @@ local function processAreaWithSkip(self, superFunc, workArea, dt, spec, effect, 
                 timer = math.max(skipState.timerMs, 0),
                 mode = mode,
                 pos = pos,
-                stripWidth = (mode == 2)
-                    and math.clamp(value * (tonumber(cfg.COMBINED_STRIP_SCALE) or 0.50),
-                        tonumber(cfg.COMBINED_STRIP_MIN) or 0.05,
-                        tonumber(cfg.COMBINED_STRIP_MAX) or 0.85)
-                    or 0
+                stripWidth = stripWidth
             }
             return 0, 0
         end
@@ -2180,12 +2189,6 @@ local function processAreaWithSkip(self, superFunc, workArea, dt, spec, effect, 
     end
 
     if mode == 0 or mode == 2 then
-        local stripWidth = (mode == 2)
-            and math.clamp(value * (tonumber(cfg.COMBINED_STRIP_SCALE) or 0.50),
-                tonumber(cfg.COMBINED_STRIP_MIN) or 0.05,
-                tonumber(cfg.COMBINED_STRIP_MAX) or 0.85)
-            or value
-
         if workArea.start == nil or workArea.width == nil or workArea.height == nil or getWorldTranslation == nil then
             return superFunc(self, workArea, dt)
         end

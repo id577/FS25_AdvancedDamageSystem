@@ -300,7 +300,7 @@
         <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Sistema de Danos Avançado"/>
         <text name="ads_ingame_menu_section_active" text="Veículos"/>
-        <text name="ads_ingame_menu_section_service" text="Em manutencao"/>
+        <text name="ads_ingame_menu_section_service" text="Em manutenção"/>
         <text name="ads_ingame_menu_section_operating" text="Em operação"/>
         <text name="ads_ingame_menu_header_vehicle" text="Veículo"/>
         <text name="ads_ingame_menu_header_type" text="Tipo"/>
@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="Incluir no ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Excluir %s do ADS? O ADS deixará de simular o desgaste e o estado. Os cabos de partida e carregadores conectados serão desconectados. Você pode incluí-lo novamente em Outros veículos."/>
         <text name="ads_ingame_menu_empty_active" text="Não há veículos"/>
+        <text name="ads_fleet_details_hide" text="Ocultar detalhes"/>
+        <text name="ads_fleet_details_show" text="Mostrar detalhes"/>
         <text name="ads_fleet_log" text="Registro"/>
         <text name="ads_fleet_exclude" text="Excluir"/>
         <text name="ads_fleet_include" text="Incluir"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="média"/>
         <text name="ads_fleet_totals_sum" text="total"/>
         <text name="ads_fleet_weak_title" text="Pontos fracos"/>
-        <text name="ads_fleet_weak_none" text="A última inspeção não encontrou desgaste."/>
+        <text name="ads_fleet_weak_none" text="A última inspeção não encontrou problemas"/>
         <text name="ads_fleet_weak_unknown" text="Inspecione a máquina para conhecer os pontos fracos."/>
         <text name="ads_fleet_weak_not_managed" text="O ADS não acompanha esta máquina."/>
         <text name="ads_fleet_weak_fault" text="Falha"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Reservado"/>
         <text name="ads_ingame_menu_inv_waste" text="Resíduo"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Depósito de paletes"/>
+        <text name="ads_equipment_lease_ended" text="Os equipamentos ADS não podem mais ser alugados. Devolvidos à concessionária: %d"/>
         <text name="ads_inv_header_purpose" text="Finalidade"/>
         <text name="ads_inv_header_contents" text="Conteúdo"/>
         <text name="ads_inv_header_distance" text="Distância"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="O implemento estacionado não se desgasta sem uso, mesmo ao ar livre."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="curvas fechadas com o implemento no solo, pouca graxa nas articulações do chassi, excesso de velocidade, vibração na estrada, impactos com pedras, descidas bruscas nas cabeceiras e parafusos frouxos aceleram o desgaste e acumulam esforço."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="o desgaste acentuado torce ligeiramente o chassi e deixa uma faixa estreita sem trabalhar na borda da passada."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="uma trinca estrutural reduz em até 60% as velocidades permitidas de trabalho e de transporte e piora em curvas e solo congelado. Desmontar o chassi impede engatar o implemento a qualquer trator."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="uma trinca estrutural reduz em até 60% a velocidade de trabalho permitida e cresce em curvas e solo congelado. Andar rápido com o implemento levantado abre a trinca rapidamente, por isso transporte-o devagar. Desmontar o chassi impede engatar o implemento a qualquer trator."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="lubrifique as articulações do chassi, abaixe suavemente nas cabeceiras e evite curvas fechadas em solo duro ou congelado. A inspeção revela trincas em formação. O reparo exige soldagem em oficina e a substituição, soldagem e guindaste pesado. O reparo rápido não está disponível."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Sustenta o peso do implemento rebocado sobre rodas e eixos no transporte e nas curvas de cabeceira."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Com as configurações atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência. A vida útil real depende da confiabilidade do implemento, da qualidade da peça e das condições de operação."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="Nada num raio de %d m da oficina"/>
         <text name="ads_own_storage_no_site" text="O veículo não está na área da oficina"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="cv"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Nível %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Faz a manutenção das máquinas e repara a mecânica&#10;Trabalha devagar enquanto ganha experiência&#10;Pode cometer erros nos reparos e na montagem"/>
         <text name="ads_own_staff_mechanic_level2" text="Repara e monta com confiança&#10;Trabalha no ritmo de um mecânico experiente&#10;Prolonga a vida útil dos componentes reparados"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Eficiência da colheita"/>
         <text name="ads_report_system_condition_cooling" text="Eficiência de arrefecimento"/>
         <text name="ads_report_system_condition_consumption" text="Consumo de combustível"/>
-        <text name="ads_report_system_condition_hydraulic" text="Eficiência hidráulica"/>
+        <text name="ads_report_system_condition_pump_flow" text="Vazão da bomba"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Pressão de trabalho"/>
+        <text name="ads_report_system_condition_hitch" text="Levante"/>
+        <text name="ads_report_system_condition_boom" text="Elevação da lança"/>
+        <text name="ads_report_system_condition_boom_hold" text="Sustentação da carga"/>
+        <text name="ads_report_system_condition_boom_joints" text="Articulações da lança"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Velocidade de colheita"/>
         <text name="ads_report_system_condition_max_speed" text="Velocidade máxima"/>
         <text name="ads_report_system_condition_pto" text="Transferência de torque da TDF"/>
         <text name="ads_report_system_condition_unloading" text="Velocidade de descarga"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Estabilidade do motor"/>
         <text name="ads_report_system_condition_starting" text="Confiabilidade da partida"/>
         <text name="ads_report_system_condition_fluid_losses" text="Vazamentos e consumo de fluidos"/>
+        <text name="ads_report_system_condition_lighting" text="Iluminação"/>
+        <text name="ads_report_system_condition_work_speed" text="Velocidade de trabalho"/>
+        <text name="ads_report_system_condition_work_quality" text="Qualidade do trabalho"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Qualidade do plantio"/>
+        <text name="ads_report_system_condition_seed_usage" text="Consumo de sementes"/>
+        <text name="ads_report_system_condition_material_feed" text="Alimentação de material"/>
+        <text name="ads_report_system_condition_material_usage" text="Consumo de material"/>
+        <text name="ads_report_system_condition_cut_quality" text="Qualidade do corte"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Qualidade do recolhimento"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Hidráulica da plataforma"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Vazamento de óleo da plataforma"/>
+        <text name="ads_report_system_condition_draft" text="Resistência à tração"/>
+        <text name="ads_report_system_condition_side_pull" text="Desvio lateral"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Hidráulica do implemento"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Vazamento de óleo"/>
         <text name="ads_report_system_condition_available_gears" text="Marchas disponíveis"/>
         <text name="ads_report_engine_seizure" text="Risco de travamento"/>
         <text name="ads_report_engine_stalls" text="Paradas do motor"/>
         <text name="ads_report_engine_hesitation" text="Falhas de aceleração"/>
         <text name="ads_report_engine_idle_hunting" text="Marcha lenta instável"/>
+        <text name="ads_report_engine_limp_mode" text="Modo de emergência"/>
+        <text name="ads_report_engine_failed" text="Motor com falha total"/>
         <text name="ads_report_starting_hard" text="Partida difícil"/>
         <text name="ads_report_starting_starter_fault" text="Defeito do motor de partida"/>
         <text name="ads_report_starting_failed" text="Partida impossível"/>
+        <text name="ads_report_starting_weak_preheat" text="Preaquecimento fraco"/>
+        <text name="ads_report_lighting_bad_contact" text="Mau contato"/>
+        <text name="ads_report_lighting_low_voltage" text="Tensão baixa"/>
+        <text name="ads_report_lighting_failed" text="Não funciona"/>
+        <text name="ads_report_work_strip" text="Faixa sem trabalhar"/>
+        <text name="ads_report_work_gaps" text="Falhas no trabalho"/>
+        <text name="ads_report_work_none" text="Não trabalha o solo"/>
+        <text name="ads_report_sowing_strip" text="Faixa sem plantar"/>
+        <text name="ads_report_sowing_gaps" text="Falhas nas linhas"/>
+        <text name="ads_report_sowing_none" text="Não planta"/>
+        <text name="ads_report_feed_gaps" text="Alimentação irregular"/>
+        <text name="ads_report_feed_none" text="Sem alimentação"/>
+        <text name="ads_report_cut_strip" text="Faixa sem cortar"/>
+        <text name="ads_report_cut_gaps" text="Falhas no corte"/>
+        <text name="ads_report_cut_none" text="Não corta"/>
+        <text name="ads_report_pickup_strip" text="Faixa sem recolher"/>
+        <text name="ads_report_pickup_gaps" text="Deixa de recolher em alguns pontos"/>
+        <text name="ads_report_pickup_none" text="Não recolhe"/>
+        <text name="ads_report_limited_by_header" text="Limitada pela plataforma"/>
+        <text name="ads_report_header_leak_hydraulic" text="Vazamento hidráulico"/>
+        <text name="ads_report_header_leak_gear" text="Vazamento do redutor"/>
+        <text name="ads_report_side_pull" text="Puxa para um lado"/>
+        <text name="ads_report_hydraulic_no_motion" text="Não se move"/>
+        <text name="ads_report_implement_oil_leak" text="Perde óleo"/>
         <text name="ads_report_fluid_coolant_leak" text="Vazamento de líquido refrigerante"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Consumo de óleo hidráulico"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Mangueira estourada, o óleo está vazando"/>
         <text name="ads_report_fluid_transmission_consumption" text="Consumo de óleo de transmissão"/>
         <text name="ads_report_fluid_oil_consumption" text="Consumo de óleo do motor"/>
         <text name="ads_report_transmission_slipping" text="Deslizamento"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Deslizamento correia/corrente"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Relação reduzida"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Instabilidade de pressão"/>
+        <text name="ads_report_transmission_drive_interruption" text="Interrupções da tração"/>
         <text name="ads_report_hydraulic_slow" text="Operação mais lenta"/>
         <text name="ads_report_hydraulic_drift" text="Deriva sob carga"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Operação lenta; deriva sob carga"/>
-        <text name="ads_report_hydraulic_no_movement" text="Sem movimento hidráulico"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Sem movimento hidráulico; deriva sob carga"/>
+        <text name="ads_report_hydraulic_no_lift" text="Não levanta"/>
+        <text name="ads_report_boom_backlash" text="Folga nas articulações"/>
+        <text name="ads_report_boom_sticking" text="Travamento"/>
+        <text name="ads_report_harvest_stopped" text="A colheita não funciona"/>
         <text name="ads_report_pto_reduced_transfer" text="Transferência de torque reduzida"/>
         <text name="ads_report_pto_disengagement" text="Desengate automático"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Transferência reduzida; desengate"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Precisão da direção"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Sensibilidade reduzida"/>
         <text name="ads_report_steering_pull" text="Puxão na direção"/>
+        <text name="ads_report_steering_heavy" text="Direção pesada"/>
+        <text name="ads_report_wheel_seized" text="Roda travada"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Sensibilidade reduzida, puxão na direção"/>
         <text name="ads_log_record_details_title" text="Instantâneo da condição"/>
         <text name="ads_log_section_fluids" text="Fluidos"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Eficiência registrada de processamento da cultura"/>
         <text name="ads_log_spec_desc_cooling" text="Arrefecimento máximo do radiador em relação a um sistema saudável, com o veículo parado, o radiador limpo e o nível e a qualidade nominais do refrigerante. O texto descreve falhas de regulação."/>
         <text name="ads_log_spec_desc_consumption" text="Consumo de combustível em relação ao nominal"/>
-        <text name="ads_log_spec_desc_hydraulic" text="A barra mostra a velocidade hidráulica registrada; o texto indica operação mais lenta, deriva sob carga ou ausência de movimento"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Vazão da bomba sob carga de trabalho na rotação nominal, com óleo quente, limpo e no nível, em relação ao valor nominal"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Pressão máxima que a hidráulica mantém em relação ao valor nominal. Limita a carga que ela consegue levantar"/>
+        <text name="ads_log_spec_desc_hitch" text="A barra mostra a velocidade de elevação registrada sob carga; o texto indica elevação lenta, descida sob carga ou um levante que não levanta"/>
+        <text name="ads_log_spec_desc_boom" text="Velocidade de elevação da lança registrada sob carga"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Com que firmeza a lança erguida mantém a altura. Com cilindros gastos ela desce sozinha"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Com que liberdade as articulações da lança seguem a alavanca. O texto indica folga ou travamento"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Limite registrado da velocidade de trabalho durante a colheita"/>
         <text name="ads_log_spec_desc_alternator" text="Saída máxima do alternador em comparação com a corrente nominal deste veículo; o texto indica interrupções de carga ou falha total"/>
         <text name="ads_log_spec_desc_battery_charge" text="Carga da bateria medida no momento da inspeção"/>
         <text name="ads_log_spec_desc_battery_health" text="Capacidade restante em comparação com uma bateria nova do mesmo tamanho e qualidade"/>
         <text name="ads_log_spec_desc_max_speed" text="Velocidade máxima estimada, incluindo o ajuste registrado, em comparação com o valor de fábrica"/>
-        <text name="ads_log_spec_desc_pto" text="A barra mostra a transferência de torque da TDP registrada; o texto indica interrupções ou falha"/>
-        <text name="ads_log_spec_desc_unloading" text="Velocidade de descarga registrada ou falha total do sem-fim"/>
+        <text name="ads_log_spec_desc_pto" text="A barra mostra a transmissão de torque da TDP e cai quando ela se desliga sozinha; o texto indica interrupções ou falha"/>
+        <text name="ads_log_spec_desc_unloading" text="Velocidade de descarga registrada ou falha total do mecanismo de descarga"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Perdas máximas estimadas com base nos efeitos registrados"/>
         <text name="ads_log_spec_desc_engine_stability" text="Estabilidade de funcionamento registrada do motor"/>
-        <text name="ads_log_spec_desc_starting" text="Confiabilidade de partida registrada"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="A barra mostra a perda de fluido mais grave registrada em relação à sua taxa de referência; o texto indica cada perda registrada de refrigerante, óleo hidráulico e óleo do motor"/>
+        <text name="ads_log_spec_desc_starting" text="Confiabilidade de partida registrada. O preaquecimento fraco só é notado na partida do motor frio"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Quanto a maior perda registrada deixa no tanque até a próxima manutenção. O texto indica cada perda de refrigerante, óleo hidráulico, de transmissão e do motor, começando pela maior"/>
+        <text name="ads_log_spec_desc_lighting" text="Estado registrado da alimentação das luzes"/>
+        <text name="ads_log_spec_desc_work_speed" text="Limite registrado da velocidade de trabalho em comparação com o valor nominal"/>
+        <text name="ads_log_spec_desc_work_quality" text="Parte da largura e do percurso que o implemento ainda trabalha. O texto indica faixas e falhas"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Parte da largura e do percurso que ainda é plantada. O texto indica faixas sem plantar e falhas"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Sementes usadas por área em comparação com a dose definida. 100% é o normal, o resto é desperdício"/>
+        <text name="ads_log_spec_desc_material_feed" text="Regularidade com que o reservatório alimenta a plantadeira com sementes ou fertilizante"/>
+        <text name="ads_log_spec_desc_material_usage" text="Sementes ou fertilizante usados pelo reservatório em comparação com a dose definida. 100% é o normal, o resto é desperdício"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Parte da largura e do percurso que a plataforma ainda corta. O texto indica faixas sem cortar e falhas"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Parte da leira ainda recolhida. O texto indica faixas e pontos perdidos"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Velocidade registrada dos cilindros hidráulicos da plataforma"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Quanto óleo o maior vazamento registrado da plataforma deixa até a próxima manutenção"/>
+        <text name="ads_log_spec_desc_draft" text="Esforço para puxar o implemento em comparação com um em bom estado. 100% é normal, mais significa maior carga no trator"/>
+        <text name="ads_log_spec_desc_side_pull" text="Quanto o implemento desvia o trator da linha durante o trabalho"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Velocidade registrada de elevação, dobra e giro do implemento"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Quanto óleo hidráulico do trator o vazamento registrado deixa até a próxima manutenção"/>
         <text name="ads_log_spec_desc_available_gears" text="Marchas disponíveis no estado registrado"/>
         <text name="ads_ws_additional_work" text="Trabalho adicional"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Tambor de óleo hidráulico HVLP 46 (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="Tambor de óleo hidráulico HVLP 46 (Original)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Tambor de óleo hidráulico HVLP 46 (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Óleo do motor (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Óleo do motor (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Óleo do motor (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Refrigerante (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Refrigerante (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="Refrigerante (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="Óleo UTTO (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="Óleo UTTO (Original)"/>
         <text name="ads_fillType_utto_oil_premium" text="Óleo UTTO (Premium)"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="Reaperto dos parafusos"/>
         <text name="ads_ws_tip_fasteners_level" text="Mostra o nível atual de aperto dos parafusos do chassi e das ferramentas.&amp;#10;Os parafusos afrouxam com o trabalho no solo, vibração no transporte, curvas fechadas, solo congelado e arrasto em pavimento duro.&amp;#10;O percentual reflete a última inspeção ou serviço confirmado."/>
         <text name="ads_ws_tip_fasteners_action" text="Verifica e reaperta todas as conexões aparafusadas do chassi e dos implementos até 100%.&amp;#10;Parafusos frouxos aceleram fortemente o desgaste do chassi, ferramentas, rolamentos e cilindros.&amp;#10;O reaperto evita desgaste excessivo futuro, mas não restaura peças já desgastadas."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="Mostra se os parafusos precisam de reaperto com base nos últimos dados confirmados."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="Mostra se os parafusos precisam de reaperto com base nos últimos dados confirmados. Os parafusos afrouxam com o trabalho no campo e a vibração durante o transporte."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Os dados confirmados indicam que os parafusos estão devidamente apertados."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Os parafusos começaram a afrouxar e estão próximos do limite crítico. Planeje o reaperto."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="Os parafusos estão criticamente frouxos. Reaperte antes de continuar o trabalho no campo."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Taxa de desgaste do componente"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Força de tração do implemento"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Limite de velocidade de trabalho do implemento"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Limite de velocidade de transporte do implemento"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Falhas na área de trabalho"/>
         <text name="ads_lab_effect_implement_side_pull" text="Desvio lateral do implemento"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Velocidade hidráulica do implemento"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Multiplica a taxa de desgaste do componente afetado quando ele se desgasta. O valor 1 mantém a taxa normal, 0,5 reduz à metade e 2 dobra."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Aumenta a força necessária para puxar o implemento pelo solo. Com 0,5, o implemento exige 50% mais força de tração durante o trabalho."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Reduz o limite normal de velocidade do implemento em trabalho. Um valor negativo define o tamanho da redução."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Limita a velocidade de transporte do trator enquanto o implemento acoplado não está trabalhando. Valores mais negativos reduzem ainda mais o limite."/>
         <text name="ads_lab_description_implement_work_area_skip" text="Deixa faixas sem tratar, falhas intermitentes ou ambas, conforme o modo de falha. Valores maiores alargam as faixas ou tornam as falhas mais frequentes e compridas."/>
         <text name="ads_lab_description_implement_side_pull" text="Puxa o implemento abaixado para o lado enquanto trabalha em contato com o solo. Valores positivos puxam para a direita e negativos para a esquerda. O valor absoluto define a força."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Deixa mais lentos os movimentos hidráulicos, como dobra ou elevação. Valores mais negativos retardam ainda mais os movimentos do implemento."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="há desgaste durante a colheita, durante o funcionamento do acionamento e no transporte da plataforma."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="vibrações na estrada, pouca graxa nas dobradiças e fixações frouxas aceleram o desgaste."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="a deformação pode deixar uma faixa sem colher ao longo de uma borda."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="uma trinca estrutural limita a velocidade de trabalho e de deslocamento com a plataforma montada na colheitadeira."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="uma trinca estrutural limita a velocidade de trabalho. Andar rápido com a plataforma montada abre a trinca rapidamente."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Lubrifique as articulações aplicáveis e aperte as fixações. O reparo exige soldagem. A substituição exige soldagem e ponte rolante. O reparo rápido não está disponível."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="Com as configurações atuais, cerca de [b]%s horas de funcionamento ativo[/b] para uma peça original nova em condições de referência."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="Armazenar ao ar livre causa leve desgaste. Guardar a peça sob cobertura a protege."/>

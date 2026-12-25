@@ -242,6 +242,7 @@ equal(dialog.manageSections[1].rows[2].settings[1].key, O.SETTINGS.PARTS_SOURCE,
 equal(dialog.manageSections[2].rows[1].name,
     "Nothing within " .. tostring(math.floor(O.getStorageRadius() + 0.5)) .. " m of the workshop",
     "site storage stays available without management")
+ADS_WorkshopDialog.helpers.setElementBoundsPx = function() end
 dialog:populateManageCell(dialog.manageList, 1, 1, cell)
 equal(attributes.ownManagementWarningIcon.visible, true, "disabled management shows warning icon")
 equal(attributes.ownManagementWarningIcon.filename:match("workshop_status_attention.dds$") ~= nil,
@@ -251,12 +252,14 @@ equal(attributes.ownManagementWarningHint.text:find("Own Workshop: Staff and Equ
     true, "warning names the setting that enables management")
 for index = 1, 5 do
     equal(attributes["ownInfoIcon" .. index].visible, false, "warning hides old summary icon")
+    equal(attributes["ownInfoSurface" .. index].visible, false, "warning hides old summary tile")
     equal(attributes["ownInfoLabel" .. index].visible, false, "warning hides old summary label")
     equal(attributes["ownInfoValue" .. index].visible, false, "warning hides old summary value")
 end
 ADS_Config.MAINTENANCE.OWN_WORKSHOP.MANAGEMENT_ENABLED = true
 dialog:buildManageData()
 dialog:populateManageCell(dialog.manageList, 1, 1, cell)
+equal(attributes.ownInfoPlate.visible, false, "summary tiles need no common plate")
 equal(attributes.ownManagementWarningIcon.visible, false, "reused cell hides warning when enabled")
 equal(attributes.ownManagementWarningTitle.visible, false, "reused cell hides warning title")
 equal(attributes.ownManagementWarningDescription.visible, false, "reused cell hides warning explanation")

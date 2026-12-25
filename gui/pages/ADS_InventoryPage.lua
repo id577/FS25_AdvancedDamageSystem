@@ -2,8 +2,8 @@
 --                     INVENTORY PAGE
 -- ==========================================================
 -- Controller for the Inventory sub-category in ADS_InGameMenuFrame. It looks like
--- the vehicle page: one full-width table with the category switch on top and a
--- lower zone (invZone) with the card of the selected item on the left (facts,
+-- the vehicle page: one full-width table below the cards of the categories and a
+-- lower zone (invZone, which the player can hide) with the card of the selected item on the left (facts,
 -- purpose, map, actions; a group shows its stock), the value of every category
 -- and the stock of fluids on the right. Tools open to show what they hold, consumables are grouped by kind, parts by machine,
 -- identical parts share a row. All figures come from ADS_Inventory.
@@ -24,12 +24,11 @@ local LIST_SPECS = {
         listField = "invToolsList",
         headerField = "invToolsHeader",
         sliderField = "invToolsSliderBox",
-        navButtonField = "invNavToolsButton",
         navSelectionField = "invNavToolsSelection",
         navIconField = "invNavToolsIcon",
-        navTextField = "invNavToolsText",
+        navNoteField = "invNavToolsNote",
+        navCountField = "invNavToolsCount",
         navIcon = "images/icons/workshop/summary/workshop_visit_repair.dds",
-        titleKey = "ads_ingame_menu_inv_section_tools",
         emptyKey = "ads_ingame_menu_inv_empty_tools"
     },
     {
@@ -40,12 +39,11 @@ local LIST_SPECS = {
         listField = "invConsumablesList",
         headerField = "invConsumablesHeader",
         sliderField = "invConsumablesSliderBox",
-        navButtonField = "invNavConsumablesButton",
         navSelectionField = "invNavConsumablesSelection",
         navIconField = "invNavConsumablesIcon",
-        navTextField = "invNavConsumablesText",
+        navNoteField = "invNavConsumablesNote",
+        navCountField = "invNavConsumablesCount",
         navIcon = "images/icons/workshop/workshop_consumables.dds",
-        titleKey = "ads_ingame_menu_inv_section_consumables",
         emptyKey = "ads_ingame_menu_inv_empty_consumables"
     },
     {
@@ -56,12 +54,11 @@ local LIST_SPECS = {
         listField = "invPartsList",
         headerField = "invPartsHeader",
         sliderField = "invPartsSliderBox",
-        navButtonField = "invNavPartsButton",
         navSelectionField = "invNavPartsSelection",
         navIconField = "invNavPartsIcon",
-        navTextField = "invNavPartsText",
+        navNoteField = "invNavPartsNote",
+        navCountField = "invNavPartsCount",
         navIcon = "images/icons/workshop/workshop_components.dds",
-        titleKey = "ads_ingame_menu_inv_section_parts",
         emptyKey = "ads_ingame_menu_inv_empty_parts"
     }
 }
@@ -75,22 +72,19 @@ local STATIC_ICONS = {
     invPartsTileIcon = "images/icons/workshop/workshop_components.dds"
 }
 
-local VISIBLE_ROWS = 9 -- Rows above the totals band.
+local VISIBLE_ROWS = 8 -- Rows above the totals band, with the lower zone shown.
 
 -- Widths of the meters in reference pixels.
 local ROW_METER_WIDTH, FLUID_METER_WIDTH = 100, 379
 
 -- Buttons with a centered symbol and label: the step runs from the symbol to the label.
 local BUTTON_LAYOUT = { width = 198, step = 28, iconY = 11, textY = 1, textHeight = 38 }
-local NAV_LAYOUT = { width = 508, step = 34, iconY = 8, textY = 0, textHeight = 40 }
 
 local CHIP_COLUMN_CENTER_X = 481
 local CHIP_Y = 11
 local CHIP_HEIGHT = 14
 local CHIP_PAIR_GAP = 6
 
-local COLOR_NAV_ACTIVE = { 0.02, 0.02, 0.02, 1 }
-local COLOR_NAV_INACTIVE = { 0.86, 0.86, 0.86, 1 }
 local COLOR_NORMAL = { 1, 1, 1, 1 }
 local COLOR_MUTED = { 0.65, 0.65, 0.65, 1 }
 local COLOR_EMPTY = { 0.16, 0.16, 0.155, 1 }
@@ -134,6 +128,10 @@ local function getRowsByCategory(frame, category)
     end
     -- Grouped tables show rows of their own.
     return frame.invDisplayRows ~= nil and frame.invDisplayRows[category] or frame.invRows[category] or {}
+end
+
+local function getVisibleRows()
+    return VISIBLE_ROWS + (ADS_Config.HUD.HIDE_INVENTORY_DETAILS and ADS_InGameMenuFrame.TABLE_EXTRA_ROWS or 0)
 end
 
 local function getTextSafe(key, fallback)
@@ -700,27 +698,7 @@ function M.updateNavButtons(frame)
     end
     local activeKey = frame.invActiveCategory or "tools"
     for _, spec in ipairs(LIST_SPECS) do
-        local isActive = spec.key == activeKey
-        local navButton = frame[spec.navButtonField]
-        local navSelection = frame[spec.navSelectionField]
-        local navIcon = frame[spec.navIconField]
-        local navText = frame[spec.navTextField]
-        local textColor = isActive and COLOR_NAV_ACTIVE or COLOR_NAV_INACTIVE
-
-        if navSelection ~= nil then
-            navSelection:setVisible(isActive)
-        end
-        if navText ~= nil then
-            navText:setText(g_i18n:getText(spec.titleKey))
-            navText:setTextColor(unpack(textColor))
-        end
-        centerIconText(navIcon, navText, NAV_LAYOUT)
-        if navIcon ~= nil and navIcon.setImageColor ~= nil then
-            navIcon:setImageColor(nil, unpack(textColor))
-        end
-        if navButton ~= nil and navButton.setSelected ~= nil then
-            navButton:setSelected(isActive)
-        end
+        setVisible(frame[spec.navSelectionField], spec.key == activeKey)
     end
 end
 
@@ -746,7 +724,7 @@ local function updateTotals(frame, spec)
     if hasRows and frame.invTotalCount ~= nil then
         frame.invTotalCount:setText(string.format(g_i18n:getText("ads_inv_count_items"), totals.count))
         frame.invTotalValue:setText(formatMoneyValue(totals.value))
-        setVisible(frame.invTotalsDivider, #getRowsByCategory(frame, spec.key) < VISIBLE_ROWS)
+        setVisible(frame.invTotalsDivider, #getRowsByCategory(frame, spec.key) < getVisibleRows())
     end
 end
 
@@ -756,8 +734,9 @@ function M.applyActiveCategoryView(frame)
     end
 
     local hasItems = M.hasItems(frame)
-    setVisible(frame.invZone, hasItems)
+    setVisible(frame.invZone, hasItems and not ADS_Config.HUD.HIDE_INVENTORY_DETAILS)
     setVisible(frame.invTableFrame, hasItems)
+    setVisible(frame.invTableSurface, hasItems)
     setVisible(frame.invNavContainer, hasItems)
     if not hasItems then
         if frame.invTableArea ~= nil then
@@ -812,7 +791,7 @@ function M.applyActiveCategoryView(frame)
         local sliderEl = frame[spec.sliderField]
         if sliderEl ~= nil then
             local displayCount = #getRowsByCategory(frame, spec.key)
-            sliderEl:setVisible(showSection and (displayCount > VISIBLE_ROWS))
+            sliderEl:setVisible(showSection and (displayCount > getVisibleRows()))
         end
         if showSection and sectionEl ~= nil and sectionEl.updateAbsolutePosition ~= nil then
             sectionEl:updateAbsolutePosition()
@@ -849,7 +828,7 @@ local function refreshList(frame, spec)
     frame.invSelectedIndex[spec.key] = index
     frame.invSelectedUniqueId[spec.key] = displayRows[index] ~= nil and displayRows[index].uniqueId or nil
     if frame[spec.sliderField] ~= nil and frame.invActiveCategory == spec.key then
-        frame[spec.sliderField]:setVisible(#rawRows > 0 and (#displayRows > VISIBLE_ROWS))
+        frame[spec.sliderField]:setVisible(#rawRows > 0 and (#displayRows > getVisibleRows()))
     end
     updateTotals(frame, getSpecByKey(frame.invActiveCategory) or spec)
 end
@@ -971,9 +950,9 @@ local function updatePhoto(frame, imageFilename, iconFilename, iconTile)
     local hasImage = imageFilename ~= nil
     setItemImage(frame.invItemPhoto, imageFilename or iconFilename, not hasImage and iconTile or nil)
     if hasImage then
-        setElementBoundsPx(frame.invItemPhoto, 21, 189, 98, 98)
+        setElementBoundsPx(frame.invItemPhoto, 25, 156, 128, 128)
     else
-        setElementBoundsPx(frame.invItemPhoto, 42, 210, 56, 56)
+        setElementBoundsPx(frame.invItemPhoto, 53, 184, 72, 72)
     end
 end
 
@@ -1138,7 +1117,8 @@ local function updateFluids(frame, fluids)
     end
 end
 
--- Value of every category and the fluids in stock, whichever table is open.
+-- Value of every category, on its card and in the summary, and the fluids in
+-- stock, whichever table is open.
 function M.updateSummary(frame)
     local summary = frame.invSummary
     if summary == nil or frame.invSummaryTotal == nil then
@@ -1161,6 +1141,12 @@ function M.updateSummary(frame)
         frame[prefix .. "Note"]:setText(notes[key])
         frame[prefix .. "Count"]:setText(tostring(totals.count))
         frame[prefix .. "Count"]:setTextColor(unpack(hasItems and ADS_Utils.COLOR_WORKSHOP_POSITIVE or COLOR_EMPTY))
+
+        local spec = getSpecByKey(key)
+        frame[spec.navNoteField]:setText(hasItems
+            and string.format("%s · %s", formatMoneyValue(totals.value), notes[key]) or "-")
+        frame[spec.navCountField]:setText(tostring(totals.count))
+        frame[spec.navCountField]:setTextColor(unpack(hasItems and ADS_Utils.COLOR_WORKSHOP_POSITIVE or COLOR_EMPTY))
     end
     updateFluids(frame, summary.fluids)
 end

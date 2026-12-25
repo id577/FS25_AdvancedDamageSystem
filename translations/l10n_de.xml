@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="In ADS aufnehmen"/>
         <text name="ads_ingame_menu_exclude_confirm" text="%s aus ADS ausschließen? ADS simuliert Verschleiß und Zustand dann nicht mehr. Angeschlossene Starthilfekabel und Ladegeräte werden getrennt. Unter Andere Fahrzeuge kann es wieder aufgenommen werden."/>
         <text name="ads_ingame_menu_empty_active" text="Keine Fahrzeuge vorhanden"/>
+        <text name="ads_fleet_details_hide" text="Details ausblenden"/>
+        <text name="ads_fleet_details_show" text="Details einblenden"/>
         <text name="ads_fleet_log" text="Protokoll"/>
         <text name="ads_fleet_exclude" text="Ausschließen"/>
         <text name="ads_fleet_include" text="Aufnehmen"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="Durchschnitt"/>
         <text name="ads_fleet_totals_sum" text="gesamt"/>
         <text name="ads_fleet_weak_title" text="Schwachstellen"/>
-        <text name="ads_fleet_weak_none" text="Die letzte Inspektion fand keinen Verschleiß."/>
+        <text name="ads_fleet_weak_none" text="Die letzte Inspektion fand keine Probleme"/>
         <text name="ads_fleet_weak_unknown" text="Maschine inspizieren, um Schwachstellen zu erkennen."/>
         <text name="ads_fleet_weak_not_managed" text="ADS überwacht diese Maschine nicht."/>
         <text name="ads_fleet_weak_fault" text="Defekt"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Reserviert"/>
         <text name="ads_ingame_menu_inv_waste" text="Abfall"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Palettenlager"/>
+        <text name="ads_equipment_lease_ended" text="ADS-Geräte können nicht mehr geleast werden. An den Händler zurückgegeben: %d"/>
         <text name="ads_inv_header_purpose" text="Zweck"/>
         <text name="ads_inv_header_contents" text="Inhalt"/>
         <text name="ads_inv_header_distance" text="Entfernung"/>
@@ -507,7 +510,7 @@
         <text name="ads_smokeSettings_lifespan_description" text="Wie lange der Rauch sichtbar bleibt."/>
         <text name="ads_smokeSettings_size_description" text="Größe der Rauchwolken."/>
         <text name="ads_smokeSettings_rate_description" text="Häufigkeit der ausgestoßenen Rauchwolken."/>
-        <text name="ads_settings_section_service_wear" text="Wartung und Verschleiss"/>
+        <text name="ads_settings_section_service_wear" text="Wartung und Verschleiß"/>
         <text name="ads_settings_section_thermal_model" text="Thermisches Modell"/>
         <text name="ads_settings_section_battery_alternator" text="Batterie und Lichtmaschine"/>
         <text name="ads_settings_section_preshift_maintenance" text="Wartung vor Schichtbeginn"/>
@@ -521,12 +524,12 @@
         <text name="ads_hudShowLightSymbols_tooltip" text="Zeigt links neben dem Instrumentenbogen ein Band mit Blinkern, Abblend- und Fernlicht, Arbeitsscheinwerfern und Rundumleuchte an. Persönliche Einstellung."/>
         <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Werte statt Erloschener Leuchten"/>
         <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Solange eine Leuchte aus ist, wird statt ihres Symbols ihr Wert (Last, Temperatur, Spannung) größer in der Mitte ihres Feldes angezeigt. Sobald die Leuchte angeht, kehren Symbol und Wert an ihren Platz zurück. Persönliche Einstellung."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Haendlerwerkstatt 24/7"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="Haelt die Haendlerwerkstatt zu jeder Tageszeit verfuegbar."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Händlerwerkstatt 24/7"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="Hält die Händlerwerkstatt zu jeder Tageszeit verfügbar."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobile Werkstatt 24/7"/>
-        <text name="ads_mobileWorkshopAvailable_tooltip" text="Haelt die mobile Werkstatt zu jeder Tageszeit verfuegbar."/>
+        <text name="ads_mobileWorkshopAvailable_tooltip" text="Hält die mobile Werkstatt zu jeder Tageszeit verfügbar."/>
         <text name="ads_ownWorkshopAvailable_label" text="Eigene Werkstatt 24/7"/>
-        <text name="ads_ownWorkshopAvailable_tooltip" text="Haelt Ihre eigene Werkstatt zu jeder Tageszeit verfuegbar."/>
+        <text name="ads_ownWorkshopAvailable_tooltip" text="Hält Ihre eigene Werkstatt zu jeder Tageszeit verfügbar."/>
         <text name="ads_instantInspection_label" text="Sofortige Inspektion"/>
         <text name="ads_instantInspection_tooltip" text="Wenn aktiviert, dauert jede Inspektion nur 1 Sekunde."/>
         <text name="ads_parkVehicle_label" text="Fahrzeug während Der Wartung Parken"/>
@@ -536,13 +539,13 @@
         <text name="ads_contractVehicleProtection_label" text="Schutz für Auftragsfahrzeuge"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Wendet das Abschalten der KI bei kritischer Überlastung sowie die Geschwindigkeitsregelung bei Überlast und Überhitzung auch auf Auftragsfahrzeuge an."/>
         <text name="ads_aiWorkerTargetStress_label" text="KI-Reaktion auf Last"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Steuert, wie frueh der KI-Helfer auf Ueberlastung und Ueberhitzung reagiert. Hoehere Werte sind weniger empfindlich und reagieren spaeter; niedrigere Werte sind empfindlicher und verlangsamen frueher."/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="Steuert, wie früh der KI-Helfer auf Überlastung und Überhitzung reagiert. Höhere Werte sind weniger empfindlich und reagieren später; niedrigere Werte sind empfindlicher und verlangsamen früher."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Gelassen"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Ausgewogen"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Empfindlich"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Sehr empfindlich"/>
         <text name="ads_aiWorkerMinSpeed_label" text="Minimale KI-Geschwindigkeit"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Legt die niedrigste Tempomatgeschwindigkeit fest, die der KI-Helfer beim Verlangsamen zur Vermeidung von Ueberlastung oder Ueberhitzung verwenden darf."/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="Legt die niedrigste Tempomatgeschwindigkeit fest, die der KI-Helfer beim Verlangsamen zur Vermeidung von Überlastung oder Überhitzung verwenden darf."/>
         <text name="ads_aiWorkerSelfService_label" text="Selbstwartung durch KI-Helfer"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="Der Helfer wartet das Fahrzeug beim Start und während der Arbeit: schmiert die Schmierstellen mit dem empfohlenen Fett (bezahlt zum Kartuschenpreis), bläst Luftfilter, Kühler und Lufteinlässe aus (mit dem Wendelüfter, falls verbaut). Auftragsfahrzeuge werden kostenlos gewartet."/>
         <text name="ads_aiWorkerRefusal_label" text="KI lehnt schlecht gewartete Fahrzeuge ab"/>
@@ -573,26 +576,26 @@
         <text name="ads_systemStressRate_tooltip" text="Zusätzlicher Multiplikator für Komponentenstress durch Überlastung, Überhitzung, Schlupf und andere harte Betriebsfaktoren. Beeinflusst nicht den Stress einer bereits aktiven Störung."/>
         <text name="ads_batteryCapacity_tooltip" text="Passt die maximal nutzbare Batteriekapazität an. Werte nahe 150 Ah sind realistischer, allerdings treten bei diesem Niveau Entladeprobleme der Batterie kaum noch auf."/>
         <text name="ads_alternatorMaxOutput_label" text="Max. Lichtmaschinenstrom"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Legt den maximalen Ausgangsstrom der Lichtmaschine fest. Hoehere Werte erlauben es der Lichtmaschine, die Batterie schneller nachzuladen."/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Legt den maximalen Ausgangsstrom der Lichtmaschine fest. Höhere Werte erlauben es der Lichtmaschine, die Batterie schneller nachzuladen."/>
         <text name="ads_storageDischarge_label" text="Batterieentladung bei Standzeit"/>
         <text name="ads_storageDischarge_tooltip" text="Bei stehendem Motor und bei Lagerung hängt die Selbstentladung von der Lufttemperatur ab. Bei ausgeschalteter Zündung bestimmt die Ausstattung den Ruhestrom. Bei 0 % verbrauchen nur eingeschaltete Geräte Strom."/>
         <text name="ads_thermalSensitivity_tooltip" text="Passt das Verhalten des thermischen Modells an. Höhere Einstellungen machen Motor und Getriebe empfindlicher gegenüber Last, Umgebungstemperatur und Kühlerverschmutzung und erzeugen unter gleichen Bedingungen mehr Wärme."/>
         <text name="ads_temperatureChangeSpeed_label" text="Geschwindigkeit Des Thermomodells"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Bestimmt, wie schnell sich Motor- und Getriebetemperaturen ändern. Niedrigere Werte verlangsamen Erwärmung und Abkühlung, höhere Werte beschleunigen beides. Standard ist 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Einfluss Der Kuehler-Verschmutzung"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Verringert die Kuehlleistung des Kuehlers bei maximaler Verschmutzung um diesen Prozentsatz."/>
-        <text name="ads_warmingBoostPower_label" text="Beschleunigte Aufwaermung"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Beschleunigt kuenstlich die Aufwaermung von Motor und Getriebe. Verwenden Sie Aus fuer unveraendertes thermisches Verhalten."/>
-        <text name="ads_coolingSlowdownPower_label" text="Verlangsamte Abkuehlung"/>
-        <text name="ads_coolingSlowdownPower_tooltip" text="Verlangsamt kuenstlich die Abkuehlung von Motor und Getriebe nach dem Abstellen des Fahrzeugs. Verwenden Sie Aus fuer unveraendertes Abkuehlverhalten."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Einfluss der Kühlerverschmutzung"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="Verringert die Kühlleistung des Kühlers bei maximaler Verschmutzung um diesen Prozentsatz."/>
+        <text name="ads_warmingBoostPower_label" text="Beschleunigte Aufwärmung"/>
+        <text name="ads_warmingBoostPower_tooltip" text="Beschleunigt künstlich die Aufwärmung von Motor und Getriebe. Verwenden Sie Aus für unverändertes thermisches Verhalten."/>
+        <text name="ads_coolingSlowdownPower_label" text="Verlangsamte Abkühlung"/>
+        <text name="ads_coolingSlowdownPower_tooltip" text="Verlangsamt künstlich die Abkühlung von Motor und Getriebe nach dem Abstellen des Fahrzeugs. Verwenden Sie Aus für unverändertes Abkühlverhalten."/>
         <text name="ads_thermal_none" text="Passiv"/>
         <text name="ads_thermal_mild" text="Leicht"/>
         <text name="ads_thermal_default" text="Standard"/>
         <text name="ads_thermal_aggressive" text="Aggressiv"/>
         <text name="ads_tutorialMode_label" text="Tutorial-Modus"/>
         <text name="ads_tutorialMode_tooltip" text="Zeigt Tutorial-Hinweise während des Spielens an. Diese Einstellung gilt nur für dich."/>
-        <text name="ads_tutorialResetTips_label" text="Hinweise Zuruecksetzen"/>
-        <text name="ads_tutorialResetTips_text" text="Hinweise zuruecksetzen"/>
+        <text name="ads_tutorialResetTips_label" text="Hinweise zurücksetzen"/>
+        <text name="ads_tutorialResetTips_text" text="Hinweise zurücksetzen"/>
         <text name="ads_tutorialResetTips_tooltip" text="Setzt deinen Verlauf der Tutorial-Hinweise zurück und zeigt die Hinweise erneut an."/>
         <text name="ads_tutorialResetConfirm_title" text="Tutorial-Hinweise zurücksetzen?"/>
         <text name="ads_tutorialResetConfirm_message" text="Verlauf der Tutorial-Hinweise zurücksetzen und alle Hinweise erneut anzeigen?"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="Bei abgestellten, ungenutzten Geräten tritt auch im Freien kein Verschleiß auf."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="Enge Kurven mit abgesenktem Gerät im Boden, mangelnde Schmierung der Rahmengelenke, zu hohes Arbeitstempo, Straßenvibrationen, Steinschläge, hartes Absenken am Vorgewende und lose Schrauben steigern Verschleiß und Belastung."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="Starker Verschleiß verzieht den Rahmen leicht, sodass bei der Feldarbeit ein schmaler Randstreifen unbearbeitet bleibt."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="Ein Riss in der Rahmenstruktur senkt die zulässige Arbeits- und Transportgeschwindigkeit um bis zu 60%. Kurven und gefrorener Boden verschlimmern die Schäden. Bei ausgebautem Rahmen ist das Ankuppeln an einen Traktor nicht möglich."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="Ein Riss in der Rahmenstruktur senkt die zulässige Arbeitsgeschwindigkeit um bis zu 60% und wächst in Kurven und gefrorenem Boden. Schnelle Fahrt mit ausgehobenem Gerät reißt ihn rasch weiter auf, daher langsam transportieren. Bei ausgebautem Rahmen ist das Ankuppeln an einen Traktor nicht möglich."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="Schmiere die Rahmengelenke, senke das Gerät am Vorgewende sanft ab und vermeide enge Kurven auf hartem oder gefrorenem Boden. Die Inspektion zeigt entstehende Rahmenrisse. Die Reparatur erfordert Schweißarbeiten in einer Werkstatt. Für den Austausch sind Schweißarbeiten und ein schwerer Kran nötig. Eine Schnellreparatur ist nicht möglich."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Trägt beim Transport und beim Wenden am Vorgewende das Gewicht des gezogenen Geräts auf Rädern und Achsen."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Bei den aktuellen Einstellungen hält ein neues Originalteil unter normalen Bedingungen etwa [b]%s Stunden im aktiven Einsatz[/b]. Die tatsächliche Lebensdauer hängt von der Zuverlässigkeit des Geräts, der Teilequalität und den Einsatzbedingungen ab."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="Im Umkreis von %d m um die Werkstatt liegt nichts"/>
         <text name="ads_own_storage_no_site" text="Das Fahrzeug steht nicht im Werkstattbereich"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="PS"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Stufe %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Wartet Maschinen und repariert die Mechanik&#10;Arbeitet langsam und sammelt noch Erfahrung&#10;Kann bei Reparatur und Montage Fehler machen"/>
         <text name="ads_own_staff_mechanic_level2" text="Beherrscht Reparatur und Montage sicher&#10;Arbeitet im Tempo eines erfahrenen Mechanikers&#10;Verlängert die Lebensdauer reparierter Bauteile"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Ernteeffizienz"/>
         <text name="ads_report_system_condition_cooling" text="Kühlleistung"/>
         <text name="ads_report_system_condition_consumption" text="Kraftstoffverbrauch"/>
-        <text name="ads_report_system_condition_hydraulic" text="Hydraulikeffizienz"/>
+        <text name="ads_report_system_condition_pump_flow" text="Pumpenförderstrom"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Arbeitsdruck"/>
+        <text name="ads_report_system_condition_hitch" text="Kraftheber"/>
+        <text name="ads_report_system_condition_boom" text="Ausleger-Hub"/>
+        <text name="ads_report_system_condition_boom_hold" text="Last halten"/>
+        <text name="ads_report_system_condition_boom_joints" text="Auslegergelenke"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Erntegeschwindigkeit"/>
         <text name="ads_report_system_condition_max_speed" text="Höchstgeschwindigkeit"/>
         <text name="ads_report_system_condition_pto" text="Zapfwellen-Momentübertragung"/>
         <text name="ads_report_system_condition_unloading" text="Entladegeschwindigkeit"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Motorstabilität"/>
         <text name="ads_report_system_condition_starting" text="Startzuverlässigkeit"/>
         <text name="ads_report_system_condition_fluid_losses" text="Leckagen und Flüssigkeitsverbrauch"/>
+        <text name="ads_report_system_condition_lighting" text="Beleuchtung"/>
+        <text name="ads_report_system_condition_work_speed" text="Arbeitsgeschwindigkeit"/>
+        <text name="ads_report_system_condition_work_quality" text="Arbeitsqualität"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Aussaatqualität"/>
+        <text name="ads_report_system_condition_seed_usage" text="Saatgutverbrauch"/>
+        <text name="ads_report_system_condition_material_feed" text="Materialförderung"/>
+        <text name="ads_report_system_condition_material_usage" text="Materialverbrauch"/>
+        <text name="ads_report_system_condition_cut_quality" text="Schnittqualität"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Aufnahmequalität"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Schneidwerkshydraulik"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Ölleck am Schneidwerk"/>
+        <text name="ads_report_system_condition_draft" text="Zugwiderstand"/>
+        <text name="ads_report_system_condition_side_pull" text="Seitenzug"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Gerätehydraulik"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Ölleck"/>
         <text name="ads_report_system_condition_available_gears" text="Verfügbare Gänge"/>
         <text name="ads_report_engine_seizure" text="Risiko eines Motorklemmers"/>
         <text name="ads_report_engine_stalls" text="Motoraussetzer"/>
         <text name="ads_report_engine_hesitation" text="Aussetzer"/>
         <text name="ads_report_engine_idle_hunting" text="Instabiler Leerlauf"/>
+        <text name="ads_report_engine_limp_mode" text="Notlauf"/>
+        <text name="ads_report_engine_failed" text="Motor ausgefallen"/>
         <text name="ads_report_starting_hard" text="Schwieriger Start"/>
         <text name="ads_report_starting_starter_fault" text="Starterdefekt"/>
         <text name="ads_report_starting_failed" text="Start nicht möglich"/>
+        <text name="ads_report_starting_weak_preheat" text="Schwaches Vorglühen"/>
+        <text name="ads_report_lighting_bad_contact" text="Schlechter Kontakt"/>
+        <text name="ads_report_lighting_low_voltage" text="Niedrige Spannung"/>
+        <text name="ads_report_lighting_failed" text="Funktioniert nicht"/>
+        <text name="ads_report_work_strip" text="Unbearbeiteter Streifen"/>
+        <text name="ads_report_work_gaps" text="Lücken in der Bearbeitung"/>
+        <text name="ads_report_work_none" text="Bearbeitet den Boden nicht"/>
+        <text name="ads_report_sowing_strip" text="Unbesäter Streifen"/>
+        <text name="ads_report_sowing_gaps" text="Lücken in den Reihen"/>
+        <text name="ads_report_sowing_none" text="Sät nicht"/>
+        <text name="ads_report_feed_gaps" text="Förderung stockt"/>
+        <text name="ads_report_feed_none" text="Keine Förderung"/>
+        <text name="ads_report_cut_strip" text="Ungemähter Streifen"/>
+        <text name="ads_report_cut_gaps" text="Lücken im Schnitt"/>
+        <text name="ads_report_cut_none" text="Schneidet nicht"/>
+        <text name="ads_report_pickup_strip" text="Streifen bleibt liegen"/>
+        <text name="ads_report_pickup_gaps" text="Erntegut bleibt stellenweise liegen"/>
+        <text name="ads_report_pickup_none" text="Nimmt nichts auf"/>
+        <text name="ads_report_limited_by_header" text="Vom Schneidwerk begrenzt"/>
+        <text name="ads_report_header_leak_hydraulic" text="Hydraulikleck"/>
+        <text name="ads_report_header_leak_gear" text="Getriebeleck"/>
+        <text name="ads_report_side_pull" text="Zieht zur Seite"/>
+        <text name="ads_report_hydraulic_no_motion" text="Bewegt sich nicht"/>
+        <text name="ads_report_implement_oil_leak" text="Verliert Öl"/>
         <text name="ads_report_fluid_coolant_leak" text="Kühlmittelverlust"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Hydraulikölverbrauch"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Schlauch geplatzt, Öl läuft aus"/>
         <text name="ads_report_fluid_transmission_consumption" text="Getriebeölverbrauch"/>
         <text name="ads_report_fluid_oil_consumption" text="Motorölverbrauch"/>
         <text name="ads_report_transmission_slipping" text="Schlupf"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Riemen-/Kettenschlupf"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Übersetzung begrenzt"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Druckinstabilität"/>
+        <text name="ads_report_transmission_drive_interruption" text="Antriebsunterbrechungen"/>
         <text name="ads_report_hydraulic_slow" text="Langsamere Hydraulikbewegung"/>
         <text name="ads_report_hydraulic_drift" text="Lastabsinken"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Langsamer Betrieb; Lastabsinken"/>
-        <text name="ads_report_hydraulic_no_movement" text="Keine Hydraulikbewegung"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Keine Hydraulikbewegung; Lastabsinken"/>
+        <text name="ads_report_hydraulic_no_lift" text="Hebt nicht"/>
+        <text name="ads_report_boom_backlash" text="Gelenkspiel"/>
+        <text name="ads_report_boom_sticking" text="Klemmt"/>
+        <text name="ads_report_harvest_stopped" text="Ernte außer Betrieb"/>
         <text name="ads_report_pto_reduced_transfer" text="Verringerte Drehmomentübertragung"/>
         <text name="ads_report_pto_disengagement" text="Automatische Abschaltung"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Weniger Übertragung; Abschaltung"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Lenkpräzision"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Verringerte Empfindlichkeit"/>
         <text name="ads_report_steering_pull" text="Lenkung zieht"/>
+        <text name="ads_report_steering_heavy" text="Schwergängige Lenkung"/>
+        <text name="ads_report_wheel_seized" text="Rad blockiert"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Verringerte Empfindlichkeit, Lenkung zieht"/>
         <text name="ads_log_record_details_title" text="Zustandsaufnahme"/>
         <text name="ads_log_section_fluids" text="Flüssigkeiten"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Erfasste Effizienz der Ernteverarbeitung"/>
         <text name="ads_log_spec_desc_cooling" text="Maximale Kühlerleistung relativ zu einem intakten System bei stehendem Fahrzeug, sauberem Kühler sowie Nennfüllstand und Nennqualität des Kühlmittels. Der Text beschreibt Regelungsfehler."/>
         <text name="ads_log_spec_desc_consumption" text="Kraftstoffverbrauch relativ zum Normverbrauch"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Der Balken zeigt die erfasste Hydraulikgeschwindigkeit; der Text nennt langsamere Bewegung, Lastabsinken oder Stillstand"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Förderstrom der Pumpe unter Arbeitslast bei Nenndrehzahl mit warmem, sauberem Öl und vollem Ölstand im Vergleich zum Nennwert"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Höchster Druck, den die Hydraulik hält, im Vergleich zum Nennwert. Er begrenzt die Last, die sie heben kann"/>
+        <text name="ads_log_spec_desc_hitch" text="Der Balken zeigt die erfasste Hubgeschwindigkeit des Krafthebers unter Arbeitslast; der Text nennt langsames Heben, Absinken unter Last oder einen Kraftheber, der nicht hebt"/>
+        <text name="ads_log_spec_desc_boom" text="Erfasste Hubgeschwindigkeit des Auslegers unter Arbeitslast"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Wie sicher der angehobene Ausleger seine Höhe hält. Verschlissene Zylinder lassen ihn von selbst absinken"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Wie frei die Gelenke des Auslegers dem Hebel folgen. Der Text nennt Spiel oder Klemmen"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Erfasste Begrenzung der Arbeitsgeschwindigkeit bei der Ernte"/>
         <text name="ads_log_spec_desc_alternator" text="Maximaler Lichtmaschinenstrom im Vergleich zum Nennstrom dieser Maschine; der Text nennt Ladeunterbrechungen oder einen vollständigen Ausfall"/>
         <text name="ads_log_spec_desc_battery_charge" text="Bei der Inspektion gemessener Batterieladezustand"/>
         <text name="ads_log_spec_desc_battery_health" text="Verbleibende Kapazität im Vergleich zu einer neuen Batterie gleicher Größe und Qualität"/>
         <text name="ads_log_spec_desc_max_speed" text="Geschätzte Höchstgeschwindigkeit einschließlich aufgezeichneter Abstimmung im Vergleich zum Werkswert"/>
-        <text name="ads_log_spec_desc_pto" text="Der Balken zeigt die erfasste Zapfwellen-Momentübertragung; der Text nennt Störungen oder Ausfall"/>
-        <text name="ads_log_spec_desc_unloading" text="Erfasste Entladegeschwindigkeit oder vollständiger Ausfall der Abtankschnecke"/>
+        <text name="ads_log_spec_desc_pto" text="Der Balken zeigt die erfasste Drehmomentübertragung der Zapfwelle und sinkt, wenn sie sich selbst abschaltet; der Text nennt Unterbrechungen oder Ausfall"/>
+        <text name="ads_log_spec_desc_unloading" text="Erfasste Entladegeschwindigkeit oder vollständiger Ausfall der Entladevorrichtung"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Geschätzte maximale Verluste anhand der aufgezeichneten Effekte"/>
         <text name="ads_log_spec_desc_engine_stability" text="Erfasste Laufstabilität des Motors"/>
-        <text name="ads_log_spec_desc_starting" text="Erfasste Startzuverlässigkeit"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Der Balken zeigt den schwersten erfassten Flüssigkeitsverlust relativ zu dessen Referenzrate; der Text nennt jeden erfassten Verlust von Kühlmittel, Hydrauliköl und Motoröl"/>
+        <text name="ads_log_spec_desc_starting" text="Erfasste Startzuverlässigkeit. Schwaches Vorglühen macht sich nur beim Start eines kalten Motors bemerkbar"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Wie viel vom Füllstand der stärkste erfasste Verlust bis zur nächsten Wartung übrig lässt. Der Text nennt jeden erfassten Verlust von Kühlmittel, Hydraulik-, Getriebe- und Motoröl, den stärksten zuerst"/>
+        <text name="ads_log_spec_desc_lighting" text="Erfasster Zustand der Stromversorgung der Beleuchtung"/>
+        <text name="ads_log_spec_desc_work_speed" text="Erfasste Grenze der Arbeitsgeschwindigkeit im Vergleich zum Nennwert"/>
+        <text name="ads_log_spec_desc_work_quality" text="Anteil von Arbeitsbreite und Strecke, den das Gerät noch bearbeitet. Der Text nennt Streifen und Lücken"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Anteil der Breite und Strecke, der noch besät wird. Der Text nennt unbesäte Streifen und Lücken"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Saatgut pro Fläche im Vergleich zur eingestellten Menge. 100% ist normal, alles darüber ist Verlust"/>
+        <text name="ads_log_spec_desc_material_feed" text="Wie gleichmäßig der Tank Saatgut oder Dünger zur Sämaschine fördert"/>
+        <text name="ads_log_spec_desc_material_usage" text="Saatgut oder Dünger aus dem Tank pro Fläche im Vergleich zur eingestellten Menge. 100% ist normal, alles darüber ist Verlust"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Anteil der Breite und Strecke, den das Schneidwerk noch schneidet. Der Text nennt ungemähte Streifen und Lücken"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Anteil des Schwads, den die Pickup noch aufnimmt. Der Text nennt Streifen und ausgelassene Stellen"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Erfasste Geschwindigkeit der Hydraulikzylinder des Schneidwerks"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Wie viel Öl das stärkste erfasste Leck am Schneidwerk bis zur nächsten Wartung übrig lässt"/>
+        <text name="ads_log_spec_desc_draft" text="Wie schwer das Gerät im Vergleich zu einem intakten zu ziehen ist. 100 % ist normal, mehr belastet den Traktor stärker"/>
+        <text name="ads_log_spec_desc_side_pull" text="Wie stark das Gerät den Traktor bei der Arbeit aus der Spur zieht"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Erfasste Geschwindigkeit beim Heben, Klappen und Wenden des Geräts"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Wie viel Hydrauliköl des Traktors das erfasste Leck bis zur nächsten Wartung übrig lässt"/>
         <text name="ads_log_spec_desc_available_gears" text="Im erfassten Zustand verfügbare Gänge"/>
         <text name="ads_ws_additional_work" text="Zusätzliche Arbeit"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP-46-Hydrauliköl-Fass (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP-46-Hydrauliköl-Fass (Original)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP-46-Hydrauliköl-Fass (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Motoröl (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Motoröl (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Motoröl (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Kühlmittel (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Kühlmittel (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="Kühlmittel (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="UTTO-Öl (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="UTTO-Öl (Original)"/>
         <text name="ads_fillType_utto_oil_premium" text="UTTO-Öl (Premium)"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="Schraubverbindungen nachziehen"/>
         <text name="ads_ws_tip_fasteners_level" text="Zeigt das aktuelle Anzugsmoment der Schraubverbindungen an Rahmen und Arbeitswerkzeugen. Ein voller Balken bedeutet sicheren Sitz.&amp;#10;Verbindungen lockern sich bei aktiver Feldarbeit, Transportvibrationen, engen Wendemanövern im Boden, gefrorenem Boden und Straßenkontakt.&amp;#10;Der Prozentwert spiegelt die letzte bestätigte Prüfung oder Wartung wider."/>
         <text name="ads_ws_tip_fasteners_action" text="Prüft alle Schraubverbindungen an Rahmen und Arbeitswerkzeugen und zieht sie auf 100 % Anzugsmoment fest.&amp;#10;Gelockerte Verbindungen beschleunigen den Verschleiß an Rahmen, Werkzeugen, Lagern und Hydraulikzylindern stark.&amp;#10;Das Nachziehen verhindert weiteren Mehrverschleiß, stellt aber bereits verschlissene Teile nicht wieder her."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="Zeigt an, ob Schraubverbindungen laut den letzten bestätigten Daten nachgezogen werden müssen."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="Zeigt an, ob Schraubverbindungen laut den letzten bestätigten Daten nachgezogen werden müssen. Verbindungen lockern sich bei der Feldarbeit und durch Transportvibrationen."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Die bestätigten Daten zeigen, dass die Schraubverbindungen fest angezogen sind."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Schraubverbindungen beginnen sich zu lockern und nähern sich dem Schwellenwert. Bald nachziehen."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="Schraubverbindungen sind kritisch gelockert. Vor weiterer Feldarbeit nachziehen, um schweren Verschleiß zu vermeiden."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Bauteilverschleißrate"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Zugkraftbedarf des Geräts"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Arbeitstempolimit des Geräts"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Transporttempolimit des Geräts"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Ausgelassene Arbeitsbereiche"/>
         <text name="ads_lab_effect_implement_side_pull" text="Seitliches Ziehen des Geräts"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Hydraulikgeschwindigkeit des Geräts"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Multipliziert die Verschleißrate des betroffenen Bauteils, wenn es Verschleiß aufbaut. Bei 1 bleibt die Rate normal, 0.5 halbiert und 2 verdoppelt sie."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Erhöht die zum Ziehen des Geräts durch den Boden nötige Kraft. Bei 0.5 braucht das Gerät während der Arbeit 50% mehr Zugkraft."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Senkt das normale Tempolimit des Geräts bei der Arbeit. Der negative Wert gibt die Höhe der Verringerung an."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Begrenzt die Transportgeschwindigkeit des Traktors, wenn das angebaute Gerät nicht arbeitet. Stärker negative Werte senken die Grenze weiter."/>
         <text name="ads_lab_description_implement_work_area_skip" text="Lässt je nach Aussetzermodus unbearbeitete Streifen, einzelne Lücken oder beides zurück. Höhere Werte machen Streifen breiter oder Lücken häufiger und länger."/>
         <text name="ads_lab_description_implement_side_pull" text="Zieht das abgesenkte Gerät bei der Arbeit mit Bodenkontakt zur Seite. Positive Werte ziehen nach rechts, negative nach links. Die Stärke hängt vom Betrag ab."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Verlangsamt Hydraulikbewegungen wie Klappen und Heben. Stärker negative Werte verlangsamen die Gerätebewegung weiter."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="Der Rahmen verschleißt bei der Ernte, bei laufendem Antrieb und beim Transport des Schneidwerks."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="Straßenvibrationen, zu wenig Fett an den Gelenken und lose Befestigungen beschleunigen den Verschleiß."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="Ein verzogener Rahmen kann an einer Seite einen ungeernteten Streifen hinterlassen."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="Ein Riss in der Rahmenstruktur begrenzt die Arbeits- und Fahrgeschwindigkeit, solange das Schneidwerk am Mähdrescher montiert ist."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="Ein Riss in der Rahmenstruktur begrenzt die Arbeitsgeschwindigkeit. Schnelle Fahrt mit montiertem Schneidwerk reißt ihn rasch weiter auf."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Schmiere die vorgesehenen Gelenke und ziehe die Befestigungen nach. Die Reparatur erfordert Schweißarbeiten. Für den Austausch sind Schweißarbeiten und ein Hallenkran nötig. Eine Schnellreparatur ist nicht möglich."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="Bei den aktuellen Einstellungen hält ein neues Originalteil unter normalen Bedingungen etwa [b]%s Stunden im aktiven Einsatz[/b]."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="Bei Lagerung im Freien tritt weiterhin leichter Verschleiß auf. Überdachte Lagerung schützt das Bauteil."/>

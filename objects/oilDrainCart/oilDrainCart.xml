@@ -17,6 +17,8 @@
         <filename>objects/oilDrainCart/oilDrainCart.i3d</filename>
         <size width="0.75" length="1.65" height="1.12" />
         <supportsPickUp>true</supportsPickUp>
+        <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
+        <showInVehicleMenu>false</showInVehicleMenu>
         <components>
             <component centerOfMass="0 0.14 -0.12" solverIterationCount="10" mass="45" />
         </components>
@@ -252,4 +254,6 @@
         <i3dMapping id="beltHandleGrip" node="0&gt;6|5|0|4"/>
         <i3dMapping id="beltHandleHose" node="0&gt;6|5|0|5"/>
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

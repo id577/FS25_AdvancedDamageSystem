@@ -175,7 +175,7 @@ local function element(y, height)
     }
 end
 local dialog = setmetatable({vehicle = v, intervalValues = {5, 16},
-    dialogElement = element(0, 550), headerIcon = element(386), titleText = element(411),
+    dialogElement = element(0, 550), titleText = element(411),
     vehicleNameText = element(387), counterSection = element(270), intervalSection = element(140),
     hintBox = element(20, 96), hintSurface = element(0, 96), hintText = element(8, 80),
     iotHintText = element(8, 62), counterValueText = element(),

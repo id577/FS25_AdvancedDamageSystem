@@ -241,6 +241,19 @@ assert(not setDown(0, 2.1) and not setDown(0 / 0, 1) and spawn == nil, "not out 
 assert(select(2, O.getGroundFloor(cart, 0, 2.1)) == "range" and select(2, O.getGroundFloor(cart, 0, 0.6)) == "trolley")
 assert(O.getGroundFloor(cart, 0, 2.0) == 0.02 and O.getGroundFloor(cart, 0, 2.1, 1.5) == 0.02, "the server allows for lag")
 
+-- Leased equipment taken back: the drum stays with the farm, the trolley goes only after it.
+do
+    local leased = trolley(OIL, 120)
+    leased.delete = function(self) self.isDeleted = true end
+    O.leaveDrumAndDeleteServer(leased)
+    assert(not leased.isDeleted)
+    spawn(VehicleLoadingState.FAILED)
+    assert(not leased.isDeleted and drumOf(leased).present and leased:getFillUnitFillLevel(1) == 120)
+    O.leaveDrumAndDeleteServer(leased)
+    expect(spawn(), OIL .. " 120")
+    assert(leased.isDeleted)
+end
+
 -- Only a standing trolley offers it, and its handle never does.
 assert(O.canChooseGround(cart))
 cart.getLastSpeed = function() return 2 end

@@ -723,11 +723,7 @@ M.ACTION_PICKUP = "pickup"
 M.ACTION_DELIVER = "deliver"
 M.ACTION_DISPOSE = "dispose"
 
-local MODULE_DIRECTORY = MOD_DIRECTORY
-local STREAM_ICONS = {
-    oil = "images/icons/service/consumables/motorOil.dds",
-    coolant = "images/icons/service/consumables/coolant.dds"
-}
+local FALLBACK_ICON = MOD_DIRECTORY .. "images/icons/workshop/workshop_consumables.dds"
 local STREAM_NAME_KEYS = {
     oil = "ads_filltype_used_oil",
     coolant = "ads_filltype_used_coolant"
@@ -1436,23 +1432,21 @@ end
 -- Physical pallets stay separate in the catalog so opening one never
 -- selects other drums. Rates and part values come from the shared quote;
 -- fractional pallet prices remain visible before whole-money settlement.
+local function getItemIcon(object)
+    return ADS_Inventory.getItemIcon(object) or FALLBACK_ICON
+end
+
 local function buildCatalogRows(quote)
     local rows = {}
     for _, line in ipairs(quote.lines) do
         if line.triWall ~= nil then
             local pallet = line.triWall
-            local storeItem = g_storeManager ~= nil and g_storeManager.getItemByXMLFilename ~= nil
-                and g_storeManager:getItemByXMLFilename(pallet.configFileName) or nil
-            local icon = storeItem ~= nil and storeItem.imageFilename
-                or MODULE_DIRECTORY .. "images/icons/workshop/badge_used_fluids.dds"
-            table.insert(rows, {object = pallet, kind = "parts", icon = icon,
+            table.insert(rows, {object = pallet, kind = "parts", icon = getItemIcon(pallet),
                 name = pallet.getFullName ~= nil and pallet:getFullName() or pallet:getName(),
                 detail = "", price = formatSignedMoney(line.amount)})
         elseif line.part ~= nil and line.info.isUnpriced then
             local part = line.part
-            local icon = part.getImageFilename ~= nil and part:getImageFilename()
-                or MODULE_DIRECTORY .. "images/icons/workshop/badge_used_fluids.dds"
-            table.insert(rows, {object = part, kind = "parts", icon = icon,
+            table.insert(rows, {object = part, kind = "parts", icon = getItemIcon(part),
                 name = part:getName(), detail = "", price = formatSignedMoney(line.amount)})
         elseif line.part ~= nil then
             local part, info = line.part, line.info
@@ -1465,27 +1459,20 @@ local function buildCatalogRows(quote)
                 if string.sub(name, -#suffix) ~= suffix then name = name .. suffix end
             end
             if (info.count or 1) > 1 then name = name .. " x" .. tostring(info.count) end
-            local isConsumable = info.isCanister or ADS_PartsShop.getConsumablePart(info.componentId) ~= nil
-                or ADS_PartsShop.getGradedPart(info.componentId) ~= nil
-            local iconDirectory = isConsumable and "images/icons/service/consumables/" or "images/icons/service/components/"
-            local icon = info.isCanister and part.getImageFilename ~= nil and part:getImageFilename()
-                or MODULE_DIRECTORY .. iconDirectory .. info.componentId .. ".dds"
             local detail = info.isCanister and string.format("%.1f / %.1f %s", info.liters, info.capacity,
                 g_i18n:getText("ads_ws_liters_unit")) or ""
-            table.insert(rows, {object = part, kind = "parts", icon = icon,
+            table.insert(rows, {object = part, kind = "parts", icon = getItemIcon(part),
                 name = name, detail = detail, price = formatSignedMoney(line.amount)})
         elseif line.wastePallet ~= nil then
             local first, second = line.drums[1], line.drums[2]
-            local icon = isDrainPan(line.wastePallet) and "images/pictures/store/drainPan.dds"
-                or (second ~= nil and "images/icons/workshop/badge_used_fluids.dds" or STREAM_ICONS[first.stream])
             local detail = second ~= nil and formatWasteVolume(second.stream, second.liters) or formatRate(first.rate)
-            table.insert(rows, {object = line.wastePallet, kind = "fluids", icon = MODULE_DIRECTORY .. icon,
+            table.insert(rows, {object = line.wastePallet, kind = "fluids", icon = getItemIcon(line.wastePallet),
                 name = formatWasteVolume(first.stream, first.liters), detail = detail, price = formatSignedMoney(line.amount)})
         else
             for _, pallet in ipairs(line.items) do
                 local liters = getPalletLiters(pallet)
                 local amount = liters * line.rate
-                table.insert(rows, {object = pallet, kind = "fluids", icon = MODULE_DIRECTORY .. STREAM_ICONS[line.stream],
+                table.insert(rows, {object = pallet, kind = "fluids", icon = getItemIcon(pallet),
                     name = formatWasteVolume(line.stream, liters),
                     detail = formatRate(line.rate), price = formatSignedMoney(amount, amount ~= math.floor(amount) and 2 or 0)})
             end

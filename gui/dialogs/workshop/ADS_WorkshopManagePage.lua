@@ -60,6 +60,11 @@ local function iconPath(filename)
     return helpers().workshopIconDirectory .. filename
 end
 
+-- Small crisp versions of the page icons for rows, tiles and cards.
+local function summaryIconPath(filename)
+    return iconPath("summary/" .. filename)
+end
+
 local function formatMoney(amount)
     return g_i18n:formatMoney(tonumber(amount) or 0, 0, true, false)
 end
@@ -184,7 +189,7 @@ local function buildRoleCard(record, cart, projection, role, now, farmId)
     local projected = projection ~= nil and projection.staff[role] or level
     local card = {
         target = role,
-        icon = "own_staff_" .. role .. ".dds",
+        icon = "summary/own_staff_" .. role .. ".dds",
         title = getRoleName(role),
         pips = level,
         removeIcon = "own_plan_fire.dds"
@@ -902,6 +907,8 @@ local function populateStorageRow(self, cell, row)
                     label:setDisabled(setting.disabled == true)
                 end
             end
+            local surface = cell:getAttribute("settingSurface" .. index)
+            if surface ~= nil then surface:setVisible(setting ~= nil) end
             local reason = cell:getAttribute("settingReason" .. index)
             if reason ~= nil and label ~= nil then
                 local visible = setting ~= nil and setting.disabled == true and setting.disabledReason ~= nil
@@ -912,7 +919,7 @@ local function populateStorageRow(self, cell, row)
                 label:setSize(580 * pixel, label.size[2])
                 if visible then
                     reason:setText("* " .. setting.disabledReason)
-                    local right, gap = 620 * pixel, 5 * pixel
+                    local right, gap = 606 * pixel, 5 * pixel
                     local reasonWidth = math.min(reason:getTextWidth(false), 320 * pixel)
                     local nameWidth = math.min(label:getTextWidth(false),
                         math.max(right - label.position[1] - reasonWidth - gap, 0))
@@ -1062,16 +1069,26 @@ local function populateManageInfo(self, cell)
         element:setVisible(not managementEnabled)
         element:setText(entry[2])
     end
+    local external = managementEnabled and ADS_OwnWorkshop.isContractorStaffEnabled()
+    -- The dark plate carries the warning or the Contractor note; the summary
+    -- entries have their own tiles.
+    local plate = cell:getAttribute("ownInfoPlate")
+    if plate ~= nil then
+        plate:setVisible(not managementEnabled or external)
+        helpers().setElementBoundsPx(plate, external and 394 or 0, 0, external and 586 or 980, 52)
+    end
     -- Each slot of the block shows one summary entry; Contractor mode fills
     -- the first two and uses the rest of the block for its staff menu.
     local slots = self.manageInfoSlots or {}
     for slot = 1, #INFO_ICONS do
         local index = slots[slot]
         local shown = managementEnabled and index ~= nil
+        local surface = cell:getAttribute("ownInfoSurface" .. slot)
+        if surface ~= nil then surface:setVisible(shown) end
         local icon = cell:getAttribute("ownInfoIcon" .. slot)
         if icon ~= nil then
             icon:setVisible(shown)
-            if shown then icon:setImageFilename(iconPath(INFO_ICONS[index])) end
+            if shown then icon:setImageFilename(summaryIconPath(INFO_ICONS[index])) end
         end
         local label = cell:getAttribute("ownInfoLabel" .. slot)
         if label ~= nil then
@@ -1084,7 +1101,6 @@ local function populateManageInfo(self, cell)
             if shown then value:setText(self.manageInfo[index] or "-") end
         end
     end
-    local external = managementEnabled and ADS_OwnWorkshop.isContractorStaffEnabled()
     local hint = cell:getAttribute("ownContractorHint")
     if hint ~= nil then
         hint:setVisible(external)
@@ -1198,7 +1214,6 @@ local function layoutCard(cell, slot, card)
     bounds(cell:getAttribute(prefix .. "Icon"), 10, height - 74, 40, 40)
     bounds(cell:getAttribute(prefix .. "Title"), 54, height - 54, 254, 24)
     bounds(cell:getAttribute(prefix .. "Note"), 54, height - 72, 254, 18)
-    bounds(cell:getAttribute(prefix .. "HeaderDivider"), 10, height - 80, 298, 1)
     -- Reserve the smaller action slot only while the remove button is visible.
     bounds(cell:getAttribute(prefix .. "Action"), 10, 9, card.remove ~= nil and 260 or 298, 27)
     bounds(cell:getAttribute(prefix .. "Remove"), 276, 9, 28, 27)
@@ -1209,17 +1224,16 @@ local function layoutCard(cell, slot, card)
             local levelPrefix = prefix .. "Level" .. index
             top = top - LEVEL_HEIGHT
             bounds(cell:getAttribute(levelPrefix), 10, top, 298, LEVEL_HEIGHT)
-            bounds(cell:getAttribute(levelPrefix .. "Icon"), 0, LEVEL_HEIGHT - 18, 14, 14)
-            bounds(cell:getAttribute(levelPrefix .. "LockedIcon"), 0, LEVEL_HEIGHT - 18, 14, 14)
-            bounds(cell:getAttribute(levelPrefix .. "Title"), 18, LEVEL_HEIGHT - 20, 68, 18)
-            bounds(cell:getAttribute(levelPrefix .. "State"), 90, LEVEL_HEIGHT - 20, 208, 18)
-            bounds(cell:getAttribute(levelPrefix .. "Description"), 2, 6,
-                294, LEVEL_HEIGHT - 30)
-            setVisible(cell:getAttribute(levelPrefix .. "Divider"), index < LEVEL_COUNT)
+            bounds(cell:getAttribute(levelPrefix .. "Surface"), 0, 2, 298, LEVEL_HEIGHT - 4)
+            bounds(cell:getAttribute(levelPrefix .. "Icon"), 8, LEVEL_HEIGHT - 22, 14, 14)
+            bounds(cell:getAttribute(levelPrefix .. "LockedIcon"), 8, LEVEL_HEIGHT - 22, 14, 14)
+            bounds(cell:getAttribute(levelPrefix .. "Title"), 28, LEVEL_HEIGHT - 24, 68, 18)
+            bounds(cell:getAttribute(levelPrefix .. "State"), 98, LEVEL_HEIGHT - 24, 192, 18)
+            bounds(cell:getAttribute(levelPrefix .. "Description"), 10, 5,
+                280, LEVEL_HEIGHT - 30)
         end
     else
         bounds(cell:getAttribute(prefix .. "Description"), 10, 48, 298, height - 134)
-        bounds(cell:getAttribute(prefix .. "FooterDivider"), 10, 42, 298, 1)
     end
 end
 
@@ -1305,7 +1319,7 @@ local function populateCard(cell, slot, card)
     remove.adsManageFires = card.removeFires
     remove.adsManageBlocked = card.removeBlocked
     local removeIcon = cell:getAttribute(prefix .. "RemoveIcon")
-    removeIcon:setImageFilename(iconPath(card.removeIcon or "own_plan_fire.dds"))
+    removeIcon:setImageFilename(summaryIconPath(card.removeIcon or "own_plan_fire.dds"))
 end
 
 function W:populateManageCell(list, section, index, cell)
@@ -1316,7 +1330,7 @@ function W:populateManageCell(list, section, index, cell)
             setVisible(cell:getAttribute("planSpinner"), false)
             return
         end
-        cell:getAttribute("planIcon"):setImageFilename(iconPath(row.icon))
+        cell:getAttribute("planIcon"):setImageFilename(summaryIconPath(row.icon))
         cell:getAttribute("planName"):setText(row.name)
         cell:getAttribute("planStatus"):setText(row.status)
         cell:getAttribute("planPrice"):setText(row.price)
@@ -1464,7 +1478,7 @@ function W:onClickStartPlan()
             or item.kind == ADS_OwnWorkshop.PLAN_KINDS.SELL
         procedures[#procedures + 1] = {
             name = getPlanItemName(item),
-            icon = iconPath("own_plan_" .. item.kind .. ".dds"),
+            icon = summaryIconPath("own_plan_" .. item.kind .. ".dds"),
             duration = immediate and text("ads_own_plan_immediate", "at once")
                 or formatHours(ADS_OwnWorkshop.getItemHours(item)),
             price = getCostText(item.cost)
@@ -1480,7 +1494,6 @@ function W:onClickStartPlan()
         title = text("ads_own_plan_confirm_title", "Start the upgrade plan"),
         question = text("ads_own_plan_confirm_question",
             "The cost is paid at once, the upgrades take their time."),
-        headerIcon = "own_plan.dds",
         confirmText = text("ads_own_plan_start", "Start plan"),
         procedures = procedures,
         showResetServiceInterval = false,

@@ -29,14 +29,13 @@ local repairCarts = setmetatable({}, {__mode = "k"})
 local boughtParts = setmetatable({}, {__mode = "k"})
 
 local WORKSHOP_ICON_DIRECTORY = "images/icons/workshop/"
-local HEADER_ICON = "badge_spare_parts.dds"
+local SUMMARY_ICON_DIRECTORY = WORKSHOP_ICON_DIRECTORY .. "summary/"
 local REMOVE_ICON = "workshop_cart.dds"
-local EMPTY_ORDER_ICON = "workshop_cart_empty.dds"
 local SUMMARY_ICONS = {
-    unitsIcon = WORKSHOP_ICON_DIRECTORY .. "workshop_part_replacement.dds",
-    packagingFeeIcon = "images/icons/service/radial/parts.dds",
-    deliveryFeeIcon = WORKSHOP_ICON_DIRECTORY .. "workshop_call_out.dds",
-    totalIcon = WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds"
+    unitsIcon = SUMMARY_ICON_DIRECTORY .. "workshop_components.dds",
+    packagingFeeIcon = SUMMARY_ICON_DIRECTORY .. "parts.dds",
+    deliveryFeeIcon = SUMMARY_ICON_DIRECTORY .. "workshop_call_out.dds",
+    totalIcon = SUMMARY_ICON_DIRECTORY .. "workshop_total_cost.dds"
 }
 local COMPONENT_ICON_DIRECTORY = "images/icons/service/components/"
 local CONSUMABLE_ICON_DIRECTORY = "images/icons/service/consumables/"
@@ -45,40 +44,40 @@ local NEGATIVE_COLOR = {0.88, 0.12, 0, 1}
 
 -- Row colors of the workshop window: the base row and the shift of an
 -- ordered row towards the selection green (ADS_WorkshopDialog).
-local ROW_COLOR = {0.025, 0.025, 0.025, 0.98}
+local ROW_COLOR = {0.03, 0.03, 0.03, 1}
 local SELECTION_ROW_ACCENT = {0.455, 0.565, 0.115}
 local SELECTION_ROW_MIX = 0.30
 
 -- The window grows upwards from the button bar: the summary plate (a row
 -- more with a delivery fee), then with a part in the order the options and
 -- the order block (as high as its lines, up to ORDER_VISIBLE_ROWS), then the
--- catalog of CATALOG_HEIGHT (five rows) and the header above it.
-local SUMMARY_Y = 22
+-- catalog of CATALOG_HEIGHT (five rows), the vehicle name and the title.
+local SUMMARY_Y = 20
 local SUMMARY_ROW_STEP = 31
 local SUMMARY_ROW_BOTTOM = 4
 local SUMMARY_PADDING = 8
 local SECTION_GAP = 10
-local SECTION_X = 15
+local SECTION_X = 20
 local SECTION_WIDTH = 850
-local OPTIONS_HEIGHT = 144
-local CATALOG_HEIGHT = 272
-local HEADER_ICON_ABOVE = 13
-local HEADER_ICON_SIZE = 54
-local TITLE_ABOVE_ICON = 25
-local NAME_ABOVE_ICON = 1
--- Dialog height above the header icon top: the frame and the button bar.
-local DIALOG_FRAME_HEIGHT = 110
-local ROW_HEIGHT = 40
-local ROW_SPACING = 4
+local OPTIONS_HEIGHT = 119
+local CATALOG_HEIGHT = 239
+local NAME_ABOVE_CATALOG = 8
+local NAME_HEIGHT = 20
+local TITLE_HEIGHT = 34
+-- Dialog height above the title: the frame and the button bar.
+local DIALOG_FRAME_HEIGHT = 101
+local ROW_HEIGHT = 37
+local ROW_SPACING = 3
 local CATALOG_VISIBLE_ROWS = 5
 local ORDER_VISIBLE_ROWS = 5
--- Space of a section around its list: 10 below, title and divider above.
+-- Space of a section around its list: 10 below, the title above. Rows next
+-- to a scrollbar are narrower.
 local LIST_X = 12
-local LIST_WIDTH = 812
+local LIST_WIDTH = 826
+local LIST_SCROLL_WIDTH = 812
 local SLIDER_X = 832
-local SLIDER_INSET_Y = 4
 local LIST_BOTTOM = 10
-local LIST_HEADER = 46
+local LIST_HEADER = 32
 
 -- Chip slot inside the quality switch, between its arrows.
 local QUALITY_BADGE_SLOT = {X = 30, WIDTH = 110}
@@ -240,17 +239,15 @@ local function setSliderBoxBoundsPx(sliderBox, slider, x, y, height)
     end
 end
 
--- One section block: border, surface, title and divider follow its height,
--- the list and its scrollbar fill it below the divider.
-local function layoutSection(section, surface, title, divider, list, sliderBox, slider, showSlider, y, height)
+-- One section block: border, surface and title follow its height, the list
+-- and its scrollbar fill it below the title.
+local function layoutSection(section, surface, title, list, sliderBox, slider, showSlider, y, height)
     local listHeight = height - LIST_BOTTOM - LIST_HEADER
-    local sliderHeight = math.max(listHeight - SLIDER_INSET_Y * 2, 0)
     setBoundsPx(section, SECTION_X, y, SECTION_WIDTH, height)
     setBoundsPx(surface, 2, 2, SECTION_WIDTH - 4, height - 4)
-    setBoundsPx(title, 20, height - 34)
-    setBoundsPx(divider, 20, height - 38)
-    setBoundsPx(list, LIST_X, LIST_BOTTOM, LIST_WIDTH, listHeight)
-    setSliderBoxBoundsPx(sliderBox, slider, SLIDER_X, LIST_BOTTOM + SLIDER_INSET_Y, sliderHeight)
+    setBoundsPx(title, 20, height - LIST_HEADER)
+    setBoundsPx(list, LIST_X, LIST_BOTTOM, showSlider and LIST_SCROLL_WIDTH or LIST_WIDTH, listHeight)
+    setSliderBoxBoundsPx(sliderBox, slider, SLIDER_X, LIST_BOTTOM, listHeight)
     if sliderBox ~= nil then
         sliderBox:setVisible(showSlider == true)
     end
@@ -322,12 +319,6 @@ end
 function ADS_PartsDialog.register()
     local dialog = ADS_PartsDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_PartsDialog.xml", "ADS_PartsDialog", dialog)
-    if dialog.headerIcon ~= nil then
-        dialog.headerIcon:setImageFilename(modDirectory .. WORKSHOP_ICON_DIRECTORY .. HEADER_ICON)
-    end
-    if dialog.emptyOrderIcon ~= nil then
-        dialog.emptyOrderIcon:setImageFilename(modDirectory .. WORKSHOP_ICON_DIRECTORY .. EMPTY_ORDER_ICON)
-    end
     for id, filename in pairs(SUMMARY_ICONS) do
         if dialog[id] ~= nil then
             dialog[id]:setImageFilename(modDirectory .. filename)
@@ -379,8 +370,7 @@ local function open(vehicle, shopTarget, name, requestedParts, repairCart)
     dialog.deliveryOptions = ADS_PartsShop.getDeliveryOptions(shopTarget == nil and vehicle or nil, getBuyerFarmId())
     dialog.packaged = false
     if dialog.packagingOption ~= nil then
-        dialog.packagingOption:setTexts({getText("ads_ws_option_no"), getText("ads_ws_option_yes")})
-        dialog.packagingOption:setState(1)
+        dialog.packagingOption:setIsChecked(false, true, false)
     end
     dialog.deliveryIndex = 1
     if dialog.deliveryOption ~= nil then
@@ -630,25 +620,27 @@ function ADS_PartsDialog:layoutSections()
             local visibleRows = math.min(lines, ORDER_VISIBLE_ROWS)
             local height = visibleRows * ROW_HEIGHT + (visibleRows - 1) * ROW_SPACING
                 + LIST_BOTTOM + LIST_HEADER
-            layoutSection(self.orderSection, self.orderSurface, self.orderTitle, self.orderDivider,
+            layoutSection(self.orderSection, self.orderSurface, self.orderTitle,
                 self.orderList, self.orderSliderBox, self.orderSlider, lines > ORDER_VISIBLE_ROWS, y, height)
             y = y + height + SECTION_GAP
         end
     end
     setBoundsPx(self.catalogSection, SECTION_X, y)
+    local catalogScrolls = #(self.catalog or {}) > CATALOG_VISIBLE_ROWS
+    setBoundsPx(self.catalogList, LIST_X, LIST_BOTTOM, catalogScrolls and LIST_SCROLL_WIDTH or LIST_WIDTH,
+        CATALOG_HEIGHT - LIST_BOTTOM - LIST_HEADER)
     if self.catalogSliderBox ~= nil then
-        self.catalogSliderBox:setVisible(#(self.catalog or {}) > CATALOG_VISIBLE_ROWS)
+        self.catalogSliderBox:setVisible(catalogScrolls)
     end
-    local iconY = y + CATALOG_HEIGHT + HEADER_ICON_ABOVE
-    setBoundsPx(self.headerIcon, SECTION_X, iconY)
-    setBoundsPx(self.titleText, 81, iconY + TITLE_ABOVE_ICON)
-    setBoundsPx(self.vehicleNameText, 81, iconY + NAME_ABOVE_ICON)
+    local nameY = y + CATALOG_HEIGHT + NAME_ABOVE_CATALOG
+    local titleY = nameY + NAME_HEIGHT
+    setBoundsPx(self.vehicleNameText, SECTION_X, nameY)
+    setBoundsPx(self.titleText, SECTION_X, titleY)
+    self.layoutHeight = titleY + TITLE_HEIGHT + DIALOG_FRAME_HEIGHT
     if self.dialogElement ~= nil and self.dialogElement.size ~= nil then
-        local size = GuiUtils.getNormalizedScreenValues(string.format("0px %dpx",
-            iconY + HEADER_ICON_SIZE + DIALOG_FRAME_HEIGHT))
+        local size = GuiUtils.getNormalizedScreenValues(string.format("0px %dpx", self.layoutHeight))
         self.dialogElement:setSize(self.dialogElement.size[1], size[2])
     end
-    self.layoutHeight = iconY + HEADER_ICON_SIZE + DIALOG_FRAME_HEIGHT
 end
 
 --- Snapshot both choices for the purchase confirmation.

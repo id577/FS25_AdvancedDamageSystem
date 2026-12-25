@@ -42,6 +42,7 @@ dofile("scripts/items/ADS_ConsumablePack.lua")
 dofile("scripts/core/ADS_PartsShop.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
 dofile("scripts/items/ADS_UsedFluids.lua")
+dofile("scripts/core/ADS_Inventory.lua")
 local C,P,S,O,F=ADS_Canisters,ADS_ConsumablePack,ADS_PartsShop,ADS_OilBarrels,ADS_UsedFluids
 local PACK,MATERIAL="spec_ADS_TEST.adsConsumablePack","spec_ADS_TEST.adsServiceMaterial"
 local nextId=0
@@ -108,7 +109,8 @@ ADS_DisposalDialog={show=function(data) dialog=data end}
 F.showActionDialog(loose)
 assert(dialog and #dialog.items==2,"calling the dealer lists both loose canisters and their pallets")
 for _, row in ipairs(dialog.items) do
-    assert(row.icon==row.object:getImageFilename(),"catalog uses the new store image")
+    local fluid=row.object==loose and "motorOil" or "coolant"
+    assert(row.icon=="/mod/images/icons/service/consumables/"..fluid..".dds","catalog shows the inventory icon of the fluid")
     assert(row.name:find("ads_ws_quality_original",1,true),"catalog names the fluid quality")
     assert(row.detail~="","catalog shows the actual litres being sold")
 end
@@ -210,7 +212,7 @@ do
     selection = {}
     for _, row in ipairs(dialog.items) do
         selection[#selection + 1] = row.object
-        if row.object == unpriced then assert(row.price == "0" and row.icon == unpriced:getImageFilename(), "listed at 0") end
+        if row.object == unpriced then assert(row.price == "0" and row.icon == ADS_Inventory.getItemIcon(unpriced), "listed at 0") end
     end
     local paid = payment
     local final = F.getPickupQuote(triwall, selection)

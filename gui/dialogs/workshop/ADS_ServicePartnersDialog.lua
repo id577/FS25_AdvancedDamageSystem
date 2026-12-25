@@ -9,7 +9,6 @@ ADS_ServicePartnersDialog = ADS_ServicePartnersDialog or {}
 local M = ADS_ServicePartnersDialog
 local dialogMt = Class(M, MessageDialog)
 local modDirectory = g_currentModDirectory
-local iconDirectory = modDirectory .. "images/icons/workshop/"
 
 -- Same green and red as the open/closed status of the workshop header.
 local ALLOWED_COLOR = {0.455, 0.565, 0.115, 1}
@@ -59,9 +58,6 @@ end
 function M.register()
     local dialog = M.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/workshop/ADS_ServicePartnersDialog.xml", "ADS_ServicePartnersDialog", dialog)
-    if dialog.headerIcon ~= nil then
-        dialog.headerIcon:setImageFilename(iconDirectory .. "own_staff_mechanic.dds")
-    end
     dialog.accessList:setDataSource(dialog)
     dialog.accessList:setDelegate(dialog)
     M.INSTANCE = dialog

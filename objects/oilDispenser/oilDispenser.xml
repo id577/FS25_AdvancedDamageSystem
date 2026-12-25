@@ -12,6 +12,7 @@
         </functions>
         <image>images/pictures/store/oilDispenser.dds</image>
         <price>2200</price>
+        <allowLeasing>false</allowLeasing>
         <lifetime>600</lifetime>
         <dailyUpkeep>0</dailyUpkeep>
         <rotation>0</rotation>
@@ -24,6 +25,8 @@
         <filename>objects/oilDispenser/oilDispenser.i3d</filename>
         <size width="0.8" length="1.0" height="1.2"/>
         <supportsPickUp>true</supportsPickUp>
+        <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
+        <showInVehicleMenu>false</showInVehicleMenu>
         <components>
             <component centerOfMass="0 0.45 0.05" solverIterationCount="10" mass="70"/>
         </components>
@@ -213,7 +216,8 @@
         </handToolHolder>
     </handToolHolders>
 
-    <wearable wearDuration="480" workMultiplier="5" fieldMultiplier="2"/>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
     <washable dirtDuration="90" washDuration="1" workMultiplier="3" fieldMultiplier="2"/>
 
     <tensionBeltObject>

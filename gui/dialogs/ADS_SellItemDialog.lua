@@ -4,10 +4,17 @@ ADS_SellItemDialog.INSTANCE = nil
 local ADS_SellItemDialog_mt = Class(ADS_SellItemDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
 
-local function ensureTrailingColon(text)
-    local normalized = tostring(text or ""):gsub("%s*:%s*$", "")
-    return normalized .. ":"
-end
+-- Pixels of ADS_SellItemDialog.xml. The cost panel is as high as its rows and
+-- the vehicle card, the title and the dialog follow it.
+local ROW_STEP = 40
+local ROW_SPACING = 3
+local COST_PANEL_Y = 74
+local COST_PANEL_PADDING = 10
+local BLOCK_GAP = 10
+local VEHICLE_CARD_HEIGHT = 104
+local TITLE_GAP = 8
+-- Title, its gap to the frame and the button bar.
+local TITLE_FRAME_HEIGHT = 135
 
 local function formatSignedMoney(value)
     local amount = tonumber(value) or 0
@@ -26,13 +33,14 @@ local function applyMoneyColor(element, value)
     elseif amount < 0 then
         element:setTextColor(0.88, 0.12, 0, 1)
     else
-        element:setTextColor(1, 1, 1, 0.5)
+        element:setTextColor(0.42, 0.42, 0.42, 1)
     end
 end
 
 function ADS_SellItemDialog.register()
     local dialog = ADS_SellItemDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_SellItemDialog.xml", "ADS_SellItemDialog", dialog)
+    dialog.totalIcon:setImageFilename(modDirectory .. "images/icons/workshop/summary/workshop_total_cost.dds")
     ADS_SellItemDialog.INSTANCE = dialog
 end
 
@@ -118,7 +126,7 @@ function ADS_SellItemDialog:updateScreen()
             label = string.format(label, unpack(row.labelArgs))
         end
         table.insert(self.costRows, {
-            label = ensureTrailingColon(label),
+            label = label,
             key = row.key,
             value = row.value
         })
@@ -129,11 +137,32 @@ function ADS_SellItemDialog:updateScreen()
         applyMoneyColor(self.totalAmountElement, returnBreakdown.display.total)
     end
 
+    self:layout()
     if self.costList ~= nil then
         self.costList:setDataSource(self)
         self.costList:setDelegate(self)
         self.costList:reloadData()
     end
+end
+
+function ADS_SellItemDialog:layout()
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")[2]
+    local function setHeight(element, height)
+        element:setSize(element.size[1], height * pixel)
+    end
+    local function setY(element, y)
+        element:setPosition(element.position[1], y * pixel)
+    end
+    local listHeight = math.max(#self.costRows, 1) * ROW_STEP - ROW_SPACING
+    local panelHeight = listHeight + 2 * COST_PANEL_PADDING
+    setHeight(self.costList, listHeight)
+    setHeight(self.costPanel, panelHeight)
+    setHeight(self.costPanelSurface, panelHeight - 4)
+    local cardY = COST_PANEL_Y + panelHeight + BLOCK_GAP
+    setY(self.vehicleCard, cardY)
+    local titleY = cardY + VEHICLE_CARD_HEIGHT + TITLE_GAP
+    setY(self.dialogTitleElement, titleY)
+    setHeight(self.dialogElement, titleY + TITLE_FRAME_HEIGHT)
 end
 
 function ADS_SellItemDialog:getNumberOfItemsInSection(list, section)

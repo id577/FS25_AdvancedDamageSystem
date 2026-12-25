@@ -11,75 +11,69 @@
                 <Text profile="adsLabHeading" position="0px 718px" size="670px 40px" textSize="26px" text="$l10n_ads_lab_title"/>
                 <MultiTextOption profile="adsLabOption" id="machineOption" position="868px 706px" width="502px" height="40px" onClick="onMachine"/>
                 <Text profile="adsLabMuted" id="machineInfo" position="0px 689px" size="844px 23px"/>
-                <Button profile="adsLabTab" id="tabButton1" position="0px 554px" onClick="onTab">
-                    <RoundCorner profile="adsWsNavButtonBorder" size="200px 118px">
-                        <RoundCorner profile="adsWsNavButtonSurface" size="196px 114px"/>
-                        <RoundCorner profile="adsWsNavButtonSelected" size="196px 114px" id="tabSelection1" visible="false"/>
-                    </RoundCorner>
-                    <Bitmap profile="adsWsNavIcon" position="12px 42px" size="35px 35px" id="tabIcon1"/>
+                <!-- Tabs in the Vehicle Setup style (ADS_TestLabDialog:setTab). -->
+                <Button profile="adsLabTab" id="tabButton1" position="0px 632px" onClick="onTab">
+                    <RoundCorner profile="adsLabTabSurface"/>
+                    <RoundCorner profile="adsLabTabSelected" id="tabSelection1" visible="false"/>
+                    <Bitmap profile="adsLabTabIcon" id="tabIcon1"/>
                     <Text profile="adsLabTabText" id="tabText1"/>
                 </Button>
-                <Button profile="adsLabTab" id="tabButton2" position="0px 427px" onClick="onTab">
-                    <RoundCorner profile="adsWsNavButtonBorder" size="200px 118px">
-                        <RoundCorner profile="adsWsNavButtonSurface" size="196px 114px"/>
-                        <RoundCorner profile="adsWsNavButtonSelected" size="196px 114px" id="tabSelection2" visible="false"/>
-                    </RoundCorner>
-                    <Bitmap profile="adsWsNavIcon" position="12px 42px" size="35px 35px" id="tabIcon2"/>
+                <Button profile="adsLabTab" id="tabButton2" position="0px 586px" onClick="onTab">
+                    <RoundCorner profile="adsLabTabSurface"/>
+                    <RoundCorner profile="adsLabTabSelected" id="tabSelection2" visible="false"/>
+                    <Bitmap profile="adsLabTabIcon" id="tabIcon2"/>
                     <Text profile="adsLabTabText" id="tabText2"/>
                 </Button>
-                <Button profile="adsLabTab" id="tabButton3" position="0px 300px" onClick="onTab">
-                    <RoundCorner profile="adsWsNavButtonBorder" size="200px 118px">
-                        <RoundCorner profile="adsWsNavButtonSurface" size="196px 114px"/>
-                        <RoundCorner profile="adsWsNavButtonSelected" size="196px 114px" id="tabSelection3" visible="false"/>
-                    </RoundCorner>
-                    <Bitmap profile="adsWsNavIcon" position="12px 42px" size="35px 35px" id="tabIcon3"/>
+                <Button profile="adsLabTab" id="tabButton3" position="0px 540px" onClick="onTab">
+                    <RoundCorner profile="adsLabTabSurface"/>
+                    <RoundCorner profile="adsLabTabSelected" id="tabSelection3" visible="false"/>
+                    <Bitmap profile="adsLabTabIcon" id="tabIcon3"/>
                     <Text profile="adsLabTabText" id="tabText3"/>
                 </Button>
-                <Button profile="adsLabTab" id="tabButton4" position="0px 173px" onClick="onTab">
-                    <RoundCorner profile="adsWsNavButtonBorder" size="200px 118px">
-                        <RoundCorner profile="adsWsNavButtonSurface" size="196px 114px"/>
-                        <RoundCorner profile="adsWsNavButtonSelected" size="196px 114px" id="tabSelection4" visible="false"/>
-                    </RoundCorner>
-                    <Bitmap profile="adsWsNavIcon" position="12px 42px" size="35px 35px" id="tabIcon4"/>
+                <Button profile="adsLabTab" id="tabButton4" position="0px 494px" onClick="onTab">
+                    <RoundCorner profile="adsLabTabSurface"/>
+                    <RoundCorner profile="adsLabTabSelected" id="tabSelection4" visible="false"/>
+                    <Bitmap profile="adsLabTabIcon" id="tabIcon4"/>
                     <Text profile="adsLabTabText" id="tabText4"/>
                 </Button>
-                <Button profile="adsLabTab" id="tabButton5" position="0px 46px" onClick="onTab">
-                    <RoundCorner profile="adsWsNavButtonBorder" size="200px 118px">
-                        <RoundCorner profile="adsWsNavButtonSurface" size="196px 114px"/>
-                        <RoundCorner profile="adsWsNavButtonSelected" size="196px 114px" id="tabSelection5" visible="false"/>
-                    </RoundCorner>
-                    <Bitmap profile="adsWsNavIcon" position="12px 42px" size="35px 35px" id="tabIcon5"/>
+                <Button profile="adsLabTab" id="tabButton5" position="0px 448px" onClick="onTab">
+                    <RoundCorner profile="adsLabTabSurface"/>
+                    <RoundCorner profile="adsLabTabSelected" id="tabSelection5" visible="false"/>
+                    <Bitmap profile="adsLabTabIcon" id="tabIcon5"/>
                     <Text profile="adsLabTabText" id="tabText5"/>
                 </Button>
                 <GuiElement profile="adsLabPane" position="212px 46px" size="644px 626px">
                     <RoundCorner profile="adsWsMainPanelBorder" size="644px 626px">
                         <RoundCorner profile="adsWsMainPanelSurface" size="640px 622px"/>
                     </RoundCorner>
-                    <Text profile="adsLabHeading" id="listTitle" position="18px 576px" size="255px 34px"/>
-                    <TextInput profile="adsLabInput" id="searchBox" position="281px 576px" size="298px 34px" maxCharacters="66" onTextChanged="onSearch" onEscPressed="onClearSearch"/>
-                    <Text profile="adsLabMuted" id="searchHint" position="291px 576px" size="278px 34px" text="$l10n_ads_lab_search"/>
-                    <Button profile="adsLabButton" id="clearSearch" position="584px 576px" size="42px 34px" text="×" onClick="onClearSearch">
+                    <TextInput profile="adsLabInput" id="searchBox" position="14px 578px" size="568px 34px" maxInputTextWidth="556px" maxCharacters="66" onTextChanged="onSearch" onEscPressed="onClearSearch"/>
+                    <Text profile="adsLabMuted" id="searchHint" position="24px 578px" size="548px 34px" text="$l10n_ads_lab_search"/>
+                    <Button profile="adsLabButton" id="clearSearch" position="588px 578px" size="42px 34px" text="×" onClick="onClearSearch">
                         <RoundCorner profile="adsLabButtonSurface"/>
                     </Button>
-                    <Bitmap profile="adsLabDivider" position="18px 565px" size="608px 2px"/>
-                    <Text profile="adsLabMuted" id="emptyText" position="18px 501px" size="600px 48px"/>
+                    <Text profile="adsLabColumnHeader" id="listTitle" position="22px 538px" size="330px 32px"/>
+                    <Text profile="adsLabColumnHeader" id="lifeHeader" position="360px 538px" size="118px 32px" textAlignment="center" text="$l10n_ads_lab_resource"/>
+                    <Text profile="adsLabColumnHeader" id="valueHeader" position="488px 538px" size="118px 32px" textAlignment="center"/>
+                    <Text profile="adsLabMuted" id="emptyText" position="22px 485px" size="600px 48px"/>
                     <SmoothList profile="adsLabList" id="itemList" listSectionHeader="systemHeader" onClick="onRow">
                         <ListItem profile="adsWsServiceSectionHeader" name="systemHeader">
-                            <Text profile="adsWsServiceSectionTitle" name="title" size="584px 18px"/>
-                            <Bitmap profile="adsWsServiceSectionDivider" size="584px 1px"/>
+                            <Text profile="adsWsServiceSectionTitle" name="title" position="14px 5px" size="582px 18px"/>
                         </ListItem>
                         <ListItem profile="adsLabRow" name="testRow">
                             <RoundCorner profile="adsLabRowSurface"/>
-                            <Bitmap profile="adsWsPartIcon" name="rowIcon" position="9px 7px" size="31px 31px" visible="false"/>
-                            <Text profile="adsLabText" name="rowName" position="12px 21px" size="444px 21px" textBold="true"/>
-                            <Text profile="adsLabMuted" name="rowDetail" position="12px 3px" size="444px 17px" textSize="12px"/>
-                            <RoundCorner profile="ads_tierBadge" name="lifeBadge" position="342px 11px" size="118px 23px"/>
-                            <Text profile="adsLabBadgeText" name="lifeValue" position="342px 11px" size="118px 23px" textSize="11px"/>
-                            <RoundCorner profile="ads_tierBadge" name="rowBadge" position="468px 11px" size="112px 23px"/>
-                            <Text profile="adsLabBadgeText" name="rowValue" position="468px 11px" size="112px 23px" textSize="11px"/>
+                            <Bitmap profile="adsWsPartIcon" name="rowIcon" position="11px 6px" size="29px 29px" visible="false"/>
+                            <Text profile="adsLabText" name="rowName" position="12px 18px" size="444px 20px" textSize="14px" textBold="true"/>
+                            <Text profile="adsLabMuted" name="rowDetail" position="12px 3px" size="444px 16px" textSize="11px"/>
+                            <!-- Only a reading that needs attention has a badge behind its text. -->
+                            <RoundCorner profile="ads_tierBadge" name="lifeBadge" position="352px 10px" size="118px 21px"/>
+                            <Text profile="adsLabBadgeText" name="lifeValue" position="352px 10px" size="118px 21px"/>
+                            <RoundCorner profile="ads_tierBadge" name="rowBadge" position="480px 10px" size="118px 21px"/>
+                            <Text profile="adsLabBadgeText" name="rowValue" position="480px 10px" size="118px 21px"/>
                         </ListItem>
                     </SmoothList>
-                    <Slider profile="adsLabScroll" id="listScroll" dataElementId="itemList"/>
+                    <ThreePartBitmap profile="adsLabSliderBox" id="listSliderBox">
+                        <Slider profile="ads_menuDockedSlider" id="listScroll" dataElementId="itemList"/>
+                    </ThreePartBitmap>
                 </GuiElement>
 
                 <GuiElement profile="adsLabPane" position="868px 46px" size="502px 626px">
@@ -88,7 +82,6 @@
                     </RoundCorner>
                     <GuiElement profile="adsLabPane" id="editor" size="502px 626px">
                         <Text profile="adsLabHeading" id="itemName" position="20px 581px" size="462px 32px" textSize="16px"/>
-                        <Bitmap profile="adsLabDivider" position="20px 574px" size="462px 2px"/>
                         <GuiElement profile="adsLabPane" id="standardEditor" size="502px 626px">
                             <GuiElement profile="adsLabSettingRow" id="valueControl" position="20px 502px" size="462px 62px">
                                 <RoundCorner profile="adsWsRowSurface"/>
@@ -107,7 +100,6 @@
                             <Text profile="adsLabNotice" id="vehicleWarning" position="20px 64px" size="462px 52px"/>
                             <GuiElement profile="adsLabPane" id="telemetryPanel" position="20px 124px" size="462px 322px">
                                 <Text profile="adsLabEffectsTitle" position="0px 296px" size="462px 26px" text="$l10n_ads_lab_telemetry"/>
-                                <Bitmap profile="adsLabDivider" position="0px 293px" size="462px 1px"/>
                                 <GuiElement profile="adsLabPane" id="reading1" position="0px 261px" size="462px 26px">
                                     <RoundCorner profile="adsWsRowSurface"/>
                                     <Text profile="adsLabReadingLabel" id="readingLabel1"/>
@@ -160,7 +152,6 @@
                                 </GuiElement>
                             </GuiElement>
                             <GuiElement profile="adsLabPane" id="detailBlock" size="462px 184px">
-                                <Bitmap profile="adsLabDivider" id="detailDivider" position="0px 182px" size="462px 1px"/>
                                 <Text profile="adsLabDetail" id="itemDetail"/>
                             </GuiElement>
                         </GuiElement>
@@ -177,22 +168,22 @@
                             </GuiElement>
                             <GuiElement profile="adsLabPane" id="toolNotes" size="462px 292px">
                                 <Text profile="adsLabEffectsTitle" id="toolGroup" position="0px 266px" size="462px 26px"/>
-                                <Bitmap profile="adsLabDivider" position="0px 262px" size="462px 1px"/>
                                 <Text profile="adsLabDetail" id="toolDescription" position="0px 144px" size="462px 108px" textMaxNumLines="6"/>
                                 <Text profile="adsLabMuted" id="toolCommand" position="0px 112px" size="462px 26px"/>
                                 <Text profile="adsLabDetail" id="toolOutput" position="0px 40px" size="462px 66px" textSize="13px"/>
                             </GuiElement>
                             <GuiElement profile="adsLabPane" id="reportPanel" position="20px 110px" size="462px 410px">
-                                <Text profile="adsLabEffectsTitle" id="reportHeading" position="0px 382px" size="462px 26px"/>
+                                <Text profile="adsLabEffectsTitle" id="reportHeading" textUpperCase="false" position="0px 382px" size="462px 26px"/>
                                 <Text profile="adsLabDetail" id="reportSummary" position="0px 330px" size="462px 50px" textSize="13px" textMaxNumLines="3"/>
-                                <Bitmap profile="adsLabDivider" position="0px 325px" size="462px 1px"/>
                                 <SmoothList profile="adsLabReportList" id="reportList">
                                     <ListItem profile="adsLabReportItem" name="reportLine">
                                         <RoundCorner profile="adsWsRowSurface" name="lineShade"/>
                                         <Text profile="adsLabText" name="line" position="4px 0px" size="438px 20px" textSize="13px"/>
                                     </ListItem>
                                 </SmoothList>
-                                <Slider profile="adsLabScroll" position="452px 0px" size="10px 320px" dataElementId="reportList"/>
+                                <ThreePartBitmap profile="adsLabSliderBox" id="reportSliderBox" position="452px 0px" height="320px">
+                                    <Slider profile="ads_menuDockedSlider" dataElementId="reportList"/>
+                                </ThreePartBitmap>
                             </GuiElement>
                             <Text profile="adsLabNotice" id="toolWarning" position="20px 68px" size="462px 68px"/>
                         </GuiElement>
@@ -210,7 +201,6 @@
                                 <TextInput profile="adsLabExtra" id="effectExtra" position="12px 6px" size="438px 24px" maxInputTextWidth="426px" textSize="13px" maxCharacters="240"/>
                             </GuiElement>
                             <GuiElement profile="adsLabPane" id="effectNotes" size="462px 302px">
-                                <Bitmap profile="adsLabDivider" position="0px 300px" size="462px 1px"/>
                                 <Text profile="adsLabMuted" id="effectId" position="0px 268px" size="462px 24px"/>
                                 <Text profile="adsLabDetail" id="effectDescription" position="0px 156px" size="462px 104px" textMaxNumLines="6"/>
                             </GuiElement>
@@ -284,7 +274,6 @@
                             </GuiElement>
                         </GuiElement>
                         <GuiElement profile="adsLabPane" id="componentNotes" position="20px 66px" size="462px 206px">
-                            <Bitmap profile="adsLabDivider" position="0px 204px" size="462px 1px"/>
                             <Text profile="adsLabEffectsTitle" text="$l10n_ads_lab_effects"/>
                             <Button profile="adsLabButton" id="notePrev" position="130px 176px" size="30px 26px" text="&lt;" onClick="onNotePage">
                                 <RoundCorner profile="adsLabButtonSurface"/>
@@ -345,14 +334,15 @@
                                 <Text profile="adsLabEffectValue" id="draftValue8" position="358px 0px"/>
                             </GuiElement>
                         </GuiElement>
-                        <Button profile="adsLabApply" id="applyButton" position="20px 16px" size="462px 38px" onClick="onApply">
+                        <Button profile="adsLabApply" id="applyButton" position="20px 16px" size="462px 36px" onClick="onApply">
                             <RoundCorner profile="adsLabApplySurface"/>
                         </Button>
                     </GuiElement>
                 </GuiElement>
+                <!-- The reminder and the command results between the panels and the buttons. -->
                 <RoundCorner profile="adsLabStatus"/>
-                <Text profile="adsLabMuted" id="statusLine" position="16px -13px" size="1054px 40px" textSize="14px"/>
-                <Button profile="adsLabButton" id="resetControlsButton" position="1082px -10px" size="280px 34px" onClick="onResetControls" text="$l10n_ads_lab_resetOverrides" visible="false">
+                <Text profile="adsLabStatusText" id="statusLine"/>
+                <Button profile="adsLabButton" id="resetControlsButton" position="1082px -2px" size="280px 32px" onClick="onResetControls" text="$l10n_ads_lab_resetOverrides" visible="false">
                     <RoundCorner profile="adsLabButtonSurface"/>
                 </Button>
             </GuiElement>
@@ -367,8 +357,11 @@
     <!-- Workshop navigation and panel profiles are registered on mission load. -->
     <GuiProfiles>
         <Profile name="adsLabPane" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/></Profile>
-        <Profile name="adsLabTab" extends="adsWsNavButton"><size value="200px 118px"/></Profile>
-        <Profile name="adsLabTabText" extends="adsWsNavText"><position value="54px 0px"/><size value="140px 118px"/><textSize value="13px"/><textAlignment value="left"/><textOffset value="0px 0px"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsLabTab" extends="adsWsNavButton"><size value="200px 40px"/></Profile>
+        <Profile name="adsLabTabSurface" extends="ads_menuInvNavButtonSurface"><size value="200px 40px"/><colorFocused value="0.0549 0.0549 0.0549 1"/><colorHighlighted value="0.0549 0.0549 0.0549 1"/></Profile>
+        <Profile name="adsLabTabSelected" extends="adsWsNavButtonSelected"><position value="0px 0px"/><size value="200px 40px"/><cornerSize value="0.24"/></Profile>
+        <Profile name="adsLabTabIcon" extends="adsWsNavIcon"><position value="12px 9px"/><size value="22px 22px"/></Profile>
+        <Profile name="adsLabTabText" extends="ads_menuInvNavText"><position value="44px 0px"/><size value="148px 40px"/><textSize value="13px"/></Profile>
         <Profile name="adsLabText" extends="baseReference">
             <anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="15px"/><textColor value="$preset_adsInspectionText"/>
             <textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/>
@@ -380,16 +373,17 @@
             <textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="top"/><textMaxNumLines value="9"/>
         </Profile>
         <Profile name="adsLabNotice" extends="adsLabDetail"><textSize value="13px"/><textColor value="1 0.52 0.02 1"/><textVerticalAlignment value="bottom"/><textMaxNumLines value="4"/></Profile>
-        <Profile name="adsLabDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/></Profile>
-        <!-- Eleven rows of 45px plus ten gaps of 4px. Override the workshop's explicit height. -->
-        <Profile name="adsLabList" extends="adsLabPane"><position value="18px 21px"/><size value="592px 535px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsLabColumnHeader" extends="adsLabText"><textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
+        <!-- Twelve rows of 41px plus eleven gaps of 3px. Override the workshop's explicit height. -->
+        <Profile name="adsLabList" extends="adsLabPane"><position value="8px 10px"/><size value="610px 525px"/><listItemSpacing value="3px"/></Profile>
         <Profile name="adsLabReportList" extends="adsLabPane"><size value="446px 320px"/><listItemSpacing value="0px"/></Profile>
         <Profile name="adsLabReportItem" extends="adsWsServiceListItem"><height value="20px"/><hideSelection value="true"/></Profile>
-        <Profile name="adsLabRow" extends="adsWsServiceListItem"><height value="45px"/><hideSelection value="false"/><updateChildrenState value="true"/></Profile>
-        <Profile name="adsLabRowSurface" extends="adsWsRowSurface"><colorHighlighted value="$preset_adsInspectionPanel"/><colorSelected value="0.072 0.108 0.042 1"/></Profile>
-        <Profile name="adsLabScroll" extends="fs25_sliderDocked"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="616px 21px"/><size value="10px 535px"/></Profile>
-        <Profile name="adsLabBadgeText" extends="ads_tierBadgeText"><textUpperCase value="false"/><textLayoutMode value="scrolling"/></Profile>
-        <Profile name="adsLabStatus" extends="adsWsMainPanelSurface"><position value="0px -13px"/><size value="1370px 40px"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsLabRow" extends="adsWsServiceListItem"><height value="41px"/><hideSelection value="false"/><updateChildrenState value="true"/></Profile>
+        <Profile name="adsLabRowSurface" extends="adsWsRowSurface"><colorHighlighted value="0.0549 0.0549 0.0549 1"/><colorSelected value="0.0549 0.0834 0.0153 1"/></Profile>
+        <Profile name="adsLabSliderBox" extends="ads_menuFleetPlanSliderBox"><position value="624px 10px"/><height value="525px"/></Profile>
+        <Profile name="adsLabBadgeText" extends="ads_tierBadgeText"><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textUpperCase value="false"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsLabStatus" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="212px -8px"/><size value="1158px 44px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.3"/></Profile>
+        <Profile name="adsLabStatusText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="232px -4px"/><size value="1118px 36px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="2"/></Profile>
         <Profile name="adsLabOption" extends="fs25_multiTextOption">
             <anchors value="0 0 0 0"/><pivot value="0 0"/><defaultProfileText value="adsLabOptionText"/>
         </Profile>
@@ -424,10 +418,10 @@
         <Profile name="adsLabExtra" extends="adsLabInput"><size value="462px 36px"/><maxInputTextWidth value="450px"/></Profile>
         <Profile name="adsLabButton" extends="adsWsActionButton"><updateChildrenState value="true"/><textSize value="14px"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsLabButtonSurface" extends="adsWsRowSurface">
-            <cornerSize value="0.15"/><color value="0.032 0.034 0.030 1"/>
+            <cornerSize value="0.24"/><color value="0.0330 0.0330 0.0320 1"/>
             <colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/>
         </Profile>
-        <Profile name="adsLabApply" extends="adsLabButton"><textSize value="15px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/></Profile>
+        <Profile name="adsLabApply" extends="adsLabButton"><textSize value="14px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/></Profile>
         <Profile name="adsLabApplySurface" extends="adsLabButtonSurface">
             <color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/>
         </Profile>
@@ -457,7 +451,7 @@
             <colorHighlighted value="$preset_adsInspectionAccent"/><colorFocused value="$preset_adsInspectionAccent"/><colorDisabled value="$preset_adsInspectionMutedText"/>
         </Profile>
         <Profile name="adsLabEffectsTitle" extends="adsLabText">
-            <position value="0px 176px"/><size value="128px 26px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_adsInspectionAccent"/>
+            <position value="0px 176px"/><size value="128px 26px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/>
         </Profile>
         <Profile name="adsLabColumnTitle" extends="adsLabMuted"><size value="104px 26px"/><textAlignment value="center"/><textBold value="true"/><textSize value="12px"/></Profile>
         <Profile name="adsLabEffectRow" extends="adsLabPane"><size value="462px 19px"/></Profile>

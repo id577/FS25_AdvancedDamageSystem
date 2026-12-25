@@ -2,10 +2,12 @@
 -- their order, the other ADS machines and all remaining owned vehicles.
 -- Averages and totals cover every group.
 -- Below the vehicle tables lies the fleet zone: the card of the selected machine
--- (key facts, weakest confirmed parts, actions) and the work plan of the whole
+-- (its planned costs, weakest confirmed parts, actions) and the work plan of the whole
 -- fleet with dealer price estimates. Both read confirmed data only
 -- (ADS_Maintenance.getServicePlan, getWeakSpots). Plans are recalculated in the
 -- background, one vehicle per frame, so a big fleet never stalls the menu.
+-- A button in the totals band hides the zone and gives its place to the table;
+-- the choice is a preference of the local player (ADS_Config.HUD).
 -- The inventory has a lower zone of its own (ADS_InventoryPage).
 ADS_InGameMenuFrame = ADS_InGameMenuFrame or {}
 
@@ -21,9 +23,9 @@ M.REFRESH_INTERVAL_MS = 1000
 M.SCREEN_EDGE_SLIDER_MARGIN_X = 0
 M.PLAN_REFRESH_INTERVAL_MS = 5000
 M.WEAK_SPOT_COUNT = 4
-M.WEAK_OFFER_COUNT = 2 -- Works with a price below each weak spot.
 M.PLAN_VISIBLE_ROWS = 6
 M.TABLE_VISIBLE_ROWS = 10 -- Rows above the totals band.
+M.TABLE_EXTRA_ROWS = 7 -- More rows in the place of the hidden fleet zone.
 
 M.SUB_CATEGORY = {
     ACTIVE = 1,
@@ -45,13 +47,22 @@ M.SORT_COLUMN = {
     PRICE = "price"
 }
 
--- Widths of the meters in the table and in the weak spots, in reference pixels.
-local ROW_METER_WIDTH, WEAK_METER_WIDTH = 100, 158
+-- Width of the meters in the table and the room for the name and the state of a
+-- weak spot, in reference pixels.
+local ROW_METER_WIDTH, WEAK_TEXT_WIDTH = 100, 274
+
+-- Heights of the table parts that grow without the zone below, and of a row with
+-- its spacing, in reference pixels (guiProfiles.xml).
+local TABLE_HEIGHTS = {activeTableContainer = 484, activeTableFrame = 486, activeTableSurface = 482, vehicleList = 399}
+local INVENTORY_TABLE_HEIGHTS = {inventoryTableContainer = 484, invTableArea = 484, invTableFrame = 414,
+    invTableSurface = 410, invToolsList = 317, invConsumablesList = 317, invPartsList = 317}
+local TABLE_ROW_STEP = 40
 
 -- Progress of the orders, as their heading (ads_menuFleetSectionTitleService).
 local SERVICE_COLOR = {0.40, 0.58, 0.85, 1}
 
 local TEXT_MAIN = {0.8513, 0.8513, 0.8513, 1}
+local TEXT_MUTED = {0.527, 0.527, 0.497, 1}
 local TEXT_EMPTY = {0.16, 0.16, 0.155, 1}
 local HEADER_COLOR = {0.584, 0.584, 0.552, 1}
 local VEHICLE_ICON_COLOR = {0.76, 0.76, 0.73, 1}
@@ -62,14 +73,14 @@ local FLEET_BUTTON_ICONS = {
     fleetPartsIcon = "images/icons/service/radial/parts.dds",
     fleetMapIcon = "images/icons/workshop/fleet_map.dds",
     fleetEvacuateIcon = "images/icons/service/radial/evacuation.dds",
-    fleetSellIcon = "images/icons/workshop/own_plan_sell.dds"
+    fleetSellIcon = "images/icons/workshop/own_plan_sell.dds",
+    fleetNoProblemsIcon = "images/icons/workshop/fleet_no_problems.dds"
 }
 
 -- Small drawings of the works that fix a weak spot.
 local WORK_ICON_DIR = "images/icons/workshop/summary/"
 local WORK_ICONS = {
     repairComponent = "workshop_visit_repair.dds",
-    tightenFasteners = "workshop_visit_repair.dds",
     replaceComponent = "workshop_work_replace.dds",
     replaceConsumable = "workshop_work_replace.dds",
     replaceFluid = "workshop_work_replace_fluid.dds",
@@ -77,6 +88,8 @@ local WORK_ICONS = {
     lubricate = "workshop_work_lubricate.dds"
 }
 
+local HIDE_DETAILS_ICON = "images/icons/workshop/fleet_details_hide.dds"
+local SHOW_DETAILS_ICON = "images/icons/workshop/fleet_details_show.dds"
 local EXCLUDE_ICON = "images/icons/workshop/fleet_exclude.dds"
 local INCLUDE_ICON = "images/icons/workshop/fleet_include.dds"
 
@@ -840,17 +853,48 @@ end
 function M:updateDetailBoxVisibility()
     if self.invZone ~= nil then
         self.invZone:setVisible(self:getCurrentSubCategory() == M.SUB_CATEGORY.INVENTORY
+            and not ADS_Config.HUD.HIDE_INVENTORY_DETAILS
             and ADS_InventoryPage ~= nil and ADS_InventoryPage.hasItems(self))
     end
     if self.fleetZone ~= nil then
         local state = self:getCurrentSubCategory()
-        self.fleetZone:setVisible(state ~= M.SUB_CATEGORY.SETTINGS and state ~= M.SUB_CATEGORY.INVENTORY
+        self.fleetZone:setVisible(not ADS_Config.HUD.HIDE_FLEET_DETAILS
+            and state ~= M.SUB_CATEGORY.SETTINGS and state ~= M.SUB_CATEGORY.INVENTORY
             and (#self.rows > 0 or self.selectedVehicleId ~= nil))
         if self.fleetVehiclePanel ~= nil then
             self.fleetVehiclePanel:setVisible(self.selectedVehicleId ~= nil)
             self.fleetCardEmptyText:setVisible(self.selectedVehicleId == nil)
         end
     end
+end
+
+-- Each table takes the place of its hidden zone.
+function M:updateFleetDetailsLayout()
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    local function apply(heights, isHidden, text, icon)
+        local extra = isHidden and M.TABLE_EXTRA_ROWS * TABLE_ROW_STEP or 0
+        for id, height in pairs(heights) do
+            self[id]:setSize(nil, (height + extra) * pixel[2])
+        end
+        text:setText(g_i18n:getText(isHidden and "ads_fleet_details_show" or "ads_fleet_details_hide"))
+        icon:setImageFilename(M.MOD_DIR .. (isHidden and SHOW_DETAILS_ICON or HIDE_DETAILS_ICON))
+    end
+    if self.activeTableContainer ~= nil then
+        apply(TABLE_HEIGHTS, ADS_Config.HUD.HIDE_FLEET_DETAILS, self.fleetDetailsText, self.fleetDetailsIcon)
+    end
+    if self.inventoryTableContainer ~= nil then
+        apply(INVENTORY_TABLE_HEIGHTS, ADS_Config.HUD.HIDE_INVENTORY_DETAILS, self.invDetailsText, self.invDetailsIcon)
+    end
+end
+
+function M:onClickFleetDetails(_element)
+    ADS_Config.HUD.HIDE_FLEET_DETAILS = not ADS_Config.HUD.HIDE_FLEET_DETAILS
+    ADS_Config.saveHudSettings()
+    self:updateFleetDetailsLayout()
+    -- The plan rested while it was hidden.
+    self.planTimerMs = 0
+    self:reloadRows()
+    self:updateScreenEdgeSliders()
 end
 
 function M:updateScreenEdgeSliders()
@@ -895,6 +939,7 @@ function M:onFrameOpen()
     end
 
     self:updateSubCategoryPages(self:getCurrentSubCategory())
+    self:updateFleetDetailsLayout()
     self:updateScreenEdgeSliders()
 
     self:updateDetailBoxVisibility()
@@ -939,7 +984,7 @@ function M:update(dt)
         self.refreshTimerMs = M.REFRESH_INTERVAL_MS
         self:reloadRows()
     end
-    if self:getCurrentSubCategory() ~= M.SUB_CATEGORY.INVENTORY then
+    if self:getCurrentSubCategory() ~= M.SUB_CATEGORY.INVENTORY and not ADS_Config.HUD.HIDE_FLEET_DETAILS then
         self:updateServicePlans(dt)
     end
 end
@@ -1027,7 +1072,7 @@ end
 function M:updateDetailsPanel(vehicle)
     self:updateDetailBoxVisibility()
     self:updatePlanSelection(vehicle)
-    if vehicle ~= nil then
+    if vehicle ~= nil and not ADS_Config.HUD.HIDE_FLEET_DETAILS then
         self:updateFleetCard(vehicle)
     end
 end
@@ -1071,7 +1116,8 @@ function M:updateFleetTotals()
     end
     -- Rows that reach the band already separate it from the table. A heading
     -- takes the height of a row.
-    self.fleetTotalsDivider:setVisible(#allRows + headings < M.TABLE_VISIBLE_ROWS)
+    local visibleRows = M.TABLE_VISIBLE_ROWS + (ADS_Config.HUD.HIDE_FLEET_DETAILS and M.TABLE_EXTRA_ROWS or 0)
+    self.fleetTotalsDivider:setVisible(#allRows + headings < visibleRows)
     local totals = buildTotalsRow(allRows)
     self.fleetTotalsTitle:setText(string.format("%s: %d", g_i18n:getText("ads_fleet_totals"), #allRows))
     setCell(self.fleetTotalAge, totals.age)
@@ -1131,7 +1177,16 @@ local function buildVehiclePlan(vehicle, inventory)
             end
         end
     end
+    -- A spot that is already planned shows the planned work, so the card and the
+    -- plan never name two prices for one part.
+    local plannedWorks = {}
+    for _, entry in ipairs(entries) do
+        for _, work in ipairs(getEntryWorks(entry)) do
+            if work.targetId ~= nil then plannedWorks[work.targetId] = work end
+        end
+    end
     local weakSpots = ADS_Maintenance.getWeakSpots(vehicle, report, M.WEAK_SPOT_COUNT)
+    for _, spot in ipairs(weakSpots) do spot.plannedWork = plannedWorks[spot.targetId] end
     return {
         entries = entries,
         weakSpots = weakSpots,
@@ -1149,6 +1204,18 @@ end
 
 local function formatHours(hours)
     return string.format("%.1f", math.abs(hours) * ADS_Utils.getServiceIntervalDisplayScale())
+end
+
+-- The green warranty badge stands in the place of a price, up to its right edge.
+local function setWarrantyBadge(badge, text, isCovered, rightX, y)
+    if not isCovered then
+        badge:setVisible(false)
+        text:setVisible(false)
+        return
+    end
+    local label, color = g_i18n:getText("ads_ws_badge_part_warranty"), ADS_Utils.VALUE_BADGE_COLORS.ideal
+    local applied, width = ADS_Utils.applyValueBadge(badge, text, label, color, 0, y, 16)
+    if applied then ADS_Utils.applyValueBadge(badge, text, label, color, rightX - width, y, 16) end
 end
 
 -- Estimates are rounded to tens: a repair price may still change with the damage.
@@ -1189,7 +1256,8 @@ local function buildPlanRow(vehicle, entry)
         urgency = entry.urgency,
         action = "",
         when = g_i18n:getText(PLAN_WHEN_KEYS[entry.urgency]),
-        priceValue = tonumber(entry.price)
+        priceValue = tonumber(entry.price),
+        isCovered = entry.isCovered == true
     }
     if entry.kind == kinds.SERVICE then
         row.work = #entry.works > 0 and getVisitText(vehicle, entry.works) or g_i18n:getText("ads_fleet_work_service")
@@ -1255,24 +1323,15 @@ end
 
 function M:rebuildPlanRows()
     local rows, total = {}, 0
-    local inService, attention, fleetSize = 0, 0, 0
     for _, fleetRow in ipairs(self.rows) do
         local vehicle = fleetRow.vehicle
         if not vehicle.isDeleted then
             local plan = self.planByVehicle[vehicle]
-            local needsWork = false
             for _, entry in ipairs(plan ~= nil and plan.entries or {}) do
                 local row = buildPlanRow(vehicle, entry)
                 rows[#rows + 1] = row
                 row.order = #rows
                 total = total + (row.priceValue or 0)
-                needsWork = needsWork or entry.kind ~= ADS_Maintenance.PLAN_KINDS.WARRANTY
-            end
-            fleetSize = fleetSize + 1
-            if isInService(vehicle) then
-                inService = inService + 1
-            elseif needsWork then
-                attention = attention + 1
             end
         end
     end
@@ -1286,14 +1345,13 @@ function M:rebuildPlanRows()
     self.fleetPlanList:setVisible(#rows > 0)
     self.fleetPlanSliderBox:setVisible(#rows > M.PLAN_VISIBLE_ROWS)
     self.fleetPlanEmptyText:setVisible(#rows == 0)
-    self.fleetPlanCount:setText(#rows > 0 and string.format(g_i18n:getText("ads_fleet_plan_count"), #rows) or "")
-    self.fleetPlanTotal:setText(#rows > 0
-        and string.format(g_i18n:getText("ads_fleet_plan_total"), formatEstimate(total)) or "")
-    self.fleetCountText:setText(table.concat({
-        string.format(g_i18n:getText("ads_fleet_count_ready"), fleetSize - attention - inService),
-        string.format(g_i18n:getText("ads_fleet_count_attention"), attention),
-        string.format(g_i18n:getText("ads_fleet_count_service"), inService)
-    }, "      "))
+    -- The caption stands in front of the amount, however wide it is.
+    local caption, amount = self.fleetPlanTotalLabel, self.fleetPlanTotal
+    amount:setText(#rows > 0 and formatEstimate(total) or "")
+    caption:setText(#rows > 0 and string.format(g_i18n:getText("ads_fleet_plan_total"), "") or "")
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    caption:setPosition(amount.position[1] + amount.size[1] - amount:getTextWidth()
+        - caption.size[1] - 6 * pixel[1], caption.position[2])
 end
 
 -- Works of the selected machine stand out in the plan.
@@ -1315,7 +1373,8 @@ function M:populatePlanCell(row, cell)
     local parts = cell:getAttribute("planPartsText")
     parts:setText(row.parts or "-")
     setCellColor(parts, row.parts == nil and TEXT_EMPTY or TEXT_MAIN)
-    cell:getAttribute("planPriceText"):setText(row.price)
+    cell:getAttribute("planPriceText"):setText(row.isCovered and "" or row.price)
+    setWarrantyBadge(cell:getAttribute("planWarranty"), cell:getAttribute("planWarrantyText"), row.isCovered, 852, 10)
 end
 
 function M:updateFleetCard(vehicle)
@@ -1335,9 +1394,7 @@ function M:updateFleetCard(vehicle)
         self.fleetPhoto:setImageUVs(GuiOverlay.STATE_NORMAL, 0.09, 0, 0.09, 0.79, 0.95, 0, 0.95, 0.79)
     end
     self.fleetName:setText(vehicle:getFullName() or "")
-    ADS_Utils.applyVehicleWarrantyBadge(isManaged and vehicle or nil, self.fleetName,
-        self.fleetWarrantyBadge, self.fleetWarrantyBadgeText, self.fleetLeasingBadge, self.fleetLeasingBadgeText)
-    self:updateFleetFacts(vehicle, plan)
+    self:updateFleetInvestment(vehicle, plan)
     self:updateWeakSpots(vehicle, plan)
 
     self.fleetLogButton:setDisabled(not isManaged)
@@ -1358,79 +1415,28 @@ function M:updateFleetCard(vehicle)
     self.fleetExclusionIcon:setImageFilename(M.MOD_DIR .. (isManaged and EXCLUDE_ICON or INCLUDE_ICON))
 end
 
--- What it takes to bring the machine in order, summed over its planned works.
-local function getPlanTotals(plan)
-    local totals = {works = 0, urgent = 0, price = 0, workHours = 0, parts = 0, suppliedParts = 0, missingPrice = 0}
-    for _, entry in ipairs(plan.entries) do
-        if entry.kind ~= ADS_Maintenance.PLAN_KINDS.WARRANTY then
-            totals.works = totals.works + 1
-            totals.price = totals.price + (tonumber(entry.price) or 0)
-            totals.workHours = totals.workHours + (entry.workHours or 0)
-            if entry.urgency == ADS_Maintenance.PLAN_URGENCY.NOW then totals.urgent = totals.urgent + 1 end
+-- The dealer price of everything the plan holds for the machine. An order that
+-- waits for materials says what is missing.
+function M:updateFleetInvestment(vehicle, plan)
+    local value, shortage = "-", nil
+    if isInService(vehicle) then
+        local spec = ADS_Maintenance.getVehicleSpec(vehicle)
+        if spec ~= nil and spec.workOrder ~= nil and spec.workOrder.hold ~= nil then
+            shortage = select(2, ADS_Workshop.formatHoldStatus(spec.workOrder.hold))
         end
-        for _, work in ipairs(getEntryWorks(entry)) do
-            if work.isSupplied then
-                totals.parts, totals.suppliedParts = totals.parts + 1, totals.suppliedParts + 1
-            elseif work.isSupplied == false then
-                totals.parts = totals.parts + 1
-                totals.missingPrice = totals.missingPrice + (work.suppliesPrice or 0)
+    elseif plan ~= nil then
+        local works, price = 0, 0
+        for _, entry in ipairs(plan.entries) do
+            if entry.kind ~= ADS_Maintenance.PLAN_KINDS.WARRANTY then
+                works, price = works + 1, price + (tonumber(entry.price) or 0)
             end
         end
+        value = works == 0 and g_i18n:getText("ads_fleet_fact_none")
+            or price > 0 and formatEstimate(price) or g_i18n:getText("ads_fleet_free")
     end
-    return totals
-end
-
--- A figure with its explanation below, as in the workshop header: the money,
--- the time and the parts the plan needs, and what the machine costs per hour.
-function M:updateFleetFacts(vehicle, plan)
-    local function setFact(index, value, note)
-        local element = self["fleetFactValue" .. index]
-        element:setText(value)
-        element:setTextColor(unpack(value == "-" and TEXT_EMPTY or TEXT_MAIN))
-        self["fleetFactNote" .. index]:setText(note or "")
-    end
-    -- An order that waits for materials says what is missing.
-    local spec = isInService(vehicle) and ADS_Maintenance.getVehicleSpec(vehicle) or nil
-    local shortage = nil
-    if spec ~= nil and spec.workOrder ~= nil and spec.workOrder.hold ~= nil then
-        shortage = select(2, ADS_Workshop.formatHoldStatus(spec.workOrder.hold))
-    end
-    self.fleetTypeText:setText(shortage or getLocalizedStoreCategoryTitle(vehicle))
-    for index = 1, 4 do setFact(index, "-") end
-    if plan == nil then return end
-
-    if isInService(vehicle) then
-        setFact(1, "-", g_i18n:getText("ads_ingame_menu_section_service"))
-    else
-        local totals = getPlanTotals(plan)
-        local none = g_i18n:getText("ads_fleet_fact_none")
-        if totals.works > 0 then
-            setFact(1, totals.price > 0 and formatEstimate(totals.price) or g_i18n:getText("ads_fleet_free"),
-                totals.urgent > 0 and string.format(g_i18n:getText("ads_fleet_note_works_urgent"), totals.works, totals.urgent)
-                or string.format(g_i18n:getText("ads_fleet_note_works"), totals.works))
-        else
-            setFact(1, none)
-        end
-        if totals.workHours > 0 then
-            setFact(2, string.format("~%.1f %s", math.max(totals.workHours, 0.1),
-                g_i18n:getText("ads_ws_hours_unit")), g_i18n:getText("ads_fleet_note_dealer"))
-        else
-            setFact(2, none)
-        end
-        if totals.parts > 0 then
-            setFact(3, string.format("%d / %d", totals.suppliedParts, totals.parts),
-                totals.suppliedParts == totals.parts and g_i18n:getText("ads_fleet_note_all_parts")
-                or string.format(g_i18n:getText("ads_fleet_note_buy_parts"), formatEstimate(totals.missingPrice)))
-        else
-            setFact(3, none)
-        end
-    end
-
-    local hours, cost = ADS_Utils.getOperatingHours(vehicle), getVehicleTotalCost(vehicle)
-    if hours >= 1 then
-        setFact(4, g_i18n:formatMoney(cost / hours, 0, true),
-            string.format(g_i18n:getText("ads_fleet_note_total_cost"), g_i18n:formatMoney(cost, 0, true)))
-    end
+    self.fleetInvestValue:setText(value)
+    self.fleetInvestValue:setTextColor(unpack(value == "-" and TEXT_EMPTY or TEXT_MAIN))
+    self.fleetHoldText:setText(shortage or "")
 end
 
 local function getWeakSpotText(spot)
@@ -1447,61 +1453,71 @@ local function getWeakSpotText(spot)
     return ADS_Utils.formatCondition(spot.value, spot.isExact)
 end
 
--- What fixing the spot costs at the dealer: one drawing and price per work,
--- stacked right of the meter. A single price stands in the middle.
-function M:updateWeakSpotPrices(index, spot)
+function M:updateWeakSpotPrice(index, spot)
+    local planned = spot.plannedWork
+    local offer = spot.offers ~= nil and spot.offers[1] or nil
+    if planned ~= nil and planned.price ~= nil then
+        offer = {procedureType = planned.procedure.type, price = planned.price, isCovered = planned.isCovered}
+    end
+    local isCovered = offer ~= nil and offer.isCovered == true
+    local price, icon = self["fleetWeakPrice" .. index], self["fleetWeakWorkIcon" .. index]
+    local iconFile = offer ~= nil and WORK_ICONS[offer.procedureType] or nil
+    price:setVisible(not isCovered)
+    icon:setVisible(not isCovered and iconFile ~= nil)
+    setWarrantyBadge(self["fleetWeakWarranty" .. index], self["fleetWeakWarrantyText" .. index], isCovered, 428, 16)
+    if isCovered then return end
+    price:setText(offer == nil and "-" or offer.price > 0 and formatEstimate(offer.price)
+        or g_i18n:getText("ads_fleet_free"))
+    price:setTextColor(unpack(planned ~= nil and TEXT_MAIN or TEXT_MUTED))
+    if iconFile ~= nil then icon:setImageFilename(M.MOD_DIR .. WORK_ICON_DIR .. iconFile) end
+end
+
+-- The drawings of the works form a column right in front of the widest price.
+function M:alignWeakSpotWorkIcons(count)
     local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
-    local firstY = (#(spot.offers or {}) > 1 and 18 or 10) * pixel[2]
-    for slot = 1, M.WEAK_OFFER_COUNT do
-        local icon = self[string.format("fleetWeakOfferIcon%d_%d", index, slot)]
-        local price = self[string.format("fleetWeakOfferPrice%d_%d", index, slot)]
-        local offer = spot.offers ~= nil and spot.offers[slot] or nil
-        if slot == 1 then
-            icon:setPosition(icon.position[1], firstY)
-            price:setPosition(price.position[1], firstY)
+    local width = 0
+    for index = 1, count do
+        if self["fleetWeakWorkIcon" .. index].visible then
+            width = math.max(width, self["fleetWeakPrice" .. index]:getTextWidth())
         end
-        icon:setVisible(offer ~= nil)
-        price:setVisible(offer ~= nil)
-        if offer ~= nil then
-            icon:setImageFilename(M.MOD_DIR .. WORK_ICON_DIR
-                .. (WORK_ICONS[offer.procedureType] or WORK_ICONS.repairComponent))
-            price:setText(offer.price > 0 and formatEstimate(offer.price) or g_i18n:getText("ads_fleet_free"))
-        end
+    end
+    local x = math.max(428 * pixel[1] - width - 23 * pixel[1], 330 * pixel[1])
+    for index = 1, count do
+        local icon = self["fleetWeakWorkIcon" .. index]
+        icon:setPosition(x, icon.position[2])
     end
 end
 
+-- A line per spot: its state and the dealer price of one work with its drawing.
+-- That is the work of the plan; a spot that can wait has a muted price, which is
+-- not part of the investment: the repair or, when the part cannot be repaired,
+-- the replacement.
 function M:updateWeakSpots(vehicle, plan)
     local spots = plan ~= nil and plan.weakSpots or {}
-    -- A single line of spots stands in the middle of the block.
     local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
-    for index = 1, 2 do
-        local element = self["fleetWeakRow" .. index]
-        element:setPosition(element.position[1], (#spots > 2 and 117 or 90) * pixel[2])
-    end
     for index = 1, M.WEAK_SPOT_COUNT do
         local spot = spots[index]
         self["fleetWeakRow" .. index]:setVisible(spot ~= nil)
         if spot ~= nil then
             local work = ADS_MaintenanceLogDialog.buildWorkRow(vehicle, spot)
-            -- The name takes the room that the value leaves above the meter.
             local name, value = self["fleetWeakName" .. index], self["fleetWeakValue" .. index]
             value:setText(getWeakSpotText(spot))
-            name:setSize(math.max(WEAK_METER_WIDTH * pixel[1] - value:getTextWidth() - 6 * pixel[1], 0), nil)
+            -- A broken part is red: there is no wear to measure.
+            value:setTextColor(unpack(getLevelColor(spot.hasFault and 0 or spot.value)))
+            -- The name takes the room that the state leaves.
+            name:setSize(math.max(WEAK_TEXT_WIDTH * pixel[1] - value:getTextWidth() - 12 * pixel[1], 0), nil)
             name:setText(work ~= nil and work.name or spot.targetId)
             if work ~= nil then self["fleetWeakIcon" .. index]:setImageFilename(work.icon) end
-            self:updateWeakSpotPrices(index, spot)
-            -- A broken part has a full red meter: there is no wear to measure.
-            setMeter(self["fleetWeakBarFill" .. index],
-                spot.hasFault and 1 or getMeterShare(spot.value, spot.isExact), WEAK_METER_WIDTH, getLevelColor(spot.value))
+            self:updateWeakSpotPrice(index, spot)
         end
     end
-    -- Without spots a single line stands in the middle of the whole block.
+    self:alignWeakSpotWorkIcons(math.min(#spots, M.WEAK_SPOT_COUNT))
+    -- Without spots a check mark or the reason stands in the middle of the block.
+    local isHealthy = #spots == 0 and plan ~= nil and plan.hasData
     self.fleetWeakTitle:setVisible(#spots > 0)
-    self.fleetWeakEmptyText:setVisible(#spots == 0)
-    if #spots == 0 then
-        self.fleetWeakEmptyText:setText(g_i18n:getText(plan == nil and "ads_fleet_weak_not_managed"
-            or plan.hasData and "ads_fleet_weak_none" or "ads_fleet_weak_unknown"))
-    end
+    self.fleetNoProblemsBox:setVisible(isHealthy)
+    self.fleetWeakEmptyText:setVisible(#spots == 0 and not isHealthy)
+    self.fleetWeakEmptyText:setText(g_i18n:getText(plan == nil and "ads_fleet_weak_not_managed" or "ads_fleet_weak_unknown"))
 end
 
 -- ==========================================================
@@ -1852,6 +1868,14 @@ function M:onClickInventoryCategory(button)
     if ADS_InventoryPage ~= nil then
         ADS_InventoryPage.onClickCategory(self, button)
     end
+end
+
+function M:onClickInventoryDetails(_element)
+    ADS_Config.HUD.HIDE_INVENTORY_DETAILS = not ADS_Config.HUD.HIDE_INVENTORY_DETAILS
+    ADS_Config.saveHudSettings()
+    self:updateFleetDetailsLayout()
+    self:reloadRows()
+    self:updateScreenEdgeSliders()
 end
 
 function M:onClickInventorySortHeader(element)

@@ -1580,6 +1580,34 @@ local function getSteeringLimit(steering, isRunning)
     return math.max(rate, C.FULL_RATE * C.MANUAL_RATE_RATIO), "limited"
 end
 
+local function getSnapshotShare(activeEffects, effectId)
+    local effect = (activeEffects or {})[effectId]
+    return number(type(effect) == "table" and effect.value, 0, 0, 1)
+end
+
+-- Steering speed left (share of FULL_RATE) for a recorded effect snapshot: the
+-- flow of the main pump at rated rpm against full-rate steering. Nil when this
+-- pump does not feed the steering. Same priority and floor as the live circuit.
+function M.estimateSteeringRateRatio(vehicle, activeEffects)
+    if ADS_Config.HYDRAULICS.SIMULATION.ENABLED ~= true or not M.hasWorkHydraulics(vehicle)
+        or hasDriveSteering(vehicle) then
+        return nil
+    end
+    local pump = M.resolvePump(vehicle)
+    if pump.powerSteering == false or pump.separateSteeringPump == true
+        or number(pump.steeringFlow, 0) <= 0 then
+        return nil
+    end
+    local C = config().STEERING
+    local efficiency = M.getVolumetricEfficiency(
+        math.min(C.RATED_PRESSURE_BAR / math.max(number(pump.relief, 200), 1), 1),
+        1, getSnapshotShare(activeEffects, "HYDRAULIC_PUMP_LEAKAGE_EFFECT"))
+    local available = pump.maxFlow * efficiency
+        * (1 - getSnapshotShare(activeEffects, "HYDRAULIC_PUMP_DELIVERY_LOSS"))
+    if available >= pump.steeringFlow * 0.98 then return 1 end
+    return math.max(available / pump.steeringFlow, C.MANUAL_RATE_RATIO)
+end
+
 function M.collectConsumers(context)
     if ADS_ImplementState ~= nil and ADS_ImplementState.getAttachedFrontLoader ~= nil then
         context.frontLoader = ADS_ImplementState.getAttachedFrontLoader(context.vehicle)
@@ -1658,7 +1686,7 @@ end
 -- the flow left after the priority steering over the combined demand. A
 -- function that is idle asks for its largest actuator, so a command starts at
 -- the speed it will get. A stalled moving stroke only creeps.
--- hasFlow: the pump finds oil to deliver. Without it (dry tank) a starved
+-- hasFlow: the pump delivers oil. Without it (dry tank, failed pump) a starved
 -- stroke no longer creeps at MIN_RATIO; only lowering, which the load drives
 -- with the oil already in the cylinders, keeps it. Idle consumers count by
 -- their command when none of the function moves: a lift joint only counts as
@@ -1819,7 +1847,8 @@ function M.solve(pump, consumers, operating)
             consumer.internalLeakFlow = 0
         end
     end
-    state.flowRatios = computeFlowRatios(consumers, remaining, number(state.dryness, 0, 0, 1) < 1)
+    state.flowRatios = computeFlowRatios(consumers, remaining,
+        number(state.dryness, 0, 0, 1) < 1 and state.deliveryLoss < 1)
     -- Return oil comes from the loaded cylinder, not the pump supply. Joint
     -- travel and animation speed already include any imposed slowdown; booms
     -- use lever travel and the function's available speed instead.
@@ -1935,6 +1964,90 @@ end
 -- ==========================================================
 --                          UPDATE
 -- ==========================================================
+
+-- Boom of a recorded effect snapshot: how fast it lifts at the working load of
+-- estimateWorkPerformance with a healthy supply, how well the raised load stays
+-- up and how freely its joints follow the lever. Every ratio is 1 when sound.
+function M.estimateBoomCondition(activeEffects)
+    local function getValue(effectId)
+        local effect = (activeEffects or {})[effectId]
+        return number(type(effect) == "table" and effect.value, 0)
+    end
+    local function getShare(effectId) return getSnapshotShare(activeEffects, effectId) end
+    local leakage = getShare("WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT")
+    local jointSpeed = number(1 + getValue("WORK_EQUIPMENT_SPEED_MODIFIER"), 1, 0, 1)
+    local backlashMs = getValue("WORK_EQUIPMENT_BACKLASH_EFFECT")
+    local sticking = getShare("WORK_EQUIPMENT_STICKING_EFFECT")
+    local maxBacklashMs = ADS_Config.COMPONENTS.WORK_EQUIPMENT.PINS_BUSHINGS.FAILURE_EFFECTS.BACKLASH.MAX_VALUE
+    -- Play only delays the boom, so the longest delay still leaves half the bar.
+    local backlashRatio = 1 - 0.5 * number(backlashMs / math.max(maxBacklashMs, 1), 0, 0, 1)
+    return {
+        liftRatio = (leakage >= 1 and 0 or 1 - leakage * config().REPORT_LOAD_PRESSURE_RATIO) * jointSpeed,
+        holdRatio = 1 - getShare("WORK_EQUIPMENT_HOLD_DRIFT_EFFECT"),
+        jointRatio = math.min(backlashRatio, 1 - sticking, jointSpeed),
+        isSeized = jointSpeed <= 0,
+        hasBacklash = backlashMs > 0,
+        isSticking = sticking > 0
+    }
+end
+
+-- Work hydraulics of a recorded effect snapshot against the healthy machine:
+-- pump flow (l/min), working pressure (bar) and the lifting speed ratios of the
+-- machine's own hitch and boom (nil without one). Solved by the live circuit
+-- under fixed, comparable conditions: rated rpm, warm fresh oil at full level,
+-- one function lifting at REPORT_LOAD_PRESSURE_RATIO.
+function M.estimateWorkPerformance(vehicle, activeEffects)
+    if not M.hasWorkHydraulics(vehicle) then return nil end
+    local C, pump = config(), M.resolvePump(vehicle)
+    local healthy = {rpm = pump.ratedRpm, oilTemperature = C.OIL.REFERENCE_TEMPERATURE}
+    local function getShare(effectId) return getSnapshotShare(activeEffects, effectId) end
+    local function getSpeedScale(effectId)
+        local effect = (activeEffects or {})[effectId]
+        return number(1 + number(type(effect) == "table" and effect.value, 0), 1, 0, 1)
+    end
+    local recorded = {rpm = healthy.rpm, oilTemperature = healthy.oilTemperature,
+        pumpLeakage = getShare("HYDRAULIC_PUMP_LEAKAGE_EFFECT"),
+        deliveryLoss = getShare("HYDRAULIC_PUMP_DELIVERY_LOSS"),
+        valveLeakage = getShare("HYDRAULIC_VALVE_LEAKAGE_EFFECT"),
+        valveOpeningLoss = getShare("HYDRAULIC_VALVE_OPENING_LOSS"),
+        hoseLeakage = getShare("HYDRAULIC_HOSE_LEAKAGE_EFFECT"),
+        hitchCylinderLeakage = getShare("HITCH_CYLINDER_LEAKAGE_EFFECT"),
+        boomCylinderLeakage = getShare("WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT")}
+    local function solve(functionId, demand, operating)
+        local consumer = newConsumer(nil, functionId, M.DIRECTIONS.UP)
+        consumer.isActive, consumer.demand = true, demand
+        consumer.required = pump.relief * C.REPORT_LOAD_PRESSURE_RATIO
+        consumer.carrier, consumer.isOwnArm = "rear", functionId == M.FUNCTIONS.CYLINDERS
+        local state = M.solve(pump, {consumer}, operating)
+        return state.availableFlow, state.flowRatios[functionId] or 0
+    end
+    -- A failed block or a burst hose drops the pressure of every work function.
+    local holdsPressure = getShare("HYDRAULIC_VALVE_BLOCK_FAILED") < 1 and recorded.hoseLeakage < 1
+    -- Slows every function, only without the simulation or in older records.
+    local speedScale = holdsPressure and getSpeedScale("HYDRAULIC_SPEED_MODIFIER") or 0
+    local function getLiftRatio(functionId, demand, modifierId)
+        local _, nominal = solve(functionId, demand, healthy)
+        local _, current = solve(functionId, demand, recorded)
+        return number(current / math.max(nominal, 0.001), 1, 0, 1) * speedScale * getSpeedScale(modifierId)
+    end
+
+    local nominalFlow = solve(M.FUNCTIONS.LIFT, pump.maxFlow, healthy)
+    local flow = solve(M.FUNCTIONS.LIFT, pump.maxFlow, recorded)
+    local result = {nominalFlow = pump.maxFlow, nominalPressure = pump.relief,
+        flowRatio = number(flow / math.max(nominalFlow, 0.001), 1, 0, 1),
+        pressureRatio = holdsPressure and 1 - getShare("HYDRAULIC_RELIEF_PRESSURE_LOSS") or 0}
+    local hitches = M.getOwnHitches(vehicle)
+    if hitches.rear or hitches.front then
+        local capacityKg = hitches.rear and pump.rearLift or pump.frontLift
+        result.hitchRatio = getLiftRatio(M.FUNCTIONS.LIFT,
+            strokeFlow(capacityKg / 1000 * C.HITCH_CYLINDER_LITERS_PER_TONNE, C.MIN_STROKE_SECONDS),
+            "HITCH_SPEED_MODIFIER")
+    end
+    if hasOwnBoom(vehicle) then
+        result.boomRatio = getLiftRatio(M.FUNCTIONS.CYLINDERS, pump.boomFlow, "WORK_EQUIPMENT_SPEED_MODIFIER")
+    end
+    return result
+end
 
 function M.isAvailable(vehicle)
     return ADS_Config.HYDRAULICS.SIMULATION.ENABLED == true

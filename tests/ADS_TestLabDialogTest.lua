@@ -44,6 +44,8 @@ local function element()
         setTexts = function(self, texts) self.texts = texts end,
         getState = function(self) return self.state end,
         setState = function(self, index) assert(self.texts[index]); self.state = index end,
+        setTextColor = function(self, ...) self.textColor = {...} end,
+        setImageColor = function(self, _, ...) self.imageColor = {...} end,
         setImageFilename = function(self, path) assert(#read(path) > 0) self.filename = path end,
         setDataSource = function(self, source) self.source = source end,
         setDelegate = function() end,
@@ -188,6 +190,8 @@ assert(registration():find("administrator"))
 canUse = true
 registration()
 local dialog = ADS_TestLabDialog.INSTANCE
+assert(dialog.tabText1.textColor[1] == 0.02 and dialog.tabText2.textColor[1] == 0.8513 and dialog.statusLine.text:sub(1, 2) == "* ")
+assert(dialog.valueHeader.visible and not dialog.lifeHeader.visible and dialog.listSliderBox.visible ~= nil)
 assert(dialog.tab == "vehicle" and dialog.tabSelection1.visible and dialog.resetControlsButton.visible)
 for _, row in ipairs(dialog.rows) do assert(row.id ~= "resetOverrides") end
 for index, tab in ipairs({"vehicle", "components", "consumables", "effects", "tools"}) do
@@ -222,13 +226,13 @@ local function setFault(checked)
 end
 local cell = dialog.itemList.cells[1]
 assert(cell.rowIcon.visible and cell.rowIcon.filename == "images/icons/service/components/alternator.dds")
-assert(cell.lifeValue.text == "Resource  60%" and cell.rowValue.text == "Stress  40%")
+assert(cell.lifeValue.text == "60%" and cell.rowValue.text == "40%")
 assert(not cell.rowDetail.text:find("Stress"))
 local selected = dialog.rows[1]
 selected.stress = 0.000043
 dialog:selectRow(selected)
 dialog:populateCellForItemInSection(nil, 1, 1, cell)
-assert(cell.rowValue.text == "Stress  0%" and dialog.stressInput.text == "0.0043")
+assert(cell.rowValue.text == "0%" and dialog.stressInput.text == "0.0043")
 selected.stress = 0.4
 dialog:selectRow(selected)
 dialog.rows[1] = {action = "vehicle", name = "Temperature", id = "temperature", value = 88.32119, unit = "°C"}
@@ -455,13 +459,13 @@ for i = 1, 3 do
     assert(dialog.effectEditor.visible and dialog.itemId == nil and dialog.selected.action == "effect")
     assert(not cell.rowIcon.visible and cell.rowName.position[1] == 12)
     assert(not cell.lifeBadge.visible and not cell.lifeValue.visible and cell.rowName.size[1] == 444)
-    assert(not cell.rowValue.text:find("Stress") and cell.rowName.text == dialog.selected.name)
+    assert(cell.rowName.text == dialog.selected.name)
     for _, row in ipairs(dialog.rows) do assert(row.action == "effect") end
     dialog:setTab("components")
     assert(#dialog.rows == 2 and dialog.selected.id == "cylinderPistonCranktrain")
     assert(dialog.componentEditor.visible and not dialog.standardEditor.visible and not dialog.effectEditor.visible)
     assert(cell.lifeBadge.visible and cell.lifeValue.visible and cell.rowName.size[1] == 286 and cell.rowName.position[1] == 48)
-    assert(cell.rowValue.text == "Stress  0%" and cell.rowName.text == dialog.selected.name)
+    assert(cell.rowValue.text == "0%" and cell.rowName.text == dialog.selected.name)
     assert(dialog.itemName.text == dialog.selected.name and dialog.resourceInput.text == "55")
 end
 spec.adsVehicleCapabilities = {harvestProfile = {id = "cotton", unloading = "module"}}
@@ -503,7 +507,8 @@ assert(cell.rowDetail.text:find("75%%") and cell.rowDetail.text:find("60%%"))
 local deposits, filter, battery = dialog.itemList.cells[2], dialog.itemList.cells[3], dialog.itemList.cells[4]
 assert(not deposits.lifeBadge.visible and deposits.rowName.size[1] == 408)
 assert(deposits.rowValue.text == "Level  30%" and deposits.rowBadge.color == colors.green)
-assert(filter.rowValue.text == "Clogging  20%" and filter.rowBadge.color == colors.ideal)
+assert(filter.rowValue.text == "Clogging  20%" and filter.rowBadge.color == colors.ideal
+    and filter.rowValue.visible and not filter.rowBadge.visible, "a good reading is plain text")
 assert(battery.rowValue.text == "Charge  40%" and battery.rowDetail.text == "Health  95%")
 assert(dialog.consumableInput2.text == "60" and dialog.tierOption.state == 2)
 assert(dialog.readingControl.visible and dialog.readingTitle.text == "Engine lubrication")

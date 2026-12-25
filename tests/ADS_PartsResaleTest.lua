@@ -62,10 +62,16 @@ dofile("scripts/items/ADS_SparePartsBox.lua")
 dofile("scripts/items/ADS_ConsumablePack.lua")
 dofile("scripts/items/ADS_OilDispenser.lua")
 dofile("scripts/items/ADS_UsedFluids.lua")
+function fileExists(path)
+    local file = io.open(path, "rb")
+    if file ~= nil then file:close() end
+    return file ~= nil
+end
+dofile("scripts/core/ADS_Inventory.lua")
 local S, B, F, O = ADS_PartsShop, ADS_SparePartsBox, ADS_UsedFluids, ADS_OilBarrels
 local BOX, PACK, PALLET = "spec_ADS_TEST.adsSparePartsBox", "spec_ADS_TEST.adsConsumablePack", "spec_ADS_TEST.adsBarrelPallet"
 local function item(id, x, farmId)
-    return {uniqueId = id, isServer = true, rootNode = {x = x, y = 0, z = 0},
+    return {uniqueId = id, isServer = true, rootNode = {x = x, y = 0, z = 0}, configFileName = "objects/test/item.xml",
         getOwnerFarmId = function() return farmId or 1 end,
         getName = function() return id end, getImageFilename = function() return "part.dds" end,
         delete = function(self) self.isDeleted = true end}
@@ -141,10 +147,10 @@ local function element()
         setDelegate = function() end, reloadData = function(self) self.reloads = (self.reloads or 0) + 1 end}
 end
 local dialog = setmetatable({close = function(self) self.closed = true end}, {__index = ADS_DisposalDialog})
-for _, name in ipairs({"headerIcon", "titleText", "contextText", "catalogList", "confirmButton",
+for _, name in ipairs({"titleText", "contextText", "catalogList", "confirmButton",
     "totalText", "incomeText", "expenseText", "lossText", "addFluidsButton", "addPartsButton", "addAllButton",
     "totalRow", "incomeRow", "expenseRow", "lossRow", "warningSurface", "summarySurface", "bulkSection", "catalogSection", "catalogSurface",
-    "catalogTitle", "catalogDivider", "dialogElement"}) do dialog[name] = element() end
+    "catalogTitle", "catalogSliderBox", "dialogElement"}) do dialog[name] = element() end
 ADS_DisposalDialog.INSTANCE = dialog
 local dialogOpenCount, infoCount = 0, 0
 g_gui = {showDialog = function(_, name)
@@ -655,6 +661,7 @@ F.showActionDialog(first)
 dialog:onClickAddAll()
 equal(#dialog.orderLines, 20, "large cart retains every selected object")
 equal(dialog.layoutHeight < 1000, true, "large lists keep dialog below 1000 layout pixels")
+equal(dialog.catalogSliderBox.visible, true, "large catalog shows its scrollbar")
 equal(dialog:getNumberOfItemsInSection(dialog.catalogList, 1), 20, "catalog exposes all items for scrolling")
 equal(dialog.orderList, nil, "selection is not duplicated into another list")
 local previousTop = 0

@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="Include in ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Exclude %s from ADS? ADS will stop simulating its wear and condition. Any connected jumper cables and chargers will be disconnected. You can include it again under Other Vehicles."/>
         <text name="ads_ingame_menu_empty_active" text="No vehicles available"/>
+        <text name="ads_fleet_details_hide" text="Hide details"/>
+        <text name="ads_fleet_details_show" text="Show details"/>
         <text name="ads_fleet_log" text="Log"/>
         <text name="ads_fleet_exclude" text="Exclude"/>
         <text name="ads_fleet_include" text="Include"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="average"/>
         <text name="ads_fleet_totals_sum" text="total"/>
         <text name="ads_fleet_weak_title" text="Weak spots"/>
-        <text name="ads_fleet_weak_none" text="The last inspection found nothing worn."/>
+        <text name="ads_fleet_weak_none" text="No problems found at the last inspection"/>
         <text name="ads_fleet_weak_unknown" text="Inspect the machine to learn its weak spots."/>
         <text name="ads_fleet_weak_not_managed" text="ADS does not track this machine."/>
         <text name="ads_fleet_weak_fault" text="Fault"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Reserved"/>
         <text name="ads_ingame_menu_inv_waste" text="Waste"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Pallet storage"/>
+        <text name="ads_equipment_lease_ended" text="ADS equipment can no longer be leased. Returned to the dealer: %d"/>
         <text name="ads_inv_header_purpose" text="Purpose"/>
         <text name="ads_inv_header_contents" text="Contents"/>
         <text name="ads_inv_header_distance" text="Distance"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="There is no wear when parked unused, even outdoors."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="sharp turns while lowered in soil, insufficient frame-joint grease, overspeeding, road vibration, stone hits and hard drops at headlands, loose bolted connections accelerate resource loss and stress accumulation."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="severe wear twists the frame slightly, leaving a narrow untreated edge strip during field passes."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="a structural crack limits both allowed working and transport speeds by up to 60% and weakens under turns and frozen ground. Dismantling prevents attaching the implement to any tractor."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="a structural crack lowers the allowed working speed by up to 60% and grows under turns and in frozen ground. Fast driving with the raised implement tears it open quickly, so transport it slowly. Dismantling prevents attaching the implement to any tractor."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="keep frame joints lubricated, lower smoothly at headlands and avoid sharp turns in hard or frozen ground. Inspection reveals developing frame cracks. Repair requires welding in a workshop, replacement needs welding and a heavy crane; quick repair is not available."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Supports trailed implement weight on wheels and axles during transport and headland turns."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions. Actual life depends on implement reliability, part grade and operating conditions."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="Nothing within %d m of the workshop"/>
         <text name="ads_own_storage_no_site" text="The vehicle is not in the workshop area"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="hp"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Level %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Services machinery and repairs mechanical systems&#10;Works slowly while gaining experience&#10;May make mistakes during repairs and assembly"/>
         <text name="ads_own_staff_mechanic_level2" text="Handles repairs and assembly with confidence&#10;Works at an experienced mechanic&#x27;s steady pace&#10;Extends the life of repaired components"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Harvest Efficiency"/>
         <text name="ads_report_system_condition_cooling" text="Cooling Efficiency"/>
         <text name="ads_report_system_condition_consumption" text="Fuel Consumption"/>
-        <text name="ads_report_system_condition_hydraulic" text="Hydraulic Efficiency"/>
+        <text name="ads_report_system_condition_pump_flow" text="Pump Flow"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Working Pressure"/>
+        <text name="ads_report_system_condition_hitch" text="Hitch"/>
+        <text name="ads_report_system_condition_boom" text="Boom Lift"/>
+        <text name="ads_report_system_condition_boom_hold" text="Load Holding"/>
+        <text name="ads_report_system_condition_boom_joints" text="Boom Joints"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Harvesting Speed"/>
         <text name="ads_report_system_condition_max_speed" text="Maximum Speed"/>
         <text name="ads_report_system_condition_pto" text="PTO Torque Transfer"/>
         <text name="ads_report_system_condition_unloading" text="Unloading Speed"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Engine Stability"/>
         <text name="ads_report_system_condition_starting" text="Starting Reliability"/>
         <text name="ads_report_system_condition_fluid_losses" text="Leaks &amp; Fluid Consumption"/>
+        <text name="ads_report_system_condition_lighting" text="Lighting"/>
+        <text name="ads_report_system_condition_work_speed" text="Working Speed"/>
+        <text name="ads_report_system_condition_work_quality" text="Work Quality"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Sowing Quality"/>
+        <text name="ads_report_system_condition_seed_usage" text="Seed Use"/>
+        <text name="ads_report_system_condition_material_feed" text="Material Feed"/>
+        <text name="ads_report_system_condition_material_usage" text="Material Use"/>
+        <text name="ads_report_system_condition_cut_quality" text="Cut Quality"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Pickup Quality"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Header Hydraulics"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Header Oil Leak"/>
+        <text name="ads_report_system_condition_draft" text="Draft Resistance"/>
+        <text name="ads_report_system_condition_side_pull" text="Side Pull"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Implement Hydraulics"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Oil Leak"/>
         <text name="ads_report_system_condition_available_gears" text="Available Gears"/>
         <text name="ads_report_engine_seizure" text="Seizure risk"/>
         <text name="ads_report_engine_stalls" text="Engine stalling"/>
         <text name="ads_report_engine_hesitation" text="Hesitation"/>
         <text name="ads_report_engine_idle_hunting" text="Idle hunting"/>
+        <text name="ads_report_engine_limp_mode" text="Limp mode"/>
+        <text name="ads_report_engine_failed" text="Engine failed"/>
         <text name="ads_report_starting_hard" text="Hard start"/>
         <text name="ads_report_starting_starter_fault" text="Starter fault"/>
         <text name="ads_report_starting_failed" text="Start impossible"/>
+        <text name="ads_report_starting_weak_preheat" text="Weak preheating"/>
+        <text name="ads_report_lighting_bad_contact" text="Poor contact"/>
+        <text name="ads_report_lighting_low_voltage" text="Low voltage"/>
+        <text name="ads_report_lighting_failed" text="Not working"/>
+        <text name="ads_report_work_strip" text="Untreated strip"/>
+        <text name="ads_report_work_gaps" text="Gaps in the work"/>
+        <text name="ads_report_work_none" text="Does not work the soil"/>
+        <text name="ads_report_sowing_strip" text="Unsown strip"/>
+        <text name="ads_report_sowing_gaps" text="Gaps in the rows"/>
+        <text name="ads_report_sowing_none" text="Does not sow"/>
+        <text name="ads_report_feed_gaps" text="Interrupted feed"/>
+        <text name="ads_report_feed_none" text="No feed"/>
+        <text name="ads_report_cut_strip" text="Uncut strip"/>
+        <text name="ads_report_cut_gaps" text="Gaps in the cut"/>
+        <text name="ads_report_cut_none" text="Does not cut"/>
+        <text name="ads_report_pickup_strip" text="Crop left in a strip"/>
+        <text name="ads_report_pickup_gaps" text="Crop left in places"/>
+        <text name="ads_report_pickup_none" text="Does not pick up"/>
+        <text name="ads_report_limited_by_header" text="Limited by the header"/>
+        <text name="ads_report_header_leak_hydraulic" text="Hydraulic leak"/>
+        <text name="ads_report_header_leak_gear" text="Gearbox leak"/>
+        <text name="ads_report_side_pull" text="Pulls to one side"/>
+        <text name="ads_report_hydraulic_no_motion" text="Does not move"/>
+        <text name="ads_report_implement_oil_leak" text="Loses oil"/>
         <text name="ads_report_fluid_coolant_leak" text="Coolant leak"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Hydraulic oil consumption"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Hose burst, oil is escaping"/>
         <text name="ads_report_fluid_transmission_consumption" text="Transmission oil consumption"/>
         <text name="ads_report_fluid_oil_consumption" text="Engine oil consumption"/>
         <text name="ads_report_transmission_slipping" text="Slipping"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Belt/Chain Slip"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Ratio Reduced"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Pressure Instability"/>
+        <text name="ads_report_transmission_drive_interruption" text="Drive interruptions"/>
         <text name="ads_report_hydraulic_slow" text="Slower operation"/>
         <text name="ads_report_hydraulic_drift" text="Load-holding drift"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Slow operation; load drift"/>
-        <text name="ads_report_hydraulic_no_movement" text="No hydraulic movement"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="No hydraulic movement; load drift"/>
+        <text name="ads_report_hydraulic_no_lift" text="Does not lift"/>
+        <text name="ads_report_boom_backlash" text="Loose joints"/>
+        <text name="ads_report_boom_sticking" text="Sticking"/>
+        <text name="ads_report_harvest_stopped" text="Harvesting not working"/>
         <text name="ads_report_pto_reduced_transfer" text="Reduced torque transfer"/>
         <text name="ads_report_pto_disengagement" text="Automatic disengagement"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Reduced transfer; disengagement"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Reduced sensitivity"/>
         <text name="ads_report_steering_pull" text="Steering pull"/>
+        <text name="ads_report_steering_heavy" text="Heavy steering"/>
+        <text name="ads_report_wheel_seized" text="Wheel seized"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Reduced sensitivity, steering pull"/>
         <text name="ads_log_record_details_title" text="Condition Snapshot"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
         <text name="ads_log_spec_desc_cooling" text="Maximum radiator cooling relative to a healthy system, with the vehicle stationary, a clean radiator, and nominal coolant level and quality. Text describes regulation faults."/>
         <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Bar shows recorded hydraulic speed; text identifies slower operation, load-holding drift or no movement"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Flow the pump delivers under a working load at rated engine speed, with warm, clean oil at full level, against its rating"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Highest pressure the hydraulics hold, against the rating. It limits the load they can lift"/>
+        <text name="ads_log_spec_desc_hitch" text="Bar shows recorded hitch lifting speed under a working load; text names slow lifting, load-holding drift or a hitch that does not lift"/>
+        <text name="ads_log_spec_desc_boom" text="Recorded boom lifting speed under a working load"/>
+        <text name="ads_log_spec_desc_boom_hold" text="How firmly the raised boom stays in place. Worn cylinders let it sink on its own"/>
+        <text name="ads_log_spec_desc_boom_joints" text="How freely the boom joints follow the lever. Text names loose or sticking joints"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Recorded limit of the working speed while harvesting"/>
         <text name="ads_log_spec_desc_alternator" text="Maximum alternator output compared with the rated current for this vehicle; text identifies charging interruptions or complete failure"/>
         <text name="ads_log_spec_desc_battery_charge" text="Battery charge measured at the time of inspection"/>
         <text name="ads_log_spec_desc_battery_health" text="Remaining capacity compared with a new battery of the same size and quality"/>
         <text name="ads_log_spec_desc_max_speed" text="Estimated maximum speed including recorded tuning, compared with the factory value"/>
-        <text name="ads_log_spec_desc_pto" text="Bar shows recorded PTO torque transfer; text identifies disruptions or failure"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed or complete auger failure"/>
+        <text name="ads_log_spec_desc_pto" text="Bar shows recorded PTO torque transfer and falls when the PTO disengages by itself; text names disruptions or failure"/>
+        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed or complete failure of the unloading mechanism"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Estimated maximum losses based on recorded effects"/>
         <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
-        <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="The bar shows the most severe recorded fluid loss relative to its reference rate; text identifies every recorded coolant, hydraulic oil and engine oil loss"/>
+        <text name="ads_log_spec_desc_starting" text="Recorded starting reliability. Weak preheating shows only when starting a cold engine"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="How much of the tank the strongest recorded loss leaves by the next service. Text lists every recorded loss of coolant, hydraulic, transmission and engine oil, the strongest first"/>
+        <text name="ads_log_spec_desc_lighting" text="Recorded condition of the lighting power supply"/>
+        <text name="ads_log_spec_desc_work_speed" text="Recorded working speed limit compared with the nominal value"/>
+        <text name="ads_log_spec_desc_work_quality" text="Share of the working width and path the implement still treats. Text names untreated strips and gaps"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Share of the width and path that still gets seeded. Text names unsown strips and gaps"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Seed used per area compared with the set rate. 100% is normal, anything above is wasted"/>
+        <text name="ads_log_spec_desc_material_feed" text="How steadily the hopper feeds seed or fertilizer to the seeder"/>
+        <text name="ads_log_spec_desc_material_usage" text="Seed or fertilizer the hopper uses per area compared with the set rate. 100% is normal, anything above is wasted"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Share of the width and path the header still cuts. Text names uncut strips and gaps"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Share of the windrow the header still picks up. Text names strips and places it misses"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Recorded speed of the header’s hydraulic cylinders"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="How much oil the strongest recorded header leak leaves by the next service"/>
+        <text name="ads_log_spec_desc_draft" text="How hard the implement is to pull compared with a sound one. 100% is normal, higher means more load on the tractor"/>
+        <text name="ads_log_spec_desc_side_pull" text="How far the implement pulls the tractor off its line while working"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Recorded speed of lifting, folding and turning over the implement"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="How much of the tractor’s hydraulic oil the recorded leak leaves by the next service"/>
         <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
         <text name="ads_ws_additional_work" text="Additional work"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP 46 Hydraulic Oil Drum (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP 46 Hydraulic Oil Drum (Original)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP 46 Hydraulic Oil Drum (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Motor Oil (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Motor Oil (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Motor Oil (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Coolant (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Coolant (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="Coolant (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="UTTO Oil (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="UTTO Oil (Original)"/>
         <text name="ads_fillType_utto_oil_premium" text="UTTO Oil (Premium)"/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Component wear rate"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Implement draft force"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Implement working speed limit"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Implement transport speed limit"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Work area skips"/>
         <text name="ads_lab_effect_implement_side_pull" text="Implement side pull"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Implement hydraulic speed"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Multiplies the wear rate of the affected component when it accumulates wear. A value of 1 keeps the normal rate, 0.5 halves it, and 2 doubles it."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Increases the force needed to pull the implement through the soil. At 0.5, the implement needs 50% more draft force while working."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Lowers the implement's normal speed limit while working. A negative value gives the size of the reduction."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Caps the tractor's transport speed while the attached implement is out of work. More negative values lower the cap further."/>
         <text name="ads_lab_description_implement_work_area_skip" text="Leaves untreated strips, intermittent gaps, or both, depending on the skip mode. Higher values widen strips or make gaps more frequent and longer."/>
         <text name="ads_lab_description_implement_side_pull" text="Pulls the lowered implement sideways while working in contact with the ground. Positive values pull right, negative values pull left, and magnitude sets the strength."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Slows hydraulic movements such as folding or lifting. More negative values slow the implement's movements further."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="wear continues during harvest, while the drive runs and when the header is being transported."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="road vibration, low hinge grease and loose fasteners accelerate wear."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="deformation can leave an unharvested strip along one edge."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="a structural crack limits working and driving speeds while the header is mounted on the combine."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="a structural crack limits the working speed. Fast driving with the header mounted on the combine tears it open quickly."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Lubricate the applicable joints and tighten the fasteners. Repair needs welding. Replacement needs welding and an overhead crane. Quick repair is unavailable."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="With the current settings, about [b]%s hours of active operation[/b] for a new original part under baseline conditions."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="Slight wear continues in outdoor storage. Storage under cover protects the part."/>

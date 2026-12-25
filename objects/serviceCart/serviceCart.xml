@@ -23,6 +23,8 @@
         <size width="0.52" length="0.97" height="1.07" lengthOffset="-0.025"/>
         <supportsPickUp>true</supportsPickUp>
         <canBeReset>true</canBeReset>
+        <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
+        <showInVehicleMenu>false</showInVehicleMenu>
         <components>
             <component centerOfMass="0 0.45 0" solverIterationCount="10" mass="60"/>
         </components>
@@ -272,4 +274,6 @@
         <i3dMapping id="beltTop4" node="0&gt;38"/>
         <i3dMapping id="beltJumperCables" node="0&gt;39"/>
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

@@ -42,12 +42,18 @@ M.STORE_CATEGORY_NAME = "adsVehicleMaintenance"
 -- vehicle HUD through g_i18n:convertText without customEnv), so they must also
 -- exist in the global text table. Inside a mod, g_i18n is the mod's own i18n
 -- chained to the engine's one; its setText stays in the mod table.
--- The fill type titles of the grease, UTTO and hydraulic oil types are read by the engine as well.
+-- The fill type titles of the grease, oil and coolant types are read by the engine as well.
 M.GLOBAL_TEXT_KEYS = {
     "ads_unit_gram_short",
     "ads_grease_type_lizard",
     "ads_grease_type_original",
     "ads_grease_type_premium",
+    "ads_fillType_motor_oil_lizard",
+    "ads_fillType_motor_oil_original",
+    "ads_fillType_motor_oil_premium",
+    "ads_fillType_coolant_lizard",
+    "ads_fillType_coolant_original",
+    "ads_fillType_coolant_premium",
     "ads_fillType_utto_oil_lizard",
     "ads_fillType_utto_oil_original",
     "ads_fillType_utto_oil_premium",

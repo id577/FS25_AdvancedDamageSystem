@@ -243,6 +243,25 @@ ADS_Warranty = {isFactoryWarrantyActive = function() return true end,
 equal(find(M.getServicePlan(healthy), kinds.WARRANTY).months, 0.5, "the end of the warranty is announced")
 ADS_Warranty = nil
 
+-- The warranty pays for a known fault and never gives away a hidden one.
+local confirmedFault, savedQuote, savedConfirmed = true, M.quoteProcedure, M.hasConfirmedComponentFault
+ADS_Warranty = {PRICE_LINE_ID = "warranty", isDefectRevealed = function() return false end,
+    getFactoryWarrantyRemaining = function() return nil end,
+    isQuoteCovered = function(quote) return quote.lines ~= nil end}
+M.quoteProcedure = function(_, descriptor)
+    return {allowed = true, price = 0, workHours = 0.5, partPrice = 0, materialPrice = 0,
+        lines = descriptor.targetId == "coolantPump" and {{id = "warranty", amount = -104}} or nil}
+end
+M.hasConfirmedComponentFault = function() return confirmedFault, true end
+local covered = find(M.getServicePlan(worn), "coolantPump")
+equal(covered.isCovered, true, "a known fault is covered")
+equal(covered.price, 0, "and costs nothing")
+confirmedFault = false
+covered = find(M.getServicePlan(worn), "coolantPump")
+equal(covered.isCovered, false, "an unknown fault is not announced by its warranty")
+equal(covered.price, 104, "the part keeps its price")
+ADS_Warranty, M.quoteProcedure, M.hasConfirmedComponentFault = nil, savedQuote, savedConfirmed
+
 -- ==========================================================
 --                        WEAK SPOTS
 -- ==========================================================
@@ -288,7 +307,12 @@ local function element()
         setSelectedItem = function(self, _, index) self.selected = index end
     }})
 end
-ADS_Utils.applyVehicleWarrantyBadge = function() return false end
+ADS_Utils.applyValueBadge = function(badge, text, label)
+    badge:setVisible(true)
+    text:setVisible(true)
+    text:setText(label)
+    return true, 60
+end
 ADS_PlayerWorkshop = {scanFarmParts = function() return {boxes = {}, stock = {}} end,
     isProcedureSupplied = function(_, procedure) return procedure.targetId == "airFilter" end}
 g_currentMission.getFarmId = function() return 1 end
@@ -319,7 +343,6 @@ frame:updateServicePlans(16)
 equal(#frame.planRows, #plan, "the finished fleet fills the plan")
 equal(frame.planRows[1].work, "starterMotor", "the most urgent work is on top")
 equal(frame.planRows[1].price, "~100", "prices are rounded estimates")
-equal(string.find(frame.fleetCountText.text, "ads_fleet_count_attention", 1, true) ~= nil, true, "counters are filled")
 equal(frame.fleetPlanSliderBox.visible, #frame.planRows > 6, "a long plan shows its scroll bar")
 local parts, visitRow = {}, nil
 for _, row in ipairs(frame.planRows) do
@@ -338,21 +361,26 @@ equal(frame.vehicleList.selected, 2, "and selects it in the table")
 equal(frame.planSelectedVehicle, worn, "its works are highlighted")
 equal(frame.fleetWeakName2.text, "coolantPump", "the card lists the weak spots")
 local red = {ADS_MaintenanceLogDialog.getBarColor(0, false)}
-equal(frame.fleetWeakBarFill2.color[1], red[1], "a worn part has a red meter")
-equal(frame.fleetWeakBarFill1.size[1] > frame.fleetWeakBarFill2.size[1], true, "a fault fills its meter")
-local totals = {price = 0, workHours = 0}
-for _, entry in ipairs(plan) do
-    totals.price, totals.workHours = totals.price + entry.price, totals.workHours + entry.workHours
-end
-equal(frame.fleetWeakOfferPrice1_1.text, "~100", "a part beyond repair is only replaced")
-equal(string.match(frame.fleetWeakOfferIcon1_1.filename, "[%w_]+%.dds$"), "workshop_work_replace.dds", "with the drawing of a replacement")
-equal(frame.fleetWeakOfferIcon1_2.visible, false, "and has no second price")
-equal(string.match(frame.fleetWeakOfferIcon2_1.filename, "[%w_]+%.dds$"), "workshop_visit_repair.dds", "otherwise a repair")
-equal(string.match(frame.fleetWeakOfferIcon2_2.filename, "[%w_]+%.dds$"), "workshop_work_replace.dds", "and a replacement are offered")
-equal(frame.fleetWeakOfferPrice2_2.visible, true, "both with a price")
-equal(frame.fleetFactValue1.text, "~" .. math.floor(totals.price / 10 + 0.5) * 10, "the card sums up the planned works")
-equal(frame.fleetFactValue2.text, string.format("~%.1f ads_ws_hours_unit", totals.workHours), "and their time")
-equal(string.match(frame.fleetFactValue3.text, "^1 / %d+$") ~= nil, true, "one of the needed parts is in stock")
+equal(frame.fleetWeakValue1.textColor[1], red[1], "a fault is red")
+equal(frame.fleetWeakValue2.textColor[1], red[1], "and so is a worn part")
+equal(frame.fleetWeakPrice1.text, "~100", "a part beyond repair is only replaced")
+equal(string.match(frame.fleetWeakWorkIcon1.filename, "[%w_]+%.dds$"), "workshop_work_replace.dds", "with the drawing of the work")
+local pump = frame.planByVehicle[worn].weakSpots[2]
+equal(pump.offers[1].procedureType, M.PROCEDURE_TYPES.REPAIR_COMPONENT, "a repair is offered first")
+equal(pump.plannedWork ~= nil, true, "the plan knows the pump")
+frame:updateWeakSpotPrice(2, {offers = pump.offers, plannedWork = {price = 300, procedure = {type = M.PROCEDURE_TYPES.REPLACE_COMPONENT}}})
+equal(frame.fleetWeakPrice2.text, "~300", "a planned work names the price")
+local plannedColor = frame.fleetWeakPrice2.textColor[1]
+frame:updateWeakSpotPrice(2, {offers = pump.offers})
+equal(frame.fleetWeakPrice2.text, "~100", "without a plan the repair does")
+equal(frame.fleetWeakPrice2.textColor[1] < plannedColor, true, "in a muted color")
+frame:updateWeakSpotPrice(2, {offers = {{procedureType = M.PROCEDURE_TYPES.REPAIR_COMPONENT, price = 0, isCovered = true}}})
+equal(frame.fleetWeakWarranty2.visible, true, "the warranty has a badge")
+equal(frame.fleetWeakPrice2.visible, false, "in the place of the price")
+local price = 0
+for _, entry in ipairs(plan) do price = price + entry.price end
+equal(frame.fleetInvestValue.text, "~" .. math.floor(price / 10 + 0.5) * 10, "the card sums up the planned works")
+equal(string.find(frame.fleetPlanTotal.text, "~", 1, true), 1, "the plan shows its total")
 equal(find(plan, "starterMotor").suppliesPrice, 40, "a component costs its part")
 equal(findWork(plan, "coolant").suppliesPrice, 50, "a fluid costs its material")
 equal(frame.fleetCardEmptyText.visible, false, "the card replaces the hint")
@@ -406,20 +434,20 @@ frame:updateFleetCard(inService)
 equal(frame.fleetSellButton.disabled, true, "but not while it is being serviced")
 frame:updateFleetCard({configFileName = "other", getFullName = function() return "Other" end})
 equal(frame.fleetWeakEmptyText.text, "ads_fleet_weak_not_managed", "a machine outside ADS says so")
-equal(frame.fleetFactValue1.text, "-", "and has no figures")
+equal(frame.fleetInvestValue.text, "-", "and has no figures")
 equal(frame.fleetWeakTitle.visible, false, "without a heading over an empty block")
 equal(frame.fleetExclusionText.text, "ads_fleet_include", "and can be taken into ADS")
 equal(frame.fleetExclusionDanger.visible, false, "with an ordinary button")
 
--- The meter of a rough inspection shows whole fifths only.
+-- The state of a rough inspection stays a word in a color of its level.
 AdvancedDamageSystem.STATES = {TERRIBLE = "terrible", BAD = "bad", NORMAL = "normal", GOOD = "good", EXCELLENT = "excellent"}
-local function weakMeter(value, isExact)
+local function weakState(value)
     frame:updateWeakSpots(worn, {hasData = true, weakSpots = {{targetId = "coolantPump",
-        procedureType = M.PROCEDURE_TYPES.REPLACE_COMPONENT, value = value, isExact = isExact}}})
-    return frame.fleetWeakBarFill1.size[1]
+        procedureType = M.PROCEDURE_TYPES.REPLACE_COMPONENT, value = value, isExact = false}}})
+    return frame.fleetWeakValue1.text .. " " .. table.concat(frame.fleetWeakValue1.textColor, " ")
 end
-equal(weakMeter(0.21, false), weakMeter(0.39, false), "a rough reading does not reveal the exact wear")
-equal(weakMeter(0.21, true) < weakMeter(0.39, true), true, "a measured one does")
+equal(weakState(0.21), weakState(0.39), "a rough reading does not reveal the exact wear")
+
 local rowCell = element()
 frame.rows[1] = {vehicle = healthy, serviceInterval = "4.7 / 5.0", serviceIntervalValue = 0.94,
     serviceIntervalColor = red, condition = "Good", conditionValue = 0.63, conditionShare = 0.8}
@@ -531,5 +559,45 @@ equal(frame.fleetEvacuateButton.disabled, true, "a machine in service cannot be 
 frame:updateFleetCard(worn)
 equal(frame.fleetEvacuateButton.disabled, false, "others can")
 ADS_Evacuation = nil
+
+frame:updateWeakSpots(worn, {hasData = true, weakSpots = {}})
+equal(frame.fleetNoProblemsBox.visible, true, "a machine without problems has a check mark")
+equal(frame.fleetWeakEmptyText.visible, false, "instead of the plain line")
+frame:updateWeakSpots(worn, {hasData = false, weakSpots = {}})
+equal(frame.fleetNoProblemsBox.visible, false, "but not before its first inspection")
+equal(frame.fleetWeakEmptyText.text, "ads_fleet_weak_unknown", "which the card asks for")
+
+-- The player hides the lower zone and the table takes its place.
+local saves = 0
+ADS_Config.saveHudSettings = function() saves = saves + 1 end
+for _, id in ipairs({"activeTableContainer", "activeTableFrame", "activeTableSurface"}) do frame[id] = element() end
+frame.reloadRows = function(self) self:updateFleetTotals() self:updateDetailBoxVisibility() end
+frame:updateFleetDetailsLayout()
+local listHeight, tableHeight = frame.vehicleList.size[2], frame.activeTableContainer.size[2]
+equal(frame.fleetDetailsText.text, "ads_fleet_details_hide", "the zone is shown at first")
+frame:onClickFleetDetails()
+equal(frame.fleetZone.visible, false, "a click hides it")
+equal(frame.fleetDetailsText.text, "ads_fleet_details_show", "the button brings it back")
+local rowStep = listHeight / 399 * 40
+equal(math.abs(frame.vehicleList.size[2] - listHeight - 7 * rowStep) < 1e-6, true, "the table gets whole rows")
+equal(math.abs(frame.activeTableContainer.size[2] - tableHeight - 7 * rowStep) < 1e-6, true, "with its frame")
+equal(frame.fleetTotalsDivider.visible, true, "ten rows no longer fill it")
+frame:onClickFleetDetails()
+equal(frame.fleetZone.visible, true, "a second click shows the zone")
+equal(frame.vehicleList.size[2], listHeight, "and the table shrinks back")
+equal(saves, 2, "the choice is kept for the next session")
+
+-- The inventory hides its own zone, with the same button.
+for _, id in ipairs({"inventoryTableContainer", "invTableArea", "invTableFrame", "invTableSurface", "invToolsList",
+    "invConsumablesList", "invPartsList", "invDetailsText", "invDetailsIcon"}) do frame[id] = element() end
+frame:updateFleetDetailsLayout()
+local invHeight, fleetHeight = frame.invToolsList.size[2], frame.vehicleList.size[2]
+frame:onClickInventoryDetails()
+equal(frame.invDetailsText.text, "ads_fleet_details_show", "the button of the inventory changes")
+equal(math.abs(frame.invToolsList.size[2] - invHeight - 7 * rowStep) < 1e-6, true, "its table grows")
+equal(frame.vehicleList.size[2], fleetHeight, "the vehicle table keeps its zone")
+equal(frame.fleetDetailsText.text, "ads_fleet_details_hide", "and its button")
+frame:onClickInventoryDetails()
+equal(frame.invToolsList.size[2], invHeight, "and shrinks back")
 
 print("ADS_FleetMenuTest: PASS")

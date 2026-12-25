@@ -1368,9 +1368,18 @@ local function buildPerformanceCells(vehicle, entry)
     end
     local resolvedEntry = ADS_MaintenanceLogDialog.resolveHistoricalEntry ~= nil
         and ADS_MaintenanceLogDialog.resolveHistoricalEntry(vehicle, entry) or entry
+    -- A mounted header or loader reports from its own last inspection.
+    local attachment = ADS_Maintenance.getWorkshopAttachment(vehicle)
+    local attachmentReport = nil
+    if attachment ~= nil then
+        local report = attachment.getLastInspectionReport ~= nil and attachment:getLastInspectionReport() or nil
+        local inspection = report ~= nil and report.latestPerformanceInspection or nil
+        attachmentReport = ADS_MaintenanceLogDialog.getAttachmentReport(attachment,
+            inspection ~= nil and inspection.entry or ADS_Maintenance.getBaselineLogEntry(attachment))
+    end
     local cells = {}
     for _, spec in ipairs(ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs(
-        vehicle, resolvedEntry, true)) do
+        vehicle, resolvedEntry, true, attachmentReport)) do
         local presentation = ADS_MaintenanceLogDialog.getVehicleSpecPresentation ~= nil
             and ADS_MaintenanceLogDialog.getVehicleSpecPresentation(spec.key) or {}
         local rawValue = spec.ratio
@@ -5298,9 +5307,9 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.clearPlanIcon, "workshop_cart.dds"},
         {self.planEmptyIcon, "own_plan_empty.dds"},
         {self.startPlanIcon, "workshop_start_work.dds"},
-        {self.planTotalIcon, "workshop_total_cost.dds"},
-        {self.planSalaryIcon, "own_info_salary.dds"},
-        {self.planReadyIcon, "workshop_finish_time.dds"}
+        {self.planTotalIcon, "summary/workshop_total_cost.dds"},
+        {self.planSalaryIcon, "summary/own_info_salary.dds"},
+        {self.planReadyIcon, "summary/workshop_finish_time.dds"}
     }
 
     local servicePackages = getServicePackageDefinitions()

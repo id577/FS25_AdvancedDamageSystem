@@ -669,6 +669,7 @@ equal(elements.ownInfoLabel1.visible, true, "first slot shows bays")
 equal(elements.ownInfoValue2.visible, true, "second slot shows staff")
 equal(elements.ownInfoIcon3.visible, false, "hours, salary and payday slots hidden")
 equal(elements.ownInfoValue5.visible, false, "payday slot hidden")
+equal(elements.ownInfoPlate.visible, true, "Contractor note keeps its plate")
 equal(elements.ownContractorHint.visible, true, "Contractor note shown")
 equal(elements.ownContractorButton.visible, true, "Contractor staff button shown")
 page.closed = nil

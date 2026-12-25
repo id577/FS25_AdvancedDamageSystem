@@ -16,6 +16,8 @@
 -- are kept for console export until the selection or the snapshot changes.
 -- One shared cell layout lets SmoothList recycle rows across all tabs.
 -- Manual effects share numeric editing with other tabs and use compact component rows.
+-- Tabs, list and note plate share the look of ADS_VehicleSetupDialog. Only
+-- readings below the green bands and manual states get a coloured badge.
 -- Pooled markers follow the selected component or consumable and filter tier.
 ADS_TestLabDialog = ADS_TestLabDialog or {}
 local M = ADS_TestLabDialog
@@ -27,8 +29,12 @@ local TABS = {
     {"components", "components"},
     {"consumables", "consumables"},
     {"effects", "performance_engine_power"},
-    {"tools", "manage"}
+    {"tools", "visit_repair"}
 }
+
+-- Navigation colours of the inventory page.
+local TAB_COLOR = {0.8513, 0.8513, 0.8513, 1}
+local TAB_ACTIVE_COLOR = {0.02, 0.02, 0.02, 1}
 
 local METRICS = {"resource", "stress", "progress"}
 local PERCENT_STEPS = {}
@@ -38,6 +44,11 @@ function M.t(key)
     return g_i18n:getText(key:sub(1, 4) == "ads_" and key or "ads_lab_" .. key)
 end
 local t = M.t
+
+-- Standing reminders carry an asterisk, results of a command do not.
+local function noteText(key)
+    return "* " .. t(key)
+end
 
 local function number(value)
     return string.format("%.7g", value)
@@ -200,6 +211,9 @@ local function wrapReport(lines, text, layout)
     end
 end
 
+-- Lines of 20px in the 320px report list.
+local REPORT_ROWS = 16
+
 function M:refreshReport(row)
     local vehicle = self.vehicle
     local report = self.report
@@ -236,6 +250,7 @@ function M:refreshReport(row)
     end
     self.secondaryButton:setVisible(#report.raw > 0)
     self.reportList:reloadData()
+    self.reportSliderBox:setVisible(#report.lines > REPORT_ROWS)
     self.reportList:setSelectedItem(1, 1, true, false)
 end
 
@@ -281,8 +296,8 @@ function M:onOpen()
     self.componentTextWidth = GuiUtils.getNormalizedScreenValues("286px 0px")[1]
     self.iconTextWidth = GuiUtils.getNormalizedScreenValues("408px 0px")[1]
     self.iconOffset = GuiUtils.getNormalizedScreenValues("36px 0px")[1]
-    self.namePosition = GuiUtils.getNormalizedScreenValues("12px 21px")
-    self.vehicleNamePosition = GuiUtils.getNormalizedScreenValues("12px 12px")
+    self.namePosition = GuiUtils.getNormalizedScreenValues("12px 18px")
+    self.vehicleNamePosition = GuiUtils.getNormalizedScreenValues("12px 11px")
     self.detailPosition = GuiUtils.getNormalizedScreenValues("12px 3px")
     self.rowTextWidth = GuiUtils.getNormalizedScreenValues("444px 0px")[1]
     for _, name in ipairs(METRICS) do
@@ -297,7 +312,7 @@ function M:onOpen()
     for i, tab in ipairs(TABS) do
         self["tabButton" .. i].labTab = tab[1]
         self["tabText" .. i]:setText(t(tab[1]))
-        self["tabIcon" .. i]:setImageFilename(directory .. "images/icons/workshop/workshop_" .. tab[2] .. ".dds")
+        self["tabIcon" .. i]:setImageFilename(directory .. "images/icons/workshop/summary/workshop_" .. tab[2] .. ".dds")
     end
     local names = {}
     for i, vehicle in ipairs(self.targets) do names[i] = i .. " / " .. #self.targets .. "    " .. label(vehicle) end
@@ -359,11 +374,18 @@ function M:setTab(tab, selection)
     self.tab = tab
     local reset = tab == "vehicle" and self.vehicle.spec_AdvancedDamageSystem ~= nil
     self.resetControlsButton:setVisible(reset)
-    self.statusLine:setSize(GuiUtils.getNormalizedScreenValues(reset and "1054px 40px" or "1338px 40px")[1])
-    if self.pending == nil then self.statusLine:setText(t(tab == "tools" and "toolsHint" or "notice")) end
+    self.statusLine:setSize(GuiUtils.getNormalizedScreenValues(reset and "838px 36px" or "1118px 36px")[1])
+    if self.pending == nil then self.statusLine:setText(noteText(tab == "tools" and "toolsHint" or "notice")) end
     for i, entry in ipairs(TABS) do
-        self["tabSelection" .. i]:setVisible(tab == entry[1])
+        local active = tab == entry[1]
+        local color = active and TAB_ACTIVE_COLOR or TAB_COLOR
+        self["tabSelection" .. i]:setVisible(active)
+        self["tabText" .. i]:setTextColor(unpack(color))
+        self["tabIcon" .. i]:setImageColor(nil, unpack(color))
     end
+    self.lifeHeader:setVisible(tab == "components")
+    self.valueHeader:setVisible(tab == "components" or tab == "vehicle")
+    self.valueHeader:setText(t(tab == "components" and "stress" or "value"))
     self.searchBox:setText("")
     self:reloadRows(selection)
 end
@@ -470,6 +492,9 @@ function M:filterRows(selection)
     self.emptyText:setVisible(#self.rows == 0)
     self.reloading = true
     self.itemList:reloadData()
+    -- Rows are 41px and headings 30px, both followed by a 3px gap.
+    local headings = self.sections[1] ~= nil and self.sections[1].id ~= nil and #self.sections or 0
+    self.listSliderBox:setVisible(#self.rows * 44 + headings * 33 > 528)
     if #self.rows > 0 then self.itemList:setSelectedItem(selectedSection, index - self.sections[selectedSection].offset, true, false) end
     self.reloading = false
     self:selectRow(self.rows[index])
@@ -515,6 +540,12 @@ local function consumableMetric(row)
     return label, field.value, field
 end
 
+-- Good readings and plain facts are text only.
+local function needsAttention(color)
+    local colors = ADS_Utils.VALUE_BADGE_COLORS
+    return color ~= colors.ideal and color ~= colors.green and color ~= colors.blue
+end
+
 function M:populateCellForItemInSection(_, section, index, cell)
     local row = sectionRow(self, section, index)
     if row == nil then return end
@@ -543,10 +574,10 @@ function M:populateCellForItemInSection(_, section, index, cell)
         end
     elseif paired then
         life.color = ADS_Utils.getValueBadgeColor(row.value, 0.8, 0.6, 0.4, 0.2)
-        lifeValue:setText(t("resource") .. "  " .. componentPercent(row.value))
+        lifeValue:setText(componentPercent(row.value))
         local ratio = ADS_Components.getComponentStressRatio({resource = row.value, stress = row.stress})
         badge.color = ADS_Utils.getValueBadgeColor(1 - ratio, 0.8, 0.6, 0.4, 0.2)
-        text = t("stress") .. "  " .. componentPercent(row.stress)
+        text = componentPercent(row.stress)
     else
         badge.color = row.action == "resource" and ADS_Utils.getValueBadgeColor(row.value, 0.8, 0.6, 0.4, 0.2)
             or row.active and colors.orange or colors.blue
@@ -557,9 +588,9 @@ function M:populateCellForItemInSection(_, section, index, cell)
         life.color = colors.orange
         lifeValue:setText(t("manual"))
     end
-    life:setVisible(paired or manual == true)
+    life:setVisible((paired or manual == true) and needsAttention(life.color))
     lifeValue:setVisible(paired or manual == true)
-    badge:setVisible(text ~= "")
+    badge:setVisible(text ~= "" and needsAttention(badge.color))
     value:setVisible(text ~= "")
     value:setText(text)
     local name, detail = cell:getAttribute("rowName"), cell:getAttribute("rowDetail")
@@ -803,7 +834,7 @@ function M:onFailureToggle()
             setMetric(self, "stress", self.selected.stress)
             part.resetStress = nil
         end
-        self.statusLine:setText(t(part.enabled ~= part.failure.active and "pendingFault" or "notice"))
+        self.statusLine:setText(part.enabled ~= part.failure.active and t("pendingFault") or noteText("notice"))
     end
 end
 
@@ -1184,11 +1215,10 @@ function M:setupValue(field)
         local editable = field.action ~= nil and field.min ~= nil and not field.options
         self.valueControl:setVisible(editable)
         self.valueUnit:setText(field.unit or "")
-        -- Leave 12px between the last setting and the description divider.
+        -- Leave 12px between the last setting and the description.
         local top = field.frozen ~= nil and 458 or 502
         local y = editable and top - 12 - 184 or 343
         position(self.detailBlock, 20, y)
-        self.detailDivider:setVisible(editable)
         if not editable then return end
     end
     local factor = scale(field)

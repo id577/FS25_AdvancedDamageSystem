@@ -9,26 +9,24 @@
         <ThreePartBitmap profile="fs25_dialogBgBottom"/>
 
         <GuiElement profile="fs25_dialogContentContainer">
-            <Bitmap profile="adsPartsHeaderIcon" id="headerIcon"/>
             <Text profile="adsPartsTitle" id="titleText" text="$l10n_ads_parts_title"/>
             <Text profile="adsPartsVehicleName" id="vehicleNameText" text="-" textLayoutMode="scrolling"/>
 
             <!-- Catalog: the quality switch picks the part quality, Add puts it
                  in the order; an ordered part shows the quantity switch, its
                  price and the remove button instead. -->
-            <RoundCorner profile="adsPartsSectionBorder" id="catalogSection" position="15px 296px" size="850px 272px">
-                <RoundCorner profile="adsPartsSectionSurface" id="catalogSurface" size="846px 268px"/>
-                <Text profile="adsPartsSectionTitle" id="catalogTitle" position="20px 238px" text="$l10n_ads_parts_section_catalog"/>
-                <Bitmap profile="adsPartsSectionDivider" id="catalogDivider" position="20px 234px"/>
-                <SmoothList profile="adsPartsList" id="catalogList" size="812px 216px">
+            <RoundCorner profile="adsPartsSectionBorder" id="catalogSection" position="20px 239px" size="850px 239px">
+                <RoundCorner profile="adsPartsSectionSurface" id="catalogSurface" size="846px 235px"/>
+                <Text profile="adsPartsSectionTitle" id="catalogTitle" position="20px 207px" text="$l10n_ads_parts_section_catalog"/>
+                <SmoothList profile="adsPartsList" id="catalogList" size="812px 197px">
                     <ListItem profile="adsPartsListItem" name="catalogRowTemplate">
                         <RoundCorner profile="adsPartsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsPartsRowIcon" name="partIcon"/>
                         <Text profile="adsPartsRowName" name="partName" textLayoutMode="scrolling"/>
-                        <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="52px 14px" visible="false"/>
-                        <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="52px 14px" visible="false"/>
-                        <RoundCorner profile="ads_tierBadge" name="tierBadge" position="52px 14px" visible="false"/>
-                        <Text profile="ads_tierBadgeText" name="tierBadgeText" position="52px 14px" visible="false"/>
+                        <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="52px 12px" visible="false"/>
+                        <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="52px 12px" visible="false"/>
+                        <RoundCorner profile="ads_tierBadge" name="tierBadge" position="52px 12px" visible="false"/>
+                        <Text profile="ads_tierBadgeText" name="tierBadgeText" position="52px 12px" visible="false"/>
 
                         <MultiTextOption profile="adsPartsRowOption" name="qualityOption" onClick="onClickQuality">
                             <RoundCorner profile="ads_tierBadge" name="qualityBadge" position="30px 9px" visible="false"/>
@@ -45,7 +43,7 @@
                         </Button>
                     </ListItem>
                 </SmoothList>
-                <ThreePartBitmap profile="adsPartsSliderBox" id="catalogSliderBox" position="832px 14px" height="208px" visible="false">
+                <ThreePartBitmap profile="adsPartsSliderBox" id="catalogSliderBox" position="832px 10px" height="197px" visible="false">
                     <Slider profile="adsPartsListSlider" id="catalogSlider" dataElementId="catalogList"/>
                 </ThreePartBitmap>
             </RoundCorner>
@@ -53,19 +51,18 @@
             <!-- Order: the chosen parts with quality, quantity and price. Shown
                  with a part in the order; it grows with the lines (up to five
                  rows, then the list scrolls). -->
-            <RoundCorner profile="adsPartsSectionBorder" id="orderSection" position="15px 208px" size="850px 96px" visible="false">
-                <RoundCorner profile="adsPartsSectionSurface" id="orderSurface" size="846px 92px"/>
-                <Text profile="adsPartsSectionTitle" id="orderTitle" position="20px 62px" text="$l10n_ads_parts_section_order"/>
-                <Bitmap profile="adsPartsSectionDivider" id="orderDivider" position="20px 58px"/>
-                <SmoothList profile="adsPartsList" id="orderList" size="812px 40px">
+            <RoundCorner profile="adsPartsSectionBorder" id="orderSection" position="20px 229px" size="850px 79px" visible="false">
+                <RoundCorner profile="adsPartsSectionSurface" id="orderSurface" size="846px 75px"/>
+                <Text profile="adsPartsSectionTitle" id="orderTitle" position="20px 47px" text="$l10n_ads_parts_section_order"/>
+                <SmoothList profile="adsPartsList" id="orderList" size="826px 37px">
                     <ListItem profile="adsPartsListItem" name="orderRowTemplate">
                         <RoundCorner profile="adsPartsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsPartsRowIcon" name="partIcon"/>
                         <Text profile="adsPartsRowName" name="partName" textLayoutMode="scrolling"/>
-                        <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="52px 14px" visible="false"/>
-                        <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="52px 14px" visible="false"/>
-                        <RoundCorner profile="ads_tierBadge" name="tierBadge" position="52px 14px" visible="false"/>
-                        <Text profile="ads_tierBadgeText" name="tierBadgeText" position="52px 14px" visible="false"/>
+                        <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="52px 12px" visible="false"/>
+                        <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="52px 12px" visible="false"/>
+                        <RoundCorner profile="ads_tierBadge" name="tierBadge" position="52px 12px" visible="false"/>
+                        <Text profile="ads_tierBadgeText" name="tierBadgeText" position="52px 12px" visible="false"/>
                         <Text profile="adsPartsOrderCount" name="lineCount" text="-"/>
                         <Text profile="adsPartsOrderUnitPrice" name="unitPrice" text="-"/>
                         <Text profile="adsPartsRowPrice" name="partPrice" text="-"/>
@@ -75,42 +72,47 @@
                         </Button>
                     </ListItem>
                 </SmoothList>
-                <ThreePartBitmap profile="adsPartsSliderBox" id="orderSliderBox" position="832px 14px" height="32px" visible="false">
+                <ThreePartBitmap profile="adsPartsSliderBox" id="orderSliderBox" position="832px 10px" height="37px" visible="false">
                     <Slider profile="adsPartsListSlider" id="orderSlider" dataElementId="orderList"/>
                 </ThreePartBitmap>
             </RoundCorner>
 
             <!-- Destination and packaging are independent order options. -->
-            <RoundCorner profile="adsPartsSectionBorder" id="optionsSection" position="15px 102px" size="850px 144px" visible="false">
-                <RoundCorner profile="adsPartsSectionSurface" size="846px 140px"/>
-                <Text profile="adsPartsSectionTitle" position="20px 107px" text="$l10n_ads_parts_section_options"/>
-                <Bitmap profile="adsPartsSectionDivider" position="20px 103px"/>
-                <Text profile="adsPartsDeliveryLabel" position="20px 65px" text="$l10n_ads_parts_delivery"/>
-                <MultiTextOption profile="adsPartsDeliveryOption" position="480px 64px" id="deliveryOption" onClick="onClickDelivery" texts="-"/>
-                <Text profile="adsPartsDeliveryLabel" text="$l10n_ads_parts_packaging"/>
-                <MultiTextOption profile="adsPartsDeliveryOption" id="packagingOption" onClick="onClickPackaging" texts="-"/>
+            <RoundCorner profile="adsPartsSectionBorder" id="optionsSection" position="20px 100px" size="850px 119px" visible="false">
+                <RoundCorner profile="adsPartsSectionSurface" size="846px 115px"/>
+                <Text profile="adsPartsSectionTitle" position="20px 87px" size="220px 32px" text="$l10n_ads_parts_section_options"/>
                 <Text profile="adsPartsDeliveryHint" id="deliveryHintText" text=""/>
+                <GuiElement profile="adsPartsOptionRow" position="12px 50px">
+                    <RoundCorner profile="adsPartsRowSurface"/>
+                    <Text profile="adsPartsDeliveryLabel" text="$l10n_ads_parts_delivery"/>
+                    <MultiTextOption profile="adsPartsDeliveryOption" id="deliveryOption" onClick="onClickDelivery" texts="-"/>
+                </GuiElement>
+                <GuiElement profile="adsPartsOptionRow">
+                    <RoundCorner profile="adsPartsRowSurface"/>
+                    <Text profile="adsPartsDeliveryLabel" text="$l10n_ads_parts_packaging"/>
+                    <BinaryOption profile="adsPartsPackagingOption" id="packagingOption" useYesNoTexts="true" onClick="onClickPackaging"/>
+                </GuiElement>
             </RoundCorner>
 
             <!-- Summary on the dark plate used by the other order dialogs. -->
             <RoundCorner profile="adsPartsSummarySurface" id="summarySurface">
                 <GuiElement profile="adsPartsSummaryRow" id="unitsRow" position="0px 35px">
-                    <Bitmap profile="adsPartsSummaryIcon" id="unitsIcon"/>
+                    <Bitmap profile="adsPartsTotalIcon" id="unitsIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_summary_units"/>
                     <Text profile="adsPartsSummaryValue" id="unitsText" text="-"/>
                 </GuiElement>
                 <GuiElement profile="adsPartsSummaryRow" id="deliveryFeeRow" position="0px 35px" visible="false">
-                    <Bitmap profile="adsPartsSummaryIcon" id="deliveryFeeIcon"/>
+                    <Bitmap profile="adsPartsTotalIcon" id="deliveryFeeIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_delivery_fee"/>
                     <Text profile="adsPartsSummaryValue" id="deliveryFeeText" text="-"/>
                 </GuiElement>
                 <GuiElement profile="adsPartsSummaryRow" id="packagingFeeRow" position="0px 35px" visible="false">
-                    <Bitmap profile="adsPartsSummaryIcon" id="packagingFeeIcon"/>
+                    <Bitmap profile="adsPartsTotalIcon" id="packagingFeeIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_packaging"/>
                     <Text profile="adsPartsSummaryValue" id="packagingFeeText" text="-"/>
                 </GuiElement>
                 <GuiElement profile="adsPartsSummaryRow" id="totalRow" position="0px 4px">
-                    <Bitmap profile="adsPartsSummaryIcon" id="totalIcon"/>
+                    <Bitmap profile="adsPartsTotalIcon" id="totalIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_parts_total"/>
                     <Text profile="adsPartsSummaryTotal" id="totalText" text="-"/>
                 </GuiElement>

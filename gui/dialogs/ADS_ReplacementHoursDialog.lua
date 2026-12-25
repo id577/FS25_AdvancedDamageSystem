@@ -8,9 +8,6 @@ local modDirectory = g_currentModDirectory
 --                         CONSTANTS
 -- ==========================================================
 
--- Same header icon as the service interval menu: this dialog edits the same
--- kind of counter, only for one consumable.
-local HEADER_ICON = "images/icons/workshop/workshop_service_interval.dds"
 local CONSUMABLE_ICON_DIRECTORY = "images/icons/service/"
 local CONSUMABLE_ICONS = {
     motorOil = "consumables/motorOil.dds",
@@ -134,9 +131,6 @@ function ADS_ReplacementHoursDialog.register()
         "ADS_ReplacementHoursDialog",
         dialog
     )
-    if dialog.headerIcon ~= nil then
-        dialog.headerIcon:setImageFilename(modDirectory .. HEADER_ICON)
-    end
     -- rawset/rawget: the class inherits from MessageDialog, so a plain
     -- lookup of an unset INSTANCE falls through to the base class and returns
     -- a game dialog instead of ours.

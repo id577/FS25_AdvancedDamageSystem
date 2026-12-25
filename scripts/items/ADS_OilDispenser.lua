@@ -959,6 +959,7 @@ local function onTrolleyDrumLoaded(_, vehicles, loadingState, arguments)
     elseif loose ~= nil and not loose.isDeleted then
         loose:delete()
     end
+    if arguments.deleteTrolley and isMoved then trolley:delete() end
     if player == nil then return end
     if isMoved then
         -- If the grip fails, the drum stands next to the player and can be taken again.
@@ -982,6 +983,15 @@ function M.unloadToGroundServer(trolley, x, z, connection)
     trolley[M.DISPENSER_SPEC].isUnloading = true
     ADS_BarrelPallet.loadLooseDrum(x, y, z, trolley:getOwnerFarmId(), onTrolleyDrumLoaded, {trolley = trolley})
     return true
+end
+
+--- Server: remove the trolley and leave its drum where it stood. If the drum
+--- cannot be created, the trolley keeps it and stays.
+function M.leaveDrumAndDeleteServer(trolley)
+    trolley[M.DISPENSER_SPEC].isUnloading = true
+    local x, y, z = getWorldTranslation(trolley.rootNode)
+    ADS_BarrelPallet.loadLooseDrum(x, y + 0.1, z, trolley:getOwnerFarmId(), onTrolleyDrumLoaded,
+        {trolley = trolley, deleteTrolley = true})
 end
 
 --- Server: take the trolley's drum into the hands, checked by ADS_BarrelPallet.takeDrumServer.

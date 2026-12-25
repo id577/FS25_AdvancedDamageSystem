@@ -5020,7 +5020,7 @@ function M.headerUsesOwnHydraulicCircuit(vehicle, componentId)
     return componentId == "headerDrive" and profile.hasOwnHydraulicDrive == true
 end
 
-local function getHeaderHydraulicLeakRate(vehicle, effect, ownCircuit)
+function M.getHeaderHydraulicLeakRate(vehicle, effect, ownCircuit)
     if effect == nil or effect.contributions == nil then return 0 end
     local rate = 0
     for _, contribution in ipairs(effect.contributions) do
@@ -5043,7 +5043,7 @@ do
         end
         local effect = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.resolveEffect ~= nil
             and ADS_VehiclePerformance.resolveEffect(header, "IMPLEMENT_HYDRAULIC_LEAK_RATE") or nil
-        return getHeaderHydraulicLeakRate(header, effect, false) > 0
+        return M.getHeaderHydraulicLeakRate(header, effect, false) > 0
     end
 
     -- Only charge the part of the measured deficit supported by the oil
@@ -5170,7 +5170,7 @@ local function getAttachedImplementHydraulicLeakRate(vehicle, circuitKey)
                 if header == nil then
                     rate = sanitizeNumber(effect ~= nil and effect.value, 0, 0, 50)
                 elseif ADS_Headers ~= nil and ADS_Headers.getCombine(node) == vehicle then
-                    rate = getHeaderHydraulicLeakRate(node, effect, false)
+                    rate = M.getHeaderHydraulicLeakRate(node, effect, false)
                 end
                 if rate > 0 then
                     totalRate = totalRate + rate
@@ -7896,13 +7896,47 @@ function M.updateHeaderFluids(vehicle, dt, options)
         oil.quality = math.max(oil.quality - wear * activity * tier.QUALITY_DEGRADATION_MULTIPLIER
             * (1 + contamination) / settings.HYDRAULIC_OIL_INTERVAL_HOURS, 0)
         local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "IMPLEMENT_HYDRAULIC_LEAK_RATE")
-        local rate = getHeaderHydraulicLeakRate(vehicle, effect, true)
+        local rate = M.getHeaderHydraulicLeakRate(vehicle, effect, true)
         local leakedLiters = settings.HYDRAULIC_LEAK_LOSS_PER_RATE * rate * activity * dt * 0.001
         oil.level = math.max(oil.level - leakedLiters / profile.hydraulicOilLiters, 0)
     elseif not gearRunning then
         return
     end
     M.markImplementDirty(vehicle)
+end
+
+-- Fluid losses of a recorded effect snapshot on one scale: the share of the
+-- tank lost through wear and faults over one service interval, at the reference
+-- burn rate (no load, heat or oil grade). Hydraulic and transmission leaks of a
+-- shared circuit drain one tank. Returns {effectId, share} entries, the worst
+-- first, and the largest loss of a tank (0..1).
+function M.estimateFluidLosses(vehicle, activeEffects)
+    local C = ADS_Config.CONSUMABLES
+    local hydraulicTank = M.getHydraulicOilKey(vehicle)
+    local hydraulicRate = hydraulicTank == "hydraulicOil" and C.HVLP_OIL_BURN_RATE or C.HYDRAULIC_OIL_BURN_RATE
+    local losses, tanks, worst = {}, {}, 0
+    for _, source in ipairs({
+        -- A share per second: the tank is empty long before the service.
+        {"HYDRAULIC_OIL_BURST_LOSS", hydraulicTank, ADS_Config.getConsumablesWearIntervalHours() * 3600},
+        {"COOLANT_LEAK_RATE_MODIFIER", "coolant", 1},
+        {"HYDRAULIC_OIL_CONSUMPTION_MODIFIER", hydraulicTank, hydraulicRate},
+        {"TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "transmissionHydraulicOil", C.HYDRAULIC_OIL_BURN_RATE},
+        {"MOTOR_OIL_CONSUMPTION_MODIFIER", "motorOil", C.MOTOR_OIL_BURN_RATE}
+    }) do
+        local effect = (activeEffects or {})[source[1]]
+        local value = type(effect) == "table" and tonumber(effect.value) or 0
+        if value > 0 then
+            local share = math.min(value * source[3], 1)
+            losses[#losses + 1] = {effectId = source[1], share = share, order = #losses}
+            tanks[source[2]] = math.min((tanks[source[2]] or 0) + share, 1)
+            worst = math.max(worst, tanks[source[2]])
+        end
+    end
+    table.sort(losses, function(a, b)
+        if a.share ~= b.share then return a.share > b.share end
+        return a.order < b.order
+    end)
+    return losses, worst
 end
 
 -- A burst hose (HYDRAULIC_OIL_BURST_LOSS) sprays the oil of the work

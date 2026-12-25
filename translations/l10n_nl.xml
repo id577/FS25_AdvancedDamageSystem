@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="Opnemen in ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="%s uitsluiten van ADS? ADS simuleert dan geen slijtage en staat meer. Aangesloten startkabels en acculaders worden losgekoppeld. Je kunt het weer opnemen onder Overige voertuigen."/>
         <text name="ads_ingame_menu_empty_active" text="Geen voertuigen beschikbaar"/>
+        <text name="ads_fleet_details_hide" text="Details verbergen"/>
+        <text name="ads_fleet_details_show" text="Details tonen"/>
         <text name="ads_fleet_log" text="Logboek"/>
         <text name="ads_fleet_exclude" text="Uitsluiten"/>
         <text name="ads_fleet_include" text="Opnemen"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="gemiddeld"/>
         <text name="ads_fleet_totals_sum" text="totaal"/>
         <text name="ads_fleet_weak_title" text="Zwakke punten"/>
-        <text name="ads_fleet_weak_none" text="De laatste inspectie vond geen slijtage."/>
+        <text name="ads_fleet_weak_none" text="De laatste inspectie vond geen problemen"/>
         <text name="ads_fleet_weak_unknown" text="Inspecteer de machine om de zwakke punten te kennen."/>
         <text name="ads_fleet_weak_not_managed" text="ADS volgt deze machine niet."/>
         <text name="ads_fleet_weak_fault" text="Defect"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Gereserveerd"/>
         <text name="ads_ingame_menu_inv_waste" text="Afval"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Palletopslag"/>
+        <text name="ads_equipment_lease_ended" text="ADS-uitrusting kan niet meer worden geleaset. Teruggebracht naar de dealer: %d"/>
         <text name="ads_inv_header_purpose" text="Doel"/>
         <text name="ads_inv_header_contents" text="Inhoud"/>
         <text name="ads_inv_header_distance" text="Afstand"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="Bij stilstand treedt geen slijtage op, ook niet buiten."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="Scherpe bochten met neergelaten werktuig in de grond, onvoldoende vet bij de framescharnieren, te hoge werksnelheid, trillingen op de weg, steenslagen, hard neerlaten op de kopakker en losse bouten versnellen slijtage en belasting."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="Ernstige slijtage trekt het frame iets krom, waardoor bij het werk aan één zijde een smalle strook onbewerkt blijft."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="Een scheur in de draagconstructie verlaagt de toegestane werk- en transportsnelheid met maximaal 60%. Bochten en bevroren grond verergeren de schade. Zonder frame kan het werktuig aan geen enkele trekker worden gekoppeld."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="Een scheur in de draagconstructie verlaagt de toegestane werksnelheid met maximaal 60% en groeit in bochten en bevroren grond. Snel rijden met geheven werktuig scheurt hem snel verder open, vervoer het dus langzaam. Zonder frame kan het werktuig aan geen enkele trekker worden gekoppeld."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="Smeer de framescharnieren, laat het werktuig op de kopakker rustig zakken en vermijd scherpe bochten op harde of bevroren grond. Inspectie toont beginnende scheuren in het frame. Reparatie vereist laswerk in een werkplaats. Voor vervanging zijn laswerk en een zware kraan nodig. Een snelle reparatie is niet mogelijk."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Draagt het gewicht van het getrokken werktuig op de wielen en assen tijdens transport en keren op de kopakker."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Met deze instellingen gaat een nieuw origineel onderdeel onder normale omstandigheden ongeveer [b]%s actieve bedrijfsuren[/b] mee. De werkelijke levensduur hangt af van de betrouwbaarheid van het werktuig, de kwaliteit van het onderdeel en de omstandigheden."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="Niets binnen %d m van de werkplaats"/>
         <text name="ads_own_storage_no_site" text="Het voertuig staat niet in de werkplaatszone"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="pk"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Niveau %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Onderhoudt machines en repareert de mechaniek&#10;Werkt langzaam terwijl hij ervaring opdoet&#10;Kan fouten maken bij reparatie en montage"/>
         <text name="ads_own_staff_mechanic_level2" text="Voert reparaties en montage met vertrouwen uit&#10;Werkt in het tempo van een ervaren monteur&#10;Verlengt de levensduur van gerepareerde onderdelen"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Oogstefficiëntie"/>
         <text name="ads_report_system_condition_cooling" text="Koelefficiëntie"/>
         <text name="ads_report_system_condition_consumption" text="Brandstofverbruik"/>
-        <text name="ads_report_system_condition_hydraulic" text="Hydraulische efficiëntie"/>
+        <text name="ads_report_system_condition_pump_flow" text="Pompopbrengst"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Werkdruk"/>
+        <text name="ads_report_system_condition_hitch" text="Hefinrichting"/>
+        <text name="ads_report_system_condition_boom" text="Heffen van de giek"/>
+        <text name="ads_report_system_condition_boom_hold" text="Last vasthouden"/>
+        <text name="ads_report_system_condition_boom_joints" text="Giekscharnieren"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Oogstsnelheid"/>
         <text name="ads_report_system_condition_max_speed" text="Maximale snelheid"/>
         <text name="ads_report_system_condition_pto" text="Koppeloverdracht aftakas"/>
         <text name="ads_report_system_condition_unloading" text="Lossnelheid"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Motorstabiliteit"/>
         <text name="ads_report_system_condition_starting" text="Startbetrouwbaarheid"/>
         <text name="ads_report_system_condition_fluid_losses" text="Lekkages &amp; vloeistofverbruik"/>
+        <text name="ads_report_system_condition_lighting" text="Verlichting"/>
+        <text name="ads_report_system_condition_work_speed" text="Werksnelheid"/>
+        <text name="ads_report_system_condition_work_quality" text="Werkkwaliteit"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Zaaikwaliteit"/>
+        <text name="ads_report_system_condition_seed_usage" text="Zaadverbruik"/>
+        <text name="ads_report_system_condition_material_feed" text="Materiaaltoevoer"/>
+        <text name="ads_report_system_condition_material_usage" text="Materiaalverbruik"/>
+        <text name="ads_report_system_condition_cut_quality" text="Maaikwaliteit"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Opraapkwaliteit"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Hydraulica maaibord"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Olielekkage maaibord"/>
+        <text name="ads_report_system_condition_draft" text="Trekweerstand"/>
+        <text name="ads_report_system_condition_side_pull" text="Zijwaartse trek"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Werktuighydrauliek"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Olielekkage"/>
         <text name="ads_report_system_condition_available_gears" text="Beschikbare versnellingen"/>
         <text name="ads_report_engine_seizure" text="Risico op vastlopen"/>
         <text name="ads_report_engine_stalls" text="Motor slaat af"/>
         <text name="ads_report_engine_hesitation" text="Inhouden"/>
         <text name="ads_report_engine_idle_hunting" text="Onrustig stationair"/>
+        <text name="ads_report_engine_limp_mode" text="Noodloop"/>
+        <text name="ads_report_engine_failed" text="Motor defect"/>
         <text name="ads_report_starting_hard" text="Moeilijk starten"/>
         <text name="ads_report_starting_starter_fault" text="Storing startmotor"/>
         <text name="ads_report_starting_failed" text="Starten onmogelijk"/>
+        <text name="ads_report_starting_weak_preheat" text="Zwakke voorverwarming"/>
+        <text name="ads_report_lighting_bad_contact" text="Slecht contact"/>
+        <text name="ads_report_lighting_low_voltage" text="Lage spanning"/>
+        <text name="ads_report_lighting_failed" text="Werkt niet"/>
+        <text name="ads_report_work_strip" text="Onbewerkte strook"/>
+        <text name="ads_report_work_gaps" text="Gaten in de bewerking"/>
+        <text name="ads_report_work_none" text="Bewerkt de grond niet"/>
+        <text name="ads_report_sowing_strip" text="Niet-ingezaaide strook"/>
+        <text name="ads_report_sowing_gaps" text="Gaten in de rijen"/>
+        <text name="ads_report_sowing_none" text="Zaait niet"/>
+        <text name="ads_report_feed_gaps" text="Toevoer hapert"/>
+        <text name="ads_report_feed_none" text="Geen toevoer"/>
+        <text name="ads_report_cut_strip" text="Ongemaaide strook"/>
+        <text name="ads_report_cut_gaps" text="Gaten in het maaiwerk"/>
+        <text name="ads_report_cut_none" text="Maait niet"/>
+        <text name="ads_report_pickup_strip" text="Strook blijft liggen"/>
+        <text name="ads_report_pickup_gaps" text="Laat hier en daar gewas liggen"/>
+        <text name="ads_report_pickup_none" text="Raapt niet op"/>
+        <text name="ads_report_limited_by_header" text="Beperkt door het maaibord"/>
+        <text name="ads_report_header_leak_hydraulic" text="Hydraulische lekkage"/>
+        <text name="ads_report_header_leak_gear" text="Lekkage tandwielkast"/>
+        <text name="ads_report_side_pull" text="Trekt naar één kant"/>
+        <text name="ads_report_hydraulic_no_motion" text="Beweegt niet"/>
+        <text name="ads_report_implement_oil_leak" text="Verliest olie"/>
         <text name="ads_report_fluid_coolant_leak" text="Koelvloeistoflek"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Verbruik hydraulische olie"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Slang gebarsten, olie stroomt weg"/>
         <text name="ads_report_fluid_transmission_consumption" text="Verbruik transmissieolie"/>
         <text name="ads_report_fluid_oil_consumption" text="Motorolieverbruik"/>
         <text name="ads_report_transmission_slipping" text="Slippen"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Riem-/kettingslip"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Overbrenging beperkt"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Instabiele druk"/>
+        <text name="ads_report_transmission_drive_interruption" text="Aandrijving valt weg"/>
         <text name="ads_report_hydraulic_slow" text="Tragere werking"/>
         <text name="ads_report_hydraulic_drift" text="Last zakt weg"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Trage werking; last zakt weg"/>
-        <text name="ads_report_hydraulic_no_movement" text="Geen hydraulische beweging"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Geen hydraulische beweging; last zakt weg"/>
+        <text name="ads_report_hydraulic_no_lift" text="Heft niet"/>
+        <text name="ads_report_boom_backlash" text="Speling in scharnieren"/>
+        <text name="ads_report_boom_sticking" text="Klemt"/>
+        <text name="ads_report_harvest_stopped" text="Oogsten werkt niet"/>
         <text name="ads_report_pto_reduced_transfer" text="Verminderde koppeloverdracht"/>
         <text name="ads_report_pto_disengagement" text="Ontkoppelt automatisch"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Verminderde overdracht; ontkoppelen"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Stuurprecisie"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Verminderde gevoeligheid"/>
         <text name="ads_report_steering_pull" text="Trekt scheef"/>
+        <text name="ads_report_steering_heavy" text="Zware besturing"/>
+        <text name="ads_report_wheel_seized" text="Wiel geblokkeerd"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Verminderde gevoeligheid, trekt scheef"/>
         <text name="ads_log_record_details_title" text="Momentopname staat"/>
         <text name="ads_log_section_fluids" text="Vloeistoffen"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Geregistreerde efficiëntie van gewasverwerking"/>
         <text name="ads_log_spec_desc_cooling" text="Maximale koeling van de radiateur vergeleken met een gezond systeem, bij stilstaand voertuig, schone radiateur en nominaal koelvloeistofniveau en -kwaliteit. De tekst beschrijft regelstoringen."/>
         <text name="ads_log_spec_desc_consumption" text="Brandstofverbruik ten opzichte van het nominale verbruik"/>
-        <text name="ads_log_spec_desc_hydraulic" text="De balk toont de geregistreerde hydraulische snelheid; de tekst geeft tragere werking, wegzakkende last of geen beweging aan"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Opbrengst van de pomp onder werkbelasting bij nominaal toerental, met warme, schone olie op peil, ten opzichte van de nominale waarde"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Hoogste druk die de hydrauliek vasthoudt ten opzichte van de nominale waarde. Die begrenst de last die ze kan heffen"/>
+        <text name="ads_log_spec_desc_hitch" text="De balk toont de vastgelegde hefsnelheid onder belasting; de tekst noemt traag heffen, zakken onder last of een hefinrichting die niet heft"/>
+        <text name="ads_log_spec_desc_boom" text="Vastgelegde hefsnelheid van de giek onder belasting"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Hoe stevig de geheven giek op hoogte blijft. Met versleten cilinders zakt hij vanzelf"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Hoe soepel de giekscharnieren de hendel volgen. De tekst noemt speling of klemmen"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Vastgelegde begrenzing van de werksnelheid tijdens het oogsten"/>
         <text name="ads_log_spec_desc_alternator" text="Maximale dynamostroom vergeleken met de nominale stroom voor dit voertuig; de tekst geeft laadonderbrekingen of volledige uitval aan"/>
         <text name="ads_log_spec_desc_battery_charge" text="Accuniveau gemeten op het moment van inspectie"/>
         <text name="ads_log_spec_desc_battery_health" text="Resterende capaciteit vergeleken met een nieuwe accu van dezelfde maat en kwaliteit"/>
         <text name="ads_log_spec_desc_max_speed" text="Geschatte maximale snelheid inclusief geregistreerde tuning, vergeleken met de fabriekswaarde"/>
-        <text name="ads_log_spec_desc_pto" text="De balk toont de geregistreerde koppeloverdracht van de aftakas; de tekst geeft onderbrekingen of uitval aan"/>
-        <text name="ads_log_spec_desc_unloading" text="Geregistreerde lossnelheid of volledige uitval van de losvijzel"/>
+        <text name="ads_log_spec_desc_pto" text="De balk toont de koppeloverdracht van de aftakas en daalt als die zichzelf uitschakelt; de tekst noemt onderbrekingen of uitval"/>
+        <text name="ads_log_spec_desc_unloading" text="Vastgelegde lossnelheid of volledige uitval van het losmechanisme"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Geschatte maximale verliezen op basis van geregistreerde effecten"/>
         <text name="ads_log_spec_desc_engine_stability" text="Geregistreerde loopstabiliteit van de motor"/>
-        <text name="ads_log_spec_desc_starting" text="Geregistreerde startbetrouwbaarheid"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="De balk toont het ernstigste geregistreerde vloeistofverlies ten opzichte van de referentiewaarde; de tekst noemt elk geregistreerd verlies van koelvloeistof, hydraulische olie en motorolie"/>
+        <text name="ads_log_spec_desc_starting" text="Vastgelegde startbetrouwbaarheid. Zwakke voorverwarming merk je alleen bij het starten van een koude motor"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Hoeveel het grootste vastgelegde verlies in de tank overlaat tot de volgende onderhoudsbeurt. De tekst noemt elk verlies van koelvloeistof, hydraulische, transmissie- en motorolie, het grootste eerst"/>
+        <text name="ads_log_spec_desc_lighting" text="Vastgelegde staat van de stroomvoorziening van de verlichting"/>
+        <text name="ads_log_spec_desc_work_speed" text="Vastgelegde grens van de werksnelheid vergeleken met de nominale waarde"/>
+        <text name="ads_log_spec_desc_work_quality" text="Deel van de werkbreedte en route dat het werktuig nog bewerkt. De tekst noemt stroken en gaten"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Deel van de breedte en route dat nog wordt ingezaaid. De tekst noemt niet-ingezaaide stroken en gaten"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Zaad per oppervlakte vergeleken met de ingestelde hoeveelheid. 100% is normaal, alles erboven is verspild"/>
+        <text name="ads_log_spec_desc_material_feed" text="Hoe gelijkmatig de tank zaad of kunstmest naar de zaaimachine voert"/>
+        <text name="ads_log_spec_desc_material_usage" text="Zaad of kunstmest uit de tank vergeleken met de ingestelde hoeveelheid. 100% is normaal, alles erboven is verspild"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Deel van de breedte en route dat het maaibord nog maait. De tekst noemt ongemaaide stroken en gaten"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Deel van het zwad dat nog wordt opgeraapt. De tekst noemt stroken en gemiste plekken"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Vastgelegde snelheid van de hydraulische cilinders van het maaibord"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Hoeveel olie de sterkste vastgelegde lekkage van het maaibord tot de volgende onderhoudsbeurt overlaat"/>
+        <text name="ads_log_spec_desc_draft" text="Hoe zwaar het werktuig trekt vergeleken met een goed exemplaar. 100% is normaal, meer belast de tractor zwaarder"/>
+        <text name="ads_log_spec_desc_side_pull" text="Hoe sterk het werktuig de tractor tijdens het werk van zijn lijn trekt"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Vastgelegde snelheid van heffen, klappen en keren van het werktuig"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Hoeveel hydraulische olie van de tractor de vastgelegde lekkage tot de volgende onderhoudsbeurt overlaat"/>
         <text name="ads_log_spec_desc_available_gears" text="Beschikbare versnellingen bij de geregistreerde staat"/>
         <text name="ads_ws_additional_work" text="Extra werk"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Vat hydraulische olie HVLP 46 (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="Vat hydraulische olie HVLP 46 (Origineel)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Vat hydraulische olie HVLP 46 (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Motorolie (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Motorolie (Origineel)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Motorolie (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Koelvloeistof (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Koelvloeistof (Origineel)"/>
+        <text name="ads_fillType_coolant_premium" text="Koelvloeistof (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="UTTO-olie (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="UTTO-olie (Origineel)"/>
         <text name="ads_fillType_utto_oil_premium" text="UTTO-olie (Premium)"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="Bouten aandraaien"/>
         <text name="ads_ws_tip_fasteners_level" text="Toont de huidige spanning van de boutverbindingen op frame en werkorganen.&amp;#10;Verbindingen raken los door veldwerk, transporttrillingen, krappe bochten in de grond, bevroren grond en slepen over verharding.&amp;#10;Het percentage toont de laatst bevestigde controle of onderhoudsbeurt."/>
         <text name="ads_ws_tip_fasteners_action" text="Controleert en haalt alle boutverbindingen van frame en werkorganen aan tot 100%.&amp;#10;Losse bouten versnellen slijtage van frame, grondbewerkingsdelen, lagers en cilinders sterk.&amp;#10;Aandraaien voorkomt verdere extra slijtage maar herstelt geen versleten onderdelen."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="Toont of boutverbindingen moeten worden aangehaald op basis van de laatst bevestigde gegevens."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="Toont of boutverbindingen moeten worden aangehaald op basis van de laatst bevestigde gegevens. Verbindingen raken los door veldwerk en trillingen tijdens transport."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="De bevestigde gegevens geven aan dat de bouten goed zijn aangehaald."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="De bouten beginnen los te raken en naderen de drempel. Plan binnenkort aandraaien."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="De bouten zitten gevaarlijk los. Draai ze aan voordat u verder werkt."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Slijtagesnelheid van onderdelen"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Trekkracht van het werktuig"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Limiet van de werksnelheid van het werktuig"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Limiet van de transportsnelheid van het werktuig"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Vakken die onbewerkt blijven"/>
         <text name="ads_lab_effect_implement_side_pull" text="Werktuig trekt zijwaarts"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Snelheid van de werktuighydrauliek"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Vermenigvuldigt de slijtagesnelheid van het betreffende onderdeel wanneer het slijt. Bij 1 blijft de snelheid normaal, bij 0.5 halveert die en bij 2 verdubbelt die."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Verhoogt de kracht die nodig is om het werktuig door de grond te trekken. Bij 0.5 heeft het werktuig tijdens het werk 50% meer trekkracht nodig."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Verlaagt de normale snelheidslimiet tijdens het werken met het werktuig. Een negatieve waarde geeft de grootte van de verlaging aan."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Begrenst de transportsnelheid van de trekker terwijl het aangekoppelde werktuig niet werkt. Meer negatieve waarden verlagen die limiet verder."/>
         <text name="ads_lab_description_implement_work_area_skip" text="Laat afhankelijk van de oversla-instelling onbewerkte stroken, losse gaten of allebei achter. Hogere waarden maken de stroken breder of de gaten frequenter en langer."/>
         <text name="ads_lab_description_implement_side_pull" text="Trekt het neergelaten werktuig tijdens grondcontact zijwaarts. Positieve waarden trekken naar rechts, negatieve naar links. De absolute waarde bepaalt de kracht."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Vertraagt hydraulische bewegingen zoals inklappen en heffen. Meer negatieve waarden vertragen de bewegingen van het werktuig verder."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="Het frame slijt tijdens de oogst, wanneer de aandrijving loopt en tijdens het transport van het maaibord."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="Trillingen op de weg, onvoldoende smeervet bij de scharnieren en losse bevestigingen versnellen de slijtage."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="Een vervormd frame kan aan één kant een strook gewas laten staan."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="Een scheur in de draagconstructie beperkt de werk- en rijsnelheid zolang het maaibord op de maaidorser is gemonteerd."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="Een scheur in de draagconstructie beperkt de werksnelheid. Snel rijden met gemonteerd maaibord scheurt hem snel verder open."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Smeer de daarvoor bedoelde scharnieren en trek de bevestigingen aan. Reparatie vereist laswerk. Vervanging vereist laswerk en een bovenloopkraan. Een snelle reparatie is niet mogelijk."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="Met deze instellingen gaat een nieuw origineel onderdeel onder normale omstandigheden ongeveer [b]%s actieve bedrijfsuren[/b] mee."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="Bij opslag buiten gaat lichte slijtage door. Stalling onder een afdak beschermt het onderdeel."/>

@@ -664,4 +664,43 @@ do
     ADS_Components.update(loader, 1000, {oilSourceVehicle = carrier})
     equal(naturalFailure.breakdownProgress > 0, true, "the loader failure progresses under use")
 end
+-- Broken hitch links hold back only the raising of the rear hitch; the boom,
+-- the front hitch and lowering keep their speed.
+do
+    local previousJoints = AttacherJoints
+    AttacherJoints = {JOINTTYPE_IMPLEMENT = 1, updateActionEvents = function() end}
+    local tractor = makeVehicle("teleHandler", "teleLoaderVehicles")
+    ADS_Components.finalizeLoadedState(tractor)
+    tractor.getRootVehicle = function(self) return self end
+    local rear = {jointType = 1, attacherJointDirection = -1}
+    local front = {jointType = 1, attacherJointDirection = 1}
+    tractor.spec_attacherJoints = {attacherJoints = {rear, front}, attachedImplements = {
+        {object = {}, jointDescIndex = 1}, {object = {}, jointDescIndex = 2}}}
+    local function speeds(moveDown)
+        for _, joint in ipairs({rear, front}) do
+            joint.allowsLowering, joint.moveDown, joint.moveAlpha = true, moveDown, 0.5
+            joint.moveDefaultTime, joint.moveTime = 1000, 1000
+        end
+        local result
+        M.applyHydraulicDamageToAttacher(tractor, function()
+            result = {rear.allowsLowering and 1000 / rear.moveDefaultTime or 0,
+                front.allowsLowering and 1000 / front.moveDefaultTime or 0}
+        end, 16)
+        return result[1], result[2]
+    end
+    M.setDebugEffect(tractor, "HITCH_SPEED_MODIFIER", {value = -0.5})
+    local rearSpeed, frontSpeed = speeds(false)
+    near(rearSpeed, 0.5, "damaged links raise the rear hitch slower")
+    near(frontSpeed, 1, "damaged links leave the front hitch alone")
+    near(speeds(true), 1, "damaged links do not slow lowering")
+    near(M.getHydraulicSpeedModifier(tractor), 0, "damaged links leave the other hydraulics alone")
+    M.setDebugEffect(tractor, "HITCH_SPEED_MODIFIER", {value = -1})
+    near(speeds(false), 0, "broken links do not raise the hitch")
+    local linkage = M.getConditionDefinition("THREE_POINT_HITCH_FAILURE")
+    for _, effect in ipairs(linkage.effects) do
+        equal(effect.id ~= "HYDRAULIC_SPEED_MODIFIER", true, "the linkage failure stays on the hitch")
+    end
+    AttacherJoints = previousJoints
+end
+
 print("ADS_WorkEquipmentTest: " .. checks .. " checks passed")

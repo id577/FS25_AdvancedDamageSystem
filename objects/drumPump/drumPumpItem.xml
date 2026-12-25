@@ -50,4 +50,6 @@
         <i3dMapping id="beltOutletTip" node="0>5|3"/>
         <i3dMapping id="beltLever" node="0>5|4"/>
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

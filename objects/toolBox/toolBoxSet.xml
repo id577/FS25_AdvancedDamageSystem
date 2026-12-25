@@ -75,4 +75,6 @@
         <i3dMapping id="beltBody" node="0&gt;5|0|0"/>
         <i3dMapping id="beltHandle" node="0&gt;5|0|1"/>
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

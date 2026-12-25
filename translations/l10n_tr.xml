@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="ADS'ye dahil et"/>
         <text name="ads_ingame_menu_exclude_confirm" text="%s ADS'den çıkarılsın mı? ADS aşınmasını ve durumunu simüle etmeyi bırakır. Bağlı takviye kabloları ve şarj cihazları çıkarılacak. Diğer Araçlar bölümünden yeniden dahil edebilirsiniz."/>
         <text name="ads_ingame_menu_empty_active" text="Mevcut araç yok"/>
+        <text name="ads_fleet_details_hide" text="Ayrıntıları gizle"/>
+        <text name="ads_fleet_details_show" text="Ayrıntıları göster"/>
         <text name="ads_fleet_log" text="Kayıt"/>
         <text name="ads_fleet_exclude" text="Hariç tut"/>
         <text name="ads_fleet_include" text="Dahil et"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="ortalama"/>
         <text name="ads_fleet_totals_sum" text="toplam"/>
         <text name="ads_fleet_weak_title" text="Zayıf noktalar"/>
-        <text name="ads_fleet_weak_none" text="Son muayenede aşınma bulunmadı."/>
+        <text name="ads_fleet_weak_none" text="Son muayenede sorun bulunmadı"/>
         <text name="ads_fleet_weak_unknown" text="Zayıf noktaları öğrenmek için makineyi muayene edin."/>
         <text name="ads_fleet_weak_not_managed" text="ADS bu makineyi izlemiyor."/>
         <text name="ads_fleet_weak_fault" text="Arıza"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Ayrılmış"/>
         <text name="ads_ingame_menu_inv_waste" text="Atık"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Palet deposu"/>
+        <text name="ads_equipment_lease_ended" text="ADS ekipmanları artık kiralanamaz. Satıcıya iade edilen: %d"/>
         <text name="ads_inv_header_purpose" text="Kullanım"/>
         <text name="ads_inv_header_contents" text="İçerik"/>
         <text name="ads_inv_header_distance" text="Mesafe"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="Ekipman kullanılmadan park hâlindeyken açıkta da aşınmaz."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="ekipman topraktayken keskin dönüş, şasi mafsallarında yetersiz gres, aşırı hız, yol titreşimi, taş darbeleri, tarla başında sert indirme ve gevşek cıvatalar ömrü kısaltır ve zorlanmayı artırır."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="ileri aşınma şasiyi hafifçe büker ve tarla geçişlerinde bir kenarda dar, işlenmemiş bir şerit bırakır."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="yapısal bir çatlak izin verilen çalışma ve taşıma hızlarını %60’a kadar düşürür. Şasi dönüşlerde ve donmuş zeminde daha da zayıflar. Şasi sökülürse ekipman hiçbir traktöre bağlanamaz."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="yapısal bir çatlak izin verilen çalışma hızını %60’a kadar düşürür, dönüşlerde ve donmuş zeminde büyür. Ekipman kaldırılmışken hızlı sürüş çatlağı çabucak açar, bu yüzden yavaş taşıyın. Şasi sökülürse ekipman hiçbir traktöre bağlanamaz."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="şasi mafsallarını yağlı tutun, tarla başında ekipmanı yavaşça indirin ve sert veya donmuş zeminde keskin dönmeyin. İnceleme gelişen şasi çatlaklarını gösterir. Onarım atölyede kaynak, değişim kaynak ve ağır vinç gerektirir. Hızlı onarım yapılamaz."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Taşıma ve tarla başı dönüşlerinde çekilen ekipmanın ağırlığını tekerlekler ve akslar üzerinde taşır."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Mevcut ayarlarla, referans koşullarında yeni orijinal parça için yaklaşık [b]%s saat etkin çalışma[/b] süresi. Gerçek ömür ekipmanın güvenilirliğine, parça kalitesine ve çalışma koşullarına bağlıdır."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="Atölyenin %d m çevresinde hiçbir şey yok"/>
         <text name="ads_own_storage_no_site" text="Araç atölye alanında değil"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="bg"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Seviye %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Makinelerin bakımını ve mekanik onarımını yapar&#10;Deneyim kazanırken yavaş çalışır&#10;Onarım ve montaj sırasında hata yapabilir"/>
         <text name="ads_own_staff_mechanic_level2" text="Onarım ve montajı güvenle yapar&#10;Deneyimli bir ustanın temposunda çalışır&#10;Onarılan parçaların kullanım ömrünü uzatır"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Hasat Verimliliği"/>
         <text name="ads_report_system_condition_cooling" text="Soğutma Verimliliği"/>
         <text name="ads_report_system_condition_consumption" text="Yakıt Tüketimi"/>
-        <text name="ads_report_system_condition_hydraulic" text="Hidrolik Verimlilik"/>
+        <text name="ads_report_system_condition_pump_flow" text="Pompa debisi"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Çalışma basıncı"/>
+        <text name="ads_report_system_condition_hitch" text="Askı"/>
+        <text name="ads_report_system_condition_boom" text="Bom kaldırma"/>
+        <text name="ads_report_system_condition_boom_hold" text="Yük tutma"/>
+        <text name="ads_report_system_condition_boom_joints" text="Bom mafsalları"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Hasat hızı"/>
         <text name="ads_report_system_condition_max_speed" text="Maksimum Hız"/>
         <text name="ads_report_system_condition_pto" text="PTO Tork Aktarımı"/>
         <text name="ads_report_system_condition_unloading" text="Boşaltma Hızı"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Motor Kararlılığı"/>
         <text name="ads_report_system_condition_starting" text="Marş Güvenilirliği"/>
         <text name="ads_report_system_condition_fluid_losses" text="Sızıntılar ve Sıvı Tüketimi"/>
+        <text name="ads_report_system_condition_lighting" text="Aydınlatma"/>
+        <text name="ads_report_system_condition_work_speed" text="Çalışma hızı"/>
+        <text name="ads_report_system_condition_work_quality" text="İşleme kalitesi"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Ekim kalitesi"/>
+        <text name="ads_report_system_condition_seed_usage" text="Tohum tüketimi"/>
+        <text name="ads_report_system_condition_material_feed" text="Malzeme beslemesi"/>
+        <text name="ads_report_system_condition_material_usage" text="Malzeme tüketimi"/>
+        <text name="ads_report_system_condition_cut_quality" text="Biçme kalitesi"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Toplama kalitesi"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Tabla hidroliği"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Tabla yağ kaçağı"/>
+        <text name="ads_report_system_condition_draft" text="Çekiş direnci"/>
+        <text name="ads_report_system_condition_side_pull" text="Yana çekme"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Ekipman hidroliği"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Yağ kaçağı"/>
         <text name="ads_report_system_condition_available_gears" text="Kullanılabilir Vitesler"/>
         <text name="ads_report_engine_seizure" text="Sıkışma riski"/>
         <text name="ads_report_engine_stalls" text="Motorun stop etmesi"/>
         <text name="ads_report_engine_hesitation" text="Çekiş düşmesi"/>
         <text name="ads_report_engine_idle_hunting" text="Dengesiz rölanti"/>
+        <text name="ads_report_engine_limp_mode" text="Arıza modu"/>
+        <text name="ads_report_engine_failed" text="Motor arızalı"/>
         <text name="ads_report_starting_hard" text="Zor marş"/>
         <text name="ads_report_starting_starter_fault" text="Marş motoru arızası"/>
         <text name="ads_report_starting_failed" text="Marş imkansız"/>
+        <text name="ads_report_starting_weak_preheat" text="Zayıf ön ısıtma"/>
+        <text name="ads_report_lighting_bad_contact" text="Kötü temas"/>
+        <text name="ads_report_lighting_low_voltage" text="Düşük voltaj"/>
+        <text name="ads_report_lighting_failed" text="Çalışmıyor"/>
+        <text name="ads_report_work_strip" text="İşlenmemiş şerit"/>
+        <text name="ads_report_work_gaps" text="İşlemede boşluklar"/>
+        <text name="ads_report_work_none" text="Toprağı işlemiyor"/>
+        <text name="ads_report_sowing_strip" text="Ekilmemiş şerit"/>
+        <text name="ads_report_sowing_gaps" text="Sıralarda boşluklar"/>
+        <text name="ads_report_sowing_none" text="Ekim yapmıyor"/>
+        <text name="ads_report_feed_gaps" text="Kesintili besleme"/>
+        <text name="ads_report_feed_none" text="Besleme yok"/>
+        <text name="ads_report_cut_strip" text="Biçilmemiş şerit"/>
+        <text name="ads_report_cut_gaps" text="Biçmede boşluklar"/>
+        <text name="ads_report_cut_none" text="Biçmiyor"/>
+        <text name="ads_report_pickup_strip" text="Toplanmamış şerit"/>
+        <text name="ads_report_pickup_gaps" text="Yer yer toplamıyor"/>
+        <text name="ads_report_pickup_none" text="Toplamıyor"/>
+        <text name="ads_report_limited_by_header" text="Tabla sınırlıyor"/>
+        <text name="ads_report_header_leak_hydraulic" text="Hidrolik kaçağı"/>
+        <text name="ads_report_header_leak_gear" text="Şanzıman kaçağı"/>
+        <text name="ads_report_side_pull" text="Yana çekiyor"/>
+        <text name="ads_report_hydraulic_no_motion" text="Hareket etmiyor"/>
+        <text name="ads_report_implement_oil_leak" text="Yağ kaybediyor"/>
         <text name="ads_report_fluid_coolant_leak" text="Soğutma suyu sızıntısı"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Hidrolik yağ tüketimi"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Hortum patladı, yağ kaçıyor"/>
         <text name="ads_report_fluid_transmission_consumption" text="Şanzıman yağı tüketimi"/>
         <text name="ads_report_fluid_oil_consumption" text="Motor yağı tüketimi"/>
         <text name="ads_report_transmission_slipping" text="Kayma"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Kayış/Zincir Kayması"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Oran Düşürüldü"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Basınç Dengesizliği"/>
+        <text name="ads_report_transmission_drive_interruption" text="Çekiş kesintileri"/>
         <text name="ads_report_hydraulic_slow" text="Daha yavaş çalışma"/>
         <text name="ads_report_hydraulic_drift" text="Altında yük kayması"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Yavaş çalışma; yük kayması"/>
-        <text name="ads_report_hydraulic_no_movement" text="Hidrolik hareket yok"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Hidrolik hareket yok; yük kayması"/>
+        <text name="ads_report_hydraulic_no_lift" text="Kaldırmıyor"/>
+        <text name="ads_report_boom_backlash" text="Mafsal boşluğu"/>
+        <text name="ads_report_boom_sticking" text="Takılma"/>
+        <text name="ads_report_harvest_stopped" text="Hasat çalışmıyor"/>
         <text name="ads_report_pto_reduced_transfer" text="Azalmış tork aktarımı"/>
         <text name="ads_report_pto_disengagement" text="Otomatik bağlantının kopması"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Azalmış aktarım; bağlantı kopması"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Direksiyon hassasiyeti"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Azalmış hassasiyet"/>
         <text name="ads_report_steering_pull" text="Direksiyon çekmesi"/>
+        <text name="ads_report_steering_heavy" text="Ağır direksiyon"/>
+        <text name="ads_report_wheel_seized" text="Tekerlek kilitlendi"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Azalmış hassasiyet, direksiyon çekmesi"/>
         <text name="ads_log_record_details_title" text="Durum anlık görüntüsü"/>
         <text name="ads_log_section_fluids" text="Sıvılar"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Kayıtlı ürün işleme verimliliği"/>
         <text name="ads_log_spec_desc_cooling" text="Sağlıklı bir sisteme göre radyatörün maksimum soğutma kapasitesi; araç dururken, radyatör temizken ve soğutma sıvısı seviyesi ile kalitesi nominalken geçerlidir. Metin regülasyon arızalarını açıklar."/>
         <text name="ads_log_spec_desc_consumption" text="Nominal tükete göre yakıt kullanımı"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Çubuk, kayıtlı hidrolik hızı gösterir; metin daha yavaş çalışmayı, yük altında kaymayı veya hareket olmamasını belirtir"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Pompanın iş yükü altında, anma devrinde, sıcak, temiz ve tam seviyede yağla verdiği debi; anma değerine göre"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Hidroliğin tuttuğu en yüksek basınç, anma değerine göre. Kaldırabileceği yükü sınırlar"/>
+        <text name="ads_log_spec_desc_hitch" text="Çubuk, askının yük altında kaydedilen kaldırma hızını gösterir; metin yavaş kaldırmayı, yük altında çökmeyi veya kaldırmayan askıyı belirtir"/>
+        <text name="ads_log_spec_desc_boom" text="Bomun yük altında kaydedilen kaldırma hızı"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Kaldırılmış bomun yüksekliğini ne kadar sağlam koruduğu. Aşınmış silindirlerle kendiliğinden iner"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Bom mafsallarının kolu ne kadar serbest izlediği. Metin boşluğu veya takılmayı belirtir"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Hasat sırasında çalışma hızının kaydedilen sınırı"/>
         <text name="ads_log_spec_desc_alternator" text="Bu aracın nominal akımına kıyasla maksimum alternatör çıkışı; metin şarj kesintilerini veya tam arızayı belirtir"/>
         <text name="ads_log_spec_desc_battery_charge" text="Muayene sırasında ölçülen akü şarjı"/>
         <text name="ads_log_spec_desc_battery_health" text="Aynı boyut ve kalitedeki yeni bir aküye kıyasla kalan kapasite"/>
         <text name="ads_log_spec_desc_max_speed" text="Kayıtlı ayarlama dahil tahmini maksimum hız; fabrika değeriyle karşılaştırılır"/>
-        <text name="ads_log_spec_desc_pto" text="Çubuk, kayıtlı PTO tork aktarımını gösterir; metin kesintileri veya arızayı belirtir"/>
-        <text name="ads_log_spec_desc_unloading" text="Kayıtlı boşaltma hızı veya helezonun tamamen arızalanması"/>
+        <text name="ads_log_spec_desc_pto" text="Çubuk, kuyruk milinin kaydedilen tork aktarımını gösterir ve mil kendiliğinden ayrıldığında düşer; metin kesintileri veya arızayı belirtir"/>
+        <text name="ads_log_spec_desc_unloading" text="Kaydedilen boşaltma hızı veya boşaltma mekanizmasının tam arızası"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Kayıtlı etkilere göre tahmini maksimum kayıplar"/>
         <text name="ads_log_spec_desc_engine_stability" text="Kayıtlı motor çalışma kararlılığı"/>
-        <text name="ads_log_spec_desc_starting" text="Kayıtlı marş güvenilirliği"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Çubuk, referans değerine göre kaydedilen en ciddi sıvı kaybını gösterir; metin kaydedilen her soğutma sıvısı, hidrolik yağ ve motor yağı kaybını belirtir"/>
+        <text name="ads_log_spec_desc_starting" text="Kaydedilen çalıştırma güvenilirliği. Zayıf ön ısıtma yalnızca soğuk motor çalıştırılırken fark edilir"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Kaydedilen en büyük kaybın bir sonraki bakıma kadar depoda ne kadar sıvı bırakacağı. Metin, en büyükten başlayarak soğutma sıvısı, hidrolik, şanzıman ve motor yağı kayıplarını sıralar"/>
+        <text name="ads_log_spec_desc_lighting" text="Aydınlatma beslemesinin kaydedilen durumu"/>
+        <text name="ads_log_spec_desc_work_speed" text="Kaydedilen çalışma hızı sınırının nominal değerle karşılaştırması"/>
+        <text name="ads_log_spec_desc_work_quality" text="Ekipmanın hâlâ işlediği genişlik ve yol payı. Metin şeritleri ve boşlukları belirtir"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Hâlâ ekilen genişlik ve yol payı. Metin ekilmemiş şeritleri ve boşlukları belirtir"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Alan başına tohumun ayarlanan miktarla karşılaştırması. %100 normaldir, fazlası boşa gider"/>
+        <text name="ads_log_spec_desc_material_feed" text="Deponun mibzere tohum veya gübreyi ne kadar düzenli beslediği"/>
+        <text name="ads_log_spec_desc_material_usage" text="Depodan kullanılan tohum veya gübrenin ayarlanan miktarla karşılaştırması. %100 normaldir, fazlası boşa gider"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Tablanın hâlâ biçtiği genişlik ve yol payı. Metin biçilmemiş şeritleri ve boşlukları belirtir"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Hâlâ toplanan namlu payı. Metin şeritleri ve atlanan yerleri belirtir"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Tablanın hidrolik silindirlerinin kaydedilen hızı"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Tabladaki en güçlü kaydedilen kaçağın bir sonraki bakıma kadar ne kadar yağ bırakacağı"/>
+        <text name="ads_log_spec_desc_draft" text="Sağlam bir ekipmana göre çekmenin ne kadar zor olduğu. %100 normaldir, fazlası traktöre daha çok yük bindirir"/>
+        <text name="ads_log_spec_desc_side_pull" text="Çalışırken ekipmanın traktörü hattından ne kadar saptırdığı"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Ekipmanın kaydedilen kaldırma, katlama ve çevirme hızı"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Kaydedilen kaçağın bir sonraki bakıma kadar traktörde ne kadar hidrolik yağ bırakacağı"/>
         <text name="ads_log_spec_desc_available_gears" text="Kayıtlı durumda kullanılabilir dişliler"/>
         <text name="ads_ws_additional_work" text="Ek iş"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP 46 Hidrolik Yağ Varili (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP 46 Hidrolik Yağ Varili (Original)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP 46 Hidrolik Yağ Varili (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Motor Yağı (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Motor Yağı (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Motor Yağı (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Soğutma Sıvısı (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Soğutma Sıvısı (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="Soğutma Sıvısı (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="UTTO Yağı (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="UTTO Yağı (Original)"/>
         <text name="ads_fillType_utto_oil_premium" text="UTTO Yağı (Premium)"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="Cıvata sıkma"/>
         <text name="ads_ws_tip_fasteners_level" text="Şasi ve iş organlarındaki cıvata bağlantılarının sıkılığını gösterir.&amp;#10;Bağlantılar tarla çalışması, yol titreşimi, dar dönüşler, donmuş toprak ve sert zeminde sürüklenme sırasında gevşer.&amp;#10;Yüzde en son doğrulanan kontrolü veya bakımı yansıtır."/>
         <text name="ads_ws_tip_fasteners_action" text="Şasi ve iş organlarındaki tüm cıvata bağlantılarını kontrol edip %100 torka sıkar.&amp;#10;Gevşek cıvatalar şasi, toprak işleme uçları, rulman ve hidrolik silindir aşınmasını hızlandırır.&amp;#10;Sıkma işlemi aşırı aşınmayı durdurur ancak aşınmış parçaları onarmaz."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="En son doğrulanan verilere göre cıvataların sıkılması gerekip gerekmediğini gösterir."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="En son doğrulanan verilere göre cıvataların sıkılması gerekip gerekmediğini gösterir. Bağlantılar tarla çalışması ve taşıma titreşimi nedeniyle gevşer."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Doğrulanan veriler cıvataların uygun şekilde sıkı olduğunu gösteriyor."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Cıvatalar gevşemeye başladı ve eşiğe yaklaşıyor. Yakında sıkmayı planlayın."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="Cıvatalar kritik düzeyde gevşek. Çalışmaya devam etmeden önce sıkın."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Bileşen aşınma hızı"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Ekipman çeki kuvveti"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Ekipman çalışma hızı sınırı"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Ekipman taşıma hızı sınırı"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="İş alanında atlamalar"/>
         <text name="ads_lab_effect_implement_side_pull" text="Ekipmanın yana çekmesi"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Ekipman hidrolik hızı"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Etkilenen bileşen aşınırken aşınma hızını çarpar. 1 değeri normal hızı korur, 0,5 yarıya indirir ve 2 ikiye katlar."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Ekipmanı toprakta çekmek için gereken kuvveti artırır. 0,5 değerinde ekipman çalışırken %50 daha fazla çeki kuvveti ister."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Çalışırken ekipmanın normal hız sınırını düşürür. Negatif değer düşüş miktarını belirtir."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Bağlı ekipman çalışmıyorken traktörün taşıma hızını sınırlar. Daha negatif değerler üst sınırı daha da düşürür."/>
         <text name="ads_lab_description_implement_work_area_skip" text="Atlama moduna göre işlenmemiş şeritler, aralıklı boşluklar veya her ikisini bırakır. Yüksek değerler şeritleri genişletir ya da boşlukları daha sık ve uzun yapar."/>
         <text name="ads_lab_description_implement_side_pull" text="Alçaltılmış ekipmanı toprağa temas ederek çalışırken yana çeker. Pozitif değer sağa, negatif değer sola çeker. Mutlak değer çekme kuvvetini belirler."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Katlama veya kaldırma gibi hidrolik hareketleri yavaşlatır. Daha negatif değerler ekipmanın hareketini daha da yavaşlatır."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="hasat sırasında, tahrik çalışırken ve tabla taşınırken aşınma sürer."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="yoldaki titreşim, menteşelerde yetersiz gres ve gevşek bağlantılar aşınmayı hızlandırır."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="eğilme bir kenar boyunca hasat edilmemiş bir şerit bırakabilir."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="tabla biçerdövere takılıyken yapısal çatlak çalışma ve sürüş hızlarını sınırlar."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="yapısal çatlak çalışma hızını sınırlar. Tabla takılıyken hızlı sürüş çatlağı çabucak açar."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="İlgili mafsalları yağlayın ve bağlantıları sıkın. Onarım için kaynak, değişim için kaynak ve köprülü vinç gerekir. Hızlı onarım yapılamaz."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="Mevcut ayarlarla, referans koşullarında yeni orijinal parça için yaklaşık [b]%s saat etkin çalışma[/b] süresi."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="Açıkta depolama hafif aşınmaya yol açar. Kapalı yerde depolama parçayı korur."/>

@@ -46,4 +46,6 @@
         <i3dMapping id="triWallCompartment2" node="0>9" />
         <i3dMapping id="triWallLoadTrigger" node="0>10" />
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

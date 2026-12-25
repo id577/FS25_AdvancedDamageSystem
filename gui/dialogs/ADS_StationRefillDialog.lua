@@ -24,9 +24,8 @@ function M.register()
     M.pending = false
     local dialog = MessageDialog.new(nil, dialogMt)
     g_gui:loadGui(directory .. "gui/dialogs/ADS_StationRefillDialog.xml", "ADS_StationRefillDialog", dialog)
-    dialog.headerIcon:setImageFilename(icons .. "inspection/badge_fluids.dds")
-    dialog.volumeIcon:setImageFilename(icons .. "workshop/workshop_fluid_top_up.dds")
-    dialog.totalIcon:setImageFilename(icons .. "workshop/workshop_total_cost.dds")
+    dialog.volumeIcon:setImageFilename(icons .. "workshop/summary/workshop_work_top_up.dds")
+    dialog.totalIcon:setImageFilename(icons .. "workshop/summary/workshop_total_cost.dds")
     for slot, name in ipairs(fluids) do
         dialog["icon" .. slot]:setImageFilename(icons .. "service/" .. name .. ".dds")
     end
@@ -137,7 +136,7 @@ end
 function M:layoutWaste(visible)
     if self.baseLayout == nil then
         local positions = {}
-        for _, element in ipairs({self.headerIcon, self.titleText, self.stationName, self.refillSection, self.hint,
+        for _, element in ipairs({self.titleText, self.stationName, self.refillSection, self.hint,
                 self.summarySurface}) do
             positions[element] = element.position[2]
         end

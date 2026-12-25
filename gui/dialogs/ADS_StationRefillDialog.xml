@@ -7,140 +7,137 @@
         <ThreePartBitmap profile="fs25_dialogBgTop"/>
         <ThreePartBitmap profile="fs25_dialogBgBottom"/>
         <GuiElement profile="fs25_dialogContentContainer">
-            <Bitmap profile="adsPartsHeaderIcon" id="headerIcon" position="15px 596px"/>
-            <Text profile="adsPartsTitle" id="titleText" position="81px 621px" text="$l10n_ads_station_refill_title"/>
-            <Text profile="adsPartsVehicleName" id="stationName" position="81px 597px" textLayoutMode="scrolling"/>
+            <Text profile="adsPartsTitle" id="titleText" position="20px 560px" size="1010px 34px" text="$l10n_ads_station_refill_title"/>
+            <Text profile="adsPartsVehicleName" id="stationName" position="20px 540px" size="1010px 20px" textLayoutMode="scrolling"/>
 
-            <RoundCorner profile="adsPartsSectionBorder" id="refillSection" position="15px 312px" size="1010px 272px">
-                <RoundCorner profile="adsPartsSectionSurface" size="1006px 268px"/>
-                <GuiElement profile="adsRefillRow" position="12px 238px" size="986px 25px">
-                    <Text profile="adsPartsSectionTitle" position="52px 0px" size="244px 25px" textAlignment="left" text="$l10n_ads_station_refill_fluid" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="303px 0px" size="170px 25px" textAlignment="center" text="$l10n_ads_station_refill_grade" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="477px 0px" size="92px 25px" textAlignment="center" text="$l10n_ads_station_refill_rate" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="573px 0px" size="118px 25px" textAlignment="center" text="$l10n_ads_station_refill_level" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="695px 0px" size="170px 25px" textAlignment="center" text="$l10n_ads_station_refill_add" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="869px 0px" size="105px 25px" textAlignment="right" text="$l10n_ads_station_refill_cost" textLayoutMode="scrolling"/>
+            <RoundCorner profile="adsPartsSectionBorder" id="refillSection" position="20px 293px" size="1010px 239px">
+                <RoundCorner profile="adsPartsSectionSurface" size="1006px 235px"/>
+                <GuiElement profile="adsRefillRow" position="12px 207px" size="986px 32px">
+                    <Text profile="adsPartsSectionTitle" position="52px 0px" size="244px 32px" textAlignment="left" text="$l10n_ads_station_refill_fluid" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="303px 0px" size="170px 32px" textAlignment="center" text="$l10n_ads_station_refill_grade" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="477px 0px" size="92px 32px" textAlignment="center" text="$l10n_ads_station_refill_rate" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="573px 0px" size="118px 32px" textAlignment="center" text="$l10n_ads_station_refill_level" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="695px 0px" size="170px 32px" textAlignment="center" text="$l10n_ads_station_refill_add" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="869px 0px" size="105px 32px" textAlignment="right" text="$l10n_ads_station_refill_cost" textLayoutMode="scrolling"/>
                 </GuiElement>
-                <Bitmap profile="adsPartsSectionDivider" position="20px 234px" size="970px 1px"/>
 
-                <GuiElement profile="adsRefillRow" position="12px 186px">
+                <GuiElement profile="adsRefillRow" position="12px 170px">
                     <RoundCorner profile="adsPartsRowSurface"/>
                     <Bitmap profile="adsPartsRowIcon" id="icon1"/>
-                    <Text profile="adsPartsRowName" size="244px 40px" text="$l10n_ads_ws_consumable_motor_oil" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="303px 5px" id="grade1" onClick="onSelectionChanged" texts="-">
+                    <Text profile="adsPartsRowName" size="244px 37px" text="$l10n_ads_ws_consumable_motor_oil" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="303px 4px" id="grade1" onClick="onSelectionChanged" texts="-">
                         <RoundCorner profile="ads_tierBadge" name="qualityBadge" position="30px 9px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="qualityBadgeText" position="30px 9px" visible="false"/>
                     </MultiTextOption>
-                    <Text profile="adsRefillCell" id="rate1" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="level1" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="695px 5px" id="quantity1" onClick="onSelectionChanged" texts="-"/>
-                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 40px" id="cost1" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="rate1" position="477px 0px" size="92px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="level1" position="573px 0px" size="118px 37px" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="695px 4px" id="quantity1" onClick="onSelectionChanged" texts="-"/>
+                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 37px" id="cost1" textLayoutMode="scrolling"/>
                 </GuiElement>
 
-                <GuiElement profile="adsRefillRow" position="12px 142px">
+                <GuiElement profile="adsRefillRow" position="12px 130px">
                     <RoundCorner profile="adsPartsRowSurface"/>
                     <Bitmap profile="adsPartsRowIcon" id="icon2"/>
-                    <Text profile="adsPartsRowName" size="244px 40px" text="$l10n_ads_ws_consumable_transmission_hydraulic_oil" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="303px 5px" id="grade2" onClick="onSelectionChanged" texts="-">
+                    <Text profile="adsPartsRowName" size="244px 37px" text="$l10n_ads_ws_consumable_transmission_hydraulic_oil" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="303px 4px" id="grade2" onClick="onSelectionChanged" texts="-">
                         <RoundCorner profile="ads_tierBadge" name="qualityBadge" position="30px 9px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="qualityBadgeText" position="30px 9px" visible="false"/>
                     </MultiTextOption>
-                    <Text profile="adsRefillCell" id="rate2" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="level2" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="695px 5px" id="quantity2" onClick="onSelectionChanged" texts="-"/>
-                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 40px" id="cost2" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="rate2" position="477px 0px" size="92px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="level2" position="573px 0px" size="118px 37px" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="695px 4px" id="quantity2" onClick="onSelectionChanged" texts="-"/>
+                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 37px" id="cost2" textLayoutMode="scrolling"/>
                 </GuiElement>
 
-                <GuiElement profile="adsRefillRow" position="12px 98px">
+                <GuiElement profile="adsRefillRow" position="12px 90px">
                     <RoundCorner profile="adsPartsRowSurface"/>
                     <Bitmap profile="adsPartsRowIcon" id="icon3"/>
-                    <Text profile="adsPartsRowName" size="244px 40px" text="$l10n_ads_ws_consumable_hydraulic_oil" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="303px 5px" id="grade3" onClick="onSelectionChanged" texts="-">
+                    <Text profile="adsPartsRowName" size="244px 37px" text="$l10n_ads_ws_consumable_hydraulic_oil" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="303px 4px" id="grade3" onClick="onSelectionChanged" texts="-">
                         <RoundCorner profile="ads_tierBadge" name="qualityBadge" position="30px 9px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="qualityBadgeText" position="30px 9px" visible="false"/>
                     </MultiTextOption>
-                    <Text profile="adsRefillCell" id="rate3" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="level3" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="695px 5px" id="quantity3" onClick="onSelectionChanged" texts="-"/>
-                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 40px" id="cost3" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="rate3" position="477px 0px" size="92px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="level3" position="573px 0px" size="118px 37px" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="695px 4px" id="quantity3" onClick="onSelectionChanged" texts="-"/>
+                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 37px" id="cost3" textLayoutMode="scrolling"/>
                 </GuiElement>
 
-                <GuiElement profile="adsRefillRow" position="12px 54px">
+                <GuiElement profile="adsRefillRow" position="12px 50px">
                     <RoundCorner profile="adsPartsRowSurface"/>
                     <Bitmap profile="adsPartsRowIcon" id="icon4"/>
-                    <Text profile="adsPartsRowName" size="244px 40px" text="$l10n_ads_ws_consumable_coolant" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="303px 5px" id="grade4" onClick="onSelectionChanged" texts="-">
+                    <Text profile="adsPartsRowName" size="244px 37px" text="$l10n_ads_ws_consumable_coolant" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="303px 4px" id="grade4" onClick="onSelectionChanged" texts="-">
                         <RoundCorner profile="ads_tierBadge" name="qualityBadge" position="30px 9px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="qualityBadgeText" position="30px 9px" visible="false"/>
                     </MultiTextOption>
-                    <Text profile="adsRefillCell" id="rate4" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="level4" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="695px 5px" id="quantity4" onClick="onSelectionChanged" texts="-"/>
-                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 40px" id="cost4" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="rate4" position="477px 0px" size="92px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="level4" position="573px 0px" size="118px 37px" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="695px 4px" id="quantity4" onClick="onSelectionChanged" texts="-"/>
+                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 37px" id="cost4" textLayoutMode="scrolling"/>
                 </GuiElement>
 
                 <GuiElement profile="adsRefillRow" position="12px 10px">
                     <RoundCorner profile="adsPartsRowSurface"/>
                     <Bitmap profile="adsPartsRowIcon" id="icon5"/>
-                    <Text profile="adsPartsRowName" size="244px 40px" text="$l10n_ads_vs_value_diesel" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="303px 5px" id="grade5" onClick="onSelectionChanged" texts="-">
+                    <Text profile="adsPartsRowName" size="244px 37px" text="$l10n_ads_vs_value_diesel" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="303px 4px" id="grade5" onClick="onSelectionChanged" texts="-">
                         <RoundCorner profile="ads_tierBadge" name="qualityBadge" position="30px 9px" visible="false"/>
                         <Text profile="ads_tierBadgeText" name="qualityBadgeText" position="30px 9px" visible="false"/>
                     </MultiTextOption>
-                    <Text profile="adsRefillCell" id="rate5" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="level5" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
-                    <MultiTextOption profile="adsPartsRowOption" position="695px 5px" id="quantity5" onClick="onSelectionChanged" texts="-"/>
-                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 40px" id="cost5" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="rate5" position="477px 0px" size="92px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="level5" position="573px 0px" size="118px 37px" textLayoutMode="scrolling"/>
+                    <MultiTextOption profile="adsPartsRowOption" position="695px 4px" id="quantity5" onClick="onSelectionChanged" texts="-"/>
+                    <Text profile="adsPartsRowPrice" position="869px 0px" size="105px 37px" id="cost5" textLayoutMode="scrolling"/>
                 </GuiElement>
             </RoundCorner>
 
-            <Text profile="adsPartsDeliveryHint" id="hint" position="25px 270px" size="990px 40px" textMaxNumLines="2"/>
-            <RoundCorner profile="adsPartsSummarySurface" id="summarySurface" position="15px 198px" size="1010px 70px">
+            <Text profile="adsPartsDeliveryHint" id="hint" position="40px 252px" size="970px 36px" textAlignment="left" textMaxNumLines="2"/>
+            <RoundCorner profile="adsPartsSummarySurface" id="summarySurface" position="20px 179px" size="1010px 70px">
                 <GuiElement profile="adsPartsSummaryRow" position="0px 35px" size="1010px 31px">
-                    <Bitmap profile="adsPartsSummaryIcon" id="volumeIcon"/>
+                    <Bitmap profile="adsPartsTotalIcon" id="volumeIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_station_refill_volume"/>
-                    <Text profile="adsPartsSummaryValue" position="600px 0px" id="volumeText"/>
+                    <Text profile="adsPartsSummaryValue" position="598px 0px" id="volumeText"/>
                 </GuiElement>
                 <GuiElement profile="adsPartsSummaryRow" position="0px 4px" size="1010px 31px">
-                    <Bitmap profile="adsPartsSummaryIcon" id="totalIcon"/>
+                    <Bitmap profile="adsPartsTotalIcon" id="totalIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_station_refill_total"/>
-                    <Text profile="adsPartsSummaryTotal" position="600px 0px" id="total"/>
+                    <Text profile="adsPartsSummaryTotal" position="598px 0px" id="total"/>
                 </GuiElement>
             </RoundCorner>
 
-            <RoundCorner profile="adsPartsSectionBorder" id="wasteSection" position="15px 22px" size="1010px 164px">
-                <RoundCorner profile="adsPartsSectionSurface" size="1006px 160px"/>
-                <GuiElement profile="adsRefillRow" position="12px 130px" size="986px 25px">
-                    <Text profile="adsPartsSectionTitle" position="52px 0px" size="180px 25px" text="$l10n_ads_station_waste_title" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="236px 0px" size="237px 25px" textAlignment="center" text="$l10n_ads_station_waste_contents" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="477px 0px" size="92px 25px" textAlignment="center" text="$l10n_ads_station_refill_rate" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="573px 0px" size="118px 25px" textAlignment="center" text="$l10n_ads_station_refill_level" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsSectionTitle" position="695px 0px" size="105px 25px" textAlignment="right" text="$l10n_ads_station_waste_settlement" textLayoutMode="scrolling"/>
+            <RoundCorner profile="adsPartsSectionBorder" id="wasteSection" position="20px 20px" size="1010px 149px">
+                <RoundCorner profile="adsPartsSectionSurface" size="1006px 145px"/>
+                <GuiElement profile="adsRefillRow" position="12px 117px" size="986px 32px">
+                    <Text profile="adsPartsSectionTitle" position="52px 0px" size="180px 32px" text="$l10n_ads_station_waste_title" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="236px 0px" size="237px 32px" textAlignment="center" text="$l10n_ads_station_waste_contents" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="477px 0px" size="92px 32px" textAlignment="center" text="$l10n_ads_station_refill_rate" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="573px 0px" size="118px 32px" textAlignment="center" text="$l10n_ads_station_refill_level" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="695px 0px" size="105px 32px" textAlignment="right" text="$l10n_ads_station_waste_settlement" textLayoutMode="scrolling"/>
                 </GuiElement>
-                <Bitmap profile="adsPartsSectionDivider" position="20px 126px" size="970px 1px"/>
 
-                <GuiElement profile="adsRefillRow" position="12px 82px">
+                <GuiElement profile="adsRefillRow" position="12px 80px">
                     <RoundCorner profile="adsPartsRowSurface"/>
                     <Bitmap profile="adsPartsRowIcon" id="wasteIcon2"/>
-                    <Text profile="adsPartsRowName" size="180px 40px" text="$l10n_ads_station_waste_upper" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="wasteContents2" position="236px 0px" size="237px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="wasteRate2" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="wasteLevel2" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsRowPrice" id="wasteSettlement2" position="695px 0px" size="105px 40px" textLayoutMode="scrolling"/>
-                    <Button profile="adsPartsAddButton" id="wasteButton2" position="814px 4px" size="160px 32px" text="$l10n_ads_station_waste_empty" onClick="onClickEmptyUpper"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
+                    <Text profile="adsPartsRowName" size="180px 37px" text="$l10n_ads_station_waste_upper" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteContents2" position="236px 0px" size="237px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteRate2" position="477px 0px" size="92px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteLevel2" position="573px 0px" size="118px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsRowPrice" id="wasteSettlement2" position="695px 0px" size="105px 37px" textLayoutMode="scrolling"/>
+                    <Button profile="adsPartsAddButton" id="wasteButton2" position="814px 4px" size="160px 29px" text="$l10n_ads_station_waste_empty" onClick="onClickEmptyUpper"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
                 </GuiElement>
 
-                <GuiElement profile="adsRefillRow" position="12px 38px">
+                <GuiElement profile="adsRefillRow" position="12px 40px">
                     <RoundCorner profile="adsPartsRowSurface"/>
                     <Bitmap profile="adsPartsRowIcon" id="wasteIcon1"/>
-                    <Text profile="adsPartsRowName" size="180px 40px" text="$l10n_ads_station_waste_lower" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="wasteContents1" position="236px 0px" size="237px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="wasteRate1" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsRefillCell" id="wasteLevel1" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
-                    <Text profile="adsPartsRowPrice" id="wasteSettlement1" position="695px 0px" size="105px 40px" textLayoutMode="scrolling"/>
-                    <Button profile="adsPartsAddButton" id="wasteButton1" position="814px 4px" size="160px 32px" text="$l10n_ads_station_waste_empty" onClick="onClickEmptyLower"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
+                    <Text profile="adsPartsRowName" size="180px 37px" text="$l10n_ads_station_waste_lower" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteContents1" position="236px 0px" size="237px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteRate1" position="477px 0px" size="92px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteLevel1" position="573px 0px" size="118px 37px" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsRowPrice" id="wasteSettlement1" position="695px 0px" size="105px 37px" textLayoutMode="scrolling"/>
+                    <Button profile="adsPartsAddButton" id="wasteButton1" position="814px 4px" size="160px 29px" text="$l10n_ads_station_waste_empty" onClick="onClickEmptyLower"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
                 </GuiElement>
-                <Text profile="adsPartsDeliveryHint" position="20px 5px" size="966px 30px" text="$l10n_ads_station_waste_hint" textMaxNumLines="2"/>
+                <Text profile="adsPartsDeliveryHint" position="28px 6px" size="954px 32px" textAlignment="left" text="$l10n_ads_station_waste_hint" textMaxNumLines="2"/>
             </RoundCorner>
         </GuiElement>
         <BoxLayout profile="fs25_dialogButtonBox">
@@ -150,8 +147,8 @@
         </BoxLayout>
     </GuiElement>
     <GuiProfiles>
-        <Profile name="adsRefillDialog" extends="fs25_dialogBg"><size value="1060px 760px"/></Profile>
-        <Profile name="adsRefillRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="986px 40px"/></Profile>
+        <Profile name="adsRefillDialog" extends="fs25_dialogBg"><size value="1070px 695px"/></Profile>
+        <Profile name="adsRefillRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="986px 37px"/></Profile>
         <Profile name="adsRefillCell" extends="adsPartsVehicleName"><textSize value="13px"/><textAlignment value="center"/></Profile>
     </GuiProfiles>
 </GUI>

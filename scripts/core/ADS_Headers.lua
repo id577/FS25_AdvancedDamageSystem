@@ -110,15 +110,6 @@ function M.getAttachedHeader(host)
     return nil
 end
 
-function M.transportLimit(header, combine)
-    local effect = ADS_VehiclePerformance.resolveEffect(header, "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER")
-    if effect == nil or effect.value >= 0 then return nil end
-    local motor = combine.getMotor ~= nil and combine:getMotor()
-    if not motor or motor.getMaximumForwardSpeed == nil then return nil end
-    local speed = motor:getMaximumForwardSpeed()
-    if speed > 0 then return speed * 3.6 * (1 + effect.value) end
-end
-
 local function missing(components, id)
     return components[id] ~= nil and components[id].installed == false
 end
@@ -316,15 +307,18 @@ function M.getSkipPattern(profile, progress)
     return period, cfg.STRIP_WIDTH_MIN + t * (cfg.STRIP_WIDTH_MAX - cfg.STRIP_WIDTH_MIN)
 end
 
+function M.getSkipDuration(progress)
+    local cfg = ADS_Config.COMPONENTS.HEADER
+    return cfg.SKIP_DURATION_MIN_MS + progress * (cfg.SKIP_DURATION_MAX_MS - cfg.SKIP_DURATION_MIN_MS)
+end
+
 -- Return the uncut interval and the last usable fraction after frame deformation.
 function M.getCutWindow(profile, edge, progress, time, spec, combine, area)
     local last = math.clamp(1 - edge, 0, 1)
     if progress == nil then return last, last, last end
     local period, width, rows, count = M.getSkipPattern(profile, progress)
     if period ~= nil then
-        local cfg = ADS_Config.COMPONENTS.HEADER
-        local duration = cfg.SKIP_DURATION_MIN_MS + progress * (cfg.SKIP_DURATION_MAX_MS - cfg.SKIP_DURATION_MIN_MS)
-        if time % period >= duration then return last, last, last end
+        if time % period >= M.getSkipDuration(progress) then return last, last, last end
         if width == nil then return 0, last, last end
     end
     local center = getStripCenter(spec, combine, area, rows)
@@ -335,6 +329,63 @@ function M.getCutWindow(profile, edge, progress, time, spec, combine, area)
         left = math.clamp(center - width * 0.5, 0, 1 - width)
     end
     return math.min(left, last), math.min(left + width, last), last
+end
+
+--- Harvesting performance implied by a recorded effect snapshot of a header, for
+--- the workshop readings. Ratios are 1 when sound. The losses are shares of a
+--- tank lost over one service interval while the header keeps running.
+function M.estimatePerformance(profile, activeEffects)
+    local function getEffect(effectId)
+        local effect = activeEffects ~= nil and activeEffects[effectId] or nil
+        if type(effect) ~= "table" or tonumber(effect.value) == nil then return nil end
+        return effect.value, type(effect.metadata) == "table" and effect.metadata or {}
+    end
+    local hydraulicSpeed, hydraulics = getEffect("IMPLEMENT_HYDRAULIC_SPEED_MODIFIER")
+    local drive = hydraulics ~= nil and hydraulics.driveValue or 0
+    local isStopped = (getEffect("HEADER_STOP") or 0) > 0 or drive <= -1
+    local speedLoss = math.min(getEffect("IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER") or 0, drive)
+
+    local edge, damage = 0, nil
+    if ADS_Config.COMPONENTS.HEADER_SKIPS_ENABLED ~= false then
+        edge = math.clamp(getEffect("IMPLEMENT_WORK_AREA_SKIP") or 0, 0, 1)
+        damage = getEffect("HEADER_WORK_FAILURE")
+    end
+    local cut = {workedShare = 1 - edge, hasStrip = edge > 0, hasGaps = false}
+    if isStopped then
+        cut = {workedShare = 0, hasStrip = false, hasGaps = false}
+    elseif damage ~= nil then
+        local period, width = M.getSkipPattern(profile, damage)
+        local missed = math.min(width or 1, cut.workedShare)
+        if period ~= nil then
+            missed = missed * math.min(M.getSkipDuration(damage) / period, 1)
+            cut.hasGaps = true
+        else
+            cut.hasStrip = true
+        end
+        cut.workedShare = cut.workedShare - missed
+    end
+
+    local seconds = ADS_Config.getConsumablesWearIntervalHours() * 3600
+    local leakRate, leak = getEffect("IMPLEMENT_HYDRAULIC_LEAK_RATE")
+    local ownRate = leak ~= nil and leak.ownRate or 0
+    local hydraulicLoss = math.max((leakRate or 0) - ownRate, 0) * ADS_Config.CONSUMABLES.HYDRAULIC_OIL_BURN_RATE
+    if ownRate > 0 and profile.hydraulicOilLiters ~= nil then
+        hydraulicLoss = math.max(hydraulicLoss, ownRate * ADS_Config.HEADER_SERVICE.HYDRAULIC_LEAK_LOSS_PER_RATE
+            * seconds / profile.hydraulicOilLiters)
+    end
+    local gearLoss = 0
+    if profile.gearOilLiters ~= nil then
+        gearLoss = (getEffect("IMPLEMENT_GEAR_OIL_LEAK_RATE") or 0) * seconds / profile.gearOilLiters
+    end
+    return {
+        isStopped = isStopped,
+        speedRatio = isStopped and 0 or math.clamp(1 + speedLoss, 0, 1),
+        yieldRatio = 1 - math.clamp(getEffect("HEADER_YIELD_LOSS") or 0, 0, 1),
+        cut = cut,
+        hydraulicRatio = 1 + math.clamp(hydraulics ~= nil and hydraulics.cylinderValue or hydraulicSpeed or 0, -1, 0),
+        hydraulicLoss = math.min(hydraulicLoss, 1),
+        gearLoss = math.min(gearLoss, 1)
+    }
 end
 
 -- Some corn heads paint residue through a separate work area looked up by

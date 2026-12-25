@@ -94,4 +94,6 @@
         <i3dMapping id="body" node="0&gt;1|0"/>
         <i3dMapping id="greaseGunBeltHull" node="0&gt;1|1"/>
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

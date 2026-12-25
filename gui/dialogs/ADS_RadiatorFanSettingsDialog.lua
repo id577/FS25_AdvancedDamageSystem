@@ -6,7 +6,6 @@ local modDirectory = g_currentModDirectory
 function M.register()
     local dialog = MessageDialog.new(nil, dialogMt)
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_RadiatorFanSettingsDialog.xml", "ADS_RadiatorFanSettingsDialog", dialog)
-    dialog.headerIcon:setImageFilename(modDirectory .. "images/icons/workshop/workshop_reversible_fan_settings.dds")
     M.INSTANCE = dialog
 end
 
@@ -39,7 +38,7 @@ function M:updateContent()
     self.intervalOption:setDisabled(not enabled)
     self.applyButton:setVisible(enabled)
     self.applyButton:setDisabled(not enabled)
-    self.hintText:setVisible(enabled)
+    self.hintBox:setVisible(enabled)
     self.warningText:setVisible(not enabled)
     self.warningText:setText(enabled and "" or g_i18n:getText("ads_fan_reversal_" .. reason))
 end

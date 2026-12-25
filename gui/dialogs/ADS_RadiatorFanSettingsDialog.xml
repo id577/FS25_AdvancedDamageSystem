@@ -9,22 +9,22 @@
         <ThreePartBitmap profile="fs25_dialogBgBottom"/>
 
         <GuiElement profile="fs25_dialogContentContainer">
-            <Bitmap profile="adsFanSettingsIcon" id="headerIcon"/>
             <Text profile="adsFanSettingsTitle" text="$l10n_ads_fan_reversal_settings_title"/>
             <Text profile="adsFanSettingsVehicle" id="vehicleNameText" textLayoutMode="scrolling"/>
 
-            <RoundCorner profile="adsFanSettingsPanel" position="15px 68px">
+            <RoundCorner profile="adsFanSettingsPanel" position="15px 78px">
                 <RoundCorner profile="adsFanSettingsSurface"/>
                 <Text profile="adsFanSettingsSection" text="$l10n_ads_fan_reversal_settings_automatic"/>
-                <Bitmap profile="adsFanSettingsDivider"/>
                 <MultiTextOption profile="adsFanSettingsOption" id="intervalOption"/>
-                <Button profile="adsFanSettingsActionButton" id="applyButton" position="360px 13px" text="$l10n_ads_service_interval_apply" onClick="onClickApply">
+                <Button profile="adsFanSettingsActionButton" id="applyButton" position="360px 14px" text="$l10n_ads_service_interval_apply" onClick="onClickApply">
                     <ThreePartBitmap profile="adsWsPrimaryButtonBg"/>
                 </Button>
                 <Text profile="adsFanSettingsWarning" id="warningText" visible="false"/>
             </RoundCorner>
 
-            <Text profile="adsFanSettingsHint" id="hintText" text="$l10n_ads_fan_reversal_settings_hint"/>
+            <RoundCorner profile="adsFanSettingsHintSurface" id="hintBox">
+                <Text profile="adsFanSettingsHint" text="$l10n_ads_fan_reversal_settings_hint"/>
+            </RoundCorner>
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox">
@@ -33,19 +33,18 @@
     </GuiElement>
 
     <GuiProfiles>
-        <Profile name="adsFanSettingsDialog" extends="fs25_dialogBg"><size value="650px 348px"/></Profile>
-        <Profile name="adsFanSettingsIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 184px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsFanSettingsTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 209px"/><size value="534px 30px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsFanSettingsVehicle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 185px"/><size value="534px 22px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsFanSettingsDialog" extends="fs25_dialogBg"><size value="650px 333px"/></Profile>
+        <Profile name="adsFanSettingsTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 202px"/><size value="600px 30px"/><textSize value="24px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsFanSettingsVehicle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 180px"/><size value="600px 20px"/><textSize value="13px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
 
-        <Profile name="adsFanSettingsPanel" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="600px 106px"/></Profile>
-        <Profile name="adsFanSettingsSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="596px 102px"/></Profile>
-        <Profile name="adsFanSettingsSection" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 69px"/><size value="560px 25px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsFanSettingsDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 65px"/><size value="560px 1px"/></Profile>
-        <Profile name="adsFanSettingsOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 11px"/><size value="320px 36px"/><defaultProfileText value="adsFanSettingsOptionText"/></Profile>
+        <Profile name="adsFanSettingsPanel" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="600px 88px"/></Profile>
+        <Profile name="adsFanSettingsSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="596px 84px"/></Profile>
+        <Profile name="adsFanSettingsSection" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 58px"/><size value="560px 20px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsFanSettingsOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 12px"/><size value="320px 36px"/><defaultProfileText value="adsFanSettingsOptionText"/></Profile>
         <Profile name="adsFanSettingsOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="248px 36px"/><textSize value="17px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsFanSettingsActionButton" extends="adsWsStartWorkButton"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="220px 36px"/><textOffset value="0px 0px"/><textUpperCase value="true"/></Profile>
-        <Profile name="adsFanSettingsHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="35px 20px"/><size value="560px 30px"/><textSize value="12px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsFanSettingsWarning" extends="adsFanSettingsHint"><position value="20px 9px"/><size value="560px 43px"/><textColor value="1 0.52 0.02 1"/><textMaxNumLines value="2"/></Profile>
+        <Profile name="adsFanSettingsHintSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 20px"/><size value="600px 44px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.3"/></Profile>
+        <Profile name="adsFanSettingsHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 0px"/><size value="560px 44px"/><textSize value="12px"/><textColor value="1 0.52 0.02 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="2"/></Profile>
+        <Profile name="adsFanSettingsWarning" extends="adsFanSettingsHint"><position value="20px 10px"/><size value="560px 43px"/><textColor value="1 0.52 0.02 1"/><textMaxNumLines value="2"/><textAlignment value="left"/></Profile>
     </GuiProfiles>
 </GUI>

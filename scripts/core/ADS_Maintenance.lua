@@ -772,6 +772,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.INT, logKey .. "#inspectionLevel", "Inspection data level")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#inspectionSnapshot", "Serialized inspection result")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#attachmentId", "Service receipt attachment identity")
+    schemaSavegame:register(XMLValueType.STRING, logKey .. "#attachmentInspection", "Log entry of the attachment inspected on this visit")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#priceLines", "Quote adjustment lines")
     schemaSavegame:register(XMLValueType.BOOL, logKey .. "#isManualService", "Player-performed service, grouped by date")
     schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#liters", "Fluid volume used by the player")
@@ -1563,6 +1564,9 @@ function M.saveLog(vehicle, xmlFile, key)
         xmlFile:setValue(entryKey .. "#procedureType", entry.procedureType or "")
         xmlFile:setValue(entryKey .. "#targetId", entry.targetId or "")
         xmlFile:setValue(entryKey .. "#attachmentId", entry.attachmentId or "")
+        if entry.attachmentInspection ~= nil then
+            xmlFile:setValue(entryKey .. "#attachmentInspection", entry.attachmentInspection)
+        end
         xmlFile:setValue(entryKey .. "#breakdownId", entry.breakdownId or "")
         xmlFile:setValue(entryKey .. "#workOrderId", entry.workOrderId or 0)
         if entry.isManualService == true then
@@ -1700,6 +1704,8 @@ function M.loadLog(vehicle, xmlFile, key)
             entry.inspectionSnapshot = discardRetiredMeterReading(xmlFile:getValue(entryKey .. "#inspectionSnapshot", ""))
             local attachmentId = xmlFile:getValue(entryKey .. "#attachmentId", "")
             entry.attachmentId = attachmentId ~= "" and attachmentId or nil
+            local attachmentInspection = xmlFile:getValue(entryKey .. "#attachmentInspection", "")
+            entry.attachmentInspection = attachmentInspection ~= "" and attachmentInspection or nil
             entry.priceLines = ADS_Utils.deserializePriceLines(
                 xmlFile:getValue(entryKey .. "#priceLines", "")
             )
@@ -2536,7 +2542,7 @@ function M.getWorkshopHeader(vehicle, expectedAttachmentId)
     return header, id
 end
 
-local function getWorkshopAttachment(vehicle, id)
+function M.getWorkshopAttachment(vehicle, id)
     local header, headerId = M.getWorkshopHeader(vehicle, id)
     if header ~= nil then return header, headerId end
     return M.getWorkshopFrontLoader(vehicle, id)
@@ -3245,7 +3251,11 @@ local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
         ctx,
         ADS_Workshop.WORK_CATEGORIES.INSPECTION
     )
+    local vehicleClassMultiplier = vehicle.spec_AdvancedDamageSystemImplement ~= nil
+        and math.max(tonumber(config.IMPLEMENT_INSPECTION_PRICE_MULTIPLIER) or 1, 0)
+        or 1
     local rawInspectionPrice = ((config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
+        * vehicleClassMultiplier
         * price
         * 0.001)
         / spec.maintainability
@@ -3256,10 +3266,11 @@ local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
         and config.INSPECTION_PRICE_LIMITS[key]
         or nil
     if limits ~= nil then
+        local minPrice = limits.min or inspectionPrice
         inspectionPrice = math.clamp(
             inspectionPrice,
-            limits.min or inspectionPrice,
-            limits.max or inspectionPrice
+            minPrice,
+            math.max((limits.max or inspectionPrice) * vehicleClassMultiplier, minPrice)
         )
     end
     -- Limits apply to the base price. Work price settings and a free own
@@ -3922,7 +3933,7 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
 
     if repairOption > M.FOLLOW_UP.REPAIR.NONE
         and ADS_Components ~= nil and ADS_Consumables ~= nil then
-        local loader = inspectedAttachmentId ~= nil and getWorkshopAttachment(vehicle, inspectedAttachmentId) or nil
+        local loader = inspectedAttachmentId ~= nil and M.getWorkshopAttachment(vehicle, inspectedAttachmentId) or nil
         for _, target in ipairs({vehicle, loader}) do
             local attachmentId = target ~= vehicle and inspectedAttachmentId or nil
             for _, definition in ipairs(ADS_Components.getApplicableComponents(target)) do
@@ -4039,6 +4050,22 @@ function M.quotePlanProcedure(vehicle, descriptor)
         quote = M.quoteProcedure(vehicle, descriptor, dealer)
     end
     return quote, descriptor
+end
+
+-- Price of a quote for a plan or a weak spot and whether the warranty pays it.
+-- The warranty also settles a fault nobody has found yet: a free work would give
+-- it away, so such a part keeps the price without the warranty.
+local function getPlanPrice(vehicle, quote, descriptor)
+    local price = quote.price
+    if price == nil or ADS_Warranty == nil or not ADS_Warranty.isQuoteCovered(quote) then return price, false end
+    if M.hasConfirmedComponentFault(vehicle, descriptor.targetId)
+        or ADS_Warranty.isDefectRevealed(vehicle, descriptor.targetId) then
+        return price, true
+    end
+    for _, line in ipairs(quote.lines) do
+        if line.id == ADS_Warranty.PRICE_LINE_ID then price = price - (tonumber(line.amount) or 0) end
+    end
+    return price, false
 end
 
 -- What the part, or the filter, fluid or grease of a planned work costs on its own.
@@ -4188,8 +4215,8 @@ end
 --- of the factory warranty. An unconfirmed problem never appears here. Prices
 --- are dealer estimates.
 --- Most urgent first. Each entry: kind, urgency, and by kind targetId,
---- procedure, statusId/statusKind, price, workHours, suppliesPrice, hours,
---- months; a visit has works with the same fields instead of one procedure.
+--- procedure, statusId/statusKind, price, isCovered (paid by the warranty),
+--- workHours, suppliesPrice, hours, months; a visit has works with the same fields instead of one procedure.
 function M.getServicePlan(vehicle, report)
     local plan = {}
     local spec = M.getVehicleSpec(vehicle)
@@ -4199,8 +4226,9 @@ function M.getServicePlan(vehicle, report)
 
     local function addWork(kind, level, descriptor, statusId)
         local quote, procedure = M.quotePlanProcedure(vehicle, descriptor)
+        local price, isCovered = getPlanPrice(vehicle, quote, procedure)
         plan[#plan + 1] = {kind = kind, urgency = level, targetId = descriptor.targetId,
-            procedure = procedure, statusId = statusId, price = quote.price,
+            procedure = procedure, statusId = statusId, price = price, isCovered = isCovered,
             workHours = quote.workHours, suppliesPrice = getPlanSuppliesPrice(quote, procedure)}
     end
 
@@ -4276,10 +4304,11 @@ local function getWeakSpotOffers(vehicle, spot)
     end
     local offers = {}
     for _, procedureType in ipairs(procedureTypes) do
-        local quote = M.quoteProcedure(vehicle, {type = procedureType, targetId = spot.targetId},
-            AdvancedDamageSystem.WORKSHOP.DEALER)
+        local descriptor = {type = procedureType, targetId = spot.targetId}
+        local quote = M.quoteProcedure(vehicle, descriptor, AdvancedDamageSystem.WORKSHOP.DEALER)
         if quote.price ~= nil and (quote.allowed or quote.blockedByWorkshop) then
-            offers[#offers + 1] = {procedureType = procedureType, price = quote.price}
+            local price, isCovered = getPlanPrice(vehicle, quote, descriptor)
+            offers[#offers + 1] = {procedureType = procedureType, price = price, isCovered = isCovered}
         end
     end
     return offers
@@ -4288,7 +4317,7 @@ end
 --- The weakest confirmed components and consumables of a vehicle, worst
 --- first: targetId, procedureType (for its name), value 0-1, isExact, and
 --- recommendation when only a coarse observation is known, levelKey (dipstick
---- band) for low fluids, offers (procedureType, price) of the dealer. Items in
+--- band) for low fluids, offers (procedureType, price, isCovered) of the dealer. Items in
 --- good order are left out.
 function M.getWeakSpots(vehicle, report, limit)
     local spots = {}
@@ -5217,7 +5246,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSPECTION, {
         if getInspectionType(procedure.inspectionLevel) == nil then
             return false, "invalidInspectionLevel"
         end
-        local loader, attachmentId = getWorkshopAttachment(vehicle, procedure.attachmentId)
+        local loader, attachmentId = M.getWorkshopAttachment(vehicle, procedure.attachmentId)
         if procedure.attachmentId ~= nil and loader == nil then return false, "componentNotFound" end
         procedure.attachmentId = attachmentId
         return true
@@ -7290,7 +7319,9 @@ local function isUsedAirFilterReplacement(vehicle, procedureType, targetId)
         and ADS_Consumables.isUsedAirFilter(ADS_Consumables.getConsumableState(vehicle, targetId))
 end
 
-local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot, observationOnly)
+-- attachmentInspection names the entry of an implement inspected on the same
+-- visit as "entryId:uniqueId", so the visit's report can show its readings.
+local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot, observationOnly, attachmentInspection)
     if isUsedAirFilterReplacement(vehicle, procedure.type, procedure.targetId) then return end
     local inspectionType = getInspectionType(procedure.inspectionLevel)
     local handler = M.getProcedureTypeHandler(procedure.type)
@@ -7314,6 +7345,7 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
             breakdownId = procedure.breakdownId,
             workOrderId = not observationOnly and workOrder.id or nil,
             attachmentId = not observationOnly and inspectionSnapshot == nil and procedure.attachmentId or nil,
+            attachmentInspection = attachmentInspection,
             location = workOrder.workshopType or M.getVehicleSpec(vehicle).workshopType,
             inspectionLevel = procedure.inspectionLevel,
             inspectionSnapshot = inspectionSnapshot,
@@ -7361,6 +7393,25 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
             ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
         end
     end
+    return entry
+end
+
+--- The header or front loader inspected together with its carrier on the visit
+--- of a carrier's log entry and the attachment's own entry of that visit, or nil.
+function M.getInspectedAttachment(entry)
+    local entryId, uniqueId = string.match(entry ~= nil and entry.attachmentInspection or "", "^(%d+):(.+)$")
+    local vehicleSystem = g_currentMission ~= nil and g_currentMission.vehicleSystem or nil
+    if entryId == nil or vehicleSystem == nil then return nil end
+    for _, vehicle in ipairs(vehicleSystem.vehicles or {}) do
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        if spec ~= nil and (spec.serverUniqueId or vehicle.uniqueId) == uniqueId
+            and (isFrontLoader(vehicle) or ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil) then
+            for _, candidate in ipairs(spec.maintenanceLog or {}) do
+                if candidate.id == tonumber(entryId) then return vehicle, candidate end
+            end
+        end
+    end
+    return nil
 end
 
 local function copyOrderChargeLogLines(lines, nonRefundableOnly)
@@ -7474,20 +7525,10 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     if vehicle.reconcileEffectLifecycle ~= nil then
         vehicle:reconcileEffectLifecycle()
     end
-    addProcedureLogEntry(
-        vehicle,
-        workOrder,
-        procedure,
-        inspectionResult ~= nil and serializeInspectionSnapshot(inspectionResult) or nil
-    )
-    local attachmentInspection
-    if target ~= vehicle then
-        addProcedureLogEntry(target, workOrder, procedure, nil, true)
-    elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE and procedure.attachmentId ~= nil then
-        local header = M.getWorkshopHeader(vehicle, procedure.attachmentId)
-        if header ~= nil then addProcedureLogEntry(header, workOrder, procedure, nil, true) end
-    elseif procedure.type == M.PROCEDURE_TYPES.INSPECTION and procedure.attachmentId ~= nil then
-        local loader = getWorkshopAttachment(vehicle, procedure.attachmentId)
+    -- The carrier's entry refers to the attachment's one, so that comes first.
+    local attachmentInspection, attachmentEntryKey
+    if target == vehicle and procedure.type == M.PROCEDURE_TYPES.INSPECTION and procedure.attachmentId ~= nil then
+        local loader, attachmentId = M.getWorkshopAttachment(vehicle, procedure.attachmentId)
         if loader ~= nil then
             local scope
             if M.getWorkshopFrontLoader(vehicle, procedure.attachmentId) == loader then
@@ -7498,9 +7539,24 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
             M.getVehicleSpec(loader).lastInspectionSnapshot = serializeInspectionSnapshot(result)
             -- This covers the loader's entire component list in a workshop diagnosis.
             result.scope = nil
-            addProcedureLogEntry(loader, workOrder, procedure, serializeInspectionSnapshot(result), true)
+            local entry = addProcedureLogEntry(loader, workOrder, procedure, serializeInspectionSnapshot(result), true)
+            if entry ~= nil then attachmentEntryKey = string.format("%d:%s", entry.id, attachmentId) end
             attachmentInspection = {vehicle = loader, snapshot = result}
         end
+    end
+    addProcedureLogEntry(
+        vehicle,
+        workOrder,
+        procedure,
+        inspectionResult ~= nil and serializeInspectionSnapshot(inspectionResult) or nil,
+        false,
+        attachmentEntryKey
+    )
+    if target ~= vehicle then
+        addProcedureLogEntry(target, workOrder, procedure, nil, true)
+    elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE and procedure.attachmentId ~= nil then
+        local header = M.getWorkshopHeader(vehicle, procedure.attachmentId)
+        if header ~= nil then addProcedureLogEntry(header, workOrder, procedure, nil, true) end
     end
     return true, inspectionResult, attachmentInspection
 end
@@ -8977,7 +9033,7 @@ local function hasMissingComponentTarget(vehicle, procedure)
     if procedure == nil or procedure.attachmentId == nil then return false end
     local target
     if procedure.type == M.PROCEDURE_TYPES.INSPECTION then
-        target = getWorkshopAttachment(vehicle, procedure.attachmentId)
+        target = M.getWorkshopAttachment(vehicle, procedure.attachmentId)
     elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
         target = M.getLubricationTarget(vehicle, procedure.targetId, procedure.attachmentId)
     else
@@ -9789,6 +9845,7 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
         procedureType = metadata.procedureType,
         targetId = metadata.targetId,
         attachmentId = metadata.attachmentId,
+        attachmentInspection = metadata.attachmentInspection,
         breakdownId = metadata.breakdownId,
         workOrderId = metadata.workOrderId,
         inspectionLevel = metadata.isManualService ~= true and metadata.inspectionLevel or nil,
@@ -9953,7 +10010,8 @@ end
 --- Server: a receipt line of the hired worker's self-service. The worker's
 --- works of one day form one record of their own (WORKER_SERVICE_LOG_LOCATION);
 --- a repeated work of the same procedure, target and grade adds its price to
---- the existing line instead of a new one.
+--- the existing line instead of a new one. Greasing and tightening confirm the
+--- achieved level like the player's own work; a blow-out measures nothing.
 function M.recordWorkerService(vehicle, procedureType, targetId, tier, price)
     local spec = M.getVehicleSpec(vehicle)
     if spec == nil or not vehicle.isServer or spec.maintenanceLog == nil then return nil end
@@ -9984,6 +10042,8 @@ function M.recordWorkerService(vehicle, procedureType, targetId, tier, price)
         entry.isVisible = true
         entry.conditionData, entry.inspectionLevel, entry.inspectionSnapshot = nil, nil, nil
     end
+    captureManualServiceResult(vehicle, entry)
+    rememberCompletedEntry(vehicle, entry)
     M.syncManualServiceEntry(vehicle, entry)
     return entry
 end

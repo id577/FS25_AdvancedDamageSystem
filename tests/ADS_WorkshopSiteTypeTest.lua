@@ -255,7 +255,6 @@ end
 g_gui = {
     showDialog = function(_, name) equal(type(name), "string", "dialog name") end,
     loadGui = function(_, filename, name, dialog)
-        dialog.headerIcon = element()
         dialog.siteNameText = element()
         dialog.typeOption = element()
         dialog.applyButton = element()

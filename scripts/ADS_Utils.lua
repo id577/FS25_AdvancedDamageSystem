@@ -1137,6 +1137,18 @@ function ADS_Utils.parseCsvList(csvString)
     return result
 end
 
+-- Numeric metadata that recorded readings need beside the effect value, in
+-- their saved order. Fields may only be appended. The seed fields appear where
+-- sowing or material delivery can fail apart from the soil tools. A header adds
+-- what reaches its drive and cylinders and what leaks from its own tank.
+local EFFECT_SNAPSHOT_METADATA = {
+    TRANSMISSION_RATIO_MODIFIER = {"maxSpeed", "maxSpeedLimit"},
+    IMPLEMENT_WORK_AREA_SKIP = {"mode", "period", "duration",
+        "seedValue", "seedMode", "seedPeriod", "seedDuration"},
+    IMPLEMENT_HYDRAULIC_SPEED_MODIFIER = {"driveValue", "cylinderValue"},
+    IMPLEMENT_HYDRAULIC_LEAK_RATE = {"ownRate"}
+}
+
 function ADS_Utils.serializeEffectSnapshot(effects)
     local entries = {}
     if effects == nil then
@@ -1158,18 +1170,16 @@ function ADS_Utils.serializeEffectSnapshot(effects)
             end
 
             local entry = string.format("%s|%s", key, tostring(encodedValue))
-            if key == "TRANSMISSION_RATIO_MODIFIER" and type(effectData) == "table" then
+            local fields = EFFECT_SNAPSHOT_METADATA[key]
+            if fields ~= nil and type(effectData) == "table" then
                 local metadata = type(effectData.metadata) == "table" and effectData.metadata or {}
-                local maxSpeed = tonumber(metadata.maxSpeed)
-                local maxSpeedLimit = tonumber(metadata.maxSpeedLimit)
-                if maxSpeed ~= nil or maxSpeedLimit ~= nil then
-                    entry = string.format(
-                        "%s|%s|%s",
-                        entry,
-                        maxSpeed ~= nil and string.format("%.6f", maxSpeed) or "",
-                        maxSpeedLimit ~= nil and string.format("%.6f", maxSpeedLimit) or ""
-                    )
+                local hasMetadata, encoded = false, ""
+                for _, field in ipairs(fields) do
+                    local value = tonumber(metadata[field])
+                    hasMetadata = hasMetadata or value ~= nil
+                    encoded = encoded .. "|" .. (value ~= nil and string.format("%.6f", value) or "")
                 end
+                if hasMetadata then entry = entry .. encoded end
             end
 
             table.insert(entries, entry)
@@ -1194,25 +1204,21 @@ function ADS_Utils.deserializeEffectSnapshot(serialized)
     end
 
     for entry in string.gmatch(serialized, "([^;]+)") do
-        local effectId, rawValue, rawMaxSpeed, rawMaxSpeedLimit = string.match(
-            entry .. "|||",
-            "^([^|]+)|([^|]*)|([^|]*)|([^|]*)"
-        )
+        local effectId, rawValue, rawMetadata = string.match(entry .. "||", "^([^|]+)|([^|]*)|(.*)$")
         if effectId ~= nil and effectId ~= "" then
             local value = tonumber(rawValue)
-            local maxSpeed = effectId == "TRANSMISSION_RATIO_MODIFIER"
-                and tonumber(rawMaxSpeed) or nil
-            local maxSpeedLimit = effectId == "TRANSMISSION_RATIO_MODIFIER"
-                and tonumber(rawMaxSpeedLimit) or nil
-            if value ~= nil or maxSpeed ~= nil or maxSpeedLimit ~= nil then
-                local effect = {id = effectId}
-                effect.value = value
-                if maxSpeed ~= nil or maxSpeedLimit ~= nil then
-                    effect.metadata = {}
-                    effect.metadata.maxSpeed = maxSpeed
-                    effect.metadata.maxSpeedLimit = maxSpeedLimit
+            local metadata = nil
+            local fields, index = EFFECT_SNAPSHOT_METADATA[effectId] or {}, 0
+            for rawField in string.gmatch(rawMetadata, "([^|]*)|") do
+                index = index + 1
+                local number = fields[index] ~= nil and tonumber(rawField) or nil
+                if number ~= nil then
+                    metadata = metadata or {}
+                    metadata[fields[index]] = number
                 end
-                result[effectId] = effect
+            end
+            if value ~= nil or metadata ~= nil then
+                result[effectId] = {id = effectId, value = value, metadata = metadata}
             else
                 result[effectId] = true
             end
@@ -1650,8 +1656,10 @@ local MAINTENANCE_LOG_SCHEMA = {
     { "entry", "operatingHours", "optionalFloat" },
     { "entry", "unknownHistory", "boolean", false },
     { "entry", "servicedConsumables", "consumables" },
-    { "entry", "attachmentId", "encodedString" }
+    { "entry", "attachmentId", "encodedString" },
+    { "entry", "attachmentInspection", "encodedString" }
 }
+local LAST_REQUIRED_LOG_FIELD = #MAINTENANCE_LOG_SCHEMA - 2
 
 function ADS_Utils.serializeMaintenanceLogEntry(entry)
     if entry == nil then return "" end
@@ -1673,9 +1681,10 @@ function ADS_Utils.serializeMaintenanceLogEntry(entry)
             parts[index] = codec.encode(value, definition[4])
         end
     end
-    -- The trailing attachment field is only present on attachment receipts.
-    if entry.attachmentId == nil or entry.attachmentId == "" then
-        parts[#MAINTENANCE_LOG_SCHEMA] = nil
+    -- The trailing attachment fields are only present where they are used.
+    for index = #MAINTENANCE_LOG_SCHEMA, LAST_REQUIRED_LOG_FIELD + 1, -1 do
+        if parts[index] ~= "" then break end
+        parts[index] = nil
     end
     return table.concat(parts, "|")
 end
@@ -1699,6 +1708,7 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
         target[definition[2]] = codec.decode(parts[index], definition[4])
     end
     if result.attachmentId == "" then result.attachmentId = nil end
+    if result.attachmentInspection == "" then result.attachmentInspection = nil end
     if result.isManualService == true then
         result.operatingHours = result.operatingHours or result.conditionData.operatingHours
         result.conditionData = nil

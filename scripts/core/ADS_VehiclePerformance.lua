@@ -22,8 +22,7 @@ local modDirectory = g_currentModDirectory or ""
 -- Test Lab previews use the same aggregation and limits for a component or consumable
 -- without updating the vehicle's live effects, handlers or cache.
 -- Harvest failures act on the combine and its native cutters. The powered
--- carrier applies the work penalty once. A raised cutter can keep spinning,
--- but its cracked frame caps road speed independently of hydraulic work limits.
+-- carrier applies the work penalty once.
 -- Reel and folding controls follow the cylinder circuit even when the
 -- header's separate powered drive is missing its hoses.
 -- Yield losses are capped per profile
@@ -1380,7 +1379,6 @@ M.EffectRegistry = {
     -- Implement effects (domain = "implement"). Applied on non-motorized soil-working implements.
     IMPLEMENT_DRAFT_FORCE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 3, nil, nil, "implement"),
     IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -0.8, 0, nil, nil, "implement"),
-    IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -0.8, 0, nil, nil, "implement"),
     HEADER_YIELD_LOSS = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 0.10, nil, nil, "implement"),
     HEADER_WORK_FAILURE = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1, nil, nil, "implement"),
     HEADER_STOP = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1, nil, nil, "implement"),
@@ -1471,7 +1469,7 @@ local EFFECT_REGISTRY_NAMES = {
     "IMPLEMENT_DRAFT_FORCE_MODIFIER", "IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER",
     "IMPLEMENT_WORK_AREA_SKIP", "IMPLEMENT_SIDE_PULL",
     "IMPLEMENT_HYDRAULIC_SPEED_MODIFIER", "IMPLEMENT_HYDRAULIC_LEAK_RATE",
-    "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER", "IMPLEMENT_SEED_USAGE_MODIFIER",
+    false, "IMPLEMENT_SEED_USAGE_MODIFIER", -- retired ID 315
     "GLOW_PLUG_HEAT_LOSS", "GLOW_PLUG_DURATION_MODIFIER",
     "HEADER_YIELD_LOSS", "HEADER_WORK_FAILURE", "HEADER_STOP", "IMPLEMENT_GEAR_OIL_LEAK_RATE"
 }
@@ -4829,6 +4827,8 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
 -- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
     THREE_POINT_HITCH_FAILURE = {
         description = "ads_log_repair_desc_generic",
+        -- Only the rear hitch suffers: worn links lift slower and let the raised
+        -- implement sink; at 1.0 the hitch cannot lift.
         effects = {
             {
                 id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
@@ -4839,7 +4839,7 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
                 }
             },
             {
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                id = "HITCH_SPEED_MODIFIER",
                 startProgress = 0.00,
                 curve = "quadratic",
                 parameters = {
@@ -4848,7 +4848,7 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
             },
             {
                 -- Strict terminal failure of hitch linkage at 1.0
-                id = "HYDRAULIC_SPEED_MODIFIER",
+                id = "HITCH_SPEED_MODIFIER",
                 startProgress = 1.00,
                 activationProgress = 1.00,
                 curve = "quadratic",
@@ -6272,13 +6272,6 @@ do
                 curve = "quadratic",
                 continuous = true,
                 parameters = { value = { min = 0, max = -maxReduction } }
-            },
-            {
-                id = "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER",
-                startProgress = 0.0,
-                curve = "quadratic",
-                continuous = true,
-                parameters = { value = { min = 0, max = -maxReduction } }
             }
         },
         inspection = {{ startProgress = 0.0, additional = "ads_inspection_finding_implement_frame_crack" }}
@@ -7447,7 +7440,7 @@ local function aggregateEffect(aggregatedEffects, candidate)
     end
 end
 
-local function getHarvestYieldLossLimit(vehicle)
+function M.getHarvestYieldLossLimit(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local profile = spec ~= nil and spec.adsVehicleCapabilities ~= nil
         and spec.adsVehicleCapabilities.harvestProfile or nil
@@ -7515,7 +7508,7 @@ local function finalizeEffect(vehicle, effect, rule)
         value = math.min(value, maximum)
     end
     if effect.id == "YIELD_REDUCTION_MODIFIER" then
-        value = math.max(value, -getHarvestYieldLossLimit(vehicle))
+        value = math.max(value, -M.getHarvestYieldLossLimit(vehicle))
     end
     effect.value = value
     return effect
@@ -7827,6 +7820,35 @@ function M.createEffectSnapshot(vehicle)
             }
         end
     end
+    -- One recorded effect keeps both interruptions of a machine whose sowing
+    -- or material delivery fails apart from its soil tools.
+    local entry = snapshot.IMPLEMENT_WORK_AREA_SKIP
+    if entry ~= nil then
+        local isSeparate, soil, seed = M.getSeparateWorkInterruptions(vehicle)
+        if isSeparate then
+            local seedMetadata = seed ~= nil and seed.metadata or {}
+            entry.value = soil ~= nil and soil.value or 0
+            entry.metadata = ADS_Utils.deepCopy(soil ~= nil and soil.metadata or {})
+            entry.metadata.seedValue = seed ~= nil and seed.value or 0
+            entry.metadata.seedMode = seedMetadata.mode
+            entry.metadata.seedPeriod = seedMetadata.period
+            entry.metadata.seedDuration = seedMetadata.duration
+        end
+    end
+    -- The lines and cylinders of a header may belong to different circuits.
+    local header = ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) or nil
+    if header ~= nil then
+        entry = snapshot.IMPLEMENT_HYDRAULIC_SPEED_MODIFIER
+        if entry ~= nil then
+            entry.metadata.driveValue = ADS_Headers.getDriveModifier(vehicle, header)
+            entry.metadata.cylinderValue = M.getImplementHydraulicSpeedModifier(vehicle)
+        end
+        entry = snapshot.IMPLEMENT_HYDRAULIC_LEAK_RATE
+        if entry ~= nil then
+            entry.metadata.ownRate = ADS_Consumables.getHeaderHydraulicLeakRate(vehicle,
+                M.resolveEffect(vehicle, "IMPLEMENT_HYDRAULIC_LEAK_RATE"), true)
+        end
+    end
     return snapshot
 end
 
@@ -7876,14 +7898,54 @@ local function createEffectRuntime(effectId)
     return ADS_Utils.deepCopy(effectDefinition.runtimeDefaults or {})
 end
 
-local function getMotorPerformanceScale(vehicle)
+-- The live motor and the recorded readings share the limits of both scales.
+function M.getEngineTorqueScale(effect)
     local performanceConfig = ADS_Config.VEHICLE_PERFORMANCE or {}
-    local effect = M.resolveEffect(vehicle, "ENGINE_TORQUE_MODIFIER")
     return math.clamp(
         1.0 + (tonumber(effect ~= nil and effect.value) or 0.0),
         tonumber(performanceConfig.MOTOR_SCALE_MIN) or 0.2,
         tonumber(performanceConfig.MOTOR_SCALE_MAX) or 1.25
     )
+end
+
+function M.getEngineLimpScale(effect)
+    if effect ~= nil and effect.value ~= nil then
+        return math.clamp(1 + effect.value, 0.2, 1.0)
+    end
+    return 1.0
+end
+
+-- Share of the nominal power left by a recorded effect snapshot: the torque
+-- losses and tuning, then the accelerator cap of the limp mode.
+function M.estimateEnginePowerRatio(activeEffects)
+    local effects = type(activeEffects) == "table" and activeEffects or {}
+    local function getEffect(effectId)
+        local effect = effects[effectId]
+        return type(effect) == "table" and effect or nil
+    end
+    return M.getEngineTorqueScale(getEffect("ENGINE_TORQUE_MODIFIER"))
+        * M.getEngineLimpScale(getEffect("ENGINE_LIMP_EFFECT"))
+end
+
+-- ENGINE_FAILURE also covers states that leave the engine itself intact, such
+-- as a dead battery. Only a recorded breakdown means that the engine failed.
+function M.hasEngineStoppingBreakdown(activeBreakdowns)
+    for breakdownId, breakdown in pairs(activeBreakdowns or {}) do
+        local condition = M.ConditionRegistry[breakdownId]
+        local progress = type(breakdown) == "table"
+            and tonumber(breakdown.breakdownProgress) or 0
+        for _, effect in ipairs(condition ~= nil and condition.effects or {}) do
+            if effect.id == "ENGINE_FAILURE"
+                and progress >= (effect.activationProgress or effect.startProgress or 0) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function getMotorPerformanceScale(vehicle)
+    return M.getEngineTorqueScale(M.resolveEffect(vehicle, "ENGINE_TORQUE_MODIFIER"))
 end
 
 function M.refreshMotorPerformance(vehicle, force)
@@ -8431,6 +8493,19 @@ do
         return M.isFrontHopperDeliveryComponent(componentId) and componentId or nil
     end
 
+    -- The aggregate on a hopper may be dominated by a frame or packer fault.
+    -- Returns its strongest delivery or its strongest mechanical contribution.
+    function M.getFrontHopperEffect(effect, isDelivery)
+        local best
+        for _, part in ipairs(effect ~= nil and effect.contributions or {}) do
+            if (M.getFrontHopperDeliveryComponentId(part) ~= nil) == isDelivery
+                and (best == nil or math.abs(part.value) > math.abs(best.value)) then
+                best = part
+            end
+        end
+        return best
+    end
+
     local function hasIdleSeedKit(implement)
         local spec = implement and implement.spec_AdvancedDamageSystemImplement
         local caps = spec and spec.implementCapabilities
@@ -8475,6 +8550,20 @@ do
 
     function M.getCombinedWorkEffect(vehicle, effectId, isSowing)
         return scopedWorkEffect(vehicle, M.resolveEffect(vehicle, effectId), isSowing)
+    end
+
+    -- Whether sowing or delivery is interrupted apart from the soil tools,
+    -- followed by the soil and the seed effect.
+    function M.getSeparateWorkInterruptions(vehicle)
+        local spec = vehicle.spec_AdvancedDamageSystemImplement
+        local caps = spec ~= nil and spec.implementCapabilities or nil
+        local seeding = caps ~= nil and caps.seeding or nil
+        if seeding == nil or not (seeding.isCombined or seeding.isFrontHopper) then return false end
+        local effect = M.resolveEffect(vehicle, "IMPLEMENT_WORK_AREA_SKIP")
+        if seeding.isFrontHopper then
+            return true, M.getFrontHopperEffect(effect, false), M.getFrontHopperEffect(effect, true)
+        end
+        return true, scopedWorkEffect(vehicle, effect, false), scopedWorkEffect(vehicle, effect, true)
     end
 
     local function missingWorkComponent(vehicle, isSowing)
@@ -9725,9 +9814,6 @@ do
         -- work check even while its receiver is still running on a headland.
         if combine.getIsTurnedOn == nil or not combine:getIsTurnedOn()
             or (onlyIfWorking and header and header.doCheckSpeedLimit and not header:doCheckSpeedLimit()) then
-            if onlyIfWorking and header then
-                return speedLimit, ADS_Headers.transportLimit(header, vehicle)
-            end
             return speedLimit
         end
         -- FS25 recurses through the chain. The worker's cruise control only saw
@@ -9747,19 +9833,16 @@ do
     end
 
     function M.getHarvestWorkSpeedLimit(vehicle, speedLimit, directImplementsOnly)
-        local work, transport = getHarvestSpeedLimits(vehicle, speedLimit, directImplementsOnly, true)
-        return transport and math.min(work, transport) or work
+        return getHarvestSpeedLimits(vehicle, speedLimit, directImplementsOnly, true)
     end
 
     function M.getSpeedLimitOverwrite(vehicle, superFunc, ...)
         local speedLimit, doCheckSpeedLimit = superFunc(vehicle, ...)
         local onlyIfWorking = ...
-        local transport
-        speedLimit, transport = getHarvestSpeedLimits(vehicle, speedLimit, false, onlyIfWorking)
+        speedLimit = getHarvestSpeedLimits(vehicle, speedLimit, false, onlyIfWorking)
         if ADS_Hydraulic ~= nil and vehicle.isServer == true then
             speedLimit = ADS_Hydraulic.limitWorkingSpeed(vehicle, speedLimit)
         end
-        if transport then return math.min(speedLimit, transport), true end
         return speedLimit, doCheckSpeedLimit
     end
 end
@@ -10058,11 +10141,7 @@ local function getThrottlePedalLimit(vehicle, allowFullThrottleOverride)
 end
 
 local function getEngineLimpAccelerationLimit(vehicle)
-    local limpEffect = M.resolveEffect(vehicle, "ENGINE_LIMP_EFFECT")
-    if limpEffect ~= nil and limpEffect.value ~= nil then
-        return math.clamp(1 + limpEffect.value, 0.2, 1.0)
-    end
-    return 1.0
+    return M.getEngineLimpScale(M.resolveEffect(vehicle, "ENGINE_LIMP_EFFECT"))
 end
 
 function ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, allowFullThrottleOverride)
@@ -10948,6 +11027,10 @@ local CVT_UPPER_SLIP = {
     MAX_EXTRA_HEAT = 1.00
 }
 
+TRANSMISSION_LOSS_DIAGNOSTIC_EFFECTS[#TRANSMISSION_LOSS_DIAGNOSTIC_EFFECTS + 1] = {
+    id = "CVT_SLIP_EFFECT", maximumLoss = CVT_UPPER_SLIP.MAX_TORQUE_LOSS
+}
+
 local function getCvtUpperSlipTarget(vehicle, motor, effectValue)
     if ADS_Components == nil
         or ADS_Components.hasComponent == nil
@@ -11718,6 +11801,41 @@ local function makeBlockedStageSet(stageCount, value)
     return blockedList, blockedSet
 end
 
+-- Working ranges multiply the gear list, and every range loses the same stages.
+-- A negative range ratio is a reverse range. Returns forward and reverse ranges.
+function M.getGearRangeCounts(motor)
+    local forwardCount, reverseCount = 0, 0
+    for _, group in ipairs(motor ~= nil and motor.gearGroups or {}) do
+        if (tonumber(group.ratio) or 1) < 0 then
+            reverseCount = reverseCount + 1
+        else
+            forwardCount = forwardCount + 1
+        end
+    end
+    forwardCount = math.max(forwardCount, 1)
+    return forwardCount, reverseCount > 0 and reverseCount or forwardCount
+end
+
+-- Share of the top speed left by the fastest forward stage still available.
+function M.getGearStageSpeedRatio(forwardGears, value)
+    local blocked = {}
+    for _, stage in ipairs(M.getUnavailableGearStages(#forwardGears, value)) do
+        blocked[stage] = true
+    end
+    local fastest, fastestAvailable = math.huge, math.huge
+    for stage, gear in ipairs(forwardGears) do
+        local ratio = math.abs(tonumber(gear.ratio) or 0)
+        if ratio > 0 then
+            fastest = math.min(fastest, ratio)
+            if blocked[stage] ~= true then
+                fastestAvailable = math.min(fastestAvailable, ratio)
+            end
+        end
+    end
+    if fastest == math.huge then return 1 end
+    return fastest / fastestAvailable
+end
+
 function M.selectAvailableGearStage(stageCount, value, requestedStage, referenceStage)
     stageCount = math.max(math.floor(tonumber(stageCount) or 0), 0)
     requestedStage = math.floor(tonumber(requestedStage) or 0)
@@ -12410,7 +12528,10 @@ local function getTransmissionMaximumSpeedLift(factorySpeedMps, effect)
     return math.min(factorySpeed * increaseRatio, increaseLimitKph / 3.6)
 end
 
-function M.estimateMaximumSpeed(factorySpeedMps, activeEffects)
+-- Maximum speed for a recorded effect snapshot: the electronic limit or what the
+-- damaged driveline still reaches, whichever is lower. The driveline share needs
+-- the vehicle.
+function M.estimateMaximumSpeed(factorySpeedMps, activeEffects, vehicle)
     local factorySpeed = math.max(tonumber(factorySpeedMps) or 0.0, 0.0)
     local effects = type(activeEffects) == "table" and activeEffects or {}
     local liftMps = getTransmissionMaximumSpeedLift(
@@ -12420,7 +12541,38 @@ function M.estimateMaximumSpeed(factorySpeedMps, activeEffects)
     local reductionEffect = effects.MAX_SPEED_MODIFIER
     local reduction = type(reductionEffect) == "table"
         and tonumber(reductionEffect.value) or 0.0
-    return (factorySpeed + liftMps) * (1.0 - math.clamp(reduction or 0.0, 0.0, 0.99))
+    local electronicSpeed = (factorySpeed + liftMps) * (1.0 - math.clamp(reduction or 0.0, 0.0, 0.99))
+
+    local function getValue(effectId)
+        local effect = effects[effectId]
+        return type(effect) == "table" and tonumber(effect.value) or 0.0
+    end
+    -- A separated drive or a fully slipping clutch or variator moves nothing.
+    if getValue("FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT") >= 1
+        or getValue("CLUTCH_SLIP_EFFECT") >= 1 or getValue("CVT_SLIP_EFFECT") >= 1 then
+        return 0.0
+    end
+
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local drivelineSpeed = factorySpeed + liftMps
+    local ratioLoss = math.max(getValue("CVT_MAX_RATIO_MODIFIER"), 0.0)
+    if ratioLoss > 0 then
+        -- The transmission may be geared faster than its electronic limit; that
+        -- reserve hides a small ratio loss. The cap guards against odd vehicle data.
+        local gearRatio = math.abs(tonumber(motor ~= nil and motor.minForwardGearRatio) or 0)
+        local maximumRpm = tonumber(motor ~= nil and motor.maxRpm) or 0
+        if gearRatio > 0 and maximumRpm > 0 then
+            drivelineSpeed = math.clamp(maximumRpm * math.pi / 30 / gearRatio,
+                drivelineSpeed, drivelineSpeed * 1.5)
+        end
+        drivelineSpeed = drivelineSpeed / (1 + ratioLoss)
+    end
+    local lostGears = getValue("GEAR_STAGE_UNAVAILABLE_EFFECT")
+    if lostGears > 0 and motor ~= nil and motor.forwardGears ~= nil
+        and M.getGearStageEffectSupport(vehicle, motor) == true then
+        drivelineSpeed = drivelineSpeed * M.getGearStageSpeedRatio(motor.forwardGears, lostGears)
+    end
+    return math.min(electronicSpeed, drivelineSpeed)
 end
 
 local function getTransmissionSpeedLift(vehicle, forwardOrigin)
@@ -13134,14 +13286,16 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
     end
     local hydraulicModifier = M.getHydraulicSpeedModifier(rootVehicle)
     local holdModifier = self == rootVehicle and getHydraulicEffectValue(rootVehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT") or 0
-    local hitchModifier = self == rootVehicle
+    -- Damaged links hold back only the raising of the rear hitch.
+    local linkageModifier = self == rootVehicle
         and getHydraulicEffectValue(rootVehicle, "HITCH_SPEED_MODIFIER") or 0
+    local hitchModifier = 0
     -- Leaking hitch cylinders act through the simulation; without it they
     -- slow the hitch here (a failed cylinder stops it).
     if self == rootVehicle and (simulation == nil or simulation.ENABLED ~= true) then
         local leakage = getHydraulicEffectValue(rootVehicle, "HITCH_CYLINDER_LEAKAGE_EFFECT")
         local loss = leakage >= 1 and 1 or leakage * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE
-        hitchModifier = math.max(hitchModifier - loss, -1)
+        hitchModifier = -loss
     end
     if holdModifier > 0 then
         spec.adsHoldDriftCleanup = true
@@ -13164,7 +13318,8 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
             if hitches ~= nil and next(hitches) ~= nil then ads.hydraulicHoldDriftCache.hitches = {} end
         end
     end
-    if hydraulicModifier == 0 and holdModifier == 0 and hitchModifier == 0 and flowRatio >= 1 then
+    if hydraulicModifier == 0 and holdModifier == 0 and hitchModifier == 0 and linkageModifier == 0
+        and flowRatio >= 1 then
         if cacheable and (self.getIsADSExcluded == nil or not self:getIsADSExcluded()) then
             ads.neutralHitchRevision, ads.neutralHitchSimulated = ads.effectRevision, simulated
         end
@@ -13173,6 +13328,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
 
     local globalPerformance = getHydraulicPerformance(hydraulicModifier, flowRatio)
     local hitchPerformance = math.clamp(1 + hitchModifier, 0, 1)
+    local linkagePerformance = math.clamp(1 + linkageModifier, 0, 1)
     local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
     local originals, drifts, seen = {}, {}, {}
     local paused = false
@@ -13240,7 +13396,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
                 drifts[joint] = {alpha = joint.moveAlpha, performance = performance}
                 joint.isMoving = performance > 0
             elseif joint.moveDown == false then
-                performance = globalPerformance
+                performance = rear and globalPerformance * linkagePerformance or globalPerformance
             elseif self.isServer == false and rear and holdModifier > 0 and joint.moveDown == true
                 and joint.ads_holdDriftCommandPending == nil
                 and (cached == nil or not cached.moveDown) then
@@ -14508,7 +14664,7 @@ function ADS_VehiclePerformance.addCutterAreaOverwrite(vehicle, superFunc, area,
             if spec_combine ~= nil then
                 local originalScale = spec_combine.threshingScale
                 local totalLoss = (loss and loss.value or 0) - (effect and effect.value or 0)
-                local currentHarvestRatio = 1 - math.clamp(totalLoss, 0, getHarvestYieldLossLimit(vehicle))
+                local currentHarvestRatio = 1 - math.clamp(totalLoss, 0, M.getHarvestYieldLossLimit(vehicle))
                 if workprocessDbg ~= nil then
                     workprocessDbg.currentHarvestRatio = currentHarvestRatio
                     workprocessDbg.currentHarvestPercent = currentHarvestRatio * 100

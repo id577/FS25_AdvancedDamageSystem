@@ -8,6 +8,7 @@
         </functions>
         <image>images/pictures/store/airCompressor.dds</image>
         <price>300</price>
+        <allowLeasing>false</allowLeasing>
         <lifetime>600</lifetime>
         <dailyUpkeep>0</dailyUpkeep>
         <rotation>0</rotation>
@@ -19,6 +20,8 @@
         <filename>objects/airCompressor/airCompressor.i3d</filename>
         <size width="0.70" length="0.62" height="1.16" />
         <supportsPickUp>true</supportsPickUp>
+        <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
+        <showInVehicleMenu>false</showInVehicleMenu>
         <components>
             <!-- The low battery and transformer keep the centre of mass low. -->
             <component centerOfMass="0 0.17 -0.035" solverIterationCount="10" mass="45" />
@@ -224,4 +227,6 @@
         <i3dMapping id="beltGunDock" node="0&gt;8|0|5" />
         <i3dMapping id="beltHose" node="0&gt;8|0|6" />
     </i3dMappings>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
 </vehicle>

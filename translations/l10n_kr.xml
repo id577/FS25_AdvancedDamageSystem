@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="ADS에 포함"/>
         <text name="ads_ingame_menu_exclude_confirm" text="%s을(를) ADS에서 제외하시겠습니까? ADS가 마모와 상태를 더 이상 시뮬레이션하지 않습니다. 연결된 점프 케이블과 충전기가 분리됩니다. 기타 차량에서 다시 포함할 수 있습니다."/>
         <text name="ads_ingame_menu_empty_active" text="차량이 없습니다"/>
+        <text name="ads_fleet_details_hide" text="세부 정보 숨기기"/>
+        <text name="ads_fleet_details_show" text="세부 정보 보기"/>
         <text name="ads_fleet_log" text="정비 기록"/>
         <text name="ads_fleet_exclude" text="제외"/>
         <text name="ads_fleet_include" text="포함"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="평균"/>
         <text name="ads_fleet_totals_sum" text="합계"/>
         <text name="ads_fleet_weak_title" text="취약 부위"/>
-        <text name="ads_fleet_weak_none" text="마지막 점검에서 마모가 발견되지 않았습니다."/>
+        <text name="ads_fleet_weak_none" text="마지막 점검에서 문제가 발견되지 않았습니다"/>
         <text name="ads_fleet_weak_unknown" text="취약 부위를 알려면 장비를 점검하세요."/>
         <text name="ads_fleet_weak_not_managed" text="ADS가 이 장비를 관리하지 않습니다."/>
         <text name="ads_fleet_weak_fault" text="고장"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="예약됨"/>
         <text name="ads_ingame_menu_inv_waste" text="폐기물"/>
         <text name="ads_ingame_menu_inv_storage_default" text="팔레트 보관소"/>
+        <text name="ads_equipment_lease_ended" text="ADS 장비는 더 이상 임대할 수 없습니다. 딜러에게 반환됨: %d"/>
         <text name="ads_inv_header_purpose" text="용도"/>
         <text name="ads_inv_header_contents" text="내용물"/>
         <text name="ads_inv_header_distance" text="거리"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="세워 두고 사용하지 않으면 실외에서도 마모되지 않습니다."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="흙에 작업부를 넣은 채 급회전, 프레임 관절부의 그리스 부족, 과속, 도로 진동, 돌 충돌, 두렁에서 거칠게 내리기, 볼트 풀림은 마모와 스트레스 누적을 앞당깁니다."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="심하게 마모되면 프레임이 조금 뒤틀려 작업 가장자리에 좁은 미작업 줄이 남습니다."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="구조에 균열이 생기면 허용 작업 및 운반 속도가 최대 60% 감소하며 회전하거나 얼어붙은 땅에서 일할 때 구조가 더 약해집니다. 프레임을 떼면 어떤 트랙터에도 작업기를 연결할 수 없습니다."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="구조에 균열이 생기면 허용 작업 속도가 최대 60% 감소하며, 회전하거나 얼어붙은 땅에서 일할 때 균열이 커집니다. 작업기를 들어 올린 채 빠르게 달리면 균열이 급격히 벌어지므로 천천히 운반하세요. 프레임을 떼면 어떤 트랙터에도 작업기를 연결할 수 없습니다."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="프레임 관절부를 윤활하고 두렁에서는 부드럽게 내리며 단단하거나 얼어붙은 땅에서 급회전하지 마세요. 점검으로 생기기 시작한 균열을 찾을 수 있습니다. 수리에는 정비소 용접이, 교체에는 용접과 대형 크레인이 필요합니다. 응급 수리는 지원하지 않습니다."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="운반과 두렁 회전 중에 바퀴와 차축이 견인 작업기의 무게를 지탱합니다."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다. 실제 수명은 작업기의 신뢰성, 부품 등급, 작업 조건에 따라 달라집니다."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="정비소 %d m 이내에 아무것도 없습니다"/>
         <text name="ads_own_storage_no_site" text="차량이 정비소 구역에 없습니다"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="마력"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="레벨 %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="기계를 정비하고 기계 부품을 수리합니다&#10;경험을 쌓는 중이라 작업 속도가 느립니다&#10;수리와 조립 과정에서 실수할 수 있습니다"/>
         <text name="ads_own_staff_mechanic_level2" text="수리와 조립을 자신 있게 해냅니다&#10;숙련된 정비사다운 속도로 작업합니다&#10;수리한 부품의 수명을 늘려 줍니다"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="수확 효율"/>
         <text name="ads_report_system_condition_cooling" text="냉각 효율"/>
         <text name="ads_report_system_condition_consumption" text="연료 소비량"/>
-        <text name="ads_report_system_condition_hydraulic" text="유압 효율"/>
+        <text name="ads_report_system_condition_pump_flow" text="펌프 유량"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="작동 압력"/>
+        <text name="ads_report_system_condition_hitch" text="히치"/>
+        <text name="ads_report_system_condition_boom" text="붐 상승"/>
+        <text name="ads_report_system_condition_boom_hold" text="하중 유지"/>
+        <text name="ads_report_system_condition_boom_joints" text="붐 관절"/>
+        <text name="ads_report_system_condition_harvest_speed" text="수확 속도"/>
         <text name="ads_report_system_condition_max_speed" text="최고 속도"/>
         <text name="ads_report_system_condition_pto" text="PTO 토크 전달"/>
         <text name="ads_report_system_condition_unloading" text="하역 속도"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="엔진 안정성"/>
         <text name="ads_report_system_condition_starting" text="시동 신뢰성"/>
         <text name="ads_report_system_condition_fluid_losses" text="누유 및 유체 소비"/>
+        <text name="ads_report_system_condition_lighting" text="조명"/>
+        <text name="ads_report_system_condition_work_speed" text="작업 속도"/>
+        <text name="ads_report_system_condition_work_quality" text="작업 품질"/>
+        <text name="ads_report_system_condition_sowing_quality" text="파종 품질"/>
+        <text name="ads_report_system_condition_seed_usage" text="종자 소모량"/>
+        <text name="ads_report_system_condition_material_feed" text="자재 공급"/>
+        <text name="ads_report_system_condition_material_usage" text="자재 소모량"/>
+        <text name="ads_report_system_condition_cut_quality" text="절단 품질"/>
+        <text name="ads_report_system_condition_pickup_quality" text="수거 품질"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="헤더 유압"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="헤더 오일 누출"/>
+        <text name="ads_report_system_condition_draft" text="견인 저항"/>
+        <text name="ads_report_system_condition_side_pull" text="측면 쏠림"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="작업기 유압"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="오일 누출"/>
         <text name="ads_report_system_condition_available_gears" text="사용 가능한 기어"/>
         <text name="ads_report_engine_seizure" text="엔진 손상 위험"/>
         <text name="ads_report_engine_stalls" text="엔진 시동 꺼짐"/>
         <text name="ads_report_engine_hesitation" text="출력 저하"/>
         <text name="ads_report_engine_idle_hunting" text="공회전 요동"/>
+        <text name="ads_report_engine_limp_mode" text="림프 모드"/>
+        <text name="ads_report_engine_failed" text="엔진 고장"/>
         <text name="ads_report_starting_hard" text="시동 불량"/>
         <text name="ads_report_starting_starter_fault" text="시동 모터 고장"/>
         <text name="ads_report_starting_failed" text="시동 불가"/>
+        <text name="ads_report_starting_weak_preheat" text="예열 약함"/>
+        <text name="ads_report_lighting_bad_contact" text="접촉 불량"/>
+        <text name="ads_report_lighting_low_voltage" text="전압 낮음"/>
+        <text name="ads_report_lighting_failed" text="작동 안 함"/>
+        <text name="ads_report_work_strip" text="미경운 구간"/>
+        <text name="ads_report_work_gaps" text="작업 중 누락"/>
+        <text name="ads_report_work_none" text="토양을 작업하지 않음"/>
+        <text name="ads_report_sowing_strip" text="미파종 구간"/>
+        <text name="ads_report_sowing_gaps" text="줄 사이 누락"/>
+        <text name="ads_report_sowing_none" text="파종하지 않음"/>
+        <text name="ads_report_feed_gaps" text="공급이 끊김"/>
+        <text name="ads_report_feed_none" text="공급 없음"/>
+        <text name="ads_report_cut_strip" text="미절단 구간"/>
+        <text name="ads_report_cut_gaps" text="절단 중 누락"/>
+        <text name="ads_report_cut_none" text="절단하지 않음"/>
+        <text name="ads_report_pickup_strip" text="수거하지 못한 구간"/>
+        <text name="ads_report_pickup_gaps" text="곳곳에서 수거 누락"/>
+        <text name="ads_report_pickup_none" text="수거하지 않음"/>
+        <text name="ads_report_limited_by_header" text="헤더가 속도 제한"/>
+        <text name="ads_report_header_leak_hydraulic" text="유압 누출"/>
+        <text name="ads_report_header_leak_gear" text="기어박스 누출"/>
+        <text name="ads_report_side_pull" text="한쪽으로 쏠림"/>
+        <text name="ads_report_hydraulic_no_motion" text="움직이지 않음"/>
+        <text name="ads_report_implement_oil_leak" text="오일 손실 중"/>
         <text name="ads_report_fluid_coolant_leak" text="냉각수 누출"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="유압 오일 소비"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="호스 파열, 오일 누출 중"/>
         <text name="ads_report_fluid_transmission_consumption" text="변속기 오일 소비"/>
         <text name="ads_report_fluid_oil_consumption" text="엔진 오일 소비"/>
         <text name="ads_report_transmission_slipping" text="미끄러짐"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="벨트/체인 슬립"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="변속비 제한"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="압력 불안정"/>
+        <text name="ads_report_transmission_drive_interruption" text="구동력 끊김"/>
         <text name="ads_report_hydraulic_slow" text="작동 속도 저하"/>
         <text name="ads_report_hydraulic_drift" text="부하 시 이동"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="작동 느림; 부하 시 이동"/>
-        <text name="ads_report_hydraulic_no_movement" text="유압 이동 없음"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="유압 이동 없음; 부하 시 이동"/>
+        <text name="ads_report_hydraulic_no_lift" text="들어 올리지 못함"/>
+        <text name="ads_report_boom_backlash" text="관절 유격"/>
+        <text name="ads_report_boom_sticking" text="걸림"/>
+        <text name="ads_report_harvest_stopped" text="수확 작동 안 함"/>
         <text name="ads_report_pto_reduced_transfer" text="토크 전달 감소"/>
         <text name="ads_report_pto_disengagement" text="자동 분리"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="전달 감소; 분리"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="조향 정밀도"/>
         <text name="ads_report_steering_sensitivity_reduced" text="민감도 저하"/>
         <text name="ads_report_steering_pull" text="조향 당김"/>
+        <text name="ads_report_steering_heavy" text="무거운 조향"/>
+        <text name="ads_report_wheel_seized" text="바퀴 고착"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="민감도 저하, 조향 당김"/>
         <text name="ads_log_record_details_title" text="상태 스냅샛"/>
         <text name="ads_log_section_fluids" text="유체"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="기록된 작물 처리 효율"/>
         <text name="ads_log_spec_desc_cooling" text="정상 시스템 대비 라디에이터의 최대 냉각 성능입니다. 차량이 정지 상태이고 라디에이터가 깨끗하며 냉각수 수준과 품질이 정상일 때를 기준으로 합니다. 텍스트는 조절 장치의 이상을 설명합니다."/>
         <text name="ads_log_spec_desc_consumption" text="명목 소비 대비 연료 사용량"/>
-        <text name="ads_log_spec_desc_hydraulic" text="막대는 기록된 유압 속도를 보여 주며, 텍스트는 느린 작동, 부하 시 처짐 또는 움직임 없음을 나타냅니다"/>
+        <text name="ads_log_spec_desc_pump_flow" text="정격 회전수에서 따뜻하고 깨끗한 오일이 가득 찬 상태로 작업 부하 시 펌프가 내는 유량을 정격과 비교한 값"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="유압 장치가 유지하는 최대 압력을 정격과 비교한 값. 들어 올릴 수 있는 하중을 제한합니다"/>
+        <text name="ads_log_spec_desc_hitch" text="막대는 작업 부하에서 기록된 히치 상승 속도를 나타내며, 텍스트는 느린 상승, 하중 처짐 또는 상승 불가를 알려 줍니다"/>
+        <text name="ads_log_spec_desc_boom" text="작업 부하에서 기록된 붐 상승 속도"/>
+        <text name="ads_log_spec_desc_boom_hold" text="들어 올린 붐이 높이를 얼마나 안정적으로 유지하는지 나타냅니다. 실린더가 마모되면 저절로 내려갑니다"/>
+        <text name="ads_log_spec_desc_boom_joints" text="붐 관절이 레버를 얼마나 자유롭게 따라가는지 나타냅니다. 텍스트는 유격 또는 걸림을 알려 줍니다"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="수확 중 작업 속도의 기록된 제한"/>
         <text name="ads_log_spec_desc_alternator" text="이 차량의 정격 전류 대비 최대 발전기 출력입니다. 텍스트는 충전 중단 또는 완전 고장을 나타냅니다"/>
         <text name="ads_log_spec_desc_battery_charge" text="점검 시점에 측정한 배터리 충전량"/>
         <text name="ads_log_spec_desc_battery_health" text="같은 크기와 품질의 새 배터리와 비교한 잔여 용량"/>
         <text name="ads_log_spec_desc_max_speed" text="기록된 튜닝을 포함한 예상 최고 속도를 공장 값과 비교한 수치"/>
-        <text name="ads_log_spec_desc_pto" text="막대는 기록된 PTO 토크 전달을 보여 주며, 텍스트는 중단 또는 고장을 나타냅니다"/>
-        <text name="ads_log_spec_desc_unloading" text="기록된 배출 속도 또는 배출 오거의 완전 고장"/>
+        <text name="ads_log_spec_desc_pto" text="막대는 기록된 PTO 토크 전달을 나타내며 PTO가 저절로 분리되면 내려갑니다. 텍스트는 중단이나 고장을 알려 줍니다"/>
+        <text name="ads_log_spec_desc_unloading" text="기록된 하역 속도 또는 하역 장치의 완전한 고장"/>
         <text name="ads_log_spec_desc_transmission_losses" text="기록된 영향도를 바탕으로 추정한 최대 손실"/>
         <text name="ads_log_spec_desc_engine_stability" text="기록된 엔진 운전 안정성"/>
-        <text name="ads_log_spec_desc_starting" text="기록된 시동 신뢰성"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="막대는 기준 대비 가장 심각하게 기록된 유체 손실을 보여 주며, 텍스트는 기록된 냉각수, 유압 오일, 엔진 오일 손실을 모두 나타냅니다"/>
+        <text name="ads_log_spec_desc_starting" text="기록된 시동 신뢰성. 약한 예열은 차가운 엔진을 시동할 때만 나타납니다"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="기록된 가장 큰 손실 시 다음 정비까지 탱크에 남는 유체의 양. 텍스트는 냉각수, 유압, 변속기, 엔진 오일의 모든 손실을 큰 순서대로 나열합니다"/>
+        <text name="ads_log_spec_desc_lighting" text="기록된 조명 전원 상태"/>
+        <text name="ads_log_spec_desc_work_speed" text="기록된 작업 속도 한계와 정격 값의 비교"/>
+        <text name="ads_log_spec_desc_work_quality" text="작업기가 아직 작업하는 폭과 경로의 비율. 텍스트는 미작업 구간과 누락을 표시합니다"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="아직 파종되는 폭과 경로의 비율. 텍스트는 미파종 구간과 누락을 표시합니다"/>
+        <text name="ads_log_spec_desc_seed_usage" text="설정량 대비 면적당 종자 소모량. 100%가 정상이며 초과분은 낭비됩니다"/>
+        <text name="ads_log_spec_desc_material_feed" text="호퍼가 파종기에 종자나 비료를 얼마나 고르게 공급하는지 표시합니다"/>
+        <text name="ads_log_spec_desc_material_usage" text="설정량 대비 호퍼의 종자나 비료 소모량. 100%가 정상이며 초과분은 낭비됩니다"/>
+        <text name="ads_log_spec_desc_cut_quality" text="헤더가 아직 절단하는 폭과 경로의 비율. 텍스트는 미절단 구간과 누락을 표시합니다"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="아직 수거되는 집초열의 비율. 텍스트는 구간과 놓친 곳을 표시합니다"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="기록된 헤더 유압 실린더 속도"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="기록된 가장 심한 헤더 누출 시 다음 정비까지 남는 오일의 양"/>
+        <text name="ads_log_spec_desc_draft" text="정상 작업기 대비 견인 난이도. 100%가 정상이며 높을수록 트랙터 부하가 커집니다"/>
+        <text name="ads_log_spec_desc_side_pull" text="작업 중 작업기가 트랙터를 진행선에서 벗어나게 하는 정도"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="기록된 작업기 상승, 접기 및 반전 속도"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="기록된 누출 시 다음 정비까지 남는 트랙터 유압 오일의 양"/>
         <text name="ads_log_spec_desc_available_gears" text="기록된 상태에서 사용 가능한 기어"/>
         <text name="ads_ws_additional_work" text="추가 작업"/>
 
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="HVLP 46 유압유 드럼 (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="HVLP 46 유압유 드럼 (Original)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="HVLP 46 유압유 드럼 (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="엔진오일 (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="엔진오일 (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="엔진오일 (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="냉각수 (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="냉각수 (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="냉각수 (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="UTTO 오일 (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="UTTO 오일 (Original)"/>
         <text name="ads_fillType_utto_oil_premium" text="UTTO 오일 (Premium)"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="볼트 조이기"/>
         <text name="ads_ws_tip_fasteners_level" text="프레임과 작업부의 볼트 체결 강도를 나타냅니다.&amp;#10;작업 부하, 도로 주행 진동, 급선회, 얼어붙은 토양, 포장도로 끌림으로 인해 볼트가 풀립니다.&amp;#10;수치는 마지막으로 확인된 점검 또는 정비 결과를 반영합니다."/>
         <text name="ads_ws_tip_fasteners_action" text="프레임과 작업부의 모든 볼트 체결부를 점검하고 100%로 다시 조입니다.&amp;#10;볼트가 풀리면 프레임, 작업 날, 베어링, 유압 실린더 마모가 급격히 가속화됩니다.&amp;#10;재체결은 추가 마모를 막아주지만 이미 마모된 부품을 복구하지는 않습니다."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="마지막으로 확인된 데이터를 기준으로 볼트 재체결이 필요한지 표시합니다."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="마지막으로 확인된 데이터를 기준으로 볼트 재체결이 필요한지 표시합니다. 볼트 연결부는 밭 작업과 운송 진동으로 풀립니다."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="확인된 데이터상 볼트가 정상적으로 체결되어 있습니다."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="볼트가 풀리기 시작해 임계치에 가까워졌습니다. 곧 조여 주세요."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="볼트가 위험할 정도로 풀렸습니다. 작업을 계속하기 전에 조이세요."/>
@@ -3724,7 +3809,7 @@
         <text name="ads_inspection_tip_fasteners_tight" text="볼트가 유격 없이 단단히 조여져 있습니다."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="약간의 유격이 생겼습니다. 조만간 볼트를 조이세요."/>
         <text name="ads_inspection_tip_fasteners_loose" text="체결 강도가 50% 미만으로 떨어져 더 빠르게 풀리고 프레임·작업부·베어링 마모를 크게 가속합니다. 즉시 조이세요."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="프레임, 히치, 베어링 하우징 및 작업부 볼트의 체결 상태를 관리합니다. 경작 작업, 급선회, 동결 토양, 포장도로 끌림, 도로 주행 진동으로 인해 볼트가 점차 풀립니다.&amp;#10;라쳇(최대 8초) 또는 임팩트 렌치(최대 4초)를 들고 포인트에서 마우스 왼쪽 버튼을 길게 눌러 조이거나 정비소를 이용하세요."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="프레임, 히치, 베어링 하우징 및 작업부 볼트의 체결 상태를 관리합니다. 경작 작업, 급선회, 동결 토양, 포장도로 끌림, 도로 주행 진동으로 인해 볼트가 점차 풀립니다. 50% 미만에서는 더 빨리 풀리고 연결된 부품이 심하게 마모됩니다.&amp;#10;라쳇(최대 8초) 또는 임팩트 렌치(최대 4초)를 들고 포인트에서 마우스 왼쪽 버튼을 길게 눌러 조이거나 정비소를 이용하세요."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="기본 작업 50%% 도달 주기: [b]%s시간[/b] (토양 부하 및 주행 진동에 따라 변동)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="작업기 볼트 풀림"/>
         <text name="ads_tutorial_implement_loose_fasteners_message" text="작업기 %s의 볼트 체결부가 경작과 운송 진동으로 풀렸습니다. 체결 강도가 50%% 미만으로 떨어지면 더 빨리 풀리며 프레임·작업부·베어링 마모가 급증합니다.&amp;#10;&amp;#10;작업기 옆 포인트에서 라쳇(최대 8초)이나 임팩트 렌치(최대 4초)로 마우스 왼쪽 버튼을 길게 누르거나 정비소에 맡기세요."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="부품 마모 속도"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="작업기 견인력"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="작업기 작업 속도 제한"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="작업기 운반 속도 제한"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="미작업 구간"/>
         <text name="ads_lab_effect_implement_side_pull" text="작업기 쏠림"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="작업기 유압 속도"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="대상 부품이 마모되는 상황에 마모율 배수를 적용합니다. 1은 일반 속도, 0.5는 절반, 2는 두 배입니다."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="작업기를 흙 속으로 끄는 데 필요한 힘을 높입니다. 0.5에서는 작업 중 견인력이 50% 더 필요합니다."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="작업 중 작업기의 일반 속도 제한을 낮춥니다. 음수 값은 감소폭을 나타냅니다."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="연결된 작업기가 작업 중이 아닐 때 트랙터의 운반 속도를 제한합니다. 값이 더 작은 음수일수록 상한이 낮아집니다."/>
         <text name="ads_lab_description_implement_work_area_skip" text="누락 모드에 따라 미작업 줄이나 간헐적인 공백 또는 둘 다를 남깁니다. 값이 높을수록 줄이 넓어지거나 공백이 더 자주, 길게 생깁니다."/>
         <text name="ads_lab_description_implement_side_pull" text="내린 작업기가 지면과 닿아 작업할 때 옆으로 끌립니다. 양수는 오른쪽, 음수는 왼쪽으로 쏠리게 하며 절댓값이 강도를 결정합니다."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="접기나 들어 올리기 같은 유압 동작을 느리게 합니다. 값이 더 작은 음수일수록 작업기가 더 느리게 움직입니다."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="수확할 때, 구동 장치가 작동할 때, 헤더를 운반할 때 마모됩니다."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="도로 진동, 힌지의 그리스 부족, 느슨한 체결부는 마모를 앞당깁니다."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="변형되면 한쪽 가장자리에 수확하지 못한 줄이 남을 수 있습니다."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="구조에 균열이 생기면 헤더가 콤바인에 장착되어 있는 동안 작업 속도와 주행 속도가 제한됩니다."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="구조에 균열이 생기면 작업 속도가 제한됩니다. 헤더를 장착한 채 빠르게 달리면 균열이 급격히 벌어집니다."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="해당 관절부에 그리스를 바르고 체결부를 조이세요. 수리에는 용접이, 교체에는 용접과 천장 크레인이 필요합니다. 응급 수리는 지원하지 않습니다."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="현재 설정과 기본 조건에서 새 순정 부품은 약 [b]%s시간 작동[/b]합니다."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="실외에 보관하면 조금씩 마모됩니다. 지붕 아래에 보관하면 부품을 보호할 수 있습니다."/>

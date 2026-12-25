@@ -3,27 +3,40 @@
     <GuiElement profile="newLayer"/>
     <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
 
-    <GuiElement profile="ads_sellDialogBg" id="dialogElement" with="anchorMiddleCenter" position="0px -20px">
+    <GuiElement profile="adsSellDialog" id="dialogElement" with="anchorMiddleCenter">
         <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
         <ThreePartBitmap profile="fs25_dialogBgTop"/>
         <ThreePartBitmap profile="fs25_dialogBgBottom"/>
 
         <GuiElement profile="fs25_dialogContentContainer">
-            <Text profile="fs25_dialogTitle" id="dialogTitleElement" position="0px -30px" text="$l10n_button_return"/>
+            <!-- ADS_SellItemDialog:layout stacks the blocks above the cost panel. -->
+            <Text profile="adsSellTitle" id="dialogTitleElement" text="$l10n_button_return"/>
 
-            <Bitmap profile="ads_sellVehicleImage" id="vehicleImageElement"/>
-            <Text profile="ads_sellVehicleName" id="vehicleNameElement" text="Vehicle Name"/>
-
-            <GuiElement profile="ads_sellCostsContainer">
-                <SmoothList profile="ads_dialogInfoTable" id="costList" position="0px 0px" size="420px 208px">
-                    <ListItem profile="ads_dialogInfoRow" name="costRowTemplate" size="420px 26px">
-                        <Text profile="ads_dialogInfoTitle" position="16px 0px" size="264px 26px" name="costLabel" textLayoutMode="scrolling"/>
-                        <Text profile="ads_dialogInfoValue" position="290px 0px" size="114px 26px" name="costValue" textLayoutMode="scrolling"/>
-                    </ListItem>
-                </SmoothList>
+            <GuiElement profile="adsSellVehicle" id="vehicleCard">
+                <RoundCorner profile="adsWsMainPanelBorder" size="500px 104px">
+                    <RoundCorner profile="adsWsMainPanelSurface" size="496px 100px"/>
+                </RoundCorner>
+                <RoundCorner profile="adsHeaderImageBg" position="10px 10px" size="118px 84px"/>
+                <Bitmap profile="adsHeaderImage" id="vehicleImageElement" position="27px 14px" size="84px 84px"/>
+                <Text profile="adsSellVehicleName" id="vehicleNameElement" text="-"/>
             </GuiElement>
 
-            <Text profile="ads_sellTotalText" id="totalAmountElement" text="-"/>
+            <RoundCorner profile="adsWsMainPanelBorder" id="costPanel" position="20px 74px" size="500px 337px">
+                <RoundCorner profile="adsWsMainPanelSurface" id="costPanelSurface" size="496px 333px"/>
+            </RoundCorner>
+            <SmoothList profile="adsSellCostList" id="costList">
+                <ListItem profile="adsWsServiceListItem" name="costRowTemplate">
+                    <RoundCorner profile="adsWsRowSurface"/>
+                    <Text profile="adsSellCostLabel" name="costLabel"/>
+                    <Text profile="adsSellCostValue" name="costValue"/>
+                </ListItem>
+            </SmoothList>
+
+            <RoundCorner profile="adsSellTotalSurface">
+                <Bitmap profile="adsSellTotalIcon" id="totalIcon"/>
+                <Text profile="adsSellTotalLabel" text="$l10n_ads_parts_total"/>
+                <Text profile="adsSellTotalValue" id="totalAmountElement" text="-"/>
+            </RoundCorner>
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox">
@@ -31,4 +44,20 @@
             <Button profile="buttonBack" text="$l10n_button_no" onClick="onClickNo"/>
         </BoxLayout>
     </GuiElement>
+
+    <!-- Workshop profiles (adsWs*) come from ADS_WorkshopDialog.xml, loaded at mission start. -->
+    <GuiProfiles>
+        <Profile name="adsSellDialog" extends="fs25_dialogBg"><size value="560px 668px"/></Profile>
+        <Profile name="adsSellTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 533px"/><size value="500px 34px"/><textSize value="24px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsSellVehicle" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 421px"/><size value="500px 104px"/></Profile>
+        <Profile name="adsSellVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="144px 10px"/><size value="340px 84px"/><textSize value="18px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textMaxNumLines value="2"/></Profile>
+        <!-- Eight rows of 37px with gaps of 3px, as in Vehicle Setup. -->
+        <Profile name="adsSellCostList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="30px 84px"/><size value="480px 317px"/><listItemSpacing value="3px"/></Profile>
+        <Profile name="adsSellCostLabel" extends="adsWsCell"><position value="14px 0px"/><size value="326px 37px"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsSellCostValue" extends="adsWsCell"><position value="350px 0px"/><size value="116px 37px"/><textBold value="true"/><textAlignment value="right"/></Profile>
+        <Profile name="adsSellTotalSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 20px"/><size value="500px 44px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.3"/></Profile>
+        <Profile name="adsSellTotalIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="17px 11px"/><size value="22px 22px"/><imageSize value="64 64"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/></Profile>
+        <Profile name="adsSellTotalLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="50px 0px"/><size value="200px 44px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsSellTotalValue" extends="adsSellTotalLabel"><position value="260px 0px"/><size value="216px 44px"/><textSize value="18px"/><textAlignment value="right"/></Profile>
+    </GuiProfiles>
 </GUI>

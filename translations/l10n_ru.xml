@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="Включить в ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Исключить %s из ADS? ADS перестанет моделировать её износ и состояние. Если подключены пусковые провода или зарядное устройство, они отсоединятся. Вернуть технику можно во вкладке «Другая техника»."/>
         <text name="ads_ingame_menu_empty_active" text="У вас нет техники"/>
+        <text name="ads_fleet_details_hide" text="Скрыть подробности"/>
+        <text name="ads_fleet_details_show" text="Показать подробности"/>
         <text name="ads_fleet_log" text="Журнал"/>
         <text name="ads_fleet_exclude" text="Исключить"/>
         <text name="ads_fleet_include" text="Включить"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="в среднем"/>
         <text name="ads_fleet_totals_sum" text="всего"/>
         <text name="ads_fleet_weak_title" text="Слабые места"/>
-        <text name="ads_fleet_weak_none" text="Последний осмотр износа не нашёл."/>
+        <text name="ads_fleet_weak_none" text="Последний осмотр не обнаружил проблем"/>
         <text name="ads_fleet_weak_unknown" text="Осмотрите машину, чтобы узнать её слабые места."/>
         <text name="ads_fleet_weak_not_managed" text="ADS не следит за этой машиной."/>
         <text name="ads_fleet_weak_fault" text="Поломка"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="В заказе"/>
         <text name="ads_ingame_menu_inv_waste" text="Отработка"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Склад поддонов"/>
+        <text name="ads_equipment_lease_ended" text="Оборудование ADS больше нельзя взять в лизинг. Возвращено дилеру: %d"/>
         <text name="ads_inv_header_purpose" text="Назначение"/>
         <text name="ads_inv_header_contents" text="Содержимое"/>
         <text name="ads_inv_header_distance" text="Расстояние"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="В простое на стоянке износа нет, в том числе под открытым небом."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="крутые повороты с заглублённым орудием, сухая смазка шарниров, превышение рабочей скорости, транспортная вибрация, удары о камни и резкое опускание на краю поля, ослабленный крепёж ускоряют потерю ресурса и накопление стресса."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="при сильном износе рама слегка деформируется и оставляет узкую необработанную полосу с краю прохода."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="трещина рамы снижает допустимую рабочую и транспортную скорость вплоть до 60% и быстро прогрессирует под ударной нагрузкой. При снятой раме навеску вообще нельзя прицепить к трактору."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="трещина рамы снижает допустимую рабочую скорость вплоть до 60% и растёт на поворотах и в мёрзлой почве. Быстрая езда с поднятым орудием стремительно её разрывает, поэтому везите его медленно. При снятой раме навеску вообще нельзя прицепить к трактору."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="смазывайте шарниры рамы, плавно заглубляйте орудие на разворотах и не выворачивайте его в мёрзлой почве. Осмотр выявляет трещину рамы. Ремонт требует сварки в мастерской (без быстрого ремонта), замена — сварку и тяжёлый кран."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Несёт вес прицепного орудия на колёсном ходу при переездах и разворотах."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="При текущих настройках — около [b]%s часов активной работы[/b] для новой оригинальной детали при базовых условиях. Фактический срок службы зависит от надёжности орудия, класса детали и условий эксплуатации."/>
@@ -1507,7 +1510,7 @@
         <text name="ads_ws_quality_apply" text="Применить"/>
         <text name="ads_ws_quality_lizard" text="Lizard"/>
         <text name="ads_ws_quality_original" text="Original"/>
-        <text name="ads_ws_quality_premium" text="Премиум"/>
+        <text name="ads_ws_quality_premium" text="Premium"/>
         <text name="ads_ws_detail_condition_excellent_description" text="Значительный износ не обнаружен. Компонент работает с полной эффективностью."/>
         <text name="ads_ws_detail_condition_good_description" text="Присутствует небольшой износ. Компонент полностью работоспособен."/>
         <text name="ads_ws_detail_condition_normal_description" text="Умеренный износ. Компонент работоспособен, но дальнейшая эксплуатация увеличит износ и риск отказа."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="В радиусе %d м от мастерской ничего нет"/>
         <text name="ads_own_storage_no_site" text="Техника не в зоне мастерской"/>
         <text name="ads_unit_kilogram_short" text="кг"/>
+        <text name="ads_unit_horsepower" text="л.с."/>
+        <text name="ads_unit_ampere" text="А"/>
+        <text name="ads_unit_ampere_hour" text="А·ч"/>
         <text name="ads_own_level_prefix" text="Ур. %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Обслуживает технику и ремонтирует механику&#10;Работает медленно — пока набирается опыта&#10;Может допустить ошибку при ремонте и сборке"/>
         <text name="ads_own_staff_mechanic_level2" text="Уверенно справляется с ремонтом и сборкой&#10;Работает в привычном для опытного мастера темпе&#10;Продлевает ресурс отремонтированных узлов"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Эффективность уборки"/>
         <text name="ads_report_system_condition_cooling" text="Эффективность охлаждения"/>
         <text name="ads_report_system_condition_consumption" text="Расход топлива"/>
-        <text name="ads_report_system_condition_hydraulic" text="Эффективность гидросистемы"/>
+        <text name="ads_report_system_condition_pump_flow" text="Подача насоса"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Рабочее давление"/>
+        <text name="ads_report_system_condition_hitch" text="Навеска"/>
+        <text name="ads_report_system_condition_boom" text="Подъём стрелы"/>
+        <text name="ads_report_system_condition_boom_hold" text="Удержание груза"/>
+        <text name="ads_report_system_condition_boom_joints" text="Шарниры стрелы"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Скорость уборки"/>
         <text name="ads_report_system_condition_max_speed" text="Максимальная скорость"/>
         <text name="ads_report_system_condition_pto" text="Передача момента ВОМ"/>
         <text name="ads_report_system_condition_unloading" text="Скорость выгрузки"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Стабильность двигателя"/>
         <text name="ads_report_system_condition_starting" text="Надёжность пуска"/>
         <text name="ads_report_system_condition_fluid_losses" text="Утечки и жор жидкостей"/>
+        <text name="ads_report_system_condition_lighting" text="Освещение"/>
+        <text name="ads_report_system_condition_work_speed" text="Рабочая скорость"/>
+        <text name="ads_report_system_condition_work_quality" text="Качество обработки"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Качество посева"/>
+        <text name="ads_report_system_condition_seed_usage" text="Расход семян"/>
+        <text name="ads_report_system_condition_material_feed" text="Подача материала"/>
+        <text name="ads_report_system_condition_material_usage" text="Расход материала"/>
+        <text name="ads_report_system_condition_cut_quality" text="Качество среза"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Качество подбора"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Гидравлика жатки"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Утечка масла жатки"/>
+        <text name="ads_report_system_condition_draft" text="Тяговое сопротивление"/>
+        <text name="ads_report_system_condition_side_pull" text="Увод в сторону"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Гидравлика орудия"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Утечка масла"/>
         <text name="ads_report_system_condition_available_gears" text="Доступные передачи"/>
         <text name="ads_report_engine_seizure" text="Риск заклинивания"/>
         <text name="ads_report_engine_stalls" text="Остановки двигателя"/>
         <text name="ads_report_engine_hesitation" text="Провалы"/>
         <text name="ads_report_engine_idle_hunting" text="Плавающие обороты"/>
+        <text name="ads_report_engine_limp_mode" text="Аварийный режим"/>
+        <text name="ads_report_engine_failed" text="Двигатель отказал"/>
         <text name="ads_report_starting_hard" text="Трудный пуск"/>
         <text name="ads_report_starting_starter_fault" text="Неисправность стартера"/>
         <text name="ads_report_starting_failed" text="Пуск невозможен"/>
+        <text name="ads_report_starting_weak_preheat" text="Слабый подогрев"/>
+        <text name="ads_report_lighting_bad_contact" text="Плохой контакт"/>
+        <text name="ads_report_lighting_low_voltage" text="Низкое напряжение"/>
+        <text name="ads_report_lighting_failed" text="Не работает"/>
+        <text name="ads_report_work_strip" text="Огрехи полосой"/>
+        <text name="ads_report_work_gaps" text="Рывки и пропуски"/>
+        <text name="ads_report_work_none" text="Не обрабатывает"/>
+        <text name="ads_report_sowing_strip" text="Незасеянная полоса"/>
+        <text name="ads_report_sowing_gaps" text="Пропуски в рядках"/>
+        <text name="ads_report_sowing_none" text="Не сеет"/>
+        <text name="ads_report_feed_gaps" text="Подача с перебоями"/>
+        <text name="ads_report_feed_none" text="Нет подачи"/>
+        <text name="ads_report_cut_strip" text="Нескошенная полоса"/>
+        <text name="ads_report_cut_gaps" text="Пропуски в срезе"/>
+        <text name="ads_report_cut_none" text="Не косит"/>
+        <text name="ads_report_pickup_strip" text="Неподобранная полоса"/>
+        <text name="ads_report_pickup_gaps" text="Местами не подбирает"/>
+        <text name="ads_report_pickup_none" text="Не подбирает"/>
+        <text name="ads_report_limited_by_header" text="Ограничивает жатка"/>
+        <text name="ads_report_header_leak_hydraulic" text="Течёт гидравлика"/>
+        <text name="ads_report_header_leak_gear" text="Течёт редуктор"/>
+        <text name="ads_report_side_pull" text="Уводит в сторону"/>
+        <text name="ads_report_hydraulic_no_motion" text="Не двигается"/>
+        <text name="ads_report_implement_oil_leak" text="Теряет масло"/>
         <text name="ads_report_fluid_coolant_leak" text="Утечка охлаждающей жидкости"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Расход гидравлического масла"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Лопнул шланг, масло уходит"/>
         <text name="ads_report_fluid_transmission_consumption" text="Расход трансмиссионного масла"/>
         <text name="ads_report_fluid_oil_consumption" text="Расход моторного масла"/>
         <text name="ads_report_transmission_slipping" text="Пробуксовка"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Проскальзывание ремня/цепи"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Передаточное отношение ограничено"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Нестабильное давление"/>
+        <text name="ads_report_transmission_drive_interruption" text="Прерывается тяга"/>
         <text name="ads_report_hydraulic_slow" text="Работа замедлена"/>
         <text name="ads_report_hydraulic_drift" text="Провал под нагрузкой"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Медленная работа; провал под нагрузкой"/>
-        <text name="ads_report_hydraulic_no_movement" text="Нет гидравлического движения"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Нет гидравлического движения; провал под нагрузкой"/>
+        <text name="ads_report_hydraulic_no_lift" text="Не поднимает"/>
+        <text name="ads_report_boom_backlash" text="Люфт шарниров"/>
+        <text name="ads_report_boom_sticking" text="Заедание"/>
+        <text name="ads_report_harvest_stopped" text="Уборка не работает"/>
         <text name="ads_report_pto_reduced_transfer" text="Передача крутящего момента снижена"/>
         <text name="ads_report_pto_disengagement" text="Автоматическое разъединение"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Передача снижена; разъединение"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Точность рулевого управления"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Чувствительность снижена"/>
         <text name="ads_report_steering_pull" text="Увод руля"/>
+        <text name="ads_report_steering_heavy" text="Тяжёлый руль"/>
+        <text name="ads_report_wheel_seized" text="Заклинило колесо"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Чувствительность снижена, увод руля"/>
         <text name="ads_log_record_details_title" text="Снимок состояния"/>
         <text name="ads_log_section_fluids" text="Жидкости"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Эффективность обработки урожая на момент записи"/>
         <text name="ads_log_spec_desc_cooling" text="Максимальное охлаждение радиатора относительно исправной системы: техника стоит, радиатор чистый, уровень и качество охлаждающей жидкости в норме. Текст описывает неисправности регулирования."/>
         <text name="ads_log_spec_desc_consumption" text="Расход топлива относительно номинального"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Полоса показывает зафиксированную скорость гидравлики; текст указывает на замедление, просадку под нагрузкой или отсутствие движения"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Сколько масла даёт насос под рабочей нагрузкой на номинальных оборотах с тёплым чистым маслом и полным уровнем, по сравнению с паспортом"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Наибольшее давление, которое держит гидравлика, по сравнению с паспортом. От него зависит, какой груз она поднимет"/>
+        <text name="ads_log_spec_desc_hitch" text="Полоса показывает зафиксированную скорость подъёма навески под рабочей нагрузкой; текст указывает на медленный подъём, провал под нагрузкой или отказ"/>
+        <text name="ads_log_spec_desc_boom" text="Зафиксированная скорость подъёма стрелы под рабочей нагрузкой"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Насколько надёжно поднятая стрела держит высоту. С изношенными цилиндрами она сама опускается"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Насколько свободно шарниры стрелы следуют за рычагом. Текст называет люфт или заедание"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Зафиксированное ограничение рабочей скорости при уборке"/>
         <text name="ads_log_spec_desc_alternator" text="Максимальная отдача генератора в сравнении с номинальным током этой техники; текст указывает на перебои зарядки или полный отказ"/>
         <text name="ads_log_spec_desc_battery_charge" text="Заряд аккумулятора, измеренный во время осмотра"/>
         <text name="ads_log_spec_desc_battery_health" text="Остаточная ёмкость в сравнении с новым аккумулятором того же размера и качества"/>
         <text name="ads_log_spec_desc_max_speed" text="Расчётная максимальная скорость с учётом зафиксированной настройки в сравнении с заводским значением"/>
-        <text name="ads_log_spec_desc_pto" text="Полоса показывает зафиксированную передачу момента ВОМ; текст указывает на перебои или отказ"/>
-        <text name="ads_log_spec_desc_unloading" text="Зафиксированная скорость выгрузки или полный отказ выгрузного шнека"/>
+        <text name="ads_log_spec_desc_pto" text="Полоса показывает зафиксированную передачу момента ВОМ и падает, если он отключается сам; текст указывает на перебои или отказ"/>
+        <text name="ads_log_spec_desc_unloading" text="Зафиксированная скорость выгрузки или полный отказ механизма выгрузки"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Расчётные максимальные потери по зафиксированным воздействиям"/>
         <text name="ads_log_spec_desc_engine_stability" text="Стабильность работы двигателя на момент записи"/>
-        <text name="ads_log_spec_desc_starting" text="Надёжность пуска на момент записи"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Полоса показывает самую серьёзную зафиксированную потерю жидкости относительно её нормы; текст перечисляет все зафиксированные потери охлаждающей жидкости, гидравлического масла и моторного масла"/>
+        <text name="ads_log_spec_desc_starting" text="Надёжность пуска на момент записи. Слабый подогрев заметен только при пуске холодного двигателя"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Сколько жидкости останется в баке к следующему ТО при самой сильной зафиксированной потере. Текст перечисляет все потери охлаждающей жидкости, гидравлического, трансмиссионного и моторного масла, начиная с самой сильной"/>
+        <text name="ads_log_spec_desc_lighting" text="Состояние питания световых приборов на момент записи"/>
+        <text name="ads_log_spec_desc_work_speed" text="Зафиксированный предел рабочей скорости в сравнении с нормой"/>
+        <text name="ads_log_spec_desc_work_quality" text="Какую долю захвата и пути орудие ещё обрабатывает. Текст называет огрехи и пропуски"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Какая доля захвата и пути ещё засевается. Текст называет незасеянные полосы и пропуски"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Расход семян на площадь по сравнению с заданной нормой. 100% это норма, всё сверху уходит впустую"/>
+        <text name="ads_log_spec_desc_material_feed" text="Насколько ровно бункер подаёт семена или удобрения к сеялке"/>
+        <text name="ads_log_spec_desc_material_usage" text="Расход семян или удобрений из бункера по сравнению с заданной нормой. 100% это норма, всё сверху уходит впустую"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Какую долю захвата и пути жатка ещё срезает. Текст называет нескошенные полосы и пропуски"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Какую долю валка подборщик ещё подбирает. Текст называет полосы и пропущенные места"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Зафиксированная скорость гидроцилиндров жатки"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Сколько масла останется к следующему ТО при самой сильной зафиксированной утечке жатки"/>
+        <text name="ads_log_spec_desc_draft" text="Насколько тяжело тащить орудие по сравнению с исправным. 100% это норма, больше значит выше нагрузка на трактор"/>
+        <text name="ads_log_spec_desc_side_pull" text="Насколько сильно орудие уводит трактор с линии во время работы"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Зафиксированная скорость подъёма, складывания и оборота орудия"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Сколько гидравлического масла трактора останется к следующему ТО при зафиксированной утечке"/>
         <text name="ads_log_spec_desc_available_gears" text="Доступные передачи на момент записи"/>
         <text name="ads_ws_additional_work" text="Дополнительная работа"/>
 
@@ -2558,37 +2637,43 @@
         <text name="ads_canister_motor_oil" text="Канистра моторного масла"/>
         <text name="ads_canister_motor_oil_lizard" text="Канистра моторного масла (Lizard)"/>
         <text name="ads_canister_motor_oil_original" text="Канистра моторного масла (Original)"/>
-        <text name="ads_canister_motor_oil_premium" text="Канистра моторного масла (Премиум)"/>
+        <text name="ads_canister_motor_oil_premium" text="Канистра моторного масла (Premium)"/>
         <text name="ads_barrel_pallet_motor_oil_lizard" text="Бочка моторного масла (Lizard)"/>
         <text name="ads_barrel_pallet_motor_oil_original" text="Бочка моторного масла (Original)"/>
-        <text name="ads_barrel_pallet_motor_oil_premium" text="Бочка моторного масла (Премиум)"/>
+        <text name="ads_barrel_pallet_motor_oil_premium" text="Бочка моторного масла (Premium)"/>
         <text name="ads_canister_utto_oil" text="Канистра масла UTTO"/>
         <text name="ads_canister_utto_oil_lizard" text="Канистра масла UTTO (Lizard)"/>
         <text name="ads_canister_utto_oil_original" text="Канистра масла UTTO (Original)"/>
-        <text name="ads_canister_utto_oil_premium" text="Канистра масла UTTO (Премиум)"/>
+        <text name="ads_canister_utto_oil_premium" text="Канистра масла UTTO (Premium)"/>
         <text name="ads_canister_hydraulic_oil" text="Канистра гидравлического масла HVLP 46"/>
         <text name="ads_canister_hydraulic_oil_lizard" text="Канистра гидравлического масла HVLP 46 (Lizard)"/>
         <text name="ads_canister_hydraulic_oil_original" text="Канистра гидравлического масла HVLP 46 (Original)"/>
-        <text name="ads_canister_hydraulic_oil_premium" text="Канистра гидравлического масла HVLP 46 (Премиум)"/>
+        <text name="ads_canister_hydraulic_oil_premium" text="Канистра гидравлического масла HVLP 46 (Premium)"/>
         <text name="ads_barrel_pallet_utto_oil_lizard" text="Бочка масла UTTO (Lizard)"/>
         <text name="ads_barrel_pallet_utto_oil_original" text="Бочка масла UTTO (Original)"/>
-        <text name="ads_barrel_pallet_utto_oil_premium" text="Бочка масла UTTO (Премиум)"/>
+        <text name="ads_barrel_pallet_utto_oil_premium" text="Бочка масла UTTO (Premium)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Бочка гидравлического масла HVLP 46 (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="Бочка гидравлического масла HVLP 46 (Original)"/>
-        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Бочка гидравлического масла HVLP 46 (Премиум)"/>
+        <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Бочка гидравлического масла HVLP 46 (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Моторное масло (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Моторное масло (Original)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Моторное масло (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Антифриз (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Антифриз (Original)"/>
+        <text name="ads_fillType_coolant_premium" text="Антифриз (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="Масло UTTO (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="Масло UTTO (Original)"/>
-        <text name="ads_fillType_utto_oil_premium" text="Масло UTTO (Премиум)"/>
+        <text name="ads_fillType_utto_oil_premium" text="Масло UTTO (Premium)"/>
         <text name="ads_fillType_hydraulic_oil_lizard" text="Гидравлическое масло HVLP 46 (Lizard)"/>
         <text name="ads_fillType_hydraulic_oil_original" text="Гидравлическое масло HVLP 46 (Original)"/>
-        <text name="ads_fillType_hydraulic_oil_premium" text="Гидравлическое масло HVLP 46 (Премиум)"/>
+        <text name="ads_fillType_hydraulic_oil_premium" text="Гидравлическое масло HVLP 46 (Premium)"/>
         <text name="ads_canister_coolant" text="Канистра антифриза"/>
         <text name="ads_canister_coolant_lizard" text="Канистра антифриза (Lizard)"/>
         <text name="ads_canister_coolant_original" text="Канистра антифриза (Original)"/>
-        <text name="ads_canister_coolant_premium" text="Канистра антифриза (Премиум)"/>
+        <text name="ads_canister_coolant_premium" text="Канистра антифриза (Premium)"/>
         <text name="ads_barrel_pallet_coolant_lizard" text="Бочка антифриза (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Бочка антифриза (Original)"/>
-        <text name="ads_barrel_pallet_coolant_premium" text="Бочка антифриза (Премиум)"/>
+        <text name="ads_barrel_pallet_coolant_premium" text="Бочка антифриза (Premium)"/>
         <text name="ads_battery_name" text="Батарея"/>
         <text name="ads_battery_function" text="Запасная стартерная аккумуляторная батарея"/>
         <text name="ads_air_filter_box_name" text="Воздушный фильтр"/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Скорость износа компонентов"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Тяговое сопротивление орудия"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Ограничение рабочей скорости орудия"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Ограничение транспортной скорости орудия"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Пропуски в рабочей зоне"/>
         <text name="ads_lab_effect_implement_side_pull" text="Боковой увод орудия"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Скорость гидравлики орудия"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Умножает скорость износа компонента, когда тот изнашивается. Значение 1 сохраняет обычный темп, 0,5 уменьшает его вдвое, а 2 удваивает."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Увеличивает тяговое усилие, необходимое для работы орудия в почве. При значении 0,5 нужно на 50% больше усилия."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Снижает обычный предел скорости орудия при работе. Отрицательное значение показывает величину снижения."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Ограничивает транспортную скорость трактора с прицепленным орудием вне работы. Чем ниже значение, тем ниже предел скорости."/>
         <text name="ads_lab_description_implement_work_area_skip" text="Оставляет необработанные полосы, периодические пропуски или и то и другое в зависимости от режима. Чем выше значение, тем шире полосы или тем чаще и длиннее пропуски."/>
         <text name="ads_lab_description_implement_side_pull" text="При работе в контакте с почвой опущенное орудие тянет в сторону. Положительное значение тянет вправо, отрицательное влево. Модуль значения задаёт силу."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Замедляет работу гидравлики, например складывание или подъём. Чем ниже значение, тем медленнее движется орудие."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="рама изнашивается при уборке, вращении привода и перевозке жатки."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="транспортная вибрация, недостаток смазки шарниров и ослабленный крепёж ускоряют износ."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="деформация может оставить неубранную полосу с одного края."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="трещина ограничивает рабочую и транспортную скорость комбайна с присоединённой жаткой."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="трещина ограничивает рабочую скорость. Быстрая езда с присоединённой жаткой стремительно её разрывает."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Смазывайте обслуживаемые шарниры и протягивайте крепёж. Для ремонта нужна сварка, для замены — сварка и кран-балка. Быстрый ремонт недоступен."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="При текущих настройках ресурс новой оригинальной детали в обычных условиях составляет около [b]%s ч активной работы[/b]."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="При хранении под открытым небом износ постепенно продолжается. Укрытие защищает деталь."/>
@@ -4471,9 +4554,9 @@
         <text name="ads_fillType_gear_oil_original" text="Редукторное масло (Оригинал)"/>
         <text name="ads_canister_gear_oil_original" text="Канистра редукторного масла (10 л, Оригинал)"/>
         <text name="ads_barrel_pallet_gear_oil_original" text="Бочка редукторного масла (200 л, Оригинал)"/>
-        <text name="ads_fillType_gear_oil_premium" text="Редукторное масло (Премиум)"/>
-        <text name="ads_canister_gear_oil_premium" text="Канистра редукторного масла (10 л, Премиум)"/>
-        <text name="ads_barrel_pallet_gear_oil_premium" text="Бочка редукторного масла (200 л, Премиум)"/>
+        <text name="ads_fillType_gear_oil_premium" text="Редукторное масло (Premium)"/>
+        <text name="ads_canister_gear_oil_premium" text="Канистра редукторного масла (10 л, Premium)"/>
+        <text name="ads_barrel_pallet_gear_oil_premium" text="Бочка редукторного масла (200 л, Premium)"/>
         <text name="ads_headerSkips_label" text="Пропуски при уборке жаткой"/>
         <text name="ads_headerSkips_tooltip" text="Повреждённая жатка может оставлять нескошенные растения или участки валка. Их можно собрать повторным проходом. При отключении пропусков сохраняются ограничения скорости, потери початков и остановки при заклинивании."/>
         <text name="ads_header_work_blocked" text="Уборка недоступна. Проверьте жатку."/>

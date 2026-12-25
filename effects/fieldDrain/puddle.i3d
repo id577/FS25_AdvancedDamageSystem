@@ -15,23 +15,7 @@
       <CustomParameter name="fadeAlpha" value="1 0 0 0"/>
     </Material>
   </Materials>
-  <Shapes>
-    <IndexedTriangleSet name="puddlePlane" shapeId="1" meshUsage="0" bvCenter="0 0 0" bvRadius="1.415">
-      <Vertices count="4" normal="true" uv0="true">
-        <v p="-1 0 -1" n="0 1 0" t0="0 0"/>
-        <v p="-1 0 1" n="0 1 0" t0="0 1"/>
-        <v p="1 0 1" n="0 1 0" t0="1 1"/>
-        <v p="1 0 -1" n="0 1 0" t0="1 0"/>
-      </Vertices>
-      <Triangles count="2">
-        <t vi="0 1 2"/>
-        <t vi="0 2 3"/>
-      </Triangles>
-      <Subsets count="1">
-        <Subset firstVertex="0" numVertices="4" firstIndex="0" numIndices="6" uvDensity0="1"/>
-      </Subsets>
-    </IndexedTriangleSet>
-  </Shapes>
+  <Shapes externalShapesFile="puddle.i3d.shapes"/>
   <Scene>
     <Shape name="oilPuddle" shapeId="1" nodeId="1" materialIds="1" visibility="false" castsShadows="false" receiveShadows="true" clipDistance="45"/>
     <Shape name="coolantPuddle" shapeId="1" nodeId="2" materialIds="2" visibility="false" castsShadows="false" receiveShadows="true" clipDistance="45"/>

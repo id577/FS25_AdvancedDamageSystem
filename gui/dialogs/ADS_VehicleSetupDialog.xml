@@ -9,7 +9,7 @@
         <ThreePartBitmap profile="fs25_dialogBgBottom"/>
 
         <GuiElement profile="fs25_dialogContentContainer">
-            <!-- 1110 x 644 with 35px margins to the frame and to the button bar. -->
+            <!-- 1110 x 644 with 25px side margins (the frame is 20px narrower than the dialog). -->
             <GuiElement profile="adsVsContent">
                 <Text profile="adsVsTitle" id="titleText" text="$l10n_ads_vs_title"/>
                 <Text profile="adsVsModel" id="modelText" text="-"/>
@@ -116,7 +116,7 @@
     <!-- Workshop profiles (adsWs*) come from ADS_WorkshopDialog.xml, loaded at mission start. -->
     <GuiProfiles>
         <Profile name="adsVsDialog" extends="fs25_dialogBg"><size value="1180px 780px"/></Profile>
-        <Profile name="adsVsContent" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="35px 35px"/><size value="1110px 644px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsVsContent" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="25px 35px"/><size value="1110px 644px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsVsTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 610px"/><size value="1110px 34px"/><textSize value="24px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsVsModel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 584px"/><size value="1110px 22px"/><textSize value="12px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
 

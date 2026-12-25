@@ -9,7 +9,6 @@ local modDirectory = g_currentModDirectory
 --                         CONSTANTS
 -- ==========================================================
 
-local HEADER_ICON = "images/icons/workshop/badge_drain_fluid.dds"
 local FLUID_ICONS = {
     motorOil = "images/icons/service/consumables/motorOil.dds",
     transmissionHydraulicOil = "images/icons/service/consumables/transmissionHydraulicOil.dds",
@@ -78,9 +77,6 @@ end
 function ADS_DrainFluidDialog.register()
     local dialog = ADS_DrainFluidDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.xml", "ADS_DrainFluidDialog", dialog)
-    if dialog.headerIcon ~= nil then
-        dialog.headerIcon:setImageFilename(modDirectory .. HEADER_ICON)
-    end
     -- rawset/rawget: the class inherits from MessageDialog, so a plain
     -- lookup of an unset INSTANCE falls through to the base class and returns
     -- a game dialog instead of ours.

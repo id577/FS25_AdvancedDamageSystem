@@ -6,9 +6,8 @@ local modDirectory = g_currentModDirectory
 function M.register()
     local dialog = MessageDialog.new(nil, dialogMt)
     g_gui:loadGui(modDirectory .. "gui/dialogs/workshop/ADS_EvacuationDialog.xml", "ADS_EvacuationDialog", dialog)
-    dialog.headerIcon:setImageFilename(modDirectory .. "images/icons/workshop/workshop_evacuation.dds")
-    dialog.durationIcon:setImageFilename(modDirectory .. "images/icons/workshop/workshop_work_time.dds")
-    dialog.costIcon:setImageFilename(modDirectory .. "images/icons/workshop/workshop_total_cost.dds")
+    dialog.durationIcon:setImageFilename(modDirectory .. "images/icons/workshop/summary/workshop_work_time.dds")
+    dialog.costIcon:setImageFilename(modDirectory .. "images/icons/workshop/summary/workshop_total_cost.dds")
     M.INSTANCE = dialog
 end
 
@@ -65,7 +64,7 @@ end
 function M:applyStatus(status)
     if self.baseLayout == nil then
         local positions = {}
-        for _, element in ipairs({self.headerIcon, self.titleText, self.vehicleNameText, self.destinationPanel}) do
+        for _, element in ipairs({self.titleText, self.vehicleNameText, self.destinationPanel}) do
             positions[element] = element.position[2]
         end
         self.baseLayout = {height = self.dialogElement.size[2], positions = positions}

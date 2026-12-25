@@ -17,7 +17,10 @@
 -- Stored loose canisters use the warehouse's saved fill type and volume.
 -- Single source of truth for classification, location resolution, teleport
 -- eligibility and remote sale valuation used by GUI, network events and tests.
+-- getItemIcon gives every window the same picture of an item.
 -- Tools also carry their purpose and what they hold (slots, litres or grams).
+-- Equipment is never leased and does not wear (allowLeasing and wearDuration in
+-- its XML); settleEquipmentServer applies both to older saves at mission start.
 -- buildSummary (values and fluid stock) and getStoredItems read the collected entries only.
 
 ADS_Inventory = ADS_Inventory or {}
@@ -942,6 +945,50 @@ local function getDrumPalletContents(vehicle)
         g_fillTypeManager:getFillTypeTitleByIndex(fillType)), groupKey, info, liters
 end
 
+local function isLooseCanisterSubpath(subpath)
+    return subpath:find("^objects/canister/items/") ~= nil
+        or subpath:find("^objects/canister/[^/]+canister%.xml$") ~= nil
+end
+
+local function inferConsumableGroupFromSubpath(subpath)
+    subpath = string.lower(subpath or "")
+    local isCanister = isLooseCanisterSubpath(subpath)
+    if subpath == "objects/oilbarrel/usedoil.xml" then
+        return "usedOil", nil, nil
+    elseif subpath == "objects/oilbarrel/usedcoolant.xml" then
+        return "usedFluids", nil, nil
+    elseif subpath:find("^objects/greasecartridge/greasecartridgebox5") then
+        return "grease", nil, 5
+    elseif subpath:find("^objects/greasecartridge/greasecartridgebox") then
+        return "grease", nil, 10
+    elseif subpath:find("^objects/greasecartridge/") then
+        return "grease", nil, 1
+    elseif subpath:find("^objects/airfilter") then
+        return "airFilter", nil, nil
+    elseif subpath:find("^objects/battery/") then
+        return "battery", nil, nil
+    elseif subpath:find("^objects/canister/pallets/") or isCanister or subpath:find("^objects/oilbarrel/") then
+        local litersPerItem = subpath:find("30%.xml") and 30 or (subpath:find("10%.xml") and 10 or nil)
+        if isCanister then
+            litersPerItem = litersPerItem or 10
+        end
+        if subpath:find("motoroil") then
+            return "motorOil", litersPerItem, nil
+        elseif subpath:find("uttooil") or subpath:find("transmission") then
+            return "transmissionHydraulicOil", litersPerItem, nil
+        elseif subpath:find("hydraulicoil") then
+            return "hydraulicOil", litersPerItem, nil
+        elseif isCanister and subpath:find("gearoil") then
+            return "gearOil", litersPerItem, nil
+        elseif subpath:find("coolant") then
+            return "coolant", litersPerItem, nil
+        elseif subpath:find("diesel") then
+            return "diesel", nil, nil
+        end
+    end
+    return nil, nil, nil
+end
+
 local function getVehicleIcon(vehicle, category, subpath, storeImage)
     if category == M.CATEGORY.TOOLS then
         return resolveToolIcon(subpath)
@@ -973,6 +1020,8 @@ local function getVehicleIcon(vehicle, category, subpath, storeImage)
                     or resolveIconPath(ICON_CONSUMABLES .. partState.targetId .. ".dds")
                     or fallback
             end
+            local groupKey = inferConsumableGroupFromSubpath(subpath)
+            return groupKey ~= nil and resolveIconPath(ICON_CONSUMABLES .. groupKey .. ".dds") or fallback
         end
         if hasDrums(vehicle) then
             local _, groupKey, _, _, icon = getDrumPalletContents(vehicle)
@@ -1003,6 +1052,21 @@ local function getVehicleIcon(vehicle, category, subpath, storeImage)
         end
         return fallback
     end
+end
+
+--- Icon of an ADS item as the inventory shows it, and the tile of an atlas icon.
+function M.getItemIcon(vehicle)
+    local category = M.classifyVehicle(vehicle)
+    if category == nil then
+        return nil
+    end
+    local subpath = extractObjectSubpath(vehicle.configFileName) or ""
+    local iconPath = resolveIconPath(CONSUMABLE_ICON_OVERRIDES[subpath])
+    if iconPath ~= nil then
+        return iconPath
+    end
+    local storeImage = category ~= M.CATEGORY.PARTS and getStoreImage(getStoreItem(vehicle.configFileName)) or nil
+    return getVehicleIcon(vehicle, category, subpath, storeImage)
 end
 
 local function makeTierBadge(tierKind, tierKey)
@@ -1138,53 +1202,9 @@ local function getConsumableGroupInfo(groupKey, fallbackName, fallbackIcon)
     }
 end
 
-local function isLooseCanisterSubpath(subpath)
-    return subpath:find("^objects/canister/items/") ~= nil
-        or subpath:find("^objects/canister/[^/]+canister%.xml$") ~= nil
-end
-
 -- Pallets with one fill unit per drum; used fluids and diesel share one.
 local function isDrumPalletSubpath(subpath)
     return subpath:find("^objects/oilbarrel/") ~= nil and subpath:find("/used") == nil and subpath:find("diesel") == nil
-end
-
-local function inferConsumableGroupFromSubpath(subpath)
-    subpath = string.lower(subpath or "")
-    local isCanister = isLooseCanisterSubpath(subpath)
-    if subpath == "objects/oilbarrel/usedoil.xml" then
-        return "usedOil", nil, nil
-    elseif subpath == "objects/oilbarrel/usedcoolant.xml" then
-        return "usedFluids", nil, nil
-    elseif subpath:find("^objects/greasecartridge/greasecartridgebox5") then
-        return "grease", nil, 5
-    elseif subpath:find("^objects/greasecartridge/greasecartridgebox") then
-        return "grease", nil, 10
-    elseif subpath:find("^objects/greasecartridge/") then
-        return "grease", nil, 1
-    elseif subpath:find("^objects/airfilter") then
-        return "airFilter", nil, nil
-    elseif subpath:find("^objects/battery/") then
-        return "battery", nil, nil
-    elseif subpath:find("^objects/canister/pallets/") or isCanister or subpath:find("^objects/oilbarrel/") then
-        local litersPerItem = subpath:find("30%.xml") and 30 or (subpath:find("10%.xml") and 10 or nil)
-        if isCanister then
-            litersPerItem = litersPerItem or 10
-        end
-        if subpath:find("motoroil") then
-            return "motorOil", litersPerItem, nil
-        elseif subpath:find("uttooil") or subpath:find("transmission") then
-            return "transmissionHydraulicOil", litersPerItem, nil
-        elseif subpath:find("hydraulicoil") then
-            return "hydraulicOil", litersPerItem, nil
-        elseif isCanister and subpath:find("gearoil") then
-            return "gearOil", litersPerItem, nil
-        elseif subpath:find("coolant") then
-            return "coolant", litersPerItem, nil
-        elseif subpath:find("diesel") then
-            return "diesel", nil, nil
-        end
-    end
-    return nil, nil, nil
 end
 
 local function makeConsumableGroupMeta(groupKey, fallbackName, fallbackIcon, quantityValue)
@@ -1545,12 +1565,8 @@ local function buildVehicleEntry(vehicle, category, referencePlayer, ownedModels
     local sellPrice = quote ~= nil and quote.payout or 0
     local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
     local subpath = extractObjectSubpath(vehicle.configFileName) or ""
-    local iconPath = resolveIconPath(CONSUMABLE_ICON_OVERRIDES[subpath])
     local storeImage = category ~= M.CATEGORY.PARTS and getStoreImage(storeItem) or nil
-    local iconTile
-    if iconPath == nil then
-        iconPath, iconTile = getVehicleIcon(vehicle, category, subpath, storeImage)
-    end
+    local iconPath, iconTile = M.getItemIcon(vehicle)
 
     local entry = {
         object = vehicle,
@@ -2043,4 +2059,61 @@ function M.sellItemServer(vehicle, farmId, userId, isMasterUser)
     end
 
     return true
+end
+
+-- ==========================================================
+--                     OLDER SAVEGAMES
+-- ==========================================================
+
+-- Tools and equipment without the IVECO Daily, which is a real vehicle.
+local function isEquipment(vehicle)
+    return M.classifyVehicle(vehicle) == M.CATEGORY.TOOLS
+        and getObjectFolder(extractObjectSubpath(vehicle.configFileName) or "") ~= "ivecodaily"
+end
+
+local function clearWear(vehicle)
+    if vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() > 0 then
+        vehicle:setDamageAmount(0, true)
+    end
+    if vehicle.getWearTotalAmount ~= nil and vehicle:getWearTotalAmount() > 0 then
+        vehicle:addWearAmount(-1, true) -- every node is clamped to 0
+    end
+end
+
+--- Server, once at mission start: takes back leased equipment and clears the
+--- wear of the rest. Items stored in it are put beside it by the tool box, and
+--- a trolley's drum, which belongs to the farm, stays on the ground.
+--- Returns the number of repossessed items.
+function M.settleEquipmentServer()
+    local mission = g_currentMission
+    if g_server == nil or mission == nil or mission.vehicleSystem == nil then
+        return 0
+    end
+
+    local leased = {}
+    for _, vehicle in ipairs(mission.vehicleSystem.vehicles) do
+        if isEquipment(vehicle) then
+            if vehicle.propertyState == VehiclePropertyState.LEASED then
+                leased[#leased + 1] = vehicle
+            else
+                clearWear(vehicle)
+            end
+        end
+    end
+
+    -- Deleted after the scan, because it changes the vehicle list.
+    for _, vehicle in ipairs(leased) do
+        print(string.format("ADS: leased equipment taken back (%s)", tostring(vehicle.configFileName)))
+        if ADS_OilBarrels ~= nil and ADS_OilBarrels.isTrolley(vehicle) and ADS_OilBarrels.hasTrolleyDrum(vehicle) then
+            ADS_OilBarrels.leaveDrumAndDeleteServer(vehicle)
+        else
+            vehicle:delete()
+        end
+    end
+
+    if #leased > 0 and not ADS_Utils.isHeadlessServer() then
+        mission:addIngameNotification(FSBaseMission.INGAME_NOTIFICATION_INFO,
+            string.format(g_i18n:getText("ads_equipment_lease_ended"), #leased))
+    end
+    return #leased
 end

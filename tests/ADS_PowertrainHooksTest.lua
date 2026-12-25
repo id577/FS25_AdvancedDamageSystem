@@ -41,7 +41,7 @@ end }
 local file = assert(io.open("scripts/core/ADS_VehiclePerformance.lua", "r"))
 local source = file:read("*a"):gsub("\r\n", "\n")
 file:close()
-local scaleStart = assert(source:find("local function getMotorPerformanceScale(", 1, true))
+local scaleStart = assert(source:find("function M.getEngineTorqueScale(", 1, true))
 local scaleEnd = assert(source:find("function M.didCrossEffectThreshold(", scaleStart, true))
 local hooksStart = assert(source:find("M.EffectRegistry.ENGINE_TORQUE_MODIFIER.handler =", 1, true))
 local hooksEnd = assert(source:find("--               FUEL_CONSUMPTION_MODIFIER", hooksStart, true))

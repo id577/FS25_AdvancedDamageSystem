@@ -3957,6 +3957,7 @@ M.REGISTRY = {
                 wearFactors = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.WEAR_FACTORS,
                 eventWearFactors = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.EVENT_WEAR_FACTORS,
                 breakdownAccelerationFactors = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.CRACK_ACCELERATION_FACTORS,
+                breakdownTransportFactors = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.CRACK_TRANSPORT_FACTORS,
                 failureModes = { "IMPLEMENT_FRAME_FAILURE" },
                 -- A deformed frame lifts one edge out of effective ground contact.
                 wearEffects = {{
@@ -6069,9 +6070,14 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             breakdownActivityRate = math.min(stressOnlyFactorRate, 1)
             eventProgressGain = eventCount * definition.breakdownProgressPerEvent * lifespanStressScale
         end
-        breakdownProgressRatePerHour = breakdownActivityRate
-            * (progressionDivisor / vehicleLifespan)
-            * factorAcceleration / reliabilityDivider
+        -- Transport adds damage of its own instead of scaling the low idle rate.
+        local breakdownTransportRate = 0.0
+        for factorId, multiplier in pairs(definition.breakdownTransportFactors or {}) do
+            breakdownTransportRate = breakdownTransportRate + getFactorRate(vehicle, factorId, multiplier, definition)
+        end
+        breakdownProgressRatePerHour = (breakdownActivityRate * factorAcceleration
+                + breakdownTransportRate * factorStressGlobalMultiplier)
+            * (progressionDivisor / vehicleLifespan) / reliabilityDivider
             * breakdownConditionRateMultiplier
         for _, failure in ipairs(componentFailures) do
             local progressMultiplier = math.max(

@@ -112,17 +112,17 @@ dialog.show(station)
 assert(d.buyButton.disabled and d.grade1.index == 1 and d.quantity5.index == 1)
 -- An own workshop shows the restocking part alone, in a shorter window.
 assert(d.wasteSection.visible == false and d.wasteButton1.disabled)
-assert(d.dialogElement.size[2] == 584 and d.summarySurface.position[2] == 22 and d.refillSection.position[2] == 136
-    and d.hint.position[2] == 94 and d.titleText.position[2] == 445 and d.headerIcon.position[2] == 420)
+assert(d.dialogElement.size[2] == 536 and d.summarySurface.position[2] == 20 and d.refillSection.position[2] == 134
+    and d.hint.position[2] == 93 and d.titleText.position[2] == 401 and d.stationName.position[2] == 381)
 atDealer = true
 dialog.show(station)
-assert(d.wasteSection.visible and d.dialogElement.size[2] == 760 and d.refillSection.position[2] == 312)
+assert(d.wasteSection.visible and d.dialogElement.size[2] == 695 and d.refillSection.position[2] == 293)
 assert(d.wasteButton1.disabled and d.wasteContents1.value == "-" and d.wasteLevel2.value == "0.0 / 80 unit_literShort")
 waste = {name = "oil", rate = "+0.1", total = "+5"}
 dialog.show(station)
-assert(d.dialogElement.size[2] == 760, "repeated opening does not grow the window")
+assert(d.dialogElement.size[2] == 695, "repeated opening does not grow the window")
 assert(not d.wasteButton1.disabled and d.wasteButton2.disabled and d.wasteSettlement1.value == "+5")
 assert(d.wasteContents1.value == "oil" and d.wasteLevel1.value == "45.0 / 80 unit_literShort")
 atDealer = false
 dialog.show(station)
-assert(not d.wasteSection.visible and d.dialogElement.size[2] == 584)
+assert(not d.wasteSection.visible and d.dialogElement.size[2] == 536)

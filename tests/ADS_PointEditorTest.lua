@@ -353,7 +353,6 @@ g_gui = {
         editor.editorRoot.absPosition = {0.015, 0}
         editor.editorRoot.absSize = {0.97, 1}
         editor.filters.size[2] = 0.18
-        editor.pointsHeader.size[2] = 0.032
         editor.details.size[2] = 0.17
         local coordinateProfile = assert(layout:match('<Profile name="adsPeCoordinate"[^>]*>(.-)</Profile>'))
         local surfaceProfile = assert(layout:match('<Profile name="adsPeSurface"[^>]*>(.-)</Profile>'))
@@ -393,8 +392,13 @@ approx(editor.viewport.position[2] + editor.viewport.size[2], editor.editorRoot.
 approx(editor.editorRoot.absPosition[1] + editor.viewport.position[1], 0)
 approx(editor.viewport.position[1] + editor.viewport.size[1], editor.sidebar.position[1])
 approx(editor.editorRoot.absPosition[1] + editor.sidebar.position[1] + editor.sidebar.size[1], 1)
+-- The list fills the panel between the filters and the details.
+local panelTop = editor.pointsPanel.position[2] + editor.pointsPanel.size[2]
+assert(editor.pointsPanel.position[2] > editor.details.position[2] + editor.details.size[2])
+assert(panelTop < editor.filters.position[2])
+approx(editor.pointList.size[2] + editor.pixelUnitY * 10, editor.pointsTitle.position[2])
+approx(editor.pointSliderBox.size[2], editor.pointList.size[2])
 assert(editor.filter1.text == "ads_pointEditor_fluids" and editor.filterSurface1.selected)
-approx(editor.pointList.position[2] + editor.pointList.size[2], editor.pointsHeader.position[2])
 assert(#editor.visiblePoints == 4, "expected inspection, shared check/fill, drain and air outlet")
 assert(editor.visiblePoints[1].label == "ads_inspection_manual")
 assert(editor.visiblePoints[4].label == "ads_air_supply_point")

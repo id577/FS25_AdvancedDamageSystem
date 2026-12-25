@@ -13,6 +13,7 @@
         </functions>
         <image>images/pictures/store/mobileCharger.dds</image>
         <price>950</price>
+        <allowLeasing>false</allowLeasing>
         <lifetime>600</lifetime>
         <dailyUpkeep>0</dailyUpkeep>
         <rotation>0</rotation>
@@ -25,6 +26,8 @@
         <filename>objects/mobileCharger/mobileCharger.i3d</filename>
         <size width="0.7" length="0.69" height="1.0" lengthOffset="0.037"/>
         <supportsPickUp>true</supportsPickUp>
+        <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
+        <showInVehicleMenu>false</showInVehicleMenu>
         <components>
             <!-- low centre of mass: the battery and transformer sit at the bottom of the housing -->
             <component centerOfMass="0 0.3 0" solverIterationCount="10" mass="45"/>
@@ -213,7 +216,8 @@
         </handToolHolder>
     </handToolHolders>
 
-    <wearable wearDuration="480" workMultiplier="5" fieldMultiplier="2"/>
+    <!-- ADS equipment does not wear: it has no repair -->
+    <wearable wearDuration="0"/>
     <washable dirtDuration="90" washDuration="1" workMultiplier="3" fieldMultiplier="2"/>
 
     <tensionBeltObject>

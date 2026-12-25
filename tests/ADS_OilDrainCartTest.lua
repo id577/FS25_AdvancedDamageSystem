@@ -458,6 +458,7 @@ FillType, ToolType = {UNKNOWN = 0}, {UNDEFINED = 1}
 local oil, fluids = 90, 91
 local fillTypes = {ADS_USED_OIL = oil, ADS_USED_COOLANT = fluids}
 g_fillTypeManager = {getFillTypeIndexByName = function(_, name) return fillTypes[name] end}
+g_currentModDirectory = ""
 dofile("scripts/items/ADS_UsedFluids.lua")
 local waste, wasteType, rejectFill = 0, FillType.UNKNOWN, false
 function receiver:getOwnerFarmId() return 2 end

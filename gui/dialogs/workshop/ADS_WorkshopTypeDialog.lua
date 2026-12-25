@@ -14,7 +14,6 @@ function ADS_WorkshopTypeDialog.register()
     local dialog = ADS_WorkshopTypeDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopTypeDialog.xml",
         "ADS_WorkshopTypeDialog", dialog)
-    dialog.headerIcon:setImageFilename(modDirectory .. "images/icons/workshop/badge_manage.dds")
     ADS_WorkshopTypeDialog.INSTANCE = dialog
 end
 

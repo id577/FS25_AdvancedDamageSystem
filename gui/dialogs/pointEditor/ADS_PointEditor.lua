@@ -259,6 +259,21 @@ function M.close()
     if g_gui ~= nil and g_gui.currentGuiName == SCREEN_NAME then g_gui:showGui(nil) end
 end
 
+-- Pixel metrics of ADS_PointEditor.xml: the footer and sidebar give the screen
+-- unit, the rows next to the scrollbar are narrower.
+local FOOTER_HEIGHT, SIDEBAR_WIDTH = 40, 442
+local PANEL_GAP, PANEL_WIDTH, PANEL_BORDER = 10, 422, 2
+local LIST_PADDING, LIST_TITLE_HEIGHT = 10, 32
+local LIST_WIDTH, LIST_SCROLL_WIDTH = 402, 388
+local ROW_STEP, ROW_SPACING = 40, 3
+
+local function updateListWidth(self)
+    local contentHeight = (#(self.visiblePoints or {}) * ROW_STEP - ROW_SPACING) * self.pixelUnitY
+    local scrolls = contentHeight > self.listHeight
+    self.pointList:setSize((scrolls and LIST_SCROLL_WIDTH or LIST_WIDTH) * self.pixelUnitX, self.listHeight)
+    self.pointSliderBox:setVisible(scrolls)
+end
+
 local function layout(self)
     local width, height = unpack(self.editorRoot.absSize)
     local rootX = self.editorRoot.absPosition[1]
@@ -267,7 +282,9 @@ local function layout(self)
 
     local footerHeight = self.footer.size[2]
     local sidebarWidth = self.sidebar.size[1]
-    local yPad = footerHeight * (12 / 40)
+    local unitX, unitY = sidebarWidth / SIDEBAR_WIDTH, footerHeight / FOOTER_HEIGHT
+    self.pixelUnitX, self.pixelUnitY = unitX, unitY
+    local panelX, gap = PANEL_GAP * unitX, PANEL_GAP * unitY
     local workHeight = height - footerHeight
     -- Fill the screen horizontally even when the editor root is inset by the GUI safe area.
     local viewportX = -rootX
@@ -280,19 +297,18 @@ local function layout(self)
     self.viewport:setSize(viewportWidth, workHeight)
     self.sidebar:setPosition(sidebarX, footerHeight)
     self.sidebar:setSize(sidebarWidth, workHeight)
-    local insetX, insetY = unpack(self.sidebarSurface.position)
-    self.sidebarSurface:setSize(sidebarWidth - 2 * insetX, workHeight - 2 * insetY)
 
-    local filtersBottom = workHeight - self.filters.size[2] - yPad
-    self.filters:setPosition(0, filtersBottom)
-    local pointsHeaderBottom = filtersBottom - self.pointsHeader.size[2] - yPad
-    self.pointsHeader:setPosition(0, pointsHeaderBottom)
-    local listBottom = self.details.size[2] + yPad
-    local listHeight = math.max(0, pointsHeaderBottom - listBottom)
-    self.pointList:setPosition(sidebarWidth * (14 / 442), listBottom)
-    self.pointList:setSize(nil, listHeight)
-    self.pointScrollbar:setPosition(sidebarWidth * (420 / 442), listBottom)
-    self.pointScrollbar:setSize(nil, listHeight)
+    local filtersBottom = workHeight - self.filters.size[2] - gap
+    self.filters:setPosition(panelX, filtersBottom)
+    local pointsBottom = self.details.size[2] + 2 * gap
+    local pointsHeight = math.max(filtersBottom - gap - pointsBottom, 0)
+    self.pointsPanel:setPosition(panelX, pointsBottom)
+    self.pointsPanel:setSize(PANEL_WIDTH * unitX, pointsHeight)
+    self.pointsSurface:setSize((PANEL_WIDTH - 2 * PANEL_BORDER) * unitX, pointsHeight - 2 * PANEL_BORDER * unitY)
+    self.pointsTitle:setPosition(self.pointsTitle.position[1], pointsHeight - LIST_TITLE_HEIGHT * unitY)
+    self.listHeight = math.max(pointsHeight - (LIST_PADDING + LIST_TITLE_HEIGHT) * unitY, 0)
+    self.pointSliderBox:setSize(self.pointSliderBox.size[1], self.listHeight)
+    updateListWidth(self)
 end
 
 local function collectEditablePoints(self)
@@ -364,6 +380,7 @@ function M:refreshList()
     self.visiblePoints = visible
     self.markers, self.handles = nil, nil
     if selectedIndex == nil then self.selected, self.drag = nil, nil end
+    updateListWidth(self)
     self.reloadingList = true
     self.pointList:reloadData()
     if selectedIndex ~= nil then self.pointList:setSelectedItem(1, selectedIndex, false, false) end

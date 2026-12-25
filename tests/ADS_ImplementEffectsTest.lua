@@ -636,6 +636,32 @@ equal(cFull, 0, "full skip returns 0 changed area")
 equal(tFull, 0, "full skip returns 0 total area")
 equal(ADS_VehiclePerformance.getEffectRuntime(plow, "IMPLEMENT_WORK_AREA_SKIP").status, "SKIP", "full skip runtime status=SKIP")
 
+-- The recorded reading follows the same strip and duty cycle, also after saving.
+do
+    local function estimate(effects)
+        return AdvancedDamageSystemImplement.estimatePerformance(
+            ADS_Utils.deserializeEffectSnapshot(ADS_Utils.serializeEffectSnapshot(effects)))
+    end
+    local sound = estimate({})
+    for _, key in ipairs({"workSpeedRatio", "draftRatio", "hydraulicRatio", "seedUsageRatio"}) do
+        near(sound[key], 1, "a sound implement reads 1 for " .. key)
+    end
+    near(sound.soilWork.workedShare + sound.sowing.workedShare, 2, "a sound implement works its whole area")
+    equal(sound.sidePull + sound.oilLoss, 0, "a sound implement neither pulls aside nor leaks")
+    local strip = estimate({IMPLEMENT_WORK_AREA_SKIP = {value = 0.30, metadata = {mode = 0, pos = 0.5}}})
+    near(strip.soilWork.workedShare, 0.70, "a strip leaves the rest of the width")
+    check(strip.soilWork.hasStrip and not strip.soilWork.hasGaps, "a strip is named alone")
+    local gaps = estimate({IMPLEMENT_WORK_AREA_SKIP = {value = 0.5, metadata = {mode = 1, period = 1000, duration = 400}}})
+    near(gaps.soilWork.workedShare, 825 / 1225, "gaps leave the working part of the cycle")
+    check(gaps.soilWork.hasGaps and not gaps.soilWork.hasStrip, "gaps are named alone")
+    local both = estimate({IMPLEMENT_WORK_AREA_SKIP = {value = 0.5, metadata = {mode = 2, period = 1000, duration = 400}}})
+    near(both.soilWork.workedShare, 0.75 * 825 / 1225, "a strip and gaps add up")
+    check(both.soilWork.hasGaps and both.soilWork.hasStrip, "a strip and gaps are both named")
+    equal(estimate({IMPLEMENT_WORK_AREA_SKIP = {value = 1, metadata = {mode = 0}}}).soilWork.workedShare, 0, "a full skip works nothing")
+    near(estimate({IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = {value = -0.95}}).workSpeedRatio, 0.2,
+        "the working speed keeps its floor")
+end
+
 -- Mode 1 bounce: WORK -> BOUNCING -> WORK across ticks, and single advance per timestamp across multiple work areas.
 check(ADS_VehiclePerformance.setDebugEffect(plow, "IMPLEMENT_WORK_AREA_SKIP", { value = 0.5, mode = 1, period = 1000, duration = 400 }),
     "set bounce mode=1")
@@ -1430,28 +1456,30 @@ do
     frameTool.baseDoCheckSpeedLimit, frameTool.baseSpeedLimit = false, math.huge
     frameTool:setBreakdownProgress(crack, 0.5)
     local limit, active = frameTool:getSpeedLimit(true)
-    near(limit, 50 * (1 - config.CRACK_MAX_SPEED_REDUCTION * 0.5^2), "raised implement caps its carrier's transport speed")
-    equal(active, true, "transport speed propagates to the carrier")
-    local transportRuntime = frameSpec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER
-    check(transportRuntime ~= nil and transportRuntime.status == "ACTIVE" and transportRuntime.active == true,
-        "transport speed limit populates ACTIVE runtime state")
-    near(transportRuntime.appliedLimitKmh, limit, "transport runtime records appliedLimitKmh")
+    equal(limit, math.huge, "a cracked frame does not cap its carrier's transport speed")
+    equal(active, false, "no transport limit reaches the carrier")
 
-    -- Severe transport reduction clamps at MIN_SPEED_LIMIT_FACTOR.
-    local savedMinFactor = ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.MIN_SPEED_LIMIT_FACTOR
-    ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.MIN_SPEED_LIMIT_FACTOR = 0.35
-    check(ADS_VehiclePerformance.setDebugEffect(frameTool, "IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER", { value = -0.80 }),
-        "debug transport speed limit sets -0.80")
-    local clampedLimit, clampedActive = frameTool:getSpeedLimit(true)
-    near(clampedLimit, 50 * 0.35, "transport speed limit clamps at MIN_SPEED_LIMIT_FACTOR")
-    equal(clampedActive, true, "clamped transport speed limit activates")
-    ADS_Config.VEHICLE_PERFORMANCE.IMPLEMENT_EFFECTS.MIN_SPEED_LIMIT_FACTOR = savedMinFactor
-
-    -- Transitioning back to working marks transport speed runtime IDLE.
-    frameTool.baseDoCheckSpeedLimit, frameTool.baseSpeedLimit = true, 12.0
-    frameTool:getSpeedLimit(true)
-    equal(frameSpec.effectRuntime.IMPLEMENT_TRANSPORT_SPEED_LIMIT_MODIFIER.status, "IDLE",
-        "transport speed runtime switches to IDLE while working")
+    -- Fast transport tears the crack open, slow transport hardly touches it.
+    frameSpec.operatingState.hasWorkContact = false
+    frameSpec.operatingState.componentWearMode = AdvancedDamageSystemImplement.WEAR_MODES.IDLE
+    frameSpec.operatingState.operatingMode = "TRANSPORT"
+    local savedHitch = frameSpec.hitchContext
+    frameSpec.hitchContext = {isAttached = true, rootVehicle = carrier}
+    local function transportRate(speedKmh)
+        frameSpec.operatingState.speedKmh = speedKmh
+        ADS_Factors.updateImplement(frameTool, 100, false)
+        local intensity = ADS_Factors.get(frameTool, "implementTransportSpeed", "implementChassis")
+        ADS_Factors.get = function(_, factorId) return factorId == "implementTransportSpeed" and intensity or 0 end
+        frameTool:setBreakdownProgress(crack, 0.5)
+        ADS_Components.update(frameTool, 1000)
+        ADS_Factors.get = savedGetFactor
+        return frameSpec.componentDebug.implementFrame.breakdownProgressRatePerHour / baseProgressRate
+    end
+    near(transportRate(15), 0.18, "careful transport keeps the idle crack rate")
+    near(transportRate(50), 0.18 + config.CRACK_TRANSPORT_FACTORS.implementTransportSpeed,
+        "full speed tears the crack open", 0.001)
+    check(transportRate(30) < transportRate(40), "the crack grows faster with speed")
+    frameSpec.hitchContext = savedHitch
 
     ADS_VehiclePerformance.clearDebugEffects(frameTool)
     frameTool.baseDoCheckSpeedLimit, frameTool.baseSpeedLimit = false, math.huge
@@ -2157,6 +2185,39 @@ do
     equal(logged.plowShares, types.REPLACE_COMPONENT, "replacement has a shared history entry")
     equal(logged.implementJointLubrication, types.LUBRICATE, "greasing is logged")
     ADS_ServicePoints.getLubricationPointOffset = greaseOffset
+
+    -- A visit remembers the header it inspected together with its carrier.
+    do
+        local header = makePlow({uniqueId = "visit_header", spec_plow = false, spec_cutter = {}, workshopMethods = methods,
+            configFileName = "data/vehicles/caseIH/terraFlex3020/terraFlex3020.xml"})
+        header.getPrice = tool.getPrice or function() return 50000 end
+        local getAttachedHeader, savedMission = ADS_Headers.getAttachedHeader, g_currentMission.vehicleSystem
+        ADS_Headers.getAttachedHeader = function(vehicle) 
+            if vehicle == tool then return header, tool end
+        end
+        g_currentMission.vehicleSystem = {vehicles = {tool, header}}
+        local _, headerId = maintenance.getWorkshopHeader(tool)
+        local visitStarted, visit = tool:submitWorkOrder(dealer, {{type = types.INSPECTION, attachmentId = headerId,
+            inspectionLevel = maintenance.INSPECTION_LEVELS.COMPONENTS}}, false)
+        check(visitStarted, "a joint inspection starts: " .. tostring(visit))
+        tool:adsImplementUpdate(visit.totalDuration + 1000, false)
+        local entry = spec.maintenanceLog[#spec.maintenanceLog]
+        local headerLog = header.spec_AdvancedDamageSystemImplement.maintenanceLog
+        local inspected, headerEntry = maintenance.getInspectedAttachment(entry)
+        equal(inspected, header, "the visit names its header")
+        equal(headerEntry, headerLog[#headerLog], "the visit names the header's own entry")
+        equal(headerEntry.inspectionLevel, maintenance.INSPECTION_LEVELS.COMPONENTS, "the header keeps the depth of the visit")
+        ADS_Headers.getAttachedHeader = getAttachedHeader
+        equal(maintenance.getInspectedAttachment(entry), header, "a later detach does not change the visit")
+        equal(maintenance.getInspectedAttachment(spec.maintenanceLog[1]), nil, "other visits have no header")
+        local caps = header.spec_AdvancedDamageSystemImplement.implementCapabilities
+        local profile = caps.header
+        caps.header, caps.isTractorFrontLoader = nil, true
+        equal(maintenance.getInspectedAttachment(entry), header, "a visit names a front loader the same way")
+        caps.header, caps.isTractorFrontLoader = profile, false
+        g_currentMission.vehicleSystem = savedMission
+        header:onDelete()
+    end
 
     local saved = makeXml()
     tool:saveToXMLFile(saved, "vehicles.vehicle(0).AdvancedDamageSystemImplement")
@@ -3759,6 +3820,13 @@ local function runHopperSupplyTest()
     seed.seedsVehicle = tank
     check(tank:addBreakdown("SEED_METER_FAILURE", {breakdownProgress = 0.1}), "hopper meter failure")
     local meterLoss = perf.resolveEffect(tank, "IMPLEMENT_SEED_USAGE_MODIFIER").value
+    local recorded = M.estimatePerformance(perf.createEffectSnapshot(tank))
+    near(recorded.seedUsageRatio, 1 + meterLoss, "the hopper records its material over-use")
+    tank:setBreakdownProgress("SEED_METER_FAILURE", 0.5)
+    recorded = M.estimatePerformance(perf.createEffectSnapshot(tank))
+    check(recorded.sowing.workedShare < 1, "the hopper records its interrupted delivery")
+    near(recorded.soilWork.workedShare, 1, "interrupted delivery is no packer fault")
+    tank:setBreakdownProgress("SEED_METER_FAILURE", 0.1)
     local changed, scale = cycle(drill, 2)
     near(changed, 8, "two sowing sections")
     near(scale, 1.25 * (1 + meterLoss), "one meter modifier across two sections")
@@ -3945,6 +4013,12 @@ local function runCombinedWorkAreaTest()
     local partial = work(rollerArea)
     check(partial > 0 and partial < 4, "jammed meter cannot mask a partial roller failure")
     near(work(seedArea), 0, "roller damage does not change a terminal meter failure")
+    local recorded = implement.estimatePerformance(ADS_Utils.deserializeEffectSnapshot(
+        ADS_Utils.serializeEffectSnapshot(performance.createEffectSnapshot(roller))))
+    equal(recorded.sowing.workedShare, 0, "the record keeps the stopped sowing")
+    check(recorded.soilWork.workedShare > 0 and recorded.soilWork.workedShare < 1,
+        "the record keeps the partial rolling apart")
+    check(recorded.seedUsageRatio > 1, "the record keeps the seed over-use")
     turnedOn = false
     near(work(rollerArea), partial, "roller damage persists with the seed kit off")
     roller:removeBreakdown("ROLLER_DRUMS_FAILURE")
@@ -4508,7 +4582,40 @@ do
     g_time, ADS_Config.DEBUG, g_dedicatedServer = oldTime, oldDebug, oldServer
 end
 
--- A spinning cutter can be raised. Its road cap must not become an input
+-- A header snapshot keeps the drive hose apart from the lifting cylinders and
+-- the workshop reads the same limits the harvest uses.
+do
+    local estimate = ADS_Headers.estimatePerformance
+    local auger, corn = {kind = "auger", workComponentId = "headerKnife"}, {kind = "corn", workComponentId = "headerCorn", gearOilLiters = 10}
+    local healthy = estimate(auger, {})
+    check(not healthy.isStopped and healthy.speedRatio == 1 and healthy.yieldRatio == 1
+        and healthy.cut.workedShare == 1 and healthy.hydraulicRatio == 1
+        and healthy.hydraulicLoss == 0 and healthy.gearLoss == 0, "a sound header reads nominal")
+    local effects = ADS_Utils.deserializeEffectSnapshot(ADS_Utils.serializeEffectSnapshot({
+        IMPLEMENT_WORK_SPEED_LIMIT_MODIFIER = {value = -0.2},
+        IMPLEMENT_HYDRAULIC_SPEED_MODIFIER = {value = -0.4, metadata = {driveValue = -0.4, cylinderValue = -0.1}},
+        IMPLEMENT_WORK_AREA_SKIP = {value = 0.25}, HEADER_YIELD_LOSS = {value = 0.08}
+    }))
+    local worn = estimate(corn, effects)
+    near(worn.speedRatio, 0.6, "a leaking drive hose limits the harvest more than the knife")
+    near(worn.hydraulicRatio, 0.9, "the cylinders keep their own speed")
+    near(worn.cut.workedShare, 0.75, "the uncut edge narrows the cut")
+    check(worn.cut.hasStrip and not worn.cut.hasGaps, "an uncut edge is a strip")
+    near(worn.yieldRatio, 0.92, "worn picking units lose crop")
+    effects.IMPLEMENT_HYDRAULIC_SPEED_MODIFIER.metadata.driveValue = -1
+    worn = estimate(corn, effects)
+    check(worn.isStopped and worn.speedRatio == 0 and worn.cut.workedShare == 0, "a burst drive hose stops the header")
+    check(estimate(auger, {HEADER_STOP = {value = 1}}).isStopped, "a failed mechanism stops the header")
+    check(estimate(corn, {IMPLEMENT_GEAR_OIL_LEAK_RATE = {value = 0.0001}}).gearLoss > 0, "a gearbox leak loses oil")
+    local damaged = estimate(auger, {HEADER_WORK_FAILURE = {value = 0.6}}).cut
+    check(damaged.workedShare > 0 and damaged.workedShare < 1 and (damaged.hasGaps or damaged.hasStrip),
+        "a damaged knife leaves crop behind")
+    local entry = {id = 4, attachmentInspection = "7:header_a", conditionData = {}}
+    equal(ADS_Utils.deserializeMaintenanceLogEntry(ADS_Utils.serializeMaintenanceLogEntry(entry)).attachmentInspection,
+        "7:header_a", "a synced visit keeps its header inspection")
+end
+
+-- A spinning cutter can be raised. Its crack must not become an input
 -- to the work penalty or the hydraulic motor's flow multiplier.
 do
     local vp, savedHydraulics = ADS_VehiclePerformance, ADS_Hydraulic
@@ -4548,9 +4655,9 @@ do
     check(header:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 1}), "cracked header")
     for _, server in ipairs({true, false}) do
         host.isServer = server
-        verify(false, false, 16, "parked drive")
+        verify(false, false, math.huge, "parked drive")
         verify(true, true, 4.8, "one work penalty")
-        verify(true, false, 16, "one transport cap while spinning")
+        verify(true, false, math.huge, "no road cap while spinning")
         otherLimit = 9
         verify(true, false, 9, "a stricter implement keeps its limit")
         otherLimit = nil
@@ -4560,12 +4667,12 @@ do
     local motorId = ADS_Hydraulic.FUNCTIONS.MOTOR
     host.spec_AdvancedDamageSystem.hydraulicState = {flowRatios = {[motorId] = 0},
         consumers = {{object = header, functionId = motorId}}}
-    verify(true, false, 16, "starved reel does not scale a road cap")
+    verify(true, false, math.huge, "starved reel does not limit transport")
     verify(true, true, math.min(4.8, 12 * ADS_Hydraulic.getMotorSpeedFactor(0)), "working hydraulic limit")
     host.spec_AdvancedDamageSystem.hydraulicState = nil
     check(header:addBreakdown("IMPLEMENT_HYDRAULIC_HOSES_FAILURE", {breakdownProgress = 1}), "burst draper hose")
     verify(true, true, 0, "burst hose stops work")
-    verify(true, false, 16, "lifting a stopped drive retains the road cap")
+    verify(true, false, math.huge, "lifting a stopped drive does not limit transport")
     header:removeBreakdown("IMPLEMENT_FRAME_FAILURE")
     verify(true, false, math.huge, "burst hose before shutdown")
     otherLimit = 9
@@ -4632,7 +4739,7 @@ local function testMountedHarvester()
     check(header:addBreakdown("IMPLEMENT_FRAME_FAILURE", {breakdownProgress = 1}), "mounted frame cracked")
     header.doCheckSpeedLimit = function(self) return receiver.running and self:getIsLowered() end
     header.isLoweredFlag = false
-    near(ADS_AIWorker.getAiWorkerImplementSpeedLimit(tractor), 16, "raised Kemper caps the tractor through LH II")
+    equal(ADS_AIWorker.getAiWorkerImplementSpeedLimit(tractor), math.huge, "raised Kemper does not cap the tractor")
     header.isLoweredFlag = true
     near(ADS_AIWorker.getAiWorkerImplementSpeedLimit(tractor), 4.8, "Kemper uses the strongest work limit once")
     header:removeBreakdown("IMPLEMENT_FRAME_FAILURE")

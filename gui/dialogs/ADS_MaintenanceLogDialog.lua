@@ -179,6 +179,14 @@ local function getText(key, fallback)
     return value
 end
 
+-- A speed in the units of the game settings, with their name.
+local function getSpeedReading(speedKph)
+    if g_i18n.getSpeed == nil or g_i18n.getSpeedMeasuringUnit == nil then
+        return speedKph, "km/h"
+    end
+    return speedKph ~= nil and g_i18n:getSpeed(speedKph) or nil, g_i18n:getSpeedMeasuringUnit()
+end
+
 local function isLogEntryVisible(entry)
     if entry == nil then return false end
     if entry.isVisible == nil then return true end
@@ -748,6 +756,12 @@ function M.resolveHistoricalEntry(vehicle, logEntry)
         return reportEntry
     end
     reportEntry.conditionData = reportEntry.conditionData or {}
+    -- Tells a broken engine from a dead battery in the performance readings.
+    -- The breakdown itself stays unnamed until an inspection confirms it.
+    reportEntry.hasEngineStoppingBreakdown = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.hasEngineStoppingBreakdown ~= nil
+        and ADS_VehiclePerformance.hasEngineStoppingBreakdown(
+            reportEntry.conditionData.activeBreakdowns)
     -- Performance callers may pass a prepared snapshot without a log receipt.
     if logEntry.type == nil and logEntry.procedureType == nil
         and (logEntry.inspectionSnapshot == nil or logEntry.inspectionSnapshot == "") then
@@ -825,13 +839,97 @@ local VEHICLE_SPEC_PRESENTATIONS = {
         descriptionKey = "ads_log_spec_desc_consumption",
         icon = "workshop_performance_fuel_consumption.dds"
     },
-    ads_report_system_condition_hydraulic = {
-        descriptionKey = "ads_log_spec_desc_hydraulic",
-        icon = "workshop_performance_hydraulics.dds"
+    ads_report_system_condition_harvest_speed = {
+        descriptionKey = "ads_log_spec_desc_harvest_speed",
+        icon = "workshop_performance_harvest_speed.dds"
+    },
+    ads_report_system_condition_pump_flow = {
+        descriptionKey = "ads_log_spec_desc_pump_flow",
+        icon = "workshop_performance_pump_flow.dds"
+    },
+    ads_report_system_condition_hydraulic_pressure = {
+        descriptionKey = "ads_log_spec_desc_hydraulic_pressure",
+        icon = "workshop_performance_hydraulic_pressure.dds"
+    },
+    ads_report_system_condition_hitch = {
+        descriptionKey = "ads_log_spec_desc_hitch",
+        icon = "workshop_performance_hitch.dds"
+    },
+    ads_report_system_condition_boom_hold = {
+        descriptionKey = "ads_log_spec_desc_boom_hold",
+        icon = "workshop_performance_boom_hold.dds"
+    },
+    ads_report_system_condition_boom_joints = {
+        descriptionKey = "ads_log_spec_desc_boom_joints",
+        icon = "workshop_performance_boom_joints.dds"
+    },
+    ads_report_system_condition_boom = {
+        descriptionKey = "ads_log_spec_desc_boom",
+        icon = "workshop_performance_boom.dds"
     },
     ads_report_vehicle_spec_max_alternator_current = {
         descriptionKey = "ads_log_spec_desc_alternator",
         icon = "workshop_performance_alternator_current.dds"
+    },
+    ads_report_system_condition_work_speed = {
+        descriptionKey = "ads_log_spec_desc_work_speed",
+        icon = "workshop_performance_work_speed.dds"
+    },
+    ads_report_system_condition_work_quality = {
+        descriptionKey = "ads_log_spec_desc_work_quality",
+        icon = "workshop_performance_work_quality.dds"
+    },
+    ads_report_system_condition_cut_quality = {
+        descriptionKey = "ads_log_spec_desc_cut_quality",
+        icon = "workshop_performance_cut_quality.dds"
+    },
+    ads_report_system_condition_pickup_quality = {
+        descriptionKey = "ads_log_spec_desc_pickup_quality",
+        icon = "workshop_performance_pickup_quality.dds"
+    },
+    ads_report_system_condition_header_hydraulics = {
+        descriptionKey = "ads_log_spec_desc_header_hydraulics",
+        icon = "workshop_performance_hydraulics.dds"
+    },
+    ads_report_system_condition_header_oil_leak = {
+        descriptionKey = "ads_log_spec_desc_header_oil_leak",
+        icon = "workshop_performance_fluid_leaks.dds"
+    },
+    ads_report_system_condition_sowing_quality = {
+        descriptionKey = "ads_log_spec_desc_sowing_quality",
+        icon = "workshop_performance_sowing_quality.dds"
+    },
+    ads_report_system_condition_seed_usage = {
+        descriptionKey = "ads_log_spec_desc_seed_usage",
+        icon = "workshop_performance_seed_usage.dds"
+    },
+    ads_report_system_condition_material_feed = {
+        descriptionKey = "ads_log_spec_desc_material_feed",
+        icon = "workshop_performance_material_feed.dds"
+    },
+    ads_report_system_condition_material_usage = {
+        descriptionKey = "ads_log_spec_desc_material_usage",
+        icon = "workshop_performance_seed_usage.dds"
+    },
+    ads_report_system_condition_draft = {
+        descriptionKey = "ads_log_spec_desc_draft",
+        icon = "workshop_performance_draft.dds"
+    },
+    ads_report_system_condition_side_pull = {
+        descriptionKey = "ads_log_spec_desc_side_pull",
+        icon = "workshop_performance_side_pull.dds"
+    },
+    ads_report_system_condition_implement_hydraulics = {
+        descriptionKey = "ads_log_spec_desc_implement_hydraulics",
+        icon = "workshop_performance_hydraulics.dds"
+    },
+    ads_report_system_condition_implement_oil_leak = {
+        descriptionKey = "ads_log_spec_desc_implement_oil_leak",
+        icon = "workshop_performance_fluid_leaks.dds"
+    },
+    ads_report_system_condition_lighting = {
+        descriptionKey = "ads_log_spec_desc_lighting",
+        icon = "workshop_performance_lighting.dds"
     },
     ads_report_vehicle_spec_battery_charge = {
         descriptionKey = "ads_log_spec_desc_battery_charge",
@@ -879,9 +977,295 @@ function M.getVehicleSpecPresentation(specKey)
     return VEHICLE_SPEC_PRESENTATIONS[specKey] or {}
 end
 
-function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
+-- Hides the readings the inspection depth did not reveal, colors the inverted
+-- ones and puts the measured readings first. The readings of a mounted header
+-- or loader were already hidden by the depth of its own inspection.
+local function finishSpecs(data, knowledgeLevel, attachmentSpecs, attachmentGroup, carrier)
+    if knowledgeLevel < ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
+        for _, spec in ipairs(data) do
+            local basicVisible = knowledgeLevel >= ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
+                or (knowledgeLevel >= ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS and spec.consumableVisible == true)
+            if not basicVisible
+                or spec.stdVisible ~= true then
+                spec.value, spec.ratio, spec.currentValue = nil, nil, nil
+                spec.colorIndex = nil
+            end
+        end
+    end
+    if attachmentSpecs ~= nil then M.joinAttachmentSpecs(data, attachmentSpecs, attachmentGroup, carrier) end
+    -- An inverted-scale reading is colored by its own value thresholds: green
+    -- to `low`, yellow to `mid`, orange to `high` and red above. The index
+    -- matches the five-step bar palette of the renderers: 1 red .. 5 green.
+    local function getColorIndex(spec)
+        if spec.inverted ~= true then
+            return nil
+        end
+        local ratio = tonumber(spec.ratio) or tonumber(spec.value)
+        if ratio == nil then
+            return nil
+        end
+        -- The zone follows the rounded percent of the displayed text.
+        local percent = math.floor(ratio * 100 + 0.5)
+        if percent <= (tonumber(spec.low) or 105) then return 5 end
+        if percent <= (tonumber(spec.mid) or 110) then return 3 end
+        if percent <= (tonumber(spec.high) or 115) then return 2 end
+        return 1
+    end
+
+    -- Whatever the chosen inspection depth displays leads the list, the
+    -- unmeasured readings follow below it in their system order.
+    local ordered, unmeasured = {}, {}
+    for _, spec in ipairs(data) do
+        spec.colorIndex = spec.colorIndex or getColorIndex(spec)
+        local measured = spec.ratio ~= nil or spec.value ~= nil
+            or spec.currentValue ~= nil
+        local target = measured and ordered or unmeasured
+        target[#target + 1] = spec
+    end
+    for _, spec in ipairs(unmeasured) do
+        ordered[#ordered + 1] = spec
+    end
+    return ordered
+end
+
+-- A mounted header or front loader works as one machine with its carrier. Its
+-- readings follow the carrier's ones of their group. The game applies the
+-- stronger speed limit of a header and its combine and adds up their yield
+-- losses, so both share one reading there. A loader leaks the carrier's oil,
+-- which the carrier's own leak reading already includes.
+function M.joinAttachmentSpecs(data, attachmentSpecs, group, carrier)
+    local shared, position = {}, #data
+    for index, spec in ipairs(data) do
+        if spec.key == "ads_report_system_condition_harvest_speed"
+            or spec.key == "ads_report_system_condition_harvest" then
+            shared[spec.key] = spec
+        end
+        if spec.group == group then position = index end
+    end
+    for _, header in ipairs(attachmentSpecs) do
+        local own = shared[header.key]
+        if header.key == "ads_report_system_condition_implement_oil_leak" then
+            -- Part of the carrier's leak reading, see addLoaderOilLoss.
+        elseif own == nil then
+            header.group, position = group, position + 1
+            table.insert(data, position, header)
+        elseif own.kind ~= "text" and own.value ~= nil then
+            if header.key == "ads_report_system_condition_harvest" then
+                if header.value ~= nil then
+                    own.value = math.max(own.value + header.value - 1,
+                        1 - ADS_VehiclePerformance.getHarvestYieldLossLimit(carrier))
+                end
+            elseif header.kind == "text" and header.ratio ~= nil then
+                own.kind, own.textKey, own.ratio, own.value = "text", header.textKey, header.ratio, nil
+            elseif header.ratio ~= nil then
+                local ratio, isLimitedByHeader = math.min(own.value, header.ratio), header.ratio < own.value
+                own.kind, own.ratio, own.value = "pair", ratio, nil
+                own.currentValue, own.nominalValue = header.nominalValue * ratio, header.nominalValue
+                own.unit = header.unit
+                own.textKeys = isLimitedByHeader and {"ads_report_limited_by_header"} or nil
+            end
+        end
+    end
+end
+
+-- Recorded effects of a carrier with the oil its mounted front loader loses
+-- from the shared tank, once full diagnostics of the loader revealed it.
+function M.addLoaderOilLoss(activeEffects, attachmentReport)
+    local entry = attachmentReport ~= nil and attachmentReport.entry or nil
+    if activeEffects == nil or entry == nil
+        or (tonumber(entry.inspectionLevel) or 0) < ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+        or not ADS_ImplementState.isTractorFrontLoader(attachmentReport.vehicle) then
+        return activeEffects
+    end
+    local effectId = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER"
+    local loss = getEffectValue(entry.conditionData.activeEffects, effectId) or 0
+    if loss <= 0 then return activeEffects end
+    local combined = {}
+    for id, effect in pairs(activeEffects) do combined[id] = effect end
+    combined[effectId] = {value = (getEffectValue(activeEffects, effectId) or 0) + loss}
+    return combined
+end
+
+-- The mounted header or loader with the log entry that holds its readings. One
+-- without any record still lists its unmeasured readings.
+function M.getAttachmentReport(header, entry)
+    if header == nil then return nil end
+    return {vehicle = header, entry = entry ~= nil and M.resolveHistoricalEntry(header, entry)
+        or {conditionData = {}}}
+end
+
+-- Lifting speed, load holding and joints of a boom, for a machine's own arm and
+-- a front loader alike. liftRatio replaces the boom's own share where the whole
+-- circuit of the machine is known.
+function M.addBoomSpecs(activeEffects, liftRatio, isMeasured, group, addJoinedTextSpec)
+    local boom = ADS_Hydraulic.estimateBoomCondition(activeEffects)
+    liftRatio = liftRatio or boom.liftRatio
+    local function addBoomSpec(specKey, ratio, symptoms)
+        local hasSymptom = #symptoms > 0
+        addJoinedTextSpec(specKey, hasSymptom and symptoms or {"ads_report_state_optimal"},
+            isMeasured and ratio or nil, group, hasSymptom)
+    end
+    addBoomSpec("ads_report_system_condition_boom", liftRatio,
+        {liftRatio <= 0 and "ads_report_hydraulic_no_lift"
+            or liftRatio < 0.995 and "ads_report_hydraulic_slow" or nil})
+    addBoomSpec("ads_report_system_condition_boom_hold", boom.holdRatio,
+        {boom.holdRatio < 1 and "ads_report_hydraulic_drift" or nil})
+    local joints = {}
+    if boom.isSeized then
+        joints[1] = "ads_report_hydraulic_no_motion"
+    else
+        if boom.hasBacklash then joints[1] = "ads_report_boom_backlash" end
+        if boom.isSticking then joints[#joints + 1] = "ads_report_boom_sticking" end
+    end
+    addBoomSpec("ads_report_system_condition_boom_joints", boom.jointRatio, joints)
+end
+
+-- Readings of a header. A combine shows them among its own while it carries one.
+function M.addHeaderSpecs(vehicle, profile, activeEffects, nominalSpeedKph, isMeasured, add, addSymptomSpec, addWorkSpec)
+    local GROUP_WORK, GROUP_HYDRAULICS = 1, 2
+    local performance = ADS_Headers.estimatePerformance(profile, activeEffects)
+    local function measured(value) return isMeasured and value or nil end
+    if performance.isStopped and isMeasured then
+        add({key = "ads_report_system_condition_harvest_speed", kind = "text",
+            textKey = "ads_report_harvest_stopped", ratio = 0, stdVisible = false, group = GROUP_WORK})
+    elseif nominalSpeedKph ~= nil and nominalSpeedKph > 0 and nominalSpeedKph < math.huge then
+        local nominalSpeed, speedUnit = getSpeedReading(nominalSpeedKph)
+        add({key = "ads_report_system_condition_harvest_speed", kind = "pair",
+            currentValue = getSpeedReading(measured(nominalSpeedKph * performance.speedRatio)),
+            nominalValue = nominalSpeed, ratio = measured(performance.speedRatio), unit = speedUnit,
+            stdVisible = false, group = GROUP_WORK})
+    end
+    if profile.kind == "pickup" then
+        addWorkSpec("ads_report_system_condition_pickup_quality", performance.cut,
+            "ads_report_pickup_none", "ads_report_pickup_strip", "ads_report_pickup_gaps")
+    else
+        addWorkSpec("ads_report_system_condition_cut_quality", performance.cut,
+            "ads_report_cut_none", "ads_report_cut_strip", "ads_report_cut_gaps")
+    end
+    -- Only the picking units of a corn header lose crop through wear.
+    if profile.workComponentId == "headerCorn" then
+        add({key = "ads_report_system_condition_harvest", kind = "ratio",
+            value = measured(performance.yieldRatio), stdVisible = false, group = GROUP_WORK})
+    end
+    if vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.hasHydraulicCylinders == true then
+        addSymptomSpec("ads_report_system_condition_header_hydraulics", performance.hydraulicRatio,
+            {performance.hydraulicRatio <= 0 and "ads_report_hydraulic_no_motion"
+                or performance.hydraulicRatio < 0.995 and "ads_report_hydraulic_slow" or nil}, GROUP_HYDRAULICS)
+    end
+    if profile.gearOilLiters ~= nil or ADS_Components.isApplicable(vehicle,
+        ADS_Components.APPLICABILITY.IMPLEMENT_HYDRAULICS) == true then
+        local leaks = {}
+        if performance.hydraulicLoss > 0 then leaks[1] = "ads_report_header_leak_hydraulic" end
+        if performance.gearLoss > 0 then leaks[#leaks + 1] = "ads_report_header_leak_gear" end
+        addSymptomSpec("ads_report_system_condition_header_oil_leak",
+            1 - math.max(performance.hydraulicLoss, performance.gearLoss), leaks, GROUP_HYDRAULICS)
+    end
+end
+
+-- Readings of an implement. Headers and front loaders join their carrier's
+-- readings while mounted. A tillage or sowing implement is always inspected on its own,
+-- so they never join the tractor's readings. A front hopper delivers material to
+-- a drill instead of sowing itself.
+function M.addImplementSpecs(vehicle, activeEffects, isMeasured, add, addJoinedTextSpec)
+    local caps = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities
+    if caps == nil then return end
+    if caps.isTractorFrontLoader == true then
+        M.addBoomSpecs(activeEffects, nil, isMeasured, 1, addJoinedTextSpec)
+        local loss = math.clamp((getEffectValue(activeEffects, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER") or 0)
+            * ADS_Config.CONSUMABLES.HYDRAULIC_OIL_BURN_RATE, 0, 1)
+        addJoinedTextSpec("ads_report_system_condition_implement_oil_leak",
+            {loss > 0 and "ads_report_implement_oil_leak" or "ads_report_state_optimal"},
+            isMeasured and 1 - loss or nil, 1, loss > 0)
+        return
+    end
+    local seeding = caps.seeding
+    local hasSoilTools = caps.tillageProfile ~= nil
+        and caps.tillageProfile ~= ADS_ImplementState.TILLAGE_PROFILES.NONE
+    if caps.header == nil and seeding == nil and not hasSoilTools then return end
+    local isHopper = seeding ~= nil and seeding.isFrontHopper == true
+    local isDrill = seeding ~= nil and not isHopper and seeding.isCombined ~= true
+    local GROUP_WORK, GROUP_HYDRAULICS = 1, 2
+    local isApplicable, applicability = ADS_Components.isApplicable, ADS_Components.APPLICABILITY
+    local performance = AdvancedDamageSystemImplement.estimatePerformance(activeEffects)
+    local function measured(value) return isMeasured and value or nil end
+    local function addSymptomSpec(specKey, ratio, symptoms, group)
+        local hasSymptom = #symptoms > 0
+        addJoinedTextSpec(specKey, hasSymptom and symptoms or {"ads_report_state_optimal"},
+            measured(ratio), group, hasSymptom)
+    end
+
+    local function addWorkSpec(specKey, work, noneKey, stripKey, gapsKey)
+        local symptoms = {}
+        if work.workedShare <= 0 then
+            symptoms[1] = noneKey
+        else
+            if work.hasStrip then symptoms[#symptoms + 1] = stripKey end
+            if work.hasGaps and gapsKey ~= symptoms[1] then symptoms[#symptoms + 1] = gapsKey end
+        end
+        addSymptomSpec(specKey, work.workedShare, symptoms, GROUP_WORK)
+    end
+
+    local nominalSpeedKph = tonumber(vehicle.getRawSpeedLimit ~= nil and vehicle:getRawSpeedLimit()
+        or vehicle.speedLimit)
+    if caps.header ~= nil then
+        return M.addHeaderSpecs(vehicle, caps.header, activeEffects, nominalSpeedKph, isMeasured,
+            add, addSymptomSpec, addWorkSpec)
+    end
+    if nominalSpeedKph ~= nil and nominalSpeedKph > 0 and nominalSpeedKph < math.huge then
+        local nominalSpeed, speedUnit = getSpeedReading(nominalSpeedKph)
+        add({key = "ads_report_system_condition_work_speed", kind = "pair",
+            currentValue = getSpeedReading(measured(nominalSpeedKph * performance.workSpeedRatio)),
+            nominalValue = nominalSpeed, ratio = measured(performance.workSpeedRatio), unit = speedUnit,
+            stdVisible = true, group = GROUP_WORK})
+    end
+
+    -- The soil tools of a drill stop together with its sowing.
+    if hasSoilTools and not isDrill then
+        addWorkSpec("ads_report_system_condition_work_quality", performance.soilWork,
+            "ads_report_work_none", "ads_report_work_strip", "ads_report_work_gaps")
+    end
+    if isHopper then
+        addWorkSpec("ads_report_system_condition_material_feed", performance.sowing,
+            "ads_report_feed_none", "ads_report_feed_gaps", "ads_report_feed_gaps")
+    elseif seeding ~= nil then
+        addWorkSpec("ads_report_system_condition_sowing_quality", performance.sowing,
+            "ads_report_sowing_none", "ads_report_sowing_strip", "ads_report_sowing_gaps")
+    end
+    if isApplicable(vehicle, applicability.SEED_METER) == true
+        or isApplicable(vehicle, applicability.SEED_DISTRIBUTION) == true then
+        add({key = isHopper and "ads_report_system_condition_material_usage"
+                or "ads_report_system_condition_seed_usage", kind = "ratio",
+            value = measured(performance.seedUsageRatio), stdVisible = false,
+            inverted = true, ideal = 100, barMax = 300, low = 105, mid = 130, high = 160, group = GROUP_WORK})
+    end
+    -- Without a packer or a shaft-driven fan a hopper adds no draft of its own.
+    if not isHopper or hasSoilTools or seeding.fanDrive == "mechanical" then
+        add({key = "ads_report_system_condition_draft", kind = "ratio",
+            value = measured(performance.draftRatio), stdVisible = false,
+            inverted = true, ideal = 100, barMax = 250, low = 105, mid = 130, high = 160, group = GROUP_WORK})
+    end
+    -- A roller or a hopper has no working tool that could pull it aside.
+    if isDrill or not isHopper and isApplicable(vehicle, applicability.IMPLEMENT_ROLLER) ~= true then
+        addSymptomSpec("ads_report_system_condition_side_pull", 1 - performance.sidePull,
+            performance.sidePull > 0 and {"ads_report_side_pull"} or {}, GROUP_WORK)
+    end
+
+    if isApplicable(vehicle, applicability.IMPLEMENT_HYDRAULICS) == true then
+        -- The lines of a drill or hopper may only feed its fan and meter motors.
+        if seeding == nil or caps.hasHydraulicCylinders == true then
+            local hydraulicTextKey = performance.hydraulicRatio <= 0 and "ads_report_hydraulic_no_motion"
+                or performance.hydraulicRatio < 0.995 and "ads_report_hydraulic_slow" or nil
+            addSymptomSpec("ads_report_system_condition_implement_hydraulics", performance.hydraulicRatio,
+                {hydraulicTextKey}, GROUP_HYDRAULICS)
+        end
+        addSymptomSpec("ads_report_system_condition_implement_oil_leak", 1 - performance.oilLoss,
+            performance.oilLoss > 0 and {"ads_report_implement_oil_leak"} or {}, GROUP_HYDRAULICS)
+    end
+end
+
+-- attachmentReport adds the readings of the header or loader mounted at that time.
+function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical, attachmentReport)
     local data = {}
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then return data end
     local conditionData = reportEntry ~= nil and reportEntry.conditionData or {}
     local activeEffects = conditionData.activeEffects or {}
     local hasEffectSnapshot = conditionData.activeEffects ~= nil
@@ -903,7 +1287,7 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     end
     local function add(spec) data[#data + 1] = spec end
     local function effectRatio(effectId)
-        local value = getEffectValue(activeEffects, effectId)
+        local value = effectId ~= nil and getEffectValue(activeEffects, effectId) or nil
         if value == nil and strictHistorical and not hasEffectSnapshot then return nil end
         return 1 + (value or 0)
     end
@@ -912,11 +1296,19 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
             ratio = ratio ~= nil and clampUnitRatio(ratio) or nil,
             stdVisible = false, group = group})
     end
-    local function addJoinedTextSpec(specKey, textKeys, ratio, group)
+    -- needsAttention keeps a symptom that leaves the bar full from reading green.
+    local function addJoinedTextSpec(specKey, textKeys, ratio, group, needsAttention)
         add({key = specKey, kind = "text", textKeys = textKeys,
             textKey = textKeys[1],
             ratio = ratio ~= nil and clampUnitRatio(ratio) or nil,
+            colorIndex = needsAttention and ratio ~= nil and ratio > 0.80 and 3 or nil,
             stdVisible = false, group = group})
+    end
+
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
+        M.addImplementSpecs(vehicle, activeEffects, not strictHistorical or hasEffectSnapshot,
+            add, addJoinedTextSpec)
+        return finishSpecs(data, knowledgeLevel)
     end
 
     -- The readings follow the vehicle's systems one after another and every
@@ -933,10 +1325,22 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     local motor = vehicle:getMotor()
     local peakPowerHp = ((motor ~= nil and motor.peakMotorPower) or 0) * 1.36
 
-    local powerRatio = effectRatio("ENGINE_TORQUE_MODIFIER")
+    -- Both stay false without a performance measurement: the snapshot is empty.
+    local isEngineStartBlocked = isBooleanEffectActive(activeEffects, "ENGINE_FAILURE")
+    local isEngineFailed = isEngineStartBlocked and reportEntry.hasEngineStoppingBreakdown == true
+
+    local powerRatio = nil
+    if isEngineFailed then
+        powerRatio = 0
+    elseif not strictHistorical or hasEffectSnapshot then
+        powerRatio = ADS_VehiclePerformance ~= nil
+            and ADS_VehiclePerformance.estimateEnginePowerRatio ~= nil
+            and ADS_VehiclePerformance.estimateEnginePowerRatio(activeEffects)
+            or effectRatio("ENGINE_TORQUE_MODIFIER")
+    end
     add({key = "ads_report_system_condition_power", kind = "pair",
         currentValue = powerRatio ~= nil and math.max(peakPowerHp * powerRatio, 0) or nil,
-        nominalValue = peakPowerHp, ratio = powerRatio, unit = "hp",
+        nominalValue = peakPowerHp, ratio = powerRatio, unit = getText("ads_unit_horsepower", "hp"),
         stdVisible = true, group = GROUP_ENGINE})
     -- An inverted scale in percent of the nominal: `ideal` fills the bar,
     -- `barMax` empties it, and `low`/`mid`/`high` are the green, yellow and
@@ -947,20 +1351,25 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         group = GROUP_ENGINE})
 
     -- The most severe active symptom names the state and brings its own fixed
-    -- bar step: seizure risk 0%, stalling 25%, hesitation 50% and hunting idle
-    -- 75%. The effect strength itself does not scale the reading.
+    -- bar step: failed engine and seizure risk 0%, stalling 25%, limp mode 40%,
+    -- hesitation 50% and hunting idle 75%. The effect strength itself does not
+    -- scale the reading.
     local ENGINE_STABILITY_EFFECTS = {
         {"ENGINE_SEIZURE_CHANCE", "ads_report_engine_seizure", 0},
         {"ENGINE_STALLS_CHANCE", "ads_report_engine_stalls", 0.25},
+        {"ENGINE_LIMP_EFFECT", "ads_report_engine_limp_mode", 0.4},
         {"ENGINE_HESITATION_CHANCE", "ads_report_engine_hesitation", 0.5},
         {"IDLE_HUNTING_EFFECT", "ads_report_engine_idle_hunting", 0.75}
     }
     local stabilityTextKey, stabilityRatio = nil, nil
+    if isEngineFailed then
+        stabilityTextKey, stabilityRatio = "ads_report_engine_failed", 0
+    end
     for _, effect in ipairs(ENGINE_STABILITY_EFFECTS) do
+        if stabilityTextKey ~= nil then break end
         if getEffectValue(activeEffects, effect[1]) ~= nil then
             stabilityTextKey = effect[2]
             stabilityRatio = effect[3]
-            break
         end
     end
     if stabilityTextKey == nil then
@@ -971,27 +1380,41 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         stabilityRatio, GROUP_ENGINE)
 
     -- The hard-start effect carries the added crank delay in seconds and reads
-    -- through a ten-second window.
+    -- through a ten-second window. A zero-delay entry (the cold-engine marker)
+    -- is not a hard start. A faulty starter reads by the worse of that delay
+    -- and its chance of not engaging. Worn or failed glow plugs (or the intake
+    -- heater) are named beside it: they only show on a cold engine, so the bar
+    -- takes the preheating they still provide.
     local startingTextKey, startingRatio = nil, nil
-    if getEffectValue(activeEffects, "STARTER_FULL_FAILURE_EFFECT") ~= nil then
+    local hardStart = getEffectValue(activeEffects, "ENGINE_HARD_START_MODIFIER") or 0
+    local hardStartRatio = 1 - math.clamp(hardStart / 10, 0, 1)
+    local starterFault = getEffectValue(activeEffects, "STARTER_ENGAGEMENT_FAILURE_EFFECT")
+    if isEngineStartBlocked
+        or isBooleanEffectActive(activeEffects, "STARTER_FULL_FAILURE_EFFECT") then
         startingTextKey, startingRatio = "ads_report_starting_failed", 0
-    elseif getEffectValue(activeEffects, "STARTER_ENGAGEMENT_FAILURE_EFFECT") ~= nil then
-        startingTextKey, startingRatio = "ads_report_starting_starter_fault", 0.4
-    else
-        -- A zero-delay entry (the cold-engine marker) is not a hard start.
-        local hardStart = getEffectValue(activeEffects, "ENGINE_HARD_START_MODIFIER")
-        if hardStart ~= nil and (tonumber(hardStart) or 0) > 0 then
-            startingTextKey = "ads_report_starting_hard"
-            startingRatio = 1 - math.clamp((tonumber(hardStart) or 0) / 10, 0, 1)
-        end
+    elseif starterFault ~= nil then
+        startingTextKey = "ads_report_starting_starter_fault"
+        startingRatio = math.min(1 - starterFault, hardStartRatio)
+    elseif hardStart > 0 then
+        startingTextKey, startingRatio = "ads_report_starting_hard", hardStartRatio
     end
-    if startingTextKey == nil then
-        startingTextKey = "ads_report_state_optimal"
-        startingRatio = strictHistorical and not hasEffectSnapshot and nil or 1
+    local startingTextKeys = {startingTextKey}
+    local preheatLoss = getEffectValue(activeEffects, "GLOW_PLUG_HEAT_LOSS") or 0
+    local hasWeakPreheat = preheatLoss > 0 and startingRatio ~= 0
+    if hasWeakPreheat then
+        startingTextKeys[#startingTextKeys + 1] = "ads_report_starting_weak_preheat"
+        startingRatio = math.min(startingRatio or 1, 1 - preheatLoss)
     end
-    addTextSpec("ads_report_system_condition_starting", startingTextKey,
-        startingRatio, GROUP_ENGINE)
+    if #startingTextKeys == 0 then
+        startingTextKeys[1] = "ads_report_state_optimal"
+        if not strictHistorical or hasEffectSnapshot then startingRatio = 1 end
+    end
+    addJoinedTextSpec("ads_report_system_condition_starting", startingTextKeys,
+        startingRatio, GROUP_ENGINE, hasWeakPreheat)
 
+    -- Incidents given as a mean time between them, in minutes, read below 100%
+    -- from the first one: 12 min 92%, 3 min 75%, 1 min 50%.
+    local function getIncidentRatio(minutes) return minutes / (minutes + 1) end
     local transmissionEffects = {
         {"CLUTCH_SLIP_EFFECT", "ads_report_transmission_slipping", function(value) return 1 - value end},
         {"GEAR_SHIFT_FAILURE_CHANCE", "ads_report_transmission_shifting_impaired", function(value) return 1 - value end},
@@ -999,7 +1422,8 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         {"TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT", "ads_report_transmission_shift_delay", function(value) return 1 - value end},
         {"CVT_SLIP_EFFECT", "ads_report_transmission_cvt_slipping", function(value) return 1 - value end},
         {"CVT_MAX_RATIO_MODIFIER", "ads_report_transmission_cvt_ratio_limited", function(value) return 1 - value end},
-        {"CVT_PRESSURE_DROP_CHANCE", "ads_report_transmission_cvt_pressure_instability", function(value) return value / 2 end}
+        {"CVT_PRESSURE_DROP_CHANCE", "ads_report_transmission_cvt_pressure_instability", getIncidentRatio},
+        {"DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", "ads_report_transmission_drive_interruption", getIncidentRatio}
     }
     -- The lowest normalized health ratio is the symptom the driver notices;
     -- equal symptoms keep this stable, player-facing order.
@@ -1025,6 +1449,7 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     -- Selectable stages are counted like the gear-stage effect counts them:
     -- the forward list plus the reverse list, where a gearbox without a
     -- separate reverse list blocks its forward stages in reverse as well.
+    -- Working ranges repeat the lists, so they multiply the counts.
     local getGearStageEffectSupport = ADS_VehiclePerformance ~= nil
         and ADS_VehiclePerformance.getGearStageEffectSupport or nil
     local gearStageEffectSupported = getGearStageEffectSupport ~= nil
@@ -1037,15 +1462,19 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         if reverseGearCount == 0 then
             reverseGearCount = forwardGearCount
         end
-        local totalGearCount = forwardGearCount + reverseGearCount
+        local forwardRanges, reverseRanges = 1, 1
+        if ADS_VehiclePerformance.getGearRangeCounts ~= nil then
+            forwardRanges, reverseRanges = ADS_VehiclePerformance.getGearRangeCounts(motor)
+        end
+        local totalGearCount = forwardGearCount * forwardRanges + reverseGearCount * reverseRanges
         local gearAvailable, gearRatio = nil, nil
         local getUnavailableGearStages = ADS_VehiclePerformance ~= nil
             and ADS_VehiclePerformance.getUnavailableGearStages or nil
         local unavailableValue = getEffectValue(activeEffects, "GEAR_STAGE_UNAVAILABLE_EFFECT")
         if getUnavailableGearStages ~= nil then
             if unavailableValue ~= nil then
-                local blocked = #getUnavailableGearStages(forwardGearCount, unavailableValue)
-                    + #getUnavailableGearStages(reverseGearCount, unavailableValue)
+                local blocked = #getUnavailableGearStages(forwardGearCount, unavailableValue) * forwardRanges
+                    + #getUnavailableGearStages(reverseGearCount, unavailableValue) * reverseRanges
                 gearAvailable = math.max(totalGearCount - blocked, 0)
                 gearRatio = gearAvailable / totalGearCount
             elseif not strictHistorical or hasEffectSnapshot then
@@ -1076,7 +1505,8 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     add({key = "ads_report_system_condition_brakes", kind = "ratio",
         value = effectRatio("BRAKE_FORCE_MODIFIER"), stdVisible = true, group = GROUP_CHASSIS})
     -- The bar represents steering response only. Static bias is a separate
-    -- driver-visible symptom and must not reduce the response reading.
+    -- driver-visible symptom and must not reduce the response reading. A main
+    -- pump that no longer covers the steering flow makes the wheel heavy and slow.
     local steeringSensitivity = getEffectValue(activeEffects, "STEERING_SENSITIVITY_MODIFIER")
     local steeringBias = getEffectValue(activeEffects, "STEERING_STATIC_BIAS_EFFECT")
     local hasReducedSensitivity = (tonumber(steeringSensitivity) or 0) > 0
@@ -1095,11 +1525,22 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     elseif not strictHistorical or hasEffectSnapshot then
         steeringResponse = 1
     end
-    addTextSpec("ads_report_system_condition_steering", steeringTextKey,
+    local steeringTextKeys = {steeringTextKey}
+    local steeringRate = steeringResponse ~= nil and ADS_Hydraulic ~= nil
+        and ADS_Hydraulic.estimateSteeringRateRatio ~= nil
+        and ADS_Hydraulic.estimateSteeringRateRatio(vehicle, activeEffects) or 1
+    if steeringRate < 1 then
+        steeringResponse = math.min(steeringResponse, steeringRate)
+        if steeringTextKey == "ads_report_state_optimal" then steeringTextKeys = {} end
+        table.insert(steeringTextKeys, 1, "ads_report_steering_heavy")
+    end
+    addJoinedTextSpec("ads_report_system_condition_steering", steeringTextKeys,
         steeringResponse, GROUP_CHASSIS)
 
     -- The estimate applies the recorded transmission tuning lift before the
-    -- recorded fractional speed reduction, matching the runtime order.
+    -- recorded fractional speed reduction, matching the runtime order, and then
+    -- the limits of a damaged driveline. A locked wheel drags at any speed, so it
+    -- is named beside the value and turns the bar red.
     local nominalSpeedMps = type(motor) == "table"
         and tonumber(motor.maxForwardSpeedOrigin or motor.maxForwardSpeed) or nil
     if nominalSpeedMps ~= nil and nominalSpeedMps > 0 then
@@ -1108,73 +1549,69 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
             local estimateMaximumSpeed = ADS_VehiclePerformance ~= nil
                 and ADS_VehiclePerformance.estimateMaximumSpeed or nil
             if estimateMaximumSpeed ~= nil then
-                estimatedSpeedMps = estimateMaximumSpeed(nominalSpeedMps, activeEffects)
+                estimatedSpeedMps = isEngineFailed and 0
+                    or estimateMaximumSpeed(nominalSpeedMps, activeEffects, vehicle)
             end
         end
-        local nominalSpeedKph = nominalSpeedMps * 3.6
+        local isWheelSeized = (getEffectValue(activeEffects, "WHEEL_SEIZURE_EFFECT") or 0) > 0
+        local nominalSpeed, speedUnit = getSpeedReading(nominalSpeedMps * 3.6)
         local speedRatio = estimatedSpeedMps ~= nil
             and estimatedSpeedMps / nominalSpeedMps or nil
         add({key = "ads_report_system_condition_max_speed", kind = "pair",
-            currentValue = estimatedSpeedMps ~= nil and estimatedSpeedMps * 3.6 or nil,
-            nominalValue = nominalSpeedKph, ratio = speedRatio, unit = "km/h",
+            currentValue = getSpeedReading(estimatedSpeedMps ~= nil and estimatedSpeedMps * 3.6 or nil),
+            nominalValue = nominalSpeed, ratio = speedRatio, unit = speedUnit,
+            textKeys = isWheelSeized and {"ads_report_wheel_seized"} or nil,
+            colorIndex = isWheelSeized and 1 or nil,
             stdVisible = true, group = GROUP_CHASSIS})
     end
 
     if ADS_Components.hasComponent(vehicle, "mainHydraulicPump") then
-        -- The bar measures movement speed only. Load-holding drift is a
-        -- separate symptom, so it can accompany either reduced or failed
-        -- movement without reducing an otherwise full speed bar.
-        local hydraulicSpeed = getEffectValue(activeEffects, "HYDRAULIC_SPEED_MODIFIER")
-        -- A worn or failing pump or valve block loses delivery in the
-        -- simulation; the reading shows it as the speed loss the legacy model
-        -- would apply.
-        local scaled, direct = 0, 0
-        local hasSimulatedLoss = false
-        -- Leaking hitch or boom cylinders slow only their function: a partial loss.
-        for _, effectId in ipairs({"HYDRAULIC_PUMP_LEAKAGE_EFFECT", "HYDRAULIC_VALVE_LEAKAGE_EFFECT",
-                "HYDRAULIC_RELIEF_PRESSURE_LOSS", "HITCH_CYLINDER_LEAKAGE_EFFECT",
-                "WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT"}) do
-            local value = getEffectValue(activeEffects, effectId)
-            if value ~= nil then hasSimulatedLoss, scaled = true, scaled + (tonumber(value) or 0) end
+        -- The hydraulic circuit solves the recorded effects itself: what the
+        -- pump delivers, the pressure (lifting capacity) and how fast the
+        -- machine's own hitch and boom lift. Symptoms that do not slow the
+        -- lift, such as drift, are named beside the bar.
+        local estimateWorkPerformance = ADS_Hydraulic ~= nil
+            and ADS_Hydraulic.estimateWorkPerformance or nil
+        local hydraulics = estimateWorkPerformance ~= nil
+            and estimateWorkPerformance(vehicle, activeEffects) or nil
+        local isMeasured = not strictHistorical or hasEffectSnapshot
+        local function addHydraulicPair(specKey, nominal, ratio, unit)
+            ratio = isMeasured and ratio or nil
+            add({key = specKey, kind = "pair", currentValue = ratio ~= nil and nominal * ratio or nil,
+                nominalValue = nominal, ratio = ratio, unit = unit,
+                stdVisible = false, group = GROUP_HYDRAULICS})
         end
-        for _, effectId in ipairs({"HYDRAULIC_PUMP_DELIVERY_LOSS", "HYDRAULIC_VALVE_BLOCK_FAILED",
-                "HYDRAULIC_VALVE_OPENING_LOSS"}) do
-            local value = getEffectValue(activeEffects, effectId)
-            if value ~= nil then hasSimulatedLoss, direct = true, direct + (tonumber(value) or 0) end
+        local function addLiftSpec(specKey, ratio, symptoms)
+            local textKeys = {}
+            if ratio <= 0 then
+                textKeys[1] = "ads_report_hydraulic_no_lift"
+            elseif ratio < 0.995 then
+                textKeys[1] = "ads_report_hydraulic_slow"
+            end
+            for _, symptom in ipairs(symptoms) do
+                if (tonumber(getEffectValue(activeEffects, symptom[1])) or 0) > 0 then
+                    textKeys[#textKeys + 1] = symptom[2]
+                end
+            end
+            local hasSymptom = #textKeys > 0
+            if not hasSymptom then textKeys[1] = "ads_report_state_optimal" end
+            addJoinedTextSpec(specKey, textKeys, isMeasured and ratio or nil, GROUP_HYDRAULICS,
+                hasSymptom)
         end
-        -- A cracked hose is a partial loss, a burst one stops the work hydraulics.
-        local hoseLeakage = getEffectValue(activeEffects, "HYDRAULIC_HOSE_LEAKAGE_EFFECT")
-        if hoseLeakage ~= nil then
-            hasSimulatedLoss = true
-            local value = tonumber(hoseLeakage) or 0
-            if value >= 1 then direct = direct + 1 else scaled = scaled + value end
+        if hydraulics ~= nil then
+            addHydraulicPair("ads_report_system_condition_pump_flow", hydraulics.nominalFlow,
+                hydraulics.flowRatio, getText("ads_vs_unit_lpm", "l/min"))
+            addHydraulicPair("ads_report_system_condition_hydraulic_pressure", hydraulics.nominalPressure,
+                hydraulics.pressureRatio, getText("ads_vs_unit_bar", "bar"))
+            if hydraulics.hitchRatio ~= nil then
+                addLiftSpec("ads_report_system_condition_hitch", hydraulics.hitchRatio, {
+                    {"HYDRAULIC_HOLD_DRIFT_EFFECT", "ads_report_hydraulic_drift"}
+                })
+            end
+            if hydraulics.boomRatio ~= nil then
+                M.addBoomSpecs(activeEffects, hydraulics.boomRatio, isMeasured, GROUP_HYDRAULICS, addJoinedTextSpec)
+            end
         end
-        if hasSimulatedLoss then
-            local loss = scaled * ADS_Config.HYDRAULICS.PUMP.LEGACY_SPEED_SCALE + direct
-            hydraulicSpeed = math.max((tonumber(hydraulicSpeed) or 0) - loss, -1)
-        end
-        local hydraulicDrift = getEffectValue(activeEffects, "HYDRAULIC_HOLD_DRIFT_EFFECT")
-        local hydraulicRatio = nil
-        if hydraulicSpeed ~= nil then
-            hydraulicRatio = math.clamp(1 + (tonumber(hydraulicSpeed) or 0), 0, 1)
-        elseif not strictHistorical or hasEffectSnapshot then
-            hydraulicRatio = 1
-        end
-        local hasHydraulicDrift = (tonumber(hydraulicDrift) or 0) > 0
-        local hydraulicTextKey = "ads_report_state_optimal"
-        if hydraulicRatio == 0 then
-            hydraulicTextKey = hasHydraulicDrift
-                and "ads_report_hydraulic_no_movement_and_drift"
-                or "ads_report_hydraulic_no_movement"
-        elseif hydraulicSpeed ~= nil and (tonumber(hydraulicSpeed) or 0) < 0 then
-            hydraulicTextKey = hasHydraulicDrift
-                and "ads_report_hydraulic_slow_and_drift"
-                or "ads_report_hydraulic_slow"
-        elseif hasHydraulicDrift then
-            hydraulicTextKey = "ads_report_hydraulic_drift"
-        end
-        addTextSpec("ads_report_system_condition_hydraulic", hydraulicTextKey,
-            hydraulicRatio, GROUP_HYDRAULICS)
     end
     if ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.PTO) == true then
         local ptoTransfer = getEffectValue(activeEffects, "PTO_TORQUE_TRANSFER_MODIFIER")
@@ -1197,23 +1634,53 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         elseif hasPtoDisengagement then
             ptoTextKey = "ads_report_pto_disengagement"
         end
+        -- The value is the mean time between disengagements in minutes.
+        if hasPtoDisengagement and ptoRatio ~= nil then
+            ptoRatio = math.min(ptoRatio, getIncidentRatio(ptoDisengageChance))
+        end
         addTextSpec("ads_report_system_condition_pto", ptoTextKey,
             ptoRatio, GROUP_HYDRAULICS)
     end
 
     if AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") then
-        add({key = "ads_report_system_condition_harvest", kind = "ratio",
-            value = effectRatio("YIELD_REDUCTION_MODIFIER"), stdVisible = false,
-            group = GROUP_WORK_SYSTEMS})
+        -- A stopped machine harvests nothing, whatever its recorded losses.
+        local isHarvestStopped = isBooleanEffectActive(activeEffects, "HARVEST_PROCESSING_FAILURE")
+        local function addHarvestSpec(specKey, effectId)
+            if isHarvestStopped then
+                addTextSpec(specKey, "ads_report_harvest_stopped", 0, GROUP_WORK_SYSTEMS)
+            else
+                add({key = specKey, kind = "ratio", value = effectRatio(effectId),
+                    stdVisible = false, group = GROUP_WORK_SYSTEMS})
+            end
+        end
+        addHarvestSpec("ads_report_system_condition_harvest_speed", "HARVEST_WORK_SPEED_MODIFIER")
+        -- Only machines that thresh or fill an own hopper can lose yield.
+        if ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.THRESHING_HARVESTER) == true
+            or ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.FINITE_HARVEST_HOPPER) == true then
+            addHarvestSpec("ads_report_system_condition_harvest", "YIELD_REDUCTION_MODIFIER")
+        end
     end
-    if AdvancedDamageSystem.getVehicleCapability(vehicle, "hasUnloadingAuger") then
-        if isBooleanEffectActive(activeEffects, "UNLOADING_AUGER_FAILURE") then
-            addTextSpec("ads_report_system_condition_unloading",
-                "ads_report_unloading_failed", 0, GROUP_WORK_SYSTEMS)
-        else
-            add({key = "ads_report_system_condition_unloading", kind = "ratio",
-                value = effectRatio("UNLOADING_SPEED_MODIFIER"), stdVisible = false,
-                group = GROUP_WORK_SYSTEMS})
+    -- Every way a harvester hands its crop over: auger, conveyor, spout, tipping
+    -- hopper or cotton module. A spout or a direct conveyor only stops; its wear
+    -- slows the harvest itself.
+    local UNLOADING_MECHANISMS = {
+        {"HARVEST_AUGER", "UNLOADING_SPEED_MODIFIER", "UNLOADING_AUGER_FAILURE"},
+        {"HARVEST_CONVEYOR", "UNLOADING_SPEED_MODIFIER", "HARVEST_CONVEYOR_FAILURE"},
+        {"FORAGE_DISCHARGE", nil, "FORAGE_DISCHARGE_FAILURE"},
+        {"HARVEST_TIPPER", "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE"},
+        {"COTTON_MODULE", "COTTON_MODULE_UNLOADING_SPEED_MODIFIER", "COTTON_MODULE_UNLOADING_FAILURE"}
+    }
+    for _, mechanism in ipairs(UNLOADING_MECHANISMS) do
+        if ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY[mechanism[1]]) == true then
+            if isBooleanEffectActive(activeEffects, mechanism[3]) then
+                addTextSpec("ads_report_system_condition_unloading",
+                    "ads_report_unloading_failed", 0, GROUP_WORK_SYSTEMS)
+            else
+                add({key = "ads_report_system_condition_unloading", kind = "ratio",
+                    value = effectRatio(mechanism[2]), stdVisible = false,
+                    group = GROUP_WORK_SYSTEMS})
+            end
+            break
         end
     end
 
@@ -1256,27 +1723,32 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         coolingTextKeys[1] = "ads_report_state_optimal"
     end
     addJoinedTextSpec("ads_report_system_condition_cooling", coolingTextKeys,
-        coolingRatio, GROUP_COOLING)
+        coolingRatio, GROUP_COOLING, (tonumber(thermostatStuck) or 0) > 0)
 
-    -- Leaks and fluid consumption; the third table entry is the full-scale
-    -- reference of the additive consumption rate.
-    local FLUID_LOSS_EFFECTS = {
-        {"COOLANT_LEAK_RATE_MODIFIER", "ads_report_fluid_coolant_leak", 2},
-        {"HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_hydraulic_consumption", 50},
-        {"TRANSMISSION_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_transmission_consumption", 50},
-        {"MOTOR_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_oil_consumption", 10}
+    -- Leaks and fluid consumption, the strongest first. The bar shows what the
+    -- worst of them leaves in its tank by the next service.
+    local FLUID_LOSS_TEXTS = {
+        COOLANT_LEAK_RATE_MODIFIER = "ads_report_fluid_coolant_leak",
+        HYDRAULIC_OIL_CONSUMPTION_MODIFIER = "ads_report_fluid_hydraulic_consumption",
+        TRANSMISSION_OIL_CONSUMPTION_MODIFIER = "ads_report_fluid_transmission_consumption",
+        MOTOR_OIL_CONSUMPTION_MODIFIER = "ads_report_fluid_oil_consumption",
+        HYDRAULIC_OIL_BURST_LOSS = "ads_report_fluid_hydraulic_burst"
     }
     local fluidTextKeys = {}
-    local maximumFluidLoss = 0
-    for _, effect in ipairs(FLUID_LOSS_EFFECTS) do
-        local value = getEffectValue(activeEffects, effect[1])
-        if value ~= nil and value > 0 then
-            fluidTextKeys[#fluidTextKeys + 1] = effect[2]
-            maximumFluidLoss = math.max(maximumFluidLoss,
-                math.clamp(value / effect[3], 0, 1))
+    local fluidLosses, maximumFluidLoss = {}, 0
+    if ADS_Consumables ~= nil and ADS_Consumables.estimateFluidLosses ~= nil then
+        fluidLosses, maximumFluidLoss = ADS_Consumables.estimateFluidLosses(vehicle,
+            M.addLoaderOilLoss(activeEffects, attachmentReport))
+    end
+    local hasBurst = fluidLosses[1] ~= nil and fluidLosses[1].effectId == "HYDRAULIC_OIL_BURST_LOSS"
+    for _, loss in ipairs(fluidLosses) do
+        -- A burst hose already names the hydraulic oil that runs out.
+        if not (hasBurst and loss.effectId == "HYDRAULIC_OIL_CONSUMPTION_MODIFIER") then
+            fluidTextKeys[#fluidTextKeys + 1] = FLUID_LOSS_TEXTS[loss.effectId]
         end
     end
-    if #fluidTextKeys == 0 then
+    local hasFluidLoss = #fluidTextKeys > 0
+    if not hasFluidLoss then
         fluidTextKeys[1] = "ads_report_state_optimal"
     end
     local fluidRatio = nil
@@ -1284,7 +1756,7 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         fluidRatio = 1 - maximumFluidLoss
     end
     addJoinedTextSpec("ads_report_system_condition_fluid_losses", fluidTextKeys,
-        fluidRatio, GROUP_COOLING)
+        fluidRatio, GROUP_COOLING, hasFluidLoss)
 
     local batterySoc = tonumber(conditionData.batterySoc)
     add({key = "ads_report_vehicle_spec_battery_charge", kind = "ratio",
@@ -1324,7 +1796,7 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     add({key = "ads_report_vehicle_spec_battery_capacity", kind = "pair",
         currentValue = batteryCapacityRatio ~= nil
             and nominalBatteryCapacityAh * batteryCapacityRatio or nil,
-        nominalValue = nominalBatteryCapacityAh, ratio = batteryCapacityRatio, unit = "Ah",
+        nominalValue = nominalBatteryCapacityAh, ratio = batteryCapacityRatio, unit = getText("ads_unit_ampere_hour", "Ah"),
         stdVisible = false, group = GROUP_ELECTRICAL})
     local nominalAlternatorCurrent = ADS_Electrical ~= nil
         and ADS_Electrical.getNominalAlternatorCurrent ~= nil
@@ -1348,57 +1820,43 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     end
     add({key = "ads_report_vehicle_spec_max_alternator_current", kind = "pair",
         currentValue = currentAlternatorCurrent,
-        nominalValue = nominalAlternatorCurrent, ratio = alternatorRatio, unit = "A",
+        nominalValue = nominalAlternatorCurrent, ratio = alternatorRatio, unit = getText("ads_unit_ampere", "A"),
         textKeys = alternatorTextKeys,
         stdVisible = false, group = GROUP_ELECTRICAL})
-    if knowledgeLevel < ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
-        for _, spec in ipairs(data) do
-            local basicVisible = knowledgeLevel >= ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
-                or (knowledgeLevel >= ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS and spec.consumableVisible == true)
-            if not basicVisible
-                or spec.stdVisible ~= true then
-                spec.value, spec.ratio, spec.currentValue = nil, nil, nil
-            end
+    if vehicle.spec_lights ~= nil then
+        -- The lights flicker from a bad contact in the wiring or sag with the
+        -- voltage, and go dark once the wiring or the supply gives out.
+        local flickerMinutes = getEffectValue(activeEffects, "LIGHTS_FLICKER_CHANCE")
+        local brownout = getEffectValue(activeEffects, "LIGHTS_BROWNOUT_EFFECT")
+        local lightingTextKey, lightingRatio = "ads_report_state_optimal", nil
+        if isBooleanEffectActive(activeEffects, "LIGHTS_FAILURE") or (brownout or 0) >= 1 then
+            lightingTextKey, lightingRatio = "ads_report_lighting_failed", 0
+        elseif brownout ~= nil or flickerMinutes ~= nil then
+            lightingTextKey = brownout ~= nil and "ads_report_lighting_low_voltage"
+                or "ads_report_lighting_bad_contact"
+            lightingRatio = math.min(1 - (brownout or 0),
+                flickerMinutes ~= nil and getIncidentRatio(flickerMinutes) or 1)
+        elseif not strictHistorical or hasEffectSnapshot then
+            lightingRatio = 1
         end
+        addJoinedTextSpec("ads_report_system_condition_lighting", {lightingTextKey},
+            lightingRatio, GROUP_ELECTRICAL, lightingTextKey ~= "ads_report_state_optimal")
     end
-    -- An inverted-scale reading is colored by its own value thresholds: green
-    -- to `low`, yellow to `mid`, orange to `high` and red above. The index
-    -- matches the five-step bar palette of the renderers: 1 red .. 5 green.
-    local function getColorIndex(spec)
-        if spec.inverted ~= true then
-            return nil
-        end
-        local ratio = tonumber(spec.ratio) or tonumber(spec.value)
-        if ratio == nil then
-            return nil
-        end
-        -- The zone follows the rounded percent of the displayed text.
-        local percent = math.floor(ratio * 100 + 0.5)
-        if percent <= (tonumber(spec.low) or 105) then return 5 end
-        if percent <= (tonumber(spec.mid) or 110) then return 3 end
-        if percent <= (tonumber(spec.high) or 115) then return 2 end
-        return 1
-    end
-
-    -- Whatever the chosen inspection depth displays leads the list, the
-    -- unmeasured readings follow below it in their system order.
-    local ordered, unmeasured = {}, {}
-    for _, spec in ipairs(data) do
-        spec.colorIndex = getColorIndex(spec)
-        local measured = spec.ratio ~= nil or spec.value ~= nil
-            or spec.currentValue ~= nil
-        local target = measured and ordered or unmeasured
-        target[#target + 1] = spec
-    end
-    for _, spec in ipairs(unmeasured) do
-        ordered[#ordered + 1] = spec
-    end
-    return ordered
+    local attachmentSpecs = attachmentReport ~= nil
+        and M.buildHistoricalVehicleSpecs(attachmentReport.vehicle, attachmentReport.entry, true) or nil
+    local isLoader = attachmentReport ~= nil and ADS_ImplementState.isTractorFrontLoader(attachmentReport.vehicle)
+    return finishSpecs(data, knowledgeLevel, attachmentSpecs,
+        isLoader and GROUP_HYDRAULICS or GROUP_WORK_SYSTEMS, vehicle)
 end
 
 local function buildVehicleSpecRows(vehicle, entry)
     local rows = {}
-    for _, spec in ipairs(M.buildHistoricalVehicleSpecs(vehicle, entry, true)) do
+    local attachment, attachmentEntry
+    if ADS_Maintenance.getInspectedAttachment ~= nil then
+        attachment, attachmentEntry = ADS_Maintenance.getInspectedAttachment(entry)
+    end
+    for _, spec in ipairs(M.buildHistoricalVehicleSpecs(vehicle, entry, true,
+        M.getAttachmentReport(attachment, attachmentEntry))) do
         local presentation = M.getVehicleSpecPresentation ~= nil
             and M.getVehicleSpecPresentation(spec.key) or {}
         local ratio = spec.ratio

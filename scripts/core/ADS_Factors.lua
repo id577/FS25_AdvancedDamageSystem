@@ -147,6 +147,7 @@ M.DEFINITIONS = {
     { id = "implementFrozenSoil",                   abbreviation = "FRZ",     group = "implement",   debugName = "Frozen Soil", domain = "implement" },
     { id = "implementHardSurfaceDrag",              abbreviation = "PAV",     group = "implement",   debugName = "Hard Surface Drag", domain = "implement" },
     { id = "implementVibration",                    abbreviation = "VIB",     group = "implement",   debugName = "Transport Vibration", domain = "implement" },
+    { id = "implementTransportSpeed",               abbreviation = "TSP",     group = "implement",   debugName = "Transport Speed", domain = "implement" },
     { id = "implementJointGreaseDeficit",           abbreviation = "iJnt",    group = "implement",   debugName = "Joint grease", domain = "implement",
         displayConsumableKey = "implementJointLubrication" },
     { id = "implementBearingGreaseDeficit",         abbreviation = "iBrg",    group = "implement",   debugName = "Bearing grease", domain = "implement",
@@ -235,6 +236,7 @@ M.DIAGNOSTIC_FORMULAS = {
     implementFrozenSoil = "I = quadraticBelow(ambientTemp, 0.0, -6.0)",
     implementHardSurfaceDrag = "I = linearAbove(speed, 1.0, 10.0) on paved surface",
     implementVibration = "I = rootVehicle vibration factor in TRANSPORT mode",
+    implementTransportSpeed = "I = quadraticAbove(speed, 15, 50) carried in TRANSPORT mode",
     implementJointGreaseDeficit = "I = linearBelow(implement-joint grease level)",
     implementBearingGreaseDeficit = "I = linearBelow(implement-bearing grease level)",
     implementChainGreaseDeficit = "I = quadraticBelow(chain grease level)",
@@ -2139,6 +2141,14 @@ local function applySeederStoneExposure(frame, context, impact)
     impact.weightedKm = context.speedKmh * frame.dt / 3600000 * weight * speedFactor
 end
 
+-- The faster an implement is carried, the harder its weight loads the frame.
+local function evaluateTransportSpeed(frame, context)
+    local config = ADS_Config.FACTORS.IMPLEMENT_TRANSPORT_SPEED
+    if config == nil or config.ENABLED == false or not context.isAttached then return end
+    setFactor(frame, "implementTransportSpeed", math.min(
+        quadraticAbove(context.speedKmh, config.SPEED_THRESHOLD_KMH, config.FULL_EFFECT_SPEED_KMH), 1))
+end
+
 local GRAIN_HEADER_KINDS = {auger = true, draper = true, corn = true, sorghum = true, sunflower = true}
 
 local function evaluateHeaderFactors(frame, vehicle, context)
@@ -2151,6 +2161,8 @@ local function evaluateHeaderFactors(frame, vehicle, context)
         if vibration == nil or vibration.ENABLED ~= false then
             setFactor(frame, "implementVibration", context.rootVibration)
         end
+        -- A header on its trailer rests on the wheels, not on its frame.
+        evaluateTransportSpeed(frame, context)
     end
     if not context.headerDriveActive and not context.hasHydraulicMotion then return end
 
@@ -2314,6 +2326,7 @@ local function evaluateImplementFactors(frame, context, runtime)
         and context.isAttached == true then
         setFactor(frame, "implementVibration", context.rootVibration)
     end
+    if context.operatingMode == "TRANSPORT" then evaluateTransportSpeed(frame, context) end
 
     if context.implementJointLubricationApplicable == true then
         local jointGreaseC = ADS_Config ~= nil and ADS_Config.FACTORS ~= nil
@@ -2450,6 +2463,11 @@ local function buildImplementDiagnostics(context, runtime, frame)
             "mode=%s rootVib=%.2f",
             tostring(context.operatingMode or "STATIC"),
             sanitizeNumber(context.rootVibration, 0, 0, 1)
+        ),
+        implementTransportSpeed = string.format(
+            "mode=%s spd=%.1f",
+            tostring(context.operatingMode or "STATIC"),
+            sanitizeNumber(context.speedKmh, 0, 0)
         ),
         implementJointGreaseDeficit = string.format(
             "app=%d lvl=%.0f%%",
@@ -2989,6 +3007,7 @@ local function getUsedImplementFactors(vehicle, spec)
                 collectUsedFactors(usedFactors, definition.wearFactors)
                 collectUsedFactors(usedFactors, definition.eventWearFactors)
                 collectUsedFactors(usedFactors, definition.breakdownAccelerationFactors)
+                collectUsedFactors(usedFactors, definition.breakdownTransportFactors)
             end
         end
     end

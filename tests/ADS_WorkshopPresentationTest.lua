@@ -176,11 +176,13 @@ ADS_Components = {
     hasComponent = function()
         return false
     end,
-    isApplicable = function()
-        return false
+    isApplicable = function(vehicle, applicability)
+        return vehicle ~= nil and applicability ~= nil and vehicle._harvestApplicability == applicability
     end,
     APPLICABILITY = {
-        PTO = "pto"
+        PTO = "pto", THRESHING_HARVESTER = "threshingHarvester", FINITE_HARVEST_HOPPER = "finiteHarvestHopper",
+        HARVEST_AUGER = "harvestAuger", HARVEST_CONVEYOR = "harvestConveyor", FORAGE_DISCHARGE = "forageDischarge",
+        HARVEST_TIPPER = "harvestTipper", COTTON_MODULE = "cottonModule"
     },
     raiseDirty = function()
         return false
@@ -228,26 +230,31 @@ ADS_VehiclePerformance = {
             end
         end
         return math.clamp(total, 0, 1)
-    end,
-    estimateMaximumSpeed = function(factorySpeedMps, activeEffects)
-        local factorySpeed = math.max(tonumber(factorySpeedMps) or 0, 0)
-        local tuning = activeEffects.TRANSMISSION_RATIO_MODIFIER
-        local metadata = type(tuning) == "table" and type(tuning.metadata) == "table"
-            and tuning.metadata or {}
-        local maxSpeed = math.max(tonumber(metadata.maxSpeed) or 0, 0)
-        local maxSpeedLimit = math.max(
-            tonumber(metadata.maxSpeedLimit)
-                or ADS_Config.VEHICLE_PERFORMANCE.TRANSMISSION_RATIO_MAX_SPEED_INCREASE_LIMIT
-                or 5,
-            0
-        )
-        local lift = math.min(factorySpeed * maxSpeed, maxSpeedLimit / 3.6)
-        local reductionEffect = activeEffects.MAX_SPEED_MODIFIER
-        local reduction = type(reductionEffect) == "table"
-            and tonumber(reductionEffect.value) or 0
-        return (factorySpeed + lift) * (1 - math.clamp(reduction or 0, 0, 0.99))
     end
 }
+-- The readings run on the real estimates, cut from the performance core.
+do
+    local file = assert(io.open("scripts/core/ADS_VehiclePerformance.lua", "rb"))
+    local source = file:read("*a"):gsub("\r\n", "\n")
+    file:close()
+    local function loadSlice(from, to)
+        local first = assert(source:find(from, 1, true))
+        local last = assert(source:find(to, first, true))
+        assert(loadstring("local M = ADS_VehiclePerformance\n"
+            .. "local TRANSMISSION_RATIO_EFFECT_NAME = 'TRANSMISSION_RATIO_MODIFIER'\n"
+            .. "local function getTransmissionRatioConfiguration() return ADS_Config.VEHICLE_PERFORMANCE end\n"
+            .. source:sub(first, last - 1)))()
+    end
+    loadSlice("function M.getEngineTorqueScale(", "local function getMotorPerformanceScale(")
+    loadSlice("local function getGearStageFailureOrder(", "local function makeBlockedStageSet(")
+    loadSlice("function M.getGearRangeCounts(", "function M.selectAvailableGearStage(")
+    loadSlice("local function getTransmissionMaximumSpeedLift(", "local function getTransmissionSpeedLift(")
+    local engineFailure = {id = "ENGINE_FAILURE", startProgress = 1, activationProgress = 1}
+    ADS_VehiclePerformance.ConditionRegistry.ENGINE_OIL_PUMP_FAILURE = {effects = {engineFailure}}
+    ADS_VehiclePerformance.ConditionRegistry.DEAD_BATTERY = {
+        kind = "state", effects = {{id = "ENGINE_FAILURE", startProgress = 0}}
+    }
+end
 
 dofile("scripts/core/workshop/ADS_Workshop.lua")
 dofile("scripts/core/ADS_Maintenance.lua")
@@ -756,6 +763,29 @@ local nominalVehicle = makeVehicle({
     }
 })
 local nominalDialog = buildRows(nominalVehicle)
+
+-- The overview of a combine lists its mounted header even before the header's
+-- own first inspection, without inventing readings for it.
+do
+    local header, build = {spec_AdvancedDamageSystemImplement = {implementCapabilities = {}, consumables = {}}}, ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs
+    local getWorkshopAttachment, headerReport = ADS_Maintenance.getWorkshopAttachment, nil
+    ADS_Maintenance.getWorkshopAttachment = function() return header end
+    ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs = function(vehicle, entry, strict, report)
+        headerReport = report
+        return build(vehicle, entry, strict)
+    end
+    buildRows(nominalVehicle)
+    assertEqual(headerReport.vehicle, header, "the overview reads the mounted header")
+    assertNil(headerReport.entry.conditionData.activeEffects, "an uninspected header has no readings")
+    header.getLastInspectionReport = function()
+        return {latestPerformanceInspection = {entry = {conditionData = {activeEffects = {HEADER_STOP = {value = 1}}}}}}
+    end
+    buildRows(nominalVehicle)
+    assertEqual(headerReport.entry.conditionData.activeEffects.HEADER_STOP.value, 1,
+        "the overview uses the header's own last inspection")
+    ADS_Maintenance.getWorkshopAttachment = getWorkshopAttachment
+    ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs = build
+end
 assertEqual(
     findOverviewSection(nominalDialog, "critical"),
     nil,
@@ -1307,6 +1337,19 @@ assertNear(ADS_Thermal.estimateMaximumCooling(roundTrippedCoolingEffects), 1,
 -- ==========================================================
 
 local fluidLossSpecKey = "ads_report_system_condition_fluid_losses"
+-- The reading runs on the real estimate, cut from the consumables core.
+local hasSeparateHydraulicTank = false
+do
+    local file = assert(io.open("scripts/core/ADS_Consumables.lua", "rb"))
+    local source = file:read("*a"):gsub("\r\n", "\n")
+    file:close()
+    local first = assert(source:find("function M.estimateFluidLosses(", 1, true))
+    local last = assert(source:find("\nend\n", first, true))
+    assert(loadstring("local M = ADS_Consumables\n" .. source:sub(first, last + 4)))()
+    ADS_Consumables.getHydraulicOilKey = function()
+        return hasSeparateHydraulicTank and "hydraulicOil" or "transmissionHydraulicOil"
+    end
+end
 local function readFluidLossSpec(activeEffects, level)
     return findVehicleSpec(measuredVehicle, makeCoolingEntry(level
         or ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, activeEffects),
@@ -1320,15 +1363,25 @@ local simultaneousFluidLosses = readFluidLossSpec({
 })
 assertEqual(simultaneousFluidLosses.kind, "text",
     "fluid losses use symptom text")
-assertEqual(simultaneousFluidLosses.textKeys[1], "ads_report_fluid_coolant_leak",
-    "coolant loss is listed first")
-assertEqual(simultaneousFluidLosses.textKeys[2],
-    "ads_report_fluid_hydraulic_consumption",
-    "hydraulic oil loss is listed second")
-assertEqual(simultaneousFluidLosses.textKeys[3], "ads_report_fluid_oil_consumption",
-    "engine oil loss is listed third")
-assertNear(simultaneousFluidLosses.ratio, 0.1,
-    "the strongest normalized loss controls the bar regardless of table order")
+assertEqual(table.concat(simultaneousFluidLosses.textKeys, ","),
+    "ads_report_fluid_oil_consumption,ads_report_fluid_coolant_leak,ads_report_fluid_hydraulic_consumption",
+    "the strongest loss of a tank is listed first")
+assertNear(simultaneousFluidLosses.ratio, 1 - 9 * 0.08,
+    "the strongest loss controls the bar")
+do
+    local leaks = {HYDRAULIC_OIL_CONSUMPTION_MODIFIER = {value = 20}, TRANSMISSION_OIL_CONSUMPTION_MODIFIER = {value = 8}}
+    assertNear(readFluidLossSpec(leaks).ratio, 0.72, "leaks of a shared circuit drain one tank")
+    hasSeparateHydraulicTank = true
+    assertNear(readFluidLossSpec(leaks).ratio, 1 - 20 * 0.008, "separate tanks drain on their own")
+    hasSeparateHydraulicTank = false
+    local slight = readFluidLossSpec({TRANSMISSION_OIL_CONSUMPTION_MODIFIER = {value = 2}})
+    assertEqual(slight.colorIndex, 3, "a slight leak does not read green")
+    local burst = readFluidLossSpec({HYDRAULIC_OIL_BURST_LOSS = {value = 0.014},
+        HYDRAULIC_OIL_CONSUMPTION_MODIFIER = {value = 25}, COOLANT_LEAK_RATE_MODIFIER = {value = 1.5}})
+    assertNear(burst.ratio, 0, "a burst hose empties the bar")
+    assertEqual(table.concat(burst.textKeys, ","), "ads_report_fluid_hydraulic_burst,ads_report_fluid_coolant_leak",
+        "a burst hose leads and stands for the hydraulic leak")
+end
 assertEqual(simultaneousFluidLosses.stdVisible, false,
     "fluid losses remain exclusive to a full inspection")
 
@@ -1341,7 +1394,7 @@ assertEqual(#zeroFluidLosses.textKeys, 1,
     "zero and negative fluid effects are omitted")
 assertEqual(zeroFluidLosses.textKey, "ads_report_fluid_hydraulic_consumption",
     "only a strictly positive fluid effect is named")
-assertNear(zeroFluidLosses.ratio, 0.9,
+assertNear(zeroFluidLosses.ratio, 0.95,
     "the remaining positive effect controls the bar")
 
 local nominalFluidLosses = readFluidLossSpec({})
@@ -1356,10 +1409,10 @@ assertNil(missingFluidLosses.ratio,
 
 assertNear(readFluidLossSpec({
     COOLANT_LEAK_RATE_MODIFIER = {value = 3}
-}).ratio, 0, "fluid losses above their reference rate clamp the bar to zero")
+}).ratio, 0, "a tank empty before the service clamps the bar to zero")
 assertNear(readFluidLossSpec({
     HYDRAULIC_OIL_CONSUMPTION_MODIFIER = {value = 25}
-}).ratio, 0.5, "fluid losses within their reference rate retain their proportion")
+}).ratio, 0.75, "a loss keeps its share of the tank")
 
 for _, inspectionLevel in ipairs({
     ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS,
@@ -1414,6 +1467,7 @@ end
 local harvestSpecKey = "ads_report_system_condition_harvest"
 local harvestVehicle = makeVehicle({hours = 5.5})
 harvestVehicle._harvestProcessingSupported = true
+harvestVehicle._harvestApplicability = ADS_Components.APPLICABILITY.THRESHING_HARVESTER
 
 for _, case in ipairs({
     {value = 0, expected = 1},
@@ -1465,6 +1519,27 @@ for _, level in ipairs({
     )
 end
 
+-- The working speed is its own reading, and a stopped harvester reads zero.
+do
+    local speedKey = "ads_report_system_condition_harvest_speed"
+    local function read(vehicle, key, effects)
+        local entry = makeMeasuredEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
+        entry.conditionData.activeEffects = effects
+        return findVehicleSpec(vehicle, entry, key)
+    end
+    local forage = makeVehicle({hours = 5.5})
+    forage._harvestProcessingSupported = true
+    assertNil(read(forage, harvestSpecKey, {}), "a harvester that cannot lose yield hides the yield reading")
+    assertEqual(read(forage, speedKey, {HARVEST_WORK_SPEED_MODIFIER = {value = -0.5}}).value, 0.5,
+        "worn choppers show the slower harvest")
+    for _, key in ipairs({speedKey, harvestSpecKey}) do
+        local stopped = read(harvestVehicle, key, {HARVEST_PROCESSING_FAILURE = {value = true},
+            YIELD_REDUCTION_MODIFIER = {value = -0.28}})
+        assertEqual(stopped.ratio, 0, "a stopped harvester reads zero")
+        assertEqual(stopped.textKey, "ads_report_harvest_stopped", "a stopped harvester names its failure")
+    end
+end
+
 local nonHarvestVehicle = makeVehicle({hours = 5.5})
 local nonHarvestEntry = makeMeasuredEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
 nonHarvestEntry.conditionData.activeEffects.YIELD_REDUCTION_MODIFIER = {value = -0.4}
@@ -1476,16 +1551,9 @@ assertNil(
 AdvancedDamageSystem.getVehicleCapability = harvestCapability
 
 local unloadingSpecKey = "ads_report_system_condition_unloading"
-local unloadingCapability = AdvancedDamageSystem.getVehicleCapability
-AdvancedDamageSystem.getVehicleCapability = function(vehicle, capability)
-    if capability == "hasUnloadingAuger" then
-        return vehicle._unloadingAugerSupported == true
-    end
-    return unloadingCapability(vehicle, capability)
-end
 
 local unloadingVehicle = makeVehicle({hours = 5.5})
-unloadingVehicle._unloadingAugerSupported = true
+unloadingVehicle._harvestApplicability = ADS_Components.APPLICABILITY.HARVEST_AUGER
 
 local function makeUnloadingEntry(level, activeEffects)
     local entry = makeMeasuredEntry(level, 5.0)
@@ -1525,6 +1593,23 @@ assertNil(missingUnloading.value,
 local emptyUnloading = readUnloadingSpec({})
 assertEqual(emptyUnloading.value, 1,
     "an empty historical effect snapshot reports nominal unloading speed")
+
+for _, case in ipairs({
+    {"HARVEST_CONVEYOR", "UNLOADING_SPEED_MODIFIER", "HARVEST_CONVEYOR_FAILURE"},
+    {"HARVEST_TIPPER", "HARVEST_TIPPER_SPEED_MODIFIER", "HARVEST_TIPPER_FAILURE"},
+    {"COTTON_MODULE", "COTTON_MODULE_UNLOADING_SPEED_MODIFIER", "COTTON_MODULE_UNLOADING_FAILURE"},
+    {"FORAGE_DISCHARGE", nil, "FORAGE_DISCHARGE_FAILURE"}
+}) do
+    unloadingVehicle._harvestApplicability = ADS_Components.APPLICABILITY[case[1]]
+    if case[2] ~= nil then
+        assertEqual(readUnloadingSpec({[case[2]] = {value = -0.5}}).value, 0.5,
+            "unloading follows its mechanism: " .. case[1])
+    end
+    assertEqual(readUnloadingSpec({}).value, 1, "a healthy mechanism unloads at full speed")
+    assertEqual(readUnloadingSpec({[case[3]] = {value = true}}).ratio, 0,
+        "a failed mechanism does not unload: " .. case[1])
+end
+unloadingVehicle._harvestApplicability = ADS_Components.APPLICABILITY.HARVEST_AUGER
 
 for _, speedModifier in ipairs({0, -0.5}) do
     local failedUnloading = readUnloadingSpec({
@@ -1591,7 +1676,6 @@ assertNil(findVehicleSpec(vehicleWithoutUnloading, makeUnloadingEntry(
     }), unloadingSpecKey),
     "a vehicle without an unloading auger hides the unloading reading")
 
-AdvancedDamageSystem.getVehicleCapability = unloadingCapability
 
 local maxSpeedSpecKey = "ads_report_system_condition_max_speed"
 local factoryFiftyVehicle = makeVehicle({
@@ -1641,6 +1725,60 @@ assertTrue(math.abs(findVehicleSpec(factoryFiftyVehicle, emptySpeedEntry,
     maxSpeedSpecKey).currentValue - 50) < 0.0001,
     "an empty historical effect snapshot reports the factory speed")
 
+-- A damaged driveline, a failed engine and a locked wheel limit the speed too.
+do
+    local cvtVehicle = makeVehicle({
+        hours = 5.5,
+        motor = {peakMotorPower = 82, maxForwardSpeedOrigin = 50 / 3.6, forwardGears = {}}
+    })
+    local gearVehicle = makeVehicle({
+        hours = 5.5,
+        gearStageEffectSupported = true,
+        motor = {peakMotorPower = 82, maxForwardSpeedOrigin = 40 / 3.6,
+            forwardGears = {{ratio = 100}, {ratio = 50}, {ratio = 25}, {ratio = 20}}}
+    })
+    local function readSpeed(vehicle, effects, breakdowns)
+        local entry = makeMeasuredEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
+        entry.conditionData.activeEffects = effects
+        entry.conditionData.activeBreakdowns = breakdowns or {}
+        return findVehicleSpec(vehicle, entry, maxSpeedSpecKey)
+    end
+    local function assertSpeed(vehicle, effects, expected, message)
+        assertTrue(math.abs(readSpeed(vehicle, effects).currentValue - expected) < 0.001, message)
+    end
+    assertSpeed(cvtVehicle, {CVT_MAX_RATIO_MODIFIER = {value = 0.25}}, 40,
+        "a limited variator ratio lowers the maximum speed")
+    cvtVehicle:getMotor().maxRpm = 3000 / math.pi
+    cvtVehicle:getMotor().minForwardGearRatio = 100 / (60 / 3.6)
+    assertSpeed(cvtVehicle, {CVT_MAX_RATIO_MODIFIER = {value = 0.1}}, 50,
+        "the gearing reserve above the electronic limit hides a small ratio loss")
+    assertSpeed(cvtVehicle, {CVT_MAX_RATIO_MODIFIER = {value = 0.5}}, 40,
+        "a larger ratio loss exceeds the gearing reserve")
+    assertSpeed(gearVehicle, {GEAR_STAGE_UNAVAILABLE_EFFECT = {value = 0.5}}, 40,
+        "the top gear survives a partial loss of stages")
+    assertSpeed(gearVehicle, {GEAR_STAGE_UNAVAILABLE_EFFECT = {value = 0.95}}, 8,
+        "only first gear left limits the speed to it")
+    assertSpeed(gearVehicle, {GEAR_STAGE_UNAVAILABLE_EFFECT = {value = 1}}, 0,
+        "no gear left means no speed")
+    assertSpeed(gearVehicle, {FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT = {value = 1}}, 0,
+        "a separated final drive means no speed")
+    assertEqual(readSpeed(gearVehicle, {ENGINE_FAILURE = {value = true}},
+        {ENGINE_OIL_PUMP_FAILURE = {breakdownProgress = 1}}).currentValue, 0,
+        "a failed engine means no speed")
+    local seizedSpec = readSpeed(gearVehicle, {WHEEL_SEIZURE_EFFECT = {value = 1}})
+    assertEqual(seizedSpec.textKeys[1], "ads_report_wheel_seized", "a locked wheel is named")
+    assertEqual(seizedSpec.colorIndex, 1, "a locked wheel turns the speed bar red")
+    assertNil(readSpeed(gearVehicle, {}).colorIndex, "a sound vehicle keeps the regular bar color")
+
+    g_i18n.getSpeed = function(_, speedKph) return speedKph * 0.5 end
+    g_i18n.getSpeedMeasuringUnit = function() return "mph" end
+    local milesSpec = readSpeed(gearVehicle, {})
+    assertTrue(math.abs(milesSpec.nominalValue - 20) < 0.001, "the speed follows the game units")
+    assertEqual(milesSpec.unit, "mph", "the speed carries the game unit name")
+    assertEqual(milesSpec.ratio, 1, "the units leave the bar unchanged")
+    g_i18n.getSpeed, g_i18n.getSpeedMeasuringUnit = nil, nil
+end
+
 local brakeSpecKey = "ads_report_system_condition_brakes"
 for _, case in ipairs({
     {effect = 0, expected = 1},
@@ -1674,106 +1812,149 @@ assertTrue(findVehicleSpec(measuredVehicle, standardEntry, brakeSpecKey).value ~
 assertTrue(findVehicleSpec(measuredVehicle, completeEntry, brakeSpecKey).value ~= nil,
     "a full inspection measures the brakes")
 
-local hydraulicSpecKey = "ads_report_system_condition_hydraulic"
-local originalHasComponent = ADS_Components.hasComponent
-ADS_Components.hasComponent = function(_, componentId)
-    return componentId == "mainHydraulicPump"
+-- Hydraulics are read through the real circuit: pump flow, working pressure
+-- and the lifting speed of the machine's own hitch and boom.
+do
+    local prefix = "ads_report_system_condition_"
+    local previousHydraulic, previousScopes = ADS_Hydraulic, ADS_VehicleProfile.getHydraulicToolScopes
+    local previousHasComponent = ADS_Components.hasComponent
+    ADS_Components.hasComponent = function(_, id) return id == "mainHydraulicPump" end
+    dofile("scripts/core/ADS_Hydraulic.lua")
+    local hydraulic = ADS_Hydraulic
+    local pump = {type = "gear", maxFlow = 120, relief = 200, ratedRpm = 2200, rearLift = 7000,
+        frontLift = 4000, boomFlow = 96, steeringFlow = 20, powerSteering = true}
+    local hitches, boom = {rear = true, front = false}, {}
+    hydraulic.hasWorkHydraulics = function() return true end
+    hydraulic.resolvePump = function() return pump end
+    hydraulic.getOwnHitches = function() return hitches end
+    ADS_VehicleProfile.getHydraulicToolScopes = function() return boom end
+    measuredVehicle.spec_cylindered = {movingTools = {{}}}
+    measuredVehicle.adsHasDriveSteering = false
+    boom[1] = "workEquipment"
+    local function read(key, effects, level)
+        local entry = makeMeasuredEntry(level or ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
+        entry.conditionData.activeEffects = effects
+        return findVehicleSpec(measuredVehicle, entry, prefix .. key)
+    end
+    local function close(actual, expected, message)
+        assertTrue(math.abs(actual - expected) < 0.005, message .. ": " .. tostring(actual))
+    end
+    local function texts(spec) return table.concat(spec.textKeys, ",") end
+
+    for _, key in ipairs({"pump_flow", "hydraulic_pressure", "hitch", "boom"}) do
+        local spec = read(key, {})
+        close(spec.ratio, 1, "healthy hydraulics read full: " .. key)
+        assertEqual(spec.group, 4, "hydraulic readings share their group")
+        assertEqual(spec.stdVisible, false, "hydraulics need a full inspection")
+        assertNil(read(key, nil).ratio, "a missing snapshot leaves hydraulics unavailable")
+        for _, level in ipairs({ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS,
+            ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES}) do
+            assertNil(read(key, {}, level).ratio, "shallow inspections leave hydraulics unavailable")
+        end
+    end
+    assertEqual(read("pump_flow", {}).currentValue, 120, "a healthy pump delivers its rating")
+    assertNil(read("hitch", {}).colorIndex, "a healthy hitch keeps the value colour")
+
+    local worn = {HYDRAULIC_PUMP_LEAKAGE_EFFECT = {value = 0.95}, HYDRAULIC_PUMP_DELIVERY_LOSS = {value = 0.4}}
+    close(read("pump_flow", worn).ratio, 0.6 * (1 - 0.6) / (1 - 0.05 * 0.6), "leakage follows the working pressure")
+    assertEqual(read("hydraulic_pressure", worn).ratio, 1, "a worn pump still reaches the relief pressure")
+    assertEqual(texts(read("hitch", worn)), "ads_report_hydraulic_slow", "a starved hitch lifts slowly")
+    assertEqual(read("pump_flow", {HYDRAULIC_PUMP_DELIVERY_LOSS = {value = 1}}).ratio, 0, "a dead pump delivers nothing")
+
+    assertEqual(texts(read("hitch", {HYDRAULIC_PUMP_DELIVERY_LOSS = {value = 1}})), "ads_report_hydraulic_no_lift",
+        "a dead pump does not lift")
+    local function solveHitch(direction, deliveryLoss)
+        return hydraulic.solve(pump, {{functionId = "lift", direction = direction, demand = 60, required = 100,
+            loadPressure = 100, isActive = true, carrier = "rear", commandKey = direction}},
+            {rpm = 2200, oilTemperature = 50, deliveryLoss = deliveryLoss}).flowRatios.lift
+    end
+    assertEqual(solveHitch("up", 1), 0, "a dead pump stops the raise instead of creeping")
+    assertTrue(solveHitch("up", 0.99) > 0, "a dying pump still creeps")
+    assertTrue(solveHitch("down", 1) > 0, "the load still lowers without the pump")
+
+    local relief = {HYDRAULIC_RELIEF_PRESSURE_LOSS = {value = 0.3}}
+    close(read("hydraulic_pressure", relief).currentValue, 140, "a worn relief valve costs pressure")
+    assertEqual(read("hitch", relief).ratio, 1, "lost pressure does not slow a load the hitch still lifts")
+    for _, effects in ipairs({{HYDRAULIC_VALVE_BLOCK_FAILED = {value = 1}}, {HYDRAULIC_HOSE_LEAKAGE_EFFECT = {value = 1}}}) do
+        for _, key in ipairs({"hydraulic_pressure", "hitch", "boom"}) do
+            assertEqual(read(key, effects).ratio, 0, "dumped oil stops every work function: " .. key)
+        end
+        assertEqual(read("pump_flow", effects).ratio, 1, "the pump itself is healthy")
+    end
+
+    local cylinder = {HITCH_CYLINDER_LEAKAGE_EFFECT = {value = 1}, HYDRAULIC_HOLD_DRIFT_EFFECT = {value = 0.8}}
+    assertEqual(read("hitch", cylinder).ratio, 0, "failed hitch cylinders do not lift")
+    assertEqual(texts(read("hitch", cylinder)), "ads_report_hydraulic_no_lift,ads_report_hydraulic_drift",
+        "both hitch symptoms are named")
+    assertEqual(read("boom", cylinder).ratio, 1, "hitch cylinders leave the boom alone")
+    assertEqual(read("hitch", {HITCH_SPEED_MODIFIER = {value = -1}}).ratio, 0, "broken links stop the hitch")
+    assertEqual(read("boom", {HITCH_SPEED_MODIFIER = {value = -1}}).ratio, 1, "broken links leave the boom alone")
+    local drift = read("hitch", {HYDRAULIC_HOLD_DRIFT_EFFECT = {value = 0.1}})
+    assertEqual(drift.ratio, 1, "drift does not slow the lift")
+    assertEqual(drift.colorIndex, 3, "drift alone still asks for attention")
+
+    assertEqual(read("boom", {WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT = {value = 1}}).ratio, 0,
+        "failed boom cylinders do not lift")
+    assertEqual(read("boom", {WORK_EQUIPMENT_SPEED_MODIFIER = {value = -1}}).ratio, 0, "seized pins stop the boom")
+    local pins = read("boom_joints", {WORK_EQUIPMENT_BACKLASH_EFFECT = {value = 250},
+        WORK_EQUIPMENT_STICKING_EFFECT = {value = 0.4}})
+    assertEqual(texts(pins), "ads_report_boom_backlash,ads_report_boom_sticking", "worn pins name play and sticking")
+    close(pins.ratio, 0.6, "sticking outweighs a short delay")
+    close(read("boom_joints", {WORK_EQUIPMENT_BACKLASH_EFFECT = {value = 500}}).ratio, 0.5, "play alone leaves half the bar")
+    assertEqual(texts(read("boom_joints", {WORK_EQUIPMENT_SPEED_MODIFIER = {value = -1}})), "ads_report_hydraulic_no_motion",
+        "seized pins are named")
+    local hold = read("boom_hold", {WORK_EQUIPMENT_HOLD_DRIFT_EFFECT = {value = 0.15}})
+    close(hold.ratio, 0.85, "a sinking boom loses its hold")
+    assertEqual(hold.colorIndex, 3, "slight sinking still asks for attention")
+    assertNil(read("boom_hold", nil).ratio, "a missing snapshot leaves the boom unavailable")
+
+    -- A front loader reads its own boom and, while mounted, joins its tractor.
+    do
+        local savedState = ADS_ImplementState
+        local loader = {spec_AdvancedDamageSystemImplement = {implementCapabilities = {isTractorFrontLoader = true}}}
+        ADS_ImplementState = {isTractorFrontLoader = function(vehicle) return vehicle == loader end}
+        local LEVELS = ADS_Maintenance.INSPECTION_LEVELS
+        local loaderEffects = {WORK_EQUIPMENT_CYLINDER_LEAKAGE_EFFECT = {value = 0.5}, HYDRAULIC_OIL_CONSUMPTION_MODIFIER = {value = 30}}
+        local function report(level) return {inspectionLevel = level, conditionData = {activeEffects = loaderEffects}} end
+        local own = ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs(loader, report(LEVELS.COMPONENTS), true)
+        assertEqual(#own, 4, "a loader has four readings")
+        close(own[1].ratio, 0.7, "leaking cylinders slow the lift under load")
+        assertEqual(texts(own[1]), "ads_report_hydraulic_slow", "a slow lift is named")
+        close(own[4].ratio, 0.7, "the loader leak drains the tank")
+        boom[1] = nil
+        local function join(level)
+            local entry = makeMeasuredEntry(LEVELS.COMPONENTS, 5.0)
+            entry.conditionData.activeEffects = {}
+            local specs, count, order = {}, {}, {}
+            for index, spec in ipairs(ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs(measuredVehicle, entry, true,
+                {vehicle = loader, entry = report(level)})) do
+                local key = spec.key:gsub(prefix, "")
+                specs[key], count[key], order[key] = spec, (count[key] or 0) + 1, index
+            end
+            return specs, count, order
+        end
+        local specs, count, order = join(LEVELS.COMPONENTS)
+        close(specs.boom.ratio, 0.7, "the tractor shows its loader")
+        assertEqual(specs.boom.group, 4, "loader readings belong to the hydraulics")
+        assertTrue(order.boom > order.hitch, "loader readings follow the hitch")
+        assertNil(count.implement_oil_leak, "the shared tank has one leak reading")
+        close(specs.fluid_losses.ratio, 0.7, "the tractor's leak reading includes the loader")
+        specs = join(LEVELS.CONSUMABLES)
+        assertNil(specs.boom.ratio, "a standard inspection does not read the loader")
+        assertEqual(specs.fluid_losses.ratio, 1, "an undiagnosed loader leak stays hidden")
+        ADS_ImplementState, boom[1] = savedState, "workEquipment"
+    end
+    close(read("hitch", {HYDRAULIC_SPEED_MODIFIER = {value = -0.3}}).ratio, 0.7, "older records keep the speed loss")
+
+    boom[1], hitches.rear = nil, false
+    assertNil(read("boom", {}), "a machine without a boom hides its reading")
+    assertNil(read("hitch", {}), "a machine without a hitch hides its reading")
+    ADS_Components.hasComponent = function() return false end
+    assertNil(read("pump_flow", {}), "a machine without a main pump hides hydraulics")
+    ADS_Components.hasComponent, ADS_VehicleProfile.getHydraulicToolScopes = previousHasComponent, previousScopes
+    measuredVehicle.spec_cylindered, measuredVehicle.adsHasDriveSteering = nil, nil
+    ADS_Hydraulic = previousHydraulic
 end
-
-local function makeHydraulicEntry(level, activeEffects)
-    local entry = makeMeasuredEntry(level, 5.0)
-    entry.conditionData.activeEffects = activeEffects
-    return entry
-end
-
-for _, case in ipairs({
-    {modifier = 0, ratio = 1, textKey = "ads_report_state_optimal"},
-    {modifier = -0.3, ratio = 0.7, textKey = "ads_report_hydraulic_slow"},
-    {modifier = -0.9, ratio = 0.1, textKey = "ads_report_hydraulic_slow"},
-    {modifier = -1, ratio = 0, textKey = "ads_report_hydraulic_no_movement"}
-}) do
-    local spec = findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-        ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, {
-            HYDRAULIC_SPEED_MODIFIER = {value = case.modifier}
-        }), hydraulicSpecKey)
-    assertTrue(math.abs(spec.ratio - case.ratio) < 0.0001,
-        "the hydraulic bar follows the recorded speed modifier")
-    assertEqual(spec.textKey, case.textKey,
-        "the hydraulic text distinguishes normal, slow and stopped movement")
-    assertEqual(spec.kind, "text", "the hydraulic reading renders its symptom text")
-    assertEqual(spec.stdVisible, false,
-        "the hydraulic reading remains exclusive to a full inspection")
-    assertEqual(spec.group, 4, "the hydraulic reading stays in the hydraulics group")
-end
-
-local driftOnlyHydraulic = findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-    ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, {
-        HYDRAULIC_HOLD_DRIFT_EFFECT = {value = 0.4}
-    }), hydraulicSpecKey)
-assertEqual(driftOnlyHydraulic.ratio, 1,
-    "load-holding drift does not reduce the hydraulic speed bar")
-assertEqual(driftOnlyHydraulic.textKey, "ads_report_hydraulic_drift",
-    "load-holding drift is shown as its own symptom")
-
-local slowDriftingHydraulic = findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-    ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, {
-        HYDRAULIC_SPEED_MODIFIER = {value = -0.3},
-        HYDRAULIC_HOLD_DRIFT_EFFECT = {value = 0.4}
-    }), hydraulicSpecKey)
-assertTrue(math.abs(slowDriftingHydraulic.ratio - 0.7) < 0.0001,
-    "drift does not alter the speed-derived hydraulic bar")
-assertEqual(slowDriftingHydraulic.textKey, "ads_report_hydraulic_slow_and_drift",
-    "slow operation and drift are both shown")
-
-local stoppedDriftingHydraulic = findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-    ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, {
-        HYDRAULIC_SPEED_MODIFIER = {value = -1},
-        HYDRAULIC_HOLD_DRIFT_EFFECT = {value = 0.4}
-    }), hydraulicSpecKey)
-assertEqual(stoppedDriftingHydraulic.ratio, 0,
-    "failed hydraulic movement empties the speed bar")
-assertEqual(stoppedDriftingHydraulic.textKey,
-    "ads_report_hydraulic_no_movement_and_drift",
-    "failed movement retains the simultaneous drift symptom")
-
-local zeroDriftHydraulic = findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-    ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, {
-        HYDRAULIC_HOLD_DRIFT_EFFECT = {value = 0}
-    }), hydraulicSpecKey)
-assertEqual(zeroDriftHydraulic.ratio, 1, "zero drift keeps a full hydraulic bar")
-assertEqual(zeroDriftHydraulic.textKey, "ads_report_state_optimal",
-    "zero drift does not create a hydraulic symptom")
-
-local missingHydraulicSnapshot = findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-    ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, nil), hydraulicSpecKey)
-assertNil(missingHydraulicSnapshot.ratio,
-    "a missing historical effect snapshot leaves hydraulics unavailable")
-local emptyHydraulicSnapshot = findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-    ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, {}), hydraulicSpecKey)
-assertEqual(emptyHydraulicSnapshot.ratio, 1,
-    "an empty historical effect snapshot reports full hydraulic speed")
-assertEqual(emptyHydraulicSnapshot.textKey, "ads_report_state_optimal",
-    "an empty historical effect snapshot reports optimal hydraulics")
-
-for _, inspectionLevel in ipairs({
-    ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS,
-    ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
-}) do
-    local gatedHydraulic = findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-        inspectionLevel, {HYDRAULIC_SPEED_MODIFIER = {value = -0.3}}), hydraulicSpecKey)
-    assertNil(gatedHydraulic.ratio,
-        "visual and standard inspections leave hydraulics unavailable")
-end
-
-ADS_Components.hasComponent = function()
-    return false
-end
-assertNil(findVehicleSpec(measuredVehicle, makeHydraulicEntry(
-    ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, {
-        HYDRAULIC_SPEED_MODIFIER = {value = -0.3}
-    }), hydraulicSpecKey),
-    "a vehicle without the main hydraulic pump hides the hydraulic reading")
-ADS_Components.hasComponent = originalHasComponent
 
 local ptoSpecKey = "ads_report_system_condition_pto"
 local originalIsApplicable = ADS_Components.isApplicable
@@ -1814,8 +1995,8 @@ assertEqual(reducedPto.textKey, "ads_report_pto_reduced_transfer",
     "reduced PTO transfer is named as its own symptom")
 
 local disengagingPto = readPtoSpec({PTO_AUTO_DISENGAGE_CHANCE = {value = 2}})
-assertEqual(disengagingPto.ratio, 1,
-    "automatic disengagement does not reduce the PTO transfer bar")
+assertTrue(math.abs(disengagingPto.ratio - 2 / 3) < 0.0001,
+    "the PTO bar falls with the time between disengagements")
 assertEqual(disengagingPto.textKey, "ads_report_pto_disengagement",
     "a positive chance names automatic PTO disengagement")
 local zeroDisengagementPto = readPtoSpec({PTO_AUTO_DISENGAGE_CHANCE = {value = 0}})
@@ -1826,8 +2007,8 @@ local combinedPto = readPtoSpec({
     PTO_TORQUE_TRANSFER_MODIFIER = {value = -0.15},
     PTO_AUTO_DISENGAGE_CHANCE = {value = 2}
 })
-assertTrue(math.abs(combinedPto.ratio - 0.85) < 0.0001,
-    "automatic disengagement does not alter reduced PTO transfer")
+assertTrue(math.abs(combinedPto.ratio - 2 / 3) < 0.0001,
+    "the worse PTO symptom sets the bar")
 assertEqual(combinedPto.textKey, "ads_report_pto_reduced_and_disengagement",
     "simultaneous PTO symptoms share the concise combined label")
 
@@ -1930,6 +2111,15 @@ end
 
 local gearVehicle = makeGearVehicle(
     AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT, 4, 2, true)
+do
+    local rangeVehicle = makeGearVehicle(
+        AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT, 4, nil, true)
+    rangeVehicle:getMotor().gearGroups = {{ratio = 3}, {ratio = 2}, {ratio = 1}, {ratio = -2}}
+    local rangeSpec = findVehicleSpec(rangeVehicle,
+        makeGearEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 0.5, true), gearSpecKey)
+    assertEqual(rangeSpec.nominalValue, 16, "gears are counted in every forward and reverse range")
+    assertEqual(rangeSpec.currentValue, 8, "every range loses the same stages")
+end
 local zeroGearSpec = findVehicleSpec(gearVehicle,
     makeGearEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 0, true), gearSpecKey)
 assertEqual(zeroGearSpec.currentValue, 6, "zero gear loss keeps all forward and reverse stages")
@@ -2205,6 +2395,45 @@ for _, level in ipairs({
         "visual and standard inspections leave steering unavailable")
 end
 
+-- The steering reading asks the hydraulics whether the main pump still covers it.
+do
+    local previousHydraulic = ADS_Hydraulic
+    dofile("scripts/core/ADS_Hydraulic.lua")
+    local hydraulic = ADS_Hydraulic
+    local pump = {maxFlow = 60, relief = 200, steeringFlow = 20, powerSteering = true}
+    hydraulic.hasWorkHydraulics = function() return true end
+    hydraulic.resolvePump = function() return pump end
+    measuredVehicle.adsHasDriveSteering = false
+    local function readSteering(effects)
+        local entry = makeSteeringEntry(effects)
+        local resolved = ADS_MaintenanceLogDialog.resolveHistoricalEntry(measuredVehicle, entry)
+        for _, spec in ipairs(ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs(
+            measuredVehicle, resolved, true)) do
+            if spec.key == steeringSpecKey then return spec end
+        end
+    end
+    assertEqual(readSteering({HYDRAULIC_PUMP_DELIVERY_LOSS = {value = 0.4},
+        HYDRAULIC_PUMP_LEAKAGE_EFFECT = {value = 0.3}}).ratio, 1,
+        "a worn pump still covers the priority steering")
+    local deadPump = readSteering({HYDRAULIC_PUMP_DELIVERY_LOSS = {value = 1}})
+    assertEqual(deadPump.textKeys[1], "ads_report_steering_heavy", "a dead pump makes the steering heavy")
+    assertEqual(#deadPump.textKeys, 1, "heavy steering replaces the optimal label")
+    assertEqual(deadPump.ratio, ADS_Config.HYDRAULICS.SIMULATION.STEERING.MANUAL_RATE_RATIO,
+        "a dead pump leaves the hand-pumped steering speed")
+    local both = readSteering({HYDRAULIC_PUMP_DELIVERY_LOSS = {value = 1},
+        STEERING_STATIC_BIAS_EFFECT = {value = 0.03}})
+    assertEqual(both.textKeys[2], "ads_report_steering_pull", "heavy steering keeps the other symptom")
+    for field, value in pairs({powerSteering = false, separateSteeringPump = true}) do
+        local previous = pump[field]
+        pump[field] = value
+        assertEqual(readSteering({HYDRAULIC_PUMP_DELIVERY_LOSS = {value = 1}}).ratio, 1,
+            field .. " keeps the steering independent of the main pump")
+        pump[field] = previous
+    end
+    measuredVehicle.adsHasDriveSteering = nil
+    ADS_Hydraulic = previousHydraulic
+end
+
 local idleHuntingEntry = makeMeasuredEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
 idleHuntingEntry.conditionData.activeEffects.IDLE_HUNTING_EFFECT = {value = 0.9}
 local stabilityText, stabilityRatio = readTextSpec(
@@ -2255,13 +2484,243 @@ assertTrue(math.abs(startingRatio - 0.8) < 0.001,
 
 local starterFaultEntry = makeMeasuredEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
 starterFaultEntry.conditionData.activeEffects.ENGINE_HARD_START_MODIFIER = {value = 2}
-starterFaultEntry.conditionData.activeEffects.STARTER_ENGAGEMENT_FAILURE_EFFECT = {value = 1}
+starterFaultEntry.conditionData.activeEffects.STARTER_ENGAGEMENT_FAILURE_EFFECT = {value = 0.1}
 startingText, startingRatio = readTextSpec(
     starterFaultEntry, "ads_report_system_condition_starting")
 assertEqual(startingText, "ads_report_starting_starter_fault",
     "the starter fault overrides the hard start")
-assertEqual(startingRatio, 0.4,
-    "the starter fault reads as a 40% bar")
+assertTrue(math.abs(startingRatio - 0.8) < 0.001,
+    "a mild starter fault keeps the longer cranking as its reading")
+starterFaultEntry.conditionData.activeEffects.STARTER_ENGAGEMENT_FAILURE_EFFECT = {value = 0.6}
+startingText, startingRatio = readTextSpec(
+    starterFaultEntry, "ads_report_system_condition_starting")
+assertTrue(math.abs(startingRatio - 0.4) < 0.001,
+    "a severe starter fault reads by its chance of not engaging")
+
+do
+    local function readEffects(specKey, effects)
+        local entry = makeMeasuredEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
+        entry.conditionData.activeEffects = ADS_Utils.deserializeEffectSnapshot(
+            ADS_Utils.serializeEffectSnapshot(effects))
+        return findVehicleSpec(measuredVehicle, entry, specKey)
+    end
+    local startingKey = "ads_report_system_condition_starting"
+    local preheat = readEffects(startingKey, {GLOW_PLUG_HEAT_LOSS = {value = 0.1}})
+    assertEqual(table.concat(preheat.textKeys, ","), "ads_report_starting_weak_preheat", "worn glow plugs are named")
+    assertNear(preheat.ratio, 0.9, "the bar takes the remaining preheating")
+    assertEqual(preheat.colorIndex, 3, "weak preheating does not read green")
+    preheat = readEffects(startingKey, {GLOW_PLUG_HEAT_LOSS = {value = 0.6}, ENGINE_HARD_START_MODIFIER = {value = 2}})
+    assertEqual(table.concat(preheat.textKeys, ","), "ads_report_starting_hard,ads_report_starting_weak_preheat",
+        "a hard start and weak preheating are both named")
+    assertNear(preheat.ratio, 0.4, "the worse of both controls the bar")
+    preheat = readEffects(startingKey, {GLOW_PLUG_HEAT_LOSS = {value = 1}, STARTER_FULL_FAILURE_EFFECT = {value = true}})
+    assertEqual(table.concat(preheat.textKeys, ","), "ads_report_starting_failed", "a dead starter hides the preheating")
+
+    -- Tillage implements carry their own readings only.
+    local oldImplement, oldComponents, oldState = AdvancedDamageSystemImplement, ADS_Components, ADS_ImplementState
+    local isRoller, hasHydraulics, hasMeter = false, true, false
+    local estimated = {workSpeedRatio = 0.75, draftRatio = 1.45, sidePull = 0.25,
+        hydraulicRatio = 0, oilLoss = 0.1, seedUsageRatio = 1.5,
+        soilWork = {workedShare = 0.4, hasStrip = true, hasGaps = true},
+        sowing = {workedShare = 0.8, hasStrip = true, hasGaps = true}}
+    AdvancedDamageSystemImplement = {estimatePerformance = function() return estimated end}
+    ADS_ImplementState = {TILLAGE_PROFILES = {NONE = "none"}}
+    ADS_Components = {APPLICABILITY = {IMPLEMENT_ROLLER = 1, IMPLEMENT_HYDRAULICS = 2,
+            SEED_METER = 3, SEED_DISTRIBUTION = 4},
+        isApplicable = function(_, id) return ({isRoller, hasHydraulics, hasMeter, false})[id] end}
+    local caps = {tillageProfile = "plow"}
+    local plow = {speedLimit = 12, spec_AdvancedDamageSystemImplement = {implementCapabilities = caps}}
+    local function readImplement(level, effects)
+        local specs = {}
+        local list = ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs(plow,
+            {inspectionLevel = level, conditionData = {activeEffects = effects}}, true)
+        for _, spec in ipairs(list) do
+            specs[spec.key:gsub("ads_report_system_condition_", "")] = spec
+        end
+        return specs, #list
+    end
+    local LEVELS = ADS_Maintenance.INSPECTION_LEVELS
+    local specs, count = readImplement(LEVELS.COMPONENTS, {})
+    assertEqual(count, 6, "a tillage implement has six readings")
+    assertNear(specs.work_speed.currentValue, 9, "the working speed is limited")
+    assertEqual(table.concat(specs.work_quality.textKeys, ","), "ads_report_work_strip,ads_report_work_gaps", "both work faults are named")
+    assertEqual(specs.draft.colorIndex, 2, "a heavy draft reads orange")
+    assertNear(specs.side_pull.ratio, 0.75, "side pull empties its bar")
+    assertEqual(specs.implement_hydraulics.textKey, "ads_report_hydraulic_no_motion", "stalled hydraulics are named")
+    assertEqual(specs.implement_oil_leak.colorIndex, 3, "a slight leak does not read green")
+    specs = readImplement(LEVELS.CONSUMABLES, {})
+    assertNear(specs.work_speed.ratio, 0.75, "a standard inspection reads the working speed")
+    assertNil(specs.draft.value, "a standard inspection does not read the draft")
+    assertNil(readImplement(LEVELS.COMPONENTS, nil).work_quality.ratio, "a missing snapshot has no reading")
+    isRoller, hasHydraulics = true, false
+    specs, count = readImplement(LEVELS.COMPONENTS, {})
+    assertEqual(count, 3, "a roller without hydraulics keeps three readings")
+    assertNil(specs.side_pull, "a roller does not pull aside")
+    caps.tillageProfile = "none"
+    assertEqual(select(2, readImplement(LEVELS.COMPONENTS, {})), 0, "other implements have no readings yet")
+
+    isRoller, hasHydraulics, hasMeter = false, true, true
+    caps.seeding, caps.hasHydraulicCylinders = {fanDrive = "hydraulic"}, true
+    specs, count = readImplement(LEVELS.COMPONENTS, {})
+    assertEqual(count, 7, "a drill has seven readings")
+    assertEqual(table.concat(specs.sowing_quality.textKeys, ","), "ads_report_sowing_strip,ads_report_sowing_gaps", "both sowing faults are named")
+    assertNear(specs.seed_usage.value, 1.5, "seed use keeps values above the nominal")
+    assertEqual(specs.seed_usage.colorIndex, 2, "heavy seed use reads orange")
+    assertNil(specs.work_quality, "a drill has no separate soil reading")
+    caps.hasHydraulicCylinders = false
+    specs = readImplement(LEVELS.COMPONENTS, {})
+    assertNil(specs.implement_hydraulics, "motors alone move nothing")
+    assertTrue(specs.implement_oil_leak ~= nil, "motors alone can still leak")
+    caps.tillageProfile, caps.seeding = "roller", {isCombined = true, fanDrive = "electric"}
+    isRoller = true
+    specs = readImplement(LEVELS.COMPONENTS, {})
+    assertNear(specs.work_quality.ratio, 0.4, "a combined tool reads its soil work")
+    assertNear(specs.sowing_quality.ratio, 0.8, "a combined tool reads its sowing apart")
+    assertNil(specs.side_pull, "a combined roller does not pull aside")
+    caps.tillageProfile, caps.seeding = "none", {isFrontHopper = true, fanDrive = "hydraulic"}
+    isRoller = false
+    specs = readImplement(LEVELS.COMPONENTS, {})
+    assertEqual(table.concat(specs.material_feed.textKeys, ","), "ads_report_feed_gaps", "interrupted delivery is named once")
+    assertTrue(specs.material_usage ~= nil, "a hopper reads its material use")
+    assertNil(specs.draft, "a hopper without a packer has no draft reading")
+    assertNil(specs.side_pull, "a hopper does not pull aside");
+
+    -- A header reads alone or, while mounted, among its combine's readings.
+    (function()
+        local oldHeaders, headerState = ADS_Headers, {isStopped = false, speedRatio = 0.7, yieldRatio = 0.92,
+            cut = {workedShare = 0.75, hasStrip = true, hasGaps = true}, hydraulicRatio = 0.9, hydraulicLoss = 0.3, gearLoss = 0.1}
+        ADS_Headers = {estimatePerformance = function() return headerState end}
+        caps.tillageProfile, caps.seeding, caps.hasHydraulicCylinders = "none", nil, true
+        caps.header = {kind = "corn", workComponentId = "headerCorn", gearOilLiters = 10}
+        hasHydraulics, hasMeter = true, false
+        specs, count = readImplement(LEVELS.COMPONENTS, {})
+        assertEqual(count, 5, "a corn header has five readings")
+        assertNear(specs.harvest_speed.currentValue, 8.4, "the header limits the harvest speed")
+        assertEqual(table.concat(specs.cut_quality.textKeys, ","), "ads_report_cut_strip,ads_report_cut_gaps", "both cutting faults are named")
+        assertNear(specs.harvest.value, 0.92, "a corn header loses crop")
+        assertNear(specs.header_oil_leak.ratio, 0.7, "the strongest leak fills the bar")
+        assertEqual(#specs.header_oil_leak.textKeys, 2, "both leaks are named")
+        for _, spec in pairs(readImplement(LEVELS.CONSUMABLES, {})) do
+            assertNil(spec.ratio or spec.value or spec.currentValue, "only full diagnostics read a header")
+        end
+        caps.header = {kind = "pickup", workComponentId = "headerFeed"}
+        specs = readImplement(LEVELS.COMPONENTS, {})
+        assertNil(specs.cut_quality, "a pickup cuts nothing")
+        assertTrue(specs.pickup_quality ~= nil and specs.harvest == nil, "a pickup reads its gathering only")
+
+        local group, speedKey, yieldKey = 5, "ads_report_system_condition_harvest_speed", "ads_report_system_condition_harvest"
+        ADS_VehiclePerformance = ADS_VehiclePerformance or {}
+        local oldLimit = ADS_VehiclePerformance.getHarvestYieldLossLimit
+        ADS_VehiclePerformance.getHarvestYieldLossLimit = function() return 0.4 end
+        local function join(speed, yield, header)
+            local data = {{key = speedKey, kind = "ratio", value = speed, group = group},
+                {key = yieldKey, kind = "ratio", value = yield, group = group}, {key = "last", group = 6}}
+            ADS_MaintenanceLogDialog.joinAttachmentSpecs(data, header, group, {})
+            return data
+        end
+        local function makeHeaderSpecs(ratio, yield)
+            return {{key = speedKey, kind = "pair", ratio = ratio, nominalValue = 10, currentValue = ratio and 10 * ratio, unit = "km/h"},
+                {key = "cut"}, {key = yieldKey, kind = "ratio", value = yield}}
+        end
+        local joined = join(0.9, 0.7, makeHeaderSpecs(0.7, 0.8))
+        assertEqual(#joined, 4, "shared readings are not repeated")
+        assertNear(joined[1].currentValue, 7, "the stronger speed limit wins")
+        assertEqual(joined[1].textKeys[1], "ads_report_limited_by_header", "the limiting header is named")
+        assertNear(joined[2].value, 0.6, "yield losses add up to the common limit")
+        assertEqual(joined[3].key, "cut", "header readings follow the harvesting ones")
+        joined = join(0.6, 0.9, makeHeaderSpecs(0.7, 0.95))
+        assertNear(joined[1].ratio, 0.6, "the combine keeps its stronger limit")
+        assertNil(joined[1].textKeys, "a combine limit does not blame the header")
+        assertNear(joined[2].value, 0.85, "both yield losses count")
+        joined = join(0.9, 0.9, makeHeaderSpecs(nil, nil))
+        assertNear(joined[1].value, 0.9, "an uninspected header leaves the combine reading")
+        assertNear(joined[2].value, 0.9, "an uninspected header hides no yield reading")
+        joined = join(0.9, 0.9, {{key = speedKey, kind = "text", textKey = "ads_report_harvest_stopped", ratio = 0}})
+        assertEqual(joined[1].textKey, "ads_report_harvest_stopped", "a stopped header stops the harvest")
+        joined = {{key = "power", group = 1}}
+        ADS_MaintenanceLogDialog.joinAttachmentSpecs(joined, makeHeaderSpecs(0.7, 0.9), group, {})
+        assertEqual(#joined, 4, "a tractor receives the header readings it lacks")
+        ADS_VehiclePerformance.getHarvestYieldLossLimit = oldLimit
+        ADS_Headers, caps.header = oldHeaders, nil
+    end)()
+    AdvancedDamageSystemImplement, ADS_Components, ADS_ImplementState = oldImplement, oldComponents, oldState
+
+    local lightingKey = "ads_report_system_condition_lighting"
+    assertNil(readEffects(lightingKey, {}), "a machine without lights has no lighting reading")
+    measuredVehicle.spec_lights = {}
+    for _, case in ipairs({
+        {{}, "ads_report_state_optimal", 1},
+        {{LIGHTS_FLICKER_CHANCE = {value = 1}}, "ads_report_lighting_bad_contact", 0.5},
+        {{LIGHTS_FLICKER_CHANCE = {value = 1}, LIGHTS_BROWNOUT_EFFECT = {value = 0.7}}, "ads_report_lighting_low_voltage", 0.3},
+        {{LIGHTS_BROWNOUT_EFFECT = {value = 1}}, "ads_report_lighting_failed", 0},
+        {{LIGHTS_FAILURE = {value = true}, LIGHTS_FLICKER_CHANCE = {value = 0.4}}, "ads_report_lighting_failed", 0}
+    }) do
+        local lighting = readEffects(lightingKey, case[1])
+        assertEqual(lighting.textKey, case[2], "the lighting state is named")
+        assertNear(lighting.ratio, case[3], "the lighting bar follows its state")
+    end
+    measuredVehicle.spec_lights = nil
+end
+
+-- A total failure resolves to a boolean effect, live as well as after loading.
+do
+    local function readPowerRatio(entry)
+        local resolvedEntry = ADS_MaintenanceLogDialog.resolveHistoricalEntry(measuredVehicle, entry)
+        for _, spec in ipairs(ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs(
+            measuredVehicle, resolvedEntry, true)) do
+            if spec.key == "ads_report_system_condition_power" then return spec.ratio end
+        end
+    end
+    for _, serialized in ipairs({false, true}) do
+        local function makeFailureEntry(effectId, breakdowns)
+            local entry = makeMeasuredEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
+            local effects = {[effectId] = {value = true}}
+            if serialized then
+                effects = ADS_Utils.deserializeEffectSnapshot(ADS_Utils.serializeEffectSnapshot(effects))
+            end
+            entry.conditionData.activeEffects = effects
+            entry.conditionData.activeBreakdowns = breakdowns or {}
+            return entry
+        end
+        local deadStarter = makeFailureEntry("STARTER_FULL_FAILURE_EFFECT")
+        startingText, startingRatio = readTextSpec(deadStarter, "ads_report_system_condition_starting")
+        assertEqual(startingText, "ads_report_starting_failed", "a dead starter cannot start the engine")
+        assertEqual(startingRatio, 0, "a dead starter empties the starting bar")
+
+        local failedEngine = makeFailureEntry("ENGINE_FAILURE",
+            {ENGINE_OIL_PUMP_FAILURE = {breakdownProgress = 1}})
+        startingText = readTextSpec(failedEngine, "ads_report_system_condition_starting")
+        stabilityText, stabilityRatio = readTextSpec(
+            failedEngine, "ads_report_system_condition_engine_stability")
+        assertEqual(startingText, "ads_report_starting_failed", "a failed engine cannot start")
+        assertEqual(stabilityText, "ads_report_engine_failed", "a failed engine is named as such")
+        assertEqual(stabilityRatio, 0, "a failed engine empties the stability bar")
+        assertEqual(readPowerRatio(failedEngine), 0, "a failed engine has no power")
+
+        -- A dead battery blocks the start, the engine itself stays sound even with
+        -- an unfinished breakdown.
+        local deadBattery = makeFailureEntry("ENGINE_FAILURE",
+            {ENGINE_OIL_PUMP_FAILURE = {breakdownProgress = 0.5}})
+        startingText = readTextSpec(deadBattery, "ads_report_system_condition_starting")
+        stabilityText = readTextSpec(deadBattery, "ads_report_system_condition_engine_stability")
+        assertEqual(startingText, "ads_report_starting_failed", "a dead battery blocks the start")
+        assertEqual(stabilityText, "ads_report_state_optimal", "a dead battery is not an engine failure")
+        assertEqual(readPowerRatio(deadBattery), 1, "a dead battery keeps the engine power")
+    end
+
+    local limpEntry = makeMeasuredEntry(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS, 5.0)
+    limpEntry.conditionData.activeEffects = {
+        ENGINE_TORQUE_MODIFIER = {value = -0.1}, ENGINE_LIMP_EFFECT = {value = -0.4}
+    }
+    stabilityText, stabilityRatio = readTextSpec(
+        limpEntry, "ads_report_system_condition_engine_stability")
+    assertEqual(stabilityText, "ads_report_engine_limp_mode", "limp mode is named as the stability state")
+    assertEqual(stabilityRatio, 0.4, "limp mode reads as a 40% bar")
+    assertTrue(math.abs(readPowerRatio(limpEntry) - 0.54) < 0.001, "limp mode caps the remaining power")
+    limpEntry.conditionData.activeEffects = {ENGINE_TORQUE_MODIFIER = {value = -0.95}}
+    assertTrue(math.abs(readPowerRatio(limpEntry) - ADS_Config.VEHICLE_PERFORMANCE.MOTOR_SCALE_MIN) < 0.001,
+        "the power reading keeps the lower limit of the real motor")
+end
 
 -- Transmission symptoms share one health scale. The lowest clamped ratio
 -- wins, while equal ratios keep the stable order of the presentation table.
@@ -2282,7 +2741,11 @@ local transmissionCases = {
     {"CVT_MAX_RATIO_MODIFIER", 0.8,
         "ads_report_transmission_cvt_ratio_limited", 0.2},
     {"CVT_PRESSURE_DROP_CHANCE", 1.5,
-        "ads_report_transmission_cvt_pressure_instability", 0.75}
+        "ads_report_transmission_cvt_pressure_instability", 0.6},
+    {"CVT_PRESSURE_DROP_CHANCE", 12,
+        "ads_report_transmission_cvt_pressure_instability", 12 / 13},
+    {"DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", 1,
+        "ads_report_transmission_drive_interruption", 0.5}
 }
 for _, case in ipairs(transmissionCases) do
     local textKey, ratio = readTextSpec(
@@ -2322,8 +2785,7 @@ local nominalTransmissionEntry = makeTransmissionEntry({
     GEAR_REJECTION_CHANCE = {value = 20},
     TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = {value = 0},
     CVT_SLIP_EFFECT = {value = 0},
-    CVT_MAX_RATIO_MODIFIER = {value = 0},
-    CVT_PRESSURE_DROP_CHANCE = {value = 2}
+    CVT_MAX_RATIO_MODIFIER = {value = 0}
 })
 transmissionText, transmissionRatio = readTextSpec(
     nominalTransmissionEntry, "ads_report_system_condition_transmission")
@@ -2523,7 +2985,11 @@ assertEqual(removedProviderCalls, 0, "removed provider is absent from the ordere
         if procedure.targetId == greaseKey then return {allowed = true, price = 1, workHours = 1} end
         return quoteProcedure(vehicle, procedure, ...)
     end
+    local oldHydraulic = ADS_Hydraulic
+    dofile("scripts/core/ADS_Hydraulic.lua")
     local standalone = buildRows(loader)
+    local performance = findOverviewSection(standalone, "performance")
+    assertTrue(performance ~= nil and #performance.items == 2, "a detached loader lists its four readings in two rows")
     assertEqual(#standalone.maintenanceData, 1, "detached loader has only its grease point in maintenance")
     assertEqual(standalone.maintenanceData[1].consumableKey, greaseKey, "standalone action targets the loader grease")
     assertEqual(standalone.maintenanceData[1].tooltipConsumableKey, "loaderLubrication",
@@ -2535,7 +3001,7 @@ assertEqual(removedProviderCalls, 0, "removed provider is absent from the ordere
     ADS_Consumables.isConsumableApplicable = applicability
     ADS_Consumables.getConsumableKind, ADS_Consumables.getRecommendedGreaseType = getKind, getGrease
     ADS_Maintenance.quoteProcedure = quoteProcedure
-    ADS_ImplementState = oldImplementState
+    ADS_ImplementState, ADS_Hydraulic = oldImplementState, oldHydraulic
 end)()
 
 -- Reuse the same rendered slot through installation, disabling and restoring.
@@ -2960,7 +3426,9 @@ end)()
     assertEqual(elements.card1Level2LockedIcon.visible, true, "future level uses lock")
     assertNear(elements.card1Level1.position[2], elements.card1Level2.position[2]
         + elements.card1Level2.size[2], "level blocks have no gap")
-    assertNear(elements.card1Level3.position[2], 42, "last level touches footer divider")
+    assertNear(elements.card1Level3.position[2], 42, "last level ends above the action")
+    assertNear(elements.card1Level1Surface.size[2], elements.card1Level1.size[2] - 4,
+        "level plates leave a gap between the levels")
     local staffHeight = elements.card1.size[2]
     local boundaries = {}
     for level = 1, 3 do boundaries[level] = elements["card1Level" .. level].position[2] end
@@ -2991,7 +3459,7 @@ end)()
         "unowned icon stays grey on focus")
     assertNear(elements.card1.size[2], 192, "equipment uses compact card height")
     assertNear(elements.card1Description.size[2], 58, "compact equipment retains wrapped description space")
-    assertNear(elements.card1FooterDivider.position[2], 42, "compact equipment footer follows the description")
+    assertNear(elements.card1Description.position[2], 48, "compact equipment description ends above the action")
     assertNear(elements.card1Status.textColor[1], 1, "inactive header text is white")
     page.manageSections[1].cards[1].remove = {kind = "sell", target = "lift"}
     ADS_WorkshopDialog.populateManageCell(page, {}, 1, 1, cell)

@@ -321,6 +321,8 @@
         <text name="ads_ingame_menu_row_include" text="Includi in ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Escludere %s da ADS? ADS smetterà di simularne usura e condizioni. Gli eventuali cavi di avviamento e caricabatterie collegati verranno scollegati. Puoi includerlo di nuovo in Altri veicoli."/>
         <text name="ads_ingame_menu_empty_active" text="Nessun veicolo"/>
+        <text name="ads_fleet_details_hide" text="Nascondi dettagli"/>
+        <text name="ads_fleet_details_show" text="Mostra dettagli"/>
         <text name="ads_fleet_log" text="Registro"/>
         <text name="ads_fleet_exclude" text="Escludi"/>
         <text name="ads_fleet_include" text="Includi"/>
@@ -342,7 +344,7 @@
         <text name="ads_fleet_totals_average" text="media"/>
         <text name="ads_fleet_totals_sum" text="totale"/>
         <text name="ads_fleet_weak_title" text="Punti deboli"/>
-        <text name="ads_fleet_weak_none" text="L'ultima ispezione non ha rilevato usura."/>
+        <text name="ads_fleet_weak_none" text="L'ultima ispezione non ha rilevato problemi"/>
         <text name="ads_fleet_weak_unknown" text="Ispeziona la macchina per scoprirne i punti deboli."/>
         <text name="ads_fleet_weak_not_managed" text="ADS non segue questa macchina."/>
         <text name="ads_fleet_weak_fault" text="Guasto"/>
@@ -416,6 +418,7 @@
         <text name="ads_ingame_menu_inv_reserved" text="Riservato"/>
         <text name="ads_ingame_menu_inv_waste" text="Rifiuti"/>
         <text name="ads_ingame_menu_inv_storage_default" text="Deposito pallet"/>
+        <text name="ads_equipment_lease_ended" text="Le attrezzature ADS non possono più essere noleggiate. Restituite al concessionario: %d"/>
         <text name="ads_inv_header_purpose" text="Uso"/>
         <text name="ads_inv_header_contents" text="Contenuto"/>
         <text name="ads_inv_header_distance" text="Distanza"/>
@@ -462,14 +465,14 @@
         <text name="ads_maintenancePrice_label" text="Costo dei lavori in officina"/>
         <text name="ads_maintenancePrice_tooltip" text="Regola il costo della manodopera, delle ispezioni e dei servizi a prezzo fisso. I prezzi di ricambi e materiali di consumo restano invariati. Il lavoro svolto in proprio resta gratuito."/>
         <text name="ads_maintenanceDuration_label" text="Moltiplicatore Durata Manutenzione"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Regola la durata di tutti i servizi dell'officina. Un valore piu alto aumenta il tempo che il veicolo trascorrera in manutenzione o riparazione."/>
+        <text name="ads_maintenanceDuration_tooltip" text="Regola la durata di tutti i servizi dell'officina. Un valore più alto aumenta il tempo che il veicolo trascorrerà in manutenzione o riparazione."/>
         <text name="ads_selfRepairDuration_label" text="Durata della Riparazione Fai da Te"/>
         <text name="ads_selfRepairDuration_tooltip" text="Tempo reale che richiede un'ora normativa di lavoro quando ripari tu stesso un veicolo. L'accelerazione del tempo non la riduce."/>
         <text name="ads_workshopOpenHour_label" text="Orario di Apertura del Concessionario"/>
         <text name="ads_workshopOpenHour_tooltip" text="Ora in cui apre l'officina del concessionario. I lavori del concessionario avvengono solo in orario lavorativo; l'officina mobile e quella personale funzionano a ogni ora."/>
         <text name="ads_workshopCloseHour_label" text="Orario di Chiusura del Concessionario"/>
         <text name="ads_workshopCloseHour_tooltip" text="Ora in cui chiude l'officina del concessionario. Dopo quest'ora i lavori del concessionario vengono sospesi; l'officina mobile e quella personale funzionano a ogni ora."/>
-        <text name="ads_cloggingSpeed_label" text="Velocita di Intasamento"/>
+        <text name="ads_cloggingSpeed_label" text="Velocità di Intasamento"/>
         <text name="ads_cloggingSpeed_tooltip" text="Regola la velocità di intasamento di radiatore e presa d’aria. Riferimento durante la raccolta a secco con l’intervallo olio predefinito di 5 h: al 100 %, raggiungere il 50 % sul radiatore richiede circa 2–2,5 h; al 200 %, circa 1–1,2 h. La velocità effettiva dipende da superficie, lavoro attivo, meteo, velocità della ventola e carico del motore."/>
         <text name="ads_lubrication_point_seed_chain" text="Catena di trasmissione del dosatore di sementi"/>
         <text name="ads_hint_lubricate_seed_chain" text="Ingrassa la catena di trasmissione del dosatore di sementi"/>
@@ -535,21 +538,21 @@
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Se attivato, l'operaio IA riduce il carico per evitare sovraccarico o surriscaldamento del motore."/>
         <text name="ads_contractVehicleProtection_label" text="Protezione Veicoli dei Contratti"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applica ai veicoli dei contratti l’arresto dell’IA in caso di sovraccarico critico e la regolazione della velocità per sovraccarico o surriscaldamento."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Reazione Velocita IA"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Controlla con quanto anticipo l'operaio IA reagisce a sovraccarico e surriscaldamento. I valori piu alti sono meno sensibili e reagiscono piu tardi; i valori piu bassi sono piu sensibili e rallentano prima."/>
+        <text name="ads_aiWorkerTargetStress_label" text="Reazione Velocità IA"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="Controlla con quanto anticipo l'operaio IA reagisce a sovraccarico e surriscaldamento. I valori più alti sono meno sensibili e reagiscono più tardi; i valori più bassi sono più sensibili e rallentano prima."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Rilassata"/>
         <text name="ads_aiWorkerTargetStress_balanced" text="Bilanciata"/>
         <text name="ads_aiWorkerTargetStress_sensitive" text="Sensibile"/>
         <text name="ads_aiWorkerTargetStress_verySensitive" text="Molto sensibile"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Velocita Minima IA"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Imposta la velocita minima del cruise control che l'operaio IA puo usare mentre rallenta per evitare sovraccarico o surriscaldamento."/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Velocità Minima IA"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="Imposta la velocità minima del cruise control che l'operaio IA può usare mentre rallenta per evitare sovraccarico o surriscaldamento."/>
         <text name="ads_aiWorkerSelfService_label" text="Manutenzione da Parte dell'Operaio IA"/>
         <text name="ads_aiWorkerSelfService_tooltip" text="L'operaio esegue la manutenzione del veicolo all'avvio e durante il lavoro: ingrassa i punti con il grasso consigliato (pagato al prezzo della cartuccia), soffia il filtro aria, il radiatore e le prese d'aria (con la ventola reversibile se installata). I veicoli dei contratti sono mantenuti gratis."/>
         <text name="ads_aiWorkerRefusal_label" text="L'IA Rifiuta Veicoli Mal Mantenuti"/>
         <text name="ads_aiWorkerRefusal_tooltip" text="L'operaio si rifiuta di iniziare o smette di lavorare se olio, liquido di raffreddamento, filtri o grasso sono peggiori dei limiti di garanzia, o se mancano i soldi per l'ingrassaggio. I veicoli dei contratti non sono interessati."/>
         <text name="ads_aiWorker_refusal_message" text="%s: il veicolo è in cattive condizioni, l'operaio non se ne assume la responsabilità. Esegui la manutenzione del veicolo."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: soldi insufficienti per ingrassare il veicolo."/>
-        <text name="ads_debugMode_label" text="Modalita Debug"/>
+        <text name="ads_debugMode_label" text="Modalità Debug"/>
         <text name="ads_debugMode_tooltip" text="Abilita o disabilita il pannello di debug e la registrazione estesa nella console."/>
         <text name="ads_warningMessages_label" text="Messaggi di Avviso"/>
         <text name="ads_warningMessages_tooltip" text="Abilita o disabilita gli avvisi di gioco come motore freddo o surriscaldamento."/>
@@ -558,7 +561,7 @@
         <text name="ads_passiveWear_label" text="Usura Passiva"/>
         <text name="ads_systemStressRate_label" text="Moltiplicatore di Stress dei Fattori"/>
         <text name="ads_batteryCapacity_label" text="Capacità della Batteria"/>
-        <text name="ads_thermalSensitivity_label" text="Sensibilita Termica"/>
+        <text name="ads_thermalSensitivity_label" text="Sensibilità Termica"/>
         <text name="ads_option_off" text="Disattivato"/>
         <text name="ads_option_none" text="Nessuno"/>
         <text name="ads_rescaleServiceIntervals_label" text="Ridimensiona Intervalli di Manutenzione"/>
@@ -573,14 +576,14 @@
         <text name="ads_systemStressRate_tooltip" text="Moltiplicatore aggiuntivo dello stress dei componenti causato da sovraccarico, surriscaldamento, slittamento e altri fattori operativi gravosi. Non influisce sullo stress generato da un guasto già attivo."/>
         <text name="ads_batteryCapacity_tooltip" text="Regola la capacità massima effettivamente utilizzabile della batteria. Valori vicini a 150 Ah sono più realistici, ma a quel livello difficilmente incontrerai problemi di scarica della batteria."/>
         <text name="ads_alternatorMaxOutput_label" text="Corrente Max Alternatore"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Imposta la corrente massima in uscita dell'alternatore. Valori piu alti permettono all'alternatore di ricaricare la batteria piu velocemente."/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Imposta la corrente massima in uscita dell'alternatore. Valori più alti permettono all'alternatore di ricaricare la batteria più velocemente."/>
         <text name="ads_storageDischarge_label" text="Scarica della batteria a riposo"/>
         <text name="ads_storageDischarge_tooltip" text="A motore spento e durante lo stoccaggio, l’autoscarica dipende dalla temperatura dell’aria. A quadro spento, l’assorbimento a riposo dipende dalla dotazione. Allo 0% consumano solo i dispositivi accesi."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Regola il comportamento del modello termico. Impostazioni piu elevate rendono motore e trasmissione piu sensibili al carico, alla temperatura ambiente e all'imbrattamento del radiatore, generando piu calore nelle stesse condizioni."/>
+        <text name="ads_thermalSensitivity_tooltip" text="Regola il comportamento del modello termico. Impostazioni più elevate rendono motore e trasmissione più sensibili al carico, alla temperatura ambiente e all'imbrattamento del radiatore, generando più calore nelle stesse condizioni."/>
         <text name="ads_temperatureChangeSpeed_label" text="Velocità del Modello Termico"/>
         <text name="ads_temperatureChangeSpeed_tooltip" text="Regola la velocità con cui cambiano le temperature di motore e trasmissione. Valori più bassi rallentano riscaldamento e raffreddamento; valori più alti accelerano entrambi. Il valore predefinito è 1.4x."/>
         <text name="ads_radiatorDirtInfluence_label" text="Influenza Dello Sporco sul Radiatore"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Riduce la capacita di raffreddamento del radiatore di questa percentuale al massimo accumulo di sporco."/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="Riduce la capacità di raffreddamento del radiatore di questa percentuale al massimo accumulo di sporco."/>
         <text name="ads_warmingBoostPower_label" text="Accelerazione Riscaldamento"/>
         <text name="ads_warmingBoostPower_tooltip" text="Accelera artificialmente il riscaldamento di motore e trasmissione. Usa Disattivato per mantenere invariato il comportamento termico."/>
         <text name="ads_coolingSlowdownPower_label" text="Rallentamento Raffreddamento"/>
@@ -633,7 +636,7 @@
         <text name="ads_summary_tip_log_services" text="Numero di interventi di manutenzione conclusi e registrati.&#10;Si contano i singoli lavori: un ordine può includere più sostituzioni e ingrassaggi, aumentando il contatore di più unità. Anche la manutenzione autonoma conta se registrata."/>
         <text name="ads_summary_tip_log_breakdowns" text="Numero di guasti segnati come risolti nelle riparazioni concluse. Una riparazione può risolverne diversi e aumentare il contatore di più unità.&#10;Descrive la cronologia delle riparazioni. Non indica quanti guasti siano presenti ora né ne garantisce l’assenza."/>
         <text name="ads_ws_label_value" text="Valore"/>
-        <text name="ads_ws_label_age" text="Eta"/>
+        <text name="ads_ws_label_age" text="Età"/>
         <text name="ads_ws_label_operating_hours" text="Ore di lavoro"/>
         <text name="ads_ws_label_condition" text="Condizione"/>
         <text name="ads_ws_label_overall_condition" text="Condizione generale"/>
@@ -1384,7 +1387,7 @@
         <text name="ads_ws_tip_component_implementFrame_no_passive" text="Durante il rimessaggio l’attrezzo inutilizzato non si usura, anche all’aperto."/>
         <text name="ads_ws_tip_component_implementFrame_factors" text="Svolte strette con l’attrezzo abbassato nel terreno, grasso insufficiente negli snodi del telaio, velocità eccessiva, vibrazioni su strada, urti contro le pietre, abbassamenti bruschi in capezzagna e bulloni allentati accelerano l’usura e aumentano le sollecitazioni."/>
         <text name="ads_ws_tip_component_implementFrame_wear" text="L’usura marcata deforma leggermente il telaio e lascia una sottile striscia di terreno non lavorata lungo un bordo."/>
-        <text name="ads_ws_tip_component_implementFrame_failure" text="Una crepa strutturale riduce le velocità di lavoro e di trasporto consentite fino al 60% e peggiora nelle svolte e sul terreno gelato. Senza il telaio non si può collegare l’attrezzo a un trattore."/>
+        <text name="ads_ws_tip_component_implementFrame_failure" text="Una crepa strutturale riduce la velocità di lavoro consentita fino al 60% e cresce nelle svolte e sul terreno gelato. Viaggiare veloci con l’attrezzo sollevato la apre rapidamente, quindi trasportalo piano. Senza il telaio non si può collegare l’attrezzo a un trattore."/>
         <text name="ads_ws_tip_component_implementFrame_service" text="Ingrassa gli snodi del telaio, abbassa l’attrezzo con delicatezza in capezzagna ed evita svolte strette su terreno duro o gelato. L’ispezione rivela le prime crepe del telaio. Per la riparazione serve la saldatura in officina. Per sostituire il telaio servono saldatura e gru pesante. La riparazione rapida non è disponibile."/>
         <text name="ads_ws_tip_component_implementRunningGear_purpose" text="Sostiene su ruote e assali il peso dell’attrezzo trainato durante il trasporto e le svolte in capezzagna."/>
         <text name="ads_ws_tip_component_implementRunningGear_life" text="Con le impostazioni attuali, un ricambio originale nuovo dura circa [b]%s ore di lavoro effettivo[/b] in condizioni di riferimento. La durata reale dipende dall’affidabilità dell’attrezzo, dalla qualità del ricambio e dalle condizioni di utilizzo."/>
@@ -1623,6 +1626,9 @@
         <text name="ads_own_storage_empty" text="Niente entro %d m dall'officina"/>
         <text name="ads_own_storage_no_site" text="Il veicolo non è nell'area dell'officina"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
+        <text name="ads_unit_horsepower" text="CV"/>
+        <text name="ads_unit_ampere" text="A"/>
+        <text name="ads_unit_ampere_hour" text="Ah"/>
         <text name="ads_own_level_prefix" text="Livello %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Esegue la manutenzione e ripara la meccanica&#10;Lavora lentamente mentre acquista esperienza&#10;Può commettere errori nelle riparazioni e nel montaggio"/>
         <text name="ads_own_staff_mechanic_level2" text="Ripara e assembla con sicurezza&#10;Lavora al ritmo di un meccanico esperto&#10;Prolunga la vita dei componenti riparati"/>
@@ -1973,7 +1979,13 @@
         <text name="ads_report_system_condition_harvest" text="Efficienza di raccolta"/>
         <text name="ads_report_system_condition_cooling" text="Efficienza raffreddamento"/>
         <text name="ads_report_system_condition_consumption" text="Consumo carburante"/>
-        <text name="ads_report_system_condition_hydraulic" text="Efficienza idraulica"/>
+        <text name="ads_report_system_condition_pump_flow" text="Portata della pompa"/>
+        <text name="ads_report_system_condition_hydraulic_pressure" text="Pressione di lavoro"/>
+        <text name="ads_report_system_condition_hitch" text="Sollevatore"/>
+        <text name="ads_report_system_condition_boom" text="Sollevamento braccio"/>
+        <text name="ads_report_system_condition_boom_hold" text="Tenuta del carico"/>
+        <text name="ads_report_system_condition_boom_joints" text="Snodi del braccio"/>
+        <text name="ads_report_system_condition_harvest_speed" text="Velocità di raccolta"/>
         <text name="ads_report_system_condition_max_speed" text="Velocità massima"/>
         <text name="ads_report_system_condition_pto" text="Trasferimento coppia PdF"/>
         <text name="ads_report_system_condition_unloading" text="Velocità di scarico"/>
@@ -1981,16 +1993,58 @@
         <text name="ads_report_system_condition_engine_stability" text="Stabilità del motore"/>
         <text name="ads_report_system_condition_starting" text="Affidabilità di avviamento"/>
         <text name="ads_report_system_condition_fluid_losses" text="Perdite e consumo di fluidi"/>
+        <text name="ads_report_system_condition_lighting" text="Illuminazione"/>
+        <text name="ads_report_system_condition_work_speed" text="Velocità di lavoro"/>
+        <text name="ads_report_system_condition_work_quality" text="Qualità della lavorazione"/>
+        <text name="ads_report_system_condition_sowing_quality" text="Qualità di semina"/>
+        <text name="ads_report_system_condition_seed_usage" text="Consumo di semi"/>
+        <text name="ads_report_system_condition_material_feed" text="Alimentazione materiale"/>
+        <text name="ads_report_system_condition_material_usage" text="Consumo di materiale"/>
+        <text name="ads_report_system_condition_cut_quality" text="Qualità di taglio"/>
+        <text name="ads_report_system_condition_pickup_quality" text="Qualità di raccolta"/>
+        <text name="ads_report_system_condition_header_hydraulics" text="Idraulica della testata"/>
+        <text name="ads_report_system_condition_header_oil_leak" text="Perdita d’olio della testata"/>
+        <text name="ads_report_system_condition_draft" text="Resistenza al traino"/>
+        <text name="ads_report_system_condition_side_pull" text="Tiro laterale"/>
+        <text name="ads_report_system_condition_implement_hydraulics" text="Idraulica dell’attrezzo"/>
+        <text name="ads_report_system_condition_implement_oil_leak" text="Perdita d’olio"/>
         <text name="ads_report_system_condition_available_gears" text="Marce disponibili"/>
         <text name="ads_report_engine_seizure" text="Rischio di grippaggio"/>
         <text name="ads_report_engine_stalls" text="Stallo del motore"/>
         <text name="ads_report_engine_hesitation" text="Esitazioni"/>
         <text name="ads_report_engine_idle_hunting" text="Regime minimo instabile"/>
+        <text name="ads_report_engine_limp_mode" text="Modalità di emergenza"/>
+        <text name="ads_report_engine_failed" text="Motore in avaria"/>
         <text name="ads_report_starting_hard" text="Avviamento difficile"/>
         <text name="ads_report_starting_starter_fault" text="Guasto del motorino di avviamento"/>
         <text name="ads_report_starting_failed" text="Avviamento impossibile"/>
+        <text name="ads_report_starting_weak_preheat" text="Preriscaldamento debole"/>
+        <text name="ads_report_lighting_bad_contact" text="Cattivo contatto"/>
+        <text name="ads_report_lighting_low_voltage" text="Tensione bassa"/>
+        <text name="ads_report_lighting_failed" text="Non funziona"/>
+        <text name="ads_report_work_strip" text="Striscia non lavorata"/>
+        <text name="ads_report_work_gaps" text="Vuoti nella lavorazione"/>
+        <text name="ads_report_work_none" text="Non lavora il terreno"/>
+        <text name="ads_report_sowing_strip" text="Striscia non seminata"/>
+        <text name="ads_report_sowing_gaps" text="Vuoti nelle file"/>
+        <text name="ads_report_sowing_none" text="Non semina"/>
+        <text name="ads_report_feed_gaps" text="Alimentazione irregolare"/>
+        <text name="ads_report_feed_none" text="Nessuna alimentazione"/>
+        <text name="ads_report_cut_strip" text="Striscia non tagliata"/>
+        <text name="ads_report_cut_gaps" text="Vuoti nel taglio"/>
+        <text name="ads_report_cut_none" text="Non taglia"/>
+        <text name="ads_report_pickup_strip" text="Striscia non raccolta"/>
+        <text name="ads_report_pickup_gaps" text="A tratti non raccoglie"/>
+        <text name="ads_report_pickup_none" text="Non raccoglie"/>
+        <text name="ads_report_limited_by_header" text="Limitata dalla testata"/>
+        <text name="ads_report_header_leak_hydraulic" text="Perdita idraulica"/>
+        <text name="ads_report_header_leak_gear" text="Perdita del riduttore"/>
+        <text name="ads_report_side_pull" text="Tira di lato"/>
+        <text name="ads_report_hydraulic_no_motion" text="Non si muove"/>
+        <text name="ads_report_implement_oil_leak" text="Perde olio"/>
         <text name="ads_report_fluid_coolant_leak" text="Perdita di liquido refrigerante"/>
         <text name="ads_report_fluid_hydraulic_consumption" text="Consumo di olio idraulico"/>
+        <text name="ads_report_fluid_hydraulic_burst" text="Tubo scoppiato, l’olio fuoriesce"/>
         <text name="ads_report_fluid_transmission_consumption" text="Consumo di olio trasmissione"/>
         <text name="ads_report_fluid_oil_consumption" text="Consumo di olio motore"/>
         <text name="ads_report_transmission_slipping" text="Slittamento"/>
@@ -2000,11 +2054,13 @@
         <text name="ads_report_transmission_cvt_slipping" text="Slittamento cinghia/catena"/>
         <text name="ads_report_transmission_cvt_ratio_limited" text="Rapporto ridotto"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Instabilita pressione"/>
+        <text name="ads_report_transmission_drive_interruption" text="Interruzioni della trazione"/>
         <text name="ads_report_hydraulic_slow" text="Funzionamento più lento"/>
         <text name="ads_report_hydraulic_drift" text="Spostamento sotto carico"/>
-        <text name="ads_report_hydraulic_slow_and_drift" text="Funzionamento lento; spostamento sotto carico"/>
-        <text name="ads_report_hydraulic_no_movement" text="Nessun movimento idraulico"/>
-        <text name="ads_report_hydraulic_no_movement_and_drift" text="Nessun movimento idraulico; spostamento sotto carico"/>
+        <text name="ads_report_hydraulic_no_lift" text="Non solleva"/>
+        <text name="ads_report_boom_backlash" text="Gioco degli snodi"/>
+        <text name="ads_report_boom_sticking" text="Inceppamento"/>
+        <text name="ads_report_harvest_stopped" text="Raccolta non funzionante"/>
         <text name="ads_report_pto_reduced_transfer" text="Trasferimento di coppia ridotto"/>
         <text name="ads_report_pto_disengagement" text="Sgancio automatico"/>
         <text name="ads_report_pto_reduced_and_disengagement" text="Trasferimento ridotto; sgancio"/>
@@ -2020,7 +2076,7 @@
         <text name="ads_report_alternator_charging_interruptions" text="Interruzioni di carica"/>
         <text name="ads_report_alternator_not_working" text="L&apos;alternatore non funziona"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Carica batteria"/>
-        <text name="ads_report_vehicle_spec_battery_capacity" text="Capacita batteria"/>
+        <text name="ads_report_vehicle_spec_battery_capacity" text="Capacità batteria"/>
         <text name="ads_log_history_title" text="Cronologia interventi"/>
         <text name="ads_log_tab_consumables" text="Materiali di consumo"/>
         <text name="ads_log_tab_components" text="Componenti"/>
@@ -2041,6 +2097,8 @@
         <text name="ads_report_system_condition_steering" text="Precisione sterzo"/>
         <text name="ads_report_steering_sensitivity_reduced" text="Sensibilità ridotta"/>
         <text name="ads_report_steering_pull" text="Tiro della sterzata"/>
+        <text name="ads_report_steering_heavy" text="Sterzo duro"/>
+        <text name="ads_report_wheel_seized" text="Ruota bloccata"/>
         <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Sensibilità ridotta, tiro della sterzata"/>
         <text name="ads_log_record_details_title" text="Istantanea condizioni"/>
         <text name="ads_log_section_fluids" text="Fluidi"/>
@@ -2054,17 +2112,38 @@
         <text name="ads_log_spec_desc_harvest" text="Efficienza registrata di lavorazione del raccolto"/>
         <text name="ads_log_spec_desc_cooling" text="Raffreddamento massimo del radiatore rispetto a un sistema sano, con il veicolo fermo, il radiatore pulito e livello e qualità nominali del liquido di raffreddamento. Il testo descrive i difetti di regolazione."/>
         <text name="ads_log_spec_desc_consumption" text="Consumo di carburante rispetto al valore nominale"/>
-        <text name="ads_log_spec_desc_hydraulic" text="La barra mostra la velocità idraulica registrata; il testo indica funzionamento più lento, deriva sotto carico o assenza di movimento"/>
+        <text name="ads_log_spec_desc_pump_flow" text="Portata della pompa sotto carico di lavoro al regime nominale, con olio caldo, pulito e a livello, rispetto al valore nominale"/>
+        <text name="ads_log_spec_desc_hydraulic_pressure" text="Pressione massima mantenuta dall’impianto idraulico rispetto al valore nominale. Limita il carico sollevabile"/>
+        <text name="ads_log_spec_desc_hitch" text="La barra mostra la velocità di sollevamento registrata sotto carico; il testo indica sollevamento lento, cedimento sotto carico o mancato sollevamento"/>
+        <text name="ads_log_spec_desc_boom" text="Velocità di sollevamento del braccio registrata sotto carico"/>
+        <text name="ads_log_spec_desc_boom_hold" text="Quanto saldamente il braccio sollevato mantiene l’altezza. Con cilindri usurati scende da solo"/>
+        <text name="ads_log_spec_desc_boom_joints" text="Quanto liberamente gli snodi del braccio seguono la leva. Il testo indica gioco o inceppamento"/>
+        <text name="ads_log_spec_desc_harvest_speed" text="Limite registrato della velocità di lavoro durante la raccolta"/>
         <text name="ads_log_spec_desc_alternator" text="Erogazione massima dell&apos;alternatore rispetto alla corrente nominale di questo veicolo; il testo indica interruzioni di carica o guasto totale"/>
         <text name="ads_log_spec_desc_battery_charge" text="Carica della batteria misurata al momento dell&apos;ispezione"/>
         <text name="ads_log_spec_desc_battery_health" text="Capacità residua rispetto a una batteria nuova della stessa dimensione e qualità"/>
         <text name="ads_log_spec_desc_max_speed" text="Velocità massima stimata, inclusa la messa a punto registrata, rispetto al valore di fabbrica"/>
-        <text name="ads_log_spec_desc_pto" text="La barra mostra il trasferimento di coppia della presa di forza registrato; il testo indica interruzioni o guasto"/>
-        <text name="ads_log_spec_desc_unloading" text="Velocità di scarico registrata o guasto totale della coclea"/>
+        <text name="ads_log_spec_desc_pto" text="La barra mostra la trasmissione di coppia della PTO e cala quando si disinnesta da sola; il testo indica interruzioni o guasto"/>
+        <text name="ads_log_spec_desc_unloading" text="Velocità di scarico registrata o guasto totale del meccanismo di scarico"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Perdite massime stimate in base agli effetti registrati"/>
         <text name="ads_log_spec_desc_engine_stability" text="Stabilità di funzionamento del motore registrata"/>
-        <text name="ads_log_spec_desc_starting" text="Affidabilità di avviamento registrata"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="La barra mostra la perdita di fluido più grave registrata rispetto alla sua velocità di riferimento; il testo indica ogni perdita registrata di liquido di raffreddamento, olio idraulico e olio motore"/>
+        <text name="ads_log_spec_desc_starting" text="Affidabilità di avviamento registrata. Il preriscaldamento debole si nota solo avviando un motore freddo"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Quanto lascia nel serbatoio la perdita più forte registrata fino al prossimo tagliando. Il testo elenca ogni perdita di refrigerante, olio idraulico, della trasmissione e del motore, dalla più forte"/>
+        <text name="ads_log_spec_desc_lighting" text="Stato registrato dell’alimentazione delle luci"/>
+        <text name="ads_log_spec_desc_work_speed" text="Limite registrato della velocità di lavoro rispetto al valore nominale"/>
+        <text name="ads_log_spec_desc_work_quality" text="Quota di larghezza e percorso che l’attrezzo lavora ancora. Il testo indica strisce e vuoti"/>
+        <text name="ads_log_spec_desc_sowing_quality" text="Quota di larghezza e percorso ancora seminata. Il testo indica strisce non seminate e vuoti"/>
+        <text name="ads_log_spec_desc_seed_usage" text="Semi usati per superficie rispetto alla dose impostata. 100% è normale, il resto va sprecato"/>
+        <text name="ads_log_spec_desc_material_feed" text="Regolarità con cui la tramoggia alimenta la seminatrice con semi o fertilizzante"/>
+        <text name="ads_log_spec_desc_material_usage" text="Semi o fertilizzante usati dalla tramoggia rispetto alla dose impostata. 100% è normale, il resto va sprecato"/>
+        <text name="ads_log_spec_desc_cut_quality" text="Quota di larghezza e percorso che la testata taglia ancora. Il testo indica strisce non tagliate e vuoti"/>
+        <text name="ads_log_spec_desc_pickup_quality" text="Quota di andana ancora raccolta. Il testo indica strisce e punti saltati"/>
+        <text name="ads_log_spec_desc_header_hydraulics" text="Velocità registrata dei cilindri idraulici della testata"/>
+        <text name="ads_log_spec_desc_header_oil_leak" text="Quanto olio lascia fino al prossimo tagliando la perdita più forte registrata sulla testata"/>
+        <text name="ads_log_spec_desc_draft" text="Quanto è pesante trainare l’attrezzo rispetto a uno integro. 100% è normale, oltre aumenta il carico sul trattore"/>
+        <text name="ads_log_spec_desc_side_pull" text="Quanto l’attrezzo sposta il trattore dalla linea durante il lavoro"/>
+        <text name="ads_log_spec_desc_implement_hydraulics" text="Velocità registrata di sollevamento, ripiegamento e ribaltamento dell’attrezzo"/>
+        <text name="ads_log_spec_desc_implement_oil_leak" text="Quanto olio idraulico del trattore lascia la perdita registrata fino al prossimo tagliando"/>
         <text name="ads_log_spec_desc_available_gears" text="Marce disponibili nelle condizioni registrate"/>
         <text name="ads_ws_additional_work" text="Lavoro aggiuntivo"/>
 
@@ -2087,7 +2166,7 @@
         <text name="ads_replacement_hours_elapsed" text="Trascorse dalla sostituzione: %s"/>
         <text name="ads_replacement_hours_now" text="Adesso"/>
         <text name="ads_replacement_hours_apply" text="Applica"/>
-        <text name="ads_replacement_hours_hint" text="Puoi impostare a mano le ore di lavoro dell&apos;ultima sostituzione, cosi il mod sa quando il consumabile dovra essere sostituito di nuovo."/>
+        <text name="ads_replacement_hours_hint" text="Puoi impostare a mano le ore di lavoro dell&apos;ultima sostituzione, così il mod sa quando il consumabile dovrà essere sostituito di nuovo."/>
 
         <!-- ===== DRAIN FLUID DIALOG (gui/dialogs/ADS_DrainFluidDialog.lua|xml) ===== -->
         <text name="ads_drain_title" text="Svuota il fluido"/>
@@ -2576,6 +2655,12 @@
         <text name="ads_barrel_pallet_hydraulic_oil_lizard" text="Fusto di olio idraulico HVLP 46 (Lizard)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_original" text="Fusto di olio idraulico HVLP 46 (Originale)"/>
         <text name="ads_barrel_pallet_hydraulic_oil_premium" text="Fusto di olio idraulico HVLP 46 (Premium)"/>
+        <text name="ads_fillType_motor_oil_lizard" text="Olio motore (Lizard)"/>
+        <text name="ads_fillType_motor_oil_original" text="Olio motore (Originale)"/>
+        <text name="ads_fillType_motor_oil_premium" text="Olio motore (Premium)"/>
+        <text name="ads_fillType_coolant_lizard" text="Refrigerante (Lizard)"/>
+        <text name="ads_fillType_coolant_original" text="Refrigerante (Originale)"/>
+        <text name="ads_fillType_coolant_premium" text="Refrigerante (Premium)"/>
         <text name="ads_fillType_utto_oil_lizard" text="Olio UTTO (Lizard)"/>
         <text name="ads_fillType_utto_oil_original" text="Olio UTTO (Originale)"/>
         <text name="ads_fillType_utto_oil_premium" text="Olio UTTO (Premium)"/>
@@ -2641,7 +2726,7 @@
         <text name="ads_air_blower_action" text="Pulisci radiatore e presa d'aria"/>
         <text name="ads_air_blower_no_vehicle" text="Nessun veicolo nel raggio di pulizia"/>
         <text name="ads_air_blower_cleaning_not_require" text="%s non richiede pulizia"/>
-        <text name="ads_air_blower_already_clean" text="%s: radiatore e presa d'aria sono gia puliti"/>
+        <text name="ads_air_blower_already_clean" text="%s: radiatore e presa d'aria sono già puliti"/>
         <text name="ads_air_blower_aim_zone" text="Punta al radiatore o alla presa d'aria: %s"/>
         <text name="ads_air_blower_zone_front" text="davanti"/>
         <text name="ads_air_blower_zone_rear" text="dietro"/>
@@ -2668,9 +2753,9 @@
         <text name="ads_jumper_cables_already_connected" text="Un'alimentazione esterna è già collegata a questo veicolo"/>
         <text name="ads_jumper_cables_no_access" text="Non hai accesso a questo veicolo"/>
         <text name="ads_jumper_cables_player_too_far" text="Avvicinati al veicolo"/>
-        <text name="ads_jumper_cables_both_already_connected" text="Cavi di avviamento gia collegati a %s e %s"/>
+        <text name="ads_jumper_cables_both_already_connected" text="Cavi di avviamento già collegati a %s e %s"/>
         <text name="ads_jumper_cables_disconnected" text="Cavi di avviamento scollegati da %s"/>
-        <text name="ads_jumper_cables_auto_disconnected" text="Cavi di avviamento scollegati perche uno dei veicoli ha iniziato a muoversi"/>
+        <text name="ads_jumper_cables_auto_disconnected" text="Cavi di avviamento scollegati perché uno dei veicoli ha iniziato a muoversi"/>
         <text name="ads_jumper_cables_is_too_far" text="%s e troppo lontano da %s"/>
         <text name="ads_canister_take_in_hand" text="Prendi il bidone in mano"/>
         <text name="ads_canister_put_down" text="Posa il bidone"/>
@@ -2772,7 +2857,7 @@
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
         <text name="ads_log_repair_desc_generic" text="Riparazione"/>
-        <text name="ads_breakdowns_overheat_protection_stage3_message" text="Modalita emergenza motore attiva! Potenza ridotta!"/>
+        <text name="ads_breakdowns_overheat_protection_stage3_message" text="Modalità emergenza motore attiva! Potenza ridotta!"/>
         <text name="ads_breakdowns_overheat_protection_stage4_message" text="Il motore e stato spento per proteggerlo dal surriscaldamento"/>
         <text name="ads_breakdowns_engine_jam_stage1_message" text="Motore grippato"/>
         <text name="ads_breakdowns_ecu_malfunction_stage4_message" text="Motore guasto"/>
@@ -3711,7 +3796,7 @@
         <text name="ads_ws_tip_title_tighten_fasteners" text="Serraggio bulloni"/>
         <text name="ads_ws_tip_fasteners_level" text="Mostra il serraggio attuale dei bulloni di telaio e organi di lavoro.&amp;#10;I fissaggi si allentano con il lavoro in campo, le vibrazioni stradali, le svolte strette, il terreno gelato e il trascinamento su asfalto.&amp;#10;La percentuale riflette l'ultimo controllo o intervento confermato."/>
         <text name="ads_ws_tip_fasteners_action" text="Controlla e serra tutte le bullonature del telaio e degli organi di lavoro al 100%.&amp;#10;I bulloni allentati accelerano fortemente l'usura di telaio, organi lavoranti, cuscinetti e cilindri idraulici.&amp;#10;Il serraggio previene ulteriore usura eccessiva ma non ripristina le parti già usurate."/>
-        <text name="ads_ws_tip_fasteners_states_intro" text="Indica se i bulloni necessitano di serraggio in base agli ultimi dati confermati."/>
+        <text name="ads_ws_tip_fasteners_states_intro" text="Indica se i bulloni necessitano di serraggio in base agli ultimi dati confermati. I fissaggi si allentano con il lavoro in campo e le vibrazioni durante il trasporto."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="I dati confermati indicano che i bulloni sono serrati correttamente."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="I bulloni iniziano ad allentarsi e si avvicinano alla soglia critica. Pianifica il serraggio."/>
         <text name="ads_ws_tip_fasteners_state_tighten" text="I bulloni sono criticamente allentati. Serrali prima di proseguire il lavoro."/>
@@ -4084,7 +4169,6 @@
         <text name="ads_lab_effect_component_wear_rate_modifier" text="Tasso di usura dei componenti"/>
         <text name="ads_lab_effect_implement_draft_force_modifier" text="Sforzo di traino dell’attrezzo"/>
         <text name="ads_lab_effect_implement_work_speed_limit_modifier" text="Limite della velocità di lavoro dell’attrezzo"/>
-        <text name="ads_lab_effect_implement_transport_speed_limit_modifier" text="Limite della velocità di trasporto dell’attrezzo"/>
         <text name="ads_lab_effect_implement_work_area_skip" text="Zone di lavoro saltate"/>
         <text name="ads_lab_effect_implement_side_pull" text="Deriva laterale dell’attrezzo"/>
         <text name="ads_lab_effect_implement_hydraulic_speed_modifier" text="Velocità idraulica dell’attrezzo"/>
@@ -4199,7 +4283,6 @@
         <text name="ads_lab_description_component_wear_rate_modifier" text="Moltiplica il tasso di usura del componente interessato quando questo si usura. Con 1 il tasso resta normale, con 0.5 si dimezza e con 2 raddoppia."/>
         <text name="ads_lab_description_implement_draft_force_modifier" text="Aumenta la forza necessaria a trainare l’attrezzo nel terreno. Con 0.5, l’attrezzo richiede il 50% di forza di traino in più durante il lavoro."/>
         <text name="ads_lab_description_implement_work_speed_limit_modifier" text="Riduce il limite di velocità normale dell’attrezzo al lavoro. Un valore negativo indica l’entità della riduzione."/>
-        <text name="ads_lab_description_implement_transport_speed_limit_modifier" text="Limita la velocità di trasporto del trattore quando l’attrezzo agganciato non lavora. Valori più negativi abbassano ulteriormente il limite."/>
         <text name="ads_lab_description_implement_work_area_skip" text="Lascia strisce non lavorate, vuoti intermittenti o entrambi, a seconda della modalità. Valori più alti allargano le strisce o rendono i vuoti più frequenti e lunghi."/>
         <text name="ads_lab_description_implement_side_pull" text="Tira di lato l’attrezzo abbassato mentre lavora a contatto col terreno. I valori positivi tirano a destra, quelli negativi a sinistra. Il valore assoluto stabilisce l’intensità."/>
         <text name="ads_lab_description_implement_hydraulic_speed_modifier" text="Rallenta i movimenti idraulici come ripiegamento e sollevamento. Valori più negativi rallentano ulteriormente i movimenti dell’attrezzo."/>
@@ -4426,7 +4509,7 @@
         <text name="ads_ws_tip_component_implementFrame_header_activity" text="Il telaio si usura durante la raccolta, quando la trasmissione è in funzione e durante il trasporto della testata."/>
         <text name="ads_ws_tip_component_implementFrame_header_factors" text="Vibrazioni su strada, grasso insufficiente negli snodi e fissaggi allentati accelerano l’usura."/>
         <text name="ads_ws_tip_component_implementFrame_header_wear" text="La deformazione può lasciare una striscia di coltura non raccolta lungo un bordo."/>
-        <text name="ads_ws_tip_component_implementFrame_header_failure" text="Una crepa strutturale limita le velocità di lavoro e di marcia finché la testata è montata sulla mietitrebbia."/>
+        <text name="ads_ws_tip_component_implementFrame_header_failure" text="Una crepa strutturale limita la velocità di lavoro. Viaggiare veloci con la testata montata la apre rapidamente."/>
         <text name="ads_ws_tip_component_implementFrame_header_service" text="Ingrassa gli snodi previsti e stringi i fissaggi. Per la riparazione serve la saldatura. Per la sostituzione servono saldatura e carroponte. La riparazione rapida non è disponibile."/>
         <text name="ads_ws_tip_component_implementFrame_header_life" text="Con le impostazioni attuali, un ricambio originale nuovo dura circa [b]%s ore di lavoro effettivo[/b] in condizioni di riferimento."/>
         <text name="ads_ws_tip_component_implementFrame_header_passive" text="Durante il rimessaggio all’aperto l’usura prosegue in misura ridotta. Il rimessaggio al coperto protegge il componente."/>

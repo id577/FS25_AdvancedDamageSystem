@@ -266,15 +266,16 @@ near(hitch.moveTime, 1000, "raise time restored")
 hitch.moveDown = true
 lift.lowerRange = 0.8
 sampledAttacherUpdate(lift, 100)
-near(hitch.moveAlpha, 0.5, "three-point lowering half speed")
+near(hitch.moveAlpha, 0.55, "worn links do not slow the lowering")
 near(hitch.moveTime, 800, "updated ground range retained at normal timing")
 effect(lift, "HITCH_SPEED_MODIFIER", -1)
 sampledAttacherUpdate(lift, 100)
-near(hitch.moveAlpha, 0.5, "three-point lowering stops")
+near(hitch.moveAlpha, 0.65, "failed links still lower the hitch")
 equal(hitch.allowsLowering, true, "lowering capability restored")
 hitch.moveDown = false
 sampledAttacherUpdate(lift, 100)
-near(hitch.moveAlpha, 0.5, "three-point raising stops")
+near(hitch.moveAlpha, 0.65, "three-point raising stops")
+hitch.moveAlpha = 0.5
 effect(lift, "HITCH_SPEED_MODIFIER", -0.5)
 effect(lift, "HYDRAULIC_SPEED_MODIFIER", -0.2)
 lift.lowerRange, hitch.lowerAlpha = nil, 1
