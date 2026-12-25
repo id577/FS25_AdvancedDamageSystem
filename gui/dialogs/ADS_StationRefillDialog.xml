@@ -7,11 +7,11 @@
         <ThreePartBitmap profile="fs25_dialogBgTop"/>
         <ThreePartBitmap profile="fs25_dialogBgBottom"/>
         <GuiElement profile="fs25_dialogContentContainer">
-            <Bitmap profile="adsPartsHeaderIcon" id="headerIcon" position="15px 420px"/>
-            <Text profile="adsPartsTitle" position="81px 445px" text="$l10n_ads_station_refill_title"/>
-            <Text profile="adsPartsVehicleName" id="stationName" position="81px 421px" textLayoutMode="scrolling"/>
+            <Bitmap profile="adsPartsHeaderIcon" id="headerIcon" position="15px 596px"/>
+            <Text profile="adsPartsTitle" id="titleText" position="81px 621px" text="$l10n_ads_station_refill_title"/>
+            <Text profile="adsPartsVehicleName" id="stationName" position="81px 597px" textLayoutMode="scrolling"/>
 
-            <RoundCorner profile="adsPartsSectionBorder" position="15px 136px" size="1010px 272px">
+            <RoundCorner profile="adsPartsSectionBorder" id="refillSection" position="15px 312px" size="1010px 272px">
                 <RoundCorner profile="adsPartsSectionSurface" size="1006px 268px"/>
                 <GuiElement profile="adsRefillRow" position="12px 238px" size="986px 25px">
                     <Text profile="adsPartsSectionTitle" position="52px 0px" size="244px 25px" textAlignment="left" text="$l10n_ads_station_refill_fluid" textLayoutMode="scrolling"/>
@@ -94,8 +94,8 @@
                 </GuiElement>
             </RoundCorner>
 
-            <Text profile="adsPartsDeliveryHint" id="hint" position="25px 94px" size="990px 40px" textMaxNumLines="2"/>
-            <RoundCorner profile="adsPartsSummarySurface" size="1010px 70px">
+            <Text profile="adsPartsDeliveryHint" id="hint" position="25px 270px" size="990px 40px" textMaxNumLines="2"/>
+            <RoundCorner profile="adsPartsSummarySurface" id="summarySurface" position="15px 198px" size="1010px 70px">
                 <GuiElement profile="adsPartsSummaryRow" position="0px 35px" size="1010px 31px">
                     <Bitmap profile="adsPartsSummaryIcon" id="volumeIcon"/>
                     <Text profile="adsPartsSummaryLabel" text="$l10n_ads_station_refill_volume"/>
@@ -107,6 +107,41 @@
                     <Text profile="adsPartsSummaryTotal" position="600px 0px" id="total"/>
                 </GuiElement>
             </RoundCorner>
+
+            <RoundCorner profile="adsPartsSectionBorder" id="wasteSection" position="15px 22px" size="1010px 164px">
+                <RoundCorner profile="adsPartsSectionSurface" size="1006px 160px"/>
+                <GuiElement profile="adsRefillRow" position="12px 130px" size="986px 25px">
+                    <Text profile="adsPartsSectionTitle" position="52px 0px" size="180px 25px" text="$l10n_ads_station_waste_title" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="236px 0px" size="237px 25px" textAlignment="center" text="$l10n_ads_station_waste_contents" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="477px 0px" size="92px 25px" textAlignment="center" text="$l10n_ads_station_refill_rate" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="573px 0px" size="118px 25px" textAlignment="center" text="$l10n_ads_station_refill_level" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsSectionTitle" position="695px 0px" size="105px 25px" textAlignment="right" text="$l10n_ads_station_waste_settlement" textLayoutMode="scrolling"/>
+                </GuiElement>
+                <Bitmap profile="adsPartsSectionDivider" position="20px 126px" size="970px 1px"/>
+
+                <GuiElement profile="adsRefillRow" position="12px 82px">
+                    <RoundCorner profile="adsPartsRowSurface"/>
+                    <Bitmap profile="adsPartsRowIcon" id="wasteIcon2"/>
+                    <Text profile="adsPartsRowName" size="180px 40px" text="$l10n_ads_station_waste_upper" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteContents2" position="236px 0px" size="237px 40px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteRate2" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteLevel2" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsRowPrice" id="wasteSettlement2" position="695px 0px" size="105px 40px" textLayoutMode="scrolling"/>
+                    <Button profile="adsPartsAddButton" id="wasteButton2" position="814px 4px" size="160px 32px" text="$l10n_ads_station_waste_empty" onClick="onClickEmptyUpper"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
+                </GuiElement>
+
+                <GuiElement profile="adsRefillRow" position="12px 38px">
+                    <RoundCorner profile="adsPartsRowSurface"/>
+                    <Bitmap profile="adsPartsRowIcon" id="wasteIcon1"/>
+                    <Text profile="adsPartsRowName" size="180px 40px" text="$l10n_ads_station_waste_lower" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteContents1" position="236px 0px" size="237px 40px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteRate1" position="477px 0px" size="92px 40px" textLayoutMode="scrolling"/>
+                    <Text profile="adsRefillCell" id="wasteLevel1" position="573px 0px" size="118px 40px" textLayoutMode="scrolling"/>
+                    <Text profile="adsPartsRowPrice" id="wasteSettlement1" position="695px 0px" size="105px 40px" textLayoutMode="scrolling"/>
+                    <Button profile="adsPartsAddButton" id="wasteButton1" position="814px 4px" size="160px 32px" text="$l10n_ads_station_waste_empty" onClick="onClickEmptyLower"><RoundCorner profile="adsPartsAddButtonSurface"/></Button>
+                </GuiElement>
+                <Text profile="adsPartsDeliveryHint" position="20px 5px" size="966px 30px" text="$l10n_ads_station_waste_hint" textMaxNumLines="2"/>
+            </RoundCorner>
         </GuiElement>
         <BoxLayout profile="fs25_dialogButtonBox">
             <Button profile="buttonOK" id="buyButton" text="$l10n_ads_station_refill_buy" onClick="onClickBuy"/>
@@ -115,7 +150,7 @@
         </BoxLayout>
     </GuiElement>
     <GuiProfiles>
-        <Profile name="adsRefillDialog" extends="fs25_dialogBg"><size value="1060px 584px"/></Profile>
+        <Profile name="adsRefillDialog" extends="fs25_dialogBg"><size value="1060px 760px"/></Profile>
         <Profile name="adsRefillRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="986px 40px"/></Profile>
         <Profile name="adsRefillCell" extends="adsPartsVehicleName"><textSize value="13px"/><textAlignment value="center"/></Profile>
     </GuiProfiles>

@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="Nem sikerült feltölteni az állomást. Ellenőrizd a folyadékszinteket, a műhelyhez való hozzáférést és a gazdaság egyenlegét."/>
         <text name="ads_station_refill_done" text="Az állomás feltöltésének költsége: %s."/>
         <text name="ads_station_refill_confirm" text="Feltöltöd az állomást %s összegért?"/>
+        <text name="ads_station_waste_title" text="Hulladéktartályok"/>
+        <text name="ads_station_waste_lower" text="Alsó tartály"/>
+        <text name="ads_station_waste_upper" text="Felső tartály"/>
+        <text name="ads_station_waste_contents" text="Tartalom"/>
+        <text name="ads_station_waste_settlement" text="Elszámolás"/>
+        <text name="ads_station_waste_empty" text="Tartály ürítése"/>
+        <text name="ads_station_waste_confirm" text="Leadás a kereskedőnél: %s. Elszámolás: %s. Kiüríted ezt a tartályt?"/>
+        <text name="ads_station_waste_done" text="Hulladéktartály kiürítve. Elszámolás: %s."/>
+        <text name="ads_station_waste_failed" text="Nem sikerült kiüríteni a tartályt. Ellenőrizd, hogy az állomás a kereskedőnél áll-e, és próbáld újra."/>
+        <text name="ads_station_waste_coolant" text="Használt hűtőfolyadék vagy keverék"/>
+        <text name="ads_station_waste_hint" text="Mindkét tartályba használt olaj vagy használt hűtőfolyadék kerülhet; a hűtőfolyadékkal kevert olaj keveréknek számít."/>
         <text name="ads_field_service_skid_name" text="Mobil szervizállomás"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Mobil szervizállomás"/>
         <text name="ads_field_service_skid_function" text="Hordozható állomás folyadékok utántöltéséhez, dízeltankoláshoz, kifúvatáshoz és akkumulátortöltéshez. Szállításkor hevederekkel rögzíthető. Használt olaj és hűtőfolyadék begyűjtésére is alkalmas. Álló helyzetben az állomás 20 m-es körzetben mobil műhelyként működik. A könnyű darut csak emeléshez kell kinyitni."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Üres, 200 literes hordók bármilyen szerviz- vagy használt folyadékhoz. A tartalmat maszkolószalag jelzi"/>
         <text name="ads_waste_drum_count" text="Hordók a raklapon"/>
         <text name="ads_waste_pump_action" text="Használt folyadék átszivattyúzása"/>
+        <text name="ads_waste_pump_action_oil" text="Fáradt olaj átszivattyúzása"/>
+        <text name="ads_waste_pump_action_coolant" text="Használt hűtőfolyadék vagy keverék átszivattyúzása"/>
         <text name="ads_drain_pan_pour" text="Hordóba önt"/>
         <text name="ads_waste_pump_progress" text="Használt folyadék szivattyúzása…"/>
+        <text name="ads_waste_pump_progress_oil" text="Fáradt olaj szivattyúzása…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Használt hűtőfolyadék vagy keverék szivattyúzása…"/>
         <text name="ads_waste_pump_target" text="Hordó %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="A leeresztőtálca üres"/>
         <text name="ads_waste_pump_full" text="Ez a hordó tele van"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Alsó tartály tömlője"/>
         <text name="ads_skid_waste_coolant_hose" text="Felső tartály tömlője"/>
         <text name="ads_skid_waste_suction" text="Használt folyadék felszívása"/>
+        <text name="ads_skid_waste_suction_oil" text="Fáradt olaj felszívása"/>
+        <text name="ads_skid_waste_suction_coolant" text="Használt hűtőfolyadék vagy keverék felszívása"/>
         <text name="ads_skid_waste_source_empty" text="A forrástartály üres"/>
         <text name="ads_skid_waste_tank_full" text="A hulladéktartály megtelt"/>
         <text name="ads_skid_waste_target" text="Hulladéktartály · %.1f / %.0f l"/>

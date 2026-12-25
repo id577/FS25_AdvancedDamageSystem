@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="Не удалось заправить станцию. Проверьте остатки, доступ к мастерской и баланс фермы."/>
         <text name="ads_station_refill_done" text="Станция пополнена на сумму %s."/>
         <text name="ads_station_refill_confirm" text="Заправить станцию за %s?"/>
+        <text name="ads_station_waste_title" text="Баки отработки"/>
+        <text name="ads_station_waste_lower" text="Нижний бак"/>
+        <text name="ads_station_waste_upper" text="Верхний бак"/>
+        <text name="ads_station_waste_contents" text="Содержимое"/>
+        <text name="ads_station_waste_settlement" text="Расчёт"/>
+        <text name="ads_station_waste_empty" text="Опорожнить"/>
+        <text name="ads_station_waste_confirm" text="Сдача дилеру: %s. Расчёт: %s. Опорожнить этот бак?"/>
+        <text name="ads_station_waste_done" text="Бак отработки опорожнён. Расчёт: %s."/>
+        <text name="ads_station_waste_failed" text="Не удалось опорожнить бак. Убедитесь, что станция стоит у дилера, и попробуйте снова."/>
+        <text name="ads_station_waste_coolant" text="Отработанный антифриз или смесь"/>
+        <text name="ads_station_waste_hint" text="Каждый бак принимает отработанное масло или отработанный антифриз; масло, смешанное с антифризом, считается смесью."/>
         <text name="ads_field_service_skid_name" text="Выездная сервисная станция"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Выездная сервисная станция"/>
         <text name="ads_field_service_skid_function" text="Переносная станция для доливки жидкостей, заправки дизелем, продувки и зарядки аккумуляторов. При перевозке крепится ремнями. Принимает отработанное масло, антифриз и смесь. На стоянке работает как мобильная мастерская в радиусе 20 м. Лёгкий кран нужно раскладывать только для подъёма узлов."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Пустые бочки по 200 л для любой сервисной или отработанной жидкости. Содержимое подписано на малярном скотче"/>
         <text name="ads_waste_drum_count" text="Бочки на палете"/>
         <text name="ads_waste_pump_action" text="Перекачать отработку"/>
+        <text name="ads_waste_pump_action_oil" text="Перекачать отработанное масло"/>
+        <text name="ads_waste_pump_action_coolant" text="Перекачать отработанный антифриз или смесь"/>
         <text name="ads_drain_pan_pour" text="Слить в бочку"/>
         <text name="ads_waste_pump_progress" text="Перекачка отработки…"/>
+        <text name="ads_waste_pump_progress_oil" text="Перекачка отработанного масла…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Перекачка отработанного антифриза или смеси…"/>
         <text name="ads_waste_pump_target" text="Бочка %d · %.1f / %.0f л"/>
         <text name="ads_waste_pump_empty" text="Сливная ванна пуста"/>
         <text name="ads_waste_pump_full" text="Эта бочка полная"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Шланг нижней кассеты"/>
         <text name="ads_skid_waste_coolant_hose" text="Шланг верхней кассеты"/>
         <text name="ads_skid_waste_suction" text="Засосать жидкость"/>
+        <text name="ads_skid_waste_suction_oil" text="Засосать отработанное масло"/>
+        <text name="ads_skid_waste_suction_coolant" text="Засосать отработанный антифриз или смесь"/>
         <text name="ads_skid_waste_source_empty" text="Исходная ёмкость пуста"/>
         <text name="ads_skid_waste_tank_full" text="Бак отработки полон"/>
         <text name="ads_skid_waste_target" text="Бак отработки · %.1f / %.0f л"/>

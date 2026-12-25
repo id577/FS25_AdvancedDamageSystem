@@ -49,6 +49,8 @@
 --    Collection pays less and charges more than dealer delivery by one
 --    configured percentage, without a call-out fee. The quote compares the
 --    same selected items at dealer prices to show the forgone money.
+--    The waste tanks of a service station (ADS_FieldServiceSkid) are emptied
+--    at a dealer from its restocking menu, at the delivery prices.
 --    One physical-item catalog and cart serve both locations; the opening
 --    object alone starts selected. The server re-quotes only the explicit
 --    cart, so unselected objects and later arrivals remain in the world.
@@ -917,12 +919,16 @@ local function addQuoteLine(quote, stream, liters, palletCount, dealerRate, item
         dealerAmount = roundMoney(liters * dealerRate), items = items})
 end
 
+local function isServiceStation(vehicle)
+    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isFluidStation(vehicle)
+end
+
 -- Emptied and left with the player instead of being taken along. Fresh fluid in
 -- another drum of the pallet is never handed over with the waste, and only a
 -- pallet bought with its drums leaves together with them.
 local function keepsWasteContainer(quote, vehicle)
     -- Asked again after emptying, when a canister holds no waste any more.
-    return isWasteVessel(vehicle) or ADS_Canisters ~= nil and ADS_Canisters.isCanister ~= nil and ADS_Canisters.isCanister(vehicle)
+    return isServiceStation(vehicle) or isWasteVessel(vehicle) or ADS_Canisters ~= nil and ADS_Canisters.isCanister ~= nil and ADS_Canisters.isCanister(vehicle)
         or (M.isPurchasedPallet(vehicle)
         and (quote.keepPurchasedDrums or not vehicle[PALLET_SPEC].paintedDrums or getPalletContentsCount(vehicle) > #getWasteContents(vehicle)))
 end
@@ -1085,6 +1091,19 @@ end
 --- dealer zone, one line per part/stream (nil outside a dealer zone).
 function M.getDeliveryQuote(pallet, selection)
     return getHandoverQuote(pallet, selection, true)
+end
+
+--- The used fluid in one waste tank of a service station at dealer prices,
+--- nil when the tank is empty. ADS_FieldServiceSkid checks the dealer zone.
+function M.getStationQuote(station, fillUnitIndex)
+    if not isServiceStation(station) then return nil end
+    for _, tank in ipairs(getWasteContents(station)) do
+        if tank.index == fillUnitIndex then
+            local quote = newQuote()
+            addReusableContainerLine(quote, station, {tank}, getPrices().DELIVERY or {}, true)
+            return finishQuote(quote)
+        end
+    end
 end
 
 --- Compare the confirmed contents with the authoritative quote before
@@ -1313,6 +1332,18 @@ function M.deliverServer(pallet, connection, expectedQuote, selection)
     return settleQuote(quote, pallet:getOwnerFarmId())
 end
 
+--- Server: empty one waste tank of the station at the price the player confirmed.
+--- Returns success and the settled amount (positive is paid to the farm).
+function M.deliverStationServer(station, fillUnitIndex, expectedQuote)
+    if g_server == nil then return false, 0 end
+    local quote = M.getStationQuote(station, fillUnitIndex)
+    if quote == nil or expectedQuote ~= M.getQuoteSignature(quote)
+        or not settleQuote(quote, station:getOwnerFarmId()) then
+        return false, 0
+    end
+    return true, quote.total
+end
+
 --- Legacy unsigned destruction requests cannot bypass the confirmed buy-back:
 --- eligible parts now offer ACTION_PICKUP instead of ACTION_DISPOSE.
 function M.disposePartServer(part, connection)
@@ -1376,9 +1407,30 @@ local function formatRate(rate)
     return text
 end
 
-local function formatWasteVolume(stream, liters)
-    return string.format("%s: %.1f %s", g_i18n:getText(STREAM_NAME_KEYS[stream]), liters,
+local function formatWasteVolume(stream, liters, nameKeys)
+    return string.format("%s: %.1f %s", g_i18n:getText((nameKeys or STREAM_NAME_KEYS)[stream]), liters,
         g_i18n:getText("ads_ws_liters_unit"))
+end
+
+-- The tank rows name coolant: "used fluids" would not tell it from oil.
+local STATION_NAME_KEYS = {oil = STREAM_NAME_KEYS.oil, coolant = "ads_station_waste_coolant"}
+
+--- Name, rate and settlement of a station quote as shown in its tank row.
+function M.getStationQuoteLabels(quote)
+    local tank = quote.lines[1].drums[1]
+    return g_i18n:getText(STATION_NAME_KEYS[tank.stream]), formatRate(tank.rate), formatSignedMoney(quote.total)
+end
+
+function M.getStationQuoteText(quote)
+    local tank = quote.lines[1].drums[1]
+    return string.format(g_i18n:getText("ads_station_waste_confirm"),
+        formatWasteVolume(tank.stream, tank.liters, STATION_NAME_KEYS),
+        formatSignedMoney(quote.total))
+end
+
+function M.getStationResultText(success, total)
+    if not success then return g_i18n:getText("ads_station_waste_failed") end
+    return string.format(g_i18n:getText("ads_station_waste_done"), formatSignedMoney(total))
 end
 
 -- Physical pallets stay separate in the catalog so opening one never

@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="보충에 실패했습니다. 탱크 잔량, 정비소 이용 권한, 농장 잔액을 확인하세요."/>
         <text name="ads_station_refill_done" text="%s에 보충을 완료했습니다."/>
         <text name="ads_station_refill_confirm" text="%s에 보충하시겠습니까?"/>
+        <text name="ads_station_waste_title" text="폐유 탱크"/>
+        <text name="ads_station_waste_lower" text="하단 탱크"/>
+        <text name="ads_station_waste_upper" text="상단 탱크"/>
+        <text name="ads_station_waste_contents" text="내용물"/>
+        <text name="ads_station_waste_settlement" text="정산"/>
+        <text name="ads_station_waste_empty" text="탱크 비우기"/>
+        <text name="ads_station_waste_confirm" text="딜러에게 인계: %s. 정산: %s. 이 탱크를 비우시겠습니까?"/>
+        <text name="ads_station_waste_done" text="폐유 탱크를 비웠습니다. 정산: %s."/>
+        <text name="ads_station_waste_failed" text="탱크를 비우지 못했습니다. 스테이션이 딜러에 주차되어 있는지 확인하고 다시 시도하세요."/>
+        <text name="ads_station_waste_coolant" text="폐냉각수 또는 혼합 폐액"/>
+        <text name="ads_station_waste_hint" text="각 탱크에는 폐유 또는 폐냉각수를 담을 수 있으며, 냉각수와 섞인 오일은 혼합 폐액으로 처리됩니다."/>
         <text name="ads_field_service_skid_name" text="이동식 정비 스테이션"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 이동식 정비 스테이션"/>
         <text name="ads_field_service_skid_function" text="오일과 냉각수 보충, 디젤 주유, 에어 청소 및 배터리 충전을 위한 이동식 정비 스테이션입니다. 운반 시 고정끈으로 고정할 수 있습니다. 폐유와 폐냉각수도 회수할 수 있습니다. 정차 시 반경 20m 안에서 이동식 정비소로 사용할 수 있습니다. 부품을 들어 올릴 때만 소형 크레인을 펼치세요."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="모든 정비용 액체나 폐액을 담는 빈 200 L 드럼. 내용물은 마스킹 테이프에 표시됩니다"/>
         <text name="ads_waste_drum_count" text="팔레트의 드럼 수"/>
         <text name="ads_waste_pump_action" text="폐액 펌프 작동"/>
+        <text name="ads_waste_pump_action_oil" text="폐유 펌프 작동"/>
+        <text name="ads_waste_pump_action_coolant" text="폐냉각수 또는 혼합 폐액 펌프 작동"/>
         <text name="ads_drain_pan_pour" text="드럼에 붓기"/>
         <text name="ads_waste_pump_progress" text="폐액을 옮기는 중…"/>
+        <text name="ads_waste_pump_progress_oil" text="폐유를 옮기는 중…"/>
+        <text name="ads_waste_pump_progress_coolant" text="폐냉각수 또는 혼합 폐액을 옮기는 중…"/>
         <text name="ads_waste_pump_target" text="드럼 %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="폐액 받이가 비어 있습니다"/>
         <text name="ads_waste_pump_full" text="이 드럼이 가득 찼습니다"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="하단 탱크 호스"/>
         <text name="ads_skid_waste_coolant_hose" text="상단 탱크 호스"/>
         <text name="ads_skid_waste_suction" text="폐액 흡입"/>
+        <text name="ads_skid_waste_suction_oil" text="폐유 흡입"/>
+        <text name="ads_skid_waste_suction_coolant" text="폐냉각수 또는 혼합 폐액 흡입"/>
         <text name="ads_skid_waste_source_empty" text="원래 용기가 비어 있습니다"/>
         <text name="ads_skid_waste_tank_full" text="폐액 탱크가 가득 찼습니다"/>
         <text name="ads_skid_waste_target" text="폐액 탱크 · %.1f / %.0f L"/>

@@ -177,7 +177,8 @@ end
 
 function M.getPumpActionKey(tool)
     local spec = getPumpSpec(tool)
-    return spec ~= nil and spec.wasteTargetTaking and "ads_skid_waste_suction" or "ads_waste_pump_action"
+    local key = spec ~= nil and spec.wasteTargetTaking and "ads_skid_waste_suction" or "ads_waste_pump_action"
+    return spec ~= nil and spec.wasteTargetStream ~= nil and key .. "_" .. spec.wasteTargetStream or key
 end
 
 function M.getLocalPourDisplay()
@@ -435,8 +436,12 @@ local function updatePumpHint(gun, cart, pallet, index)
     local spec = getPumpSpec(gun)
     local source, sourceIndex, target, targetIndex, taking = getPumpTransfer(gun, gun:getCarryingPlayer(), pallet, index)
     local action, notice
+    spec.wasteTargetStream = nil
     if source ~= nil then
         local fillType, liters = M.getWasteFluid(source, sourceIndex)
+        if liters > 0 then
+            spec.wasteTargetStream = fillType == ADS_UsedFluids.getFillTypeIndex("oil") and "oil" or "coolant"
+        end
         if liters <= 0 then
             notice = g_i18n:getText(spec.isWastePickup and "ads_skid_waste_source_empty" or "ads_waste_pump_empty")
         elseif holdsFreshFluid(target, targetIndex) then

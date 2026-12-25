@@ -149,6 +149,8 @@ local toolMounts = {
     {type = "ADSSKIDWASTE_COOLANT", outlet = "skidWasteCoolantPort", tank = 7, waste = true,
         icon = "images/icons/service/radial/oilDrainHose.dds"},
 }
+-- The two waste tanks of a station, lower and upper as their hoses are named.
+local WASTE_MOUNTS = {"ADSSKIDWASTE_OIL", "ADSSKIDWASTE_COOLANT"}
 local mountsByType = {}
 for index, mount in ipairs(toolMounts) do
     mountsByType[mount.type] = index
@@ -1448,7 +1450,7 @@ local function getShopVehicle(station, player, carrier)
     return station, distance
 end
 
-local function getShopRefillDistance(station, player, carrier)
+local function getShopRefillDistance(station, player, carrier, dealerOnly)
     if not M.isFluidStation(station) or station.rootNode == nil or station.rootNode == 0
         or player == nil or ADS_Workshop == nil then return nil end
     if station[SPEC] == nil and not station[FLUIDS].hasSupply then return nil end
@@ -1463,7 +1465,7 @@ local function getShopRefillDistance(station, player, carrier)
     local types = AdvancedDamageSystem.WORKSHOP
     for _, site in ipairs(ADS_Workshop.getSites(true)) do
         local workshopType = ADS_Workshop.getSiteType(site.owner, site.point)
-        if not site.owner.isDeleting and (workshopType == types.DEALER or workshopType == types.OWN)
+        if not site.owner.isDeleting and (workshopType == types.DEALER or (workshopType == types.OWN and not dealerOnly))
             and ADS_Workshop.isSiteAccessibleToFarm(site.owner, farmId)
             and (ADS_Workshop.isVehicleInSellingPoint(site.point, station)
                 or (vehicle ~= station and ADS_Workshop.isVehicleInSellingPoint(site.point, vehicle))) then
@@ -1475,6 +1477,44 @@ end
 --- Checked both before showing the refill dialog and before applying a purchase.
 function M.canShopRefill(station, player)
     return getShopRefillDistance(station, player, getCarrier(player)) ~= nil
+end
+
+--- Fill unit of the lower (1) or upper (2) waste tank, nil for a station without it.
+local function getWasteTank(station, tank)
+    if not M.isFluidStation(station) then return nil end
+    local index = mountsByType[WASTE_MOUNTS[tank] or ""]
+    if index == nil then return nil end
+    local spec = fluidSpec(station)
+    if spec.tanks ~= nil then return spec.tanks[index] end
+    return toolMounts[index].tank + getTankOffset(station)
+end
+
+--- Contents and quotes of both waste tanks for a dealer's menu, nil outside a
+--- dealer's service area and for a station without waste tanks.
+function M.getWasteRows(station, player)
+    if getShopRefillDistance(station, player, getCarrier(player), true) == nil then return nil end
+    local rows, hasTank = {}, false
+    for tank = 1, #WASTE_MOUNTS do
+        local index = getWasteTank(station, tank)
+        hasTank = hasTank or index ~= nil
+        rows[tank] = {level = index and station:getFillUnitFillLevel(index) or 0,
+            capacity = index and station:getFillUnitCapacity(index) or 0,
+            quote = index and ADS_UsedFluids.getStationQuote(station, index) or nil}
+    end
+    return hasTank and rows or nil
+end
+
+--- The dealer's quote for one waste tank: only in a dealer's service area,
+--- nil elsewhere and for an empty tank.
+function M.getWasteQuote(station, player, tank)
+    local index = getWasteTank(station, tank)
+    if index == nil or getShopRefillDistance(station, player, getCarrier(player), true) == nil then return nil end
+    return ADS_UsedFluids.getStationQuote(station, index)
+end
+
+function M.emptyWasteTank(station, player, tank, expectedQuote)
+    if not M.isFluidStation(station) or not station.isServer or M.getWasteQuote(station, player, tank) == nil then return false, 0 end
+    return ADS_UsedFluids.deliverStationServer(station, getWasteTank(station, tank), expectedQuote)
 end
 
 -- Tank with room for a fluid on the pallet: its drums can hold different ones.

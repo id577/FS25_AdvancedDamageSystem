@@ -21,6 +21,7 @@ Changelog 0.13.4.0:
 - Canisters and 200 L drums are now reusable: empty ones stay in the world and take any ADS service fluid. Canisters can also hold used oil and used fluids. Masking tape shows the contents, and one pallet can hold different drums.
 - Drums can be moved individually between pallets, trolleys and the ground. Drums up to 60 kg with their fluid (about 45 L of oil) can be carried by hand.
 - Canisters can be filled from the dispensing gun or another canister, and emptied into the tanks of the IVECO Daily and the Field Service Station. Only the same fluid and grade mix. The dispensing gun also pumps used fluids into painted drums and canisters.
+- Dealers can now empty the waste tanks of the IVECO and the Field Service Station from the restocking menu, at the same prices as waste drums. Prompts for pumping waste now tell used oil from other used fluids.
 - Rear and front hitch loads now follow the position of an implement's wheels and its fill level, so large drawn planters no longer overload the hitch. The share can be adjusted in Vehicle Setup.
 - Service points now sit on the vehicle body, and points moved in the editor work from either side and with every tool. Vehicle Setup lets you choose a drain plug or a hose for each fluid.
 - When working with the impact wrench, components whose part is in the cart or already bought are marked in blue until the part is fitted.
@@ -388,6 +389,7 @@ Changelog 0.13.4.0:
 - Kanister und 200-l-Fässer sind jetzt wiederverwendbar: Leere Behälter bleiben erhalten und nehmen jede ADS-Betriebsflüssigkeit auf, Kanister auch Altöl und gemischte Altflüssigkeiten. Der Inhalt steht auf Kreppband, und eine Palette kann verschiedene Fässer tragen.
 - Fässer lassen sich einzeln zwischen Paletten, Wagen und dem Boden bewegen. Fässer bis 60 kg samt Inhalt (etwa 45 l Öl) lassen sich von Hand tragen.
 - Kanister lassen sich mit der Zapfpistole oder aus einem anderen Kanister füllen und in die Tanks des IVECO Daily und der mobilen Servicestation entleeren. Nur dieselbe Flüssigkeit derselben Qualität lässt sich mischen. Die Zapfpistole pumpt auch Altflüssigkeiten in lackierte Fässer und Kanister.
+- Händler können die Abfalltanks des IVECO und der mobilen Servicestation jetzt über das Auffüllmenü leeren, zu denselben Preisen wie bei Sammelfässern. Die Hinweise beim Abpumpen unterscheiden jetzt Altöl von anderen Altflüssigkeiten.
 - Die Last am Heck- und Frontkraftheber richtet sich jetzt nach der Lage der Geräteräder und dem Füllstand. Große gezogene Sämaschinen überlasten den Kraftheber nicht mehr. Der Anteil ist in den Fahrzeugeinstellungen anpassbar.
 - Servicepunkte sitzen jetzt direkt am Fahrzeug, und im Editor verschobene Punkte funktionieren von beiden Seiten und mit jedem Werkzeug. In den Fahrzeugeinstellungen ist je Flüssigkeit Ablassschraube oder Schlauch wählbar.
 - Bei der Arbeit mit dem Schlagschrauber sind Komponenten, deren Ersatzteil im Warenkorb liegt oder schon gekauft ist, bis zum Einbau blau markiert.
@@ -748,6 +750,7 @@ Changelog 0.13.4.0:
 - Les bidons et les fûts de 200 l sont désormais réutilisables : une fois vides, ils sont conservés et acceptent tout fluide d’entretien ADS. Les bidons acceptent aussi l’huile usagée et les fluides usagés. Un ruban de masquage indique le contenu et une palette peut porter des fûts différents.
 - Les fûts se déplacent individuellement entre les palettes, les chariots et le sol. Les fûts pesant jusqu’à 60 kg avec leur contenu (environ 45 l d’huile) se portent à la main.
 - Les bidons peuvent être remplis avec le pistolet ou un autre bidon, et vidés dans les cuves de l’IVECO Daily et de la station de service mobile. Seul le même fluide de même qualité peut être mélangé. Le pistolet transvase aussi les fluides usagés vers des fûts peints et des bidons.
+- Les concessionnaires peuvent désormais vider les cuves usagées de l’IVECO et de la station de service mobile depuis le menu de réapprovisionnement, aux mêmes tarifs que les fûts. Les indications de pompage distinguent désormais l’huile usagée des autres fluides usagés.
 - La charge des relevages arrière et avant dépend désormais de la position des roues de l’outil et de son remplissage : les grands semoirs traînés ne surchargent plus le relevage. La part est réglable dans la configuration des véhicules.
 - Les points d’entretien sont désormais placés sur la carrosserie, et ceux déplacés dans l’éditeur fonctionnent des deux côtés et avec tous les outils. La configuration des véhicules permet de choisir le bouchon ou le tuyau de vidange pour chaque fluide.
 - Avec la clé à chocs, les composants dont la pièce est au panier ou déjà achetée sont marqués en bleu jusqu’au montage.

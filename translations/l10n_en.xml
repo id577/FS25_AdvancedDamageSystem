@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="Could not refill the station. Check tank levels, workshop access, and farm funds."/>
         <text name="ads_station_refill_done" text="Station refilled for %s."/>
         <text name="ads_station_refill_confirm" text="Refill the station for %s?"/>
+        <text name="ads_station_waste_title" text="Waste tanks"/>
+        <text name="ads_station_waste_lower" text="Lower tank"/>
+        <text name="ads_station_waste_upper" text="Upper tank"/>
+        <text name="ads_station_waste_contents" text="Contents"/>
+        <text name="ads_station_waste_settlement" text="Settlement"/>
+        <text name="ads_station_waste_empty" text="Empty tank"/>
+        <text name="ads_station_waste_confirm" text="Hand over to the dealer: %s. Settlement: %s. Empty this tank?"/>
+        <text name="ads_station_waste_done" text="Waste tank emptied. Settlement: %s."/>
+        <text name="ads_station_waste_failed" text="Could not empty the waste tank. Check that the station is parked at a dealer and try again."/>
+        <text name="ads_station_waste_coolant" text="Used coolant or mixed waste"/>
+        <text name="ads_station_waste_hint" text="Each tank takes used oil or used coolant; oil mixed with coolant counts as mixed waste."/>
         <text name="ads_field_service_skid_name" text="Field Service Station"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Field Service Station"/>
         <text name="ads_field_service_skid_function" text="Portable station for fluid top-ups, diesel refueling, blow cleaning and battery charging. Can be secured with straps for transport. Also handles used oil and coolant waste. When parked, the station serves as a mobile workshop within 20 m. Deploy the light crane only for lifting jobs."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Empty 200 L drums for any service or used fluid. Masking tape shows the contents"/>
         <text name="ads_waste_drum_count" text="Drums on pallet"/>
         <text name="ads_waste_pump_action" text="Pump waste fluids"/>
+        <text name="ads_waste_pump_action_oil" text="Pump used oil"/>
+        <text name="ads_waste_pump_action_coolant" text="Pump used coolant or mixed waste"/>
         <text name="ads_drain_pan_pour" text="Pour into drum"/>
         <text name="ads_waste_pump_progress" text="Pumping waste fluids…"/>
+        <text name="ads_waste_pump_progress_oil" text="Pumping used oil…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Pumping used coolant or mixed waste…"/>
         <text name="ads_waste_pump_target" text="Drum %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="The drain cart is empty"/>
         <text name="ads_waste_pump_full" text="This drum is full"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Lower tank hose"/>
         <text name="ads_skid_waste_coolant_hose" text="Upper tank hose"/>
         <text name="ads_skid_waste_suction" text="Draw in waste fluid"/>
+        <text name="ads_skid_waste_suction_oil" text="Draw in used oil"/>
+        <text name="ads_skid_waste_suction_coolant" text="Draw in used coolant or mixed waste"/>
         <text name="ads_skid_waste_source_empty" text="The source is empty"/>
         <text name="ads_skid_waste_tank_full" text="This waste tank is full"/>
         <text name="ads_skid_waste_target" text="Waste tank · %.1f / %.0f L"/>

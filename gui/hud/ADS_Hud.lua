@@ -1467,7 +1467,8 @@ function ADS_Hud:drawCanisterPour()
 
     display.details = display.details or buildPourDetails(display)
     local isWastePump = WASTE_POUR_SOURCES[display.sourceKind or ""] == true
-    local titleKey = isWastePump and "ads_waste_pump_progress" or POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
+    local titleKey = isWastePump and (display.consumableKey == "motorOil" and "ads_waste_pump_progress_oil" or "ads_waste_pump_progress_coolant")
+        or POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
     self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON,
         not isWastePump and not display.targetIsTank, display.details.fillColor, display.details)
 end

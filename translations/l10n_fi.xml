@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="Aseman täyttö epäonnistui. Tarkista nestemäärät, korjaamon käyttöoikeus ja tilan saldo."/>
         <text name="ads_station_refill_done" text="Asema täytetty. Hinta %s."/>
         <text name="ads_station_refill_confirm" text="Täytetäänkö asema hintaan %s?"/>
+        <text name="ads_station_waste_title" text="Jätesäiliöt"/>
+        <text name="ads_station_waste_lower" text="Alempi säiliö"/>
+        <text name="ads_station_waste_upper" text="Ylempi säiliö"/>
+        <text name="ads_station_waste_contents" text="Sisältö"/>
+        <text name="ads_station_waste_settlement" text="Tilitys"/>
+        <text name="ads_station_waste_empty" text="Tyhjennä säiliö"/>
+        <text name="ads_station_waste_confirm" text="Luovutus jälleenmyyjälle: %s. Tilitys: %s. Tyhjennetäänkö tämä säiliö?"/>
+        <text name="ads_station_waste_done" text="Jätesäiliö tyhjennetty. Tilitys: %s."/>
+        <text name="ads_station_waste_failed" text="Jätesäiliön tyhjennys epäonnistui. Tarkista, että asema on pysäköity jälleenmyyjälle, ja yritä uudelleen."/>
+        <text name="ads_station_waste_coolant" text="Käytetty jäähdytysneste tai seos"/>
+        <text name="ads_station_waste_hint" text="Kuhunkin säiliöön käy jäteöljy tai käytetty jäähdytysneste; jäähdytysnesteeseen sekoittunut öljy lasketaan seokseksi."/>
         <text name="ads_field_service_skid_name" text="Kenttähuoltoasema"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Kenttähuoltoasema"/>
         <text name="ads_field_service_skid_function" text="Siirrettävä asema nesteiden täyttöön, dieselin tankkaukseen, paineilmapuhdistukseen ja akkujen lataukseen. Voidaan sitoa liinoilla kuljetusta varten. Kerää myös käytettyä öljyä ja jäähdytysnestettä. Paikallaan oleva asema toimii liikkuvana korjaamona 20 metrin säteellä. Avaa kevyt nosturi vain nostotöitä varten."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Tyhjät 200 litran tynnyrit mille tahansa huolto- tai jätenesteelle. Sisältö lukee maalarinteipissä"/>
         <text name="ads_waste_drum_count" text="Tynnyrit lavalla"/>
         <text name="ads_waste_pump_action" text="Pumppaa jätenestettä"/>
+        <text name="ads_waste_pump_action_oil" text="Pumppaa jäteöljyä"/>
+        <text name="ads_waste_pump_action_coolant" text="Pumppaa käytettyä jäähdytysnestettä tai seosta"/>
         <text name="ads_drain_pan_pour" text="Kaada tynnyriin"/>
         <text name="ads_waste_pump_progress" text="Pumpataan jätenestettä…"/>
+        <text name="ads_waste_pump_progress_oil" text="Pumpataan jäteöljyä…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Pumpataan käytettyä jäähdytysnestettä tai seosta…"/>
         <text name="ads_waste_pump_target" text="Tynnyri %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="Valutusallas on tyhjä"/>
         <text name="ads_waste_pump_full" text="Tämä tynnyri on täynnä"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Alemman säiliön letku"/>
         <text name="ads_skid_waste_coolant_hose" text="Ylemmän säiliön letku"/>
         <text name="ads_skid_waste_suction" text="Ime jäteainetta"/>
+        <text name="ads_skid_waste_suction_oil" text="Ime jäteöljyä"/>
+        <text name="ads_skid_waste_suction_coolant" text="Ime käytettyä jäähdytysnestettä tai seosta"/>
         <text name="ads_skid_waste_source_empty" text="Lähdeastia on tyhjä"/>
         <text name="ads_skid_waste_tank_full" text="Jätesäiliö on täynnä"/>
         <text name="ads_skid_waste_target" text="Jätesäiliö · %.1f / %.0f l"/>
