@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="Impossible de remplir la station. Vérifiez les niveaux, l’accès à l’atelier et le solde de la ferme."/>
         <text name="ads_station_refill_done" text="Station remplie pour %s."/>
         <text name="ads_station_refill_confirm" text="Remplir la station pour %s ?"/>
+        <text name="ads_station_waste_title" text="Cuves usagées"/>
+        <text name="ads_station_waste_lower" text="Cuve inférieure"/>
+        <text name="ads_station_waste_upper" text="Cuve supérieure"/>
+        <text name="ads_station_waste_contents" text="Contenu"/>
+        <text name="ads_station_waste_settlement" text="Règlement"/>
+        <text name="ads_station_waste_empty" text="Vider la cuve"/>
+        <text name="ads_station_waste_confirm" text="Remise au concessionnaire : %s. Règlement : %s. Vider cette cuve ?"/>
+        <text name="ads_station_waste_done" text="Cuve de fluide usagé vidée. Règlement : %s."/>
+        <text name="ads_station_waste_failed" text="Impossible de vider la cuve. Vérifiez que la station est garée chez un concessionnaire et réessayez."/>
+        <text name="ads_station_waste_coolant" text="Liquide de refroidissement usagé ou mélangé"/>
+        <text name="ads_station_waste_hint" text="Chaque cuve reçoit de l'huile usagée ou du liquide de refroidissement usagé ; l'huile mélangée au liquide de refroidissement compte comme mélange."/>
         <text name="ads_field_service_skid_name" text="Station de service mobile"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Station de service mobile"/>
         <text name="ads_field_service_skid_function" text="Station transportable pour l’appoint de fluides, le ravitaillement en gazole, le nettoyage à l’air et la recharge de batteries. Peut être arrimée pour le transport. Récupère également l’huile et le liquide de refroidissement usagés. À l’arrêt, la station sert d’atelier mobile dans un rayon de 20 m. Déployez la grue légère uniquement pour les travaux de levage."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Fûts vides de 200 L pour tout fluide d’entretien ou usagé. Le contenu est indiqué sur du ruban de masquage"/>
         <text name="ads_waste_drum_count" text="Fûts sur la palette"/>
         <text name="ads_waste_pump_action" text="Pomper les fluides usagés"/>
+        <text name="ads_waste_pump_action_oil" text="Pomper l’huile usagée"/>
+        <text name="ads_waste_pump_action_coolant" text="Pomper le liquide de refroidissement usagé ou mélangé"/>
         <text name="ads_drain_pan_pour" text="Vider dans le fût"/>
         <text name="ads_waste_pump_progress" text="Pompage des fluides usagés…"/>
+        <text name="ads_waste_pump_progress_oil" text="Pompage de l’huile usagée…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Pompage du liquide de refroidissement usagé ou mélangé…"/>
         <text name="ads_waste_pump_target" text="Fût %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="Le bac de vidange est vide"/>
         <text name="ads_waste_pump_full" text="Ce fût est plein"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Tuyau du réservoir inférieur"/>
         <text name="ads_skid_waste_coolant_hose" text="Tuyau du réservoir supérieur"/>
         <text name="ads_skid_waste_suction" text="Aspirer le liquide usagé"/>
+        <text name="ads_skid_waste_suction_oil" text="Aspirer l’huile usagée"/>
+        <text name="ads_skid_waste_suction_coolant" text="Aspirer le liquide de refroidissement usagé ou mélangé"/>
         <text name="ads_skid_waste_source_empty" text="Le récipient source est vide"/>
         <text name="ads_skid_waste_tank_full" text="Le réservoir de déchets est plein"/>
         <text name="ads_skid_waste_target" text="Réservoir de déchets · %.1f / %.0f L"/>

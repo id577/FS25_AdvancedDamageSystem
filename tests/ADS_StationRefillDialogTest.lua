@@ -14,8 +14,12 @@ ADS_Utils = {
         chips[1].element.tier = chips[1].badge
     end,
 }
-local function control()
+local function control(x, y, width, height)
     return {
+        position = {tonumber(x), tonumber(y)}, size = {tonumber(width), tonumber(height)},
+        setPosition = function(self, _, value) self.position[2] = value end,
+        setSize = function(self, _, value) self.size[2] = value end,
+        setVisible = function(self, value) self.visible = value end,
         textElement = {setVisible = function(self, value) self.visible = value end},
         getDescendantByName = function(self, name)
             self[name] = self[name] or {}
@@ -35,7 +39,14 @@ g_gui = {
         local file = assert(io.open(path))
         local xml = file:read("*a")
         file:close()
-        for id in xml:gmatch('id="(%w+)"') do dialog[id] = control() end
+        for tag in xml:gmatch("<[^>]+>") do
+            local id = tag:match('id="(%w+)"')
+            if id ~= nil then
+                local x, y = tag:match('position="(%d+)px (%d+)px"')
+                dialog[id] = control(x, y, tag:match('size="(%d+)px (%d+)px"'))
+            end
+        end
+        dialog.dialogElement.size[2] = tonumber(xml:match('name="adsRefillDialog".-size value="%d+px (%d+)px"'))
         for callback in xml:gmatch('onClick="(%w+)"') do assert(type(dialog[callback]) == "function") end
         dialog.close = function(self) self.station = nil end
     end,
@@ -45,9 +56,16 @@ YesNoDialog = {show = function(callback, target) confirm = function(yes) callbac
 InfoDialog = {show = function(msg) result = msg end}
 FillType = {UNKNOWN = 0}
 ADS_Config = {FIELD_SERVICE_SKID = {REFILL_MARKUP = 0.08}}
+g_time = 0
+local waste, atDealer = nil, false
+ADS_UsedFluids = {getStationQuoteLabels = function(q) return q.name, q.rate, q.total end}
 local station = {getFullName = function() return "Daily" end}
 ADS_FieldServiceSkid = {
     canShopRefill = function(s) return s == station end,
+    getWasteRows = function(s)
+        assert(s == station)
+        return atDealer and {{level = waste and 45 or 0, capacity = 80, quote = waste}, {level = 0, capacity = 80}} or nil
+    end,
     getRefillRows = function()
         local a = {fillType = 1, grade = "lizard", price = 3}
         local b = {fillType = 2, grade = "premium", price = 5}
@@ -92,3 +110,19 @@ dialog.onResult(true, submitted)
 assert(result == "ads_station_refill_done" and not dialog.pending)
 dialog.show(station)
 assert(d.buyButton.disabled and d.grade1.index == 1 and d.quantity5.index == 1)
+-- An own workshop shows the restocking part alone, in a shorter window.
+assert(d.wasteSection.visible == false and d.wasteButton1.disabled)
+assert(d.dialogElement.size[2] == 584 and d.summarySurface.position[2] == 22 and d.refillSection.position[2] == 136
+    and d.hint.position[2] == 94 and d.titleText.position[2] == 445 and d.headerIcon.position[2] == 420)
+atDealer = true
+dialog.show(station)
+assert(d.wasteSection.visible and d.dialogElement.size[2] == 760 and d.refillSection.position[2] == 312)
+assert(d.wasteButton1.disabled and d.wasteContents1.value == "-" and d.wasteLevel2.value == "0.0 / 80 unit_literShort")
+waste = {name = "oil", rate = "+0.1", total = "+5"}
+dialog.show(station)
+assert(d.dialogElement.size[2] == 760, "repeated opening does not grow the window")
+assert(not d.wasteButton1.disabled and d.wasteButton2.disabled and d.wasteSettlement1.value == "+5")
+assert(d.wasteContents1.value == "oil" and d.wasteLevel1.value == "45.0 / 80 unit_literShort")
+atDealer = false
+dialog.show(station)
+assert(not d.wasteSection.visible and d.dialogElement.size[2] == 584)

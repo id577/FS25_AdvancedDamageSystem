@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="Het station kon niet worden bijgevuld. Controleer het vloeistofpeil, de toegang tot de werkplaats en het saldo van de boerderij."/>
         <text name="ads_station_refill_done" text="Station bijgevuld voor %s."/>
         <text name="ads_station_refill_confirm" text="Station bijvullen voor %s?"/>
+        <text name="ads_station_waste_title" text="Afvaltanks"/>
+        <text name="ads_station_waste_lower" text="Onderste tank"/>
+        <text name="ads_station_waste_upper" text="Bovenste tank"/>
+        <text name="ads_station_waste_contents" text="Inhoud"/>
+        <text name="ads_station_waste_settlement" text="Afrekening"/>
+        <text name="ads_station_waste_empty" text="Tank legen"/>
+        <text name="ads_station_waste_confirm" text="Inleveren bij de dealer: %s. Afrekening: %s. Deze tank legen?"/>
+        <text name="ads_station_waste_done" text="Afvaltank geleegd. Afrekening: %s."/>
+        <text name="ads_station_waste_failed" text="De afvaltank kon niet worden geleegd. Controleer of het station bij een dealer staat en probeer het opnieuw."/>
+        <text name="ads_station_waste_coolant" text="Gebruikte koelvloeistof of mengsel"/>
+        <text name="ads_station_waste_hint" text="Elke tank neemt afgewerkte olie of gebruikte koelvloeistof op; olie gemengd met koelvloeistof telt als mengsel."/>
         <text name="ads_field_service_skid_name" text="Mobiel servicestation"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Mobiel servicestation"/>
         <text name="ads_field_service_skid_function" text="Verplaatsbaar station om vloeistoffen bij te vullen, diesel te tanken, met lucht te reinigen en accu’s op te laden. Met spanbanden vast te zetten voor transport. Vangt ook afgewerkte olie en gebruikte koelvloeistof op. Bij stilstand werkt het station als mobiele werkplaats binnen een straal van 20 m. Klap de lichte kraan alleen uit voor hijswerk."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Lege vaten van 200 L voor elke onderhouds- of gebruikte vloeistof. De inhoud staat op afplaktape"/>
         <text name="ads_waste_drum_count" text="Vaten op het pallet"/>
         <text name="ads_waste_pump_action" text="Afgewerkte vloeistof pompen"/>
+        <text name="ads_waste_pump_action_oil" text="Afgewerkte olie pompen"/>
+        <text name="ads_waste_pump_action_coolant" text="Gebruikte koelvloeistof of mengsel pompen"/>
         <text name="ads_drain_pan_pour" text="In vat gieten"/>
         <text name="ads_waste_pump_progress" text="Afgewerkte vloeistof pompen…"/>
+        <text name="ads_waste_pump_progress_oil" text="Afgewerkte olie pompen…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Gebruikte koelvloeistof of mengsel pompen…"/>
         <text name="ads_waste_pump_target" text="Vat %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="De opvangbak is leeg"/>
         <text name="ads_waste_pump_full" text="Dit vat is vol"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Slang van de onderste tank"/>
         <text name="ads_skid_waste_coolant_hose" text="Slang van de bovenste tank"/>
         <text name="ads_skid_waste_suction" text="Afvalvloeistof opzuigen"/>
+        <text name="ads_skid_waste_suction_oil" text="Afgewerkte olie opzuigen"/>
+        <text name="ads_skid_waste_suction_coolant" text="Gebruikte koelvloeistof of mengsel opzuigen"/>
         <text name="ads_skid_waste_source_empty" text="De bronbak is leeg"/>
         <text name="ads_skid_waste_tank_full" text="De afvalvloeistoftank is vol"/>
         <text name="ads_skid_waste_target" text="Afvalvloeistoftank · %.1f / %.0f l"/>

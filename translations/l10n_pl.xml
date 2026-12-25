@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="Nie udało się napełnić stacji. Sprawdź poziomy płynów, dostęp do warsztatu i stan konta gospodarstwa."/>
         <text name="ads_station_refill_done" text="Stacja została napełniona za %s."/>
         <text name="ads_station_refill_confirm" text="Napełnić stację za %s?"/>
+        <text name="ads_station_waste_title" text="Zbiorniki odpadów"/>
+        <text name="ads_station_waste_lower" text="Dolny zbiornik"/>
+        <text name="ads_station_waste_upper" text="Górny zbiornik"/>
+        <text name="ads_station_waste_contents" text="Zawartość"/>
+        <text name="ads_station_waste_settlement" text="Rozliczenie"/>
+        <text name="ads_station_waste_empty" text="Opróżnij"/>
+        <text name="ads_station_waste_confirm" text="Przekazanie dealerowi: %s. Rozliczenie: %s. Opróżnić ten zbiornik?"/>
+        <text name="ads_station_waste_done" text="Zbiornik odpadów opróżniony. Rozliczenie: %s."/>
+        <text name="ads_station_waste_failed" text="Nie udało się opróżnić zbiornika. Sprawdź, czy stacja stoi u dealera, i spróbuj ponownie."/>
+        <text name="ads_station_waste_coolant" text="Zużyty płyn chłodniczy lub mieszanina"/>
+        <text name="ads_station_waste_hint" text="Każdy zbiornik przyjmuje zużyty olej lub zużyty płyn chłodniczy; olej zmieszany z płynem chłodniczym liczy się jako mieszanina."/>
         <text name="ads_field_service_skid_name" text="Mobilna stacja serwisowa"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Mobilna stacja serwisowa"/>
         <text name="ads_field_service_skid_function" text="Przenośna stacja do uzupełniania płynów, tankowania oleju napędowego, przedmuchiwania i ładowania akumulatorów. Na czas transportu można ją zamocować pasami. Zbiera także zużyty olej i płyn chłodniczy. Na postoju stacja działa jako mobilny warsztat w promieniu 20 m. Lekki żuraw rozkładaj tylko do podnoszenia podzespołów."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Puste beczki 200 l na dowolny płyn serwisowy lub zużyty. Zawartość jest opisana na taśmie malarskiej"/>
         <text name="ads_waste_drum_count" text="Beczki na palecie"/>
         <text name="ads_waste_pump_action" text="Przepompuj zużyty płyn"/>
+        <text name="ads_waste_pump_action_oil" text="Przepompuj zużyty olej"/>
+        <text name="ads_waste_pump_action_coolant" text="Przepompuj zużyty płyn chłodniczy lub mieszaninę"/>
         <text name="ads_drain_pan_pour" text="Wlej do beczki"/>
         <text name="ads_waste_pump_progress" text="Przepompowywanie zużytego płynu…"/>
+        <text name="ads_waste_pump_progress_oil" text="Przepompowywanie zużytego oleju…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Przepompowywanie zużytego płynu chłodniczego lub mieszaniny…"/>
         <text name="ads_waste_pump_target" text="Beczka %d · %.1f / %.0f l"/>
         <text name="ads_waste_pump_empty" text="Wanna spustowa jest pusta"/>
         <text name="ads_waste_pump_full" text="Ta beczka jest pełna"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Wąż dolnego zbiornika"/>
         <text name="ads_skid_waste_coolant_hose" text="Wąż górnego zbiornika"/>
         <text name="ads_skid_waste_suction" text="Odessać zużyty płyn"/>
+        <text name="ads_skid_waste_suction_oil" text="Odessać zużyty olej"/>
+        <text name="ads_skid_waste_suction_coolant" text="Odessać zużyty płyn chłodniczy lub mieszaninę"/>
         <text name="ads_skid_waste_source_empty" text="Pojemnik źródłowy jest pusty"/>
         <text name="ads_skid_waste_tank_full" text="Zbiornik na zużyty płyn jest pełny"/>
         <text name="ads_skid_waste_target" text="Zbiornik na zużyty płyn · %.1f / %.0f l"/>

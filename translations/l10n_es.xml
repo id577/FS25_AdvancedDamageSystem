@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="No se pudo repostar la estación. Comprueba los niveles, el acceso al taller y el saldo de la granja."/>
         <text name="ads_station_refill_done" text="Se ha repuesto la estación por %s."/>
         <text name="ads_station_refill_confirm" text="¿Repostar la estación por %s?"/>
+        <text name="ads_station_waste_title" text="Depósitos usados"/>
+        <text name="ads_station_waste_lower" text="Depósito inferior"/>
+        <text name="ads_station_waste_upper" text="Depósito superior"/>
+        <text name="ads_station_waste_contents" text="Contenido"/>
+        <text name="ads_station_waste_settlement" text="Liquidación"/>
+        <text name="ads_station_waste_empty" text="Vaciar depósito"/>
+        <text name="ads_station_waste_confirm" text="Entrega al concesionario: %s. Liquidación: %s. ¿Vaciar este depósito?"/>
+        <text name="ads_station_waste_done" text="Depósito de fluido usado vaciado. Liquidación: %s."/>
+        <text name="ads_station_waste_failed" text="No se pudo vaciar el depósito. Comprueba que la estación esté aparcada en un concesionario e inténtalo de nuevo."/>
+        <text name="ads_station_waste_coolant" text="Refrigerante usado o mezcla"/>
+        <text name="ads_station_waste_hint" text="Cada depósito admite aceite usado o refrigerante usado; el aceite mezclado con refrigerante cuenta como mezcla."/>
         <text name="ads_field_service_skid_name" text="Estación de servicio móvil"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Estación de servicio móvil"/>
         <text name="ads_field_service_skid_function" text="Estación portátil para rellenar fluidos, repostar diésel, limpiar con aire y cargar baterías. Se puede sujetar con correas para el transporte. También recoge aceite y refrigerante usados. Con el vehículo parado, la estación sirve de taller móvil en un radio de 20 m. Despliega la grúa ligera solo para levantar piezas."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Bidones vacíos de 200 L para cualquier fluido de servicio o usado. La cinta de carrocero indica el contenido"/>
         <text name="ads_waste_drum_count" text="Bidones en el palé"/>
         <text name="ads_waste_pump_action" text="Bombear fluidos usados"/>
+        <text name="ads_waste_pump_action_oil" text="Bombear aceite usado"/>
+        <text name="ads_waste_pump_action_coolant" text="Bombear refrigerante usado o mezcla"/>
         <text name="ads_drain_pan_pour" text="Verter en el bidón"/>
         <text name="ads_waste_pump_progress" text="Bombeando fluidos usados…"/>
+        <text name="ads_waste_pump_progress_oil" text="Bombeando aceite usado…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Bombeando refrigerante usado o mezcla…"/>
         <text name="ads_waste_pump_target" text="Bidón %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="La bandeja de drenaje está vacía"/>
         <text name="ads_waste_pump_full" text="Este bidón está lleno"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Manguera del depósito inferior"/>
         <text name="ads_skid_waste_coolant_hose" text="Manguera del depósito superior"/>
         <text name="ads_skid_waste_suction" text="Aspirar fluido usado"/>
+        <text name="ads_skid_waste_suction_oil" text="Aspirar aceite usado"/>
+        <text name="ads_skid_waste_suction_coolant" text="Aspirar refrigerante usado o mezcla"/>
         <text name="ads_skid_waste_source_empty" text="El recipiente de origen está vacío"/>
         <text name="ads_skid_waste_tank_full" text="El depósito de residuos está lleno"/>
         <text name="ads_skid_waste_target" text="Depósito de residuos · %.1f / %.0f L"/>

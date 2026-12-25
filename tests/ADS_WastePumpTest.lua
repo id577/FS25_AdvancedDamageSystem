@@ -101,7 +101,7 @@ local texts = {ads_activity_amount_liters = "%.2f / %.0f", ads_activity_source_l
 g_i18n.getText = function(_, key) return texts[key] or key end
 dofile("gui/hud/ADS_Hud.lua")
 local hud = {drawActivityPanel = function(self, title, level, _, marks, _, details)
-    assert(title == "ads_waste_pump_progress" and not marks and level == 100.25 / 200)
+    assert(title == "ads_waste_pump_progress_coolant" and not marks and level == 100.25 / 200)
     assert(details.valueText == "100.25 / 200" and details.source.label == "Cart 65")
     assert(details.source.valueText == "4.75" and details.source.fraction == 4.75 / 65)
     self.panelDrawn = true
@@ -331,7 +331,7 @@ pump.requestPumpStop(coolantHose)
 player.held = oilHose
 skid.units[6].liters, skid.units[6].fillType = 39.875, oil
 pump.requestPumpStart(oilHose)
-assert(oilSpec.isPouring and oilSpec.wasteTaking and pump.getPumpActionKey(oilHose) == "ads_skid_waste_suction")
+assert(oilSpec.isPouring and oilSpec.wasteTaking and pump.getPumpActionKey(oilHose) == "ads_skid_waste_suction_oil")
 display = pump.getLocalPourDisplay()
 assert(display.sourceKind == "drainPan" and display.capacity == 40
     and math.abs(display.sourceLiters - (5 - stepLiters)) < 1e-6)
@@ -366,7 +366,7 @@ assert(coolantSpec.isPouring and coolantSpec.wasteTaking)
 skid.refuse = true
 pump.updatePumpServer(coolantHose, cfg.PUMP_STEP_MS)
 assert(cart.units[1].liters == 12 and math.abs(skid.units[7].liters - stepLiters) < 1e-6
-    and skid.units[7].fillType == oil, "a refused deposit restores volume and preserves the oil classification")
+    and pump.getPumpActionKey(coolantHose) == "ads_skid_waste_suction_coolant" and skid.units[7].fillType == oil, "a refused deposit restores volume and preserves the oil classification")
 pump.requestPumpStop(coolantHose)
 skid.refuse = false
 pump.requestPumpStart(coolantHose)

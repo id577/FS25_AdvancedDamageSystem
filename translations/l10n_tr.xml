@@ -2418,6 +2418,17 @@
         <text name="ads_station_refill_failed" text="İstasyon doldurulamadı. Sıvı seviyelerini, atölye erişimini ve çiftlik bakiyesini kontrol et."/>
         <text name="ads_station_refill_done" text="İstasyon %s karşılığında dolduruldu."/>
         <text name="ads_station_refill_confirm" text="İstasyon %s karşılığında doldurulsun mu?"/>
+        <text name="ads_station_waste_title" text="Atık depoları"/>
+        <text name="ads_station_waste_lower" text="Alt depo"/>
+        <text name="ads_station_waste_upper" text="Üst depo"/>
+        <text name="ads_station_waste_contents" text="İçerik"/>
+        <text name="ads_station_waste_settlement" text="Hesap"/>
+        <text name="ads_station_waste_empty" text="Depoyu boşalt"/>
+        <text name="ads_station_waste_confirm" text="Bayiye teslim: %s. Hesap: %s. Bu depo boşaltılsın mı?"/>
+        <text name="ads_station_waste_done" text="Atık deposu boşaltıldı. Hesap: %s."/>
+        <text name="ads_station_waste_failed" text="Atık deposu boşaltılamadı. İstasyonun bir bayide park edildiğini kontrol edip tekrar dene."/>
+        <text name="ads_station_waste_coolant" text="Atık soğutma sıvısı veya karışım"/>
+        <text name="ads_station_waste_hint" text="Her depo atık yağ veya atık soğutma sıvısı alır; soğutma sıvısıyla karışan yağ karışım sayılır."/>
         <text name="ads_field_service_skid_name" text="Mobil Servis İstasyonu"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Mobil Servis İstasyonu"/>
         <text name="ads_field_service_skid_function" text="Sıvı tamamlama, dizel ikmali, basınçlı havayla temizlik ve akü şarjı için taşınabilir istasyon. Taşıma sırasında kayışlarla sabitlenebilir. Atık yağ ve soğutma sıvısını da toplar. İstasyon hareketsizken 20 m yarıçapında mobil atölye olarak çalışır. Hafif vinci yalnızca kaldırma işleri için açın."/>
@@ -2486,8 +2497,12 @@
         <text name="ads_waste_drum_function" text="Her türlü servis sıvısı veya atık sıvı için boş 200 L variller. İçerik maskeleme bandında yazar"/>
         <text name="ads_waste_drum_count" text="Palet üzerindeki variller"/>
         <text name="ads_waste_pump_action" text="Atık sıvıyı pompala"/>
+        <text name="ads_waste_pump_action_oil" text="Atık yağı pompala"/>
+        <text name="ads_waste_pump_action_coolant" text="Atık soğutma sıvısı veya karışımı pompala"/>
         <text name="ads_drain_pan_pour" text="Varile boşalt"/>
         <text name="ads_waste_pump_progress" text="Atık sıvı pompalanıyor…"/>
+        <text name="ads_waste_pump_progress_oil" text="Atık yağ pompalanıyor…"/>
+        <text name="ads_waste_pump_progress_coolant" text="Atık soğutma sıvısı veya karışım pompalanıyor…"/>
         <text name="ads_waste_pump_target" text="Varil %d · %.1f / %.0f L"/>
         <text name="ads_waste_pump_empty" text="Tahliye teknesi boş"/>
         <text name="ads_waste_pump_full" text="Bu varil dolu"/>
@@ -2495,6 +2510,8 @@
         <text name="ads_skid_waste_oil_hose" text="Alt depo hortumu"/>
         <text name="ads_skid_waste_coolant_hose" text="Üst depo hortumu"/>
         <text name="ads_skid_waste_suction" text="Atık sıvıyı çek"/>
+        <text name="ads_skid_waste_suction_oil" text="Atık yağı çek"/>
+        <text name="ads_skid_waste_suction_coolant" text="Atık soğutma sıvısı veya karışımı çek"/>
         <text name="ads_skid_waste_source_empty" text="Kaynak kabı boş"/>
         <text name="ads_skid_waste_tank_full" text="Atık sıvı deposu dolu"/>
         <text name="ads_skid_waste_target" text="Atık sıvı deposu · %.1f / %.0f L"/>
