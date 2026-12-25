@@ -29,6 +29,7 @@ Changelog 0.13.4.0:
 - Added sounds for implements turning sharply in the soil or dragged on paved surfaces, stone impacts, draining, pumping, and handling canisters, parts and drums. The separate equipment volume setting was removed.
 - Improved the service cart model, unified equipment names in the shop and completed missing translations. The radial menu shows whether the battery terminals are connected.
 - Reduced server load and network traffic.
+- The Field Service Station can now be filled with diesel at a fuel station on foot, standing next to it.
 - Fixed in multiplayer: canisters disappearing on join, handing over used fluids to the dealer failing without a message, and used fluids being offered for drums with fresh fluid.
 - Fixed extra or misplaced drums after loading or storage, engine preheating, the drain hose and the battery tester not responding near doors, tools disappearing from the shop preview, and the game update stopping on some connection hoses.
 
@@ -396,6 +397,7 @@ Changelog 0.13.4.0:
 - Neue Geräusche für Anbaugeräte bei engen Kurven im Boden und beim Schleifen über befestigte Flächen, für Steinschläge, Ablassen und Pumpen sowie den Umgang mit Kanistern, Teilen und Fässern. Die separate Lautstärkeeinstellung für Anbaugeräte wurde entfernt.
 - Modell des Servicewagens verbessert, Gerätenamen im Shop vereinheitlicht und fehlende Übersetzungen ergänzt. Das Radialmenü zeigt, ob die Batteriepole angeschlossen sind.
 - Serverlast und Netzwerkverkehr verringert.
+- Die mobile Servicestation lässt sich an der Tankstelle jetzt auch zu Fuß mit Diesel befüllen, wenn man direkt daneben steht.
 - Behoben im Mehrspielermodus: unsichtbare Kanister beim Spielbeitritt, ohne Meldung fehlschlagende Abgabe von Altflüssigkeiten beim Händler und fälschlich angebotenes Einfüllen von Altflüssigkeiten in Fässer für frische Flüssigkeit.
 - Behoben: zusätzliche oder vertauschte Fässer nach dem Laden oder Einlagern, neben Türen nicht reagierendes Vorglühen, Ablassschlauch und Batterietester, aus der Shop-Vorschau verschwindende Werkzeuge sowie der Abbruch der Spielaktualisierung bei manchen Verbindungsschläuchen.
 
@@ -756,6 +758,7 @@ Changelog 0.13.4.0:
 - Ajout de sons pour les outils dans les virages serrés en terre ou traînés sur une surface revêtue, les impacts de pierres, la vidange, le pompage et la manipulation des bidons, pièces et fûts. Le réglage de volume distinct des outils a été supprimé.
 - Modèle du chariot de service amélioré, noms de l’équipement harmonisés en magasin et traductions manquantes ajoutées. Le menu radial indique si les cosses de la batterie sont branchées.
 - Réduction de la charge du serveur et du trafic réseau.
+- La station de service mobile peut désormais être remplie de gazole à la station-service à pied, en se tenant à côté.
 - Corrections en multijoueur : bidons invisibles à la connexion, remise des fluides usagés au concessionnaire échouant sans message, et versement de fluides usagés proposé à tort dans des fûts pour fluide neuf.
 - Correction des fûts en trop ou mal placés après chargement ou stockage, du préchauffage, du tuyau de vidange et du testeur de batterie qui ne réagissaient pas près des portes, des outils qui disparaissaient de l’aperçu du magasin, et de l’arrêt de la mise à jour du jeu avec certains flexibles de raccordement.
 

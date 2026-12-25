@@ -9,7 +9,8 @@ Utils = {
         return function(...) original(...); return after(...) end
     end
 }
-LoadTrigger = {loadTriggerCallback = noop}
+local nativeToggles = 0
+LoadTrigger = {loadTriggerCallback = noop, toggleLoading = function() nativeToggles = nativeToggles + 1 end}
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_ServicePoints.lua")
@@ -678,6 +679,41 @@ local carrier = {
     getLastSpeed = function() return 0 end,
     getHasObjectMounted = function(_, object) return onTrailer and object == station end
 }
+-- A player on foot beside the skid fills it at a fuel station with the native dialog.
+station.size = {width = 1.5, length = 2.1, height = 1.19}
+local drivenVehicle, shown = nil, nil
+player.getCurrentVehicle = function() return drivenVehicle end
+player.getIsInVehicle = function() return drivenVehicle ~= nil end
+g_currentMission.getFarmId = function() return 1 end
+SiloDialog = {show = function(callback, target, title, fillLevels) shown = {callback, target, title, fillLevels} end}
+local function canStartFuel() return Skid.getAllowLoadTriggerActivation(station, function() return false end) end
+local footTrigger = {validFillableObject = station, validFillableFillUnitIndex = 5, onFillTypeSelection = noop,
+    source = {getName = function() return "Pump" end, getAllFillLevels = function() return {[2] = 500, [99] = 5} end}}
+position.player = {0, 0, 3}
+assert(canStartFuel(), "on foot beside the skid")
+position.player = {0, 0, 3.5}
+assert(not canStartFuel(), "on foot out of reach")
+position.player = {0, 0, 3}
+speed = 5
+assert(not canStartFuel(), "a moving skid is not filled")
+speed, access = 0, false
+assert(not canStartFuel(), "no access to the skid")
+access = true
+LoadTrigger.toggleLoading(footTrigger)
+assert(nativeToggles == 0 and shown[1] == noop and shown[2] == footTrigger and shown[3] == "Pump"
+    and shown[4][2] == 500 and shown[4][99] == nil, "only fuel the skid takes is offered")
+footTrigger.isLoading = true
+LoadTrigger.toggleLoading(footTrigger)
+assert(nativeToggles == 1, "stopping stays native")
+footTrigger.isLoading = false
+drivenVehicle, carrier.rootNode, position.carrier = carrier, "carrier", {0, 0, 12}
+assert(canStartFuel(), "the driver keeps the 12 m reach")
+LoadTrigger.toggleLoading(footTrigger)
+assert(nativeToggles == 2, "the driver keeps the native dialog")
+position.carrier = {0, 0, 12.1}
+assert(not canStartFuel())
+position.player = {0, 0, 0}
+player.getIsInVehicle = function() return false end
 player.getCurrentVehicle = function() return carrier end
 player.isOwner = true
 MathUtil.vector2Length = function(x, y) return math.sqrt(x * x + y * y) end

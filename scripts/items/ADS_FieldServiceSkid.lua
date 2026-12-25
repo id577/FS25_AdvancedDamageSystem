@@ -16,8 +16,9 @@
 -- The driver fills from a nearby pallet. Stationary workshops also sell bulk
 -- refills to the driver or to a player beside the station. The oil gun feeds the
 -- matching filler using the same native fill units. The diesel tank uses the
--- native fuel station flow and accepts one diesel type at a time, including
--- RED_DIESEL when registered. The nozzle delivers the fuel in the tank.
+-- native fuel station flow, from a nearby vehicle or on foot, and accepts one
+-- diesel type at a time, including RED_DIESEL when registered. The nozzle
+-- delivers the fuel in the tank.
 -- Fixed workshops sell the five outgoing fluids directly to the station. The
 -- server rechecks the quote and charges for the volume accepted by the tanks.
 -- High or buried vehicle fillers get a reachable aim point from ADS_ServicePoints.
@@ -1432,15 +1433,22 @@ local function canRefillFromCab(station, player, carrier)
         and carriesStation(carrier, station)
 end
 
+--- Distance from a player on foot to the station's bounds, nil out of reach.
+local function getFootDistance(station, player)
+    if player:getIsInVehicle() or player.rootNode == nil or player.rootNode == 0 then return nil end
+    local x, y, z = getWorldTranslation(player.rootNode)
+    local distance = ADS_Utils.getDistanceToVehicleBounds(station, x, y, z, true)
+    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH then return nil end
+    return distance
+end
+
 local function getShopVehicle(station, player, carrier)
     if carrier ~= nil then
         if carriesStation(carrier, station) and isStopped(carrier) then return carrier, 0 end
         return nil
     end
-    if player:getIsInVehicle() or player.rootNode == nil or player.rootNode == 0 then return nil end
-    local x, y, z = getWorldTranslation(player.rootNode)
-    local distance = ADS_Utils.getDistanceToVehicleBounds(station, x, y, z, true)
-    if distance == nil or distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH then return nil end
+    local distance = getFootDistance(station, player)
+    if distance == nil then return nil end
     local mount = station.getDynamicMountObject ~= nil and station:getDynamicMountObject() or nil
     if mount ~= nil and not mount.isDeleted and not mount.isDeleting then
         return mount.rootVehicle or mount, distance
@@ -1706,7 +1714,8 @@ end
 -- The diesel fill unit has an exact fill root node, so a fuel station's load
 -- trigger lists the skid like any vehicle tank and shows its own prompt and
 -- filling flow. Vanilla only lets the driver of the tank's vehicle start it,
--- so the skid allows the driver of any stopped vehicle next to it.
+-- so the skid allows the driver of any stopped vehicle next to it, and a
+-- player on foot beside it.
 -- Belted cargo is kinematic and a static trigger may not report it; a skid
 -- mounted on a vehicle the trigger detects is listed together with that
 -- vehicle until the vehicle leaves. Event driven: no per-frame work.
@@ -1720,8 +1729,10 @@ function M:getAllowLoadTriggerActivation(superFunc, rootVehicle)
     local allowed = superFunc(self, rootVehicle)
     if allowed or isDaily(self) then return allowed end
     local player = g_localPlayer
+    if not canFill(self, player) then return false end
+    if not player:getIsInVehicle() then return getFootDistance(self, player) ~= nil end
     local carrier = getCarrier(player)
-    if carrier == nil or carrier.rootNode == nil or not canFill(self, player)
+    if carrier == nil or carrier.rootNode == nil
         or math.abs(carrier:getLastSpeed()) > ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH then
         return false
     end
@@ -1818,8 +1829,29 @@ local function onLoadTriggerCallback(trigger, _, otherId, onEnter, onLeave)
     end
 end
 
+--- The native fuel dialog reads the driven vehicle without a nil check, so a
+--- player on foot beside the skid gets the same dialog from here.
+local function toggleLoading(trigger, superFunc)
+    local station, player = trigger.validFillableObject, g_localPlayer
+    if trigger.isLoading or trigger.autoStart or not M.isStation(station)
+        or player == nil or player:getCurrentVehicle() ~= nil then
+        return superFunc(trigger)
+    end
+    local fillLevels = {}
+    for fillType, level in pairs(trigger.source:getAllFillLevels(g_currentMission:getFarmId())) do
+        if (trigger.fillTypes == nil or trigger.fillTypes[fillType])
+            and station:getFillUnitAllowsFillType(trigger.validFillableFillUnitIndex, fillType) then
+            fillLevels[fillType] = level
+        end
+    end
+    if next(fillLevels) == nil then return superFunc(trigger) end
+    SiloDialog.show(trigger.onFillTypeSelection, trigger, tostring(trigger.source:getName()), fillLevels,
+        trigger.hasInfiniteCapacity)
+end
+
 if LoadTrigger ~= nil and LoadTrigger.loadTriggerCallback ~= nil and not M.loadTriggerHooked then
     LoadTrigger.loadTriggerCallback = Utils.appendedFunction(LoadTrigger.loadTriggerCallback, onLoadTriggerCallback)
+    LoadTrigger.toggleLoading = Utils.overwrittenFunction(LoadTrigger.toggleLoading, toggleLoading)
     M.loadTriggerHooked = true
 end
 
