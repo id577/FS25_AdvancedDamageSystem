@@ -6806,7 +6806,14 @@ ADS_Config = {
             IMPLEMENT_VIBRATION = false,
             IMPLEMENT_TRANSPORT_SPEED = false,
             IMPLEMENT_NEEDS_LUBRICATION = false,
-            IMPLEMENT_LOOSE_FASTENERS = false
+            IMPLEMENT_LOOSE_FASTENERS = false,
+            SEEDER_COMPONENTS = false,
+            HEADER_COMPONENTS = false,
+            COLD_START = false,
+            EQUIPMENT_POWER = false,
+            DRUMS_AND_CANISTERS = false,
+            TOOL_STORAGE = false,
+            MOBILE_WORKSHOP = false
         }
     },
 

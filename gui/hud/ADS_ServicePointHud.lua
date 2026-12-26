@@ -5841,8 +5841,9 @@ function pickup.drawHeaterControl(point, sx, sy, title)
             end
         end
     else
-        if point.lastTarget ~= state.target then
-            point.lastTarget, point.targetText = state.target, tostring(state.target) .. "°"
+        local target = ADS_Utils.getDisplayTemperature(state.target)
+        if point.lastTarget ~= target then
+            point.lastTarget, point.targetText = target, string.format("%d°", target)
         end
         local size = diameter * 0.43
         setTextBold(true)
@@ -5873,8 +5874,9 @@ function pickup.getHeaterStatus(item)
             status = state.roomIssue
         end
     end
+    local target, unit = ADS_Utils.getDisplayTemperature(state.target)
     return string.format(g_i18n:getText("ads_roomHeater_status"), g_i18n:getText(status),
-        g_i18n:getText(pickup.heaterModeKeys[state.mode]), ADS_WallHeater.selectedPower(state), state.target)
+        g_i18n:getText(pickup.heaterModeKeys[state.mode]), ADS_WallHeater.selectedPower(state), target, unit)
 end
 
 -- Artist-supplied icons are optional. Keep the standard ring until installed.

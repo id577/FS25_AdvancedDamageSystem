@@ -113,6 +113,9 @@ PlaceableLoadingData = {new = function()
         setPosition = function(self, ...) self.position = {...} end,
         setRotation = function(self, ...) self.rotation = {...} end,
         setIsRegistered = function(self, value) self.isRegistered = value end,
+        setConfigurations = function(self, value) self.configurations = value end,
+        setBoughtConfigurations = function(self, value) self.boughtConfigurations = value end,
+        setConfigurationData = function(self, value) self.configurationData = value end,
         load = function(self, callback, target, request)
             assert(self.isRegistered == false and self.item == boughtItem)
             loads[#loads + 1] = {callback = callback, target = target, request = request, data = self}
@@ -276,6 +279,37 @@ assert(install(large, -1, 2.5) and lastPosedPath == "objects/roomHeaters/w60.xml
 assert(clearanceChecks == checksBefore + 2, "the large heater checks its body and thermostat separately")
 assert(not finish(loads[5], PlaceableLoadingState.OK).markedForDeletion)
 assert(large.markedForDeletion and second.markedForDeletion and finalized == 3 and registered == 3)
+
+-- The shop color is matched by save ID, so the two lists may differ in order.
+ConfigurationUtil = {getSaveIdByConfigId = function(filename, name, id)
+    assert(filename == "w03_delivery.xml" and name == "baseColor")
+    return ({"GRAPHITE", "OXBLOOD", "REMOVED", "CUSTOM_COLOR"})[id]
+end}
+table.clone = function(source) return {color = source.color} end
+local colors = {{saveId = "OXBLOOD", index = 1}, {saveId = "GRAPHITE", index = 2}, {saveId = "CUSTOM_COLOR", index = 3}}
+local function paint(id, data, configurations)
+    local loading = PlaceableLoadingData.new()
+    ADS_WallMount.copyPaint({configFileName = "w03_delivery.xml", configurations = {baseColor = id},
+        configurationData = data}, {configurations = configurations}, loading)
+    return loading
+end
+local red = paint(2, nil, {color = colors})
+assert(red.configurations.color == 1 and red.boughtConfigurations.color[1] and red.configurationData == nil)
+assert(paint(1, nil, {color = colors}).configurations.color == 2)
+assert(paint(3, nil, {color = colors}).configurations == nil, "an unknown color falls back to the native default")
+assert(paint(nil, nil, {color = colors}).configurations == nil and paint(2).configurations == nil)
+local custom = paint(4, {baseColor = {[4] = {color = {0.1, 0.2, 0.3}}}}, {color = colors})
+assert(custom.configurations.color == 3 and custom.configurationData.color[3].color[2] == 0.2)
+
+-- The paid delivery itself passes the color to the placeable it loads.
+boughtItem.configurations = {color = colors}
+local painted = package("w03")
+painted.configFileName, painted.configurations = "w03_delivery.xml", {baseColor = 2}
+painted.rootNode.x = 3
+assert(install(painted, 3, 1.55), "colored package installs")
+assert(loads[#loads].data.configurations.color == 1)
+assert(finish(loads[#loads], PlaceableLoadingState.ERROR).markedForDeletion)
+boughtItem.configurations = nil
 
 g_localPlayer = player
 local failure = ADS_HeaterDeliveryEvent.emptyNew()

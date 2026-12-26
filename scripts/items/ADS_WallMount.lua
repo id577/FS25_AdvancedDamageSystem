@@ -7,6 +7,8 @@
 -- On-foot delivery also checks the installer's sight line to the package
 -- and the free volume in front of the supporting surface.
 -- Saves and multiplayer replicas use the native placeable pose.
+-- The housing color is a native color configuration as well. Unpacking
+-- carries it over from the carton by its save ID.
 -- ==========================================================
 
 ADS_WallMount = ADS_WallMount or {}
@@ -262,6 +264,8 @@ function M.registerXMLPaths(schema, basePath)
         "Height above terrain when snapping to a nearby wall", DEFAULT_SNAP_HEIGHT_M)
     schema:register(XMLValueType.FLOAT, basePath .. ".wallMount#minHeight",
         "Required clearance below the mounting point, including attached controls")
+    schema:register(XMLValueType.STRING, basePath .. ".wallMount#paintSlot",
+        "Material slot that takes the selected color configuration")
 end
 
 function M.registerOverwrittenFunctions(placeableType)
@@ -281,8 +285,43 @@ function M.initialize(placeable, mount)
     placeable.adsWallMount = mount
 end
 
+-- Paint only the masked housing. The rest of the material keeps its values
+-- from the i3d file, exactly as on the packed and portable equipment.
+local function applyPaint(placeable)
+    local slotName = placeable.xmlFile:getValue("placeable.wallMount#paintSlot")
+    if slotName == nil then return end
+    local item = ConfigurationUtil.getConfigItemByConfigId(placeable.configFileName, "color", placeable.configurations.color)
+    if item == nil then return end
+    local material = VehicleMaterial.new(placeable.baseDirectory)
+    material:setColor((item:getColor(placeable)))
+    material:apply(placeable.rootNode, slotName, true)
+end
+
+--- Selects the carton's color for the placeable that replaces it. Must run
+--- before the placeable loads. Saving and streaming are native from there.
+function M.copyPaint(package, storeItem, data)
+    local colors = storeItem.configurations and storeItem.configurations.color
+    local packedId = package.configurations and package.configurations.baseColor
+    if colors == nil or packedId == nil then return end
+    local saveId = ConfigurationUtil.getSaveIdByConfigId(package.configFileName, "baseColor", packedId)
+    for _, color in ipairs(colors) do
+        if color.saveId == saveId then
+            data:setConfigurations({color = color.index})
+            data:setBoughtConfigurations({color = {[color.index] = true}})
+            -- Only a custom color from another mod carries its own values.
+            local custom = package.configurationData and package.configurationData.baseColor
+            custom = custom and custom[packedId]
+            if custom ~= nil then
+                data:setConfigurationData({color = {[color.index] = table.clone(custom, math.huge)}})
+            end
+            return
+        end
+    end
+end
+
 function M:onLoad()
     M.initialize(self, M.readSettings(self.xmlFile))
+    applyPaint(self)
 end
 
 local function onObstacle(probe, node)

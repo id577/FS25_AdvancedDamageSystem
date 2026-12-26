@@ -437,6 +437,7 @@ M.onRegistered(client)
 -- holes and late item registration. Closing the shutter frees copies.
 do
     local created, removed, distance = 0, 0, 2
+    local silenced = 0
     local a, b = {rootNode="canister"}, {rootNode="sparePartsBox", size={width=0.8, length=0.5, height=0.6}}
     local state, door = client[spec], client[spec].points[4]
     local ids, byId = {[1]=11, [24]=12}, {[11]=a}
@@ -455,8 +456,13 @@ do
         created = created + 1
         return {source=source}
     end
+    ADS_Utils.removeClonedAudio = function(node)
+        assert(node.source and not node.parent, "sounds go before the copy joins the scene")
+        node.silent = true
+        silenced = silenced + 1
+    end
     setRigidBodyType = function(node, value) node.physics = value end
-    link = function(parent, node) assert(node.physics == 0) node.parent = parent end
+    link = function(parent, node) assert(node.physics == 0 and node.silent) node.parent = parent end
     local placements = 0
     setVisibility = noop
     setRotation = function(node, _, yaw) node.yaw = yaw end
@@ -517,6 +523,7 @@ do
     assert(state.shelfCopies[24].node.parent == 2)
     M.adsUpdateDailyShelves(client, {})
     assert(created == removed and next(state.shelfCopies) == nil)
+    assert(silenced == created, "every copy drops its sounds exactly once")
     door.open = false
 end
 M.onUpdateTick(client, 50)

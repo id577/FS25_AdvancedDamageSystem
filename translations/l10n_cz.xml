@@ -42,8 +42,8 @@
         <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Jednotka spotřeby paliva"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Nastaví jednotku okamžité a průměrné spotřeby paliva na HUD."/>
+        <text name="ads_hudFuelUnit_label" text="Jednotky spotřeby paliva"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Jednotky okamžité a průměrné spotřeby."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="%s za kus"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Výchozí Nastavení"/>
-        <text name="ads_resetSettings_text" text="Obnovit výchozí"/>
-        <text name="ads_resetSettings_tooltip" text="Okamžitě obnoví výchozí hodnoty všech nastavení ADS včetně vašich předvoleb HUD."/>
+        <text name="ads_resetSettings_label" text="Obnovit všechna nastavení"/>
+        <text name="ads_resetSettings_text" text="Obnovit"/>
+        <text name="ads_resetSettings_tooltip" text="Vrátí výchozí hodnoty všech nastavení ADS včetně osobních nastavení ukazatelů a tipů."/>
         <text name="ads_resetSettingsConfirm_title" text="Obnovit výchozí nastavení?"/>
         <text name="ads_resetSettingsConfirm_message" text="Obnovit výchozí hodnoty všech nastavení ADS včetně vašich předvoleb HUD? Změny se použijí okamžitě."/>
-        <text name="ads_maintenancePrice_label" text="Cena dílenských prací"/>
-        <text name="ads_maintenancePrice_tooltip" text="Upravuje cenu práce v dílně, prohlídek a služeb s pevnou cenou. Ceny náhradních dílů a spotřebního materiálu se nemění. Svépomocná práce zůstává zdarma."/>
-        <text name="ads_maintenanceDuration_label" text="Násobitel Doby Údržby"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Upravuje dobu trvání všech služeb v dílně. Vyšší hodnota prodlužuje čas, který vozidlo stráví údržbou nebo opravami."/>
-        <text name="ads_selfRepairDuration_label" text="Doba Vlastní Opravy"/>
-        <text name="ads_selfRepairDuration_tooltip" text="Skutečný čas, který zabere jedna normohodina práce, když opravujete stroj sami. Zrychlení času ji nezkracuje."/>
-        <text name="ads_workshopOpenHour_label" text="Otevírací Doba Prodejce"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Hodina, kdy se otevírá servis prodejce. Práce u prodejce probíhají jen v pracovní době; mobilní a vlastní servis pracují nepřetržitě."/>
-        <text name="ads_workshopCloseHour_label" text="Zavírací Doba Prodejce"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Hodina, kdy se zavírá servis prodejce. Poté se práce u prodejce pozastaví; mobilní a vlastní servis pracují nepřetržitě."/>
-        <text name="ads_cloggingSpeed_label" text="Rychlost Zanášení"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Upravuje rychlost zanášení chladiče a sání vzduchu. Orientační údaj při suché sklizni s výchozím intervalem oleje 5 h: při 100 % trvá 50 % zanesení chladiče asi 2–2,5 h, při 200 % asi 1–1,2 h. Skutečná rychlost závisí na povrchu, druhu práce, počasí, otáčkách ventilátoru a zatížení motoru."/>
+        <text name="ads_maintenancePrice_label" text="Cena práce"/>
+        <text name="ads_maintenancePrice_tooltip" text="Mění cenu prací, prohlídek a výjezdů mobilní dílny. Ceny dílů, materiálu a odtahu zůstávají stejné."/>
+        <text name="ads_maintenanceDuration_label" text="Doba trvání prací"/>
+        <text name="ads_maintenanceDuration_tooltip" text="Jak dlouho trvají prohlídky, údržba a opravy. Při 200% dvakrát déle. Platí i pro vlastní opravy."/>
+        <text name="ads_selfRepairDuration_label" text="Doba vlastní opravy"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Kolik skutečných sekund trvá jedna normohodina. Při 60 s zabere práce na dvě normohodiny dvě minuty. Zrychlení herního času nepomáhá."/>
+        <text name="ads_workshopOpenHour_label" text="Začátek pracovní doby"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Od této hodiny pracuje prodejce i vaše dílna. Mimo pracovní dobu se práce pozastaví a mobilní dílna účtuje noční příplatek."/>
+        <text name="ads_workshopCloseHour_label" text="Konec pracovní doby"/>
+        <text name="ads_workshopCloseHour_tooltip" text="V tuto hodinu prodejce i vaše dílna zavírají a práce pokračují ráno. Dílna s personálem The Contractor pracuje nepřetržitě."/>
+        <text name="ads_cloggingSpeed_label" text="Znečištění chladiče a sání vzduchu"/>
+        <text name="ads_cloggingSpeed_tooltip" text="Jak rychle se zanášejí prachem a slámou. Při 200% dvakrát rychleji, při 50% dvakrát pomaleji. Nemá vliv na filtry."/>
         <text name="ads_lubrication_point_seed_chain" text="Řetěz pohonu výsevního ústrojí"/>
         <text name="ads_hint_lubricate_seed_chain" text="Promazat řetěz pohonu výsevního ústrojí"/>
         <text name="ads_grease_activity_seed_chain" text="Mazání řetězu pohonu výsevního ústrojí"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Řetěz pohonu výsevního ústrojí mažte mazací pistolí. Vyšší pracovní rychlost a déšť zvyšují spotřebu maziva.&#10;Pro tento řetěz se doporučuje [g=PREMIUM]ložiskové mazivo[/g]. Za chodu se [g=LIZARD]univerzální mazivo[/g] spotřebovává rychleji a [g=ORIGINAL]mazivo pro vysoké zatížení[/g] nejrychleji."/>
-        <text name="ads_lubricationDryingSpeed_label" text="Rychlost Úbytku Maziva"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Upravuje spotřebu maziva při běžícím motoru. Při 200 % vydrží mazivo polovinu obvyklé doby, při 50 % dvojnásobek. Když je motor vypnutý, mazivo stárne podle herního kalendáře."/>
-        <text name="ads_fieldInspectionDuration_label" text="Čas na jeden kontrolní bod"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Doba kontroly jednoho bodu při předsměnové kontrole. Doba automatické kontroly závisí na počtu bodů, které zbývá zkontrolovat."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Rychlost spotřeby maziva"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Při 200% vydrží mazivo polovinu času, při 50% dvakrát déle. Platí za chodu motoru spolu s rychlostí opotřebení spotřebního materiálu."/>
+        <text name="ads_fieldInspectionDuration_label" text="Doba kontroly jednoho bodu"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Jak dlouho trvá kontrola jednoho bodu při předsměnové prohlídce. Automatická prohlídka stráví stejný čas u každého zbývajícího bodu."/>
         <text name="ads_fieldInspectionDuration_instant" text="Okamžitě"/>
-        <text name="ads_preShiftInspectionCache_label" text="Mezipaměť Předsměnové Prohlídky"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Opakovaná předsměnová kontrola přeskočí body, jejichž stav se nezměnil. Mezipaměť se vymaže při nastartování motoru nebo po 15 minutách."/>
+        <text name="ads_preShiftInspectionCache_label" text="Pamatovat si výsledky prohlídky"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Opakovaná předsměnová prohlídka přeskočí zkontrolované body, pokud se jejich stav nezměnil. Výsledky se zapomenou po startu motoru nebo po 15 minutách."/>
         <text name="ads_ws_header_title" text="Dílna"/>
         <text name="ads_settings_section_gameplay" text="Hratelnost a vyvážení"/>
         <text name="ads_exhaustSmoke_label" text="Kouřové efekty"/>
         <text name="ads_exhaustSmoke_tooltip" text="Zapíná nebo vypíná výfukový kouř ADS. Po vypnutí zůstane aktivní standardní výfuk vozidla."/>
-        <text name="ads_usedFluids_label" text="Sbírat vypuštěné kapaliny"/>
-        <text name="ads_usedFluids_tooltip" text="Řídí automatický sběr odpadu při vypouštění v nabídce a při servisu."/>
-        <text name="ads_triWallAutoLoad_label" text="Automatické nakládání palety na díly"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Automaticky uloží předměty položené na víko palety na díly, pro všechny hráče. Vypnuto: ukládání jen přes boční přihrádky."/>
-        <text name="ads_puddleFadeSpeed_label" text="Mizení skvrn kapalin"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Jak rychle mizí skvrny oleje a chladicí kapaliny na zemi. Běžná doba závisí na povrchu a běží v herním čase: na betonu a asfaltu vydrží olej dny, na štěrku a trávě hodiny, zpracované pole ho vsákne za hodinu. Chladicí kapalina vysychá rychleji. Poslední volba odstraní skvrny zhruba za 10 sekund. Vysokotlaký čistič smyje skvrnu přibližně za šest sekund."/>
-        <text name="ads_puddleFadeSpeed_instant" text="Téměř okamžitě"/>
-        <text name="ads_simplifiedService_label" text="Zjednodušené vypouštění a demontáž"/>
-        <text name="ads_simplifiedService_tooltip" text="Zapne tlačítka v předstartovní kontrole pro vypouštění kapalin a demontáž filtrů nebo baterie. V ručním režimu lze po odevzdání znovu použít koupené sudy."/>
+        <text name="ads_usedFluids_label" text="Sbírat použité kapaliny do sudů"/>
+        <text name="ads_usedFluids_tooltip" text="Při vypouštění přes nabídku a při servisu putují staré kapaliny do sudů vedle vozidla. Pokud je vypnuto, prostě zmizí."/>
+        <text name="ads_triWallAutoLoad_label" text="Házení dílů do palety"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Předmět hozený na víko palety na díly se sám uloží do volné přihrádky. Pokud je vypnuto, nakládejte přes boční přihrádky."/>
+        <text name="ads_puddleFadeSpeed_label" text="Rychlost mizení skvrn"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Jak rychle mizí skvrny oleje a chladicí kapaliny. Při x2 dvakrát rychleji než obvykle. Na betonu vydrží olej obvykle několik herních dnů, na trávě a štěrku několik hodin. Skvrnu lze smýt vysokotlakým čističem."/>
+        <text name="ads_puddleFadeSpeed_instant" text="Za 10 sekund"/>
+        <text name="ads_simplifiedService_label" text="Vypouštění a demontáž přes nabídku"/>
+        <text name="ads_simplifiedService_tooltip" text="Přidá do předsměnové prohlídky tlačítka pro vypouštění kapalin a demontáž filtrů a baterie. Pokud je vypnuto, provádí se to ručně u vozidla. V tomto režimu si prodejce při odevzdání odpadu vezme i sudy koupené prázdné, v ručním vám zůstanou. Sudy od čerstvých kapalin vám zůstanou vždy."/>
         <text name="ads_instantEvacuation_label" text="Okamžitý odtah"/>
-        <text name="ads_instantEvacuation_tooltip" text="Doručí vozidla ihned. Po vypnutí trvá nový odtah jednu herní hodinu a do odjezdu jej lze zrušit."/>
+        <text name="ads_instantEvacuation_tooltip" text="Vozidlo je hned na místě. Pokud je vypnuto, dorazí za hodinu herního času a do té doby lze objednávku zrušit."/>
         <text name="ads_smokeSettings_title" text="Nastavení kouře"/>
         <text name="ads_smokeSettings_open" text="Nastavit"/>
         <text name="ads_smokeSettings_tooltip" text="Nastavuje životnost, velikost a četnost vypouštění kouře."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="Jak dlouho zůstává kouř viditelný."/>
         <text name="ads_smokeSettings_size_description" text="Velikost oblaků kouře."/>
         <text name="ads_smokeSettings_rate_description" text="Jak často se vypouští oblaky kouře."/>
-        <text name="ads_settings_section_service_wear" text="Servis a Opotřebení"/>
-        <text name="ads_settings_section_thermal_model" text="Tepelný Model"/>
-        <text name="ads_settings_section_battery_alternator" text="Baterie a Alternátor"/>
-        <text name="ads_settings_section_other" text="Ostatní"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Neprůhlednost pozadí oblasti ukazatelů"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Neprůhlednost pozadí za ukazateli rychloměru u vozidel s ADS. Platí pouze pro oblast ukazatelů. Osobní nastavení, neovlivňuje ostatní hráče."/>
-        <text name="ads_hudHideEngineLoad_label" text="Skrýt Zatížení Motoru"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Skryje údaj o zatížení motoru pod kontrolkou motoru na rychloměru. Osobní nastavení."/>
-        <text name="ads_hudShowLightSymbols_label" text="Zobrazit Symboly Světel"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Zobrazí vlevo od oblouku přístrojů pás s blinkry, potkávacími a dálkovými světly, pracovními světly a majákem. Osobní nastavení."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Dílna Prodejce 24/7"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="Udržuje dílnu u prodejce dostupnou v jakoukoli denní dobu."/>
+        <text name="ads_settings_section_service_wear" text="Opotřebení a životnost"/>
+        <text name="ads_settings_section_thermal_model" text="Teplota"/>
+        <text name="ads_settings_section_battery_alternator" text="Elektrika"/>
+        <text name="ads_settings_section_other" text="AI pracovník"/>
+        <text name="ads_settings_section_hud" text="Ukazatele na obrazovce (osobní nastavení)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Neprůhlednost pozadí ukazatelů"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Jak husté je pozadí za ukazateli ADS u tachometru. Při 100% přes něj není téměř nic vidět."/>
+        <text name="ads_hudHideEngineLoad_label" text="Skrýt zatížení motoru"/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="Odstraní číslo pod kontrolkou motoru na tachometru."/>
+        <text name="ads_hudShowLightSymbols_label" text="Zobrazit symboly světel"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Pruh vlevo od tachometru: směrovky, potkávací a dálková světla, pracovní světla, maják."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Prodejce otevřen nepřetržitě"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="Dílna prodejce je otevřena kdykoli a hodiny níže pro ni neplatí."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobilní Dílna 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Udržuje mobilní dílnu dostupnou v jakoukoli denní dobu."/>
         <text name="ads_ownWorkshopAvailable_label" text="Vlastní Dílna 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Udržuje vaši vlastní dílnu dostupnou v jakoukoli denní dobu."/>
-        <text name="ads_instantInspection_label" text="Okamžitá Prohlídka"/>
-        <text name="ads_instantInspection_tooltip" text="Je-li povoleno, každá prohlídka trvá jen 1 sekundu."/>
-        <text name="ads_parkVehicle_label" text="Zaparkovat Vozidlo během Údržby"/>
-        <text name="ads_parkVehicle_tooltip" text="Je-li povoleno, vozidla v údržbě jsou vynechána při přepínání klávesou TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="AI Kontrola Přetížení a Přehřátí"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Je-li povoleno, AI pracovník sníží zatížení, aby zabránil přetížení nebo přehřátí motoru."/>
-        <text name="ads_contractVehicleProtection_label" text="Ochrana Smluvních Vozidel"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="Uplatňuje vypnutí AI při kritickém přetížení a regulaci rychlosti při přetížení a přehřátí i na smluvní vozidla."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Odezva AI na Zátěž"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Určuje, jak brzy AI pracovník reaguje na přetížení a přehřátí. Vyšší hodnoty jsou méně citlivé a reagují později; nižší hodnoty jsou citlivější a zpomalují dříve."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="Uvolněná"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="Vyvážená"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="Citlivá"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="Velmi citlivá"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Minimální Rychlost AI"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Nastavuje nejnižší povolenou rychlost tempomatu AI pracovníka při snižování rychlosti kvůli ochraně stroje."/>
-        <text name="ads_aiWorkerSelfService_label" text="Samoobsluha AI Pracovníkem"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Pracovník sám obslouží stroj při spuštění i během práce: namaže body doporučeným mazivem (placeno za cenu kartuše), profoukne vzduchový filtr, chladič a sání vzduchu (reverzací ventilátoru, pokud je namontován). Smluvní vozidla jsou obsluhována zdarma."/>
-        <text name="ads_aiWorkerRefusal_label" text="AI Odmítne Neudržovanou Techniku"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Pracovník odmítne začít nebo přestane pracovat, pokud jsou olej, chladicí kapalina, filtry nebo mazivo horší než limity záruky, nebo pokud chybí peníze na mazání. Smluvních vozidel se to netýká."/>
+        <text name="ads_instantInspection_label" text="Okamžitá prohlídka v dílně"/>
+        <text name="ads_instantInspection_tooltip" text="Objednaná prohlídka trvá jednu sekundu, i když ji provádíte sami. Nemá vliv na předsměnovou prohlídku."/>
+        <text name="ads_parkVehicle_label" text="Přeskakovat vozidla v servisu klávesou TAB"/>
+        <text name="ads_parkVehicle_tooltip" text="Při přepínání mezi stroji se vozidla v servisu přeskakují."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Zpomalit při přetížení"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Pracovník jede pomaleji, když je motor přetížený nebo se přehřívá."/>
+        <text name="ads_contractVehicleProtection_label" text="Zpomalit u smluvních vozidel"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="Totéž pro vozidla zapůjčená ke smlouvě. Funguje jen při zapnutém předchozím nastavení."/>
+        <text name="ads_aiWorkerTargetStress_label" text="Kdy zpomalit"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="Čím dříve pracovník zpomalí, tím méně vozidlo trpí, ale tím déle práce trvá."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="Pozdě"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="Běžně"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="Brzy"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="Velmi brzy"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Minimální rychlost pracovníka"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="Pod tuto rychlost pracovník nezpomalí, ani když je motor přetížený."/>
+        <text name="ads_aiWorkerSelfService_label" text="Pracovník sám udržuje vozidlo"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Před prací i během ní maže mazací body, dotahuje upevnění nářadí a profukuje filtr a chladič. Platíte jen mazivo, u smluvních vozidel je zdarma."/>
+        <text name="ads_aiWorkerRefusal_label" text="Odmítnout zanedbaná vozidla"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Pracovník nezačne nebo přeruší práci, pokud jsou kapaliny, filtry, mazivo nebo upevnění ve špatném stavu nebo chybějí peníze na mazivo. Netýká se smluvních vozidel."/>
         <text name="ads_aiWorker_refusal_message" text="%s: stroj je ve špatném stavu, pracovník za něj nepřevezme odpovědnost. Proveďte údržbu stroje."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: nedostatek peněz na namazání stroje."/>
-        <text name="ads_debugMode_label" text="Ladící Režim"/>
-        <text name="ads_debugMode_tooltip" text="Povolí nebo zakáže ladící panel a podrobné záznamy v konzoli."/>
-        <text name="ads_warningMessages_label" text="Varovné Zprávy"/>
-        <text name="ads_warningMessages_tooltip" text="Povolí nebo zakáže varovné zprávy ve hře, jako jsou upozornění na studený motor nebo přehřátí."/>
-        <text name="ads_consumablesWear_label" text="Násobitel Opotřebení Spotřebního Materiálu"/>
-        <text name="ads_vehicleLifespan_label" text="Odhadovaná Životnost Komponent"/>
-        <text name="ads_passiveWear_label" text="Pasivní Opotřebení"/>
-        <text name="ads_systemStressRate_label" text="Násobitel Namáhání z Faktorů"/>
-        <text name="ads_batteryCapacity_label" text="Kapacita Baterie"/>
-        <text name="ads_thermalSensitivity_label" text="Tepelná Citlivost"/>
+        <text name="ads_debugMode_label" text="Ladicí režim"/>
+        <text name="ads_debugMode_tooltip" text="Zobrazí panel s vnitřními údaji vozidla a zapisuje podrobný protokol. Slouží k hledání chyb, při běžné hře ho nezapínejte."/>
+        <text name="ads_warningMessages_label" text="Varování na obrazovce"/>
+        <text name="ads_warningMessages_tooltip" text="Blikající zprávy o přehřátí, studeném motoru, poruchách a dalších problémech. Platí pro všechny hráče."/>
+        <text name="ads_consumablesWear_label" text="Rychlost opotřebení spotřebního materiálu"/>
+        <text name="ads_vehicleLifespan_label" text="Životnost dílů"/>
+        <text name="ads_passiveWear_label" text="Opotřebení při stání"/>
+        <text name="ads_systemStressRate_label" text="Škody z tvrdého provozu"/>
+        <text name="ads_batteryCapacity_label" text="Zásoba energie v baterii"/>
+        <text name="ads_thermalSensitivity_label" text="Sklon k přehřívání"/>
         <text name="ads_option_off" text="Vypnuto"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Přepočítat Servisní Intervaly"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Upravit intervaly"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="Poměrně přepočítá servisní intervaly a uplynulé provozní hodiny všech vozidel ADS podle zvolené míry opotřebení spotřebního materiálu, včetně vlastních intervalů. Zachová průběh servisu i skutečné provozní hodiny. Opakované kliknutí při stejné hodnotě nemá žádný účinek. Zvolené nastavení se ihned použije."/>
+        <text name="ads_rescaleServiceIntervals_label" text="Servisní intervaly stávajících vozidel"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Přepočítat"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Přizpůsobí servisní intervaly všech vozidel zvolené rychlosti opotřebení spotřebního materiálu včetně ručně nastavených. Zbývala-li do servisu polovina intervalu, zůstane polovina. Ostatní změny na této stránce se také hned uloží."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Přepočítat servisní intervaly"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Opravdu chcete přepočítat servisní intervaly všech vozidel ADS podle zvolené míry opotřebení spotřebního materiálu? Interval, včetně vlastních, i uplynulé provozní hodiny se přepočítají poměrně. Průběh servisu i skutečné provozní hodiny zůstanou zachovány. Zvolené nastavení se ihned použije."/>
         <text name="ads_rescaleServiceIntervals_result" text="Servisní intervaly přepočítány u %d vozidel."/>
-        <text name="ads_consumablesWear_tooltip" text="Určuje, jak rychle se spotřební materiál opotřebovává. Spotřeba jednotlivých materiálů závisí na používání a pracovních podmínkách. Při 200 % se opotřebovávají dvakrát rychleji, při 50 % poloviční rychlostí. Výchozí servisní interval nové techniky se škáluje stejně, servis tak připadá zhruba na dobu, kdy je potřeba vyměnit olej. Při vypnutém motoru tento násobitel úbytek maziva neovlivňuje."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Nastavuje základní rychlost spotřeby životnosti komponent. Hodiny udávají odhadovanou životnost komponenty s nominalLife = 1 při běžném provozu bez dalších faktorů opotřebení."/>
-        <text name="ads_passiveWear_tooltip" text="Zapíná pasivní opotřebení nastavené samostatně pro každou součást, když vozidlo není v provozu. Pod střechou k pasivnímu opotřebení nedochází."/>
-        <text name="ads_systemStressRate_tooltip" text="Dodatečný násobitel namáhání komponent způsobeného přetížením, přehřátím, prokluzem a dalšími náročnými faktory. Neovlivňuje namáhání vytvářené již aktivní poruchou."/>
-        <text name="ads_batteryCapacity_tooltip" text="Upravuje maximální využitelnou kapacitu baterie. Hodnoty kolem 150 Ah jsou realističtější, ale na této úrovni se s problémy s vybíjením baterie téměř nesetkáte."/>
-        <text name="ads_alternatorMaxOutput_label" text="Max. Výkon Alternátoru"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Nastavuje maximální výstupní proud alternátoru. Vyšší hodnoty umožňují alternátoru dobíjet baterii rychleji."/>
-        <text name="ads_storageDischarge_label" text="Vybíjení baterie při odstavení"/>
-        <text name="ads_storageDischarge_tooltip" text="Při vypnutém motoru a během skladování závisí samovybíjení na teplotě vzduchu. Při vypnutém zapalování závisí klidový odběr na výbavě. Při 0 % odebírají proud jen zapnuté spotřebiče."/>
-        <text name="ads_equipmentPower_label" text="Přístroje potřebují energii"/>
-        <text name="ads_equipmentPower_tooltip" text="Baterie nabíječky MC-60 se vybíjí a kompresor AC-100 i čerpadla FD-200 a OD-65 fungují jen zapojené do zásuvky. Přenosné ohřívače řady M rovněž potřebují zásuvku. Vypnuto: baterie nabíječky je vždy plná a ostatní přístroje zásuvku nepotřebují. Skutečné nabití zůstane uložené a po opětovném zapnutí se vrátí."/>
-        <text name="ads_mobileChargerBattery_label" text="Baterie pojízdné nabíječky"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="Kapacita vestavěné baterie nabíječky MC-60. Spotřebovává ji nabíjení a startování; zásuvka ji dobíjí a může nabíječku napájet i přímo."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Upravuje chování tepelného modelu. Vyšší nastavení činí motor a převodovku citlivější na zatížení, okolní teplotu a znečištění chladiče – generují více tepla za stejných podmínek."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Rychlost Tepelného Modelu (Motor Běží)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Určuje, jak rychle se při běžícím motoru mění teplota motoru, převodovky a hydraulického oleje. Nižší hodnoty zpomalují zahřívání i chladnutí, vyšší hodnoty obojí zrychlují. Výchozí hodnota je 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Vliv Znečištění Chladiče"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Snižuje kapacitu chlazení o toto procento při maximálním znečištění chladiče."/>
-        <text name="ads_warmingBoostPower_label" text="Zrychlení Zahřívání"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Uměle zrychluje zahřívání motoru a převodovky. Použijte 'Vypnuto' pro původní tepelné chování."/>
-        <text name="ads_parkedThermalSpeed_label" text="Rychlost Pasivního Tepelného Modelu"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="Určuje rychlost přirozeného chladnutí a zahřívání motoru, převodovky, hydraulického oleje, baterie a paliva při vypnutém motoru. Výchozí hodnota 1×, poloviční rychlost 0,5×, dvojnásobná rychlost 2×."/>
-        <text name="ads_roomHeatLoss_label" text="Tepelné Ztráty Místností"/>
-        <text name="ads_roomHeatLoss_tooltip" text="Upravuje výměnu tepla mezi místnostmi a venkovním prostředím. Výchozí hodnota je 100 %. Při vyšších hodnotách místnosti rychleji chladnou a k udržení teploty potřebují více tepla."/>
-        <text name="ads_thermal_none" text="Pasivní"/>
-        <text name="ads_thermal_mild" text="Mírné"/>
-        <text name="ads_thermal_default" text="Výchozí"/>
-        <text name="ads_thermal_aggressive" text="Agresivní"/>
-        <text name="ads_tutorialMode_label" text="Režim Tutoriálu"/>
-        <text name="ads_tutorialMode_tooltip" text="Zobrazuje tipy tutoriálu během hraní. Toto nastavení platí pouze pro vás."/>
-        <text name="ads_tutorialResetTips_label" text="Resetovat Tipy"/>
-        <text name="ads_tutorialResetTips_text" text="Resetovat tipy"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Vymaže vaši historii tipů tutoriálu a začne je ukazovat znovu."/>
-        <text name="ads_tutorialResetConfirm_title" text="Resetovat tipy tutoriálu?"/>
+        <text name="ads_consumablesWear_tooltip" text="Jak rychle se zhoršují oleje, další kapaliny, filtry a mazivo. Při 200% dvakrát rychleji, při 50% dvakrát pomaleji. Servisní interval nových vozidel se přizpůsobí sám, pro stávající použijte tlačítko níže."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Kolik motohodin vydrží typický díl při šetrném provozu. Čím nižší číslo, tím rychleji se opotřebují všechna vozidla. Výchozí: 100 h."/>
+        <text name="ads_passiveWear_tooltip" text="Díly pomalu stárnou, když vozidlo stojí pod širým nebem. Pod střechou k tomuto opotřebení nedochází."/>
+        <text name="ads_systemStressRate_tooltip" text="Jak silně přetížení, přehřátí a prokluz kol přibližují poruchu dílů. Při 200% je škoda dvojnásobná, při 50% poloviční. Nemá vliv na poruchy, které už nastaly."/>
+        <text name="ads_batteryCapacity_tooltip" text="Využitelná kapacita pro středně velké vozidlo; malá a velká mají úměrně méně nebo více. Čím nižší hodnota, tím rychleji se baterie vybije. Realistických je 150 Ah, ale vybíjení pak téměř nepoznáte. Výchozí: 45 Ah."/>
+        <text name="ads_alternatorMaxOutput_label" text="Výkon alternátoru"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Největší proud alternátoru pro středně velké vozidlo; u ostatních je úměrný baterii. Čím vyšší, tím rychlejší nabíjení a tím snazší napájení světel a topení. Výchozí: 100 A."/>
+        <text name="ads_storageDischarge_label" text="Vybíjení baterie při stání"/>
+        <text name="ads_storageDischarge_tooltip" text="Jak rychle se baterie sama vybíjí, když vozidlo stojí. Při 200% dvakrát rychleji. Při 0% ji vybíjejí jen zapnutá světla a další spotřebiče."/>
+        <text name="ads_equipmentPower_label" text="Vybavení potřebuje zásuvku"/>
+        <text name="ads_equipmentPower_tooltip" text="Kompresor, výdejník kapalin, vypouštěcí vozík a přenosné ohřívače fungují jen zapojené do zásuvky a pojízdná nabíječka se vybíjí. Pokud je vypnuto, vše funguje bez připojení."/>
+        <text name="ads_mobileChargerBattery_label" text="Kapacita pojízdné nabíječky"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="Čím větší je vestavěná baterie MC-60, tím déle funguje bez zásuvky. Je-li „Vybavení potřebuje zásuvku“ vypnuto, energie se nespotřebovává."/>
+        <text name="ads_thermalSensitivity_tooltip" text="Kolik tepla vytvářejí motor a převodovka při zatížení. Čím vyšší, tím snáze se přehřejí."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Rychlost ohřevu a chlazení při práci"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Jak rychle se mění teplota motoru, převodovky a hydrauliky za chodu motoru. Vyšší hodnota zrychlí ohřev i chlazení. Výchozí: 1,4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Ztráta chlazení kvůli nečistotám"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="O kolik hůře chladí zcela zanesený chladič. Do poloviny znečištění je ztráta malá, pak rychle roste."/>
+        <text name="ads_warmingBoostPower_label" text="Rychlejší zahřívání"/>
+        <text name="ads_warmingBoostPower_tooltip" text="Kolikrát více tepla dostává studený motor a převodovka. Působí přibližně do 50 °C. Vypnuto znamená zahřívání bez zrychlení."/>
+        <text name="ads_parkedThermalSpeed_label" text="Rychlost chladnutí při stání"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Jak rychle vozidlo s vypnutým motorem chladne nebo se ohřívá na teplotu vzduchu. Při 2x dvakrát rychleji, při 0,5x dvakrát pomaleji. Výchozí: 1x."/>
+        <text name="ads_roomHeatLoss_label" text="Tepelné ztráty budov"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Jak rychle budovy ztrácejí teplo do okolí. Čím vyšší hodnota, tím rychleji chladnou a tím více topidla pracují. Výchozí: 100%."/>
+        <text name="ads_thermal_none" text="Nízký"/>
+        <text name="ads_thermal_mild" text="Mírný"/>
+        <text name="ads_thermal_default" text="Běžný"/>
+        <text name="ads_thermal_aggressive" text="Vysoký"/>
+        <text name="ads_tutorialMode_label" text="Výukové tipy"/>
+        <text name="ads_tutorialMode_tooltip" text="Zobrazuje během hry tipy k mechanikám modu. Osobní nastavení, neovlivňuje ostatní hráče."/>
+        <text name="ads_tutorialResetTips_label" text="Zobrazit tipy znovu"/>
+        <text name="ads_tutorialResetTips_text" text="Resetovat"/>
+        <text name="ads_tutorialResetTips_tooltip" text="Mod zapomene, které tipy jste už viděli, a zobrazí je znovu. Osobní nastavení."/>
+        <text name="ads_tutorialResetConfirm_title" text="Zobrazit tipy znovu?"/>
         <text name="ads_tutorialResetConfirm_message" text="Přejete si resetovat historii tipů a začít je zobrazovat znovu?"/>
         <text name="ads_reinitializeVehicle_label" text="Znovu inicializovat vozidlo ADS"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="Přepočítat stav ADS pro %s? Stav systémů, poruchy a historie údržby budou nahrazeny. Stáří, motohodiny a nabití baterie zůstanou zachovány. Během údržby nebo prohlídky nelze vozidlo znovu inicializovat."/>
-        <text name="ads_reinitializeVehicles_label" text="Znovu Inicializovat Vozidla ADS"/>
-        <text name="ads_reinitializeVehicles_text" text="Přepočítat stav"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="Přepočítá stav ADS všech vozidel podle zůstatkové hodnoty, provozních hodin a zvolené životnosti. Stav systémů, poruchy a historie údržby budou nahrazeny; věk, hodiny a nabití baterie zůstanou zachovány. Pro jedno vozidlo použijte ads_reinitializeVehicle."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="Znovu inicializovat vozidla ADS"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="Přepočítat všechna vozidla ADS? Stav systémů, poruchy a historie údržby budou nahrazeny. Vozidla v servisu nebo při prohlídce budou přeskočena."/>
-        <text name="ads_reinitializeVehicles_result" text="Znovu inicializovaná vozidla ADS: %d. Zaneprázdněná a přeskočená: %d. Ostatní přeskočená: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="Vytvořit stav vozidel znovu"/>
+        <text name="ads_reinitializeVehicles_text" text="Vytvořit"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Nahradí opotřebení, poruchy a historii údržby všech vozidel novými podle motohodin a životnosti dílů. Výsledek je zčásti náhodný a nelze ho vrátit. Stáří, motohodiny a nabití baterie zůstanou zachovány."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Vytvořit stav vozidel znovu"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Vytvořit znovu stav všech vozidel ADS? Současné opotřebení, poruchy a historie údržby budou nahrazeny a nelze to vrátit. Vozidla v servisu nebo při prohlídce budou přeskočena."/>
+        <text name="ads_reinitializeVehicles_result" text="Stav vytvořen znovu: %d. Zaneprázdněná a přeskočená: %d. Ostatní přeskočená: %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s do %s"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="Kriticky nízká kvalita chladicí kapaliny"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="Kvalita chladicí kapaliny klesla na kritickou úroveň. Vyměňte ji co nejdříve a motor nezatěžujte: oslabené chlazení zvyšuje riziko přehřátí a urychluje opotřebení chladiče, vodního čerpadla i termostatu.&#10;&#10;Kvalitu zkontrolujete v okně předprovozní prohlídky: podržte R při pohledu na vozidlo."/>
         <text name="ads_tutorial_low_fuel_title" text="Málo paliva"/>
-        <text name="ads_tutorial_low_fuel_message" text="Vypadá to, že vám dochází palivo. Na první pohled se to nemusí zdát jako velký problém, ale čím méně paliva v nádrži zbývá, tím více se namáhá palivové čerpadlo. Jeho zatížení roste, což mu na životnosti rozhodně nepřidá."/>
+        <text name="ads_tutorial_low_fuel_message" text="Brzy vám dojde palivo. Čím méně ho v nádrži zbývá, tím více se namáhá palivové čerpadlo a tím rychleji se opotřebovává."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Ucpaný palivový filtr"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Palivový filtr je výrazně zanesený. Omezuje průtok paliva a urychluje opotřebení vysokotlakého palivového čerpadla, zejména pod velkým zatížením. Pokud se výměna odloží, motor může ztrácet výkon nebo začít zhasínat. Nechte filtr vyměnit v dílně."/>
         <text name="ads_tutorial_idle_deposit_title" text="Dlouhý volnoběh"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternátor pod velkým zatížením"/>
         <text name="ads_tutorial_alternator_load_message" text="Hluboce vybitá baterie zřejmě nutí alternátor pracovat na hranici možností, zejména v nízkých otáčkách. To urychluje jeho opotřebení.&#10;&#10;Mírně zvyšte otáčky motoru, aby se zatížení snížilo. Ještě lepší je baterii dobít startovací nabíječkou."/>
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
-        <text name="ads_tutorial_hard_start_message" text="Motor stroje %s se špatně spouští. Příčinou může být chlad, slabá baterie, opotřebení nebo porucha. Pokud je k dispozici předehřev, zapněte ho a počkejte, až se zobrazí PŘIPRAVENO. Podržte tlačítko startu. Dlouhé startování urychluje opotřebení startéru."/>
+        <text name="ads_tutorial_hard_start_message" text="Motor stroje %s se špatně spouští. Příčinou může být slabá baterie, opotřebení nebo porucha. Podržte tlačítko startu. Dlouhé startování urychluje opotřebení startéru."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
         <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. V radiálním menu vozidla můžete zvolit „Odtah“ a nechat vozidlo odvézt k prodejci nebo do dílny farmy."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Olej pracovní hydrauliky se přehřívá. Obvyklé příčiny: dlouhá práce na pojistném ventilu (držená páka, válec na dorazu, přetížené zvedání), nízká hladina oleje, zanesený chladič nebo horko.&#10;&#10;Vraťte páky do neutrálu, nedržte válce na dorazu a nechte olej vychladnout: horký olej řídne, ztrácí ochranné vlastnosti a urychluje opotřebení čerpadla a těsnění.&#10;&#10;Zkontrolujte hladinu a stav oleje. Pokud se olej přehřívá i s čistým chladičem a přiměřenou zátěží, nechte zkontrolovat čerpadlo a ventily."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Studený hydraulický olej"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Pracujete s hydraulikou na studeném oleji. Samostatná hydraulická nádrž se ohřívá sama a pomaleji než motor: studený olej je hustý, hydraulika reaguje pomalu a čerpadlo trpí kavitací.&#10;&#10;Nechte hydrauliku zahřát při mírných otáčkách, první minuty pracujte s nářadím plynule a vyhněte se těžkému zvedání, dokud olej nedosáhne asi 30 °C. Olej lepší třídy zůstává v mrazu déle tekutý."/>
-        <text name="ads_tutorial_heavy_lift_message" text="Zdá se, že toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici svých možností, což negativně ovlivní její životnost.&#10;&#10;Držte náklad v mezích nosnosti: čím blíže je pracovní tlak tlaku pojistného ventilu, tím rychleji se opotřebovává čerpadlo, rozvaděč a válce."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici možností: čerpadlo, rozvaděč a válce se opotřebovávají rychleji.&#10;&#10;Zatížení závisí na konstrukci nářadí a jeho naplnění. Má-li vlastní kola, nesou část hmotnosti. Plný zásobník naopak závěs zatěžuje víc.&#10;&#10;Plňte zásobník jen částečně nebo použijte traktor s větší nosností závěsu."/>
         <text name="ads_tutorial_cold_engine_title" text="Zahřejte svůj stroj"/>
         <text name="ads_tutorial_cold_engine_message" text="Před prací stroj zahřejte. Studený motor a převodovka se při vysokých otáčkách opotřebovávají rychleji a provoz nářadí se studeným hydraulickým olejem zrychluje opotřebení hydrauliky.&#10;&#10;Snažte se dosáhnout 50 °C u motoru a 45 °C u převodovky. Zahřívají se odděleně, proto začněte zvolna a vyhněte se vysokým otáčkám a těžkému zatížení."/>
         <text name="ads_tutorial_pto_load_title" text="Vysoké zatížení vývodového hřídele"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Otřesy nářadí při jízdě"/>
         <text name="ads_tutorial_implement_vibration_message" text="Opatrně s připojeným nářadím! Rychlá jízda po poli nebo nerovné cestě přenáší na nářadí silné rázy a urychluje opotřebení rámu, hydraulických válců i hadic.&#10;&#10;Na nerovnostech zpomalte — odpružení traktoru i nářadí vydrží znatelně déle."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Nářadí potřebuje promazat"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Vaše nářadí %s už potřebuje čerstvé mazivo. Půdozpracující stroje mají v ADS vlastní mazací body: klouby sklápění/otáčení (vyžadují vysokotlaké mazivo MoS2) a ložiska disků či válců (vyžadují ložiskové mazivo).&#10;&#10;Stav zkontrolujete přímo u nářadí podržením R a promažete ho mazacím lisem. Provoz nasucho výrazně urychluje opotřebení."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Vaše vybavení %s potřebuje čerstvé mazivo. Bez něj se díly opotřebovávají mnohem rychleji.&#10;&#10;Podržte R vedle vybavení, zkontrolujte stav a zjistěte, jaké mazivo každý bod potřebuje. Pak je promažte."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Mazací pistole"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="Nejprve zasuňte nákladní plošinu"/>
         <text name="ads_sd_paint_lower" text="Spodní část nástavby"/>
         <text name="ads_sd_paint_upper" text="Horní část nástavby a rolety"/>
-        <text name="ads_sd_workshop_name" text="Dílna SU-400 pro Super Duty"/>
-        <text name="ads_sd_workshop_function" text="Odnímatelná dílenská nástavba pro pickup Super Duty. Umožňuje opravy a údržbu strojů v terénu."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 Dílenská nástavba pro pickup"/>
+        <text name="ads_sd_workshop_function" text="Odnímatelná dílenská nástavba pro pickupy s uchycením RMCBed nebo AR Frame. Umožňuje opravy a údržbu strojů v terénu."/>
         <text name="ads_sd_tools_store" text="Uložit do TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Spustit hák"/>
         <text name="ads_sd_hook_raise" text="Zvednout hák"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="Bez napájení"/>
         <text name="ads_roomHeater_noRoom" text="Místnost nezjištěna"/>
         <text name="ads_roomHeater_roomLimit" text="Překročen limit místností"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 Kapalinový teploměr"/>
         <text name="ads_thermometer_t10_function" text="Nástěnný kapalinový teploměr k měření teploty vzduchu."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: režim serveru není k dispozici"/>
         <text name="ads_debug_update_unregistered" text="ADS: není naplánováno"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Vlastní Dílna: Personál a Vybavení"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="Správa personálu a nákup vybavení. Při vypnutí je veškerý personál na nejvyšší úrovni a všechno vybavení dostupné bez mezd. Zůstanou pouze díly a materiály a sklad. Zapnutí obnoví původní personál, vybavení a postup vylepšení."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Vlastní dílna: personál přes Dodavatele"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Spravovat personál přes Dodavatele. Personál ADS, nábor a školení zůstanou uloženy a pozastaveny bez mezd. Vybavení se nadále spravuje v ADS. Vypnutím obnovíte personál ADS."/>
+        <text name="ads_ownWorkshopManagement_label" text="Vlastní dílna: rozvoj"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Personál je třeba najímat a školit a vybavení kupovat. Pokud je vypnuto, je hned dostupné vše a bez mezd. Najatý personál a nákupy zůstanou uloženy do opětovného zapnutí."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Vlastní dílna: personál The Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="V dílně pracují lidé z modu The Contractor a má otevřeno nepřetržitě. Váš personál ADS čeká bez mzdy a po vypnutí se vrátí."/>
         <text name="ads_own_staff_contractor_paused" text="Personál ADS pozastaven"/>
         <text name="ads_own_staff_contractor_note" text="Správa: Dodavatel"/>
         <text name="ads_own_staff_status_available" text="Dostupný"/>
@@ -3410,14 +3410,14 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Požadovaný specialista dílny momentálně není dostupný."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Nabídka personálu Dodavatel není dostupná."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personál se spravuje přes Dodavatele. Personál ADS a školení zůstávají uloženy a pozastaveny."/>
-        <text name="ads_ownWorkshopSalary_label" text="Vlastní Dílna: Mzdy a Školení"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="Měsíční mzdy a náklady na školení zaokrouhlené na desítky. 100% jsou běžné částky."/>
-        <text name="ads_ownWorkshopSalary_zero" text="Bez mzdy a poplatků za školení"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Vlastní Dílna: Cena Vybavení"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ceny vybavení zaokrouhlené na stovky. 100% je běžná cena."/>
+        <text name="ads_ownWorkshopSalary_label" text="Vlastní dílna: mzdy a školení"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Kolik stojí měsíční mzdy a školení personálu. 100% je běžná cena."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Zdarma"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Vlastní dílna: cena vybavení"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Kolik stojí vybavení. 100% je běžná cena."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Zdarma"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Vlastní Dílna: Doba Vylepšení"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Doba náboru, instalace a školení. 100% je běžná doba; 300% trvá třikrát déle. Platí pro nové kroky."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Vlastní dílna: doba vylepšení"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Jak dlouho trvá nábor, školení a instalace vybavení. Při 300% třikrát déle. Už zahájená vylepšení se nemění."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Okamžitě"/>
         <text name="ads_own_manage_action" text="Správa dílny"/>
         <text name="ads_own_manage_subtitle" text="Vlastní dílna"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="Rám a závěs nářadí"/>
         <text name="ads_component_implement_running_gear" text="Podvozek a nápravy"/>
         <text name="ads_settings_section_performance" text="Výkon"/>
-        <text name="ads_mainUpdateDelay_label" text="Hlavní cyklus aktualizace"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="Interval mezi výpočty stavu vozidel v ADS. Nižší hodnota přináší častější a plynulejší aktualizace a rychlejší reakce na změny zatížení a pracovních podmínek.&#10;&#10;Vyšší hodnota snižuje četnost výpočtů a zatížení systému, ale reakce jsou méně přesné. Pokud se hra zpomaluje, zkuste interval zvýšit.&#10;&#10;Výchozí: 250 ms."/>
-        <text name="ads_inactiveUpdateDelay_label" text="Pasivní cyklus aktualizace"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="Interval aktualizace neaktivních, odstavených vozidel. Časté výpočty obvykle nepotřebují: zvýšení intervalu až na 10 sekund má malý vliv na běžné hraní; stav se pouze přepočítává méně často.&#10;&#10;Při velkém počtu vozidel můžete hodnotu bez obav zvýšit a snížit tak zatížení systému. Pracující vozidla nadále používají hlavní cyklus.&#10;&#10;Vypnutí pasivního cyklu přepne všechna vozidla na hlavní cyklus a zvýší četnost výpočtů. Výchozí: 2 s."/>
-        <text name="ads_updateDelay_disabled" text="Vypnuto"/>
+        <text name="ads_mainUpdateDelay_label" text="Interval výpočtů: pracující vozidla"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Jak často mod přepočítává stav pracujících vozidel. Pokud se hra seká, zvyšte ho: výpočty budou méně časté a o něco hrubší. Výchozí: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Interval výpočtů: stojící vozidla"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Jak často se přepočítávají nepoužívaná vozidla. Máte-li jich hodně, klidně nastavte až 10 s, rozdíl téměř nepoznáte. Výchozí: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Jako pracující"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
         <text name="ads_pointEditor_title" text="Editor servisních bodů"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="Šroubové spoje jsou již dotažené"/>
         <text name="ads_ws_tip_title_fasteners_level" text="Dotažení spojů"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="Dotažení spojů"/>
-        <text name="ads_ws_tip_fasteners_level" text="Zobrazuje aktuální dotažení šroubových spojů rámu a pracovních orgánů.&amp;#10;Spoje se uvolňují při práci v půdě, dopravních vibracích, ostrých zatáčkách v zemi, zmrzlé půdě a tažení po tvrdém povrchu.&amp;#10;Procento odpovídá poslední potvrzené kontrole nebo servisu."/>
-        <text name="ads_ws_tip_fasteners_action" text="Zkontroluje a dotáhne všechny šroubové spoje rámu a pracovních orgánů na 100 %.&amp;#10;Uvolněné spoje výrazně urychlují opotřebení rámu, pracovních nástrojů, ložisek a hydraulických válců.&amp;#10;Dotažení zastaví další nadměrné opotřebení, ale neobnoví již opotřebené díly."/>
+        <text name="ads_ws_tip_fasteners_level" text="Zobrazuje aktuální dotažení šroubových spojů rámu a pracovních orgánů.&#10;Spoje se uvolňují při práci v půdě, dopravních vibracích, ostrých zatáčkách v zemi, zmrzlé půdě a tažení po tvrdém povrchu.&#10;Procento odpovídá poslední potvrzené kontrole nebo servisu."/>
+        <text name="ads_ws_tip_fasteners_action" text="Zkontroluje a dotáhne všechny šroubové spoje rámu a pracovních orgánů na 100 %.&#10;Uvolněné spoje výrazně urychlují opotřebení rámu, pracovních nástrojů, ložisek a hydraulických válců.&#10;Dotažení zastaví další nadměrné opotřebení, ale neobnoví již opotřebené díly."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="Zobrazuje, zda šroubové spoje vyžadují dotažení podle posledních potvrzených údajů. Spoje se uvolňují při práci na poli a vlivem vibrací při přepravě."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Potvrzená data ukazují, že spoje jsou správně dotažené."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Spoje se začínají uvolňovat a blíží se ke kritické hranici. Brzy je dotáhněte."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="Šrouby jsou pevně dotažené bez vůle."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="Objevila se mírná vůle; spoje brzy dotáhněte."/>
         <text name="ads_inspection_tip_fasteners_loose" text="Dotažení kleslo pod 50 %: spoje se rychleji uvolňují a prudce zrychlují opotřebení rámu, nástrojů i ložisek. Ihned dotáhněte."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="Sleduje dotažení hlavních šroubů rámu, závěsu, domečků ložisek a pracovních orgánů. Práce v půdě, ostré zatáčky, zmrzlá půda, tažení po tvrdém povrchu a dopravní vibrace spoje postupně uvolňují; pod 50 % se povolují rychleji a výrazně opotřebovávají připojené díly.&amp;#10;Dotáhnout lze přímo na bodě podržením LTM s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s), případně v dílně."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Sleduje dotažení hlavních šroubů rámu, závěsu, domečků ložisek a pracovních orgánů. Práce v půdě, ostré zatáčky, zmrzlá půda, tažení po tvrdém povrchu a dopravní vibrace spoje postupně uvolňují; pod 50 % se povolují rychleji a výrazně opotřebovávají připojené díly.&#10;Dotáhnout lze přímo na bodě podržením LTM s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s), případně v dílně."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="Základní doba aktivní práce do 50 %%: [b]%s h[/b] (závisí na zatížení a vibracích)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Uvolněné spoje nářadí"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="Šroubové spoje na nářadí %s se uvolnily prací v půdě a dopravními vibracemi. Pod 50 %% se spoje uvolňují rychleji a prudce roste opotřebení rámu, pracovních orgánů i ložisek.&amp;#10;&amp;#10;Podržte levé tlačítko myši s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s) u bodu spojů vedle nářadí, nebo navštivte dílnu."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="Šroubové spoje na nářadí %s se uvolnily prací v půdě a dopravními vibracemi. Pod 50 %% se spoje uvolňují rychleji a prudce roste opotřebení rámu, pracovních orgánů i ložisek.&#10;&#10;Podržte levé tlačítko myši s ráčnou (až 8 s) nebo rázovým utahovákem (až 4 s) u bodu spojů vedle nářadí, nebo navštivte dílnu."/>
+        <text name="ads_tutorial_cold_start_title" text="Studený start"/>
+        <text name="ads_tutorial_cold_start_message" text="Motor vychladl. Čím je chladnější, tím déle točí startér: rychleji se opotřebovává a vybíjí baterii. V mrazu studené palivo opotřebovává palivové čerpadlo a vstřikovače.&#10;&#10;Vestavěný předehřev, pokud ho stroj má, start usnadní. Podržte R a počkejte na nápis PŘIPRAVENO.&#10;&#10;Potíže se studeným startem zcela odstraní:&#10;• ohřívač bloku motoru: nechte ho namontovat v dílně a při stání ho zapojte do zásuvky;&#10;• vytápěná garáž."/>
+        <text name="ads_tutorial_equipment_power_title" text="Vybavení potřebuje napájení"/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompresor, čerpadla výdejního a vypouštěcího vozíku a přenosná topidla potřebují zásuvku. Vezměte zástrčku z krytu a zapojte ji. Kabel měří 8 m.&#10;&#10;Nabíječka MC-60 funguje i na vlastní baterii, ta se ale vybíjí. Dobíjejte ji ze zásuvky.&#10;&#10;Nástěnné zásuvky a sloupky koupíte v obchodě. Na poli použijte dieselový generátor: má dvě zásuvky a výkon 7 kW. Při přetížení se vypne, proto výkonná topidla zapojujte do běžné zásuvky."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="Sudy a kanystry"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Nakupovat kapaliny v sudech se vyplatí pro velký vozový park. Nasaďte na sud ruční čerpadlo LP-200 a plňte z něj kanystry. Do načatého kanystru lze dolít jen stejnou kapalinu stejné kvality.&#10;&#10;Plný sud převážejte na vozíku DT-200. Téměř prázdný, do 60 kg, lze vzít do rukou.&#10;&#10;Prázdné nádoby nevyhazujte: do kanystrů a sudů lze nalít jakoukoli čerstvou provozní kapalinu nebo použité kapaliny."/>
+        <text name="ads_tutorial_tool_storage_title" text="Kam s nářadím"/>
+        <text name="ads_tutorial_tool_storage_message" text="Nářadí a materiál nemusíte nosit v rukou. Každý samojízdný stroj má skříňku se 4–8 místy: přistupte k její značce s předmětem v rukou a uložte ho. Vyjmete ho s prázdnýma rukama přes kruhovou nabídku stroje.&#10;&#10;Kufr FS-620 se hodí s sebou na pole.&#10;&#10;Do dílny je určen servisní vozík SC-341: 8 míst na nářadí v zásuvce a dalších 8 na materiál včetně velkých krabic s díly. Prázdný vozík lze přenášet, naložený jen tlačit. Nejprve zavřete zásuvku."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="Mobilní dílna"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, mobilní servisní stanice SU-400 a odnímatelná nástavba WB-600 pro pickupy nahradí dílnu na poli. Zastavte vedle stroje a v okruhu 20 m ho můžete opravovat a udržovat. Pro demontáž těžkých dílů rozložte jeřáb.&#10;&#10;Na palubě je nafta, oleje a chladicí kapalina s výdejními pistolemi, stlačený vzduch, startovací kabely, zásuvka a místo na nářadí a díly.&#10;&#10;Zásoby kapalin doplníte v nabídce stanice u prodejce nebo ve vlastní dílně, případně ze sudů. Nafta se tankuje na běžné čerpací stanici. Nádrže s použitými kapalinami vyprázdní prodejce."/>
+        <text name="ads_tutorial_seeder_components_title" text="Části secího stroje"/>
+        <text name="ads_tutorial_seeder_components_message" text="U secího stroje se opotřebovávají secí botky, výsevní jednotky, výsevní ústrojí, jeho pohon, ventilátor a přívod osiva. Sestava závisí na modelu.&#10;&#10;Opotřebení a poruchy zvyšují spotřebu osiva a zanechávají neoseté pruhy, vážná porucha setí zastaví. Dodržujte pracovní rychlost, vyhýbejte se kamenům a včas mažte servisní body včetně hnacího řetězu, pokud ho stroj má."/>
+        <text name="ads_tutorial_header_components_title" text="Části žací lišty"/>
+        <text name="ads_tutorial_header_components_message" text="U žací lišty se opotřebovává pohon, žací ústrojí a podávání. Nejprve klesá pracovní rychlost, pak se objevují nesklizené pruhy a při úplné poruše se sklizeň zastaví.&#10;&#10;Nepřekračujte pracovní rychlost, lištu mažte a dotahujte šrouby. Vlhká plodina zvyšuje zatížení. Některé modely mají vlastní převodovku nebo hydraulickou nádrž: kontrolujte v nich hladinu a stav oleje."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="Pokud je čerpací stanice daleko, pomůže 20l kanystr FC20. Vezměte ho do rukou a nalijte naftu přímo do nádrže. Natankujete s ním i dieselový generátor.&#10;&#10;Prázdný kanystr nevyhazujte: postavte ho ke stojanu na čerpací stanici a znovu ho naplňte."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Před připojením nebo odpojením čelního nakladače dokončete nebo zrušte zakázku v dílně."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Před prodejem nebo vrácením tohoto vozidla dokončete nebo zrušte probíhající servis."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="Převodový olej (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="Kanystr s převodovým olejem (10 L, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="Sud s převodovým olejem (200 L, Premium)"/>
-        <text name="ads_headerSkips_label" text="Vynechané pruhy při sklizni"/>
-        <text name="ads_headerSkips_tooltip" text="Poškozená žací lišta může ponechat neposečený porost nebo části řádku. Lze je sklidit opakovaným přejezdem. Po vypnutí této volby se dál uplatňují omezení rychlosti, ztráty kukuřice a poruchy, které zastaví sklizeň."/>
+        <text name="ads_headerSkips_label" text="Vynechané pruhy s poškozenou lištou"/>
+        <text name="ads_headerSkips_tooltip" text="Poškozená žací lišta nechává neposečené pruhy nebo část řádku, které lze sklidit druhým průjezdem. Pokud je vypnuto, pruhy nevznikají, ale snížení rychlosti, ztráty kukuřice a zablokování zůstávají."/>
         <text name="ads_header_work_blocked" text="Sklizeň není možná. Zkontrolujte žací lištu."/>
         <text name="ads_header_belt_stopped" text="Dopravní pás žací lišty se zastavil."/>
         <text name="ads_work_order_header_hitch_blocked" text="Před výměnou žací lišty dokončete nebo zrušte servisní zakázku."/>

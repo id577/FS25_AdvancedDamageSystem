@@ -395,6 +395,17 @@ function ADS_Utils.formatVehicleDate(date) -- expects a table with day, month an
         math.floor(tonumber(date.year) or 0))
 end
 
+-- temperature -------------------------------------------------------
+
+--- Converts Celsius to the unit in the local player's game settings.
+--- For presentation only: simulation, saves and streams stay in Celsius.
+function ADS_Utils.getDisplayTemperature(celsius)
+    if g_gameSettings:getValue(GameSettings.SETTING.USE_FAHRENHEIT) then
+        return celsius * 9 / 5 + 32, "F"
+    end
+    return celsius, "C"
+end
+
 -- operating hours ---------------------------------------------------
 
 function ADS_Utils.getOperatingHours(vehicle)
@@ -570,6 +581,21 @@ end
 -- ==========================================================
 
 local SAVEGAME_OPTIONAL_FLOAT_SENTINEL = -1
+
+---Deletes every audio source below a cloned node. Other mods may link looping
+---samples to an item's root. The sound manager only controls the original:
+---a clone of such a source has no owner that could keep it silent or stop it.
+function ADS_Utils.removeClonedAudio(node)
+    -- Backwards, because deleting a child shifts the indices after it.
+    for index = getNumOfChildren(node) - 1, 0, -1 do
+        local child = getChildAt(node, index)
+        if getHasClassId(child, ClassIds.AUDIO_SOURCE) then
+            delete(child)
+        else
+            ADS_Utils.removeClonedAudio(child)
+        end
+    end
+end
 
 function ADS_Utils.normalizeBoolValue(value, defaultValue)
     if value == nil then
@@ -1720,13 +1746,17 @@ end
 ---Lets a list mix sections with and without a header. SmoothList can choose
 ---index 0 when only the trailing gap of a headerless section is visible.
 ---Exclude that gap from its visible range, keeping row offsets and spacing.
+---Done before every view update, because buildSectionInfo restores the gap and
+---can update the view itself. The end lies two epsilons above the last row's,
+---since the list skips a row that is visible by less than one.
 function ADS_Utils.trimHeaderlessListSections(list)
-    list.buildSectionInfo = Utils.appendedFunction(list.buildSectionInfo, function(element)
+    list.updateView = Utils.prependedFunction(list.updateView, function(element)
         for sectionIndex, section in ipairs(element.sections) do
             if section.itemOffsets[0] == nil and section.numItems > 0 then
                 local lastIndex = section.numItems
                 section.endOffset = section.itemOffsets[lastIndex]
                     + element:getLengthOfItemFast(sectionIndex, lastIndex)
+                    - 2 * SmoothListElement.CHECK_OFFSET_EPSILON
             end
         end
     end)

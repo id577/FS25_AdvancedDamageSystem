@@ -43,7 +43,7 @@
 --  ADS_Canisters.getPourBlockReason. HVLP hydraulic oil serves only separate work
 --  hydraulics; at a shared circuit the gun refuses it with its own message
 --  (GUN_FEEDBACK.SHARED_HYDRAULIC) and the hint line names the oil to use.
---  A used fluid in the trolley's drum goes into painted drums and canisters only,
+--  A used fluid in the trolley's drum goes into drums and canisters only,
 --  never into a vehicle. Its pour streams the visual key (motorOil / coolant).
 --  ADS_ServiceMaterial transfers unspent drum cost with the fluid; manual
 --  pouring uses the canister history path and the same daily grouping.

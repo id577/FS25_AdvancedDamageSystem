@@ -10,7 +10,9 @@ from PIL import Image
 path = "objects/superDutyWorkshop/superDutyWorkshop.xml"
 desc = ET.parse("modDesc.xml")
 assert desc.find(f"storeItems/storeItem[@xmlFilename='{path}']") is not None
-assert desc.find("jointTypes/jointType[@name='RMCBed']") is not None
+bed_joints = ["RMCBed", "ArFrameP", "Normal", "Picape01SemLuz_CabSimples_VincoMods"]
+for bed_joint in bed_joints:
+    assert desc.find(f"jointTypes/jointType[@name='{bed_joint}']") is not None
 vehicle = ET.parse(path).getroot()
 vehicle_type = desc.find(f"vehicleTypes/type[@name='{vehicle.get('type')}']")
 assert vehicle_type.get("parent") == "baseAttachable"
@@ -152,7 +154,11 @@ assert joint.get("jointType") == "RMCBed"
 agent = vehicle.find("ai/agentAttachment")
 assert agent.get("jointNode") == joint.get("node") and agent.get("useSize") == "true"
 assert mapped[joint.get("node")].get("translation") == "0 0.90755 0.27044"
-assert all(joint.get(k + "LimitScale") == "0 0 0" for k in ("lowerRot", "upperRot", "lowerTrans", "upperTrans"))
+joints = vehicle.findall(".//inputAttacherJoint")
+# Savegames store the joint index, so the RMC joint stays first.
+assert [j.get("jointType") for j in joints] == bed_joints
+assert mapped[joints[1].get("node")].get("rotation") == "0 90 0"
+assert all(j.get(k + "LimitScale") == "0 0 0" for j in joints for k in ("lowerRot", "upperRot", "lowerTrans", "upperTrans"))
 support = vehicle.find("attachable/support")
 assert support.get("delayedOnAttach") == "false"
 closure_time = float(joint.get("smoothAttachTime", "0.5"))

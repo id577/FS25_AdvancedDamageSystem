@@ -1,5 +1,6 @@
 -- Thermometers and outlets are native carryable purchases. The design
 -- configuration travels with the box through saves and replication.
+-- A thermometer also keeps the color chosen in the shop when mounted.
 -- Installation exchanges it for the original placeable without a second
 -- purchase. Clients submit a target, never a variant, price or farm.
 -- Recheck access, carton visibility and placement at commit time too.
@@ -284,6 +285,7 @@ function M.mountServer(box, player, connection, x, y, z)
     state.pending, order.price = order, item.price
     local data = PlaceableLoadingData.new()
     data:setStoreItem(item)
+    ADS_WallMount.copyPaint(box, item, data)
     data:setOwnerFarmId(order.farmId)
     data:setIsRegistered(false)
     local hit = order.hit

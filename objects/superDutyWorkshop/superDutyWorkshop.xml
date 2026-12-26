@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="adsSuperDutyWorkshop">
-    <annotation>ADS SU-400 removable service body for the Super Duty RMCBed coupling</annotation>
+    <annotation>ADS SU-400 removable service body for RMCBed and ArFrameP pickup couplings</annotation>
     <storeData>
         <name>$l10n_ads_sd_workshop_name</name>
         <functions>
@@ -56,6 +56,11 @@
         <inputAttacherJointConfigurations>
             <inputAttacherJointConfiguration>
                 <inputAttacherJoint node="bedCoupling" jointType="RMCBed" smoothAttachTime="2" lowerRotLimitScale="0 0 0" upperRotLimitScale="0 0 0" upperRotationOffset="0" lowerTransLimitScale="0 0 0" upperTransLimitScale="0 0 0"/>
+                <!-- AR frames mount lower and turn the joint 90 degrees. Keep it second: savegames store the joint index. -->
+                <inputAttacherJoint node="arFrameCoupling" jointType="ArFrameP" smoothAttachTime="2" lowerRotLimitScale="0 0 0" upperRotLimitScale="0 0 0" upperRotationOffset="0" lowerTransLimitScale="0 0 0" upperTransLimitScale="0 0 0"/>
+                <!-- Lizard Silver 3500 long chassis and Lizard F1000. The F1000 type switches off its own tail lights. -->
+                <inputAttacherJoint node="silver3500Coupling" jointType="Normal" smoothAttachTime="2" lowerRotLimitScale="0 0 0" upperRotLimitScale="0 0 0" upperRotationOffset="0" lowerTransLimitScale="0 0 0" upperTransLimitScale="0 0 0"/>
+                <inputAttacherJoint node="f1000Coupling" jointType="Picape01SemLuz_CabSimples_VincoMods" smoothAttachTime="2" lowerRotLimitScale="0 0 0" upperRotLimitScale="0 0 0" upperRotationOffset="0" lowerTransLimitScale="0 0 0" upperTransLimitScale="0 0 0"/>
             </inputAttacherJointConfiguration>
         </inputAttacherJointConfigurations>
         <support animationName="workshopLandingLegs" delayedOnAttach="false" detachAfterAnimation="true" detachAnimationTime="0.666667"/>
@@ -3437,6 +3442,9 @@
     </animations>
     <i3dMappings>
         <i3dMapping id="bedCoupling" node="0&gt;0"/>
+        <i3dMapping id="arFrameCoupling" node="0&gt;93"/>
+        <i3dMapping id="silver3500Coupling" node="0&gt;94"/>
+        <i3dMapping id="f1000Coupling" node="0&gt;95"/>
         <i3dMapping id="workshopArea" node="0&gt;32"/>
         <i3dMapping id="cargoDeck" node="0&gt;2|1|3"/>
         <i3dMapping id="cargoBeltAnchor" node="0&gt;2|1|3|11"/>

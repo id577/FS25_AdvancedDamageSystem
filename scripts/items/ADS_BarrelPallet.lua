@@ -12,14 +12,17 @@
 --    cost of this drum, summed up in ADS_ServiceMaterial).
 --  * Number of bought drums = "multipleItemPurchaseAmount" configuration. The
 --    other places are vacant and take drums from the trolley or the hands.
---  * An emptied drum stays in place with EMPTY on masking tape and accepts any
---    ADS fluid; the tape then names the contents. Tape stays after a refill,
---    as on canisters. A vacant place loses its collider, belt hull and socket.
+--  * An emptied drum, factory or purchased empty, stays in place with EMPTY on
+--    masking tape and accepts any ADS fluid, used fluids included; the tape then
+--    names the contents. Used fluids never go onto a fresh fluid. Tape stays
+--    after a refill, as on canisters. A vacant place loses its collider, belt
+--    hull and socket.
 --  * The purchased empty drums (wasteDrums.xml, paintedDrums) come without
 --    factory label in the pallet's configured paint. The paint moves with the
---    drum to other pallets and the trolley, and only painted drums accept used
---    fluids. Hand carrying respects USED_FLUIDS.MAX_CARRY_MASS_KG for a whole
---    pallet with such drums, including the fluid; other pallets are unaffected.
+--    drum to other pallets and the trolley.
+--  * Hand carrying respects USED_FLUIDS.MAX_CARRY_MASS_KG for a whole pallet
+--    with painted drums or used fluids, including the fluid; other pallets are
+--    unaffected.
 --  * A drum without a pump and up to HAND_TOOLS.DRUM_HAND.MAX_MASS_KG with its
 --    fluid can be taken off in the hands. It is then a looseDrum.xml (looseDrum): the same specialization with one place and no
 --    pallet, gripped through ADS_Canisters. It stands on the ground or goes on a
@@ -124,7 +127,6 @@ function ADS_BarrelPallet.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeSold", ADS_BarrelPallet.getCanBeSold)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", ADS_BarrelPallet.getSellPrice)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getFillUnitCapacity", ADS_BarrelPallet.getFillUnitCapacity)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getFillUnitSupportsFillType", ADS_BarrelPallet.getFillUnitSupportsFillType)
 end
 
 --- The shop (MultipleItemPurchase) asks its preview cargo for the capacity of
@@ -144,28 +146,18 @@ local function isUsedFluid(fillType)
         or fillType == g_fillTypeManager:getFillTypeIndexByName("ADS_USED_COOLANT"))
 end
 
--- A factory drum is for fresh fluid only, however empty it is.
-local function isFreshOnlyDrum(drum)
-    return drum ~= nil and drum.present and drum.paint == nil
+-- Which kinds of fluid stand on this drum pallet: used, fresh.
+local function getFluidKinds(vehicle)
+    local hasUsed, hasFresh = false, false
+    for index in ipairs(vehicle[SPEC].drums) do
+        local fillType = ADS_BarrelPallet.getDrumFillType(vehicle, index)
+        if isUsedFluid(fillType) then hasUsed = true elseif fillType ~= nil then hasFresh = true end
+    end
+    return hasUsed, hasFresh
 end
 
---- Used fluids go into the purchased painted drums only; every place can hold one.
---- The server decides: on a joining client the litres arrive before the drum state.
-function ADS_BarrelPallet.getFillUnitSupportsFillType(self, superFunc, fillUnitIndex, fillType)
-    local spec = self[SPEC]
-    local drum = spec ~= nil and spec.drums ~= nil and spec.drums[fillUnitIndex] or nil
-    if self.isServer and isFreshOnlyDrum(drum) and isUsedFluid(fillType) then return false end
-    return superFunc(self, fillUnitIndex, fillType)
-end
-
---- Client and server: the drum on this place refuses this used fluid. The client asks here
---- before it offers a pour, the fill unit above must keep accepting the synced litres.
-function ADS_BarrelPallet.refusesUsedFluid(vehicle, index, fillType)
-    local spec = vehicle[SPEC]
-    return spec ~= nil and spec.drums ~= nil and isFreshOnlyDrum(spec.drums[index]) and isUsedFluid(fillType)
-end
-
---- Client and server: a unit that takes whole drums also takes the used fluids in them.
+--- Client and server: every drum takes used fluids, on a pallet and on a trolley, where
+--- the XML can list only the fresh ones. A joining client gets litres before the drum state.
 function ADS_BarrelPallet.allowUsedFluids(fillUnit)
     if fillUnit == nil or fillUnit.supportedFillTypes == nil then return end
     for _, name in ipairs({"ADS_USED_OIL", "ADS_USED_COOLANT"}) do
@@ -183,6 +175,12 @@ local function hasMountedPump(vehicle)
     return false
 end
 
+-- A fresh fluid pallet with emptied drums keeps the vanilla limit.
+local function hasWasteCarryLimit(vehicle)
+    if vehicle[SPEC].drums == nil then return ADS_UsedFluids.isPallet(vehicle) end
+    return vehicle[SPEC].paintedDrums or ADS_BarrelPallet.hasPaintedDrum(vehicle) or (getFluidKinds(vehicle))
+end
+
 --- Keep vanilla access checks and apply the waste pallet's lower lifting limit.
 function ADS_BarrelPallet.getCanBePickedUp(self, superFunc, byPlayer)
     if not superFunc(self, byPlayer) or hasMountedPump(self) then
@@ -190,7 +188,7 @@ function ADS_BarrelPallet.getCanBePickedUp(self, superFunc, byPlayer)
     end
     -- One limit for a single drum, however the player lifts it.
     if self[SPEC].isLoose then return ADS_BarrelPallet.isCarryable(self) end
-    if ADS_UsedFluids.isPallet(self) then
+    if hasWasteCarryLimit(self) then
         return self:getTotalMass() <= ADS_Config.USED_FLUIDS.MAX_CARRY_MASS_KG / 1000
     end
     return true
@@ -207,13 +205,12 @@ function ADS_BarrelPallet.getCanBeSold(self, superFunc)
     -- waste rates and fresh fluid is not part of the purchase price.
     local spec = self[SPEC]
     if (spec.paintedDrums or spec.isLoose) and ADS_BarrelPallet.getTotalLiters(self) > 0 then return false end
-    for index in ipairs(spec.drums or {}) do
-        if isUsedFluid(ADS_BarrelPallet.getDrumFillType(self, index)) then return false end
-    end
+    if spec.drums ~= nil and getFluidKinds(self) then return false end
     return superFunc(self)
 end
 
---- The price of a fresh pallet is its fluid: used up drums have no resale value.
+--- The price of a fresh pallet is its fresh fluid: used up drums have no resale
+--- value, also with waste in them.
 --- Purchased drums keep theirs as long as they stand on their pallet.
 function ADS_BarrelPallet.getSellPrice(self, superFunc)
     local spec = self[SPEC]
@@ -225,7 +222,7 @@ function ADS_BarrelPallet.getSellPrice(self, superFunc)
         return superFunc(self) * math.min(count / math.max(spec.count, 1), 1)
     end
     if spec.isPurchased and spec.drums ~= nil and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG
-        and ADS_BarrelPallet.getTotalLiters(self) <= EMPTY_LITERS then return 0 end
+        and not select(2, getFluidKinds(self)) then return 0 end
     return superFunc(self)
 end
 
@@ -393,10 +390,9 @@ function ADS_BarrelPallet.getDrumCapacity(vehicle)
     return vehicle[SPEC].litersPerBarrel
 end
 
---- Litres of this fluid the drum can still take, and whether it holds or is meant for another fluid.
+--- Litres of this fluid the drum can still take, and whether it holds another fluid.
 function ADS_BarrelPallet.getDrumRoom(vehicle, index, fillType)
     if not ADS_BarrelPallet.isDrumPresent(vehicle, index) or fillType == nil then return 0, false end
-    if ADS_BarrelPallet.refusesUsedFluid(vehicle, index, fillType) then return 0, true end
     if not vehicle:getFillUnitSupportsFillType(index, fillType) then return 0, false end
     local contents = ADS_BarrelPallet.getDrumFillType(vehicle, index)
     if contents ~= nil and contents ~= fillType then return 0, true end
@@ -865,17 +861,25 @@ function ADS_BarrelPallet.getBarrelCount(vehicle)
     return math.clamp(math.ceil((liters - EPSILON) / spec.litersPerBarrel), 0, #spec.barrels)
 end
 
+--- Collider of the drum on this place: the target of the waste hoses and the drain pan.
 function ADS_BarrelPallet.getWasteDrumCollider(vehicle, index)
-    local drums = ADS_BarrelPallet.getDrums(vehicle)
-    if drums == nil or drums[index] == nil or not drums[index].present or drums[index].paint == nil then return nil end
+    if not ADS_BarrelPallet.isDrumPresent(vehicle, index) then return nil end
     local barrel = vehicle[SPEC].barrels[index]
     return barrel ~= nil and barrel.collision or nil
 end
 
---- A painted drum stands on this pallet: it can hold waste.
+--- A drum that was purchased empty stands on this pallet.
 function ADS_BarrelPallet.hasPaintedDrum(vehicle)
     for _, drum in ipairs(ADS_BarrelPallet.getDrums(vehicle) or {}) do
         if drum.present and drum.paint ~= nil then return true end
+    end
+    return false
+end
+
+--- A drum that was bought full stands on this pallet.
+function ADS_BarrelPallet.hasFactoryDrum(vehicle)
+    for _, drum in ipairs(ADS_BarrelPallet.getDrums(vehicle) or {}) do
+        if drum.present and drum.paint == nil then return true end
     end
     return false
 end

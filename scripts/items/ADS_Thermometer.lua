@@ -1,7 +1,8 @@
 -- Wall instruments read server air from the face of the mount. They observe
 -- established room heat and share an outdoor sample when there is no room.
 -- The T20M holds raw extrema across saving and reset. Only changed readings
--- rounded to tenths of a degree go to clients.
+-- rounded to tenths of a degree go to clients. All readings are Celsius;
+-- only the T20M display converts them to the local player's unit.
 ADS_Thermometer = ADS_Thermometer or {}
 local M = ADS_Thermometer
 M.instances = {}
@@ -23,6 +24,11 @@ function M.registerXMLPaths(schema, basePath)
     schema:register(XMLValueType.NODE_INDEX, basePath .. ".thermometer#column", "Liquid column on the analog thermometer")
     schema:register(XMLValueType.NODE_INDEX, basePath .. ".thermometer#display", "Current, minimum and maximum display")
     schema:register(XMLValueType.NODE_INDEX, basePath .. ".thermometer#reset", "Extrema reset control")
+    schema:register(XMLValueType.NODE_INDEX, basePath .. ".thermometer#label", "Shape with the printed temperature unit")
+    schema:register(XMLValueType.STRING, basePath .. ".thermometer#celsiusTexture", "Label diffuse texture for Celsius")
+    schema:register(XMLValueType.STRING, basePath .. ".thermometer#fahrenheitTexture", "Label diffuse texture for Fahrenheit")
+    schema:register(XMLValueType.STRING, basePath .. ".thermometer#celsiusSpecular", "Label specular texture for Celsius")
+    schema:register(XMLValueType.STRING, basePath .. ".thermometer#fahrenheitSpecular", "Label specular texture for Fahrenheit")
 end
 
 function M.registerSavegameXMLPaths(schema, basePath)
@@ -43,7 +49,14 @@ function M:onLoad()
         if id and id ~= 0 then return id end
     end
     self.adsThermometer = {
-        column = node("column"), display = node("display"), reset = node("reset"), flag = self:getNextDirtyFlag()
+        column = node("column"), display = node("display"), reset = node("reset"), flag = self:getNextDirtyFlag(),
+        label = node("label"), unit = "C", textures = {
+            C = self.xmlFile:getValue("placeable.thermometer#celsiusTexture"),
+            F = self.xmlFile:getValue("placeable.thermometer#fahrenheitTexture")
+        }, speculars = {
+            C = self.xmlFile:getValue("placeable.thermometer#celsiusSpecular"),
+            F = self.xmlFile:getValue("placeable.thermometer#fahrenheitSpecular")
+        }
     }
 end
 
@@ -58,6 +71,9 @@ function M:onFinalizePlacement()
     if self.isServer then
         state.x, state.y, state.z = localToWorld(self.rootNode, 0, 0, ADS_Config.ROOM_PROBE.THERMOMETER.FRONT_OFFSET_M)
         serverInstances[self], added = true, true
+    end
+    if state.display and self.isClient and not ADS_Utils.isHeadlessServer() then
+        g_messageCenter:subscribe(MessageType.SETTING_CHANGED[GameSettings.SETTING.USE_FAHRENHEIT], displayReading, self)
     end
     displayReading(self)
 end
@@ -78,6 +94,9 @@ end
 
 function M:onDelete()
     if serverInstances[self] then unwatch(self.adsThermometer) end
+    if g_messageCenter then
+        g_messageCenter:unsubscribe(MessageType.SETTING_CHANGED[GameSettings.SETTING.USE_FAHRENHEIT], self)
+    end
     M.instances[self], serverInstances[self] = nil, nil
 end
 
@@ -285,18 +304,39 @@ end
 
 -- The T-20M mesh encodes one row per 23 UV slots. Bits 0..6 are
 -- segments A..G, with separate minus positions for one and two digits.
+-- From 100 degrees the shader stands both minus bars up as a leading 1.
 local DIGITS = {[0]=63, 6, 91, 79, 102, 109, 125, 7, 127, 111}
 
 local function setDigits(node, name, value)
+    value = math.max(-999, math.min(1999, value))
     local magnitude = math.abs(value)
-    local tens = math.floor(magnitude / 100)
-    local sign = value < 0 and (tens == 0 and 1 or 2) or 0
-    setShaderParameter(node, name, tens > 0 and DIGITS[tens] or 0,
+    local tens = math.floor(magnitude / 100) % 10
+    local sign = value < 0 and (tens == 0 and 1 or 2) or magnitude >= 1000 and 4 or 0
+    setShaderParameter(node, name, (tens > 0 or magnitude >= 1000) and DIGITS[tens] or 0,
         DIGITS[math.floor(magnitude / 10) % 10], DIGITS[magnitude % 10], sign, false)
+end
+
+-- The unit is printed on the housing, in both the diffuse and the specular
+-- texture. The paint keeps its own material, so replace just these two maps
+-- and only when the unit changes.
+local function showUnit(self, state)
+    local _, unit = ADS_Utils.getDisplayTemperature(0)
+    if state.unit == unit or not state.label then return end
+    state.unit = unit
+    local diffuse = Utils.getFilename(state.textures[unit], self.baseDirectory)
+    local specular = Utils.getFilename(state.speculars[unit], self.baseDirectory)
+    local material = setMaterialDiffuseMapFromFile(getMaterial(state.label, 0), diffuse, false, true, false)
+    setMaterial(state.label, setMaterialGlossMapFromFile(material, specular, false, false, false), 0)
+end
+
+-- Convert the replicated tenths so every client rounds the same reading.
+local function displayTenths(value)
+    return math.floor(ADS_Utils.getDisplayTemperature((quantize(value) - 800) / 10) * 10 + 0.5)
 end
 
 function M.applyReading(self)
     local state = self.adsThermometer
+    if state.display then showUnit(self, state) end
     local node = state.column or state.display
     local ready = state.current ~= nil
     if state.visible ~= ready then
@@ -305,9 +345,8 @@ function M.applyReading(self)
     end
     if not ready then return end
 
-    -- Render the same signed tenths on a listen host and remote clients.
-    local current = quantize(state.current) - 800
     if state.column then
+        local current = quantize(state.current) - 800
         -- The mesh spans 111.25 mm from its pivot at the bulb. Zero is
         -- 81 mm above the pivot and each Celsius division is 2.42 mm.
         local bounded = math.max(-200, math.min(500, current))
@@ -318,7 +357,8 @@ function M.applyReading(self)
         return
     end
 
-    local minimum, maximum = quantize(state.minimum) - 800, quantize(state.maximum) - 800
+    local current = displayTenths(state.current)
+    local minimum, maximum = displayTenths(state.minimum), displayTenths(state.maximum)
     if current ~= state.shownCurrent then setDigits(node, "currentDigits", current) end
     if minimum ~= state.shownMin then setDigits(node, "minimumDigits", minimum) end
     if maximum ~= state.shownMax then setDigits(node, "maximumDigits", maximum) end

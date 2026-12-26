@@ -32,13 +32,14 @@
 --    change below one network step is never sent, so the server compares the
 --    confirmed quote with a small tolerance (isQuoteConfirmed) and settles
 --    its own litres. A refused handover tells the player.
---  * The purchased empty drums (objects/oilBarrel/wasteDrums.xml) use one
---    native fill unit per drum and take fresh service fluids as well as waste.
---    Waste goes into empty drums and drums with waste, never onto a fresh
---    fluid. Handover selects the pallet once and prices the waste of each
---    drum by its own contents; fresh fluid stays in its drum. With manual
---    draining enabled, or fresh fluid on the pallet, the dealer empties and
---    leaves the bought drums.
+--  * The purchased empty drums (objects/oilBarrel/wasteDrums.xml) and the
+--    drums of fresh fluid pallets use one native fill unit per drum and take
+--    fresh service fluids as well as waste. Waste goes into empty drums and
+--    drums with waste, never onto a fresh fluid. Handover selects the pallet
+--    once and prices the waste of each drum by its own contents; fresh fluid
+--    stays in its drum. With manual draining enabled, or fresh fluid on the
+--    pallet, the dealer empties and leaves the drums purchased empty. Factory
+--    drums always stay.
 --
 --  * Disposal (section DISPOSAL): dealer pickup at the pallet, delivery to a
 --    dealer workshop, and the own workshop storekeeper for its own service.
@@ -145,12 +146,11 @@ function M.getStreamForConsumable(consumableKey)
     return M.STREAM_BY_CONSUMABLE[consumableKey]
 end
 
---- A pallet with purchased drums: the one they were bought on, or any drum
---- pallet (or loose drum) with a painted drum, which can hold waste.
+--- A pallet with purchased drums (or a loose drum), bought full or empty: one
+--- fill unit per drum, and each can hold waste. The automatic pallets are not.
 function M.isPurchasedPallet(vehicle)
     local spec = isValidVehicle(vehicle) and vehicle[PALLET_SPEC] or nil
     return spec ~= nil and spec.drums ~= nil and vehicle.customEnvironment == MOD_NAME
-        and (spec.paintedDrums == true or ADS_BarrelPallet.hasPaintedDrum(vehicle))
 end
 
 --- Stream of an automatically spawned used fluids pallet.
@@ -921,12 +921,14 @@ end
 
 -- Emptied and left with the player instead of being taken along. Fresh fluid in
 -- another drum of the pallet is never handed over with the waste, and only a
--- pallet bought with its drums leaves together with them.
+-- pallet of drums purchased empty leaves together with them. A factory drum
+-- put on it keeps it here.
 local function keepsWasteContainer(quote, vehicle)
     -- Asked again after emptying, when a canister holds no waste any more.
     return isServiceStation(vehicle) or isWasteVessel(vehicle) or ADS_Canisters ~= nil and ADS_Canisters.isCanister ~= nil and ADS_Canisters.isCanister(vehicle)
         or (M.isPurchasedPallet(vehicle)
-        and (quote.keepPurchasedDrums or not vehicle[PALLET_SPEC].paintedDrums or getPalletContentsCount(vehicle) > #getWasteContents(vehicle)))
+        and (quote.keepPurchasedDrums or not vehicle[PALLET_SPEC].paintedDrums or ADS_BarrelPallet.hasFactoryDrum(vehicle)
+        or getPalletContentsCount(vehicle) > #getWasteContents(vehicle)))
 end
 
 local function addReusableContainerLine(quote, pallet, drums, rates, isDelivery)

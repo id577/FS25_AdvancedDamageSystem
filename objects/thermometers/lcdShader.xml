@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One LCD mesh. Each row has three seven-segment masks and two possible minus positions. -->
+<!-- One LCD mesh. Each row has three seven-segment masks and two possible minus positions.
+     A sign value of 4 turns both minus bars into the leading 1 of a reading from 100 to 199.9. -->
 <CustomShader version="5">
     <Parameters>
-        <Parameter name="currentDigits" target="currentDigits" type="float4" group="base" defaultValue="6 91 109 0" minValue="0 0 0 0" maxValue="127 127 127 3"/>
-        <Parameter name="minimumDigits" target="minimumDigits" type="float4" group="base" defaultValue="0 91 102 1" minValue="0 0 0 0" maxValue="127 127 127 3"/>
-        <Parameter name="maximumDigits" target="maximumDigits" type="float4" group="base" defaultValue="6 125 127 0" minValue="0 0 0 0" maxValue="127 127 127 3"/>
+        <Parameter name="currentDigits" target="currentDigits" type="float4" group="base" defaultValue="6 91 109 0" minValue="0 0 0 0" maxValue="127 127 127 7"/>
+        <Parameter name="minimumDigits" target="minimumDigits" type="float4" group="base" defaultValue="0 91 102 1" minValue="0 0 0 0" maxValue="127 127 127 7"/>
+        <Parameter name="maximumDigits" target="maximumDigits" type="float4" group="base" defaultValue="6 125 127 0" minValue="0 0 0 0" maxValue="127 127 127 7"/>
     </Parameters>
     <UvUsages>
         <UvUsage textureName="baseMap" uvType="uv0" uvScale="1.0"/>
@@ -25,14 +26,33 @@
 float3 getLcdPosition(VS_INPUT In, ObjectParameters& object) {
     // UV0 reserves 69 of 80 columns along the ink strip. All vertices
     // of a segment share its column, so an unlit segment collapses completely.
-    float slot = floor(convertDefaultTexCoords(In, object, In.texCoords0.xy).x * 80.0);
+    float column = floor(convertDefaultTexCoords(In, object, In.texCoords0.xy).x * 80.0);
+    float slot = column;
     float4 row = slot < 23.0 ? object.currentDigits : (slot < 46.0 ? object.minimumDigits : object.maximumDigits);
     slot -= 23.0 * floor(slot / 23.0);
     float mask = slot < 7.0 ? row.x : (slot < 14.0 ? row.y : (slot < 21.0 ? row.z : row.w));
     float bitIndex = slot - 7.0 * floor(slot / 7.0);
     float enabled = floor(mask / exp2(bitIndex) + 0.001);
     enabled -= 2.0 * floor(enabled * 0.5);
-    return float3(In.position.xy * enabled, 0.02653);
+    float2 position = In.position.xy;
+    if (slot > 20.5 && row.w > 3.5) {
+        // Turn a horizontal bar about its center, then fit and lean it like
+        // segments B and C one digit pitch left of the first digit.
+        bool upper = slot < 21.5;
+        float2 from = column < 23.0 ? float2(upper ? -0.04675 : -0.0711, 0.03415)
+            : float2(column < 46.0 ? (upper ? -0.0417 : -0.0520) : (upper ? 0.0389 : 0.0292), -0.02365);
+        float2 to = column < 23.0 ? (upper ? float2(-0.06827, 0.0454) : float2(-0.07014, 0.0229))
+            : (column < 46.0 ? (upper ? float2(-0.0492, -0.0191) : float2(-0.04995, -0.0282))
+                : (upper ? float2(0.0300, -0.0191) : float2(0.02925, -0.0282)));
+        float2 fit = column < 23.0 ? (upper ? float2(0.897, 1.161) : float2(1.121, 2.106))
+            : (upper ? float2(0.907, 0.878) : float2(0.914, 1.265));
+        position -= from;
+        position = float2(-position.y, position.x) * fit;
+        position.x += position.y * 0.083;
+        position += to;
+        enabled = 1.0;
+    }
+    return float3(position * enabled, 0.02653);
 }
 ]]></CodeInjection>
             <CodeInjection position="GET_POSITION_VS"><![CDATA[

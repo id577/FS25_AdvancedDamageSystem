@@ -476,7 +476,7 @@ function M:onStartMission()
     end
     if ADS_DailyShutters ~= nil then
         ADS_DailyShutters.registerStoreYear()
-        ADS_DailyShutters.registerSuperDutyCombination()
+        ADS_DailyShutters.registerBodyCombinations()
     end
     ADS_Canisters.validateRequiredFillTypes()
     ADS_Config.loadTutorialSettings()

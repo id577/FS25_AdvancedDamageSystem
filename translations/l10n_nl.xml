@@ -42,8 +42,8 @@
         <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Eenheid voor brandstofverbruik"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Stelt de eenheid voor het actuele en gemiddelde brandstofverbruik in de HUD in."/>
+        <text name="ads_hudFuelUnit_label" text="Eenheden voor brandstofverbruik"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Eenheden voor het huidige en gemiddelde verbruik."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="%s per stuk"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Standaardwaarden Herstellen"/>
-        <text name="ads_resetSettings_text" text="Standaardwaarden herstellen"/>
-        <text name="ads_resetSettings_tooltip" text="Zet alle ADS-instellingen, inclusief je HUD-voorkeuren, direct terug naar de standaardwaarden."/>
+        <text name="ads_resetSettings_label" text="Alle instellingen resetten"/>
+        <text name="ads_resetSettings_text" text="Resetten"/>
+        <text name="ads_resetSettings_tooltip" text="Herstelt de standaardwaarden van alle ADS-instellingen, ook je persoonlijke instellingen voor meters en tips."/>
         <text name="ads_resetSettingsConfirm_title" text="Standaardinstellingen herstellen?"/>
         <text name="ads_resetSettingsConfirm_message" text="Alle ADS-instellingen, inclusief je HUD-voorkeuren, terugzetten naar de standaardwaarden? De wijzigingen worden direct toegepast."/>
-        <text name="ads_maintenancePrice_label" text="Kosten van werkplaatswerk"/>
-        <text name="ads_maintenancePrice_tooltip" text="Past de kosten van arbeid, inspecties en diensten met een vaste prijs aan. Prijzen van onderdelen en verbruiksmaterialen blijven gelijk. Zelf uitgevoerde werkzaamheden blijven gratis."/>
-        <text name="ads_maintenanceDuration_label" text="Vermenigvuldiger Onderhoudsduur"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Past de duur van alle werkplaatsdiensten aan. Een hogere waarde verlengt de tijd die je voertuig in onderhoud of reparatie doorbrengt."/>
-        <text name="ads_selfRepairDuration_label" text="Duur van Zelf Repareren"/>
-        <text name="ads_selfRepairDuration_tooltip" text="Echte tijd die één normuur werk kost als je een voertuig zelf repareert. Tijdversnelling maakt die niet korter."/>
-        <text name="ads_workshopOpenHour_label" text="Openingstijd Dealer"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Het uur waarop de dealerwerkplaats opengaat. De dealer werkt alleen tijdens de openingsuren; de mobiele en eigen werkplaats werken de klok rond."/>
-        <text name="ads_workshopCloseHour_label" text="Sluitingstijd Dealer"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Het uur waarop de dealerwerkplaats sluit. Werk bij de dealer wordt na dit tijdstip gepauzeerd; de mobiele en eigen werkplaats werken de klok rond."/>
-        <text name="ads_cloggingSpeed_label" text="Verstoppingssnelheid"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Past de vervuilingssnelheid van radiateur en luchtinlaat aan. Richtlijn tijdens droog oogsten bij het standaard olie-interval van 5 uur: bij 100% duurt 50% radiateurvervuiling ongeveer 2–2,5 uur; bij 200% ongeveer 1–1,2 uur. De werkelijke snelheid hangt af van ondergrond, actief werk, weer, ventilatorsnelheid en motorbelasting."/>
+        <text name="ads_maintenancePrice_label" text="Arbeidskosten"/>
+        <text name="ads_maintenancePrice_tooltip" text="Wijzigt de prijs van werkzaamheden, inspecties en bezoeken van de mobiele werkplaats. Prijzen van onderdelen, materialen en berging blijven gelijk."/>
+        <text name="ads_maintenanceDuration_label" text="Duur van werkzaamheden"/>
+        <text name="ads_maintenanceDuration_tooltip" text="Hoelang inspecties, onderhoud en reparaties duren. Bij 200% twee keer zo lang. Geldt ook voor reparaties die je zelf doet."/>
+        <text name="ads_selfRepairDuration_label" text="Tijd voor zelf repareren"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Hoeveel echte seconden één arbeidsuur duurt. Bij 60 s duurt een klus van twee arbeidsuren twee minuten. Speltijd versnellen helpt niet."/>
+        <text name="ads_workshopOpenHour_label" text="Begin van de werkdag"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Vanaf dit uur werken de dealer en je eigen werkplaats. Buiten werktijd ligt het werk stil en rekent de mobiele werkplaats een nachttoeslag."/>
+        <text name="ads_workshopCloseHour_label" text="Einde van de werkdag"/>
+        <text name="ads_workshopCloseHour_tooltip" text="Op dit uur sluiten de dealer en je eigen werkplaats, het werk gaat 's ochtends verder. Een werkplaats met personeel van The Contractor werkt dag en nacht door."/>
+        <text name="ads_cloggingSpeed_label" text="Vervuiling van radiateur en luchtinlaat"/>
+        <text name="ads_cloggingSpeed_tooltip" text="Hoe snel ze verstopt raken met stof en stro. Bij 200% twee keer zo snel, bij 50% half zo snel. Heeft geen invloed op filters."/>
         <text name="ads_lubrication_point_seed_chain" text="Aandrijfketting van de zaaddosering"/>
         <text name="ads_hint_lubricate_seed_chain" text="Smeer de aandrijfketting van de zaaddosering"/>
         <text name="ads_grease_activity_seed_chain" text="Aandrijfketting van de zaaddosering smeren"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Smeer de aandrijfketting van het doseersysteem met de vetspuit. Een hogere werksnelheid en regen verhogen het vetverbruik.&#10;Voor deze ketting wordt [g=PREMIUM]lagervet[/g] aanbevolen. Terwijl de aandrijving loopt, verbruikt de ketting [g=LIZARD]universeel vet[/g] sneller en [g=ORIGINAL]vet voor hoge belasting[/g] het snelst."/>
-        <text name="ads_lubricationDryingSpeed_label" text="Smeervetverbruik"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Past het smeervetverbruik aan zolang de motor draait. Bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang. Met uitgeschakelde motor veroudert het vet volgens de spelkalender."/>
-        <text name="ads_fieldInspectionDuration_label" text="Tijd per inspectiepunt"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Tijd voor één punt tijdens de inspectie vóór de dienst. De duur van de automatische inspectie hangt af van het aantal punten dat nog gecontroleerd moet worden."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Snelheid van smeervetverbruik"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Bij 200% gaat het vet half zo lang mee, bij 50% twee keer zo lang. Geldt bij draaiende motor, samen met de slijtagesnelheid van verbruiksmiddelen."/>
+        <text name="ads_fieldInspectionDuration_label" text="Controletijd per punt"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Hoelang de controle van één punt duurt bij de inspectie voor de werkdag. De automatische inspectie besteedt evenveel tijd aan elk resterend punt."/>
         <text name="ads_fieldInspectionDuration_instant" text="Direct"/>
-        <text name="ads_preShiftInspectionCache_label" text="Cache Inspectie Vóór Dienst"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Bij een herhaalde inspectie vóór de dienst worden punten met een ongewijzigde toestand overgeslagen. De cache wordt gewist bij het starten van de motor of na 15 minuten."/>
+        <text name="ads_preShiftInspectionCache_label" text="Inspectieresultaten onthouden"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Een herhaalde inspectie voor de werkdag slaat gecontroleerde punten over als hun staat niet is veranderd. Resultaten worden vergeten na het starten van de motor of na 15 minuten."/>
         <text name="ads_ws_header_title" text="Werkplaats"/>
         <text name="ads_settings_section_gameplay" text="Gameplay en balans"/>
         <text name="ads_exhaustSmoke_label" text="Rookeffecten"/>
         <text name="ads_exhaustSmoke_tooltip" text="Schakelt ADS-uitlaatrook in of uit. Bij uitschakeling blijft de standaarduitlaat van het voertuig actief."/>
-        <text name="ads_usedFluids_label" text="Afgetapte vloeistoffen opvangen"/>
-        <text name="ads_usedFluids_tooltip" text="Bepaalt of afval automatisch wordt opgevangen bij aftappen via het menu en bij onderhoud."/>
-        <text name="ads_triWallAutoLoad_label" text="Automatisch laden onderdelenpallet"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Slaat voorwerpen die op het deksel van een onderdelenpallet worden losgelaten automatisch op, voor alle spelers. Uit: alleen opslaan via de zijvakken."/>
-        <text name="ads_puddleFadeSpeed_label" text="Verdwijnen van vloeistofvlekken"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Hoe snel olie- en koelvloeistofvlekken op de grond verdwijnen. De normale duur hangt af van de ondergrond en loopt in speltijd: op beton en asfalt blijft olie dagen liggen, op grind en gras uren, een bewerkt veld neemt het binnen een uur op. Koelvloeistof droogt sneller. De laatste optie verwijdert vlekken in ongeveer 10 seconden. Een hogedrukreiniger verwijdert een vlek in ongeveer zes seconden."/>
-        <text name="ads_puddleFadeSpeed_instant" text="Bijna direct"/>
-        <text name="ads_simplifiedService_label" text="Vereenvoudigd aftappen en demonteren"/>
-        <text name="ads_simplifiedService_tooltip" text="Toont tijdens de inspectie voor de werkdag knoppen om vloeistoffen af te tappen en filters of de accu te verwijderen. In de handmatige modus kun je gekochte vaten na inlevering hergebruiken."/>
+        <text name="ads_usedFluids_label" text="Gebruikte vloeistoffen in vaten opvangen"/>
+        <text name="ads_usedFluids_tooltip" text="Bij aftappen via het menu en bij onderhoud gaan oude vloeistoffen in vaten naast het voertuig. Indien uit, verdwijnen ze gewoon."/>
+        <text name="ads_triWallAutoLoad_label" text="Onderdelen in de pallet laten vallen"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Een voorwerp dat je op het deksel van de onderdelenpallet laat vallen, gaat vanzelf naar een vrij vak. Indien uit, laad je via de zijvakken."/>
+        <text name="ads_puddleFadeSpeed_label" text="Snelheid waarmee vlekken verdwijnen"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Hoe snel olie- en koelvloeistofvlekken verdwijnen. Bij x2 twee keer zo snel als normaal. Op beton blijft olie meestal enkele speldagen liggen, op gras en grind enkele uren. Vlekken zijn weg te spoelen met een hogedrukreiniger."/>
+        <text name="ads_puddleFadeSpeed_instant" text="In 10 seconden"/>
+        <text name="ads_simplifiedService_label" text="Aftappen en demonteren via het menu"/>
+        <text name="ads_simplifiedService_tooltip" text="Voegt aan de inspectie voor de werkdag knoppen toe om vloeistoffen af te tappen en filters en de accu te verwijderen. Indien uit, doe je dit met de hand bij het voertuig. In deze modus neemt de dealer bij het inleveren van afval ook leeg gekochte vaten mee, in de handmatige modus houd je ze. Vaten waar verse vloeistoffen in zaten, houd je altijd."/>
         <text name="ads_instantEvacuation_label" text="Directe berging"/>
-        <text name="ads_instantEvacuation_tooltip" text="Levert voertuigen direct af. Als de optie uitstaat, duurt een nieuwe berging één speluur en kun je vóór vertrek annuleren."/>
+        <text name="ads_instantEvacuation_tooltip" text="Het voertuig is meteen ter plaatse. Indien uit, wordt het na een uur speltijd gebracht en kun je de opdracht tot dan annuleren."/>
         <text name="ads_smokeSettings_title" text="Rookinstellingen"/>
         <text name="ads_smokeSettings_open" text="Instellen"/>
         <text name="ads_smokeSettings_tooltip" text="Pas de levensduur, grootte en uitstootfrequentie van rook aan."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="Hoelang de rook zichtbaar blijft."/>
         <text name="ads_smokeSettings_size_description" text="Grootte van de rookwolken."/>
         <text name="ads_smokeSettings_rate_description" text="Frequentie van de rookwolken."/>
-        <text name="ads_settings_section_service_wear" text="Onderhoud en Slijtage"/>
-        <text name="ads_settings_section_thermal_model" text="Thermisch Model"/>
-        <text name="ads_settings_section_battery_alternator" text="Accu en Dynamo"/>
-        <text name="ads_settings_section_other" text="Overig"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Dekking van de indicatorachtergrond"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Dekking van de achtergrond achter de indicatoren in de snelheidsmeter bij voertuigen met ADS. Geldt alleen voor het indicatorgedeelte. Persoonlijke instelling, heeft geen invloed op andere spelers."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motorbelasting Verbergen"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Verbergt de weergave van de motorbelasting onder het motorlampje op de snelheidsmeter. Persoonlijke instelling."/>
-        <text name="ads_hudShowLightSymbols_label" text="Lichtsymbolen Tonen"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Toont links van de instrumentenboog een band met de richtingaanwijzers, dimlicht, grootlicht, werklampen en zwaailicht. Persoonlijke instelling."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Dealerwerkplaats 24/7"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="Houdt de dealerwerkplaats op elk moment van de dag beschikbaar."/>
+        <text name="ads_settings_section_service_wear" text="Slijtage en levensduur"/>
+        <text name="ads_settings_section_thermal_model" text="Temperatuur"/>
+        <text name="ads_settings_section_battery_alternator" text="Elektra"/>
+        <text name="ads_settings_section_other" text="AI-medewerker"/>
+        <text name="ads_settings_section_hud" text="Meters op het scherm (persoonlijke instellingen)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Dekking van de meterachtergrond"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Hoe dicht de achtergrond achter de ADS-indicatoren bij de snelheidsmeter is. Bij 100% schijnt er bijna niets doorheen."/>
+        <text name="ads_hudHideEngineLoad_label" text="Motorbelasting verbergen"/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="Verwijdert het getal onder het motorlampje op de snelheidsmeter."/>
+        <text name="ads_hudShowLightSymbols_label" text="Lichtsymbolen tonen"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Strook links van de snelheidsmeter: richtingaanwijzers, dim- en grootlicht, werklampen, zwaailicht."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Dealer dag en nacht open"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="De dealerwerkplaats is altijd open, de tijden hieronder gelden er niet voor."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobiele Werkplaats 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Houdt de mobiele werkplaats op elk moment van de dag beschikbaar."/>
         <text name="ads_ownWorkshopAvailable_label" text="Eigen Werkplaats 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Houdt je eigen werkplaats op elk moment van de dag beschikbaar."/>
-        <text name="ads_instantInspection_label" text="Directe Inspectie"/>
-        <text name="ads_instantInspection_tooltip" text="Indien ingeschakeld duurt elke inspectie slechts 1 seconde."/>
-        <text name="ads_parkVehicle_label" text="Voertuig Parkeren tijdens Onderhoud"/>
-        <text name="ads_parkVehicle_tooltip" text="Indien ingeschakeld worden voertuigen in onderhoud overgeslagen bij het wisselen met TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="AI-Controle Overbelasting &amp; Oververhitting"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Indien ingeschakeld verlaagt de AI-medewerker de belasting om overbelasting of oververhitting van de motor te voorkomen."/>
-        <text name="ads_contractVehicleProtection_label" text="Bescherming Contractvoertuigen"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="Past de AI-uitschakeling bij kritieke overbelasting en de snelheidsregeling bij overbelasting/oververhitting ook toe op contractvoertuigen."/>
-        <text name="ads_aiWorkerTargetStress_label" text="AI-Snelheidsreactie"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Bepaalt hoe vroeg de AI-medewerker reageert op overbelasting en oververhitting. Hogere waarden zijn minder gevoelig en reageren later; lagere waarden zijn gevoeliger en remmen eerder af."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="Ontspannen"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="Gebalanceerd"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="Gevoelig"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="Zeer gevoelig"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="AI-Minimumsnelheid"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Stelt de laagste cruisecontrolsnelheid in die de AI-medewerker mag aanhouden bij het afremmen om overbelasting of oververhitting te voorkomen."/>
-        <text name="ads_aiWorkerSelfService_label" text="Zelfonderhoud door AI-medewerker"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="De medewerker onderhoudt het voertuig bij de start en tijdens het werk: smeert de smeerpunten met het aanbevolen vet (betaald tegen de patroonprijs), blaast het luchtfilter, de radiateur en de luchtinlaten uit (met de keerventilator indien gemonteerd). Contractvoertuigen worden gratis onderhouden."/>
-        <text name="ads_aiWorkerRefusal_label" text="AI Weigert Slecht Onderhouden Voertuigen"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="De medewerker begint niet of stopt met werken als olie, koelvloeistof, filters of vet slechter zijn dan de garantiegrenzen, of als er niet genoeg geld is om te smeren. Contractvoertuigen vallen hier niet onder."/>
+        <text name="ads_instantInspection_label" text="Directe inspectie in de werkplaats"/>
+        <text name="ads_instantInspection_tooltip" text="Een bestelde inspectie duurt één seconde, ook als je die zelf uitvoert. Heeft geen invloed op de inspectie voor de werkdag."/>
+        <text name="ads_parkVehicle_label" text="Voertuigen in onderhoud overslaan met TAB"/>
+        <text name="ads_parkVehicle_tooltip" text="Bij het wisselen tussen machines worden voertuigen in onderhoud overgeslagen."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Vertragen bij overbelasting"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="De medewerker rijdt langzamer als de motor overbelast is of oververhit raakt."/>
+        <text name="ads_contractVehicleProtection_label" text="Vertragen met contractvoertuigen"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="Hetzelfde voor voertuigen die je voor een contract krijgt. Werkt alleen als de vorige instelling aan staat."/>
+        <text name="ads_aiWorkerTargetStress_label" text="Wanneer vertragen"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="Hoe eerder de medewerker vertraagt, hoe minder het voertuig lijdt, maar hoe langer het werk duurt."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="Laat"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="Normaal"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="Vroeg"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="Heel vroeg"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Minimumsnelheid van de medewerker"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="De medewerker vertraagt niet verder dan deze snelheid, ook niet als de motor overbelast is."/>
+        <text name="ads_aiWorkerSelfService_label" text="Medewerker onderhoudt het voertuig zelf"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Voor en tijdens het werk smeert hij de smeerpunten, draait bevestigingen van werktuigen aan en blaast filter en radiateur uit. Je betaalt alleen het vet; bij contractvoertuigen is het gratis."/>
+        <text name="ads_aiWorkerRefusal_label" text="Verwaarloosde voertuigen weigeren"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="De medewerker begint niet of stopt met werken als vloeistoffen, filters, smering of bevestigingen in slechte staat zijn of als er te weinig geld is voor vet. Geldt niet voor contractvoertuigen."/>
         <text name="ads_aiWorker_refusal_message" text="%s: het voertuig is in slechte staat, de medewerker neemt er geen verantwoordelijkheid voor. Onderhoud het voertuig."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: niet genoeg geld om het voertuig te smeren."/>
         <text name="ads_debugMode_label" text="Debugmodus"/>
-        <text name="ads_debugMode_tooltip" text="Schakelt het debugpaneel en uitgebreide debuglogging in de console in of uit."/>
-        <text name="ads_warningMessages_label" text="Waarschuwingsberichten"/>
-        <text name="ads_warningMessages_tooltip" text="Schakelt waarschuwingsberichten tijdens het spelen in of uit, zoals meldingen over een koude motor en oververhitting."/>
-        <text name="ads_consumablesWear_label" text="Vermenigvuldiger Slijtage Verbruiksmiddelen"/>
-        <text name="ads_vehicleLifespan_label" text="Geschatte Levensduur Onderdelen"/>
-        <text name="ads_passiveWear_label" text="Passieve Slijtage"/>
-        <text name="ads_systemStressRate_label" text="Vermenigvuldiger Belastingsfactoren"/>
-        <text name="ads_batteryCapacity_label" text="Accucapaciteit"/>
-        <text name="ads_thermalSensitivity_label" text="Thermische Gevoeligheid"/>
+        <text name="ads_debugMode_tooltip" text="Toont een paneel met interne voertuiggegevens en schrijft een uitgebreid logboek. Bedoeld om fouten te zoeken, laat dit uit tijdens normaal spelen."/>
+        <text name="ads_warningMessages_label" text="Waarschuwingen op het scherm"/>
+        <text name="ads_warningMessages_tooltip" text="Knipperende meldingen over oververhitting, een koude motor, storingen en andere problemen. Geldt voor alle spelers."/>
+        <text name="ads_consumablesWear_label" text="Slijtagesnelheid van verbruiksmiddelen"/>
+        <text name="ads_vehicleLifespan_label" text="Levensduur van onderdelen"/>
+        <text name="ads_passiveWear_label" text="Slijtage bij stilstand"/>
+        <text name="ads_systemStressRate_label" text="Schade door zwaar gebruik"/>
+        <text name="ads_batteryCapacity_label" text="Ladingsreserve van de accu"/>
+        <text name="ads_thermalSensitivity_label" text="Neiging tot oververhitting"/>
         <text name="ads_option_off" text="Uit"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Onderhoudsintervallen Schalen"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Intervallen schalen"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="Schaalt de onderhoudsintervallen en verstreken onderhoudsuren van alle ADS-voertuigen evenredig naar de gekozen slijtagesnelheid van verbruiksmiddelen, inclusief aangepaste intervallen. De onderhoudsvoortgang en werkelijke bedrijfsuren blijven behouden. Herhaald klikken bij dezelfde snelheid heeft geen effect. Past de gekozen instellingen direct toe."/>
+        <text name="ads_rescaleServiceIntervals_label" text="Onderhoudsintervallen van bestaande voertuigen"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Herberekenen"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Past de onderhoudsintervallen van alle voertuigen aan de gekozen slijtagesnelheid van verbruiksmiddelen aan, ook handmatig ingestelde. Was er nog de helft van het interval over, dan blijft dat de helft. Andere wijzigingen op deze pagina worden ook meteen opgeslagen."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Onderhoudsintervallen herberekenen"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Weet je zeker dat je de onderhoudsintervallen van alle ADS-voertuigen wilt herberekenen voor de gekozen slijtagesnelheid van verbruiksmiddelen? Intervallen, inclusief aangepaste, en verstreken onderhoudsuren worden evenredig geschaald. De onderhoudsvoortgang en werkelijke bedrijfsuren blijven behouden. De gekozen instellingen worden direct toegepast."/>
         <text name="ads_rescaleServiceIntervals_result" text="Onderhoudsintervallen herberekend op %d voertuigen."/>
-        <text name="ads_consumablesWear_tooltip" text="Bepaalt hoe snel verbruiksmiddelen slijten en vervangen moeten worden. Elk verbruiksmiddel slijt op zijn eigen tempo, afhankelijk van gebruik en omstandigheden. Bij 200% gaat slijtage twee keer zo snel, bij 50% half zo snel. Het standaard onderhoudsinterval van nieuwe voertuigen schaalt op dezelfde manier mee, zodat een beurt ongeveer gelijk valt met de olieverversing. Met uitgeschakelde motor beïnvloedt deze factor het vetverlies niet."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Stelt de basissnelheid in waarmee onderdelen hun levensduur verbruiken. De getoonde uren zijn de geschatte levensduur van een onderdeel met nominalLife = 1 bij normaal gebruik zonder extra slijtagefactoren."/>
-        <text name="ads_passiveWear_tooltip" text="Schakelt onderdeelspecifieke passieve slijtage in wanneer een voertuig niet in gebruik is. Passieve slijtage treedt niet op wanneer het voertuig overdekt gestald staat."/>
-        <text name="ads_systemStressRate_tooltip" text="Extra vermenigvuldiger voor belasting van onderdelen door overbelasting, oververhitting, wielslip en andere zware gebruiksfactoren. Heeft geen invloed op belasting die voortkomt uit een al actieve storing."/>
-        <text name="ads_batteryCapacity_tooltip" text="Past de maximale bruikbare accucapaciteit aan. Waarden rond 150 Ah zijn realistischer, maar dan zul je nauwelijks problemen met een lege accu tegenkomen."/>
-        <text name="ads_alternatorMaxOutput_label" text="Maximale Dynamostroom"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Stelt de maximale uitgangsstroom van de dynamo in. Hogere waarden laten de dynamo de accu sneller opladen."/>
-        <text name="ads_storageDischarge_label" text="Accuontlading tijdens opslag"/>
-        <text name="ads_storageDischarge_tooltip" text="Bij stilstaande motor en tijdens opslag hangt de zelfontlading af van de luchttemperatuur. Bij uitgeschakeld contact hangt de ruststroom af van de uitrusting. Bij 0% verbruiken alleen ingeschakelde apparaten stroom."/>
-        <text name="ads_equipmentPower_label" text="Apparaten hebben stroom nodig"/>
-        <text name="ads_equipmentPower_tooltip" text="De accu van de MC-60-lader raakt leeg en de AC-100-compressor en de pompen van de FD-200 en OD-65 werken alleen op een stopcontact. Ook de draagbare ventilatorkachels uit de M-serie hebben een stopcontact nodig. Uit: de accu van de lader is altijd vol en de andere apparaten hebben geen stopcontact nodig. De echte lading blijft bewaard en keert terug als je dit weer inschakelt."/>
-        <text name="ads_mobileChargerBattery_label" text="Accu van de mobiele lader"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="Capaciteit van de ingebouwde accu van de MC-60-lader. Laden en starthulp verbruiken die; een stopcontact laadt hem op en kan de lader ook direct voeden."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Past het gedrag van het thermische model aan. Hogere instellingen maken motor en transmissie gevoeliger voor belasting, buitentemperatuur en vervuiling van de radiateur, waardoor ze onder dezelfde omstandigheden meer warmte produceren."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Snelheid Thermisch Model (Motor Aan)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Bepaalt hoe snel de temperaturen van de motor, de transmissie en de hydrauliekolie veranderen terwijl de motor draait. Lagere waarden vertragen zowel het opwarmen als het afkoelen, hogere waarden versnellen beide. De standaardwaarde is 1,4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Invloed Vervuiling Radiateur"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Verlaagt de koelcapaciteit van de radiateur met dit percentage bij maximale vervuiling."/>
-        <text name="ads_warmingBoostPower_label" text="Versneld Opwarmen"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Versnelt kunstmatig het opwarmen van motor en transmissie. Kies Uit voor ongewijzigd thermisch gedrag."/>
-        <text name="ads_parkedThermalSpeed_label" text="Snelheid Passief Thermisch Model"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="Stelt in hoe snel de motor, transmissie, hydrauliekolie, accu en brandstof natuurlijk afkoelen of opwarmen terwijl de motor uitstaat. De standaard is 1×, 0,5× is halve snelheid en 2× is dubbele snelheid."/>
-        <text name="ads_roomHeatLoss_label" text="Warmteverlies van Ruimtes"/>
-        <text name="ads_roomHeatLoss_tooltip" text="Regelt de warmte-uitwisseling tussen ruimtes en de buitenlucht. De standaardwaarde is 100%. Bij hogere waarden koelen ruimtes sneller af en is er meer verwarming nodig om ze op temperatuur te houden."/>
-        <text name="ads_thermal_none" text="Passief"/>
-        <text name="ads_thermal_mild" text="Mild"/>
-        <text name="ads_thermal_default" text="Standaard"/>
-        <text name="ads_thermal_aggressive" text="Agressief"/>
-        <text name="ads_tutorialMode_label" text="Tutorialmodus"/>
-        <text name="ads_tutorialMode_tooltip" text="Toont tutorialtips tijdens het spelen. Deze instelling geldt alleen voor jou."/>
-        <text name="ads_tutorialResetTips_label" text="Tips Resetten"/>
-        <text name="ads_tutorialResetTips_text" text="Tips resetten"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Wist jouw geschiedenis van tutorialtips en toont de tips opnieuw."/>
-        <text name="ads_tutorialResetConfirm_title" text="Tutorialtips resetten?"/>
+        <text name="ads_consumablesWear_tooltip" text="Hoe snel olie, andere vloeistoffen, filters en vet achteruitgaan. Bij 200% twee keer zo snel, bij 50% half zo snel. Het onderhoudsinterval van nieuwe voertuigen past zich vanzelf aan; gebruik voor je bestaande voertuigen de knop hieronder."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Hoeveel draaiuren een doorsnee onderdeel meegaat bij zorgvuldig gebruik. Hoe lager het getal, hoe sneller alle voertuigen slijten. Standaard: 100 h."/>
+        <text name="ads_passiveWear_tooltip" text="Onderdelen verouderen langzaam zolang een voertuig buiten staat. Onder een dak treedt deze slijtage niet op."/>
+        <text name="ads_systemStressRate_tooltip" text="Hoe sterk overbelasting, oververhitting en wielslip onderdelen dichter bij een defect brengen. Bij 200% is de schade dubbel, bij 50% de helft. Heeft geen invloed op bestaande storingen."/>
+        <text name="ads_batteryCapacity_tooltip" text="Bruikbare capaciteit voor een middelgroot voertuig; kleine en grote hebben naar verhouding minder of meer. Hoe lager de waarde, hoe sneller de accu leeg is. 150 Ah is realistisch, maar dan merk je ontlading nauwelijks. Standaard: 45 Ah."/>
+        <text name="ads_alternatorMaxOutput_label" text="Vermogen van de dynamo"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Maximale dynamostroom voor een middelgroot voertuig; bij andere is die evenredig met de accu. Hoe hoger, hoe sneller het laden gaat en hoe makkelijker verlichting en verwarming worden gevoed. Standaard: 100 A."/>
+        <text name="ads_storageDischarge_label" text="Accuontlading bij stilstand"/>
+        <text name="ads_storageDischarge_tooltip" text="Hoe snel de accu vanzelf leegloopt terwijl het voertuig stilstaat. Bij 200% twee keer zo snel. Bij 0% ontladen alleen ingeschakelde lichten en andere verbruikers hem."/>
+        <text name="ads_equipmentPower_label" text="Apparatuur heeft een stopcontact nodig"/>
+        <text name="ads_equipmentPower_tooltip" text="De compressor, vloeistofdispenser, aftapwagen en draagbare ventilatorkachels werken alleen op een stopcontact, en de mobiele lader raakt leeg. Indien uit, werkt alles zonder aansluiting."/>
+        <text name="ads_mobileChargerBattery_label" text="Capaciteit van de mobiele lader"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="Hoe groter de ingebouwde accu van de MC-60, hoe langer hij zonder stopcontact werkt. Als ‘Apparatuur heeft een stopcontact nodig’ uit staat, wordt er geen lading verbruikt."/>
+        <text name="ads_thermalSensitivity_tooltip" text="Hoeveel warmte motor en transmissie onder belasting produceren. Hoe hoger, hoe makkelijker ze oververhit raken."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Snelheid van opwarmen en afkoelen tijdens het werk"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Hoe snel de temperatuur van motor, transmissie en hydrauliek verandert bij draaiende motor. Een hogere waarde versnelt zowel opwarmen als afkoelen. Standaard: 1,4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Verlies van koeling door vuil"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="Hoeveel slechter een volledig verstopte radiateur koelt. Tot de helft van de vervuiling is het verlies klein, daarna loopt het snel op."/>
+        <text name="ads_warmingBoostPower_label" text="Versneld opwarmen"/>
+        <text name="ads_warmingBoostPower_tooltip" text="Hoeveel keer meer warmte een koude motor en transmissie krijgen. Werkt tot ongeveer 50 °C. Uit betekent opwarmen zonder versnelling."/>
+        <text name="ads_parkedThermalSpeed_label" text="Afkoelsnelheid bij stilstand"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Hoe snel een uitgeschakeld voertuig afkoelt of opwarmt tot de luchttemperatuur. Bij 2x twee keer zo snel, bij 0,5x half zo snel. Standaard: 1x."/>
+        <text name="ads_roomHeatLoss_label" text="Warmteverlies van gebouwen"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Hoe snel gebouwen warmte naar buiten verliezen. Hoe hoger de waarde, hoe sneller ze afkoelen en hoe meer de kachels draaien. Standaard: 100%."/>
+        <text name="ads_thermal_none" text="Laag"/>
+        <text name="ads_thermal_mild" text="Matig"/>
+        <text name="ads_thermal_default" text="Normaal"/>
+        <text name="ads_thermal_aggressive" text="Hoog"/>
+        <text name="ads_tutorialMode_label" text="Uitlegtips"/>
+        <text name="ads_tutorialMode_tooltip" text="Toont tijdens het spelen tips over de mechanieken van de mod. Persoonlijke instelling, heeft geen invloed op andere spelers."/>
+        <text name="ads_tutorialResetTips_label" text="Tips opnieuw tonen"/>
+        <text name="ads_tutorialResetTips_text" text="Resetten"/>
+        <text name="ads_tutorialResetTips_tooltip" text="De mod vergeet welke tips je al hebt gezien en toont ze opnieuw. Persoonlijke instelling."/>
+        <text name="ads_tutorialResetConfirm_title" text="Tips opnieuw tonen?"/>
         <text name="ads_tutorialResetConfirm_message" text="De geschiedenis van tutorialtips wissen en alle tips opnieuw tonen?"/>
         <text name="ads_reinitializeVehicle_label" text="ADS-voertuig opnieuw initialiseren"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="ADS-conditie van %s opnieuw berekenen? Systeemconditie, defecten en onderhoudsgeschiedenis worden vervangen. Leeftijd, draaiuren en acculading blijven behouden. Niet beschikbaar tijdens onderhoud of inspectie."/>
-        <text name="ads_reinitializeVehicles_label" text="ADS-Voertuigen Herinitialiseren"/>
-        <text name="ads_reinitializeVehicles_text" text="Staat herberekenen"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="Herberekent de ADS-staat van alle voertuigen op basis van hun restwaarde, bedrijfsuren en de gekozen levensduur. Systeemstaat, storingen en onderhoudsgeschiedenis worden vervangen; leeftijd, bedrijfsuren en accuniveau blijven behouden. Gebruik ads_reinitializeVehicle om alleen het huidige voertuig te herinitialiseren."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="ADS-voertuigen herinitialiseren"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="Alle ADS-voertuigen herberekenen? Hun huidige systeemstaat, storingen en onderhoudsgeschiedenis worden vervangen. Voertuigen die in onderhoud of inspectie zijn, worden overgeslagen."/>
-        <text name="ads_reinitializeVehicles_result" text="ADS-voertuigen geherinitialiseerd: %d. Bezet en overgeslagen: %d. Overig overgeslagen: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="Voertuigstaat opnieuw genereren"/>
+        <text name="ads_reinitializeVehicles_text" text="Genereren"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Vervangt slijtage, storingen en onderhoudsgeschiedenis van alle voertuigen door nieuwe, op basis van draaiuren en de levensduur van onderdelen. Het resultaat is deels willekeurig en kan niet ongedaan worden gemaakt. Leeftijd, draaiuren en acculading blijven behouden."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Voertuigstaat opnieuw genereren"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="De staat van alle ADS-voertuigen opnieuw genereren? Huidige slijtage, storingen en onderhoudsgeschiedenis worden vervangen en dit kan niet ongedaan worden gemaakt. Voertuigen in onderhoud of inspectie worden overgeslagen."/>
+        <text name="ads_reinitializeVehicles_result" text="Staat opnieuw gegenereerd: %d. Bezet en overgeslagen: %d. Overig overgeslagen: %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s tot %s"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="Kwaliteit koelvloeistof is kritiek laag"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="De kwaliteit van de koelvloeistof is kritiek laag geworden. Vervang ze zo snel mogelijk en belast de motor niet zwaar: verzwakte koeling verhoogt het risico op oververhitting en versnelt de slijtage van radiateur, waterpomp en thermostaat.&#10;&#10;Je kunt de kwaliteit controleren in het inspectievenster vóór gebruik: houd R ingedrukt terwijl je naar het voertuig kijkt."/>
         <text name="ads_tutorial_low_fuel_title" text="Weinig brandstof"/>
-        <text name="ads_tutorial_low_fuel_message" text="Het lijkt erop dat je bijna zonder brandstof zit. Op het eerste gezicht lijkt dat misschien geen groot probleem, maar hoe minder brandstof er in de tank zit, hoe harder de brandstofpomp moet werken. De belasting neemt toe, en dat is zeker niet goed voor de levensduur."/>
+        <text name="ads_tutorial_low_fuel_message" text="Je brandstof is bijna op. Hoe minder er in de tank zit, hoe harder de brandstofpomp moet werken en hoe sneller hij slijt."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Brandstoffilter verstopt"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Het brandstoffilter is merkbaar verstopt. Het beperkt de brandstoftoevoer en versnelt de slijtage van de hogedrukbrandstofpomp, vooral bij zware belasting. Wordt vervanging uitgesteld, dan kan de motor vermogen verliezen of gaan afslaan. Laat het filter vervangen bij een werkplaats."/>
         <text name="ads_tutorial_idle_deposit_title" text="Lang stationair draaien"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Dynamo zwaar belast"/>
         <text name="ads_tutorial_alternator_load_message" text="Een diep ontladen accu lijkt de dynamo tot het uiterste te laten werken, vooral bij lage toerentallen. Dit versnelt de slijtage van de dynamo.&#10;&#10;Verhoog het motortoerental een beetje om de belasting te verminderen. Beter nog: laad de accu op met een Mobiele starthulp."/>
         <text name="ads_tutorial_hard_start_title" text="Moeilijk starten"/>
-        <text name="ads_tutorial_hard_start_message" text="De motor van de %s start moeilijk. Mogelijke oorzaken zijn kou, een zwakke accu, slijtage of een defect. Schakel indien mogelijk de voorverwarming in en wacht tot GEREED verschijnt. Houd de startknop ingedrukt. Lang starten versnelt de slijtage van de startmotor."/>
+        <text name="ads_tutorial_hard_start_message" text="De motor van de %s start moeilijk. Mogelijke oorzaken zijn een zwakke accu, slijtage of een defect. Houd de startknop ingedrukt. Lang starten versnelt de slijtage van de startmotor."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritieke storing"/>
         <text name="ads_tutorial_critical_failure_message" text="Tja, pech gehad. Je %s kan niet meer op eigen kracht rijden. Als het voertuig goed genoeg onderhoudbaar is, kan een mobiele werkplaats de storing tijdelijk verhelpen zodat je naar een werkplaats kunt rijden voor een volledige reparatie. Kies «Berging» in het radiale voertuigmenu om het voertuig naar de dealer of een werkplaats van je boerderij te laten brengen."/>
         <text name="ads_tutorial_heavy_lift_title" text="Werktuig te zwaar"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="De olie van de werkhydrauliek wordt te heet. Gebruikelijke oorzaken: lang werken tegen het overdrukventiel (vastgehouden hendel, cilinder op de aanslag, overbelaste hefinrichting), laag oliepeil, vuile radiateur of hitte.&#10;&#10;Zet de hendels in neutraal, houd cilinders niet op de aanslag en laat de olie afkoelen: hete olie wordt dun, verliest zijn bescherming en versnelt slijtage van pomp en afdichtingen.&#10;&#10;Controleer het oliepeil en de staat van de olie. Laat de pomp en kleppen nakijken als de olie bij een schone radiateur en passende belasting opnieuw oververhit raakt."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Koude hydraulische olie"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Je werkt met de hydrauliek op koude olie. De aparte hydrauliektank warmt zelfstandig en trager op dan de motor: koude olie is dik, de hydrauliek reageert traag en de pomp lijdt onder cavitatie.&#10;&#10;Laat de hydrauliek opwarmen op gematigd toerental, beweeg de werktuigen de eerste minuten rustig en vermijd zwaar heffen tot de olie ongeveer 30 °C bereikt. Een betere oliesoort blijft bij vorst langer vloeibaar."/>
-        <text name="ads_tutorial_heavy_lift_message" text="Het lijkt erop dat dit werktuig te zwaar is voor je %s. De hydrauliek werkt op haar limiet, wat nadelig is voor de levensduur.&#10;&#10;Blijf binnen het hefvermogen: hoe dichter de werkdruk bij het overdrukventiel komt, hoe sneller pomp, ventielen en cilinders slijten."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Dit werktuig is te zwaar voor je %s. De hydrauliek werkt op haar limiet: pomp, ventielen en cilinders slijten sneller.&#10;&#10;De belasting hangt af van de bouw van het werktuig en hoe vol het is. Heeft het eigen wielen, dan dragen die een deel van het gewicht. Een volle bak belast de hefinrichting juist zwaarder.&#10;&#10;Vul de bak maar gedeeltelijk of neem een trekker met meer hefvermogen."/>
         <text name="ads_tutorial_cold_engine_title" text="Laat je machine opwarmen"/>
         <text name="ads_tutorial_cold_engine_message" text="Laat je machine opwarmen voordat je aan het werk gaat. Een koude motor en transmissie slijten sneller bij hoge toerentallen, en werktuigen bedienen met koude hydraulische olie versnelt de slijtage van het hydraulische systeem.&#10;&#10;Streef naar 50 °C voor de motor en 45 °C voor de transmissie. Ze warmen apart op, dus begin rustig, zonder hoge toerentallen en zware belasting."/>
         <text name="ads_tutorial_pto_load_title" text="Hoge belasting aftakas"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Schokken van werktuig onderweg"/>
         <text name="ads_tutorial_implement_vibration_message" text="Voorzichtig met het aangekoppelde werktuig! Snel rijden over oneffen velden of slechte wegen geeft harde schokken door aan het werktuig en versnelt slijtage aan frame, hydraulische cilinders en slangen.&#10;&#10;Mindert u vaart op ruw terrein, dan gaan zowel de trekkervering als het werktuig merkbaar langer mee."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Werktuig moet worden gesmeerd"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Uw werktuig %s is toe aan vers smeervet. Grondbewerkingswerktuigen in ADS hebben eigen smeerpunten: klap-/keerscharnieren (vereisen zwaar belast MoS2-vet) en schijf- of rollagers (vereisen lagervet).&#10;&#10;Controleer het niveau bij het werktuig door R in te houden en smeer bij met de vetspuit. Drooglopen versnelt slijtage enorm."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Je apparatuur %s is toe aan vers smeervet. Zonder vet slijten de onderdelen veel sneller.&#10;&#10;Houd R ingedrukt naast de apparatuur om het niveau te controleren en te zien welk vet elk punt nodig heeft. Smeer ze daarna door."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Vetspuit"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="Schuif eerst het laadplateau in"/>
         <text name="ads_sd_paint_lower" text="Onderkant opbouw"/>
         <text name="ads_sd_paint_upper" text="Bovenkant en rolluiken"/>
-        <text name="ads_sd_workshop_name" text="SU-400 werkplaats voor Super Duty"/>
-        <text name="ads_sd_workshop_function" text="Afneembare werkplaatsopbouw voor de Super Duty-pick-up, voor reparatie en onderhoud op het veld."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 Werkplaatsopbouw voor pick-up"/>
+        <text name="ads_sd_workshop_function" text="Afneembare werkplaatsopbouw voor pick-ups met RMCBed- of AR Frame-koppeling, voor reparatie en onderhoud op het veld."/>
         <text name="ads_sd_tools_store" text="Opbergen in TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Haak laten zakken"/>
         <text name="ads_sd_hook_raise" text="Haak optillen"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="Geen stroom"/>
         <text name="ads_roomHeater_noRoom" text="Geen ruimte gedetecteerd"/>
         <text name="ads_roomHeater_roomLimit" text="Ruimtelimiet overschreden"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 Vloeistofthermometer"/>
         <text name="ads_thermometer_t10_function" text="Vloeistofthermometer voor wandmontage om de luchttemperatuur te meten."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: servermodus niet beschikbaar"/>
         <text name="ads_debug_update_unregistered" text="ADS: niet ingepland voor updates"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Eigen Werkplaats: Personeel en Uitrusting"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="Beheer personeel en koop uitrusting. Uitgeschakeld zijn volledig opgeleid personeel en alle uitrusting beschikbaar zonder lonen. Alleen onderdelen en materialen en opslag blijven zichtbaar. Inschakelen herstelt het vorige personeel, de uitrusting en de voortgang."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Eigen werkplaats: personeel via Contractor"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Beheer personeel via The Contractor. ADS-personeel, werving en opleiding blijven bewaard en gepauzeerd zonder loon. Uitrusting blijft beheerd in ADS. Schakel uit om je ADS-personeel te herstellen."/>
+        <text name="ads_ownWorkshopManagement_label" text="Eigen werkplaats: ontwikkeling"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Je moet personeel aannemen en opleiden en uitrusting kopen. Indien uit, is alles meteen beschikbaar, zonder lonen. Personeel en aankopen blijven bewaard tot je dit weer inschakelt."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Eigen werkplaats: personeel van The Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="In de werkplaats werken mensen uit de mod The Contractor en hij is dag en nacht open. Je ADS-personeel wacht zonder loon en komt terug als je dit uitschakelt."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-personeel gepauzeerd"/>
         <text name="ads_own_staff_contractor_note" text="Beheer: Contractor"/>
         <text name="ads_own_staff_status_available" text="Beschikbaar"/>
@@ -3410,14 +3410,14 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="De vereiste werkplaatsspecialist is momenteel niet beschikbaar."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Het personeelsmenu van The Contractor is niet beschikbaar."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personeel wordt beheerd via The Contractor. ADS-personeel en opleidingen blijven bewaard en gepauzeerd."/>
-        <text name="ads_ownWorkshopSalary_label" text="Eigen Werkplaats: Salarissen en Opleiding"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="Maandsalarissen en opleidingskosten, afgerond op tientallen. 100% zijn de standaard bedragen."/>
-        <text name="ads_ownWorkshopSalary_zero" text="Geen salaris of opleidingskosten"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Eigen Werkplaats: Apparatuurkosten"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Apparatuurprijzen, afgerond op honderdtallen. 100% is de standaard prijs."/>
+        <text name="ads_ownWorkshopSalary_label" text="Eigen werkplaats: lonen en opleiding"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Wat maandlonen en opleiding van personeel kosten. 100% is de normale prijs."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Gratis"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Eigen werkplaats: prijs van uitrusting"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Wat de uitrusting kost. 100% is de normale prijs."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Gratis"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Eigen Werkplaats: Duur Verbeteringen"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Tijd voor aannemen, installatie en opleiding. 100% is standaard; 300% duurt drie keer zo lang. Geldt voor nieuwe stappen."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Eigen werkplaats: duur van verbeteringen"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Hoelang aannemen, opleiden en installeren van uitrusting duren. Bij 300% drie keer zo lang. Begonnen verbeteringen veranderen niet."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Direct"/>
         <text name="ads_own_manage_action" text="Werkplaats beheren"/>
         <text name="ads_own_manage_subtitle" text="Eigen werkplaats"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="Werktuigframe en aankoppeling"/>
         <text name="ads_component_implement_running_gear" text="Onderstel en assen"/>
         <text name="ads_settings_section_performance" text="Prestaties"/>
-        <text name="ads_mainUpdateDelay_label" text="Hoofdcyclus voor updates"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="Tijd tussen de berekeningen van de voertuigconditie door ADS. Een lagere waarde zorgt voor vaker bijgewerkte, vloeiendere berekeningen en snellere reacties op veranderingen in belasting en werkomstandigheden.&#10;&#10;Een hogere waarde verlaagt de berekeningsfrequentie en de systeembelasting, maar maakt reacties minder nauwkeurig. Verhoog het interval als het spel traag draait.&#10;&#10;Standaard: 250 ms."/>
-        <text name="ads_inactiveUpdateDelay_label" text="Passieve updatecyclus"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="Update-interval voor stilstaande, inactieve voertuigen. Daarvoor zijn frequente berekeningen meestal onnodig: verhogen tot 10 seconden heeft weinig invloed op normaal spelen; de conditie wordt alleen minder vaak berekend.&#10;&#10;Bij veel voertuigen kun je deze waarde gerust verhogen om het systeem te ontlasten. Werkende voertuigen blijven de hoofdcyclus gebruiken.&#10;&#10;Als de passieve cyclus uitstaat, gebruiken alle voertuigen de hoofdcyclus en wordt er vaker gerekend. Standaard: 2 s."/>
-        <text name="ads_updateDelay_disabled" text="Uit"/>
+        <text name="ads_mainUpdateDelay_label" text="Rekeninterval: werkende voertuigen"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Hoe vaak de mod de staat van werkende voertuigen herberekent. Verhoog dit als het spel hapert: berekeningen worden minder vaak en iets grover uitgevoerd. Standaard: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Rekeninterval: stilstaande voertuigen"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Hoe vaak ongebruikte voertuigen worden herberekend. Heb je er veel, dan kun je gerust tot 10 s gaan, het verschil is nauwelijks merkbaar. Standaard: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Zoals werkende"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
         <text name="ads_pointEditor_title" text="Servicepunteneditor"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="Boutverbindingen zijn al aangehaald"/>
         <text name="ads_ws_tip_title_fasteners_level" text="Boutspanning"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="Bouten aandraaien"/>
-        <text name="ads_ws_tip_fasteners_level" text="Toont de huidige spanning van de boutverbindingen op frame en werkorganen.&amp;#10;Verbindingen raken los door veldwerk, transporttrillingen, krappe bochten in de grond, bevroren grond en slepen over verharding.&amp;#10;Het percentage toont de laatst bevestigde controle of onderhoudsbeurt."/>
-        <text name="ads_ws_tip_fasteners_action" text="Controleert en haalt alle boutverbindingen van frame en werkorganen aan tot 100%.&amp;#10;Losse bouten versnellen slijtage van frame, grondbewerkingsdelen, lagers en cilinders sterk.&amp;#10;Aandraaien voorkomt verdere extra slijtage maar herstelt geen versleten onderdelen."/>
+        <text name="ads_ws_tip_fasteners_level" text="Toont de huidige spanning van de boutverbindingen op frame en werkorganen.&#10;Verbindingen raken los door veldwerk, transporttrillingen, krappe bochten in de grond, bevroren grond en slepen over verharding.&#10;Het percentage toont de laatst bevestigde controle of onderhoudsbeurt."/>
+        <text name="ads_ws_tip_fasteners_action" text="Controleert en haalt alle boutverbindingen van frame en werkorganen aan tot 100%.&#10;Losse bouten versnellen slijtage van frame, grondbewerkingsdelen, lagers en cilinders sterk.&#10;Aandraaien voorkomt verdere extra slijtage maar herstelt geen versleten onderdelen."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="Toont of boutverbindingen moeten worden aangehaald op basis van de laatst bevestigde gegevens. Verbindingen raken los door veldwerk en trillingen tijdens transport."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="De bevestigde gegevens geven aan dat de bouten goed zijn aangehaald."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="De bouten beginnen los te raken en naderen de drempel. Plan binnenkort aandraaien."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="Bouten zitten stevig vast zonder speling."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="Er is lichte speling ontstaan; draai verbindingen binnenkort aan."/>
         <text name="ads_inspection_tip_fasteners_loose" text="De spanning is onder 50% gezakt en loopt sneller terug, wat de slijtage scherp verhoogt. Draai direct aan."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="Controleert de boutspanning van hoofdframe, koppeling, lagerhuizen en werkorganen. Grondbewerking, krappe bochten, bevroren grond, slepen over verharding en transporttrillingen maken bouten los; onder 50% stijgt de slijtage sterk.&amp;#10;Houd LMB ingedrukt met ratel (tot 8 s) of slagmoersleutel (tot 4 s) op het punt of laat het de werkplaats doen."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Controleert de boutspanning van hoofdframe, koppeling, lagerhuizen en werkorganen. Grondbewerking, krappe bochten, bevroren grond, slepen over verharding en transporttrillingen maken bouten los; onder 50% stijgt de slijtage sterk.&#10;Houd LMB ingedrukt met ratel (tot 8 s) of slagmoersleutel (tot 4 s) op het punt of laat het de werkplaats doen."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="Basisinterval tijdens werk tot 50%%: [b]%s u[/b] (afhankelijk van belasting en trilling)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Losse bouten op werktuig"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="De boutverbindingen op uw werktuig %s zijn losgeraakt door veldwerk en transporttrillingen. Onder de 50 %% stijgt de slijtage van frame, werkorganen en lagers sterk.&amp;#10;&amp;#10;Houd de linkermuisknop ingedrukt met een ratel (tot 8 s) of slagmoersleutel (tot 4 s) bij het boutpunt, of laat het in de werkplaats doen."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="De boutverbindingen op uw werktuig %s zijn losgeraakt door veldwerk en transporttrillingen. Onder de 50 %% stijgt de slijtage van frame, werkorganen en lagers sterk.&#10;&#10;Houd de linkermuisknop ingedrukt met een ratel (tot 8 s) of slagmoersleutel (tot 4 s) bij het boutpunt, of laat het in de werkplaats doen."/>
+        <text name="ads_tutorial_cold_start_title" text="Koude start"/>
+        <text name="ads_tutorial_cold_start_message" text="De motor is afgekoeld. Hoe kouder hij is, hoe langer de startmotor draait: die slijt sneller en maakt de accu leeg. Bij vorst slijten de brandstofpomp en de injectoren door koude brandstof.&#10;&#10;De ingebouwde voorverwarming, indien aanwezig, maakt starten makkelijker. Houd R ingedrukt en wacht tot GEREED verschijnt.&#10;&#10;Zo los je problemen met koud starten volledig op:&#10;• een motorblokverwarmer: laat hem in de werkplaats inbouwen en sluit hem bij het parkeren aan op een stopcontact;&#10;• een verwarmde garage."/>
+        <text name="ads_tutorial_equipment_power_title" text="Apparatuur heeft stroom nodig"/>
+        <text name="ads_tutorial_equipment_power_message" text="De compressor, de pompen van de vloeistofdispenser en de verrijdbare opvangbak en draagbare kachels hebben een stopcontact nodig. Pak de stekker van de behuizing en sluit hem aan. De kabel is 8 m lang.&#10;&#10;De lader MC-60 werkt ook op zijn eigen accu, maar die loopt leeg. Laad hem op via een stopcontact.&#10;&#10;Wandstopcontacten en stroomzuilen koop je in de winkel. Gebruik op het veld de dieselgenerator: die heeft twee stopcontacten en levert 7 kW. Bij overbelasting schakelt hij uit, dus sluit zware kachels aan op een gewoon stopcontact."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="Vaten en jerrycans"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Vloeistoffen in vaten kopen is handig voor een groot machinepark. Zet de handpomp LP-200 op een vat en vul er jerrycans mee. Een aangebroken jerrycan neemt alleen dezelfde vloeistof van dezelfde kwaliteit aan.&#10;&#10;Verplaats een vol vat met de vatenkar DT-200. Een bijna leeg vat, tot 60 kg, kun je in de handen dragen.&#10;&#10;Gooi lege vaten en jerrycans niet weg: er kan elke verse servicevloeistof of afgewerkte vloeistof in."/>
+        <text name="ads_tutorial_tool_storage_title" text="Gereedschap opbergen"/>
+        <text name="ads_tutorial_tool_storage_message" text="Je hoeft gereedschap en materiaal niet in je handen te dragen. Elke zelfrijdende machine heeft een gereedschapskist met 4–8 plaatsen: loop met een voorwerp in je handen naar de markering om het op te bergen. Pak het met lege handen weer via het radiale menu van het voertuig.&#10;&#10;De koffer FS-620 is handig om mee te nemen naar het veld.&#10;&#10;Voor de werkplaats is er de servicewagen SC-341: 8 plaatsen voor gereedschap in de lade en nog 8 voor materiaal, ook voor grote dozen met onderdelen. Leeg kun je hem dragen, geladen alleen duwen. Sluit eerst de lade."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="Mobiele werkplaats"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="De IVECO Daily, het mobiele servicestation SU-400 en de afneembare opbouw WB-600 voor pick-ups vervangen een werkplaats op het veld. Stop naast een machine en je kunt die binnen 20 m repareren en onderhouden. Klap de kraan uit om zware onderdelen te demonteren.&#10;&#10;Aan boord zijn diesel, olie en koelvloeistof met vulpistolen, perslucht, startkabels, een stopcontact en ruimte voor gereedschap en onderdelen.&#10;&#10;Vul vloeistoffen aan via het stationsmenu bij de dealer of in je eigen werkplaats, of uit vaten. Diesel tank je bij een gewoon tankstation. De dealer leegt de afvaltanks."/>
+        <text name="ads_tutorial_seeder_components_title" text="Onderdelen van de zaaimachine"/>
+        <text name="ads_tutorial_seeder_components_message" text="Bij een zaaimachine slijten de zaaikouters, zaai-elementen, het doseersysteem, de aandrijving daarvan, de ventilator en de zaadtoevoer. Welke onderdelen er zijn, hangt af van het model.&#10;&#10;Slijtage en storingen verhogen het zaadverbruik en laten ongezaaide stroken achter; een ernstige storing stopt het zaaien. Houd je aan de werksnelheid, vermijd stenen en smeer de servicepunten op tijd, ook de aandrijfketting als die er is."/>
+        <text name="ads_tutorial_header_components_title" text="Onderdelen van het maaibord"/>
+        <text name="ads_tutorial_header_components_message" text="Bij een maaibord slijten de aandrijving, het snijmechanisme en de toevoer. Eerst daalt de werksnelheid, dan blijven er ongemaaide stroken staan en bij volledige uitval stopt de oogst.&#10;&#10;Overschrijd de werksnelheid niet, smeer het maaibord en draai de bouten aan. Een nat gewas verhoogt de belasting. Sommige modellen hebben een eigen tandwielkast of hydrauliektank: controleer daar het oliepeil en de staat van de olie."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="Is het tankstation ver weg, dan helpt de jerrycan FC20 van 20 l. Pak hem op en giet de diesel rechtstreeks in de tank. Je kunt er ook de dieselgenerator mee bijvullen.&#10;&#10;Gooi de lege jerrycan niet weg: zet hem bij een pomp op het tankstation en vul hem opnieuw."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Rond de werkplaatsopdracht af of annuleer deze voordat je de voorlader aan- of afkoppelt."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Rond het huidige onderhoud af of annuleer het voordat je dit voertuig verkoopt of terugbrengt."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="Tandwielkastolie (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="Jerrycan tandwielkastolie (10 L, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="Vat tandwielkastolie (200 L, Premium)"/>
-        <text name="ads_headerSkips_label" text="Gemiste stroken bij het oogsten"/>
-        <text name="ads_headerSkips_tooltip" text="Beschadigde maaiborden kunnen gewas laten staan of stukken van een zwad overslaan. Oogst die in een tweede werkgang. Als je dit uitschakelt, blijven snelheidslimieten, maïsverliezen en storingen die de oogst stilleggen actief."/>
+        <text name="ads_headerSkips_label" text="Gemiste stroken bij een beschadigd maaibord"/>
+        <text name="ads_headerSkips_tooltip" text="Een beschadigd maaibord laat ongemaaide stroken of een deel van het zwad achter, die je in een tweede werkgang kunt oogsten. Indien uit, zijn er geen stroken, maar snelheidsverlies, maïsverlies en vastlopen blijven."/>
         <text name="ads_header_work_blocked" text="Oogsten niet mogelijk. Controleer het maaibord."/>
         <text name="ads_header_belt_stopped" text="De invoerband van het maaibord staat stil."/>
         <text name="ads_work_order_header_hitch_blocked" text="Rond de werkorder af of annuleer hem voordat je het maaibord wisselt."/>

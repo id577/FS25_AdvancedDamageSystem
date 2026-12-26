@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.5.0</version>
+    <version>0.13.6.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -12,8 +12,18 @@
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
 
+Changelog 0.13.6.0:
+- Rewrote the names and descriptions of the mod settings in plain language in all 16 languages and corrected descriptions that did not match what a setting does.
+- Emptied factory drums of oil and coolant now take used oil and used coolant, just like drums bought empty. You keep these drums after handing over the waste.
+- Heater thermostats and the T-20M digital thermometer show Fahrenheit when it is selected in the game settings.
+- Added tutorial tips for cold starts, equipment power, drums and canisters, tool storage, mobile workshops, seeders and headers. Updated the tips on low fuel, hard starts, heavy implements and implement lubrication.
+- The removable workshop body for pickups is now called ADS WB-600, so it is no longer confused with the SU-400 Field Service Station.
+- The WB-600 body now fits any pickup with an RMCBed mount, including the BigHorn Pickup and International CV Series (with the “Custom Bed Pack Attacher” option), and pickups with an AR Frame mount such as the 2008 Ford F350 (choose “AR Frame SRW”). The Lizard F1000 and the Lizard Silver 3500 with the long chassis can carry it too. It appears in the shop when such a pickup is installed and is listed among its combinations.
+- Fixed missing help for header components in the workshop: hover over a part to see what it does, what wears it out and how to service it.
+- Fixed a constant hissing noise near items displayed in the IVECO Daily, the service cart and the pickup workshop body when used with mods that add sounds to items, such as Loose Load.
+
 Changelog 0.13.5.0:
-- Heat garages with wall-mounted or portable heaters. Set the thermostat from 5 to 30 °C and check the temperature on a wall thermometer. Heaters keep working with the gates open. Wider openings let more heat escape. Room heat loss is adjustable.
+- Heat garages with wall-mounted or portable heaters. Heaters and wall thermometers come in 14 colors. Set the thermostat from 5 to 30 °C and check the temperature on a wall thermometer. Heaters keep working with the gates open. Wider openings let more heat escape. Room heat loss is adjustable.
 - While parked, the engine, transmission, hydraulic oil, battery and fuel gradually approach the local air temperature, even during sleep. A heated garage makes cold starts easier. You can adjust how quickly parked machines warm up or cool down.
 - Added the SU-400 mobile workshop for the Super Duty pickup. It carries a folding crane, a slide-out cargo tray, tools and parts, and supplies diesel, four service fluids, compressed air, jump leads and a power outlet.
 - The IVECO Daily now comes with a standard crane, a heavy-duty crane or no crane. Added a slide-out cargo tray, moved both storage racks to the right side and revised prices.
@@ -398,8 +408,18 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.6.0:
+- Namen und Beschreibungen der Mod-Einstellungen in allen 16 Sprachen verständlicher formuliert und Beschreibungen korrigiert, die nicht zur Wirkung der Einstellung passten.
+- Geleerte Originalfässer von Öl und Kühlmittel nehmen jetzt Altöl und gebrauchtes Kühlmittel auf, genau wie leer gekaufte Fässer. Nach der Abgabe der Altflüssigkeiten behältst du diese Fässer.
+- Thermostate der Heizgeräte und das Digitalthermometer T-20M zeigen Fahrenheit an, wenn diese Einheit in den Spieleinstellungen gewählt ist.
+- Neue Tipps zu Kaltstart, Stromversorgung der Geräte, Fässern und Kanistern, Werkzeugaufbewahrung, mobilen Werkstätten, Sämaschinen und Schneidwerken. Die Tipps zu wenig Kraftstoff, schwierigem Start, schweren Anbaugeräten und Geräteschmierung wurden überarbeitet.
+- Der abnehmbare Werkstattaufbau für Pick-ups heißt jetzt ADS WB-600 und wird nicht mehr mit der Feldservicestation SU-400 verwechselt.
+- Der Aufbau WB-600 passt jetzt auf jeden Pick-up mit RMCBed-Aufnahme, auch auf den BigHorn Pickup und die International CV Series (mit der Option „Benutzerdefinierter Bettpaket-Befestiger“), sowie auf Pick-ups mit AR-Frame-Aufnahme wie den Ford F350 von 2008 (Option „AR Frame SRW“). Auch der Lizard F1000 und der Lizard Silver 3500 mit langem Fahrgestell können ihn tragen. Er erscheint im Shop, wenn ein solcher Pick-up installiert ist, und wird bei dessen Kombinationen aufgeführt.
+- Fehlende Hilfe zu Schneidwerksbauteilen in der Werkstatt behoben: Beim Überfahren eines Teils mit der Maus erscheinen Zweck, Verschleißursachen und Wartung.
+- Dauerhaftes Zischen neben sichtbar gelagerten Gegenständen im IVECO Daily, am Servicewagen und im Werkstattaufbau für Pick-ups behoben. Es trat mit Mods auf, die Gegenständen Geräusche hinzufügen, zum Beispiel Loose Load.
+
 Changelog 0.13.5.0:
-- Garagen lassen sich mit Wandheizgeräten oder mobilen Heizlüftern beheizen. Der Thermostat ist von 5 bis 30 °C einstellbar. Wandthermometer zeigen die Raumtemperatur an. Die Heizgeräte heizen auch bei offenen Toren weiter. Je größer die Öffnung, desto mehr Wärme entweicht. Der Wärmeverlust ist einstellbar.
+- Garagen lassen sich mit Wandheizgeräten oder mobilen Heizlüftern beheizen. Heizgeräte und Wandthermometer gibt es in 14 Farben. Der Thermostat ist von 5 bis 30 °C einstellbar. Wandthermometer zeigen die Raumtemperatur an. Die Heizgeräte heizen auch bei offenen Toren weiter. Je größer die Öffnung, desto mehr Wärme entweicht. Der Wärmeverlust ist einstellbar.
 - Im Stand gleichen sich die Temperaturen von Motor, Getriebe, Hydrauliköl, Batterie und Kraftstoff allmählich der Umgebung an, auch während des Schlafens. Eine beheizte Garage erleichtert den Kaltstart. Die Geschwindigkeit des Erwärmens und Abkühlens ist einstellbar.
 - Neuer mobiler Werkstattaufbau SU-400 für den Super Duty mit Klappkran, ausziehbarer Ladefläche, Werkzeug- und Teilefächern, Diesel, vier Betriebsflüssigkeiten, Druckluft, Starthilfekabeln und Steckdose.
 - Den IVECO Daily gibt es mit Standardkran, Schwerlastkran oder ohne Kran. Er hat eine ausziehbare Ladefläche und beide Regale auf der rechten Seite. Die Preise wurden angepasst.
@@ -777,8 +797,18 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
 
+Changelog 0.13.6.0:
+- Noms et descriptions des réglages du mod reformulés plus simplement dans les 16 langues, et correction des descriptions qui ne correspondaient pas à l’effet du réglage.
+- Les fûts d’origine d’huile et de liquide de refroidissement, une fois vidés, acceptent désormais l’huile et le liquide de refroidissement usagés, comme les fûts achetés vides. Vous gardez ces fûts après la remise des fluides usagés.
+- Les thermostats des chauffages et le thermomètre numérique T-20M affichent les degrés Fahrenheit si cette unité est choisie dans les paramètres du jeu.
+- Nouveaux conseils sur le démarrage à froid, l’alimentation des équipements, les fûts et bidons, le rangement des outils, les ateliers mobiles, les semoirs et les barres de coupe. Conseils sur le carburant bas, le démarrage difficile, les outils lourds et le graissage des outils mis à jour.
+- Le caisson atelier amovible pour pick-up s’appelle désormais ADS WB-600, pour ne plus être confondu avec la station de service mobile SU-400.
+- Le caisson WB-600 se monte désormais sur tout pick-up doté d’une fixation RMCBed, y compris le BigHorn Pickup et l’International CV Series (avec l’option « Custom Bed Pack Attacher »), ainsi que sur les pick-up à fixation AR Frame comme le Ford F350 2008 (option « AR Frame SRW »). Le Lizard F1000 et le Lizard Silver 3500 à châssis long peuvent aussi le porter. Il apparaît en magasin si un tel pick-up est installé et figure parmi ses combinaisons.
+- Correction de l’aide manquante sur les composants des barres de coupe à l’atelier : survolez une pièce pour voir son rôle, ses causes d’usure et son entretien.
+- Correction d’un sifflement continu près des objets visibles dans l’IVECO Daily, sur le chariot de service et dans le caisson atelier pour pick-up, avec les mods qui ajoutent des sons aux objets, comme Loose Load.
+
 Changelog 0.13.5.0:
-- Chauffez les garages avec des appareils muraux ou mobiles. Réglez le thermostat de 5 à 30 °C et consultez la température sur un thermomètre mural. Le chauffage continue de fonctionner quand les portes sont ouvertes. Plus l’ouverture est grande, plus la chaleur s’échappe. Les déperditions thermiques sont réglables.
+- Chauffez les garages avec des appareils muraux ou mobiles. Les chauffages et les thermomètres muraux existent en 14 couleurs. Réglez le thermostat de 5 à 30 °C et consultez la température sur un thermomètre mural. Le chauffage continue de fonctionner quand les portes sont ouvertes. Plus l’ouverture est grande, plus la chaleur s’échappe. Les déperditions thermiques sont réglables.
 - À l’arrêt, le moteur, la transmission, l’huile hydraulique, la batterie et le carburant prennent progressivement la température ambiante, même pendant le sommeil. Un garage chauffé facilite les démarrages à froid. La vitesse de réchauffement et de refroidissement est réglable.
 - Nouvel atelier mobile SU-400 pour le pick-up Super Duty avec grue repliable, plateau coulissant, rangements pour outils et pièces, distribution de gazole et de quatre liquides d’entretien, air comprimé, câbles de démarrage et prise électrique.
 - L’IVECO Daily est disponible sans grue, avec une grue standard ou avec une grue renforcée. Ajout d’un plateau coulissant, regroupement des deux étagères à droite et révision des tarifs.
@@ -1397,6 +1427,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
     <!-- Keep the coupling available on saved bodies even if the optional pickup is disabled. -->
     <jointTypes>
         <jointType name="RMCBed"/>
+        <jointType name="ArFrameP"/>
+        <jointType name="Normal"/>
+        <jointType name="Picape01SemLuz_CabSimples_VincoMods"/>
     </jointTypes>
     <vehicleTypes>
         <type name="adsSuperDutyWorkshop" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseAttachable">

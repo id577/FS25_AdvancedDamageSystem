@@ -42,8 +42,8 @@
         <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Polttoaineenkulutuksen yksikkö"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Määrittää hetkellisen ja keskimääräisen polttoaineenkulutuksen yksikön HUDissa."/>
+        <text name="ads_hudFuelUnit_label" text="Polttoaineenkulutuksen yksiköt"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Hetkellisen ja keskimääräisen kulutuksen yksiköt."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="%s / kpl"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Oletusasetukset"/>
-        <text name="ads_resetSettings_text" text="Palauta oletukset"/>
-        <text name="ads_resetSettings_tooltip" text="Palauttaa heti kaikki ADS-asetukset, mukaan lukien HUD-asetuksesi, oletusarvoihin."/>
+        <text name="ads_resetSettings_label" text="Palauta kaikki asetukset"/>
+        <text name="ads_resetSettings_text" text="Palauta"/>
+        <text name="ads_resetSettings_tooltip" text="Palauttaa kaikkien ADS-asetusten oletusarvot, myös mittareiden ja vihjeiden henkilökohtaiset asetukset."/>
         <text name="ads_resetSettingsConfirm_title" text="Palautetaanko oletusasetukset?"/>
         <text name="ads_resetSettingsConfirm_message" text="Palautetaanko kaikki ADS-asetukset, mukaan lukien HUD-asetuksesi, oletusarvoihin? Muutokset tulevat voimaan heti."/>
-        <text name="ads_maintenancePrice_label" text="Korjaamotöiden hinta"/>
-        <text name="ads_maintenancePrice_tooltip" text="Säätää korjaamotyön, tarkastusten ja kiinteähintaisten palvelujen hintaa. Varaosien ja kulutustarvikkeiden hinnat eivät muutu. Itse tehty työ pysyy ilmaisena."/>
-        <text name="ads_maintenanceDuration_label" text="Huoltoajan Kerroin"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Säätää kaikkien korjaamopalveluiden kestoa. Suurempi arvo pidentää aikaa, jonka ajoneuvo viettää huollossa tai korjauksessa."/>
-        <text name="ads_selfRepairDuration_label" text="Oman Korjauksen Kesto"/>
-        <text name="ads_selfRepairDuration_tooltip" text="Todellinen aika, jonka yksi normitunti työtä kestää, kun korjaat ajoneuvon itse. Ajan nopeutus ei lyhennä sitä."/>
-        <text name="ads_workshopOpenHour_label" text="Jakelijan Aukioloaika"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Tunti, jolloin jakelijan korjaamo aukeaa. Jakelijan työt tehdään vain aukioloaikoina; liikkuva ja oma korjaamo toimivat ympäri vuorokauden."/>
-        <text name="ads_workshopCloseHour_label" text="Jakelijan Sulkeutumisaika"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Tunti, jolloin jakelijan korjaamo sulkeutuu. Tämän jälkeen jakelijan työt keskeytyvät; liikkuva ja oma korjaamo toimivat ympäri vuorokauden."/>
-        <text name="ads_cloggingSpeed_label" text="Tukkeutumisnopeus"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Säätää jäähdyttimen ja ilmanoton tukkeutumisnopeutta. Viitearvo kuivassa puintityössä oletusarvoisella 5 tunnin öljynvaihtovälillä: 100 %:lla jäähdyttimen 50 % tukkeutuminen kestää noin 2–2,5 h ja 200 %:lla noin 1–1,2 h. Todellinen nopeus riippuu alustasta, työstä, säästä, tuulettimen nopeudesta ja moottorin kuormituksesta."/>
+        <text name="ads_maintenancePrice_label" text="Työn hinta"/>
+        <text name="ads_maintenancePrice_tooltip" text="Muuttaa töiden, tarkastusten ja liikkuvan korjaamon käyntien hintaa. Osien, tarvikkeiden ja hinauksen hinnat pysyvät ennallaan."/>
+        <text name="ads_maintenanceDuration_label" text="Töiden kesto"/>
+        <text name="ads_maintenanceDuration_tooltip" text="Kuinka kauan tarkastukset, huolto ja korjaukset kestävät. Arvolla 200% kaksi kertaa pidempään. Vaikuttaa myös omiin korjauksiin."/>
+        <text name="ads_selfRepairDuration_label" text="Oman korjauksen kesto"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Kuinka monta todellista sekuntia yksi työtunti kestää. Arvolla 60 s kahden työtunnin työ kestää kaksi minuuttia. Peliajan nopeuttaminen ei auta."/>
+        <text name="ads_workshopOpenHour_label" text="Työpäivän alku"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Tästä tunnista alkaen jälleenmyyjä ja oma korjaamosi ovat töissä. Työajan ulkopuolella työt keskeytyvät ja liikkuva korjaamo veloittaa yölisän."/>
+        <text name="ads_workshopCloseHour_label" text="Työpäivän loppu"/>
+        <text name="ads_workshopCloseHour_tooltip" text="Tällä tunnilla jälleenmyyjä ja oma korjaamosi sulkeutuvat, ja työt jatkuvat aamulla. The Contractorin henkilöstöllä toimiva korjaamo on töissä ympäri vuorokauden."/>
+        <text name="ads_cloggingSpeed_label" text="Jäähdyttimen ja ilmanoton likaantuminen"/>
+        <text name="ads_cloggingSpeed_tooltip" text="Kuinka nopeasti ne tukkeutuvat pölystä ja oljesta. Arvolla 200% kaksi kertaa nopeammin, arvolla 50% puolet hitaammin. Ei vaikuta suodattimiin."/>
         <text name="ads_lubrication_point_seed_chain" text="Syöttölaitteen käyttöketju"/>
         <text name="ads_hint_lubricate_seed_chain" text="Voitele syöttölaitteen käyttöketju"/>
         <text name="ads_grease_activity_seed_chain" text="Syöttölaitteen käyttöketjua voidellaan"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Voitele syöttölaitteen käyttöketju rasvapuristimella. Suuri työnopeus ja sade lisäävät rasvan kulutusta.&#10;Ketjulle suositellaan [g=PREMIUM]laakerirasvaa[/g]. Käytön aikana [g=LIZARD]yleisrasva[/g] kuluu nopeammin ja [g=ORIGINAL]raskaaseen käyttöön tarkoitettu rasva[/g] nopeimmin."/>
-        <text name="ads_lubricationDryingSpeed_label" text="Rasvan Kulumisnopeus"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Säätää rasvan kulutusta moottorin käydessä. Asetuksella 200 % rasva kestää puolet normaalista ajasta ja asetuksella 50 % kaksi kertaa niin kauan. Moottorin ollessa sammutettuna rasva vanhenee pelikalenterin mukaan."/>
-        <text name="ads_fieldInspectionDuration_label" text="Aika tarkastuskohdetta kohti"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Yhden kohteen tarkastusaika vuoron aloitustarkastuksessa. Automaattisen tarkastuksen kesto riippuu jäljellä olevien kohteiden määrästä."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Rasvan kulumisnopeus"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="Arvolla 200% rasva kestää puolet ajasta, arvolla 50% kaksi kertaa pidempään. Vaikuttaa moottorin käydessä yhdessä kulutustarvikkeiden kulumisnopeuden kanssa."/>
+        <text name="ads_fieldInspectionDuration_label" text="Yhden kohteen tarkastusaika"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Kuinka kauan yhden kohteen tarkastus kestää vuoroa edeltävässä tarkastuksessa. Automaattinen tarkastus käyttää saman ajan jokaiseen jäljellä olevaan kohteeseen."/>
         <text name="ads_fieldInspectionDuration_instant" text="Heti"/>
-        <text name="ads_preShiftInspectionCache_label" text="Vuoroa Edeltävän Tarkastuksen Välimuisti"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Uusintatarkastus ohittaa kohteet, joiden kunto ei ole muuttunut. Välimuisti tyhjenee, kun moottori käynnistetään tai 15 minuuttia on kulunut."/>
+        <text name="ads_preShiftInspectionCache_label" text="Muista tarkastuksen tulokset"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Uusi vuoroa edeltävä tarkastus ohittaa jo tarkastetut kohteet, jos niiden kunto ei ole muuttunut. Tulokset unohtuvat moottorin käynnistyksen jälkeen tai 15 minuutin kuluttua."/>
         <text name="ads_ws_header_title" text="Korjaamo"/>
         <text name="ads_settings_section_gameplay" text="Pelattavuus ja tasapaino"/>
         <text name="ads_exhaustSmoke_label" text="Savutehosteet"/>
         <text name="ads_exhaustSmoke_tooltip" text="Ottaa ADS-pakokaasusavun käyttöön tai poistaa sen käytöstä. Kun se on pois käytöstä, ajoneuvon tavallinen pakokaasu pysyy käytössä."/>
-        <text name="ads_usedFluids_label" text="Kerää lasketut nesteet"/>
-        <text name="ads_usedFluids_tooltip" text="Määrittää, kerätäänkö jäte automaattisesti valikkotyhjennyksessä ja huollossa."/>
-        <text name="ads_triWallAutoLoad_label" text="Varaosalavan automaattinen lastaus"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Tallettaa varaosalavan kannelle pudotetut esineet automaattisesti kaikille pelaajille. Pois: esineet laitetaan vain sivulokeroiden kautta."/>
-        <text name="ads_puddleFadeSpeed_label" text="Nestetahrojen häviäminen"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Kuinka nopeasti öljy- ja jäähdytysnestetahrat katoavat maasta. Normaali kesto riippuu alustasta ja kulkee pelin ajassa: betonilla ja asfaltilla öljy säilyy päiviä, soralla ja nurmella tunteja, muokattu pelto imee sen tunnissa. Jäähdytysneste kuivuu nopeammin. Viimeinen vaihtoehto poistaa tahrat noin 10 sekunnissa. Painepesuri poistaa tahran noin kuudessa sekunnissa."/>
-        <text name="ads_puddleFadeSpeed_instant" text="Lähes heti"/>
-        <text name="ads_simplifiedService_label" text="Yksinkertaistettu tyhjennys ja irrotus"/>
-        <text name="ads_simplifiedService_tooltip" text="Näyttää tyhjennys- ja irrotuspainikkeet vuoroa edeltävässä tarkastuksessa nesteille, suodattimille ja akulle. Käsikäyttötilassa ostetut tynnyrit voi käyttää uudelleen luovutuksen jälkeen."/>
+        <text name="ads_usedFluids_label" text="Kerää käytetyt nesteet tynnyreihin"/>
+        <text name="ads_usedFluids_tooltip" text="Valikkotyhjennyksessä ja huollossa vanhat nesteet menevät tynnyreihin ajoneuvon viereen. Jos pois päältä, ne vain katoavat."/>
+        <text name="ads_triWallAutoLoad_label" text="Pudota osat lavalle"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Varaosalavan kannelle pudotettu esine siirtyy itsestään vapaaseen lokeroon. Jos pois päältä, lastaa sivulokeroiden kautta."/>
+        <text name="ads_puddleFadeSpeed_label" text="Tahrojen häviämisnopeus"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Kuinka nopeasti öljy- ja jäähdytysnestetahrat katoavat. Arvolla x2 kaksi kertaa tavallista nopeammin. Betonilla öljy säilyy yleensä useita pelipäiviä, nurmella ja soralla muutaman tunnin. Tahran voi pestä pois painepesurilla."/>
+        <text name="ads_puddleFadeSpeed_instant" text="10 sekunnissa"/>
+        <text name="ads_simplifiedService_label" text="Tyhjennys ja irrotus valikosta"/>
+        <text name="ads_simplifiedService_tooltip" text="Lisää vuoroa edeltävään tarkastukseen painikkeet nesteiden tyhjennykseen sekä suodattimien ja akun irrotukseen. Jos pois päältä, teet tämän käsin ajoneuvon luona. Tässä tilassa jälleenmyyjä ottaa jätteen luovutuksessa myös tyhjinä ostetut tynnyrit, käsikäyttötilassa ne jäävät sinulle. Uusien nesteiden tynnyrit jäävät aina sinulle."/>
         <text name="ads_instantEvacuation_label" text="Välitön hinaus"/>
-        <text name="ads_instantEvacuation_tooltip" text="Toimittaa ajoneuvot heti. Kun asetus on pois käytöstä, hinaus kestää yhden pelitunnin ja sen voi perua ennen lähtöä."/>
+        <text name="ads_instantEvacuation_tooltip" text="Ajoneuvo on heti perillä. Jos pois päältä, se toimitetaan tunnin kuluttua peliaikaa ja tilauksen voi perua siihen asti."/>
         <text name="ads_smokeSettings_title" text="Savuasetukset"/>
         <text name="ads_smokeSettings_open" text="Säädä"/>
         <text name="ads_smokeSettings_tooltip" text="Säädä savun kestoa, kokoa ja päästötiheyttä."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="Kuinka kauan savu pysyy näkyvissä."/>
         <text name="ads_smokeSettings_size_description" text="Savupilvien koko."/>
         <text name="ads_smokeSettings_rate_description" text="Savupilvien päästötiheys."/>
-        <text name="ads_settings_section_service_wear" text="Huolto ja Kuluminen"/>
-        <text name="ads_settings_section_thermal_model" text="Lämpömalli"/>
-        <text name="ads_settings_section_battery_alternator" text="Akku ja Laturi"/>
-        <text name="ads_settings_section_other" text="Muut"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Ilmaisinalueen taustan peittävyys"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="ADS-ajoneuvojen nopeusmittarin ilmaisimien taustan peittävyys. Koskee vain ilmaisinaluetta. Henkilökohtainen asetus, ei vaikuta muihin pelaajiin."/>
-        <text name="ads_hudHideEngineLoad_label" text="Piilota Moottorin Kuormitus"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Piilottaa moottorin kuormitusluvun moottorin merkkivalon alta nopeusmittarissa. Henkilökohtainen asetus."/>
-        <text name="ads_hudShowLightSymbols_label" text="Näytä Valosymbolit"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Näyttää mittarikaaren vasemmalla puolella kaistan, jossa on suuntavilkut, lähi- ja kaukovalot, työvalot ja vilkkuvalo. Henkilökohtainen asetus."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Jälleenmyyjän Korjaamo 24/7"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="Pitää jälleenmyyjän korjaamon käytettävissä mihin vuorokauden aikaan tahansa."/>
+        <text name="ads_settings_section_service_wear" text="Kuluminen ja käyttöikä"/>
+        <text name="ads_settings_section_thermal_model" text="Lämpötila"/>
+        <text name="ads_settings_section_battery_alternator" text="Sähköjärjestelmä"/>
+        <text name="ads_settings_section_other" text="Tekoälytyöntekijä"/>
+        <text name="ads_settings_section_hud" text="Mittarit näytöllä (henkilökohtaiset asetukset)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Mittareiden taustan peittävyys"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Kuinka tiivis tausta on ADS-ilmaisimien takana nopeusmittarin luona. Arvolla 100% sen läpi ei näy juuri mitään."/>
+        <text name="ads_hudHideEngineLoad_label" text="Piilota moottorin kuormitus"/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="Poistaa luvun nopeusmittarin moottorivalon alta."/>
+        <text name="ads_hudShowLightSymbols_label" text="Näytä valosymbolit"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Palkki nopeusmittarin vasemmalla puolella: vilkut, lähi- ja kaukovalot, työvalot, majakka."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Jälleenmyyjä auki ympäri vuorokauden"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="Jälleenmyyjän korjaamo on aina auki, eivätkä alla olevat ajat koske sitä."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Liikkuva Korjaamo 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Pitää liikkuvan korjaamon käytettävissä mihin vuorokauden aikaan tahansa."/>
         <text name="ads_ownWorkshopAvailable_label" text="Oma Korjaamo 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Pitää oman korjaamon käytettävissä mihin vuorokauden aikaan tahansa."/>
-        <text name="ads_instantInspection_label" text="Välitön Tarkastus"/>
-        <text name="ads_instantInspection_tooltip" text="Jos käytössä, jokainen tarkastus kestää vain 1 sekunnin."/>
-        <text name="ads_parkVehicle_label" text="Pysäköi Ajoneuvo Huollon ajaksi"/>
-        <text name="ads_parkVehicle_tooltip" text="Jos käytössä, huollossa olevat ajoneuvot ohitetaan TAB-kierrossa."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="Tekoälyn Ylikuormitus- ja Ylikuumenemissäätö"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Jos käytössä, tekoälytyöntekijä vähentää kuormaa estääkseen moottorin ylikuormituksen tai ylikuumenemisen."/>
-        <text name="ads_contractVehicleProtection_label" text="Sopimusajoneuvojen Suojaus"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="Soveltaa kriittisen ylikuorman AI-sammutusta sekä ylikuorman ja ylikuumenemisen nopeudensäätöä myös sopimusajoneuvoihin."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Tekoälyn Nopeusreaktio"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Määrittää, kuinka aikaisin tekoälytyöntekijä reagoi ylikuormitukseen ja ylikuumenemiseen. Suuremmat arvot ovat vähemmän herkkiä ja reagoivat myöhemmin; pienemmät arvot ovat herkempiä ja hidastavat aiemmin."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="Rento"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="Tasapainoinen"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="Herkkä"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="Erittäin herkkä"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Tekoälyn Minopeusnopeus"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Asettaa pienimmän sallitun vakionopeussäätimen nopeuden tekoälytyöntekijälle ylikuormituksen tai ylikuumenemisen estämiseksi."/>
-        <text name="ads_aiWorkerSelfService_label" text="Tekoälytyöntekijän Omatoiminen Huolto"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Työntekijä huoltaa ajoneuvon aloittaessaan ja työn aikana: voitelee kohteet suositellulla rasvalla (maksetaan patruunan hinnalla), puhaltaa ilmansuodattimen, jäähdyttimen ja ilmanottoaukot (suunnanvaihtopuhaltimella, jos asennettu). Sopimusajoneuvot huolletaan ilmaiseksi."/>
-        <text name="ads_aiWorkerRefusal_label" text="Tekoäly Kieltäytyy Huoltamattomasta Kalustosta"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Työntekijä ei aloita tai keskeyttää työn, jos öljy, jäähdytysneste, suodattimet tai rasva ovat takuurajoja huonompia tai rahat eivät riitä voiteluun. Ei koske sopimusajoneuvoja."/>
+        <text name="ads_instantInspection_label" text="Välitön tarkastus korjaamolla"/>
+        <text name="ads_instantInspection_tooltip" text="Tilattu tarkastus kestää yhden sekunnin, vaikka tekisit sen itse. Ei vaikuta vuoroa edeltävään tarkastukseen."/>
+        <text name="ads_parkVehicle_label" text="Ohita huollossa olevat ajoneuvot TABilla"/>
+        <text name="ads_parkVehicle_tooltip" text="Koneesta toiseen vaihdettaessa huollossa olevat ajoneuvot ohitetaan."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Hidasta ylikuormituksessa"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Työntekijä ajaa hitaammin, jos moottori ylikuormittuu tai ylikuumenee."/>
+        <text name="ads_contractVehicleProtection_label" text="Hidasta sopimusajoneuvoilla"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="Sama ajoneuvoille, jotka on annettu sopimusta varten. Toimii vain, jos edellinen asetus on päällä."/>
+        <text name="ads_aiWorkerTargetStress_label" text="Milloin hidastetaan"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="Mitä aikaisemmin työntekijä hidastaa, sitä vähemmän ajoneuvo kärsii, mutta sitä kauemmin työ kestää."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="Myöhään"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="Tavallisesti"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="Aikaisin"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="Hyvin aikaisin"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Työntekijän vähimmäisnopeus"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="Työntekijä ei hidasta tämän nopeuden alle, vaikka moottori olisi ylikuormittunut."/>
+        <text name="ads_aiWorkerSelfService_label" text="Työntekijä huoltaa ajoneuvon itse"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Ennen työtä ja sen aikana hän voitelee kohteet, kiristää työkoneiden kiinnitykset ja puhaltaa suodattimen ja jäähdyttimen puhtaaksi. Maksat vain rasvasta, ja sopimusajoneuvoissa se on ilmaista."/>
+        <text name="ads_aiWorkerRefusal_label" text="Kieltäydy laiminlyödyistä ajoneuvoista"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Työntekijä ei aloita tai keskeyttää työn, jos nesteet, suodattimet, rasvaus tai kiinnitykset ovat huonossa kunnossa tai rahat eivät riitä rasvaan. Ei koske sopimusajoneuvoja."/>
         <text name="ads_aiWorker_refusal_message" text="%s: ajoneuvo on huonossa kunnossa, työntekijä ei ota siitä vastuuta. Huolla ajoneuvo."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: rahat eivät riitä ajoneuvon voiteluun."/>
         <text name="ads_debugMode_label" text="Virheenkorjaustila"/>
-        <text name="ads_debugMode_tooltip" text="Ottaa käyttöön tai poistaa käytöstä virheenkorjauspaneelin ja laajan kirjauksen konsolissa."/>
-        <text name="ads_warningMessages_label" text="Varoitusviestit"/>
-        <text name="ads_warningMessages_tooltip" text="Ottaa käyttöön tai poistaa käytöstä pelisisäiset varoitusviestit, kuten kylmän moottorin ja ylikuumenemisen hälytykset."/>
-        <text name="ads_consumablesWear_label" text="Kuluvien Tarvikkeiden Kulumisen Kerroin"/>
-        <text name="ads_vehicleLifespan_label" text="Arvioitu Komponenttien Käyttöikä"/>
-        <text name="ads_passiveWear_label" text="Passiivinen Kuluminen"/>
-        <text name="ads_systemStressRate_label" text="Tekijästressin Kerroin"/>
-        <text name="ads_batteryCapacity_label" text="Akun Kapasiteetti"/>
-        <text name="ads_thermalSensitivity_label" text="Terminen Herkkyys"/>
+        <text name="ads_debugMode_tooltip" text="Näyttää paneelin ajoneuvon sisäisistä tiedoista ja kirjoittaa yksityiskohtaista lokia. Tarkoitettu virheiden etsintään, älä käytä sitä tavallisessa pelissä."/>
+        <text name="ads_warningMessages_label" text="Varoitukset näytöllä"/>
+        <text name="ads_warningMessages_tooltip" text="Vilkkuvat viestit ylikuumenemisesta, kylmästä moottorista, vioista ja muista ongelmista. Koskee kaikkia pelaajia."/>
+        <text name="ads_consumablesWear_label" text="Kulutustarvikkeiden kulumisnopeus"/>
+        <text name="ads_vehicleLifespan_label" text="Osien käyttöikä"/>
+        <text name="ads_passiveWear_label" text="Kuluminen seisonnassa"/>
+        <text name="ads_systemStressRate_label" text="Kovan käytön aiheuttamat vauriot"/>
+        <text name="ads_batteryCapacity_label" text="Akun varausreservi"/>
+        <text name="ads_thermalSensitivity_label" text="Taipumus ylikuumeta"/>
         <text name="ads_option_off" text="Pois"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Skaalaa Huoltovälejä"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Skaalaa huoltovälit"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="Skaalaa kaikkien ADS-ajoneuvojen huoltovälit ja kuluneet huollon tunnit suhteessa valittuun kuluvien tarvikkeiden kulumisnopeuteen, myös omat välit. Säilyttää huollon etenemisen ja todelliset käyttötunnit. Toistuvat painallukset samalla arvolla eivät vaikuta. Valitut asetukset tulevat voimaan välittömästi."/>
+        <text name="ads_rescaleServiceIntervals_label" text="Nykyisten ajoneuvojen huoltovälit"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Laske uudelleen"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Sovittaa kaikkien ajoneuvojen huoltovälit valittuun kulutustarvikkeiden kulumisnopeuteen, myös käsin asetetut. Jos huoltovälistä oli jäljellä puolet, puolet jää edelleen. Myös muut tämän sivun muutokset tallentuvat heti."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Laske huoltovälejä uudelleen"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Haluatko varmasti laskea kaikkien ADS-ajoneuvojen huoltovälet uudelleen valitun kuluvien tarvikkeiden kulumisnopeuden mukaan? Välit, myös omat, ja kuluneet huollon tunnit skaalataan suhteessa. Huollon eteneminen ja todelliset käyttötunnit säilyvät. Valitut asetukset tulevat voimaan välittömästi."/>
         <text name="ads_rescaleServiceIntervals_result" text="Huoltovälit laskettu uudelleen %d ajoneuvossa."/>
-        <text name="ads_consumablesWear_tooltip" text="Säätää, kuinka nopeasti kuluvat tarvikkeet kuluvat ja uusitaan. Kunkin tarvikkeen kuluminen riippuu käytöstä ja olosuhteista. Asetuksella 200 % kuluminen on kaksi kertaa nopeampaa ja asetuksella 50 % puolet hitaampaa. Uusien ajoneuvojen oletushuoltoväli skaalautuu samoin, joten huolto tulee ajankohtaan, jolloin öljy on vaihdettava. Tällä kertoimella ei ole vaikutusta rasvan häviämiseen moottorin ollessa sammutettuna."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Asettaa komponenttien resurssin kulumisen perusnopeuden. Tunnit ilmaisevat nominalLife = 1 -komponentin arvioidun käyttöiän normaalissa käytössä ilman lisäkulumistekijöitä."/>
-        <text name="ads_passiveWear_tooltip" text="Ottaa käyttöön komponenttikohtaisen passiivisen kulumisen, kun ajoneuvo ei ole käytössä. Katoksen alla ei tapahdu passiivista kulumista."/>
-        <text name="ads_systemStressRate_tooltip" text="Lisäkerroin komponenttien stressille, joka syntyy ylikuormituksesta, ylikuumenemisesta, luistosta ja muista raskaista tekijöistä. Ei vaikuta jo aktiivisen vian tuottamaan stressiin."/>
-        <text name="ads_batteryCapacity_tooltip" text="Säätää maksimikäyttökelpoista akun kapasiteettia. Arvot lähellä 150 Ah ovat realistisempia, mutta akun tyhjenemisongelmia kohtaa harvoin tuolla tasolla."/>
-        <text name="ads_alternatorMaxOutput_label" text="Laturin Maksimiteho"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Asettaa laturin maksimilatausvirran. Suuremmat arvot mahdollistavat akun nopeamman latauksen."/>
-        <text name="ads_storageDischarge_label" text="Akun purkautuminen säilytyksessä"/>
-        <text name="ads_storageDischarge_tooltip" text="Kun moottori on sammutettu tai akku varastossa, itsepurkautuminen riippuu ilman lämpötilasta. Kun virta on katkaistu, lepovirta riippuu varustelusta. Arvolla 0 % vain päälle kytketyt laitteet kuluttavat virtaa."/>
-        <text name="ads_equipmentPower_label" text="Laitteet tarvitsevat virtaa"/>
-        <text name="ads_equipmentPower_tooltip" text="MC-60-laturin akku kuluu, ja AC-100-kompressori sekä FD-200:n ja OD-65:n pumput toimivat vain pistorasiaan kytkettyinä. Myös M-sarjan siirrettävät puhallinlämmittimet tarvitsevat pistorasian. Pois päältä: laturin akku on aina täynnä eivätkä muut laitteet tarvitse pistorasiaa. Todellinen varaus säilyy ja palaa, kun otat asetuksen taas käyttöön."/>
-        <text name="ads_mobileChargerBattery_label" text="Siirrettävän laturin akku"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="MC-60-laturin sisäisen akun kapasiteetti. Lataus ja apukäynnistys kuluttavat sitä; pistorasia lataa sen ja voi myös syöttää laturia suoraan."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Säätää lämpömallin käyttäytymistä. Suuremmat asetukset tekevät moottorista ja vaihteistosta herkempiä kuormalle, ympäristön lämpötilalle ja jäähdyttimen likaantumiselle — tuottaen enemmän lämpöä samoissa olosuhteissa."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Lämpömallin Nopeus (Moottori Käy)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Säätää moottorin, vaihteiston ja hydrauliöljyn lämpötilojen muutosnopeutta moottorin käydessä. Pienemmät arvot hidastavat lämpenemistä ja jäähtymistä, suuremmat nopeuttavat molempia. Oletusarvo on 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Jäähdyttimen Lian Vaikutus"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Vähentää jäähdyttimen jäähdytyskapasiteettia tällä prosenttiosuudella maksimiliaantumisessa."/>
-        <text name="ads_warmingBoostPower_label" text="Lämpenemisen Kiihdytys"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Keinotekoinen moottorin ja vaihteiston lämpenemisen nopeutus. Käytä Pois-asetusta muokkaamattomalle lämpökäyttäytymiselle."/>
-        <text name="ads_parkedThermalSpeed_label" text="Passiivisen Lämpömallin Nopeus"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="Säätää moottorin, vaihteiston, hydrauliöljyn, akun ja polttoaineen luonnollista jäähtymistä ja lämpenemistä moottorin ollessa sammutettuna. Oletusarvo on 1×, puolikas nopeus 0,5× ja kaksinkertainen nopeus 2×."/>
-        <text name="ads_roomHeatLoss_label" text="Tilojen Lämpöhäviö"/>
-        <text name="ads_roomHeatLoss_tooltip" text="Säätää lämmönsiirtoa sisätilojen ja ulkoilman välillä. Oletusarvo on 100 %. Suuremmilla arvoilla tilat jäähtyvät nopeammin ja lämpötilan ylläpito vaatii enemmän lämmitystä."/>
-        <text name="ads_thermal_none" text="Passiivinen"/>
-        <text name="ads_thermal_mild" text="Lievä"/>
-        <text name="ads_thermal_default" text="Oletus"/>
-        <text name="ads_thermal_aggressive" text="Aggressiivinen"/>
-        <text name="ads_tutorialMode_label" text="Opetustila"/>
-        <text name="ads_tutorialMode_tooltip" text="Näyttää opetusvihjeitä pelin aikana. Tämä asetus koskee vain sinua."/>
-        <text name="ads_tutorialResetTips_label" text="Nollaa Vihjeet"/>
-        <text name="ads_tutorialResetTips_text" text="Nollaa vihjeet"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Nollaa oman opetusvihjehistoriasi ja näyttää vihjeet uudelleen."/>
-        <text name="ads_tutorialResetConfirm_title" text="Nollataanko opetusvihj eet?"/>
+        <text name="ads_consumablesWear_tooltip" text="Kuinka nopeasti öljyt, muut nesteet, suodattimet ja rasva heikkenevät. Arvolla 200% kaksi kertaa nopeammin, arvolla 50% puolet hitaammin. Uusien ajoneuvojen huoltoväli mukautuu itsestään, nykyisille käytä alla olevaa painiketta."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Kuinka monta käyttötuntia tyypillinen osa kestää varovaisessa käytössä. Mitä pienempi luku, sitä nopeammin kaikki ajoneuvot kuluvat. Oletus: 100 h."/>
+        <text name="ads_passiveWear_tooltip" text="Osat vanhenevat hitaasti, kun ajoneuvo seisoo ulkona. Katon alla tätä kulumista ei ole."/>
+        <text name="ads_systemStressRate_tooltip" text="Kuinka voimakkaasti ylikuormitus, ylikuumeneminen ja pyörien luisto vievät osia kohti vikaantumista. Arvolla 200% haitta on kaksinkertainen, arvolla 50% puolet. Ei vaikuta jo syntyneisiin vikoihin."/>
+        <text name="ads_batteryCapacity_tooltip" text="Käyttökapasiteetti keskikokoiselle ajoneuvolle; pienillä ja suurilla sitä on suhteessa vähemmän tai enemmän. Mitä pienempi arvo, sitä nopeammin akku tyhjenee. 150 Ah on realistinen, mutta silloin purkautumista tuskin huomaa. Oletus: 45 Ah."/>
+        <text name="ads_alternatorMaxOutput_label" text="Laturin teho"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Laturin suurin virta keskikokoiselle ajoneuvolle; muilla se on suhteessa akkuun. Mitä suurempi, sitä nopeammin akku latautuu ja sitä helpommin valot ja lämmitys saavat virtaa. Oletus: 100 A."/>
+        <text name="ads_storageDischarge_label" text="Akun purkautuminen seisonnassa"/>
+        <text name="ads_storageDischarge_tooltip" text="Kuinka nopeasti akku tyhjenee itsestään ajoneuvon seistessä. Arvolla 200% kaksi kertaa nopeammin. Arvolla 0% sitä purkavat vain päälle jätetyt valot ja muut kuluttajat."/>
+        <text name="ads_equipmentPower_label" text="Laitteet tarvitsevat pistorasian"/>
+        <text name="ads_equipmentPower_tooltip" text="Kompressori, nesteannostelija, tyhjennysvaunu ja siirrettävät lämmittimet toimivat vain pistorasiaan kytkettyinä, ja siirrettävä laturi tyhjenee. Jos pois päältä, kaikki toimii ilman kytkentää."/>
+        <text name="ads_mobileChargerBattery_label" text="Siirrettävän laturin kapasiteetti"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="Mitä suurempi MC-60:n sisäinen akku on, sitä pidempään se toimii ilman pistorasiaa. Jos ”Laitteet tarvitsevat pistorasian” on pois päältä, varaus ei kulu."/>
+        <text name="ads_thermalSensitivity_tooltip" text="Kuinka paljon lämpöä moottori ja vaihteisto tuottavat kuormitettuina. Mitä korkeampi, sitä helpommin ne ylikuumenevat."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Lämpenemisen ja jäähtymisen nopeus työssä"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Kuinka nopeasti moottorin, vaihteiston ja hydrauliikan lämpötila muuttuu moottorin käydessä. Suurempi arvo nopeuttaa sekä lämpenemistä että jäähtymistä. Oletus: 1,4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Jäähdytyksen heikkeneminen liasta"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="Kuinka paljon huonommin täysin tukkeutunut jäähdytin jäähdyttää. Puoleen likaisuuteen asti menetys on pieni, sen jälkeen se kasvaa nopeasti."/>
+        <text name="ads_warmingBoostPower_label" text="Nopeutettu lämpeneminen"/>
+        <text name="ads_warmingBoostPower_tooltip" text="Kuinka moninkertaisesti lämpöä kylmä moottori ja vaihteisto saavat. Vaikuttaa noin 50 °C:seen asti. Pois päältä tarkoittaa lämpenemistä ilman nopeutusta."/>
+        <text name="ads_parkedThermalSpeed_label" text="Jäähtymisnopeus seisonnassa"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Kuinka nopeasti sammutettu ajoneuvo jäähtyy tai lämpenee ilman lämpötilaan. Arvolla 2x kaksi kertaa nopeammin, arvolla 0,5x puolet hitaammin. Oletus: 1x."/>
+        <text name="ads_roomHeatLoss_label" text="Rakennusten lämpöhäviö"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Kuinka nopeasti rakennukset luovuttavat lämpöä ulos. Mitä suurempi arvo, sitä nopeammin ne jäähtyvät ja sitä enemmän lämmittimet käyvät. Oletus: 100%."/>
+        <text name="ads_thermal_none" text="Matala"/>
+        <text name="ads_thermal_mild" text="Kohtalainen"/>
+        <text name="ads_thermal_default" text="Tavallinen"/>
+        <text name="ads_thermal_aggressive" text="Korkea"/>
+        <text name="ads_tutorialMode_label" text="Opastusvihjeet"/>
+        <text name="ads_tutorialMode_tooltip" text="Näyttää pelin aikana vihjeitä modin mekaniikoista. Henkilökohtainen asetus, ei vaikuta muihin pelaajiin."/>
+        <text name="ads_tutorialResetTips_label" text="Näytä vihjeet uudelleen"/>
+        <text name="ads_tutorialResetTips_text" text="Nollaa"/>
+        <text name="ads_tutorialResetTips_tooltip" text="Modi unohtaa, mitkä vihjeet olet jo nähnyt, ja näyttää ne uudelleen. Henkilökohtainen asetus."/>
+        <text name="ads_tutorialResetConfirm_title" text="Näytetäänkö vihjeet uudelleen?"/>
         <text name="ads_tutorialResetConfirm_message" text="Nollataanko opetusvihjehistoria ja näytetäänkö kaikki vihjeet uudelleen?"/>
         <text name="ads_reinitializeVehicle_label" text="Alusta ADS-ajoneuvo uudelleen"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="Lasketaanko ajoneuvon %s ADS-kunto uudelleen? Järjestelmien kunto, viat ja huoltohistoria korvataan. Ikä, käyttötunnit ja akun varaus säilyvät. Ei käytettävissä huollon tai tarkastuksen aikana."/>
-        <text name="ads_reinitializeVehicles_label" text="Alusta ADS-Ajoneuvot Uudelleen"/>
-        <text name="ads_reinitializeVehicles_text" text="Laske kunto uudelleen"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="Laskee kaikkien ajoneuvojen ADS-kunnon uudelleen jäännösarvon, käyttötuntien ja valitun käyttöiän perusteella. Järjestelmien kunto, viat ja huoltohistoria korvataan; ikä, käyttötunnit ja akun varaus säilyvät. Yhdelle ajoneuvolle: ads_reinitializeVehicle."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="Alusta ADS-ajoneuvot uudelleen"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="Lasketaanko kaikki ADS-ajoneuvot uudelleen? Järjestelmien kunto, viat ja huoltohistoria korvataan. Huollossa tai tarkastuksessa olevat ajoneuvot ohitetaan."/>
-        <text name="ads_reinitializeVehicles_result" text="Uudelleen alustettuja ADS-ajoneuvoja: %d. Varattuja ja ohitettuja: %d. Muita ohitettuja: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="Luo ajoneuvojen kunto uudelleen"/>
+        <text name="ads_reinitializeVehicles_text" text="Luo uudelleen"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Korvaa kaikkien ajoneuvojen kulumisen, viat ja huoltohistorian uusilla käyttötuntien ja osien käyttöiän perusteella. Tulos on osittain satunnainen, eikä sitä voi perua. Ikä, käyttötunnit ja akun varaus säilyvät."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Luo ajoneuvojen kunto uudelleen"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Luodaanko kaikkien ADS-ajoneuvojen kunto uudelleen? Nykyinen kuluminen, viat ja huoltohistoria korvataan, eikä sitä voi perua. Huollossa tai tarkastuksessa olevat ajoneuvot ohitetaan."/>
+        <text name="ads_reinitializeVehicles_result" text="Kunto luotu uudelleen: %d. Varattuja ja ohitettuja: %d. Muita ohitettuja: %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s asti %s"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="Jäähdytysnesteen laatu on kriittisen huono"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="Jäähdytysnesteen laatu on laskenut kriittiselle tasolle. Vaihda se mahdollisimman pian ja älä kuormita moottoria kovasti: heikentynyt jäähdytys lisää ylikuumenemisen riskiä ja nopeuttaa jäähdyttimen, vesipumpun ja termostaatin kulumista.&#10;&#10;Voit tarkistaa laadun vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
         <text name="ads_tutorial_low_fuel_title" text="Vähän polttoainetta"/>
-        <text name="ads_tutorial_low_fuel_message" text="Näyttää siltä, että polttoaine on kohta lopussa. Ensi silmäyksellä tämä ei välttämättä vaikuta suurelta ongelmalta, mutta mitä vähemmän polttoainetta säiliössä on jäljellä, sitä kovemmin polttoainepumppu joutuu työskentelemään. Sen kuorma kasvaa, eikä se varsinkaan auta sen käyttöikää."/>
+        <text name="ads_tutorial_low_fuel_message" text="Polttoaine on kohta lopussa. Mitä vähemmän sitä säiliössä on, sitä kovemmin polttoainepumppu työskentelee ja sitä nopeammin se kuluu."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Polttoainesuodatin tukkeutunut"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Polttoainesuodatin on selvästi tukkeutunut. Se rajoittaa polttoaineen virtausta ja nopeuttaa korkeapainepolttoainepumpun kulumista, erityisesti suurella kuormalla. Jos vaihto viivästyy, moottori voi menettää tehoaan tai alkaa sammua. Vaihda suodatin korjaamossa."/>
         <text name="ads_tutorial_idle_deposit_title" text="Pitkä joutokäynti"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Laturi suuressa kuormassa"/>
         <text name="ads_tutorial_alternator_load_message" text="Syvästi purkautunut akku näyttää pakottavan laturin työskentelemään lähellä rajaansa, erityisesti matalilla kierroksilla. Tämä nopeuttaa laturin kulumista.&#10;&#10;Nosta moottorin kierroksia hieman kuorman vähentämiseksi. Vielä parempi: lataa akku käynnistysavustimella."/>
         <text name="ads_tutorial_hard_start_title" text="Vaikea käynnistys"/>
-        <text name="ads_tutorial_hard_start_message" text="Koneen %s moottori käynnistyy huonosti. Syynä voi olla kylmä moottori, heikko akku, kuluminen tai vika. Jos esilämmitys on käytettävissä, kytke se päälle ja odota, että näkyviin tulee VALMIS. Pidä käynnistyspainike pohjassa. Pitkä käynnistys kuluttaa käynnistintä."/>
+        <text name="ads_tutorial_hard_start_message" text="Koneen %s moottori käynnistyy huonosti. Syynä voi olla heikko akku, kuluminen tai vika. Pidä käynnistyspainike pohjassa. Pitkä käynnistys kuluttaa käynnistintä."/>
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
         <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Valitse ajoneuvon säteisvalikosta Hinaus, jos haluat kuljettaa sen jälleenmyyjälle tai tilan korjaamolle."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Työhydrauliikan öljy kuumenee liikaa. Tavalliset syyt: pitkä työ paineenrajoitusventtiiliä vasten (pidetty vipu, sylinteri ääriasennossa, ylikuormitettu nosto), alhainen öljyn taso, likainen jäähdytin tai helle.&#10;&#10;Palauta vivut vapaalle, älä pidä sylintereitä ääriasennossa ja anna öljyn jäähtyä: kuuma öljy ohenee, menettää suojaavat ominaisuutensa ja nopeuttaa pumpun ja tiivisteiden kulumista.&#10;&#10;Tarkista öljyn määrä ja kunto. Jos öljy kuumenee uudelleen sopivalla kuormalla ja puhtaalla jäähdyttimellä, tarkistuta pumppu ja venttiilit."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Kylmä hydrauliöljy"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Käytät hydrauliikkaa kylmällä öljyllä. Erillinen hydrauliikkasäiliö lämpenee omaan tahtiinsa ja hitaammin kuin moottori: kylmä öljy on paksua, hydrauliikka reagoi hitaasti ja pumppu kärsii kavitaatiosta.&#10;&#10;Anna hydrauliikan lämmetä maltillisilla kierroksilla, liikuta työlaitteita ensimmäiset minuutit rauhallisesti ja vältä raskaita nostoja, kunnes öljy on noin 30 °C. Parempi öljylaatu pysyy pakkasella pidempään juoksevana."/>
-        <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Pidä kuorma nostokyvyn rajoissa: mitä lähempänä työpaine on varoventtiilin painetta, sitä nopeammin pumppu, venttiilit ja sylinterit kuluvat."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Tämä työkone on liian raskas koneelle %s. Hydrauliikka toimii äärirajoillaan: pumppu, venttiilit ja sylinterit kuluvat nopeammin.&#10;&#10;Kuorma riippuu työkoneen rakenteesta ja täyttöasteesta. Jos siinä on omat pyörät, ne kantavat osan painosta. Täysi säiliö taas kuormittaa nostolaitetta enemmän.&#10;&#10;Täytä säiliö vain osittain tai käytä traktoria, jonka nostokyky on suurempi."/>
         <text name="ads_tutorial_cold_engine_title" text="Lämmitä koneesi"/>
         <text name="ads_tutorial_cold_engine_message" text="Lämmitä kone ennen työhön ryhtymistä. Kylmä moottori ja vaihteisto kuluvat suurilla kierroksilla nopeammin, ja työlaitteiden käyttö kylmällä hydrauliöljyllä nopeuttaa hydrauliikan kulumista.&#10;&#10;Tavoittele moottorille 50 °C ja vaihteistolle 45 °C. Ne lämpenevät erikseen, joten aloita rauhallisesti välttäen suuria kierroksia ja raskaita kuormia."/>
         <text name="ads_tutorial_pto_load_title" text="Voimanoton suuri kuormitus"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Työkoneen tärinä ajossa"/>
         <text name="ads_tutorial_implement_vibration_message" text="Varovasti kytketyn työkoneen kanssa! Kova ajo epätasaisella pellolla tai kuoppaisella tiellä välittää voimakkaita iskuja työkoneeseen ja kiihdyttää sen rungon, hydraulisylinterien ja letkujen kulumista.&#10;&#10;Hidasta epätasaisessa maastossa — sekä traktorin jousitus että työkone kestävät selvästi pidempään."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Työkone kaipaa rasvausta"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Työkoneesi %s kaipaa tuoretta rasvaa. ADS:ssä maanmuokkauskoneilla on omat voitelupisteensä: taitto-/kääntönivelet (vaativat raskaan MoS2-rasvan) sekä kiekkojen tai jyrän laakerit (vaativat laakerirasvaa).&#10;&#10;Voit tarkistaa määrän suoraan koneen vieressä pitämällä R-näppäintä pohjassa ja rasvata rasvaprässillä. Kuivana käyttäminen kuluttaa osia paljon nopeammin."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Laitteesi %s kaipaa tuoretta rasvaa. Ilman sitä osat kuluvat paljon nopeammin.&#10;&#10;Pidä R pohjassa laitteen vieressä, niin näet rasvan määrän ja sen, mitä rasvaa kukin kohta tarvitsee. Rasvaa ne sitten."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Rasvaruisku"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="Työnnä ensin kuormataso sisään"/>
         <text name="ads_sd_paint_lower" text="Korin alaosa"/>
         <text name="ads_sd_paint_upper" text="Korin yläosa ja rullaovet"/>
-        <text name="ads_sd_workshop_name" text="SU-400-huoltokori Super Dutyyn"/>
-        <text name="ads_sd_workshop_function" text="Super Duty -avolava-autoon asennettava irrotettava korjaamokori koneiden korjaukseen ja huoltoon pellolla."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 Huoltokori avolava-autoon"/>
+        <text name="ads_sd_workshop_function" text="RMCBed- tai AR Frame -kiinnityksellä varustettuun avolava-autoon asennettava irrotettava korjaamokori koneiden korjaukseen ja huoltoon pellolla."/>
         <text name="ads_sd_tools_store" text="Laita TOOLS-lokeroon (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Laske koukku"/>
         <text name="ads_sd_hook_raise" text="Nosta koukku"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="Ei virtaa"/>
         <text name="ads_roomHeater_noRoom" text="Tilaa ei tunnistettu"/>
         <text name="ads_roomHeater_roomLimit" text="Tilojen enimmäismäärä ylitetty"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 Nestelämpömittari"/>
         <text name="ads_thermometer_t10_function" text="Seinään asennettava nestelämpömittari ilman lämpötilan mittaamiseen."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: palvelintila ei ole käytettävissä"/>
         <text name="ads_debug_update_unregistered" text="ADS: ei päivityskierrossa"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Oma Korjaamo: Henkilöstö ja Laitteet"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="Hallitse henkilöstöä ja osta laitteita. Kun pois käytöstä, henkilöstö on täysin koulutettu ja kaikki laitteet käytettävissä ilman palkkoja. Vain osat ja materiaalit sekä varasto näkyvät. Käyttöönotto palauttaa aiemman henkilöstön, laitteet ja kehityksen."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Oma korjaamo: henkilöstö Contractorin kautta"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Hallitse henkilöstöä The Contractorin kautta. ADS-henkilöstö, rekrytointi ja koulutus säilytetään ja keskeytetään ilman palkkoja. Varusteita hallitaan edelleen ADS:ssä. Poista käytöstä palauttaaksesi ADS-henkilöstön."/>
+        <text name="ads_ownWorkshopManagement_label" text="Oma korjaamo: kehittäminen"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Henkilöstö täytyy palkata ja kouluttaa ja laitteet ostaa. Jos pois päältä, kaikki on heti käytössä ilman palkkoja. Palkatut ja ostokset säilyvät, kunnes otat asetuksen taas käyttöön."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Oma korjaamo: The Contractorin henkilöstö"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Korjaamossa työskentelee The Contractor -modin väki, ja se on auki ympäri vuorokauden. Oma ADS-henkilöstösi odottaa ilman palkkaa ja palaa, jos poistat asetuksen käytöstä."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-henkilöstö tauolla"/>
         <text name="ads_own_staff_contractor_note" text="Hallinta: Contractor"/>
         <text name="ads_own_staff_status_available" text="Käytettävissä"/>
@@ -3410,14 +3410,14 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Tarvittava korjaamon asiantuntija ei ole nyt käytettävissä."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractorin henkilöstövalikko ei ole käytettävissä."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Henkilöstöä hallitaan The Contractorin kautta. ADS-henkilöstö ja koulutus säilytetään ja keskeytetään."/>
-        <text name="ads_ownWorkshopSalary_label" text="Oma Korjaamo: Palkat ja Koulutus"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="Kuukausipalkat ja koulutuskulut pyöristettyinä kymmeniin. 100% tarkoittaa normaaleja summia."/>
-        <text name="ads_ownWorkshopSalary_zero" text="Ei palkkaa eikä koulutusmaksua"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Oma Korjaamo: Laitteiden Hinta"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Laitteiden hinnat pyöristettyinä satoihin. 100% on normaali hinta."/>
+        <text name="ads_ownWorkshopSalary_label" text="Oma korjaamo: palkat ja koulutus"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Paljonko kuukausipalkat ja henkilöstön koulutus maksavat. 100% on tavallinen hinta."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Ilmainen"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Oma korjaamo: laitteiden hinta"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Paljonko laitteet maksavat. 100% on tavallinen hinta."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ilmainen"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Oma Korjaamo: Parannusten Kesto"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Palkkaamisen, asennuksen ja koulutuksen kesto. 100% on normaali; 300% kestää kolme kertaa pidempään. Koskee uusia vaiheita."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Oma korjaamo: parannusten kesto"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Kuinka kauan palkkaus, koulutus ja laitteiden asennus kestävät. Arvolla 300% kolme kertaa pidempään. Aloitetut parannukset eivät muutu."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Välittömästi"/>
         <text name="ads_own_manage_action" text="Hallinnoi korjaamoa"/>
         <text name="ads_own_manage_subtitle" text="Oma korjaamo"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="Työkoneen runko ja kiinnitys"/>
         <text name="ads_component_implement_running_gear" text="Alusta ja akselit"/>
         <text name="ads_settings_section_performance" text="Suorituskyky"/>
-        <text name="ads_mainUpdateDelay_label" text="Päivityksen pääjakso"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="ADS:n ajoneuvon kuntolaskelmien välinen aika. Pienempi arvo antaa tiheämmät ja tasaisemmat päivitykset sekä nopeamman reagoinnin kuormituksen ja työolojen muutoksiin.&#10;&#10;Suurempi arvo vähentää laskentatiheyttä ja järjestelmän kuormitusta, mutta reaktiot ovat epätarkempia. Jos peli hidastelee, kokeile pidempää väliä.&#10;&#10;Oletus: 250 ms."/>
-        <text name="ads_inactiveUpdateDelay_label" text="Passiivinen päivitysjakso"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="Paikallaan olevien passiivisten ajoneuvojen päivitysväli. Ne eivät yleensä tarvitse tiheitä laskelmia: välin kasvattaminen 10 sekuntiin vaikuttaa tavalliseen pelaamiseen vain vähän; kunto lasketaan vain harvemmin.&#10;&#10;Jos ajoneuvoja on paljon, voit huoletta kasvattaa arvoa vähentääksesi järjestelmän kuormitusta. Työssä olevat ajoneuvot käyttävät edelleen pääjaksoa.&#10;&#10;Passiivisen jakson poistaminen käytöstä siirtää kaikki ajoneuvot pääjaksoon ja lisää laskentatiheyttä. Oletus: 2 s."/>
-        <text name="ads_updateDelay_disabled" text="Pois"/>
+        <text name="ads_mainUpdateDelay_label" text="Laskentaväli: työssä olevat ajoneuvot"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Kuinka usein modi laskee työssä olevien ajoneuvojen kunnon. Jos peli nykii, suurenna arvoa: laskenta harvenee ja karkeutuu hieman. Oletus: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Laskentaväli: seisovat ajoneuvot"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Kuinka usein käyttämättömät ajoneuvot lasketaan uudelleen. Jos niitä on paljon, voit huoletta asettaa jopa 10 s, eroa tuskin huomaa. Oletus: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Kuten työssä olevat"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
         <text name="ads_pointEditor_title" text="Huoltopisteiden muokkain"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="Pulttiliitokset on jo kiristetty"/>
         <text name="ads_ws_tip_title_fasteners_level" text="Pulttien kireys"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="Pulttien kiristys"/>
-        <text name="ads_ws_tip_fasteners_level" text="Näyttää rungon ja työelinten pulttiliitosten kireyden.&amp;#10;Liitokset löystyvät pellolla työskentelystä, kuljetustärinästä, tiukoista käännöksistä, jäätyneestä maasta ja kovalla pinnalla raahaamisesta.&amp;#10;Prosentti vastaa viimeisintä vahvistettua tarkistusta tai huoltoa."/>
-        <text name="ads_ws_tip_fasteners_action" text="Tarkistaa ja kiristää kaikki rungon ja työelinten pulttiliitokset 100 %:iin.&amp;#10;Löysät pultit kiihdyttävät voimakkaasti rungon, työelinten, laakereiden ja sylintereiden kulumista.&amp;#10;Kiristys estää liiallisen lisäkulumisen, mutta ei palauta jo kuluneita osia."/>
+        <text name="ads_ws_tip_fasteners_level" text="Näyttää rungon ja työelinten pulttiliitosten kireyden.&#10;Liitokset löystyvät pellolla työskentelystä, kuljetustärinästä, tiukoista käännöksistä, jäätyneestä maasta ja kovalla pinnalla raahaamisesta.&#10;Prosentti vastaa viimeisintä vahvistettua tarkistusta tai huoltoa."/>
+        <text name="ads_ws_tip_fasteners_action" text="Tarkistaa ja kiristää kaikki rungon ja työelinten pulttiliitokset 100 %:iin.&#10;Löysät pultit kiihdyttävät voimakkaasti rungon, työelinten, laakereiden ja sylintereiden kulumista.&#10;Kiristys estää liiallisen lisäkulumisen, mutta ei palauta jo kuluneita osia."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="Näyttää viimeisimpien vahvistettujen tietojen perusteella, kaipaavatko pulttiliitokset kiristystä. Liitokset löystyvät peltotöissä ja kuljetustärinästä."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Vahvistetut tiedot osoittavat, että pultit ovat kunnolla kireällä."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Pultit ovat alkaneet löystyä ja lähestyvät rajaa. Suunnittele kiristys pian."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="Pultit ovat tiukasti kiinni ilman välystä."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="Hienoista välystä on ilmennyt; kiristä liitokset pian."/>
         <text name="ads_inspection_tip_fasteners_loose" text="Kireys on alle 50 % ja löystyy kiihtyen, mikä nopeuttaa kulumista voimakkaasti. Kiristä heti."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="Valvoo rungon, vetolaitteen, laakeripesien ja työelinten pulttien kireyttä. Muokkaus, tiukat käännökset, routainen maa, kovalla alustalla raahaaminen ja kuljetustärinä löystyttävät liitoksia; alle 50 %:n kireydellä ne löystyvät nopeammin ja kuluttavat liitettyjä osia voimakkaasti.&amp;#10;Kiristä pitämällä vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s), tai huollata korjaamolla."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Valvoo rungon, vetolaitteen, laakeripesien ja työelinten pulttien kireyttä. Muokkaus, tiukat käännökset, routainen maa, kovalla alustalla raahaaminen ja kuljetustärinä löystyttävät liitoksia; alle 50 %:n kireydellä ne löystyvät nopeammin ja kuluttavat liitettyjä osia voimakkaasti.&#10;Kiristä pitämällä vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s), tai huollata korjaamolla."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="Perushuoltoväli aktiivisessa työssä 50 %%:iin: [b]%s h[/b] (riippuu kuormasta ja tärinästä)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Työkoneen pultit löystyvät"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="Työkoneen %s pulttiliitokset ovat löystyneet pellolla ja kuljetustärinässä. Alle 50 %%:n ne löystyvät nopeammin ja lisäävät kulumista jyrkästi.&amp;#10;&amp;#10;Pidä hiiren vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s) työkoneen vieressä tai käytä korjaamolla."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="Työkoneen %s pulttiliitokset ovat löystyneet pellolla ja kuljetustärinässä. Alle 50 %%:n ne löystyvät nopeammin ja lisäävät kulumista jyrkästi.&#10;&#10;Pidä hiiren vasen painike pohjassa räikällä (enint. 8 s) tai iskevällä mutterinvääntimellä (enint. 4 s) työkoneen vieressä tai käytä korjaamolla."/>
+        <text name="ads_tutorial_cold_start_title" text="Kylmäkäynnistys"/>
+        <text name="ads_tutorial_cold_start_message" text="Moottori on jäähtynyt. Mitä kylmempi se on, sitä pidempään käynnistin pyörii: se kuluu nopeammin ja tyhjentää akkua. Pakkasella kylmä polttoaine kuluttaa polttoainepumppua ja suuttimia.&#10;&#10;Tehdasasenteinen esilämmitys, jos sellainen on, helpottaa käynnistystä. Pidä R pohjassa ja odota, että näkyviin tulee VALMIS.&#10;&#10;Kylmäkäynnistyksen ongelmat poistaa kokonaan:&#10;• lohkolämmitin: asennuta se korjaamolla ja kytke pistorasiaan pysäköidessäsi;&#10;• lämmitetty talli."/>
+        <text name="ads_tutorial_equipment_power_title" text="Laitteet tarvitsevat virtaa"/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompressori, nesteiden jakelulaitteen ja siirrettävän valutusaltaan pumput sekä siirrettävät lämmittimet tarvitsevat pistorasian. Ota pistoke kotelosta ja kytke se. Johdon pituus on 8 m.&#10;&#10;MC-60-laturi toimii myös omalla akullaan, mutta se tyhjenee. Lataa se pistorasiasta.&#10;&#10;Seinäpistorasioita ja pylväitä myydään kaupassa. Käytä pellolla dieselgeneraattoria: siinä on kaksi pistorasiaa ja tehoa 7 kW. Ylikuormitettuna se sammuu, joten kytke tehokkaat lämmittimet tavalliseen pistorasiaan."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="Tynnyrit ja kanisterit"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Nesteet kannattaa ostaa tynnyreissä, jos kalustoa on paljon. Asenna tynnyriin LP-200-käsipumppu ja täytä siitä kanistereita. Vajaaseen kanisteriin voi lisätä vain samaa nestettä samaa laatua.&#10;&#10;Siirrä täysi tynnyri DT-200-kärryllä. Lähes tyhjän, enintään 60 kg, voi kantaa käsissä.&#10;&#10;Älä heitä tyhjiä astioita pois: kanistereihin ja tynnyreihin voi kaataa mitä tahansa uutta huoltonestettä tai jätenesteitä."/>
+        <text name="ads_tutorial_tool_storage_title" text="Työkalujen säilytys"/>
+        <text name="ads_tutorial_tool_storage_message" text="Työkaluja ja tarvikkeita ei tarvitse kantaa käsissä. Jokaisessa itsekulkevassa koneessa on 4–8 paikan työkalulaatikko: mene sen merkin luo esine käsissä ja laita se talteen. Ota esine tyhjin käsin ajoneuvon valintakehästä.&#10;&#10;FS-620-työkalusalkku on kätevä ottaa mukaan pellolle.&#10;&#10;Korjaamolle sopii SC-341-huoltokärry: 8 paikkaa työkaluille laatikossa ja 8 tarvikkeille, myös suurille varaosalaatikoille. Tyhjää kärryä voi kantaa, kuormattua vain työntää. Sulje ensin laatikko."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="Liikkuva korjaamo"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, SU-400-kenttähuoltoasema ja avolava-autojen irrotettava WB-600-kori korvaavat korjaamon pellolla. Pysähdy koneen viereen, niin voit korjata ja huoltaa sitä 20 m:n säteellä. Avaa nosturi raskaiden osien irrotusta varten.&#10;&#10;Mukana ovat diesel, öljyt ja jäähdytysneste täyttöpistooleineen, paineilma, käynnistyskaapelit, pistorasia sekä tilaa työkaluille ja varaosille.&#10;&#10;Täydennä nesteitä aseman valikosta jälleenmyyjällä tai omalla korjaamolla tai tynnyreistä. Diesel tankataan tavallisella huoltoasemalla. Jälleenmyyjä tyhjentää jätesäiliöt."/>
+        <text name="ads_tutorial_seeder_components_title" text="Kylvökoneen osat"/>
+        <text name="ads_tutorial_seeder_components_message" text="Kylvökoneessa kuluvat vantaat, kylvöyksiköt, syöttölaite, sen voimansiirto, puhallin ja siemensyöttö. Osat riippuvat mallista.&#10;&#10;Kuluminen ja viat lisäävät siementen kulutusta ja jättävät kylvämättömiä kaistoja, ja vakava vika pysäyttää kylvön. Noudata työnopeutta, vältä kiviä ja rasvaa huoltokohteet ajoissa, myös käyttöketju, jos sellainen on."/>
+        <text name="ads_tutorial_header_components_title" text="Leikkuupöydän osat"/>
+        <text name="ads_tutorial_header_components_message" text="Leikkuupöydässä kuluvat voimansiirto, leikkuulaite ja syöttölaite. Ensin laskee työnopeus, sitten jää leikkaamattomia kaistoja, ja täydellinen vika keskeyttää puinnin.&#10;&#10;Älä ylitä työnopeutta, rasvaa leikkuupöytä ja kiristä pultit. Kostea kasvusto lisää kuormaa. Joissakin malleissa on oma vaihteisto tai hydrauliikkasäiliö: tarkista niiden öljymäärä ja öljyn kunto."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="Jos huoltoasema on kaukana, 20 litran FC20-kanisteri auttaa. Ota se käsiin ja kaada diesel suoraan säiliöön. Sillä voi tankata myös dieselgeneraattorin.&#10;&#10;Älä heitä tyhjää kanisteria pois: laske se huoltoasemalla mittarin viereen ja täytä uudelleen."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Suorita tai peruuta korjaamotilaus ennen etukuormaimen kiinnittämistä tai irrottamista."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Suorita tai peruuta nykyinen huolto ennen tämän ajoneuvon myyntiä tai palauttamista."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="Vaihteistoöljy (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="Vaihteistoöljykanisteri (10 L, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="Vaihteistoöljytynnyri (200 L, Premium)"/>
-        <text name="ads_headerSkips_label" text="Väliin jäävät kaistat sadonkorjuussa"/>
-        <text name="ads_headerSkips_tooltip" text="Vaurioitunut leikkuupöytä saattaa jättää osan kasvustosta tai karhosta korjaamatta. Voit korjata sen toisella ajokerralla. Jos poistat asetuksen käytöstä, nopeusrajoitukset, maissin korjuuhävikki ja korjuun pysäyttävät viat pysyvät käytössä."/>
+        <text name="ads_headerSkips_label" text="Väliin jäävät kaistat vaurioituneella pöydällä"/>
+        <text name="ads_headerSkips_tooltip" text="Vaurioitunut leikkuupöytä jättää leikkaamattomia kaistoja tai osan karhosta, ja ne voi korjata toisella ajokerralla. Jos pois päältä, kaistoja ei jää, mutta nopeuden lasku, maissihävikki ja jumittuminen säilyvät."/>
         <text name="ads_header_work_blocked" text="Sadonkorjuu estetty. Tarkista leikkuupöytä."/>
         <text name="ads_header_belt_stopped" text="Leikkuupöydän syöttöhihna pysähtyi."/>
         <text name="ads_work_order_header_hitch_blocked" text="Viimeistele tai peruuta työmääräys ennen leikkuupöydän vaihtamista."/>

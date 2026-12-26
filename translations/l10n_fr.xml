@@ -42,8 +42,8 @@
         <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Unité de consommation de carburant"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Définit l’unité de consommation instantanée et moyenne dans le HUD."/>
+        <text name="ads_hudFuelUnit_label" text="Unités de consommation de carburant"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Unités de la consommation instantanée et moyenne."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="%s pièce"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Paramètres par Défaut"/>
-        <text name="ads_resetSettings_text" text="Rétablir par défaut"/>
-        <text name="ads_resetSettings_tooltip" text="Rétablit immédiatement les valeurs par défaut de tous les paramètres ADS, y compris vos préférences HUD."/>
+        <text name="ads_resetSettings_label" text="Réinitialiser tous les réglages"/>
+        <text name="ads_resetSettings_text" text="Réinitialiser"/>
+        <text name="ads_resetSettings_tooltip" text="Rétablit les valeurs par défaut de tous les réglages ADS, y compris vos réglages personnels d'affichage et de conseils."/>
         <text name="ads_resetSettingsConfirm_title" text="Réinitialiser les paramètres ?"/>
         <text name="ads_resetSettingsConfirm_message" text="Rétablir les valeurs par défaut de tous les paramètres ADS, y compris vos préférences HUD ? Les changements seront appliqués immédiatement."/>
-        <text name="ads_maintenancePrice_label" text="Coût des travaux en atelier"/>
-        <text name="ads_maintenancePrice_tooltip" text="Ajuste le coût de la main-d’œuvre, des inspections et des prestations à prix fixe. Les prix des pièces et des consommables restent inchangés. Les travaux effectués soi-même restent gratuits."/>
-        <text name="ads_maintenanceDuration_label" text="Multiplicateur de Durée de Maintenance"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Règle la durée de toutes les maintenances en atelier. Plus la valeur est élevée, plus le temps d'entretien ou de réparation de votre véhicule est long."/>
-        <text name="ads_selfRepairDuration_label" text="Durée de La Réparation Soi-Même"/>
-        <text name="ads_selfRepairDuration_tooltip" text="Temps réel que prend une heure normée de travail lorsque vous réparez vous-même un véhicule. L'accélération du temps ne la réduit pas."/>
-        <text name="ads_workshopOpenHour_label" text="Heure D'ouverture du Concessionnaire"/>
-        <text name="ads_workshopOpenHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ouvre. Les travaux du concessionnaire n'ont lieu que pendant ses heures d'ouverture ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
-        <text name="ads_workshopCloseHour_label" text="Heure de Fermeture du Concessionnaire"/>
-        <text name="ads_workshopCloseHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ferme. Au-delà, les travaux du concessionnaire sont suspendus ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
-        <text name="ads_cloggingSpeed_label" text="Vitesse D'encrassement"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse d’encrassement du radiateur et de l’admission d’air. Référence lors d’une récolte sèche avec l’intervalle d’huile par défaut de 5 h : à 100 %, atteindre 50 % d’encrassement du radiateur prend environ 2 à 2,5 h ; à 200 %, environ 1 à 1,2 h. La vitesse réelle dépend de la surface, du travail, de la météo, de la vitesse du ventilateur et de la charge moteur."/>
+        <text name="ads_maintenancePrice_label" text="Coût de la main-d'œuvre"/>
+        <text name="ads_maintenancePrice_tooltip" text="Modifie le prix des travaux, des inspections et des déplacements de l'atelier mobile. Les prix des pièces, des matériaux et du remorquage ne changent pas."/>
+        <text name="ads_maintenanceDuration_label" text="Durée des travaux"/>
+        <text name="ads_maintenanceDuration_tooltip" text="Durée des inspections, de l'entretien et des réparations. À 200%, deux fois plus long. S'applique aussi aux réparations que vous faites vous-même."/>
+        <text name="ads_selfRepairDuration_label" text="Durée des réparations soi-même"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Nombre de secondes réelles que prend une heure de main-d'œuvre. À 60 s, un travail de deux heures de main-d'œuvre prend deux minutes. Accélérer le temps de jeu n'aide pas."/>
+        <text name="ads_workshopOpenHour_label" text="Début de la journée de travail"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Le concessionnaire et votre atelier travaillent à partir de cette heure. En dehors des horaires, les travaux sont suspendus et l'atelier mobile applique un supplément de nuit."/>
+        <text name="ads_workshopCloseHour_label" text="Fin de la journée de travail"/>
+        <text name="ads_workshopCloseHour_tooltip" text="À cette heure, le concessionnaire et votre atelier ferment, et les travaux reprennent le matin. Un atelier avec le personnel de The Contractor travaille 24 h/24."/>
+        <text name="ads_cloggingSpeed_label" text="Encrassement du radiateur et de la prise d'air"/>
+        <text name="ads_cloggingSpeed_tooltip" text="Vitesse à laquelle ils se bouchent avec la poussière et la paille. À 200% deux fois plus vite, à 50% deux fois moins vite. Sans effet sur les filtres."/>
         <text name="ads_lubrication_point_seed_chain" text="Chaîne d’entraînement du doseur de semences"/>
         <text name="ads_hint_lubricate_seed_chain" text="Graisser la chaîne d’entraînement du doseur de semences"/>
         <text name="ads_grease_activity_seed_chain" text="Graissage de la chaîne d’entraînement du doseur de semences"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Lubrifiez la chaîne d’entraînement du doseur avec la pompe à graisse. Une vitesse de travail élevée et la pluie augmentent la consommation de graisse.&#10;La [g=PREMIUM]graisse pour roulements[/g] est recommandée pour cette chaîne. En fonctionnement, la [g=LIZARD]graisse universelle[/g] se consomme plus vite et la [g=ORIGINAL]graisse pour fortes charges[/g] encore plus vite."/>
-        <text name="ads_lubricationDryingSpeed_label" text="Vitesse de Consommation de la Graisse"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Ajuste la consommation de graisse lorsque le moteur tourne. À 200 %, la graisse dure deux fois moins longtemps. À 50 %, elle dure deux fois plus longtemps. Moteur coupé, la graisse vieillit selon le calendrier du jeu."/>
-        <text name="ads_fieldInspectionDuration_label" text="Temps par point de contrôle"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Temps consacré à un point lors de l’inspection avant la prise de service. La durée de l’inspection automatique dépend du nombre de points restant à contrôler."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Vitesse de consommation de la graisse"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="À 200% la graisse dure deux fois moins longtemps, à 50% deux fois plus longtemps. S'applique moteur en marche, en plus de la vitesse d'usure des consommables."/>
+        <text name="ads_fieldInspectionDuration_label" text="Temps de contrôle d'un point"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Durée du contrôle d'un point lors de l'inspection avant la prise de poste. L'inspection automatique passe le même temps sur chaque point restant."/>
         <text name="ads_fieldInspectionDuration_instant" text="Instantané"/>
-        <text name="ads_preShiftInspectionCache_label" text="Cache D'inspection avant La Prise de Service"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Une nouvelle inspection avant la prise de service ignore les points dont l’état est inchangé. Le cache est vidé au démarrage du moteur ou après 15 minutes."/>
+        <text name="ads_preShiftInspectionCache_label" text="Mémoriser les résultats d'inspection"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Une nouvelle inspection avant la prise de poste saute les points déjà contrôlés si leur état n'a pas changé. Les résultats sont oubliés après un démarrage du moteur ou au bout de 15 minutes."/>
         <text name="ads_ws_header_title" text="Atelier"/>
         <text name="ads_settings_section_gameplay" text="Gameplay et équilibrage"/>
         <text name="ads_exhaustSmoke_label" text="Effets de fumée"/>
         <text name="ads_exhaustSmoke_tooltip" text="Active ou désactive la fumée d’échappement ADS. Si désactivée, l’échappement standard du véhicule reste actif."/>
-        <text name="ads_usedFluids_label" text="Collecter les fluides vidangés"/>
-        <text name="ads_usedFluids_tooltip" text="Gère la collecte automatique des fluides vidangés depuis le menu et lors de l’entretien."/>
-        <text name="ads_triWallAutoLoad_label" text="Chargement auto de la palette de pièces"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Range automatiquement les objets lâchés sur le couvercle d&apos;une palette de pièces, pour tous les joueurs. Désactivé : rangement uniquement par les compartiments latéraux."/>
-        <text name="ads_puddleFadeSpeed_label" text="Disparition des taches de fluides"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Vitesse de disparition des taches d'huile et de liquide de refroidissement au sol. La durée normale dépend de la surface et suit le temps de jeu : sur béton et asphalte, l'huile reste des jours, sur gravier et herbe des heures, un champ travaillé l'absorbe en une heure. Le liquide de refroidissement sèche plus vite. La dernière option efface les taches en 10 secondes environ. Un nettoyeur haute pression efface une tache en environ six secondes."/>
-        <text name="ads_puddleFadeSpeed_instant" text="Presque instantané"/>
-        <text name="ads_simplifiedService_label" text="Vidange et dépose simplifiées"/>
-        <text name="ads_simplifiedService_tooltip" text="Affiche des boutons dans l’inspection avant la prise de poste pour vidanger les fluides et déposer les filtres ou la batterie. En mode manuel, les fûts achetés sont réutilisables après la remise."/>
+        <text name="ads_usedFluids_label" text="Recueillir les fluides usagés en fûts"/>
+        <text name="ads_usedFluids_tooltip" text="Lors de la vidange depuis le menu et de l'entretien, les fluides usagés vont dans des fûts à côté du véhicule. Si désactivé, ils disparaissent simplement."/>
+        <text name="ads_triWallAutoLoad_label" text="Déposer les pièces sur la palette"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Un objet lâché sur le couvercle de la palette de pièces se range tout seul dans un emplacement libre. Si désactivé, chargez-le par les compartiments latéraux."/>
+        <text name="ads_puddleFadeSpeed_label" text="Vitesse de disparition des taches"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Vitesse à laquelle disparaissent les taches d'huile et de liquide de refroidissement. À x2, deux fois plus vite que la normale. Sur béton, l'huile reste normalement plusieurs jours de jeu, sur herbe et gravier quelques heures. Un nettoyeur haute pression enlève les taches."/>
+        <text name="ads_puddleFadeSpeed_instant" text="En 10 secondes"/>
+        <text name="ads_simplifiedService_label" text="Vidange et dépose depuis le menu"/>
+        <text name="ads_simplifiedService_tooltip" text="Ajoute à l'inspection avant la prise de poste des boutons pour vidanger les fluides et déposer les filtres et la batterie. Si désactivé, cela se fait à la main sur le véhicule. Dans ce mode, le concessionnaire reprend aussi les fûts achetés vides lors de la remise des fluides usagés ; en mode manuel, vous les gardez. Les fûts ayant contenu des fluides neufs vous restent toujours."/>
         <text name="ads_instantEvacuation_label" text="Remorquage immédiat"/>
-        <text name="ads_instantEvacuation_tooltip" text="Livre les véhicules immédiatement. Si cette option est désactivée, le remorquage prend une heure de jeu et peut être annulé avant le départ."/>
+        <text name="ads_instantEvacuation_tooltip" text="Le véhicule arrive immédiatement. Si désactivé, il est livré après une heure de jeu, et vous pouvez annuler la commande jusque-là."/>
         <text name="ads_smokeSettings_title" text="Réglages de fumée"/>
         <text name="ads_smokeSettings_open" text="Configurer"/>
         <text name="ads_smokeSettings_tooltip" text="Règle la durée de vie, la taille et la fréquence d’émission de la fumée."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="Durée pendant laquelle la fumée reste visible."/>
         <text name="ads_smokeSettings_size_description" text="Taille des bouffées de fumée."/>
         <text name="ads_smokeSettings_rate_description" text="Fréquence des bouffées de fumée."/>
-        <text name="ads_settings_section_service_wear" text="Entretien et Usure"/>
-        <text name="ads_settings_section_thermal_model" text="Modèle Thermique"/>
-        <text name="ads_settings_section_battery_alternator" text="Batterie et Alternateur"/>
-        <text name="ads_settings_section_other" text="Autres"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Opacité du fond de la zone des indicateurs"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Opacité du fond derrière les indicateurs du compteur de vitesse sur les véhicules avec ADS. S’applique uniquement à la zone des indicateurs. Réglage personnel, sans effet sur les autres joueurs."/>
-        <text name="ads_hudHideEngineLoad_label" text="Masquer La Charge Moteur"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Masque l&apos;affichage de la charge moteur sous le témoin moteur du compteur de vitesse. Réglage personnel."/>
-        <text name="ads_hudShowLightSymbols_label" text="Afficher Les Symboles De Feux"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Affiche à gauche de l&apos;arc des instruments une bande avec les clignotants, les feux de croisement et de route, les phares de travail et le gyrophare. Réglage personnel."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Atelier du Concessionnaire 24 H/24"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="Maintient l'atelier du concessionnaire disponible à toute heure du jour et de la nuit."/>
+        <text name="ads_settings_section_service_wear" text="Usure et durée de vie"/>
+        <text name="ads_settings_section_thermal_model" text="Température"/>
+        <text name="ads_settings_section_battery_alternator" text="Électricité"/>
+        <text name="ads_settings_section_other" text="Ouvrier IA"/>
+        <text name="ads_settings_section_hud" text="Indicateurs à l'écran (réglages personnels)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Opacité du fond des indicateurs"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Densité du fond derrière les indicateurs ADS près du compteur. À 100%, presque rien ne transparaît."/>
+        <text name="ads_hudHideEngineLoad_label" text="Masquer la charge moteur"/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="Retire le chiffre sous le voyant moteur sur le compteur."/>
+        <text name="ads_hudShowLightSymbols_label" text="Afficher les symboles de feux"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Bande à gauche du compteur : clignotants, feux de croisement et de route, phares de travail, gyrophare."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Concessionnaire ouvert 24 h/24"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="L'atelier du concessionnaire est ouvert à toute heure, les horaires ci-dessous ne s'y appliquent pas."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Atelier Mobile 24 H/24"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Maintient l'atelier mobile disponible à toute heure du jour et de la nuit."/>
         <text name="ads_ownWorkshopAvailable_label" text="Atelier Personnel 24 H/24"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Maintient votre atelier personnel disponible à toute heure du jour et de la nuit."/>
-        <text name="ads_instantInspection_label" text="Inspection Instantanée"/>
-        <text name="ads_instantInspection_tooltip" text="Si activé, chaque inspection ne dure qu'une seconde."/>
-        <text name="ads_parkVehicle_label" text="Stationner Le Véhicule pendant L'entretien"/>
-        <text name="ads_parkVehicle_tooltip" text="Si activé, les véhicules en cours d'entretien sont ignorés lors du changement avec TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="Contrôle Surcharge/Surchauffe IA"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Si activé, l'ouvrier IA réduit la charge pour éviter la surcharge moteur ou la surchauffe."/>
-        <text name="ads_contractVehicleProtection_label" text="Protection des Véhicules de Contrat"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="Applique aussi aux véhicules de contrat l&apos;arrêt de l&apos;IA en cas de surcharge critique et la régulation de vitesse en cas de surcharge et de surchauffe."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Réactivité de Vitesse de L'IA"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Contrôle à quel moment l'ouvrier IA réagit à la surcharge et à la surchauffe. Des valeurs plus élevées sont moins sensibles et réagissent plus tard ; des valeurs plus faibles sont plus sensibles et ralentissent plus tôt."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="Détendue"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="Équilibrée"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="Sensible"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="Très sensible"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Vitesse Minimale de L'IA"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Définit la vitesse minimale de régulateur que l'ouvrier IA est autorisé à utiliser lorsqu'il ralentit pour éviter une surcharge ou une surchauffe."/>
-        <text name="ads_aiWorkerSelfService_label" text="Entretien par l'Ouvrier IA"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="L'ouvrier entretient le véhicule au démarrage et pendant le travail : graisse les points avec la graisse recommandée (payée au prix de la cartouche), souffle le filtre à air, le radiateur et les entrées d'air (avec le ventilateur réversible s'il est installé). Les véhicules de contrat sont entretenus gratuitement."/>
-        <text name="ads_aiWorkerRefusal_label" text="Refus de l'IA des Véhicules mal Entretenus"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="L'ouvrier refuse de démarrer ou s'arrête si l'huile, le liquide de refroidissement, les filtres ou la graisse sont en dessous des limites de garantie, ou s'il manque l'argent pour le graissage. Les véhicules de contrat ne sont pas concernés."/>
+        <text name="ads_instantInspection_label" text="Inspection instantanée à l'atelier"/>
+        <text name="ads_instantInspection_tooltip" text="Une inspection commandée prend une seconde, même si vous la faites vous-même. Sans effet sur l'inspection avant la prise de poste."/>
+        <text name="ads_parkVehicle_label" text="Ignorer les véhicules en entretien avec TAB"/>
+        <text name="ads_parkVehicle_tooltip" text="Les véhicules en entretien sont ignorés quand vous passez d'une machine à l'autre."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Ralentir en cas de surcharge"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="L'ouvrier roule plus lentement si le moteur est en surcharge ou surchauffe."/>
+        <text name="ads_contractVehicleProtection_label" text="Ralentir avec les véhicules de contrat"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="Idem pour les véhicules fournis pour un contrat. Ne fonctionne que si le réglage précédent est activé."/>
+        <text name="ads_aiWorkerTargetStress_label" text="Quand ralentir"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="Plus l'ouvrier ralentit tôt, moins le véhicule souffre, mais plus le travail dure."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="Tard"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="Normal"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="Tôt"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="Très tôt"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Vitesse minimale de l'ouvrier"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="L'ouvrier ne ralentira pas en dessous de cette vitesse, même si le moteur est en surcharge."/>
+        <text name="ads_aiWorkerSelfService_label" text="L'ouvrier entretient le véhicule"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Avant et pendant le travail, il graisse les points, resserre les fixations des outils et souffle le filtre et le radiateur. Vous ne payez que la graisse ; elle est gratuite sur les véhicules de contrat."/>
+        <text name="ads_aiWorkerRefusal_label" text="Refuser les véhicules négligés"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="L'ouvrier ne commence pas ou interrompt le travail si les fluides, les filtres, la graisse ou les fixations sont en mauvais état, ou s'il n'y a pas assez d'argent pour la graisse. Ne concerne pas les véhicules de contrat."/>
         <text name="ads_aiWorker_refusal_message" text="%s : le véhicule est en mauvais état, l'ouvrier refuse d'en prendre la responsabilité. Entretenez le véhicule."/>
         <text name="ads_aiWorker_no_money_notification" text="%s : pas assez d'argent pour graisser le véhicule."/>
-        <text name="ads_debugMode_label" text="Mode Débogage"/>
-        <text name="ads_debugMode_tooltip" text="Active ou désactive le panneau de débogage et la journalisation de débogage étendue dans la console."/>
-        <text name="ads_warningMessages_label" text="Messages D'avertissement"/>
-        <text name="ads_warningMessages_tooltip" text="Active ou désactive les avertissements de jeu comme moteur froid ou surchauffe."/>
-        <text name="ads_consumablesWear_label" text="Multiplicateur D'usure des Consommables"/>
-        <text name="ads_vehicleLifespan_label" text="Durée de Vie Estimée des Composants"/>
-        <text name="ads_passiveWear_label" text="Usure Passive"/>
-        <text name="ads_systemStressRate_label" text="Multiplicateur de Stress des Facteurs"/>
-        <text name="ads_batteryCapacity_label" text="Capacité de La Batterie"/>
-        <text name="ads_thermalSensitivity_label" text="Sensibilité Thermique"/>
+        <text name="ads_debugMode_label" text="Mode débogage"/>
+        <text name="ads_debugMode_tooltip" text="Affiche un panneau avec les données internes du véhicule et écrit un journal détaillé. Sert à chercher des erreurs, à laisser désactivé en jeu normal."/>
+        <text name="ads_warningMessages_label" text="Avertissements à l'écran"/>
+        <text name="ads_warningMessages_tooltip" text="Messages clignotants sur la surchauffe, le moteur froid, les pannes et d'autres problèmes. S'applique à tous les joueurs."/>
+        <text name="ads_consumablesWear_label" text="Vitesse d'usure des consommables"/>
+        <text name="ads_vehicleLifespan_label" text="Durée de vie des pièces"/>
+        <text name="ads_passiveWear_label" text="Usure à l'arrêt"/>
+        <text name="ads_systemStressRate_label" text="Dégâts d'une utilisation intensive"/>
+        <text name="ads_batteryCapacity_label" text="Réserve de charge de la batterie"/>
+        <text name="ads_thermalSensitivity_label" text="Tendance à la surchauffe"/>
         <text name="ads_option_off" text="Arrêt"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Mettre à L'échelle Les Intervalles D'entretien"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Adapter les intervalles"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="Met à l&apos;échelle proportionnellement les intervalles d&apos;entretien et les heures de service écoulées de tous les véhicules ADS selon le taux d&apos;usure des consommables choisi, intervalles personnalisés compris. Conserve l&apos;avancement du service et les heures de fonctionnement réelles. Des clics répétés à la même valeur n&apos;ont aucun effet. Les réglages choisis s&apos;appliquent immédiatement."/>
+        <text name="ads_rescaleServiceIntervals_label" text="Intervalles d'entretien des véhicules existants"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Recalculer"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Adapte les intervalles d'entretien de tous les véhicules à la vitesse d'usure des consommables choisie, y compris ceux définis à la main. S'il restait la moitié de l'intervalle, il en restera la moitié. Les autres modifications de cette page sont aussi enregistrées aussitôt."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Recalculer les intervalles d&apos;entretien"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Voulez-vous vraiment recalculer les intervalles d&apos;entretien de tous les véhicules ADS selon le taux d&apos;usure des consommables choisi ? Les intervalles, y compris personnalisés, et les heures de service écoulées seront mis à l&apos;échelle proportionnellement. L&apos;avancement du service et les heures de fonctionnement réelles seront conservés. Les réglages choisis s&apos;appliqueront immédiatement."/>
         <text name="ads_rescaleServiceIntervals_result" text="Intervalles d&apos;entretien recalculés sur %d véhicules."/>
-        <text name="ads_consumablesWear_tooltip" text="Définit la vitesse d'usure des consommables. Chaque consommable s’use à son rythme selon l’utilisation et les conditions de travail. À 200 %, l’usure est deux fois plus rapide ; à 50 %, elle est deux fois plus lente. L'intervalle d'entretien par défaut des nouveaux véhicules évolue de la même façon, un entretien reste donc dû au moment où l'huile doit être changée. Ce multiplicateur ne change pas la perte de graisse lorsque le moteur est coupé."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Définit le taux de consommation de ressource des composants. Les heures indiquent la durée de vie estimée d'un composant avec nominalLife = 1 en utilisation normale sans facteurs d'usure supplémentaires."/>
-        <text name="ads_passiveWear_tooltip" text="Active l'usure passive propre à chaque composant lorsque le véhicule n'est pas utilisé. Aucune usure passive ne se produit lorsque le véhicule est stocké sous abri."/>
-        <text name="ads_systemStressRate_tooltip" text="Multiplicateur supplémentaire du stress des composants causé par la surcharge, la surchauffe, le patinage et d'autres facteurs sévères. N'affecte pas le stress produit par une panne déjà active."/>
-        <text name="ads_batteryCapacity_tooltip" text="Ajuste la capacité maximale réellement utilisable de la batterie. Des valeurs proches de 150 Ah sont plus réalistes, mais à ce niveau vous rencontrerez à peine des problèmes de décharge de batterie."/>
-        <text name="ads_alternatorMaxOutput_label" text="Courant Max. de L'alternateur"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Définit le courant de sortie maximal de l'alternateur. Des valeurs plus élevées permettent à l'alternateur de recharger la batterie plus rapidement."/>
-        <text name="ads_storageDischarge_label" text="Décharge de la batterie au repos"/>
-        <text name="ads_storageDischarge_tooltip" text="La température de l’air influe sur l’autodécharge à moteur arrêté et pendant le stockage. Contact coupé, la consommation de veille dépend de l’équipement. À 0 %, seuls les appareils allumés consomment du courant."/>
-        <text name="ads_equipmentPower_label" text="Alimentation des équipements"/>
-        <text name="ads_equipmentPower_tooltip" text="La batterie du chargeur MC-60 se vide et le compresseur AC-100 ainsi que les pompes du FD-200 et de l’OD-65 ne fonctionnent que branchés sur une prise. Les radiateurs soufflants portables de la série M ont aussi besoin d’une prise. Désactivé : la batterie du chargeur est toujours pleine et les autres équipements n’ont pas besoin de prise. La charge réelle est conservée et revient à la réactivation."/>
-        <text name="ads_mobileChargerBattery_label" text="Batterie du chargeur mobile"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="Capacité de la batterie intégrée du chargeur MC-60. La charge et l’aide au démarrage la vident ; une prise la recharge et peut aussi alimenter directement le chargeur."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Ajuste le comportement du modèle thermique. Des réglages plus élevés rendent le moteur et la transmission plus sensibles à la charge, à la température ambiante et à l'encrassement du radiateur, générant ainsi plus de chaleur dans les mêmes conditions."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Vitesse du Modèle Thermique (Moteur Allumé)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Règle la vitesse de variation des températures du moteur, de la transmission et de l’huile hydraulique lorsque le moteur tourne. Les valeurs basses ralentissent le réchauffement et le refroidissement, les valeurs élevées accélèrent les deux. La valeur par défaut est 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Influence de L'encrassement du Radiateur"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Réduit la capacité de refroidissement du radiateur de ce pourcentage lorsque l'encrassement est maximal."/>
-        <text name="ads_warmingBoostPower_label" text="Accélération de La Mise en Température"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Accélère artificiellement la mise en température du moteur et de la transmission. Utilisez Arrêt pour conserver le comportement thermique d'origine."/>
-        <text name="ads_parkedThermalSpeed_label" text="Vitesse du Modèle Thermique Passif"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="Règle la vitesse de refroidissement et de réchauffement naturels du moteur, de la transmission, de l’huile hydraulique, de la batterie et du carburant lorsque le moteur est coupé. Par défaut, 1×. À 0,5×, la vitesse est divisée par deux, et à 2×, elle est doublée."/>
-        <text name="ads_roomHeatLoss_label" text="Déperdition Thermique des Locaux"/>
-        <text name="ads_roomHeatLoss_tooltip" text="Règle les échanges de chaleur entre les locaux et l’extérieur. La valeur par défaut est de 100 %. Plus elle est élevée, plus les locaux refroidissent vite et plus il faut les chauffer pour maintenir leur température."/>
-        <text name="ads_thermal_none" text="Passif"/>
+        <text name="ads_consumablesWear_tooltip" text="Vitesse à laquelle se dégradent les huiles, les autres fluides, les filtres et la graisse. À 200% deux fois plus vite, à 50% deux fois moins vite. L'intervalle d'entretien des véhicules neufs s'adapte tout seul ; pour ceux que vous avez déjà, utilisez le bouton ci-dessous."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Nombre d'heures moteur que dure une pièce typique avec une utilisation soigneuse. Plus le chiffre est bas, plus tous les véhicules s'usent vite. Par défaut : 100 h."/>
+        <text name="ads_passiveWear_tooltip" text="Les pièces vieillissent lentement tant qu'un véhicule reste en plein air. Sous un toit, cette usure n'existe pas."/>
+        <text name="ads_systemStressRate_tooltip" text="À quel point la surcharge, la surchauffe et le patinage rapprochent les pièces de la panne. À 200% les dégâts sont doublés, à 50% réduits de moitié. Sans effet sur les pannes déjà survenues."/>
+        <text name="ads_batteryCapacity_tooltip" text="Capacité utile pour un véhicule de taille moyenne ; les petits et les grands en ont proportionnellement moins ou plus. Plus la valeur est basse, plus la batterie se vide vite. 150 Ah est réaliste, mais la décharge est alors presque imperceptible. Par défaut : 45 Ah."/>
+        <text name="ads_alternatorMaxOutput_label" text="Puissance de l'alternateur"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Courant maximal de l'alternateur pour un véhicule de taille moyenne ; pour les autres, il est proportionnel à la batterie. Plus il est élevé, plus la charge est rapide et plus il est facile d'alimenter les phares et le chauffage. Par défaut : 100 A."/>
+        <text name="ads_storageDischarge_label" text="Décharge de la batterie à l'arrêt"/>
+        <text name="ads_storageDischarge_tooltip" text="Vitesse à laquelle la batterie se vide toute seule quand le véhicule est à l'arrêt. À 200%, deux fois plus vite. À 0%, seuls les phares et autres consommateurs allumés la déchargent."/>
+        <text name="ads_equipmentPower_label" text="Les équipements exigent une prise"/>
+        <text name="ads_equipmentPower_tooltip" text="Le compresseur, le distributeur de fluides, le chariot de vidange et les radiateurs soufflants portables ne fonctionnent que branchés, et le chargeur mobile se décharge. Si désactivé, tout fonctionne sans branchement."/>
+        <text name="ads_mobileChargerBattery_label" text="Capacité du chargeur mobile"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="Plus la batterie intégrée du MC-60 est grande, plus il fonctionne longtemps sans prise. Si « Les équipements exigent une prise » est désactivé, sa charge ne se consomme pas."/>
+        <text name="ads_thermalSensitivity_tooltip" text="Quantité de chaleur produite par le moteur et la transmission en charge. Plus elle est élevée, plus ils surchauffent facilement."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Vitesse de chauffe et de refroidissement au travail"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Vitesse à laquelle change la température du moteur, de la transmission et de l'hydraulique moteur en marche. Une valeur plus élevée accélère la chauffe comme le refroidissement. Par défaut : 1,4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Perte de refroidissement due à la saleté"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="À quel point un radiateur entièrement bouché refroidit moins bien. Jusqu'à la moitié de l'encrassement la perte est faible, ensuite elle augmente vite."/>
+        <text name="ads_warmingBoostPower_label" text="Mise en température accélérée"/>
+        <text name="ads_warmingBoostPower_tooltip" text="Combien de fois plus de chaleur reçoivent un moteur et une transmission froids. Agit jusqu'à environ 50 °C. Arrêt signifie sans accélération."/>
+        <text name="ads_parkedThermalSpeed_label" text="Vitesse de refroidissement à l'arrêt"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Vitesse à laquelle un véhicule moteur éteint refroidit ou se réchauffe jusqu'à la température de l'air. À 2x deux fois plus vite, à 0,5x deux fois moins vite. Par défaut : 1x."/>
+        <text name="ads_roomHeatLoss_label" text="Pertes de chaleur des bâtiments"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Vitesse à laquelle les bâtiments perdent leur chaleur vers l'extérieur. Plus la valeur est élevée, plus ils refroidissent vite et plus les chauffages fonctionnent. Par défaut : 100%."/>
+        <text name="ads_thermal_none" text="Faible"/>
         <text name="ads_thermal_mild" text="Modérée"/>
-        <text name="ads_thermal_default" text="Par défaut"/>
-        <text name="ads_thermal_aggressive" text="Agressif"/>
-        <text name="ads_tutorialMode_label" text="Mode Tutoriel"/>
-        <text name="ads_tutorialMode_tooltip" text="Affiche des conseils tutoriels pendant le jeu. Ce réglage ne concerne que vous."/>
-        <text name="ads_tutorialResetTips_label" text="Réinitialiser Les Conseils"/>
-        <text name="ads_tutorialResetTips_text" text="Réinitialiser les conseils"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Réinitialise votre historique des conseils du tutoriel et les affiche de nouveau."/>
-        <text name="ads_tutorialResetConfirm_title" text="Réinitialiser les conseils tutoriels ?"/>
+        <text name="ads_thermal_default" text="Normale"/>
+        <text name="ads_thermal_aggressive" text="Élevée"/>
+        <text name="ads_tutorialMode_label" text="Conseils d'apprentissage"/>
+        <text name="ads_tutorialMode_tooltip" text="Affiche des conseils sur les mécaniques du mod pendant le jeu. Réglage personnel, sans effet sur les autres joueurs."/>
+        <text name="ads_tutorialResetTips_label" text="Réafficher les conseils"/>
+        <text name="ads_tutorialResetTips_text" text="Réinitialiser"/>
+        <text name="ads_tutorialResetTips_tooltip" text="Le mod oublie les conseils que vous avez déjà vus et les affiche à nouveau. Réglage personnel."/>
+        <text name="ads_tutorialResetConfirm_title" text="Réafficher les conseils ?"/>
         <text name="ads_tutorialResetConfirm_message" text="Réinitialiser l'historique des conseils tutoriels et tous les réafficher ?"/>
         <text name="ads_reinitializeVehicle_label" text="Réinitialiser le véhicule ADS"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="Recalculer l’état ADS de %s ? L’état des systèmes, les pannes et l’historique d’entretien seront remplacés. L’âge, les heures de fonctionnement et la charge de la batterie seront conservés. Impossible pendant un entretien ou une inspection."/>
-        <text name="ads_reinitializeVehicles_label" text="Réinitialiser Les Véhicules ADS"/>
-        <text name="ads_reinitializeVehicles_text" text="Recalculer l'état"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="Recalcule l'état ADS de tous les véhicules selon leur valeur résiduelle, leurs heures et la durée de vie choisie. L'état des systèmes, les pannes et l'historique d'entretien sont remplacés; l'âge, les heures et la charge de batterie sont conservés. Pour un seul véhicule: ads_reinitializeVehicle."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="Réinitialiser les véhicules ADS"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="Recalculer tous les véhicules ADS? L'état des systèmes, les pannes et l'historique d'entretien seront remplacés. Les véhicules en entretien ou en inspection seront ignorés."/>
-        <text name="ads_reinitializeVehicles_result" text="Véhicules ADS réinitialisés: %d. Occupés et ignorés: %d. Autres ignorés: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="Régénérer l'état des véhicules"/>
+        <text name="ads_reinitializeVehicles_text" text="Régénérer"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Remplace l'usure, les pannes et l'historique d'entretien de tous les véhicules par de nouveaux, selon les heures moteur et la durée de vie des pièces. Le résultat est en partie aléatoire et irréversible. L'âge, les heures et la charge de la batterie sont conservés."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Régénérer l'état des véhicules"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Régénérer l'état de tous les véhicules ADS ? L'usure, les pannes et l'historique d'entretien actuels seront remplacés, sans retour possible. Les véhicules en entretien ou en inspection seront ignorés."/>
+        <text name="ads_reinitializeVehicles_result" text="États régénérés : %d. Occupés et ignorés : %d. Autres ignorés : %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s jusqu'à %s"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="Qualité du liquide de refroidissement très basse"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="La qualité du liquide de refroidissement est devenue très basse. Remplacez-le au plus vite et ne mettez pas le moteur à forte charge : un refroidissement affaibli augmente le risque de surchauffe et accélère l&apos;usure du radiateur, de la pompe à eau et du thermostat.&#10;&#10;Vous pouvez vérifier la qualité dans la fenêtre d&apos;inspection avant prise de service : maintenez la touche R en regardant le véhicule."/>
         <text name="ads_tutorial_low_fuel_title" text="Carburant bas"/>
-        <text name="ads_tutorial_low_fuel_message" text="On dirait que vous allez bientôt manquer de carburant. À première vue cela ne semble pas très grave, mais moins il reste de carburant dans le réservoir, plus la pompe à carburant doit forcer. Sa charge augmente, et cela n'aide certainement pas sa durée de vie."/>
+        <text name="ads_tutorial_low_fuel_message" text="Vous allez bientôt manquer de carburant. Moins il en reste dans le réservoir, plus la pompe à carburant force et s’use vite."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Filtre à carburant encrassé"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Le filtre à carburant est nettement encrassé. Il restreint le débit de carburant et accélère l&apos;usure de la pompe haute pression, surtout à forte charge. Si le remplacement est retardé, le moteur peut perdre de la puissance ou caler. Faites remplacer le filtre dans un atelier."/>
         <text name="ads_tutorial_idle_deposit_title" text="Ralenti prolongé"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternateur à forte charge"/>
         <text name="ads_tutorial_alternator_load_message" text="Une batterie fortement déchargée semble faire travailler l&apos;alternateur près de ses limites, surtout à bas régime. Cela accélère son usure.&#10;&#10;Montez un peu le régime du moteur pour réduire la charge. Mieux encore : rechargez la batterie avec un démarreur d&apos;appoint."/>
         <text name="ads_tutorial_hard_start_title" text="Démarrage difficile"/>
-        <text name="ads_tutorial_hard_start_message" text="Le moteur du %s démarre difficilement. Le froid, une batterie faible, l’usure ou une panne peuvent en être la cause. Si le préchauffage est disponible, activez-le et attendez que PRÊT s’affiche. Maintenez le bouton de démarrage enfoncé. Les tentatives prolongées usent le démarreur."/>
+        <text name="ads_tutorial_hard_start_message" text="Le moteur du %s démarre difficilement. Une batterie faible, l’usure ou une panne peuvent en être la cause. Maintenez le bouton de démarrage enfoncé. Les tentatives prolongées usent le démarreur."/>
         <text name="ads_tutorial_critical_failure_title" text="Panne critique"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh bien, pas de chance. Votre %s est complètement immobilisé et ne peut plus se déplacer par ses propres moyens. Si le véhicule est suffisamment maintenable, un atelier mobile peut réparer temporairement la panne afin que vous puissiez rejoindre un atelier pour une réparation complète. Dans le menu radial du véhicule, choisissez « Remorquage » pour le faire transporter au concessionnaire ou à un atelier de la ferme."/>
         <text name="ads_tutorial_heavy_lift_title" text="Outil trop lourd"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="L&apos;huile de l&apos;hydraulique de travail chauffe trop. Causes habituelles : travail prolongé sur le limiteur de pression (levier maintenu, vérin en butée, levage surchargé), niveau d&apos;huile bas, radiateur encrassé ou forte chaleur.&#10;&#10;Remettez les leviers au neutre, ne maintenez pas les vérins en butée et laissez l&apos;huile refroidir : une huile chaude se fluidifie, perd ses propriétés protectrices et accélère l&apos;usure de la pompe et des joints.&#10;&#10;Vérifiez le niveau et l’état de l’huile. Si la surchauffe se reproduit avec un radiateur propre et une charge adaptée, faites contrôler la pompe et les distributeurs."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Huile hydraulique froide"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Vous utilisez l&apos;hydraulique avec une huile froide. Le réservoir hydraulique séparé chauffe tout seul, plus lentement que le moteur : l&apos;huile froide est épaisse, l&apos;hydraulique répond lentement et la pompe souffre de cavitation.&#10;&#10;Laissez l&apos;hydraulique chauffer à régime modéré, manœuvrez les outils en douceur les premières minutes et évitez les levages lourds jusqu&apos;à ce que l&apos;huile atteigne environ 30 °C. Une huile de meilleure qualité reste fluide plus longtemps par gel."/>
-        <text name="ads_tutorial_heavy_lift_message" text="Cet outil semble trop lourd pour votre %s. L'hydraulique travaille à sa limite, ce qui aura un effet négatif sur sa durée de vie.&#10;&#10;Restez dans la limite de la capacité de levage : plus la pression de travail approche celle du limiteur de pression, plus la pompe, les distributeurs et les vérins s'usent vite."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Cet outil est trop lourd pour votre %s. L’hydraulique travaille à sa limite : la pompe, les distributeurs et les vérins s’usent plus vite.&#10;&#10;La charge dépend de la conception de l’outil et de son remplissage. S’il a ses propres roues, elles portent une partie du poids. Une trémie pleine charge au contraire davantage le relevage.&#10;&#10;Remplissez la trémie en partie seulement ou prenez un tracteur avec une plus grande capacité de levage."/>
         <text name="ads_tutorial_cold_engine_title" text="Faites chauffer votre machine"/>
         <text name="ads_tutorial_cold_engine_message" text="Faites chauffer votre machine avant de la mettre au travail. Un moteur et une transmission froids s'usent plus vite à haut régime, et l'utilisation d'outils avec de l'huile hydraulique froide accélère l'usure du système hydraulique.&#10;&#10;Visez 50 °C pour le moteur et 45 °C pour la transmission. Ils chauffent séparément, alors commencez en douceur, en évitant les hauts régimes et les charges lourdes."/>
         <text name="ads_tutorial_pto_load_title" text="Charge élevée de la PDF"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Secousses d&apos;outil sur la route"/>
         <text name="ads_tutorial_implement_vibration_message" text="Ménagez l&apos;outil attelé ! Rouler vite sur champs irréguliers ou chemins cabossés transmet de forts chocs à l&apos;outil et use plus vite son châssis, ses vérins hydrauliques et ses flexibles.&#10;&#10;Ralentissez sur terrain accidenté : la suspension du tracteur comme l&apos;équipement dureront nettement plus longtemps."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="L&apos;outil a besoin de graissage"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Votre outil %s a besoin de graisse fraîche. Dans ADS, les outils de travail du sol ont leurs propres graisseurs : articulations de repliage/retournement (graisse MoS2 haute pression) et roulements de disques ou rouleaux (graisse pour roulements).&#10;&#10;Contrôlez le niveau près de l&apos;outil en maintenant R et graissez avec la pompe. À sec, ces composants s&apos;usent bien plus vite."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Votre équipement %s a besoin de graisse fraîche. Sans elle, les organes s’usent bien plus vite.&#10;&#10;Maintenez R près de l’équipement pour contrôler le niveau et voir quelle graisse convient à chaque point. Graissez-les ensuite."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistolet à graisse"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="Rentrez d’abord le plateau de chargement"/>
         <text name="ads_sd_paint_lower" text="Bas de caisse"/>
         <text name="ads_sd_paint_upper" text="Partie haute et rideaux"/>
-        <text name="ads_sd_workshop_name" text="Atelier SU-400 pour Super Duty"/>
-        <text name="ads_sd_workshop_function" text="Caisson atelier amovible pour le pick-up Super Duty. Permet de réparer et d’entretenir les machines sur le terrain."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 Caisson atelier pour pick-up"/>
+        <text name="ads_sd_workshop_function" text="Caisson atelier amovible pour pick-up avec fixation RMCBed ou AR Frame. Permet de réparer et d’entretenir les machines sur le terrain."/>
         <text name="ads_sd_tools_store" text="Ranger dans TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Abaisser le crochet"/>
         <text name="ads_sd_hook_raise" text="Lever le crochet"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="Sans alimentation"/>
         <text name="ads_roomHeater_noRoom" text="Pièce non détectée"/>
         <text name="ads_roomHeater_roomLimit" text="Limite de pièces dépassée"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 Thermomètre à liquide"/>
         <text name="ads_thermometer_t10_function" text="Thermomètre mural à liquide pour mesurer la température de l’air."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: mode serveur indisponible"/>
         <text name="ads_debug_update_unregistered" text="ADS: hors du cycle de mise à jour"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Atelier Personnel : Personnel et Équipement"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="Gérer le personnel et acheter du matériel. Désactivé : personnel au niveau maximal et équipement complet, sans salaires. Seuls les pièces et matériaux et le stock restent visibles. La réactivation restaure le personnel, le matériel et la progression précédents."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Atelier personnel : personnel via Contractor"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Gérer le personnel via The Contractor. Le personnel ADS, les recrutements et les formations sont conservés et suspendus sans salaire. Les équipements restent gérés dans ADS. Désactivez pour retrouver votre personnel ADS."/>
+        <text name="ads_ownWorkshopManagement_label" text="Atelier personnel : progression"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Il faut recruter et former le personnel et acheter l'équipement. Si désactivé, tout est disponible aussitôt, sans salaires. Le personnel et les achats sont conservés jusqu'à la réactivation."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Atelier personnel : personnel de The Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Des employés du mod The Contractor travaillent dans l'atelier, qui est ouvert 24 h/24. Votre personnel ADS attend sans salaire et revient si vous désactivez l'option."/>
         <text name="ads_own_staff_contractor_paused" text="Personnel ADS suspendu"/>
         <text name="ads_own_staff_contractor_note" text="Gestion : Contractor"/>
         <text name="ads_own_staff_status_available" text="Disponible"/>
@@ -3410,14 +3410,14 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Le spécialiste requis est actuellement indisponible."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Le menu du personnel de The Contractor est indisponible."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Le personnel est géré via The Contractor. Le personnel ADS et les formations sont conservés et suspendus."/>
-        <text name="ads_ownWorkshopSalary_label" text="Atelier Personnel : Salaires et Formation"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="Salaires mensuels et coûts de formation, arrondis aux dizaines. 100% correspond aux montants normaux."/>
-        <text name="ads_ownWorkshopSalary_zero" text="Sans salaire ni frais de formation"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Atelier Personnel : Coût des Équipements"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Prix des équipements, arrondis aux centaines. 100% correspond au prix normal."/>
+        <text name="ads_ownWorkshopSalary_label" text="Atelier personnel : salaires et formation"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Coût des salaires mensuels et de la formation du personnel. 100% correspond au prix normal."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Gratuit"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Atelier personnel : prix de l'équipement"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Coût de l'équipement. 100% correspond au prix normal."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Gratuit"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Atelier Personnel : Durée des Améliorations"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Durée du recrutement, de l’installation et de la formation. 100% est normal ; 300% prend trois fois plus de temps. Pour les nouvelles étapes."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Atelier personnel : durée des améliorations"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Durée du recrutement, de la formation et de l'installation de l'équipement. À 300%, trois fois plus long. Les améliorations déjà commencées ne changent pas."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instantané"/>
         <text name="ads_own_manage_action" text="Gérer l’atelier"/>
         <text name="ads_own_manage_subtitle" text="Atelier personnel"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="Châssis et attelage"/>
         <text name="ads_component_implement_running_gear" text="Train roulant et essieux"/>
         <text name="ads_settings_section_performance" text="Performances"/>
-        <text name="ads_mainUpdateDelay_label" text="Cycle principal de mise à jour"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="Intervalle entre les calculs de l’état des véhicules par ADS. Une valeur basse permet des mises à jour plus fréquentes et plus fluides, ainsi que des réactions plus rapides aux changements de charge et de conditions de travail.&#10;&#10;Une valeur élevée réduit la fréquence des calculs et la charge du système, mais rend les réactions moins précises. Si le jeu ralentit, essayez d’augmenter l’intervalle.&#10;&#10;Par défaut : 250 ms."/>
-        <text name="ads_inactiveUpdateDelay_label" text="Cycle passif de mise à jour"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="Intervalle de mise à jour des véhicules inactifs à l’arrêt. Des calculs fréquents sont rarement nécessaires : un intervalle allant jusqu’à 10 secondes a peu d’effet sur le jeu normal ; leur état est simplement recalculé moins souvent.&#10;&#10;Si vous avez beaucoup de véhicules, vous pouvez augmenter cette valeur sans souci pour alléger la charge du système. Les véhicules au travail conservent le cycle principal.&#10;&#10;Désactiver le cycle passif applique le cycle principal à tous les véhicules et augmente la fréquence des calculs. Par défaut : 2 s."/>
-        <text name="ads_updateDelay_disabled" text="Désactivé"/>
+        <text name="ads_mainUpdateDelay_label" text="Intervalle de calcul : véhicules au travail"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Fréquence à laquelle le mod recalcule l'état des véhicules au travail. Si le jeu saccade, augmentez la valeur : les calculs seront plus rares et un peu moins fins. Par défaut : 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Intervalle de calcul : véhicules à l'arrêt"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Fréquence à laquelle sont recalculés les véhicules inutilisés. Si vous en avez beaucoup, montez sans crainte jusqu'à 10 s, la différence est à peine perceptible. Par défaut : 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Comme au travail"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
         <text name="ads_pointEditor_title" text="Éditeur de points d’entretien"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="Les assemblages boulonnés sont déjà serrés"/>
         <text name="ads_ws_tip_title_fasteners_level" text="Serrage des fixations"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="Resserrage des fixations"/>
-        <text name="ads_ws_tip_fasteners_level" text="Indique le serrage actuel des assemblages boulonnés du châssis et des outils. Une barre pleine signifie des fixations bien serrées.&amp;#10;Les boulons se desserrent lors du travail au champ, des vibrations routières, des virages serrés en terre, sur sol gelé et lors du traînage sur route.&amp;#10;Le pourcentage reflète le dernier contrôle ou entretien confirmé."/>
-        <text name="ads_ws_tip_fasteners_action" text="Vérifie et resserre toutes les fixations boulonnées du châssis et des outils à 100 %.&amp;#10;Des fixations desserrées accélèrent fortement l'usure du châssis, des pièces travaillantes, des paliers et des vérins.&amp;#10;Le resserrage évite toute usure excessive ultérieure sans réparer les pièces déjà usées."/>
+        <text name="ads_ws_tip_fasteners_level" text="Indique le serrage actuel des assemblages boulonnés du châssis et des outils. Une barre pleine signifie des fixations bien serrées.&#10;Les boulons se desserrent lors du travail au champ, des vibrations routières, des virages serrés en terre, sur sol gelé et lors du traînage sur route.&#10;Le pourcentage reflète le dernier contrôle ou entretien confirmé."/>
+        <text name="ads_ws_tip_fasteners_action" text="Vérifie et resserre toutes les fixations boulonnées du châssis et des outils à 100 %.&#10;Des fixations desserrées accélèrent fortement l'usure du châssis, des pièces travaillantes, des paliers et des vérins.&#10;Le resserrage évite toute usure excessive ultérieure sans réparer les pièces déjà usées."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="Indique si les assemblages boulonnés nécessitent un resserrage d'après les dernières données confirmées. Les fixations se desserrent pendant le travail au champ et sous l'effet des vibrations de transport."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Les données confirmées indiquent que les fixations sont correctement serrées."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Les fixations commencent à se desserrer et approchent du seuil critique. Prévoyez un resserrage."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="Les boulons sont bien serrés avec toute la force de serrage."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="Un léger jeu est apparu ; resserrez bientôt les fixations."/>
         <text name="ads_inspection_tip_fasteners_loose" text="Le serrage est sous les 50 % et se relâche plus vite, accélérant fortement l'usure du châssis et des outils. Resserrez immédiatement."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="Contrôle le serrage des boulons du châssis, de l'attelage, des paliers et des organes de travail. Le travail du sol, les virages serrés en terre, le gel, le traînage sur route et les vibrations de transport desserrent les fixations ; sous 50 %, le desserrage s'accélère et use fortement les composants.&amp;#10;Maintenez le clic gauche sur le point avec le cliquet (jusqu'à 8 s) ou la clé à chocs (jusqu'à 4 s), ou confiez l'opération à l'atelier."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Contrôle le serrage des boulons du châssis, de l'attelage, des paliers et des organes de travail. Le travail du sol, les virages serrés en terre, le gel, le traînage sur route et les vibrations de transport desserrent les fixations ; sous 50 %, le desserrage s'accélère et use fortement les composants.&#10;Maintenez le clic gauche sur le point avec le cliquet (jusqu'à 8 s) ou la clé à chocs (jusqu'à 4 s), ou confiez l'opération à l'atelier."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="Intervalle moyen jusqu'à 50 %% en travail du sol : [b]%s h[/b] (selon charge et vibrations)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Desserrage des fixations de l'outil"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="Les assemblages boulonnés de votre outil %s se sont desserrés sous l'effet du travail au champ et des vibrations de transport. Sous 50 %%, le desserrage s'accélère et l'usure du châssis, des outils et des paliers augmente fortement.&amp;#10;&amp;#10;Maintenez le clic gauche sur le point de fixation avec un cliquet (jusqu'à 8 s) ou une clé à chocs (jusqu'à 4 s), ou faites-le resserrer à l'atelier."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="Les assemblages boulonnés de votre outil %s se sont desserrés sous l'effet du travail au champ et des vibrations de transport. Sous 50 %%, le desserrage s'accélère et l'usure du châssis, des outils et des paliers augmente fortement.&#10;&#10;Maintenez le clic gauche sur le point de fixation avec un cliquet (jusqu'à 8 s) ou une clé à chocs (jusqu'à 4 s), ou faites-le resserrer à l'atelier."/>
+        <text name="ads_tutorial_cold_start_title" text="Démarrage à froid"/>
+        <text name="ads_tutorial_cold_start_message" text="Le moteur a refroidi. Plus il est froid, plus le démarreur tourne longtemps : il s’use plus vite et décharge la batterie. Par temps de gel, le carburant froid use la pompe et les injecteurs.&#10;&#10;Le préchauffage d’origine, s’il est présent, facilite le démarrage. Maintenez R et attendez que PRÊT s’affiche.&#10;&#10;Pour éliminer complètement les problèmes de démarrage à froid :&#10;• un préchauffeur de bloc moteur : faites-le monter à l’atelier et branchez-le à l’arrêt ;&#10;• un garage chauffé."/>
+        <text name="ads_tutorial_equipment_power_title" text="L’équipement a besoin de courant"/>
+        <text name="ads_tutorial_equipment_power_message" text="Le compresseur, les pompes du distributeur et du bac de vidange ainsi que les chauffages portables ont besoin d’une prise. Prenez la fiche sur l’appareil et branchez-la. Le câble mesure 8 m.&#10;&#10;Le chargeur MC-60 fonctionne aussi sur sa propre batterie, mais elle se décharge. Rechargez-la sur une prise.&#10;&#10;Les prises murales et les bornes sont vendues au magasin. Au champ, utilisez le groupe électrogène diesel : il a deux prises et fournit 7 kW. Il se coupe en cas de surcharge, branchez donc les chauffages puissants sur une prise classique."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="Fûts et bidons"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Acheter les fluides en fûts est pratique pour un grand parc. Montez la pompe manuelle LP-200 sur un fût et remplissez-y vos bidons. Un bidon entamé n’accepte que le même fluide de la même qualité.&#10;&#10;Déplacez un fût plein avec le chariot DT-200. Un fût presque vide, jusqu’à 60 kg, se porte à la main.&#10;&#10;Gardez les contenants vides : bidons et fûts acceptent tout fluide d’entretien neuf ou les fluides usagés."/>
+        <text name="ads_tutorial_tool_storage_title" text="Où ranger vos outils"/>
+        <text name="ads_tutorial_tool_storage_message" text="Inutile de garder outils et matériel dans les mains. Chaque machine automotrice a une boîte à outils de 4 à 8 places : approchez-vous de son repère avec un objet en main pour le ranger. Pour le reprendre, utilisez le menu radial du véhicule, les mains vides.&#10;&#10;La mallette FS-620 est pratique à emporter au champ.&#10;&#10;À l’atelier, la servante SC-341 offre 8 places pour les outils dans son tiroir et 8 autres pour le matériel, y compris les grands cartons de pièces. Vide, elle se porte ; chargée, elle se pousse seulement. Fermez d’abord le tiroir."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="Atelier mobile"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="L’IVECO Daily, la station de service mobile SU-400 et le caisson amovible WB-600 pour pick-up remplacent un atelier au champ. Arrêtez-vous près d’une machine : vous pourrez la réparer et l’entretenir dans un rayon de 20 m. Dépliez la grue pour déposer les organes lourds.&#10;&#10;À bord : gazole, huiles et liquide de refroidissement avec pistolets, air comprimé, câbles de démarrage, prise électrique et rangements pour outils et pièces.&#10;&#10;Réapprovisionnez les fluides dans le menu de la station chez un concessionnaire ou dans votre atelier, ou depuis des fûts. Le gazole se prend à une station-service. Le concessionnaire vide les réservoirs de fluides usagés."/>
+        <text name="ads_tutorial_seeder_components_title" text="Organes du semoir"/>
+        <text name="ads_tutorial_seeder_components_message" text="Sur un semoir, les socs, les éléments semeurs, le doseur, son entraînement, la soufflerie et l’alimentation en semences s’usent. Les organes présents dépendent du modèle.&#10;&#10;L’usure et les pannes augmentent la consommation de semences et laissent des bandes non semées ; une panne grave arrête le semis. Respectez la vitesse de travail, évitez les pierres et graissez à temps les points d’entretien, y compris la chaîne d’entraînement s’il y en a une."/>
+        <text name="ads_tutorial_header_components_title" text="Organes de la barre de coupe"/>
+        <text name="ads_tutorial_header_components_message" text="Sur une barre de coupe, l’entraînement, l’organe de coupe et l’alimentation s’usent. La vitesse de travail baisse d’abord, puis des bandes non coupées apparaissent ; une panne totale arrête la récolte.&#10;&#10;Ne dépassez pas la vitesse de travail, graissez la barre de coupe et resserrez la boulonnerie. Une récolte humide augmente la charge. Certains modèles ont leur propre boîtier ou réservoir hydraulique : contrôlez-y le niveau et l’état de l’huile."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="Si la station-service est loin, le bidon FC20 de 20 L vous dépannera. Prenez-le en main et versez le gazole directement dans le réservoir. Il sert aussi à ravitailler le groupe électrogène.&#10;&#10;Gardez le bidon vide : posez-le près d’une pompe à la station-service et remplissez-le à nouveau."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Terminez ou annulez la commande de l’atelier avant d’atteler ou de dételer le chargeur frontal."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Terminez ou annulez l’entretien en cours avant de vendre ou de restituer ce véhicule."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="Huile d’engrenages (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="Bidon d’huile d’engrenages (10 L, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="Fût d’huile d’engrenages (200 L, Premium)"/>
-        <text name="ads_headerSkips_label" text="Bandes manquées à la récolte"/>
-        <text name="ads_headerSkips_tooltip" text="Un équipement de récolte endommagé peut laisser des cultures sur pied ou manquer des portions d’andain. Un deuxième passage permet de les récupérer. Les limites de vitesse, les pertes de maïs et les pannes qui interrompent la récolte restent actives si cette option est désactivée."/>
+        <text name="ads_headerSkips_label" text="Bandes manquées avec une barre de coupe abîmée"/>
+        <text name="ads_headerSkips_tooltip" text="Une barre de coupe endommagée laisse des bandes non coupées ou une partie de l'andain, à récupérer lors d'un deuxième passage. Si désactivé, il n'y a plus de bandes, mais la perte de vitesse, les pertes de maïs et les blocages restent."/>
         <text name="ads_header_work_blocked" text="Récolte impossible. Vérifiez la barre de coupe."/>
         <text name="ads_header_belt_stopped" text="Le tapis d’alimentation de la barre de coupe est à l’arrêt."/>
         <text name="ads_work_order_header_hitch_blocked" text="Terminez ou annulez l’ordre de travail avant de changer la barre de coupe."/>

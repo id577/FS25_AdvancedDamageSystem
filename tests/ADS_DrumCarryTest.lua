@@ -158,7 +158,6 @@ expect(loose, "~ADS_USED_COOLANT 30")
 assert(loose[SPEC].drums[1].paint ~= nil)
 player.held, player.carriedHandTools = nil, nil
 local coolant = pallet({places = 1, loose = true})
-coolant:addFillUnitFillLevel(1, 1, 38, ids.ADS_USED_COOLANT)
 B.setDrum(coolant, 1, {taped = true, paint = 1})
 coolant:addFillUnitFillLevel(1, 1, 38, ids.ADS_USED_COOLANT)
 assert(B.isCarryable(coolant))

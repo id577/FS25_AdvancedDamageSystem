@@ -42,8 +42,8 @@
         <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Fuel consumption unit"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Sets the unit for current and average fuel consumption on the HUD."/>
+        <text name="ads_hudFuelUnit_label" text="Fuel consumption units"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Units for current and average fuel consumption."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="%s each"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Restore Defaults"/>
-        <text name="ads_resetSettings_text" text="Restore defaults"/>
-        <text name="ads_resetSettings_tooltip" text="Immediately restores all ADS settings, including your HUD preferences, to their default values."/>
+        <text name="ads_resetSettings_label" text="Reset all settings"/>
+        <text name="ads_resetSettings_text" text="Reset"/>
+        <text name="ads_resetSettings_tooltip" text="Restores the default values of all ADS settings, including your personal display and tip settings."/>
         <text name="ads_resetSettingsConfirm_title" text="Restore default settings?"/>
         <text name="ads_resetSettingsConfirm_message" text="Restore all ADS settings, including your HUD preferences, to their default values? Changes will apply immediately."/>
-        <text name="ads_maintenancePrice_label" text="Workshop labor cost"/>
-        <text name="ads_maintenancePrice_tooltip" text="Adjusts charges for workshop labor, inspections and fixed-price services. Spare part and consumable prices stay unchanged. Self-service work remains free."/>
-        <text name="ads_maintenanceDuration_label" text="Maintenance Duration Multiplier"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Adjusts the duration of all workshop services. A higher value increases the time your vehicle will spend undergoing maintenance or repairs."/>
-        <text name="ads_selfRepairDuration_label" text="Self-Repair Duration"/>
-        <text name="ads_selfRepairDuration_tooltip" text="Real time one norm hour of work takes when you repair a vehicle yourself. Game time acceleration does not shorten it."/>
-        <text name="ads_workshopOpenHour_label" text="Dealer Open Time"/>
-        <text name="ads_workshopOpenHour_tooltip" text="The hour of the day when the dealer workshop opens. Dealer work only runs during its working hours; the mobile and owned workshops work around the clock."/>
-        <text name="ads_workshopCloseHour_label" text="Dealer Close Time"/>
-        <text name="ads_workshopCloseHour_tooltip" text="The hour of the day when the dealer workshop closes. Dealer work pauses after this time; the mobile and owned workshops work around the clock."/>
-        <text name="ads_cloggingSpeed_label" text="Clogging Speed"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Adjusts radiator and air-intake clogging speed. Reference during dry harvesting with the default 5-hour oil interval: at 100%, 50% radiator clogging takes about 2–2.5 hours; at 200%, about 1–1.2 hours. Actual rates depend on ground surface, active work, weather, cooling fan speed and engine load."/>
+        <text name="ads_maintenancePrice_label" text="Labor cost"/>
+        <text name="ads_maintenancePrice_tooltip" text="Changes the price of work, inspections and mobile workshop call-outs. Prices of parts, materials and evacuation stay the same."/>
+        <text name="ads_maintenanceDuration_label" text="Work duration"/>
+        <text name="ads_maintenanceDuration_tooltip" text="How long inspections, service and repairs take. 200% is twice as long. Also affects repairs you do yourself."/>
+        <text name="ads_selfRepairDuration_label" text="Do-it-yourself repair time"/>
+        <text name="ads_selfRepairDuration_tooltip" text="How many real seconds one labor hour takes. At 60 s, a job of two labor hours takes two minutes. Speeding up game time does not help."/>
+        <text name="ads_workshopOpenHour_label" text="Start of the working day"/>
+        <text name="ads_workshopOpenHour_tooltip" text="The dealer and your own workshop work from this hour. Outside working hours jobs are paused, and the mobile workshop charges a night surcharge."/>
+        <text name="ads_workshopCloseHour_label" text="End of the working day"/>
+        <text name="ads_workshopCloseHour_tooltip" text="At this hour the dealer and your own workshop close, and jobs continue in the morning. A workshop with The Contractor staff works around the clock."/>
+        <text name="ads_cloggingSpeed_label" text="Radiator and air intake fouling"/>
+        <text name="ads_cloggingSpeed_tooltip" text="How fast they clog with dust and chaff. 200% is twice as fast, 50% is half as fast. Does not affect filters."/>
         <text name="ads_lubrication_point_seed_chain" text="Meter drive chain"/>
         <text name="ads_hint_lubricate_seed_chain" text="Grease meter drive chain"/>
         <text name="ads_grease_activity_seed_chain" text="Greasing meter drive chain"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Use the grease gun to lubricate the meter drive chain. Higher working speeds and rain increase grease consumption.&#10;[g=PREMIUM]Bearing grease[/g] is recommended for this chain. While the drive is running, [g=LIZARD]universal grease[/g] is consumed faster and [g=ORIGINAL]heavy-duty grease[/g] fastest."/>
-        <text name="ads_lubricationDryingSpeed_label" text="Grease Consumption Rate"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Scales grease use while the engine is running. At 200%, grease lasts half as long. At 50%, it lasts twice as long. With the engine off, grease ages by the in-game calendar."/>
-        <text name="ads_fieldInspectionDuration_label" text="Time per inspection point"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Time spent checking one point during a pre-shift inspection. The duration of an automatic inspection depends on how many points still need checking."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Grease consumption rate"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="At 200% grease lasts half as long, at 50% twice as long. Applies while the engine is running, on top of the consumables wear rate."/>
+        <text name="ads_fieldInspectionDuration_label" text="Time to check one point"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="How long it takes to check one point during the pre-shift inspection. The automatic inspection spends the same time on each remaining point."/>
         <text name="ads_fieldInspectionDuration_instant" text="Instant"/>
-        <text name="ads_preShiftInspectionCache_label" text="Pre-Shift Inspection Cache"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Repeat pre-shift inspections skip points whose condition has not changed. The cache resets when the engine starts or after 15 minutes."/>
+        <text name="ads_preShiftInspectionCache_label" text="Remember inspection results"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="A repeated pre-shift inspection skips points already checked if their condition has not changed. Results are forgotten after an engine start or after 15 minutes."/>
         <text name="ads_ws_header_title" text="Workshop"/>
         <text name="ads_settings_section_gameplay" text="Gameplay and Balance"/>
         <text name="ads_exhaustSmoke_label" text="Smoke Effects"/>
         <text name="ads_exhaustSmoke_tooltip" text="Enables or disables ADS exhaust smoke. When disabled, the standard vehicle exhaust remains active."/>
-        <text name="ads_usedFluids_label" text="Collect drained fluids"/>
-        <text name="ads_usedFluids_tooltip" text="Controls automatic waste collection when draining through the menu or during service."/>
-        <text name="ads_triWallAutoLoad_label" text="Parts pallet auto load"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Stores items dropped on the lid of a parts pallet automatically, for all players. When off, items go in only through the side compartments."/>
-        <text name="ads_puddleFadeSpeed_label" text="Fluid stain fading"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="How fast oil and coolant stains on the floor disappear. Normal lifetime depends on the surface and runs on game time: concrete and asphalt keep oil for days, gravel and grass for hours, a worked field soaks it in within an hour. Coolant dries faster. The last option clears stains in about 10 seconds. A pressure washer removes a stain in about six seconds."/>
-        <text name="ads_puddleFadeSpeed_instant" text="Almost instant"/>
-        <text name="ads_simplifiedService_label" text="Simplified draining and removal"/>
-        <text name="ads_simplifiedService_tooltip" text="Show buttons in the pre-shift inspection to drain fluids and remove filters or the battery. In manual mode, purchased drums can be reused after handover."/>
+        <text name="ads_usedFluids_label" text="Collect waste fluids in drums"/>
+        <text name="ads_usedFluids_tooltip" text="When draining via the menu and during service, old fluids go into drums next to the vehicle. If off, they simply disappear."/>
+        <text name="ads_triWallAutoLoad_label" text="Drop parts into the pallet"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="An item dropped on the lid of the parts pallet goes into a free slot by itself. If off, load it through the side compartments."/>
+        <text name="ads_puddleFadeSpeed_label" text="Stain fading speed"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="How fast oil and coolant stains disappear. x2 is twice as fast as normal. Oil normally stays on concrete for several in-game days, on grass and gravel for a few hours. You can wash a stain off with a pressure washer."/>
+        <text name="ads_puddleFadeSpeed_instant" text="In 10 seconds"/>
+        <text name="ads_simplifiedService_label" text="Drain and remove parts via menu"/>
+        <text name="ads_simplifiedService_tooltip" text="Adds buttons to the pre-shift inspection for draining fluids and removing filters and the battery. If off, you do this by hand at the vehicle. When you hand over waste in this mode, the dealer also takes the drums you bought empty; in manual mode you keep them. Drums that held fresh fluids always stay with you."/>
         <text name="ads_instantEvacuation_label" text="Instant evacuation"/>
-        <text name="ads_instantEvacuation_tooltip" text="Deliver vehicles immediately. With this off, new evacuations take one game hour and can be cancelled before departure."/>
+        <text name="ads_instantEvacuation_tooltip" text="The vehicle arrives immediately. If off, it is delivered after one in-game hour, and you can cancel the order until then."/>
         <text name="ads_smokeSettings_title" text="Smoke Settings"/>
         <text name="ads_smokeSettings_open" text="Configure"/>
         <text name="ads_smokeSettings_tooltip" text="Adjust the lifespan, size and emission rate of smoke."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="How long smoke remains visible."/>
         <text name="ads_smokeSettings_size_description" text="Size of smoke puffs."/>
         <text name="ads_smokeSettings_rate_description" text="Frequency of smoke puffs."/>
-        <text name="ads_settings_section_service_wear" text="Service and Wear"/>
-        <text name="ads_settings_section_thermal_model" text="Thermal Model"/>
-        <text name="ads_settings_section_battery_alternator" text="Battery and Alternator"/>
-        <text name="ads_settings_section_other" text="Other"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Indicator Area Background Opacity"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Opacity of the background behind the indicators in the speedometer for vehicles with ADS. Applies only to the indicator area. Personal setting, it does not affect other players."/>
-        <text name="ads_hudHideEngineLoad_label" text="Hide Engine Load"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Hides the engine load reading under the engine lamp on the speedometer. Personal setting."/>
-        <text name="ads_hudShowLightSymbols_label" text="Show Light Symbols"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Shows a band with the turn signals, low and high beam, work lights and beacon to the left of the instrument arc. Personal setting."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Dealer Workshop 24/7"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="Keeps the dealer workshop available at any time of day."/>
+        <text name="ads_settings_section_service_wear" text="Wear and Service Life"/>
+        <text name="ads_settings_section_thermal_model" text="Temperature"/>
+        <text name="ads_settings_section_battery_alternator" text="Electrics"/>
+        <text name="ads_settings_section_other" text="AI Helper"/>
+        <text name="ads_settings_section_hud" text="On-Screen Gauges (Personal Settings)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Gauge background opacity"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="How solid the background behind the ADS indicators at the speedometer is. At 100% almost nothing shows through."/>
+        <text name="ads_hudHideEngineLoad_label" text="Hide engine load"/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="Removes the number below the engine light on the speedometer."/>
+        <text name="ads_hudShowLightSymbols_label" text="Show light symbols"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="A strip to the left of the speedometer: turn signals, low and high beam, work lights, beacon."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Dealer open around the clock"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="The dealer workshop is open at any time and ignores the hours below."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobile Workshop 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Keeps the mobile workshop available at any time of day."/>
         <text name="ads_ownWorkshopAvailable_label" text="Owned Workshop 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Keeps your owned workshop available at any time of day."/>
-        <text name="ads_instantInspection_label" text="Instant Inspection"/>
-        <text name="ads_instantInspection_tooltip" text="When enabled, every inspection takes only 1 second."/>
-        <text name="ads_parkVehicle_label" text="Park Vehicle during Maintenance"/>
-        <text name="ads_parkVehicle_tooltip" text="If enabled, vehicles undergoing maintenance are skipped when cycling with TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="AI Overload &amp; Overheat Control"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="If enabled, the AI worker reduces load to prevent engine overload or overheating."/>
-        <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
-        <text name="ads_aiWorkerTargetStress_label" text="AI Speed Response"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Controls how early the AI worker reacts to overload and overheating. Higher values are less sensitive and react later; lower values are more sensitive and slow down earlier."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="Relaxed"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="Balanced"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="Sensitive"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="Very Sensitive"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="AI Minimum Speed"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Sets the lowest AI worker cruise-control speed allowed while reducing speed to avoid overload or overheating."/>
-        <text name="ads_aiWorkerSelfService_label" text="AI Worker Self-Service"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="The hired worker services the vehicle at the start and during work: greases the points with the recommended grease (paid at the cartridge price), blows out the air filter, radiator and air intakes (with the reversible fan if installed). Contract vehicles are serviced free of charge."/>
-        <text name="ads_aiWorkerRefusal_label" text="AI Refuses Poorly Maintained Vehicles"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="The worker refuses to start or stops working when oil, coolant, filters or grease are worse than the warranty limits, or when there is not enough money for greasing. Contract vehicles are not affected."/>
+        <text name="ads_instantInspection_label" text="Instant workshop inspection"/>
+        <text name="ads_instantInspection_tooltip" text="An ordered inspection takes one second, even if you carry it out yourself. Does not affect the pre-shift inspection."/>
+        <text name="ads_parkVehicle_label" text="Skip vehicles in service with TAB"/>
+        <text name="ads_parkVehicle_tooltip" text="Vehicles being serviced are skipped when you switch between machines."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Slow down under overload"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="The helper drives slower if the engine is overloaded or overheating."/>
+        <text name="ads_contractVehicleProtection_label" text="Slow down on contract vehicles"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="The same for vehicles provided for a contract. Works only if the previous setting is on."/>
+        <text name="ads_aiWorkerTargetStress_label" text="When to slow down"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="The earlier the helper slows down, the less harm to the vehicle, but the longer the work takes."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="Late"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="Normal"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="Early"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="Very early"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Helper minimum speed"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="The helper will not slow down below this speed, even if the engine is overloaded."/>
+        <text name="ads_aiWorkerSelfService_label" text="Helper services the vehicle"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Before and during work the helper greases the points, tightens implement fasteners and blows out the filter and radiator. You pay only for the grease; on contract vehicles it is free."/>
+        <text name="ads_aiWorkerRefusal_label" text="Refuse neglected vehicles"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="The helper will not start, or will stop work, if fluids, filters, grease or fasteners are in poor condition or there is not enough money for grease. Does not apply to contract vehicles."/>
         <text name="ads_aiWorker_refusal_message" text="%s: the vehicle is in poor condition, the worker will not take responsibility for it. Service the vehicle."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: not enough money to grease the vehicle."/>
-        <text name="ads_debugMode_label" text="Debug Mode"/>
-        <text name="ads_debugMode_tooltip" text="Enables or disables debug panel and extensive debug logging in the console."/>
-        <text name="ads_warningMessages_label" text="Warning Messages"/>
-        <text name="ads_warningMessages_tooltip" text="Enables or disables gameplay warning messages such as cold engine and overheating alerts."/>
-        <text name="ads_consumablesWear_label" text="Consumables Wear Multiplier"/>
-        <text name="ads_vehicleLifespan_label" text="Estimated Component Lifespan"/>
-        <text name="ads_passiveWear_label" text="Passive Wear"/>
-        <text name="ads_systemStressRate_label" text="Factor Stress Multiplier"/>
-        <text name="ads_batteryCapacity_label" text="Battery Capacity"/>
-        <text name="ads_thermalSensitivity_label" text="Thermal Sensitivity"/>
+        <text name="ads_debugMode_label" text="Debug mode"/>
+        <text name="ads_debugMode_tooltip" text="Shows a panel with internal vehicle data and writes a detailed log. Meant for finding bugs, leave it off in normal play."/>
+        <text name="ads_warningMessages_label" text="On-screen warnings"/>
+        <text name="ads_warningMessages_tooltip" text="Flashing messages about overheating, a cold engine, breakdowns and other problems. Applies to all players."/>
+        <text name="ads_consumablesWear_label" text="Consumables wear rate"/>
+        <text name="ads_vehicleLifespan_label" text="Part service life"/>
+        <text name="ads_passiveWear_label" text="Wear while parked"/>
+        <text name="ads_systemStressRate_label" text="Damage from harsh use"/>
+        <text name="ads_batteryCapacity_label" text="Battery charge reserve"/>
+        <text name="ads_thermalSensitivity_label" text="Tendency to overheat"/>
         <text name="ads_option_off" text="Off"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Scale Service Intervals"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Scale intervals"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="Proportionally scales service intervals and elapsed service hours on all ADS vehicles to the selected consumables wear rate, including custom intervals. Preserves service progress and actual operating hours. Repeated clicks at the same rate have no effect. Applies the selected settings immediately."/>
+        <text name="ads_rescaleServiceIntervals_label" text="Service intervals of existing vehicles"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Recalculate"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Adjusts the service intervals of all vehicles to the selected consumables wear rate, including intervals set by hand. If half the interval was left, half will still be left. Other changes on this page are saved right away too."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Recalculate service intervals"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Are you sure you want to recalculate service intervals on all ADS vehicles for the selected consumables wear rate? Intervals, including custom ones, and elapsed service hours will scale proportionally. Service progress and actual operating hours will be preserved. The selected settings will be applied immediately."/>
         <text name="ads_rescaleServiceIntervals_result" text="Service intervals recalculated on %d vehicles."/>
-        <text name="ads_consumablesWear_tooltip" text="Scales how quickly consumables wear out and need replacing. Each consumable has its own wear rate based on use and operating conditions. At 200% wear is twice as fast; at 50%, half as fast. The default service interval of new vehicles scales the same way, so a service stays due around the time the oil needs changing. This multiplier does not affect grease loss with the engine off."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Sets the base component resource consumption rate. The displayed hours are the estimated life of a component with nominalLife = 1 under normal operation without additional wear factors."/>
-        <text name="ads_passiveWear_tooltip" text="Enables component-specific passive wear while a vehicle is not operating. Passive wear does not occur while the vehicle is stored under cover."/>
-        <text name="ads_systemStressRate_tooltip" text="Additional multiplier for component stress caused by overload, overheating, wheel slip, and other harsh-operation factors. It does not affect stress generated by an already active failure."/>
-        <text name="ads_batteryCapacity_tooltip" text="Adjusts the maximum usable battery capacity. Values close to 150 Ah are more realistic, but you may barely encounter battery discharge problems at that level."/>
-        <text name="ads_alternatorMaxOutput_label" text="Alternator Max Output"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Sets the maximum alternator output current. Higher values allow the alternator to recharge the battery faster."/>
-        <text name="ads_storageDischarge_label" text="Battery Discharge in Storage"/>
-        <text name="ads_storageDischarge_tooltip" text="Air temperature affects self-discharge with the engine off and in storage. With the ignition off, standby draw depends on the equipment fitted. At 0%, only active devices draw power."/>
-        <text name="ads_equipmentPower_label" text="Equipment Needs Power"/>
-        <text name="ads_equipmentPower_tooltip" text="The MC-60 charger&apos;s battery runs down and the AC-100 compressor and the pumps of the FD-200 dispenser and OD-65 drain cart work only when plugged into an outlet. M-series portable fan heaters also need an outlet. Off: the charger always shows and gives a full battery, and the other equipment needs no outlet. The charger&apos;s real charge is kept and returns when you switch this back on."/>
-        <text name="ads_mobileChargerBattery_label" text="Mobile Charger Battery"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="Capacity of the MC-60 charger&apos;s built-in battery. Charging and jump-starting use it up; a power outlet recharges it and can also run the charger directly."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Adjusts the thermal model behavior. Higher settings make the engine and transmission more sensitive to load, ambient temperature, and radiator fouling — generating more heat under the same conditions."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Thermal Model Speed (Engine On)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Scales how quickly engine, transmission and hydraulic oil temperatures change while the engine is running. Lower values slow both heating and cooling. Higher values speed them up. The default is 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Radiator Dirt Influence"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Reduces radiator cooling capacity by this percentage at maximum dirt buildup."/>
-        <text name="ads_warmingBoostPower_label" text="Warm-up Acceleration"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Artificially speeds up engine and transmission warm-up. Use Off for unmodified thermal behavior."/>
-        <text name="ads_parkedThermalSpeed_label" text="Passive Thermal Model Speed"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="Adjusts how quickly the engine, transmission, hydraulic oil, battery and fuel naturally cool or warm with the engine off. The default is 1×. Choose 0.5× for half speed or 2× for double speed."/>
-        <text name="ads_roomHeatLoss_label" text="Room Heat Loss"/>
-        <text name="ads_roomHeatLoss_tooltip" text="Adjusts heat exchange between rooms and the outdoors. The default is 100%. Higher values make rooms cool faster and require more heat to maintain their temperature."/>
-        <text name="ads_thermal_none" text="Passive"/>
-        <text name="ads_thermal_mild" text="Mild"/>
-        <text name="ads_thermal_default" text="Default"/>
-        <text name="ads_thermal_aggressive" text="Aggressive"/>
-        <text name="ads_tutorialMode_label" text="Tutorial Mode"/>
-        <text name="ads_tutorialMode_tooltip" text="Shows tutorial tips during gameplay. This setting applies only to you."/>
-        <text name="ads_tutorialResetTips_label" text="Reset Tips"/>
-        <text name="ads_tutorialResetTips_text" text="Reset tips"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Resets your tutorial tip history and shows the tips again."/>
-        <text name="ads_tutorialResetConfirm_title" text="Reset tutorial tips?"/>
+        <text name="ads_consumablesWear_tooltip" text="How fast oils, other fluids, filters and grease deteriorate. 200% is twice as fast, 50% is half as fast. The service interval of new vehicles adjusts by itself; for vehicles you already have, use the button below."/>
+        <text name="ads_vehicleLifespan_tooltip" text="How many operating hours a typical part lasts with careful use. The lower the number, the faster all vehicles wear. Default: 100 h."/>
+        <text name="ads_passiveWear_tooltip" text="Parts slowly age while a vehicle stands outdoors. Under a roof there is no such wear."/>
+        <text name="ads_systemStressRate_tooltip" text="How strongly overload, overheating and wheel slip bring parts closer to failure. At 200% the harm is doubled, at 50% it is halved. Does not affect breakdowns that have already occurred."/>
+        <text name="ads_batteryCapacity_tooltip" text="Usable capacity for a mid-size vehicle; small and large ones have proportionally less or more. The lower the value, the faster the battery runs down. 150 Ah is realistic, but then you will hardly notice any discharge. Default: 45 Ah."/>
+        <text name="ads_alternatorMaxOutput_label" text="Alternator output"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Maximum alternator current for a mid-size vehicle; for others it is proportional to the battery. The higher it is, the faster the battery charges and the easier it is to power lights and the heater. Default: 100 A."/>
+        <text name="ads_storageDischarge_label" text="Battery discharge while parked"/>
+        <text name="ads_storageDischarge_tooltip" text="How fast the battery runs down by itself while the vehicle is parked. 200% is twice as fast. At 0% only lights and other consumers left on drain it."/>
+        <text name="ads_equipmentPower_label" text="Equipment needs an outlet"/>
+        <text name="ads_equipmentPower_tooltip" text="The compressor, fluid dispenser, drain cart and portable fan heaters work only when plugged in, and the mobile charger runs down. If off, everything works without a connection."/>
+        <text name="ads_mobileChargerBattery_label" text="Mobile charger capacity"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="The bigger the built-in battery of the MC-60, the longer it works without an outlet. If “Equipment needs an outlet” is off, its charge is not used up."/>
+        <text name="ads_thermalSensitivity_tooltip" text="How much heat the engine and transmission produce under load. The higher it is, the easier they overheat."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Heating and cooling speed at work"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="How fast the engine, transmission and hydraulic temperatures change while the engine is running. A higher value speeds up both heating and cooling. Default: 1.4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Cooling loss from dirt"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="How much worse a completely clogged radiator cools. Up to half fouling the loss is small, beyond that it grows quickly."/>
+        <text name="ads_warmingBoostPower_label" text="Faster warm-up"/>
+        <text name="ads_warmingBoostPower_tooltip" text="How many times more heat a cold engine and transmission receive. Works up to about 50 °C. Off means warm-up without a boost."/>
+        <text name="ads_parkedThermalSpeed_label" text="Cooling speed while parked"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="How fast a vehicle with the engine off cools down or warms up to the air temperature. 2x is twice as fast, 0.5x is half as fast. Default: 1x."/>
+        <text name="ads_roomHeatLoss_label" text="Building heat loss"/>
+        <text name="ads_roomHeatLoss_tooltip" text="How fast buildings lose heat to the outside. The higher the value, the faster they cool down and the more the heaters run. Default: 100%."/>
+        <text name="ads_thermal_none" text="Low"/>
+        <text name="ads_thermal_mild" text="Moderate"/>
+        <text name="ads_thermal_default" text="Normal"/>
+        <text name="ads_thermal_aggressive" text="High"/>
+        <text name="ads_tutorialMode_label" text="Tutorial tips"/>
+        <text name="ads_tutorialMode_tooltip" text="Shows tips about the mod's mechanics while you play. Personal setting, does not affect other players."/>
+        <text name="ads_tutorialResetTips_label" text="Show tips again"/>
+        <text name="ads_tutorialResetTips_text" text="Reset"/>
+        <text name="ads_tutorialResetTips_tooltip" text="The mod forgets which tips you have already seen and shows them again. Personal setting."/>
+        <text name="ads_tutorialResetConfirm_title" text="Show tips again?"/>
         <text name="ads_tutorialResetConfirm_message" text="Reset tutorial tip history and show all tips again?"/>
         <text name="ads_reinitializeVehicle_label" text="Reinitialize ADS Vehicle"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="Recalculate ADS condition for %s? System condition, breakdowns and maintenance history will be replaced. Age, operating hours and battery charge are preserved. Vehicles undergoing service or inspection cannot be reinitialized."/>
-        <text name="ads_reinitializeVehicles_label" text="Reinitialize ADS Vehicles"/>
-        <text name="ads_reinitializeVehicles_text" text="Recalculate Condition"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="Recalculates the ADS condition of all vehicles from their residual value, operating hours, and the selected vehicle lifespan. System condition, breakdowns, and maintenance history are replaced; age, operating hours, and battery charge are preserved. To reinitialize only the current vehicle, use ads_reinitializeVehicle."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="Reinitialize ADS Vehicles"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="Recalculate all ADS vehicles? Their current system condition, breakdowns, and maintenance history will be replaced. Vehicles undergoing service or inspection will be skipped."/>
-        <text name="ads_reinitializeVehicles_result" text="ADS vehicles reinitialized: %d. Busy and skipped: %d. Other skipped: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="Regenerate vehicle condition"/>
+        <text name="ads_reinitializeVehicles_text" text="Regenerate"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Replaces the wear, breakdowns and service history of all vehicles with new ones, based on operating hours and part service life. The result is partly random and cannot be undone. Age, operating hours and battery charge are kept."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Regenerate vehicle condition"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Regenerate the condition of all ADS vehicles? Current wear, breakdowns and service history will be replaced, and this cannot be undone. Vehicles undergoing service or inspection will be skipped."/>
+        <text name="ads_reinitializeVehicles_result" text="Condition regenerated: %d. Busy and skipped: %d. Other skipped: %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s until %s"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="Coolant Quality Is Critically Low"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="Coolant quality has become critically low. Replace it as soon as possible and do not put the engine under heavy load: weakened cooling increases the risk of overheating and accelerates wear on the radiator, water pump, and thermostat.&#10;&#10;You can check the quality in the pre-operation inspection window: hold R while looking at the vehicle."/>
         <text name="ads_tutorial_low_fuel_title" text="Low Fuel"/>
-        <text name="ads_tutorial_low_fuel_message" text="It looks like you are about to run out of fuel. At first glance this may not seem like a major problem, but the less fuel remains in the tank, the harder the fuel pump has to work. Its load increases, and that certainly does not help its service life."/>
+        <text name="ads_tutorial_low_fuel_message" text="You are about to run out of fuel. The less there is in the tank, the harder the fuel pump has to work and the faster it wears."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Fuel Filter Clogged"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="The fuel filter is noticeably clogged. It restricts fuel flow and accelerates wear on the high-pressure fuel pump, especially under heavy load. If replacement is delayed, the engine may lose power or begin to stall. Have the filter replaced at a workshop."/>
         <text name="ads_tutorial_idle_deposit_title" text="Extended Idling"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternator Under Heavy Load"/>
         <text name="ads_tutorial_alternator_load_message" text="A deeply discharged battery appears to be making the alternator work close to its limit, especially at low RPM. This accelerates alternator wear.&#10;&#10;Raise the engine speed a little to reduce the load. Better yet, recharge the battery with a Mobile Jump Starter."/>
         <text name="ads_tutorial_hard_start_title" text="Hard Start"/>
-        <text name="ads_tutorial_hard_start_message" text="The engine on the %s is hard to start. Check for a cold engine, a weak battery, wear or a fault. If preheating is available, switch it on and wait for READY to appear. Hold the start button to crank. Long attempts wear out the starter faster."/>
+        <text name="ads_tutorial_hard_start_message" text="The engine on the %s is hard to start. Check for a weak battery, wear or a fault. Hold the start button to crank. Long attempts wear out the starter faster."/>
         <text name="ads_tutorial_critical_failure_title" text="Critical Failure"/>
         <text name="ads_tutorial_critical_failure_message" text="Well, that is bad luck. Your %s can no longer move under its own power. If the vehicle is maintainable enough, a mobile workshop can temporarily fix the fault so you can drive to a workshop for a full repair. You can also choose Evacuation in the vehicle radial menu to pay for transport to the dealer or a farm workshop."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attachment Too Heavy"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="The oil of the work hydraulics is getting too hot. Usual causes: long work against the relief valve (a held lever, a cylinder at its end stop, an overloaded lift), a low oil level, a clogged radiator or hot weather.&#10;&#10;Return the levers to neutral, avoid holding cylinders at their end stops and let the oil cool down: hot oil thins, loses its protective properties and accelerates wear of the pump and seals.&#10;&#10;Check oil level and condition. If overheating returns with a clean radiator and a suitable load, have the pump and valves inspected."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Cold Hydraulic Oil"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="You are working the hydraulics with cold oil. The separate hydraulic tank warms up on its own, more slowly than the engine: cold oil is thick, the hydraulics respond slowly and the pump is stressed by cavitation.&#10;&#10;Let the hydraulics warm up at moderate engine speed, move the implements gently for the first minutes and avoid heavy lifting until the oil reaches about 30 °C. A better oil grade stays fluid longer in frost."/>
-        <text name="ads_tutorial_heavy_lift_message" text="It looks like this implement is too heavy for your %s. The hydraulics are working at their limit, which will negatively affect their service life.&#10;&#10;Keep the load within the lifting capacity: the closer the working pressure gets to the relief valve, the faster the pump, valves and cylinders wear."/>
+        <text name="ads_tutorial_heavy_lift_message" text="This implement is too heavy for your %s. The hydraulics are working at their limit, so the pump, valves and cylinders wear faster.&#10;&#10;The load depends on the design of the implement and how full it is. If it has its own wheels, they carry part of the weight. A full hopper, on the other hand, puts more load on the hitch.&#10;&#10;Fill the hopper only partly or use a tractor with a higher hitch lift capacity."/>
         <text name="ads_tutorial_cold_engine_title" text="Warm Up Your Machine"/>
         <text name="ads_tutorial_cold_engine_message" text="Warm up your machine before putting it to work. A cold engine and transmission wear faster at high RPM, while operating implements with cold hydraulic oil accelerates wear on the hydraulic system.&#10;&#10;Aim for 50 °C for the engine and 45 °C for the transmission. They warm up separately, so ease into work, avoiding high RPM and heavy loads."/>
         <text name="ads_tutorial_pto_load_title" text="High PTO Load"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Implement Jolting in Transport"/>
         <text name="ads_tutorial_implement_vibration_message" text="Be careful with that attached implement! Driving fast across fields or rough roads transfers harsh jolts to the implement, accelerating wear on its frame, hydraulic cylinders, and hoses.&#10;&#10;Slow down over rough terrain — both your tractor suspension and mounted equipment will last noticeably longer."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Implement Needs Lubrication"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="It looks like your implement %s is due for fresh grease. Tillage implements in ADS have their own grease points: folding/turnover hinges (use heavy-duty MoS2 grease) and disc or roller bearings (use bearing grease).&#10;&#10;You can check grease levels right beside the implement by holding R, and refill them with a grease gun. Running dry wears implement joints and bearings much faster."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Your equipment %s is due for fresh grease. Without it, components wear much faster.&#10;&#10;Hold R next to the equipment to check the level and see which grease each point needs. Then grease them."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Grease Gun"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="Retract the cargo tray first"/>
         <text name="ads_sd_paint_lower" text="Lower body"/>
         <text name="ads_sd_paint_upper" text="Upper body and shutters"/>
-        <text name="ads_sd_workshop_name" text="SU-400 Workshop for Super Duty"/>
-        <text name="ads_sd_workshop_function" text="Removable workshop body for the Super Duty pickup, equipped for field repairs and maintenance."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 Pickup Workshop Body"/>
+        <text name="ads_sd_workshop_function" text="Removable workshop body for pickups with an RMCBed or AR Frame mount, equipped for field repairs and maintenance."/>
         <text name="ads_sd_tools_store" text="Store in TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Lower hook"/>
         <text name="ads_sd_hook_raise" text="Raise hook"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="No power"/>
         <text name="ads_roomHeater_noRoom" text="Room not detected"/>
         <text name="ads_roomHeater_roomLimit" text="Room limit exceeded"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 Liquid Thermometer"/>
         <text name="ads_thermometer_t10_function" text="Wall-mounted liquid thermometer for measuring air temperature."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: server mode unavailable"/>
         <text name="ads_debug_update_unregistered" text="ADS: not scheduled"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Own Workshop: Staff and Equipment"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="Manage staff and buy equipment. When disabled, all staff are fully trained and all equipment is available without wages. The workshop shows only parts and materials and storage. Your previous staff, equipment and upgrade progress return when enabled."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Own Workshop: Staff via Contractor"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Manage staff through The Contractor. ADS staff, hiring and training are saved and paused without wages. Equipment remains managed in ADS. Disable to restore your ADS staff."/>
+        <text name="ads_ownWorkshopManagement_label" text="Own workshop: progression"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="You have to hire and train staff and buy equipment. If off, everything is available at once, without wages. What you have hired and bought is kept until you turn this back on."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Own workshop: The Contractor staff"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="People from The Contractor mod work in the workshop, and it is open around the clock. Your ADS staff wait without wages and return if you turn this off."/>
         <text name="ads_own_staff_contractor_paused" text="ADS staff paused"/>
         <text name="ads_own_staff_contractor_note" text="Managed via Contractor"/>
         <text name="ads_own_staff_status_available" text="Available"/>
@@ -3410,14 +3410,14 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="The required workshop specialist is currently unavailable."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor staff menu is unavailable."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Staff are managed through The Contractor. ADS staff and training are saved and paused."/>
-        <text name="ads_ownWorkshopSalary_label" text="Own Workshop: Salaries and Training"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="Monthly staff salaries and training costs, rounded to tens. 100% is the standard cost."/>
-        <text name="ads_ownWorkshopSalary_zero" text="No salary or training fee"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Own Workshop: Equipment Cost"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Equipment prices, rounded to hundreds. 100% is the standard price."/>
+        <text name="ads_ownWorkshopSalary_label" text="Own workshop: wages and training"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="How much monthly wages and staff training cost. 100% is the normal price."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Free"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Own workshop: equipment price"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="How much equipment costs. 100% is the normal price."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Free"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Own Workshop: Upgrade Duration"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Time for hiring, equipment installation and training. 100% is standard; 300% takes three times as long. Applies to newly started steps."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Own workshop: upgrade time"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="How long hiring, training and equipment installation take. 300% is three times as long. Upgrades already started do not change."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Instant"/>
         <text name="ads_own_manage_action" text="Manage workshop"/>
         <text name="ads_own_manage_subtitle" text="Own workshop"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="Implement frame &amp; hitch"/>
         <text name="ads_component_implement_running_gear" text="Running gear &amp; axles"/>
         <text name="ads_settings_section_performance" text="Performance"/>
-        <text name="ads_mainUpdateDelay_label" text="Main update cycle"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="Time between ADS vehicle-condition calculations. A lower value gives more frequent, smoother calculation updates and quicker responses to changes in load and operating conditions.&#10;&#10;A higher value runs calculations less often and reduces system load, but responses become less precise. If the game runs slowly, try increasing the interval.&#10;&#10;Default: 250 ms."/>
-        <text name="ads_inactiveUpdateDelay_label" text="Passive update cycle"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="Update interval for inactive vehicles standing idle. They usually do not need frequent calculations: increasing the interval up to 10 seconds has little effect on normal gameplay; their condition is simply recalculated less often.&#10;&#10;If you have many vehicles, you can comfortably increase this value to reduce system load. Working vehicles continue to use the main cycle.&#10;&#10;Turning the passive cycle off makes all vehicles use the main cycle, increasing calculation frequency. Default: 2 s."/>
-        <text name="ads_updateDelay_disabled" text="Off"/>
+        <text name="ads_mainUpdateDelay_label" text="Calculation interval: working vehicles"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="How often the mod recalculates the condition of working vehicles. If the game stutters, increase it: calculations become less frequent and slightly rougher. Default: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Calculation interval: parked vehicles"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="How often idle vehicles are recalculated. If you have many vehicles, feel free to set up to 10 s, the difference is barely noticeable. Default: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Same as working"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
         <text name="ads_pointEditor_title" text="Service Point Editor"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="Bolted connections are already tightened"/>
         <text name="ads_ws_tip_title_fasteners_level" text="Fastener tightness"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="Fastener tightening"/>
-        <text name="ads_ws_tip_fasteners_level" text="Shows the current clamping tightness of bolted joints on the frame and working units. A fuller bar means fasteners hold securely.&amp;#10;Connections loosen during active fieldwork, road transport vibration, tight soil turns, frozen soil and hard-surface dragging.&amp;#10;The percentage reflects the last confirmed check or service. Perform an inspection to update the reading."/>
-        <text name="ads_ws_tip_fasteners_action" text="Checks and tightens all frame and working-unit bolted connections back to 100% torque.&amp;#10;Loose fasteners sharply accelerate wear on the frame, ground-engaging tools, bearings and hydraulic mounts.&amp;#10;Tightening prevents further excessive wear but does not restore already worn parts."/>
+        <text name="ads_ws_tip_fasteners_level" text="Shows the current clamping tightness of bolted joints on the frame and working units. A fuller bar means fasteners hold securely.&#10;Connections loosen during active fieldwork, road transport vibration, tight soil turns, frozen soil and hard-surface dragging.&#10;The percentage reflects the last confirmed check or service. Perform an inspection to update the reading."/>
+        <text name="ads_ws_tip_fasteners_action" text="Checks and tightens all frame and working-unit bolted connections back to 100% torque.&#10;Loose fasteners sharply accelerate wear on the frame, ground-engaging tools, bearings and hydraulic mounts.&#10;Tightening prevents further excessive wear but does not restore already worn parts."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="Shows whether bolted connections need tightening based on the latest confirmed data. Joints loosen during fieldwork and transport vibration."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="The confirmed data indicates that fasteners are properly tightened."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Fasteners have begun to loosen and are approaching the critical threshold. Plan tightening soon."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="Bolts are seated securely with full clamping force."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="Some play has appeared; tighten the connections soon."/>
         <text name="ads_inspection_tip_fasteners_loose" text="Fasteners are below 50% tightness and self-loosening faster, sharply accelerating wear across the frame, tools and bearings. Tighten immediately."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="Checks the tightness of main frame, hitch, bearing-housing and working-unit bolts. Active soil tillage, tight turns in soil, frozen ground, hard-surface dragging and road transport vibration gradually loosen fasteners; below 50% they loosen faster and heavily wear connected components.&amp;#10;You can inspect fasteners by hand in pre-shift mode, tighten them directly on the implement by holding LMB with a ratchet (up to 8 s) or impact wrench (up to 4 s), or service them in a workshop."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Checks the tightness of main frame, hitch, bearing-housing and working-unit bolts. Active soil tillage, tight turns in soil, frozen ground, hard-surface dragging and road transport vibration gradually loosen fasteners; below 50% they loosen faster and heavily wear connected components.&#10;You can inspect fasteners by hand in pre-shift mode, tighten them directly on the implement by holding LMB with a ratchet (up to 8 s) or impact wrench (up to 4 s), or service them in a workshop."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="Standard active tillage interval to 50%%: [b]%s h[/b] (depends on soil load and transport vibration)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Implement Fasteners Loosening"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="The bolted connections on your implement %s have loosened from fieldwork and transport vibration. Once tightness drops below 50%%, bolts loosen faster and wear on the frame, working units and bearings rises sharply.&amp;#10;&amp;#10;Hold Left Mouse Button with a ratchet (up to 8 s) or impact wrench (up to 4 s) at the fastener point beside the implement, or have a workshop tighten them."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="The bolted connections on your implement %s have loosened from fieldwork and transport vibration. Once tightness drops below 50%%, bolts loosen faster and wear on the frame, working units and bearings rises sharply.&#10;&#10;Hold Left Mouse Button with a ratchet (up to 8 s) or impact wrench (up to 4 s) at the fastener point beside the implement, or have a workshop tighten them."/>
+        <text name="ads_tutorial_cold_start_title" text="Cold Start"/>
+        <text name="ads_tutorial_cold_start_message" text="The engine has cooled down. The colder it is, the longer the starter cranks, which wears it out faster and drains the battery. In frost, cold fuel wears the fuel pump and injectors.&#10;&#10;Built-in preheating, if fitted, makes starting easier. Hold R and wait for READY to appear.&#10;&#10;To get rid of cold start problems completely, use:&#10;• an engine block heater: have it fitted in the workshop and plug it in when you park;&#10;• a heated garage."/>
+        <text name="ads_tutorial_equipment_power_title" text="Equipment Needs Power"/>
+        <text name="ads_tutorial_equipment_power_message" text="The air compressor, the pumps of the fluid dispenser and drain cart, and portable heaters need a power outlet. Take the plug from the housing and connect it. The cord is 8 m long.&#10;&#10;The MC-60 charger also runs on its own battery, but that battery drains. Recharge it from an outlet.&#10;&#10;Wall outlets and posts are sold in the shop. In the field, use the diesel generator: it has two sockets and supplies 7 kW. It trips when overloaded, so connect powerful heaters to a regular outlet."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="Drums and Canisters"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Buying fluids in drums is handy for a large fleet. Fit the LP-200 hand pump to a drum and fill canisters from it. A partly filled canister only takes the same fluid of the same quality.&#10;&#10;Move a full drum on the DT-200 trolley. A nearly empty one, up to 60 kg, can be carried by hand.&#10;&#10;Keep empty containers: canisters and drums can be refilled with any fresh service fluid or used to collect waste fluids."/>
+        <text name="ads_tutorial_tool_storage_title" text="Where to Keep Your Tools"/>
+        <text name="ads_tutorial_tool_storage_message" text="You do not have to carry tools and materials in your hands. Every self-propelled machine has a tool box with 4–8 slots: walk up to its marker with an item in your hands to stow it. To take an item out, use the vehicle radial menu with empty hands.&#10;&#10;The FS-620 tool case is handy to take into the field.&#10;&#10;For the workshop there is the SC-341 service cart: 8 slots for tools in its drawer and 8 more for materials, including large spare parts boxes. An empty cart can be carried, a loaded one can only be pushed. Close the drawer first."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="Mobile Workshop"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="The IVECO Daily, the SU-400 field service station and the removable WB-600 workshop body for pickups replace a workshop in the field. Stop near a machine, and you can repair and service it within 20 m. Deploy the crane to remove heavy components.&#10;&#10;On board are diesel, oils and coolant with dispensing guns, compressed air, jump leads, a power outlet and storage for tools and spare parts.&#10;&#10;Restock fluids from the station menu at a dealer or your own workshop, or from drums. Diesel is filled at a regular fuel station. A dealer empties the waste tanks."/>
+        <text name="ads_tutorial_seeder_components_title" text="Seeder Components"/>
+        <text name="ads_tutorial_seeder_components_message" text="On a seeder, the openers, row units, seed meter, its drive, the fan and the seed delivery wear out. The set of components depends on the model.&#10;&#10;Wear and faults increase seed use and leave unsown strips, and a serious failure stops sowing. Keep to the working speed, avoid stones and grease the service points in time, including the drive chain if there is one."/>
+        <text name="ads_tutorial_header_components_title" text="Header Components"/>
+        <text name="ads_tutorial_header_components_message" text="On a header, the drive, the cutting unit and the feed system wear out. First the working speed drops, then uncut strips appear, and a complete failure stops the harvest.&#10;&#10;Do not exceed the working speed, grease the header and keep the fasteners tight. Wet crop increases the load. Some models have their own gearbox or hydraulic tank: check the oil level and condition there."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="If the fuel station is far away, the 20 L FC20 can will help. Take it in your hands and pour diesel straight into the tank. It also refuels the diesel generator.&#10;&#10;Keep the empty can: put it down next to a pump at a fuel station and fill it again."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Finish or cancel the workshop order before attaching or detaching the front loader."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Finish or cancel the current service before selling or returning this vehicle."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="Gearbox Oil (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="Gearbox Oil Canister (10 L, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="Gearbox Oil Drum (200 L, Premium)"/>
-        <text name="ads_headerSkips_label" text="Missed strips at harvest"/>
-        <text name="ads_headerSkips_tooltip" text="Damaged headers may leave standing crop or sections of a windrow. A second pass can recover them. Disabling misses preserves speed limits, corn losses and failures that stop harvesting."/>
+        <text name="ads_headerSkips_label" text="Missed strips with a damaged header"/>
+        <text name="ads_headerSkips_tooltip" text="A damaged header leaves uncut strips or part of the windrow, which you can pick up on a second pass. If off, there are no strips, but reduced speed, corn losses and jamming remain."/>
         <text name="ads_header_work_blocked" text="Harvesting unavailable. Check the header."/>
         <text name="ads_header_belt_stopped" text="Header feed belt stopped."/>
         <text name="ads_work_order_header_hitch_blocked" text="Finish or cancel the work order before changing the header."/>

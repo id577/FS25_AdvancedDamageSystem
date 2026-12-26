@@ -205,10 +205,6 @@ function world.pallet(options)
 
     local vehicle = container(units, isServer, B.onFillUnitFillLevelChanged)
     vehicle.isClient = not options.painted -- material slots need the engine
-    local nativeSupports = vehicle.getFillUnitSupportsFillType
-    function vehicle:getFillUnitSupportsFillType(index, fillType)
-        return B.getFillUnitSupportsFillType(self, nativeSupports, index, fillType)
-    end
     vehicle.xmlFile, vehicle[O.PALLET_SPEC] = xml, {}
     vehicle.configurations.multipleItemPurchaseAmount = options.count
     vehicle.vehicleLoadingData = {getCustomParameter = function(_, name) return name == "spawnEmpty" and options.spawnEmpty or nil end}

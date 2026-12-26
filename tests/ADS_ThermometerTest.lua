@@ -2,6 +2,14 @@
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 local cfg = ADS_Config.ROOM_PROBE.THERMOMETER
+local fahrenheit, unitListeners = false, {}
+GameSettings = {SETTING = {USE_FAHRENHEIT = "useFahrenheit"}}
+g_gameSettings = {getValue = function(_, name) assert(name == "useFahrenheit") return fahrenheit end}
+MessageType = {SETTING_CHANGED = {useFahrenheit = 77}}
+g_messageCenter = {
+    subscribe = function(_, message, callback, target) assert(message == 77) unitListeners[target] = callback end,
+    unsubscribe = function(_, message, target) assert(message == 77) unitListeners[target] = nil end
+}
 local outside, gameTime, lookups, transforms = 0, 0, 0, 0
 local pendingHeaters, outdoorQueries = true, 0
 local currentSite
@@ -77,6 +85,13 @@ local analog, analogState = newMeter(true, true, true, 1, 2, 8)
 local preview = newMeter(true, true, true, 1, 2, 8, PlaceablePropertyState.CONSTRUCTION_PREVIEW)
 assert(not M.instances[preview] and M.instances[analog] and analogState.column == 42)
 assert(savedState.display == 40 and savedState.reset == 41)
+assert(unitListeners[savedMeter] and not unitListeners[outdoor] and not unitListeners[analog],
+    "only visible digital displays follow the unit setting")
+do
+    local draws, flags = savedMeter.draws, savedMeter.flags
+    unitListeners[savedMeter](savedMeter)
+    assert(savedMeter.draws == draws + 1 and savedMeter.flags == flags, "unit changes are local")
+end
 M.update(cfg.UPDATE_MS)
 assert(outdoorQueries == 0 and savedState.current == nil and not M.reset(savedMeter), "wait for mission start")
 
@@ -189,6 +204,7 @@ assert(dedicated.draws == 0 and restored.minimum == 4 and restored.maximum == 17
 M.onDelete(dedicated)
 M.onDelete(savedMeter)
 assert(not currentSite.heat.thermometerZones[first] and not M.instances[savedMeter])
+assert(not unitListeners[savedMeter] and not unitListeners[dedicated])
 currentSite.invalid = true
 ADS_RoomHeating.update(cfg.UPDATE_MS, false)
 M.update(cfg.UPDATE_MS)
@@ -291,6 +307,50 @@ assert(writes == 3)
 face.current = -0.02
 applyReading(instrument)
 assert(writes == 4 and parameters.currentDigits == "0/63/63/0")
+
+-- The unit is local presentation: readings stay in Celsius.
+local material, gloss, swaps = "celsius", "celsius", 0
+local pendingDiffuse, pendingGloss
+Utils = {getFilename = function(name, directory) return directory .. name end}
+function getMaterial(node, index) assert(node == 43 and index == 0) return material end
+function setMaterialDiffuseMapFromFile(old, name, wrap, srgb, shared)
+    assert(old == material and wrap == false and srgb == true and shared == false)
+    pendingDiffuse = name
+    return "diffuseCopy"
+end
+function setMaterialGlossMapFromFile(old, name, wrap, srgb, shared)
+    assert(old == "diffuseCopy" and wrap == false and srgb == false and shared == false)
+    pendingGloss = name
+    return "glossCopy"
+end
+function setMaterial(node, id, index)
+    assert(node == 43 and id == "glossCopy" and index == 0, "apply the material holding both maps")
+    material, gloss, swaps = pendingDiffuse, pendingGloss, swaps + 1
+end
+instrument.baseDirectory = "mod/"
+face.label, face.unit, face.textures = 43, "C", {C = "c.dds", F = "f.dds"}
+face.speculars = {C = "cs.dds", F = "fs.dds"}
+applyReading(instrument)
+assert(swaps == 0)
+fahrenheit = true
+face.current, face.minimum, face.maximum = 22.5, -25, 40
+applyReading(instrument)
+assert(material == "mod/f.dds" and gloss == "mod/fs.dds" and swaps == 1)
+assert(face.current == 22.5 and face.maximum == 40)
+assert(parameters.currentDigits == "7/91/109/0" and parameters.minimumDigits == "6/79/63/2")
+assert(parameters.maximumDigits == "63/102/63/4", "104.0 needs the leading one and a zero in the tens")
+face.current, face.minimum, face.maximum = 0, -18, 37.7
+applyReading(instrument)
+assert(parameters.currentDigits == "79/91/63/0" and parameters.minimumDigits == "0/63/102/1")
+assert(parameters.maximumDigits == "111/111/111/0", "99.9 is the last reading without a leading one")
+face.minimum, face.maximum = -80, 80
+applyReading(instrument)
+assert(parameters.minimumDigits == "111/111/111/2" and parameters.maximumDigits == "7/125/63/4")
+fahrenheit = false
+applyReading(instrument)
+assert(material == "mod/c.dds" and gloss == "mod/cs.dds" and swaps == 2)
+assert( parameters.maximumDigits == "127/63/63/0")
+fahrenheit = true -- The analog scale is printed in Celsius.
 face.column, face.display = 42, nil
 face.visible, face.shownCurrent = nil, nil
 for _, value in ipairs({-40, -20, -8.3, 0, 12.5, 50, 70}) do

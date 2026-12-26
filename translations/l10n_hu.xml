@@ -42,8 +42,8 @@
         <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Üzemanyag-fogyasztás mértékegysége"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Beállítja a pillanatnyi és az átlagos üzemanyag-fogyasztás mértékegységét a HUD-on."/>
+        <text name="ads_hudFuelUnit_label" text="Az üzemanyag-fogyasztás mértékegységei"/>
+        <text name="ads_hudFuelUnit_tooltip" text="A pillanatnyi és az átlagos fogyasztás mértékegysége."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="%s / db"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Alapértelmezett Beállítások"/>
-        <text name="ads_resetSettings_text" text="Alapértékek visszaállítása"/>
-        <text name="ads_resetSettings_tooltip" text="Azonnal visszaállítja az összes ADS-beállítást az alapértékekre, beleértve a HUD-beállításaidat is."/>
+        <text name="ads_resetSettings_label" text="Minden beállítás visszaállítása"/>
+        <text name="ads_resetSettings_text" text="Visszaállítás"/>
+        <text name="ads_resetSettings_tooltip" text="Visszaállítja az összes ADS-beállítás alapértékét, a műszerek és tippek személyes beállításait is."/>
         <text name="ads_resetSettingsConfirm_title" text="Beállítások visszaállítása?"/>
         <text name="ads_resetSettingsConfirm_message" text="Visszaállítod az összes ADS-beállítást az alapértékekre, beleértve a HUD-beállításaidat is? A módosítások azonnal érvénybe lépnek."/>
-        <text name="ads_maintenancePrice_label" text="Műhelymunkák költsége"/>
-        <text name="ads_maintenancePrice_tooltip" text="Módosítja a munkadíjakat, az átvizsgálások és a fix árú szolgáltatások költségét. Az alkatrészek és fogyóanyagok ára nem változik. A saját kezű munka továbbra is ingyenes."/>
-        <text name="ads_maintenanceDuration_label" text="Karbantartási Idő Szorzója"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Módosítja az összes műhelyszolgáltatás időtartamát. Magasabb értéknél a jármű hosszabb ideig lesz karbantartás vagy javítás alatt."/>
-        <text name="ads_selfRepairDuration_label" text="Saját Javítás Időtartama"/>
-        <text name="ads_selfRepairDuration_tooltip" text="Valós idő, amennyi egy normaóra munka, ha saját magad javítod a járművet. Az időgyorsítás nem rövidíti."/>
-        <text name="ads_workshopOpenHour_label" text="Kereskedő Nyitvatartási Ideje"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Az az óra, amikor a kereskedő műhelye kinyit. A kereskedőnél csak munkaidőben folynak a munkák; a mobil és a saját műhely a nap 24 órájában működik."/>
-        <text name="ads_workshopCloseHour_label" text="Kereskedő Zárásának Ideje"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Az az óra, amikor a kereskedő műhelye bezár. Ezután a kereskedőnél a munkák szünetelnek; a mobil és a saját műhely a nap 24 órájában működik."/>
-        <text name="ads_cloggingSpeed_label" text="Eltömődés Sebessége"/>
-        <text name="ads_cloggingSpeed_tooltip" text="A hűtő és a légbeömlő eltömődésének sebességét állítja. Irányérték száraz aratásnál az alapértelmezett 5 órás olajcsere-intervallummal: 100%-nál a hűtő 50%-os eltömődése kb. 2–2,5 óra, 200%-nál kb. 1–1,2 óra. A tényleges ütem függ a talajfelszíntől, a végzett munkától, az időjárástól, a ventilátor fordulatszámától és a motorterheléstől."/>
+        <text name="ads_maintenancePrice_label" text="Munkadíj"/>
+        <text name="ads_maintenancePrice_tooltip" text="A munkák, az átvizsgálások és a mobil műhely kiszállásának árát módosítja. Az alkatrészek, az anyagok és az elszállítás ára nem változik."/>
+        <text name="ads_maintenanceDuration_label" text="Munkák időtartama"/>
+        <text name="ads_maintenanceDuration_tooltip" text="Mennyi ideig tart az átvizsgálás, a karbantartás és a javítás. 200%-on kétszer annyi ideig. A saját kezű javításra is érvényes."/>
+        <text name="ads_selfRepairDuration_label" text="Saját kezű javítás ideje"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Hány valós másodpercig tart egy munkaóra. 60 s esetén egy kétmunkaórás feladat két percig tart. A játékidő gyorsítása nem segít."/>
+        <text name="ads_workshopOpenHour_label" text="A munkanap kezdete"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Ettől az órától dolgozik a kereskedő és a saját műhelyed. Munkaidőn kívül a munkák szünetelnek, a mobil műhely pedig éjszakai felárat számít fel."/>
+        <text name="ads_workshopCloseHour_label" text="A munkanap vége"/>
+        <text name="ads_workshopCloseHour_tooltip" text="Ebben az órában a kereskedő és a saját műhelyed bezár, a munkák reggel folytatódnak. A The Contractor személyzetével működő műhely éjjel-nappal dolgozik."/>
+        <text name="ads_cloggingSpeed_label" text="A hűtő és a légbeömlő szennyeződése"/>
+        <text name="ads_cloggingSpeed_tooltip" text="Milyen gyorsan tömődnek el portól és szalmától. 200%-on kétszer gyorsabban, 50%-on feleolyan gyorsan. A szűrőkre nincs hatással."/>
         <text name="ads_lubrication_point_seed_chain" text="Vetőszerkezet hajtólánca"/>
         <text name="ads_hint_lubricate_seed_chain" text="Vetőszerkezet hajtóláncának kenése"/>
         <text name="ads_grease_activity_seed_chain" text="A vetőszerkezet hajtóláncának kenése folyamatban"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="A vetőszerkezet hajtóláncát zsírzópisztollyal kend meg. A nagyobb munkasebesség és az eső növeli a zsírfogyást.&#10;Ehhez a lánchoz [g=PREMIUM]csapágyzsír[/g] ajánlott. Működés közben az [g=LIZARD]univerzális zsír[/g] gyorsabban, a [g=ORIGINAL]nagy terhelésre való zsír[/g] pedig a leggyorsabban fogy."/>
-        <text name="ads_lubricationDryingSpeed_label" text="A Kenőzsír Fogyási Sebessége"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="A zsír fogyását szabályozza járó motornál. 200%-os beállításnál a zsír feleannyi ideig, 50%-os beállításnál kétszer annyi ideig tart. Leállított motornál a zsír a játékbeli naptár szerint öregszik."/>
-        <text name="ads_fieldInspectionDuration_label" text="Ellenőrzési idő pontonként"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Egy pont ellenőrzési ideje a műszak előtti átvizsgálás során. Az automatikus átvizsgálás időtartama a hátralévő pontok számától függ."/>
+        <text name="ads_lubricationDryingSpeed_label" text="A kenőzsír fogyási sebessége"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="200%-on a zsír feleannyi ideig, 50%-on kétszer annyi ideig tart ki. Járó motornál érvényes, a fogyóanyagok kopási sebességével együtt."/>
+        <text name="ads_fieldInspectionDuration_label" text="Egy pont ellenőrzésének ideje"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Mennyi ideig tart egy pont ellenőrzése a műszak előtti ellenőrzéskor. Az automatikus ellenőrzés ugyanennyi időt tölt minden hátralévő ponttal."/>
         <text name="ads_fieldInspectionDuration_instant" text="Azonnal"/>
-        <text name="ads_preShiftInspectionCache_label" text="Műszak előtti Ellenőrzés Gyorsítótára"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Az ismételt műszak előtti átvizsgálás kihagyja a változatlan állapotú pontokat. A gyorsítótár a motor indításakor vagy 15 perc után törlődik."/>
+        <text name="ads_preShiftInspectionCache_label" text="Ellenőrzési eredmények megjegyzése"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Az ismételt műszak előtti ellenőrzés kihagyja a már ellenőrzött pontokat, ha az állapotuk nem változott. Az eredmények a motor indítása után vagy 15 perc múlva törlődnek."/>
         <text name="ads_ws_header_title" text="Műhely"/>
         <text name="ads_settings_section_gameplay" text="Játékmenet és egyensúly"/>
         <text name="ads_exhaustSmoke_label" text="Füsteffektusok"/>
         <text name="ads_exhaustSmoke_tooltip" text="Be- vagy kikapcsolja az ADS kipufogófüstöt. Kikapcsolva a jármű alapértelmezett kipufogója marad aktív."/>
-        <text name="ads_usedFluids_label" text="Leeresztett folyadékok gyűjtése"/>
-        <text name="ads_usedFluids_tooltip" text="A menüs leeresztés és a szerviz során keletkező hulladék automatikus gyűjtését vezérli."/>
-        <text name="ads_triWallAutoLoad_label" text="Alkatrészraklap automatikus berakodása"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Az alkatrészraklap tetejére ejtett tárgyakat automatikusan elrakja, minden játékosnak. Kikapcsolva: csak az oldalsó rekeszeken át."/>
-        <text name="ads_puddleFadeSpeed_label" text="Folyadékfoltok eltűnése"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Milyen gyorsan tűnnek el az olaj- és hűtőfolyadékfoltok a talajon. A szokásos idő a felülettől függ és játékidőben telik: betonon és aszfalton az olaj napokig marad, kavicson és füvön órákig, a megművelt föld egy óra alatt beszívja. A hűtőfolyadék gyorsabban szárad. Az utolsó lehetőség kb. 10 másodperc alatt eltünteti a foltokat. A magasnyomású mosó körülbelül hat másodperc alatt eltávolít egy foltot."/>
-        <text name="ads_puddleFadeSpeed_instant" text="Szinte azonnal"/>
-        <text name="ads_simplifiedService_label" text="Egyszerűsített leeresztés és kiszerelés"/>
-        <text name="ads_simplifiedService_tooltip" text="Megjeleníti a folyadékok leeresztésére, valamint a szűrők és az akkumulátor kiszerelésére szolgáló gombokat a műszak előtti ellenőrzésben. Kézi módban a vásárolt hordók leadás után újra használhatók."/>
+        <text name="ads_usedFluids_label" text="Használt folyadékok gyűjtése hordókba"/>
+        <text name="ads_usedFluids_tooltip" text="Menüs leeresztéskor és szervizeléskor a régi folyadékok a jármű melletti hordókba kerülnek. Kikapcsolva egyszerűen eltűnnek."/>
+        <text name="ads_triWallAutoLoad_label" text="Alkatrészek raklapra dobása"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Az alkatrészraklap fedelére dobott tárgy magától egy szabad rekeszbe kerül. Kikapcsolva az oldalsó rekeszeken át pakolj."/>
+        <text name="ads_puddleFadeSpeed_label" text="Foltok eltűnésének sebessége"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Milyen gyorsan tűnnek el az olaj- és hűtőfolyadékfoltok. x2 esetén kétszer gyorsabban a szokásosnál. Betonon az olaj általában több játéknapig marad, füvön és kavicson néhány óráig. A folt magasnyomású mosóval lemosható."/>
+        <text name="ads_puddleFadeSpeed_instant" text="10 másodperc alatt"/>
+        <text name="ads_simplifiedService_label" text="Leeresztés és kiszerelés a menüből"/>
+        <text name="ads_simplifiedService_tooltip" text="A műszak előtti ellenőrzéshez gombokat ad a folyadékok leeresztéséhez, valamint a szűrők és az akkumulátor kiszereléséhez. Kikapcsolva mindezt kézzel végzed a járműnél. Ebben a módban a hulladék leadásakor a kereskedő az üresen vásárolt hordókat is elviszi, kézi módban nálad maradnak. A friss folyadékok hordói mindig nálad maradnak."/>
         <text name="ads_instantEvacuation_label" text="Azonnali elszállítás"/>
-        <text name="ads_instantEvacuation_tooltip" text="Azonnal leszállítja a járműveket. Kikapcsolva az elszállítás egy játékórát vesz igénybe, és indulásig lemondható."/>
+        <text name="ads_instantEvacuation_tooltip" text="A jármű azonnal a helyére kerül. Kikapcsolva egy játékbeli óra múlva érkezik meg, és addig a megrendelés lemondható."/>
         <text name="ads_smokeSettings_title" text="Füstbeállítások"/>
         <text name="ads_smokeSettings_open" text="Beállítás"/>
         <text name="ads_smokeSettings_tooltip" text="A füst élettartamának, méretének és kibocsátási gyakoriságának beállítása."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="Meddig marad látható a füst."/>
         <text name="ads_smokeSettings_size_description" text="A füstpamacsok mérete."/>
         <text name="ads_smokeSettings_rate_description" text="A füstpamacsok kibocsátási gyakorisága."/>
-        <text name="ads_settings_section_service_wear" text="Szerviz és Kopás"/>
-        <text name="ads_settings_section_thermal_model" text="Hőmodell"/>
-        <text name="ads_settings_section_battery_alternator" text="Akkumulátor és Generátor"/>
-        <text name="ads_settings_section_other" text="Egyéb"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="A jelzők hátterének átlátszatlansága"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="A sebességmérő jelzői mögötti háttér átlátszatlansága az ADS-es járműveken. Csak a jelzők területére vonatkozik. Személyes beállítás, nem érinti a többi játékost."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motor Terhelésének Elrejtése"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Elrejti a motor terhelésének kijelzését a sebességmérő motor jelzőlámpája alatt. Személyes beállítás."/>
-        <text name="ads_hudShowLightSymbols_label" text="Fényszimbólumok Megjelenítése"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="A műszerív bal oldalán megjeleníti az irányjelzők, a tompított és a távolsági fény, a munkalámpák és a villogó állapotát mutató sávot. Személyes beállítás."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Kereskedői Műhely 0–24"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="A kereskedő műhelye a nap bármely szakában elérhető marad."/>
+        <text name="ads_settings_section_service_wear" text="Kopás és élettartam"/>
+        <text name="ads_settings_section_thermal_model" text="Hőmérséklet"/>
+        <text name="ads_settings_section_battery_alternator" text="Elektromosság"/>
+        <text name="ads_settings_section_other" text="AI munkás"/>
+        <text name="ads_settings_section_hud" text="Műszerek a képernyőn (személyes beállítások)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="A műszerek hátterének átlátszatlansága"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Mennyire sűrű a háttér az ADS jelzői mögött a sebességmérőnél. 100%-on szinte semmi sem látszik át rajta."/>
+        <text name="ads_hudHideEngineLoad_label" text="Motorterhelés elrejtése"/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="Eltávolítja a számot a sebességmérő motorlámpája alól."/>
+        <text name="ads_hudShowLightSymbols_label" text="Fényszimbólumok megjelenítése"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Sáv a sebességmérőtől balra: irányjelzők, tompított és távolsági fény, munkalámpák, villogó."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Kereskedő éjjel-nappal nyitva"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="A kereskedői műhely bármikor nyitva van, az alábbi időpontok nem vonatkoznak rá."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobil Műhely 0–24"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="A mobil műhely a nap bármely szakában elérhető marad."/>
         <text name="ads_ownWorkshopAvailable_label" text="Saját Műhely 0–24"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="A saját műhelyed a nap bármely szakában elérhető marad."/>
-        <text name="ads_instantInspection_label" text="Azonnali Átvizsgálás"/>
-        <text name="ads_instantInspection_tooltip" text="Ha be van kapcsolva, minden átvizsgálás csak 1 másodpercig tart."/>
-        <text name="ads_parkVehicle_label" text="Jármű Kihagyása Karbantartás alatt"/>
-        <text name="ads_parkVehicle_tooltip" text="Bekapcsolva a karbantartás alatt álló járművek kimaradnak a TAB-bal történő járműváltásból."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="AI Túlterhelés- és Túlmelegedésvédelem"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Bekapcsolva az AI munkás csökkenti a terhelést, hogy elkerülje a motor túlterhelését vagy túlmelegedését."/>
-        <text name="ads_contractVehicleProtection_label" text="Bérmunkás Járművek Védelme"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="A kritikus túlterhelés miatti AI-leállítást és a túlterhelés/túlmelegedés miatti sebességszabályozást a bérmunkás járművekre is alkalmazza."/>
-        <text name="ads_aiWorkerTargetStress_label" text="AI Sebességreakció"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Azt szabályozza, milyen korán reagáljon az AI munkás a túlterhelésre és túlmelegedésre. Magasabb értéknél kevésbé érzékeny és később reagál; alacsonyabb értéknél érzékenyebb és hamarabb lassít."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="Laza"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="Kiegyensúlyozott"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="Érzékeny"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="Nagyon érzékeny"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="AI Minimális Sebesség"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Beállítja az AI munkás legalacsonyabb tempomatsebességét, amikor túlterhelés vagy túlmelegedés elkerülése miatt lassít."/>
-        <text name="ads_aiWorkerSelfService_label" text="Önkarbantartás az AI Munkás Által"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="A munkás induláskor és munka közben karbantartja a járművet: a javasolt zsírral megkeni a kenési pontokat (a patron árán fizetve), kifújja a légszűrőt, a hűtőt és a légbeömlőket (irányváltó ventilátorral, ha be van szerelve). A bérmunkás járművek karbantartása ingyenes."/>
-        <text name="ads_aiWorkerRefusal_label" text="Karbantartatlan Gépek Elutasítása (AI)"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="A munkás nem kezd bele vagy abbahagyja a munkát, ha az olaj, a hűtőfolyadék, a szűrők vagy a zsír rosszabb a garancia határértékeinél, vagy nincs elég pénz a kenésre. A bérmunkás járműveket nem érinti."/>
+        <text name="ads_instantInspection_label" text="Azonnali átvizsgálás a műhelyben"/>
+        <text name="ads_instantInspection_tooltip" text="A megrendelt átvizsgálás egy másodpercig tart, akkor is, ha magad végzed. A műszak előtti ellenőrzésre nincs hatással."/>
+        <text name="ads_parkVehicle_label" text="Szervizelt járművek kihagyása TAB-bal"/>
+        <text name="ads_parkVehicle_tooltip" text="A gépek közti váltáskor a szervizben lévő járművek kimaradnak."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Lassítás túlterheléskor"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="A munkás lassabban halad, ha a motor túlterhelt vagy túlmelegszik."/>
+        <text name="ads_contractVehicleProtection_label" text="Lassítás bérmunkás járművekkel"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="Ugyanez a bérmunkához kapott járművekre. Csak akkor működik, ha az előző beállítás be van kapcsolva."/>
+        <text name="ads_aiWorkerTargetStress_label" text="Mikor lassítson"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="Minél korábban lassít a munkás, annál kevésbé szenved a jármű, de annál tovább tart a munka."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="Későn"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="Szokásosan"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="Korán"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="Nagyon korán"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="A munkás legkisebb sebessége"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="A munkás ennél lassabbra nem lassít, még túlterhelt motorral sem."/>
+        <text name="ads_aiWorkerSelfService_label" text="A munkás maga tartja karban a járművet"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Munka előtt és közben megkeni a kenési pontokat, meghúzza a munkagépek rögzítéseit, és kifújja a szűrőt és a hűtőt. Csak a zsírért fizetsz, bérmunkás járműveken az is ingyenes."/>
+        <text name="ads_aiWorkerRefusal_label" text="Elhanyagolt járművek elutasítása"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="A munkás nem kezdi el vagy megszakítja a munkát, ha a folyadékok, a szűrők, a kenés vagy a rögzítések rossz állapotban vannak, vagy nincs elég pénz zsírra. Bérmunkás járművekre nem vonatkozik."/>
         <text name="ads_aiWorker_refusal_message" text="%s: a jármű rossz állapotban van, a munkás nem vállal érte felelősséget. Tartsd karban a járművet."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: nincs elég pénz a jármű megkenésére."/>
-        <text name="ads_debugMode_label" text="Hibakeresési Mód"/>
-        <text name="ads_debugMode_tooltip" text="Be- vagy kikapcsolja a debug panelt és a részletes konzolos hibakeresési naplózást."/>
-        <text name="ads_warningMessages_label" text="Figyelmeztető Üzenetek"/>
-        <text name="ads_warningMessages_tooltip" text="Be- vagy kikapcsolja a játékmeneti figyelmeztetéseket, például a hideg motorra és túlmelegedésre vonatkozó riasztásokat."/>
-        <text name="ads_consumablesWear_label" text="Fogyóeszközök Kopásának Szorzója"/>
-        <text name="ads_vehicleLifespan_label" text="Becsült Alkatrész-Élettartam"/>
-        <text name="ads_passiveWear_label" text="Passzív Kopás"/>
-        <text name="ads_systemStressRate_label" text="Tényezőterhelés Szorzója"/>
-        <text name="ads_batteryCapacity_label" text="Akkumulátor Kapacitása"/>
-        <text name="ads_thermalSensitivity_label" text="Hőérzékenység"/>
+        <text name="ads_debugMode_label" text="Hibakeresési mód"/>
+        <text name="ads_debugMode_tooltip" text="Panelt jelenít meg a jármű belső adataival, és részletes naplót ír. Hibakeresésre való, normál játékban ne kapcsold be."/>
+        <text name="ads_warningMessages_label" text="Figyelmeztetések a képernyőn"/>
+        <text name="ads_warningMessages_tooltip" text="Villogó üzenetek túlmelegedésről, hideg motorról, meghibásodásokról és egyéb gondokról. Minden játékosra érvényes."/>
+        <text name="ads_consumablesWear_label" text="Fogyóanyagok kopási sebessége"/>
+        <text name="ads_vehicleLifespan_label" text="Az alkatrészek élettartama"/>
+        <text name="ads_passiveWear_label" text="Kopás álló helyzetben"/>
+        <text name="ads_systemStressRate_label" text="Kemény használat okozta kár"/>
+        <text name="ads_batteryCapacity_label" text="Az akkumulátor töltéstartaléka"/>
+        <text name="ads_thermalSensitivity_label" text="Hajlam a túlmelegedésre"/>
         <text name="ads_option_off" text="Ki"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Szervizintervallumok Átméretezése"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Intervallumok skálázása"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="Arányosan átméretezi minden ADS-jármű szervizintervallumát és eltelt szervizidejét a kiválasztott fogyóeszköz-kopási ütemre, az egyéni intervallumokat is beleértve. Megőrzi a szerviz előrehaladását és a tényleges üzemórákat. Azonos értéknél az ismételt kattintásnak nincs hatása. A kiválasztott beállítások azonnal érvénybe lépnek."/>
+        <text name="ads_rescaleServiceIntervals_label" text="Meglévő járművek szervizintervallumai"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Újraszámítás"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Minden jármű szervizintervallumát a fogyóanyagok kiválasztott kopási sebességéhez igazítja, a kézzel megadottakat is. Ha az intervallum fele volt hátra, továbbra is a fele marad. Az oldal többi módosítása is azonnal mentésre kerül."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Szervizintervallumok újraszámítása"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Biztosan újraszámítod minden ADS-jármű szervizintervallumát a kiválasztott fogyóeszköz-kopási ütemre? Az intervallumok (az egyéni is) és az eltelt szervizidő arányosan átméreteződik. A szerviz előrehaladása és a tényleges üzemórák megmaradnak. A kiválasztott beállítások azonnal érvénybe lépnek."/>
         <text name="ads_rescaleServiceIntervals_result" text="Szervizintervallumok újraszámítva %d járművön."/>
-        <text name="ads_consumablesWear_tooltip" text="Beállítja, milyen gyorsan kopnak a fogyóeszközök. A fogyóeszközök kopása a használattól és a munkakörülményektől függ. 200%-nál kétszeres, 50%-nál feleakkora a kopás üteme. Az új járművek alapértelmezett szervizintervalluma ugyanígy skálázódik, ezért a szerviz nagyjából akkor esedékes, amikor az olajat cserélni kell. Ez a szorzó leállított motornál nem befolyásolja a kenőzsír fogyását."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Beállítja az alkatrészek erőforrás-fogyásának alapértékét. Az óraszám egy nominalLife = 1 értékű alkatrész becsült élettartama normál használat mellett, további kopási tényezők nélkül."/>
-        <text name="ads_passiveWear_tooltip" text="Bekapcsolja az alkatrészenként meghatározott passzív kopást, amikor a jármű nem üzemel. Fedett helyen nem történik passzív kopás."/>
-        <text name="ads_systemStressRate_tooltip" text="Az alkatrészek túlterhelésből, túlmelegedésből, kerékcsúszásból és más nehéz tényezőkből származó terhelésének további szorzója. Nem befolyásolja a már aktív hibából eredő terhelést."/>
-        <text name="ads_batteryCapacity_tooltip" text="Módosítja a maximálisan használható akkumulátorkapacitást. A 150 Ah körüli értékek valósághűbbek, de ilyen szinten alig találkozhatsz akkumulátorlemerülési problémákkal."/>
-        <text name="ads_alternatorMaxOutput_label" text="Generátor Max. Áramerőssége"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Beállítja a generátor maximális kimenő áramát. Magasabb értékeknél a generátor gyorsabban tölti vissza az akkumulátort."/>
-        <text name="ads_storageDischarge_label" text="Akkumulátor merülése tároláskor"/>
-        <text name="ads_storageDischarge_tooltip" text="Álló motornál és tárolás közben az önkisülés a levegő hőmérsékletétől függ. Levett gyújtásnál a nyugalmi áramot a felszereltség határozza meg. 0%-on csak a bekapcsolt eszközök fogyasztanak áramot."/>
-        <text name="ads_equipmentPower_label" text="Az eszközök áramot igényelnek"/>
-        <text name="ads_equipmentPower_tooltip" text="Az MC-60 töltő akkumulátora merül, az AC-100 kompresszor, valamint az FD-200 és az OD-65 szivattyúja pedig csak aljzathoz csatlakoztatva működik. Az M sorozat hordozható ventilátoros fűtőtesteihez is aljzat szükséges. Kikapcsolva a töltő akkumulátora mindig tele van, és a többi eszköznek nem kell aljzat. A valódi töltöttség megmarad, és visszakapcsoláskor visszatér."/>
-        <text name="ads_mobileChargerBattery_label" text="Mobil töltő akkumulátora"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="Az MC-60 töltő beépített akkumulátorának kapacitása. A töltés és az indítás meríti; az aljzat feltölti, és közvetlenül is táplálhatja a töltőt."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Módosítja a hőmodell viselkedését. Magasabb beállításon a motor és a váltó érzékenyebb lesz a terhelésre, a környezeti hőmérsékletre és a hűtő szennyeződésére, vagyis azonos körülmények között több hőt termel."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Hőmodell Sebessége (Járó Motor)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Járó motornál szabályozza a motor, a váltó és a hidraulikaolaj hőmérséklet-változásának sebességét. Az alacsonyabb értékek lassítják a melegedést és a hűlést, a magasabbak mindkettőt gyorsítják. Az alapérték 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Hűtőszennyeződés Hatása"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="A hűtő maximális szennyeződésénél ennyi százalékkal csökkenti a hűtési kapacitást."/>
-        <text name="ads_warmingBoostPower_label" text="Bemelegedés Gyorsítása"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Mesterségesen felgyorsítja a motor és a váltó bemelegedését. Válaszd a Ki opciót a módosítatlan hőmodellhez."/>
-        <text name="ads_parkedThermalSpeed_label" text="Passzív Hőmodell Sebessége"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="A motor, a váltó, a hidraulikaolaj, az akkumulátor és az üzemanyag természetes lehűlésének és felmelegedésének üteme leállított motornál. Az alapérték 1×, a 0,5× felezi, a 2× megduplázza a sebességet."/>
-        <text name="ads_roomHeatLoss_label" text="Helyiségek Hővesztesége"/>
-        <text name="ads_roomHeatLoss_tooltip" text="A helyiségek és a kültér közötti hőcserét szabályozza. Az alapérték 100%. Magasabb értéknél a helyiségek gyorsabban lehűlnek, és több fűtés kell a hőmérsékletük fenntartásához."/>
-        <text name="ads_thermal_none" text="Passzív"/>
-        <text name="ads_thermal_mild" text="Enyhe"/>
-        <text name="ads_thermal_default" text="Alapértelmezett"/>
-        <text name="ads_thermal_aggressive" text="Agresszív"/>
-        <text name="ads_tutorialMode_label" text="Oktató Mód"/>
-        <text name="ads_tutorialMode_tooltip" text="Játék közben oktató tippeket jelenít meg. Ez a beállítás csak rád vonatkozik."/>
-        <text name="ads_tutorialResetTips_label" text="Tippek Visszaállítása"/>
-        <text name="ads_tutorialResetTips_text" text="Tippek visszaállítása"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Visszaállítja a saját oktatótipp-előzményeidet, és újra megjeleníti a tippeket."/>
-        <text name="ads_tutorialResetConfirm_title" text="Oktató tippek visszaállítása?"/>
+        <text name="ads_consumablesWear_tooltip" text="Milyen gyorsan romlanak az olajok, más folyadékok, a szűrők és a kenőzsír. 200%-on kétszer gyorsabban, 50%-on feleolyan gyorsan. Az új járművek szervizintervalluma magától igazodik, a meglévőkhöz használd az alábbi gombot."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Hány üzemórát bír ki egy átlagos alkatrész kíméletes használat mellett. Minél kisebb a szám, annál gyorsabban kopik minden jármű. Alapérték: 100 h."/>
+        <text name="ads_passiveWear_tooltip" text="Az alkatrészek lassan öregszenek, amíg a jármű a szabad ég alatt áll. Tető alatt ez a kopás nem jelentkezik."/>
+        <text name="ads_systemStressRate_tooltip" text="Mennyire viszi közelebb az alkatrészeket a meghibásodáshoz a túlterhelés, a túlmelegedés és a kerékkipörgés. 200%-on kétszeres, 50%-on feleakkora a kár. A már bekövetkezett hibákra nincs hatással."/>
+        <text name="ads_batteryCapacity_tooltip" text="Hasznos kapacitás közepes méretű járműnél; a kicsiknél arányosan kevesebb, a nagyoknál több. Minél kisebb az érték, annál gyorsabban merül le az akkumulátor. A 150 Ah valósághű, de akkor a merülés alig észrevehető. Alapérték: 45 Ah."/>
+        <text name="ads_alternatorMaxOutput_label" text="A generátor teljesítménye"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="A generátor legnagyobb árama közepes méretű járműnél; a többinél az akkumulátorral arányos. Minél nagyobb, annál gyorsabb a töltés, és annál könnyebb ellátni a világítást és a fűtést. Alapérték: 100 A."/>
+        <text name="ads_storageDischarge_label" text="Az akkumulátor merülése álló helyzetben"/>
+        <text name="ads_storageDischarge_tooltip" text="Milyen gyorsan merül le magától az akkumulátor, amíg a jármű áll. 200%-on kétszer gyorsabban. 0%-on csak a bekapcsolva hagyott lámpák és más fogyasztók merítik."/>
+        <text name="ads_equipmentPower_label" text="Az eszközökhöz aljzat kell"/>
+        <text name="ads_equipmentPower_tooltip" text="A kompresszor, a folyadékadagoló, a leeresztőkocsi és a hordozható fűtőtestek csak aljzatra csatlakoztatva működnek, a mobil töltő pedig lemerül. Kikapcsolva minden csatlakoztatás nélkül működik."/>
+        <text name="ads_mobileChargerBattery_label" text="A mobil töltő kapacitása"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="Minél nagyobb az MC-60 beépített akkumulátora, annál tovább működik aljzat nélkül. Ha „Az eszközökhöz aljzat kell” ki van kapcsolva, a töltés nem fogy."/>
+        <text name="ads_thermalSensitivity_tooltip" text="Mennyi hőt termel a motor és a váltó terhelés alatt. Minél magasabb, annál könnyebben túlmelegszenek."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Melegedés és hűlés sebessége munka közben"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Milyen gyorsan változik a motor, a váltó és a hidraulika hőmérséklete járó motornál. A nagyobb érték a melegedést és a hűlést is gyorsítja. Alapérték: 1,4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Hűtésveszteség a szennyeződés miatt"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="Mennyivel rosszabbul hűt a teljesen eltömődött hűtő. A szennyeződés feléig a veszteség kicsi, utána gyorsan nő."/>
+        <text name="ads_warmingBoostPower_label" text="Gyorsított bemelegedés"/>
+        <text name="ads_warmingBoostPower_tooltip" text="Hányszor több hőt kap a hideg motor és váltó. Körülbelül 50 °C-ig hat. A „Ki” gyorsítás nélküli bemelegedést jelent."/>
+        <text name="ads_parkedThermalSpeed_label" text="Hűlés sebessége álló helyzetben"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Milyen gyorsan hűl le vagy melegszik fel a leállított jármű a levegő hőmérsékletére. 2x esetén kétszer gyorsabban, 0,5x esetén feleolyan gyorsan. Alapérték: 1x."/>
+        <text name="ads_roomHeatLoss_label" text="Épületek hővesztesége"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Milyen gyorsan adják le az épületek a hőt a szabadba. Minél nagyobb az érték, annál gyorsabban hűlnek ki, és annál többet dolgoznak a fűtőtestek. Alapérték: 100%."/>
+        <text name="ads_thermal_none" text="Alacsony"/>
+        <text name="ads_thermal_mild" text="Mérsékelt"/>
+        <text name="ads_thermal_default" text="Szokásos"/>
+        <text name="ads_thermal_aggressive" text="Magas"/>
+        <text name="ads_tutorialMode_label" text="Oktató tippek"/>
+        <text name="ads_tutorialMode_tooltip" text="Játék közben tippeket mutat a mod működéséről. Személyes beállítás, más játékosokra nincs hatással."/>
+        <text name="ads_tutorialResetTips_label" text="Tippek újbóli megjelenítése"/>
+        <text name="ads_tutorialResetTips_text" text="Visszaállítás"/>
+        <text name="ads_tutorialResetTips_tooltip" text="A mod elfelejti, mely tippeket láttad már, és újra megmutatja őket. Személyes beállítás."/>
+        <text name="ads_tutorialResetConfirm_title" text="Megjelenjenek újra a tippek?"/>
         <text name="ads_tutorialResetConfirm_message" text="Visszaállítod az oktató tippek előzményeit, és újra megjeleníted az összes tippet?"/>
         <text name="ads_reinitializeVehicle_label" text="ADS-jármű újrainicializálása"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="Újraszámítod %s ADS-állapotát? A rendszerek állapota, a meghibásodások és a karbantartási napló lecserélődnek. A kor, az üzemórák és az akkumulátor töltöttsége megmarad. Karbantartás vagy vizsgálat közben nem érhető el."/>
-        <text name="ads_reinitializeVehicles_label" text="ADS Járművek Újrainicializálása"/>
-        <text name="ads_reinitializeVehicles_text" text="Állapot újraszámítása"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="Újraszámítja minden jármű ADS-állapotát a maradványérték, az üzemórák és a kiválasztott élettartam alapján. A rendszerek állapota, a meghibásodások és a karbantartási előzmények lecserélődnek; a kor, az üzemórák és az akkumulátortöltés megmarad. Egy járműhöz: ads_reinitializeVehicle."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="ADS járművek újrainicializálása"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="Újraszámítod az összes ADS járművet? A rendszerállapot, a hibák és a karbantartási előzmények lecserélődnek. A szervizelés vagy vizsgálat alatt álló járművek kimaradnak."/>
-        <text name="ads_reinitializeVehicles_result" text="Újrainicializált ADS járművek: %d. Foglalt és kihagyott: %d. Egyéb kihagyott: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="Járművek állapotának újbóli létrehozása"/>
+        <text name="ads_reinitializeVehicles_text" text="Létrehozás"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Minden jármű kopását, hibáit és karbantartási előzményeit újakra cseréli az üzemórák és az alkatrészek élettartama alapján. Az eredmény részben véletlenszerű, és nem vonható vissza. A kor, az üzemórák és az akkumulátor töltöttsége megmarad."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Járművek állapotának újbóli létrehozása"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Újra létrehozod az összes ADS jármű állapotát? A jelenlegi kopás, a hibák és a karbantartási előzmények lecserélődnek, és ez nem vonható vissza. A szervizelés vagy vizsgálat alatt álló járművek kimaradnak."/>
+        <text name="ads_reinitializeVehicles_result" text="Újra létrehozott állapot: %d. Foglalt és kihagyott: %d. Egyéb kihagyott: %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s eddig: %s"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="Kritikusan rossz a hűtőfolyadék minősége"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="A hűtőfolyadék minősége kritikus szintre esett. Cseréld ki mielőbb, és ne terheld nagyon a motort: a gyengülő hűtés növeli a túlmelegedés kockázatát, és gyorsítja a hűtőradiátor, a vízpumpa és a termosztát kopását.&#10;&#10;A minőséget a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_low_fuel_title" text="Kevés üzemanyag"/>
-        <text name="ads_tutorial_low_fuel_message" text="Úgy tűnik, hamarosan kifogysz az üzemanyagból. Elsőre ez talán nem tűnik nagy problémának, de minél kevesebb üzemanyag marad a tartályban, annál keményebben kell dolgoznia az üzemanyag-szivattyúnak. Nő a terhelése, ami biztosan nem tesz jót az élettartamának."/>
+        <text name="ads_tutorial_low_fuel_message" text="Hamarosan elfogy az üzemanyag. Minél kevesebb van a tartályban, annál nehezebben dolgozik az üzemanyag-szivattyú, és annál gyorsabban kopik."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Eldugult üzemanyagszűrő"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Az üzemanyagszűrő láthatóan eldugult. Korlátozza az üzemanyag áramlását, és gyorsítja a nagynyomású szivattyú kopását, különösen nagy terhelésnél. Ha a csere késik, a motor veszíthet a teljesítményéből, vagy elkezd dadogni. Cseréltesd ki a szűrőt egy műhelyben."/>
         <text name="ads_tutorial_idle_deposit_title" text="Hosszan tartó alapjárat"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="A generátor nagy terhelés alatt"/>
         <text name="ads_tutorial_alternator_load_message" text="A mélyen lemerült akkumulátor miatt a generátor a határai közelében dolgozik, különösen alacsony fordulatszámnál. Ez gyorsítja a kopását.&#10;&#10;Emeld meg egy kicsit a motor fordulatszámát a terhelés csökkentéséhez. Még jobb: töltsd fel az akkumulátort egy indító-segédberendezéssel."/>
         <text name="ads_tutorial_hard_start_title" text="Nehéz indítás"/>
-        <text name="ads_tutorial_hard_start_message" text="A %s motorja nehezen indul. Ennek oka lehet hideg motor, gyenge akkumulátor, kopás vagy meghibásodás. Ha van előmelegítés, kapcsold be, és várd meg, amíg megjelenik a KÉSZ felirat. Tartsd nyomva az indítógombot. A hosszú indítózás gyorsítja az önindító kopását."/>
+        <text name="ads_tutorial_hard_start_message" text="A %s motorja nehezen indul. Ennek oka lehet gyenge akkumulátor, kopás vagy meghibásodás. Tartsd nyomva az indítógombot. A hosszú indítózás gyorsítja az önindító kopását."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás"/>
         <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. A jármű körmenüjében az „Elszállítás” ponttal a kereskedőhöz vagy a gazdaság műhelyébe szállíttathatod a járművet."/>
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="A munkahidraulika olaja túlmelegszik. Gyakori okok: hosszas munka a nyomáshatároló szelepen (tartott kar, véghelyzetben álló henger, túlterhelt emelő), alacsony olajszint, eltömődött hűtő vagy hőség.&#10;&#10;Állítsd a karokat semlegesbe, ne tartsd a hengereket véghelyzetben, és hagyd lehűlni az olajat: a forró olaj hígul, elveszti védőhatását, és gyorsítja a szivattyú és a tömítések kopását.&#10;&#10;Ellenőrizd az olaj szintjét és állapotát. Ha tiszta hűtővel és megfelelő terhelésnél is visszatér a túlmelegedés, vizsgáltasd meg a szivattyút és a szelepeket."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Hideg hidraulikaolaj"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Hideg olajjal dolgozol a hidraulikával. A különálló hidraulikatartály magától, a motornál lassabban melegszik: a hideg olaj sűrű, a hidraulika lassan reagál, a szivattyút pedig kavitáció terheli.&#10;&#10;Hagyd bemelegedni a hidraulikát mérsékelt fordulaton, az első percekben kíméletesen mozgasd a munkagépeket, és kerüld a nehéz emelést, amíg az olaj el nem éri a kb. 30 °C-ot. A jobb minőségű olaj fagyban tovább marad folyós."/>
-        <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Tartsa a terhet az emelőképességen belül: minél közelebb van a munkanyomás a nyomáshatároló szelephez, annál gyorsabban kopik a szivattyú, a szelepek és a hengerek."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik: a szivattyú, a szelepek és a hengerek gyorsabban kopnak.&#10;&#10;A terhelés a munkagép felépítésétől és töltöttségétől függ. Ha saját kerekei vannak, azok átveszik a súly egy részét. A teli tartály viszont jobban terheli a függesztőművet.&#10;&#10;Csak részben töltsd meg a tartályt, vagy használj nagyobb emelőképességű traktort."/>
         <text name="ads_tutorial_cold_engine_title" text="Melegítsd be a gépet"/>
         <text name="ads_tutorial_cold_engine_message" text="Melegítsd be a gépet, mielőtt munkára fognád. A hideg motor és váltó nagy fordulatszámon gyorsabban kopik, a hideg hidraulikaolajjal végzett munka pedig gyorsítja a hidraulikarendszer kopását.&#10;&#10;Törekedj 50 °C-ra a motornál és 45 °C-ra a váltónál. Külön melegszenek fel, ezért fokozatosan kezdd a munkát, kerülve a nagy fordulatszámot és a nehéz terhelést."/>
         <text name="ads_tutorial_pto_load_title" text="Nagy TLT-terhelés"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Munkagép rázkódása útközben"/>
         <text name="ads_tutorial_implement_vibration_message" text="Óvatosan a csatlakoztatott munkagéppel! Egyenetlen földön vagy rossz úton gyorsan haladva erős rázkódás éri a munkagépet, ami gyorsítja a váz, a hidraulikahengerek és a tömlők kopását.&#10;&#10;Lassítson göröngyös terepen — így a traktor felfüggesztése és a munkagép is érezhetően tovább bírja."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="A munkagépet kenni kell"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Úgy tűnik, a(z) %s munkagép zsírzása megérett a frissítésre. Az ADS talajművelő gépeinek saját zsírzási pontjaik vannak: összecsukó/fordító csuklók (nagynyomású MoS2 zsírt igényelnek) és tárcsa- vagy hengercsapágyak (csapágyzsírt igényelnek).&#10;&#10;A szintet közvetlenül a gépnél ellenőrizheti az R nyomva tartásával, zsírozni pedig zsírzópisztollyal tud. Szárazon futva az alkatrészek sokkal gyorsabban kopnak."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="A(z) %s felszerelésnek friss zsírra van szüksége. Nélküle a részegységek sokkal gyorsabban kopnak.&#10;&#10;Tartsd nyomva az R-t a felszerelés mellett, hogy ellenőrizd a szintet, és lásd, melyik ponthoz milyen zsír kell. Ezután zsírozd meg őket."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Zsírzópisztoly"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="Előbb told vissza a rakodótálcát"/>
         <text name="ads_sd_paint_lower" text="Felépítmény alsó része"/>
         <text name="ads_sd_paint_upper" text="Felső rész és redőnyök"/>
-        <text name="ads_sd_workshop_name" text="SU-400 műhely a Super Dutyhoz"/>
-        <text name="ads_sd_workshop_function" text="Levehető műhelyfelépítmény a Super Duty pickuphoz. A gépek helyszíni javítására és karbantartására szolgál."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 Műhelyfelépítmény pickuphoz"/>
+        <text name="ads_sd_workshop_function" text="Levehető műhelyfelépítmény RMCBed vagy AR Frame rögzítésű pickupokhoz. A gépek helyszíni javítására és karbantartására szolgál."/>
         <text name="ads_sd_tools_store" text="Elhelyezés a TOOLS rekeszben (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Horog leengedése"/>
         <text name="ads_sd_hook_raise" text="Horog felemelése"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="Nincs áram"/>
         <text name="ads_roomHeater_noRoom" text="Nem észlelhető helyiség"/>
         <text name="ads_roomHeater_roomLimit" text="Túl sok helyiség"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 Folyadékos hőmérő"/>
         <text name="ads_thermometer_t10_function" text="Fali folyadékos hőmérő a levegő hőmérsékletének méréséhez."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: a szervermód nem érhető el"/>
         <text name="ads_debug_update_unregistered" text="ADS: nincs ütemezve"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Saját Műhely: Személyzet és Felszerelés"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="Személyzet kezelése és felszerelés vásárlása. Kikapcsolva minden dolgozó maximális szintű, minden felszerelés elérhető bérek nélkül. Csak az alkatrészek és anyagok, valamint a raktár marad látható. Bekapcsoláskor visszaáll a korábbi személyzet, felszerelés és fejlesztési állapot."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Saját műhely: személyzet a Contractor révén"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Személyzet kezelése a The Contractor révén. Az ADS személyzete, a felvétel és a képzés megmarad, de szünetel, bérfizetés nélkül. A felszerelést továbbra is az ADS kezeli. Kikapcsolva visszaáll az ADS személyzete."/>
+        <text name="ads_ownWorkshopManagement_label" text="Saját műhely: fejlesztés"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="A személyzetet fel kell venni és képezni, a felszerelést meg kell vásárolni. Kikapcsolva minden azonnal elérhető, bérek nélkül. A felvett személyzet és a vásárlások megmaradnak az újbóli bekapcsolásig."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Saját műhely: The Contractor személyzete"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="A műhelyben a The Contractor mod emberei dolgoznak, és éjjel-nappal nyitva van. Az ADS személyzeted bér nélkül vár, és kikapcsoláskor visszatér."/>
         <text name="ads_own_staff_contractor_paused" text="ADS-személyzet szünetel"/>
         <text name="ads_own_staff_contractor_note" text="Kezelés: Contractor"/>
         <text name="ads_own_staff_status_available" text="Elérhető"/>
@@ -3410,14 +3410,14 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="A szükséges műhelyszakember jelenleg nem elérhető."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="A The Contractor személyzeti menüje nem érhető el."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="A személyzetet a The Contractor kezeli. Az ADS személyzete és a képzés megmarad, de szünetel."/>
-        <text name="ads_ownWorkshopSalary_label" text="Saját Műhely: Fizetések és Képzés"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="Havi fizetések és képzési költségek tízesekre kerekítve. 100% a szokásos összeg."/>
-        <text name="ads_ownWorkshopSalary_zero" text="Fizetés és képzési díj nélkül"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Saját Műhely: Felszerelés Ára"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="A felszerelések ára százasokra kerekítve. 100% a szokásos ár."/>
+        <text name="ads_ownWorkshopSalary_label" text="Saját műhely: bérek és képzés"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Mennyibe kerülnek a havi bérek és a személyzet képzése. A 100% a szokásos ár."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Ingyenes"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Saját műhely: a felszerelés ára"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Mennyibe kerül a felszerelés. A 100% a szokásos ár."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ingyenes"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Saját Műhely: Fejlesztések Időtartama"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Felvétel, telepítés és képzés ideje. 100% a szokásos; 300% háromszor annyi idő. Az új lépésekre érvényes."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Saját műhely: fejlesztések ideje"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Mennyi ideig tart a felvétel, a képzés és a felszerelés telepítése. 300%-on háromszor annyi ideig. A már megkezdett fejlesztések nem változnak."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Azonnal"/>
         <text name="ads_own_manage_action" text="Műhely kezelése"/>
         <text name="ads_own_manage_subtitle" text="Saját műhely"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="A munkagép váza és vonószerkezete"/>
         <text name="ads_component_implement_running_gear" text="Futómű és tengelyek"/>
         <text name="ads_settings_section_performance" text="Teljesítmény"/>
-        <text name="ads_mainUpdateDelay_label" text="Fő frissítési ciklus"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="Az ADS járműállapot-számításai közötti idő. Kisebb érték esetén gyakoribb és folyamatosabb a frissítés, valamint gyorsabb a reakció a terhelés és a munkakörülmények változásaira.&#10;&#10;A nagyobb érték ritkább számítást és kisebb rendszerterhelést jelent, de a reakciók kevésbé pontosak. Ha a játék lassul, próbáld növelni az időközt.&#10;&#10;Alapérték: 250 ms."/>
-        <text name="ads_inactiveUpdateDelay_label" text="Passzív frissítési ciklus"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="Az álló, inaktív járművek frissítési időköze. Általában nincs szükségük gyakori számításokra: az időköz akár 10 másodpercre növelése alig befolyásolja a szokásos játékmenetet; az állapotot egyszerűen ritkábban számítja ki a rendszer.&#10;&#10;Sok jármű esetén nyugodtan növelheted ezt az értéket a rendszer terhelésének csökkentésére. A dolgozó járművek továbbra is a fő ciklust használják.&#10;&#10;A passzív ciklus kikapcsolásakor minden jármű a fő ciklust használja, ami gyakoribb számítást jelent. Alapérték: 2 s."/>
-        <text name="ads_updateDelay_disabled" text="Kikapcsolva"/>
+        <text name="ads_mainUpdateDelay_label" text="Számítási időköz: dolgozó járművek"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Milyen gyakran számolja újra a mod a dolgozó járművek állapotát. Ha a játék akadozik, növeld: a számítások ritkábbak és kissé durvábbak lesznek. Alapérték: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Számítási időköz: álló járművek"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Milyen gyakran számolódnak újra a használaton kívüli járművek. Ha sok járműved van, nyugodtan állítsd akár 10 s-ra, a különbség alig észrevehető. Alapérték: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Mint a dolgozóké"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d s"/>
         <text name="ads_pointEditor_title" text="Szervizpont-szerkesztő"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="A csavarkötések már meg vannak húzva"/>
         <text name="ads_ws_tip_title_fasteners_level" text="Csavarkötés állapota"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="Csavarok utánhúzása"/>
-        <text name="ads_ws_tip_fasteners_level" text="Mutatja a váz és a munkaelemek csavarkötéseinek feszességét.&amp;#10;A kötések aktív talajmunka, szállítási rezgés, éles kanyarodás, fagyott talaj és kemény burkolaton való húzás során lazulnak.&amp;#10;A százalék az utolsó igazolt ellenőrzést vagy szervizt mutatja."/>
-        <text name="ads_ws_tip_fasteners_action" text="Ellenőrzi és 100%-ra húzza meg a váz és a munkaelemek összes csavarkötését.&amp;#10;A laza csavarok jelentősen gyorsítják a váz, a talajművelő elemek, a csapágyak és a munkahengerek kopását.&amp;#10;Az utánhúzás megelőzi a további fokozott kopást, de a már kopott alkatrészeket nem állítja helyre."/>
+        <text name="ads_ws_tip_fasteners_level" text="Mutatja a váz és a munkaelemek csavarkötéseinek feszességét.&#10;A kötések aktív talajmunka, szállítási rezgés, éles kanyarodás, fagyott talaj és kemény burkolaton való húzás során lazulnak.&#10;A százalék az utolsó igazolt ellenőrzést vagy szervizt mutatja."/>
+        <text name="ads_ws_tip_fasteners_action" text="Ellenőrzi és 100%-ra húzza meg a váz és a munkaelemek összes csavarkötését.&#10;A laza csavarok jelentősen gyorsítják a váz, a talajművelő elemek, a csapágyak és a munkahengerek kopását.&#10;Az utánhúzás megelőzi a további fokozott kopást, de a már kopott alkatrészeket nem állítja helyre."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="Mutatja, hogy a csavarkötések igényelnek-e utánhúzást az utolsó igazolt adatok alapján. A kötések a szántóföldi munka és a szállítási rezgés hatására lazulnak."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Az igazolt adatok szerint a csavarkötések megfelelően meg vannak húzva."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="A csavarok lazulni kezdtek és közelednek a határértékhez. Hamarosan húzza utána."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="A csavarok szorosan meg vannak húzva, nincs holtjáték."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="Kismértékű lazulás jelentkezett; hamarosan húzza meg a kötéseket."/>
         <text name="ads_inspection_tip_fasteners_loose" text="A feszesség 50% alá csökkent, gyorsabban lazul tovább és erősen növeli a kopást. Azonnal húzza utána."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="A váz, a vonószerkezet, a csapágyházak és a munkaelemek csavarkötéseinek feszességét ellenőrzi. Talajmunka, éles kanyarodás, fagyott talaj, aszfalton húzás és szállítási rezgés fokozatosan lazítja őket; 50% alatt gyorsabban lazul és erősen koptat.&amp;#10;Tartsa nyomva a bal gombot racsnival (max. 8 mp) vagy ütvecsavarozóval (max. 4 mp) a ponton, vagy kérjen szervizt."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="A váz, a vonószerkezet, a csapágyházak és a munkaelemek csavarkötéseinek feszességét ellenőrzi. Talajmunka, éles kanyarodás, fagyott talaj, aszfalton húzás és szállítási rezgés fokozatosan lazítja őket; 50% alatt gyorsabban lazul és erősen koptat.&#10;Tartsa nyomva a bal gombot racsnival (max. 8 mp) vagy ütvecsavarozóval (max. 4 mp) a ponton, vagy kérjen szervizt."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="Alap aktív munka-intervallum 50%%-ig: [b]%s ó[/b] (terheléstől és rezgéstől függ)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Munkagép csavarkötések lazulása"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="A(z) %s munkagép csavarkötései meglazultak a talajmunka és a szállítási rezgések miatt. 50 %% alatt gyorsabban lazul és erősen növeli a váz, a munkaelemek és a csapágyak kopását.&amp;#10;&amp;#10;Tartsa nyomva a bal egérgombot racsnival (max. 8 mp) vagy ütvecsavarozóval (max. 4 mp) a gép melletti pontnál, vagy vigye műhelybe."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="A(z) %s munkagép csavarkötései meglazultak a talajmunka és a szállítási rezgések miatt. 50 %% alatt gyorsabban lazul és erősen növeli a váz, a munkaelemek és a csapágyak kopását.&#10;&#10;Tartsa nyomva a bal egérgombot racsnival (max. 8 mp) vagy ütvecsavarozóval (max. 4 mp) a gép melletti pontnál, vagy vigye műhelybe."/>
+        <text name="ads_tutorial_cold_start_title" text="Hidegindítás"/>
+        <text name="ads_tutorial_cold_start_message" text="A motor kihűlt. Minél hidegebb, annál tovább forgat az önindító: gyorsabban kopik és lemeríti az akkumulátort. Fagyban a hideg üzemanyag koptatja az üzemanyag-szivattyút és a befecskendezőket.&#10;&#10;A gyári előmelegítés, ha van, megkönnyíti az indítást. Tartsd nyomva az R-t, és várd meg a KÉSZ feliratot.&#10;&#10;A hidegindítási gondokat teljesen megszünteti:&#10;• a motorblokk-előmelegítő: szereltesd be a műhelyben, és parkoláskor csatlakoztasd konnektorhoz;&#10;• a fűtött garázs."/>
+        <text name="ads_tutorial_equipment_power_title" text="A felszerelésnek áram kell"/>
+        <text name="ads_tutorial_equipment_power_message" text="A kompresszornak, az adagoló és a gurulós leeresztőtálca szivattyújának, valamint a hordozható fűtőtesteknek konnektor kell. Vedd le a dugót a burkolatról, és csatlakoztasd. A kábel 8 m hosszú.&#10;&#10;Az MC-60 töltő a saját akkumulátoráról is működik, de az lemerül. Töltsd fel konnektorról.&#10;&#10;Fali konnektort és oszlopot a boltban vehetsz. A földön használd a dízelgenerátort: két aljzata van, és 7 kW-ot ad le. Túlterheléskor lekapcsol, ezért az erős fűtőtesteket rendes konnektorhoz csatlakoztasd."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="Hordók és kannák"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Nagy géppark esetén érdemes hordóban venni a folyadékokat. Tedd a hordóra az LP-200 kézi szivattyút, és töltsd belőle a kannákat. A megkezdett kannába csak ugyanaz a folyadék tölthető, ugyanabból a minőségből.&#10;&#10;A teli hordót a DT-200 kocsival mozgasd. A majdnem üreset, 60 kg-ig, kézben is viheted.&#10;&#10;Ne dobd el az üres edényeket: a kannákba és hordókba bármilyen friss üzemi folyadék vagy fáradt folyadék tölthető."/>
+        <text name="ads_tutorial_tool_storage_title" text="Hol tartsd a szerszámokat"/>
+        <text name="ads_tutorial_tool_storage_message" text="A szerszámokat és anyagokat nem kell kézben hordani. Minden önjáró gépen van egy 4–8 férőhelyes szerszámosláda: menj a jelöléséhez a tárggyal a kezedben, hogy elrakd. Kivenni üres kézzel, a jármű körmenüjéből tudod.&#10;&#10;Az FS-620 szerszámoskoffert kényelmes kivinni a földre.&#10;&#10;A műhelybe az SC-341 szervizkocsi való: 8 hely a szerszámoknak a fiókban és még 8 az anyagoknak, a nagy alkatrészdobozoknak is. Üresen kézben vihető, megrakva csak tolható. Előbb csukd be a fiókot."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="Mobil műhely"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="Az IVECO Daily, az SU-400 mobil szervizállomás és a pickupokra való levehető WB-600 felépítmény a földön műhelyt helyettesít. Állj meg egy gép mellett, és 20 m-es körben javíthatod és karbantarthatod. A nehéz részegységek kiszereléséhez nyisd ki a darut.&#10;&#10;A fedélzeten van gázolaj, olaj és hűtőfolyadék töltőpisztolyokkal, sűrített levegő, indítókábel, konnektor, valamint hely a szerszámoknak és alkatrészeknek.&#10;&#10;A folyadékokat az állomás menüjében töltheted fel a kereskedőnél vagy a saját műhelyedben, illetve hordókból. Gázolajat rendes benzinkúton tankolhatsz. A hulladéktartályokat a kereskedő üríti ki."/>
+        <text name="ads_tutorial_seeder_components_title" text="A vetőgép részegységei"/>
+        <text name="ads_tutorial_seeder_components_message" text="A vetőgépen kopnak a csoroszlyák, a vetőegységek, a vetőszerkezet, annak hajtása, a ventilátor és a vetőmag-továbbítás. A részegységek a típustól függnek.&#10;&#10;A kopás és a hibák növelik a vetőmag-fogyasztást, és bevetetlen sávokat hagynak; a súlyos hiba leállítja a vetést. Tartsd a munkasebességet, kerüld a köveket, és időben zsírozd a szervizpontokat, a hajtóláncot is, ha van."/>
+        <text name="ads_tutorial_header_components_title" text="A vágóasztal részegységei"/>
+        <text name="ads_tutorial_header_components_message" text="A vágóasztalon kopik a hajtás, a vágószerkezet és az adagolás. Először a munkasebesség csökken, aztán levágatlan sávok maradnak, teljes meghibásodáskor pedig leáll a betakarítás.&#10;&#10;Ne lépd túl a munkasebességet, zsírozd a vágóasztalt, és húzd meg a csavarokat. A nedves termény növeli a terhelést. Egyes típusoknak saját hajtóművük vagy hidraulikatartályuk van: ellenőrizd bennük az olaj szintjét és állapotát."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="Ha messze a benzinkút, segít a 20 literes FC20 kanna. Vedd a kezedbe, és töltsd a gázolajat közvetlenül a tartályba. A dízelgenerátort is tankolhatod vele.&#10;&#10;Az üres kannát ne dobd el: tedd le a benzinkúton a kútoszlop mellé, és töltsd meg újra."/>
         <text name="ads_work_order_loader_hitch_blocked" text="A homlokrakodó fel- vagy lekapcsolása előtt fejezd be vagy mondd le a műhelymegrendelést."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="A jármű eladása vagy visszaadása előtt fejezd be vagy mondd le a folyamatban lévő szervizelést."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="Hajtóműolaj (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="Hajtóműolaj-kanna (10 L, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="Hajtóműolaj-hordó (200 L, Premium)"/>
-        <text name="ads_headerSkips_label" text="Kimaradó sávok betakarításkor"/>
-        <text name="ads_headerSkips_tooltip" text="A sérült vágóasztal levágatlan növényeket vagy felszedetlen renddarabokat hagyhat hátra. Ezeket egy újabb menetben be lehet takarítani. A beállítás kikapcsolása után is érvényesek a sebességkorlátok, a kukoricaveszteség és a betakarítást leállító hibák."/>
+        <text name="ads_headerSkips_label" text="Kimaradó sávok sérült vágóasztalnál"/>
+        <text name="ads_headerSkips_tooltip" text="A sérült vágóasztal levágatlan sávokat vagy a rend egy részét hagyja hátra, ezek második menetben betakaríthatók. Kikapcsolva nincsenek sávok, de a sebességcsökkenés, a kukoricaveszteség és az elakadás megmarad."/>
         <text name="ads_header_work_blocked" text="A betakarítás nem lehetséges. Ellenőrizd a vágóasztalt."/>
         <text name="ads_header_belt_stopped" text="A vágóasztal behordószalagja leállt."/>
         <text name="ads_work_order_header_hitch_blocked" text="A vágóasztal cseréje előtt fejezd be vagy töröld a munkamegrendelést."/>

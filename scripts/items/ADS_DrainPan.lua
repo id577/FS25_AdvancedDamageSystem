@@ -6,7 +6,7 @@
 -- The surface follows the fill type, and its animation marks where the incoming stream ends.
 -- The dealer can empty the pan through the existing waste handover dialog.
 -- Taken into a firm grip (ADS_Canisters), it pours its contents into a
--- purchased waste drum through the spout (ADS_DrainPanHandTool).
+-- drum without fresh fluid through the spout (ADS_DrainPanHandTool).
 
 ADS_DrainPan = ADS_DrainPan or {}
 local M = ADS_DrainPan

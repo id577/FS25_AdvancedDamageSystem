@@ -57,7 +57,7 @@ box_spec = desc.find("specializations/specialization[@name='adsInstallationBox']
 assert box_spec.get("className") == "ADS_InstallationBox" and (ROOT / box_spec.get("filename")).is_file()
 keys.update("ads_outlet_" + key for key in ("socket_count", "mount_wall", "mount_post", "aim_wall", "aim_post",
                                            "wall_function", "post_function", "cancel"))
-thermometers = {"t10": ("column",), "t20m": ("display", "reset")}
+thermometers = {"t10": ("column",), "t20m": ("display", "reset", "label")}
 heaters = {"w03": (350, "2.2"), "w15": (1250, "2.6"), "w60": (3900, "3.0")}
 outlets = ("wallOutlet", "wallOutlet3", "wallOutlet5", "powerPost", "powerPost3", "powerPost5")
 for model in (*outlets, *heaters, *thermometers):
@@ -111,9 +111,14 @@ for model in (*outlets, *heaters, *thermometers):
         assert filename.name == model + ".i3d"
         assert store.findtext("image") == f"images/pictures/store/{model}.dds"
         cfg = item.find("thermometer")
-        assert set(cfg.attrib) == set(thermometers[model])
+        maps = ("Texture", "Specular") if model == "t20m" else ()
+        textures = {unit + kind for kind in maps for unit in ("celsius", "fahrenheit")}
+        assert set(cfg.attrib) == set(thermometers[model]) | textures
         for field in thermometers[model]:
-            assert resolve(scene, cfg.get(field)).get("name") == field
+            assert resolve(scene, cfg.get(field)).get("name") == ("thermometer" if field == "label" else field)
+        for kind in maps:
+            pair = [(ROOT / cfg.get(unit + kind)).read_bytes() for unit in ("celsius", "fahrenheit")]
+            assert pair[0][:148] == pair[1][:148] and len(pair[0]) == len(pair[1]) and pair[0] != pair[1]
         if model == "t20m":
             material = resolve(scene, cfg.get("display")).get("materialIds")
             shader = i3d.find(f"Materials/Material[@materialId='{material}']").get("customShaderId")

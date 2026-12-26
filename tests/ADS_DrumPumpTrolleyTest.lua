@@ -55,7 +55,7 @@ expect(chosen, "~EMPTY", false, OIL .. " 200", "~EMPTY")
 chosen.pumps[3] = {pallet = chosen}
 assert(not O.transferBarrelServer(chosen, trolley(), false, nil, 3), "a drum with a pump stays")
 
--- Purchased painted drums bring paint and waste along; other drums refuse waste.
+-- Purchased painted drums bring paint and waste along.
 local bought, target = pallet({places = 2, painted = true}), pallet({places = 2, count = 1})
 bought[O.PALLET_SPEC].drums[2].paint = 5
 change(bought, 2, 50, "ADS_USED_OIL")
@@ -74,10 +74,37 @@ assert(paintedStream.cursor == #paintedStream and drumOf(restored).paint == 5)
 assert(unload(target, cart))
 expect(target, OIL .. " 200", "~ADS_USED_OIL 50")
 assert(target[O.PALLET_SPEC].drums[2].paint == 5 and B.getWasteDrumCollider(target, 2) ~= nil)
-assert(B.getWasteDrumCollider(target, 1) == nil and change(target, 1, 10, "ADS_USED_OIL") == 0)
+assert(B.getWasteDrumCollider(target, 1) ~= nil and change(target, 1, 10, "ADS_USED_OIL") == 0, "aimed at, but it holds fresh oil")
 target = pallet({places = 2, savegame = world.savePallet(target)})
 expect(target, OIL .. " 200", "~ADS_USED_OIL 50")
 assert(target[O.PALLET_SPEC].drums[2].paint == 5 and target[O.PALLET_SPEC].drums[1].paint == nil)
+
+-- A factory drum with waste does the same with its printed label, and stays reusable.
+do
+    local factory, vacant = pallet({places = 2, count = 2}), pallet({places = 2, count = 1})
+    change(factory, 2, -200)
+    assert(change(factory, 2, 60, "ADS_USED_COOLANT") == 60)
+    local carrier = trolley()
+    assert(O.transferBarrelServer(factory, carrier, false, nil, 2))
+    expect(factory, OIL .. " 200", false)
+    assert(B.getWasteDrumCollider(factory, 2) == nil, "a vacant place is no target")
+    local save, stream = {key = "vehicles.vehicle(0)", xmlFile = world.xml()}, {}
+    ADS_OilDispenser.saveToXMLFile(carrier, save.xmlFile, save.key .. world.trolleyKey)
+    local loaded, joined = trolley("ADS_USED_COOLANT", 60), trolley("ADS_USED_COOLANT", 60)
+    ADS_OilDispenser.onPostLoad(loaded, save)
+    ADS_OilDispenser.onWriteStream(carrier, stream, world.toClient)
+    ADS_OilDispenser.onReadStream(joined, stream, world.toServer)
+    for _, cart in ipairs({carrier, loaded, joined}) do
+        local drum = drumOf(cart)
+        assert(drum.present and drum.taped and drum.origin == ids[OIL] and drum.paint == nil)
+        assert(cart:getFillUnitFillType(1) == ids.ADS_USED_COOLANT and cart:getFillUnitFillLevel(1) == 60)
+    end
+    assert(unload(vacant, loaded))
+    expect(vacant, OIL .. " 200", "~ADS_USED_COOLANT 60")
+    -- On the trolley it is emptied and refilled like any other drum.
+    change(carrier, 1, -60, "ADS_USED_COOLANT")
+    assert(change(carrier, 1, 20, "ADS_USED_OIL") == 20 and drumOf(carrier).origin == ids[OIL])
+end
 
 -- Pushing the trolley: the nearest drum or place, without flickering between two.
 g_localPlayer = {}

@@ -981,6 +981,9 @@
         <TransformGroup name="beaconRearLeft" translation="0.98 2.0865 -1.030" nodeId="4003"/>
         <TransformGroup name="beaconRearRight" translation="-0.98 2.0865 -1.030" nodeId="4004"/>
       </TransformGroup>
+      <TransformGroup name="ArFrameP | input reference" translation="-0.0095 0.69655 0.03904" rotation="0 90 0" nodeId="4005"/>
+      <TransformGroup name="Silver 3500 | input reference" translation="0 0.55061 1.24915" rotation="0 90 0" nodeId="4006"/>
+      <TransformGroup name="F1000 | input reference" translation="0 0.90165 0.46564" nodeId="4007"/>
     </Shape>
   </Scene>
 

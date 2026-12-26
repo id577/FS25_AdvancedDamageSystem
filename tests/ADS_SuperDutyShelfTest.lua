@@ -46,15 +46,24 @@ ADS_Canisters = {
     parkFromClientSnapshot = function(item) item.parked = true end,
     parkStoredServer = function(item) item.parked = true end,
 }
-ClassIds = {SHAPE = 1}
+ClassIds = {SHAPE = 1, AUDIO_SOURCE = 15}
 RigidBodyType = {NONE = 0}
 function entityExists(node) return nodes[node] ~= nil end
 function getName(node) return nodes[node].name end
 function getWorldTranslation() return 0, 0, 0 end
 function getWorldRotation() return 0, 0, 0 end
-function getNumOfChildren(node) return nodes[node].child ~= nil and 1 or 0 end
-function getChildAt(node) return nodes[node].child end
-function getHasClassId(node) return nodes[node].shape end
+function getNumOfChildren(node)
+    local children = nodes[node].children
+    return children ~= nil and #children or nodes[node].child ~= nil and 1 or 0
+end
+function getChildAt(node, index)
+    local children = nodes[node].children
+    if children ~= nil then return children[index + 1] end
+    return nodes[node].child
+end
+function getHasClassId(node, id)
+    return id == ClassIds.SHAPE and nodes[node].shape == true or id == ClassIds.AUDIO_SOURCE and nodes[node].audio == true
+end
 function getRigidBodyType(node) return nodes[node].physics end
 function setRigidBodyType(node, kind) nodes[node].physics = kind end
 function setVisibility(node, visible) nodes[node].visible = visible end
@@ -75,10 +84,24 @@ function clone(node)
     local child = copy .. "_trigger"
     nodes[copy] = {source = node, physics = 1, child = child}
     nodes[child] = {shape = true, physics = 2}
+    -- Another mod can link looping sounds to an item: two in a row at the root, one deeper.
+    nodes[copy].children = {copy .. "_loop1", copy .. "_loop2", child}
+    nodes[child].children = {copy .. "_loop3"}
+    for index = 1, 3 do
+        nodes[copy .. "_loop" .. index] = {audio = true, parent = index < 3 and copy or child}
+    end
     return copy
 end
 function delete(node)
     if nodes[node].group then nodes[node] = nil; return end
+    if nodes[node].audio then
+        local siblings = nodes[nodes[node].parent].children
+        for index = #siblings, 1, -1 do
+            if siblings[index] == node then table.remove(siblings, index) end
+        end
+        nodes[node] = nil
+        return
+    end
     assert(nodes[node].source ~= nil, "shelf only deletes its copies")
     nodes[nodes[node].child], nodes[node] = nil, nil
 end
@@ -149,6 +172,8 @@ assert(next(shelf.copies, 1) == nil and nodes[firstCopy].source == tester.rootNo
     "an unrecognized item and unresolved network IDs get no copies")
 assert(nodes[firstCopy].visible and nodes[firstCopy].parent == "cubby" and nodes[firstCopy].physics == 0
     and nodes[nodes[firstCopy].child].physics == 0, "visuals follow the body without physics or triggers")
+for name, node in pairs(nodes) do assert(not node.audio, "a copy must not keep the sound " .. name) end
+assert(entityExists(nodes[firstCopy].child) and #nodes[firstCopy].children == 1, "only the sounds leave the copy")
 assert(tester.parked and not nodes[tester.rootNode].visible and nodes[tester.rootNode].physics == 1,
     "the real item stays parked and the shelf does not change it")
 

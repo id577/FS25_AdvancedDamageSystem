@@ -439,4 +439,35 @@ do
     assert(pump.findWasteStreamReceiver(1.3, 1.2, 0, 2, player) == nil, "drum access is checked on the server")
 end
 
+-- Factory drums (no paint) are the same target: empty ones take the waste, fresh
+-- fluid keeps it out.
+do
+    local fresh = 3
+    for _, drum in ipairs(pallet[palletSpec].drums) do drum.paint, drum.origin = nil, fresh end
+    pallet[palletSpec].paintedDrums, pallet.forbidden = false, false
+    pallet.getFillUnitSupportsToolTypeAndFillType = function() return true end
+    pallet.units[1] = {capacity = 200, liters = 30, fillType = fresh}
+    pallet.units[2] = {capacity = 200, liters = 0, fillType = FillType.UNKNOWN}
+    cart.units[1] = {capacity = 65, liters = 20, fillType = oil}
+    player.held, powered = gun, true
+    function raycastAll(x, y, z, dx, dy, dz, reach, callback, context)
+        context[callback](context, pallet.rootNode, aimed.x, aimed.y, 0, 1, 0, 1, 0, 0, aimed)
+    end
+    aimed = first
+    local target, index = pump.findWasteDrumTarget(player)
+    assert(target == pallet and index == 1, "a factory drum can be aimed at")
+    pump.requestPumpStart(gun, cart)
+    assert(not spec.isPouring and spec.actionNoticeText == "ads_waste_drum_fresh_fluid", "the hint names the fresh fluid")
+    assert(not pump.startPumpServer(gun, player, pallet, 1), "the server refuses it as well")
+    aimed = second
+    pump.requestPumpStart(gun, cart)
+    assert(spec.isPouring and spec.actionNoticeText == nil)
+    step(100)
+    pump.requestPumpStop(gun)
+    assert(pallet.units[2].fillType == oil and pallet.units[2].liters > 0
+        and math.abs(pallet.units[2].liters + cart.units[1].liters - 20) < 1e-6, "the drain cart empties into a factory drum")
+    assert(pump.collectStreamServer(pallet, "motorOil", 5, 2) == 5, "the vehicle's drain hose too")
+    assert(pump.collectStreamServer(pallet, "motorOil", 5, 1) == 0 and pallet.units[1].liters == 30)
+end
+
 print("ADS_WastePumpTest: PASS")

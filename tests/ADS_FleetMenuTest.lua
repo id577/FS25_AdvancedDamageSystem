@@ -611,4 +611,41 @@ equal(frame.fleetDetailsText.text, "ads_fleet_details_hide", "and its button")
 frame:onClickInventoryDetails()
 equal(frame.invToolsList.size[2], invHeight, "and shrinks back")
 
+-- The gap below a headerless group belongs to the next group, even when the list
+-- rebuilds its sections and updates the view in one call.
+Utils = {prependedFunction = function(original, added)
+    return function(...) added(...) return original(...) end
+end}
+SmoothListElement = {CHECK_OFFSET_EPSILON = 0.01}
+local gapList = {sections = {}, viewOffset = 0, getLengthOfItemFast = function() return 37 end}
+function gapList:buildSectionInfo()
+    self.sections = {{numItems = 2, itemOffsets = {0, 40}, endOffset = 80},
+        {numItems = 1, itemOffsets = {[0] = 80, 120}, endOffset = 157}}
+    self:updateView()
+end
+-- SmoothList's search for the first visible row.
+function gapList:updateView()
+    self.firstOffset = nil
+    for _, section in ipairs(self.sections) do
+        if self.viewOffset < section.endOffset then
+            local first = 0
+            for i = 0, section.numItems do
+                local offset = section.itemOffsets[i]
+                if offset ~= nil and self.viewOffset + SmoothListElement.CHECK_OFFSET_EPSILON < offset + 37 then
+                    first = i
+                    break
+                end
+            end
+            self.firstOffset = section.itemOffsets[first]
+            return
+        end
+    end
+end
+ADS_Utils.trimHeaderlessListSections(gapList)
+for viewOffset, expected in pairs({[0] = 0, [76.9] = 40, [76.995] = 80, [77] = 80, [78.5] = 80, [79.99] = 80, [80] = 80}) do
+    gapList.viewOffset = viewOffset
+    gapList:buildSectionInfo()
+    equal(gapList.firstOffset, expected, "the first visible row at offset " .. viewOffset)
+end
+
 print("ADS_FleetMenuTest: PASS")

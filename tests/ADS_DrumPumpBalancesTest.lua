@@ -91,7 +91,8 @@ expect(bought, "~ADS_USED_OIL 50", "~" .. COOLANT .. " 20")
 expect(pallet({places = 2, painted = true, savegame = world.savePallet(bought)}), "~ADS_USED_OIL 50", "~" .. COOLANT .. " 20")
 change(bought, 1, -50, "ADS_USED_OIL")
 assert(change(bought, 1, 200, OIL) == 200, "a drum emptied of waste takes any liquid again")
-assert(change(server, 2, 5, "ADS_USED_OIL") == 0, "an emptied fresh drum does not take waste")
+assert(change(server, 2, 5, "ADS_USED_OIL") == 5 and change(server, 3, 5, "ADS_USED_OIL") == 0, "an emptied factory drum takes waste too")
+change(server, 2, -5, "ADS_USED_OIL")
 -- Saves from before the drum state only have the native litres of both drums.
 expect(pallet({places = 2, painted = true, savegame = {key = "v", xmlFile = world.xml(), units = {[2] = {"ADS_USED_COOLANT", 70}}}}),
     "~EMPTY", "~ADS_USED_COOLANT 70")

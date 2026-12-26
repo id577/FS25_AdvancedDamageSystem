@@ -42,8 +42,8 @@
         <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="км/100 л"/>
-        <text name="ads_hudFuelUnit_label" text="Одиниця витрати пального"/>
-        <text name="ads_hudFuelUnit_tooltip" text="Задає одиницю миттєвої та середньої витрати пального на HUD."/>
+        <text name="ads_hudFuelUnit_label" text="Одиниці витрати пального"/>
+        <text name="ads_hudFuelUnit_tooltip" text="У чому показувати миттєву та середню витрату."/>
         <text name="ads_hud_fuel_unit_hectare" text="л/га"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="%s за штуку"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Налаштування за Замовчуванням"/>
-        <text name="ads_resetSettings_text" text="Відновити типові"/>
-        <text name="ads_resetSettings_tooltip" text="Одразу повертає всі налаштування ADS, включно з налаштуваннями HUD, до значень за замовчуванням."/>
+        <text name="ads_resetSettings_label" text="Скинути всі налаштування"/>
+        <text name="ads_resetSettings_text" text="Скинути"/>
+        <text name="ads_resetSettings_tooltip" text="Повертає початкові значення всіх налаштувань ADS, зокрема особистих налаштувань приладів і підказок."/>
         <text name="ads_resetSettingsConfirm_title" text="Скинути налаштування?"/>
         <text name="ads_resetSettingsConfirm_message" text="Повернути всі налаштування ADS, включно з налаштуваннями HUD, до значень за замовчуванням? Зміни застосуються одразу."/>
-        <text name="ads_maintenancePrice_label" text="Вартість робіт майстерні"/>
-        <text name="ads_maintenancePrice_tooltip" text="Змінює оплату робіт майстерні, оглядів і послуг із фіксованою ціною. Ціни запчастин і витратних матеріалів не змінюються. Самостійна робота залишається безкоштовною."/>
-        <text name="ads_maintenanceDuration_label" text="Множник Тривалості Обслуговування"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Регулює тривалість усіх послуг майстерні. Вище значення збільшує час, який ваш транспортний засіб проведе на обслуговуванні або ремонті."/>
-        <text name="ads_selfRepairDuration_label" text="Тривалість Ремонту Власноруч"/>
-        <text name="ads_selfRepairDuration_tooltip" text="Скільки реального часу займає одна нормо-година роботи, коли ви ремонтуєте техніку самі. Прискорення ігрового часу її не скорочує."/>
-        <text name="ads_workshopOpenHour_label" text="Час Відкриття Дилера"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Година, коли відкривається дилерська майстерня. Роботи у дилера тривають лише в робочий час; мобільна та власна майстерні працюють цілодобово."/>
-        <text name="ads_workshopCloseHour_label" text="Час Закриття Дилера"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Година, коли закривається дилерська майстерня. Після цього роботи у дилера призупиняються; мобільна та власна майстерні працюють цілодобово."/>
-        <text name="ads_cloggingSpeed_label" text="Швидкість Засмічення"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Регулює швидкість засмічення радіатора та повітрозабірника. Орієнтир за стандартного інтервалу оливи 5 год під час сухого збирання врожаю: при 100% засмічення радіатора до 50% займає близько 2–2,5 год, при 200% — близько 1–1,2 год. Фактична швидкість залежить від поверхні, виду роботи, погоди, обертів вентилятора та навантаження двигуна."/>
+        <text name="ads_maintenancePrice_label" text="Вартість робіт"/>
+        <text name="ads_maintenancePrice_tooltip" text="Змінює ціну робіт, оглядів і виклику мобільної майстерні. Ціни запчастин, матеріалів та евакуації залишаються незмінними."/>
+        <text name="ads_maintenanceDuration_label" text="Тривалість робіт"/>
+        <text name="ads_maintenanceDuration_tooltip" text="Скільки тривають огляди, обслуговування та ремонт. За 200% удвічі довше. Впливає й на ремонт власноруч."/>
+        <text name="ads_selfRepairDuration_label" text="Час ремонту власноруч"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Скільки реальних секунд триває одна нормогодина. За 60 с робота на дві нормогодини триватиме дві хвилини. Прискорення гри не допомагає."/>
+        <text name="ads_workshopOpenHour_label" text="Початок робочого дня"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Із цієї години працюють дилер і ваша майстерня. Поза робочими годинами роботи призупиняються, а мобільна майстерня бере нічну націнку."/>
+        <text name="ads_workshopCloseHour_label" text="Кінець робочого дня"/>
+        <text name="ads_workshopCloseHour_tooltip" text="О цій годині дилер і ваша майстерня зачиняються, і роботи продовжаться вранці. Майстерня з персоналом The Contractor працює цілодобово."/>
+        <text name="ads_cloggingSpeed_label" text="Забруднення радіатора й повітрозабірника"/>
+        <text name="ads_cloggingSpeed_tooltip" text="Як швидко вони забиваються пилом і соломою. За 200% удвічі швидше, за 50% удвічі повільніше. На фільтри не впливає."/>
         <text name="ads_lubrication_point_seed_chain" text="Ланцюг привода висівного апарата"/>
         <text name="ads_hint_lubricate_seed_chain" text="Змастити ланцюг привода висівного апарата"/>
         <text name="ads_grease_activity_seed_chain" text="Змащування ланцюга привода висівного апарата"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Змащуйте ланцюг привода висівного апарата шприцом. Вища робоча швидкість і дощ збільшують витрату мастила.&#10;Для цього ланцюга рекомендується [g=PREMIUM]мастило для підшипників[/g]. Під час роботи привода [g=LIZARD]універсальне мастило[/g] витрачається швидше, а [g=ORIGINAL]мастило для високих навантажень[/g] — найшвидше."/>
         <text name="ads_lubricationDryingSpeed_label" text="Швидкість витрати мастила"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Регулює витрату мастила, коли двигун працює. За 200 % мастила вистачає на половину звичайного часу, за 50 % — удвічі довше. Коли двигун вимкнено, мастило старіє за ігровим календарем."/>
-        <text name="ads_fieldInspectionDuration_label" text="Час огляду однієї точки"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Час перевірки однієї точки під час передзмінного огляду. Тривалість автоматичного огляду залежить від кількості точок, які ще треба перевірити."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="За 200% мастила вистачає на половину часу, за 50% на вдвічі довший строк. Діє при ввімкненому двигуні, разом зі швидкістю зносу витратних матеріалів."/>
+        <text name="ads_fieldInspectionDuration_label" text="Час перевірки однієї точки"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Скільки триває перевірка однієї точки під час передзмінного огляду. Автоматичний огляд витрачає стільки ж на кожну точку, що залишилася."/>
         <text name="ads_fieldInspectionDuration_instant" text="Миттєво"/>
-        <text name="ads_preShiftInspectionCache_label" text="Кеш Передзмінного Огляду"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Під час повторного передзмінного огляду точки, стан яких не змінився, пропускаються. Кеш скидається після запуску двигуна або через 15 хвилин."/>
+        <text name="ads_preShiftInspectionCache_label" text="Запам'ятовувати результати огляду"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Повторний передзмінний огляд пропускає перевірені точки, якщо їхній стан не змінився. Результати забуваються після запуску двигуна або через 15 хвилин."/>
         <text name="ads_ws_header_title" text="Майстерня"/>
         <text name="ads_settings_section_gameplay" text="Ігровий процес і баланс"/>
         <text name="ads_exhaustSmoke_label" text="Ефекти диму"/>
         <text name="ads_exhaustSmoke_tooltip" text="Вмикає або вимикає дим із вихлопної труби ADS. Після вимкнення залишається стандартний вихлоп техніки."/>
-        <text name="ads_usedFluids_label" text="Збір злитих рідин"/>
-        <text name="ads_usedFluids_tooltip" text="Керує автоматичним збором відпрацьованих рідин під час зливу через меню й обслуговування."/>
-        <text name="ads_triWallAutoLoad_label" text="Автозавантаження палети для запчастин"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Автоматично прибирає предмети, кинуті на кришку палети для запчастин, для всіх гравців. Вимк.: лише через бічні відсіки."/>
-        <text name="ads_puddleFadeSpeed_label" text="Зникнення плям рідин"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Як швидко зникають плями оливи та ОР на землі. Звичайний строк залежить від поверхні й іде за ігровим часом: на бетоні та асфальті олива тримається днями, на гравії та траві — годинами, оране поле вбирає її за годину. ОР висихає швидше. Останній пункт прибирає плями приблизно за 10 секунд. Мийка високого тиску змиває пляму приблизно за шість секунд."/>
-        <text name="ads_puddleFadeSpeed_instant" text="Майже миттєво"/>
-        <text name="ads_simplifiedService_label" text="Спрощений злив і демонтаж"/>
-        <text name="ads_simplifiedService_tooltip" text="Показує кнопки в передзмінному огляді для зливу рідин і зняття фільтрів або акумулятора. У ручному режимі куплені бочки можна використовувати повторно після здавання."/>
+        <text name="ads_usedFluids_label" text="Збирати відпрацьовані рідини в бочки"/>
+        <text name="ads_usedFluids_tooltip" text="Під час зливу через меню й обслуговування старі рідини потрапляють у бочки поруч із технікою. Якщо вимкнено, вони просто зникають."/>
+        <text name="ads_triWallAutoLoad_label" text="Складати запчастини в палету кидком"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Предмет, кинутий на кришку палети для запчастин, сам лягає у вільну комірку. Якщо вимкнено, кладіть через бічні відсіки."/>
+        <text name="ads_puddleFadeSpeed_label" text="Швидкість зникнення плям"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Як швидко зникають плями оливи й охолоджувальної рідини. За x2 удвічі швидше, ніж зазвичай. На бетоні олива зазвичай тримається кілька ігрових днів, на траві та гравії кілька годин. Пляму можна змити мийкою."/>
+        <text name="ads_puddleFadeSpeed_instant" text="За 10 секунд"/>
+        <text name="ads_simplifiedService_label" text="Злив і зняття деталей через меню"/>
+        <text name="ads_simplifiedService_tooltip" text="Додає до передзмінного огляду кнопки для зливу рідин і зняття фільтрів та акумулятора. Якщо вимкнено, це роблять вручну біля машини. Під час здавання відпрацьованих рідин дилер у цьому режимі забирає й бочки, куплені порожніми, а в ручному залишає їх вам. Бочки з-під свіжих рідин завжди залишаються у вас."/>
         <text name="ads_instantEvacuation_label" text="Миттєва евакуація"/>
-        <text name="ads_instantEvacuation_tooltip" text="Доставляє техніку миттєво. Якщо вимкнено, евакуація триває одну ігрову годину, а до відправлення її можна скасувати."/>
+        <text name="ads_instantEvacuation_tooltip" text="Техніка одразу опиняється на місці. Якщо вимкнено, її доставлять за ігрову годину, і до того замовлення можна скасувати."/>
         <text name="ads_smokeSettings_title" text="Налаштування диму"/>
         <text name="ads_smokeSettings_open" text="Налаштувати"/>
         <text name="ads_smokeSettings_tooltip" text="Налаштування часу життя, розміру та частоти викиду диму."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="Як довго дим залишається видимим."/>
         <text name="ads_smokeSettings_size_description" text="Розмір клубів диму."/>
         <text name="ads_smokeSettings_rate_description" text="Як часто викидаються клуби диму."/>
-        <text name="ads_settings_section_service_wear" text="Обслуговування та Зношування"/>
-        <text name="ads_settings_section_thermal_model" text="Теплова Модель"/>
-        <text name="ads_settings_section_battery_alternator" text="Акумулятор та Генератор"/>
-        <text name="ads_settings_section_other" text="Інше"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Непрозорість фону області індикаторів"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="Непрозорість фону за індикаторами спідометра у техніки з ADS. Налаштування впливає лише на область індикаторів. Особисте налаштування, на інших гравців не впливає."/>
-        <text name="ads_hudHideEngineLoad_label" text="Приховати Навантаження Двигуна"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Прибирає показник навантаження під лампою двигуна на спідометрі. Особисте налаштування."/>
-        <text name="ads_hudShowLightSymbols_label" text="Показувати Символи Освітлення"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Показує ліворуч від дуги приладів смугу з покажчиками повороту, ближнім і дальнім світлом, робочими фарами та проблисковим маячком. Особисте налаштування."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="Майстерня Дилера 24/7"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="Робить майстерню дилера доступною в будь-який час доби."/>
+        <text name="ads_settings_section_service_wear" text="Знос і ресурс"/>
+        <text name="ads_settings_section_thermal_model" text="Температура"/>
+        <text name="ads_settings_section_battery_alternator" text="Електрика"/>
+        <text name="ads_settings_section_other" text="ШІ-помічник"/>
+        <text name="ads_settings_section_hud" text="Прилади на екрані (особисті налаштування)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Непрозорість фону приладів"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Наскільки щільний фон за індикаторами ADS біля спідометра. За 100% крізь нього майже нічого не видно."/>
+        <text name="ads_hudHideEngineLoad_label" text="Приховати навантаження двигуна"/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="Прибирає число під лампою двигуна на спідометрі."/>
+        <text name="ads_hudShowLightSymbols_label" text="Показувати значки світла"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Смуга ліворуч від спідометра: поворотники, ближнє й дальнє світло, робочі фари, маяк."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Дилер працює цілодобово"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="Майстерня дилера відчинена будь-коли, години нижче на неї не діють."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Мобільна Майстерня 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Робить мобільну майстерню доступною в будь-який час доби."/>
         <text name="ads_ownWorkshopAvailable_label" text="Власна Майстерня 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Робить вашу власну майстерню доступною в будь-який час доби."/>
-        <text name="ads_instantInspection_label" text="Миттєвий Огляд"/>
-        <text name="ads_instantInspection_tooltip" text="Якщо ввімкнено, будь-який огляд триває всього 1 секунду."/>
-        <text name="ads_parkVehicle_label" text="Паркувати Транспорт під Час Обслуговування"/>
-        <text name="ads_parkVehicle_tooltip" text="Якщо увімкнено, транспортні засоби, що проходять обслуговування, пропускаються при перемиканні клавішею TAB."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="Контроль Перевантаження та Перегріву ШІ"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Якщо увімкнено, працівник ШІ зменшує навантаження, щоб запобігти перевантаженню або перегріву двигуна."/>
-        <text name="ads_contractVehicleProtection_label" text="Захист Техніки за Контрактом"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="Застосовує до контрактної техніки автоматичне вимкнення двигуна при критичному перевантаженні та регулювання швидкості при перевантаженні чи перегріві."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Реакція ШІ на Швидкість"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Контролює, наскільки рано працівник ШІ реагує на перевантаження та перегрів. Вищі значення менш чутливі та реагують пізніше; нижчі значення більш чутливі та сповільнюються раніше."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="Розслаблено"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="Збалансовано"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="Чутливо"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="Дуже чутливо"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Мінімальна Швидкість ШІ"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Встановлює найнижчу швидкість круїз-контролю працівника ШІ при зниженні швидкості для уникнення перевантаження або перегріву."/>
-        <text name="ads_aiWorkerSelfService_label" text="Самообслуговування Техніки ШІ"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="Працівник сам обслуговує техніку під час запуску та роботи: змащує вузли рекомендованим мастилом з оплатою за ціною картриджа, продуває повітряний фільтр, радіатор і повітрозабірники (реверсом вентилятора, якщо його встановлено). Контрактна техніка обслуговується безкоштовно."/>
-        <text name="ads_aiWorkerRefusal_label" text="Відмова ШІ від Необслуговуваної Техніки"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Працівник відмовляється починати або продовжувати роботу, якщо масло, антифриз, фільтри чи мастило гірші за пороги гарантії, а також якщо не вистачило грошей на змащення. Контрактної техніки це не стосується."/>
+        <text name="ads_instantInspection_label" text="Миттєвий огляд у майстерні"/>
+        <text name="ads_instantInspection_tooltip" text="Огляд на замовлення триває одну секунду, навіть якщо ви проводите його самі. На передзмінний огляд не впливає."/>
+        <text name="ads_parkVehicle_label" text="Пропускати техніку в ремонті за TAB"/>
+        <text name="ads_parkVehicle_tooltip" text="Під час перемикання між машинами техніка на обслуговуванні пропускається."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Знижувати швидкість при перевантаженні"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Помічник їде повільніше, якщо двигун перевантажений або перегрівається."/>
+        <text name="ads_contractVehicleProtection_label" text="Знижувати швидкість на контрактній техніці"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="Те саме для техніки, виданої за контрактом. Працює, лише якщо ввімкнено попереднє налаштування."/>
+        <text name="ads_aiWorkerTargetStress_label" text="Коли знижувати швидкість"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="Що раніше помічник сповільнюється, то менше шкоди техніці, але то довше триває робота."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="Пізно"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="Звичайно"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="Рано"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="Дуже рано"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="Мінімальна швидкість помічника"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="Повільніше за це помічник не поїде, навіть якщо двигун перевантажений."/>
+        <text name="ads_aiWorkerSelfService_label" text="Помічник сам обслуговує техніку"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="Перед роботою та під час неї він змащує вузли, підтягує кріплення знарядь і продуває фільтр та радіатор. Ви платите лише за мастило, на контрактній техніці воно безкоштовне."/>
+        <text name="ads_aiWorkerRefusal_label" text="Відмова від занедбаної техніки"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Помічник не почне або перерве роботу, якщо рідини, фільтри, мастило чи кріплення в поганому стані або забракло грошей на мастило. Контрактної техніки не стосується."/>
         <text name="ads_aiWorker_refusal_message" text="%s: техніка в поганому стані, працівник не готовий взяти на себе відповідальність. Обслужіть техніку."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: не вистачає грошей на змащення техніки."/>
-        <text name="ads_debugMode_label" text="Режим Налагодження"/>
-        <text name="ads_debugMode_tooltip" text="Вмикає або вимикає панель налагодження та розширене логування в консолі."/>
-        <text name="ads_warningMessages_label" text="Попереджувальні Повідомлення"/>
-        <text name="ads_warningMessages_tooltip" text="Вмикає або вимикає ігрові попереджувальні повідомлення, такі як сповіщення про холодний двигун та перегрів."/>
-        <text name="ads_consumablesWear_label" text="Множник Зносу Витратних Матеріалів"/>
-        <text name="ads_vehicleLifespan_label" text="Орієнтовний Ресурс Компонентів"/>
-        <text name="ads_passiveWear_label" text="Пасивний Знос"/>
-        <text name="ads_systemStressRate_label" text="Множник Стресу Від Факторів"/>
-        <text name="ads_batteryCapacity_label" text="Ємність Акумулятора"/>
-        <text name="ads_thermalSensitivity_label" text="Теплова Чутливість"/>
+        <text name="ads_debugMode_label" text="Режим налагодження"/>
+        <text name="ads_debugMode_tooltip" text="Показує панель із внутрішніми даними техніки й пише докладний журнал. Потрібен для пошуку помилок, у звичайній грі не вмикайте."/>
+        <text name="ads_warningMessages_label" text="Попередження на екрані"/>
+        <text name="ads_warningMessages_tooltip" text="Миготливі повідомлення про перегрів, холодний двигун, несправності та інші проблеми. Діє для всіх гравців."/>
+        <text name="ads_consumablesWear_label" text="Швидкість зносу витратних матеріалів"/>
+        <text name="ads_vehicleLifespan_label" text="Строк служби деталей"/>
+        <text name="ads_passiveWear_label" text="Знос на стоянці"/>
+        <text name="ads_systemStressRate_label" text="Шкода від важкої експлуатації"/>
+        <text name="ads_batteryCapacity_label" text="Запас заряду акумулятора"/>
+        <text name="ads_thermalSensitivity_label" text="Схильність до перегріву"/>
         <text name="ads_option_off" text="Вимк."/>
-        <text name="ads_rescaleServiceIntervals_label" text="Масштабувати Інтервали Обслуговування"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Масштабувати інтервали"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="Пропорційно масштабує інтервали обслуговування та напрацювання з моменту останнього обслуговування на всій техніці ADS до обраного темпу зносу витратних матеріалів, зокрема власні інтервали. Зберігає прогрес обслуговування та фактичні мотогодини. Повторні натискання з тим самим темпом не дають ефекту. Застосовує обрані налаштування негайно."/>
+        <text name="ads_rescaleServiceIntervals_label" text="Інтервали ТО наявної техніки"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Перерахувати"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Підганяє інтервали ТО всієї техніки під вибрану швидкість зносу витратних матеріалів, зокрема задані вручну. Якщо до ТО лишалася половина строку, лишиться половина. Інші зміни на сторінці теж одразу збережуться."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Перерахувати інтервали обслуговування"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Ви впевнені, що хочете перерахувати інтервали обслуговування на всій техніці ADS для обраного темпу зносу витратних матеріалів? Інтервали, зокрема власні, та напрацювання з моменту останнього обслуговування буде масштабовано пропорційно. Прогрес обслуговування та фактичні мотогодини буде збережено. Обрані налаштування буде застосовано негайно."/>
         <text name="ads_rescaleServiceIntervals_result" text="Інтервали обслуговування перераховано на %d одиницях техніки."/>
-        <text name="ads_consumablesWear_tooltip" text="Множник швидкості зношування витратних матеріалів і рідин. Кожен витратний матеріал зношується зі своєю швидкістю залежно від використання та умов роботи. За 200% зношення вдвічі швидше, за 50% — удвічі повільніше. Базовий інтервал ТО нової техніки масштабується так само, тому ТО залишається приблизно до того моменту, коли пора міняти оливу. За вимкненого двигуна цей множник не впливає на втрату мастила."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Задає базову швидкість витрати ресурсу компонентів. Значення в годинах показує розрахунковий строк служби компонента з nominalLife = 1 за звичайної роботи без додаткових факторів зносу."/>
-        <text name="ads_passiveWear_tooltip" text="Вмикає індивідуальний пасивний знос компонентів, коли техніка не експлуатується. Під накриттям пасивний знос не нараховується."/>
-        <text name="ads_systemStressRate_tooltip" text="Додатковий множник стресу, який компоненти отримують від перевантаження, перегріву, пробуксовки та інших факторів важкої експлуатації. Не впливає на стрес від уже активних поломок."/>
-        <text name="ads_batteryCapacity_tooltip" text="Регулює максимальну корисну ємність акумулятора. Значення близько 150 Аг є більш реалістичними."/>
-        <text name="ads_alternatorMaxOutput_label" text="Макс. Вихід Генератора"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Встановлює максимальний струм генератора. Вищі значення дозволяють швидше заряджати акумулятор."/>
-        <text name="ads_storageDischarge_label" text="Розряд акумулятора під час зберігання"/>
-        <text name="ads_storageDischarge_tooltip" text="Коли двигун заглушено або акумулятор зберігається окремо, саморозряд залежить від температури повітря. За вимкненого запалювання струм спокою залежить від оснащення. За 0% енергію споживають лише ввімкнені пристрої."/>
-        <text name="ads_equipmentPower_label" text="Прилади потребують енергії"/>
-        <text name="ads_equipmentPower_tooltip" text="Акумулятор зарядного пристрою MC-60 витрачається, а компресор AC-100 і насоси роздавача FD-200 та візка OD-65 працюють лише від розетки. Переносним тепловентиляторам серії M теж потрібна розетка. Якщо вимкнути, акумулятор завжди показує 100 % і не розряджається, а іншим приладам розетка не потрібна. Справжній заряд зберігається й повернеться, коли ви знову ввімкнете налаштування."/>
-        <text name="ads_mobileChargerBattery_label" text="Акумулятор зарядного пристрою"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="Ємність вбудованого акумулятора пристрою MC-60. Він витрачається на заряджання й запуск техніки, заряджається від розетки, а під’єднаний до неї пристрій працює прямо від мережі."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Регулює поведінку теплової моделі. Вищі параметри роблять двигун і трансмісію більш чутливими до навантаження та температури навколишнього середовища."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Швидкість Теплової Моделі (Двигун Працює)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Визначає швидкість зміни температури двигуна, трансмісії та гідравлічної оливи під час роботи двигуна. Менші значення сповільнюють нагрівання й охолодження, а більші прискорюють їх. Значення за замовчуванням — 1.4x."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Вплив Бруду на Радіатор"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Зменшує охолоджуючу здатність радіатора на цей відсоток при максимальному забрудненні."/>
-        <text name="ads_warmingBoostPower_label" text="Прискорення Прогріву"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Штучно прискорює прогрів двигуна та трансмісії. Вимкніть для стандартної поведінки."/>
-        <text name="ads_parkedThermalSpeed_label" text="Швидкість Пасивної Теплової Моделі"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="Визначає швидкість природного охолодження й нагрівання двигуна, трансмісії, гідравлічної оливи, акумулятора та пального за вимкненого двигуна. Типове значення — 1×. За 0,5× температура змінюється вдвічі повільніше, за 2× — вдвічі швидше."/>
-        <text name="ads_roomHeatLoss_label" text="Тепловтрати Приміщень"/>
-        <text name="ads_roomHeatLoss_tooltip" text="Регулює теплообмін приміщень із зовнішнім середовищем. Типове значення — 100%. Що вище значення, то швидше приміщення остигають і то більше тепла потрібно для підтримання температури."/>
-        <text name="ads_thermal_none" text="Пасивна"/>
-        <text name="ads_thermal_mild" text="М'яка"/>
-        <text name="ads_thermal_default" text="Стандартна"/>
-        <text name="ads_thermal_aggressive" text="Агресивна"/>
-        <text name="ads_tutorialMode_label" text="Режим Навчання"/>
-        <text name="ads_tutorialMode_tooltip" text="Показує навчальні підказки під час гри. Налаштування діє лише для вас."/>
-        <text name="ads_tutorialResetTips_label" text="Скинути Підказки"/>
-        <text name="ads_tutorialResetTips_text" text="Скинути підказки"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Скидає вашу історію навчальних підказок і показує їх знову."/>
-        <text name="ads_tutorialResetConfirm_title" text="Скинути підказки навчання?"/>
+        <text name="ads_consumablesWear_tooltip" text="Як швидко псуються оливи, інші рідини, фільтри та мастило. За 200% удвічі швидше, за 50% удвічі повільніше. Інтервал ТО нової техніки підлаштується сам, для наявної натисніть кнопку нижче."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Скільки мотогодин служить типова деталь за дбайливої роботи. Що менше число, то швидше зношується вся техніка. За замовчуванням 100 год."/>
+        <text name="ads_passiveWear_tooltip" text="Деталі повільно старіють, поки техніка стоїть просто неба. Під дахом цього зносу немає."/>
+        <text name="ads_systemStressRate_tooltip" text="Наскільки сильно перевантаження, перегрів і пробуксовка наближають поломку деталей. За 200% шкода вдвічі більша, за 50% удвічі менша. На несправності, що вже виникли, не впливає."/>
+        <text name="ads_batteryCapacity_tooltip" text="Корисна ємність для техніки середнього розміру, у малої та великої вона пропорційно менша або більша. Що менше значення, то швидше сідає акумулятор. Реалістично 150 А·год, але тоді розряд майже непомітний. За замовчуванням 45 А·год."/>
+        <text name="ads_alternatorMaxOutput_label" text="Потужність генератора"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Найбільший струм генератора для техніки середнього розміру, в іншої він пропорційний акумулятору. Що більший, то швидше йде заряджання й то легше живити фари та пічку. За замовчуванням 100 А."/>
+        <text name="ads_storageDischarge_label" text="Розряд акумулятора на стоянці"/>
+        <text name="ads_storageDischarge_tooltip" text="Як швидко акумулятор сідає сам, поки техніка стоїть. За 200% удвічі швидше. За 0% його розряджають лише ввімкнені фари та інші споживачі."/>
+        <text name="ads_equipmentPower_label" text="Обладнанню потрібна розетка"/>
+        <text name="ads_equipmentPower_tooltip" text="Компресор, роздавач рідин, зливний візок і переносні тепловентилятори працюють лише від розетки, а зарядний пристрій розряджається. Якщо вимкнено, усе працює без підключення."/>
+        <text name="ads_mobileChargerBattery_label" text="Ємність пуско-зарядного пристрою"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="Що більший вбудований акумулятор MC-60, то довше пристрій працює без розетки. Якщо «Обладнанню потрібна розетка» вимкнено, заряд не витрачається."/>
+        <text name="ads_thermalSensitivity_tooltip" text="Скільки тепла виділяють двигун і коробка передач під навантаженням. Що вище, то легше їх перегріти."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Швидкість нагрівання й охолодження в роботі"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Як швидко змінюється температура двигуна, коробки передач і гідравліки при ввімкненому двигуні. Більше значення пришвидшує і нагрівання, і охолодження. За замовчуванням 1,4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Втрата охолодження через бруд"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="Наскільки гірше охолоджує повністю забитий радіатор. До половини забруднення втрата мала, далі швидко зростає."/>
+        <text name="ads_warmingBoostPower_label" text="Прискорений прогрів"/>
+        <text name="ads_warmingBoostPower_tooltip" text="У скільки разів більше тепла отримують холодні двигун і коробка передач. Діє приблизно до 50 °C. «Вимк.» — прогрів без прискорення."/>
+        <text name="ads_parkedThermalSpeed_label" text="Швидкість охолодження на стоянці"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Як швидко заглушена техніка холоне або прогрівається до температури повітря. За 2x удвічі швидше, за 0,5x удвічі повільніше. За замовчуванням 1x."/>
+        <text name="ads_roomHeatLoss_label" text="Тепловтрати приміщень"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Як швидко будівлі віддають тепло назовні. Що вище значення, то швидше вони холонуть і то більше працюють обігрівачі. За замовчуванням 100%."/>
+        <text name="ads_thermal_none" text="Низька"/>
+        <text name="ads_thermal_mild" text="Помірна"/>
+        <text name="ads_thermal_default" text="Звичайна"/>
+        <text name="ads_thermal_aggressive" text="Висока"/>
+        <text name="ads_tutorialMode_label" text="Навчальні підказки"/>
+        <text name="ads_tutorialMode_tooltip" text="Показує підказки про механіки мода під час гри. Особисте налаштування, на інших гравців не впливає."/>
+        <text name="ads_tutorialResetTips_label" text="Показати підказки знову"/>
+        <text name="ads_tutorialResetTips_text" text="Скинути"/>
+        <text name="ads_tutorialResetTips_tooltip" text="Мод забуде, які підказки ви вже бачили, і покаже їх знову. Особисте налаштування."/>
+        <text name="ads_tutorialResetConfirm_title" text="Показати підказки знову?"/>
         <text name="ads_tutorialResetConfirm_message" text="Скинути історію підказок і показати їх всі знову?"/>
         <text name="ads_reinitializeVehicle_label" text="Переініціалізація ADS"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="Перерахувати стан ADS для %s? Стан систем, поломки та журнал обслуговування буде замінено. Вік, мотогодини й заряд акумулятора збережуться. Переініціалізація недоступна під час обслуговування або огляду."/>
-        <text name="ads_reinitializeVehicles_label" text="Повторна Ініціалізація Техніки"/>
-        <text name="ads_reinitializeVehicles_text" text="Перерахувати стан"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="Повторно розраховує стан ADS усієї техніки за залишковою вартістю, мотогодинами та вибраним ресурсом. Стан систем, несправності й журнал обслуговування буде замінено; вік, мотогодини та заряд акумулятора збережуться. Для окремої техніки використовуйте ads_reinitializeVehicle."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="Повторна ініціалізація техніки ADS"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="Перерахувати стан усієї техніки ADS? Поточний стан систем, несправності й журнал обслуговування буде замінено. Техніку на обслуговуванні або огляді буде пропущено."/>
-        <text name="ads_reinitializeVehicles_result" text="Повторно ініціалізовано техніки ADS: %d. Зайнято й пропущено: %d. Інших пропущено: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="Створити стан техніки заново"/>
+        <text name="ads_reinitializeVehicles_text" text="Створити заново"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Знос, несправності й журнал обслуговування всієї техніки буде замінено новими, виходячи з мотогодин і строку служби деталей. Результат частково випадковий, скасувати його не можна. Вік, мотогодини та заряд акумулятора збережуться."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Створити стан техніки заново"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Створити стан усієї техніки ADS заново? Поточний знос, несправності й журнал обслуговування буде замінено, скасувати це не можна. Техніку на обслуговуванні або огляді буде пропущено."/>
+        <text name="ads_reinitializeVehicles_result" text="Стан створено заново: %d. Зайнято й пропущено: %d. Інших пропущено: %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s до %s"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="Критично низька якість антифризу"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="Якість антифризу стала критично низькою. Замініть його якнайшвидше і не навантажуйте двигун: послаблене охолодження підвищує ризик перегріву та прискорює знос радіатора, водяного насоса й термостата.&#10;&#10;Якість можна перевірити у вікні передексплуатаційного огляду: утримуйте R, дивлячись на техніку."/>
         <text name="ads_tutorial_low_fuel_title" text="Мало палива"/>
-        <text name="ads_tutorial_low_fuel_message" text="Схоже, у вас закінчується паливо. На перший погляд це не проблема, але чим менше палива в баку, тим важче працювати паливному насосу. Його навантаження зростає, що точно не сприяє довговічності."/>
+        <text name="ads_tutorial_low_fuel_message" text="У вас скоро закінчиться паливо. Що менше його в баку, то важче паливному насосу і то швидше він зношується."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Паливний фільтр засмічений"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Паливний фільтр помітно засмічений. Він обмежує подачу пального й прискорює знос паливного насоса високого тиску, особливо під великим навантаженням. Якщо зволікти із заміною, двигун може втратити потужність або почати глухнути. Замініть фільтр у майстерні."/>
         <text name="ads_tutorial_idle_deposit_title" text="Тривалий холостий хід"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Генератор під великим навантаженням"/>
         <text name="ads_tutorial_alternator_load_message" text="Сильно розряджений акумулятор, здається, змушує генератор працювати на межі своїх можливостей, особливо на низьких обертах. Це прискорює його знос.&#10;&#10;Трохи підвищіть оберти двигуна, щоб зменшити навантаження. Ще краще — перезарядіть акумулятор за допомогою мобільного пускозарядного пристрою."/>
         <text name="ads_tutorial_hard_start_title" text="Важкий запуск"/>
-        <text name="ads_tutorial_hard_start_message" text="Двигун %s запускається важко. Можливі причини — холодний двигун, слабкий акумулятор, знос або несправність. Якщо доступний підігрів, увімкніть його й дочекайтеся, поки з’явиться напис «ГОТОВО». Утримуйте кнопку запуску. Тривале прокручування прискорює знос стартера."/>
+        <text name="ads_tutorial_hard_start_message" text="Двигун %s запускається важко. Можливі причини — слабкий акумулятор, знос або несправність. Утримуйте кнопку запуску. Тривале прокручування прискорює знос стартера."/>
         <text name="ads_tutorial_critical_failure_title" text="Критична відмова"/>
         <text name="ads_tutorial_critical_failure_message" text="Що ж, це невдача. Ваш %s більше не може рухатися власним ходом. Якщо техніка достатньо ремонтопридатна, мобільна майстерня може тимчасово усунути несправність, щоб ви дісталися до майстерні для повного ремонту. Щоб доставити техніку до дилера або у свою майстерню, виберіть «Евакуація» в радіальному меню техніки."/>
         <text name="ads_tutorial_heavy_lift_title" text="Заважке обладнання"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="Олива робочої гідравліки перегрівається. Звичайні причини: тривала робота на запобіжному клапані (утримуваний важіль, циліндр в упорі, перевантажений підйом), низький рівень оливи, забруднений радіатор або спека.&#10;&#10;Поверніть важелі в нейтраль, не тримайте циліндри в упорі й дайте оливі охолонути: гаряча олива розріджується, втрачає захисні властивості й прискорює знос насоса та ущільнень.&#10;&#10;Перевірте рівень і стан оливи. Якщо радіатор чистий, вантаж допустимий, а перегрів повторюється, віддайте насос і клапани на діагностику."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Холодна гідравлічна олива"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Ви працюєте гідравлікою на холодній оливі. Окремий гідробак прогрівається сам по собі й повільніше за двигун: холодна олива густа, гідравліка відгукується повільно, а насос страждає від кавітації.&#10;&#10;Дайте гідравліці прогрітися на помірних обертах, перші хвилини працюйте знаряддями плавно й уникайте важких підйомів, доки олива не прогріється приблизно до 30 °C. Олива кращого класу довше зберігає плинність у мороз."/>
-        <text name="ads_tutorial_heavy_lift_message" text="Схоже, це знаряддя занадто важке для вашого %s. Гідравліка працює на межі можливостей, що негативно вплине на її ресурс.&#10;&#10;Тримайте вантаж у межах вантажопідйомності: що ближче робочий тиск до тиску запобіжного клапана, то швидше зношуються насос, розподільник і циліндри."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Знаряддя занадто важке для вашого %s. Гідравліка працює на межі: насос, розподільник і циліндри зношуються швидше.&#10;&#10;Навантаження залежить від конструкції та заповнення знаряддя. Якщо воно має власні колеса, вони беруть частину ваги на себе. Повний бункер, навпаки, навантажує навіску сильніше.&#10;&#10;Завантажуйте бункер не повністю або візьміть трактор із більшою вантажопідйомністю навіски."/>
         <text name="ads_tutorial_cold_engine_title" text="Прогрійте машину"/>
         <text name="ads_tutorial_cold_engine_message" text="Прогрівайте техніку перед роботою. Холодний двигун і трансмісія швидше зношуються на високих обертах, а робота з холодною гідравлічною оливою прискорює знос гідравліки.&#10;&#10;Орієнтуйтеся на 50 °C для двигуна та 45 °C для трансмісії. Вони прогріваються окремо, тож починайте роботу плавно, уникаючи високих обертів і важких навантажень."/>
         <text name="ads_tutorial_pto_load_title" text="Високе навантаження на ВВП"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Трясіння навіски в дорозі"/>
         <text name="ads_tutorial_implement_vibration_message" text="Акуратніше з причепленим знаряддям! При швидкій їзді по полю чи нерівній дорозі сильне трясіння передається на навіску й прискорює знос її рами, гідроциліндрів та шлангів.&#10;&#10;Зменшуйте швидкість на пересіченій місцевості — так і підвіска трактора, і навісне обладнання прослужать помітно довше."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Навісці потрібне мастило"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Схоже, вашій навісці %s час оновити мастило. У ґрунтообробних знарядь в ADS є власні точки змащування: шарніри складання/оберту (потребують високонавантаженого мастила MoS2) та підшипники дисків або котків (потребують підшипникового мастила).&#10;&#10;Перевірити рівень можна просто біля знаряддя, утримуючи R, а прошприцювати — шприцом для змащування. При роботі насухо вузли навіски зношуються значно швидше."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="Вашому обладнанню %s час оновити мастило. Без нього вузли зношуються набагато швидше.&#10;&#10;Утримуйте R поруч з обладнанням, щоб перевірити рівень і побачити, яке мастило потрібне кожній точці. Потім прошприцюйте їх."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Шприц для змащування"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="Спочатку засуньте вантажну платформу"/>
         <text name="ads_sd_paint_lower" text="Нижня частина кузова"/>
         <text name="ads_sd_paint_upper" text="Верх кузова та шторки"/>
-        <text name="ads_sd_workshop_name" text="Майстерня SU-400 для Super Duty"/>
-        <text name="ads_sd_workshop_function" text="Знімний кузов-майстерня для пікапа Super Duty. Дає змогу ремонтувати й обслуговувати техніку в полі."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 Кузов-майстерня для пікапа"/>
+        <text name="ads_sd_workshop_function" text="Знімний кузов-майстерня для пікапів із кріпленням RMCBed або AR Frame. Дає змогу ремонтувати й обслуговувати техніку в полі."/>
         <text name="ads_sd_tools_store" text="Покласти в TOOLS (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Опустити гак"/>
         <text name="ads_sd_hook_raise" text="Підняти гак"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="Немає живлення"/>
         <text name="ads_roomHeater_noRoom" text="Приміщення не визначено"/>
         <text name="ads_roomHeater_roomLimit" text="Перевищено ліміт приміщень"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g кВт)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g кВт)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 Рідинний термометр"/>
         <text name="ads_thermometer_t10_function" text="Настінний рідинний термометр для вимірювання температури повітря."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: режим сервера недоступний"/>
         <text name="ads_debug_update_unregistered" text="ADS: поза основним циклом"/>
         <text name="ads_debug_update_interval" text="%s | %d мс"/>
-        <text name="ads_ownWorkshopManagement_label" text="Власна Майстерня: Персонал та Обладнання"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="Керування персоналом і придбанням обладнання. Якщо вимкнено, персонал має максимальний рівень, усе обладнання доступне без зарплат. Залишаються лише деталі та матеріали й склад. Після ввімкнення попередній склад і прогрес поліпшень відновлюються."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Власна Майстерня: Персонал через Contractor"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Керувати персоналом через The Contractor. Персонал ADS, найм і навчання зберігаються та призупиняються без нарахування зарплати. Обладнання залишається під керуванням ADS. Вимкніть, щоб повернутися до персоналу ADS."/>
+        <text name="ads_ownWorkshopManagement_label" text="Власна майстерня: розвиток"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Персонал потрібно наймати й навчати, а обладнання купувати. Якщо вимкнено, одразу доступно все, без зарплат. Найняте й куплене збережеться до ввімкнення."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Власна майстерня: персонал The Contractor"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="У майстерні працюють люди з мода The Contractor, і вона відчинена цілодобово. Ваш персонал ADS чекає без зарплати й повернеться, якщо вимкнути."/>
         <text name="ads_own_staff_contractor_paused" text="Персонал ADS на паузі"/>
         <text name="ads_own_staff_contractor_note" text="Керування: Contractor"/>
         <text name="ads_own_staff_status_available" text="Доступний"/>
@@ -3410,14 +3410,14 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Потрібний спеціаліст майстерні зараз недоступний."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="Не вдалося відкрити вікно персоналу The Contractor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Персонал керується через The Contractor. Склад і навчання персоналу ADS збережено та призупинено."/>
-        <text name="ads_ownWorkshopSalary_label" text="Власна Майстерня: Зарплати й Навчання"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="Щомісячні зарплати й вартість навчання з округленням до десятків. 100% — звичайні суми."/>
-        <text name="ads_ownWorkshopSalary_zero" text="Без зарплати й плати за навчання"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Власна Майстерня: Вартість Обладнання"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ціни обладнання з округленням до сотень. 100% — звичайна ціна."/>
+        <text name="ads_ownWorkshopSalary_label" text="Власна майстерня: зарплати й навчання"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Скільки коштують щомісячні зарплати й навчання персоналу. 100% — звичайна ціна."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Безкоштовно"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Власна майстерня: ціна обладнання"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Скільки коштує обладнання. 100% — звичайна ціна."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Безкоштовно"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Власна Майстерня: Тривалість Поліпшень"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Строки найму, встановлення обладнання й навчання. 100% — звичайний строк; 300% — утричі довше. Для нових етапів."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Власна майстерня: строки поліпшень"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="Скільки тривають наймання, навчання та встановлення обладнання. 300% — утричі довше. Розпочаті поліпшення не змінюються."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Миттєво"/>
         <text name="ads_own_manage_action" text="Керування майстернею"/>
         <text name="ads_own_manage_subtitle" text="Власна майстерня"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="Рама та зчіпний пристрій"/>
         <text name="ads_component_implement_running_gear" text="Ходова візок і маточини"/>
         <text name="ads_settings_section_performance" text="Продуктивність"/>
-        <text name="ads_mainUpdateDelay_label" text="Основний цикл оновлення"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="Інтервал між перерахунками стану техніки в ADS. Менше значення дає частіше й плавніше оновлення розрахунків та швидшу реакцію на зміни навантаження й умов роботи.&#10;&#10;Більше значення зменшує частоту обчислень і навантаження на систему, але робить реакції менш точними. Якщо гра пригальмовує, спробуйте збільшити інтервал.&#10;&#10;Типово: 250 мс."/>
-        <text name="ads_inactiveUpdateDelay_label" text="Пасивний цикл оновлення"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="Інтервал оновлення неактивної техніки, що стоїть без роботи. Часті розрахунки для неї зазвичай не потрібні: збільшення інтервалу до 10 секунд майже не впливає на звичайний ігровий процес — стан просто перераховується рідше.&#10;&#10;Якщо у вас багато техніки, можна сміливо збільшити це значення, щоб зменшити навантаження на систему. Техніка в роботі й надалі використовує основний цикл.&#10;&#10;Вимкнення пасивного циклу переводить усю техніку на основний цикл і збільшує частоту обчислень. Типово: 2 с."/>
-        <text name="ads_updateDelay_disabled" text="Вимкнено"/>
+        <text name="ads_mainUpdateDelay_label" text="Інтервал розрахунків: техніка в роботі"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Як часто мод перераховує стан техніки, що працює. Якщо гра гальмує, збільшіть: розрахунки стануть рідшими й трохи грубішими. За замовчуванням 250 мс."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Інтервал розрахунків: техніка на стоянці"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Як часто перераховується техніка, що стоїть без діла. Якщо техніки багато, сміливо ставте до 10 с, різниця майже непомітна. За замовчуванням 2 с."/>
+        <text name="ads_updateDelay_disabled" text="Як у робочої"/>
         <text name="ads_updateDelay_milliseconds" text="%d мс"/>
         <text name="ads_updateDelay_seconds" text="%d с"/>
         <text name="ads_pointEditor_title" text="Редактор точок обслуговування"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="Болтові з'єднання вже протягнуті"/>
         <text name="ads_ws_tip_title_fasteners_level" text="Затягування кріплення"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="Протяжка кріплення"/>
-        <text name="ads_ws_tip_fasteners_level" text="Показує поточний рівень затягування болтових з'єднань рами та робочих органів.&amp;#10;З'єднання послаблюються під час роботи в ґрунті, транспортної вібрації, різких поворотів у ґрунті, мерзлого ґрунту та волочіння по твердому покриттю.&amp;#10;Відсоток відповідає останній підтвердженій перевірці або обслуговуванню."/>
-        <text name="ads_ws_tip_fasteners_action" text="Перевіряє та протягує всі болтові з'єднання рами й робочих органів до 100%.&amp;#10;Послаблене кріплення різко прискорює знос рами, робочих органів, підшипників і гідроциліндрів.&amp;#10;Протягування зупиняє підвищений знос, але не відновлює вже зношені деталі."/>
+        <text name="ads_ws_tip_fasteners_level" text="Показує поточний рівень затягування болтових з'єднань рами та робочих органів.&#10;З'єднання послаблюються під час роботи в ґрунті, транспортної вібрації, різких поворотів у ґрунті, мерзлого ґрунту та волочіння по твердому покриттю.&#10;Відсоток відповідає останній підтвердженій перевірці або обслуговуванню."/>
+        <text name="ads_ws_tip_fasteners_action" text="Перевіряє та протягує всі болтові з'єднання рами й робочих органів до 100%.&#10;Послаблене кріплення різко прискорює знос рами, робочих органів, підшипників і гідроциліндрів.&#10;Протягування зупиняє підвищений знос, але не відновлює вже зношені деталі."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="Показує стан болтових з'єднань за останніми підтвердженими даними. Кріплення слабшає від роботи в полі та вібрації під час перевезення."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="За підтвердженими даними кріплення затягнуте нормально."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Кріплення почало послаблюватися і наближається до порога. Варто запланувати протягування."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="Болти щільно затягнуті, люфту немає."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="З'явилося послаблення затягування; варто незабаром протягнути кріплення."/>
         <text name="ads_inspection_tip_fasteners_loose" text="Затягування впало нижче 50%: кріплення швидше розкручується та різко прискорює знос рами, органів і підшипників. Терміново протягніть!"/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="Контролює затягування болтів основної рами, причіпного вузла, корпусів підшипників і робочих органів. Обробіток ґрунту, різкі повороти в землі, мерзлий ґрунт, волочіння по асфальту й вібрація під час перевезення послаблюють кріплення; нижче 50% воно слабшає швидше й сильно зношує з'єднані деталі.&amp;#10;Протягнути можна на точці утриманням ЛКМ із тріскачкою (до 8 с) або гайковертом (до 4 с), або в майстерні."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Контролює затягування болтів основної рами, причіпного вузла, корпусів підшипників і робочих органів. Обробіток ґрунту, різкі повороти в землі, мерзлий ґрунт, волочіння по асфальту й вібрація під час перевезення послаблюють кріплення; нижче 50% воно слабшає швидше й сильно зношує з'єднані деталі.&#10;Протягнути можна на точці утриманням ЛКМ із тріскачкою (до 8 с) або гайковертом (до 4 с), або в майстерні."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="Базовий ресурс затягування в роботі до 50%%: [b]%s год[/b] (залежить від навантаження й вібрації)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Послаблення кріплення знаряддя"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="Болтові з'єднання на знарядді %s послабилися від роботи в ґрунті та вібрації при перевезенні. Нижче 50%% кріплення розкручується швидше й різко прискорює знос рами, органів та підшипників.&amp;#10;&amp;#10;Утримуйте ліву кнопку миші з тріскачкою (до 8 с) або гайковертом (до 4 с) біля точки кріплення, або зверніться до майстерні."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="Болтові з'єднання на знарядді %s послабилися від роботи в ґрунті та вібрації при перевезенні. Нижче 50%% кріплення розкручується швидше й різко прискорює знос рами, органів та підшипників.&#10;&#10;Утримуйте ліву кнопку миші з тріскачкою (до 8 с) або гайковертом (до 4 с) біля точки кріплення, або зверніться до майстерні."/>
+        <text name="ads_tutorial_cold_start_title" text="Холодний запуск"/>
+        <text name="ads_tutorial_cold_start_message" text="Двигун охолов. Що він холодніший, то довше крутить стартер: він швидше зношується й розряджає акумулятор. Холодне паливо в мороз зношує паливний насос і форсунки.&#10;&#10;Штатний передпусковий підігрів, якщо він є, полегшує запуск. Утримуйте R і дочекайтеся напису «ГОТОВО».&#10;&#10;Повністю усунути проблеми з холодним запуском допоможуть:&#10;• електропідігрівач двигуна: установіть його в майстерні та підключайте до розетки на стоянці;&#10;• гараж з обігрівачем."/>
+        <text name="ads_tutorial_equipment_power_title" text="Обладнанню потрібне живлення"/>
+        <text name="ads_tutorial_equipment_power_message" text="Компресору, насосам роздавача та зливної ванни, а також переносним обігрівачам потрібна розетка. Візьміть вилку на корпусі та підключіть її, довжина дроту 8 м.&#10;&#10;Зарядний пристрій MC-60 працює й від власного акумулятора, але той розряджається. Підзаряджайте його від розетки.&#10;&#10;Настінні розетки та стійки продаються в магазині. У полі використовуйте дизельний генератор: він має дві розетки й потужність 7 кВт. У разі перевантаження він вимкнеться, тому потужні обігрівачі підключайте до звичайної розетки."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="Бочки й каністри"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Купувати рідини в бочках зручно для великого парку. Установіть на бочку ручний насос LP-200 і наповнюйте з неї каністри. У почату каністру можна долити лише ту саму рідину тієї самої якості.&#10;&#10;Повну бочку перевозьте на візку DT-200. Майже порожню, до 60 кг, можна взяти в руки.&#10;&#10;Не викидайте порожню тару: у каністри й бочки можна залити будь-яку свіжу сервісну рідину або злити відпрацьовану."/>
+        <text name="ads_tutorial_tool_storage_title" text="Де зберігати інструменти"/>
+        <text name="ads_tutorial_tool_storage_message" text="Інструменти й матеріали не обов’язково носити в руках. Кожна самохідна машина має ящик на 4–8 місць: підійдіть до його позначки з предметом у руках, щоб прибрати його. Дістати предмет можна з порожніми руками через радіальне меню техніки.&#10;&#10;Валізу FS-620 зручно брати із собою в поле.&#10;&#10;Для майстерні підійде сервісний візок SC-341: 8 місць для інструментів у ящику й ще 8 для матеріалів, зокрема великих коробок із запчастинами. Порожній візок можна переносити, з матеріалами — лише штовхати. Перед цим закрийте ящик."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="Мобільна майстерня"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, виїзна станція SU-400 і знімний кузов WB-600 для пікапів замінюють майстерню в полі. Зупиніться поруч із технікою, і в радіусі 20 м її можна буде ремонтувати й обслуговувати. Для знімання важких вузлів розкладіть кран.&#10;&#10;На борту є дизпаливо, оливи й антифриз із заправними пістолетами, стиснене повітря, пускові дроти, розетка та місце для інструментів і запчастин.&#10;&#10;Поповнити запаси рідин можна в меню станції у дилера чи у власній майстерні, а також із бочок. Дизпаливо заливають на звичайній заправці. Баки з відпрацьованими рідинами спорожнить дилер."/>
+        <text name="ads_tutorial_seeder_components_title" text="Вузли сівалки"/>
+        <text name="ads_tutorial_seeder_components_message" text="У сівалки зношуються сошники, посівні секції, висівний апарат, його привід, вентилятор і подача насіння. Набір вузлів залежить від моделі.&#10;&#10;Знос і поломки збільшують витрату насіння й залишають незасіяні смуги, а серйозна відмова зупиняє сівбу. Дотримуйтеся робочої швидкості, уникайте каміння й вчасно змащуйте точки обслуговування, зокрема ланцюг приводу, якщо він є."/>
+        <text name="ads_tutorial_header_components_title" text="Вузли жатки"/>
+        <text name="ads_tutorial_header_components_message" text="У жатки зношуються привід, різальний апарат і система подачі. Спочатку падає робоча швидкість, потім з’являються нескошені смуги, а за повної відмови збирання припиняється.&#10;&#10;Не перевищуйте робочу швидкість, змащуйте жатку й підтягуйте кріплення. Волога культура збільшує навантаження. Деякі моделі мають власний редуктор або гідробак: перевіряйте в них рівень і стан оливи."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="Якщо до заправки далеко, виручить каністра FC20 на 20 л. Візьміть її в руки й залийте дизпаливо просто в бак. Нею ж можна заправити дизельний генератор.&#10;&#10;Порожню каністру не викидайте: поставте її біля колонки на заправці й наповніть знову."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Завершіть або скасуйте замовлення майстерні, перш ніж приєднати чи від’єднати фронтальний навантажувач."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Завершіть або скасуйте поточне обслуговування, перш ніж продати або повернути цю техніку."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="Олива для редуктора (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="Каністра оливи для редуктора (10 л, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="Бочка оливи для редуктора (200 л, Premium)"/>
-        <text name="ads_headerSkips_label" text="Пропуски під час збирання врожаю"/>
-        <text name="ads_headerSkips_tooltip" text="Пошкоджені жатки можуть залишати незрізані ділянки посіву або частини валка. Їх можна зібрати повторним проходом. Після вимкнення пропусків обмеження швидкості, втрати кукурудзи та несправності, що зупиняють збирання, діятимуть далі."/>
+        <text name="ads_headerSkips_label" text="Огріхи пошкодженої жатки"/>
+        <text name="ads_headerSkips_tooltip" text="Пошкоджена жатка залишає нескошені смуги або частину валка, їх можна зібрати другим проходом. Якщо вимкнено, смуг не буде, але втрата швидкості, втрати кукурудзи та заклинювання залишаться."/>
         <text name="ads_header_work_blocked" text="Збирання неможливе. Перевірте жатку."/>
         <text name="ads_header_belt_stopped" text="Подавальна стрічка жатки зупинилася."/>
         <text name="ads_work_order_header_hitch_blocked" text="Завершіть або скасуйте замовлення на роботи, перш ніж міняти жатку."/>

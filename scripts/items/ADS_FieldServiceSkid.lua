@@ -759,6 +759,7 @@ local function cloneStoredItem(item)
     if source == nil or source == 0 or not entityExists(source) then return nil end
     local copy = clone(source, false, false, false)
     if copy == nil or copy == 0 then return nil end
+    ADS_Utils.removeClonedAudio(copy)
     setRigidBodyType(copy, RigidBodyType.NONE)
     setVisibility(copy, true)
     return copy

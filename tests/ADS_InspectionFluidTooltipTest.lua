@@ -95,7 +95,8 @@ g_i18n = {getText = function(_, key)
         or key == "ads_ws_tip_component_cultivatorTines_life" or key == "ads_ws_tip_component_harrowDiscs_life"
         or key == "ads_ws_tip_component_rollerDrums_life" or key == "ads_ws_tip_component_implementToolBearings_life"
         or key == "ads_ws_tip_component_implementHydraulicCylinders_life" or key == "ads_ws_tip_component_implementHydraulicHoses_life"
-        or key == "ads_ws_tip_component_implementFrame_life" or key == "ads_ws_tip_component_implementRunningGear_life" then
+        or key == "ads_ws_tip_component_implementFrame_life" or key == "ads_ws_tip_component_implementRunningGear_life"
+        or key:match("^ads_ws_tip_component_header%u%a+_life$") then
         return key .. " [b]%s active hours[/b]"
     end
     if key == "ads_ws_tip_component_starterMotor_life" then return key .. " [b]%s attempts[/b]" end
@@ -197,7 +198,8 @@ ADS_Components = {
             or id == "rollerDrums" and 0.80 or id == "implementToolBearings" and 0.65
             or id == "implementHydraulicCylinders" and 0.60 or id == "implementHydraulicHoses" and 0.55
             or id == "implementFrame" and ADS_Config.COMPONENTS.IMPLEMENT_FRAME.NOMINAL_LIFE
-            or id == "implementRunningGear" and 1.30 or nil
+            or id == "implementRunningGear" and 1.30
+            or id:match("^header%u") and ADS_Config.COMPONENTS.HEADER[id:sub(7):upper() .. "_LIFE"] or nil
         return factor ~= nil and factor * ADS_Config.COMPONENTS.VEHICLE_LIFESPAN or nil
     end,
     getComponentNominalLifeCycles = function(id)
@@ -245,7 +247,8 @@ ADS_Components = {
                 or id == "rollerDrums" or id == "implementHydraulicCylinders") and {passiveWear = 0.03}
             or id == "implementToolBearings" and {passiveWear = 0.02}
             or id == "implementHydraulicHoses" and {passiveWear = 0.08}
-            or id == "implementFrame" and {passiveWear = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.PASSIVE_WEAR} or nil
+            or id == "implementFrame" and {passiveWear = ADS_Config.COMPONENTS.IMPLEMENT_FRAME.PASSIVE_WEAR}
+            or id:match("^header%u") and {passiveWear = ADS_Config.COMPONENTS.HEADER.PASSIVE_WEAR} or nil
     end
 }
 dofile("gui/elements/ADS_ConsumableTooltip.lua")
@@ -1854,7 +1857,15 @@ for _, component in ipairs({
     {id = "implementHydraulicCylinders", name = "Hydraulic cylinders", hours = 60, scaledHours = 240, passive = true},
     {id = "implementHydraulicHoses", name = "Hydraulic hoses & lines", hours = 55, scaledHours = 220, passive = true},
     {id = "implementFrame", name = "Implement frame & hitch", hours = 300, scaledHours = 1200, passive = true},
-    {id = "implementRunningGear", name = "Running gear & axles", hours = 130, scaledHours = 520, passive = false}
+    {id = "implementRunningGear", name = "Running gear & axles", hours = 130, scaledHours = 520, passive = false},
+    {id = "headerDrive", name = "Header drive", hours = 52, scaledHours = 208, passive = true},
+    {id = "headerKnife", name = "Knife", hours = 22, scaledHours = 88, passive = true},
+    {id = "headerCorn", name = "Corn rollers", hours = 32, scaledHours = 128, passive = true},
+    {id = "headerDiscs", name = "Cutting discs", hours = 30, scaledHours = 120, passive = true},
+    {id = "headerBar", name = "Cutter bar", hours = 36, scaledHours = 144, passive = true},
+    {id = "headerSaws", name = "Saws", hours = 29, scaledHours = 116, passive = true},
+    {id = "headerPickup", name = "Pickup", hours = 31, scaledHours = 124, passive = true},
+    {id = "headerFeed", name = "Header feed", hours = 40, scaledHours = 160, passive = true}
 }) do
     local infoRow = {}
     for key, value in pairs(componentRow) do infoRow[key] = value end

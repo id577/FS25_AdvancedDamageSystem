@@ -10,9 +10,14 @@ local bodyPath = "objects/superDutyWorkshop/superDutyWorkshop.xml"
 local drawListener
 Event, Class, InitEventClass = {}, noop, noop
 function addModEventListener(listener) drawListener = drawListener or listener end
-StoreManager = {addItem = noop}
-Utils = {prependedFunction = function(original, before)
-    return function(...) before(...) return original(...) end
+StoreManager = {addItem = yes, loadMapData = yes}
+StoreItemUtil = {getVRamUsageFromXML = function() return 7, 3, false end}
+Utils = {getFilename = function(file, dir) return dir .. file end, overwrittenFunction = function(original, new)
+    return function(self, ...) return new(self, original, ...) end
+end,
+-- Like the engine, drop the original's return values.
+prependedFunction = function(original, before)
+    return function(...) before(...) original(...) end
 end}
 I3DUtil = {indexToObject = function(_, name) return name end}
 ADS_PowerOutlet = {mountOnDaily = function(body, anchor, dir, exterior)
@@ -23,62 +28,99 @@ bit32 = {btest = function(a,b) return a == b end}
 g_i18n = {getText = function(_, key) return key end}
 dofile("scripts/items/ADS_DailyShutters.lua")
 local M = ADS_DailyShutters
-local function listed(path)
-    local item = {xmlFilename = g_currentModDirectory .. path, showInStore = true}
-    StoreManager:addItem(item)
-    return item.showInStore
+-- Store fixture: joints[config] lists joint types, config 0 is the shared block.
+local bedXml = g_currentModDirectory .. bodyPath
+local function vehicleXml(filename, joints)
+    local xml = {filename = filename}
+    function xml:iterator(path)
+        local config = path:match("attacherJointConfiguration%((%d+)%)%.attacherJoint$")
+        local count
+        if path == "vehicle.attacherJoints.attacherJointConfigurations.attacherJointConfiguration" then
+            count = #joints
+        elseif config ~= nil then
+            count = #joints[tonumber(config) + 1]
+        else
+            assert(path == "vehicle.attacherJoints.attacherJoint", path)
+            count = #(joints[0] or {})
+        end
+        local i = -1
+        return function()
+            i = i + 1
+            if i < count then return i + 1, path .. "(" .. i .. ")" end
+        end
+    end
+    function xml:getString(path)
+        local config, joint = path:match("attacherJointConfiguration%((%d+)%)%.attacherJoint%((%d+)%)#jointType$")
+        if config ~= nil then return joints[config + 1][joint + 1] end
+        return joints[0][path:match("%((%d+)%)#jointType$") + 1]
+    end
+    return xml
 end
-g_modIsLoaded = {}
-assert(not listed(bodyPath))
-assert(listed("objects/ivecoDaily/daily.xml"))
-g_modIsLoaded.FS25_Superduty = true
-assert(listed(bodyPath))
+local items, stock = {}, {}
+function StoreManager:getItemByXMLFilename(filename)
+    return filename ~= nil and items[filename:lower()] or nil
+end
+-- Load through the hooked engine entry points in native order.
+local function loadStore(...)
+    items = {}
+    g_storeManager = setmetatable({modStoreItems = {...}}, {__index = StoreManager})
+    assert(g_storeManager:loadMapData() == true)
+    for _, entry in ipairs(g_storeManager.modStoreItems) do
+        local filename = Utils.getFilename(entry.xmlFilename, entry.baseDir)
+        local usage = {StoreItemUtil.getVRamUsageFromXML(vehicleXml(filename, entry.joints or {}), "vehicle.storeData")}
+        assert(#usage == 3 and usage[1] == 7, "native memory figures survive the probe")
+        local item = {xmlFilename = filename, showInStore = true}
+        assert(g_storeManager:addItem(item) == true)
+        items[filename:lower()] = item
+    end
+    M.registerBodyCombinations()
+    return g_storeManager:getItemByXMLFilename(bedXml)
+end
+local function entry(dir, file, joints) return {baseDir = dir, xmlFilename = file, joints = joints} end
+local bodyEntry = entry(g_currentModDirectory, bodyPath)
+local daily = entry(g_currentModDirectory, "objects/ivecoDaily/daily.xml", {[0] = {"trailer"}})
+function StoreItemUtil.loadSpecsFromXML(item)
+    assert(item.specs == nil)
+    item.specs = {power = 350, combinations = stock[item.xmlFilename]}
+end
 
 do
-    local pickupDir = "/mods/FS25_Superduty/"
-    local pickup = {xmlFilename = pickupDir .. "superduty.xml"}
-    local bed = {xmlFilename = pickupDir .. "beds/superdutyBed.xml"}
-    local body = {xmlFilename = g_currentModDirectory .. bodyPath, showInStore = true}
-    local nativeCombination = {xmlFilename = "beds/superdutyBed.xml", customXMLFilename = bed.xmlFilename}
-    local items = {}
-    function StoreManager:getItemByXMLFilename(filename)
-        return filename ~= nil and items[filename:lower()] or nil
+    local tractor = entry("/mods/other/", "tractor.xml", {{"implement"}, {"trailer", "RMCBed2"}})
+    local body = loadStore(bodyEntry, daily, tractor)
+    assert(body ~= nil and not body.showInStore, "saved bodies stay addressable but are not sold without a pickup")
+    assert(items["/ads/objects/ivecodaily/daily.xml"].showInStore)
+    assert(items["/mods/other/tractor.xml"].specs == nil, "other joint types are not carriers")
+
+    local bed = {xmlFilename = "beds/bed.xml", customXMLFilename = "/mods/Superduty/beds/bed.xml"}
+    stock["/mods/Superduty/superduty.xml"] = {bed}
+    body = loadStore(bodyEntry, daily, tractor,
+        entry("/mods/Superduty/", "superduty.xml", {{"RMCBed", "trailer"}, {"RMCBed"}}),
+        entry("/mods/cvSeries/", "cvSeries.xml", {[0] = {"implement"}, {"trailer"}, {}, {"semitrailer"}, {"trailer", "RMCBed"}}),
+        entry("/mods/plain/", "plain.xml", {[0] = {"trailer", "RMCBed"}}),
+        entry("/mods/ford/", "Ford.xml", {[0] = {"trailer", "ArFrameP"}}),
+        entry("/mods/silver/", "silver.xml", {{"Curto"}, {"Normal"}}),
+        entry("/mods/f1000/", "f1000.xml", {{"Picape01SemLuz_CabSimples_VincoMods"}}))
+    assert(body.showInStore, "pickups that load after ADS still put the body on sale")
+    assert(g_storeManager.modStoreItems[9] == bodyEntry and g_storeManager.modStoreItems[1] == daily)
+    assert(items["/mods/other/tractor.xml"].specs == nil)
+    M.registerBodyCombinations()
+    for filename, count in pairs({["/mods/superduty/superduty.xml"] = 2, ["/mods/cvseries/cvseries.xml"] = 1,
+        ["/mods/plain/plain.xml"] = 1, ["/mods/ford/ford.xml"] = 1,
+        ["/mods/silver/silver.xml"] = 1, ["/mods/f1000/f1000.xml"] = 1}) do
+        local specs = items[filename].specs
+        assert(specs.power == 350 and #specs.combinations == count, filename)
+        assert(g_storeManager:getItemByXMLFilename(specs.combinations[count].customXMLFilename) == body)
     end
-    local function register(item)
-        items[item.xmlFilename:lower()] = item
-    end
-
-    g_storeManager = StoreManager
-    g_modNameToDirectory = {FS25_Superduty = pickupDir}
-    StoreItemUtil = {loadSpecsFromXML = function(item)
-        assert(item == pickup and item.specs == nil)
-        item.specs = {power = 350, combinations = {nativeCombination}}
-    end}
-
-    register(pickup)
-    register(bed)
-    M.registerSuperDutyCombination()
-    assert(pickup.specs == nil, "missing service body does not change pickup specs")
-    register(body)
-    g_modIsLoaded.FS25_Superduty = false
-    M.registerSuperDutyCombination()
-    assert(pickup.specs == nil, "disabled pickup does not register a combination")
-    g_modIsLoaded.FS25_Superduty = true
-    body.showInStore = false
-    M.registerSuperDutyCombination()
-    assert(pickup.specs == nil, "hidden service body is not advertised")
-    body.showInStore = true
-
-    M.registerSuperDutyCombination()
-    M.registerSuperDutyCombination()
-    local combinations = pickup.specs.combinations
-    assert(pickup.specs.power == 350 and #combinations == 2 and combinations[1] == nativeCombination)
-    assert(StoreManager:getItemByXMLFilename(combinations[2].customXMLFilename) == body)
-    assert(StoreManager:getItemByXMLFilename(combinations[2].xmlFilename) == body)
-    combinations[2].customXMLFilename = "unresolved.xml"
-    combinations[2].xmlFilename = body.xmlFilename:upper()
-    M.registerSuperDutyCombination()
+    local combinations = items["/mods/superduty/superduty.xml"].specs.combinations
+    assert(combinations[1] == bed, "stock bed stays listed first")
+    combinations[2] = {xmlFilename = body.xmlFilename:upper(), customXMLFilename = "unresolved.xml"}
+    M.registerBodyCombinations()
     assert(#combinations == 2, "native fallback and case-insensitive paths also prevent duplicates")
+
+    items["/mods/plain/plain.xml"].specs = nil
+    body.showInStore = false
+    M.registerBodyCombinations()
+    assert(items["/mods/plain/plain.xml"].specs == nil, "hidden service body is not advertised")
 end
 
 local function newBody(server)

@@ -19,8 +19,9 @@
 -- eligibility and remote sale valuation used by GUI, network events and tests.
 -- getItemIcon gives every window the same picture of an item.
 -- Tools also carry their purpose and what they hold (slots, litres or grams).
--- Equipment is never leased and does not wear (allowLeasing and wearDuration in
--- its XML); settleEquipmentServer applies both to older saves at mission start.
+-- Equipment does not wear, and only what the shop leases (allowLeasing in its
+-- XML) stays leased; settleEquipmentServer applies both to older saves at
+-- mission start.
 -- buildSummary (values and fluid stock) and getStoredItems read the collected entries only.
 
 ADS_Inventory = ADS_Inventory or {}
@@ -765,7 +766,9 @@ function M.getSellQuote(object)
         local basePrice = tonumber(object.getPrice ~= nil and object:getPrice() or object.price or 0) or 0
         local sellPrice = tonumber(object.getSellPrice ~= nil and object:getSellPrice() or 0) or 0
         local payout = 0
-        if basePrice > 0 or sellPrice > 0 then
+        -- Leased equipment belongs to the dealer: it is returned, not sold.
+        local isLeased = VehiclePropertyState ~= nil and object.propertyState == VehiclePropertyState.LEASED
+        if not isLeased and (basePrice > 0 or sellPrice > 0) then
             payout = math.floor(math.max(sellPrice * discountFactor, basePrice * minRatio))
             if basePrice > 0 then
                 payout = math.min(payout, math.floor(basePrice))
@@ -2074,6 +2077,13 @@ local function isEquipment(vehicle)
         and getObjectFolder(extractObjectSubpath(vehicle.configFileName) or "") ~= "ivecodaily"
 end
 
+-- The same XML switch that offers the lease in the shop, so a lease the player
+-- can take (WB-600, SU-400) is never taken back.
+local function canBeLeased(vehicle)
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    return storeItem ~= nil and storeItem.allowLeasing == true
+end
+
 local function clearWear(vehicle)
     if vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() > 0 then
         vehicle:setDamageAmount(0, true)
@@ -2083,9 +2093,10 @@ local function clearWear(vehicle)
     end
 end
 
---- Server, once at mission start: takes back leased equipment and clears the
---- wear of the rest. Items stored in it are put beside it by the tool box, and
---- a trolley's drum, which belongs to the farm, stays on the ground.
+--- Server, once at mission start: takes back leased equipment that the shop no
+--- longer leases and clears the wear of the rest. Items stored in it are put
+--- beside it by the tool box, and a trolley's drum, which belongs to the farm,
+--- stays on the ground.
 --- Returns the number of repossessed items.
 function M.settleEquipmentServer()
     local mission = g_currentMission
@@ -2096,7 +2107,7 @@ function M.settleEquipmentServer()
     local leased = {}
     for _, vehicle in ipairs(mission.vehicleSystem.vehicles) do
         if isEquipment(vehicle) then
-            if vehicle.propertyState == VehiclePropertyState.LEASED then
+            if vehicle.propertyState == VehiclePropertyState.LEASED and not canBeLeased(vehicle) then
                 leased[#leased + 1] = vehicle
             else
                 clearWear(vehicle)

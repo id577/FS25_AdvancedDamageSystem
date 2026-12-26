@@ -65,7 +65,9 @@ local COMPONENT_INFO_TOOLTIP_TARGETS = {
     highPressureFuelPump = true, injectorSet = true,
     plowShares = true, subsoilerShanks = true, cultivatorTines = true, harrowDiscs = true,
     rollerDrums = true, implementToolBearings = true, implementHydraulicCylinders = true,
-    implementHydraulicHoses = true, implementFrame = true, implementRunningGear = true
+    implementHydraulicHoses = true, implementFrame = true, implementRunningGear = true,
+    headerDrive = true, headerKnife = true, headerCorn = true, headerDiscs = true,
+    headerBar = true, headerSaws = true, headerPickup = true, headerFeed = true
 }
 local COMPONENT_TOOLTIP_STATUSES = {"noVisibleDefects", "normal", "attention", "preventiveRepair",
     "replacement", "fault", "defect", "notInspected"}

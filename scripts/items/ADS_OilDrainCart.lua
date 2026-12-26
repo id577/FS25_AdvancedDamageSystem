@@ -9,7 +9,7 @@
 -- Scripted travel controls the chassis pose only between the start and
 -- stop of a slide. At rest the cart uses its normal wheel physics.
 -- The cart and portable drain pan share stream interception and FillUnit collection.
--- The tethered gun pumps that fill unit into the aimed purchased empty or waste drum; a
+-- The tethered gun pumps that fill unit into the aimed empty or waste drum; a
 -- drain pan held in a firm grip (ADS_DrainPanHandTool) is poured into a drum
 -- through the same transfer, rules and request protocol (WASTE TRANSFER).
 -- Only the cart's own pump needs mains (ADS_MainsCord). A generator lead
@@ -248,7 +248,7 @@ function M.findWasteDrumTarget(player, allowSuction)
     return M.getWasteDrumAt(pumpRay.actor, pumpRay.shape, pumpRay.x, pumpRay.y, pumpRay.z)
 end
 
---- Bought drum under a ray hit (actor and shape as reported by raycastAll). Some
+--- Drum under a ray hit (actor and shape as reported by raycastAll). Some
 --- compound hits report only the actor. The two drum colliders are 0.556 m across
 --- and 0.911 m tall.
 function M.getWasteDrumAt(actor, shape, x, y, z)
@@ -265,7 +265,7 @@ function M.getWasteDrumAt(actor, shape, x, y, z)
     end
 end
 
---- Gravity intake for a vehicle's drain hose. Resolve the individual bought
+--- Gravity intake for a vehicle's drain hose. Resolve the individual
 --- drum collider, so oil-only drums and mixed waste use the same fill rules.
 function M.findWasteStreamReceiver(x, y, z, maxDrop, player)
     pumpRay.actor, pumpRay.shape, pumpRay.distance = nil, nil, math.huge
@@ -336,7 +336,7 @@ local function getPumpRate(tool)
     return isPanTool(tool) and config().PAN_POUR_LITERS_PER_SECOND or config().PUMP_LITERS_PER_SECOND
 end
 
--- A purchased drum can also hold a fresh service fluid: no waste on top of it.
+-- A drum can also hold a fresh service fluid: no waste on top of it.
 local function holdsFreshFluid(target, index)
     local contents = ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getDrums ~= nil
         and ADS_BarrelPallet.getDrumFillType(target, index) or nil
@@ -344,14 +344,8 @@ local function holdsFreshFluid(target, index)
         and contents ~= ADS_UsedFluids.getFillTypeIndex("coolant")
 end
 
--- An empty factory drum takes no waste either; the server refuses it.
-local function isFreshOnlyDrum(target, index, fillType)
-    return ADS_BarrelPallet ~= nil and ADS_BarrelPallet.refusesUsedFluid ~= nil
-        and ADS_BarrelPallet.refusesUsedFluid(target, index, fillType)
-end
-
 local function getPumpRoom(pallet, index, fillType)
-    if holdsFreshFluid(pallet, index) or isFreshOnlyDrum(pallet, index, fillType) then return 0 end
+    if holdsFreshFluid(pallet, index) then return 0 end
     return pallet:getFillUnitFreeCapacity(index, fillType) or 0
 end
 
@@ -455,8 +449,6 @@ local function updatePumpHint(gun, cart, pallet, index)
             notice = g_i18n:getText("ads_pump_noPower")
         elseif holdsFreshFluid(target, targetIndex) then
             notice = g_i18n:getText("ads_waste_drum_fresh_fluid")
-        elseif isFreshOnlyDrum(target, targetIndex, fillType) then
-            notice = g_i18n:getText("ads_drum_pump_mismatch")
         elseif getPumpRoom(target, targetIndex, fillType) <= 0 then
             notice = g_i18n:getText(taking and "ads_skid_waste_tank_full" or "ads_waste_pump_full")
         elseif taking then

@@ -4,6 +4,7 @@
 -- uses the mounted model's footprint and wall rules. The server reserves
 -- the package during the native placeable load, then rechecks and commits.
 -- Both the package and the installed heater use the native save and stream.
+-- The color chosen in the shop moves from the package to the heater.
 -- ==========================================================
 
 ADS_HeaterDelivery = ADS_HeaterDelivery or {}
@@ -246,6 +247,7 @@ function M.installServer(package, player, x, y, z, yaw, connection)
     -- a second time or replicating any placeable before it is committed.
     local data = PlaceableLoadingData.new()
     data:setStoreItem(item)
+    ADS_WallMount.copyPaint(package, item, data)
     data:setOwnerFarmId(request.farmId)
     data:setPosition(x, y, z)
     data:setRotation(0, yaw, 0)

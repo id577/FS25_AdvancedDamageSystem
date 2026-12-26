@@ -145,18 +145,32 @@ do
         assert(C.getDrumPourBlockKey(ids[USED_OIL], waste, 2) == "ads_drum_pump_mismatch")
         local printed = world.pallet({count = 1})
         change(printed, 1, -200)
-        assert(C.getDrumPourBlockKey(ids[USED_OIL], printed, 1) == "ads_drum_pump_mismatch", "a drum for fresh oil stays clean")
-        -- A client knows it too; the server names the reason to canister and gun.
+        for _, isServer in ipairs({false, true}) do
+            printed.isServer = isServer
+            for _, name in ipairs({USED_OIL, USED_FLUIDS, OIL}) do
+                assert(C.getDrumPourBlockKey(ids[name], printed, 1) == nil, "an emptied factory drum takes " .. name)
+            end
+        end
+        -- Whatever fresh fluid is left keeps the waste out; the server names the reason to canister and gun.
+        change(printed, 1, 1)
         printed.isServer = false
         assert(C.getDrumPourBlockKey(ids[USED_OIL], printed, 1) == "ads_drum_pump_mismatch", "no pour offered on a client")
-        assert(C.getDrumPourBlockKey(ids[OIL], printed, 1) == nil, "fresh oil still goes in")
         printed.isServer = true
+        close(change(printed, 1, 5, USED_OIL), 0)
+        expect(printed, "~" .. OIL .. " 1")
         assert(C.getDrumPourFeedback(ids[USED_OIL], printed, 1, nil, C.FEEDBACK) == C.FEEDBACK.POUR_DRUM_MISMATCH)
         assert(C.getDrumPourFeedback(ids[USED_OIL], printed, 1, nil, {DRUM_MISMATCH = 13, NO_VEHICLE = 3}) == 13)
         assert(C.getFeedbackText(C.FEEDBACK.POUR_DRUM_MISMATCH) == g_i18n:getText("ads_drum_pump_mismatch"))
-        C.canReachPourTarget = reach
         close(C.pourIntoDrum(can, 1, ids[USED_OIL], waste, 1, 4, 4), 4)
         close(B.getDrumLiters(waste, 1), 50)
+        -- The same canister into a factory drum: contents on tape, no other waste on top.
+        change(printed, 1, -200)
+        change(can, 1, 4, USED_OIL)
+        close(C.pourIntoDrum(can, 1, ids[USED_OIL], printed, 1, 4, 4), 4)
+        expect(printed, "~" .. USED_OIL .. " 4")
+        assert(C.getDrumPourBlockKey(ids[USED_FLUIDS], printed, 1) == "ads_drum_pump_mismatch")
+        close(change(printed, 1, 5, USED_FLUIDS), 0)
+        C.canReachPourTarget = reach
         assert(not C.isWasteCanister(can) and S.getCanBeSold(can, function() return true end))
         close(C.transferPumpLiters(waste, 2, can, 1), 1)
         assert(C.getCanisterFluid(can) == ids[USED_FLUIDS], "an emptied canister takes the other waste")
@@ -503,7 +517,7 @@ close(supply:getFillUnitFillLevel(1), 30)
 close(S.getCost(receiver), 60)
 assert(not O.startGunPourServer(player, gun, receiver, nil, 1), "already full")
 
--- A used fluid goes from the trolley's drum into painted drums and canisters.
+-- A used fluid goes from the trolley's drum into drums and canisters.
 for name, key in pairs({ADS_USED_OIL = "motorOil", ADS_USED_COOLANT = "coolant"}) do
     supply = world.trolley(OIL, 0)
     change(supply, 1, 60, name)
@@ -525,7 +539,12 @@ for name, key in pairs({ADS_USED_OIL = "motorOil", ADS_USED_COOLANT = "coolant"}
     O.updateGunPourServer(gun, 600000)
     assert(not gunSpec.isPouring)
     close(receiver:getFillUnitFillLevel(1), 30)
-    local fresh = world.pallet({count = 1})
-    change(fresh, 1, -200)
-    assert(not O.startGunPourServer(player, gun, fresh, nil, 1), "a drum for fresh oil stays clean")
+    local factory = world.pallet({count = 1})
+    change(factory, 1, -199)
+    assert(not O.startGunPourServer(player, gun, factory, nil, 1), "no waste onto fresh oil")
+    change(factory, 1, -1)
+    assert(O.startGunPourServer(player, gun, factory, nil, 1), "an emptied factory drum takes waste")
+    O.updateGunPourServer(gun, 1000)
+    assert(factory:getFillUnitFillType(1) == ids[name] and factory:getFillUnitFillLevel(1) > 0)
+    O.stopGunPourServer(gun, nil)
 end

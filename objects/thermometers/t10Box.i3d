@@ -7,14 +7,18 @@
 
   <Files>
     <File fileId="1" filename="../../images/textures/thermometers/t10Box_diffuse.dds"/>
+    <File fileId="2" filename="../adsPaintMaskShader.xml"/>
+    <File fileId="3" filename="../../images/textures/thermometers/t10Box_paintMask.dds"/>
   </Files>
 
 
   <Materials>
     <Material name="ads_cartonCollision" materialId="1">
     </Material>
-    <Material name="ads_cartonPrint" materialId="2" specularColor="0.219608 1 0">
+    <Material name="ads_cartonPrint" materialId="2" specularColor="0.219608 1 0" customShaderId="2">
       <Texture fileId="1"/>
+      <Custommap name="mPaintMask" fileId="3"/>
+      <CustomParameter name="colorScale" value="0.047 0.054 0.067"/>
     </Material>
   </Materials>
 

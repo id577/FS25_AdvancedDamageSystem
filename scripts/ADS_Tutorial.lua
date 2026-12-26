@@ -5,6 +5,9 @@
 -- Only shown messages complete learning. Sampled event sequences are baselines,
 -- never a queue. Missed events and general tip intervals expire on that tick.
 -- Road drag and soil entry advice requires a moving, lowered, unfolded tool.
+-- Equipment advice appears on foot beside the player's own equipment. It polls
+-- the modules' own registries with the tutorial timer and ends once shown. Only
+-- tool box advice scans vehicles, and only while a storable item is in the hands.
 -- Missing presentation waits for readiness; an unexpected failure suspends only
 -- this module until the next map. Dialog callbacks cannot cross map sessions.
 ADS_Tutorial = ADS_Tutorial or {}
@@ -23,7 +26,7 @@ local NOTIFICATION_UNAVAILABLE = {}
 local CLIENT_VEHICLE_MESSAGES = {
     NEEDS_REPAIR = true, LEASED_VEHICLE = true, HOT_WEATHER = true, WET_WEATHER = true,
     RAD_OR_INTAKE_CLOGGED = true, NEEDS_LUBRICATION = true,
-    THROTTLE_CONTROL = true, ENGINE_OVERHEAT = true, COLD_ENGINE = true,
+    THROTTLE_CONTROL = true, ENGINE_OVERHEAT = true, COLD_ENGINE = true, COLD_START = true,
     ENGINE_OVERLOAD = true, CVT_OVERHEAT = true, CHASSIS_VIBRATION = true,
     BATTERY_LOW = true, HARD_START = true, CRITICAL_FAILURE = true,
     MOTOR_OIL_LEVEL = true, MOTOR_OIL_QUALITY = true,
@@ -434,6 +437,25 @@ local function findImplementWithLooseFasteners(implements, threshold)
     return nil
 end
 
+local function isSowing(capabilities, state)
+    return capabilities.seeding ~= nil and state.sowingAreaActive == true
+end
+
+local function isHarvesting(capabilities, state)
+    return capabilities.header ~= nil and (tonumber(state.headerHarvestLoad) or 0) > 0
+end
+
+local function findWorkingImplement(implements, isWorking)
+    for _, implement in ipairs(implements or {}) do
+        local spec = implement.spec_AdvancedDamageSystemImplement
+        if spec ~= nil and spec.implementCapabilities ~= nil and spec.operatingState ~= nil
+            and isWorking(spec.implementCapabilities, spec.operatingState) then
+            return implement
+        end
+    end
+    return nil
+end
+
 local function updateVehicleObservations(self, previousVehicle, earliestEventTime)
     if self.vehicle == nil or self.vehicle.isServer ~= true then
         self.lastPtoEngagementShockSequence = nil
@@ -540,6 +562,129 @@ function M:getADSVehicle()
 end
 
 -- ==========================================================
+--                         EQUIPMENT NEARBY
+-- ==========================================================
+
+local EQUIPMENT_DISTANCE = 3.0
+local STATION_DISTANCE = 5.0
+
+local function isOwnObject(object, player)
+    return object.isDeleted ~= true and object.isDeleting ~= true
+        and object.rootNode ~= nil and object.rootNode ~= 0
+        and player.farmId ~= nil and player.farmId ~= 0
+        and object.getOwnerFarmId ~= nil and object:getOwnerFarmId() == player.farmId
+        -- Items stored in a tool box or locker stay in the world, hidden.
+        and (ADS_Canisters == nil or ADS_Canisters.isParked == nil or not ADS_Canisters.isParked(object))
+end
+
+local function isOwnObjectNearby(registry, player, distance, isEligible)
+    if registry == nil then return false end
+    local x, y, z = getWorldTranslation(player.rootNode)
+    for object in pairs(registry) do
+        if isOwnObject(object, player) and (isEligible == nil or isEligible(object)) then
+            local ox, oy, oz = getWorldTranslation(object.rootNode)
+            if (ox - x) ^ 2 + (oy - y) ^ 2 + (oz - z) ^ 2 <= distance ^ 2 then return true end
+        end
+    end
+    return false
+end
+
+local function canPlugIn(appliance)
+    return ADS_MainsCord.getOutlet(appliance) == nil and ADS_MainsCord.getHolder(appliance) == nil
+end
+
+-- The drum registry also lists canisters and parts pallets.
+local function holdsDrums(pallet)
+    return ADS_BarrelPallet.getDrums(pallet) ~= nil
+end
+
+local function isVehicleToolBoxNearby(player)
+    local item, _, mode = ADS_VehicleToolBox.getHeldItem(player)
+    if item == nil or mode == "tool" or ADS_VehicleToolBox.getItemKind(item, nil, player) == nil then return false end
+    local vehicleSystem = g_currentMission.vehicleSystem
+    local x, y, z = getWorldTranslation(player.rootNode)
+    for _, vehicle in ipairs(vehicleSystem ~= nil and vehicleSystem.vehicles or {}) do
+        if ADS_VehicleToolBox.isEligible(vehicle) and isOwnObject(vehicle, player) then
+            local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+            if distance ~= nil and distance <= EQUIPMENT_DISTANCE
+                and ADS_VehicleToolBox.getItemKind(item, vehicle, player) ~= nil then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function getWorkshopStations()
+    return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.getWorkshopStations ~= nil
+        and ADS_FieldServiceSkid.getWorkshopStations() or nil
+end
+
+local MOBILE_WORKSHOP_MESSAGE = {
+    messageId = "MOBILE_WORKSHOP",
+    textKey = "ads_tutorial_mobile_workshop",
+    isRelevant = function(player)
+        return isOwnObjectNearby(getWorkshopStations(), player, STATION_DISTANCE)
+    end
+}
+
+-- One-time advice about equipment without any vehicle state.
+local EQUIPMENT_MESSAGES = {
+    {
+        messageId = "TOOL_STORAGE",
+        textKey = "ads_tutorial_tool_storage",
+        isRelevant = function(player)
+            return ADS_VehicleToolBox ~= nil and isVehicleToolBoxNearby(player)
+        end
+    },
+    MOBILE_WORKSHOP_MESSAGE,
+    {
+        messageId = "EQUIPMENT_POWER",
+        textKey = "ads_tutorial_equipment_power",
+        isRelevant = function(player)
+            return ADS_MainsCord ~= nil and ADS_MainsCord.isPowerRequired()
+                and isOwnObjectNearby(ADS_MainsCord.appliances, player, EQUIPMENT_DISTANCE, canPlugIn)
+        end
+    },
+    {
+        messageId = "DRUMS_AND_CANISTERS",
+        textKey = "ads_tutorial_drums_and_canisters",
+        isRelevant = function(player)
+            return ADS_OilBarrels ~= nil and ADS_BarrelPallet ~= nil
+                and isOwnObjectNearby(ADS_OilBarrels.pallets, player, EQUIPMENT_DISTANCE, holdsDrums)
+        end
+    }
+}
+
+local function showEquipmentMessage(self, entry)
+    showTutorialNotification(g_i18n:getText(entry.textKey .. "_message"), 0,
+        g_i18n:getText(entry.textKey .. "_title"), true)
+    ADS_Config.TUTORIAL.MESSAGES[entry.messageId] = true
+    finishTutorialMessage(self)
+end
+
+local function updateEquipmentMessages(self)
+    local player, messages = g_localPlayer, ADS_Config.TUTORIAL.MESSAGES
+    if player.getCurrentVehicle == nil then return end
+    local vehicle = player:getCurrentVehicle()
+    if vehicle ~= nil then
+        -- The Daily is also explained from its seat.
+        local stations = messages.MOBILE_WORKSHOP == false and getWorkshopStations() or nil
+        if stations ~= nil and stations[vehicle] and isOwnObject(vehicle, player) then
+            showEquipmentMessage(self, MOBILE_WORKSHOP_MESSAGE)
+        end
+        return
+    end
+    if player.rootNode == nil or player.rootNode == 0 then return end
+    for _, entry in ipairs(EQUIPMENT_MESSAGES) do
+        if messages[entry.messageId] == false and entry.isRelevant(player) then
+            showEquipmentMessage(self, entry)
+            return
+        end
+    end
+end
+
+-- ==========================================================
 --                         TUTORIAL UPDATE
 -- ==========================================================
 
@@ -633,6 +778,8 @@ local function updateTutorial(self, dt)
 
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
 
+    if self.messageDowntime <= 0 then updateEquipmentMessages(self) end
+
     if self.messageDowntime <= 0 then
 
         -- ----------------------------------------------------------
@@ -660,6 +807,11 @@ local function updateTutorial(self, dt)
                 and forecast:getCurrentWeather() or nil
             local temperature = currentWeather ~= nil and tonumber(currentWeather.temperature) or nil
             local fuelLevel = ADS_VehicleState.getFuelLevelRatio(vehicle)
+            local coldStartDeficit, isDieselEngine = 0, false
+            if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.getColdStartDeficit ~= nil
+                and not isMotorStarted then
+                coldStartDeficit, isDieselEngine = ADS_VehiclePerformance.getColdStartDeficit(vehicle)
+            end
             -- TODO(component tutorial migration):
             --  * Replace these broad system-presence gates with exact component requirements.
             --  * Decide whether fuel tutorials belong to engine components or a separate fuel system.
@@ -1038,7 +1190,19 @@ local function updateTutorial(self, dt)
                 messagedData.HARD_START = true
                 finishTutorialMessage(self)
 
-            elseif canShowMessage("HARD_START")
+            elseif canShowMessage("COLD_START") and engineSystemEnabled
+                and isDieselEngine and coldStartDeficit > 0 and isStarterIdle(vehicle) then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_cold_start_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_cold_start_title"),
+                    true
+                )
+                messagedData.COLD_START = true
+                finishTutorialMessage(self)
+
+            -- Cold has its own advice above. This one is about a weak battery, wear or a fault.
+            elseif canShowMessage("HARD_START") and coldStartDeficit <= 0
                 and (engineSystemEnabled or electricalSystemEnabled or fuelSystemEnabled)
                 and vehicle:hasEffect("ENGINE_HARD_START_MODIFIER")
                 and not isMotorStarted then
@@ -1353,8 +1517,13 @@ local function updateTutorial(self, dt)
                 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
                 and fuelLevel ~= nil and fuelLevel
                     < (ADS_Config.FACTORS.LOW_FUEL_STARVATION.FUEL_LEVEL_THRESHOLD or 0.20) then
+                local message = g_i18n:getText("ads_tutorial_low_fuel_message")
+                if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getEngineFuelType ~= nil
+                    and ADS_VehicleProfile.getEngineFuelType(vehicle) == "diesel" then
+                    message = message .. "\n\n" .. g_i18n:getText("ads_tutorial_low_fuel_diesel_can")
+                end
                 showTutorialNotification(
-                    g_i18n:getText("ads_tutorial_low_fuel_message"),
+                    message,
                     0,
                     g_i18n:getText("ads_tutorial_low_fuel_title"),
                     true
@@ -1605,6 +1774,28 @@ local function updateTutorial(self, dt)
                     true
                 )
                 messagedData.IMPLEMENT_LOOSE_FASTENERS = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("SEEDER_COMPONENTS")
+                and findWorkingImplement(attachedImplements, isSowing) ~= nil then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_seeder_components_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_seeder_components_title"),
+                    true
+                )
+                messagedData.SEEDER_COMPONENTS = true
+                finishTutorialMessage(self)
+
+            elseif canShowMessage("HEADER_COMPONENTS")
+                and findWorkingImplement(attachedImplements, isHarvesting) ~= nil then
+                showTutorialNotification(
+                    g_i18n:getText("ads_tutorial_header_components_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_header_components_title"),
+                    true
+                )
+                messagedData.HEADER_COMPONENTS = true
                 finishTutorialMessage(self)
 
             -- ----------------------------------------------------------

@@ -31,7 +31,7 @@ local M = ADS_OilGunHandTool
 -- first person the gun is turned so its LCD faces the camera (OIL_METER.HOLD_*).
 -- The dispenser's held hose is gated by HAND_TOOLS.OIL_GUN_HOSE.ENABLED.
 -- The drain cart uses the same tool and effects. Its pump moves waste into
--- individual purchased drums (ADS_OilDrainCart).
+-- individual drums (ADS_OilDrainCart).
 -- Unequipped tethered guns return automatically to their holder on the server
 -- after HAND_TOOLS.OIL_GUN_RETURN_UNHELD_MS and cannot be dropped.
 

@@ -43,7 +43,7 @@
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
         <text name="ads_hudFuelUnit_label" text="연료 소비 단위"/>
-        <text name="ads_hudFuelUnit_tooltip" text="HUD에 표시되는 순간 및 평균 연료 소비의 단위를 설정합니다."/>
+        <text name="ads_hudFuelUnit_tooltip" text="현재 및 평균 연료 소비량의 단위입니다."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="개당 %s"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="기본 설정 복원"/>
-        <text name="ads_resetSettings_text" text="기본값 복원"/>
-        <text name="ads_resetSettings_tooltip" text="HUD 환경설정을 포함한 모든 ADS 설정을 즉시 기본값으로 복원합니다."/>
+        <text name="ads_resetSettings_label" text="모든 설정 초기화"/>
+        <text name="ads_resetSettings_text" text="초기화"/>
+        <text name="ads_resetSettings_tooltip" text="계기와 팁의 개인 설정을 포함해 모든 ADS 설정을 기본값으로 되돌립니다."/>
         <text name="ads_resetSettingsConfirm_title" text="설정을 초기화할까요?"/>
         <text name="ads_resetSettingsConfirm_message" text="HUD 환경설정을 포함한 모든 ADS 설정을 기본값으로 복원할까요? 변경 사항은 즉시 적용됩니다."/>
-        <text name="ads_maintenancePrice_label" text="정비소 작업 비용"/>
-        <text name="ads_maintenancePrice_tooltip" text="정비소 공임, 점검 및 정액 서비스 비용을 조정합니다. 부품과 소모품 가격은 바뀌지 않습니다. 직접 하는 작업은 계속 무료입니다."/>
-        <text name="ads_maintenanceDuration_label" text="정비 소요 시간 배율"/>
-        <text name="ads_maintenanceDuration_tooltip" text="모든 정비소 서비스의 소요 시간을 조정합니다. 값이 클수록 차량이 정비나 수리를 받는 데 걸리는 시간이 늘어납니다."/>
+        <text name="ads_maintenancePrice_label" text="공임"/>
+        <text name="ads_maintenancePrice_tooltip" text="작업, 점검, 이동 정비소 호출의 가격을 바꿉니다. 부품, 자재, 견인 가격은 그대로입니다."/>
+        <text name="ads_maintenanceDuration_label" text="작업 소요 시간"/>
+        <text name="ads_maintenanceDuration_tooltip" text="점검, 정비, 수리에 걸리는 시간입니다. 200%는 두 배 오래 걸립니다. 직접 하는 수리에도 적용됩니다."/>
         <text name="ads_selfRepairDuration_label" text="직접 수리 시간"/>
-        <text name="ads_selfRepairDuration_tooltip" text="차량을 직접 수리할 때 표준 작업 1시간이 실제로 걸리는 시간입니다. 시간 가속으로 줄어들지 않습니다."/>
-        <text name="ads_workshopOpenHour_label" text="딜러 여는 시간"/>
-        <text name="ads_workshopOpenHour_tooltip" text="딜러 정비소가 여는 시간입니다. 딜러 작업은 업무 시간에만 진행되며, 이동식 정비소와 자체 정비소는 24시간 운영됩니다."/>
-        <text name="ads_workshopCloseHour_label" text="딜러 닫는 시간"/>
-        <text name="ads_workshopCloseHour_tooltip" text="딜러 정비소가 닫는 시간입니다. 이 시간 이후에는 딜러 작업이 중지되며, 이동식 정비소와 자체 정비소는 24시간 운영됩니다."/>
-        <text name="ads_cloggingSpeed_label" text="이물질 축적 속도"/>
-        <text name="ads_cloggingSpeed_tooltip" text="라디에이터와 공기 흡입구의 막힘 속도를 조절합니다. 기본 5시간 오일 교환 주기 기준 건조한 수확 작업 참고치: 100%에서 라디에이터 50% 막힘까지 약 2~2.5시간, 200%에서는 약 1~1.2시간이 걸립니다. 실제 속도는 노면, 작업 종류, 날씨, 냉각 팬 속도 및 엔진 부하에 따라 달라집니다."/>
+        <text name="ads_selfRepairDuration_tooltip" text="표준 작업 1시간에 걸리는 실제 초입니다. 60초로 두면 표준 작업 2시간짜리 일이 2분 걸립니다. 게임 시간을 빠르게 해도 줄어들지 않습니다."/>
+        <text name="ads_workshopOpenHour_label" text="근무 시작 시간"/>
+        <text name="ads_workshopOpenHour_tooltip" text="이 시간부터 판매점과 자체 정비소가 일합니다. 근무 시간 외에는 작업이 멈추고 이동 정비소는 야간 할증료를 받습니다."/>
+        <text name="ads_workshopCloseHour_label" text="근무 종료 시간"/>
+        <text name="ads_workshopCloseHour_tooltip" text="이 시간에 판매점과 자체 정비소가 문을 닫고 작업은 아침에 이어집니다. The Contractor 직원이 있는 정비소는 24시간 일합니다."/>
+        <text name="ads_cloggingSpeed_label" text="라디에이터 및 공기 흡입구 오염"/>
+        <text name="ads_cloggingSpeed_tooltip" text="먼지와 짚으로 얼마나 빨리 막히는지 정합니다. 200%는 두 배 빠르고 50%는 절반 속도입니다. 필터에는 영향이 없습니다."/>
         <text name="ads_lubrication_point_seed_chain" text="파종 장치 구동 체인"/>
         <text name="ads_hint_lubricate_seed_chain" text="파종 장치 구동 체인 윤활"/>
         <text name="ads_grease_activity_seed_chain" text="파종 장치 구동 체인 윤활 중"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="그리스 건으로 파종 장치 구동 체인을 윤활하세요. 작업 속도가 높거나 비가 오면 그리스 소비가 늘어납니다.&#10;이 체인에는 [g=PREMIUM]베어링 그리스[/g]를 권장합니다. 구동 중에는 [g=LIZARD]범용 그리스[/g]가 더 빨리, [g=ORIGINAL]고하중용 그리스[/g]가 가장 빨리 소모됩니다."/>
         <text name="ads_lubricationDryingSpeed_label" text="그리스 소모 속도"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="엔진이 작동하는 동안 그리스 소모량을 조절합니다. 200%에서는 그리스가 절반의 시간만 유지되고, 50%에서는 두 배 오래 유지됩니다. 엔진이 꺼져 있으면 게임 내 달력에 따라 그리스가 노화됩니다."/>
-        <text name="ads_fieldInspectionDuration_label" text="점검 지점당 소요 시간"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="작업 시작 전 점검에서 지점 하나를 확인하는 데 걸리는 시간입니다. 자동 점검의 소요 시간은 남은 점검 지점 수에 따라 달라집니다."/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="200%에서는 그리스가 절반의 시간만, 50%에서는 두 배 오래 갑니다. 엔진이 작동 중일 때 소모품 마모 속도와 함께 적용됩니다."/>
+        <text name="ads_fieldInspectionDuration_label" text="지점 하나의 점검 시간"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="근무 전 점검에서 지점 하나를 점검하는 데 걸리는 시간입니다. 자동 점검은 남은 지점마다 같은 시간이 걸립니다."/>
         <text name="ads_fieldInspectionDuration_instant" text="즉시"/>
-        <text name="ads_preShiftInspectionCache_label" text="근무 전 점검 캐시"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="작업 시작 전 점검을 반복하면 상태가 바뀌지 않은 지점은 건너뜁니다. 엔진을 시동하거나 15분이 지나면 캐시가 초기화됩니다."/>
+        <text name="ads_preShiftInspectionCache_label" text="점검 결과 기억"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="근무 전 점검을 다시 할 때 상태가 변하지 않은 점검 완료 지점을 건너뜁니다. 결과는 엔진 시동 후 또는 15분 뒤에 지워집니다."/>
         <text name="ads_ws_header_title" text="정비소"/>
         <text name="ads_settings_section_gameplay" text="게임플레이 및 밸런스"/>
         <text name="ads_exhaustSmoke_label" text="연기 효과"/>
         <text name="ads_exhaustSmoke_tooltip" text="ADS 배기 연기를 켜거나 끕니다. 끄면 차량의 기본 배기 효과가 유지됩니다."/>
-        <text name="ads_usedFluids_label" text="배출 유체 수거"/>
-        <text name="ads_usedFluids_tooltip" text="메뉴에서 배출하거나 정비할 때 폐액을 자동으로 수거할지 설정합니다."/>
-        <text name="ads_triWallAutoLoad_label" text="부품 팔레트 자동 적재"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="부품 팔레트 뚜껑 위에 놓은 물건을 모든 플레이어에 대해 자동으로 보관합니다. 끄면 측면 칸으로만 넣을 수 있습니다."/>
-        <text name="ads_puddleFadeSpeed_label" text="액체 얼룩 사라짐 속도"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="바닥의 오일 및 냉각수 얼룩이 사라지는 속도입니다. 기본 지속 시간은 표면에 따라 다르며 게임 시간 기준입니다: 콘크리트와 아스팔트에서는 오일이 며칠, 자갈과 잔디에서는 몇 시간 남고, 경작한 밭은 한 시간 안에 흡수합니다. 냉각수는 더 빨리 마릅니다. 마지막 옵션은 약 10초 만에 얼룩을 지웁니다. 고압 세척기로 얼룩을 씻어 내는 데 약 6초가 걸립니다."/>
-        <text name="ads_puddleFadeSpeed_instant" text="거의 즉시"/>
-        <text name="ads_simplifiedService_label" text="간편 배출 및 분리"/>
-        <text name="ads_simplifiedService_tooltip" text="작업 전 점검에 유체 배출 및 필터나 배터리 분리 버튼을 표시합니다. 수동 모드에서는 구입한 드럼을 인도 후 재사용할 수 있습니다."/>
+        <text name="ads_usedFluids_label" text="폐액을 드럼에 모으기"/>
+        <text name="ads_usedFluids_tooltip" text="메뉴에서 배출하거나 정비할 때 헌 유체가 차량 옆의 드럼에 담깁니다. 끄면 그냥 사라집니다."/>
+        <text name="ads_triWallAutoLoad_label" text="부품을 팔레트에 떨어뜨려 넣기"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="부품 팔레트 뚜껑 위에 떨어뜨린 물건이 빈 칸으로 저절로 들어갑니다. 끄면 옆면 칸으로 넣으세요."/>
+        <text name="ads_puddleFadeSpeed_label" text="얼룩이 사라지는 속도"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="오일과 냉각수 얼룩이 얼마나 빨리 사라지는지 정합니다. x2는 평소보다 두 배 빠릅니다. 콘크리트에서는 오일이 보통 게임 시간으로 며칠, 잔디와 자갈에서는 몇 시간 남습니다. 얼룩은 고압 세척기로 씻어 낼 수 있습니다."/>
+        <text name="ads_puddleFadeSpeed_instant" text="10초 만에"/>
+        <text name="ads_simplifiedService_label" text="메뉴에서 배출 및 분리"/>
+        <text name="ads_simplifiedService_tooltip" text="근무 전 점검에 유체를 배출하고 필터와 배터리를 분리하는 버튼을 추가합니다. 끄면 차량 옆에서 직접 작업합니다. 이 모드에서 폐액을 넘기면 판매점이 빈 상태로 구입한 드럼도 가져가며, 수동 모드에서는 드럼이 남습니다. 새 유체가 들어 있던 드럼은 항상 남습니다."/>
         <text name="ads_instantEvacuation_label" text="즉시 견인"/>
-        <text name="ads_instantEvacuation_tooltip" text="장비를 즉시 운송합니다. 끄면 견인에 게임 시간으로 한 시간이 걸리며 출발 전에 취소할 수 있습니다."/>
+        <text name="ads_instantEvacuation_tooltip" text="차량이 바로 도착합니다. 끄면 게임 시간으로 1시간 뒤에 도착하며 그 전까지 주문을 취소할 수 있습니다."/>
         <text name="ads_smokeSettings_title" text="연기 설정"/>
         <text name="ads_smokeSettings_open" text="설정"/>
         <text name="ads_smokeSettings_tooltip" text="연기의 수명, 크기 및 배출 빈도를 조절합니다."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="연기가 보이는 시간입니다."/>
         <text name="ads_smokeSettings_size_description" text="연기 구름의 크기입니다."/>
         <text name="ads_smokeSettings_rate_description" text="연기 구름의 배출 빈도입니다."/>
-        <text name="ads_settings_section_service_wear" text="정비 및 마모"/>
-        <text name="ads_settings_section_thermal_model" text="열 모델"/>
-        <text name="ads_settings_section_battery_alternator" text="배터리 및 발전기"/>
-        <text name="ads_settings_section_other" text="기타"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="표시등 영역 배경 불투명도"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="ADS 차량의 속도계 표시등 뒤 배경의 불투명도입니다. 표시등 영역에만 적용됩니다. 개인 설정이며 다른 플레이어에게 영향을 주지 않습니다."/>
+        <text name="ads_settings_section_service_wear" text="마모 및 수명"/>
+        <text name="ads_settings_section_thermal_model" text="온도"/>
+        <text name="ads_settings_section_battery_alternator" text="전기 장치"/>
+        <text name="ads_settings_section_other" text="AI 작업자"/>
+        <text name="ads_settings_section_hud" text="화면 계기 (개인 설정)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="계기 배경 불투명도"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="속도계 옆 ADS 표시등 뒤 배경의 진하기입니다. 100%에서는 뒤가 거의 보이지 않습니다."/>
         <text name="ads_hudHideEngineLoad_label" text="엔진 부하 숨기기"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="속도계의 엔진 표시등 아래에 있는 엔진 부하 표시를 숨깁니다. 개인 설정입니다."/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="속도계의 엔진 표시등 아래 숫자를 없앱니다."/>
         <text name="ads_hudShowLightSymbols_label" text="조명 기호 표시"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="계기판 호 왼쪽에 방향 지시등, 하향등, 상향등, 작업등, 경광등을 보여주는 띠를 표시합니다. 개인 설정입니다."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="판매점 정비소 24/7"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="판매점 정비소를 하루 종일 언제든 이용할 수 있게 합니다."/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="속도계 왼쪽의 띠입니다: 방향지시등, 하향등과 상향등, 작업등, 경광등."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="판매점 24시간 운영"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="판매점 정비소가 언제나 열려 있으며 아래 시간은 적용되지 않습니다."/>
         <text name="ads_mobileWorkshopAvailable_label" text="이동식 정비소 24/7"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="이동식 정비소를 하루 종일 언제든 이용할 수 있게 합니다."/>
         <text name="ads_ownWorkshopAvailable_label" text="자가 정비소 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="소유한 정비소를 하루 종일 언제든 이용할 수 있게 합니다."/>
-        <text name="ads_instantInspection_label" text="즉시 점검"/>
-        <text name="ads_instantInspection_tooltip" text="켜면 모든 점검이 1초 만에 끝납니다."/>
-        <text name="ads_parkVehicle_label" text="정비 중 차량 주차"/>
-        <text name="ads_parkVehicle_tooltip" text="활성화 시 정비 중인 차량은 TAB 키를 이용한 차량 전환 대상에서 제외됩니다."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="AI 과부하 및 과열 제어"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="활성화 시 AI 작업자가 엔진 과부하 또는 과열을 방지하기 위해 부하를 줄입니다."/>
-        <text name="ads_contractVehicleProtection_label" text="작업 계약 차량 보호"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="작업 계약 차량에도 AI 정지(심각한 과부하)와 과부하/과열 시 속도 조절을 적용합니다."/>
-        <text name="ads_aiWorkerTargetStress_label" text="AI 속도 반응"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="AI 작업자가 과부하와 과열에 얼마나 일찍 반응할지 조절합니다. 값이 높을수록 덜 민감해 더 늦게 반응하고, 값이 낮을수록 더 민감해 더 일찍 감속합니다."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="완만함"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="균형"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="민감"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="매우 민감"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="AI 최소 속도"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="AI 작업자가 과부하나 과열을 피하기 위해 감속할 때 사용할 수 있는 최저 크루즈 속도를 설정합니다."/>
-        <text name="ads_aiWorkerSelfService_label" text="AI 작업자 자체 정비"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="AI 작업자가 작업 시작 시와 작업 중에 차량을 직접 정비합니다: 권장 그리스로 윤활 지점을 주유하고(카트리지 가격으로 지불), 에어 필터, 라디에이터, 공기 흡입구를 불어 청소합니다(리버서블 팬이 장착된 경우 팬 역회전 사용). 계약 차량은 무료로 정비됩니다."/>
-        <text name="ads_aiWorkerRefusal_label" text="AI 정비 불량 차량 거부"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="오일, 냉각수, 필터 또는 그리스 상태가 보증 기준보다 나쁘거나 윤활 비용이 부족하면 작업자가 작업을 시작하지 않거나 중단합니다. 계약 차량에는 적용되지 않습니다."/>
+        <text name="ads_instantInspection_label" text="정비소 즉시 점검"/>
+        <text name="ads_instantInspection_tooltip" text="주문한 점검은 직접 하더라도 1초면 끝납니다. 근무 전 점검에는 영향이 없습니다."/>
+        <text name="ads_parkVehicle_label" text="TAB으로 정비 중 차량 건너뛰기"/>
+        <text name="ads_parkVehicle_tooltip" text="차량을 전환할 때 정비 중인 차량을 건너뜁니다."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="과부하 시 감속"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="엔진이 과부하이거나 과열되면 작업자가 더 천천히 운전합니다."/>
+        <text name="ads_contractVehicleProtection_label" text="계약 차량에서 감속"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="계약용으로 제공된 차량에도 똑같이 적용합니다. 앞의 설정이 켜져 있을 때만 작동합니다."/>
+        <text name="ads_aiWorkerTargetStress_label" text="감속 시점"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="작업자가 일찍 감속할수록 차량 손상은 줄지만 작업은 더 오래 걸립니다."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="늦게"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="보통"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="일찍"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="매우 일찍"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="작업자 최저 속도"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="엔진이 과부하여도 작업자는 이 속도보다 느리게 감속하지 않습니다."/>
+        <text name="ads_aiWorkerSelfService_label" text="작업자가 직접 차량 정비"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="작업 전과 작업 중에 윤활 지점에 그리스를 바르고 작업기 체결부를 조이며 필터와 라디에이터를 불어 청소합니다. 그리스 값만 내면 되고 계약 차량에서는 무료입니다."/>
+        <text name="ads_aiWorkerRefusal_label" text="방치된 차량 거부"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="유체, 필터, 그리스, 체결부의 상태가 나쁘거나 그리스를 살 돈이 부족하면 작업자가 작업을 시작하지 않거나 중단합니다. 계약 차량에는 적용되지 않습니다."/>
         <text name="ads_aiWorker_refusal_message" text="%s: 차량 상태가 나빠 작업자가 책임질 수 없습니다. 차량을 정비하세요."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: 차량 윤활 비용이 부족합니다."/>
         <text name="ads_debugMode_label" text="디버그 모드"/>
-        <text name="ads_debugMode_tooltip" text="디버그 패널 및 콘솔의 상세 디버그 로그 활성 여부를 설정합니다."/>
-        <text name="ads_warningMessages_label" text="경고 메시지"/>
-        <text name="ads_warningMessages_tooltip" text="엔진 냉각 상태 및 과열 알림과 같은 게임 플레이 경고 메시지 표시 여부를 설정합니다."/>
-        <text name="ads_consumablesWear_label" text="소모품 마모 배속"/>
-        <text name="ads_vehicleLifespan_label" text="예상 부품 수명"/>
-        <text name="ads_passiveWear_label" text="패시브 마모"/>
-        <text name="ads_systemStressRate_label" text="요인 스트레스 배율"/>
-        <text name="ads_batteryCapacity_label" text="배터리 용량"/>
-        <text name="ads_thermalSensitivity_label" text="열 민감도"/>
+        <text name="ads_debugMode_tooltip" text="차량 내부 데이터 패널을 표시하고 자세한 로그를 기록합니다. 오류를 찾을 때 사용하며 일반 플레이에서는 켜지 마세요."/>
+        <text name="ads_warningMessages_label" text="화면 경고"/>
+        <text name="ads_warningMessages_tooltip" text="과열, 차가운 엔진, 고장 및 기타 문제를 알리는 깜박이는 메시지입니다. 모든 플레이어에게 적용됩니다."/>
+        <text name="ads_consumablesWear_label" text="소모품 마모 속도"/>
+        <text name="ads_vehicleLifespan_label" text="부품 수명"/>
+        <text name="ads_passiveWear_label" text="주차 중 마모"/>
+        <text name="ads_systemStressRate_label" text="가혹한 사용으로 인한 손상"/>
+        <text name="ads_batteryCapacity_label" text="배터리 충전 여유"/>
+        <text name="ads_thermalSensitivity_label" text="과열되기 쉬운 정도"/>
         <text name="ads_option_off" text="꺼짐"/>
-        <text name="ads_rescaleServiceIntervals_label" text="정비 주기 비례 조정"/>
-        <text name="ads_rescaleServiceIntervals_text" text="정비 주기 조정"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="모든 ADS 차량의 정비 주기와 경과 정비 시간을 선택한 소모품 마모 속도에 맞춰 비례 조정합니다. 사용자 지정 주기 포함. 정비 진행 상황과 실제 운행 시간은 유지됩니다. 같은 값으로 반복 클릭해도 효과가 없습니다. 선택한 설정이 즉시 적용됩니다."/>
+        <text name="ads_rescaleServiceIntervals_label" text="보유 차량의 정비 주기"/>
+        <text name="ads_rescaleServiceIntervals_text" text="다시 계산"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="직접 정한 주기를 포함해 모든 차량의 정비 주기를 선택한 소모품 마모 속도에 맞춥니다. 주기가 절반 남아 있었다면 그대로 절반이 남습니다. 이 페이지의 다른 변경 사항도 바로 저장됩니다."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="정비 주기 재계산"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="모든 ADS 차량의 정비 주기를 선택한 소모품 마모 속도에 맞춰 재계산하시겠습니까? 주기(사용자 지정 포함)와 경과 정비 시간이 비례 조정됩니다. 정비 진행 상황과 실제 운행 시간은 유지됩니다. 선택한 설정이 즉시 적용됩니다."/>
         <text name="ads_rescaleServiceIntervals_result" text="%d대의 차량 정비 주기를 재계산했습니다."/>
-        <text name="ads_consumablesWear_tooltip" text="소모품이 마모되어 교체되는 속도를 조절합니다. 소모품마다 사용 방식과 작업 환경에 따라 마모 속도가 다릅니다. 200%에서는 두 배 빠르게, 50%에서는 절반의 속도로 마모됩니다. 새 장비의 기본 정비 주기도 같은 비율로 조정되어, 정비 시점이 오일 교체 시점과 거의 맞습니다. 엔진이 꺼져 있을 때는 이 배율이 그리스 감소에 영향을 주지 않습니다."/>
-        <text name="ads_vehicleLifespan_tooltip" text="부품 자원 소모의 기본 속도를 설정합니다. 표시 시간은 추가 마모 요인이 없는 정상 운전에서 nominalLife = 1인 부품의 예상 수명입니다."/>
-        <text name="ads_passiveWear_tooltip" text="차량이 작동하지 않을 때 구성 요소별 패시브 마모를 활성화합니다. 차량이 지붕 아래에 있으면 패시브 마모가 발생하지 않습니다."/>
-        <text name="ads_systemStressRate_tooltip" text="과부하, 과열, 휠 슬립 및 기타 가혹한 운전 요인이 부품에 주는 스트레스의 추가 배율입니다. 이미 활성화된 고장이 만드는 스트레스에는 영향을 주지 않습니다."/>
-        <text name="ads_batteryCapacity_tooltip" text="최대 사용 가능한 배터리 용량을 조정합니다. 150 Ah에 가까운 값이 현실적이지만, 이 수준에서는 배터리 방전 문제를 거의 겪지 않을 수 있습니다."/>
-        <text name="ads_alternatorMaxOutput_label" text="발전기 최대 출력 전류"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="발전기의 최대 출력 전류를 설정합니다. 값이 높을수록 배터리를 더 빠르게 충전할 수 있습니다."/>
-        <text name="ads_storageDischarge_label" text="보관 중 배터리 방전"/>
-        <text name="ads_storageDischarge_tooltip" text="시동이 꺼져 있거나 배터리를 따로 보관할 때는 기온에 따라 자연 방전 속도가 달라집니다. 점화 장치가 꺼져 있을 때의 대기 전류는 장착된 장비에 따라 달라집니다. 0%에서는 켜져 있는 장치만 전력을 소비합니다."/>
-        <text name="ads_equipmentPower_label" text="장비 전원 필요"/>
-        <text name="ads_equipmentPower_tooltip" text="MC-60 충전기의 배터리가 소모되고 AC-100 압축기와 FD-200, OD-65의 펌프는 콘센트에 연결해야만 작동합니다. M 시리즈 이동식 온풍기도 콘센트에 연결해야 합니다. 끄면 충전기 배터리는 항상 가득 차 있고 다른 장비에는 콘센트가 필요 없습니다. 실제 충전량은 보존되며 다시 켜면 그대로 돌아옵니다."/>
-        <text name="ads_mobileChargerBattery_label" text="이동식 충전기 배터리"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="MC-60 충전기 내장 배터리의 용량입니다. 충전과 시동 보조에 소모되며, 콘센트로 충전하거나 콘센트 전원으로 바로 사용할 수 있습니다."/>
-        <text name="ads_thermalSensitivity_tooltip" text="열 모델 동작을 조정합니다. 설정이 높을수록 엔진과 변속기가 부하, 주변 온도, 라디에이터 오염에 더 민감하게 반응하여 동일 조건에서 더 많은 열을 발생시킵니다."/>
-        <text name="ads_temperatureChangeSpeed_label" text="열 모델 속도 (엔진 작동 중)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="엔진이 작동하는 동안 엔진, 변속기 및 유압유의 온도가 변하는 속도를 조정합니다. 낮은 값은 가열과 냉각을 모두 늦추고, 높은 값은 모두 빠르게 합니다. 기본값은 1.4x입니다."/>
-        <text name="ads_radiatorDirtInfluence_label" text="라디에이터 오염 영향"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="오염이 최대치일 때 라디에이터의 냉각 성능을 이 비율만큼 감소시킵니다."/>
-        <text name="ads_warmingBoostPower_label" text="예열 가속"/>
-        <text name="ads_warmingBoostPower_tooltip" text="엔진과 변속기의 예열 속도를 인위적으로 높입니다. 원래의 열 거동을 유지하려면 끔을 사용하세요."/>
-        <text name="ads_parkedThermalSpeed_label" text="열 모델 속도 (시동 꺼짐)"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="시동을 끈 상태에서 엔진, 변속기, 유압유, 배터리 및 연료가 자연스럽게 식거나 데워지는 속도를 조정합니다. 기본값은 1×이며, 0.5×는 절반, 2×는 두 배 속도입니다."/>
-        <text name="ads_roomHeatLoss_label" text="실내 열 손실"/>
-        <text name="ads_roomHeatLoss_tooltip" text="실내와 실외 사이의 열 교환을 조정합니다. 기본값은 100%입니다. 값이 높을수록 실내가 더 빨리 식고 온도를 유지하는 데 더 많은 열이 필요합니다."/>
-        <text name="ads_thermal_none" text="패시브"/>
-        <text name="ads_thermal_mild" text="완만함"/>
-        <text name="ads_thermal_default" text="기본"/>
-        <text name="ads_thermal_aggressive" text="공격적"/>
-        <text name="ads_tutorialMode_label" text="튜토리얼 모드"/>
-        <text name="ads_tutorialMode_tooltip" text="게임 플레이 중 튜토리얼 팁을 표시합니다. 이 설정은 본인에게만 적용됩니다."/>
-        <text name="ads_tutorialResetTips_label" text="팁 초기화"/>
-        <text name="ads_tutorialResetTips_text" text="팁 초기화"/>
-        <text name="ads_tutorialResetTips_tooltip" text="본인의 튜토리얼 팁 기록을 초기화하고 팁을 다시 표시합니다."/>
-        <text name="ads_tutorialResetConfirm_title" text="튜토리얼 팁을 초기화할까요?"/>
+        <text name="ads_consumablesWear_tooltip" text="오일, 기타 유체, 필터, 그리스가 얼마나 빨리 나빠지는지 정합니다. 200%는 두 배 빠르고 50%는 절반 속도입니다. 새 차량의 정비 주기는 자동으로 맞춰지며, 보유 차량은 아래 버튼을 사용하세요."/>
+        <text name="ads_vehicleLifespan_tooltip" text="조심해서 사용할 때 일반적인 부품이 버티는 운행 시간입니다. 숫자가 작을수록 모든 차량이 빨리 마모됩니다. 기본값: 100 h."/>
+        <text name="ads_passiveWear_tooltip" text="차량이 야외에 서 있는 동안 부품이 천천히 노후됩니다. 지붕 아래에서는 이런 마모가 없습니다."/>
+        <text name="ads_systemStressRate_tooltip" text="과부하, 과열, 바퀴 헛돌림이 부품을 고장에 얼마나 가깝게 만드는지 정합니다. 200%는 손상이 두 배, 50%는 절반입니다. 이미 발생한 고장에는 영향이 없습니다."/>
+        <text name="ads_batteryCapacity_tooltip" text="중형 차량 기준 사용 가능 용량이며 소형과 대형은 비례해서 적거나 많습니다. 값이 작을수록 배터리가 빨리 방전됩니다. 150 Ah가 현실적이지만 방전을 거의 느낄 수 없습니다. 기본값: 45 Ah."/>
+        <text name="ads_alternatorMaxOutput_label" text="발전기 출력"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="중형 차량 기준 발전기의 최대 전류이며 다른 차량은 배터리에 비례합니다. 클수록 충전이 빠르고 조명과 히터에 전력을 공급하기 쉽습니다. 기본값: 100 A."/>
+        <text name="ads_storageDischarge_label" text="주차 중 배터리 방전"/>
+        <text name="ads_storageDischarge_tooltip" text="차량이 서 있는 동안 배터리가 저절로 방전되는 속도입니다. 200%는 두 배 빠릅니다. 0%에서는 켜 둔 조명과 다른 전기 장치만 배터리를 소모합니다."/>
+        <text name="ads_equipmentPower_label" text="장비에 콘센트 필요"/>
+        <text name="ads_equipmentPower_tooltip" text="압축기, 유체 디스펜서, 배출 카트, 이동식 온풍기는 콘센트에 연결해야만 작동하고 이동식 충전기는 방전됩니다. 끄면 모두 연결 없이 작동합니다."/>
+        <text name="ads_mobileChargerBattery_label" text="이동식 충전기 용량"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="MC-60의 내장 배터리가 클수록 콘센트 없이 더 오래 작동합니다. ‘장비에 콘센트 필요’가 꺼져 있으면 충전량이 줄지 않습니다."/>
+        <text name="ads_thermalSensitivity_tooltip" text="부하가 걸릴 때 엔진과 변속기가 내는 열의 양입니다. 높을수록 쉽게 과열됩니다."/>
+        <text name="ads_temperatureChangeSpeed_label" text="작업 중 가열 및 냉각 속도"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="엔진이 작동 중일 때 엔진, 변속기, 유압 장치의 온도가 얼마나 빨리 변하는지 정합니다. 값이 클수록 가열과 냉각이 모두 빨라집니다. 기본값: 1.4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="오염으로 인한 냉각 손실"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="완전히 막힌 라디에이터의 냉각이 얼마나 나빠지는지 정합니다. 오염이 절반이 될 때까지는 손실이 작고 그 뒤로 빠르게 커집니다."/>
+        <text name="ads_warmingBoostPower_label" text="빠른 예열"/>
+        <text name="ads_warmingBoostPower_tooltip" text="차가운 엔진과 변속기가 몇 배의 열을 받는지 정합니다. 약 50 °C까지 작용합니다. 끄면 가속 없이 예열됩니다."/>
+        <text name="ads_parkedThermalSpeed_label" text="주차 중 식는 속도"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="시동이 꺼진 차량이 주변 기온까지 얼마나 빨리 식거나 데워지는지 정합니다. 2x는 두 배 빠르고 0.5x는 절반 속도입니다. 기본값: 1x."/>
+        <text name="ads_roomHeatLoss_label" text="건물 열 손실"/>
+        <text name="ads_roomHeatLoss_tooltip" text="건물의 열이 밖으로 얼마나 빨리 빠져나가는지 정합니다. 값이 클수록 빨리 식고 난방기가 더 많이 작동합니다. 기본값: 100%."/>
+        <text name="ads_thermal_none" text="낮음"/>
+        <text name="ads_thermal_mild" text="보통 이하"/>
+        <text name="ads_thermal_default" text="보통"/>
+        <text name="ads_thermal_aggressive" text="높음"/>
+        <text name="ads_tutorialMode_label" text="튜토리얼 팁"/>
+        <text name="ads_tutorialMode_tooltip" text="플레이 중에 모드의 시스템을 설명하는 팁을 표시합니다. 개인 설정이며 다른 플레이어에게 영향을 주지 않습니다."/>
+        <text name="ads_tutorialResetTips_label" text="팁 다시 보기"/>
+        <text name="ads_tutorialResetTips_text" text="초기화"/>
+        <text name="ads_tutorialResetTips_tooltip" text="이미 본 팁의 기록을 지우고 팁을 다시 표시합니다. 개인 설정입니다."/>
+        <text name="ads_tutorialResetConfirm_title" text="팁을 다시 표시할까요?"/>
         <text name="ads_tutorialResetConfirm_message" text="튜토리얼 팁 기록을 초기화하고 모든 팁을 다시 표시할까요?"/>
         <text name="ads_reinitializeVehicle_label" text="ADS 차량 재초기화"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="%s의 ADS 상태를 다시 계산하시겠습니까? 시스템 상태, 고장 및 정비 기록이 교체됩니다. 연식, 작동 시간 및 배터리 충전량은 유지됩니다. 정비 또는 점검 중에는 재초기화할 수 없습니다."/>
-        <text name="ads_reinitializeVehicles_label" text="ADS 차량 재초기화"/>
-        <text name="ads_reinitializeVehicles_text" text="상태 다시 계산"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="잔존 가치, 운행 시간, 선택한 수명을 기준으로 모든 차량의 ADS 상태를 다시 계산합니다. 시스템 상태, 고장 및 정비 기록은 교체되며 나이, 운행 시간 및 배터리 충전량은 유지됩니다. 한 차량만 재초기화하려면 ads_reinitializeVehicle을 사용하세요."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="ADS 차량 재초기화"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="모든 ADS 차량을 다시 계산하시겠습니까? 시스템 상태, 고장 및 정비 기록이 교체됩니다. 정비 또는 점검 중인 차량은 건너뜁니다."/>
-        <text name="ads_reinitializeVehicles_result" text="재초기화된 ADS 차량: %d. 작업 중이라 건너뜀: %d. 기타 건너뜀: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="차량 상태 새로 만들기"/>
+        <text name="ads_reinitializeVehicles_text" text="새로 만들기"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="운행 시간과 부품 수명을 기준으로 모든 차량의 마모, 고장, 정비 기록을 새로운 것으로 바꿉니다. 결과는 일부 무작위이며 되돌릴 수 없습니다. 연식, 운행 시간, 배터리 충전량은 유지됩니다."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="차량 상태 새로 만들기"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="모든 ADS 차량의 상태를 새로 만들까요? 현재의 마모, 고장, 정비 기록이 교체되며 되돌릴 수 없습니다. 정비 또는 점검 중인 차량은 건너뜁니다."/>
+        <text name="ads_reinitializeVehicles_result" text="상태를 새로 만든 차량: %d. 작업 중이라 건너뜀: %d. 기타 건너뜀: %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s (남은 시간: %s)"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="냉각수 품질이 위험 수준으로 낮음"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="냉각수 품질이 위험 수준으로 떨어졌습니다. 빨리 교체하고 엔진에 무리한 부하를 주지 마세요. 냉각이 약해지면 과열 위험이 커지고 라디에이터, 워터 펌프, 서모스탯의 마모가 가속됩니다.&#10;&#10;품질은 작업 전 점검 창에서 확인하세요. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_low_fuel_title" text="연료 부족"/>
-        <text name="ads_tutorial_low_fuel_message" text="곧 연료가 바닥날 것 같습니다. 처음에는 큰 문제가 아닌 것처럼 보여도, 탱크에 남은 연료가 적을수록 연료 펌프는 더 힘들게 작동해야 합니다. 그만큼 부담이 커지고, 이는 수명에 전혀 도움이 되지 않습니다."/>
+        <text name="ads_tutorial_low_fuel_message" text="연료가 곧 떨어집니다. 탱크에 연료가 적을수록 연료 펌프에 무리가 가고 더 빨리 마모됩니다."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="연료 필터 막힘"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="연료 필터가 눈에 띄게 막혀 있습니다. 연료 흐름을 제한하고 고압 연료 펌프의 마모를 가속합니다. 특히 부하가 클 때 그렇습니다. 교체가 지연되면 엔진이 출력을 잃거나 시동이 꺼지기 시작할 수 있습니다. 작업장에서 필터를 교체하세요."/>
         <text name="ads_tutorial_idle_deposit_title" text="장시간 공회전"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="발전기 과부하 상태"/>
         <text name="ads_tutorial_alternator_load_message" text="깊이 방전된 배터리로 인해 발전기가 한계 근처에서 작동하는 것으로 보이며, 특히 저속에서 그렇습니다. 이는 발전기 마모를 가속합니다.&#10;&#10;엔진 속도를 조금 올려 부하를 줄이세요. 더 좋은 방법은 휴대용 시동 보조기로 배터리를 충전하는 것입니다."/>
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
-        <text name="ads_tutorial_hard_start_message" text="%s 차량의 시동이 잘 걸리지 않습니다. 차가운 엔진, 부족한 배터리 충전량, 부품 마모나 고장이 원인일 수 있습니다. 예열이 가능하면 예열을 켜고 준비 완료가 표시될 때까지 기다리세요. 시동 버튼을 길게 누르세요. 오래 돌리면 시동 모터가 더 빨리 마모됩니다."/>
+        <text name="ads_tutorial_hard_start_message" text="%s의 엔진 시동이 잘 걸리지 않습니다. 약한 배터리, 마모 또는 고장이 원인일 수 있습니다. 시동 버튼을 누르고 계세요. 오래 시도하면 시동 모터가 빨리 마모됩니다."/>
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
         <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 장비의 원형 메뉴에서 견인을 선택하면 판매점이나 농장 정비소로 옮길 수 있습니다."/>
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="작업 유압 오일이 너무 뜨거워지고 있습니다. 흔한 원인: 릴리프 밸브에 걸린 채 장시간 작업(레버 유지, 실린더 끝단 정지, 과부하 리프트), 낮은 오일 레벨, 막힌 라디에이터, 더운 날씨.&#10;&#10;레버를 중립으로 돌리고 실린더를 끝단에 붙잡아 두지 말고 오일을 식히세요. 뜨거운 오일은 묽어져 보호 성능을 잃고 펌프와 씰의 마모를 가속합니다.&#10;&#10;오일량과 상태를 확인하세요. 라디에이터가 깨끗하고 하중이 적절한데도 과열이 반복되면 펌프와 밸브 점검을 받으세요."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="차가운 유압유"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="차가운 오일로 유압을 사용하고 있습니다. 별도 유압 탱크는 엔진과 따로, 더 천천히 데워집니다. 차가운 오일은 끈적해 유압 반응이 느리고 펌프가 캐비테이션으로 손상됩니다.&#10;&#10;적당한 회전수로 유압을 예열하고 처음 몇 분은 작업기를 부드럽게 움직이며 오일이 약 30 °C가 될 때까지 무거운 작업을 피하세요. 등급이 높은 오일은 영하에서 더 오래 유동성을 유지합니다."/>
-        <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s 차량에 너무 무거운 것 같습니다. 유압 시스템이 한계까지 일하고 있으며, 이는 수명에 부정적인 영향을 줍니다.&#10;&#10;작업 하중을 인양 능력 이내로 유지하세요. 작동 압력이 릴리프 밸브 압력에 가까울수록 펌프, 밸브, 실린더가 빨리 마모됩니다."/>
+        <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s에 너무 무겁습니다. 유압이 한계에서 작동하여 펌프, 밸브, 실린더가 더 빨리 마모됩니다.&#10;&#10;하중은 작업기의 구조와 적재량에 따라 달라집니다. 자체 바퀴가 있으면 무게 일부를 바퀴가 받칩니다. 반대로 가득 찬 호퍼는 히치에 더 큰 부담을 줍니다.&#10;&#10;호퍼를 일부만 채우거나 히치 인양 능력이 더 큰 트랙터를 사용하세요."/>
         <text name="ads_tutorial_cold_engine_title" text="차량 예열하기"/>
         <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 차량을 예열하세요. 차가운 엔진과 변속기는 높은 회전수에서 더 빨리 마모되며, 차가운 유압 오일로 작업기를 작동하면 유압 시스템의 마모가 빨라집니다.&#10;&#10;엔진은 50 °C, 변속기는 45 °C를 목표로 하세요. 두 부품은 따로 데워지므로, 높은 회전수와 무거운 부하를 피하고 천천히 작업을 시작하세요."/>
         <text name="ads_tutorial_pto_load_title" text="높은 PTO 부하"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="주행 중 작업기 심한 흔들림"/>
         <text name="ads_tutorial_implement_vibration_message" text="연결된 작업기를 조심하세요! 울퉁불퉁한 밭이나 거친 도로를 빠르게 달리면 심한 충격이 작업기로 전달되어 프레임, 유압 실린더 및 호스 마모가 빨라집니다.&#10;&#10;험한 지형에서는 속도를 줄이세요 — 트랙터 서스펜션과 작업기 모두 훨씬 오래 사용할 수 있습니다."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="작업기 윤활 필요"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="작업기 %s에 새 그리스를 보충할 때가 되었습니다. ADS의 경운 작업기에는 전용 윤활 지점이 있습니다: 접이식/반전 경첩(고하중 MoS2 그리스 필요)과 디스크 또는 롤러 베어링(베어링 그리스 필요).&#10;&#10;작업기 옆에서 R을 길게 눌러 잔량을 확인하고 그리스 건으로 주입할 수 있습니다. 마른 상태로 작업하면 부품이 훨씬 빨리 마모됩니다."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="%s 장비에 새 그리스가 필요합니다. 그리스가 없으면 부품이 훨씬 빨리 마모됩니다.&#10;&#10;장비 옆에서 R 키를 누르고 있으면 잔량과 각 지점에 필요한 그리스를 볼 수 있습니다. 그런 다음 주입하세요."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="그리스 건"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="먼저 적재판을 안으로 밀어 넣으세요"/>
         <text name="ads_sd_paint_lower" text="차체 하부"/>
         <text name="ads_sd_paint_upper" text="차체 상부 및 셔터"/>
-        <text name="ads_sd_workshop_name" text="Super Duty용 SU-400 정비소"/>
-        <text name="ads_sd_workshop_function" text="Super Duty 픽업에 장착하는 탈착식 정비 모듈로, 현장에서 장비를 수리하고 정비할 수 있습니다."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 픽업용 정비 모듈"/>
+        <text name="ads_sd_workshop_function" text="RMCBed 또는 AR Frame 마운트가 있는 픽업에 장착하는 탈착식 정비 모듈로, 현장에서 장비를 수리하고 정비할 수 있습니다."/>
         <text name="ads_sd_tools_store" text="TOOLS에 넣기 (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="후크 내리기"/>
         <text name="ads_sd_hook_raise" text="후크 올리기"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="전원 없음"/>
         <text name="ads_roomHeater_noRoom" text="실내 공간 감지 안 됨"/>
         <text name="ads_roomHeater_roomLimit" text="실내 공간 수 제한 초과"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 액체 온도계"/>
         <text name="ads_thermometer_t10_function" text="공기 온도를 측정하는 벽걸이형 액체 온도계입니다."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: 서버 모드를 사용할 수 없음"/>
         <text name="ads_debug_update_unregistered" text="ADS: 업데이트 주기에 등록되지 않음"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="자체 정비소: 직원 및 장비"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="직원을 관리하고 장비를 구매합니다. 끄면 모든 직원이 최고 레벨이 되고 모든 장비를 급여 없이 사용할 수 있습니다. 부품 및 재료와 창고만 표시됩니다. 다시 켜면 이전 직원, 장비 및 업그레이드 진행 상황이 복원됩니다."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="자가 정비소: Contractor 직원 관리"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="The Contractor로 직원을 관리합니다. ADS 직원, 채용 및 교육은 보존되며 급여 없이 일시 중지됩니다. 장비는 계속 ADS에서 관리합니다. 끄면 ADS 직원 관리가 복원됩니다."/>
+        <text name="ads_ownWorkshopManagement_label" text="자체 정비소: 성장"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="직원을 고용해 교육하고 장비를 구입해야 합니다. 끄면 급여 없이 모든 것을 바로 사용할 수 있습니다. 고용한 직원과 구입한 장비는 다시 켤 때까지 보존됩니다."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="자체 정비소: The Contractor 직원"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="The Contractor 모드의 직원들이 정비소에서 일하며 정비소는 24시간 열려 있습니다. ADS 직원은 급여 없이 대기하며 끄면 돌아옵니다."/>
         <text name="ads_own_staff_contractor_paused" text="ADS 직원 일시 중지"/>
         <text name="ads_own_staff_contractor_note" text="관리: Contractor"/>
         <text name="ads_own_staff_status_available" text="배정 가능"/>
@@ -3411,13 +3411,13 @@
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor 직원 메뉴를 열 수 없습니다."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="The Contractor에서 직원을 관리합니다. ADS 직원과 교육은 보존되고 일시 중지됩니다."/>
         <text name="ads_ownWorkshopSalary_label" text="자체 정비소: 급여 및 교육"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="월급과 교육 비용을 10 단위로 반올림합니다. 100%는 기본 금액입니다."/>
-        <text name="ads_ownWorkshopSalary_zero" text="급여 및 교육비 없음"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="자체 정비소: 장비 비용"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="장비 가격을 100 단위로 반올림합니다. 100%는 기본 가격입니다."/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="월급과 직원 교육에 드는 비용입니다. 100%가 기본 가격입니다."/>
+        <text name="ads_ownWorkshopSalary_zero" text="무료"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="자체 정비소: 장비 가격"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="장비에 드는 비용입니다. 100%가 기본 가격입니다."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="무료"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="자체 정비소: 개선 소요 시간"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="채용, 장비 설치 및 교육 소요 시간입니다. 100%는 기본 시간이며 300%는 3배입니다. 새로 시작하는 단계에 적용됩니다."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="자체 정비소: 개선 기간"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="고용, 교육, 장비 설치에 걸리는 시간입니다. 300%는 세 배 오래 걸립니다. 이미 시작한 개선은 바뀌지 않습니다."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="즉시"/>
         <text name="ads_own_manage_action" text="정비소 관리"/>
         <text name="ads_own_manage_subtitle" text="개인 정비소"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="작업기 프레임 및 히치"/>
         <text name="ads_component_implement_running_gear" text="주행 장치 및 차축"/>
         <text name="ads_settings_section_performance" text="성능"/>
-        <text name="ads_mainUpdateDelay_label" text="기본 업데이트 주기"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="ADS가 차량 상태를 계산하는 간격입니다. 값이 작으면 계산 결과가 더 자주 부드럽게 갱신되며 부하와 작업 조건 변화에 더 빠르게 반응합니다.&#10;&#10;값이 크면 계산 빈도가 줄어 시스템 부하가 낮아지지만 반응의 정밀도는 떨어집니다. 게임이 느려지면 간격을 늘려 보세요.&#10;&#10;기본값: 250 ms."/>
-        <text name="ads_inactiveUpdateDelay_label" text="비활성 차량 업데이트 주기"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="작업하지 않고 정차한 비활성 차량의 업데이트 간격입니다. 이런 차량은 보통 잦은 계산이 필요하지 않아 간격을 최대 10초까지 늘려도 일반적인 플레이에는 영향이 거의 없습니다. 상태 계산이 더 드물게 이루어질 뿐입니다.&#10;&#10;차량이 많다면 이 값을 부담 없이 늘려 시스템 부하를 줄일 수 있습니다. 작업 중인 차량은 계속 기본 주기를 사용합니다.&#10;&#10;비활성 주기를 끄면 모든 차량이 기본 주기를 사용하여 계산 빈도가 높아집니다. 기본값: 2초."/>
-        <text name="ads_updateDelay_disabled" text="끄기"/>
+        <text name="ads_mainUpdateDelay_label" text="계산 간격: 작업 중인 차량"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="작업 중인 차량의 상태를 얼마나 자주 다시 계산하는지 정합니다. 게임이 끊기면 값을 늘리세요. 계산이 드물어지고 조금 거칠어집니다. 기본값: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="계산 간격: 서 있는 차량"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="쓰지 않는 차량을 얼마나 자주 다시 계산하는지 정합니다. 차량이 많다면 10초까지 늘려도 차이를 거의 느낄 수 없습니다. 기본값: 2초."/>
+        <text name="ads_updateDelay_disabled" text="작업 중 차량과 동일"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d초"/>
         <text name="ads_pointEditor_title" text="정비 지점 편집기"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="볼트 체결부가 이미 단단히 조여져 있습니다"/>
         <text name="ads_ws_tip_title_fasteners_level" text="체결 상태"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="볼트 조이기"/>
-        <text name="ads_ws_tip_fasteners_level" text="프레임과 작업부의 볼트 체결 강도를 나타냅니다.&amp;#10;작업 부하, 도로 주행 진동, 급선회, 얼어붙은 토양, 포장도로 끌림으로 인해 볼트가 풀립니다.&amp;#10;수치는 마지막으로 확인된 점검 또는 정비 결과를 반영합니다."/>
-        <text name="ads_ws_tip_fasteners_action" text="프레임과 작업부의 모든 볼트 체결부를 점검하고 100%로 다시 조입니다.&amp;#10;볼트가 풀리면 프레임, 작업 날, 베어링, 유압 실린더 마모가 급격히 가속화됩니다.&amp;#10;재체결은 추가 마모를 막아주지만 이미 마모된 부품을 복구하지는 않습니다."/>
+        <text name="ads_ws_tip_fasteners_level" text="프레임과 작업부의 볼트 체결 강도를 나타냅니다.&#10;작업 부하, 도로 주행 진동, 급선회, 얼어붙은 토양, 포장도로 끌림으로 인해 볼트가 풀립니다.&#10;수치는 마지막으로 확인된 점검 또는 정비 결과를 반영합니다."/>
+        <text name="ads_ws_tip_fasteners_action" text="프레임과 작업부의 모든 볼트 체결부를 점검하고 100%로 다시 조입니다.&#10;볼트가 풀리면 프레임, 작업 날, 베어링, 유압 실린더 마모가 급격히 가속화됩니다.&#10;재체결은 추가 마모를 막아주지만 이미 마모된 부품을 복구하지는 않습니다."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="마지막으로 확인된 데이터를 기준으로 볼트 재체결이 필요한지 표시합니다. 볼트 연결부는 밭 작업과 운송 진동으로 풀립니다."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="확인된 데이터상 볼트가 정상적으로 체결되어 있습니다."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="볼트가 풀리기 시작해 임계치에 가까워졌습니다. 곧 조여 주세요."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="볼트가 유격 없이 단단히 조여져 있습니다."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="약간의 유격이 생겼습니다. 조만간 볼트를 조이세요."/>
         <text name="ads_inspection_tip_fasteners_loose" text="체결 강도가 50% 미만으로 떨어져 더 빠르게 풀리고 프레임·작업부·베어링 마모를 크게 가속합니다. 즉시 조이세요."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="프레임, 히치, 베어링 하우징 및 작업부 볼트의 체결 상태를 관리합니다. 경작 작업, 급선회, 동결 토양, 포장도로 끌림, 도로 주행 진동으로 인해 볼트가 점차 풀립니다. 50% 미만에서는 더 빨리 풀리고 연결된 부품이 심하게 마모됩니다.&amp;#10;라쳇(최대 8초) 또는 임팩트 렌치(최대 4초)를 들고 포인트에서 마우스 왼쪽 버튼을 길게 눌러 조이거나 정비소를 이용하세요."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="프레임, 히치, 베어링 하우징 및 작업부 볼트의 체결 상태를 관리합니다. 경작 작업, 급선회, 동결 토양, 포장도로 끌림, 도로 주행 진동으로 인해 볼트가 점차 풀립니다. 50% 미만에서는 더 빨리 풀리고 연결된 부품이 심하게 마모됩니다.&#10;라쳇(최대 8초) 또는 임팩트 렌치(최대 4초)를 들고 포인트에서 마우스 왼쪽 버튼을 길게 눌러 조이거나 정비소를 이용하세요."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="기본 작업 50%% 도달 주기: [b]%s시간[/b] (토양 부하 및 주행 진동에 따라 변동)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="작업기 볼트 풀림"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="작업기 %s의 볼트 체결부가 경작과 운송 진동으로 풀렸습니다. 체결 강도가 50%% 미만으로 떨어지면 더 빨리 풀리며 프레임·작업부·베어링 마모가 급증합니다.&amp;#10;&amp;#10;작업기 옆 포인트에서 라쳇(최대 8초)이나 임팩트 렌치(최대 4초)로 마우스 왼쪽 버튼을 길게 누르거나 정비소에 맡기세요."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="작업기 %s의 볼트 체결부가 경작과 운송 진동으로 풀렸습니다. 체결 강도가 50%% 미만으로 떨어지면 더 빨리 풀리며 프레임·작업부·베어링 마모가 급증합니다.&#10;&#10;작업기 옆 포인트에서 라쳇(최대 8초)이나 임팩트 렌치(최대 4초)로 마우스 왼쪽 버튼을 길게 누르거나 정비소에 맡기세요."/>
+        <text name="ads_tutorial_cold_start_title" text="냉간 시동"/>
+        <text name="ads_tutorial_cold_start_message" text="엔진이 식었습니다. 차가울수록 시동 모터가 오래 돌아 더 빨리 마모되고 배터리가 방전됩니다. 영하에서는 차가운 연료가 연료 펌프와 인젝터를 마모시킵니다.&#10;&#10;기본 예열 장치가 있으면 시동이 쉬워집니다. R 키를 누른 채 준비 완료 표시를 기다리세요.&#10;&#10;냉간 시동 문제를 완전히 없애려면:&#10;• 엔진 블록 히터: 정비소에서 장착하고 주차 중에 콘센트에 연결하세요.&#10;• 난방이 되는 차고."/>
+        <text name="ads_tutorial_equipment_power_title" text="장비에 전원이 필요합니다"/>
+        <text name="ads_tutorial_equipment_power_message" text="공기 압축기, 유체 분배기와 이동식 폐액 받이의 펌프, 이동식 히터에는 콘센트가 필요합니다. 본체의 플러그를 잡아 연결하세요. 전선 길이는 8 m입니다.&#10;&#10;MC-60 충전기는 자체 배터리로도 작동하지만 방전됩니다. 콘센트에서 충전하세요.&#10;&#10;벽면 콘센트와 전원 기둥은 상점에서 판매합니다. 현장에서는 디젤 발전기를 사용하세요. 콘센트 2개와 7 kW 출력을 제공합니다. 과부하 시 꺼지므로 고출력 히터는 일반 콘센트에 연결하세요."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="드럼과 캐니스터"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="장비가 많다면 유체를 드럼으로 사는 것이 편리합니다. 드럼에 LP-200 수동 펌프를 달고 캐니스터를 채우세요. 일부 남아 있는 캐니스터에는 같은 품질의 같은 유체만 추가할 수 있습니다.&#10;&#10;가득 찬 드럼은 DT-200 드럼 운반 카트로 옮기세요. 거의 빈 드럼은 60 kg까지 손으로 들 수 있습니다.&#10;&#10;빈 용기를 버리지 마세요. 캐니스터와 드럼에는 어떤 새 정비 유체나 폐액도 담을 수 있습니다."/>
+        <text name="ads_tutorial_tool_storage_title" text="공구 보관"/>
+        <text name="ads_tutorial_tool_storage_message" text="공구와 자재를 손에 들고 다닐 필요가 없습니다. 모든 자주식 장비에는 4–8칸 공구함이 있습니다. 물건을 들고 표시로 다가가 넣으세요. 꺼낼 때는 빈손으로 차량 원형 메뉴를 사용하세요.&#10;&#10;FS-620 공구 가방은 현장에 가져가기 편합니다.&#10;&#10;정비소에는 SC-341 서비스 카트가 알맞습니다. 서랍에 공구 8칸, 대형 부품 상자를 포함한 자재용 8칸이 있습니다. 빈 카트는 들 수 있지만 짐이 있으면 밀 수만 있습니다. 먼저 서랍을 닫으세요."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="이동식 정비소"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, SU-400 이동식 정비 스테이션, 픽업용 탈착식 WB-600 모듈은 현장에서 정비소를 대신합니다. 장비 옆에 세우면 반경 20 m 안에서 수리하고 정비할 수 있습니다. 무거운 부품을 떼어낼 때는 크레인을 펼치세요.&#10;&#10;주유건이 달린 경유, 오일, 냉각수와 압축 공기, 점프 케이블, 콘센트, 공구와 부품 보관 공간을 갖추고 있습니다.&#10;&#10;유체는 판매점이나 내 정비소에서 스테이션 메뉴로, 또는 드럼에서 보충하세요. 경유는 일반 주유소에서 넣습니다. 폐액 탱크는 판매점이 비워 줍니다."/>
+        <text name="ads_tutorial_seeder_components_title" text="파종기 부품"/>
+        <text name="ads_tutorial_seeder_components_message" text="파종기에서는 골타기 날, 파종 유닛, 종자 계량 장치와 그 구동부, 팬, 종자 공급 장치가 마모됩니다. 부품 구성은 모델에 따라 다릅니다.&#10;&#10;마모와 고장은 종자 소모를 늘리고 파종되지 않은 줄을 남기며, 심각한 고장은 파종을 멈춥니다. 작업 속도를 지키고 돌을 피하며, 구동 체인이 있다면 이를 포함해 정비 지점에 제때 윤활하세요."/>
+        <text name="ads_tutorial_header_components_title" text="헤더 부품"/>
+        <text name="ads_tutorial_header_components_message" text="헤더에서는 구동부, 절단 장치, 이송 장치가 마모됩니다. 먼저 작업 속도가 떨어지고, 이어서 베이지 않은 줄이 생기며, 완전히 고장 나면 수확이 중단됩니다.&#10;&#10;작업 속도를 넘기지 말고 헤더에 윤활하고 볼트를 조이세요. 젖은 작물은 부하를 높입니다. 일부 모델에는 자체 기어박스나 유압 탱크가 있으니 오일의 양과 상태를 확인하세요."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="주유소가 멀다면 20 L FC20 연료통이 도움이 됩니다. 손에 들고 경유를 탱크에 바로 부으세요. 디젤 발전기에도 주유할 수 있습니다.&#10;&#10;빈 통을 버리지 마세요. 주유소의 주유기 옆에 내려놓고 다시 채우세요."/>
         <text name="ads_work_order_loader_hitch_blocked" text="프런트 로더를 장착하거나 분리하기 전에 정비 작업을 완료하거나 취소하세요."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="이 차량을 판매하거나 반납하기 전에 진행 중인 정비를 완료하거나 취소하세요."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="기어박스 오일 (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="기어박스 오일 캐니스터 (10 L, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="기어박스 오일 드럼 (200 L, Premium)"/>
-        <text name="ads_headerSkips_label" text="수확 중 미수확 구간"/>
-        <text name="ads_headerSkips_tooltip" text="손상된 헤더는 일부 작물이나 윈드로우 구간을 남길 수 있습니다. 다시 지나가면 남은 작물을 수확할 수 있습니다. 미수확 구간을 꺼도 속도 제한, 옥수수 손실, 수확을 중단시키는 고장은 계속 적용됩니다."/>
+        <text name="ads_headerSkips_label" text="손상된 헤더의 미수확 구간"/>
+        <text name="ads_headerSkips_tooltip" text="손상된 헤더는 베지 않은 줄이나 윈드로우 일부를 남기며, 다시 지나가면 수확할 수 있습니다. 끄면 이런 구간은 없지만 속도 저하, 옥수수 손실, 걸림은 그대로입니다."/>
         <text name="ads_header_work_blocked" text="수확할 수 없습니다. 헤더를 확인하세요."/>
         <text name="ads_header_belt_stopped" text="헤더 이송 벨트가 멈췄습니다."/>
         <text name="ads_work_order_header_hitch_blocked" text="헤더를 바꾸기 전에 작업 지시를 완료하거나 취소하세요."/>

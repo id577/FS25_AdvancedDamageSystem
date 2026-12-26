@@ -112,12 +112,15 @@ end
 local job, loads = nil, 0
 g_storeManager = {getItemByXMLFilename = function(_, path)
     local prices = {["objects/thermometers/t10.xml"] = 10, ["objects/thermometers/t20m.xml"] = 35}
-    return {price = assert(prices[path]), xmlFilename = path}
+    return {price = assert(prices[path]), xmlFilename = path,
+        configurations = {color = {{saveId = "GRAPHITE", index = 1}, {saveId = "OXBLOOD", index = 2}}}}
 end}
 PlaceableLoadingData = {new = function()
     return {setStoreItem = function(self, item) self.item = item end,
         setOwnerFarmId = function(_, id) assert(id == 4) end,
         setIsRegistered = function(_, value) assert(not value) end,
+        setConfigurations = function(self, value) self.configurations = value end,
+        setBoughtConfigurations = function(self, value) self.boughtConfigurations = value end,
         setPosition = function(_, x, y, z) assert(x == 0 and y == 1.55 and z == 0.001) end,
         setRotation = function(_, _, yaw) assert(yaw == 0) end,
         load = function(self, callback, target, order)
@@ -185,6 +188,42 @@ assert(job.finish(1).isDeleted and not analog.isDeleted)
 analog.tensionMountObject = nil
 assert(mount() and job.item.price == 10)
 assert(job.finish(1).registered and analog.isDeleted and not mount())
+
+-- A thermometer keeps the color chosen for its carton.
+ConfigurationUtil = {getSaveIdByConfigId = function(_, name, id)
+    assert(name == "baseColor")
+    return ({"GRAPHITE", "OXBLOOD"})[id]
+end}
+local colored = carton("t10")
+colored.configurations.baseColor = 2
+assert(M.mountServer(colored, player, nil, 0, 1.55, 0))
+assert(job.configurations.color == 2 and job.boughtConfigurations.color[2])
+assert(job.finish(2).isDeleted and not colored.isDeleted)
+loads = 2
+
+-- Loading any placeable, bought, saved or streamed, paints only its housing.
+local applied
+VehicleMaterial = {new = function(directory)
+    assert(directory == "mod/")
+    return {setColor = function(self, color) self.color = color end,
+        apply = function(self, node, slot, colorOnly) applied = {self.color, node, slot, colorOnly} end}
+end}
+ConfigurationUtil.getConfigItemByConfigId = function(path, name, id)
+    assert(path == "t10.xml" and name == "color")
+    return id == 2 and {getColor = function() return {0.3, 0.1, 0.1}, 0.71 end} or nil
+end
+local function loadPlaceable(slot, color)
+    applied = nil
+    ADS_WallMount.onLoad({rootNode = 7, baseDirectory = "mod/", configFileName = "t10.xml", configurations = {color = color},
+        xmlFile = {getValue = function(_, key, default)
+            if key == "placeable.wallMount#paintSlot" then return slot end
+            return default
+        end}})
+    return applied
+end
+local result = loadPlaceable("ads_t10", 2)
+assert(result[1][1] == 0.3 and result[2] == 7 and result[3] == "ads_t10" and result[4] == true)
+assert(loadPlaceable(nil, 2) == nil and loadPlaceable("ads_t10", nil) == nil)
 
 local digital = carton("t20m")
 digital.isServer = false

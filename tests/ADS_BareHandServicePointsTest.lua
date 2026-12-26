@@ -2096,6 +2096,9 @@ do
 
     -- Room heaters expose power, mode and target at distinct aim positions.
     do
+        local fahrenheit = false
+        GameSettings = {SETTING = {USE_FAHRENHEIT = "useFahrenheit"}}
+        g_gameSettings = {getValue = function(_, name) return name == "useFahrenheit" and fahrenheit end}
         local oldInitEventClass = InitEventClass
         InitEventClass = function() end
         dofile("scripts/events/ADS_WallHeaterEvent.lua")
@@ -2134,7 +2137,7 @@ do
         local aimedY
         project = function(x, y) return 0.5 + (x - aimedX) * 0.15, 0.5 + (y - aimedY) * 0.15, 0.5 end
         g_i18n.getText = function(_, key)
-            return key == "ads_roomHeater_status" and "%s  ·  %s (%.3g kW)  ·  %+d °C" or key
+            return key == "ads_roomHeater_status" and "%s  ·  %s (%.3g kW)  ·  %+d °%s" or key
         end
         local function aimHeater(column, y)
             aimedX = -1 + column * half / (0.15 * g_screenAspectRatio)
@@ -2168,6 +2171,12 @@ do
             assert(not findRendered("thermostat.dds"))
         end
         checkLevels(0, 15)
+        fahrenheit = true
+        checkLevels(0, 59)
+        assert(texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +59 °F"])
+        fahrenheit = false
+        checkLevels(0, 15)
+        assert(texts["ads_roomHeater_off  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"])
         local function clickHeater(control)
             hud.activateWorldControl(player, control, control.label, nil, nil, control.expected)
         end

@@ -11,6 +11,8 @@
     <File fileId="1" filename="../../images/textures/roomHeaters/w60_diffuse.dds"/>
     <File fileId="2" filename="../../images/textures/roomHeaters/w60_normal.dds"/>
     <File fileId="3" filename="../../images/textures/roomHeaters/w60_specular.dds"/>
+    <File fileId="6" filename="../adsPaintMaskShader.xml"/>
+    <File fileId="7" filename="../../images/textures/roomHeaters/w60_paintMask.dds"/>
   </Files>
 
 
@@ -19,10 +21,12 @@
       <Texture fileId="4"/>
       <Glossmap fileId="5"/>
     </Material>
-    <Material name="ads_w60" materialId="1">
+    <Material name="ads_w60" materialId="1" customShaderId="6">
       <Texture fileId="1"/>
       <Normalmap fileId="2"/>
       <Glossmap fileId="3"/>
+      <Custommap name="mPaintMask" fileId="7"/>
+      <CustomParameter name="colorScale" value="0.075 0.091 0.119"/>
     </Material>
     <Material name="ads_w60Selection" materialId="2">
     </Material>

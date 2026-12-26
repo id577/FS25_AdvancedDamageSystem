@@ -42,8 +42,8 @@
         <text name="ads_hud_fuel_unit_mpg_imp" text="mpg (imp.)"/>
         <text name="ads_hud_fuel_unit_mpg_us" text="mpg (US)"/>
         <text name="ads_hud_fuel_unit_km_per_100l" text="km/100 l"/>
-        <text name="ads_hudFuelUnit_label" text="Yakıt tüketimi birimi"/>
-        <text name="ads_hudFuelUnit_tooltip" text="HUD’daki anlık ve ortalama yakıt tüketiminin birimini ayarlar."/>
+        <text name="ads_hudFuelUnit_label" text="Yakıt tüketimi birimleri"/>
+        <text name="ads_hudFuelUnit_tooltip" text="Anlık ve ortalama tüketimin birimleri."/>
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
@@ -486,49 +486,49 @@
         <text name="ads_inv_note_each" text="Tanesi %s"/>
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
-        <text name="ads_resetSettings_label" text="Varsayılan Ayarlar"/>
-        <text name="ads_resetSettings_text" text="Varsayılanları geri yükle"/>
-        <text name="ads_resetSettings_tooltip" text="HUD tercihleriniz dahil tüm ADS ayarlarını hemen varsayılan değerlerine döndürür."/>
+        <text name="ads_resetSettings_label" text="Tüm ayarları sıfırla"/>
+        <text name="ads_resetSettings_text" text="Sıfırla"/>
+        <text name="ads_resetSettings_tooltip" text="Gösterge ve ipucu gibi kişisel ayarlar dahil tüm ADS ayarlarını varsayılan değerlere döndürür."/>
         <text name="ads_resetSettingsConfirm_title" text="Ayarlar sıfırlansın mı?"/>
         <text name="ads_resetSettingsConfirm_message" text="HUD tercihleriniz dahil tüm ADS ayarları varsayılan değerlerine döndürülsün mü? Değişiklikler hemen uygulanacaktır."/>
-        <text name="ads_maintenancePrice_label" text="Atölye işçilik maliyeti"/>
-        <text name="ads_maintenancePrice_tooltip" text="Atölye işçiliği, muayeneler ve sabit fiyatlı hizmetlerin maliyetini ayarlar. Yedek parça ve sarf malzemesi fiyatları değişmez. Kendi yaptığınız işler ücretsiz kalır."/>
-        <text name="ads_maintenanceDuration_label" text="Bakım Süresi Çarpanı"/>
-        <text name="ads_maintenanceDuration_tooltip" text="Tüm atölye hizmetlerinin süresini ayarlar. Daha yüksek bir değer, aracınızın bakım veya onarım işlemlerinde geçireceği süreyi uzatır."/>
-        <text name="ads_selfRepairDuration_label" text="Kendin Onarma Süresi"/>
-        <text name="ads_selfRepairDuration_tooltip" text="Aracı kendin onardığında bir norm saat işin gerçek zamanda ne kadar sürdüğü. Zaman hızlandırma bunu kısaltmaz."/>
-        <text name="ads_workshopOpenHour_label" text="Bayi Açılış Saati"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Bayi atölyesinin açıldığı saat. Bayi çalışmaları yalnızca çalışma saatlerinde yapılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
-        <text name="ads_workshopCloseHour_label" text="Bayi Kapanış Saati"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Bayi atölyesinin kapandığı saat. Bu saatten sonra bayi çalışmaları duraklatılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
-        <text name="ads_cloggingSpeed_label" text="Tıkanma Hızı"/>
-        <text name="ads_cloggingSpeed_tooltip" text="Radyatör ve hava girişinin tıkanma hızını ayarlar. Varsayılan 5 saatlik yağ aralığında kuru hasat sırasında referans: %100’de radyatörün %50 tıkanması yaklaşık 2–2,5 saat, %200’de yaklaşık 1–1,2 saat sürer. Gerçek hız; zemin yüzeyine, aktif işe, hava durumuna, fan hızına ve motor yüküne bağlıdır."/>
+        <text name="ads_maintenancePrice_label" text="İşçilik ücreti"/>
+        <text name="ads_maintenancePrice_tooltip" text="İşlerin, incelemelerin ve mobil atölye çağrılarının fiyatını değiştirir. Parça, malzeme ve kurtarma fiyatları aynı kalır."/>
+        <text name="ads_maintenanceDuration_label" text="İşlerin süresi"/>
+        <text name="ads_maintenanceDuration_tooltip" text="İnceleme, bakım ve onarımların ne kadar sürdüğü. %200 iki kat uzundur. Kendi yaptığın onarımları da etkiler."/>
+        <text name="ads_selfRepairDuration_label" text="Kendi onarımının süresi"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Bir işçilik saatinin kaç gerçek saniye sürdüğü. 60 s değerinde iki işçilik saatlik iş iki dakika sürer. Oyun zamanını hızlandırmak işe yaramaz."/>
+        <text name="ads_workshopOpenHour_label" text="İş gününün başlangıcı"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Bayi ve kendi atölyen bu saatten itibaren çalışır. Mesai dışında işler durur ve mobil atölye gece farkı alır."/>
+        <text name="ads_workshopCloseHour_label" text="İş gününün sonu"/>
+        <text name="ads_workshopCloseHour_tooltip" text="Bu saatte bayi ve kendi atölyen kapanır, işler sabah devam eder. The Contractor personeli olan atölye günün her saati çalışır."/>
+        <text name="ads_cloggingSpeed_label" text="Radyatör ve hava girişinin kirlenmesi"/>
+        <text name="ads_cloggingSpeed_tooltip" text="Toz ve samanla ne kadar hızlı tıkandıkları. %200 iki kat hızlı, %50 yarı hızdadır. Filtreleri etkilemez."/>
         <text name="ads_lubrication_point_seed_chain" text="Dozaj tahrik zinciri"/>
         <text name="ads_hint_lubricate_seed_chain" text="Dozaj tahrik zincirini gresle"/>
         <text name="ads_grease_activity_seed_chain" text="Dozaj tahrik zinciri gresleniyor"/>
         <text name="ads_inspection_tip_implementChainLubrication_info" text="Dozaj tahrik zincirini gres tabancasıyla yağlayın. Yüksek çalışma hızı ve yağmur gres tüketimini artırır.&#10;Bu zincir için [g=PREMIUM]rulman gresi[/g] önerilir. Tahrik çalışırken [g=LIZARD]evrensel gres[/g] daha hızlı, [g=ORIGINAL]ağır hizmet gresi[/g] ise en hızlı tüketilir."/>
-        <text name="ads_lubricationDryingSpeed_label" text="Gres Tüketim Hızı"/>
-        <text name="ads_lubricationDryingSpeed_tooltip" text="Motor çalışırken gres tüketimini ayarlar. %200 ayarında gres yarı sürede tükenir. %50 ayarında iki kat daha uzun süre dayanır. Motor kapalıyken gres oyun takvimine göre eskir."/>
-        <text name="ads_fieldInspectionDuration_label" text="Kontrol noktası başına süre"/>
-        <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi kontrolde tek bir noktaya ayrılan süre. Otomatik kontrolün süresi, kontrol edilecek kalan nokta sayısına bağlıdır."/>
+        <text name="ads_lubricationDryingSpeed_label" text="Gres tüketim hızı"/>
+        <text name="ads_lubricationDryingSpeed_tooltip" text="%200 değerinde gres yarı süre, %50 değerinde iki kat uzun dayanır. Motor çalışırken, sarf malzemelerinin aşınma hızıyla birlikte geçerlidir."/>
+        <text name="ads_fieldInspectionDuration_label" text="Bir noktanın kontrol süresi"/>
+        <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi kontrolde bir noktanın kontrolünün ne kadar sürdüğü. Otomatik kontrol kalan her nokta için aynı süreyi harcar."/>
         <text name="ads_fieldInspectionDuration_instant" text="Anında"/>
-        <text name="ads_preShiftInspectionCache_label" text="Vardiya öncesi Denetim Önbelleği"/>
-        <text name="ads_preShiftInspectionCache_tooltip" text="Vardiya öncesi kontrol tekrarlandığında durumu değişmeyen noktalar atlanır. Motor çalıştırıldığında veya 15 dakika sonra önbellek temizlenir."/>
+        <text name="ads_preShiftInspectionCache_label" text="Kontrol sonuçlarını hatırla"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Tekrarlanan vardiya öncesi kontrol, durumu değişmemiş noktaları atlar. Sonuçlar motor çalıştırıldıktan sonra veya 15 dakika sonra unutulur."/>
         <text name="ads_ws_header_title" text="Servis"/>
         <text name="ads_settings_section_gameplay" text="Oynanış ve Denge"/>
         <text name="ads_exhaustSmoke_label" text="Duman Efektleri"/>
         <text name="ads_exhaustSmoke_tooltip" text="ADS egzoz dumanını açar veya kapatır. Kapatıldığında aracın standart egzozu etkin kalır."/>
-        <text name="ads_usedFluids_label" text="Boşaltılan sıvıları topla"/>
-        <text name="ads_usedFluids_tooltip" text="Menüden boşaltırken ve bakım sırasında atıkların otomatik toplanmasını yönetir."/>
-        <text name="ads_triWallAutoLoad_label" text="Yedek parça paleti otomatik yükleme"/>
-        <text name="ads_triWallAutoLoad_tooltip" text="Yedek parça paletinin kapağına bırakılan eşyaları tüm oyuncular için otomatik olarak yerleştirir. Kapalıyken eşyalar yalnızca yan bölmelerden konur."/>
-        <text name="ads_puddleFadeSpeed_label" text="Sıvı lekelerinin kaybolması"/>
-        <text name="ads_puddleFadeSpeed_tooltip" text="Yerdeki yağ ve antifriz lekelerinin ne kadar hızlı kaybolacağı. Normal süre zemine bağlıdır ve oyun zamanıyla işler: beton ve asfaltta yağ günlerce, çakıl ve çimde saatlerce kalır, işlenmiş tarla onu bir saatte emer. Antifriz daha hızlı kurur. Son seçenek lekeleri yaklaşık 10 saniyede temizler. Basınçlı yıkama makinesi bir lekeyi yaklaşık altı saniyede temizler."/>
-        <text name="ads_puddleFadeSpeed_instant" text="Neredeyse anında"/>
-        <text name="ads_simplifiedService_label" text="Basitleştirilmiş tahliye ve sökme"/>
-        <text name="ads_simplifiedService_tooltip" text="Vardiya öncesi kontrolde sıvıları boşaltmak ve filtreleri veya aküyü sökmek için düğmeler gösterir. Elle çalışma modunda satın alınan variller teslimattan sonra yeniden kullanılabilir."/>
+        <text name="ads_usedFluids_label" text="Atık sıvıları varillerde topla"/>
+        <text name="ads_usedFluids_tooltip" text="Menüden boşaltırken ve bakım sırasında eski sıvılar aracın yanındaki varillere gider. Kapalıysa öylece yok olurlar."/>
+        <text name="ads_triWallAutoLoad_label" text="Parçaları palete bırakarak yükleme"/>
+        <text name="ads_triWallAutoLoad_tooltip" text="Yedek parça paletinin kapağına bırakılan eşya kendiliğinden boş bir bölmeye girer. Kapalıysa yan bölmelerden yükle."/>
+        <text name="ads_puddleFadeSpeed_label" text="Lekelerin kaybolma hızı"/>
+        <text name="ads_puddleFadeSpeed_tooltip" text="Yağ ve antifriz lekelerinin ne kadar hızlı kaybolduğu. x2 değerinde normalin iki katı hızlıdır. Betonda yağ genellikle birkaç oyun günü, çim ve çakılda birkaç saat kalır. Leke basınçlı yıkama makinesiyle temizlenebilir."/>
+        <text name="ads_puddleFadeSpeed_instant" text="10 saniyede"/>
+        <text name="ads_simplifiedService_label" text="Menüden boşaltma ve sökme"/>
+        <text name="ads_simplifiedService_tooltip" text="Vardiya öncesi kontrole sıvıları boşaltma, filtreleri ve aküyü sökme düğmeleri ekler. Kapalıysa bunlar aracın başında elle yapılır. Bu modda atık teslim edilirken bayi boş satın alınan varilleri de alır, elle çalışma modunda variller sende kalır. Yeni sıvı varilleri her zaman sende kalır."/>
         <text name="ads_instantEvacuation_label" text="Anında kurtarma"/>
-        <text name="ads_instantEvacuation_tooltip" text="Araçları anında teslim eder. Kapalıyken kurtarma bir oyun saati sürer ve hareketten önce iptal edilebilir."/>
+        <text name="ads_instantEvacuation_tooltip" text="Araç hemen yerine ulaşır. Kapalıysa bir oyun saati sonra teslim edilir ve o zamana kadar sipariş iptal edilebilir."/>
         <text name="ads_smokeSettings_title" text="Duman Ayarları"/>
         <text name="ads_smokeSettings_open" text="Ayarla"/>
         <text name="ads_smokeSettings_tooltip" text="Dumanın ömrünü, boyutunu ve yayılma sıklığını ayarlar."/>
@@ -539,105 +539,105 @@
         <text name="ads_smokeSettings_lifespan_description" text="Dumanın ne kadar süre görünür kaldığı."/>
         <text name="ads_smokeSettings_size_description" text="Duman bulutlarının boyutu."/>
         <text name="ads_smokeSettings_rate_description" text="Duman bulutlarının yayılma sıklığı."/>
-        <text name="ads_settings_section_service_wear" text="Bakım ve Aşınma"/>
-        <text name="ads_settings_section_thermal_model" text="Termal Model"/>
-        <text name="ads_settings_section_battery_alternator" text="Akü ve Alternatör"/>
-        <text name="ads_settings_section_other" text="Diğer"/>
-        <text name="ads_settings_section_hud" text="HUD"/>
-        <text name="ads_hudBackgroundOpacity_label" text="Gösterge alanı arka plan opaklığı"/>
-        <text name="ads_hudBackgroundOpacity_tooltip" text="ADS araçlarında hız göstergesindeki göstergelerin arkasındaki arka planın opaklığı. Yalnızca gösterge alanına uygulanır. Kişisel ayardır, diğer oyuncuları etkilemez."/>
-        <text name="ads_hudHideEngineLoad_label" text="Motor Yükünü Gizle"/>
-        <text name="ads_hudHideEngineLoad_tooltip" text="Hız göstergesindeki motor lambasının altındaki motor yükü göstergesini gizler. Kişisel ayardır."/>
-        <text name="ads_hudShowLightSymbols_label" text="Işık Sembollerini Göster"/>
-        <text name="ads_hudShowLightSymbols_tooltip" text="Gösterge yayının soluna; sinyalleri, kısa ve uzun farları, çalışma lambalarını ve ikaz lambasını gösteren bir şerit ekler. Kişisel ayardır."/>
-        <text name="ads_dealerWorkshopAvailable_label" text="24/7 Bayi Atölyesi"/>
-        <text name="ads_dealerWorkshopAvailable_tooltip" text="Bayi atölyesinin günün her saatinde hizmet verebilir durumda olmasını sağlar."/>
+        <text name="ads_settings_section_service_wear" text="Aşınma ve ömür"/>
+        <text name="ads_settings_section_thermal_model" text="Sıcaklık"/>
+        <text name="ads_settings_section_battery_alternator" text="Elektrik"/>
+        <text name="ads_settings_section_other" text="Yapay zeka işçisi"/>
+        <text name="ads_settings_section_hud" text="Ekran göstergeleri (kişisel ayarlar)"/>
+        <text name="ads_hudBackgroundOpacity_label" text="Gösterge arka planının opaklığı"/>
+        <text name="ads_hudBackgroundOpacity_tooltip" text="Hız göstergesinin yanındaki ADS göstergelerinin arka planının ne kadar yoğun olduğu. %100 değerinde arkası neredeyse hiç görünmez."/>
+        <text name="ads_hudHideEngineLoad_label" text="Motor yükünü gizle"/>
+        <text name="ads_hudHideEngineLoad_tooltip" text="Hız göstergesindeki motor lambasının altındaki sayıyı kaldırır."/>
+        <text name="ads_hudShowLightSymbols_label" text="Işık simgelerini göster"/>
+        <text name="ads_hudShowLightSymbols_tooltip" text="Hız göstergesinin solundaki şerit: sinyaller, kısa ve uzun farlar, çalışma farları, tepe lambası."/>
+        <text name="ads_dealerWorkshopAvailable_label" text="Bayi günün her saati açık"/>
+        <text name="ads_dealerWorkshopAvailable_tooltip" text="Bayi atölyesi her zaman açıktır, aşağıdaki saatler onun için geçerli değildir."/>
         <text name="ads_mobileWorkshopAvailable_label" text="7/24 Mobil Servis"/>
         <text name="ads_mobileWorkshopAvailable_tooltip" text="Mobil atölyenin günün her saatinde kullanıma hazır olmasını sağlar."/>
         <text name="ads_ownWorkshopAvailable_label" text="7/24 Açık Özel Atölye"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Sahip olduğunuz atölyenizi günün her saatinde kullanıma hazır tutar."/>
-        <text name="ads_instantInspection_label" text="Anında Onarım"/>
-        <text name="ads_instantInspection_tooltip" text="Açılırsa her muayene yalnızca 1 saniye sürer."/>
-        <text name="ads_parkVehicle_label" text="Bakım sırasında Aracı Park Et"/>
-        <text name="ads_parkVehicle_tooltip" text="Bu özellik etkinleştirildiğinde, TAB tuşuyla geçiş yaparken bakımda olan araçlar atlanır."/>
-        <text name="ads_aiOverloadAndOverheatControl_label" text="Yapay Zeka Aşırı Yük ve Aşırı Isınma Kontrolü"/>
-        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Etkinleştirildiğinde, yapay zeka işçisi motorun aşırı yüklenmesini veya aşırı ısınmasını önlemek için yükü azaltır."/>
-        <text name="ads_contractVehicleProtection_label" text="Sözleşmeli Araç Koruması"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="Kritik aşırı yükte AI kapatmasını ve aşırı yük/aşırı ısınmada hız düzenlemesini sözleşmeli araçlara da uygular."/>
-        <text name="ads_aiWorkerTargetStress_label" text="Yapay Zeka Hızlı Yanıt"/>
-        <text name="ads_aiWorkerTargetStress_tooltip" text="Yapay Zeka işçisinin aşırı yüke ve aşırı ısınmaya ne kadar erken tepki vereceğini belirler. Daha yüksek değerler daha az duyarlıdır ve daha geç tepki verir; daha düşük değerler ise daha duyarlıdır ve daha erken yavaşlar."/>
-        <text name="ads_aiWorkerTargetStress_relaxed" text="Rahat"/>
-        <text name="ads_aiWorkerTargetStress_balanced" text="Dengeli"/>
-        <text name="ads_aiWorkerTargetStress_sensitive" text="Hassas"/>
-        <text name="ads_aiWorkerTargetStress_verySensitive" text="Çok Hassas"/>
-        <text name="ads_aiWorkerMinSpeed_label" text="Yapay Zeka Minimum Hızı"/>
-        <text name="ads_aiWorkerMinSpeed_tooltip" text="Aşırı yüklemeyi veya aşırı ısınmayı önlemek amacıyla hızı düşürürken izin verilen en düşük Yapay Zeka işçi sabit hızını belirler."/>
-        <text name="ads_aiWorkerSelfService_label" text="Yapay Zeka İşçisi Tarafından Bakım"/>
-        <text name="ads_aiWorkerSelfService_tooltip" text="İşçi, başlangıçta ve çalışma sırasında aracın bakımını kendisi yapar: noktaları önerilen gresle yağlar (kartuş fiyatından ödenir), hava filtresini, radyatörü ve hava girişlerini üfler (takılıysa ters dönen fanla). Sözleşmeli araçların bakımı ücretsizdir."/>
-        <text name="ads_aiWorkerRefusal_label" text="Yapay Zeka Bakımsız Araçları Reddeder"/>
-        <text name="ads_aiWorkerRefusal_tooltip" text="Yağ, soğutma sıvısı, filtreler veya gres garanti sınırlarından kötüyse ya da yağlama için para yetmezse işçi çalışmaya başlamaz veya durur. Sözleşmeli araçlar etkilenmez."/>
+        <text name="ads_instantInspection_label" text="Atölyede anında inceleme"/>
+        <text name="ads_instantInspection_tooltip" text="Sipariş edilen inceleme, kendin yapsan bile bir saniye sürer. Vardiya öncesi kontrolü etkilemez."/>
+        <text name="ads_parkVehicle_label" text="Bakımdaki araçları TAB ile atla"/>
+        <text name="ads_parkVehicle_tooltip" text="Makineler arasında geçiş yaparken bakımdaki araçlar atlanır."/>
+        <text name="ads_aiOverloadAndOverheatControl_label" text="Aşırı yükte yavaşla"/>
+        <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Motor aşırı yüklenir veya aşırı ısınırsa işçi daha yavaş sürer."/>
+        <text name="ads_contractVehicleProtection_label" text="Sözleşmeli araçlarda yavaşla"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="Sözleşme için verilen araçlarda da aynısı geçerli olur. Yalnızca önceki ayar açıksa çalışır."/>
+        <text name="ads_aiWorkerTargetStress_label" text="Ne zaman yavaşlasın"/>
+        <text name="ads_aiWorkerTargetStress_tooltip" text="İşçi ne kadar erken yavaşlarsa araç o kadar az zarar görür, ancak iş o kadar uzun sürer."/>
+        <text name="ads_aiWorkerTargetStress_relaxed" text="Geç"/>
+        <text name="ads_aiWorkerTargetStress_balanced" text="Normal"/>
+        <text name="ads_aiWorkerTargetStress_sensitive" text="Erken"/>
+        <text name="ads_aiWorkerTargetStress_verySensitive" text="Çok erken"/>
+        <text name="ads_aiWorkerMinSpeed_label" text="İşçinin en düşük hızı"/>
+        <text name="ads_aiWorkerMinSpeed_tooltip" text="Motor aşırı yüklü olsa bile işçi bu hızın altına inmez."/>
+        <text name="ads_aiWorkerSelfService_label" text="İşçi aracın bakımını kendisi yapar"/>
+        <text name="ads_aiWorkerSelfService_tooltip" text="İşten önce ve iş sırasında noktaları gresler, ekipman bağlantılarını sıkar, filtreyi ve radyatörü hava ile temizler. Yalnızca gresin parasını ödersin, sözleşmeli araçlarda o da ücretsizdir."/>
+        <text name="ads_aiWorkerRefusal_label" text="Bakımsız araçları reddet"/>
+        <text name="ads_aiWorkerRefusal_tooltip" text="Sıvılar, filtreler, gres veya bağlantılar kötü durumdaysa ya da gres için para yetmediyse işçi işe başlamaz veya işi bırakır. Sözleşmeli araçlar için geçerli değildir."/>
         <text name="ads_aiWorker_refusal_message" text="%s: araç kötü durumda, işçi bunun sorumluluğunu almayacak. Aracın bakımını yapın."/>
         <text name="ads_aiWorker_no_money_notification" text="%s: aracı yağlamak için yeterli para yok."/>
-        <text name="ads_debugMode_label" text="Hata Ayıklama Modu"/>
-        <text name="ads_debugMode_tooltip" text="Konsolda hata ayıklama panelini ve kapsamlı hata ayıklama günlüğünü etkinleştirir veya devre dışı bırakır."/>
-        <text name="ads_warningMessages_label" text="Uyarı Mesajları"/>
-        <text name="ads_warningMessages_tooltip" text="Soğuk motor ve aşırı ısınma uyarıları gibi oyun içi uyarı mesajlarını etkinleştirir veya devre dışı bırakır."/>
-        <text name="ads_consumablesWear_label" text="Sarf Malzeme Aşınma Çarpanı"/>
-        <text name="ads_vehicleLifespan_label" text="Tahmini Parça Ömrü"/>
-        <text name="ads_passiveWear_label" text="Pasif Aşınma"/>
-        <text name="ads_systemStressRate_label" text="Faktör Stresi Çarpanı"/>
-        <text name="ads_batteryCapacity_label" text="Pil Kapasitesi"/>
-        <text name="ads_thermalSensitivity_label" text="Termal Hassasiyet"/>
+        <text name="ads_debugMode_label" text="Hata ayıklama modu"/>
+        <text name="ads_debugMode_tooltip" text="Aracın iç verilerini gösteren bir panel açar ve ayrıntılı günlük yazar. Hata aramak içindir, normal oyunda açma."/>
+        <text name="ads_warningMessages_label" text="Ekrandaki uyarılar"/>
+        <text name="ads_warningMessages_tooltip" text="Aşırı ısınma, soğuk motor, arızalar ve diğer sorunlarla ilgili yanıp sönen mesajlar. Tüm oyuncular için geçerlidir."/>
+        <text name="ads_consumablesWear_label" text="Sarf malzemelerinin aşınma hızı"/>
+        <text name="ads_vehicleLifespan_label" text="Parçaların ömrü"/>
+        <text name="ads_passiveWear_label" text="Park halinde aşınma"/>
+        <text name="ads_systemStressRate_label" text="Ağır kullanımın verdiği zarar"/>
+        <text name="ads_batteryCapacity_label" text="Akü şarj rezervi"/>
+        <text name="ads_thermalSensitivity_label" text="Aşırı ısınma eğilimi"/>
         <text name="ads_option_off" text="Kapalı"/>
-        <text name="ads_rescaleServiceIntervals_label" text="Bakım Aralıklarını Ölçekle"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Aralıkları ölçekle"/>
-        <text name="ads_rescaleServiceIntervals_tooltip" text="Tüm ADS araçlarının bakım aralıklarını ve geçmiş bakım saatlerini seçilen sarf malzemesi aşınma oranına göre orantılı ölçekler; özel aralıklar dahil. Bakım ilerlemesini ve gerçek çalışma saatlerini korur. Aynı değerle tekrar tıklamanın etkisi yoktur. Seçilen ayarlar hemen uygulanır."/>
+        <text name="ads_rescaleServiceIntervals_label" text="Mevcut araçların bakım aralıkları"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Yeniden hesapla"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Elle ayarlananlar dahil tüm araçların bakım aralıklarını seçilen sarf malzemesi aşınma hızına uyarlar. Bakıma aralığın yarısı kaldıysa yine yarısı kalır. Bu sayfadaki diğer değişiklikler de hemen kaydedilir."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Bakım aralıklarını yeniden hesapla"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Tüm ADS araçlarının bakım aralıklarını seçilen sarf malzemesi aşınma oranına göre yeniden hesaplamak istediğinizden emin misiniz? Aralıklar (özel olanlar dahil) ve geçmiş bakım saatleri orantılı ölçeklenir. Bakım ilerlemesi ve gerçek çalışma saatleri korunur. Seçilen ayarlar hemen uygulanır."/>
         <text name="ads_rescaleServiceIntervals_result" text="%d araçta bakım aralıkları yeniden hesaplandı."/>
-        <text name="ads_consumablesWear_tooltip" text="Sarf malzemelerin ne kadar hızlı aşınacağını belirler. Her sarf malzemesi kullanıma ve çalışma koşullarına göre farklı hızda aşınır. %200 ayarında aşınma iki kat, %50 ayarında yarı hızdadır. Yeni araçların varsayılan bakım aralığı da aynı şekilde ölçeklenir, böylece bakım yağı değişim zamanına denk gelir. Motor kapalıyken bu çarpan gres kaybını etkilemez."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Bileşen kaynak tüketiminin temel hızını belirler. Saat değeri, normal kullanımda ve ek aşınma faktörleri olmadan nominalLife = 1 olan bir bileşenin tahmini ömrünü gösterir."/>
-        <text name="ads_passiveWear_tooltip" text="Araç çalışmıyorken her bileşen için ayrı tanımlanan pasif aşınmayı etkinleştirir. Araç kapalı alanda tutulduğunda pasif aşınma oluşmaz."/>
-        <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma, kayma ve diğer ağır kullanım faktörlerinin bileşenlerde oluşturduğu stres için ek çarpandır. Zaten aktif olan bir arızanın oluşturduğu stresi etkilemez."/>
-        <text name="ads_batteryCapacity_tooltip" text="Kullanılabilir maksimum pil kapasitesini ayarlar. 150 Ah’ye yakın değerler daha gerçekçidir, ancak bu seviyede pil boşalması sorunlarıyla neredeyse hiç karşılaşmayabilirsiniz."/>
-        <text name="ads_alternatorMaxOutput_label" text="Alternatörün Maksimum Çıkış Gücü"/>
-        <text name="ads_alternatorMaxOutput_tooltip" text="Alternatörün maksimum çıkış akımını ayarlar. Daha yüksek değerler, alternatörün aküyü daha hızlı şarj etmesini sağlar."/>
-        <text name="ads_storageDischarge_label" text="Depolamada Akü Deşarjı"/>
-        <text name="ads_storageDischarge_tooltip" text="Motor kapalıyken ve depolama sırasında akünün kendiliğinden boşalması hava sıcaklığına bağlıdır. Kontak kapalıyken bekleme akımını donanım belirler. %0 değerinde yalnızca açık cihazlar güç tüketir."/>
-        <text name="ads_equipmentPower_label" text="Ekipman elektrik gerektirir"/>
-        <text name="ads_equipmentPower_tooltip" text="MC-60 şarj cihazının aküsü tükenir ve AC-100 kompresörü ile FD-200 ve OD-65 pompaları yalnızca prize takılıyken çalışır. M serisi taşınabilir fanlı ısıtıcıların da prize bağlanması gerekir. Kapalı: şarj cihazının aküsü her zaman doludur ve diğer cihazların prize ihtiyacı yoktur. Gerçek şarj seviyesi saklanır ve ayarı yeniden açtığında geri gelir."/>
-        <text name="ads_mobileChargerBattery_label" text="Mobil şarj cihazının aküsü"/>
-        <text name="ads_mobileChargerBattery_tooltip" text="MC-60 şarj cihazının dahili akü kapasitesi. Şarj etmek ve marş desteği bunu tüketir; priz aküyü doldurur ve cihazı doğrudan da çalıştırabilir."/>
-        <text name="ads_thermalSensitivity_tooltip" text="Termal modelin davranışını ayarlar. Daha yüksek ayarlar, motor ve şanzımanın yüke, ortam sıcaklığına ve radyatördeki kirlenmeye karşı daha duyarlı hale gelmesini sağlar; bu da aynı koşullar altında daha fazla ısı üretilmesine yol açar."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Termal Model Hızı (Motor Çalışırken)"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Motor çalışırken motor, şanzıman ve hidrolik yağı sıcaklıklarının değişim hızını ayarlar. Düşük değerler ısınma ve soğumayı yavaşlatır, yüksek değerler her ikisini de hızlandırır. Varsayılan değer 1.4x'tir."/>
-        <text name="ads_radiatorDirtInfluence_label" text="Radyatördeki Kirin Etkisi"/>
-        <text name="ads_radiatorDirtInfluence_tooltip" text="Maksimum kir birikimi durumunda radyatörün soğutma kapasitesini bu oranda azaltır."/>
-        <text name="ads_warmingBoostPower_label" text="Isınma ve Hızlanma"/>
-        <text name="ads_warmingBoostPower_tooltip" text="Motor ve şanzımanın ısınmasını yapay olarak hızlandırır. Değiştirilmemiş termal davranış için “Kapalı” seçeneğini kullanın."/>
-        <text name="ads_parkedThermalSpeed_label" text="Pasif Termal Model Hızı"/>
-        <text name="ads_parkedThermalSpeed_tooltip" text="Motor kapalıyken motorun, şanzımanın, hidrolik yağının, akünün ve yakıtın doğal soğuma ve ısınma hızını ayarlar. Varsayılan değer 1×, 0,5× yarı hız ve 2× iki kat hızdır."/>
-        <text name="ads_roomHeatLoss_label" text="Mekânlarda Isı Kaybı"/>
-        <text name="ads_roomHeatLoss_tooltip" text="İç ve dış ortam arasındaki ısı alışverişini ayarlar. Varsayılan değer %100’dür. Daha yüksek değerlerde mekânlar daha hızlı soğur ve sıcaklığı korumak için daha fazla ısı gerekir."/>
-        <text name="ads_thermal_none" text="Pasif"/>
-        <text name="ads_thermal_mild" text="Hafif"/>
-        <text name="ads_thermal_default" text="Varsayılan"/>
-        <text name="ads_thermal_aggressive" text="Agresif"/>
-        <text name="ads_tutorialMode_label" text="Eğitim Modu"/>
-        <text name="ads_tutorialMode_tooltip" text="Oyun sırasında eğitim ipuçlarını gösterir. Bu ayar yalnızca sizin için geçerlidir."/>
-        <text name="ads_tutorialResetTips_label" text="İpuçlarını Sıfırla"/>
+        <text name="ads_consumablesWear_tooltip" text="Yağların, diğer sıvıların, filtrelerin ve gresin ne kadar hızlı bozulduğu. %200 iki kat hızlı, %50 yarı hızdadır. Yeni araçların bakım aralığı kendiliğinden uyarlanır, mevcut araçlar için aşağıdaki düğmeyi kullan."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Tipik bir parçanın özenli kullanımda kaç çalışma saati dayandığı. Sayı ne kadar küçükse tüm araçlar o kadar hızlı aşınır. Varsayılan: 100 h."/>
+        <text name="ads_passiveWear_tooltip" text="Araç açık havada dururken parçalar yavaşça yaşlanır. Çatı altında bu aşınma olmaz."/>
+        <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma ve patinajın parçaları arızaya ne kadar yaklaştırdığı. %200 değerinde zarar iki katı, %50 değerinde yarısıdır. Oluşmuş arızaları etkilemez."/>
+        <text name="ads_batteryCapacity_tooltip" text="Orta boy araç için kullanılabilir kapasite; küçük araçlarda orantılı olarak az, büyüklerde fazladır. Değer ne kadar küçükse akü o kadar hızlı biter. 150 Ah gerçekçidir, ancak o zaman boşalma neredeyse fark edilmez. Varsayılan: 45 Ah."/>
+        <text name="ads_alternatorMaxOutput_label" text="Alternatör gücü"/>
+        <text name="ads_alternatorMaxOutput_tooltip" text="Orta boy araç için en yüksek alternatör akımı; diğerlerinde aküyle orantılıdır. Ne kadar yüksekse şarj o kadar hızlı, farları ve ısıtmayı beslemek o kadar kolaydır. Varsayılan: 100 A."/>
+        <text name="ads_storageDischarge_label" text="Park halinde akü boşalması"/>
+        <text name="ads_storageDischarge_tooltip" text="Araç dururken akünün kendiliğinden ne kadar hızlı boşaldığı. %200 iki kat hızlıdır. %0 değerinde aküyü yalnızca açık kalan farlar ve diğer tüketiciler boşaltır."/>
+        <text name="ads_equipmentPower_label" text="Ekipman priz gerektirir"/>
+        <text name="ads_equipmentPower_tooltip" text="Kompresör, sıvı dağıtıcı, boşaltma arabası ve taşınabilir ısıtıcılar yalnızca prize takılıyken çalışır, mobil şarj cihazı ise tükenir. Kapalıysa her şey bağlantısız çalışır."/>
+        <text name="ads_mobileChargerBattery_label" text="Mobil şarj cihazının kapasitesi"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="MC-60'ın dahili aküsü ne kadar büyükse prizsiz o kadar uzun çalışır. “Ekipman priz gerektirir” kapalıysa şarjı harcanmaz."/>
+        <text name="ads_thermalSensitivity_tooltip" text="Motor ve şanzımanın yük altında ne kadar ısı ürettiği. Ne kadar yüksekse o kadar kolay aşırı ısınırlar."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Çalışırken ısınma ve soğuma hızı"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Motor çalışırken motor, şanzıman ve hidrolik sıcaklığının ne kadar hızlı değiştiği. Büyük değer hem ısınmayı hem soğumayı hızlandırır. Varsayılan: 1,4x."/>
+        <text name="ads_radiatorDirtInfluence_label" text="Kir nedeniyle soğutma kaybı"/>
+        <text name="ads_radiatorDirtInfluence_tooltip" text="Tamamen tıkanmış radyatörün ne kadar kötü soğuttuğu. Kirlenmenin yarısına kadar kayıp azdır, sonra hızla artar."/>
+        <text name="ads_warmingBoostPower_label" text="Hızlandırılmış ısınma"/>
+        <text name="ads_warmingBoostPower_tooltip" text="Soğuk motor ve şanzımanın kaç kat fazla ısı aldığı. Yaklaşık 50 °C'ye kadar etkilidir. Kapalı, hızlandırma olmadan ısınma demektir."/>
+        <text name="ads_parkedThermalSpeed_label" text="Park halinde soğuma hızı"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Motoru kapalı aracın hava sıcaklığına ne kadar hızlı soğuduğu veya ısındığı. 2x iki kat hızlı, 0,5x yarı hızdadır. Varsayılan: 1x."/>
+        <text name="ads_roomHeatLoss_label" text="Binaların ısı kaybı"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Binaların dışarıya ne kadar hızlı ısı verdiği. Değer ne kadar yüksekse o kadar hızlı soğurlar ve ısıtıcılar o kadar çok çalışır. Varsayılan: %100."/>
+        <text name="ads_thermal_none" text="Düşük"/>
+        <text name="ads_thermal_mild" text="Orta"/>
+        <text name="ads_thermal_default" text="Normal"/>
+        <text name="ads_thermal_aggressive" text="Yüksek"/>
+        <text name="ads_tutorialMode_label" text="Öğretici ipuçları"/>
+        <text name="ads_tutorialMode_tooltip" text="Oyun sırasında modun mekanikleriyle ilgili ipuçları gösterir. Kişisel ayardır, diğer oyuncuları etkilemez."/>
+        <text name="ads_tutorialResetTips_label" text="İpuçlarını yeniden göster"/>
         <text name="ads_tutorialResetTips_text" text="Sıfırla"/>
-        <text name="ads_tutorialResetTips_tooltip" text="Kendi eğitim ipucu geçmişinizi sıfırlar ve ipuçlarını yeniden gösterir."/>
-        <text name="ads_tutorialResetConfirm_title" text="Öğretici ipuçlarını sıfırla?"/>
+        <text name="ads_tutorialResetTips_tooltip" text="Mod, hangi ipuçlarını gördüğünü unutur ve onları yeniden gösterir. Kişisel ayar."/>
+        <text name="ads_tutorialResetConfirm_title" text="İpuçları yeniden gösterilsin mi?"/>
         <text name="ads_tutorialResetConfirm_message" text="Öğretici ipucu geçmişini sıfırlayıp tüm ipuçlarını yeniden göstermek ister misiniz?"/>
         <text name="ads_reinitializeVehicle_label" text="ADS Aracını Yeniden Başlat"/>
         <text name="ads_reinitializeVehicleConfirm_message" text="%s için ADS durumu yeniden hesaplansın mı? Sistem durumu, arızalar ve bakım geçmişi değiştirilecektir. Yaş, çalışma saatleri ve akü şarjı korunur. Bakım veya muayene sırasında kullanılamaz."/>
-        <text name="ads_reinitializeVehicles_label" text="ADS Araçlarını Yeniden Başlat"/>
-        <text name="ads_reinitializeVehicles_text" text="Durumu yeniden hesapla"/>
-        <text name="ads_reinitializeVehicles_tooltip" text="Tüm araçların ADS durumunu kalan değer, çalışma saati ve seçilen kullanım ömrüne göre yeniden hesaplar. Sistem durumu, arızalar ve bakım geçmişi değiştirilir; yaş, çalışma saati ve akü şarjı korunur. Tek araç için ads_reinitializeVehicle kullanın."/>
-        <text name="ads_reinitializeVehiclesConfirm_title" text="ADS araçlarını yeniden başlat"/>
-        <text name="ads_reinitializeVehiclesConfirm_message" text="Tüm ADS araçları yeniden hesaplansın mı? Sistem durumu, arızalar ve bakım geçmişi değiştirilecektir. Bakımda veya incelemede olan araçlar atlanır."/>
-        <text name="ads_reinitializeVehicles_result" text="Yeniden başlatılan ADS aracı: %d. Meşgul ve atlanan: %d. Diğer atlanan: %d."/>
+        <text name="ads_reinitializeVehicles_label" text="Araçların durumunu yeniden oluştur"/>
+        <text name="ads_reinitializeVehicles_text" text="Yeniden oluştur"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Tüm araçların aşınmasını, arızalarını ve bakım geçmişini çalışma saatlerine ve parça ömrüne göre yenileriyle değiştirir. Sonuç kısmen rastgeledir ve geri alınamaz. Yaş, çalışma saati ve akü şarjı korunur."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Araçların durumunu yeniden oluştur"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Tüm ADS araçlarının durumu yeniden oluşturulsun mu? Mevcut aşınma, arızalar ve bakım geçmişi değiştirilir ve bu geri alınamaz. Bakımda veya incelemede olan araçlar atlanır."/>
+        <text name="ads_reinitializeVehicles_result" text="Durumu yeniden oluşturulan: %d. Meşgul ve atlanan: %d. Diğer atlanan: %d."/>
 
         <!-- ===== HUD (gui/hud/ADS_Hud.lua) ===== -->
         <text name="ads_spec_last_maintenance_until_format" text="%s'ye kadar %s"/>
@@ -2268,7 +2268,7 @@
         <text name="ads_tutorial_coolant_quality_urgent_title" text="Soğutma Sıvısı Kalitesi Kritik Düzeyde Düşük"/>
         <text name="ads_tutorial_coolant_quality_urgent_message" text="Soğutma sıvısı kalitesi kritik düzeye düştü. En kısa sürede değiştirin ve motoru ağır yük altına sokmayın: zayıflayan soğutma aşırı ısınma riskini artırır ve radyatör, su pompası ile termostat aşınmasını hızlandırır.&#10;&#10;Kaliteyi vardiya öncesi denetim penceresinde kontrol edin: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_low_fuel_title" text="Yakıt Seviyesi Düşük"/>
-        <text name="ads_tutorial_low_fuel_message" text="Görünüşe göre yakıtınız bitmek üzere. İlk bakışta bu çok büyük bir sorun gibi görünmeyebilir, ancak depoda ne kadar az yakıt kalırsa, yakıt pompasının o kadar fazla çalışması gerekir. Üzerindeki yük artar ve bu durum, pompanın kullanım ömrüne kesinlikle zarar verir."/>
+        <text name="ads_tutorial_low_fuel_message" text="Yakıtınız bitmek üzere. Depoda ne kadar az yakıt varsa yakıt pompası o kadar zorlanır ve o kadar hızlı aşınır."/>
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Yakıt Filtresi Tıkalı"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Yakıt filtresi belirgin şekilde tıkalı. Yakıt akışını kısıtlar ve yüksek basınçlı pompanın aşınmasını hızlandırır; özellikle ağır yük altında. Değişim gecikirse motor güç kaybetmeye veya stop etmeye başlayabilir. Filtreyi bir serviste değiştirin."/>
         <text name="ads_tutorial_idle_deposit_title" text="Uzun Süreli Rölantide Çalışma"/>
@@ -2288,7 +2288,7 @@
         <text name="ads_tutorial_alternator_load_title" text="Alternatör Ağır Yük Altında"/>
         <text name="ads_tutorial_alternator_load_message" text="Derin deşarj olmuş bir akü, alternatörü sınırında çalıştırmaya yol açıyor gibi; özellikle düşük devirlerde. Bu onun aşınmasını hızlandırır.&#10;&#10;Yükü azaltmak için motor devrini biraz artırın. Daha da iyisi: aküyü bir marş yardımıyla yeniden şarj edin."/>
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
-        <text name="ads_tutorial_hard_start_message" text="%s motoru zor çalışıyor. Nedeni soğuk motor, zayıf akü, aşınma veya arıza olabilir. Ön ısıtma varsa açın ve HAZIR yazısının görünmesini bekleyin. Marş düğmesini basılı tutun. Uzun süre marş basmak marş motorunu yıpratır."/>
+        <text name="ads_tutorial_hard_start_message" text="%s motoru zor çalışıyor. Nedeni zayıf akü, aşınma veya arıza olabilir. Marş düğmesini basılı tutun. Uzun süre marş basmak marş motorunu yıpratır."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aracı bayiye veya çiftlik atölyesine götürmek için aracın dairesel menüsünden Kurtarma seçeneğini kullanabilirsiniz."/>
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
@@ -2298,7 +2298,7 @@
         <text name="ads_tutorial_hydraulic_oil_overheat_message" text="İş hidroliğinin yağı fazla ısınıyor. Olağan nedenler: emniyet valfine karşı uzun süre çalışma (tutulan kol, sonuna dayanmış silindir, aşırı yüklü kaldırma), düşük yağ seviyesi, kirli radyatör ya da sıcak hava.&#10;&#10;Kolları nötre alın, silindirleri sonuna dayalı tutmayın ve yağın soğumasını bekleyin: sıcak yağ incelir, koruma özelliğini kaybeder ve pompa ile contaların aşınmasını hızlandırır.&#10;&#10;Yağ seviyesini ve durumunu kontrol edin. Radyatör temiz ve yük uygunken aşırı ısınma tekrarlanırsa pompayı ve valfleri kontrol ettirin."/>
         <text name="ads_tutorial_cold_hydraulic_oil_title" text="Soğuk hidrolik yağı"/>
         <text name="ads_tutorial_cold_hydraulic_oil_message" text="Hidroliği soğuk yağla kullanıyorsunuz. Ayrı hidrolik depo kendi kendine ve motordan daha yavaş ısınır: soğuk yağ koyudur, hidrolik yavaş tepki verir ve pompa kavitasyondan zarar görür.&#10;&#10;Hidroliğin orta devirde ısınmasına izin verin, ilk dakikalarda ekipmanları yumuşak hareket ettirin ve yağ yaklaşık 30 °C olana kadar ağır kaldırmalardan kaçının. Daha iyi sınıf yağ donda daha uzun süre akışkan kalır."/>
-        <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Yükü kaldırma kapasitesi içinde tutun: çalışma basıncı emniyet valfine ne kadar yaklaşırsa pompa, valfler ve silindirler o kadar hızlı aşınır."/>
+        <text name="ads_tutorial_heavy_lift_message" text="Bu ekipman %s için fazla ağır. Hidrolik sistem sınırında çalışıyor: pompa, valfler ve silindirler daha hızlı aşınır.&#10;&#10;Yük, ekipmanın yapısına ve doluluğuna bağlıdır. Kendi tekerlekleri varsa ağırlığın bir kısmını onlar taşır. Dolu depo ise askı sistemini daha çok yükler.&#10;&#10;Depoyu kısmen doldurun veya kaldırma kapasitesi daha yüksek bir traktör kullanın."/>
         <text name="ads_tutorial_cold_engine_title" text="Makinenizi Isıtın"/>
         <text name="ads_tutorial_cold_engine_message" text="Makineyi çalıştırmaya başlamadan önce ısıtın. Soğuk motor ve şanzıman yüksek devirde daha hızlı aşınır; soğuk hidrolik yağıyla ekipman çalıştırmak da hidrolik sistemin aşınmasını hızlandırır.&#10;&#10;Motor için 50 °C, şanzıman için 45 °C hedefleyin. İkisi ayrı ayrı ısınır; bu yüzden yüksek devirden ve ağır yüklerden kaçınarak işe yavaş başlayın."/>
         <text name="ads_tutorial_pto_load_title" text="Yüksek PTO yükü"/>
@@ -2334,7 +2334,7 @@
         <text name="ads_tutorial_implement_vibration_title" text="Yolda Ekipman Sarsıntısı"/>
         <text name="ads_tutorial_implement_vibration_message" text="Takılı ekipmanla dikkatli olun! Engebeli tarlada veya bozuk yolda hızlı gitmek ekipmana sert darbeler iletir; şasi, hidrolik silindir ve hortumların aşınmasını hızlandırır.&#10;&#10;Bozuk zeminde hızınızı düşürün — hem traktör süspansiyonu hem de ekipman belirgin şekilde daha uzun ömürlü olur."/>
         <text name="ads_tutorial_implement_needs_lubrication_title" text="Ekipman Yağlama Gerektiriyor"/>
-        <text name="ads_tutorial_implement_needs_lubrication_message" text="Görünüşe göre %s ekipmanınızın taze gres zamanı gelmiş. ADS&apos;de toprak işleme ekipmanlarının kendi gres noktaları vardır: katlama/döndürme mafsalları (ağır hizmet MoS2 gresi gerekir) ve disk ya da merdane rulmanları (rulman gresi gerekir).&#10;&#10;Seviyeyi doğrudan ekipmanın yanında R tuşuna basılı tutarak kontrol edebilir, gres tabancasıyla yağlayabilirsiniz. Kuru çalışmak parçaları çok daha hızlı aşındırır."/>
+        <text name="ads_tutorial_implement_needs_lubrication_message" text="%s ekipmanınızın taze gres zamanı geldi. Gres olmadan parçalar çok daha hızlı aşınır.&#10;&#10;Seviyeyi kontrol etmek ve her noktanın hangi gresi istediğini görmek için ekipmanın yanında R tuşunu basılı tutun. Ardından noktaları gresleyin."/>
 
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Gres Tabancası"/>
@@ -2496,8 +2496,8 @@
         <text name="ads_daily_cargo_stow_first" text="Önce yük platformunu içeri itin"/>
         <text name="ads_sd_paint_lower" text="Alt gövde"/>
         <text name="ads_sd_paint_upper" text="Üst gövde ve kepenkler"/>
-        <text name="ads_sd_workshop_name" text="Super Duty için SU-400 atölyesi"/>
-        <text name="ads_sd_workshop_function" text="Super Duty pikap için sökülebilir atölye kasası. Makinelerin sahada onarılmasını ve bakımını sağlar."/>
+        <text name="ads_sd_workshop_name" text="ADS WB-600 Pikap Atölye Kasası"/>
+        <text name="ads_sd_workshop_function" text="RMCBed veya AR Frame bağlantılı pikaplar için sökülebilir atölye kasası. Makinelerin sahada onarılmasını ve bakımını sağlar."/>
         <text name="ads_sd_tools_store" text="TOOLS bölmesine koy (%d/%d)"/>
         <text name="ads_sd_hook_lower" text="Kancayı indir"/>
         <text name="ads_sd_hook_raise" text="Kancayı kaldır"/>
@@ -2783,7 +2783,7 @@
         <text name="ads_roomHeater_noPower" text="Güç yok"/>
         <text name="ads_roomHeater_noRoom" text="Oda algılanamadı"/>
         <text name="ads_roomHeater_roomLimit" text="Oda sınırı aşıldı"/>
-        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °%s"/>
 
         <text name="ads_thermometer_t10_name" text="ADS T-10 Sıvılı Termometre"/>
         <text name="ads_thermometer_t10_function" text="Hava sıcaklığını ölçmek için duvara monte edilen sıvılı termometre."/>
@@ -3380,10 +3380,10 @@
         <text name="ads_debug_update_server" text="ADS: sunucu modu kullanılamıyor"/>
         <text name="ads_debug_update_unregistered" text="ADS: güncelleme döngüsünde değil"/>
         <text name="ads_debug_update_interval" text="%s | %d ms"/>
-        <text name="ads_ownWorkshopManagement_label" text="Kendi Atölyesi: Personel ve Ekipman"/>
-        <text name="ads_ownWorkshopManagement_tooltip" text="Personeli yönetin ve ekipman satın alın. Kapatıldığında tüm personel en yüksek seviyede ve tüm ekipman maaş ödemeden kullanılabilir. Yalnızca parça ve malzemeler ile depo görünür. Açıldığında önceki personel, ekipman ve geliştirme ilerlemesi geri gelir."/>
-        <text name="ads_ownWorkshopContractorStaff_label" text="Kendi Atölyen: Contractor ile Personel"/>
-        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Personeli The Contractor üzerinden yönet. ADS personeli, işe alım ve eğitim korunur ve maaş işlemeden duraklatılır. Ekipman ADS üzerinden yönetilmeye devam eder. ADS personeline dönmek için kapat."/>
+        <text name="ads_ownWorkshopManagement_label" text="Kendi atölyen: gelişim"/>
+        <text name="ads_ownWorkshopManagement_tooltip" text="Personeli işe alıp eğitmek, ekipmanı da satın almak gerekir. Kapalıysa her şey maaş ödemeden hemen kullanılabilir. İşe aldıkların ve satın aldıkların yeniden açana kadar saklanır."/>
+        <text name="ads_ownWorkshopContractorStaff_label" text="Kendi atölyen: The Contractor personeli"/>
+        <text name="ads_ownWorkshopContractorStaff_tooltip" text="Atölyede The Contractor modunun çalışanları görev yapar ve atölye günün her saati açıktır. ADS personelin maaşsız bekler ve ayarı kapatırsan geri döner."/>
         <text name="ads_own_staff_contractor_paused" text="ADS personeli duraklatıldı"/>
         <text name="ads_own_staff_contractor_note" text="Yönetim: Contractor"/>
         <text name="ads_own_staff_status_available" text="Müsait"/>
@@ -3410,14 +3410,14 @@
         <text name="ads_ws_error_ownWorkshopStaffUnavailable" text="Gereken atölye uzmanı şu anda müsait değil."/>
         <text name="ads_ws_error_staffMenuUnavailable" text="The Contractor personel menüsü kullanılamıyor."/>
         <text name="ads_ws_error_ownStaffManagedByContractor" text="Personel The Contractor üzerinden yönetiliyor. ADS personeli ve eğitim korunuyor ve duraklatılıyor."/>
-        <text name="ads_ownWorkshopSalary_label" text="Kendi Atölyesi: Maaşlar ve Eğitim"/>
-        <text name="ads_ownWorkshopSalary_tooltip" text="Aylık maaşlar ve eğitim maliyetleri en yakın onluğa yuvarlanır. 100% normal tutarlardır."/>
-        <text name="ads_ownWorkshopSalary_zero" text="Maaş ve eğitim ücreti yok"/>
-        <text name="ads_ownWorkshopEquipmentPrice_label" text="Kendi Atölyesi: Ekipman Maliyeti"/>
-        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ekipman fiyatları en yakın yüzlüğe yuvarlanır. 100% normal fiyattır."/>
+        <text name="ads_ownWorkshopSalary_label" text="Kendi atölyen: maaşlar ve eğitim"/>
+        <text name="ads_ownWorkshopSalary_tooltip" text="Aylık maaşların ve personel eğitiminin maliyeti. %100 normal fiyattır."/>
+        <text name="ads_ownWorkshopSalary_zero" text="Ücretsiz"/>
+        <text name="ads_ownWorkshopEquipmentPrice_label" text="Kendi atölyen: ekipman fiyatı"/>
+        <text name="ads_ownWorkshopEquipmentPrice_tooltip" text="Ekipmanın maliyeti. %100 normal fiyattır."/>
         <text name="ads_ownWorkshopEquipmentPrice_zero" text="Ücretsiz"/>
-        <text name="ads_ownWorkshopUpgradeDuration_label" text="Kendi Atölyesi: Geliştirme Süresi"/>
-        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="İşe alım, kurulum ve eğitim süresi. 100% normaldir; 300% üç kat sürer. Yeni başlayan aşamalara uygulanır."/>
+        <text name="ads_ownWorkshopUpgradeDuration_label" text="Kendi atölyen: geliştirme süreleri"/>
+        <text name="ads_ownWorkshopUpgradeDuration_tooltip" text="İşe alım, eğitim ve ekipman kurulumunun ne kadar sürdüğü. %300 üç kat uzundur. Başlamış geliştirmeler değişmez."/>
         <text name="ads_ownWorkshopUpgradeDuration_zero" text="Anında"/>
         <text name="ads_own_manage_action" text="Atölyeyi yönet"/>
         <text name="ads_own_manage_subtitle" text="Kendi atölyen"/>
@@ -3702,11 +3702,11 @@
         <text name="ads_component_implement_frame" text="Ekipman şasisi ve bağlantısı"/>
         <text name="ads_component_implement_running_gear" text="Yürüyen aksam ve akslar"/>
         <text name="ads_settings_section_performance" text="Performans"/>
-        <text name="ads_mainUpdateDelay_label" text="Ana güncelleme döngüsü"/>
-        <text name="ads_mainUpdateDelay_tooltip" text="ADS araç durumu hesaplamaları arasındaki süre. Daha düşük bir değer, daha sık ve akıcı güncellemeler ile yük ve çalışma koşullarındaki değişikliklere daha hızlı tepki sağlar.&#10;&#10;Daha yüksek bir değer hesaplama sıklığını ve sistem yükünü azaltır, ancak tepkileri daha az hassas yapar. Oyun yavaşlıyorsa aralığı artırmayı deneyin.&#10;&#10;Varsayılan: 250 ms."/>
-        <text name="ads_inactiveUpdateDelay_label" text="Pasif güncelleme döngüsü"/>
-        <text name="ads_inactiveUpdateDelay_tooltip" text="Hareketsiz ve çalışmayan araçların güncelleme aralığı. Bu araçlar genellikle sık hesaplama gerektirmez: aralığı 10 saniyeye kadar artırmak normal oynanışı pek etkilemez; durumları yalnızca daha seyrek hesaplanır.&#10;&#10;Çok sayıda aracınız varsa sistem yükünü azaltmak için bu değeri rahatça artırabilirsiniz. Çalışan araçlar ana döngüyü kullanmaya devam eder.&#10;&#10;Pasif döngüyü kapatmak tüm araçları ana döngüye geçirir ve hesaplama sıklığını artırır. Varsayılan: 2 sn."/>
-        <text name="ads_updateDelay_disabled" text="Kapalı"/>
+        <text name="ads_mainUpdateDelay_label" text="Hesaplama aralığı: çalışan araçlar"/>
+        <text name="ads_mainUpdateDelay_tooltip" text="Modun çalışan araçların durumunu ne sıklıkla yeniden hesapladığı. Oyun takılıyorsa artır: hesaplamalar seyrekleşir ve biraz kabalaşır. Varsayılan: 250 ms."/>
+        <text name="ads_inactiveUpdateDelay_label" text="Hesaplama aralığı: duran araçlar"/>
+        <text name="ads_inactiveUpdateDelay_tooltip" text="Kullanılmayan araçların ne sıklıkla yeniden hesaplandığı. Çok aracın varsa rahatça 10 s'ye kadar çıkabilirsin, fark neredeyse anlaşılmaz. Varsayılan: 2 s."/>
+        <text name="ads_updateDelay_disabled" text="Çalışanlar gibi"/>
         <text name="ads_updateDelay_milliseconds" text="%d ms"/>
         <text name="ads_updateDelay_seconds" text="%d sn"/>
         <text name="ads_pointEditor_title" text="Servis Noktası Düzenleyicisi"/>
@@ -3777,8 +3777,8 @@
         <text name="ads_ws_error_fastenersAlreadyTight" text="Cıvata bağlantıları zaten sıkı"/>
         <text name="ads_ws_tip_title_fasteners_level" text="Cıvata sıkılığı"/>
         <text name="ads_ws_tip_title_tighten_fasteners" text="Cıvata sıkma"/>
-        <text name="ads_ws_tip_fasteners_level" text="Şasi ve iş organlarındaki cıvata bağlantılarının sıkılığını gösterir.&amp;#10;Bağlantılar tarla çalışması, yol titreşimi, dar dönüşler, donmuş toprak ve sert zeminde sürüklenme sırasında gevşer.&amp;#10;Yüzde en son doğrulanan kontrolü veya bakımı yansıtır."/>
-        <text name="ads_ws_tip_fasteners_action" text="Şasi ve iş organlarındaki tüm cıvata bağlantılarını kontrol edip %100 torka sıkar.&amp;#10;Gevşek cıvatalar şasi, toprak işleme uçları, rulman ve hidrolik silindir aşınmasını hızlandırır.&amp;#10;Sıkma işlemi aşırı aşınmayı durdurur ancak aşınmış parçaları onarmaz."/>
+        <text name="ads_ws_tip_fasteners_level" text="Şasi ve iş organlarındaki cıvata bağlantılarının sıkılığını gösterir.&#10;Bağlantılar tarla çalışması, yol titreşimi, dar dönüşler, donmuş toprak ve sert zeminde sürüklenme sırasında gevşer.&#10;Yüzde en son doğrulanan kontrolü veya bakımı yansıtır."/>
+        <text name="ads_ws_tip_fasteners_action" text="Şasi ve iş organlarındaki tüm cıvata bağlantılarını kontrol edip %100 torka sıkar.&#10;Gevşek cıvatalar şasi, toprak işleme uçları, rulman ve hidrolik silindir aşınmasını hızlandırır.&#10;Sıkma işlemi aşırı aşınmayı durdurur ancak aşınmış parçaları onarmaz."/>
         <text name="ads_ws_tip_fasteners_states_intro" text="En son doğrulanan verilere göre cıvataların sıkılması gerekip gerekmediğini gösterir. Bağlantılar tarla çalışması ve taşıma titreşimi nedeniyle gevşer."/>
         <text name="ads_ws_tip_fasteners_state_normal" text="Doğrulanan veriler cıvataların uygun şekilde sıkı olduğunu gösteriyor."/>
         <text name="ads_ws_tip_fasteners_state_attention" text="Cıvatalar gevşemeye başladı ve eşiğe yaklaşıyor. Yakında sıkmayı planlayın."/>
@@ -3792,10 +3792,25 @@
         <text name="ads_inspection_tip_fasteners_tight" text="Cıvatalar boşluksuz ve tam torkta sıkılı."/>
         <text name="ads_inspection_tip_fasteners_slightly_loose" text="Hafif gevşeme başladı; yakında bağlantıları sıkın."/>
         <text name="ads_inspection_tip_fasteners_loose" text="Sıkılık %50'nin altına düştü ve hızla gevşeyerek aşınmayı artırıyor. Hemen sıkın."/>
-        <text name="ads_inspection_tip_info_implementFasteners" text="Şasi, çeki oku, yatak gövdeleri ve iş organı cıvatalarının sıkılığını izler. Toprak işleme, dar dönüşler, donmuş zemin, asfaltta sürükleme ve yol titreşimi bağlantıları gevşetir; %50 altında aşınma hızla artar.&amp;#10;Noktada cırcır (8 sn'ye kadar) veya darbeli somun sıkıcı (4 sn'ye kadar) ile sol tuşa basılı tutarak sıkın ya da atölyeye verin."/>
+        <text name="ads_inspection_tip_info_implementFasteners" text="Şasi, çeki oku, yatak gövdeleri ve iş organı cıvatalarının sıkılığını izler. Toprak işleme, dar dönüşler, donmuş zemin, asfaltta sürükleme ve yol titreşimi bağlantıları gevşetir; %50 altında aşınma hızla artar.&#10;Noktada cırcır (8 sn'ye kadar) veya darbeli somun sıkıcı (4 sn'ye kadar) ile sol tuşa basılı tutarak sıkın ya da atölyeye verin."/>
         <text name="ads_inspection_tip_service_implementFasteners" text="%%50'ye kadar temel çalışma aralığı: [b]%s sa[/b] (toprak yüküne ve titreşime bağlıdır)."/>
         <text name="ads_tutorial_implement_loose_fasteners_title" text="Ekipman cıvataları gevşiyor"/>
-        <text name="ads_tutorial_implement_loose_fasteners_message" text="%s ekipmanındaki cıvata bağlantıları tarla çalışması ve yol titreşimiyle gevşedi. %%50 altına indiğinde şasi, iş organları ve rulman aşınması hızla artar.&amp;#10;&amp;#10;Ekipmanın yanındaki noktada cırcır (8 sn'ye kadar) veya darbeli somun sıkıcı (4 sn'ye kadar) ile sol fare tuşuna basılı tutun ya da atölyede sıkın."/>
+        <text name="ads_tutorial_implement_loose_fasteners_message" text="%s ekipmanındaki cıvata bağlantıları tarla çalışması ve yol titreşimiyle gevşedi. %%50 altına indiğinde şasi, iş organları ve rulman aşınması hızla artar.&#10;&#10;Ekipmanın yanındaki noktada cırcır (8 sn'ye kadar) veya darbeli somun sıkıcı (4 sn'ye kadar) ile sol fare tuşuna basılı tutun ya da atölyede sıkın."/>
+        <text name="ads_tutorial_cold_start_title" text="Soğuk çalıştırma"/>
+        <text name="ads_tutorial_cold_start_message" text="Motor soğudu. Ne kadar soğuksa marş motoru o kadar uzun döner: daha hızlı aşınır ve aküyü boşaltır. Donda soğuk yakıt, yakıt pompasını ve enjektörleri aşındırır.&#10;&#10;Varsa yerleşik ön ısıtma çalıştırmayı kolaylaştırır. R tuşunu basılı tutun ve HAZIR yazısını bekleyin.&#10;&#10;Soğuk çalıştırma sorunlarını tamamen gidermek için:&#10;• motor bloğu ısıtıcısı: atölyede taktırın ve park ederken prize bağlayın;&#10;• ısıtmalı garaj."/>
+        <text name="ads_tutorial_equipment_power_title" text="Ekipman elektrik ister"/>
+        <text name="ads_tutorial_equipment_power_message" text="Kompresör, sıvı dağıtıcısının ve boşaltma arabasının pompaları ile taşınabilir ısıtıcılar priz ister. Fişi gövdeden alıp takın. Kablo 8 m uzunluğundadır.&#10;&#10;MC-60 şarj cihazı kendi aküsüyle de çalışır, ancak akü boşalır. Prizden şarj edin.&#10;&#10;Duvar prizleri ve direkler mağazada satılır. Tarlada dizel jeneratörü kullanın: iki prizi ve 7 kW gücü vardır. Aşırı yükte kapanır, bu yüzden güçlü ısıtıcıları normal prize bağlayın."/>
+        <text name="ads_tutorial_drums_and_canisters_title" text="Variller ve bidonlar"/>
+        <text name="ads_tutorial_drums_and_canisters_message" text="Büyük bir filo için sıvıları varille almak kullanışlıdır. Varile LP-200 el pompasını takın ve bidonları ondan doldurun. Yarım bidona yalnızca aynı kalitede aynı sıvı eklenebilir.&#10;&#10;Dolu varili DT-200 arabasıyla taşıyın. Neredeyse boş olanı, 60 kg’a kadar, elinizde taşıyabilirsiniz.&#10;&#10;Boş kapları atmayın: bidonlara ve varillere her türlü yeni servis sıvısı veya atık sıvı konabilir."/>
+        <text name="ads_tutorial_tool_storage_title" text="Aletler nerede saklanır"/>
+        <text name="ads_tutorial_tool_storage_message" text="Alet ve malzemeleri elinizde taşımanız gerekmez. Kendi yürür her makinede 4–8 gözlü bir alet kutusu vardır: elinizde bir eşyayla işaretine yaklaşıp içine koyun. Geri almak için elleriniz boşken aracın dairesel menüsünü kullanın.&#10;&#10;FS-620 alet çantasını tarlaya götürmek kolaydır.&#10;&#10;Atölye için SC-341 servis arabası uygundur: çekmecede aletler için 8 göz, büyük yedek parça kutuları dahil malzemeler için 8 göz daha. Boşken taşınabilir, yüklüyken yalnızca itilir. Önce çekmeceyi kapatın."/>
+        <text name="ads_tutorial_mobile_workshop_title" text="Mobil atölye"/>
+        <text name="ads_tutorial_mobile_workshop_message" text="IVECO Daily, SU-400 mobil servis istasyonu ve pikaplar için sökülebilir WB-600 kasası tarlada atölyenin yerini tutar. Bir makinenin yanında durun; 20 m içinde onu onarabilir ve bakımını yapabilirsiniz. Ağır parçaları sökmek için vinci açın.&#10;&#10;İçinde tabancalarıyla dizel, yağlar ve soğutma sıvısı, basınçlı hava, takviye kabloları, priz ve alet ile yedek parça yeri vardır.&#10;&#10;Sıvıları bayide veya kendi atölyenizde istasyon menüsünden ya da varillerden tamamlayın. Dizel normal akaryakıt istasyonunda doldurulur. Atık depolarını bayi boşaltır."/>
+        <text name="ads_tutorial_seeder_components_title" text="Mibzer parçaları"/>
+        <text name="ads_tutorial_seeder_components_message" text="Mibzerde ekim ayakları, ekim üniteleri, tohum dozaj ünitesi, onun tahriki, fan ve tohum iletimi aşınır. Parçalar modele göre değişir.&#10;&#10;Aşınma ve arızalar tohum tüketimini artırır ve ekilmemiş şeritler bırakır; ciddi arıza ekimi durdurur. Çalışma hızına uyun, taşlardan kaçının ve varsa tahrik zinciri dahil servis noktalarını zamanında yağlayın."/>
+        <text name="ads_tutorial_header_components_title" text="Tabla parçaları"/>
+        <text name="ads_tutorial_header_components_message" text="Tablada tahrik, kesme ünitesi ve besleme sistemi aşınır. Önce çalışma hızı düşer, sonra biçilmemiş şeritler kalır, tam arızada hasat durur.&#10;&#10;Çalışma hızını aşmayın, tablayı yağlayın ve cıvataları sıkın. Nemli ürün yükü artırır. Bazı modellerin kendi dişli kutusu veya hidrolik deposu vardır: oradaki yağ seviyesini ve durumunu kontrol edin."/>
+        <text name="ads_tutorial_low_fuel_diesel_can" text="İstasyon uzaktaysa 20 litrelik FC20 bidonu işe yarar. Elinize alın ve dizeli doğrudan depoya dökün. Dizel jeneratörü de onunla doldurabilirsiniz.&#10;&#10;Boş bidonu atmayın: istasyonda pompanın yanına koyup yeniden doldurun."/>
         <text name="ads_work_order_loader_hitch_blocked" text="Ön yükleyiciyi takmadan veya çıkarmadan önce atölye siparişini tamamlayın ya da iptal edin."/>
         <text name="ads_work_order_vehicle_sale_blocked" text="Bu aracı satmadan veya iade etmeden önce devam eden bakımı tamamlayın ya da iptal edin."/>
         <!-- ADS Test Lab -->
@@ -4532,8 +4547,8 @@
         <text name="ads_fillType_gear_oil_premium" text="Dişli yağı (Premium)"/>
         <text name="ads_canister_gear_oil_premium" text="Dişli yağı bidonu (10 L, Premium)"/>
         <text name="ads_barrel_pallet_gear_oil_premium" text="Dişli yağı varili (200 L, Premium)"/>
-        <text name="ads_headerSkips_label" text="Hasatta atlanan şeritler"/>
-        <text name="ads_headerSkips_tooltip" text="Hasarlı tablalar ekinin bir bölümünü biçmeden veya bir namlunun bir kısmını toplamadan bırakabilir. İkinci geçişte bunlar toplanabilir. Atlamalar kapatıldığında hız sınırları, mısır kayıpları ve hasadı durduran arızalar devam eder."/>
+        <text name="ads_headerSkips_label" text="Hasarlı tablada atlanan şeritler"/>
+        <text name="ads_headerSkips_tooltip" text="Hasarlı tabla biçilmemiş şeritler veya namlunun bir kısmını bırakır, bunlar ikinci geçişte toplanabilir. Kapalıysa şerit kalmaz, ancak hız kaybı, mısır kayıpları ve sıkışma sürer."/>
         <text name="ads_header_work_blocked" text="Hasat yapılamıyor. Tablayı kontrol edin."/>
         <text name="ads_header_belt_stopped" text="Tablanın besleme bandı durdu."/>
         <text name="ads_work_order_header_hitch_blocked" text="Tablayı değiştirmeden önce iş emrini bitirin veya iptal edin."/>

@@ -107,7 +107,8 @@ g_i18n = {
 
 g_storeManager = {
     getItemByXMLFilename = function(_, filename)
-        return { xmlFilename = filename, name = "Store:" .. tostring(filename), imageFilename = tostring(filename) .. ".dds" }
+        return { xmlFilename = filename, name = "Store:" .. tostring(filename), imageFilename = tostring(filename) .. ".dds",
+            allowLeasing = tostring(filename):find("superDutyWorkshop", 1, true) ~= nil }
     end
 }
 
@@ -1064,6 +1065,9 @@ do
         typeName = "ADS_TEST.adsPushableAirCompressor", propertyState = LEASED})
     local leasedTrolley = worn({xml = cartXml, typeName = "ADS_TEST.adsPushableOilDispenser", propertyState = LEASED})
     local daily = worn({xml = "/mod/objects/ivecoDaily/daily.xml", typeName = "ADS_TEST.adsDailyService", propertyState = LEASED})
+    local leasedBody = worn({xml = "/mod/objects/superDutyWorkshop/superDutyWorkshop.xml",
+        typeName = "ADS_TEST.adsSuperDutyWorkshop", propertyState = LEASED, flags = {isSkid = true}})
+    assert(ADS_Inventory.classifyVehicle(leasedBody) == ADS_Inventory.CATEGORY.TOOLS)
     local tractor = worn({xml = "/game/data/vehicles/fendt/tractor.xml", typeName = "tractor", propertyState = LEASED})
     local savedVehicles, savedBarrels, savedHeadless = g_currentMission.vehicleSystem.vehicles, ADS_OilBarrels, ADS_Utils.isHeadlessServer
     local savedServer, savedBase = g_server, FSBaseMission
@@ -1073,7 +1077,7 @@ do
     ADS_Utils.isHeadlessServer = function() return false end
     FSBaseMission = {INGAME_NOTIFICATION_INFO = 1}
     g_currentMission.addIngameNotification = function() notes = notes + 1 end
-    g_currentMission.vehicleSystem.vehicles = {owned, leasedCompressor, leasedTrolley, daily, tractor}
+    g_currentMission.vehicleSystem.vehicles = {owned, leasedCompressor, leasedTrolley, leasedBody, daily, tractor}
 
     g_server = nil
     assert(ADS_Inventory.settleEquipmentServer() == 0 and owned.damage == 0.4, "Clients change nothing")
@@ -1081,6 +1085,11 @@ do
     assert(ADS_Inventory.settleEquipmentServer() == 2 and notes == 1)
     assert(leasedCompressor.isDeleted and #handedOver == 1 and handedOver[1] == leasedTrolley, "Leased equipment is taken back")
     assert(not owned.isDeleted and owned.damage == 0 and owned.wear == 0, "Owned equipment stays, without wear")
+    assert(not leasedBody.isDeleted and leasedBody.propertyState == LEASED, "A lease the shop offers is kept")
+    leasedBody.price, owned.price = 1000, 1000
+    leasedBody.getPrice, owned.getPrice = function() return 1000 end, function() return 1000 end
+    assert(ADS_Inventory.getSellQuote(leasedBody).payout == 0 and ADS_Inventory.getSellQuote(owned).payout > 0,
+        "Leased equipment is returned without a payout")
     for _, vehicle in ipairs({daily, tractor}) do
         assert(not vehicle.isDeleted and vehicle.damage == 0.4 and vehicle.wear == 0.3, "Real vehicles are untouched")
     end

@@ -2,7 +2,7 @@
 --  ADS_DrainPanHandTool: the portable drain pan in a firm grip.
 --  Taken and put down like a canister (adsCanisterHandTool parks the pan
 --  vehicle and keeps its fill); this specialization pours the collected
---  waste into a purchased waste drum. The transfer, its rules (oil drum,
+--  waste into an empty or waste drum. The transfer, its rules (oil drum,
 --  mixed fluids) and the request protocol are the drain cart gun's
 --  (ADS_OilDrainCart, WASTE TRANSFER): the server owns the pour, the owner
 --  client only holds the button while aiming at a drum.

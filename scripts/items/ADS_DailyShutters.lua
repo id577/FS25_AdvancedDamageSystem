@@ -21,7 +21,8 @@
 -- an exterior outlet with the same replicated lead.
 -- The shop and Vehicle Years share the Daily's ADS catalog year. The shop
 -- groups paint selectors with the front guard and livery they customize.
--- The Super Duty's native shop combinations also list the ADS service body.
+-- Every pickup with an RMCBed or AR frame mount also lists the ADS service
+-- body in its native shop combinations. Without one the body is not for sale.
 ADS_DailyShutters = ADS_DailyShutters or {}
 local M = ADS_DailyShutters
 local MOD, DIR = g_currentModName, g_currentModDirectory
@@ -31,7 +32,10 @@ local TOOLS_BAY, CARGO_POINT = 3, 6
 local SHELF_BAY = 4
 local CARGO_ANIMATION = "dailyCargoSlide"
 local CARGO_SAVE_TIME = "#" .. CARGO_ANIMATION .. "Time"
-local SUPER_DUTY_MOD = "FS25_Superduty"
+-- Pickup mods share these removable-bed couplings. They are not base-game
+-- types. The service body has one input joint for each.
+local BED_JOINTS = {RMCBed = true, ArFrameP = true, Normal = true,
+    Picape01SemLuz_CabSimples_VincoMods = true}
 local BED_TYPE = MOD .. ".adsSuperDutyWorkshop"
 local BED_XML = DIR .. "objects/superDutyWorkshop/superDutyWorkshop.xml"
 local BED_SUPPORTS = "workshopLandingLegs"
@@ -52,6 +56,7 @@ local BED_POINTS = {
 }
 local REACH = 2.2
 local trucks, visible = {}, {}
+local carriers = {} -- store XML paths of vehicles with a BED_JOINTS mount
 local focus, focusedAt, glyph
 
 -- The workshop owns one reversible, replicated timeline. Each jack has
@@ -457,18 +462,7 @@ function M.registerStoreYear()
     g_storeManager:addPackItem(pack, item.xmlFilename)
 end
 
--- Mission startup runs after both mods' store items are registered. Load the
--- pickup's native specs first so the stock bed and any other entries stay listed.
-function M.registerSuperDutyCombination()
-    if not g_modIsLoaded[SUPER_DUTY_MOD] then return end
-    local pickupDir = g_modNameToDirectory[SUPER_DUTY_MOD]
-    if pickupDir == nil then return end
-    local pickup = g_storeManager:getItemByXMLFilename(pickupDir .. "superduty.xml")
-    local body = g_storeManager:getItemByXMLFilename(BED_XML)
-    if pickup == nil or body == nil or not body.showInStore then return end
-
-    if pickup.specs == nil then StoreItemUtil.loadSpecsFromXML(pickup) end
-    if pickup.specs == nil then return end
+local function addBodyCombination(pickup, body)
     local combinations = pickup.specs.combinations or {}
     for _, combination in ipairs(combinations) do
         if combination.xmlFilename ~= nil then
@@ -481,6 +475,21 @@ function M.registerSuperDutyCombination()
     pickup.specs.combinations = combinations
 end
 
+-- Mission startup runs after all store items are registered. Load each
+-- pickup's native specs first so its stock beds and other entries stay listed.
+function M.registerBodyCombinations()
+    local body = g_storeManager:getItemByXMLFilename(BED_XML)
+    if body == nil or not body.showInStore then return end
+
+    for filename in pairs(carriers) do
+        local pickup = g_storeManager:getItemByXMLFilename(filename)
+        if pickup ~= nil then
+            if pickup.specs == nil then StoreItemUtil.loadSpecsFromXML(pickup) end
+            if pickup.specs ~= nil then addBodyCombination(pickup, body) end
+        end
+    end
+end
+
 local function redirectDaily(_, xml, key)
     local legacyMod = LEGACY[xml:getValue(key .. "#filename")]
     if legacyMod == nil or (g_modIsLoaded ~= nil and g_modIsLoaded[legacyMod]) then return end
@@ -489,16 +498,58 @@ local function redirectDaily(_, xml, key)
     xml:setValue(key .. "#modName", MOD)
 end
 
--- Keep the item addressable for savegames when the optional pickup is
--- disabled, but do not offer a new body without its matching chassis.
-local function setBedAvailability(_, item)
-    if item.xmlFilename == BED_XML and g_modIsLoaded ~= nil and not g_modIsLoaded[SUPER_DUTY_MOD] then
+-- The store has already opened and validated each item's XML at this call.
+-- Reading the joints here avoids parsing every vehicle a second time.
+-- Utils.prependedFunction drops return values, and the store adds up the
+-- returned memory figures, so this hook must pass them through.
+local function findCarrier(xmlFile, superFunc, ...)
+    local function hasMount(key)
+        for _, joint in xmlFile:iterator(key .. ".attacherJoint") do
+            if BED_JOINTS[xmlFile:getString(joint .. "#jointType") or ""] then return true end
+        end
+        return false
+    end
+
+    local key = "vehicle.attacherJoints"
+    local found = hasMount(key)
+    if not found then
+        for _, config in xmlFile:iterator(key .. ".attacherJointConfigurations.attacherJointConfiguration") do
+            if hasMount(config) then
+                found = true
+                break
+            end
+        end
+    end
+    if found then carriers[xmlFile.filename] = true end
+    return superFunc(xmlFile, ...)
+end
+
+-- Mods load in name order. Queue the body last so every possible pickup is
+-- known before its shop visibility and search entry are decided.
+local function queueBedLast(store, superFunc, ...)
+    local items = store.modStoreItems
+    for i, item in ipairs(items) do
+        if Utils.getFilename(item.xmlFilename, item.baseDir) == BED_XML then
+            table.insert(items, table.remove(items, i))
+            break
+        end
+    end
+    return superFunc(store, ...)
+end
+
+-- Keep the item addressable for savegames when no matching pickup is
+-- loaded, but do not offer a new body without a chassis to carry it.
+local function setBedAvailability(store, superFunc, item, ...)
+    if item.xmlFilename == BED_XML and next(carriers) == nil then
         item.showInStore = false
     end
+    return superFunc(store, item, ...)
 end
 
 if StoreManager ~= nil and StoreManager.addItem ~= nil then
-    StoreManager.addItem = Utils.prependedFunction(StoreManager.addItem, setBedAvailability)
+    StoreItemUtil.getVRamUsageFromXML = Utils.overwrittenFunction(StoreItemUtil.getVRamUsageFromXML, findCarrier)
+    StoreManager.loadMapData = Utils.overwrittenFunction(StoreManager.loadMapData, queueBedLast)
+    StoreManager.addItem = Utils.overwrittenFunction(StoreManager.addItem, setBedAvailability)
 end
 
 function M.initSpecialization()
@@ -646,6 +697,7 @@ local function makeShelfCopy(item)
     if source == nil or source == 0 or not entityExists(source) then return nil end
     local node = clone(source, false, false, false)
     if node == nil or node == 0 then return nil end
+    ADS_Utils.removeClonedAudio(node)
     setRigidBodyType(node, RigidBodyType.NONE)
     stripShelfPhysics(node)
     setVisibility(node, true)
