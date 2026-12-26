@@ -797,8 +797,19 @@ ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, drumBase)
 -- shape instances, including a proxy that resolves before a state update.
 streamWriteUIntN, streamReadUIntN = writePartCount, readPartCount
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/items/ADS_SparePartsBox.lua")
 local visualSettings = ADS_Config.CONSUMABLE_PACK.AIR_FILTER_VISUALS
 local visualChildren, visualNames, shaderValues = {}, {}, {}
+local bodyMaps, mapWrites = {}, 0
+local resealedMap = "images/textures/airFilterBox/airFilterBox_resealed_diffuse.dds"
+function getMaterial(node) return bodyMaps[node] or "factory" end
+function setMaterial(node, material) bodyMaps[node] = material end
+function setMaterialDiffuseMapFromFile(material, path, wrap, srgb, shared)
+    assertEqual(shared, false, "carton material stays local")
+    mapWrites = mapWrites + 1
+    return path
+end
 local visualNode = 100000
 local shaderWrites, shaderProbes = 0, 0
 local function newVisualNode(name, children, shader)
@@ -850,11 +861,17 @@ local cleanFilter = visualVehicle(0)
 ADS_ConsumablePack.applyConfiguration(cleanFilter)
 local cleanBody = cleanFilter[SPEC].grades[1].testBody
 assertEqual(dirt(cleanBody), 0, "new filters start clean")
+assertEqual(mapWrites, 0, "shop stock keeps the authored material")
 
 local usedFilter = visualVehicle(0.5)
 ADS_ConsumablePack.applyConfiguration(usedFilter)
 local usedGrade = usedFilter[SPEC].grades[1]
 local mediumDirt = dirt(usedGrade.testBody)
+assertEqual(bodyMaps[usedGrade.testBody], resealedMap, "used boxed filter has replacement tape")
+assertEqual(bodyMaps[usedGrade.testLabel], nil, "seal never replaces the product label")
+assertEqual(bodyMaps[usedGrade.slots[1].testBody], nil, "seal never replaces pallet materials")
+assertEqual(bodyMaps[cleanBody], nil, "new filters keep factory tape beside used ones")
+local initialWrites = mapWrites
 assert(mediumDirt > 0 and mediumDirt < visualSettings.DIRT_SCALE, "partial clogging has intermediate dirt")
 assertEqual(dirt(usedGrade.testLabel), mediumDirt * visualSettings.LABEL_DIRT_SCALE, "labels retain readability")
 assertEqual(dirt(usedGrade.slots[1].testBody), mediumDirt, "pallet slot materials use the same rule")
@@ -863,6 +880,7 @@ local writesBefore, probesBefore = shaderWrites, shaderProbes
 ADS_ConsumablePack.applyConfiguration(usedFilter)
 assertEqual(shaderWrites, writesBefore, "unchanged condition does not rewrite shader parameters")
 assertEqual(shaderProbes, probesBefore, "cached visuals avoid rediscovering shader nodes")
+assertEqual(mapWrites, initialWrites, "unchanged seal needs no material allocation")
 
 local handSpecKey = "spec_FS25_AdvancedDamageSystem.adsCanisterHandTool"
 local proxy = { isClient = true, components = {}, i3dMappings = {}, [handSpecKey] = { vehicle = usedFilter } }
@@ -874,6 +892,7 @@ for _, grade in ipairs(usedFilter[SPEC].grades) do
     handBodies[grade.name] = body
 end
 ADS_ConsumablePack.applyHandVisuals(proxy, usedFilter)
+assertEqual(bodyMaps[handBodies.S], resealedMap, "boxed hand visual has the matching seal")
 assertEqual(dirt(handBodies.S), mediumDirt, "hand proxy matches the ground box")
 assertEqual(ADS_ConsumablePack.setPartState(usedFilter, { clogging = 1 }), true, "server applies used filter state")
 assertEqual(dirt(usedGrade.testBody), visualSettings.DIRT_SCALE, "fully clogged filter reaches configured maximum")
@@ -886,6 +905,8 @@ assertEqual(#stream, 3, "filter stream carries count, current and permanent clog
 ADS_ConsumablePack.onReadStream(usedFilter, 1, nil)
 assertEqual(dirt(usedGrade.testBody), 0, "received state immediately updates ground visual")
 assertEqual(dirt(handBodies.S), 0, "late received state immediately updates hand visual")
+assertEqual(bodyMaps[handBodies.S], "images/textures/airFilterBox/airFilterBox_diffuse.dds", "hand restores new carton")
+assertEqual(bodyMaps[usedGrade.testBody], bodyMaps[handBodies.S], "world restores the same factory material")
 assertEqual(readIndex, #stream + 1, "filter stream reader consumes exactly the writer's fields")
 
 ADS_ConsumablePack.setPartState(cleanFilter, { clogging = 0.35 })
@@ -895,6 +916,7 @@ ADS_ConsumablePack.onReadUpdateStream(usedFilter, 1, 0, serverConnection)
 assertEqual(#stream, 4, "dirty update carries flag, count, current and permanent clogging")
 assertEqual(dirt(usedGrade.testBody), dirt(cleanBody), "received dirty update refreshes the box")
 assertEqual(dirt(handBodies.S), dirt(cleanBody), "received dirty update refreshes the proxy")
+assertEqual(bodyMaps[handBodies.S], resealedMap, "network update restores the used seal")
 assertEqual(readIndex, #stream + 1, "visual update preserves read/write symmetry")
 
 usedFilter.isServer = false
@@ -905,6 +927,17 @@ local dedicatedFilter = visualVehicle(1)
 dedicatedFilter.isClient = false
 ADS_ConsumablePack.applyConfiguration(dedicatedFilter)
 assertEqual(dedicatedFilter[SPEC].conditionVisuals, nil, "dedicated server does not scan render nodes")
+do
+    local bare = visualVehicle(0.9)
+    bare[SPEC].palletNode = nil
+    ADS_ConsumablePack.applyConfiguration(bare)
+    assertEqual(bodyMaps[bare[SPEC].grades[1].testBody], nil, "bare filter keeps pleated paper at full wear")
+    local headless = visualVehicle(0.65)
+    g_isDedicatedServer = true
+    ADS_ConsumablePack.applyConfiguration(headless)
+    g_isDedicatedServer = nil
+    assertEqual(headless[SPEC].conditionVisuals, nil, "headless client has no carton visuals")
+end
 do
     local battery = visualVehicle(1, "battery")
     battery[SPEC].state.health = 1
@@ -924,6 +957,7 @@ do
     assertEqual(oxidation(handBody), oxidation(grade.testBody), "held battery keeps terminal deposits")
     assertEqual(dirt(grade.slots[1].testBody), dirt(grade.testBody), "pallet models also receive battery dirt")
     assertEqual(oxidation(grade.testLabel), 0, "battery label does not receive terminal deposits")
+    assertEqual(bodyMaps[grade.testBody], nil, "batteries never receive carton tape")
     writesBefore = shaderWrites
     ADS_ConsumablePack.setPartState(battery, { soc = 1 })
     assertEqual(shaderWrites, writesBefore, "charging does not change battery appearance")

@@ -48,6 +48,11 @@ for _, zone in ipairs(zonesConfig.LIST) do
         componentZones[componentId] = zone.id
     end
     assertEqual(type(zone.anchors), "table", zone.id .. " has anchors")
+    if zone.icon ~= nil then
+        local file = assert(io.open("images/icons/service/components/" .. zone.icon .. ".dds", "rb"))
+        assertEqual(file:read(4), "DDS ", zone.id .. " has an inspection icon")
+        file:close()
+    end
 end
 local registryFile = assert(io.open("scripts/core/ADS_Components.lua", "r"))
 local registrySource = registryFile:read("*a")
@@ -260,7 +265,8 @@ componentState.cylinderPistonCranktrain.resource = 0.5
 local partial = M.applyInspectionZone(vehicle, "engineFront", LEVELS.CONSUMABLES, 1)
 assertEqual(partial, true, "a partial scan succeeds")
 assertEqual(#fullLog, 1, "a partial scan adds no history row")
-assertEqual(M.isZoneInspectionEntry(fullEntry), false, "a workshop record is not a zone inspection")
+assertEqual(M.getInspectionSnapshotFromLogEntry(vehicle, fullEntry).scope, nil,
+    "a workshop record is not a zone inspection")
 
 local report = M.getConfirmedData(vehicle)
 assertEqual(report.latestInspection.entry, fullEntry, "a zone scan is not the latest inspection of the vehicle")
@@ -303,8 +309,8 @@ assertEqual(#fullLog, 1, "no new record before completion")
 local zoneEntry = M.applyInspectionZone(vehicle, "engine", LEVELS.CONSUMABLES)
 assertEqual(zoneEntry, fullLog[2], "the last zone adds one record")
 assertEqual(zoneEntry.location, AdvancedDamageSystem.WORKSHOP.PLAYER, "the player did the zone scan")
-assertEqual(M.isZoneInspectionEntry(zoneEntry), true, "a completed sweep is recorded as a zone inspection")
 local snapshot = M.getInspectionSnapshotFromLogEntry(vehicle, zoneEntry)
+assertEqual(snapshot.scope ~= nil, true, "a completed sweep is recorded as a zone inspection")
 assertEqual(snapshot.scope.thermostat and snapshot.scope.starterMotor and snapshot.scope.radiator, true,
     "the merged scope holds every scanned component")
 assertEqual(snapshot.breakdowns.CRANKTRAIN_FAILURE ~= nil, true, "the engine zone finds its fault")

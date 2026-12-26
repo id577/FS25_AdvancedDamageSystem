@@ -12,6 +12,10 @@ local M = ADS_PlayerWorkshop
 -- Issued batteries and air filters retain their condition and source farm
 -- until installation or return after an unfinished order.
 -- Wrench repairs use the workshop's shared component diagnosis rules.
+-- Confirmed steps and automatic mode belong to each procedure. A resumed
+-- session can receive its work order after the local mini-game has opened.
+-- Local predictions roll back to the worker's server count on rejection.
+-- A paused session resumes with the remaining penalty in server milliseconds.
 -- Service partners can fit spare parts from either farm, using their own tools.
 -- A workshop type with the "selfService" feature is the player doing the
 -- work in person (type PLAYER in WORKSHOP.TYPES). Its pricing is plain type
@@ -232,8 +236,9 @@ local function getSiteDefinition(vehicle)
     if vehicle == nil or ADS_OwnWorkshop == nil or ADS_OwnWorkshop.getSite == nil then
         return nil
     end
-    local site, siteType = ADS_OwnWorkshop.getSite(vehicle, getMechanicFarmId(vehicle))
-    return siteType ~= nil and ADS_Workshop.getType(siteType) or nil, site
+    local farmId = getMechanicFarmId(vehicle) or ADS_Workshop.getServiceFarmId(vehicle)
+    local site, siteType = ADS_OwnWorkshop.getSite(vehicle, farmId)
+    return siteType ~= nil and ADS_Workshop.getType(siteType) or nil, site, farmId
 end
 
 -- Equipment level of the own site (the type's level), nil in the field.
@@ -252,13 +257,13 @@ ADS_Workshop.registerEquipmentLevelResolver(M.PROVIDER_ID, function(ctx, vehicle
 end)
 
 -- Inside the own workshop the player also has the tools of its bought
--- equipment (F1), at the own mobile workshop the tools of the van; in the
--- field only the PLAYER kit.
+-- equipment (F1), at an own mobile workshop the station's kit and ready
+-- cranes; in the field only the PLAYER kit.
 ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle, requestedTool)
     if not M.isSelfService(ctx) then
         return nil
     end
-    local definition, site = getSiteDefinition(vehicle)
+    local definition, site, farmId = getSiteDefinition(vehicle)
     if definition == nil then
         return nil
     end
@@ -267,13 +272,13 @@ ADS_Workshop.registerKitResolver(M.PROVIDER_ID, function(ctx, vehicle, requested
         for _, tool in ipairs(ADS_Workshop.getKitTools(definition.kit)) do
             tools[tool] = true
         end
-        if requestedTool == ADS_Workshop.TOOLS.LIGHT_CRANE and site.fieldServiceSkid ~= nil
-            and not ADS_Workshop.hasMobileCraneAt(vehicle, site) then
-            tools[ADS_Workshop.TOOLS.LIGHT_CRANE] = nil
+        if requestedTool == ADS_Workshop.TOOLS.LIGHT_CRANE and tools[requestedTool] then
+            tools[requestedTool] = ADS_Workshop.hasMobileCraneAt(vehicle, site, requestedTool, farmId)
+        elseif requestedTool == ADS_Workshop.TOOLS.HEAVY_CRANE and not tools[requestedTool] then
+            tools[requestedTool] = ADS_Workshop.hasMobileCraneAt(vehicle, site, requestedTool, farmId)
         end
         return tools
     end
-    local farmId = getMechanicFarmId(vehicle) or ADS_Workshop.getServiceFarmId(vehicle)
     return ADS_OwnWorkshop.getEquipmentTools(ADS_OwnWorkshop.getRecord(farmId))
 end)
 
@@ -1660,7 +1665,7 @@ local menuPausedVehicle = nil
 local localCheckElapsed = 0
 local localStopRequested = false
 local miniGame = nil
-local localAutoDismantle = false
+local nextMiniGameStepId = 0
 local updateMiniGame
 
 local function getAllVehicles()
@@ -1908,12 +1913,29 @@ function M.hasSession(vehicle)
     return vehicle ~= nil and sessions[vehicle] ~= nil
 end
 
+local function miniGameProgress(order, procedure, stepId)
+    return {
+        orderId = order.id, procedureId = procedure.id, stepId = stepId,
+        hits = procedure.miniGameHits or 0,
+        pendingExtract = procedure.miniGamePendingExtract == true,
+        penaltyMs = math.max(math.ceil((procedure.miniGamePenaltyUntil or 0) - (g_time or 0)), 0)
+    }
+end
+
 -- connection nil: the player of this machine (single player or host).
 local function notifyWorker(connection, vehicle, active, reason)
+    local progress
+    if active then
+        local order = M.getRunningSelfServiceOrder(vehicle)
+        local procedure = order and order.procedures[1]
+        if procedure and (procedure.miniGamePendingExtract or (procedure.miniGamePenaltyUntil or 0) > (g_time or 0)) then
+            progress = miniGameProgress(order, procedure)
+        end
+    end
     if connection == nil then
-        M.onSessionState(vehicle, active, reason)
+        M.onSessionState(vehicle, active, reason, progress)
     elseif ADS_PlayerWorkEvent ~= nil then
-        connection:sendEvent(ADS_PlayerWorkEvent.new(vehicle, active, reason))
+        connection:sendEvent(ADS_PlayerWorkEvent.new(vehicle, active, reason, progress))
     end
 end
 
@@ -2295,15 +2317,17 @@ function M.requestSession(vehicle, start, reason)
 end
 
 --- Client: the server started or ended the local player's work.
-function M.onSessionState(vehicle, active, reason)
+function M.onSessionState(vehicle, active, reason, progress)
     if active then
+        -- The order may still be on hold until its next update arrives.
+        if progress then progress.receivedAt = g_time or 0 end
         M.localSession = {
             vehicle = vehicle,
+            resumeProgress = progress,
             orderSyncElapsed = not vehicle.isServer and M.getRunningSelfServiceOrder(vehicle) == nil and 0 or nil
         }
         localCheckElapsed = 0
         localStopRequested = false
-        localAutoDismantle = false
         return
     end
     if M.localSession ~= nil and M.localSession.vehicle == vehicle then
@@ -2311,7 +2335,6 @@ function M.onSessionState(vehicle, active, reason)
         stopMiniGameExtractSound()
         M.localSession = nil
         miniGame = nil
-        localAutoDismantle = false
         if ADS_Hud ~= nil then
             ADS_Hud.clearHandActivity()
         end
@@ -2397,7 +2420,6 @@ function M.updateClient(dt)
     if session == nil then
         stopMiniGameExtractSound()
         miniGame = nil
-        localAutoDismantle = false
         return
     end
     -- Any open window (the self-service window, the map, the menu) pauses.
@@ -2424,7 +2446,6 @@ function M.updateClient(dt)
         stopMiniGameExtractSound()
         M.localSession = nil
         miniGame = nil
-        localAutoDismantle = false
         if ADS_Hud ~= nil then
             ADS_Hud.clearHandActivity()
         end
@@ -2442,7 +2463,7 @@ function M.updateClient(dt)
         )
     end
     if not localStopRequested and order.hold == nil and M.isMiniGameProcedure(procedure)
-        and procedure.autoDismantle ~= true and not localAutoDismantle then
+        and procedure.autoDismantle ~= true then
         updateMiniGame(vehicle, order, procedure, dt)
     else
         stopMiniGameExtractSound()
@@ -2625,14 +2646,8 @@ local function applyBoltGreenZones(state)
     if state == nil or state.bolts == nil or state.mode == "repair" then return end
     local cfg = M.getMiniGameConfig()
     local totalCount = #state.bolts
-    local doneCount = 0
-    for _, b in ipairs(state.bolts) do
-        if b.status == "removed" then
-            doneCount = doneCount + 1
-        end
-    end
     local minScale = math.clamp(tonumber(cfg.GREEN_ZONE_MIN_SCALE) or (1 / 3), 0.1, 1.0)
-    local t = totalCount > 1 and math.clamp(doneCount / (totalCount - 1), 0, 1) or 0
+    local t = totalCount > 1 and math.clamp(state.doneCount / (totalCount - 1), 0, 1) or 0
     local scale = 1 - (1 - minScale) * t
     if state.mode == "install" then
         local startCenter = math.clamp(tonumber(cfg.INSTALL_GREEN_START_CENTER) or 0.62, 0.35, 0.80)
@@ -2655,10 +2670,10 @@ local function applyBoltGreenZones(state)
     end
 end
 
-local function createMiniGameState(vehicle, order, procedure)
+local function createMiniGameState(vehicle, order, procedure, confirmedHits)
     local cfg = M.getMiniGameConfig()
     local boltCount = M.getMiniGameBoltCount(procedure)
-    local alreadyDone = math.min(math.max(math.floor(tonumber(procedure.miniGameHits) or 0), 0), boltCount)
+    local alreadyDone = math.min(math.max(math.floor(tonumber(procedure.miniGameHits) or 0), confirmedHits or 0), boltCount)
     local types = ADS_Maintenance ~= nil and ADS_Maintenance.PROCEDURE_TYPES or nil
     local isInstall = types ~= nil and procedure.type == types.INSTALL_COMPONENT
     local isRepair = types ~= nil and procedure.type == types.REPAIR_COMPONENT
@@ -2720,8 +2735,8 @@ local function createMiniGameState(vehicle, order, procedure)
             gauge = 0,
             repairElapsedMs = 0,
             repairRedMs = 0,
-            repairDoneCount = alreadyDone,
-            repairFaultCount = boltCount,
+            doneCount = alreadyDone,
+            totalCount = boltCount,
             repairRedThreshold = math.clamp(tonumber(cfg.REPAIR_RED_THRESHOLD) or 0.84, 0.65, 0.98),
             penaltyMs = 0,
             extractingBoltIndex = nil,
@@ -2777,6 +2792,8 @@ local function createMiniGameState(vehicle, order, procedure)
         seatAimed = false,
         crossOrder = crossOrder,
         nextBoltIndex = crossOrder ~= nil and resolveNextCrossBolt(bolts, crossOrder) or nil,
+        doneCount = alreadyDone,
+        totalCount = boltCount,
         bolts = bolts,
         aimedIndex = nil,
         holdingIndex = nil,
@@ -2791,6 +2808,47 @@ local function createMiniGameState(vehicle, order, procedure)
     }
     applyBoltGreenZones(state)
     return state
+end
+
+local function restoreMiniGamePenalty(state, progress)
+    if state.doneCount > progress.hits then return end
+    local elapsed = progress.receivedAt and math.max((g_time or 0) - progress.receivedAt, 0) or 0
+    state.penaltyMs = math.max(progress.penaltyMs - elapsed, 0)
+    if state.mode == "install" and progress.penaltyMs > 0 then
+        -- Over-torque is only possible after seating the part.
+        state.phase, state.seatState = "bolts", "done"
+    elseif state.mode == "dismantle" and progress.pendingExtract then
+        -- A fresh session reconstructs the layout from the count. During
+        -- the same session keep the exact bolt whose extraction was early.
+        local index = state.droppedIndex
+        if index == nil or state.bolts[index].status ~= "pending" then
+            index = nil
+            for i, bolt in ipairs(state.bolts) do
+                if bolt.status == "pending" then index = i break end
+            end
+        end
+        if index ~= nil then
+            state.extractingBoltIndex = index
+            state.bolts[index].failed = true
+        end
+    end
+end
+
+local function ensureMiniGameState(vehicle, order, procedure)
+    -- A session acknowledgement can beat the current order snapshot. Catch
+    -- up when it arrives, but keep local attempts awaiting confirmation.
+    if miniGame == nil or miniGame.vehicle ~= vehicle or miniGame.orderId ~= order.id
+        or miniGame.procedureId ~= procedure.id
+        or (miniGame.doneCount < miniGame.totalCount and (procedure.miniGameHits or 0) > miniGame.doneCount) then
+        local resume = M.localSession and M.localSession.resumeProgress
+        if resume and resume.orderId == order.id and resume.procedureId == procedure.id then
+            miniGame = createMiniGameState(vehicle, order, procedure, resume.hits)
+            restoreMiniGamePenalty(miniGame, resume)
+            M.localSession.resumeProgress = nil
+        else
+            miniGame = createMiniGameState(vehicle, order, procedure)
+        end
+    end
 end
 
 local function setMiniGameFeedback(state, key, kind, boltIndex)
@@ -2853,6 +2911,7 @@ local function triggerDroppedBolt(state, boltIndex)
         failedBolt.failed = true
     end
     state.extractingBoltIndex = failedIdx
+    state.droppedIndex = failedIdx
     state.holding = false
     state.holdingIndex = nil
     state.gauge = 0
@@ -2873,13 +2932,10 @@ local function resolveSessionWorkerUserId(connection)
 end
 
 function M.onAutoDismantleState(vehicle, enabled)
-    if M.localSession ~= nil and M.localSession.vehicle == vehicle then
-        localAutoDismantle = enabled == true
-        if localAutoDismantle then
-            stopMiniGameWrenchSound()
-            stopMiniGameExtractSound()
-            miniGame = nil
-        end
+    if enabled and M.localSession ~= nil and M.localSession.vehicle == vehicle then
+        stopMiniGameWrenchSound()
+        stopMiniGameExtractSound()
+        miniGame = nil
     end
 end
 
@@ -2918,10 +2974,10 @@ function M.onAutoDismantleRequest(vehicle, enabled, connection)
     if ADS_Maintenance ~= nil and ADS_Maintenance.raiseDirty ~= nil then
         ADS_Maintenance.raiseDirty(vehicle)
     end
+    -- Remote workers get the mode with the procedure in the maintenance
+    -- update. A separate vehicle-wide acknowledgement can outlive that step.
     if connection == nil then
         M.onAutoDismantleState(vehicle, procedure.autoDismantle)
-    elseif ADS_PlayerWorkEvent ~= nil and ADS_PlayerWorkEvent.newAutoDismantle ~= nil then
-        connection:sendEvent(ADS_PlayerWorkEvent.newAutoDismantle(vehicle, procedure.autoDismantle))
     end
     return true
 end
@@ -2935,7 +2991,7 @@ function M.requestAutoDismantle(vehicle, enabled)
     end
 end
 
-function M.onMiniGameStep(vehicle, quality, connection)
+function M.onMiniGameStep(vehicle, quality, connection, request)
     if vehicle == nil or not vehicle.isServer or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return false, "invalidVehicle"
     end
@@ -2948,6 +3004,17 @@ function M.onMiniGameStep(vehicle, quality, connection)
     local session = sessions[vehicle]
     if session == nil or session.userId ~= resolveSessionWorkerUserId(connection) then
         return false, "wrongWorker"
+    end
+
+    if request ~= nil then
+        if request.orderId ~= order.id or request.procedureId ~= procedure.id then
+            return false, "staleProcedure"
+        end
+        -- Later predictions made on top of a refused hit cannot advance
+        -- the next bolt while the correction is in flight.
+        if request.hits ~= (procedure.miniGameHits or 0) then
+            return false, "staleProgress"
+        end
     end
 
     local cfg = M.getMiniGameConfig()
@@ -3006,33 +3073,108 @@ function M.onMiniGameStep(vehicle, quality, connection)
             (tonumber(spec.pendingProgressElapsedTime) or 0) + stepTime,
             tonumber(spec.pendingProgressTotalTime) or 0
         )
-        if ADS_Maintenance ~= nil and ADS_Maintenance.raiseDirty ~= nil then
-            ADS_Maintenance.raiseDirty(vehicle)
-        end
+    end
+    if ADS_Maintenance.raiseDirty ~= nil then
+        ADS_Maintenance.raiseDirty(vehicle)
     end
     return true, stepTime
 end
 
-function M.sendMiniGameStep(vehicle, quality)
-    if vehicle == nil then return end
-    if g_server ~= nil then
-        M.onMiniGameStep(vehicle, quality, nil)
-    elseif ADS_PlayerWorkEvent ~= nil and ADS_PlayerWorkEvent.sendMiniGameStep ~= nil then
-        ADS_PlayerWorkEvent.sendMiniGameStep(vehicle, quality)
+-- Keep the existing layout, inspections and seat. The server counts work
+-- units, so remember the local completion order even for unordered bolts.
+function M.onMiniGameRejection(vehicle, progress)
+    local state = miniGame
+    if state == nil or state.vehicle ~= vehicle or state.orderId ~= progress.orderId
+        or state.procedureId ~= progress.procedureId or state.firstStepId == nil
+        or progress.stepId < state.firstStepId or progress.stepId > state.lastStepId then
+        return
+    end
+    local order = M.getRunningSelfServiceOrder(vehicle)
+    local procedure = order and order.procedures[1]
+    if not procedure or order.id ~= state.orderId or procedure.id ~= state.procedureId
+        or procedure.autoDismantle or localStopRequested then return end
+
+    -- Invalidate replies to the whole speculative chain, including ones
+    -- arriving after a retry. A newer order snapshot wins over this reply.
+    state.firstStepId = nil
+    local hits = math.max(progress.hits, procedure.miniGameHits or 0)
+    stopMiniGameWrenchSound()
+    stopMiniGameExtractSound()
+    if hits > state.doneCount then
+        miniGame = createMiniGameState(vehicle, order, procedure, hits)
+        restoreMiniGamePenalty(miniGame, progress)
+        return
+    end
+    for _, bolt in ipairs(state.bolts) do
+        if bolt.completedAt ~= nil and bolt.completedAt > hits then
+            bolt.completedAt, bolt.status, bolt.angle = nil, "pending", 0
+            if state.mode == "repair" then bolt.holdProgress = 0 end
+        end
+        bolt.failed = false
+    end
+    state.doneCount = hits
+    state.holding, state.holdingIndex, state.adjustIndex = false, nil, nil
+    state.gauge, state.repairRedMs, state.extractingBoltIndex = 0, 0, nil
+    state.feedbackKey, state.feedbackKind, state.feedbackBoltIndex, state.feedbackMs = nil, nil, nil, 0
+    state.penaltyMs = 0
+    restoreMiniGamePenalty(state, progress)
+    applyBoltGreenZones(state)
+    state.nextBoltIndex = resolveNextCrossBolt(state.bolts, state.crossOrder)
+end
+
+function M.receiveMiniGameStep(vehicle, quality, request, connection)
+    if request == nil or request.stepId <= 0 then return end
+    local accepted, reason = M.onMiniGameStep(vehicle, quality, connection, request)
+    if accepted or reason == "wrongWorker" or reason == "invalidVehicle"
+        or reason == "noActiveMiniGame" or reason == "staleProcedure" then return end
+
+    local order = M.getRunningSelfServiceOrder(vehicle)
+    local progress = miniGameProgress(order, order.procedures[1], request.stepId)
+    if connection == nil then
+        M.onMiniGameRejection(vehicle, progress)
+    else
+        connection:sendEvent(ADS_PlayerWorkEvent.newMiniGameRejection(vehicle, progress))
     end
 end
 
-function M.isMiniGameActive()
+function M.sendMiniGameStep(vehicle, quality, completedIndex)
+    local state = miniGame
+    if state == nil or state.vehicle ~= vehicle then return end
+    nextMiniGameStepId = nextMiniGameStepId + 1
+    state.firstStepId = state.firstStepId or nextMiniGameStepId
+    state.lastStepId = nextMiniGameStepId
+    if completedIndex ~= nil then
+        state.bolts[completedIndex].completedAt = state.doneCount
+    end
+    local request = {
+        orderId = state.orderId, procedureId = state.procedureId, stepId = nextMiniGameStepId,
+        hits = state.doneCount - (completedIndex ~= nil and 1 or 0)
+    }
+    if g_server ~= nil then
+        M.receiveMiniGameStep(vehicle, quality, request, nil)
+    elseif ADS_PlayerWorkEvent ~= nil and ADS_PlayerWorkEvent.sendMiniGameStep ~= nil then
+        ADS_PlayerWorkEvent.sendMiniGameStep(vehicle, quality, request)
+    end
+end
+
+local function getActiveMiniGameOrder()
     local session = M.localSession
-    if session == nil or localStopRequested or isGuiOpen() or localAutoDismantle then
-        return false
+    if session == nil or localStopRequested or isGuiOpen() then
+        return nil
     end
     local order = M.getRunningSelfServiceOrder(session.vehicle)
     if order == nil or order.hold ~= nil then
-        return false
+        return nil
     end
     local procedure = order.procedures ~= nil and order.procedures[1] or nil
-    return M.isMiniGameProcedure(procedure) and procedure.autoDismantle ~= true
+    if M.isMiniGameProcedure(procedure) and procedure.autoDismantle ~= true then
+        return order
+    end
+    return nil
+end
+
+function M.isMiniGameActive()
+    return getActiveMiniGameOrder() ~= nil
 end
 
 local function getSeatTargetBounds(cfg, missCount)
@@ -3109,20 +3251,11 @@ function M.setMiniGameAimedBolt(index)
 end
 
 function M.onMiniGameInput(pressed)
-    if not M.isMiniGameActive() then
+    local order = getActiveMiniGameOrder()
+    if order == nil then
         return false
     end
-    if miniGame == nil then
-        local vehicle = M.localSession.vehicle
-        local order = M.getRunningSelfServiceOrder(vehicle)
-        local procedure = order ~= nil and order.procedures ~= nil and order.procedures[1] or nil
-        if order ~= nil and M.isMiniGameProcedure(procedure) then
-            miniGame = createMiniGameState(vehicle, order, procedure)
-        end
-    end
-    if miniGame == nil then
-        return true
-    end
+    ensureMiniGameState(M.localSession.vehicle, order, order.procedures[1])
     if miniGame.phase == "seat" then
         if not pressed then
             return true
@@ -3151,7 +3284,7 @@ function M.onMiniGameInput(pressed)
         end
         return true
     end
-    if miniGame.penaltyMs > 0 then
+    if miniGame.penaltyMs > 0 or miniGame.extractingBoltIndex ~= nil then
         return true
     end
     if miniGame.mode == "repair" then
@@ -3203,6 +3336,7 @@ function M.onMiniGameInput(pressed)
     local g = miniGame.gauge
     if g >= bolt.greenMin and g <= bolt.greenMax then
         bolt.status = "removed"
+        miniGame.doneCount = miniGame.doneCount + 1
         bolt.failed = false
         miniGame.gauge = 0
         applyBoltGreenZones(miniGame)
@@ -3212,7 +3346,7 @@ function M.onMiniGameInput(pressed)
         playMiniGameSound(miniGame.mode == "install" and SOUND_MINIGAME_TIGHTENED or SOUND_MINIGAME_SUCCESS)
         local fbKey = miniGame.mode == "install" and "ads_minigame_feedback_perfect" or "ads_minigame_feedback_loose"
         setMiniGameFeedback(miniGame, fbKey, "perfect", idx)
-        M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.PERFECT)
+        M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.PERFECT, idx)
     elseif g > bolt.greenMax then
         triggerDroppedBolt(miniGame, idx)
     end
@@ -3220,10 +3354,7 @@ function M.onMiniGameInput(pressed)
 end
 
 updateMiniGame = function(vehicle, order, procedure, dt)
-    if miniGame == nil or miniGame.vehicle ~= vehicle or miniGame.orderId ~= order.id
-        or miniGame.procedureId ~= procedure.id then
-        miniGame = createMiniGameState(vehicle, order, procedure)
-    end
+    ensureMiniGameState(vehicle, order, procedure)
     dt = math.max(tonumber(dt) or 0, 0)
     local cfg = M.getMiniGameConfig()
     if miniGame.feedbackMs > 0 then
@@ -3277,7 +3408,7 @@ updateMiniGame = function(vehicle, order, procedure, dt)
         if activeNode ~= nil and activeNode.inspected and activeNode.faulty == true and activeNode.status == "pending" then
             miniGame.adjustIndex = activeIdx
             local zMin, zMax, redThr = computeRepairZone(cfg, activeNode, miniGame.repairElapsedMs,
-                miniGame.repairDoneCount, miniGame.repairFaultCount)
+                miniGame.doneCount, miniGame.totalCount)
             miniGame.repairZoneMin, miniGame.repairZoneMax, miniGame.repairRedThreshold = zMin, zMax, redThr
             local rise = tonumber(cfg.REPAIR_RISE_SPEED) or 0.88
             local fall = tonumber(cfg.REPAIR_FALL_SPEED) or 0.62
@@ -3299,7 +3430,7 @@ updateMiniGame = function(vehicle, order, procedure, dt)
                     activeNode.holdProgress = math.min((activeNode.holdProgress or 0) + dt / holdTarget, 1)
                     if activeNode.holdProgress >= 1 then
                         activeNode.status = "removed"
-                        miniGame.repairDoneCount = miniGame.repairDoneCount + 1
+                        miniGame.doneCount = miniGame.doneCount + 1
                         activeNode.failed = false
                         miniGame.holding = false
                         miniGame.holdingIndex = nil
@@ -3308,7 +3439,7 @@ updateMiniGame = function(vehicle, order, procedure, dt)
                         stopMiniGameWrenchSound()
                         playMiniGameSound(SOUND_MINIGAME_TIGHTENED)
                         setMiniGameFeedback(miniGame, "ads_minigame_feedback_repaired", "perfect", activeIdx)
-                        M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.PERFECT)
+                        M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.PERFECT, activeIdx)
                     end
                 else
                     local decay = tonumber(cfg.REPAIR_HOLD_DECAY_RATE) or 0.25
@@ -3326,7 +3457,7 @@ updateMiniGame = function(vehicle, order, procedure, dt)
         return
     end
 
-    if miniGame.penaltyMs > 0 then
+    if miniGame.penaltyMs > 0 or miniGame.extractingBoltIndex ~= nil then
         miniGame.penaltyMs = math.max(miniGame.penaltyMs - dt, 0)
         if miniGame.penaltyMs <= 0 and miniGame.extractingBoltIndex ~= nil then
             local extractedIdx = miniGame.extractingBoltIndex
@@ -3339,13 +3470,14 @@ updateMiniGame = function(vehicle, order, procedure, dt)
                     extractedBolt.angle = 0
                 else
                     extractedBolt.status = "removed"
+                    miniGame.doneCount = miniGame.doneCount + 1
                     applyBoltGreenZones(miniGame)
                     if miniGame.crossOrder ~= nil then
                         miniGame.nextBoltIndex = resolveNextCrossBolt(miniGame.bolts, miniGame.crossOrder)
                     end
                     playMiniGameSound(SOUND_MINIGAME_SUCCESS)
                     setMiniGameFeedback(miniGame, "ads_minigame_feedback_loose", "perfect", extractedIdx)
-                    M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.EXTRACTED)
+                    M.sendMiniGameStep(miniGame.vehicle, M.MINIGAME_QUALITY.EXTRACTED, extractedIdx)
                 end
             end
         end
@@ -3367,31 +3499,11 @@ updateMiniGame = function(vehicle, order, procedure, dt)
 end
 
 function M.getMiniGameView()
-    if not M.isMiniGameActive() then
-        return nil
-    end
-    if miniGame == nil then
-        local sessionVehicle = M.localSession ~= nil and M.localSession.vehicle or nil
-        local order = sessionVehicle ~= nil and M.getRunningSelfServiceOrder(sessionVehicle) or nil
-        local procedure = order ~= nil and order.procedures ~= nil and order.procedures[1] or nil
-        if order ~= nil and M.isMiniGameProcedure(procedure) then
-            miniGame = createMiniGameState(sessionVehicle, order, procedure)
-        end
-    end
-    if miniGame == nil then
-        return nil
-    end
+    local order = getActiveMiniGameOrder()
+    if order == nil then return nil end
+    ensureMiniGameState(M.localSession.vehicle, order, order.procedures[1])
     local cfg = M.getMiniGameConfig()
-    local doneCount, totalCount = 0, 0
-    if miniGame.mode == "repair" then
-        doneCount = miniGame.repairDoneCount
-        totalCount = miniGame.repairFaultCount
-    else
-        totalCount = #miniGame.bolts
-        for _, b in ipairs(miniGame.bolts) do
-            if b.status == "removed" then doneCount = doneCount + 1 end
-        end
-    end
+    local doneCount, totalCount = miniGame.doneCount, miniGame.totalCount
     local seatInnerD, seatOuterD, seatZoneStep = getSeatTargetBounds(cfg, miniGame.seatMissCount)
     local seatRingD = tonumber(miniGame.seatRingDiam) or (tonumber(cfg.SEAT_START_DIAM) or 0.322)
     local penDuration = miniGame.mode == "repair"
@@ -3589,8 +3701,7 @@ local function isBeingWorked(vehicle)
         return false
     end
     local procedure = order.procedures ~= nil and order.procedures[1] or nil
-    if M.isMiniGameProcedure(procedure) and procedure.autoDismantle ~= true
-        and not (M.localSession ~= nil and M.localSession.vehicle == vehicle and localAutoDismantle) then
+    if M.isMiniGameProcedure(procedure) and procedure.autoDismantle ~= true then
         return false
     end
     return true

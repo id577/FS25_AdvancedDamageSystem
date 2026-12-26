@@ -1,5 +1,6 @@
 -- ADS_SettingsSyncEvent
--- Synchronizes the adjustable settings between an admin client and the server.
+-- Server snapshots keep the full schema for joins and broadcasts. Admin
+-- requests carry only edits, merged into the server's live settings like host edits.
 
 ADS_SettingsSyncEvent = {}
 local ADS_SettingsSyncEvent_mt = Class(ADS_SettingsSyncEvent, Event)
@@ -45,7 +46,8 @@ local SETTINGS_SCHEMA = {
     { "temperatureChangeSpeed", "float", { "THERMAL", "TEMPERATURE_CHANGE_SPEED" } },
     { "maxDirtInfluence", "float", { "THERMAL", "MAX_DIRT_INFLUENCE" } },
     { "warmingBoostPower", "float", { "THERMAL", "WARMING_BOOST_POWER" } },
-    { "coolingSlowdownPower", "float", { "THERMAL", "COOLING_SLOWDOWN_POWER" } },
+    -- Reuse the retired cooling divisor's float slot, preserving stream order.
+    { "parkedThermalSpeed", "float", { "THERMAL", "PARKED_SPEED" } },
     { "batteryUsableCapacityFactor", "float", { "ELECTRICAL", "BATTERY_USABLE_CAPACITY_FACTOR" } },
     { "alternatorMaxOutput", "float", { "ELECTRICAL", "ALT_MAX_OUTPUT" } },
     { "storageDischargeFactor", "float", { "ELECTRICAL", "STORAGE_DISCHARGE_FACTOR" } },
@@ -71,6 +73,9 @@ local SETTINGS_SCHEMA = {
     { "inactiveUpdateDelay", "float", { "MAIN", "INACTIVE_UPDATE_DELAY" } },
     { "triWallAutoLoad", "bool", { "TRIWALL_PALLET", "AUTO_LOAD_ENABLED" } },
     { "headerSkipsEnabled", "bool", { "COMPONENTS", "HEADER_SKIPS_ENABLED" } },
+    { "mobileChargerBattery", "float", { "ELECTRICAL", "MOBILE_CHARGER_BATTERY_AH" } },
+    { "equipmentNeedsPower", "bool", { "ELECTRICAL", "EQUIPMENT_NEEDS_POWER" } },
+    { "roomHeatLoss", "float", { "ROOM_PROBE", "HEAT", "LOSS_PERCENT" } },
 }
 
 local STREAM_WRITERS = {
@@ -119,74 +124,66 @@ function ADS_SettingsSyncEvent.captureDefaultConfig()
 end
 
 
---- The single apply point for config values: both ADS_SettingsPage and the
---- sync event go through here, and it notifies the mod about the change.
-function ADS_SettingsSyncEvent.applyConfigValues(values)
-    if values == nil then
-        return
+local function normalizeSetting(definition, value)
+    local key, kind, path = definition[1], definition[2], definition[3]
+    if path[1] == "MAIN" then
+        return ADS_Config.normalizeSimulationUpdateDelay(path[2], value)
+    elseif path[2] == "EXHAUST_SMOKE" and kind == "float" then
+        return ADS_Config.normalizeExhaustSmokeSetting(path[3], value)
+    elseif path[2] == "OWN_WORKSHOP" and kind == "float" then
+        value = tonumber(value) or 1
+        return value == value and math.clamp(value, 0, 3) or 1
+    elseif key == "temperatureChangeSpeed" then
+        return math.clamp(value, 0.5, 2.0)
+    elseif key == "parkedThermalSpeed" then
+        return ADS_Config.normalizeParkedSpeed(value)
+    elseif key == "roomHeatLoss" then
+        return ADS_Config.normalizeRoomHeatLoss(value)
+    elseif key == "puddleFadeSpeed" then
+        return math.clamp(tonumber(value) or 1, 0, 10)
     end
+    return value
+end
 
-    local oldStorageFactor = ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR
+-- Only supplied settings are normalized and written. Both false and zero
+-- are intentional edits. Settle parked discharge before changing any values.
+function ADS_SettingsSyncEvent.applyConfigValues(values)
+    if values == nil then return false end
     local storageFactor = values.storageDischargeFactor
-    if storageFactor ~= ADS_Config.normalizeStorageDischargeFactor(storageFactor) then
-        storageFactor = oldStorageFactor
+    if storageFactor ~= nil and storageFactor ~= ADS_Config.normalizeStorageDischargeFactor(storageFactor) then
+        storageFactor = nil
     end
-    if storageFactor ~= oldStorageFactor and g_server ~= nil and ADS_Electrical ~= nil
-        and ADS_Electrical.flushStorageDischarge ~= nil then
+    if storageFactor ~= nil and storageFactor ~= ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR
+        and g_server ~= nil and ADS_Electrical ~= nil and ADS_Electrical.flushStorageDischarge ~= nil then
         ADS_Electrical.flushStorageDischarge()
     end
 
+    local changed = false
     for _, definition in ipairs(SETTINGS_SCHEMA) do
         local value = values[definition[1]]
-        if definition[3][1] == "MAIN" then
-            value = ADS_Config.normalizeSimulationUpdateDelay(definition[3][2], value)
-        end
-        if definition[3][2] == "EXHAUST_SMOKE" and definition[2] == "float" then
-            value = ADS_Config.normalizeExhaustSmokeSetting(definition[3][3], value)
-        end
-        if definition[1] == "storageDischargeFactor" then
-            value = storageFactor
-        end
-        if definition[2] == "float" and definition[3][2] == "OWN_WORKSHOP" then
-            value = tonumber(value) or 1
-            if value ~= value then
-                value = 1
+        if definition[1] == "storageDischargeFactor" then value = storageFactor end
+        if value ~= nil then
+            value = normalizeSetting(definition, value)
+            if value ~= getConfigValue(definition[3]) then
+                if definition[1] == "parkedThermalSpeed" and g_server and ADS_Thermal then
+                    ADS_Thermal.flushParkedFleet()
+                end
+                setConfigValue(definition[3], value)
+                changed = true
             end
-            value = math.clamp(value, 0, 3)
         end
-        setConfigValue(definition[3], value)
     end
-    if ADS_Config.notifyConfigValuesChanged ~= nil then
+    if changed and ADS_Config.notifyConfigValuesChanged ~= nil then
         ADS_Config.notifyConfigValuesChanged()
     end
+    return changed
 end
 
-
-local function applyReceivedConfig(event)
-    local oldBatteryCapacityFactor = ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR
-    local oldConfig = {
-        parkVehicle = ADS_Config.MAINTENANCE.PARK_VEHICLE,
-        instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
-    }
-
-    local receivedConfig = {}
-    for _, definition in ipairs(SETTINGS_SCHEMA) do
-        receivedConfig[definition[1]] = event[definition[1]]
-    end
-    receivedConfig.temperatureChangeSpeed = math.clamp(receivedConfig.temperatureChangeSpeed, 0.5, 2.0)
-    receivedConfig.puddleFadeSpeed = math.clamp(tonumber(receivedConfig.puddleFadeSpeed) or 1, 0, 10)
-    ADS_SettingsSyncEvent.applyConfigValues(receivedConfig)
-
-    ADS_SettingsPage.applyPendingConfigSideEffects(oldConfig, {
-        parkVehicle = event.parkVehicle,
-        instantInspection = event.instantInspection
-    })
-
-    if math.abs((oldBatteryCapacityFactor or 0) - (event.batteryUsableCapacityFactor or 0)) > 0.0001 then
-        ADS_SettingsPage.rescaleVehicleBatteryCharge()
-    end
-
-    ADS_Main:forceWorkshopUpdate(true)
+local function applySharedConfig(values)
+    local previous = ADS_SettingsSyncEvent.captureConfig()
+    if not ADS_SettingsSyncEvent.applyConfigValues(values) then return false end
+    ADS_SettingsPage.onSharedConfigChanged(previous, ADS_SettingsSyncEvent.captureConfig())
+    return true
 end
 
 
@@ -225,38 +222,80 @@ end
 
 
 function ADS_SettingsSyncEvent:run(connection)
-    if connection == nil then
-        return
-    end
-    if connection:getIsServer() then
-        applyReceivedConfig(self)
-        return
-    end
-
-    local user = ADS_Utils.getConnectionUser(connection)
-    if user == nil or not user:getIsMasterUser() then
-        return
-    end
-
-    applyReceivedConfig(self)
-    ADS_Config.saveToXMLFile()
-    ADS_SettingsSyncEvent.synchronize(nil, connection)
-end
-
-
-function ADS_SettingsSyncEvent.send()
-    if g_client ~= nil then
-        g_client:getServerConnection():sendEvent(ADS_SettingsSyncEvent.new())
+    if connection ~= nil and connection:getIsServer() then
+        applySharedConfig(self)
     end
 end
 
 
-function ADS_SettingsSyncEvent.synchronize(connection, excludedConnection)
+function ADS_SettingsSyncEvent.synchronize(connection)
     if connection ~= nil then
         connection:sendEvent(ADS_SettingsSyncEvent.new())
     elseif g_currentMission ~= nil and g_currentMission:getIsServer() and g_server ~= nil then
-        g_server:broadcastEvent(ADS_SettingsSyncEvent.new(), nil, excludedConnection)
-    else
-        ADS_SettingsSyncEvent.send()
+        g_server:broadcastEvent(ADS_SettingsSyncEvent.new())
+    end
+end
+
+
+-- ==========================================================
+--                     ADMIN SETTINGS EDITS
+-- ==========================================================
+
+ADS_SettingsChangeEvent = {}
+local ADS_SettingsChangeEvent_mt = Class(ADS_SettingsChangeEvent, Event)
+InitEventClass(ADS_SettingsChangeEvent, "ADS_SettingsChangeEvent")
+
+function ADS_SettingsChangeEvent.emptyNew()
+    return Event.new(ADS_SettingsChangeEvent_mt)
+end
+
+function ADS_SettingsChangeEvent.new(changes)
+    local self = ADS_SettingsChangeEvent.emptyNew()
+    self.changes = changes
+    return self
+end
+
+function ADS_SettingsChangeEvent:writeStream(streamId, connection)
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        local value = self.changes[definition[1]]
+        streamWriteBool(streamId, value ~= nil)
+        if value ~= nil then STREAM_WRITERS[definition[2]](streamId, value) end
+    end
+end
+
+function ADS_SettingsChangeEvent:readStream(streamId, connection)
+    self.changes = {}
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        if streamReadBool(streamId) then
+            self.changes[definition[1]] = STREAM_READERS[definition[2]](streamId)
+        end
+    end
+    self:run(connection)
+end
+
+function ADS_SettingsChangeEvent:run(connection)
+    if connection == nil or connection:getIsServer() then return end
+    local user = ADS_Utils.getConnectionUser(connection)
+    if user ~= nil and user:getIsMasterUser() then
+        ADS_SettingsChangeEvent.commit(self.changes, connection)
+    end
+end
+
+function ADS_SettingsChangeEvent.commit(changes, connection)
+    if g_currentMission == nil or not g_currentMission:getIsServer() then return end
+    if applySharedConfig(changes) then
+        ADS_Config.saveToXMLFile()
+        -- The sender also needs the server's merged and normalized values.
+        ADS_SettingsSyncEvent.synchronize()
+    elseif connection ~= nil then
+        ADS_SettingsSyncEvent.synchronize(connection)
+    end
+end
+
+function ADS_SettingsChangeEvent.send(changes)
+    if g_currentMission:getIsServer() then
+        ADS_SettingsChangeEvent.commit(changes)
+    elseif g_client ~= nil then
+        g_client:getServerConnection():sendEvent(ADS_SettingsChangeEvent.new(changes))
     end
 end

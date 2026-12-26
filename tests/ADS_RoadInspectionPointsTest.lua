@@ -76,6 +76,29 @@ assert(math.abs(p(truck, "hitchLubrication").marker[3] - (-1.4 - 0.55 * TP.HITCH
 local carSize = {width = 1.9, height = 1.6, length = 4.6, widthOffset = 0, heightOffset = 0, lengthOffset = 0}
 local car = vehicle("light", carSize, {wheel(-0.8, 0.33, 1.4, 0.33), wheel(0.8, 0.33, 1.4, 0.33),
     wheel(-0.8, 0.33, -1.3, 0.33), wheel(0.8, 0.33, -1.3, 0.33)}, true)
+do
+    -- Room diagnostics reuse native geometry without triggering service collision queries.
+    local probes = 0
+    CollisionFlag = {VEHICLE = 1}
+    getParent = function() return 0 end
+    localDirectionToWorld = function(_, x, y, z) return x, y, z end
+    raycastAll = function() probes = probes + 1 end
+    hints.engine = {0.15, 0.65, 1.2}
+    local engine = assert(S.getEngineOffset(car))
+    assert(engine[1] == 0.15 and engine[2] == 0.65 and engine[3] == 1.2, "native engine mesh retained")
+    hints.engine = nil
+    assert(S.getEngineOffset(car) == engine and probes == 0, "engine point cached without service raycasts")
+    assert(S.getDrainOffset(car, "motorOil") ~= nil and probes > 0, "first service lookup still probes the body")
+    local serviceProbes = probes
+    S.getDrainOffset(car, "motorOil")
+    assert(probes == serviceProbes and S.getEngineOffset(car) == engine, "service checks and engine point stay cached")
+    CollisionFlag, getParent, localDirectionToWorld, raycastAll = nil, nil, nil, nil
+    S.resetGeometryCache(car)
+    local fallback = assert(S.getEngineOffset(car))
+    assert(fallback ~= engine and fallback[1] == 0 and fallback[3] > 0.8, "reset rebuilds the front bay estimate")
+    assert(S.getEngineOffset({rootNode = 1, spec_AdvancedDamageSystem = {}}) == nil, "unpowered machines have no engine point")
+    assert(S.getEngineOffset(vehicle("light", carSize, {}, false)) == nil, "unresolved engine has no pivot fallback")
+end
 for _, key in ipairs({"battery", "airFilter", "radiator", "airIntake"}) do
     assert(p(car, key).source == "inferred", key .. " inferred on a light vehicle")
 end
@@ -91,6 +114,8 @@ hints.battery = nil
 -- Ape-like tricycle: rear engine bay, grille at the body's rear end.
 local apeSize = {width = 1.3, height = 1.7, length = 3.0, widthOffset = 0, heightOffset = 0, lengthOffset = 0}
 local ape = vehicle("light", apeSize, {wheel(0, 0.25, 1.0, 0.25), wheel(-0.55, 0.25, -0.8, 0.25), wheel(0.55, 0.25, -0.8, 0.25)}, true)
+local apeEngine = assert(S.getEngineOffset(ape))
+assert(apeEngine[1] == 0 and apeEngine[3] < 0, "tricycle engine sits in the middle of the rear bay")
 for _, key in ipairs({"battery", "airFilter", "radiator", "airIntake"}) do
     assert(p(ape, key).source == "inferred", key .. " inferred on a tricycle")
     assert(p(ape, key).marker[3] < 0.2, key .. " in the rear bay")

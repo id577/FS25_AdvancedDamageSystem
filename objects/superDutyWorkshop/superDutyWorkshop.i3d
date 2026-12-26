@@ -1,0 +1,987 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="superDutyWorkshop" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="31" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="33" filename="$data/shared/default_normal.dds"/>
+    <File fileId="34" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="32" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="5" filename="textures/labels_diffuse.dds"/>
+    <File fileId="27" filename="textures/weld_normal.dds"/>
+    <File fileId="2" filename="textures/workshop_diffuse.dds"/>
+    <File fileId="3" filename="textures/workshop_normal.dds"/>
+    <File fileId="4" filename="textures/workshop_specular.dds"/>
+    <File fileId="35" filename="textures/workshop_vmask.dds"/>
+    <File fileId="36" filename="textures/workshopWeatherShader.xml"/>
+    <File fileId="37" filename="textures/workshopBody_vmask.dds"/>
+  </Files>
+
+
+  
+
+
+  <Materials>
+    <Material name="adsWorkshopCanopy" materialId="17" customShaderId="31" customShaderVariation="vmaskUV2">
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="37"/>
+      <Custommap name="detailSpecular" fileId="32"/>
+      <Custommap name="detailNormal" fileId="33"/>
+      <Custommap name="detailDiffuse" fileId="34"/>
+      <CustomParameter name="colorScale" value="0.059 0.064 0.078"/>
+      <CustomParameter name="smoothnessScale" value="0.78"/>
+      <CustomParameter name="clearCoatIntensity" value="0.1"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.8"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08"/>
+    </Material>
+    <Material name="lampBrake" materialId="24" diffuseColor="1 0.0196078 0.0117647 1" emissiveColor="1 0.0196078 0.0117647 1" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.34"/>
+      <CustomParameter name="wearResponse" value="0 0"/>
+    </Material>
+    <Material name="lampReverse" materialId="26" diffuseColor="0.956863 0.968628 1 1" emissiveColor="0.956863 0.968628 1 1" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.34"/>
+      <CustomParameter name="wearResponse" value="0 0"/>
+    </Material>
+    <Material name="lampTail" materialId="23" diffuseColor="0.470588 0.00784314 0.00784314 1" emissiveColor="0.470588 0.00784314 0.00784314 1" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.34"/>
+      <CustomParameter name="wearResponse" value="0 0"/>
+    </Material>
+    <Material name="lampTurn" materialId="25" diffuseColor="1 0.32549 0.00784314 1" emissiveColor="1 0.32549 0.00784314 1" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.34"/>
+      <CustomParameter name="wearResponse" value="0 0"/>
+    </Material>
+    <Material name="mainPaint" materialId="15" customShaderId="31" customShaderVariation="vmaskUV2">
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="37"/>
+      <Custommap name="detailSpecular" fileId="32"/>
+      <Custommap name="detailNormal" fileId="33"/>
+      <Custommap name="detailDiffuse" fileId="34"/>
+      <CustomParameter name="colorScale" value="0.165 0.02 0.01"/>
+      <CustomParameter name="clearCoatIntensity" value="0.32"/>
+      <CustomParameter name="clearCoatSmoothness" value="0.8"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.2 0.14 0.08"/>
+    </Material>
+    <Material name="physics" materialId="22" diffuseColor="0.121569 0.121569 0.121569 1">
+    </Material>
+    <Material name="SD4_Labels_LCD" materialId="2" specularColor="0.568627 1 0.0784314" customShaderId="36" customShaderVariation="surface">
+      <Texture fileId="5"/>
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.4"/>
+      <CustomParameter name="wearResponse" value="0.19 0"/>
+    </Material>
+    <Material name="SD4_Station LCD" materialId="3" diffuseColor="0.419608 0.470588 0.4 1" specularColor="0.588235 1 0.0705882" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.24"/>
+      <CustomParameter name="wearResponse" value="0 0"/>
+    </Material>
+    <Material name="SD4_Tail amber prisms" materialId="4" diffuseColor="0.65098 0.176471 0.00784314 1" specularColor="0.85098 1 0.160784" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.48"/>
+      <CustomParameter name="wearResponse" value="0.12 0"/>
+    </Material>
+    <Material name="SD4_Tail baffles" materialId="5" diffuseColor="0.0156863 0.0156863 0.0196078 1" specularColor="0.568627 1 0" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.75"/>
+      <CustomParameter name="wearResponse" value="0.32 0"/>
+    </Material>
+    <Material name="SD4_Tail clear prisms" materialId="6" diffuseColor="0.580392 0.619608 0.678431 1" specularColor="0.819608 1 0.419608" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.49"/>
+      <CustomParameter name="wearResponse" value="0.12 0"/>
+    </Material>
+    <Material name="SD4_Tail moulded housing" materialId="7" diffuseColor="0.027451 0.027451 0.0313726 1" specularColor="0.639216 1 0" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.87"/>
+      <CustomParameter name="wearResponse" value="0.5 0"/>
+    </Material>
+    <Material name="SD4_Tail reflector rims" materialId="8" diffuseColor="0.411765 0.431373 0.470588 1" specularColor="0.819608 1 0.768628" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.58"/>
+      <CustomParameter name="wearResponse" value="0.52 0.8"/>
+    </Material>
+    <Material name="SD4_Tail ruby prisms" materialId="9" diffuseColor="0.254902 0.00784314 0.0156863 1" specularColor="0.85098 1 0.160784" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.46"/>
+      <CustomParameter name="wearResponse" value="0.12 0"/>
+    </Material>
+    <Material name="SD4_Tail ruby side marker" materialId="10" diffuseColor="0.270588 0.0196078 0.0235294 1" specularColor="0.760784 1 0.121569" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.52"/>
+      <CustomParameter name="wearResponse" value="0.24 0"/>
+    </Material>
+    <Material name="SD4_Tail side marker backing" materialId="11" diffuseColor="0.0980392 0.00784314 0.0117647 1" specularColor="0.709804 1 0" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.75"/>
+      <CustomParameter name="wearResponse" value="0.23 0"/>
+    </Material>
+    <Material name="SD4_Tail smoked acrylic" materialId="12" diffuseColor="0.0823529 0.054902 0.0588235 0.211765" specularColor="0.870588 1 0" alphaBlending="true" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.82"/>
+      <CustomParameter name="wearResponse" value="0.43 0"/>
+    </Material>
+    <Material name="SD4_Weld_Blue-black welded joints" materialId="13" diffuseColor="0.0784314 0.0980392 0.12549 1" specularColor="0.670588 1 0.521569" customShaderId="36" customShaderVariation="surface">
+      <Normalmap fileId="27"/>
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.78"/>
+      <CustomParameter name="wearResponse" value="0.44 0.9"/>
+    </Material>
+    <Material name="SD4_Weld_Enamel over rolled seam" materialId="14" diffuseColor="0.282353 0.0196078 0.0117647 1" specularColor="0.752941 1 0.415686" customShaderId="36" customShaderVariation="surface">
+      <Normalmap fileId="27"/>
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.42"/>
+      <CustomParameter name="wearResponse" value="0.27 0.72"/>
+    </Material>
+    <Material name="SD4_Weld_Stainless fillet bead" materialId="16" diffuseColor="0.298039 0.333333 0.360784 1" specularColor="0.698039 1 0.854902" customShaderId="36" customShaderVariation="surface">
+      <Normalmap fileId="27"/>
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.54"/>
+      <CustomParameter name="wearResponse" value="0.42 1"/>
+    </Material>
+    <Material name="SD4_Workshop" materialId="1">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+    </Material>
+    <Material name="SU-400 active LED" materialId="21" diffuseColor="0.909804 0.956863 1 1" emissiveColor="0.909804 0.956863 1 1" specularColor="0.741176 1 0" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.45"/>
+      <CustomParameter name="wearResponse" value="0 0"/>
+    </Material>
+    <Material name="SU-400 rocker bezel" materialId="18" diffuseColor="0.0313726 0.0352941 0.0431373 1" specularColor="0.580392 1 0.101961" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.72"/>
+      <CustomParameter name="wearResponse" value="0.42 0.25"/>
+    </Material>
+    <Material name="SU-400 rocker polymer" materialId="19" diffuseColor="0.0745098 0.0784314 0.0862745 1" specularColor="0.419608 1 0" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.6"/>
+      <CustomParameter name="wearResponse" value="0.39 0"/>
+    </Material>
+    <Material name="SU-400 work light marking" materialId="20" diffuseColor="0.490196 0.529412 0.560784 1" specularColor="0.411765 1 0" customShaderId="36" customShaderVariation="surface">
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.095 0.056"/>
+      <CustomParameter name="soilResponse" value="0.43"/>
+      <CustomParameter name="wearResponse" value="0.25 0"/>
+    </Material>
+    <Material name="Tank levels | pale green segments" materialId="27" diffuseColor="0.0431373 0.0666667 0.0470588 1" specularColor="0.419608 1 0">
+    </Material>
+    <Material name="SD4_Workshop exterior" materialId="28" customShaderId="36" customShaderVariation="roadSpray">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="workshopWeatherMask" fileId="35"/>
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.109 0.078"/>
+      <CustomParameter name="soilResponse" value="0.8"/>
+      <CustomParameter name="wearResponse" value="0.85 0.76"/>
+    </Material>
+    <Material name="SD4_Workshop road spray" materialId="29" customShaderVariation="roadSpray" customShaderId="36">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="workshopWeatherMask" fileId="35"/>
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.092 0.064 0.037"/>
+      <CustomParameter name="soilResponse" value="0.87"/>
+      <CustomParameter name="wearResponse" value="0.75 0.28"/>
+    </Material>
+    <Material name="SD4_Workshop service panels" materialId="30" customShaderId="36" customShaderVariation="roadSpray">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="workshopWeatherMask" fileId="35"/>
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.109 0.078"/>
+      <CustomParameter name="soilResponse" value="0.66"/>
+      <CustomParameter name="wearResponse" value="0.62 0.5"/>
+    </Material>
+    <Material name="SD4_Workshop reflectors" materialId="31" customShaderId="36" customShaderVariation="roadSpray">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+      <Custommap name="workshopWeatherMask" fileId="35"/>
+      <Custommap name="roadMask" fileId="37"/>
+      <CustomParameter name="scratches_dirt_snow_wetness" value="0 0 0 0"/>
+      <CustomParameter name="dirtColor" value="0.135 0.109 0.078"/>
+      <CustomParameter name="soilResponse" value="0.8"/>
+      <CustomParameter name="wearResponse" value="0.29 0"/>
+    </Material>
+  </Materials>
+
+
+  
+
+
+  <Shapes externalShapesFile="superDutyWorkshop.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="superDutyWorkshop" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="309" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22">
+      <TransformGroup name="RMCBed | input reference" translation="0 0.90755 0.27044" nodeId="310"/>
+      <TransformGroup name="TransportLOD" lodDistance="0 38" lodBlending="false" nodeId="311">
+        <TransformGroup name="ServiceBody_LOD0" nodeId="312">
+          <TransformGroup name="Air and power station" translation="1.055 0 0.7385" rotation="0 -90 0" nodeId="313">
+            <TransformGroup name="ADS JP1200 | 12 V starting pack" nodeId="314">
+              <Shape name="ADS JP1200 | 12 V starting pack - Workshop" shapeId="2" nodeId="315" castsShadows="true" receiveShadows="true" materialIds="1"/>
+              <TransformGroup name="skidParkedCharger" nodeId="316">
+                <Shape name="skidParkedCharger - Workshop" shapeId="3" nodeId="317" castsShadows="true" receiveShadows="true" materialIds="1"/>
+              </TransformGroup>
+            </TransformGroup>
+            <Shape name="Air and power station - Workshop" shapeId="4" nodeId="318" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            <TransformGroup name="skidParkedAirGun" nodeId="319">
+              <Shape name="skidParkedAirGun - Workshop" shapeId="5" nodeId="320" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="Bed - rails" nodeId="321">
+            <Shape name="Bed - rails - Workshop" shapeId="6" nodeId="322" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          </TransformGroup>
+          <Shape name="Body 04 - Labels_LCD" shapeId="7" nodeId="323" castsShadows="false" receiveShadows="true" materialIds="2"/>
+          <Shape name="Body 04 - Labels_Print" shapeId="8" nodeId="324" castsShadows="false" receiveShadows="true" materialIds="2"/>
+          <Shape name="Body 04 - Station LCD" shapeId="9" nodeId="325" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <Shape name="Body 04 - Tail amber prisms" shapeId="10" nodeId="326" castsShadows="true" receiveShadows="true" materialIds="4"/>
+          <Shape name="Body 04 - Tail baffles" shapeId="11" nodeId="327" castsShadows="true" receiveShadows="true" materialIds="5"/>
+          <Shape name="Body 04 - Tail clear prisms" shapeId="12" nodeId="328" castsShadows="true" receiveShadows="true" materialIds="6"/>
+          <Shape name="Body 04 - Tail moulded housing" shapeId="13" nodeId="329" castsShadows="true" receiveShadows="true" materialIds="7"/>
+          <Shape name="Body 04 - Tail reflector rims" shapeId="14" nodeId="330" castsShadows="true" receiveShadows="true" materialIds="8"/>
+          <Shape name="Body 04 - Tail ruby prisms" shapeId="15" nodeId="331" castsShadows="true" receiveShadows="true" materialIds="9"/>
+          <Shape name="Body 04 - Tail ruby side marker" shapeId="16" nodeId="332" castsShadows="true" receiveShadows="true" materialIds="10"/>
+          <Shape name="Body 04 - Tail side marker backing" shapeId="17" nodeId="333" castsShadows="true" receiveShadows="true" materialIds="11"/>
+          <Shape name="Body 04 - Tail smoked acrylic" shapeId="18" nodeId="334" castsShadows="false" receiveShadows="false" materialIds="12"/>
+          <Shape name="Body 04 - Weld_Blue-black welded joints" shapeId="19" nodeId="335" castsShadows="true" receiveShadows="true" materialIds="13"/>
+          <Shape name="Body 04 - Weld_Enamel over rolled seam" shapeId="20" nodeId="336" castsShadows="true" receiveShadows="true" materialIds="14"/>
+          <Shape name="Body 04 - Workshop" shapeId="21" nodeId="337" castsShadows="true" receiveShadows="true" materialIds="30"/>
+          <TransformGroup name="Body finishing" translation="-1.055 0 0" rotation="0 90 0" nodeId="338">
+            <Shape name="Body finishing - Workshop" shapeId="22" nodeId="339" castsShadows="true" receiveShadows="true" materialIds="29"/>
+            <Shape name="Body finishing - mainPaint" shapeId="23" nodeId="340" castsShadows="true" receiveShadows="true" materialIds="15"/>
+          </TransformGroup>
+          <TransformGroup name="Body finishing.001" translation="1.055 0 0" rotation="0 -90 0" nodeId="341">
+            <Shape name="Body finishing.001 - Workshop" shapeId="24" nodeId="342" castsShadows="true" receiveShadows="true" materialIds="29"/>
+            <Shape name="Body finishing.001 - mainPaint" shapeId="25" nodeId="343" castsShadows="true" receiveShadows="true" materialIds="15"/>
+          </TransformGroup>
+          <TransformGroup name="Painted side | LH" nodeId="344">
+            <Shape name="Painted side | LH - Workshop" shapeId="26" nodeId="345" castsShadows="true" receiveShadows="true" materialIds="29"/>
+            <Shape name="Painted side | LH - mainPaint" shapeId="27" nodeId="346" castsShadows="true" receiveShadows="true" materialIds="15"/>
+            <TransformGroup name="Skirt hatch" translation="1.047 1.016 0.94" rotation="0 -90 0" nodeId="347">
+              <Shape name="Skirt hatch - Workshop" shapeId="28" nodeId="348" castsShadows="true" receiveShadows="true" materialIds="29"/>
+              <Shape name="Skirt hatch - mainPaint" shapeId="29" nodeId="349" castsShadows="true" receiveShadows="true" materialIds="15"/>
+            </TransformGroup>
+            <TransformGroup name="Skirt hatch.001" translation="1.047 1.016 -0.7915" rotation="0 -90 0" nodeId="350">
+              <Shape name="Skirt hatch.001 - Workshop" shapeId="30" nodeId="351" castsShadows="true" receiveShadows="true" materialIds="29"/>
+              <Shape name="Skirt hatch.001 - mainPaint" shapeId="31" nodeId="352" castsShadows="true" receiveShadows="true" materialIds="15"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="Painted side | RH" nodeId="353">
+            <Shape name="Painted side | RH - Workshop" shapeId="32" nodeId="354" castsShadows="true" receiveShadows="true" materialIds="29"/>
+            <Shape name="Painted side | RH - mainPaint" shapeId="33" nodeId="355" castsShadows="true" receiveShadows="true" materialIds="15"/>
+            <TransformGroup name="Skirt hatch.002" translation="-1.047 1.016 0.94" rotation="0 90 0" nodeId="356">
+              <Shape name="Skirt hatch.002 - Workshop" shapeId="34" nodeId="357" castsShadows="true" receiveShadows="true" materialIds="29"/>
+              <Shape name="Skirt hatch.002 - mainPaint" shapeId="35" nodeId="358" castsShadows="true" receiveShadows="true" materialIds="15"/>
+            </TransformGroup>
+            <TransformGroup name="Skirt hatch.003" translation="-1.047 1.016 -0.7915" rotation="0 90 0" nodeId="359">
+              <Shape name="Skirt hatch.003 - Workshop" shapeId="36" nodeId="360" castsShadows="true" receiveShadows="true" materialIds="29"/>
+              <Shape name="Skirt hatch.003 - mainPaint" shapeId="37" nodeId="361" castsShadows="true" receiveShadows="true" materialIds="15"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="Service body - upper" nodeId="362">
+            <Shape name="Service body - upper - Reflectors" shapeId="38" nodeId="363" castsShadows="true" receiveShadows="true" materialIds="31"/>
+            <Shape name="Service body - upper - Workshop" shapeId="39" nodeId="364" castsShadows="true" receiveShadows="true" materialIds="29"/>
+            <Shape name="Service body - upper - adsWorkshopCanopy" shapeId="40" nodeId="365" castsShadows="true" receiveShadows="true" materialIds="17"/>
+          </TransformGroup>
+          <TransformGroup name="Tail assembly" translation="0 0 -1.097" nodeId="366">
+            <TransformGroup name="Fuel supply" translation="-0.553 1.044 0.04" nodeId="367">
+              <Shape name="Fuel supply - Workshop" shapeId="41" nodeId="368" castsShadows="true" receiveShadows="true" materialIds="30"/>
+            </TransformGroup>
+            <Shape name="Tail assembly - Reflectors" shapeId="42" nodeId="369" castsShadows="true" receiveShadows="true" materialIds="31"/>
+            <Shape name="Tail assembly - Workshop" shapeId="43" nodeId="370" castsShadows="true" receiveShadows="true" materialIds="29"/>
+            <Shape name="Tail assembly - adsWorkshopCanopy" shapeId="44" nodeId="371" castsShadows="true" receiveShadows="true" materialIds="17"/>
+            <Shape name="Tail assembly - mainPaint" shapeId="45" nodeId="372" castsShadows="true" receiveShadows="true" materialIds="15"/>
+            <TransformGroup name="Waste recovery" translation="0.556 1.045 0.00300002" nodeId="373">
+              <TransformGroup name="Recovery | USED COOLANT" translation="-0.146 0 0" nodeId="374">
+                <TransformGroup name="Waste pickup | USED COOLANT" translation="0.028 0.00800002 -0.116" nodeId="375"/>
+              </TransformGroup>
+              <TransformGroup name="Recovery | USED OIL" translation="0.146 0 0" nodeId="376">
+                <TransformGroup name="Waste pickup | USED OIL" translation="0.028 0.00800002 -0.116" nodeId="377"/>
+              </TransformGroup>
+              <Shape name="Waste recovery - Workshop" shapeId="46" nodeId="378" castsShadows="true" receiveShadows="true" materialIds="30"/>
+            </TransformGroup>
+            <TransformGroup name="skidStowedHoseCoolant" nodeId="379">
+              <Shape name="skidStowedHoseCoolant - Workshop" shapeId="47" nodeId="380" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            </TransformGroup>
+            <TransformGroup name="skidStowedHoseDiesel" nodeId="381">
+              <Shape name="skidStowedHoseDiesel - Workshop" shapeId="48" nodeId="382" castsShadows="true" receiveShadows="true" materialIds="30"/>
+            </TransformGroup>
+            <TransformGroup name="skidStowedHoseHydraulic" nodeId="383">
+              <Shape name="skidStowedHoseHydraulic - Workshop" shapeId="49" nodeId="384" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            </TransformGroup>
+            <TransformGroup name="skidStowedHoseMotorOil" nodeId="385">
+              <Shape name="skidStowedHoseMotorOil - Workshop" shapeId="50" nodeId="386" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            </TransformGroup>
+            <TransformGroup name="skidStowedHoseUtto" nodeId="387">
+              <Shape name="skidStowedHoseUtto - Workshop" shapeId="51" nodeId="388" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="Tank group - approximate envelopes" nodeId="389">
+            <Shape name="Tank group - approximate envelopes - Workshop" shapeId="52" nodeId="390" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="Workshop | tool bay" translation="1.055 0 -0.4625" rotation="0 -90 0" nodeId="391">
+            <TransformGroup name="Hand tools | pegboard" translation="-0.361 1.579 0" nodeId="392">
+              <Shape name="Hand tools | pegboard - Workshop" shapeId="53" nodeId="393" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            </TransformGroup>
+            <TransformGroup name="Service chest | frame" translation="0.19 0 0" nodeId="394">
+              <Shape name="Service chest | frame - Workshop" shapeId="54" nodeId="395" castsShadows="true" receiveShadows="true" materialIds="1"/>
+            </TransformGroup>
+          </TransformGroup>
+        </TransformGroup>
+        <Shape name="SD4_Transport_LOD1" shapeId="55" nodeId="396" castsShadows="true" receiveShadows="true" materialIds="29,15,17"/>
+      </TransformGroup>
+      <TransformGroup name="Cargo | fixed cassette" translation="-0.518 1.38 0.338" nodeId="397">
+        <TransformGroup name="Cargo slide | intermediate rails" nodeId="398">
+          <Shape name="Cargo slide | intermediate rails - Workshop" shapeId="56" nodeId="399" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Cargo slide | moving rails" nodeId="400">
+          <Shape name="Cargo slide | moving rails - Labels_Print" clipDistance="38" shapeId="57" nodeId="401" castsShadows="false" receiveShadows="true" materialIds="2"/>
+          <Shape name="Cargo slide | moving rails - Weld_Stainless fillet bead" clipDistance="38" shapeId="58" nodeId="402" castsShadows="true" receiveShadows="true" materialIds="16"/>
+          <Shape name="Cargo slide | moving rails - Workshop" shapeId="59" nodeId="403" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <TransformGroup name="CargoTray | moving deck" nodeId="404">
+            <Shape name="CargoTray | moving deck - Workshop" shapeId="60" nodeId="405" castsShadows="true" receiveShadows="true" materialIds="28"/>
+            <TransformGroup name="cargoBelt1Start" translation="-0.425 0.0190001 0.628" rotation="0 90 0" nodeId="406">
+              <TransformGroup name="cargoBelt1End" translation="0 0 0.85" nodeId="407"/>
+            </TransformGroup>
+            <TransformGroup name="cargoBelt2Start" translation="-0.425 0.0190001 0.216" rotation="0 90 0" nodeId="408">
+              <TransformGroup name="cargoBelt2End" translation="0 0 0.85" nodeId="409"/>
+            </TransformGroup>
+            <TransformGroup name="cargoBelt3Start" translation="-0.425 0.0190001 -0.216" rotation="0 90 0" nodeId="410">
+              <TransformGroup name="cargoBelt3End" translation="0 0 0.85" nodeId="411"/>
+            </TransformGroup>
+            <TransformGroup name="cargoBelt4Start" translation="-0.425 0.0190001 -0.628" rotation="0 90 0" nodeId="412">
+              <TransformGroup name="cargoBelt4End" translation="0 0 0.85" nodeId="413"/>
+            </TransformGroup>
+            <Shape name="colCargoTray" translation="-0.001 -0.019 0" shapeId="61" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="414" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+            <Shape name="colCargoTrayInnerRim" translation="0.4355 0.0035 0" shapeId="62" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="415" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+            <Shape name="colCargoTrayOuterRim" translation="-0.4415 -0.0125 0" shapeId="63" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="416" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+            <Shape name="colCargoTrayRearRim" translation="0.001 0.002 -0.8045" shapeId="64" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="417" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+            <Shape name="colCargoTrayFrontRim" translation="0.001 0.002 0.8045" shapeId="64" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="418" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+            <Shape name="cargoBeltTrigger" translation="-0.4 -0.32 0" shapeId="65" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="419" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+            <Shape name="cargoBeltAnchor" shapeId="66" kinematic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0x0" nodeId="420" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+            <TransformGroup name="workshopCargoTrayPoint" translation="-0.5 0 0" nodeId="421"/>
+          </TransformGroup>
+        </TransformGroup>
+        <Shape name="Cargo | fixed cassette - Workshop" shapeId="67" nodeId="422" castsShadows="true" receiveShadows="true" materialIds="28"/>
+      </TransformGroup>
+      <TransformGroup name="Outrigger -1 0" translation="-0.964 1.131 1.308" nodeId="423">
+        <Shape name="Outrigger -1 0 - Weld_Blue-black welded joints" clipDistance="38" shapeId="68" nodeId="424" castsShadows="true" receiveShadows="true" materialIds="13"/>
+        <Shape name="Outrigger -1 0 - Workshop" shapeId="69" nodeId="425" castsShadows="true" receiveShadows="true" materialIds="29"/>
+        <Shape name="Outrigger -1 0 - mainPaint" shapeId="70" nodeId="426" castsShadows="true" receiveShadows="true" materialIds="15"/>
+        <TransformGroup name="Telescopic leg | 0" nodeId="427">
+          <Shape name="Telescopic leg | 0 - Workshop" shapeId="71" nodeId="428" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 1" nodeId="429">
+          <Shape name="Telescopic leg | 1 - Workshop" shapeId="72" nodeId="430" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colSupportLeftFrontUpper" translation="0 -0.1035 0" shapeId="73" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="431" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 2" nodeId="432">
+          <Shape name="Telescopic leg | 2 - Workshop" shapeId="74" nodeId="433" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 3" nodeId="434">
+          <Shape name="Telescopic leg | 3 - Weld_Blue-black welded joints" clipDistance="38" shapeId="75" nodeId="435" castsShadows="true" receiveShadows="true" materialIds="13"/>
+          <Shape name="Telescopic leg | 3 - Workshop" shapeId="76" nodeId="436" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colSupportLeftFrontFoot" translation="0 -0.189 0" shapeId="77" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="437" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="Outrigger -1 1" translation="-0.964 1.131 -1.022" nodeId="438">
+        <Shape name="Outrigger -1 1 - Weld_Blue-black welded joints" clipDistance="38" shapeId="78" nodeId="439" castsShadows="true" receiveShadows="true" materialIds="13"/>
+        <Shape name="Outrigger -1 1 - Workshop" shapeId="79" nodeId="440" castsShadows="true" receiveShadows="true" materialIds="29"/>
+        <Shape name="Outrigger -1 1 - mainPaint" shapeId="80" nodeId="441" castsShadows="true" receiveShadows="true" materialIds="15"/>
+        <TransformGroup name="Telescopic leg | 0.001" nodeId="442">
+          <Shape name="Telescopic leg | 0.001 - Workshop" shapeId="81" nodeId="443" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 1.001" nodeId="444">
+          <Shape name="Telescopic leg | 1.001 - Workshop" shapeId="82" nodeId="445" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colSupportLeftRearUpper" translation="0 -0.1035 0" shapeId="73" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="446" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 2.001" nodeId="447">
+          <Shape name="Telescopic leg | 2.001 - Workshop" shapeId="83" nodeId="448" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 3.001" nodeId="449">
+          <Shape name="Telescopic leg | 3.001 - Weld_Blue-black welded joints" clipDistance="38" shapeId="84" nodeId="450" castsShadows="true" receiveShadows="true" materialIds="13"/>
+          <Shape name="Telescopic leg | 3.001 - Workshop" shapeId="85" nodeId="451" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colSupportLeftRearFoot" translation="0 -0.189 0" shapeId="77" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="452" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="Outrigger 1 0" translation="0.964 1.131 1.308" nodeId="453">
+        <Shape name="Outrigger 1 0 - Weld_Blue-black welded joints" clipDistance="38" shapeId="86" nodeId="454" castsShadows="true" receiveShadows="true" materialIds="13"/>
+        <Shape name="Outrigger 1 0 - Workshop" shapeId="87" nodeId="455" castsShadows="true" receiveShadows="true" materialIds="29"/>
+        <Shape name="Outrigger 1 0 - mainPaint" shapeId="88" nodeId="456" castsShadows="true" receiveShadows="true" materialIds="15"/>
+        <TransformGroup name="Telescopic leg | 0.002" nodeId="457">
+          <Shape name="Telescopic leg | 0.002 - Workshop" shapeId="89" nodeId="458" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 1.002" nodeId="459">
+          <Shape name="Telescopic leg | 1.002 - Workshop" shapeId="90" nodeId="460" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colSupportRightFrontUpper" translation="0 -0.1035 0" shapeId="73" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="461" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 2.002" nodeId="462">
+          <Shape name="Telescopic leg | 2.002 - Workshop" shapeId="91" nodeId="463" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 3.002" nodeId="464">
+          <Shape name="Telescopic leg | 3.002 - Weld_Blue-black welded joints" clipDistance="38" shapeId="92" nodeId="465" castsShadows="true" receiveShadows="true" materialIds="13"/>
+          <Shape name="Telescopic leg | 3.002 - Workshop" shapeId="93" nodeId="466" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colSupportRightFrontFoot" translation="0 -0.189 0" shapeId="77" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="467" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="Outrigger 1 1" translation="0.964 1.131 -1.022" nodeId="468">
+        <Shape name="Outrigger 1 1 - Weld_Blue-black welded joints" clipDistance="38" shapeId="94" nodeId="469" castsShadows="true" receiveShadows="true" materialIds="13"/>
+        <Shape name="Outrigger 1 1 - Workshop" shapeId="95" nodeId="470" castsShadows="true" receiveShadows="true" materialIds="29"/>
+        <Shape name="Outrigger 1 1 - mainPaint" shapeId="96" nodeId="471" castsShadows="true" receiveShadows="true" materialIds="15"/>
+        <TransformGroup name="Telescopic leg | 0.003" nodeId="472">
+          <Shape name="Telescopic leg | 0.003 - Workshop" shapeId="97" nodeId="473" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 1.003" nodeId="474">
+          <Shape name="Telescopic leg | 1.003 - Workshop" shapeId="98" nodeId="475" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colSupportRightRearUpper" translation="0 -0.1035 0" shapeId="73" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="476" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 2.003" nodeId="477">
+          <Shape name="Telescopic leg | 2.003 - Workshop" shapeId="99" nodeId="478" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Telescopic leg | 3.003" nodeId="479">
+          <Shape name="Telescopic leg | 3.003 - Weld_Blue-black welded joints" clipDistance="38" shapeId="100" nodeId="480" castsShadows="true" receiveShadows="true" materialIds="13"/>
+          <Shape name="Telescopic leg | 3.003 - Workshop" shapeId="101" nodeId="481" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colSupportRightRearFoot" translation="0 -0.189 0" shapeId="77" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="482" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="Roof crane | recessed mount" translation="-0.848 2.097 0.201" nodeId="483">
+        <TransformGroup name="Mount correction" translation="-0.81 -1.092 0" rotation="0 -90 0" nodeId="484">
+          <Shape name="skidCraneTray" shapeId="102" nodeId="485" castsShadows="true" receiveShadows="true" materialIds="28">
+            <Shape name="skidCraneMast" translation="-0.525 1.14 -0.754" shapeId="103" nodeId="486" castsShadows="true" receiveShadows="true" materialIds="28">
+              <Shape name="skidCraneBoom" translation="1.04 0 -0.116" shapeId="104" nodeId="487" castsShadows="true" receiveShadows="true" materialIds="28">
+                <Shape name="skidCraneTip" translation="-0.89 0 0" shapeId="105" nodeId="488" castsShadows="true" receiveShadows="true" materialIds="28">
+                  <Shape name="skidCraneHoist" rotation="0 0 17.7617" shapeId="106" visibility="false" nodeId="489" castsShadows="true" receiveShadows="true" materialIds="28">
+                    <Shape name="skidCraneChains" translation="0 -0.144 -5.96046e-08" scale="1 0.2 1" shapeId="107" visibility="false" nodeId="490" castsShadows="true" receiveShadows="true" materialIds="28"/>
+                    <Shape name="skidCraneHook" translation="-1.49012e-08 -0.272 -5.96046e-08" shapeId="108" visibility="false" nodeId="491" castsShadows="true" receiveShadows="true" materialIds="28"/>
+                  </Shape>
+                  <Shape name="colCraneTip" translation="0.3455 0 0" shapeId="109" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="492" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+                </Shape>
+                <Shape name="colCraneBoom" translation="-0.3585 0 -0.0005" shapeId="110" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="493" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+              </Shape>
+              <Shape name="skidCraneBrace" translation="0.7 0 -0.058" shapeId="111" nodeId="494" castsShadows="true" receiveShadows="true" materialIds="28"/>
+              <Shape name="colCraneMast" translation="0.5425 0 -0.0365" shapeId="112" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="495" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+            </Shape>
+          </Shape>
+        </TransformGroup>
+        <Shape name="Roof crane | recessed mount - Workshop" shapeId="113" nodeId="496" castsShadows="true" receiveShadows="true" materialIds="29"/>
+      </TransformGroup>
+      <TransformGroup name="Aperture | Air and power" translation="1.055 0 0.7385" rotation="0 -90 0" nodeId="497">
+        <TransformGroup name="Shutter | Air and power" translation="0 1.272 0.041" nodeId="498">
+          <Shape name="Air and power - lamella 01" translation="0 0.0163095 0" shapeId="114" nodeId="499" castsShadows="true" receiveShadows="true" materialIds="29">
+            <TransformGroup name="workshopAirShutterPoint" translation="0 0 -0.1" nodeId="500"/>
+          </Shape>
+          <TransformGroup name="Air and power curtain LOD" lodDistance="0 54" lodBlending="false" nodeId="3000">
+            <TransformGroup name="Air and power individual slats" nodeId="3001">
+              <Shape name="Air and power - lamella 02" translation="0 0.0489286 0" shapeId="115" nodeId="501" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 03" translation="0 0.0815476 0" shapeId="116" nodeId="502" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 04" translation="0 0.114167 0" shapeId="117" nodeId="503" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 05" translation="0 0.146786 0" shapeId="118" nodeId="504" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 06" translation="0 0.179405 0" shapeId="119" nodeId="505" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 07" translation="0 0.212024 0" shapeId="120" nodeId="506" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 08" translation="0 0.244643 0" shapeId="121" nodeId="507" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 09" translation="0 0.277262 0" shapeId="122" nodeId="508" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 10" translation="0 0.309881 0" shapeId="123" nodeId="509" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 11" translation="0 0.3425 0" shapeId="124" nodeId="510" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 12" translation="0 0.375119 0" shapeId="125" nodeId="511" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 13" translation="0 0.407738 0" shapeId="126" nodeId="512" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 14" translation="0 0.440357 0" shapeId="127" nodeId="513" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 15" translation="0 0.472976 0" shapeId="128" nodeId="514" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 16" translation="0 0.505595 0" shapeId="129" nodeId="515" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 17" translation="0 0.538214 0" shapeId="130" nodeId="516" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 18" translation="0 0.570833 0" shapeId="131" nodeId="517" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 19" translation="0 0.603452 0" shapeId="132" nodeId="518" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 20" translation="0 0.636071 0" shapeId="133" nodeId="519" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Air and power - lamella 21" translation="0 0.668691 0" shapeId="134" nodeId="520" castsShadows="true" receiveShadows="true" materialIds="17"/>
+            </TransformGroup>
+            <Shape name="Air and power distant curtain" translation="0 0.378004 0" scale="1 19.794103 1" shapeId="137" nodeId="3002" castsShadows="true" receiveShadows="true" materialIds="17"/>
+          </TransformGroup>
+          <Shape name="Shutter | Air and power - Workshop" shapeId="135" nodeId="521" castsShadows="true" receiveShadows="true" materialIds="29"/>
+          <Shape name="Shutter | Air and power - adsWorkshopCanopy" shapeId="136" nodeId="522" castsShadows="true" receiveShadows="true" materialIds="17"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="Aperture | Cargo tray" translation="-1.055 0 0.338" rotation="0 90 0" nodeId="523">
+        <TransformGroup name="Shutter | Cargo tray" translation="-2.98023e-08 1.272 0.041" nodeId="524">
+          <Shape name="Cargo tray - lamella 01" translation="0 0.0163095 0" shapeId="138" nodeId="525" castsShadows="true" receiveShadows="true" materialIds="29">
+            <TransformGroup name="workshopCargoShutterPoint" translation="0 0 -0.1" nodeId="526"/>
+          </Shape>
+          <TransformGroup name="Cargo tray curtain LOD" lodDistance="0 54" lodBlending="false" nodeId="3003">
+            <TransformGroup name="Cargo tray individual slats" nodeId="3004">
+              <Shape name="Cargo tray - lamella 02" translation="0 0.0489286 0" shapeId="139" nodeId="527" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 03" translation="0 0.0815476 0" shapeId="140" nodeId="528" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 04" translation="0 0.114167 0" shapeId="141" nodeId="529" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 05" translation="0 0.146786 0" shapeId="142" nodeId="530" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 06" translation="0 0.179405 0" shapeId="143" nodeId="531" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 07" translation="0 0.212024 0" shapeId="144" nodeId="532" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 08" translation="0 0.244643 0" shapeId="145" nodeId="533" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 09" translation="0 0.277262 0" shapeId="146" nodeId="534" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 10" translation="0 0.309881 0" shapeId="147" nodeId="535" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 11" translation="0 0.3425 0" shapeId="148" nodeId="536" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 12" translation="0 0.375119 0" shapeId="149" nodeId="537" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 13" translation="0 0.407738 0" shapeId="150" nodeId="538" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 14" translation="0 0.440357 0" shapeId="151" nodeId="539" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 15" translation="0 0.472976 0" shapeId="152" nodeId="540" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 16" translation="0 0.505595 0" shapeId="153" nodeId="541" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 17" translation="0 0.538214 0" shapeId="154" nodeId="542" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 18" translation="0 0.570833 0" shapeId="155" nodeId="543" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 19" translation="0 0.603452 0" shapeId="156" nodeId="544" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 20" translation="0 0.636071 0" shapeId="157" nodeId="545" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Cargo tray - lamella 21" translation="0 0.668691 0" shapeId="158" nodeId="546" castsShadows="true" receiveShadows="true" materialIds="17"/>
+            </TransformGroup>
+            <Shape name="Cargo tray distant curtain" translation="0 0.378004 0" scale="1 19.794103 1" shapeId="161" nodeId="3005" castsShadows="true" receiveShadows="true" materialIds="17"/>
+          </TransformGroup>
+          <Shape name="Shutter | Cargo tray - Workshop" shapeId="159" nodeId="547" castsShadows="true" receiveShadows="true" materialIds="29"/>
+          <Shape name="Shutter | Cargo tray - adsWorkshopCanopy" shapeId="160" nodeId="548" castsShadows="true" receiveShadows="true" materialIds="17"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="Aperture | Tool chest" translation="1.055 0 -0.4625" rotation="0 -90 0" nodeId="549">
+        <TransformGroup name="Shutter | Tool chest" translation="2.98023e-08 1.272 0.041" nodeId="550">
+          <Shape name="Shutter | Tool chest - Workshop" shapeId="162" nodeId="551" castsShadows="true" receiveShadows="true" materialIds="29"/>
+          <Shape name="Shutter | Tool chest - adsWorkshopCanopy" shapeId="163" nodeId="552" castsShadows="true" receiveShadows="true" materialIds="17"/>
+          <Shape name="Tool chest - lamella 01" translation="0 0.0163095 0" shapeId="164" nodeId="553" castsShadows="true" receiveShadows="true" materialIds="29">
+            <TransformGroup name="workshopToolShutterPoint" translation="0 0 -0.1" nodeId="554"/>
+          </Shape>
+          <TransformGroup name="Tool chest curtain LOD" lodDistance="0 54" lodBlending="false" nodeId="3006">
+            <TransformGroup name="Tool chest individual slats" nodeId="3007">
+              <Shape name="Tool chest - lamella 02" translation="0 0.0489286 0" shapeId="165" nodeId="555" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 03" translation="0 0.0815476 0" shapeId="166" nodeId="556" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 04" translation="0 0.114167 0" shapeId="167" nodeId="557" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 05" translation="0 0.146786 0" shapeId="168" nodeId="558" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 06" translation="0 0.179405 0" shapeId="169" nodeId="559" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 07" translation="0 0.212024 0" shapeId="170" nodeId="560" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 08" translation="0 0.244643 0" shapeId="171" nodeId="561" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 09" translation="0 0.277262 0" shapeId="172" nodeId="562" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 10" translation="0 0.309881 0" shapeId="173" nodeId="563" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 11" translation="0 0.3425 0" shapeId="174" nodeId="564" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 12" translation="0 0.375119 0" shapeId="175" nodeId="565" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 13" translation="0 0.407738 0" shapeId="176" nodeId="566" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 14" translation="0 0.440357 0" shapeId="177" nodeId="567" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 15" translation="0 0.472976 0" shapeId="178" nodeId="568" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 16" translation="0 0.505595 0" shapeId="179" nodeId="569" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 17" translation="0 0.538214 0" shapeId="180" nodeId="570" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 18" translation="0 0.570833 0" shapeId="181" nodeId="571" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 19" translation="0 0.603452 0" shapeId="182" nodeId="572" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 20" translation="0 0.636071 0" shapeId="183" nodeId="573" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Tool chest - lamella 21" translation="0 0.668691 0" shapeId="184" nodeId="574" castsShadows="true" receiveShadows="true" materialIds="17"/>
+            </TransformGroup>
+            <Shape name="Tool chest distant curtain" translation="0 0.378004 0" scale="1 19.794103 1" shapeId="185" nodeId="3008" castsShadows="true" receiveShadows="true" materialIds="17"/>
+          </TransformGroup>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="rearMotion" translation="0 0 -1.097" nodeId="575">
+        <TransformGroup name="Drip shelf | hinge" translation="0 1.219 -0.052" rotation="90 0 0" nodeId="576">
+          <Shape name="Drip shelf | hinge - Workshop" translation="0 0 5.02244e-08" shapeId="186" nodeId="577" castsShadows="true" receiveShadows="true" materialIds="28"/>
+          <Shape name="colDripShelf" translation="0 0.001 -0.109" shapeId="187" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="578" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+        </TransformGroup>
+        <TransformGroup name="Knee stay 0" translation="-0.864 1.4845 -0.052" nodeId="579">
+          <Shape name="Knee stay 0 - Workshop" shapeId="188" nodeId="580" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Knee stay 0.001" translation="0.864 1.4845 -0.052" nodeId="581">
+          <Shape name="Knee stay 0.001 - Workshop" shapeId="189" nodeId="582" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Knee stay 1" translation="-0.876 1.4845 -0.052" nodeId="583">
+          <Shape name="Knee stay 1 - Workshop" shapeId="190" nodeId="584" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Knee stay 1.001" translation="0.876 1.4845 -0.052" nodeId="585">
+          <Shape name="Knee stay 1.001 - Workshop" shapeId="191" nodeId="586" castsShadows="true" receiveShadows="true" materialIds="28"/>
+        </TransformGroup>
+        <TransformGroup name="Shutter | Fluids" translation="0 1.272 0.041" nodeId="587">
+          <Shape name="Fluids - lamella 01" translation="0 0.0163095 0" shapeId="192" nodeId="588" castsShadows="true" receiveShadows="true" materialIds="29">
+            <TransformGroup name="workshopFluidShutterPoint" translation="0 0 -0.1" nodeId="589"/>
+          </Shape>
+          <TransformGroup name="Fluids curtain LOD" lodDistance="0 54" lodBlending="false" nodeId="3009">
+            <TransformGroup name="Fluids individual slats" nodeId="3010">
+              <Shape name="Fluids - lamella 02" translation="0 0.0489286 0" shapeId="193" nodeId="590" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 03" translation="0 0.0815476 0" shapeId="194" nodeId="591" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 04" translation="0 0.114167 0" shapeId="195" nodeId="592" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 05" translation="0 0.146786 0" shapeId="196" nodeId="593" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 06" translation="0 0.179405 0" shapeId="197" nodeId="594" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 07" translation="0 0.212024 0" shapeId="198" nodeId="595" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 08" translation="0 0.244643 0" shapeId="199" nodeId="596" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 09" translation="0 0.277262 0" shapeId="200" nodeId="597" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 10" translation="0 0.309881 0" shapeId="201" nodeId="598" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 11" translation="0 0.3425 0" shapeId="202" nodeId="599" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 12" translation="0 0.375119 0" shapeId="203" nodeId="600" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 13" translation="0 0.407738 0" shapeId="204" nodeId="601" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 14" translation="0 0.440357 0" shapeId="205" nodeId="602" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 15" translation="0 0.472976 0" shapeId="206" nodeId="603" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 16" translation="0 0.505595 0" shapeId="207" nodeId="604" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 17" translation="0 0.538214 0" shapeId="208" nodeId="605" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 18" translation="0 0.570833 0" shapeId="209" nodeId="606" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 19" translation="0 0.603452 0" shapeId="210" nodeId="607" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 20" translation="0 0.636071 0" shapeId="211" nodeId="608" castsShadows="true" receiveShadows="true" materialIds="17"/>
+              <Shape name="Fluids - lamella 21" translation="0 0.668691 0" shapeId="212" nodeId="609" castsShadows="true" receiveShadows="true" materialIds="17"/>
+            </TransformGroup>
+            <Shape name="Fluids distant curtain" translation="0 0.378004 0" scale="1 19.794103 1" shapeId="215" nodeId="3011" castsShadows="true" receiveShadows="true" materialIds="17"/>
+          </TransformGroup>
+          <Shape name="Shutter | Fluids - Workshop" shapeId="213" nodeId="610" castsShadows="true" receiveShadows="true" materialIds="29"/>
+          <Shape name="Shutter | Fluids - adsWorkshopCanopy" shapeId="214" nodeId="611" castsShadows="true" receiveShadows="true" materialIds="17"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="chestMotion" translation="1.055 0 -0.2725" rotation="0 -90 0" nodeId="612">
+        <TransformGroup name="Drawer intermediate guide" translation="-0.324 1.365 0.366" nodeId="613">
+          <Shape name="Drawer intermediate guide - Workshop" shapeId="216" nodeId="614" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="Drawer intermediate guide.001" translation="0.324 1.365 0.366" nodeId="615">
+          <Shape name="Drawer intermediate guide.001 - Workshop" shapeId="217" nodeId="616" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="Tool drawer | TOOLS" translation="2.98023e-08 1.375 0.122" nodeId="617">
+          <TransformGroup name="Field Service 620 | fitted insert" translation="0 -0.343 0.202" rotation="0 -180 0" nodeId="618">
+            <TransformGroup name="filterPliersNode" translation="0.198 0.3483 0.02" rotation="0 90 0" nodeId="619"/>
+            <TransformGroup name="ratchetNode" translation="-0.209 0.3408 0" rotation="0 90 0" nodeId="620"/>
+            <TransformGroup name="wrenchNode" translation="0.0335 0.354 0.005" rotation="-180 4.41389e-13 90" nodeId="621"/>
+          </TransformGroup>
+          <Shape name="Tool drawer | TOOLS - Labels_Print" clipDistance="38" shapeId="218" nodeId="622" castsShadows="false" receiveShadows="true" materialIds="2"/>
+          <Shape name="Tool drawer | TOOLS - Weld_Blue-black welded joints" clipDistance="38" shapeId="219" nodeId="623" castsShadows="true" receiveShadows="true" materialIds="13"/>
+          <Shape name="Tool drawer | TOOLS - Workshop" shapeId="220" nodeId="624" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          <Shape name="Tool drawer | TOOLS - adsWorkshopCanopy" shapeId="221" nodeId="625" castsShadows="true" receiveShadows="true" materialIds="17"/>
+          <TransformGroup name="workshopDrawerLocker" translation="0 -0.018 0.224" nodeId="626"/>
+          <Shape name="colDrawerTools" translation="0 -0.0455 0.205" shapeId="222" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="627" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+          <TransformGroup name="workshopToolDrawerPoint" translation="0 0.021 -0.045" nodeId="628"/>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="colRoof" translation="0 2.073 0.1375" shapeId="223" compoundChild="true" collisionFilterGroup="0x10044" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="629" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colCabBulkhead" translation="0 1.646 1.3475" shapeId="224" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="630" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colRearCrossmember" translation="0 0.8 -1.1855" shapeId="225" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" density="0.001" nodeId="631" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colRearPumpPanel" translation="0 1.054 -1.0545" shapeId="226" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="632" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colHoseReelRack" translation="-0.002 1.6565 -0.836" shapeId="227" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="633" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colCargoRearWall" translation="-0.1165 1.6505 -0.642" shapeId="228" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="634" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colCargoBackWall" translation="-0.037 1.6345 0.339" shapeId="229" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="635" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colServiceCabinet" translation="0.6865 1.58 0.324" shapeId="230" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="636" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colLeftRearServicePanel" translation="-1.021 1.65 -0.8685" shapeId="231" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="637" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colSkirtFrontLeft" translation="-1.0295 0.8955 0.981" shapeId="232" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="638" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colSkirtRearLeft" translation="-1.0295 0.8955 -0.8445" shapeId="233" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="639" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colBedRailLeft" translation="-0.4265 0.9485 0.141" shapeId="234" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="640" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colSkirtFrontRight" translation="1.0295 0.8955 0.981" shapeId="232" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="641" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colSkirtRearRight" translation="1.0295 0.8955 -0.8445" shapeId="233" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="642" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="colBedRailRight" translation="0.4265 0.9485 0.141" shapeId="234" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="643" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="cargoCurtain1" translation="-1.014 1.357 0.338" shapeId="235" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="644" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="cargoCurtain2" translation="-1.014 1.527 0.338" shapeId="235" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="645" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="cargoCurtain3" translation="-1.014 1.697 0.338" shapeId="235" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="646" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <Shape name="cargoCurtain4" translation="-1.014 1.867 0.338" shapeId="235" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="647" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <TransformGroup name="workshopArea" translation="0 1.2 0" nodeId="648"/>
+      <Shape name="lampTailLeft" translation="0.969 0 -1.097" shapeId="236" visibility="false" nodeId="649" castsShadows="false" receiveShadows="false" materialIds="23"/>
+      <Shape name="lampTailRight" translation="-0.969 0 -1.097" shapeId="237" visibility="false" nodeId="650" castsShadows="false" receiveShadows="false" materialIds="23"/>
+      <Shape name="lampBrakeLeft" translation="0.969 0 -1.097" shapeId="238" visibility="false" nodeId="651" castsShadows="false" receiveShadows="false" materialIds="24"/>
+      <Shape name="lampBrakeRight" translation="-0.969 0 -1.097" shapeId="239" visibility="false" nodeId="652" castsShadows="false" receiveShadows="false" materialIds="24"/>
+      <Shape name="lampTurnLeft" translation="0.969 0 -1.097" shapeId="240" visibility="false" nodeId="653" castsShadows="false" receiveShadows="false" materialIds="25"/>
+      <Shape name="lampTurnRight" translation="-0.969 0 -1.097" shapeId="241" visibility="false" nodeId="654" castsShadows="false" receiveShadows="false" materialIds="25"/>
+      <Shape name="lampReverseLeft" translation="0.969 0 -1.097" shapeId="242" visibility="false" nodeId="655" castsShadows="false" receiveShadows="false" materialIds="26"/>
+      <Shape name="lampReverseRight" translation="-0.969 0 -1.097" shapeId="243" visibility="false" nodeId="656" castsShadows="false" receiveShadows="false" materialIds="26"/>
+      <TransformGroup name="workshopFluidAccessPlane" translation="0 1.58 -1.025" nodeId="657"/>
+      <TransformGroup name="skidHolderMotorOil" translation="0.5135 1.631 -0.988" rotation="-90 69 0" nodeId="658"/>
+      <TransformGroup name="skidHoseMotorOil" translation="0.6905 1.633 -0.977" rotation="0 180 0" nodeId="659"/>
+      <TransformGroup name="skidFillMotorOil" translation="0.7755 1.431 -0.998" rotation="0 180 0" nodeId="660"/>
+      <TransformGroup name="skidDisplayMotorOil" translation="0.5145 1.319 -1.023" nodeId="661">
+        <Shape name="digit1_0" translation="0.033 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="662" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_1" translation="0.033 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="663" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_2" translation="0.033 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="664" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_3" translation="0.033 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="665" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_4" translation="0.033 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="666" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_5" translation="0.033 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="667" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_6" translation="0.033 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="668" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_7" translation="0.033 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="669" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_8" translation="0.033 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="670" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_9" translation="0.033 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="671" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_0" translation="0.012 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="672" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_1" translation="0.012 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="673" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_2" translation="0.012 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="674" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_3" translation="0.012 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="675" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_4" translation="0.012 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="676" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_5" translation="0.012 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="677" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_6" translation="0.012 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="678" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_7" translation="0.012 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="679" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_8" translation="0.012 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="680" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_9" translation="0.012 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="681" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_0" translation="-0.009 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="682" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_1" translation="-0.009 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="683" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_2" translation="-0.009 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="684" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_3" translation="-0.009 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="685" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_4" translation="-0.009 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="686" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_5" translation="-0.009 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="687" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_6" translation="-0.009 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="688" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_7" translation="-0.009 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="689" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_8" translation="-0.009 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="690" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_9" translation="-0.009 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="691" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="unitL" translation="-0.03 0 -0.00095" shapeId="254" visibility="false" clipDistance="26" nodeId="692" castsShadows="false" receiveShadows="false" materialIds="27"/>
+      </TransformGroup>
+      <TransformGroup name="skidHolderUtto" translation="0.0925 1.631 -0.988" rotation="-90 69 0" nodeId="693"/>
+      <TransformGroup name="skidHoseUtto" translation="0.2695 1.633 -0.977" rotation="0 180 0" nodeId="694"/>
+      <TransformGroup name="skidFillUtto" translation="0.3545 1.431 -0.998" rotation="0 180 0" nodeId="695"/>
+      <TransformGroup name="skidDisplayUtto" translation="0.0935 1.319 -1.023" nodeId="696">
+        <Shape name="digit1_0" translation="0.033 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="697" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_1" translation="0.033 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="698" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_2" translation="0.033 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="699" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_3" translation="0.033 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="700" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_4" translation="0.033 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="701" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_5" translation="0.033 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="702" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_6" translation="0.033 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="703" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_7" translation="0.033 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="704" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_8" translation="0.033 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="705" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_9" translation="0.033 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="706" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_0" translation="0.012 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="707" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_1" translation="0.012 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="708" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_2" translation="0.012 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="709" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_3" translation="0.012 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="710" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_4" translation="0.012 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="711" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_5" translation="0.012 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="712" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_6" translation="0.012 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="713" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_7" translation="0.012 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="714" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_8" translation="0.012 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="715" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_9" translation="0.012 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="716" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_0" translation="-0.009 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="717" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_1" translation="-0.009 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="718" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_2" translation="-0.009 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="719" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_3" translation="-0.009 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="720" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_4" translation="-0.009 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="721" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_5" translation="-0.009 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="722" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_6" translation="-0.009 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="723" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_7" translation="-0.009 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="724" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_8" translation="-0.009 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="725" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_9" translation="-0.009 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="726" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="unitL" translation="-0.03 0 -0.00095" shapeId="254" visibility="false" clipDistance="26" nodeId="727" castsShadows="false" receiveShadows="false" materialIds="27"/>
+      </TransformGroup>
+      <TransformGroup name="skidHolderHydraulic" translation="-0.3285 1.631 -0.988" rotation="-90 69 0" nodeId="728"/>
+      <TransformGroup name="skidHoseHydraulic" translation="-0.1515 1.633 -0.977" rotation="0 180 0" nodeId="729"/>
+      <TransformGroup name="skidFillHydraulic" translation="-0.0665 1.431 -0.998" rotation="0 180 0" nodeId="730"/>
+      <TransformGroup name="skidDisplayHydraulic" translation="-0.3275 1.319 -1.023" nodeId="731">
+        <Shape name="digit1_0" translation="0.033 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="732" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_1" translation="0.033 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="733" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_2" translation="0.033 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="734" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_3" translation="0.033 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="735" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_4" translation="0.033 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="736" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_5" translation="0.033 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="737" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_6" translation="0.033 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="738" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_7" translation="0.033 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="739" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_8" translation="0.033 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="740" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_9" translation="0.033 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="741" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_0" translation="0.012 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="742" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_1" translation="0.012 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="743" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_2" translation="0.012 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="744" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_3" translation="0.012 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="745" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_4" translation="0.012 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="746" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_5" translation="0.012 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="747" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_6" translation="0.012 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="748" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_7" translation="0.012 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="749" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_8" translation="0.012 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="750" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_9" translation="0.012 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="751" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_0" translation="-0.009 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="752" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_1" translation="-0.009 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="753" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_2" translation="-0.009 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="754" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_3" translation="-0.009 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="755" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_4" translation="-0.009 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="756" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_5" translation="-0.009 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="757" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_6" translation="-0.009 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="758" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_7" translation="-0.009 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="759" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_8" translation="-0.009 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="760" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_9" translation="-0.009 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="761" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="unitL" translation="-0.03 0 -0.00095" shapeId="254" visibility="false" clipDistance="26" nodeId="762" castsShadows="false" receiveShadows="false" materialIds="27"/>
+      </TransformGroup>
+      <TransformGroup name="skidHolderCoolant" translation="-0.7495 1.631 -0.988" rotation="-90 69 0" nodeId="763"/>
+      <TransformGroup name="skidHoseCoolant" translation="-0.5725 1.633 -0.977" rotation="0 180 0" nodeId="764"/>
+      <TransformGroup name="skidFillCoolant" translation="-0.4875 1.431 -0.998" rotation="0 180 0" nodeId="765"/>
+      <TransformGroup name="skidDisplayCoolant" translation="-0.7485 1.319 -1.023" nodeId="766">
+        <Shape name="digit1_0" translation="0.033 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="767" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_1" translation="0.033 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="768" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_2" translation="0.033 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="769" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_3" translation="0.033 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="770" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_4" translation="0.033 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="771" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_5" translation="0.033 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="772" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_6" translation="0.033 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="773" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_7" translation="0.033 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="774" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_8" translation="0.033 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="775" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_9" translation="0.033 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="776" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_0" translation="0.012 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="777" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_1" translation="0.012 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="778" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_2" translation="0.012 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="779" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_3" translation="0.012 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="780" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_4" translation="0.012 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="781" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_5" translation="0.012 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="782" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_6" translation="0.012 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="783" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_7" translation="0.012 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="784" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_8" translation="0.012 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="785" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_9" translation="0.012 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="786" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_0" translation="-0.009 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="787" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_1" translation="-0.009 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="788" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_2" translation="-0.009 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="789" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_3" translation="-0.009 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="790" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_4" translation="-0.009 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="791" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_5" translation="-0.009 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="792" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_6" translation="-0.009 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="793" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_7" translation="-0.009 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="794" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_8" translation="-0.009 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="795" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_9" translation="-0.009 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="796" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="unitL" translation="-0.03 0 -0.00095" shapeId="254" visibility="false" clipDistance="26" nodeId="797" castsShadows="false" receiveShadows="false" materialIds="27"/>
+      </TransformGroup>
+      <TransformGroup name="skidHolderDiesel" translation="-0.535 1.041 -1.13" rotation="0 90 0" nodeId="798"/>
+      <TransformGroup name="skidHoseDiesel" translation="-0.73 1.087 -1.103" rotation="0 180 0" nodeId="799"/>
+      <TransformGroup name="skidFillDiesel" translation="-0.321 0.97 -1.098" rotation="0 180 0" nodeId="800"/>
+      <Shape name="skidDieselFillRoot" translation="-0.321 0.97 -1.098" shapeId="255" compoundChild="true" collisionFilterGroup="0x40000000" collisionFilterMask="0x20000000" density="0.0001" nodeId="801" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="22"/>
+      <TransformGroup name="skidDisplayDiesel" translation="-0.52 0.952 -1.083" nodeId="802">
+        <Shape name="digit1_0" translation="0.033 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="803" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_1" translation="0.033 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="804" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_2" translation="0.033 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="805" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_3" translation="0.033 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="806" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_4" translation="0.033 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="807" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_5" translation="0.033 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="808" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_6" translation="0.033 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="809" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_7" translation="0.033 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="810" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_8" translation="0.033 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="811" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit1_9" translation="0.033 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="812" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_0" translation="0.012 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="813" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_1" translation="0.012 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="814" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_2" translation="0.012 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="815" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_3" translation="0.012 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="816" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_4" translation="0.012 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="817" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_5" translation="0.012 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="818" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_6" translation="0.012 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="819" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_7" translation="0.012 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="820" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_8" translation="0.012 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="821" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit2_9" translation="0.012 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="822" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_0" translation="-0.009 0 -0.00095" shapeId="244" visibility="false" clipDistance="26" nodeId="823" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_1" translation="-0.009 0 -0.00095" shapeId="245" visibility="false" clipDistance="26" nodeId="824" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_2" translation="-0.009 0 -0.00095" shapeId="246" visibility="false" clipDistance="26" nodeId="825" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_3" translation="-0.009 0 -0.00095" shapeId="247" visibility="false" clipDistance="26" nodeId="826" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_4" translation="-0.009 0 -0.00095" shapeId="248" visibility="false" clipDistance="26" nodeId="827" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_5" translation="-0.009 0 -0.00095" shapeId="249" visibility="false" clipDistance="26" nodeId="828" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_6" translation="-0.009 0 -0.00095" shapeId="250" visibility="false" clipDistance="26" nodeId="829" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_7" translation="-0.009 0 -0.00095" shapeId="251" visibility="false" clipDistance="26" nodeId="830" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_8" translation="-0.009 0 -0.00095" shapeId="252" visibility="false" clipDistance="26" nodeId="831" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="digit3_9" translation="-0.009 0 -0.00095" shapeId="253" visibility="false" clipDistance="26" nodeId="832" castsShadows="false" receiveShadows="false" materialIds="27"/>
+        <Shape name="unitL" translation="-0.03 0 -0.00095" shapeId="254" visibility="false" clipDistance="26" nodeId="833" castsShadows="false" receiveShadows="false" materialIds="27"/>
+      </TransformGroup>
+      <TransformGroup name="skidHolderAirGun" translation="0.989 1.547 1.084" rotation="0 90 0" nodeId="834"/>
+      <TransformGroup name="skidHoseAirGun" translation="0.9422 1.60913 1.12602" rotation="0 90 0" nodeId="835"/>
+      <TransformGroup name="skidHolderCharger" translation="0.979 1.439 0.3805" rotation="0 90 0" nodeId="836"/>
+      <TransformGroup name="skidCablesStart" translation="0.961 1.59 0.4475" rotation="0 90 0" nodeId="837"/>
+      <TransformGroup name="skidCablesStartNegative" translation="0.961 1.59 0.3135" rotation="0 90 0" nodeId="838"/>
+      <TransformGroup name="skidHolderWasteOil" translation="0.73 1.053 -1.218" rotation="0 180 0" nodeId="839"/>
+      <TransformGroup name="skidHolderWasteCoolant" translation="0.438 1.053 -1.218" rotation="0 180 0" nodeId="840"/>
+      <TransformGroup name="skidWasteOilPort" translation="0.73 1.053 -1.21" rotation="0 180 0" nodeId="841"/>
+      <TransformGroup name="skidWasteCoolantPort" translation="0.438 1.053 -1.21" rotation="0 180 0" nodeId="842"/>
+      <TransformGroup name="workshopToolShelf" translation="0.735 1.457 -0.2725" rotation="0 90 0" nodeId="843"/>
+      <TransformGroup name="workshopShelfLocker" translation="1.02 1.53 -0.2725" rotation="0 90 0" nodeId="844"/>
+      <TransformGroup name="skidLightSwitch" translation="-0.119 0.993 -1.185" rotation="0 180 0" nodeId="845">
+        <Shape name="Work light rocker bezel" clipDistance="34" shapeId="256" nodeId="846" castsShadows="true" receiveShadows="true" materialIds="18"/>
+        <Shape name="Work light rocker button" clipDistance="34" shapeId="257" nodeId="847" castsShadows="true" receiveShadows="true" materialIds="19"/>
+        <Shape name="Work light rocker lens symbol" clipDistance="34" shapeId="258" nodeId="848" castsShadows="true" receiveShadows="true" materialIds="20"/>
+        <Shape name="Work light rocker ray 1" clipDistance="34" shapeId="259" nodeId="849" castsShadows="true" receiveShadows="true" materialIds="20"/>
+        <Shape name="Work light rocker ray 2" clipDistance="34" shapeId="260" nodeId="850" castsShadows="true" receiveShadows="true" materialIds="20"/>
+        <Shape name="Work light rocker ray 3" clipDistance="34" shapeId="261" nodeId="851" castsShadows="true" receiveShadows="true" materialIds="20"/>
+        <Shape name="Work light rocker rim" clipDistance="34" shapeId="262" nodeId="852" castsShadows="true" receiveShadows="true" materialIds="18"/>
+      </TransformGroup>
+      <TransformGroup name="workshopCranePoint" translation="0 0.993 -1.185" rotation="0 180 0" nodeId="853">
+        <Shape name="Crane rocker guard" clipDistance="34" shapeId="263" nodeId="854" castsShadows="true" receiveShadows="true" materialIds="18"/>
+        <Shape name="Crane rocker pad" clipDistance="34" shapeId="264" nodeId="855" castsShadows="true" receiveShadows="true" materialIds="19"/>
+        <Shape name="Crane rocker rim" clipDistance="34" shapeId="265" nodeId="856" castsShadows="true" receiveShadows="true" materialIds="18"/>
+        <Shape name="Crane rocker symbol" clipDistance="34" shapeId="266" nodeId="857" castsShadows="true" receiveShadows="true" materialIds="20"/>
+      </TransformGroup>
+      <TransformGroup name="workshopCraneWinchPoint" translation="0.119 0.993 -1.185" rotation="0 180 0" nodeId="858">
+        <Shape name="Winch rocker guard" clipDistance="34" shapeId="267" nodeId="859" castsShadows="true" receiveShadows="true" materialIds="18"/>
+        <Shape name="Winch rocker pad" clipDistance="34" shapeId="268" nodeId="860" castsShadows="true" receiveShadows="true" materialIds="19"/>
+        <Shape name="Winch rocker rim" clipDistance="34" shapeId="269" nodeId="861" castsShadows="true" receiveShadows="true" materialIds="18"/>
+        <Shape name="Winch rocker symbol" clipDistance="34" shapeId="270" nodeId="862" castsShadows="true" receiveShadows="true" materialIds="20"/>
+      </TransformGroup>
+      <TransformGroup name="skidWorkLights" visibility="false" nodeId="863">
+        <TransformGroup name="skidWorkLightAir" translation="1.0866 1.989 0.7385" rotation="0 90 0" nodeId="864">
+          <Shape name="Work light Air LEDs" shapeId="271" nodeId="865" castsShadows="false" receiveShadows="false" materialIds="21"/>
+        </TransformGroup>
+        <TransformGroup name="skidWorkLightCargo" translation="-1.0866 1.989 0.338" rotation="0 -90 0" nodeId="866">
+          <Shape name="Work light Cargo LEDs" shapeId="272" nodeId="867" castsShadows="false" receiveShadows="false" materialIds="21"/>
+        </TransformGroup>
+        <TransformGroup name="skidWorkLightRear" translation="0 1.996 -1.1376" rotation="0 180 0" nodeId="868">
+          <Shape name="Work light Rear LEDs" shapeId="273" nodeId="869" castsShadows="false" receiveShadows="false" materialIds="21"/>
+        </TransformGroup>
+        <TransformGroup name="skidWorkLightTools" translation="1.0866 1.989 -0.4625" rotation="0 90 0" nodeId="870">
+          <Shape name="Work light Tools LEDs" shapeId="274" nodeId="871" castsShadows="false" receiveShadows="false" materialIds="21"/>
+        </TransformGroup>
+        <Light name="skidWorkBeamAir" translation="1.0866 1.989 0.7385" rotation="-36 270 0" clipDistance="50" nodeId="872" type="spot" color="0.79 0.84 0.94" emitDiffuse="true" emitSpecular="true" range="4.5" coneAngle="100" dropOff="2"/>
+        <Light name="skidWorkBeamTools" translation="1.0866 1.989 -0.4625" rotation="-36 270 0" clipDistance="50" nodeId="873" type="spot" color="0.79 0.84 0.94" emitDiffuse="true" emitSpecular="true" range="4.5" coneAngle="100" dropOff="2"/>
+        <Light name="skidWorkBeamCargo" translation="-1.0866 1.989 0.338" rotation="-36 90 0" clipDistance="50" nodeId="874" type="spot" color="0.79 0.84 0.94" emitDiffuse="true" emitSpecular="true" range="5.5" coneAngle="100" dropOff="2"/>
+        <Light name="skidWorkBeamRear" translation="0 1.996 -1.1376" rotation="-36 0 0" clipDistance="50" nodeId="875" type="spot" color="0.79 0.84 0.94" emitDiffuse="true" emitSpecular="true" range="8" coneAngle="100" dropOff="2"/>
+      </TransformGroup>
+      <TransformGroup name="workshopPowerOutlet" translation="1.047 1.064 -0.565" rotation="0 90 0" nodeId="876">
+        <TransformGroup name="plugMount" translation="0 -0.0025 0.0289" nodeId="877"/>
+        <TransformGroup name="endPlug" visibility="false" nodeId="878"/>
+      </TransformGroup>
+      <TransformGroup name="licensePlateBack" translation="-0.465 0.801 -1.296" rotation="0 180 0" nodeId="2000" />
+      <TransformGroup name="licensePlateLampLeft" translation="-0.279 0.846 -1.285" rotation="-90 0 90" nodeId="2001" />
+      <TransformGroup name="licensePlateLampRight" translation="-0.651 0.846 -1.285" rotation="-90 0 -90" nodeId="2002" />
+      <Light name="roadTailLeft" translation="0.969 1.29 -1.233" rotation="-13 0 0" clipDistance="75" type="spot" color="0.11 0.005 0.004" emitDiffuse="true" emitSpecular="true" range="1.65" coneAngle="120" dropOff="2" nodeId="2003" />
+      <Light name="roadTailRight" translation="-0.969 1.29 -1.233" rotation="-13 0 0" clipDistance="75" type="spot" color="0.11 0.005 0.004" emitDiffuse="true" emitSpecular="true" range="1.65" coneAngle="120" dropOff="2" nodeId="2004" />
+      <Light name="roadBrakeLeft" translation="0.969 1.376 -1.233" rotation="-20 0 0" clipDistance="75" type="spot" color="0.5 0.012 0.008" emitDiffuse="true" emitSpecular="true" range="2.5" coneAngle="130" dropOff="2" nodeId="2005" />
+      <Light name="roadBrakeRight" translation="-0.969 1.376 -1.233" rotation="-20 0 0" clipDistance="75" type="spot" color="0.5 0.012 0.008" emitDiffuse="true" emitSpecular="true" range="2.5" coneAngle="130" dropOff="2" nodeId="2006" />
+      <Light name="roadReverseLeft" translation="0.969 1.47 -1.233" rotation="-19 0 0" clipDistance="75" type="spot" color="0.9 0.9 1" emitDiffuse="true" emitSpecular="true" range="3" coneAngle="120" dropOff="3" nodeId="2007" />
+      <Light name="roadReverseRight" translation="-0.969 1.47 -1.233" rotation="-19 0 0" clipDistance="75" type="spot" color="0.9 0.9 1" emitDiffuse="true" emitSpecular="true" range="3" coneAngle="120" dropOff="3" nodeId="2008" />
+      <Light name="roadTurnLeft" translation="0.969 1.62 -1.233" rotation="-19 0 0" clipDistance="75" type="spot" color="0.31 0.14 0" emitDiffuse="true" emitSpecular="true" range="2.7" coneAngle="115" dropOff="3" nodeId="2009" />
+      <Light name="roadTurnRight" translation="-0.969 1.62 -1.233" rotation="-19 0 0" clipDistance="75" type="spot" color="0.31 0.14 0" emitDiffuse="true" emitSpecular="true" range="2.7" coneAngle="115" dropOff="3" nodeId="2010" />
+      <Light name="licensePlateBeamLeft" translation="-0.296 0.846 -1.324" rotation="-11 100 0" clipDistance="75" type="spot" color="0.68 0.72 0.82" emitDiffuse="true" emitSpecular="true" range="0.44" coneAngle="110" dropOff="2" nodeId="2011" />
+      <Light name="licensePlateBeamRight" translation="-0.634 0.846 -1.324" rotation="-11 -100 0" clipDistance="75" type="spot" color="0.68 0.72 0.82" emitDiffuse="true" emitSpecular="true" range="0.44" coneAngle="110" dropOff="2" nodeId="2012" />
+      <TransformGroup name="Warning beacons" nodeId="4000">
+        <TransformGroup name="beaconFrontLeft" translation="0.98 2.0865 1.305" nodeId="4001"/>
+        <TransformGroup name="beaconFrontRight" translation="-0.98 2.0865 1.305" nodeId="4002"/>
+        <TransformGroup name="beaconRearLeft" translation="0.98 2.0865 -1.030" nodeId="4003"/>
+        <TransformGroup name="beaconRearRight" translation="-0.98 2.0865 -1.030" nodeId="4004"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

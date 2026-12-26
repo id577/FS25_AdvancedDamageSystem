@@ -962,6 +962,7 @@
       <CustomParameter name="clearCoatIntensity" value="0.36"/>
       <CustomParameter name="clearCoatSmoothness" value="0.8"/>
     </Material>
+    <Material name="dailyCargoRubber" materialId="98" diffuseColor="0.018 0.022 0.026 1" specularColor="0.18 1 0.03"/>
   </Materials>
 
 
@@ -1092,8 +1093,8 @@
           <TransformGroup name="dailyHolder8" visibility="false" translation="0.33078 1.1074 -5.187" nodeId="272"/>
           <TransformGroup name="dailyHolder9" visibility="false" translation="-0.5606 1.1074 -5.187" nodeId="273"/>
           <TransformGroup name="skidLightSwitch" translation="1.101 1.04 -3.085" nodeId="274"/>
-          <TransformGroup name="skidLockerInteractionLeft" translation="-1.012 1.356 -3.55" nodeId="275"/>
-          <TransformGroup name="skidLockerInteractionRight" translation="1.012 1.356 -3.55" nodeId="276"/>
+          <TransformGroup name="skidLockerInteractionLeft" translation="-1.055 1.77 -4.06" nodeId="275"/>
+          <TransformGroup name="skidLockerInteractionRight" translation="-1.055 1.77 -3.04" nodeId="276"/>
           <TransformGroup name="dailyRearPlane" translation="0 0 -5.13" nodeId="277"/>
           <TransformGroup name="skidFillMotorOil" translation="0.7298 1.696 -5.196" nodeId="278"/>
           <TransformGroup name="dailyMeterMotorOil" translation="0.6458 1.696 -5.1725" rotation="0 180 0" nodeId="279"/>
@@ -1129,8 +1130,10 @@
               <TransformGroup name="craneDropPoint" translation="0 0.0676 -0.7324" nodeId="304"/>
               <TransformGroup name="craneStowedLine" translation="0 0.0676 -0.7324" nodeId="305">
                 <Shape name="craneStowedLineMesh" shapeId="21" clipDistance="300" nodeId="306" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="52"/>
+                <Shape name="craneHeavyParkedReturn" nodeId="898" shapeId="237" materialIds="52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false" scale="1 0.1576 1"/>
               </TransformGroup>
               <Shape name="craneExtensionMesh" shapeId="22" clipDistance="300" nodeId="307" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="52,56,58,63,65,72"/>
+              <Shape name="craneHeavyAnchor" nodeId="895" shapeId="236" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
             </TransformGroup>
             <TransformGroup name="craneRamTarget" translation="0 -0.12483 -0.90344" nodeId="308"/>
             <TransformGroup name="craneFeedGuide" translation="0 0.1213 -0.161" nodeId="309"/>
@@ -1139,9 +1142,12 @@
             </TransformGroup>
             <Shape name="craneBoomMesh" shapeId="24" clipDistance="300" nodeId="312" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="52,56,58,65,71,72"/>
             <Shape name="craneBoom_glassMesh" shapeId="25" clipDistance="300" nodeId="313" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="22"/>
+            <Shape name="craneHeavyBoom" nodeId="893" shapeId="233" materialIds="72,52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+            <Shape name="craneHeavySleeve" nodeId="894" shapeId="234" materialIds="72,48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
           </TransformGroup>
           <TransformGroup name="craneHook" translation="0 0.117 -2.4719" nodeId="314">
             <Shape name="craneHookMesh" shapeId="26" clipDistance="300" nodeId="315" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="47,48,52,56,58"/>
+            <Shape name="craneHeavyBlock" nodeId="896" shapeId="235" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
           </TransformGroup>
           <TransformGroup name="craneRam" translation="0 0.0188 -0.302" nodeId="316">
             <TransformGroup name="craneRamRod" translation="0 0.04908 -0.52382" rotation="4.28721 0 0" nodeId="317">
@@ -1158,9 +1164,11 @@
           </TransformGroup>
           <TransformGroup name="craneLine" translation="0 0.2746 -2.4704" visibility="false" nodeId="325">
             <Shape name="craneLineMesh" shapeId="31" clipDistance="300" nodeId="326" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="52"/>
+            <Shape name="craneHeavyReturn" nodeId="897" shapeId="237" materialIds="52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
           </TransformGroup>
           <Shape name="craneTurntableMesh" shapeId="32" clipDistance="300" nodeId="327" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="3,52,56,58,65,72"/>
           <Shape name="craneTurntable_glassMesh" shapeId="33" clipDistance="300" nodeId="328" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="22"/>
+          <Shape name="craneHeavyBase" nodeId="892" shapeId="232" materialIds="72,52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
         </TransformGroup>
         <TransformGroup name="craneControlPoint" translation="1.101 1.04 -2.835" nodeId="329"/>
         <TransformGroup name="ShutterAirSlats" translation="1.038 2.41445 -1.955" nodeId="330">
@@ -1231,7 +1239,7 @@
         <Shape name="MirrorRightActive" translation="-1.08395 1.86784 -0.253805" rotation="-87.6726 -29.1215 0" shapeId="60" clipDistance="30" objectMask="0xff007f" nodeId="371" castsShadows="false" receiveShadows="true" decalLayer="1" materialIds="66"/>
         <Shape name="ServiceBody" shapeId="61" clipDistance="300" nodeId="372" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="2,47,48,50,51,52,53,54,56,57,58,63,65"/>
         <Shape name="ServiceBody_glass" shapeId="62" clipDistance="300" nodeId="373" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="14,22"/>
-        <Shape name="WorkshopEquipment" shapeId="63" clipDistance="300" nodeId="374" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,47,50,53,54,56,58,63,65,80"/>
+        <Shape name="WorkshopEquipment" shapeId="63" clipDistance="300" nodeId="374" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,47,50,53,54,56,58,63,80"/>
         <Shape name="WorkshopEquipment_2" shapeId="64" clipDistance="300" nodeId="375" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="45,47,51,53,56,58"/>
         <Shape name="WorkshopEquipment_glass" shapeId="65" clipDistance="300" nodeId="376" castsShadows="false" receiveShadows="false" doubleSided="true" materialIds="22,23"/>
         <Shape name="craneMountMesh" shapeId="66" clipDistance="300" nodeId="377" castsShadows="true" receiveShadows="true" doubleSided="true" materialIds="3,52,56,58,65,72"/>
@@ -1555,6 +1563,72 @@
         <Shape name="flapADS" nodeId="801" shapeId="187" materialIds="53" clipDistance="35" visibility="false" castsShadows="false" receiveShadows="true"/>
         <Shape name="flapExpedition" nodeId="802" shapeId="188" materialIds="52,71,48" clipDistance="65" visibility="false" castsShadows="true" receiveShadows="true"/>
       </TransformGroup>
+      <Shape name="cargoFrontWall" nodeId="840" shapeId="214" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+      <Shape name="cargoRearWall" nodeId="841" shapeId="215" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+      <Shape name="cargoBottom" nodeId="842" shapeId="216" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+      <Shape name="cargoCeiling" nodeId="843" shapeId="217" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+      <Shape name="cargoLiner" nodeId="844" shapeId="223" materialIds="48,52" clipDistance="75" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+      <Shape name="cargoSlides" nodeId="845" translation="0.425 1.34 -3.55" shapeId="224" materialIds="52,48" clipDistance="75" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+      <Shape name="dailyCargoTray" nodeId="846" translation="0.425 1.34 -3.55" shapeId="218" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true">
+        <Shape name="cargoDeck" nodeId="847" shapeId="225" materialIds="52,48,98,71" clipDistance="75" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+        <Shape name="cargoEndLip0" nodeId="848" translation="0.550 0 0" shapeId="219" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+        <Shape name="cargoSideLip0" nodeId="849" translation="0 0 0.994" shapeId="220" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+        <Shape name="cargoEndLip1" nodeId="850" translation="-0.550 0 0" shapeId="219" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+        <Shape name="cargoSideLip1" nodeId="851" translation="0 0 -0.994" shapeId="220" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+        <TransformGroup name="dailyCargoHandle" nodeId="852" translation="0.63 0 0"/>
+        <Shape name="dailyCargoBeltTrigger" nodeId="853" translation="0.5 -0.35 0" shapeId="222" materialIds="67" kinematic="true" compound="true" trigger="true" nonRenderable="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000"/>
+        <TransformGroup name="dailyCargoBelt1Start" nodeId="854" translation="0.55 0.018 0.75" rotation="0 -90 0">
+          <TransformGroup name="dailyCargoBelt1End" nodeId="855" translation="0 0 1.10"/>
+        </TransformGroup>
+        <TransformGroup name="dailyCargoBelt2Start" nodeId="856" translation="0.55 0.018 0.25" rotation="0 -90 0">
+          <TransformGroup name="dailyCargoBelt2End" nodeId="857" translation="0 0 1.10"/>
+        </TransformGroup>
+        <TransformGroup name="dailyCargoBelt3Start" nodeId="858" translation="0.55 0.018 -0.25" rotation="0 -90 0">
+          <TransformGroup name="dailyCargoBelt3End" nodeId="859" translation="0 0 1.10"/>
+        </TransformGroup>
+        <TransformGroup name="dailyCargoBelt4Start" nodeId="860" translation="0.55 0.018 -0.75" rotation="0 -90 0">
+          <TransformGroup name="dailyCargoBelt4End" nodeId="861" translation="0 0 1.10"/>
+        </TransformGroup>
+      </Shape>
+      <Shape name="dailyCargoCurtain1" nodeId="862" translation="1.039 1.252 -3.55" shapeId="221" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+      <Shape name="dailyCargoCurtain2" nodeId="863" translation="1.039 1.516 -3.55" shapeId="221" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+      <Shape name="dailyCargoCurtain3" nodeId="864" translation="1.039 1.78 -3.55" shapeId="221" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+      <Shape name="dailyCargoCurtain4" nodeId="865" translation="1.039 2.044 -3.55" shapeId="221" materialIds="67" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nonRenderable="true"/>
+      <Shape name="dailyShelving" nodeId="866" shapeId="226" materialIds="48,52,98,71" clipDistance="65" castsShadows="true" receiveShadows="true" doubleSided="true">
+        <TransformGroup name="shelfLower" nodeId="867" translation="-0.955 1.29 -4.55"/>
+        <TransformGroup name="shelfUpper" nodeId="868" translation="-0.955 1.96 -4.55"/>
+        <TransformGroup name="dailyLockerMarkerA" nodeId="869" translation="-1.055 1.945 -4.06"/>
+        <TransformGroup name="dailyLockerMarkerB" nodeId="870" translation="-1.055 1.945 -3.04"/>
+      </Shape>
+      <Shape name="craneSwitchBlank" nodeId="899" shapeId="238" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" visibility="false"/>
+      <Shape name="dailySupportsFront" nodeId="900" shapeId="227" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" translation="0 0.485 -1.42" visibility="true">
+        <Shape name="dailySupportFL" nodeId="901" shapeId="228" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" translation="0.995 0 0" rotation="0 0 0">
+          <Shape name="dailySupportFLJack" nodeId="902" shapeId="229" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true">
+            <Shape name="dailySupportFLPiston" nodeId="903" shapeId="230" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+            <Shape name="dailySupportFLFoot" nodeId="904" shapeId="231" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+          </Shape>
+        </Shape>
+        <Shape name="dailySupportFR" nodeId="905" shapeId="228" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" translation="-0.995 0 0" rotation="0 180 0">
+          <Shape name="dailySupportFRJack" nodeId="906" shapeId="229" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true">
+            <Shape name="dailySupportFRPiston" nodeId="907" shapeId="230" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+            <Shape name="dailySupportFRFoot" nodeId="908" shapeId="231" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+          </Shape>
+        </Shape>
+      </Shape>
+      <Shape name="dailySupportsRear" nodeId="909" shapeId="227" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" translation="0 0.485 -5.06" visibility="false">
+        <Shape name="dailySupportRL" nodeId="910" shapeId="228" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" translation="0.995 0 0" rotation="0 0 0">
+          <Shape name="dailySupportRLJack" nodeId="911" shapeId="229" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true">
+            <Shape name="dailySupportRLPiston" nodeId="912" shapeId="230" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+            <Shape name="dailySupportRLFoot" nodeId="913" shapeId="231" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+          </Shape>
+        </Shape>
+        <Shape name="dailySupportRR" nodeId="914" shapeId="228" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true" translation="-0.995 0 0" rotation="0 180 0">
+          <Shape name="dailySupportRRJack" nodeId="915" shapeId="229" materialIds="48,52" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true">
+            <Shape name="dailySupportRRPiston" nodeId="916" shapeId="230" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+            <Shape name="dailySupportRRFoot" nodeId="917" shapeId="231" materialIds="52,48" clipDistance="95" castsShadows="true" receiveShadows="true" doubleSided="true"/>
+          </Shape>
+        </Shape>
+      </Shape>
     </Shape>
   </Scene>
 

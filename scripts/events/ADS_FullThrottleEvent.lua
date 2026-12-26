@@ -1,3 +1,4 @@
+-- Only the current driver can press or release the temporary override.
 ADS_FullThrottleEvent = {}
 local ADS_FullThrottleEvent_mt = Class(ADS_FullThrottleEvent, Event)
 
@@ -31,12 +32,8 @@ end
 
 
 function ADS_FullThrottleEvent:run(connection)
-    if connection:getIsServer() then
-        return
-    end
-
     local vehicle = self.vehicle
-    if vehicle == nil or not vehicle:getIsSynchronized() then
+    if not ADS_Utils.connectionDrivesVehicle(connection, vehicle) or not vehicle:getIsSynchronized() then
         return
     end
 
@@ -48,7 +45,7 @@ end
 
 
 function ADS_FullThrottleEvent.send(vehicle, isPressed)
-    if g_client ~= nil then
+    if not vehicle.isServer and g_client ~= nil then
         g_client:getServerConnection():sendEvent(ADS_FullThrottleEvent.new(vehicle, isPressed))
     end
 end

@@ -389,8 +389,6 @@ delayedResult(true)
 equal(typeDialog.vehicle, tractor, "old request result cannot close a new opening")
 S.requestAction = originalRequest
 -- The call-out from the pre-shift inspection changes nothing but the order.
-local intervalOpened = false
-ADS_ServiceIntervalDialog = {show = function() intervalOpened = true end}
 ADS_WorkshopDialog.show(tractor, T.MOBILE, nil, {callOut = true})
 equal(workshop.workshopType, T.MOBILE, "call-out window is the mobile workshop")
 equal(workshop.workshopSiteKey, nil, "no building in the call-out")
@@ -398,8 +396,32 @@ equal(workshop.executorSwitch, false, "no executor choice in the call-out")
 workshop.workshopSiteKey = key
 workshop:setWorkshopTypePlate(T.MOBILE)
 equal(workshop.workshopTypeEditButton.visible, false, "no type change in the call-out")
-workshop:onClickServiceInterval()
-equal(intervalOpened, false, "no service interval change in the call-out")
+-- Away from every workshop the window opens at dealer prices, but only to be read.
+do
+    local bounds, texts = GuiUtils, g_i18n
+    g_i18n = {hasText = function() return true end, getText = function(_, key) return "[" .. key .. "]" end}
+    GuiUtils = {getNormalizedScreenValues = function() return {0, 0} end}
+    workshop.workshopTypeText.setPosition, workshop.workshopTypeText.setSize = function() end, function() end
+    workshop.workshopEquipmentRow = element()
+    g_workshopScreen = nil
+    ADS_WorkshopDialog.show(tractor, T.DEALER, nil, {viewOnly = true})
+    workshop:setWorkshopTypePlate(workshop.workshopType)
+    equal(workshop.workshopTypeText.text, "[ads_ws_workshop_type_away]", "the plate names no workshop")
+    equal(workshop.workshopEquipmentRow.visible, false, "a place that is not there has no equipment")
+    equal(workshop.workshopTypeEditButton.visible, false, "and no type to change")
+    workshop.defaultConsumableQuality = "kept"
+    workshop:onClickGlobalConsumableQuality(1)
+    equal(workshop.defaultConsumableQuality, "kept", "orders stay closed whatever the working hours")
+    local spec = tractor.spec_AdvancedDamageSystem
+    local order = spec.workOrder
+    spec.workOrder = {status = ADS_Maintenance.WORK_ORDER_STATUS.RUNNING, workshopType = T.MOBILE}
+    equal(workshop:isAwayFromWorkshop(), false, "a running order names its own workshop")
+    spec.workOrder = order
+    ADS_WorkshopDialog.show(tractor, T.DEALER)
+    workshop:setWorkshopTypePlate(workshop.workshopType)
+    equal(workshop.workshopEquipmentRow.visible, true, "the next opening at a workshop is an ordinary one")
+    GuiUtils, g_i18n = bounds, texts
+end
 print("ADS_WorkshopSiteType: menu binding, executor, cart reset and dialog callbacks passed")
 
 -- A guest building is scoped to its owner; a service partner is scoped to

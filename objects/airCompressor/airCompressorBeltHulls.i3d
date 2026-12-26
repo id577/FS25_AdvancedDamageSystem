@@ -15,7 +15,7 @@
   </Materials>
 
 
-  <!-- Low-poly CPU outlines for tension belts (frame, wheels, casters, gun dock, stowed hose), no physics. -->
+  <!-- Low-poly CPU outlines for tension belts (frame, wheels, casters, gun dock, stowed hose, mains cord), no physics. -->
   <Shapes externalShapesFile="airCompressorBeltHulls.i3d.shapes">
   </Shapes>
 
@@ -29,6 +29,7 @@
         <Shape name="beltCasterRight" shapeId="5" collision="false" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltGunDock" shapeId="6" collision="false" nodeId="8" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltHose" shapeId="7" collision="false" nodeId="9" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltCord" shapeId="8" collision="false" nodeId="10" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
       </TransformGroup>
     </TransformGroup>
   </Scene>

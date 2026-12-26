@@ -1,4 +1,4 @@
--- Effect state, actions and owner-only client requests; uses the real event.
+-- Effect state, actions and driver-only starter requests; uses the real event.
 local function equal(actual, expected, message)
     assert(actual == expected, message .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end
@@ -32,6 +32,8 @@ g_farmManager = { getFarmByUserId = function(_, id) return { farmId = id == 1 an
 local motor = { setGear = function(_, gear, noEventSend) record("gear:" .. gear .. ":" .. tostring(noEventSend)) end }
 local vehicle = {
     isServer = true, spec_AdvancedDamageSystem = { startButtonHeld = true },
+    spec_enterable = {controllerUserId = 1},
+    getIsControlled = function() return true end,
     getIsSynchronized = function() return true end,
     getIsADSExcluded = function() return false end,
     getOwnerFarmId = function() return 10 end,
@@ -81,9 +83,9 @@ for id, status in pairs(effects) do
             motor.gearChangeTimer, motor.autoGearChangeTimer = nil, nil
             ADS_EffectSyncEvent.new(vehicle, id, status, 250, 4, 0.5):run(connection)
             if connection == foreign then
-                equal(#trace, 0, "foreign requests have no actions")
-                equal(#broadcasts, 0, "foreign requests are not relayed")
-                if runtime ~= nil then equal(runtime.status, "OLD", "foreign runtime unchanged") end
+                equal(#trace, 0, "non-driver requests have no actions")
+                equal(#broadcasts, 0, "non-driver requests are not relayed")
+                if runtime ~= nil then equal(runtime.status, "OLD", "non-driver runtime unchanged") end
             end
             results[#results + 1] = { id = id, server = connection == server, owner = connection == owner,
                 hasRuntime = hasRuntime, runtime = runtime, actions = trace, broadcasts = broadcasts,
@@ -94,11 +96,17 @@ end
 equal(#results, 84, "effect policy case count")
 trace, broadcasts = {}, {}
 runtime = {status = "IDLE", timer = 0}
-vehicle.spec_enterable = {controllerUserId = 2}
+vehicle.spec_enterable.controllerUserId = 2
 vehicle.getCanMotorRun = function() return true end
 local attempt = ADS_EffectSyncEvent.new(vehicle, "ENGINE_HARD_START_MODIFIER", "ATTEMPT", 0)
 attempt:run(owner)
-equal(#trace, 0, "another member of the farm cannot start this cab")
+equal(#trace, 0, "owner cannot start a cab driven by a contractor")
+equal(ADS_Utils.connectionOwnsVehicle(foreign, vehicle), false, "contractor still has no ownership")
+attempt:run(foreign)
+equal(trace[1], "start:false", "contractor can request a cold start")
+ADS_EffectSyncEvent.new(vehicle, "ENGINE_STALLS_CHANCE", "STALLED"):run(foreign)
+equal(#trace, 1, "driver cannot send server-only effects")
+trace = {}
 vehicle.spec_enterable.controllerUserId = 1
 attempt:run(server)
 attempt:run(foreign)

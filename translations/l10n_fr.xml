@@ -2,12 +2,35 @@
     <texts>
         <text name="ads_battery_tester_name" text="Testeur de batterie"/>
         <text name="ads_battery_tester_store_name" text="ADS BT-24 Testeur de batterie"/>
-        <text name="ads_battery_tester_function" text="Mesure la tension et l’état de charge de la batterie."/>
+        <text name="ads_battery_tester_function" text="Mesure la tension et le niveau de charge de la batterie."/>
         <text name="ads_battery_tester_connect" text="Brancher les pinces de mesure"/>
         <text name="ads_battery_tester_disconnect" text="Débrancher les pinces de mesure"/>
         <text name="ads_missing_fill_types_warning" text="ADS ne peut pas charger certains consommables. Les achats concernés sont bloqués. La limite des types de remplissage est peut-être atteinte. Désactivez des mods ajoutant des matériaux ou utilisez un mod compatible augmentant cette limite, puis redémarrez le jeu. Consultez le journal pour les détails."/>
         <text name="ads_shop_missing_fill_types" text="Cet article ADS ne peut pas être acheté car son type de matériau est indisponible. Désactivez des mods ajoutant des matériaux ou utilisez un mod compatible augmentant la limite des types de remplissage, puis redémarrez le jeu."/>
         <text name="ads_debug_sale_prices_format" text="Prix de vente : ADS %s | jeu de base %s"/>
+        <text name="ads_room_scanning" text="Analyse du bâtiment"/>
+        <text name="ads_room_moving" text="Vérification des portes"/>
+        <text name="ads_room_closed" text="Local fermé"/>
+        <text name="ads_room_open" text="Local ouvert"/>
+        <text name="ads_room_unbounded" text="Contour incomplet"/>
+        <text name="ads_room_estimated" text="Contour estimé"/>
+        <text name="ads_room_wall" text="Murs"/>
+        <text name="ads_room_door" text="Portes"/>
+        <text name="ads_room_gap" text="Ouvertures"/>
+        <text name="ads_room_roof" text="Toit"/>
+        <text name="ads_room_rooms" text="Pièces"/>
+        <text name="ads_room_outside" text="Extérieur"/>
+        <text name="ads_room_heater" text="Chauffage"/>
+        <text name="ads_room_connected" text="Reliée"/>
+        <text name="ads_room_isolated" text="Séparée"/>
+        <text name="ads_room_air" text="Air"/>
+        <text name="ads_room_clock" text="Temps de jeu"/>
+        <text name="ads_room_rate" text="°C/h"/>
+        <text name="ads_room_limit" text="Équilibre"/>
+        <text name="ads_room_heating" text="Réchauffement"/>
+        <text name="ads_room_cooling" text="Refroidissement"/>
+        <text name="ads_room_stable" text="Stable"/>
+        <text name="ads_room_hour" text="+1 h"/>
         <text name="ads_tool_color_graphite" text="Graphite"/>
         <text name="ads_tool_color_navy" text="Bleu foncé"/>
         <text name="ads_tool_color_olive" text="Olive foncé"/>
@@ -24,12 +47,6 @@
         <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
-        <text name="ads_hud_hydraulic_temperature_short" text="TEMP"/>
-        <text name="ads_hud_hydraulic_flow_short" text="DÉBIT"/>
-        <text name="ads_hud_hydraulic_pressure_short" text="PRESS."/>
-        <text name="ads_hud_hydraulic_unit_flow" text="l/min"/>
-        <text name="ads_hud_hydraulic_unit_pressure" text="bar"/>
-        <text name="ads_hud_hydraulic_unit_temperature" text="°C"/>
         <text name="ads_component_track_tensioner" text="Tendeurs de chenilles"/>
         <text name="ads_component_assembly_track_running_gear" text="Train de chenilles"/>
         <text name="ads_inspection_finding_track_tensioner" text="La chenille est visiblement détendue ; des traces de fuite de graisse sont visibles autour du tendeur."/>
@@ -195,7 +212,6 @@
         <text name="ads_parts_title" text="Pièces détachées"/>
         <text name="ads_parts_section_catalog" text="Catalogue de pièces"/>
         <text name="ads_parts_section_order" text="Commande"/>
-        <text name="ads_parts_order_empty" text="La commande est vide. Choisissez la qualité d&#x27;une pièce dans le catalogue."/>
         <text name="ads_parts_summary_units" text="Pièces commandées"/>
         <text name="ads_parts_units" text="%d pièces"/>
         <text name="ads_parts_unit_price" text="%s / pce"/>
@@ -217,9 +233,6 @@
         <text name="ads_parts_delivery_limit" text="Maximum %d pièces en vrac. Activez l’emballage pour lever cette limite."/>
         <text name="ads_parts_delivery_fee" text="Livraison"/>
         <text name="ads_parts_section_options" text="Options"/>
-        <text name="ads_parts_delivery_hint_store" text="Les pièces attendent au point de livraison du magasin."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Maximum %d pièces en vrac. Activez l’emballage pour lever cette limite."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Maximum %d pièces en vrac. Activez l’emballage pour lever cette limite."/>
         <text name="ads_parts_delivered_vehicle" text="%d pièces ont été livrées au véhicule."/>
         <text name="ads_parts_delivered_workshop" text="%d pièces ont été livrées à l'atelier « %s »."/>
         <text name="ads_parts_delivered_packaged" text="%d pièces vous attendent au point de livraison du magasin, emballées dans une palette."/>
@@ -253,9 +266,9 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Activer le préchauffage"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Préchauffer l’air d’admission"/>
         <text name="ads_preheat_not_equipped" text="Ce véhicule ne dispose pas de système de préchauffage."/>
-        <text name="ads_glow_plug_temperature" text="Le préchauffage est utile si la température du moteur est inférieure à %d °C."/>
         <text name="ads_hud_preheating" text="PRÉCHAUFFAGE"/>
         <text name="ads_hud_preheat_ready" text="PRÊT"/>
+        <text name="ads_hud_preheat_not_needed" text="PAS NÉCESSAIRE"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Soufflage du radiateur (maintenir)"/>
         <text name="ads_throttle_zero_warning" text="Accélération limitée à 0 %.&#10;Maintenez Alt gauche et faites défiler la molette vers le haut pour relever la limite."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Limite d’accélération"/>
@@ -268,7 +281,6 @@
         <text name="ads_fan_reversal_coolingDown" text="Le ventilateur n'est pas encore prêt, réessayez dans une minute"/>
         <text name="ads_fan_reversal_clean" text="Le radiateur est déjà assez propre"/>
         <text name="ads_fan_reversal_fanBroken" text="Le ventilateur de refroidissement est en panne complète. Réparez-le avant le nettoyage."/>
-        <text name="ads_fan_reversal_settings_title" text="Réglages du ventilateur réversible"/>
         <text name="ads_fan_reversal_settings_automatic" text="Soufflage automatique"/>
         <text name="ads_fan_reversal_settings_off" text="Désactivé"/>
         <text name="ads_fan_reversal_settings_hint" text="L’intervalle est compté uniquement lorsque le moteur tourne."/>
@@ -294,7 +306,6 @@
         <text name="ads_own_guest_no_vehicle" text="Amenez un véhicule de votre ferme dans la zone de l’atelier."/>
         <text name="ads_settings_title" text="PARAMÈTRES"/>
         <text name="ads_settings_admin_required" text="Les paramètres ADS nécessitent les droits d'administrateur en multijoueur."/>
-        <text name="ads_ws_label_maintenance_log" text="Journal d'entretien"/>
         <text name="ads_ws_age_unit" text="mois"/>
         <text name="ads_ws_hours_unit" text="h"/>
         <text name="ads_ws_minutes_unit" text="min"/>
@@ -318,7 +329,6 @@
         <text name="ads_ingame_menu_header_service_cost" text="Coût"/>
         <text name="ads_ingame_menu_section_other" text="Autres véhicules"/>
         <text name="ads_ingame_menu_row_exclude" text="Exclure d'ADS"/>
-        <text name="ads_ingame_menu_row_include" text="Inclure dans ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Exclure %s d'ADS ? ADS ne simulera plus son usure ni son état. Les câbles de démarrage et les chargeurs branchés seront déconnectés. Vous pourrez l'inclure à nouveau dans Autres véhicules."/>
         <text name="ads_ingame_menu_empty_active" text="Aucun véhicule"/>
         <text name="ads_fleet_details_hide" text="Masquer les détails"/>
@@ -326,19 +336,42 @@
         <text name="ads_fleet_log" text="Journal"/>
         <text name="ads_fleet_exclude" text="Exclure"/>
         <text name="ads_fleet_include" text="Inclure"/>
-        <text name="ads_fleet_specs" text="Fiche"/>
-        <text name="ads_fleet_specs_soon" text="Les caractéristiques et les performances de la machine seront affichées ici. Cette page est en cours de développement."/>
+        <text name="ads_hub_group_settings" text="Réglages du véhicule"/>
+        <text name="ads_hub_group_admin" text="Administrateur"/>
+        <text name="ads_hub_section_brand" text="Marque"/>
+        <text name="ads_hub_power" text="Puissance"/>
+        <text name="ads_hub_engine_speed" text="Plage de régime moteur"/>
+        <text name="ads_hub_fuel" text="Carburant"/>
+        <text name="ads_hub_full_load_consumption" text="Consommation à pleine charge"/>
+        <text name="ads_hub_cold_start" text="Aide au démarrage à froid"/>
+        <text name="ads_hub_drive" text="Transmission aux roues"/>
+        <text name="ads_hub_drive_all" text="4 roues motrices"/>
+        <text name="ads_hub_drive_two" text="2 roues motrices"/>
+        <text name="ads_hub_drive_tracks" text="Chenilles"/>
+        <text name="ads_hub_max_speed" text="Vitesse maximale"/>
+        <text name="ads_hub_weight" text="Poids"/>
+        <text name="ads_hub_tyres" text="Pneus"/>
+        <text name="ads_hub_pto" text="Prise de force"/>
+        <text name="ads_hub_pto_front" text="Avant"/>
+        <text name="ads_hub_pto_rear" text="Arrière"/>
+        <text name="ads_hub_pto_both" text="Avant et arrière"/>
+        <text name="ads_hub_alternator" text="Courant de l'alternateur"/>
+        <text name="ads_hub_working_width" text="Largeur de travail"/>
+        <text name="ads_hub_needed_power" text="Puissance requise"/>
+        <text name="ads_hub_working_speed" text="Vitesse de travail"/>
+        <text name="ads_hub_preshift_away" text="Approchez-vous de la machine pour commencer l'inspection avant prise de poste."/>
+        <text name="ads_hub_counter" text="Au compteur : %s"/>
+        <text name="ads_hub_reset" text="Réinitialiser"/>
+        <text name="ads_hub_terminals" text="Cosses de batterie"/>
+        <text name="ads_hub_terminals_on" text="Branchées"/>
+        <text name="ads_hub_terminals_off" text="Débranchées"/>
+        <text name="ads_hub_terminals_hint" text="À débrancher en cas d’immobilisation prolongée."/>
+        <text name="ads_hub_terminals_away" text="Placez-vous près de la machine pour les manipuler."/>
+        <text name="ads_hub_terminals_hands" text="Libérez vos mains pour les manipuler."/>
+        <text name="ads_hub_no_settings" text="Cette machine n’a aucun réglage."/>
         <text name="ads_fleet_on_map" text="Carte"/>
         <text name="ads_fleet_fact_invest" text="À investir"/>
-        <text name="ads_fleet_fact_time" text="Durée des travaux"/>
-        <text name="ads_fleet_fact_hourly" text="Coût par heure"/>
         <text name="ads_fleet_fact_none" text="Rien à faire"/>
-        <text name="ads_fleet_note_works" text="Travaux : %d"/>
-        <text name="ads_fleet_note_works_urgent" text="Travaux : %d, urgents : %d"/>
-        <text name="ads_fleet_note_dealer" text="chez le concessionnaire"/>
-        <text name="ads_fleet_note_all_parts" text="tout en stock"/>
-        <text name="ads_fleet_note_buy_parts" text="à acheter : %s"/>
-        <text name="ads_fleet_note_total_cost" text="total : %s"/>
         <text name="ads_fleet_none_selected" text="Aucune machine sélectionnée"/>
         <text name="ads_fleet_totals" text="Tout le parc"/>
         <text name="ads_fleet_totals_average" text="moyenne"/>
@@ -357,11 +390,7 @@
         <text name="ads_fleet_plan_parts" text="Pièces"/>
         <text name="ads_fleet_plan_estimate" text="Estimation"/>
         <text name="ads_fleet_plan_empty" text="Aucun travail connu. Les inspections en ajoutent d'elles-mêmes."/>
-        <text name="ads_fleet_plan_count" text="Travaux : %d, tarifs concessionnaire"/>
         <text name="ads_fleet_plan_total" text="Total : %s"/>
-        <text name="ads_fleet_count_ready" text="Prêts : %d"/>
-        <text name="ads_fleet_count_attention" text="À entretenir : %d"/>
-        <text name="ads_fleet_count_service" text="En entretien : %d"/>
         <text name="ads_fleet_when_now" text="Maintenant"/>
         <text name="ads_fleet_when_soon" text="Bientôt"/>
         <text name="ads_fleet_when_planned" text="Peut attendre"/>
@@ -513,7 +542,6 @@
         <text name="ads_settings_section_service_wear" text="Entretien et Usure"/>
         <text name="ads_settings_section_thermal_model" text="Modèle Thermique"/>
         <text name="ads_settings_section_battery_alternator" text="Batterie et Alternateur"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Entretien avant La Prise de Service"/>
         <text name="ads_settings_section_other" text="Autres"/>
         <text name="ads_settings_section_hud" text="HUD"/>
         <text name="ads_hudBackgroundOpacity_label" text="Opacité du fond de la zone des indicateurs"/>
@@ -522,8 +550,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Masque l&apos;affichage de la charge moteur sous le témoin moteur du compteur de vitesse. Réglage personnel."/>
         <text name="ads_hudShowLightSymbols_label" text="Afficher Les Symboles De Feux"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Affiche à gauche de l&apos;arc des instruments une bande avec les clignotants, les feux de croisement et de route, les phares de travail et le gyrophare. Réglage personnel."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Valeurs à La Place des Voyants Éteints"/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Lorsqu&apos;un voyant est éteint, sa valeur (charge, température, tension) s&apos;affiche en plus grand au centre de sa case, à la place de l&apos;icône. Lorsque le voyant s&apos;allume, l&apos;icône et la valeur reprennent leur place. Réglage personnel."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Atelier du Concessionnaire 24 H/24"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Maintient l'atelier du concessionnaire disponible à toute heure du jour et de la nuit."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Atelier Mobile 24 H/24"/>
@@ -563,7 +589,6 @@
         <text name="ads_batteryCapacity_label" text="Capacité de La Batterie"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilité Thermique"/>
         <text name="ads_option_off" text="Arrêt"/>
-        <text name="ads_option_none" text="Aucun"/>
         <text name="ads_rescaleServiceIntervals_label" text="Mettre à L'échelle Les Intervalles D'entretien"/>
         <text name="ads_rescaleServiceIntervals_text" text="Adapter les intervalles"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Met à l&apos;échelle proportionnellement les intervalles d&apos;entretien et les heures de service écoulées de tous les véhicules ADS selon le taux d&apos;usure des consommables choisi, intervalles personnalisés compris. Conserve l&apos;avancement du service et les heures de fonctionnement réelles. Des clics répétés à la même valeur n&apos;ont aucun effet. Les réglages choisis s&apos;appliquent immédiatement."/>
@@ -579,15 +604,21 @@
         <text name="ads_alternatorMaxOutput_tooltip" text="Définit le courant de sortie maximal de l'alternateur. Des valeurs plus élevées permettent à l'alternateur de recharger la batterie plus rapidement."/>
         <text name="ads_storageDischarge_label" text="Décharge de la batterie au repos"/>
         <text name="ads_storageDischarge_tooltip" text="La température de l’air influe sur l’autodécharge à moteur arrêté et pendant le stockage. Contact coupé, la consommation de veille dépend de l’équipement. À 0 %, seuls les appareils allumés consomment du courant."/>
+        <text name="ads_equipmentPower_label" text="Alimentation des équipements"/>
+        <text name="ads_equipmentPower_tooltip" text="La batterie du chargeur MC-60 se vide et le compresseur AC-100 ainsi que les pompes du FD-200 et de l’OD-65 ne fonctionnent que branchés sur une prise. Les radiateurs soufflants portables de la série M ont aussi besoin d’une prise. Désactivé : la batterie du chargeur est toujours pleine et les autres équipements n’ont pas besoin de prise. La charge réelle est conservée et revient à la réactivation."/>
+        <text name="ads_mobileChargerBattery_label" text="Batterie du chargeur mobile"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="Capacité de la batterie intégrée du chargeur MC-60. La charge et l’aide au démarrage la vident ; une prise la recharge et peut aussi alimenter directement le chargeur."/>
         <text name="ads_thermalSensitivity_tooltip" text="Ajuste le comportement du modèle thermique. Des réglages plus élevés rendent le moteur et la transmission plus sensibles à la charge, à la température ambiante et à l'encrassement du radiateur, générant ainsi plus de chaleur dans les mêmes conditions."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Vitesse du Modèle Thermique"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Règle la vitesse de variation des températures du moteur et de la transmission. Les valeurs basses ralentissent le réchauffement et le refroidissement, les valeurs élevées accélèrent les deux. La valeur par défaut est 1.4x."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Vitesse du Modèle Thermique (Moteur Allumé)"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Règle la vitesse de variation des températures du moteur, de la transmission et de l’huile hydraulique lorsque le moteur tourne. Les valeurs basses ralentissent le réchauffement et le refroidissement, les valeurs élevées accélèrent les deux. La valeur par défaut est 1.4x."/>
         <text name="ads_radiatorDirtInfluence_label" text="Influence de L'encrassement du Radiateur"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Réduit la capacité de refroidissement du radiateur de ce pourcentage lorsque l'encrassement est maximal."/>
         <text name="ads_warmingBoostPower_label" text="Accélération de La Mise en Température"/>
         <text name="ads_warmingBoostPower_tooltip" text="Accélère artificiellement la mise en température du moteur et de la transmission. Utilisez Arrêt pour conserver le comportement thermique d'origine."/>
-        <text name="ads_coolingSlowdownPower_label" text="Ralentissement du Refroidissement"/>
-        <text name="ads_coolingSlowdownPower_tooltip" text="Ralentit artificiellement le refroidissement du moteur et de la transmission après l'arrêt du véhicule. Utilisez Arrêt pour conserver un refroidissement non modifié."/>
+        <text name="ads_parkedThermalSpeed_label" text="Vitesse du Modèle Thermique Passif"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Règle la vitesse de refroidissement et de réchauffement naturels du moteur, de la transmission, de l’huile hydraulique, de la batterie et du carburant lorsque le moteur est coupé. Par défaut, 1×. À 0,5×, la vitesse est divisée par deux, et à 2×, elle est doublée."/>
+        <text name="ads_roomHeatLoss_label" text="Déperdition Thermique des Locaux"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Règle les échanges de chaleur entre les locaux et l’extérieur. La valeur par défaut est de 100 %. Plus elle est élevée, plus les locaux refroidissent vite et plus il faut les chauffer pour maintenir leur température."/>
         <text name="ads_thermal_none" text="Passif"/>
         <text name="ads_thermal_mild" text="Modérée"/>
         <text name="ads_thermal_default" text="Par défaut"/>
@@ -658,7 +689,10 @@
         <text name="ads_ws_header_status_always" text="24/7"/>
         <text name="ads_ws_header_status_until" text="jusqu&apos;à %s"/>
         <text name="ads_ws_header_status_opens_at" text="ouvre à %s"/>
+        <text name="ads_ws_header_status_view" text="Consultation"/>
+        <text name="ads_ws_header_status_dealer_prices" text="tarifs concession"/>
         <text name="ads_ws_workshop_type_overline" text="Type d&apos;atelier"/>
+        <text name="ads_ws_workshop_type_away" text="Hors atelier"/>
         <text name="ads_ws_tip_workshop_type_current" text="Actuellement : %s"/>
         <text name="ads_ws_tip_workshop_type_intro" text="Le type d’atelier détermine les travaux disponibles, l’équipement, les coûts et les conditions de service."/>
         <text name="ads_ws_tip_workshop_type_dealer" text="tous les travaux, y compris l’inspection complète, les réparations complexes et les services supplémentaires. La garantie est prise en charge ici. Les travaux sont payants et une file d’attente est possible."/>
@@ -667,7 +701,6 @@
         <text name="ads_ws_tip_workshop_type_own_mobile" text="vos spécialistes utilisent l’équipement de l’atelier mobile. Le personnel est partagé avec votre atelier fixe. Aucuns frais distincts de main-d’œuvre ou de déplacement, mais les limites de l’équipement mobile s’appliquent."/>
         <text name="ads_ws_tip_workshop_type_player" text="vous intervenez vous-même avec une clé à chocs, sans mallette à proximité. Hors atelier, vous disposez des outils de base ; dans la zone d’un atelier mobile, de son équipement ; dans votre atelier, de tout l’équipement installé. Les fluides et certains consommables s’entretiennent manuellement avec les objets adaptés."/>
         <text name="ads_ws_tip_workshop_type_change" text="Changez le type d’atelier avec le crayon près de son nom lorsqu’aucune commande n’est en cours sur le site. Les choix dépendent du point de service : un atelier mobile personnel n’est sélectionnable que pour un site mobile."/>
-        <text name="ads_ws_equipment_overline" text="Outils et équipements disponibles :"/>
         <text name="ads_ws_start_work" text="Démarrer le travail"/>
         <text name="ads_ws_cancel_work" text="Annuler le travail"/>
         <text name="ads_ws_liters_unit" text="L"/>
@@ -701,7 +734,6 @@
         <text name="ads_evacuation_vehicleUnavailable" text="Le véhicule n’est plus disponible pour cette ferme."/>
         <text name="ads_evacuation_inProgress" text="Ce véhicule est en cours de remorquage."/>
         <text name="ads_ws_nav_manage" text="ATELIER"/>
-        <text name="ads_ws_manage_title" text="Gestion de l&apos;atelier"/>
         <text name="ads_spec_state_unknown" text="Inconnu"/>
         <text name="ads_spec_inspection_visual" text="Visuel"/>
         <text name="ads_spec_inspection_standard" text="Standard"/>
@@ -779,7 +811,6 @@
         <text name="ads_ws_work_status_active_unknown" text="Préparation de l&apos;opération suivante"/>
         <text name="ads_ws_work_status_paused" text="Tous les travaux sont en pause car l&apos;atelier est fermé."/>
         <text name="ads_ws_work_status_resume" text="Le travail reprendra à %s."/>
-        <text name="ads_ws_work_status_inspection" text="L&apos;inspection du véhicule est en cours."/>
         <text name="ads_ws_progress_action_inspection" text="inspection du véhicule"/>
         <text name="ads_ws_progress_action_repair" text="réparation"/>
         <text name="ads_ws_progress_action_replace_component" text="remplacement de composant"/>
@@ -790,7 +821,6 @@
         <text name="ads_ws_progress_action_lubricate" text="graissage"/>
         <text name="ads_ws_progress_action_repaint" text="peinture"/>
         <text name="ads_ws_detail_current_condition" text="État actuel"/>
-        <text name="ads_ws_detail_wear" text="Usure"/>
         <text name="ads_ws_detail_resource" text="Durée de vie"/>
         <text name="ads_ws_detail_efficiency" text="Rendement"/>
         <text name="ads_ws_detail_accumulated_load" text="Charge accumulée"/>
@@ -815,11 +845,9 @@
         <text name="ads_state_fluid_overall_top_up_required" text="Complément requis"/>
         <text name="ads_state_lubrication_level_required" text="Graissage requis"/>
         <text name="ads_ws_detail_battery_charge" text="Charge"/>
-        <text name="ads_ws_detail_service_type" text="Type de service"/>
         <text name="ads_ws_detail_lubrication" text="Graissage"/>
         <text name="ads_ws_detail_fluid" text="Fluide"/>
         <text name="ads_ws_detail_consumable" text="Consommable"/>
-        <text name="ads_ws_detail_labor_hours" text="Temps de réparation / remplacement"/>
         <text name="ads_ws_detail_available_actions" text="Actions disponibles"/>
         <text name="ads_ws_detail_repair" text="Réparer"/>
         <text name="ads_ws_detail_replace" text="Remplacer"/>
@@ -833,7 +861,6 @@
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Remplacement complet de la pièce par une neuve de la qualité choisie"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Remplacement complet de la pièce par une neuve de la qualité choisie"/>
         <text name="ads_ws_detail_replace_component_premium_description" text="Remplacement complet de la pièce par une neuve de la qualité choisie"/>
-        <text name="ads_ws_detail_top_up_and_replace" text="Compléter / Remplacer"/>
         <text name="ads_ws_detail_top_up" text="Compléter"/>
         <text name="ads_ws_detail_lubricate" text="Graisser"/>
         <text name="ads_ws_detail_top_up_description" text="Rétablir le niveau du fluide sans changer sa qualité"/>
@@ -1260,7 +1287,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="Une faible usure persiste en stationnement à l’extérieur, même moteur arrêté ; le stockage sous abri protège contre celle-ci."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="Il n’y a aucune usure en stationnement moteur arrêté, même à l’extérieur."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="un manque de lubrification, les fortes charges surtout à froid, le travail en sous-régime, un filtre à air sale, les dépôts et la surchauffe accélèrent la perte de durée de vie et l’accumulation de stress."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="une usure importante augmente la consommation d’huile et la fumée à l’échappement et réduit la puissance du moteur. Un diesel usé met aussi plus de temps à démarrer à froid."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="la consommation d’huile moteur augmente avec l’usure. Une usure importante accentue la fumée à l’échappement et réduit la puissance. Un diesel usé met aussi plus de temps à démarrer à froid."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="la fumée et les cognements augmentent, la consommation de carburant monte, le démarrage devient difficile et la puissance connaît des coupures. Un défaut grave peut immobiliser complètement le moteur."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="surveillez le niveau et l’état de l’huile, remplacez à temps l’huile et son filtre, laissez chauffer le moteur avant de le charger et évitez la surchauffe. En cas de fumée, de cognements ou de perte de puissance, faites réaliser un diagnostic avec démontage. L’ensemble peut être réparé ou remplacé ; la réparation rapide n’est pas disponible."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Assure l’étanchéité des chambres de combustion et commande l’admission d’air et l’évacuation des gaz brûlés."/>
@@ -1269,7 +1296,7 @@
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="Une faible usure persiste en stationnement à l’extérieur, même moteur arrêté ; le stockage sous abri protège contre celle-ci."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="Il n’y a aucune usure en stationnement moteur arrêté, même à l’extérieur."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="un manque de lubrification, les fortes charges à froid, le travail lourd prolongé, les dépôts et la surchauffe accélèrent la perte de durée de vie et l’accumulation de stress."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="une usure importante provoque des bruits de distribution, augmente la consommation d’huile et la fumée et réduit la puissance du moteur."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="la consommation d’huile augmente avec l’usure. Une usure importante rend la distribution bruyante, accentue la fumée à l’échappement et réduit la puissance."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="le bruit, la fumée et la consommation de carburant augmentent ; le moteur tourne irrégulièrement, manque de puissance par à-coups et peut caler. Un défaut grave empêche de poursuivre son utilisation."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="surveillez le niveau et l’état de l’huile, remplacez à temps l’huile et son filtre, laissez chauffer le moteur avant de le charger et évitez la surchauffe. En cas de fumée, de cognements ou de perte de puissance, faites réaliser un diagnostic avec démontage. L’ensemble peut être réparé ou remplacé ; la réparation rapide n’est pas disponible."/>
         <text name="ads_ws_tip_component_turbocharger_purpose" text="Envoie de l’air sous pression dans les cylindres pour aider le moteur à fournir de la puissance en charge."/>
@@ -1278,7 +1305,7 @@
         <text name="ads_ws_tip_component_turbocharger_passive" text="Une faible usure persiste en stationnement à l’extérieur, même moteur arrêté ; le stockage sous abri protège contre celle-ci."/>
         <text name="ads_ws_tip_component_turbocharger_no_passive" text="Il n’y a aucune usure en stationnement moteur arrêté, même à l’extérieur."/>
         <text name="ads_ws_tip_component_turbocharger_factors" text="un manque de lubrification, les fortes charges surtout à froid, un filtre à air sale, les dépôts et la surchauffe accélèrent la perte de durée de vie et l’accumulation de stress."/>
-        <text name="ads_ws_tip_component_turbocharger_wear" text="le sifflement du turbo s’accentue avec l’usure ; une usure importante réduit la puissance et augmente la consommation d’huile et la fumée."/>
+        <text name="ads_ws_tip_component_turbocharger_wear" text="avec l’usure, le turbo siffle plus fort et la consommation d’huile augmente. Une usure importante réduit la puissance et accentue la fumée à l’échappement."/>
         <text name="ads_ws_tip_component_turbocharger_failure" text="le sifflement et la fumée augmentent, les consommations de carburant et d’huile montent et la puissance baisse davantage. Le moteur peut caler ; un défaut grave empêche son fonctionnement."/>
         <text name="ads_ws_tip_component_turbocharger_service" text="entretenez l’huile moteur, le filtre à huile et le filtre à air, laissez chauffer avant les travaux lourds et évitez la surchauffe. Si le sifflement, la fumée ou la consommation d’huile augmente, faites effectuer une inspection. Le turbo peut être réparé ou remplacé ; la réparation rapide est disponible."/>
         <text name="ads_ws_tip_component_engineOilPump_purpose" text="Alimente les pièces mobiles du moteur en huile afin de maintenir leur lubrification."/>
@@ -1469,6 +1496,7 @@
         <text name="ads_ws_tip_block_workshop" text="Choisissez un atelier proposant cette opération pour le consommable ou le composant."/>
         <text name="ads_ws_tip_block_inspection" text="Les données confirmées du consommable sont insuffisantes. Effectuez une inspection visuelle ou standard, puis sélectionnez à nouveau l’opération."/>
         <text name="ads_ws_tip_block_closed" text="Attendez l’ouverture ou choisissez un autre atelier ouvert."/>
+        <text name="ads_ws_tip_block_away" text="Amenez-la dans un atelier ou commandez un remorquage."/>
         <text name="ads_ws_tip_block_busy" text="Attendez la fin des travaux en cours avant de lancer l’ordre suivant."/>
         <text name="ads_ws_tip_block_exclusive" text="L’opération incompatible « %s » a déjà été ajoutée à l’ordre. Retirez-la pour en choisir une autre."/>
         <text name="ads_ws_tip_block_staff" text="Recrutez ou formez l’employé adapté, ou faites appel à un autre atelier."/>
@@ -1511,12 +1539,6 @@
         <text name="ads_ws_quality_lizard" text="Lizard"/>
         <text name="ads_ws_quality_original" text="Original"/>
         <text name="ads_ws_quality_premium" text="Premium"/>
-        <text name="ads_ws_detail_condition_excellent_description" text="Aucune usure significative détectée. Le composant fonctionne à plein rendement."/>
-        <text name="ads_ws_detail_condition_good_description" text="Usure légère présente. Le composant reste entièrement utilisable."/>
-        <text name="ads_ws_detail_condition_normal_description" text="Usure modérée. Le composant reste opérationnel ; une utilisation continue augmentera l&apos;usure et le risque de panne."/>
-        <text name="ads_ws_detail_condition_bad_description" text="Usure importante. Le rendement et la fiabilité peuvent être réduits ; un service est recommandé."/>
-        <text name="ads_ws_detail_condition_terrible_description" text="Usure critique. Le risque de panne est élevé et la poursuite du fonctionnement n&apos;est pas recommandée."/>
-        <text name="ads_ws_detail_condition_unknown_description" text="Le composant n&apos;a pas été inspecté. Les données d&apos;état détaillées ne sont pas disponibles."/>
         <text name="ads_ws_freshness_stale" text="Obsolète"/>
         <text name="ads_ws_freshness_recheck" text="Revérifier"/>
         <text name="ads_ws_work_replaced" text="Remplacé"/>
@@ -1542,9 +1564,6 @@
         <text name="ads_ws_inspection_button" text="Inspection"/>
         <text name="ads_ws_self_inspection_help" text="L'inspection par vous-même se fait au véhicule, pas dans cette fenêtre.&#10;&#10;1. Coupez le moteur et prenez la clé à chocs en main.&#10;2. Visez le marqueur du véhicule : la roue de la clé à chocs se déploie.&#10;3. Choisissez la profondeur d'inspection (Clic gauche) : « Visuel », « Standard » ou « Diagnostic complet ». Le « Diagnostic complet » nécessite un banc de diagnostic dans votre propre atelier.&#10;4. Des points d'inspection et des zones de composants apparaissent sur le véhicule. Visez une zone et appuyez sur Clic gauche : ses composants sont vérifiés un par un. Chaque résultat est enregistré aussitôt, vous pouvez donc vous éloigner et reprendre plus tard.&#10;5. Les fluides, les filtres, la batterie et les points de graissage se vérifient à leurs propres points, comme lors de l'inspection manuelle avant le travail.&#10;&#10;Après le contrôle de toutes les zones avec le même niveau de diagnostic, la vue d’ensemble affiche les mêmes mesures de performances qu’une inspection chez le concessionnaire.&#10;Les contrôles partiels conservent les résultats. Seul le contrôle de toutes les zones ajoute une entrée au journal."/>
         <text name="ads_ws_data_warning" text="Les données sont peut-être périmées, en partie ou en totalité. La dernière inspection complète date d'il y a %s. Répétez l'inspection pour les actualiser."/>
-        <text name="ads_ws_status_overline" text="État des données"/>
-        <text name="ads_ws_status_outdated_title" text="Données obsolètes"/>
-        <text name="ads_ws_status_outdated_description" text="Répétez l'inspection du véhicule"/>
         <text name="ads_ws_status_unknown_title" text="Aucune donnée"/>
         <text name="ads_ws_status_unknown_description" text="Inspectez le véhicule pour connaître son état"/>
         <text name="ads_ws_status_success_title" text="Machine opérationnelle"/>
@@ -1555,7 +1574,6 @@
         <text name="ads_ws_status_critical_description" text="Défauts détectés, réparation urgente requise"/>
         <text name="ads_ws_status_progress_title" text="Travaux en cours"/>
         <text name="ads_ws_status_awaiting_title" text="En attente de service"/>
-        <text name="ads_ws_status_progress_inspection" text="Inspection du véhicule"/>
         <text name="ads_ws_inspecting" text="Inspection en cours..."/>
         <text name="ads_ws_nav_additional" text="RÉGLAGE"/>
         <text name="ads_ws_additional_title" text="Réglage"/>
@@ -1629,7 +1647,6 @@
         <text name="ads_unit_horsepower" text="ch"/>
         <text name="ads_unit_ampere" text="A"/>
         <text name="ads_unit_ampere_hour" text="Ah"/>
-        <text name="ads_own_level_prefix" text="Niveau %d : %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Entretient les machines et répare la mécanique&#10;Travaille lentement pour gagner en expérience&#10;Peut faire des erreurs de réparation ou de montage"/>
         <text name="ads_own_staff_mechanic_level2" text="Répare et assemble avec assurance&#10;Travaille au rythme d&#x27;un mécanicien expérimenté&#10;Prolonge la durée de vie des pièces réparées"/>
         <text name="ads_own_staff_mechanic_level3" text="Réalise les travaux complexes vite et avec assurance&#10;Ne commet pas d&#x27;erreurs de réparation ou de montage&#10;Redonne une longue vie aux pièces remises en état"/>
@@ -1645,11 +1662,11 @@
         <text name="ads_own_staff_bodyworker_level1" text="Réalise les travaux de carrosserie et de peinture&#10;Applique des traitements protecteurs&#10;Travaille lentement pour apprendre le métier"/>
         <text name="ads_own_staff_bodyworker_level2" text="Réalise les travaux de carrosserie avec assurance&#10;Travaille au rythme d&#x27;un artisan expérimenté&#10;Peint bien moins cher que le concessionnaire"/>
         <text name="ads_own_staff_bodyworker_level3" text="Réalise rapidement les travaux de carrosserie et de peinture&#10;Peint pour une fraction du prix du concessionnaire"/>
-        <text name="ads_own_equipment_lift_description" text="→ Soulève les machines et donne accès aux composants par-dessous&#10;→ Permet d’atteindre la pompe à huile du moteur et la commande hydraulique de la boîte de vitesses"/>
-        <text name="ads_own_equipment_crane_description" text="→ Aide à déposer et à installer les ensembles lourds&#10;→ Permet de travailler sur le moteur, la boîte de vitesses, les essieux et les réducteurs finaux"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="→ Aide à trouver les pannes invisibles lors d’une inspection ordinaire&#10;→ Fournit au diagnosticien tout le nécessaire pour régler les machines et réparer les systèmes de carburant et l’électronique"/>
-        <text name="ads_own_equipment_partsStorage_description" text="→ On y entrepose les caisses de pièces détachées de l’atelier&#10;→ Le magasinier tient l’inventaire et commande les pièces nécessaires"/>
-        <text name="ads_own_equipment_paintBooth_description" text="→ Offre de bonnes conditions pour peindre les machines&#10;→ Permet au carrossier de renouveler la peinture"/>
+        <text name="ads_own_equipment_lift_description" text="Pont élévateur pour accéder aux organes situés sous les machines."/>
+        <text name="ads_own_equipment_crane_description" text="Pont roulant pour déposer et remonter les moteurs, les boîtes de vitesses, les essieux et les autres organes lourds."/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Banc pour détecter les pannes cachées, régler les machines et réparer les systèmes d’alimentation en carburant et l’électronique."/>
+        <text name="ads_own_equipment_partsStorage_description" text="Magasin pour stocker et inventorier les pièces de rechange de l’atelier."/>
+        <text name="ads_own_equipment_paintBooth_description" text="Cabine de peinture pour remettre en état la peinture des machines."/>
         <text name="ads_ws_error_workshopToolMissing" text="Nécessite : %s."/>
         <text name="ads_ws_tool_hand" text="outillage à main"/>
         <text name="ads_ws_tool_jack" text="cric et chandelles"/>
@@ -1662,8 +1679,8 @@
         <text name="ads_ws_tool_welding" text="soudure"/>
         <text name="ads_own_equipment_machiningShop" text="machines-outils"/>
         <text name="ads_own_equipment_weldingStation" text="poste de soudure"/>
-        <text name="ads_own_equipment_machiningShop_description" text="→ Permet de remettre en état les pièces usées&#10;→ On y remplace les bagues et roulements, usine les sièges de soupapes et réalèse les composants"/>
-        <text name="ads_own_equipment_weldingStation_description" text="→ Permet de remettre en service les pièces métalliques endommagées&#10;→ On y soude les châssis et attelages et brase les radiateurs"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Machines-outils pour remettre en état les pièces usées, aléser les trous et usiner les sièges de soupapes."/>
+        <text name="ads_own_equipment_weldingStation_description" text="Poste pour souder les châssis et les attelages, et braser les radiateurs."/>
         <text name="ads_own_status_not_hired" text="non embauché"/>
         <text name="ads_own_status_owned" text="installé"/>
         <text name="ads_own_status_not_owned" text="non possédé"/>
@@ -1708,7 +1725,6 @@
         <text name="ads_ws_confirm_selected_work" text="TRAVAUX SÉLECTIONNÉS"/>
         <text name="ads_ws_reset_service_interval_question" text="Réinitialiser l&apos;intervalle d&apos;entretien ?"/>
         <text name="ads_ws_confirm_completed" text="TERMINÉ"/>
-        <text name="ads_ws_confirm_completed_empty" text="Aucun travail n&apos;a encore été effectué"/>
         <text name="ads_ws_confirm_not_completed" text="NON TERMINÉ"/>
         <text name="ads_ws_confirm_charged_completed" text="CONSERVÉ APRÈS ANNULATION"/>
         <text name="ads_ws_confirm_refund" text="REMBOURSEMENT"/>
@@ -1728,7 +1744,6 @@
         <text name="ads_inspection_setup_standard_description" text="Fluides, filtres, usure et systèmes de fonctionnement"/>
         <text name="ads_inspection_setup_full_title" text="DIAGNOSTIC COMPLET"/>
         <text name="ads_inspection_setup_full_description" text="Scan complet des systèmes et détection des pannes cachées"/>
-        <text name="ads_inspection_setup_unavailable_mobile" text="Indisponible dans l&apos;atelier mobile"/>
         <text name="ads_inspection_setup_unavailable" text="Indisponible dans cet atelier"/>
         <text name="ads_inspection_setup_followup_title" text="SUIVI AUTOMATIQUE"/>
         <text name="ads_inspection_setup_self_service_hint" text="Vous avez choisi de réaliser le travail vous-même. Après l’avoir lancé, vous devrez l’effectuer personnellement à l’aide de la clé à chocs."/>
@@ -1747,7 +1762,6 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Inspection visuelle avant la prise de poste"/>
-        <text name="ads_inspection_automatic" text="Inspection automatique avant la prise de poste"/>
         <text name="ads_inspection_manual" text="Inspection manuelle avant la prise de poste"/>
         <text name="ads_inspection_preshift" text="Inspection avant prise de poste"/>
         <text name="ads_inspection_point_unchanged" text="Déjà contrôlé — aucun nouveau résultat"/>
@@ -1765,13 +1779,9 @@
         <text name="ads_inspection_summary_warn" text="À surveiller"/>
         <text name="ads_inspection_summary_critical" text="Intervention urgente"/>
         <text name="ads_inspection_no_lubrication_points" text="Aucun point de graissage disponible"/>
-        <text name="ads_inspection_section_fluids" text="Fluides techniques"/>
-        <text name="ads_inspection_section_cooling_air" text="Système de refroidissement et admission d'air"/>
-        <text name="ads_inspection_section_lubrication" text="Points de graissage"/>
         <text name="ads_inspection_section_additional" text="Constats visuels"/>
         <text name="ads_inspection_action_drain" text="Vidanger"/>
         <text name="ads_inspection_action_remove" text="Déposer"/>
-        <text name="ads_inspection_section_filters" text="Filtres et batterie"/>
         <text name="ads_inspection_section_battery" text="Batterie"/>
         <text name="ads_inspection_lubrication_work_unit" text="Outil de travail"/>
         <text name="ads_inspection_lubrication_chassis" text="Essieu et direction"/>
@@ -1793,7 +1803,6 @@
         <text name="ads_inspection_tip_level_yellow" text="Jaune — le niveau n’a pas encore d’effets néfastes, mais un appoint est recommandé."/>
         <text name="ads_inspection_tip_level_red" text="Rouge — le véhicule subit une usure supplémentaire. Rétablissez un niveau acceptable avant de travailler."/>
         <text name="ads_inspection_tip_level_maximum" text="MAX correspond au remplissage complet du circuit."/>
-        <text name="ads_inspection_tip_volume" text="La première valeur indique la quantité actuelle, la seconde la capacité totale du circuit. Les deux sont exprimées en litres.&#10;La quantité diminue avec la consommation ou les fuites et augmente avec l’appoint. La capacité dépend du véhicule et correspond au repère MAX de la jauge."/>
         <text name="ads_inspection_tip_service_motorOil" text="Avec les réglages actuels, la vidange est recommandée toutes les [b]%s heures de fonctionnement[/b], et le changement du filtre à huile toutes les [b]%s heures[/b]. Forte charge, surchauffe ou contamination rapide peuvent imposer une vidange anticipée. Vérifiez état et niveau avant le travail."/>
         <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="Avec les réglages actuels, le remplacement du liquide est recommandé toutes les [b]%s heures de fonctionnement[/b], et celui du filtre toutes les [b]%s heures[/b]. En travail intensif ou en surchauffe, vérifiez aussi l’état : l’entretien peut être nécessaire plus tôt."/>
         <text name="ads_inspection_tip_service_coolant" text="Avec les réglages actuels, le remplacement est recommandé toutes les [b]%s heures de fonctionnement[/b]. Des surchauffes fréquentes accélèrent le vieillissement et peuvent imposer un remplacement anticipé. Une baisse du niveau nécessite de rechercher les fuites et de faire l’appoint, quel que soit l’intervalle."/>
@@ -1906,7 +1915,7 @@
         <text name="ads_inspection_tip_hvlpOil_info" text="Huile propre à l&apos;hydraulique de travail (HVLP 46) : elle entraîne la pompe, les vérins et les distributeurs ; la transmission garde sa propre huile UTTO. Elle se consomme et vieillit en fonctionnement ; la haute pression, la surchauffe et les fuites accélèrent ce processus. Un filtre hydraulique colmaté accélère la perte de qualité. Par temps froid, l&apos;huile est épaisse et l&apos;hydraulique est lente."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Lubrifie la transmission et réduit l’usure. Le liquide se consomme et vieillit ; charge, surchauffe et pannes augmentent sa consommation. Un filtre colmaté accélère sa dégradation."/>
         <text name="ads_inspection_tip_coolant_info" text="Évacue la chaleur du moteur. Le liquide vieillit et la surchauffe accélère sa dégradation. Dans un circuit sain à température normale, le niveau ne baisse pas : les pertes proviennent de fuites ou de l’ébullition."/>
-        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — économique pour les machines peu sollicitées et une utilisation douce.&#10;Original — pour le travail quotidien alternant tâches légères et lourdes.&#10;Premium — pour les fortes charges prolongées, les démarrages à froid fréquents et les températures élevées."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — à température normale et à charge modérée, la consommation d’huile est la même qu’avec Original.&#10;Original — pour le travail quotidien alternant tâches légères et lourdes.&#10;Premium — pour les fortes charges prolongées, les démarrages à froid fréquents et les températures élevées."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — économique pour les travaux légers sans sollicitation prolongée de la transmission ou de l’hydraulique.&#10;Original — pour le travail courant à charges variables.&#10;Premium — pour la traction lourde prolongée, l’usage hydraulique intensif et les températures élevées."/>
         <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — choix économique pour un travail hydraulique léger par temps doux ; épaissit davantage au froid et supporte moins bien la chaleur.&#10;Original — pour un travail courant avec des charges hydrauliques variables.&#10;Premium — reste fluide par gel, résiste à la surchauffe et protège pompe et vérins lors de levages lourds prolongés."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — économique pour les travaux légers sans sollicitation prolongée de la transmission.&#10;Original — pour le travail courant à charges variables.&#10;Premium — pour la traction lourde prolongée et les températures élevées."/>
@@ -2084,8 +2093,6 @@
         <text name="ads_log_tab_completed_works" text="Travaux effectués"/>
         <text name="ads_log_no_historical_data" text="Aucune donnée d’état enregistrée"/>
         <text name="ads_log_component_history" text="Historique"/>
-        <text name="ads_log_vehicle_state_title" text="Instantané des performances"/>
-        <text name="ads_log_condition_history_title" text="Historique de l'état"/>
         <text name="ads_log_unknown_type" text="Inconnu"/>
         <text name="ads_log_type_repair" text="Réparation"/>
         <text name="ads_log_type_inspection" text="Inspection"/>
@@ -2147,16 +2154,9 @@
         <text name="ads_log_spec_desc_available_gears" text="Rapports disponibles dans l&apos;état enregistré"/>
         <text name="ads_ws_additional_work" text="Travail supplémentaire"/>
 
-        <!-- ===== SERVICE INTERVAL DIALOG (gui/dialogs/ADS_ServiceIntervalDialog.lua|xml) ===== -->
-        <text name="ads_service_interval_title" text="INTERVALLE D&apos;ENTRETIEN"/>
-        <text name="ads_service_interval_counter_title" text="COMPTEUR DE SERVICE"/>
-        <text name="ads_service_interval_counter_description" text="Temps de fonctionnement depuis la dernière remise à zéro du compteur"/>
-        <text name="ads_service_interval_reset" text="Réinitialiser à 0,0 h"/>
-        <text name="ads_service_interval_set_title" text="DÉFINIR L&apos;INTERVALLE D&apos;ENTRETIEN"/>
+        <!-- ===== SERVICE INTERVAL ===== -->
         <text name="ads_service_interval_apply" text="Appliquer les modifications"/>
         <text name="ads_service_interval_hint" text="Le compteur rappelle l’entretien après le nombre d’heures de fonctionnement défini depuis sa remise à zéro. Modifier l’intervalle ou le remettre à zéro ne change que le rappel, sans effet sur la physique, l’usure, les consommables ou le risque de panne."/>
-        <text name="ads_service_interval_warning" text="Le compteur sert uniquement de rappel. Le modifier ou le réinitialiser ne change ni l’usure, ni l’état des consommables, ni les performances du véhicule, ni le risque de panne. Il ne vérifie pas l’huile ou les autres consommables ; sa remise à zéro ne les restaure pas. Pour modifier leur vitesse d’usure, réglez « Multiplicateur D'usure des Consommables » dans les paramètres du mod."/>
-        <text name="ads_service_interval_iot_hint" text="* IOT : les heures ici sont réelles. Ailleurs, les intervalles écoulé et total suivent le multiplicateur de temps (actuellement ×%g). Seul l’affichage change ; l’usure suit le temps réel."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="HEURES DE REMPLACEMENT"/>
@@ -2216,7 +2216,7 @@
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti et immobilisation"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Au fait, chaque composant du véhicule a ses propres règles d'usure à l'état actif et passif. Même moteur tournant, les pièces s'usent à des vitesses différentes selon les composants en cours d'utilisation.&#10;&#10;Certaines pièces, comme le câblage, se dégradent même moteur coupé. Bonne nouvelle : stocker la machine à l'abri, moteur coupé, évite aussi cette usure."/>
         <text name="ads_tutorial_service_interval_title" text="Intervalle d&apos;entretien"/>
-        <text name="ads_tutorial_service_interval_message" text="Le saviez-vous ? Vous pouvez définir un intervalle d&apos;entretien personnalisé dans l&apos;inspection avant prise de service ou le menu de l&apos;atelier. C&apos;est un compteur d&apos;heures de fonctionnement : lorsqu&apos;il expire, le tableau de bord vous rappelle que le véhicule doit passer au service.&#10;&#10;L&apos;intervalle est généralement calé sur la vidange de l&apos;huile moteur. Avec vos réglages actuels, l&apos;intervalle recommandé est d&apos;environ %s heures de fonctionnement.&#10;&#10;Important : le compteur ne vérifie pas l&apos;état de l&apos;huile ni des autres consommables. Inspectez-les séparément et effectuez le service plus tôt si nécessaire."/>
+        <text name="ads_tutorial_service_interval_message" text="Le saviez-vous ? Vous pouvez définir un intervalle d&apos;entretien personnalisé dans « Véhicule » du menu radial. C&apos;est un compteur d&apos;heures de fonctionnement : lorsqu&apos;il expire, le tableau de bord vous rappelle que le véhicule doit passer au service.&#10;&#10;L&apos;intervalle est généralement calé sur la vidange de l&apos;huile moteur. Avec vos réglages actuels, l&apos;intervalle recommandé est d&apos;environ %s heures de fonctionnement.&#10;&#10;Important : le compteur ne vérifie pas l&apos;état de l&apos;huile ni des autres consommables. Inspectez-les séparément et effectuez le service plus tôt si nécessaire."/>
         <text name="ads_tutorial_self_service_title" text="Entretien en libre-service"/>
         <text name="ads_tutorial_self_service_message" text="À propos : dans ADS, vous pouvez entretenir certaines parties de votre véhicule vous-même : remplacer les consommables éligibles, compléter les fluides et graisser les composants. Cela coûte moins cher qu&apos;un passage à l&apos;atelier, mais prend votre temps. Vous trouverez les matériaux, pièces et outils nécessaires dans la boutique.&#10;&#10;Clé à cliquet en main, regardez un point d’entretien et appuyez sur la commande principale de l’outil pour desserrer le bouchon. Tenez fermement la batterie ou le filtre à air, visez le point correspondant sur le véhicule et appuyez sur la commande principale pour remplacer la pièce. Continuez à regarder le point jusqu’à ce que l’anneau de progression soit complet. La pièce déposée revient dans vos mains.&#10;&#10;Pour déposer une pièce sans la remplacer, sélectionnez « Déposer le filtre à air et la batterie » dans le menu radial du véhicule, les mains vides, puis cliquez sur le point de dépose correspondant.&#10;&#10;Pour faire l’appoint, visez l’orifice de remplissage en surbrillance avec le bidon ou le pistolet de distribution d’huile et maintenez le bouton principal de l’outil. En inspection manuelle, utilisez le repère d’inspection pour vérifier le niveau et la qualité du liquide.&#10;&#10;Choisissez Tuyaux de vidange dans le menu radial du véhicule et prenez le tuyau du liquide. Dirigez-le dans un fût de déchets, le chariot de 65 l ou le bac de 18 l. Le bouton principal ouvre et ferme le tuyau. Utilisez le cliquet pour les liquides avec bouchon de vidange. Rangez le tuyau avec R ou en cliquant sur son point de prise."/>
         <text name="ads_tutorial_grease_selection_title" text="Quelle graisse choisir ?"/>
@@ -2314,7 +2314,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Patinage des roues"/>
         <text name="ads_tutorial_wheel_slip_message" text="On dirait que vos roues patinent fortement. Vous êtes peut-être même déjà enlisé et peu réceptif aux conseils, mais gardez cela en tête : le patinage des roues est l'un des facteurs les plus destructeurs pour la transmission et rapprochera nettement votre prochaine visite à l'atelier."/>
         <text name="ads_tutorial_battery_low_title" text="Batterie faible"/>
-        <text name="ads_tutorial_battery_low_message" text="La tension au démarreur est peut-être trop faible pour lancer le moteur. Cela peut être dû à une longue immobilisation, au froid, à l'usure de la batterie ou à un défaut électrique.&#10;&#10;Si le moteur ne démarre pas, démarrez-le depuis un autre véhicule avec les Câbles de démarrage, utilisez un Démarreur d'appoint ou remplacez la batterie.&#10;&#10;En cas d’immobilisation prolongée, débranchez les cosses dans le sous-menu radial « Configuration du véhicule » pour couper la consommation du véhicule. La batterie continue à se décharger lentement d’elle-même. Rebranchez les cosses avant de démarrer."/>
+        <text name="ads_tutorial_battery_low_message" text="La tension au démarreur est peut-être trop faible pour lancer le moteur. Cela peut être dû à une longue immobilisation, au froid, à l'usure de la batterie ou à un défaut électrique.&#10;&#10;Si le moteur ne démarre pas, démarrez-le depuis un autre véhicule avec les Câbles de démarrage, utilisez un Démarreur d'appoint ou remplacez la batterie.&#10;&#10;En cas d’immobilisation prolongée, débranchez les cosses dans le menu radial pour couper la consommation du véhicule. La batterie continue à se décharger lentement d’elle-même. Rebranchez les cosses avant de démarrer."/>
         <text name="ads_tutorial_throttle_control_title" text="Contrôle de l’accélérateur"/>
         <text name="ads_tutorial_throttle_control_message" text="Limitez la course de la pédale pour réduire la charge moteur à l’accélération.&#10;&#10;Par défaut, maintenez Alt gauche et tournez la molette pour régler la limite à l’arrêt ou en roulant.&#10;&#10;La limite s’applique à la pédale et au régulateur de vitesse. Elle est enregistrée par véhicule et affichée à côté de la charge moteur.&#10;&#10;À 0 %, l’accélérateur est bloqué. Réglez la limite à 100 % pour la supprimer.&#10;&#10;En conduite manuelle, maintenez Ctrl en accélérant pour disposer temporairement de toute la course de la pédale."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Virages avec outil abaissé"/>
@@ -2339,10 +2339,10 @@
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Pistolet à graisse"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Pistolet à graisse"/>
-        <text name="ads_grease_gun_function" text="Utilisé pour les opérations de graissage"/>
+        <text name="ads_grease_gun_function" text="Pistolet à graisse à levier pour lubrifier les articulations, les roulements et les autres organes des machines."/>
         <text name="ads_unit_gram_short" text="g"/>
         <text name="ads_grease_cartridge_name" text="Cartouche de graisse 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Recharge pour la graisseuse à levier"/>
+        <text name="ads_grease_cartridge_function" text="Cartouches pour pistolet à graisse. La graisse universelle convient à tous les points de graissage, la graisse haute pression aux articulations fortement sollicitées et la graisse pour roulements aux organes qui tournent à grande vitesse."/>
         <text name="ads_grease_type_title" text="Type de graisse"/>
         <text name="ads_grease_type_lizard" text="Graisse universelle"/>
         <text name="ads_grease_type_original" text="Graisse haute pression (MoS2)"/>
@@ -2353,19 +2353,15 @@
         <text name="ads_grease_badge_lizard" text="Universelle"/>
         <text name="ads_grease_badge_original" text="Haute pression"/>
         <text name="ads_grease_badge_premium" text="Roulements"/>
-        <text name="ads_grease_cartridge_function_lizard" text="Universelle : un choix polyvalent pour tous les points de graissage."/>
-        <text name="ads_grease_cartridge_function_original" text="Haute pression (MoS2) : pivots, attelage trois points, flèche du chargeur – charges et eau"/>
-        <text name="ads_grease_cartridge_function_premium" text="Pour roulements : organes de travail de moissonneuses et articulations de prise de force à rotation rapide."/>
-        <text name="ads_grease_gun_function_refill" text="Vendue vide, chargée avec des cartouches de graisse"/>
         <text name="ads_grease_box_name" text="Cartouches de graisse, boîte de 10 × 400 g"/>
-        <text name="ads_grease_box_function" text="10 cartouches pour la graisseuse à levier. La graisseuse se charge directement depuis la boîte"/>
         <text name="ads_grease_cartridge_shop_name" text="Cartouches de graisse 400 g"/>
         <text name="ads_grease_box5_name" text="Cartouches de graisse, boîte de 5 × 400 g"/>
-        <text name="ads_grease_box5_function" text="5 cartouches pour la graisseuse à levier. La graisseuse se charge directement depuis la boîte"/>
         <text name="ads_air_blower_name" text="Souffleur d'air comprimé"/>
         <text name="ads_drain_pan_name" text="Bac de vidange portable"/>
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Bac de vidange portable"/>
+        <text name="ads_drain_pan_function" text="Bac de vidange portable pour recueillir l’huile et le liquide de refroidissement lors de leur remplacement."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Bac mobile de vidange des fluides"/>
+        <text name="ads_oil_drain_cart_function" text="Bac de vidange mobile avec pompe pour recueillir les fluides usagés et les transférer dans des fûts."/>
         <text name="ads_oil_drain_cart_insert" text="Avancer le bac de vidange" />
         <text name="ads_oil_drain_cart_retract" text="Retirer le bac et relever la poignée" />
         <text name="ads_oil_drain_cart_moving" text="Bac en mouvement" />
@@ -2373,36 +2369,51 @@
         <text name="ads_oil_drain_cart_return_gun" text="Ranger le pistolet" />
         <text name="ads_oil_drain_cart_hold" text="%s (maintenir)" />
         <text name="ads_air_compressor_name" text="ADS AC-100 Compresseur d’air"/>
+        <text name="ads_diesel_generator_name" text="ADS DG7500 Groupe électrogène diesel"/>
+        <text name="ads_dieselCan20_name" text="ADS FC20 Bidon de gazole"/>
+        <text name="ads_dieselCan20_function" text="Bidon de gazole pour faire le plein des machines et équipements diesel."/>
+        <text name="ads_diesel_generator_function" text="Groupe électrogène diesel mobile pour alimenter des équipements loin du réseau électrique."/>
+        <text name="ads_canister_fill_generator" text="Faire le plein du groupe"/>
+        <text name="ads_generator_start" text="Démarrer le groupe"/>
+        <text name="ads_generator_stop" text="Arrêter le groupe"/>
+        <text name="ads_generator_empty" text="Le groupe électrogène est à court de carburant"/>
+        <text name="ads_generator_overload" text="Groupe électrogène arrêté pour surcharge"/>
+        <text name="ads_generator_load" text="Puissance demandée"/>
+        <text name="ads_unit_kilowatt" text="kW"/>
+        <text name="ads_generator_runtime" text="Autonomie"/>
         <text name="ads_air_gun_name" text="Soufflette"/>
         <text name="ads_air_gun_store_name" text="ADS BG-10 Soufflette"/>
-        <text name="ads_air_gun_item_function" text="Se branche sur l’air comprimé embarqué d’un véhicule ; l’air arrive moteur en marche"/>
+        <text name="ads_air_gun_item_function" text="Soufflette pour compresseur embarqué. Nettoie les radiateurs, les prises d’air et les filtres à air déposés."/>
         <text name="ads_air_supply_point" text="Prise d’air"/>
         <text name="ads_air_gun_connect" text="Brancher la soufflette"/>
         <text name="ads_air_gun_disconnect" text="Débrancher"/>
-        <text name="ads_air_gun_disconnect_store" text="Débrancher et ranger dans la caisse à outils"/>
         <text name="ads_air_gun_take" text="Prendre la soufflette"/>
         <text name="ads_air_gun_not_in_toolbox" text="Aucune soufflette dans la caisse à outils de ce véhicule"/>
         <text name="ads_air_gun_not_connected" text="Branchez la soufflette sur la prise d’air d’un véhicule"/>
         <text name="ads_air_gun_engine_off" text="Démarrez le moteur de %s : son compresseur fournit l’air"/>
         <text name="ads_air_gun_hose_off" text="Le tuyau d’air s’est débranché : trop loin de %s"/>
-        <text name="ads_air_blower_function" text="Permet de nettoyer les radiateurs, les prises d’air et les filtres à air démontés"/>
+        <text name="ads_air_compressor_function" text="Compresseur électrique avec soufflette pour nettoyer les radiateurs, les prises d’air et les filtres à air déposés."/>
         <text name="ads_jumper_cables_name" text="Câbles de démarrage"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Câbles de démarrage"/>
-        <text name="ads_jumper_cables_function" text="Utilisés pour relier les batteries des véhicules et aider au démarrage des moteurs avec batterie déchargée"/>
+        <text name="ads_jumper_cables_function" text="Câbles de démarrage pour démarrer un moteur à l’aide de la batterie d’un autre véhicule."/>
         <text name="ads_canister_hand_name" text="Bidon (en main)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Distributeur de fluides"/>
-        <text name="ads_oil_dispenser_function" text="Fût mobile de 200 l avec pompe et pistolet distributeur pour compléter les fluides du véhicule"/>
+        <text name="ads_oil_dispenser_function" text="Distributeur mobile avec pompe et pistolet pour remplir les circuits d’huile et de refroidissement à partir d’un fût."/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Diable à fûts"/>
-        <text name="ads_drum_trolley_function" text="Déplace les fûts de 200 l entre les palettes et les pose au sol ; sans pompe"/>
+        <text name="ads_drum_trolley_function" text="Chariot pour déplacer les fûts de liquide."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Démarreur d&apos;appoint"/>
-        <text name="ads_mobile_charger_function" text="Chargeur de batterie et démarreur d&apos;appoint sur roues"/>
+        <text name="ads_mobile_charger_function" text="Recharge les batteries et facilite le démarrage du moteur lorsque la batterie est déchargée."/>
         <text name="ads_tool_box_name" text="Mallette à outils"/>
         <text name="ads_tool_box_store_name" text="ADS FS-620 Mallette à outils"/>
-        <text name="ads_tool_box_function" text="Mallette portable avec huit emplacements polyvalents pour les outils et fournitures d’entretien"/>
+        <text name="ads_tool_box_function" text="Mallette portable pour ranger et transporter les outils et les consommables."/>
         <text name="ads_daily_cab_paint" text="Peinture de la cabine"/>
         <text name="ads_daily_body_paint" text="Peinture de la caisse atelier"/>
         <text name="ads_daily_stripe_paint" text="Bandes décoratives"/>
         <text name="ads_daily_crane_paint" text="Peinture de la grue"/>
+        <text name="ads_daily_crane" text="Grue"/>
+        <text name="ads_daily_crane_standard" text="Grue standard"/>
+        <text name="ads_daily_crane_none" text="Sans grue"/>
+        <text name="ads_daily_crane_heavy" text="Grue de grande capacité"/>
         <text name="ads_daily_guard" text="Pare-buffle"/>
         <text name="ads_daily_guard_paint" text="Couleur du pare-buffle"/>
         <text name="ads_daily_guard_lights" text="Éclairage du pare-buffle"/>
@@ -2480,7 +2491,18 @@
         <text name="ads_daily_shutter_open" text="Ouvrir le volet"/>
         <text name="ads_daily_shutter_close" text="Fermer le volet"/>
         <text name="ads_daily_shutter_busy" text="Rangez d’abord le matériel"/>
-        <text name="ads_daily_function" text="Atelier mobile avec grue, pistolets de distribution, compresseur, chargeur et casiers à outils. Ouvrez les volets à pied. Les commandes de la grue et de l’éclairage se trouvent sous le grand volet, devant la roue arrière. Chaque casier latéral offre 12 emplacements."/>
+        <text name="ads_daily_cargo_extend" text="Sortir le plateau de chargement"/>
+        <text name="ads_daily_cargo_retract" text="Rentrer le plateau de chargement"/>
+        <text name="ads_daily_cargo_stow_first" text="Rentrez d’abord le plateau de chargement"/>
+        <text name="ads_sd_paint_lower" text="Bas de caisse"/>
+        <text name="ads_sd_paint_upper" text="Partie haute et rideaux"/>
+        <text name="ads_sd_workshop_name" text="Atelier SU-400 pour Super Duty"/>
+        <text name="ads_sd_workshop_function" text="Caisson atelier amovible pour le pick-up Super Duty. Permet de réparer et d’entretenir les machines sur le terrain."/>
+        <text name="ads_sd_tools_store" text="Ranger dans TOOLS (%d/%d)"/>
+        <text name="ads_sd_hook_lower" text="Abaisser le crochet"/>
+        <text name="ads_sd_hook_raise" text="Lever le crochet"/>
+        <text name="ads_sd_stow" text="Rentrez le plateau, fermez le rideau TOOLS et repliez la grue."/>
+        <text name="ads_daily_function" text="Atelier mobile à quatre roues motrices pour réparer, entretenir et ravitailler les machines sur le terrain."/>
         <text name="input_ADS_STATION_REFILL" text="Réapprovisionner"/>
         <text name="ads_station_refill_title" text="Réapprovisionner"/>
         <text name="ads_station_refill_fluid" text="Fluide"/>
@@ -2510,9 +2532,9 @@
         <text name="ads_station_waste_hint" text="Chaque cuve reçoit de l'huile usagée ou du liquide de refroidissement usagé ; l'huile mélangée au liquide de refroidissement compte comme mélange."/>
         <text name="ads_field_service_skid_name" text="Station de service mobile"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Station de service mobile"/>
-        <text name="ads_field_service_skid_function" text="Station transportable pour l’appoint de fluides, le ravitaillement en gazole, le nettoyage à l’air et la recharge de batteries. Peut être arrimée pour le transport. Récupère également l’huile et le liquide de refroidissement usagés. À l’arrêt, la station sert d’atelier mobile dans un rayon de 20 m. Déployez la grue légère uniquement pour les travaux de levage."/>
+        <text name="ads_field_service_skid_function" text="Station de service mobile avec grue pour réparer, entretenir et ravitailler les machines sur le terrain."/>
         <text name="ads_service_cart_name" text="ADS SC-341 Chariot de service"/>
-        <text name="ads_service_cart_function" text="Chariot à pousser avec un tiroir pour l'outillage et des plateaux pour les pièces détachées, filtres, batteries et bidons de fluide. Les outils rangés reposent dans la mousse du tiroir et les pièces sur les plateaux. Poussez-le jusqu'à la machine pour avoir outils et pièces à portée de main."/>
+        <text name="ads_service_cart_function" text="Chariot pour les outils, les pièces de rechange et les consommables sur le lieu de réparation."/>
         <text name="ads_service_cart_drawer_store" text="Ranger dans le tiroir (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="Poser sur le chariot (%d/%d)"/>
         <text name="ads_service_cart_drawer_open" text="Ouvrir le tiroir"/>
@@ -2521,20 +2543,17 @@
         <text name="ads_field_service_skid_locker_store" text="Ranger dans le casier de la station (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Palette de pièces"/>
         <text name="ads_triwall_pallet_store_name" text="ADS FS-120 Palette de pièces"/>
-        <text name="ads_triwall_pallet_function" text="Carton sur palette à blocs avec un compartiment séparé de 12 emplacements de chaque côté pour pièces, filtres, batteries, bidons (pas d'outils). Les objets posés dessus sont rangés automatiquement"/>
+        <text name="ads_triwall_pallet_function" text="Palette avec caisse pour stocker et transporter des pièces de rechange, des filtres, des batteries et des bidons."/>
         <text name="ads_triwall_pallet_store" text="Ranger de ce côté de la palette (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="Dans la palette de pièces"/>
         <text name="ads_tool_case_contents" text="Contenu"/>
         <text name="ads_tool_case_empty" text="Vide"/>
         <text name="ads_tool_case_with_tools" text="Avec outils"/>
         <text name="ads_tool_box_set_name" text="ADS FS-620 Mallette à outils (ensemble)"/>
-        <text name="ads_tool_box_set_function" text="Mallette ADS FS-620 avec clé à chocs, cliquet et pince à filtre, à la couleur de la mallette"/>
-        <text name="ads_impact_wrench_function" text="Clé à chocs sans fil pour réparation et entretien. Se range dans une mallette ou la caisse à outils du véhicule"/>
-        <text name="ads_ratchet_function" text="Cliquet 1/2&quot; pour l'entretien. Se range dans une mallette ou la caisse à outils du véhicule"/>
-        <text name="ads_filter_pliers_function" text="Pince pour déposer les filtres à huile et à carburant. Se range dans une mallette ou la caisse à outils du véhicule"/>
-        <text name="ads_tool_case_tool_missing" text="%s : emplacement vide"/>
+        <text name="ads_impact_wrench_function" text="Clé à chocs sans fil pour réparer soi-même les machines et resserrer les fixations."/>
+        <text name="ads_ratchet_function" text="Clé à cliquet pour dévisser les bouchons de vidange et resserrer les fixations."/>
+        <text name="ads_filter_pliers_function" text="Pince pour déposer les filtres à huile, à carburant et hydrauliques."/>
         <text name="ads_tool_case_open" text="Ouvrir la mallette"/>
-        <text name="ads_tool_case_tools" text="Choix de l’outil"/>
         <text name="ads_tool_case_close" text="Fermer la mallette"/>
         <text name="ads_tool_case_ratchet" text="Cliquet"/>
         <text name="ads_ratchet_store_name" text="ADS RT-12 Cliquet"/>
@@ -2542,11 +2561,8 @@
         <text name="ads_filter_pliers_store_name" text="ADS FP-120 Pince à filtre"/>
         <text name="ads_tool_case_return" text="Ranger dans la mallette (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Pompe à graisse %d"/>
-        <text name="ads_tool_case_empty_slot" text="Emplacement vide %d"/>
-        <text name="ads_tool_case_store_gun" text="Ranger la pompe %d"/>
         <text name="ads_impact_wrench_name" text="Clé à chocs sans fil"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Clé à chocs sans fil"/>
-        <text name="ads_impact_wrench_range_warning" text="Trop loin de la caisse à outils ! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Les câbles sont trop courts ! (%d m)"/>
         <text name="ads_charger_cables_too_far" text="Trop loin du chargeur (maximum %g m)"/>
         <text name="ads_skid_gun_motor_oil" text="Pistolet à huile moteur"/>
@@ -2560,6 +2576,7 @@
         <text name="ads_skid_lights_off" text="Éteindre les feux de travail"/>
         <text name="ads_skid_crane_deploy" text="Déployer la grue"/>
         <text name="ads_skid_crane_fold" text="Replier la grue"/>
+        <text name="ads_daily_supports_blocked" text="Les stabilisateurs de la grue manquent d’appui. Garez-vous sur un sol plat."/>
         <text name="ads_skid_gun_refueling" text="Ravitaillement…"/>
         <text name="ads_oil_gun_name" text="Pistolet distributeur"/>
         <text name="ads_oil_gun_range_warning" text="Le tuyau est trop court ! (%d m)"/>
@@ -2568,18 +2585,22 @@
         <text name="ads_barrel_pallet_hydraulic_oil" text="Fût d&apos;huile hydraulique HVLP 46"/>
         <text name="ads_barrel_pallet_coolant" text="Fût de liquide de refroidissement"/>
         <text name="ads_barrel_pallet_function" text="Fluide de service en fûts de 200 l sur palette, pour le chariot distributeur d&apos;huile"/>
+        <text name="ads_fluid_motor_oil_function" text="Huile moteur pour lubrifier les pièces du moteur et les protéger contre l’usure."/>
+        <text name="ads_fluid_utto_oil_function" text="Huile pour la transmission et, lorsque le réservoir est commun, pour le circuit hydraulique."/>
+        <text name="ads_fluid_hydraulic_oil_function" text="Huile hydraulique pour les machines dont le circuit hydraulique de travail dispose de son propre réservoir."/>
+        <text name="ads_fluid_gear_oil_function" text="Huile pour lubrifier les réducteurs d’entraînement de la barre de coupe."/>
+        <text name="ads_fluid_coolant_function" text="Liquide de refroidissement pour protéger le moteur contre la surchauffe."/>
         <text name="ads_barrel_pallet_used_oil" text="Fût d'huile usagée"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Huile moteur et UTTO vidangée en fûts de 200 l. Destinée à la régénération, sans liquide de refroidissement"/>
         <text name="ads_barrel_pallet_used_coolant" text="Fût pour fluides usagés"/>
         <text name="ads_barrel_pallet_used_coolant_function" text="Fût de 200 L pour la collecte et l’élimination des fluides usagés"/>
         <text name="ads_waste_drum_name" text="Fût vide"/>
-        <text name="ads_waste_drum_function" text="Fûts vides de 200 L pour tout fluide d’entretien ou usagé. Le contenu est indiqué sur du ruban de masquage"/>
+        <text name="ads_waste_drum_function" text="Fût pour stocker de l’huile et du liquide de refroidissement neufs ou recueillir des fluides usagés."/>
         <text name="ads_waste_drum_count" text="Fûts sur la palette"/>
         <text name="ads_waste_pump_action" text="Pomper les fluides usagés"/>
         <text name="ads_waste_pump_action_oil" text="Pomper l’huile usagée"/>
         <text name="ads_waste_pump_action_coolant" text="Pomper le liquide de refroidissement usagé ou mélangé"/>
         <text name="ads_drain_pan_pour" text="Vider dans le fût"/>
-        <text name="ads_waste_pump_progress" text="Pompage des fluides usagés…"/>
         <text name="ads_waste_pump_progress_oil" text="Pompage de l’huile usagée…"/>
         <text name="ads_waste_pump_progress_coolant" text="Pompage du liquide de refroidissement usagé ou mélangé…"/>
         <text name="ads_waste_pump_target" text="Fût %d · %.1f / %.0f L"/>
@@ -2602,24 +2623,16 @@
         <text name="ads_used_fluids_deliver_action" text="Vendre les pièces et remettre les fluides usagés"/>
         <text name="ads_used_fluids_pickup_title" text="Collecte du concessionnaire"/>
         <text name="ads_used_fluids_pickup_question" text="Les tarifs de collecte sont %.0f%% moins favorables."/>
-        <text name="ads_used_fluids_pickup_confirm" text="Appeler le concessionnaire"/>
         <text name="ads_used_fluids_deliver_title" text="Remise au concessionnaire"/>
         <text name="ads_disposal_available" text="Objets à proximité"/>
-        <text name="ads_disposal_cart" text="Panier de remise"/>
         <text name="ads_disposal_quick_add" text="Ajout rapide"/>
         <text name="ads_disposal_add_fluids" text="Tous les fluides"/>
         <text name="ads_disposal_add_parts" text="Toutes les pièces"/>
         <text name="ads_disposal_add_all" text="Tout ajouter"/>
         <text name="ads_disposal_confirm" text="Confirmer la remise"/>
         <text name="ads_disposal_clear" text="Vider le panier"/>
-        <text name="ads_disposal_empty" text="Panier vide — ajoutez des objets de la liste ci-dessus"/>
         <text name="ads_disposal_quote_changed" text="Les objets ou les prix ont changé. Vérifiez le panier ; si un objet est indisponible, rouvrez cette fenêtre."/>
-        <text name="ads_used_fluids_selected_items" text="OBJETS SÉLECTIONNÉS"/>
         <text name="ads_used_fluids_deliver_question" text="Sélectionnez les pièces et fluides à remettre au concessionnaire."/>
-        <text name="ads_parts_dispose_action" text="Éliminer gratuitement la pièce"/>
-        <text name="ads_parts_dispose_title" text="Éliminer la pièce"/>
-        <text name="ads_parts_dispose_question" text="Détruire %s gratuitement ? La pièce sera supprimée définitivement sans paiement."/>
-        <text name="ads_used_fluids_deliver_confirm" text="Remettre"/>
         <text name="ads_disposal_pickup_loss" text="Perte liée à la collecte"/>
         <text name="ads_disposal_pickup_warning" text="* Tout livrer au concessionnaire est plus rentable : la collecte rapporte moins et coûte plus. La perte est déjà comprise dans les prix."/>
         <text name="ads_used_fluids_pallet_count" text="(palettes : %d)"/>
@@ -2631,7 +2644,6 @@
         <text name="ads_canister_utto_oil_30" text="Bidon d&apos;huile UTTO (30 l)"/>
         <text name="ads_canister_hydraulic_oil_30" text="Bidon d&apos;huile hydraulique HVLP 46 (30 l)"/>
         <text name="ads_canister_coolant_30" text="Bidon de liquide de refroidissement (30 l)"/>
-        <text name="ads_canister_pallet_function" text="Plusieurs bidons sont livrés fixés sur une palette. Retirez-les un par un."/>
         <text name="ads_canister_function_30" text="Fluide de service en bidon de 30 l"/>
         <text name="ads_canister_function" text="Fluide de service en bidon de 10 l"/>
         <text name="ads_canister_motor_oil" text="Bidon d&apos;huile moteur"/>
@@ -2675,9 +2687,9 @@
         <text name="ads_barrel_pallet_coolant_original" text="Fût de liquide de refroidissement (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Fût de liquide de refroidissement (Premium)"/>
         <text name="ads_battery_name" text="Batterie"/>
-        <text name="ads_battery_function" text="Batterie de démarrage de rechange"/>
+        <text name="ads_battery_function" text="Batterie de démarrage pour lancer le moteur et alimenter le réseau électrique de bord."/>
         <text name="ads_air_filter_box_name" text="Élément de filtre à air"/>
-        <text name="ads_air_filter_box_function" text="Élément de filtre à air moteur de rechange, en boîte"/>
+        <text name="ads_air_filter_box_function" text="Élément filtrant de rechange pour purifier l’air admis dans le moteur."/>
         <text name="ads_shop_config_size" text="Taille"/>
         <text name="ads_part_hand_name" text="Pièce (en main)"/>
 
@@ -2693,7 +2705,6 @@
         <text name="ads_hint_lubricate_pto" text="Graisser le cardan de prise de force"/>
         <text name="ads_hint_lubricate_loader" text="Graisser la flèche"/>
         <text name="ads_hint_lubricate_work_unit" text="Graisser l&apos;outil de travail"/>
-        <text name="ads_hint_lubricate_loader_work_unit" text="Graisser la flèche et l&apos;outil de travail"/>
         <text name="ads_grease_activity_implement_joints" text="Graissage des articulations du châssis"/>
         <text name="ads_grease_activity_implement_bearings" text="Graissage des roulements des organes de travail"/>
         <text name="ads_grease_activity_front_axle" text="Graissage de l'essieu et de la direction"/>
@@ -2701,7 +2712,6 @@
         <text name="ads_grease_activity_pto" text="Graissage du cardan de prise de force"/>
         <text name="ads_grease_activity_loader" text="Graissage de la flèche"/>
         <text name="ads_grease_activity_work_unit" text="Graissage de l&apos;outil de travail"/>
-        <text name="ads_grease_activity_loader_work_unit" text="Graissage de la flèche et de l&apos;outil de travail"/>
         <text name="ads_lubrication_point_implement_joints" text="Articulations du châssis"/>
         <text name="ads_lubrication_point_implement_bearings" text="Roulements des organes de travail"/>
         <text name="ads_lubrication_point_front_axle" text="Essieu et direction"/>
@@ -2709,10 +2719,7 @@
         <text name="ads_lubrication_point_pto" text="Cardan de prise de force"/>
         <text name="ads_lubrication_point_loader" text="Flèche"/>
         <text name="ads_lubrication_point_work_unit" text="Outil de travail"/>
-        <text name="ads_lubrication_point_loader_work_unit" text="Flèche et outil de travail"/>
-        <text name="ads_grease_gun_no_point" text="Aucun point de graissage de ce côté"/>
         <text name="ads_grease_gun_point_full" text="%s : entièrement graissé"/>
-        <text name="ads_grease_gun_point_done" text="%s : graissage terminé"/>
         <text name="ads_grease_gun_empty" text="La graisseuse est vide : chargez une cartouche"/>
         <text name="ads_grease_gun_hud_level" text="Graisse dans la graisseuse : %d / %d g (%s)"/>
         <text name="ads_grease_gun_reloaded" text="Cartouche chargée : %s, %d g"/>
@@ -2735,16 +2742,72 @@
         <text name="ads_air_blower_zone_top" text="dessus"/>
         <text name="ads_air_filter_clean_action" text="Souffler le filtre à air"/>
         <text name="ads_air_filter_already_clean" text="%s : poursuivre le nettoyage ne permettra pas d’améliorer ce filtre"/>
+        <text name="ads_outlet_socket_count" text="Nombre de prises"/>
+        <text name="ads_outlet_mount_wall" text="Monter la prise au mur"/>
+        <text name="ads_outlet_mount_post" text="Installer le poteau de prises"/>
+        <text name="ads_outlet_aim_wall" text="Viser un emplacement libre sur un mur proche"/>
+        <text name="ads_outlet_aim_post" text="Viser un endroit plat et dégagé au sol"/>
+        <text name="ads_outlet_cancel" text="Annuler l’installation"/>
         <text name="ads_outlet_wall_name" text="Prise murale"/>
         <text name="ads_outlet_post_name" text="Borne avec prise électrique"/>
-        <text name="ads_outlet_wall_function" text="Fixez la prise au mur et branchez le câble de 20 m au chauffe-moteur."/>
-        <text name="ads_outlet_post_function" text="Posez la borne au sol et branchez le câble de 20 m au chauffe-moteur."/>
+        <text name="ads_outlet_wall_function" text="Prise murale pour alimenter les préchauffeurs de moteur et les équipements d’atelier."/>
+        <text name="ads_outlet_post_function" text="Borne avec prise pour alimenter les préchauffeurs de moteur et les équipements d’atelier."/>
+        <text name="ads_outlet_wall3_name" text="Bloc mural à 3 prises"/>
+        <text name="ads_outlet_wall5_name" text="Bloc mural à 5 prises"/>
+        <text name="ads_outlet_post3_name" text="Borne à 3 prises"/>
+        <text name="ads_outlet_post5_name" text="Borne à 5 prises"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Choisissez un mur vertical pour la prise."/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 Radiateur soufflant mural"/>
+        <text name="ads_roomHeater_wall_function" text="Radiateur soufflant mural pour chauffer les locaux fermés."/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 Radiateur soufflant mural"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 Radiateur soufflant mural"/>
+        <text name="ads_heater_delivery_install" text="Installer le radiateur"/>
+        <text name="ads_heater_delivery_confirm" text="Fixer le radiateur"/>
+        <text name="ads_heater_delivery_cancel" text="Annuler le montage"/>
+        <text name="ads_heater_delivery_blocked" text="Impossible d’installer le radiateur ici"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 Radiateur soufflant électrique portable"/>
+        <text name="ads_roomHeater_portable_function" text="Radiateur soufflant électrique portable pour chauffer les locaux fermés."/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 Radiateur soufflant électrique portable"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 Radiateur soufflant électrique industriel"/>
+        <text name="ads_roomHeater_m60_function" text="Radiateur soufflant électrique mobile pour chauffer les locaux fermés."/>
+        <text name="ads_roomHeater_turnOn" text="Allumer le radiateur"/>
+        <text name="ads_roomHeater_turnOff" text="Éteindre le radiateur"/>
+        <text name="ads_roomHeater_changeMode" text="Changer le mode de chauffe"/>
+        <text name="ads_roomHeater_changeTarget" text="Modifier la température cible"/>
+        <text name="ads_roomHeater_fan" text="Ventilation seule"/>
+        <text name="ads_roomHeater_half" text="Demi-puissance"/>
+        <text name="ads_roomHeater_full" text="Pleine puissance"/>
+        <text name="ads_roomHeater_off" text="Éteint"/>
+        <text name="ads_roomHeater_on" text="Allumé"/>
+        <text name="ads_roomHeater_idle" text="Allumé (en attente)"/>
+        <text name="ads_roomHeater_noPower" text="Sans alimentation"/>
+        <text name="ads_roomHeater_noRoom" text="Pièce non détectée"/>
+        <text name="ads_roomHeater_roomLimit" text="Limite de pièces dépassée"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g kW)  ·  %+d °C"/>
+
+        <text name="ads_thermometer_t10_name" text="ADS T-10 Thermomètre à liquide"/>
+        <text name="ads_thermometer_t10_function" text="Thermomètre mural à liquide pour mesurer la température de l’air."/>
+        <text name="ads_thermometer_t20m_name" text="ADS T-20M Thermomètre numérique"/>
+        <text name="ads_thermometer_t20m_function" text="Thermomètre numérique qui mémorise les températures minimale et maximale de l’air."/>
+        <text name="ads_thermometer_mount" text="Fixer le thermomètre au mur"/>
+        <text name="ads_thermometer_aim" text="Visez un mur proche"/>
+        <text name="ads_thermometer_cancel" text="Annuler la fixation"/>
+        <text name="ads_installation_box_permission" text="Vous devez avoir le droit de construire pour installer cet objet."/>
+        <text name="ads_installation_box_blocked" text="Installation impossible. Vérifiez l’emplacement et l’accès au carton."/>
+        <text name="ads_thermometer_reset" text="Réinitialiser les valeurs min. et max."/>
+        <text name="ads_wallMount_wallPlacementRequired" text="Choisissez un mur vertical pour l’installation."/>
         <text name="ads_outlet_take" text="Prendre la fiche"/>
         <text name="ads_outlet_return" text="Ranger le câble"/>
         <text name="ads_outlet_connect" text="Brancher le préchauffeur"/>
         <text name="ads_outlet_no_heater" text="Aucun chauffe-moteur électrique installé"/>
         <text name="ads_outlet_disconnect" text="Débrancher le préchauffeur"/>
+        <text name="ads_mainsCord_take" text="Prendre la fiche secteur"/>
+        <text name="ads_mainsCord_store" text="Ranger le cordon secteur"/>
+        <text name="ads_mainsCord_plug" text="Brancher sur la prise"/>
+        <text name="ads_mainsCord_unplug" text="Débrancher de la prise"/>
+        <text name="ads_chargerMains_empty" text="La batterie du chargeur est vide. Branchez l’appareil sur une prise alimentée ou démarrez le groupe raccordé."/>
+        <text name="ads_airCompressor_noPower" text="Le compresseur n’est pas alimenté. Branchez l’appareil sur une prise alimentée ou démarrez le groupe raccordé."/>
+        <text name="ads_pump_noPower" text="La pompe n’est pas alimentée. Branchez l’appareil sur une prise alimentée ou démarrez le groupe raccordé."/>
         <text name="ads_jumper_cables_action" text="Connecter/débrancher les câbles de démarrage"/>
         <text name="ads_jumper_cables_connected" text="Câbles de démarrage connectés à %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Le véhicule n'est pas adapté au branchement de câbles de démarrage"/>
@@ -2818,7 +2881,6 @@
         <text name="ads_item_destroy" text="Détruire l&apos;objet"/>
         <text name="ads_item_destroy_confirm_title" text="Détruire l&apos;objet"/>
         <text name="ads_item_destroy_confirm_message" text="Détruire %s ? Il sera perdu définitivement."/>
-        <text name="ads_part_install_in_progress" text="Installation : %s"/>
         <text name="ads_part_install_cancelled" text="Installation annulée"/>
         <text name="ads_hint_top_up_motor_oil" text="Compléter l&apos;huile moteur dans %s"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Compléter l&apos;huile de transmission / hydraulique dans %s"/>
@@ -2837,17 +2899,13 @@
         <text name="ads_self_repair_part_used" text="Pièce usagée"/>
         <text name="ads_self_repair_part_missing" text="Pièce absente"/>
         <text name="ads_self_repair_preparing" text="Préparation de la réparation"/>
-        <text name="ads_self_repair_hint" text="Maintenez R — réparer soi-même"/>
         <text name="ads_self_repair_tool_box_needed" text="Caisse à outils nécessaire près du véhicule (jusqu'à %d m)"/>
-        <text name="ads_self_repair_hint_work" text="Clic gauche — commencer le travail, maintenez R — menu"/>
         <text name="ads_self_repair_start_work" text="Commencer le travail"/>
         <text name="ads_self_repair_stop_work" text="Arrêter le travail"/>
-        <text name="ads_self_repair_working" text="%s (%d sur %d)"/>
         <text name="ads_self_repair_stopped" text="Travail arrêté : %s"/>
         <text name="ads_self_repair_stop_zone" text="vous vous êtes éloigné du véhicule"/>
         <text name="ads_self_repair_stop_wrench" text="la clé à chocs a été rangée"/>
         <text name="ads_self_repair_stop_vehicle" text="vous êtes monté dans un véhicule"/>
-        <text name="ads_self_repair_stop_tool_box" text="la caisse à outils est à plus de %d m du véhicule"/>
         <text name="ads_self_repair_stop_part" text="la pièce est à plus de %d m du véhicule"/>
         <text name="ads_self_repair_stop_busy" text="un autre joueur y travaille déjà"/>
         <text name="ads_self_repair_stop_lost" text="la pièce est perdue — achetez la même dans le menu PARTS"/>
@@ -2893,10 +2951,8 @@
         <text name="ads_breakdowns_track_tensioner_malfunction_stage4_message" text="Défaillance du tendeur de chenille"/>
         <text name="ads_breakdowns_fuel_filter_clogging_stage4_message" text="Filtre à carburant bouché"/>
         <text name="ads_breakdowns_fuel_line_air_leak_stage4_message" text="Prise d’air dans la conduite de carburant"/>
-        <text name="ads_breakdowns_harvest_processing_system_wear_stage4_message" text="Efficacité de traitement de récolte réduite à un niveau critique"/>
         <text name="ads_breakdowns_unloading_auger_malfunction_stage4_message" text="Vis de déchargement bloquée"/>
         <text name="ads_breakdowns_dead_battery_message" text="Batterie déchargée"/>
-        <text name="ads_breakdowns_voltage_sag_message" text="Tension système insuffisante"/>
         <text name="ads_breakdowns_engine_stalled_message" text="Moteur calé"/>
         <text name="ads_breakdowns_pto_auto_disengage_message" text="PDF désengagée automatiquement"/>
         <text name="ads_breakdowns_gear_disengage_message" text="Transmission désactivée"/>
@@ -3024,13 +3080,12 @@
         <text name="ads_ws_error_contractNotAuthorized" text="Le client n'a pas encore approuvé les travaux. Seule l'inspection est possible."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Ce véhicule est déjà en cours de maintenance. Attendez la fin des travaux en cours avant de lancer un nouvel ordre de travail."/>
         <text name="ads_ws_error_workshopClosed" text="L&apos;atelier est actuellement fermé."/>
+        <text name="ads_ws_error_notAtWorkshop" text="La machine n'est pas dans un atelier."/>
         <text name="ads_ws_error_insufficientFunds" text="Fonds insuffisants pour démarrer cet ordre de service."/>
         <text name="ads_ws_error_invalidConsumableQuality" text="La qualité de consommable choisie n&apos;est pas valide."/>
         <text name="ads_ws_error_fluidTopUpNotRequired" text="Le complément n&apos;est possible que si le niveau du fluide est inférieur à 90 %."/>
         <text name="ads_ws_error_repairNotAllowed" text="L&apos;un des composants choisis ne peut pas être réparé."/>
         <text name="ads_ws_error_componentAlreadyRepaired" text="L&apos;un des composants choisis ne nécessite pas de réparation."/>
-        <text name="ads_ws_error_mobileRepairNotAllowed" text="L&apos;un des composants choisis ne peut pas être pris en charge par un atelier mobile."/>
-        <text name="ads_ws_error_mobileInspectionNotAllowed" text="Une inspection complète ne peut pas être effectuée par un atelier mobile."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Cet atelier ne dispose pas de l&apos;équipement pour le travail choisi."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Atelier nécessaire : l'équipement de terrain ne suffit pas pour ce travail."/>
         <text name="ads_ws_hold_player_work" text="Commencez le travail avec la clé à chocs !"/>
@@ -3046,7 +3101,6 @@
         <text name="ads_ws_hold_player_pause_left" text="En pause : le joueur a quitté la partie"/>
         <text name="ads_ws_hold_player_pause_loaded" text="En pause : la partie a été chargée"/>
         <text name="ads_self_repair_resume_work" text="Reprendre la réparation"/>
-        <text name="ads_self_repair_hint_resume" text="%s. Clic gauche — reprendre la réparation, maintenez R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Aucune pièce compatible"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Pas assez de matériel dans le stock de l'atelier"/>
         <text name="ads_ws_error_stockGreaseMissing" text="Pas assez de graisse dans le stock de l'atelier. Recommandé : %s"/>
@@ -3125,7 +3179,6 @@
         <text name="ads_ws_error_ownPlanRoleBusy" text="L&apos;employé est encore en embauche ou en formation."/>
         <text name="ads_ws_error_ownPlanAlreadyOwned" text="Cet équipement est déjà possédé ou en cours d&apos;installation."/>
         <text name="ads_ws_error_ownPlanNotOwned" text="Cet équipement n&apos;est pas possédé ou est encore en cours d&apos;installation."/>
-        <text name="ads_ws_error_ownPlanItemStarted" text="Cette amélioration a déjà commencé et ne peut pas être annulée."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Cette amélioration n&apos;est plus prévue."/>
         <text name="ads_ws_hold_own_bay" text="En attente d&apos;un poste libre"/>
         <text name="ads_ws_hold_part_storage" text="En attente d'une pièce : absente du stock de l'atelier"/>
@@ -3133,7 +3186,6 @@
         <text name="ads_ws_stock_shortage" text="%s (%s) — Requis: %s · Disponible: %s · Manquant: %s"/>
         <text name="ads_ws_hold_stock_storage" text="En attente de matériel : stock de l'atelier insuffisant"/>
         <text name="ads_ws_hold_part_lost" text="En attente d'une pièce : la caisse est perdue"/>
-        <text name="ads_ws_badge_own_garage" text="garage : pas de personnel"/>
         <text name="ads_ws_badge_own_no_staff" text="pas de personnel"/>
         <text name="ads_ws_executor" text="Exécutant"/>
         <text name="ads_ws_executor_me" text="Moi"/>
@@ -3152,8 +3204,6 @@
         <text name="ads_ws_error_quickFixNoFault" text="Aucune panne active à colmater."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Ce composant ne peut pas être colmaté sur le terrain : seule une réparation ou un remplacement aide."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Cette panne a déjà reçu sa réparation rapide."/>
-        <text name="ads_warranty_notification_voided" text="%s : la garantie des pièces concernées a été perdue suite à une utilisation avec des consommables inadaptés."/>
-        <text name="ads_warranty_notification_factory_voided" text="%s : toute la garantie constructeur a été annulée pour mauvais entretien."/>
         <text name="ads_ws_error_priceChanged" text="Le prix de ce travail a changé. Vérifiez la commande et relancez-la."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Une pièce de rechange d&apos;occasion n&apos;est pas permise pour l&apos;un des composants choisis."/>
         <text name="ads_ws_error_actionNotFound" text="Cette action n&apos;est pas disponible."/>
@@ -3238,9 +3288,6 @@
         <text name="ads_spec_duration_format_combined" text="%s et %s"/>
         <text name="ads_spec_months_ago_unit" text="mois plus tôt"/>
         <text name="ads_spec_months_ago_format" text="%s %s"/>
-        <text name="ads_spec_service_interval_format" text="%s h"/>
-        <text name="ads_spec_system_workprocess" text="Organes de travail"/>
-        <text name="ads_spec_system_fuel" text="Système de carburant"/>
         <text name="ads_spec_state_ready" text="Prêt"/>
         <text name="ads_spec_state_inspection" text="Inspection"/>
         <text name="ads_spec_state_maintenance" text="Entretien"/>
@@ -3251,10 +3298,8 @@
         <text name="ads_spec_state_normal" text="Normal"/>
         <text name="ads_spec_state_bad" text="Mauvais"/>
         <text name="ads_spec_state_terrible" text="Très mauvais"/>
-        <text name="ads_spec_state_optimal" text="Optimal"/>
         <text name="ads_spec_state_recommended" text="Recommandé"/>
         <text name="ads_spec_state_required" text="Nécessaire"/>
-        <text name="ads_spec_state_overdue" text="En retard"/>
         <text name="ads_spec_state_legendary" text="Légendaire"/>
         <text name="ads_spec_state_premium" text="Premium"/>
         <text name="ads_spec_state_standart" text="Standard"/>
@@ -3266,52 +3311,6 @@
         <text name="ads_spec_maintenance_standard" text="Standard"/>
         <text name="ads_spec_repair_type_replacement" text="Standard"/>
         <text name="ads_spec_repair_type_advanced" text="Approfondie"/>
-        <text name="ads_state_component_wear_none" text="Aucune"/>
-        <text name="ads_state_component_wear_insignificant" text="Négligeable"/>
-        <text name="ads_state_component_wear_low" text="Faible"/>
-        <text name="ads_state_component_wear_moderate" text="Modérée"/>
-        <text name="ads_state_component_wear_high" text="Élevée"/>
-        <text name="ads_state_component_wear_critical" text="Critique"/>
-        <text name="ads_state_component_wear_complete" text="Complète"/>
-        <text name="ads_state_component_efficiency_nominal" text="Nominale"/>
-        <text name="ads_state_component_efficiency_reduced" text="Réduite"/>
-        <text name="ads_state_component_efficiency_insufficient" text="Insuffisante"/>
-        <text name="ads_state_component_efficiency_unsatisfactory" text="Insatisfaisante"/>
-        <text name="ads_state_component_efficiency_critical" text="Critique"/>
-        <text name="ads_state_component_efficiency_inoperable" text="Inopérante"/>
-        <text name="ads_state_component_overall_broken" text="En panne"/>
-        <text name="ads_state_component_overall_full_resource" text="Durée de vie complète"/>
-        <text name="ads_state_component_overall_high_resource" text="Longue durée de vie"/>
-        <text name="ads_state_component_overall_good_resource" text="Bonne durée de vie"/>
-        <text name="ads_state_component_overall_average_resource" text="Durée de vie moyenne"/>
-        <text name="ads_state_component_overall_low_resource" text="Faible durée de vie"/>
-        <text name="ads_state_component_overall_critical_resource" text="Durée de vie critique"/>
-        <text name="ads_state_component_overall_resource_exhausted" text="Durée de vie épuisée"/>
-        <text name="ads_state_fluid_quality_excellent" text="Excellente"/>
-        <text name="ads_state_fluid_quality_good" text="Bonne"/>
-        <text name="ads_state_fluid_quality_satisfactory" text="Satisfaisante"/>
-        <text name="ads_state_fluid_quality_critical" text="Critique"/>
-        <text name="ads_state_fluid_quality_unacceptable" text="Inacceptable"/>
-        <text name="ads_state_fluid_level_normal" text="Normal"/>
-        <text name="ads_state_fluid_level_near_minimum" text="Proche du minimum"/>
-        <text name="ads_state_fluid_level_below_normal" text="Sous la normale"/>
-        <text name="ads_state_fluid_overall_replace_required" text="Remplacement requis"/>
-        <text name="ads_state_fluid_overall_replacement_soon" text="Remplacer bientôt"/>
-        <text name="ads_state_fluid_overall_near_minimum" text="Proche du minimum"/>
-        <text name="ads_state_fluid_overall_normal" text="Normal"/>
-        <text name="ads_state_filter_contamination_none" text="Aucune"/>
-        <text name="ads_state_filter_contamination_insignificant" text="Négligeable"/>
-        <text name="ads_state_filter_contamination_moderate" text="Modérée"/>
-        <text name="ads_state_filter_contamination_high" text="Élevée"/>
-        <text name="ads_state_filter_contamination_critical" text="Critique"/>
-        <text name="ads_state_battery_health_normal" text="Normal"/>
-        <text name="ads_state_battery_health_near_worn" text="Proche de la fin de vie"/>
-        <text name="ads_state_battery_health_worn" text="Usée"/>
-        <text name="ads_state_battery_charge_normal" text="Chargée"/>
-        <text name="ads_state_battery_charge_low" text="Charge faible"/>
-        <text name="ads_state_battery_charge_critical" text="Déchargée au critique"/>
-        <text name="ads_state_lubrication_level_soon" text="Graissage requis bientôt"/>
-        <text name="ads_state_lubrication_level_normal" text="Normal"/>
         <text name="ads_ws_package_basic" text="Service de base"/>
         <text name="ads_ws_package_basic_description" text="Huile + filtres / Graissage"/>
         <text name="ads_ws_package_seasonal" text="Service saisonnier"/>
@@ -3335,11 +3334,11 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Mode «Transport»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Réglage pour le transport routier et le remorquage.&#10;Rapport de transmission effectif -8% au-delà de 20 km/h&#10;Vitesse maximale +8% (plafonnée à +5 km/h)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Ventilateur réversible"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Remplace l'entraînement du ventilateur par un ventilateur réversible neuf.&#10;Maintenez R dans la cabine, moteur en marche, pour chasser la poussière du radiateur et des prises d'air.&#10;Réglez l’intervalle de soufflage automatique dans la configuration du véhicule du menu radial."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Remplace l'entraînement du ventilateur par un ventilateur réversible neuf.&#10;Maintenez R dans la cabine, moteur en marche, pour chasser la poussière du radiateur et des prises d'air.&#10;Réglez l’intervalle de soufflage automatique dans « Véhicule » du menu radial."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Kit d’air de service"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Air comprimé embarqué avec réservoir et raccord rapide.&#10;Branchez la soufflette (vendue séparément) pour souffler le radiateur et les entrées d’air sur place."/>
         <text name="ads_ws_additional_engine_block_heater_name" text="Préchauffeur de bloc moteur"/>
-        <text name="ads_ws_additional_engine_block_heater_description" text="Prenez la fiche à la prise secteur et branchez-la sur le véhicule stationné.&#10;Le préchauffeur chauffe le moteur diesel et le maintient au chaud tant qu’il reste branché."/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Prenez la fiche à la prise secteur et branchez-la sur le véhicule stationné.&#10;Le préchauffeur maintient le moteur diesel au chaud tant que la prise fournit du courant."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Accélérateur auto hydraulique"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Augmente automatiquement le régime moteur sous charge hydraulique au ralenti.&#10;Hausse de régime par paliers à la demande, limitée lorsque l’huile est froide.&#10;Sur boîte manuelle, actif uniquement à l’arrêt ou embrayage enfoncé."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Système antivol"/>
@@ -3366,16 +3365,8 @@
         <text name="ads_own_status_hired" text="Embauché"/>
         <text name="ads_own_card_level_progress" text="Niv. %d / %d"/>
         <text name="ads_own_card_salary" text="Salaire %s/mois"/>
-        <text name="ads_own_card_current" text="Actuel"/>
-        <text name="ads_own_card_next" text="Suivant"/>
-        <text name="ads_own_card_reached" text="Atteint"/>
-        <text name="ads_own_card_future" text="Plus tard"/>
         <text name="ads_own_card_equipment_ready" text="Installé : %s"/>
         <text name="ads_own_card_equipment_needed" text="Requis : %s"/>
-        <text name="ads_own_card_training_details" text="Formation %s · %s"/>
-        <text name="ads_own_card_hiring_details" text="Embauche · %s"/>
-        <text name="ads_own_action_fire" text="Licencier"/>
-        <text name="ads_own_action_sell" text="Vendre"/>
         <text name="ads_own_short_seconds" text="%d s"/>
         <text name="ads_ws_type_dialog_title" text="Type d’atelier"/>
         <text name="ads_ws_type_dialog_set" text="CHOISIR LE TYPE D’ATELIER"/>
@@ -3474,9 +3465,9 @@
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Déchargement du module en panne ; mouvement bloqué"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Broches de récolte ou doffers endommagés"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC Cric rouleur" />
-        <text name="ads_tractor_jack_function" text="Cric hydraulique mobile pour tracteurs" />
+        <text name="ads_tractor_jack_function" text="Cric rouleur hydraulique à levier pour l’entretien des tracteurs."/>
         <text name="ads_farm_jack_name" text="ADS FS-30 Cric à vérin vertical" />
-        <text name="ads_farm_jack_function" text="Cric hydraulique mobile à colonne pour machines agricoles" />
+        <text name="ads_farm_jack_function" text="Cric hydraulique à tige verticale pour soulever les machines agricoles."/>
         <text name="ads_tractor_jack_lower" text="Abaisser et débloquer le cric" />
         <text name="ads_tractor_jack_pump" text="Pomper le cric" />
         <text name="ads_tractor_jack_anchor" text="Bloquer le cric" />
@@ -3495,6 +3486,7 @@
         <text name="ads_vehicle_toolbox_reserved" text="La boîte est réservée pour un ordre de travail"/>
         <text name="ads_vehicle_toolbox_too_far" text="Approchez-vous du véhicule"/>
         <text name="ads_vehicle_toolbox_unavailable" text="La caisse à outils du véhicule est indisponible"/>
+        <text name="ads_vehicle_toolbox_slot_changed" text="L’objet choisi n’est plus dans cet emplacement. Faites un nouveau choix."/>
         <text name="ads_vs_title" text="Configuration du véhicule"/>
         <text name="ads_vs_radial" text="Configuration du véhicule"/>
         <text name="ads_vs_note" text="* Les valeurs appliquées sont communes à tous les véhicules de ce modèle dans les sauvegardes du même profil."/>
@@ -3660,16 +3652,8 @@
         <text name="ads_ws_error_engineRunning" text="Coupez d’abord le moteur."/>
         <text name="ads_minigame_action_unbolt" text="Dévisser"/>
         <text name="ads_minigame_action_tighten" text="Serrer le boulon"/>
-        <text name="ads_minigame_prompt_unbolt" text="Maintenir LMB pour dévisser (ou patienter)"/>
-        <text name="ads_minigame_prompt_seized" text="Boulon grippé ! Relâchez dans la zone verte"/>
-        <text name="ads_minigame_prompt_torque" text="Maintenir LMB et relâcher dans la zone de couple"/>
-        <text name="ads_minigame_done_dismantle" text="Boulons retirés — démontage en cours"/>
-        <text name="ads_minigame_done_install" text="Serrage terminé — fin du montage"/>
         <text name="ads_minigame_feedback_loose" text="Dévissé !"/>
-        <text name="ads_minigame_feedback_break_free" text="Débloqué net !"/>
-        <text name="ads_minigame_feedback_slip" text="Clé ripée !"/>
         <text name="ads_minigame_feedback_perfect" text="Couple parfait !"/>
-        <text name="ads_minigame_feedback_good" text="Bon serrage"/>
         <text name="ads_minigame_feedback_overtorque" text="Serrage excessif !"/>
         <text name="ads_minigame_auto_dismantle" text="Démontage auto"/>
         <text name="ads_minigame_feedback_dropped" text="Tête émoussée !"/>
@@ -3754,7 +3738,6 @@
         <text name="ads_pointEditor_empty" text="Aucun point dans les groupes sélectionnés."/>
         <text name="ads_pointEditor_invalid" text="Saisissez une coordonnée valide."/>
         <text name="ads_pointEditor_resetView" text="Cadrer le véhicule"/>
-        <text name="ads_pointEditor_controls" text="Bouton du milieu pour tourner · Maj + bouton du milieu pour déplacer · Molette pour zoomer · F pour centrer"/>
         <text name="ads_pointEditor_coordinates" text="Coordonnées locales (m)"/>
         <text name="ads_pointEditor_focus" text="Centrer sur le point"/>
         <text name="ads_pointEditor_resetPoint" text="Réinitialiser le point"/>
@@ -3948,7 +3931,6 @@
         <text name="ads_lab_airFilterHint" text="Le colmatage total augmente avec le colmatage permanent et ne peut pas lui être inférieur."/>
         <text name="ads_lab_vehicle" text="Véhicule"/>
         <text name="ads_lab_service" text="Entretien"/>
-        <text name="ads_lab_workshop" text="Ouvrir l’atelier en libre-service"/>
         <text name="ads_lab_effectNotice" text="* Les effets manuels peuvent être enregistrés avec le véhicule. Supprimez-les après le test. Leur suppression laisse les effets naturels en place."/>
         <text name="ads_lab_scenarios" text="Scénarios"/>
         <text name="ads_lab_tools" text="Outils"/>
@@ -3974,8 +3956,6 @@
         <text name="ads_lab_failed" text="Échec de l’action"/>
         <text name="ads_lab_pending" text="En attente du serveur…"/>
         <text name="ads_lab_unavailable" text="Cible ou action indisponible. Rouvrez l’ADS Test Lab."/>
-        <text name="ads_lab_allParts" text="Définir la durée de vie restante de tous les composants"/>
-        <text name="ads_lab_allPartsHint" text="Attribue la même durée de vie restante à tous les composants standard installés. Les pneus se règlent individuellement."/>
         <text name="ads_lab_setup" text="Configuration du véhicule"/>
         <text name="ads_lab_points" text="Éditeur des points d’entretien"/>
         <text name="ads_lab_spawn" text="Créer un véhicule de test"/>
@@ -4290,7 +4270,6 @@
         <text name="ads_lab_description_implement_seed_usage_modifier" text="Augmente la consommation de semences sur la même surface. À 0.25, le semoir consomme 25% de semences supplémentaires."/>
         <text name="ads_lab_state_cold_engine" text="Moteur froid"/>
         <text name="ads_lab_state_dead_battery" text="Batterie déchargée"/>
-        <text name="ads_lab_state_voltage_sag" text="Chute de tension"/>
         <text name="ads_lab_state_insufficient_air_supply" text="Alimentation en air limitée"/>
         <text name="ads_lab_state_insufficient_fuel_supply" text="Alimentation en carburant limitée"/>
         <text name="ads_lab_state_overheat_protection" text="Protection contre la surchauffe"/>
@@ -4344,7 +4323,6 @@
         <text name="ads_test_lab_tool_chain" text="Graisse de la chaîne de l’outil"/>
         <text name="ads_test_lab_tool_fasteners" text="Fixations de l’outil"/>
         <text name="ads_test_lab_tool_level" text="Niveau"/>
-        <text name="ads_test_lab_tool_quality" text="État"/>
         <text name="ads_test_lab_tool_clogging" text="Colmatage"/>
         <text name="ads_test_lab_tool_permanent_clogging" text="Colmatage permanent"/>
         <text name="ads_test_lab_tool_health" text="Santé"/>
@@ -4380,9 +4358,6 @@
         <text name="ads_test_lab_tool_inspection_detail" text="Lance une inspection standard selon les règles de service de l’atelier de l’exploitation."/>
         <text name="ads_test_lab_tool_reset_interval" text="Réinitialiser le rappel d’entretien"/>
         <text name="ads_component_assembly_header_mechanisms" text="Mécanismes de la barre de coupe"/>
-        <text name="ads_factor_gear_oil_lubrication_deficit" text="Lubrification insuffisante des engrenages"/>
-        <text name="ads_factor_header_drive_hydraulic_lubrication_deficit" text="Lubrification des moteurs hydrauliques de la barre de coupe"/>
-        <text name="ads_factor_header_cylinder_hydraulic_lubrication_deficit" text="Lubrification des vérins hydrauliques de la barre de coupe"/>
         <text name="ads_vs_field_header_kind" text="Construction de la barre de coupe"/>
         <text name="ads_vs_field_header_rows" text="Nombre de rangs"/>
         <text name="ads_vs_field_header_flex" text="Châssis ou lamier flexible"/>
@@ -4593,7 +4568,7 @@
         <text name="ads_lab_preview_headerOilDeficit" text="Facteur de manque d’huile sous charge"/>
         <text name="ads_drum_pump_name" text="Pompe manuelle à fût"/>
         <text name="ads_drum_pump_store_name" text="ADS LP-200 Pompe manuelle à fût"/>
-        <text name="ads_drum_pump_function" text="Pompe portable à levier à monter sur les fûts ADS de 200 l des palettes de fluides d’entretien"/>
+        <text name="ads_drum_pump_function" text="Pompe manuelle pour transvaser les liquides des fûts vers les bidons."/>
         <text name="ads_drum_pump_mount" text="Installer la pompe"/>
         <text name="ads_drum_pump_remove" text="Retirer la pompe"/>
         <text name="ads_drum_pump_fill" text="Remplir le bidon"/>

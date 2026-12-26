@@ -502,6 +502,7 @@ local function buildConsumableSections(vehicle, conditionData, confirmedData)
                 and (SERVICE_ICON_DIRECTORY .. "components/implementFrame.dds")
                 or (SERVICE_ICON_DIRECTORY .. ADS_Consumables.getConsumableIcon(vehicle, id))
             local row = {
+                consumableKey = id,
                 name = getText(ADS_Consumables.getConsumableNameKey(vehicle, id, CONSUMABLE_NAMES[id]), id),
                 sizeBadge = kind ~= "fasteners" and ADS_Utils.getConsumableSizeBadge(vehicle, id) or nil,
                 tierBadge = kind ~= "fasteners" and ADS_Utils.getTierBadge("consumable",
@@ -1279,11 +1280,6 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical, a
     if knowledgeLevel <= 0 and (reportEntry == nil or reportEntry.confirmedData == nil)
         and next(reportComponents) ~= nil then
         knowledgeLevel = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
-    end
-    local function getComponentEfficiency(componentId)
-        local state = reportComponents[componentId]
-        if state == nil and strictHistorical then return nil end
-        return math.clamp(tonumber(state ~= nil and state.efficiency) or 1, 0, 1)
     end
     local function add(spec) data[#data + 1] = spec end
     local function effectRatio(effectId)

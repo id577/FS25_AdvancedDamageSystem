@@ -1,0 +1,447 @@
+-- Built-in battery of the mobile charger and the mains cord it shares with the
+-- air compressor: consumption, mains supply, plug requests, the power setting,
+-- network copies and saves.
+-- Run: python tests/run_tests.py ADS_MobileChargerMainsTest.lua
+local function near(actual, expected, tolerance, message)
+    assert(type(actual) == "number" and math.abs(actual - expected) <= tolerance,
+        string.format("%s: expected %s, got %s", message, tostring(expected), tostring(actual)))
+end
+math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
+AdvancedDamageSystem = {isFiniteNumber = function(value)
+    return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end}
+ADS_Consumables = {isConsumableInstalled = function() return true end, isConsumableApplicable = function() return true end}
+ADS_VehiclePerformance = {resolveEffect = function() return nil end}
+ADS_VehicleProfile = {hasEngineBlockHeater = function() return true end, getBatteryGradeCapacityAh = function() return 100 end}
+ADS_Thermal = {disconnectEngineBlockHeater = function() end}
+g_currentModName, g_currentModDirectory = "ADS_TEST", ""
+g_dedicatedServer = {} -- the presentation has its own tests
+
+-- World: nodes are tables with a position.
+local function node(x, name, children)
+    return {x = x, y = 0, z = 0, name = name, children = children or {}}
+end
+getName = function(n) return n.name end
+getNumOfChildren = function(n) return #n.children end
+getChildAt = function(n, i) return n.children[i + 1] end
+entityExists = function(n) return not n.deleted end
+getWorldTranslation = function(n) return n.x, n.y, n.z end
+worldToLocal = function(n, x, y, z) return x - n.x, y - n.y, z - n.z end
+setVisibility = function() end
+setMaterialSlotName = function() end
+
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/core/ADS_Electrical.lua")
+dofile("scripts/items/ADS_PowerOutlet.lua")
+dofile("scripts/items/ADS_MainsCord.lua")
+dofile("scripts/items/ADS_MobileCharger.lua")
+ADS_Config.DEBUG = true
+math.random = function() return 0.5 end
+local C, Outlet, Charger, Cord = ADS_Config.ELECTRICAL, ADS_PowerOutlet, ADS_MobileCharger, ADS_MainsCord
+local SPEC, CORD_SPEC = "spec_ADS_TEST.adsMobileCharger", "spec_ADS_TEST.adsMainsCord"
+assert(C.MOBILE_CHARGER_BATTERY_AH == 100 and ADS_Config.HAND_TOOLS.MAINS_CORD.CABLE_LENGTH_M == 8,
+    "the label on the model says 8 m")
+
+local remote = {getIsServer = function() return false end}
+local server = {getIsServer = function() return true end}
+local function newPlayer(x)
+    return {rootNode = node(x), getIsInVehicle = function(self) return self.driving end,
+        getHeldHandTool = function(self) return self.tool end, getAreHandsHoldingObject = function(self) return self.carrying end}
+end
+local player, guest = newPlayer(0), newPlayer(0)
+g_localPlayer = player
+g_currentMission = {
+    time = 0, isMissionStarted = true, missionInfo = {timeScale = 1},
+    environment = {weather = {forecast = {getCurrentWeather = function() return {temperature = 25} end}}},
+    accessHandler = {canPlayerAccess = function(_, object, person) return object.access == nil or object.access == person end},
+    playerSystem = {
+        getPlayerByRootNode = function(_, root)
+            for _, person in ipairs({player, guest}) do if person.rootNode == root and not person.left then return person end end
+        end,
+        getPlayerByConnection = function(_, connection) return connection == remote and guest or nil end
+    }
+}
+
+local function newOutlet(x, id, isClient)
+    local outlet = {rootNode = node(x), isServer = not isClient, adsPowerOutlet = {node = node(x), dirtyFlag = 1}, id = id,
+        getIsSynchronized = function() return true end, raiseDirtyFlags = function() end,
+        getUniqueId = function() return id end}
+    Outlet.outlets[outlet] = true
+    return outlet
+end
+local function newCharger(x, isClient, isCompressor)
+    local charger = {isServer = not isClient, isClient = false, rootNode = node(x), dirty = 0,
+        getIsSynchronized = function() return true end, getNextDirtyFlag = function() return 4 end,
+        raiseDirtyFlags = function(self, flag) assert(flag == 4) self.dirty = self.dirty + 1 end,
+        raiseActive = function() end, getIsControlled = function(self) return self.pushed end}
+    charger.components = {{node = node(x, "root", {node(x, "mainsPlugPoint"), node(x, "mainsCableOutlet"), node(x, "mainsCordStored")})}}
+    charger[CORD_SPEC] = {}
+    Cord.onLoad(charger)
+    if not isCompressor then
+        charger[SPEC] = {}
+        Charger.onLoad(charger)
+    end
+    return charger
+end
+
+-- ----------------------------------------------------------
+--                    CONSUMPTION
+-- ----------------------------------------------------------
+local charger, outlet = newCharger(0), newOutlet(6, "outlet-a")
+local spec = charger[SPEC]
+local function tractor(soc, cranking, source)
+    return {isServer = true, getIsMotorStarted = function() return false end,
+        getMotor = function() return {maxRpm = 2000, getLastModulatedMotorRpm = function() return 2000 end} end,
+        spec_AdvancedDamageSystem = {batteryCapacityAh = 150, batterySoc = soc, batteryTempC = 25, extraCurrentPeak = 0,
+            isCranking = cranking == true, consumables = {battery = {installed = true, health = 1, tier = "ORIGINAL"}},
+            externalPowerConnection = {kind = "mobileCharger", object = source or charger}}}
+end
+local function solve(vehicle, dt, timeScale)
+    g_currentMission.time = g_currentMission.time + dt
+    g_currentMission.missionInfo.timeScale = timeScale or 1
+    ADS_Electrical.updateBatteryChargingModel(vehicle, dt)
+    return vehicle.spec_AdvancedDamageSystem
+end
+local function gained(state, soc) return state.batteryChargeAh - soc * state.debugData.battery.capacityEffectiveAh end
+
+near(Charger.getAvailableAh(charger), 100, 1e-9, "a new charger is full")
+local state = solve(tractor(0.05), 50, 10000)
+local given = gained(state, 0.05)
+assert(given > 5)
+near(100 - Charger.getAvailableAh(charger), given + state.iLoads * 0.05 / 3600, 1e-6, "the charger loses what it delivers")
+assert(charger.dirty > 0, "charge changes replicate")
+
+-- Nearly empty: delivery stops exactly at zero, and the target keeps what was left.
+spec.chargeAh = 1
+state = solve(tractor(0.05), 50, 10000)
+near(Charger.getAvailableAh(charger), 0, 1e-9, "never below empty")
+near(gained(state, 0.05) + state.iLoads * 0.05 / 3600, 1, 1e-6, "the last ampere-hour arrives")
+local dead = tractor(0.05)
+state = solve(dead, 50, 10000)
+assert(gained(state, 0.05) <= 0 and not ADS_Electrical.hasExternalStartPower(dead), "an empty charger gives nothing")
+near(state.debugData.battery.externalCommonNetA, 0, 1e-9, "no output current")
+spec.chargeAh = 100
+assert(ADS_Electrical.hasExternalStartPower(dead))
+local before = Charger.getAvailableAh(charger)
+solve(tractor(0.05, true), 1000)
+local crankAh = before - Charger.getAvailableAh(charger)
+assert(crankAh > 0.02 and crankAh <= C.MOBILE_CHARGER_CRANK_CURRENT_A / 3600 + 1e-6, "cranking uses the battery in real time")
+
+-- A loose battery drains the charger by its own gain as well.
+local part = {isServer = true}
+local loose = {soc = 0.1, health = 1}
+ADS_Canisters = {GRADE_BY_DESIGN_CONFIG = {}}
+ADS_ConsumablePack = {isPack = function(object) return object == part end, getBatteryChargingState = function() return loose end,
+    getSelection = function() return 1 end, getChargerSource = function() return charger end,
+    setBatteryChargeServer = function(_, soc) loose.soc = soc return true end}
+g_currentMission.missionInfo.timeScale = 3600
+spec.chargeAh = 50
+ADS_Electrical.chargeLooseBatteryServer(part, 0.5)
+near(50 - Charger.getAvailableAh(charger), (loose.soc - 0.1) * 100, 1e-6, "loose battery takes its charge from the charger")
+do
+    local initial = loose.soc
+    local amps = ADS_Electrical.getMobileChargerOutputA(part, charger)
+    assert(amps > 0 and amps <= C.MOBILE_CHARGER_CHARGE_CURRENT_A)
+    assert(ADS_Electrical.getMobileChargerOutputA(part, {}) == 0, "another charger cannot bill this battery")
+    loose.soc = 0.995
+    assert(ADS_Electrical.getMobileChargerOutputA(part, charger) > 0, "FULL on the display is not the physical cutoff")
+    loose.soc = 1
+    assert(ADS_Electrical.getMobileChargerOutputA(part, charger) == 0)
+    loose.soc = initial
+end
+spec.chargeAh = 0
+local soc = loose.soc
+ADS_Electrical.chargeLooseBatteryServer(part, 10)
+assert(loose.soc == soc and ADS_Electrical.getMobileChargerReadout(part).currentA == 0)
+ADS_ConsumablePack = nil
+
+-- Without "Equipment needs power" the output is free and the stored charge stays.
+C.EQUIPMENT_NEEDS_POWER = false
+assert(Charger.getAvailableAh(charger) == math.huge and gained(solve(tractor(0.05), 50, 10000), 0.05) > 5)
+assert(spec.chargeAh == 0 and not Cord.request(charger, "take"), "no outlet is needed")
+C.EQUIPMENT_NEEDS_POWER = true
+assert(Charger.getAvailableAh(charger) == 0, "switching the setting off and on charges nothing")
+-- Service vehicles are not limited.
+assert(Charger.getAvailableAh({}) == math.huge and gained(solve(tractor(0.05, false, {}), 50, 10000), 0.05) > 5)
+-- The capacity setting never adds charge.
+spec.chargeAh = 30
+for _, capacity in ipairs({50, 200, 100}) do
+    C.MOBILE_CHARGER_BATTERY_AH = capacity
+    Charger.consumeServer(charger, 0)
+    assert(Charger.getAvailableAh(charger) == 30)
+end
+spec.chargeAh = 90
+C.MOBILE_CHARGER_BATTERY_AH = 50
+assert(Charger.getAvailableAh(charger) == 50)
+Charger.consumeServer(charger, 10)
+C.MOBILE_CHARGER_BATTERY_AH = 200
+assert(Charger.getAvailableAh(charger) == 40)
+C.MOBILE_CHARGER_BATTERY_AH = 100
+spec.chargeAh = 0
+
+-- ----------------------------------------------------------
+--                    PLUG
+-- ----------------------------------------------------------
+local function held() return Cord.getHeld(player) end
+player.rootNode.x = 5
+assert(not Cord.request(charger, "take"), "the plug is out of reach")
+player.rootNode.x = 1
+charger.pushed = true
+assert(not Cord.request(charger, "take"), "not while someone pushes the charger")
+charger.pushed, player.tool = nil, {}
+assert(not Cord.request(charger, "take"))
+player.tool, charger.access = nil, guest
+assert(not Cord.request(charger, "take"))
+charger.access = nil
+assert(Cord.request(charger, "take") and held() == charger and Cord.getIsOut(charger))
+assert(not Cord.getCanBePickedUp(charger, function() return true end) and not Cord.getIsEnterable(charger, function() return true end))
+assert(not Cord.requestServer(charger, guest, "take") and not Cord.requestServer(charger, guest, "store"))
+assert(Cord.request(charger, "store") and held() == nil and not Cord.getIsOut(charger))
+assert(Cord.request(charger, "take"))
+assert(not Cord.request(charger, "plug", outlet), "the outlet is out of reach")
+player.rootNode.x = 6
+assert(not Outlet.canRequest(outlet, player, "take"), "one lead per player")
+outlet.adsPowerOutlet.holder = guest
+assert(not Cord.request(charger, "plug", outlet), "an outlet with a heater lead is busy")
+outlet.adsPowerOutlet.holder = nil
+assert(Cord.request(charger, "plug", outlet) and held() == nil and Cord.getOutlet(charger) == outlet)
+assert(outlet.adsPowerOutlet.appliance == charger and not Outlet.canRequest(outlet, player, "take"), "the socket is occupied")
+assert(not Outlet.isFree(outlet) and Cord.getIsOut(charger))
+local kwPerAmp = C.MOBILE_CHARGER_SOURCE_VOLTAGE_V / (1000 * C.MOBILE_CHARGER_MAINS_EFFICIENCY)
+near(Outlet.getLoadKW(outlet), 30 * kwPerAmp, 1e-9, "internal battery only")
+
+-- On mains: full output from an empty battery, which recharges in mission time.
+assert(ADS_Electrical.hasExternalStartPower(dead) and gained(solve(tractor(0.05), 50, 10000), 0.05) > 5)
+assert(spec.chargeAh == 0, "the mains carries the output")
+g_currentMission.missionInfo.timeScale = 3600
+Cord.update(249)
+assert(spec.chargeAh == 0)
+Cord.update(751)
+near(spec.chargeAh, C.MOBILE_CHARGER_MAINS_CURRENT_A, 1e-9, "one hour of recharging")
+for _ = 1, 4 do Cord.update(1000) end
+assert(spec.chargeAh == 100)
+near(Outlet.getLoadKW(outlet), 0, 1e-9, "plugged in, charged and idle")
+do
+    local target = tractor(0.05)
+    local lead = {connectedVehicleA = target}
+    local tool = {["spec_ADS_TEST.adsHandTools"] = lead}
+    charger.spec_handToolHolders = {handToolHolders = {{getSpawnedHandTool = function() return tool end}}}
+    local battery = solve(target, 250)
+    local external = battery.debugData.battery.externalCommonNetA
+    near(Outlet.getLoadKW(outlet), external * kwPerAmp, 1e-6, "real electrical load and charging")
+    spec.chargeAh = 75
+    near(Outlet.getLoadKW(outlet), (external + 30) * kwPerAmp, 1e-6, "both charge paths at once")
+    spec.chargeAh = 100
+    battery.batterySoc, battery.iLoads, battery.iAltAvail = 1, 0, 0
+    near(Outlet.getLoadKW(outlet), 0, 1e-9, "two full batteries and no consumers")
+    battery.isCranking, battery.iLoads = true, 120
+    near(Outlet.getLoadKW(outlet), 120 * kwPerAmp, 1e-9, "actual starter demand, not the display rating")
+    -- A large starter and the heater on a *different* machine can overload
+    -- the DG7500 even with a fully charged MC60. Use the actual electrical step.
+    battery.batteryCapacityAh = C.BATTERY_GRADE_CAPACITY_AH.L
+    solve(target, 250)
+    local heaterKW = ADS_Config.ENGINE_BLOCK_HEATER.HEATING_KW
+    near(Outlet.getLoadKW(outlet) + heaterKW, 7.0125, 1e-8, "large starter and block heater")
+    spec.chargeAh = 75
+    near(Outlet.getLoadKW(outlet) + heaterKW, 7.485, 1e-8, "also recharging the MC60")
+    spec.chargeAh = 100
+    battery.batteryTerminalsDisconnected = true
+    near(Outlet.getLoadKW(outlet), 0, 1e-9, "isolated terminals")
+    battery.batteryTerminalsDisconnected, battery.externalPowerConnection = false, nil
+    near(Outlet.getLoadKW(outlet), 0, 1e-9, "stale clamp reference")
+    charger.spec_handToolHolders = nil
+end
+
+-- Client copy: initial state with late objects, then changes.
+local byId = {}
+local function write(stream, value) stream[#stream + 1] = value return value end
+local function read(stream)
+    stream.index = (stream.index or 0) + 1
+    assert(stream[stream.index] ~= nil)
+    return stream[stream.index]
+end
+streamWriteBool, streamReadBool, streamReadUIntN = write, read, read
+streamWriteUIntN = function(stream, value, bits) assert(value >= 0 and value < 2 ^ bits) write(stream, value) end
+NetworkUtil = {writeNodeObject = function(stream, object) write(stream, object.id) end, readNodeObjectId = read,
+    getObject = function(id) return byId[id] end, readNodeObject = function(stream) return byId[read(stream)] end}
+bit32 = {btest = function(a, b) return a == b end}
+outlet.id, player.id, charger.id, guest.id = 11, 12, 13, 14
+local copy, outletCopy = newCharger(0, true), newOutlet(6, "outlet-a", true)
+local function sync()
+    local stream = {}
+    Cord.onWriteUpdateStream(charger, stream, remote, 4)
+    Charger.onWriteUpdateStream(charger, stream, remote, 4)
+    Cord.onReadUpdateStream(copy, stream, 0, server)
+    Charger.onReadUpdateStream(copy, stream, 0, server)
+    assert(stream.index == #stream, "symmetrical update stream")
+end
+spec.chargeAh = 40.6
+Charger.consumeServer(charger, 0.1)
+spec.sentCharge = 81
+local initial = {}
+Cord.onWriteStream(charger, initial, remote)
+Charger.onWriteStream(charger, initial, remote)
+Cord.onReadStream(copy, initial, server)
+Charger.onReadStream(copy, initial, server)
+assert(initial.index == #initial and Cord.getOutlet(copy) == nil and Cord.getIsOut(copy))
+near(copy[SPEC].chargeAh, 40.5, 1e-9, "charge is rounded up")
+byId[11], byId[12], byId[13] = outletCopy, player, charger
+Cord.update(250)
+assert(Cord.getOutlet(copy) == outletCopy and outletCopy.adsPowerOutlet.appliance == copy)
+local connected = copy[CORD_SPEC].outlet
+sync()
+assert(copy[CORD_SPEC].outlet == connected)
+
+-- Unplugging works at both ends and stows the cord.
+player.rootNode.x = 3.4
+assert(not Cord.request(charger, "unplug"))
+assert(not Cord.request(charger, "unplug", newOutlet(3, "other")))
+assert(not Cord.request(charger, "unplug", outlet), "neither end is within reach")
+player.rootNode.x = 4
+assert(Cord.request(charger, "unplug", outlet) and outlet.adsPowerOutlet.appliance == nil)
+player.rootNode.x = 1
+assert(Cord.request(charger, "take"))
+player.rootNode.x = 6
+assert(Cord.request(charger, "plug", outlet))
+sync()
+player.rootNode.x = 1
+assert(Cord.request(charger, "unplug") and outlet.adsPowerOutlet.appliance == nil)
+sync()
+assert(Cord.getOutlet(copy) == nil and outletCopy.adsPowerOutlet.appliance == nil and not Cord.getIsOut(copy))
+
+-- The server takes the player from the connection.
+Class = function(class) return {__index = class} end
+Event = {new = function(mt) return setmetatable({}, mt) end}
+InitEventClass = function() end
+dofile("scripts/events/ADS_MobileChargerEvent.lua")
+local function deliver(action, target)
+    local event, stream = ADS_MobileChargerEvent.emptyNew(), {}
+    event.appliance, event.action, event.outlet = charger, action, target
+    event:writeStream(stream, server)
+    event:readStream(stream, remote)
+    assert(stream.index == #stream)
+end
+byId[11] = outlet
+guest.rootNode.x = 1
+deliver("take")
+assert(Cord.getHeld(guest) == charger)
+sync()
+guest.rootNode.x = 6
+deliver("plug", outlet)
+assert(Cord.getOutlet(charger) == outlet)
+
+-- Invalid ends stow the cord: moved charger, removed outlet, walked away, left the game.
+charger.components[1].node.children[2].x = -3
+Cord.update(250)
+assert(Cord.getOutlet(charger) == nil)
+charger.components[1].node.children[2].x = 0
+local function plugIn(target)
+    player.rootNode.x = 1
+    assert(Cord.request(charger, "take"))
+    player.rootNode.x = 6
+    assert(Cord.request(charger, "plug", target or outlet))
+end
+local doomed = newOutlet(6, "doomed")
+plugIn(doomed)
+Outlet.onDelete(doomed)
+assert(Cord.getOutlet(charger) == nil and not Cord.getIsOut(charger))
+player.rootNode.x = 1
+assert(Cord.request(charger, "take"))
+player.rootNode.x = 8.5
+Cord.update(250)
+assert(held() == nil, "the cord is 8 m long")
+player.rootNode.x = 1
+assert(Cord.request(charger, "take"))
+player.left = true
+Cord.update(250)
+assert(held() == nil)
+player.left = nil
+
+-- Switching the power setting off stows the cord, so nothing recharges meanwhile.
+plugIn()
+spec.chargeAh = 10
+C.EQUIPMENT_NEEDS_POWER = false
+Cord.update(1000)
+assert(Cord.getOutlet(charger) == nil and outlet.adsPowerOutlet.appliance == nil and spec.chargeAh == 10)
+C.EQUIPMENT_NEEDS_POWER = true
+assert(Charger.getAvailableAh(charger) == 10)
+
+-- The air compressor uses the same cord and has no battery.
+local compressor = newCharger(0, false, true)
+assert(not Cord.getIsPowered(compressor), "no outlet, no air")
+C.EQUIPMENT_NEEDS_POWER = false
+assert(Cord.getIsPowered(compressor))
+C.EQUIPMENT_NEEDS_POWER = true
+player.rootNode.x = 1
+assert(Cord.request(compressor, "take") and not Cord.getIsPowered(compressor))
+assert(not Cord.request(charger, "take"), "one plug per player")
+player.rootNode.x = 6
+assert(Cord.request(compressor, "plug", outlet) and Cord.getIsPowered(compressor))
+Cord.update(1000)
+assert(Cord.getOutlet(compressor) == outlet, "stays connected")
+assert(not Cord.getCanBePickedUp(compressor, function() return true end))
+assert(Cord.request(compressor, "unplug", outlet) and not Cord.getIsPowered(compressor))
+assert(Cord.getIsPowered({}) and Cord.getIsPowered(nil), "anything without the cord needs no outlet")
+Cord.onDelete(compressor)
+
+-- ----------------------------------------------------------
+--                    SAVEGAME
+-- ----------------------------------------------------------
+local xml = {values = {}, setValue = function(self, key, value) self.values[key] = value end,
+    getValue = function(self, key, default) if self.values[key] == nil then return default end return self.values[key] end}
+local key = "vehicles.vehicle(0)"
+plugIn()
+spec.chargeAh = 25
+Cord.saveToXMLFile(charger, xml, key .. ".ADS_TEST.adsMainsCord")
+Charger.saveToXMLFile(charger, xml, key .. ".ADS_TEST.adsMobileCharger")
+Cord.onDelete(charger)
+Charger.onDelete(charger)
+assert(outlet.adsPowerOutlet.appliance == nil and not Cord.appliances[charger])
+local loaded = newCharger(0)
+Outlet.outlets[outletCopy] = nil
+g_currentMission.isMissionStarted = false
+Cord.onPostLoad(loaded, {xmlFile = xml, key = key})
+Charger.onPostLoad(loaded, {xmlFile = xml, key = key})
+near(loaded[SPEC].chargeAh, 25, 1e-9, "charge is restored")
+Cord.update(250)
+assert(Cord.getOutlet(loaded) == nil, "the other end may not be loaded yet")
+g_currentMission.isMissionStarted = true
+g_currentMission.missionInfo.timeScale = 1
+Cord.update(250)
+assert(Cord.getOutlet(loaded) == outlet, "the plug is still in its outlet")
+local old = newCharger(0)
+Charger.onPostLoad(old, {xmlFile = {getValue = function(_, _, default) return default end}, key = key})
+assert(old[SPEC].chargeAh == 100, "older saves start with a full charger")
+
+-- ----------------------------------------------------------
+--                    PLUG IN THE HAND
+-- ----------------------------------------------------------
+-- Moved every frame by the central update, which runs after the player: from the
+-- vehicle's own update it trails the camera by a frame and shakes.
+g_dedicatedServer = nil
+g_currentMission.missionInfo.timeScale = 1
+local world, hand, cables, placed = node(0, "world"), node(0), 0, nil
+local model = node(0, "powerPlug", {node(0, "cableAttach")})
+getRootNode = function() return world end
+getParent = function() return charger.rootNode end
+link = function(parent, child) child.parent = parent end
+delete = function(n) n.deleted = true end
+getWorldRotation = function() return 0, 0, 0 end
+setWorldRotation = function() end
+setWorldTranslation = function(n, x) assert(n == model) placed = x end
+g_i3DManager = {loadSharedI3DFile = function() return node(0, "root", {model}), 1 end, releaseSharedI3DFile = function() end}
+ADS_Cables = {KIND = {ROPE = 1}, createCable = function() cables = cables + 1 return {} end, deleteCable = function() cables = cables - 1 end}
+ADS_PowerOutletView = {getHandPose = function(person) assert(person == player) return hand.x, 1, 0, hand end}
+local seen = newCharger(0)
+seen.isClient = true
+player.rootNode.x, player.tool, player.driving, player.carrying = 0, nil, false, false
+assert(Cord.requestServer(seen, player, "take") and Cord.onUpdate == nil)
+assert(model.parent == world and placed == 0 and cables == 1, "the plug hangs in world space, not on the physics body")
+for _, x in ipairs({0.1, 0.2}) do
+    hand.x = x
+    Cord.update(1)
+    assert(placed == x, "the plug is at the hand in every frame, not only on the timer")
+end
+Cord.onDelete(seen)
+assert(model.deleted and cables == 0)

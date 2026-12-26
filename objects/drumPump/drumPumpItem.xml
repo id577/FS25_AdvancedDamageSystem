@@ -32,6 +32,24 @@
         </components>
     </base>
 
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+        <material materialSlotName="adsDrumPumpPaint" materialTemplateUseColorOnly="true"/>
+    </baseColorConfigurations>
+
     <tensionBeltObject>
         <meshNodes>
             <meshNode node="beltBody"/>
@@ -44,6 +62,8 @@
 
     <i3dMappings>
         <i3dMapping id="drumPumpVisual" node="0>0|0"/>
+        <i3dMapping id="pumpBody" node="0>0|0|0"/>
+        <i3dMapping id="leverVisual" node="0>0|0|1|0"/>
         <i3dMapping id="beltBody" node="0>5|0"/>
         <i3dMapping id="beltIntake" node="0>5|1"/>
         <i3dMapping id="beltOutlet" node="0>5|2"/>

@@ -1,3 +1,5 @@
+-- Client cancellation targets one order on one vehicle, even if a replacement
+-- starts while the confirmation is open or the request is in flight.
 ADS_WorkOrderCancelEvent = {}
 local ADS_WorkOrderCancelEvent_mt = Class(ADS_WorkOrderCancelEvent, Event)
 
@@ -7,18 +9,21 @@ function ADS_WorkOrderCancelEvent.emptyNew()
     return Event.new(ADS_WorkOrderCancelEvent_mt)
 end
 
-function ADS_WorkOrderCancelEvent.new(vehicle)
+function ADS_WorkOrderCancelEvent.new(vehicle, workOrderId)
     local self = ADS_WorkOrderCancelEvent.emptyNew()
     self.vehicle = vehicle
+    self.workOrderId = workOrderId or 0
     return self
 end
 
 function ADS_WorkOrderCancelEvent:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.vehicle)
+    streamWriteInt32(streamId, self.workOrderId)
 end
 
 function ADS_WorkOrderCancelEvent:readStream(streamId, connection)
     self.vehicle = NetworkUtil.readNodeObject(streamId)
+    self.workOrderId = streamReadInt32(streamId)
     self:run(connection)
 end
 
@@ -40,9 +45,9 @@ end
 
 function ADS_WorkOrderCancelEvent:run(connection)
     if canManageVehicle(connection, self.vehicle) then
-        local success, result = self.vehicle:cancelWorkOrder()
+        local success, result = self.vehicle:cancelWorkOrder(self.workOrderId)
         if not success and result == "workOrderNotCancellable" then
-            -- The client may still display an order that has already ended on the server.
+            -- The displayed order may have ended or been replaced.
             ADS_Maintenance.raiseDirty(self.vehicle)
         end
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
@@ -54,8 +59,8 @@ function ADS_WorkOrderCancelEvent:run(connection)
     end
 end
 
-function ADS_WorkOrderCancelEvent.send(vehicle)
+function ADS_WorkOrderCancelEvent.send(vehicle, workOrderId)
     if g_client ~= nil then
-        g_client:getServerConnection():sendEvent(ADS_WorkOrderCancelEvent.new(vehicle))
+        g_client:getServerConnection():sendEvent(ADS_WorkOrderCancelEvent.new(vehicle, workOrderId))
     end
 end

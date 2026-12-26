@@ -264,6 +264,7 @@ local function eachVehicleEditor(vehicle, emit)
             local raw, smooth, title, max = item[1], item[2], item[3], item[4]
             if finite(spec[raw]) then
                 emit(raw, title, spec[raw], -80, max, 1, "°C", "ads_lab_freezeHint", function(value, mode)
+                    ADS_Thermal.flushParked(vehicle)
                     if mode == "hold" then value = spec[raw] end
                     if mode ~= nil and mode ~= "" then
                         local frozen = spec.testLabFrozenTemperatures or {}
@@ -327,6 +328,7 @@ end
 
 local function resetOverrides(vehicle, spec)
     if spec.testLabFrozenTemperatures then
+        ADS_Thermal.flushParked(vehicle)
         spec.testLabFrozenTemperatures = nil
         ADS_Thermal.raiseDirty(vehicle)
     end
@@ -898,6 +900,7 @@ local function restoreSnapshot(vehicle, spec)
     if vehicle.spec_AdvancedDamageSystem ~= nil then
         spec.radiatorClogging, spec.airIntakeClogging = snapshot.radiatorClogging, snapshot.airIntakeClogging
         spec.batterySoc = snapshot.batterySoc
+        ADS_Thermal.resetParkedClock(vehicle)
         for field, temperature in pairs(snapshot.temperatures) do spec[field] = temperature end
         spec.testLabFrozenTemperatures = next(snapshot.frozenTemperatures) and ADS_Utils.deepCopy(snapshot.frozenTemperatures) or nil
         ADS_Thermal.raiseDirty(vehicle)

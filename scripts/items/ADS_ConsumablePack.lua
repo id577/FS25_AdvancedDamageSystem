@@ -40,6 +40,8 @@
 --  Air-filter clogging also drives shader dirt on the box, bare element and
 --  their hand proxies. Clean material colors are defined in the shared I3D
 --  materials; shader dirt blends over them as clogging increases.
+--  A used filter still in a carton gets the hand-taped seal on the single
+--  box and its grip proxy. Removed bare elements and pallet stock keep their materials.
 --  Visual nodes are cached once; state changes update them without a timer
 --  or extra saved/networked state. Labels use a gentler dirt amount.
 --  A part dismantled from an inspection dialog or a vehicle service point, or replaced by a
@@ -402,30 +404,38 @@ local function getConditionVisualSettings(spec)
     return spec.targetId == "airFilter" and config.AIR_FILTER_VISUALS or nil
 end
 
-local function collectConditionNodes(node, labelsNode, entries, isLabel)
+local function collectConditionNodes(node, labelsNode, entries, single, isLabel)
     if node == nil or node == 0 then
         return
     end
     isLabel = isLabel or node == labelsNode
     if getHasClassId(node, ClassIds.SHAPE) and getHasShaderParameter(node, CONDITION_SHADER_PARAMETER) then
-        table.insert(entries, { node = node, isLabel = isLabel })
+        table.insert(entries, { node = node, isLabel = isLabel, singleBody = single and not isLabel })
     end
     for i = 0, getNumOfChildren(node) - 1 do
-        collectConditionNodes(getChildAt(node, i), labelsNode, entries, isLabel)
+        collectConditionNodes(getChildAt(node, i), labelsNode, entries, single, isLabel)
     end
 end
 
-local function applyConditionToNodes(visuals, spec, settings)
+local function applyConditionToNodes(visuals, vehicle, settings)
+    local spec = vehicle[SPEC]
     local wear = spec.targetId == "battery" and 1 - sanitizeStateValue(spec.state.health, 1)
         or sanitizeStateValue(spec.state.clogging, 0)
     local amount = settings.ENABLED and math.clamp(wear ^ settings.DIRT_EXPONENT * settings.DIRT_SCALE, 0, 1) or 0
     local oxidation = settings.ENABLED and wear * (settings.OXIDATION_SCALE or 0) or 0
-    if visuals.amount == amount and visuals.oxidation == oxidation then
+    -- Only the boxed air filter scene has a pallet node, even for amount 1.
+    local resealed = settings.ENABLED and spec.targetId == "airFilter" and spec.palletNode ~= nil
+        and spec.palletNode ~= 0 and ADS_ConsumablePack.isUsed(vehicle)
+    local changeSeal = (visuals.resealed == true) ~= resealed
+    if not changeSeal and visuals.amount == amount and visuals.oxidation == oxidation then
         return
     end
-    visuals.amount, visuals.oxidation = amount, oxidation
+    visuals.amount, visuals.oxidation, visuals.resealed = amount, oxidation, resealed
     local color = settings.DIRT_COLOR
     for _, entry in ipairs(visuals.nodes) do
+        if changeSeal and entry.singleBody then
+            ADS_SparePartsBox.setCartonSeal(entry.node, resealed)
+        end
         local dirt = entry.isLabel and amount * settings.LABEL_DIRT_SCALE or amount
         -- Battery materials use the scratch mask for deposits around the posts.
         local deposits = entry.isLabel and 0 or oxidation
@@ -437,19 +447,19 @@ end
 local function applyConditionVisuals(vehicle)
     local spec = vehicle[SPEC]
     local settings = getConditionVisualSettings(spec)
-    if not vehicle.isClient or settings == nil then
+    if not vehicle.isClient or settings == nil or ADS_Utils.isHeadlessServer() then
         return
     end
     if spec.conditionVisuals == nil then
         spec.conditionVisuals = { nodes = {} }
         for _, grade in ipairs(spec.grades) do
-            collectConditionNodes(grade.single, grade.singleLabels, spec.conditionVisuals.nodes)
+            collectConditionNodes(grade.single, grade.singleLabels, spec.conditionVisuals.nodes, true)
             for _, slot in ipairs(grade.slots) do
                 collectConditionNodes(slot.node, slot.labels, spec.conditionVisuals.nodes)
             end
         end
     end
-    applyConditionToNodes(spec.conditionVisuals, spec, settings)
+    applyConditionToNodes(spec.conditionVisuals, vehicle, settings)
 
     -- A parked item's state can arrive after the proxy on a joining client.
     -- Refresh that proxy on the same state event, without scanning held tools.
@@ -764,7 +774,8 @@ end
 --- Shows the grade and quality label of the gripped part on its hand proxy
 --- (i3dMappings "grade_<S|M|L>" and optional "grade_<S|M|L>_labels").
 function ADS_ConsumablePack.applyHandVisuals(handTool, vehicle)
-    if not ADS_ConsumablePack.isPack(vehicle) or handTool == nil or handTool.components == nil then
+    if not ADS_ConsumablePack.isPack(vehicle) or handTool == nil or handTool.components == nil
+        or ADS_Utils.isHeadlessServer() then
         return
     end
     local spec = vehicle[SPEC]
@@ -785,11 +796,11 @@ function ADS_ConsumablePack.applyHandVisuals(handTool, vehicle)
             for _, grade in ipairs(spec.grades) do
                 local node = getHandNode(handTool, "grade_" .. grade.name)
                 local labels = getHandNode(handTool, "grade_" .. grade.name .. "_labels")
-                collectConditionNodes(node, labels, handSpec.conditionVisuals.nodes)
+                collectConditionNodes(node, labels, handSpec.conditionVisuals.nodes, true)
             end
         end
         spec.conditionHandTool = handTool
-        applyConditionToNodes(handSpec.conditionVisuals, spec, settings)
+        applyConditionToNodes(handSpec.conditionVisuals, vehicle, settings)
     end
 end
 

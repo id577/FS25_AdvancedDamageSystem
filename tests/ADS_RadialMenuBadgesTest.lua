@@ -634,8 +634,8 @@ end
 g_time = g_time + 1000
 hud.update(player, nil, true)
 g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
--- Select sector 2 ("toolBox") of the bare-hand inspection wheel (7 options)
-local boxAngle = 2 * math.pi / 7
+-- Select sector 2 ("toolBox") of the bare-hand inspection wheel (6 options)
+local boxAngle = 2 * math.pi / 6
 boxX = 0.5 + math.sin(boxAngle) * 0.092 / g_screenAspectRatio
 boxY = 0.5 - math.cos(boxAngle) * 0.092
 hud.update(player, nil, true)
@@ -653,145 +653,64 @@ assert(renderedTexts["OEM"] ~= nil and renderedTexts["OEM"].bold == true,
 assert(hasRectColor(ADS_Utils.TIER_BADGES.component.OEM.color),
     "vehicle toolbox OEM badge draws with component OEM color")
 
--- 6. Vehicle setup submenu wheel, including the fan settings warning.
+-- 6. Vehicle and the battery terminals on the main wheel.
 do
     ADS_VehicleProfile.hasServiceAir = function(target) return target == tractor end
-    local isAdmin, blockReason = false, nil
-    local openedInterval, openedSetup, openedFan = 0, 0, 0
-    ADS_ServiceIntervalDialog = {show = function(target) assert(target == tractor); openedInterval = openedInterval + 1 end}
-    ADS_VehicleSetupDialog = {
-        isLocalAdmin = function() return isAdmin end,
-        getBlockReason = function() return blockReason end,
-        open = function(target) assert(target == tractor); openedSetup = openedSetup + 1 end
+    local openedHub, blockKey, disconnected, requests = 0, nil, false, 0
+    ADS_VehicleHubDialog = {show = function(target) assert(target == tractor); openedHub = openedHub + 1 end}
+    ADS_Electrical = {
+        hasBatteryTerminals = function(target) return target == tractor end,
+        areBatteryTerminalsDisconnected = function() return disconnected end,
+        getBatteryTerminalsBlockKey = function() return blockKey end
     }
-    local fanReason, lastSound = "notInstalled", nil
+    ADS_BatteryTerminalsEvent = {send = function(target, value)
+        assert(target == tractor and value ~= disconnected)
+        disconnected, requests = value, requests + 1
+        return true
+    end}
+    local lastSound
     ADS_Audio = {play2D = function(name) lastSound = name end}
-    ADS_RadiatorFanSettingsEvent = {getLocalBlockReason = function() return fanReason end}
-    ADS_RadiatorFanSettingsDialog = {show = function(target) assert(target == tractor); openedFan = openedFan + 1 end}
+    local function step()
+        g_time = g_time + 1000
+        hud.update(player, nil, true)
+    end
+    local function openWheel()
+        boxX, boxY = 0.5, 0.5
+        step(); step()
+    end
+    -- Pre-shift, tool box, air gun, mobile service, vehicle info, parts, dismantle, terminals.
+    local function aim(index)
+        local angle = (index - 1) * 2 * math.pi / 8
+        boxX = 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio
+        boxY = 0.5 - math.cos(angle) * 0.092
+        step()
+    end
     hud.clear()
-    boxX, boxY = 0.5, 0.5
-    g_time = g_time + 1000
-    hud.update(player, nil, true)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
-    -- Sector 5 of 8 on the main wheel is "ads_vs_radial" (vehicleSetupMenu)
-    local setupAngle = 4 * (2 * math.pi / 8)
-    boxX = 0.5 + math.sin(setupAngle) * 0.092 / g_screenAspectRatio
-    boxY = 0.5 - math.cos(setupAngle) * 0.092
-    hud.update(player, nil, true)
-    assert(select(3, hud.getFocus()) == "ads_vs_radial", "main wheel exposes Vehicle setup submenu to all players")
+    openWheel()
+    aim(8)
+    assert(select(3, hud.getFocus()) == "ads_battery_terminals_disconnect", "the main wheel offers the terminals")
+    blockKey = "ads_battery_terminals_remove_external_power"
+    step()
     hud.startAction(player)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS * 2
-    -- Non-admin: Service interval at the top, fan settings at the bottom.
-    boxX, boxY = 0.5, 0.408
-    hud.update(player, nil, true)
-    assert(select(3, hud.getFocus()) == "ads_service_interval_button", "non-admin setup submenu offers Service interval")
-    assert(#hud.getSetupWheelOptions() == 2, "non-admin setup submenu hides admin-only Vehicle setup")
-    -- Hub is Back
-    boxX, boxY = 0.5, 0.5
-    hud.update(player, nil, true)
-    assert(select(3, hud.getFocus()) == "button_back", "setup submenu hub is Back")
-    hud.startAction(player)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS * 2
-    hud.update(player, nil, true)
-    assert(not hud.isSetupWheelShown(), "Back folds the setup submenu")
-
-    -- Admin: Vehicle setup is the second of three sectors.
-    isAdmin = true
-    hud.update(player, nil, true) -- main wheel starts unfolding at (0.5, 0.5)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
-    boxX = 0.5 + math.sin(setupAngle) * 0.092 / g_screenAspectRatio
-    boxY = 0.5 - math.cos(setupAngle) * 0.092
-    hud.update(player, nil, true)
-    hud.startAction(player)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS * 2
-    assert(#hud.getSetupWheelOptions() == 3, "admin setup submenu also shows Vehicle setup")
-    -- Vehicle setup respects getBlockReason.
-    blockReason = "engine_running"
-    local adminAngle = 2 * math.pi / 3
-    boxX = 0.5 + math.sin(adminAngle) * 0.092 / g_screenAspectRatio
-    boxY = 0.5 - math.cos(adminAngle) * 0.092
-    hud.update(player, nil, true)
-    local _, blockKey, label = hud.getFocus()
-    assert(label == "ads_vs_radial" and blockKey == "ads_vs_result_engine_running",
-        "Vehicle setup sector surfaces its block reason")
-    hud.startAction(player)
-    assert(openedSetup == 0, "blocked Vehicle setup does not open dialog")
-    -- Unblocked Vehicle setup opens dialog
-    blockReason = nil
-    g_time = g_time + 1000
-    hud.update(player, nil, true)
-    hud.startAction(player)
-    assert(openedSetup == 1, "unblocked Vehicle setup opens ADS_VehicleSetupDialog")
-
-    -- Re-open and choose Service interval
-    boxX, boxY = 0.5, 0.5
-    g_time = g_time + 1000
-    hud.update(player, nil, true)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
-    boxX = 0.5 + math.sin(setupAngle) * 0.092 / g_screenAspectRatio
-    boxY = 0.5 - math.cos(setupAngle) * 0.092
-    hud.update(player, nil, true)
-    hud.startAction(player)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS * 2
-    boxX, boxY = 0.5, 0.408
-    hud.update(player, nil, true)
-    hud.startAction(player)
-    assert(openedInterval == 1, "Service interval sector opens ADS_ServiceIntervalDialog")
-
-    -- Missing fan blocks the same radial action that shows its warning.
-    isAdmin = false
-    boxX, boxY = 0.5, 0.5
-    g_time = g_time + 1000
-    hud.update(player, nil, true)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
-    boxX = 0.5 + math.sin(setupAngle) * 0.092 / g_screenAspectRatio
-    boxY = 0.5 - math.cos(setupAngle) * 0.092
-    hud.update(player, nil, true)
-    hud.startAction(player)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS * 2
-    boxX, boxY = 0.5, 0.592
-    hud.update(player, nil, true)
+    assert(requests == 0 and lastSound == "ui.radial.denied", "blocked terminals refuse the click")
     renderedTexts = {}
     hud.draw()
-    assert(renderedTexts["ads_fan_reversal_notInstalled"] ~= nil, "fan sector shows the missing upgrade reason")
+    assert(renderedTexts[blockKey] ~= nil, "and show why")
+    blockKey = nil
+    step()
     hud.startAction(player)
-    assert(openedFan == 0 and hud.isSetupWheelShown(), "missing fan leaves the setup wheel open")
-    assert(lastSound == "ui.radial.denied", "blocked fan settings play the radial refusal sound")
+    step()
+    assert(requests == 1 and select(3, hud.getFocus()) == "ads_battery_terminals_connect",
+        "the wheel stays open and offers to connect them again")
+    renderedTexts = {}
+    hud.draw()
+    assert(renderedTexts["ads_battery_terminals_status_disconnected"] ~= nil, "with the new state under the label")
 
-    fanReason = nil
+    aim(5)
+    assert(select(3, hud.getFocus()) == "ads_ingame_menu_header_vehicle", "all players get Vehicle")
     hud.startAction(player)
-    assert(openedFan == 1, "installed fan opens its settings dialog")
-    assert(lastSound == "ui.radial.select", "available fan settings play the radial selection sound")
-
-    -- The Point Editor is appended for usable vehicles without moving the other actions.
-    local openedEditor = 0
-    ADS_PointEditor = {
-        isUsable = function(target) return target == tractor end,
-        open = function(target) assert(target == tractor); openedEditor = openedEditor + 1; return true end
-    }
-    ADS_ServicePointOverrides = {isLocalAdmin = function() return isAdmin end}
-    assert(#hud.getSetupWheelOptions() == 2)
-    assert(#hud.getSetupWheelOptions(tractor) == 2, "ordinary players do not see the editor")
-    isAdmin = true
-    local options = hud.getSetupWheelOptions(tractor)
-    assert(#options == 4 and options[4].icon == "images/icons/service/radial/servicePointEditor.dds")
-    boxX, boxY = 0.5, 0.5
-    g_time = g_time + 1000
-    hud.update(player, nil, true)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
-    boxX = 0.5 + math.sin(setupAngle) * 0.092 / g_screenAspectRatio
-    boxY = 0.5 - math.cos(setupAngle) * 0.092
-    hud.update(player, nil, true)
-    hud.startAction(player)
-    g_time = g_time + ADS_Config.SERVICE_POINTS.MENU_OPEN_MS * 2
-    local editorAngle = 3 * math.pi / 2
-    boxX = 0.5 + math.sin(editorAngle) * 0.092 / g_screenAspectRatio
-    boxY = 0.5 - math.cos(editorAngle) * 0.092
-    hud.update(player, nil, true)
-    assert(select(3, hud.getFocus()) == "ads_pointEditor_title")
-    hud.startAction(player)
-    assert(openedEditor == 1 and not hud.isSetupWheelShown())
-    ADS_PointEditor, ADS_ServicePointOverrides = nil, nil
+    assert(openedHub == 1, "it opens the hub of the machine")
+    ADS_Electrical, ADS_BatteryTerminalsEvent = nil, nil
 end
 
 print("ADS_RadialMenuBadgesTest: passed")

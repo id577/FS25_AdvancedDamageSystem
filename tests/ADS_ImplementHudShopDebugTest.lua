@@ -248,10 +248,8 @@ ADS_WorkshopDialog = { INSTANCE = nil, register = noop }
 ADS_MaintenanceLogDialog = { register = noop }
 ADS_SellItemDialog = { register = noop }
 ADS_WorkOrderConfirmationDialog = { register = noop }
-ADS_ServiceIntervalDialog = { register = noop }
 ADS_StationRefillDialog = { register = noop }
 ADS_EvacuationDialog = { register = noop }
-ADS_RadiatorFanSettingsDialog = { register = noop }
 ADS_InspectionSetupDialog = { register = noop }
 ADS_WorkshopTypeDialog = { register = noop }
 ADS_WelcomeDialog = { register = noop }
@@ -269,6 +267,7 @@ ADS_Workshop = { formatHoldStatus = function(h) return "HOLD:" .. tostring(h) en
 ADS_PlayerWorkshop = { getRemainingWorkText = function() return nil end }
 ADS_ConsumableTooltip = {}
 ADS_InspectionDialog = { register = noop }
+ADS_VehicleHubDialog = { register = noop }
 ADS_VehiclePerformance = { COLORS = { DEFAULT = {0.1,0.1,0.1,1}, WARNING = {1,0.7,0,1}, CRITICAL = {1,0,0,1}, COOL = {0,0,1,1} } }
 ADS_Components = {
     getComponentDefinition = function(id) return { id = id, name = "name_" .. tostring(id) } end

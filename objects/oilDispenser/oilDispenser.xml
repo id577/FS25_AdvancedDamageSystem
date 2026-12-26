@@ -226,6 +226,7 @@
             <meshNode node="beltHandle"/>
             <meshNode node="beltWheelLeft"/>
             <meshNode node="beltWheelRight"/>
+            <meshNode node="beltCord"/>
         </meshNodes>
     </tensionBeltObject>
 
@@ -289,5 +290,6 @@
         <i3dMapping id="beltWheelLeft" node="0>9|0|2"/>
         <i3dMapping id="beltWheelRight" node="0>9|0|3"/>
         <i3dMapping id="beltDrum" node="0>9|0|4"/>
+        <i3dMapping id="beltCord" node="0>9|0|5"/>
     </i3dMappings>
 </vehicle>

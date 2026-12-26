@@ -59,7 +59,7 @@ local function outlet(x, isClient)
     placeable.dirty = 0
     placeable.access = player
     placeable.isClient, placeable.isServer = isClient, not isClient
-    placeable.xmlFile = {getValue = function(_, path)
+    placeable.xmlFile = {iterate = function() end, getValue = function(_, path)
         if path == "placeable.powerOutlet#plugMount" then return placeable.rootNode end
     end}
     placeable.getNextDirtyFlag = function() return 1 end
@@ -105,6 +105,31 @@ assert(M.request(daily, "take"))
 M.onDelete(daily)
 assert(M.getHeldOutlet(player) == nil and not M.outlets[daily])
 
+-- SU-400: the external socket is available even with every shutter shut.
+local bed = outlet(1)
+bed.raiseActive = daily.raiseActive
+function bed:getLastSpeed(followCarrier) return followCarrier and self.carrierSpeed or 0 end
+function bed:adsGetIsDailyServiceBayOpen() error("exterior outlet does not depend on a shutter") end
+M.mountOnDaily(bed, bed.rootNode, "", true)
+M.onFinalizePlacement(bed)
+assert(M.isSocketExposed(bed.adsPowerOutlet) and M.getIsPowered(bed))
+player.rootNode.z = -1
+assert(not M.request(bed, "take"), "cannot take the plug through the body")
+player.rootNode.z = 1
+assert(M.canConnectAppliance(bed, player) and M.canFeedAppliance(bed, vehicle, player.rootNode, 2))
+assert(M.request(bed, "take") and M.getHeldOutlet(player) == bed)
+player.rootNode.x = 8
+assert(M.request(bed, "connect", vehicle))
+local saved
+M.saveToXMLFile(bed, {setValue = function(_, k, v) saved = k .. "=" .. v end}, "bed")
+assert(saved == "bed#vehicleUniqueId=vehicle-a")
+bed.carrierSpeed = 5
+M.update(250)
+assert(not M.getIsPowered(bed) and connected(vehicle) == nil)
+assert(not M.canFeedAppliance(bed, vehicle, player.rootNode, 20, true))
+M.onDelete(bed)
+player.rootNode.x, player.rootNode.z = 1, nil
+
 assert(not M.request(a, "take"), "shop preview is not an outlet")
 M.onFinalizePlacement(a)
 M.onFinalizePlacement(b)
@@ -149,7 +174,7 @@ player.rootNode.z = -7.6
 assert(not M.requestServer(a, player, "connect", vehicle), "server checks reach from rear of vehicle")
 player.rootNode.z = -7.4
 assert(M.request(a, "connect", vehicle) and connected(vehicle) == a and M.getConnectedOutlet(vehicle) == a)
-assert(not M.request(a, "disconnect"), "wrong end of cable is out of player reach")
+assert(not M.request(a, "disconnect", vehicle, true), "wrong end of cable is out of player reach")
 assert(not M.request(a, "disconnect", {}), "vehicle-end disconnect must match the connected vehicle")
 
 local byId = {}
@@ -175,7 +200,9 @@ local initial = {}
 M.onWriteStream(a, initial)
 M.onReadStream(copy, initial)
 assert(copy.adsPowerOutlet.pendingObjectId == vehicle.id and M.activeOutlets[copy])
-byId[vehicle.id] = object(8)
+local clientVehicle = object(8)
+clientVehicle.id = vehicle.id
+byId[vehicle.id] = clientVehicle
 M.update(250)
 assert(copy.adsPowerOutlet.vehicle == byId[vehicle.id] and copy.adsPowerOutlet.pendingObjectId == nil)
 
@@ -185,19 +212,65 @@ Event = {new = function(mt) return setmetatable({}, mt) end}
 function InitEventClass() end
 dofile("scripts/events/ADS_PowerOutletEvent.lua")
 byId[a.id], byId[vehicle.id] = a, vehicle
-local event = ADS_PowerOutletEvent.emptyNew()
-event.placeable, event.action, event.vehicle = a, "disconnect", vehicle
-local function deliver(connection)
+local function encodeDisconnect(outlet, expectedVehicle)
+    local event = ADS_PowerOutletEvent.emptyNew()
+    event.placeable, event.action, event.vehicle = outlet, "disconnect", expectedVehicle
     local stream = {}
     event:writeStream(stream, server)
-    event:readStream(stream, connection)
+    return stream
+end
+local function deliver(stream, connection)
+    ADS_PowerOutletEvent.emptyNew():readStream(stream, connection)
     assert(stream.index == #stream)
 end
-deliver(server)
+deliver(encodeDisconnect(a, vehicle), server)
 assert(connected(vehicle) == a)
-deliver(remote)
+a.access = guest
+deliver(encodeDisconnect(a, vehicle), remote)
 assert(connected(vehicle) == nil and M.getConnectedOutlet(vehicle) == nil and not M.activeOutlets[a])
-player.rootNode.z = 0
+a.access = player
+
+-- Replace the connected vehicle before delivering the outlet-end request.
+player.rootNode.x, player.rootNode.z = 1, 0
+assert(M.request(a, "take"))
+player.rootNode.x = 8
+assert(M.request(a, "connect", vehicle))
+player.rootNode.x = 1
+local stale = {}
+copy.id = a.id
+server.sendEvent = function(_, event) event:writeStream(stale, server) end
+g_client = {getServerConnection = function() return server end}
+assert(M.request(copy, "disconnect", clientVehicle, true), "outlet-end request uses the replicated vehicle")
+g_client, server.sendEvent = nil, nil
+assert(#stale == 4 and stale[3] and stale[4] == vehicle.id)
+assert(M.request(a, "disconnect", vehicle, true))
+local replacement = object(19)
+replacement.id, replacement.access, replacement.hasHeater, replacement.spec_AdvancedDamageSystem = 45, player, true, {}
+replacement.getIsADSExcluded = vehicle.getIsADSExcluded
+replacement.getIsMotorStarted, replacement.getLastSpeed = vehicle.getIsMotorStarted, vehicle.getLastSpeed
+byId[replacement.id] = replacement
+assert(M.request(a, "take"))
+player.rootNode.x = 19
+assert(M.request(a, "connect", replacement))
+player.rootNode.x = 1
+local unchanged = a.dirty
+deliver(stale, remote)
+deliver(encodeDisconnect(a, nil), remote)
+deliver(encodeDisconnect(a, {id = 999}), remote)
+assert(not M.requestServer(a, player, "disconnect"), "direct server requests also need the expected vehicle")
+assert(connected(replacement) == a and a.dirty == unchanged, "stale and missing endpoints preserve the connection")
+assert(not M.request(a, "disconnect", replacement), "the vehicle end is out of reach")
+a.access = guest
+deliver(encodeDisconnect(a, replacement), remote)
+a.access = player
+player.rootNode.x = 9
+deliver(encodeDisconnect(a, replacement), remote)
+assert(connected(replacement) == a and a.dirty == unchanged, "neither end is accessible and within reach")
+player.rootNode.x = 1
+replacement.access = guest
+deliver(encodeDisconnect(a, replacement), remote)
+assert(connected(replacement) == nil and a.dirty == unchanged + 1, "outlet-end access suffices for a long lead")
+
 local delta = {}
 M.onWriteUpdateStream(a, delta, remote, 1)
 M.onReadUpdateStream(copy, delta, 0, server)
@@ -273,7 +346,7 @@ M.update(250)
 assert(connected(vehicle) == nil and not M.activeOutlets[a], "vehicle moved beyond cable range")
 connect()
 player.rootNode.x = 1
-assert(M.request(a, "disconnect") and connected(vehicle) == nil)
+assert(M.request(a, "disconnect", vehicle, true) and connected(vehicle) == nil)
 connect()
 vehicle.running = true
 M.update(250)
@@ -285,9 +358,13 @@ connect()
 XMLValueType = {STRING = "string"}
 local key = "placeables.placeable(0).adsPowerOutlet"
 local attribute = key .. "#vehicleUniqueId"
+local registered = {}
 M.registerSavegameXMLPaths({register = function(_, kind, path)
-    assert(kind == XMLValueType.STRING and path == attribute)
+    assert(kind == XMLValueType.STRING and not registered[path])
+    registered[path] = true
 end}, key)
+assert(registered[attribute])
+for i = 1, 5 do assert(registered[key .. ".socket" .. i .. "#vehicleUniqueId"]) end
 local xml = {
     setValue = function(self, path, value) assert(path == attribute) self.id = value end,
     getValue = function(self, path) assert(path == attribute) return self.id end
@@ -354,7 +431,7 @@ assert(replica.adsPowerOutlet.vehicle == byId[93], "joining client sees the rest
 assert(not M.activeOutlets[load(savedId)], "a second saved cable cannot take over")
 M.onDelete(replica)
 player.rootNode.x = 1
-assert(M.requestServer(restored, player, "disconnect") and save(restored) == nil)
+assert(M.requestServer(restored, player, "disconnect", tractor) and save(restored) == nil)
 assert(M.requestServer(restored, player, "take") and save(restored) == nil, "do not persist a loose lead")
 assert(M.requestServer(restored, player, "return"))
 assert(not M.activeOutlets[load("missing")], "never substitute a nearby tractor")

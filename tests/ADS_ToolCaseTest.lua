@@ -234,7 +234,7 @@ assert(M.getCanBePickedUp(case, nativePickup, player), "closed case uses the nat
 assert(not M.getCanBePickedUp(case, nativePickup, {}), "the base permission check still applies")
 M.onUpdate(case, 5000)
 assert(next(pose) == nil, "approaching a closed case leaves it closed")
-assert(not M.requestServer(case, player, 1), "closed case refuses take")
+assert(not M.requestServer(case, player, 1, nil, items[1]), "closed case refuses take")
 player.denied = true
 assert(not M.requestServer(case, player, M.ACTION.TOGGLE), "server enforces farm access")
 player.denied = false
@@ -248,7 +248,7 @@ otherHands.spec_hands.heldItemNode = nil
 lookAction:run()
 assert(case[key].open and case.dirty, "opening through the native action is synchronized")
 assert(not M.getCanBePickedUp(case, nativePickup, player), "pickup is blocked before the first animation step")
-assert(M.getMarker(case, player) == nil and not M.requestServer(case, player, 1), "tools wait for the lid to open")
+assert(M.getMarker(case, player) == nil and not M.requestServer(case, player, 1, nil, items[1]), "tools wait for the lid to open")
 M.onUpdate(case, cfg.OPEN_MS * cfg.DRAWER_START)
 assert(pose[1] < 0 and pose[2] == 0 and pose[3] > 0, "latch and lid lead the drawer")
 M.onUpdate(case, cfg.OPEN_MS)
@@ -294,6 +294,20 @@ assert(crosshairDraws == beforeWheel, "the native hands reticle is deferred whil
 hud.draw()
 assert(crosshairDraws == beforeWheel + 1 and lastDraw == "crosshair", "the native reticle draws once, over the wheel")
 local fullSector = assert(renderedSector)
+-- The host still sees the first tool, even though the next contents are already on the server.
+local function replaceFirst(old, replacement)
+    assert(storage.removeStoredItemServer(old, false, {0, 0, 0, 0}))
+    assert(storage.storeItemServer(case, 1, replacement))
+end
+replaceFirst(items[1], cables)
+hud.selectCaseChoice(player)
+assert(player.held == nil and takeSounds == 0 and storage.getSlotItem(case, 1) == cables,
+    "clicking the old sector does not take its new occupant")
+hud.updateCase(player)
+assert(hud.getCaseChoice(player) == M.getMenuOptions(case, player)[1].text, "refusal refreshes the open wheel immediately")
+replaceFirst(cables, items[1])
+g_time = g_time + cfg.MENU_REFRESH_MS
+hud.updateCase(player)
 hud.selectCaseChoice(player)
 assert(player.held == proxies[1] and takeSounds == 1)
 assert(hud.getCaseChoice(player) == nil, "taking disables the wheel immediately")
@@ -321,15 +335,18 @@ hud.updateCase(player)
 assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")
 g_time, sy = g_time + wheelDuration, 0.4
 hud.updateCase(player)
-local sentAction
-ADS_ToolCaseEvent = {sendRequest = function(target, action) assert(target == case); sentAction = action end}
+local sentAction, sentItem
+ADS_ToolCaseEvent = {sendRequest = function(target, action, item)
+    assert(target == case)
+    sentAction, sentItem = action, item
+end}
 local count, ids = storage.getNetworkState(case)
 storage.applyNetworkState(case.rootNode, count, ids)
 g_server = nil
 hud.selectCaseChoice(player)
 assert(sentAction == 1 and takeSounds == 1, "sending a client request alone does not play a sound")
 g_server = {}
-assert(M.requestServer(case, player, sentAction))
+assert(sentItem == items[1] and M.requestServer(case, player, sentAction, nil, sentItem))
 sy = 0.5
 hud.updateCase(player)
 assert(takeSounds == 2, "a delayed transfer plays the sound once the tool is held")
@@ -370,8 +387,8 @@ assert(crosshairDraws == afterToolDraw + 1, "another mod's pouring tool gets the
 ADS_Canisters.getHeldPourKey = getHeldPourKey
 player.held = nil
 for slot = 1, 4 do
-    assert(M.requestServer(case, player, slot) and player.held == proxies[slot], "selected item goes in hand")
-    assert(not M.requestServer(case, player, slot % 3 + 1), "a second tool cannot replace a held tool")
+    assert(M.requestServer(case, player, slot, nil, items[slot]) and player.held == proxies[slot], "selected item goes in hand")
+    assert(not M.requestServer(case, player, slot % 3 + 1, nil, items[slot % 3 + 1]), "a second tool cannot replace a held tool")
     assert(M.getReturnChoice(case, player) == M.ACTION.STORE)
     assert(M.requestServer(case, player, M.ACTION.STORE) and player.held == nil and storage.getSlots(case)[slot] == items[slot],
         "return puts the original item in the first free slot")
@@ -404,7 +421,7 @@ localToWorld = function(node, x, y, z)
     return x, y, z
 end
 player.hands.pickUpTarget = function(self, target) self.spec_hands.heldItemNode = target.node end
-assert(M.requestServer(case, player, 7) and player.hands.spec_hands.heldItemNode == box.rootNode,
+assert(M.requestServer(case, player, 7, nil, box) and player.hands.spec_hands.heldItemNode == box.rootNode,
     "taking a parts box passes it to the bare hands")
 assert(M.requestServer(case, player, M.ACTION.STORE))
 count, ids = storage.getNetworkState(case)
@@ -517,7 +534,9 @@ assert(#payload == 0 and receiver[key].guns[1] == nil and receiver[key].guns[2].
     "taking a gun clears the corresponding slot on clients")
 assert(M.requestServer(case, player, M.ACTION.STORE) and storage.getSlots(case)[5] == gun,
     "putting a restored gun back stores the physical item in a universal slot")
-assert(M.requestServer(case, player, 4) and player.held == items[4].proxy)
+assert(not M.requestServer(case, player, 5) and storage.getSlotItem(case, 5) == gun,
+    "a delayed legacy gun request cannot take a physical item")
+assert(M.requestServer(case, player, 4, nil, items[4]) and player.held == items[4].proxy)
 player.held = nil
 assert(storage.storeItemServer(case, 8, items[4]))
 assert(lookAction:getIsActivatable() and lookAction.activateText == "ads_tool_case_close")
@@ -579,7 +598,7 @@ local cableIcon = "images/icons/service/jumperCables.dds"
 assert(M.getMenuOptions(case, player)[1].icon == cableIcon, "the case identifies the jumper cables")
 assert(storage.getItemIcon(items[4]).icon == "images/icons/service/batteryTester.dds",
     "the tester has its own icon")
-assert(M.requestServer(case, player, 1) and player.held == cables.proxy)
+assert(M.requestServer(case, player, 1, nil, cables) and player.held == cables.proxy)
 
 local tractor = {
     rootNode = 9, isServer = true, spec_AdvancedDamageSystem = {}, spec_motorized = {},
@@ -599,7 +618,7 @@ assert(storage.isPendingItem(cables), "saved cables protected before parking")
 storage.update(0)
 assert(storage.getSlots(tractor)[1] == cables, "the saved slot resolves to the original cables")
 assert(cables.stored and not storage.isPendingItem(cables), "parking replaces the temporary claim")
-assert(storage.requestServer(tractor, player, 1) and player.held == cables.proxy)
+assert(storage.requestServer(tractor, player, 1, nil, cables) and player.held == cables.proxy)
 
 do
     local previousLogging = Logging
@@ -629,7 +648,7 @@ assert(storage.requestServer(tractor, player, storage.ACTION_STORE) and storage.
     "the vehicle tool box takes a cartridge")
 assert(storage.getMenuOptions(tractor, player)[1].icon == "images/icons/service/radial/greaseCartridge.dds",
     "the cartridge has its own icon")
-assert(storage.requestServer(tractor, player, 1) and player.held == cartridge.proxy, "the cartridge returns to the grip")
+assert(storage.requestServer(tractor, player, 1, nil, cartridge) and player.held == cartridge.proxy, "the cartridge returns to the grip")
 assert(M.getReturnChoice(case, player) == M.ACTION.STORE, "the case offers to take the cartridge")
 assert(M.requestServer(case, player, M.ACTION.STORE) and player.held == nil, "the case takes a cartridge")
 

@@ -419,3 +419,32 @@ do
 end
 
 print("Air blower network, loose-filter cleaning and compressor hose checks passed")
+
+-- The compressor has to be plugged in: without mains the press only warns, and
+-- unplugging while blowing stops the air on the server.
+do
+    local powered, warning = false, nil
+    ADS_MainsCord = {getIsPowered = function() return powered end}
+    g_currentMission.showBlinkingWarning = function(_, text) warning = text end
+    local tool, spec = newTool(true, true, false)
+    request(tool, "start")
+    assert(not spec.serverUseActive, "the server refuses an unplugged compressor")
+    powered = true
+    request(tool, "start")
+    assert(spec.serverUseActive)
+    powered = false
+    M.onUpdate(tool, 10)
+    assert(not spec.serverUseActive, "unplugging stops the air")
+
+    tool, spec = newTool(true, true, true)
+    spec.activatePressed = false
+    M.onActionCallback(tool, "ACTIVATE_HANDTOOL", 1)
+    assert(warning == "ads_airCompressor_noPower" and not spec.activatePressed and not spec.serverUseActive)
+    warning, powered = nil, true
+    M.onActionCallback(tool, "ACTIVATE_HANDTOOL", 1)
+    assert(warning ~= "ads_airCompressor_noPower" and spec.activatePressed, "a plugged-in compressor blows")
+    powered = false
+    M.onUpdate(tool, 10)
+    assert(warning == "ads_airCompressor_noPower" and not spec.activatePressed)
+    ADS_MainsCord = nil
+end

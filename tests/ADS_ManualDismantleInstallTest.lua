@@ -650,6 +650,8 @@ print("Test 4 passed: ADS_ServicePointHud loaded cleanly")
 -- ==========================================================
 
 dofile("scripts/events/ADS_PlayerWorkEvent.lua")
+function streamWriteInt32(s, v) s[#s + 1] = v end
+function streamReadInt32(s) return table.remove(s, 1) end
 equal(ADS_PlayerWorkshop.getMiniGameBoltCount({type = T.DISMANTLE_COMPONENT, targetId = "radiator"}), 8,
     "1.0h replacement maps to 8 bolts (doubled)")
 equal(ADS_PlayerWorkshop.isMiniGameProcedure({type = T.DISMANTLE_COMPONENT, targetId = "radiator"}), true,
@@ -672,13 +674,33 @@ do
     equal(r1.reason, "testReason", "stream preserves session reason")
 
     local s2 = {}
-    local evStep = ADS_PlayerWorkEvent.newMiniGameStep(v, ADS_PlayerWorkshop.MINIGAME_QUALITY.PERFECT)
+    local step = {orderId = 70001, procedureId = 3, stepId = 80002, hits = 2}
+    local evStep = ADS_PlayerWorkEvent.newMiniGameStep(v, ADS_PlayerWorkshop.MINIGAME_QUALITY.PERFECT, step)
     evStep:writeStream(s2, nil)
     local r2 = ADS_PlayerWorkEvent.emptyNew()
     r2.run = function() end
     r2:readStream(s2, nil)
     equal(r2.actionType, ADS_PlayerWorkEvent.ACTION_MINIGAME_STEP, "stream preserves ACTION_MINIGAME_STEP")
     equal(r2.quality, ADS_PlayerWorkshop.MINIGAME_QUALITY.PERFECT, "stream preserves quality")
+    for key, value in pairs(step) do equal(r2.progress[key], value, "attempt field " .. key) end
+    equal(#s2, 0, "no unread step data")
+
+    step.penaltyMs = 3210
+    step.pendingExtract = true
+    for _, ev in ipairs({ADS_PlayerWorkEvent.newMiniGameRejection(v, step), ADS_PlayerWorkEvent.new(v, true, "", step)}) do
+        local stream = {}
+        ev:writeStream(stream, nil)
+        local received = ADS_PlayerWorkEvent.emptyNew()
+        received.run = function() end
+        received:readStream(stream, nil)
+        equal(received.actionType, ev.actionType, "server progress action")
+        for key, value in pairs(step) do
+            if key ~= "stepId" or ev.actionType ~= ADS_PlayerWorkEvent.ACTION_SESSION then
+                equal(received.progress[key], value, "server progress field " .. key)
+            end
+        end
+        equal(#stream, 0, "no unread server progress data")
+    end
 
     local s3 = {}
     local evAuto = ADS_PlayerWorkEvent.newAutoDismantle(v, true)
@@ -730,6 +752,74 @@ equal(ADS_PlayerWorkshop.getMiniGameView().feedbackBoltIndex, 1, "feedback attac
 check(math.abs(procDis.remainingTime - procDis.duration * 0.875) < 1, "removing 1 of 8 bolts cuts remainingTime by 1/8")
 local w1 = viewDis.bolts[2].greenMax - viewDis.bolts[2].greenMin
 check(w1 < w0 - 0.005, "green zone narrows after 1st bolt")
+
+-- A stalled server processes two predictions together. Neither the rejected
+-- bolt nor a step depending on it may advance work. Exercise both wire paths.
+do
+    local P, EventType = ADS_PlayerWorkshop, ADS_PlayerWorkEvent
+    local oldServer, oldClient, users = g_server, g_client, g_currentMission.userManager
+    local requests, responses = {}, {}
+    local peer = {getIsServer = function() return false end, sendEvent = function(_, ev) responses[#responses + 1] = ev end}
+    local server = {getIsServer = function() return true end, sendEvent = function(_, ev) requests[#requests + 1] = ev end}
+    g_currentMission.userManager = {getUserIdByConnection = function(_, c) return c == peer and 1 or 2 end}
+    local function deliver(ev, from)
+        local stream = {}
+        ev:writeStream(stream, nil)
+        EventType.emptyNew():readStream(stream, from)
+        equal(#stream, 0, "mini-game packet consumed")
+    end
+    local function predict(idx)
+        local b = P.getMiniGameView().bolts[idx]
+        P.setMiniGameAimedBolt(idx)
+        P.onMiniGameInput(true)
+        P.updateClient((b.greenMin + b.greenMax) * 0.5 * mgCfg.UNBOLT_FILL_MS / b.speedScale)
+        P.onMiniGameInput(false)
+    end
+    g_server, g_client, v.isServer = nil, {getServerConnection = function() return server end}, false
+    predict(8)
+    predict(4)
+    equal(P.getMiniGameView().doneCount, 3, "pending hits feel immediate")
+    equal(#requests, 2, "one request per attempt")
+    g_server, v.isServer, g_time = oldServer, true, 2050
+    local remaining = procDis.remainingTime
+    local step = requests[1].progress
+    step.orderId = step.orderId + 1
+    deliver(requests[1], peer)
+    step.orderId = step.orderId - 1
+    step.procedureId = step.procedureId + 1
+    deliver(requests[1], peer)
+    step.procedureId = step.procedureId - 1
+    equal(#responses, 0, "old order and procedure cannot trigger corrections for their replacement")
+    deliver(requests[1], peer)
+    g_time = 2300
+    deliver(requests[2], peer)
+    equal(#responses, 2, "rate-limited and dependent hits both refused")
+    equal(procDis.remainingTime, remaining, "no time credited for refused steps")
+    g_server, v.isServer = nil, false
+    local reply = responses[1].progress
+    reply.procedureId = reply.procedureId + 1
+    deliver(responses[1], server)
+    reply.procedureId = reply.procedureId - 1
+    deliver(responses[1], peer)
+    equal(P.getMiniGameView().doneCount, 3, "ignore stale procedure and client-origin corrections")
+    deliver(responses[1], server)
+    local view = P.getMiniGameView()
+    equal(view.doneCount, 1, "rollback to the confirmed count")
+    equal(view.bolts[1].status, "removed", "accepted bolt preserved")
+    equal(view.bolts[8].status, "pending", "rejected bolt can be retried")
+    equal(view.bolts[4].status, "pending", "later prediction can be retried")
+    predict(6)
+    deliver(responses[2], server)
+    equal(P.getMiniGameView().doneCount, 2, "late rejection cannot erase a fresh retry")
+    g_server, v.isServer = oldServer, true
+    procDis.miniGamePenaltyUntil = g_time + 150
+    deliver(requests[3], peer)
+    deliver(responses[3], server)
+    equal(P.getMiniGameView().doneCount, 1, "fresh rejection handled")
+    equal(P.getMiniGameView().penaltyMs, 150, "server penalty restored")
+    P.updateClient(150)
+    g_client, g_currentMission.userManager = oldClient, users
+end
 
 -- Aim bolt 2 and hold past red zone -> dropped bolt + failed flag + bolt 2 feedback + 5s penalty; server rejects hits during penalty
 g_time = 2500
@@ -961,6 +1051,21 @@ do
 end
 
 local expectedCrossOrder = {1, 5, 3, 7, 2, 6, 4, 8}
+do
+    local P = ADS_PlayerWorkshop
+    procInst.miniGameLastHitAt = g_time
+    local b = P.getMiniGameView().bolts[1]
+    P.setMiniGameAimedBolt(1)
+    P.onMiniGameInput(true)
+    P.updateClient((b.greenMin + b.greenMax) * 0.5 * mgCfg.UNBOLT_FILL_MS / b.speedScale)
+    P.onMiniGameInput(false)
+    local view = P.getMiniGameView()
+    equal(view.doneCount, 0, "host immediately rolls back refused tightening")
+    equal(view.phase, "bolts", "part stays seated")
+    equal(view.nextBoltIndex, 1, "restore cross pattern after refusal")
+    equal(view.bolts[1].angle, 0, "restore rotation")
+    equal(procInst.remainingTime, procInst.duration, "no credit for refused tightening")
+end
 local instCenters, instWidths = {}, {}
 for stepIdx, boltIdx in ipairs(expectedCrossOrder) do
     g_time = 23000 + stepIdx * 300
@@ -1044,6 +1149,22 @@ end
 local autoProc = autoDisOrder.procedures[1]
 check(autoProc.remainingTime < autoProc.duration, "2 manual bolts reduced remainingTime before auto-dismantle")
 equal(autoProc.miniGameHits, 2, "2 bolts recorded before auto-dismantle")
+do
+    local P = ADS_PlayerWorkshop
+    g_time = 14000
+    P.setMiniGameAimedBolt(3)
+    P.onMiniGameInput(true)
+    P.updateClient(mgCfg.UNBOLT_FILL_MS + 100)
+    P.requestSession(v, false, P.STOP_REASONS.MENU)
+    g_time = 15500
+    P.requestSession(v, true)
+    g_time = 16000
+    equal(P.getMiniGameView().penaltyMs, 3000, "time waiting for the order counts toward the penalty")
+    g_time = 19000
+    P.updateClient(3000)
+    equal(autoProc.miniGameHits, 3, "pending extraction completes once after resuming")
+    equal(P.getMiniGameView().doneCount, 3, "host and workshop agree after extraction")
+end
 ADS_PlayerWorkshop.requestAutoDismantle(v, true)
 equal(ADS_PlayerWorkshop.isMiniGameActive(), false, "auto-dismantle hides bolt mini-game")
 equal(autoProc.remainingTime, autoProc.duration, "auto-dismantle resets dismantle remainingTime to full 100%")
@@ -1154,6 +1275,24 @@ do
             ADS_PlayerWorkshop.onMiniGameInput(true)
             ADS_PlayerWorkshop.onMiniGameInput(false)
             ADS_PlayerWorkshop.updateClient(400)
+        end
+        if stepNum == 1 then
+            procRep.miniGamePenaltyUntil = g_time + 900
+            for _ = 1, 250 do
+                repView = ADS_PlayerWorkshop.getMiniGameView()
+                ADS_PlayerWorkshop.setMiniGameAimedBolt(fIdx)
+                ADS_PlayerWorkshop.onMiniGameInput(repView.gauge < (repView.repairZoneMin + repView.repairZoneMax) * 0.5)
+                ADS_PlayerWorkshop.updateClient(40)
+                if ADS_PlayerWorkshop.getMiniGameView().penaltyMs > 0 then break end
+            end
+            repView = ADS_PlayerWorkshop.getMiniGameView()
+            equal(repView.penaltyMs, 900, "host receives the remaining repair penalty")
+            equal(repView.doneCount, 0, "rejected repair does not count")
+            equal(repView.bolts[fIdx].status, "pending", "repair fault can be retried")
+            equal(repView.bolts[fIdx].inspected, true, "inspection retained")
+            equal(repView.bolts[fIdx].holdProgress, 0, "rejected repair clears hold progress")
+            g_time = g_time + 900
+            ADS_PlayerWorkshop.updateClient(900)
         end
         for _ = 1, 250 do
             repView = ADS_PlayerWorkshop.getMiniGameView()

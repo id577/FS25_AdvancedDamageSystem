@@ -125,8 +125,9 @@ local expectedFields = {
     TRANS_MANUAL_MAX_HEAT = "float", TRANS_MANUAL_MIN_HEAT = "float",
     TRANS_PS_MAX_HEAT = "float", TRANS_PS_MIN_HEAT = "float",
     TEMPERATURE_CHANGE_SPEED = "float", MAX_DIRT_INFLUENCE = "float",
-    WARMING_BOOST_POWER = "float", COOLING_SLOWDOWN_POWER = "float",
-    BATTERY_USABLE_CAPACITY_FACTOR = "float", ALT_MAX_OUTPUT = "float", STORAGE_DISCHARGE_FACTOR = "float",
+    WARMING_BOOST_POWER = "float", PARKED_THERMAL_SPEED = "float",
+    ROOM_HEAT_LOSS_PERCENT = "float",
+    BATTERY_USABLE_CAPACITY_FACTOR = "float", ALT_MAX_OUTPUT = "float", MOBILE_CHARGER_BATTERY_AH = "float", EQUIPMENT_NEEDS_POWER = "bool", STORAGE_DISCHARGE_FACTOR = "float",
     CLOGGING_SPEED = "float", LUBRICATION_DRYING_SPEED = "float",
     PRESHIFT_INSPECTION_POINT_MS = "float", PRESHIFT_INSPECTION_CACHE = "bool",
     MAIN_UPDATE_DELAY = "float", INACTIVE_UPDATE_DELAY = "float", PUDDLE_FADE_SPEED = "float",
@@ -148,6 +149,9 @@ ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.RATE = 2
 ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 2
 ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE = false
 ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED = 4
+assertEqual(ADS_Config.THERMAL.PARKED_SPEED, 1, "parked model defaults to research rates")
+ADS_Config.THERMAL.PARKED_SPEED = 0.7
+ADS_Config.ROOM_PROBE.HEAT.LOSS_PERCENT = 130
 assertEqual(ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED, 1, "grease drying defaults to 100 percent")
 ADS_Config.CONSUMABLES.LUBRICATION_DRYING_SPEED = 2
 assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 1, "storage discharge defaults to 100 percent")
@@ -165,9 +169,9 @@ for key, expectedType in pairs(expectedFields) do
     scalarCount = scalarCount + 1
     if expectedType == "float" then floatCount = floatCount + 1 else boolCount = boolCount + 1 end
 end
-assertEqual(scalarCount, 58, "scalar field count")
-assertEqual(floatCount, 39, "float field count")
-assertEqual(boolCount, 19, "bool field count")
+assertEqual(scalarCount, 61, "scalar field count")
+assertEqual(floatCount, 41, "float field count")
+assertEqual(boolCount, 20, "bool field count")
 assertEqual(savegameFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to savegame")
 assertEqual(sharedFile.values[scalarPath("LUBRICATION_DRYING_SPEED")].value, 2, "writes grease drying to shared settings")
 assertEqual(savegameFile.values[scalarPath("STORAGE_DISCHARGE_FACTOR")].value, 0, "writes disabled storage discharge to savegame")
@@ -184,6 +188,10 @@ assertEqual(savegameFile.values[scalarPath("MAINTENANCE_INTERVAL")].value, 2.5, 
 assertEqual(savegameFile.values[scalarPath("HEADER_SKIPS_ENABLED")].value, false, "save disabled header misses")
 assertEqual(savegameFile.values[scalarPath("DEALER_ALWAYS_AVAILABLE")].value, false, "writes false")
 assertEqual(savegameFile.values[scalarPath("TEMPERATURE_CHANGE_SPEED")].value, 4, "write does not normalize")
+assertEqual(savegameFile.values[scalarPath("PARKED_THERMAL_SPEED")].value, 0.7, "save parked speed")
+assertEqual(sharedFile.values[scalarPath("PARKED_THERMAL_SPEED")].value, 0.7, "shared parked speed")
+assertEqual(savegameFile.values[scalarPath("ROOM_HEAT_LOSS_PERCENT")].value, 130, "save heat loss")
+assertEqual(sharedFile.values[scalarPath("ROOM_HEAT_LOSS_PERCENT")].value, 130, "shared heat loss")
 for path in pairs(savegameFile.values) do
     assertTrue(expectedFields[path:match("advancedDamageSystem%.(.+)")] ~= nil, "does not write legacy scalar key")
 end
@@ -197,6 +205,8 @@ end
 savegameFile.values[scalarPath("SEED_METER_DIRT_MULTIPLIER")] = {value = 0}
 reloadConfig()
 ADS_Config.loadFromXMLFile()
+assertEqual(ADS_Config.THERMAL.PARKED_SPEED, 0.7, "parked speed survives save/load")
+assertEqual(ADS_Config.ROOM_PROBE.HEAT.LOSS_PERCENT, 130, "heat loss survives save/load")
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.ENABLED, false, "disabled smoke survives save/load")
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.LIFESPAN, 1, "smoke lifespan survives save/load")
 assertEqual(ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE.SIZE, 0.5, "smoke size survives save/load")
@@ -220,6 +230,7 @@ files["savegame/advancedDamageSystem.xml"] = makeFile({
     [scalarPath("RAYCAST_DISTANCE")] = { value = 0 },
     [scalarPath("JUMPER_CABLES_RAYCAST_DISTANCE")] = { value = 12 },
     [scalarPath("TEMPERATURE_CHANGE_SPEED")] = { value = 3 },
+    [scalarPath("COOLING_SLOWDOWN_POWER")] = { value = 12 },
     [scalarPath("IDLE_CURRENT_A")] = { value = 0.8 },
     ["advancedDamageSystem.tutorialMessages.WELCOME"] = { value = false }
 })
@@ -244,6 +255,15 @@ assertEqual(ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT, 0, "current max heat o
 assertEqual(ADS_Config.THERMAL.TRANSMISSION.CVT_MIN_HEAT, 0, "current min heat overrides alias")
 assertEqual(ADS_Config.HAND_TOOLS.RAYCAST_DISTANCE, 0, "current raycast distance overrides alias")
 assertEqual(ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED, 2, "read clamps temperature speed")
+assertEqual(ADS_Config.THERMAL.PARKED_SPEED, 1, "old cooling divisor is not a speed multiplier")
+assertEqual(ADS_Config.ROOM_PROBE.HEAT.LOSS_PERCENT, 100, "older saves keep the original heat loss")
+assertEqual(ADS_Config.normalizeRoomHeatLoss(-1), 50, "minimum heat loss")
+assertEqual(ADS_Config.normalizeRoomHeatLoss(999), 200, "maximum heat loss")
+assertEqual(ADS_Config.normalizeRoomHeatLoss(0/0), 100, "invalid heat loss falls back to default")
+assertEqual(ADS_Config.normalizeParkedSpeed(-1), 0.5, "limited slowdown")
+assertEqual(ADS_Config.normalizeParkedSpeed(3), 2, "limited acceleration")
+assertEqual(ADS_Config.normalizeParkedSpeed(1.1999999), 1.2, "network rounding")
+assertEqual(ADS_Config.normalizeParkedSpeed(0/0), 1, "invalid multiplier")
 assertEqual(ADS_Config.TUTORIAL.MODE, false, "general load preserves local mode")
 assertEqual(ADS_Config.TUTORIAL.MESSAGES.WELCOME, true, "general load ignores legacy tutorial message")
 for messageId, defaultValue in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do

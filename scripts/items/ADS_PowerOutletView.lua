@@ -1,5 +1,6 @@
 -- Client presentation for an occupied block-heater outlet: lid, plug models
--- and the adaptive cable. The placeable supplies optional visual I3D nodes.
+-- and the adaptive cable. Each wall/post socket supplies its plugs in the I3D.
+-- A generator socket gets the same plugs when a lead is first used.
 -- Cable attachment nodes point out along local +Z; endCableAttach, when used,
 -- is a child of endPlug. Nothing here changes the connection state.
 -- A custom socket fixes the plug face at the edited coordinates. Otherwise
@@ -19,7 +20,8 @@ local function hasNode(node)
     return node ~= nil and node ~= 0 and entityExists(node)
 end
 
-local function getHandPose(player)
+-- Position and rotation node of a plug in the player's hand; also of an appliance's.
+function M.getHandPose(player)
     if player.isDeleted then return nil end
 
     -- In first person the native hand-tool model also follows the camera.
@@ -128,7 +130,7 @@ local function createCable(placeable, visual)
                 return localDirectionToWorld(state.endCableAttach, 0, 0, 1)
             end
         end or nil,
-        getFloorIgnoreObjects = function() return placeable, state.vehicle or state.holder end
+        getFloorIgnoreObjects = function() return state.generator or state.bank or placeable, state.vehicle or state.holder end
     })
 end
 
@@ -158,6 +160,30 @@ function M.mountOnDaily(state, anchor, directory)
     delete(root)
 end
 
+local function mountGeneratorPlugs(state)
+    if state.attemptedPlugs or not hasNode(state.node) then return end
+    state.attemptedPlugs = true
+    local root, requestId = g_i3DManager:loadSharedI3DFile(state.directory .. "objects/powerOutlets/powerPlug.i3d", false, false)
+    state.requestId = requestId
+    if root == nil or root == 0 then return end
+    local plug = getChildAt(root, 0)
+    local loosePlug = clone(plug, false, false, false)
+    link(state.node, plug)
+    link(state.node, loosePlug)
+    -- Move the grip out far enough for plugFace to sit at plugMount.
+    setTranslation(plug, 0, 0, GRIP_TO_FACE_M)
+    setVisibility(loosePlug, false)
+    state.plug, state.endPlug = plug, loosePlug
+    state.cableAttach, state.endCableAttach = getChildAt(plug, 0), getChildAt(loosePlug, 0)
+    delete(root)
+end
+
+function M.releaseGeneratorPlugs(state)
+    if hasNode(state.plug) then delete(state.plug) end
+    if hasNode(state.endPlug) then delete(state.endPlug) end
+    state.plug, state.endPlug, state.cableAttach, state.endCableAttach = nil, nil, nil, nil
+end
+
 function M.release(placeable)
     local visual = active[placeable]
     if visual ~= nil then
@@ -174,7 +200,9 @@ function M.refresh(placeable)
     if not placeable.isClient or ADS_Utils.isHeadlessServer() then return end
     local state = placeable.adsPowerOutlet
     local connected = state.holder ~= nil or state.vehicle ~= nil
-    local occupied = connected or state.pendingObjectId ~= nil
+    -- An appliance's plug sits in the socket too; its cord belongs to ADS_MainsCord.
+    local occupied = connected or state.pendingObjectId ~= nil or state.appliance ~= nil
+    if occupied and state.generator ~= nil then mountGeneratorPlugs(state) end
     if hasNode(state.lid) then
         local _, ry, rz = getRotation(state.lid)
         setRotation(state.lid, occupied and OPEN_ANGLE or 0, ry, rz)
@@ -190,7 +218,16 @@ function M.refresh(placeable)
         end
     else
         M.release(placeable)
-        if hasNode(state.endPlug) then setVisibility(state.endPlug, false) end
+        -- The appliance's plug is the free one: the connection click is linked to it.
+        local isAppliance = state.appliance ~= nil and hasNode(state.plug)
+        if hasNode(state.endPlug) then
+            if isAppliance then
+                setWorldTranslation(state.endPlug, getWorldTranslation(state.plug))
+                setWorldRotation(state.endPlug, getWorldRotation(state.plug))
+                setVisibility(state.plug, false)
+            end
+            setVisibility(state.endPlug, isAppliance)
+        end
     end
 end
 
@@ -205,7 +242,7 @@ function M.update()
             x, y, z = getVehiclePose(vehicle, visual, state)
         elseif holder ~= nil then
             visual.socket = nil
-            x, y, z, rotationNode = getHandPose(holder)
+            x, y, z, rotationNode = M.getHandPose(holder)
         end
 
         if hasNode(state.endPlug) then

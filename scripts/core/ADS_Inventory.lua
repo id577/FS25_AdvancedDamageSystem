@@ -57,7 +57,6 @@ local function isLocker(vehicle)
     return ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation ~= nil
         and ADS_FieldServiceSkid.isStation(vehicle)
 end
-local ICON_COMPONENTS = "images/icons/service/components/"
 local ICON_PART_FALLBACK = "images/icons/workshop/workshop_part_replacement.dds"
 local ICON_TOOL_FALLBACK = "images/icons/workshop/workshop_repair.dds"
 local ICON_TOOL_CASE = "images/icons/service/toolCase.dds"
@@ -83,6 +82,7 @@ local TOOL_ICONS = {
     tractorjack = "images/icons/inventory/floorJack.dds",
     farmjack = "images/icons/inventory/ramJack.dds",
     aircompressor = "images/icons/inventory/airCompressor.dds",
+    dieselgenerator = "images/icons/inventory/dieselGenerator.dds",
     oildispenser = "images/icons/inventory/oilDispenserTrolley.dds",
     drumtrolley = "images/icons/inventory/drumTrolley.dds",
     oildraincart = "images/icons/inventory/fluidDrainCart.dds",
@@ -101,6 +101,7 @@ local TOOL_TYPE_NAMES = {
     adsPushableDrumTrolley = true,
     adsPushableMobileCharger = true,
     adsPushableAirCompressor = true,
+    adsPushableDieselGenerator = true,
     adsPushableOilDrainCart = true,
     adsPushableServiceCart = true,
     adsFieldServiceSkid = true
@@ -120,6 +121,7 @@ local TOOL_PURPOSES = {
     airgun = "cleaning",
     airblower = "cleaning",
     aircompressor = "cleaning",
+    dieselgenerator = "electrics",
     batterytester = "electrics",
     jumpercables = "electrics",
     mobilecharger = "electrics",
@@ -157,6 +159,7 @@ local CONSUMABLE_ICON_OVERRIDES = {
 
 local CONSUMABLE_PATH_PREFIXES = {
     "objects/canister/",
+    "objects/dieselcan20/",
     "objects/oilbarrel/",
     "objects/battery/",
     "objects/airfilter/",
@@ -584,6 +587,10 @@ local function isToolConnectedOrInUse(vehicle)
         return true
     end
 
+    if ADS_MainsCord ~= nil and ADS_MainsCord.getIsOut(vehicle) then
+        return true
+    end
+
     if ADS_MobileCharger ~= nil and ADS_MobileCharger.getIsConnected ~= nil
         and ADS_MobileCharger.getIsConnected(vehicle) then
         return true
@@ -911,7 +918,7 @@ local function resolvePartIcon(subpath, componentId)
     end
     componentId = componentId or FILTER_ICON_IDS[getObjectFolder(subpath)] or ""
     return resolveIconPath(ICON_CONSUMABLES .. componentId .. ".dds")
-        or resolveIconPath(ICON_COMPONENTS .. componentId .. ".dds")
+        or resolveIconPath(ADS_Components.getComponentIconPath(componentId))
         or resolveIconPath(ICON_PART_FALLBACK)
 end
 
@@ -946,12 +953,14 @@ local function getDrumPalletContents(vehicle)
 end
 
 local function isLooseCanisterSubpath(subpath)
-    return subpath:find("^objects/canister/items/") ~= nil
+    return subpath == "objects/dieselcan20/dieselcan20.xml"
+        or subpath:find("^objects/canister/items/") ~= nil
         or subpath:find("^objects/canister/[^/]+canister%.xml$") ~= nil
 end
 
 local function inferConsumableGroupFromSubpath(subpath)
     subpath = string.lower(subpath or "")
+    if subpath == "objects/dieselcan20/dieselcan20.xml" then return "diesel", 20, nil end
     local isCanister = isLooseCanisterSubpath(subpath)
     if subpath == "objects/oilbarrel/usedoil.xml" then
         return "usedOil", nil, nil
@@ -1221,7 +1230,7 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
     local badgeList = {}
     local litersUnit = getTextSafe("unit_literShort", "l")
 
-    -- Canisters (10 l / 30 l)
+    -- Canisters, including the reusable FC20.
     if ADS_Canisters ~= nil and ADS_Canisters.getCanisterFluid ~= nil then
         local fillType, level, capacity, info, isEmpty = ADS_Canisters.getCanisterFluid(vehicle)
         if fillType ~= nil then
@@ -1234,7 +1243,9 @@ local function buildConsumableMeta(vehicle, subpath, fallbackIcon)
             end
             local key = info ~= nil and CANISTER_NAME_KEYS[info.consumableKey] or nil
             local contentsName = key ~= nil and getTextSafe(key, name) or name
-            if info ~= nil and info.isWaste then
+            if info ~= nil and info.isFuel then
+                contentsName = getDieselTitle()
+            elseif info ~= nil and info.isWaste then
                 contentsName = g_fillTypeManager:getFillTypeTitleByIndex(fillType) or name
                 classText, classColor = getTextSafe("ads_ingame_menu_inv_waste", "Waste"), { 0.32, 0.32, 0.34, 1 }
                 badgeList[#badgeList + 1] = { text = classText, color = classColor }
@@ -1480,7 +1491,7 @@ local function buildToolContents(vehicle, subpath)
 
     local isGreaseGun = subpath == "objects/greasegun/greasegunitem.xml"
     local isPan = ADS_DrainPan ~= nil and ADS_DrainPan.isPan ~= nil and ADS_DrainPan.isPan(vehicle)
-    if vehicle.getFillUnitFillLevel == nil or not (isGreaseGun or isPan
+    if vehicle.getFillUnitFillLevel == nil or not (isGreaseGun or isPan or getSpec(vehicle, "adsDieselGenerator") ~= nil
         or getSpec(vehicle, "adsOilDrainCart") ~= nil or getSpec(vehicle, "adsOilDispenser") ~= nil) then
         return nil
     end
@@ -2019,14 +2030,6 @@ function M.resetToolToStoreServer(vehicle, farmId)
     end
 
     return true
-end
-
-function M.teleportToPlayerServer(vehicle, player)
-    if player == nil or player.isDeleted then
-        return false
-    end
-    local farmId = player.farmId or (player.getFarmId ~= nil and player:getFarmId() or nil)
-    return M.resetToolToStoreServer(vehicle, farmId)
 end
 
 function M.sellItemServer(vehicle, farmId, userId, isMasterUser)

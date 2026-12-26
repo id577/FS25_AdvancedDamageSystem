@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="t10Box" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/thermometers/t10Box_diffuse.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_cartonCollision" materialId="1">
+    </Material>
+    <Material name="ads_cartonPrint" materialId="2" specularColor="0.219608 1 0">
+      <Texture fileId="1"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="t10Box.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="t10Box" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="0.85" dynamicFriction="0.72" solverIterationCount="10" clipDistance="65" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <TransformGroup name="mountPoint" translation="0 0.064 0" nodeId="8"/>
+      <Shape name="boxVisual" collision="false" shapeId="2" nodeId="9" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      <Shape name="beltBox" collision="false" shapeId="3" nodeId="10" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+    </Shape>
+  </Scene>
+
+</i3D>

@@ -1463,4 +1463,37 @@ do
     check(previousShare > 0.9, "a fully developed failure dominates the base exhaust")
     g_i18n = previousI18n
 end
+-- The portable generator has no native motor or vehicle smoke specialization.
+do
+    local engine, spec = {rootNode = 20}, {}
+    local preset = ADS_Config.DIESEL_GENERATOR.EXHAUST
+    local layer, before, previousCamera = nil, loads - releases, g_cameraManager
+    local oldEnabled, oldPosition = cfg.ENABLED, nodes[20].position
+    cfg.ENABLED = true
+    g_cameraManager = {getActiveCamera = function() return 1 end}
+    local function step(demand, dt)
+        layer = P.updateAuxiliaryExhaust(engine, spec, layer, 10, preset, dt or 20, demand)
+    end
+    nodes[20].position = {0, 0, 0}
+    for _ = 1, 100 do step(0) end
+    local idle = #layer.active
+    for _ = 1, 100 do step(preset.RATED_DEMAND) end
+    check(idle > 0 and #layer.active > idle and #layer.slots <= preset.POOL_LIMIT,
+        "DG7500 demand increases emission within its own pool")
+    step(nil)
+    check(layer and #layer.active > 0, "last puffs drift after shutdown")
+    step(nil, 4000)
+    check(layer == nil and loads - releases == before, "shutdown frees auxiliary renderers")
+    nodes[20].position = {10000, 0, 0}
+    step(1, ADS_Config.SPECIALIZATION.PUFF_CULL_INTERVAL + 1)
+    check(layer == nil and spec.puffsDistant, "no distant generator layer")
+    nodes[20].position = {0, 0, 0}
+    step(0, ADS_Config.SPECIALIZATION.PUFF_CULL_INTERVAL + 1)
+    for _ = 1, 20 do step(0) end
+    check(layer and #layer.active > 0, "returning to a running generator resumes exhaust")
+    cfg.ENABLED = false
+    step(1)
+    check(layer == nil and loads - releases == before, "player smoke toggle releases generator puffs")
+    cfg.ENABLED, nodes[20].position, g_cameraManager = oldEnabled, oldPosition, previousCamera
+end
 print(string.format("ADS_ExhaustPuffsTest: %d checks passed", checks))

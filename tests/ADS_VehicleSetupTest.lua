@@ -719,4 +719,169 @@ do
     equal(P.getHasDrainHose(server, "motorOil"), false, "factory method restored")
 end
 
+-- Two windows start with the same model. Keep their drafts open across a
+-- competing write and pass remote edits through the real request codec.
+do
+    local turbo, pump = "engine.turbocharger", "hydraulics.pumpFlowLpm"
+    local file = directory .. "ads_vehicleSetupServer.xml"
+    local sent, reply, snapshots = nil, nil, {}
+    local client = {getIsServer = function() return false end, admin = true,
+        sendEvent = function(_, event) reply = roundTrip(event).result end}
+    local function loadServer()
+        switchMission("C:/concurrent", true, true, true)
+        g_currentMission.vehicleSystem.vehicles = {vehicle, other}
+        g_currentMission.userManager = {
+            getUserIdByConnection = function() return 1 end,
+            getUserByUserId = function() return {getIsMasterUser = function() return client.admin end} end
+        }
+    end
+    loadServer()
+    g_server = {broadcastEvent = function(_, event) snapshots[#snapshots + 1] = roundTrip(event) end}
+    g_client = {getServerConnection = function()
+        return {sendEvent = function(_, event) assert(sent == nil); sent = roundTrip(event) end}
+    end}
+    local function open(machine)
+        local window = D.new()
+        window.fieldList = {reloadData = function() end}
+        assert(window:setVehicle(machine))
+        return window
+    end
+    local function remoteRequest(action)
+        local serverCheck = g_currentMission.getIsServer
+        g_currentMission.getIsServer = function() return false end
+        sent = nil
+        action()
+        g_currentMission.getIsServer = serverCheck
+        return sent
+    end
+    local function accept(packet, expected)
+        reply = nil
+        E.run(packet, client)
+        equal(reply, expected or S.RESULTS.OK, "server reply")
+    end
+    local function remote(window)
+        local packet = remoteRequest(function() window:onClickApply() end)
+        equal(packet.kind, E.KINDS.EDIT, "editor sends changes")
+        accept(packet)
+    end
+    local function host(window) window:onClickApply() end
+    for _, order in ipairs({{host, remote}, {remote, host}, {remote, remote}}) do
+        equal(S.handleRequest(vehicle, {[pump] = 100}, true), S.RESULTS.OK, "seed model")
+        local a, b = open(vehicle), open(other)
+        a.draft.year, b.draft[turbo] = 2001, false
+        local before = #snapshots
+        order[1](a)
+        order[2](b)
+        equal(sent.values[pump], nil, "unchanged override is never requested")
+        equal(#snapshots, before + 2, "one full broadcast for each edit")
+        local final = snapshots[#snapshots]
+        equal(final.kind, E.KINDS.MODEL, "broadcast kind")
+        equal(final.values.year, 2001, "other administrator's year survives")
+        equal(final.values[turbo], false, "false remains an explicit edit")
+        equal(final.values[pump], 100, "broadcast retains unedited fields")
+        equal(spec(other).year, 2001, "another machine of this model follows")
+    end
+    loadServer()
+    equal(S.getOverrides(key).year, 2001, "merged year persists")
+    equal(S.getOverrides(key)[turbo], false, "merged boolean persists")
+    local joined
+    S.synchronize({sendEvent = function(_, event) if event.key == key then joined = roundTrip(event) end end})
+    equal(joined.values.year, 2001, "late join gets full model")
+    equal(joined.values[turbo], false, "late join gets both edits")
+
+    -- Both requests are in flight. A clear only affects its own path.
+    local a, b = open(vehicle), open(other)
+    a:onClickReset({adsPath = "year"})
+    b.draft[pump], b.draft["transmission.type"] = 120, "powershift"
+    local clear = remoteRequest(function() a:onClickApply() end)
+    local change = remoteRequest(function() b:onClickApply() end)
+    equal(clear.values.year, S.RESET_VALUE, "reset marker survives the network")
+    equal(clear.values[turbo], nil, "unchanged false is omitted")
+    accept(change)
+    accept(clear)
+    equal(S.getOverrides(key).year, nil, "only the selected override is removed")
+    equal(S.getOverrides(key)[pump], 120, "parallel numeric edit survives")
+    equal(S.getOverrides(key)["transmission.type"], "powershift", "parallel string edit survives")
+
+    a, b = open(vehicle), open(other)
+    a.draft.year, b.draft.year = 1995, 1998
+    local delayed = remoteRequest(function() a:onClickApply() end)
+    host(b)
+    accept(delayed)
+    equal(S.getOverrides(key).year, 1995, "last accepted edit wins on the same path")
+    a = open(vehicle)
+    local count = #snapshots
+    equal(remoteRequest(function() a:onClickApply() end), nil, "unchanged Apply sends nothing")
+    host(a)
+    equal(#snapshots, count, "unchanged host draft does not broadcast")
+
+    -- Validation and failed writes must not mutate the live model.
+    client.admin = false
+    accept(clear, S.RESULTS.NO_ACCESS)
+    client.admin = true
+    accept(roundTrip(E.newRequest(vehicle, {year = S.RESET_VALUE, bogus = true}, true)), S.RESULTS.INVALID_VALUE)
+    accept(roundTrip(E.newRequest(vehicle, {bogus = S.RESET_VALUE}, true)), S.RESULTS.INVALID_VALUE)
+    failedSave = file
+    accept(clear, S.RESULTS.SAVE_FAILED)
+    equal(S.getOverrides(key).year, 1995, "rejected clear is atomic")
+    equal(#snapshots, count, "rejected changes do not broadcast")
+
+    -- Defaults removes every original override, including false, while a
+    -- field added by another admin after the window opened is preserved.
+    a = open(vehicle)
+    a:onClickDefaults()
+    equal(S.requestValue(other, "hydraulics.powerSteering", false), S.RESULTS.OK, "concurrent new field")
+    remote(a)
+    equal(sent.values[turbo], S.RESET_VALUE, "clear an explicit false")
+    equal(S.getOverrides(key).year, nil, "defaults clears the original year")
+    equal(S.getOverrides(key)[pump], nil, "defaults clears the original pump")
+    equal(S.getOverrides(key)["hydraulics.powerSteering"], false, "defaults preserves new override")
+    local console = remoteRequest(function() S.requestValue(vehicle, "hydraulics.powerSteering", nil) end)
+    equal(console.kind, E.KINDS.EDIT, "console set/clear also targets a single field")
+    accept(console)
+    equal(next(snapshots[#snapshots].values), nil, "last clear broadcasts an empty model")
+    loadServer()
+    equal(S.getOverrides(key), nil, "reset survives reload")
+
+    -- Choosing the rounded representation again must not undo a competing
+    -- change. The construction also has to resolve the merged year and steering.
+    local rounded = ADS_Utils.toFloat32(0.30)
+    equal(S.requestValue(vehicle, "reliability", rounded), S.RESULTS.OK, "Float32 starting value")
+    a, b = open(vehicle), open(other)
+    local option = {adsPath = "reliability", adsChoices = {0.50, 0.30}}
+    a:onClickValue(1, option)
+    equal(a.draft.reliability, 0.50, "edit numeric option")
+    a:onClickValue(2, option)
+    equal(a.draft.reliability, rounded, "reverted edit uses the original precision")
+    b.draft.reliability, b.draft.year = 0.75, 1960
+    host(b)
+    a.draft["hydraulics.powerSteering"] = true
+    remote(a)
+    equal(sent.values.reliability, nil, "reverted field absent from packet")
+    equal(S.getOverrides(key).reliability, 0.75, "parallel value remains")
+    equal(spec(vehicle).year, 1960, "parallel year remains")
+    equal(ADS_Hydraulic.resolvePump(other).powerSteering, true, "explicit steering overrides year estimate")
+    a = open(vehicle)
+    a:onClickReset({adsPath = "hydraulics.powerSteering"})
+    host(a)
+    equal(ADS_Hydraulic.resolvePump(other).powerSteering, false, "clear uses the merged year's estimate")
+
+    -- Check the drain interlock against the merged model, not the sparse request.
+    local oilPath = "servicePoints.motorOilHose"
+    a = open(vehicle)
+    equal(S.requestValue(other, oilPath, true), S.RESULTS.OK, "add hose while draft is open")
+    ADS_FieldDrain = {isActive = function(target, fluid) return target == other and fluid == "motorOil" end}
+    a.draft.year = 2000
+    remote(a)
+    equal(S.getOverrides(key)[oilPath], true, "unrelated edit retains active hose")
+    local packet = remoteRequest(function() S.requestValue(vehicle, oilPath, nil) end)
+    accept(packet, S.RESULTS.DRAIN_IN_USE)
+    equal(S.getOverrides(key)[oilPath], true, "active hose reset rejected")
+    ADS_FieldDrain = nil
+    local reset = remoteRequest(function() S.requestModelValues(vehicle, {}) end)
+    equal(reset.kind, E.KINDS.REQUEST, "explicit console reset remains a full replacement")
+    accept(reset)
+    equal(S.getOverrides(key), nil, "console reset clears every override")
+end
+
 print("ADS_VehicleSetupTest: PASS (" .. checks .. " checks)")

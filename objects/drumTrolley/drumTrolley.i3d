@@ -60,7 +60,7 @@
           <Shape name="colDrum" translation="0 0.344 0.335" shapeId="13" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="17"/>
         </TransformGroup>
         <Shape name="body" shapeId="8" clipDistance="300" castsShadows="true" receiveShadows="true" materialIds="2,5,4,8,3,7" nodeId="18"/>
-        <Shape name="stand" translation="0 0.035 -0.058" shapeId="22" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="4,3,8" nodeId="19"/>
+        <Shape name="stand" translation="0 0.035 -0.058" shapeId="21" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="4,3,8" nodeId="19"/>
         <TransformGroup name="casterMount" translation="0 0.37008 -0.17233" rotation="53.5 0 0" nodeId="20">
           <TransformGroup name="casterSteer" nodeId="21">
             <Shape name="casterFork" shapeId="9" clipDistance="150" castsShadows="true" receiveShadows="true" materialIds="4,5" nodeId="22"/>
@@ -85,7 +85,7 @@
       </TransformGroup>
       <TransformGroup name="player" translation="0 0 -1.38" nodeId="37">
         <Shape name="playerCollision01" translation="0 0.55 1.26" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="38">
-          <Shape name="playerCollision02" translation="0 0 0" shapeId="21" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="39"/>
+          <Shape name="playerCollision02" translation="0 0 0" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1" nodeId="39"/>
         </Shape>
         <TransformGroup name="playerNode" nodeId="40">
           <TransformGroup name="skeleton" translation="0 -0.01 0" nodeId="41"/>

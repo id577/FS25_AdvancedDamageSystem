@@ -24,6 +24,8 @@
 --
 -- Server: owns the profile-wide store, imports old savegame records for
 -- models it has not seen and writes confirmed changes before broadcasting.
+-- Host and client edits replace or clear individual overrides on the current
+-- model. The last accepted edit wins for each path. Broadcasts stay complete.
 -- Single-player and multiplayer use separate files. Empty model entries
 -- remember explicit resets so old saves cannot restore retired overrides.
 -- Clients: receive the whole store on join and each change afterwards
@@ -42,7 +44,7 @@
 -- getFieldStates resolves each field twice, without and with the player
 -- layer, to show the default and the effective value with their sources. It
 -- re-runs the construction resolution and is meant for the setup window and
--- the console, not for per-frame use.
+-- the console, not for per-frame use. readValue only reads the current profile.
 
 ADS_VehicleSetup = ADS_VehicleSetup or {}
 
@@ -56,6 +58,10 @@ M.FILE_NAME = "ads_vehicleSetup.xml"
 M.FILE_ROOT = "adsVehicleSetup"
 M.FILE_VERSION = 1
 local SERVER_FILE_NAME = "ads_vehicleSetupServer.xml"
+
+-- A missing key in an edit means unchanged. This marker removes an override,
+-- including an explicit false, and never enters a profile or the XML.
+M.RESET_VALUE = {}
 
 M.RESULTS = {
     OK = "ok",
@@ -405,23 +411,26 @@ function M.isValidValue(path, value)
     return true
 end
 
--- Returns a clean copy (nil when nothing valid is left) and whether entries were dropped.
-local function sanitizeValues(values)
-    local result, dropped = {}, false
+local function copyValues(values)
+    local result = {}
+    for path, value in pairs(values or {}) do result[path] = value end
+    return result
+end
+
+-- Only edits have a base. Copy it so a failed validation or write cannot
+-- mutate either the live profile or the last confirmed file contents.
+local function sanitizeValues(values, base)
+    local result, dropped = copyValues(base), false
     for path, value in pairs(type(values) == "table" and values or {}) do
-        if M.isValidValue(path, value) then
+        if base ~= nil and value == M.RESET_VALUE and M.isEditablePath(path) then
+            result[path] = nil
+        elseif M.isValidValue(path, value) then
             result[path] = value
         else
             dropped = true
         end
     end
     return next(result) ~= nil and result or nil, dropped
-end
-
-local function copyValues(values)
-    local result = {}
-    for path, value in pairs(values or {}) do result[path] = value end
-    return result
 end
 
 local function sortedKeys(values)
@@ -872,6 +881,58 @@ local function readValues(vehicle, fields)
     return values
 end
 
+--- The fields that apply to an implement in its current construction.
+function M.getImplementFields(vehicle)
+    local fields = {}
+    local implement = vehicle.spec_AdvancedDamageSystemImplement
+    local hasHeader = implement.implementCapabilities ~= nil and implement.implementCapabilities.header ~= nil
+    if ADS_ImplementState.isTractorFrontLoader(vehicle) then
+        for _, field in ipairs(M.IMPLEMENT_FIELDS) do
+            if field.tab == "general" then fields[#fields + 1] = field end
+        end
+        fields[#fields + 1] = frontLoaderLiftCapacity
+        fields[#fields + 1] = frontLoaderStrokeFlow
+    elseif hasHeader then
+        for _, field in ipairs(M.IMPLEMENT_FIELDS) do
+            if field.tab == "general" or field.tab == "hydraulics" then fields[#fields + 1] = field end
+        end
+        for _, field in ipairs(headerFields) do fields[#fields + 1] = field end
+        fields[#fields + 1] = implementMotorFlow
+    else
+        local seeding = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding
+        for _, field in ipairs(M.IMPLEMENT_FIELDS) do
+            local include
+            if seeding == nil then
+                include = field.tab ~= "seeding"
+            elseif seeding.isCombined then
+                include = field.tab ~= "seeding" or (not seeding.usesFrontHopper
+                    and (field.path == "seeding.meterDrive" or field.path == "seeding.fanDrive"))
+            elseif seeding.isFrontHopper then
+                include = field.tab == "general" or field.path == "seeding.meterDrive" or field.path == "seeding.fanDrive"
+            else
+                include = field.path ~= "tillage.profile" and field.path ~= "tillage.hasTransportChassis"
+            end
+            if include then fields[#fields + 1] = field end
+        end
+        if seeding and not seeding.usesFrontHopper then fields[#fields + 1] = implementMotorFlow end
+    end
+    if ADS_VehicleState ~= nil and not ADS_ImplementState.isTractorFrontLoader(vehicle) then
+        local isSupported, isFoldable = ADS_VehicleState.getHasSupportedHitchLoad(vehicle)
+        if isSupported then
+            fields[#fields + 1] = isFoldable and hitchLoadShareUnfolded or hitchLoadShare
+            if isFoldable then fields[#fields + 1] = hitchLoadShareFolded end
+        end
+    end
+    return fields
+end
+
+--- Effective value of one field and its source from the profile as it is now.
+--- Unlike getFieldStates it does not resolve the profile again, so it is safe
+--- for a running machine. context is a table shared by reads of one machine.
+function M.readValue(vehicle, field, context)
+    return readField(vehicle, field, context)
+end
+
 --- Every field of the machine with its default (without player values) and
 --- effective value and their sources, in window order. The component fields
 --- include compatible parts and both starting aid options on a diesel.
@@ -880,49 +941,10 @@ function M.getFieldStates(vehicle)
     if not isResolvedVehicle(vehicle) then return nil end
     local key = ADS_VehicleProfile.getCatalogKey(vehicle)
     local overrides = M.getOverrides(key) or {}
-    local implement = vehicle.spec_AdvancedDamageSystemImplement
-    local hasHeader = implement ~= nil and implement.implementCapabilities ~= nil
-        and implement.implementCapabilities.header ~= nil
     resolveProfile(vehicle, true)
     local fields = {}
     if isImplementVehicle(vehicle) then
-        if ADS_ImplementState.isTractorFrontLoader(vehicle) then
-            for _, field in ipairs(M.IMPLEMENT_FIELDS) do
-                if field.tab == "general" then fields[#fields + 1] = field end
-            end
-            fields[#fields + 1] = frontLoaderLiftCapacity
-            fields[#fields + 1] = frontLoaderStrokeFlow
-        elseif hasHeader then
-            for _, field in ipairs(M.IMPLEMENT_FIELDS) do
-                if field.tab == "general" or field.tab == "hydraulics" then fields[#fields + 1] = field end
-            end
-            for _, field in ipairs(headerFields) do fields[#fields + 1] = field end
-            fields[#fields + 1] = implementMotorFlow
-        else
-            local seeding = vehicle.spec_AdvancedDamageSystemImplement.implementCapabilities.seeding
-            for _, field in ipairs(M.IMPLEMENT_FIELDS) do
-                local include
-                if seeding == nil then
-                    include = field.tab ~= "seeding"
-                elseif seeding.isCombined then
-                    include = field.tab ~= "seeding" or (not seeding.usesFrontHopper
-                        and (field.path == "seeding.meterDrive" or field.path == "seeding.fanDrive"))
-                elseif seeding.isFrontHopper then
-                    include = field.tab == "general" or field.path == "seeding.meterDrive" or field.path == "seeding.fanDrive"
-                else
-                    include = field.path ~= "tillage.profile" and field.path ~= "tillage.hasTransportChassis"
-                end
-                if include then fields[#fields + 1] = field end
-            end
-            if seeding and not seeding.usesFrontHopper then fields[#fields + 1] = implementMotorFlow end
-        end
-        if ADS_VehicleState ~= nil and not ADS_ImplementState.isTractorFrontLoader(vehicle) then
-            local isSupported, isFoldable = ADS_VehicleState.getHasSupportedHitchLoad(vehicle)
-            if isSupported then
-                fields[#fields + 1] = isFoldable and hitchLoadShareUnfolded or hitchLoadShare
-                if isFoldable then fields[#fields + 1] = hitchLoadShareFolded end
-            end
-        end
+        fields = M.getImplementFields(vehicle)
     else
         for _, field in ipairs(M.FIELDS) do fields[#fields + 1] = field end
         collectComponentFields(vehicle, fields, overrides["engine.fuelType"])
@@ -1016,14 +1038,14 @@ function M.validateRequest(vehicle, isAdmin)
 end
 
 --- Server: applies a validated request and broadcasts the model.
-function M.handleRequest(vehicle, values, isAdmin)
+function M.handleRequest(vehicle, values, isAdmin, isEdit)
     if not isServer() then return M.RESULTS.NO_ACCESS end
     local result = M.validateRequest(vehicle, isAdmin)
     if result ~= M.RESULTS.OK then return result end
-    local stored, dropped = sanitizeValues(values)
-    if type(values) ~= "table" or dropped then return M.RESULTS.INVALID_VALUE end
     local key = ADS_VehicleProfile.getCatalogKey(vehicle)
     local current = ensureStore()
+    local stored, dropped = sanitizeValues(values, isEdit and (current[key] or {}) or nil)
+    if type(values) ~= "table" or dropped then return M.RESULTS.INVALID_VALUE end
     local requested = stored or {}
     if isModelDrainInUse(key, current[key] or {}, requested) then return M.RESULTS.DRAIN_IN_USE end
     local updated = copyValues(current)
@@ -1040,24 +1062,39 @@ function M.handleRequest(vehicle, values, isAdmin)
     return M.RESULTS.OK
 end
 
---- Requests the full set of player values of the vehicle's model ({} restores
---- the defaults). Host and single player apply at once; clients ask the server.
---- Returns the result on the host, nil when the answer comes later.
-function M.requestModelValues(vehicle, values)
+local function submitValues(vehicle, values, isEdit)
     if isServer() then
-        local result = M.handleRequest(vehicle, values, true)
+        local result = M.handleRequest(vehicle, values, true, isEdit)
         M.onResult(result)
         return result
     end
-    if ADS_VehicleSetupEvent ~= nil then ADS_VehicleSetupEvent.sendRequest(vehicle, copyValues(values)) end
+    if ADS_VehicleSetupEvent ~= nil then ADS_VehicleSetupEvent.sendRequest(vehicle, copyValues(values), isEdit) end
     return nil
+end
+
+--- Without an opening snapshot, preserve the full replacement API (including
+--- console reset). An editor must compare against its own snapshot, even if a
+--- broadcast has already changed the local model while the window was open.
+function M.requestModelValues(vehicle, values, original)
+    if original == nil then return submitValues(vehicle, values, false) end
+    local changes = {}
+    for path, value in pairs(values) do
+        if original[path] ~= value then changes[path] = value end
+    end
+    for path in pairs(original) do
+        if values[path] == nil then changes[path] = M.RESET_VALUE end
+    end
+    if next(changes) == nil then
+        M.onResult(M.RESULTS.OK)
+        return M.RESULTS.OK
+    end
+    return submitValues(vehicle, changes, true)
 end
 
 --- Requests one changed value (nil removes the player value of that path).
 function M.requestValue(vehicle, path, value)
-    local values = copyValues(M.getOverrides(ADS_VehicleProfile.getCatalogKey(vehicle)))
-    values[path] = value
-    return M.requestModelValues(vehicle, values)
+    if value == nil then value = M.RESET_VALUE end
+    return submitValues(vehicle, {[path] = value}, true)
 end
 
 -- Answer to a request of this player: the setup window tells the player why

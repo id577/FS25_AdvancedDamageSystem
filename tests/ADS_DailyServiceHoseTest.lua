@@ -1,4 +1,4 @@
--- Daily tools route their live hoses from the authored reel tangent on each client.
+-- Daily and SU-400 tools route their live hoses from the authored reel tangent on each client.
 g_currentModName, g_currentModDirectory = "ADS", "mod/"
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_HandTools.lua")
@@ -21,6 +21,7 @@ ADS_OilBarrels = { getGunTrolley = function() end, getGunFluid = function() retu
 ADS_FieldServiceSkid = {
     isStation = function(object) return object == station end,
     isDailyServiceStation = function(object) return object.daily end,
+    isServiceBody = function(object) return object.bed end,
     getToolSupply = function(tool)
         return station, tool.outlet, 1, tool.diesel, not station.daily and parked or nil
     end
@@ -76,7 +77,14 @@ ADS_OilGunHandTool.onUpdate(tool, 16)
 adsHandTools.onUpdate(gun("ADSAIRGUN", 0, 0, 0, { 1, 0, 0 }), 16)
 assert(created == nil, "the dedicated host allocates no Daily hose visuals")
 
-station.daily, headless = false, false
+station.daily, station.bed = false, true
+local bedAir = gun("ADSAIRGUN", 0, 0, 0, { 1, 0, 0 })
+adsHandTools.onUpdate(bedAir, 16)
+assert(created == nil, "the dedicated host allocates no SU-400 hose visuals")
+headless = false
+adsHandTools.onUpdate(bedAir, 16)
+assert(created.adaptive and created.materialFilename == material and created.getStartDirection() == 1)
+station.bed = false
 ADS_OilGunHandTool.onUpdate(tool, 16)
 assert(created.materialFilename == nil and created.color == ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.COLOR)
 assert(created.diameterScale == ADS_Config.FIELD_SERVICE_SKID.ROLLER_HOSE_DIAMETER_SCALE)

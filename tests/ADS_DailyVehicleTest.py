@@ -25,6 +25,60 @@ def mapped_node(key):
     return node
 
 
+# The straps, player trigger and grip must travel with the physical bed.
+belts = vehicle.find("tensionBelts/tensionBeltsConfigurations/tensionBeltsConfiguration/tensionBelts")
+tray = mapped_node(belts.get("linkNode"))
+assert mapped_node(belts.get("interactionBaseNode")) is tray
+# Contact and belt reaction forces must both act on the dynamic chassis.
+def check_cargo_surface(node):
+    assert node.get("compoundChild") == "true" and node.get("kinematic") is None
+    for key in ("collisionFilterGroup", "collisionFilterMask"):
+        assert node.get(key) == scene[0].attrib[key]
+
+check_cargo_surface(tray)
+for side in ("End", "Side"):
+    for index in (0, 1):
+        check_cargo_surface(tray.find(f"Shape[@name='cargo{side}Lip{index}']"))
+assert belts.get("jointNode") == "0>" and scene[0].get("dynamic") == "true"
+assert all(b.get("jointNode") is None for b in belts.findall("tensionBelt"))
+assert tray.find("Shape[@name='dailyCargoBeltAnchor']") is None
+trigger = mapped_node(belts.get("activationTrigger"))
+assert trigger in list(tray) and trigger.get("trigger") == "true"
+assert mapped_node("dailyCargoHandle") in list(tray)
+assert len(belts.findall("tensionBelt")) == 4
+stations = set()
+for belt in belts.findall("tensionBelt"):
+    start, end = (mapped_node(belt.get(key)) for key in ("startNode", "endNode"))
+    assert start in list(tray) and end in list(start)
+    x, y, z = map(float, start.get("translation").split())
+    assert start.get("rotation") == "0 -90 0" and y > 0
+    assert list(map(float, end.get("translation").split())) == [0, 0, 2 * x]
+    stations.add(z)
+assert len(stations) == 4
+slide = vehicle.find("animations/animation[@name='dailyCargoSlide']")
+for name, travel in (("dailyCargoTray", 1.1), ("cargoSlides", 0.55)):
+    keys = slide.findall(f"part[@node='{name}']")
+    assert keys[0].get("translation") == mapped_node(name).get("translation")
+    assert math.isclose(float(keys[-1].get("translation").split()[0]) -
+                        float(keys[0].get("translation").split()[0]), travel)
+for i in range(1, 5):
+    name = f"dailyCargoCurtain{i}"
+    check_cargo_surface(mapped_node(name))
+    keys = vehicle.findall(f"animations/animation[@name='ShutterTools']/part[@node='{name}']")
+    assert float(keys[-1].get("translation").split()[1]) >= 2.306
+
+# Both banks use the same two continuous decks. A and B sit on the upper lip.
+rack = mapped_node("dailyShelving")
+assert [n.get("name") for n in rack[:2]] == ["shelfLower", "shelfUpper"]
+lower, upper = [tuple(map(float, child.get("translation").split())) for child in rack[:2]]
+assert lower[0] == upper[0] == -0.955 and lower[2] == upper[2] == -4.55
+assert upper[1] - lower[1] >= 0.65
+for bank, marker in enumerate(("dailyLockerMarkerA", "dailyLockerMarkerB")):
+    mx, my, mz = map(float, mapped_node(marker).get("translation").split())
+    assert mx < -1 and (mz < -3.55) == (bank == 0) and abs(my - upper[1]) < 0.03
+    reach = mapped_node(("skidLockerInteractionLeft", "skidLockerInteractionRight")[bank])
+    assert tuple(map(float, reach.get("translation").split())) == (mx, 1.77, mz)
+
 plates = {p.get("position"): mapped_node(p.get("node")) for p in vehicle.findall("licensePlates/licensePlate")}
 assert set(plates) == {"FRONT", "BACK"}
 seat = vehicle.find("enterable/passengerSeats/passengerSeat")
@@ -127,6 +181,25 @@ for profile in ("low", "high"):
 
 skid = ET.parse(root / "objects/fieldServiceSkid/fieldServiceSkid.xml")
 assert int(vehicle.findtext("storeData/price")) > int(skid.findtext("storeData/price"))
+
+# FS adds the selected option in each group, even when it is the default.
+# A crane swap replaces the complete package, including its outriggers.
+cranes = vehicle.findall("design9Configurations/design9Configuration")
+assert [item.get("saveId") for item in cranes] == ["standard", "none", "heavy"]
+assert [item.get("saveId") for item in cranes if item.get("isDefault") == "true"] == ["standard"]
+assert cranes[1].get("price") == "0"
+stock_price = int(vehicle.findtext("storeData/price"))
+for group in vehicle.iter():
+    if not group.tag.endswith("Configurations") or group.tag == "design9Configurations":
+        continue
+    items = group.findall(group.tag[:-1])
+    if items:
+        selected = next((item for item in items if item.get("isDefault") == "true"), items[0])
+        stock_price += int(selected.get("price", "0"))
+assert {item.get("saveId"): stock_price + int(item.get("price")) for item in cranes} == {
+    "none": 114900, "standard": 134900, "heavy": 157900,
+}
+
 config = vehicle.find("motorized/motorConfigurations/motorConfiguration")
 motor = config.find("motor")
 assert motor.get("maxForwardSpeed") == vehicle.findtext("storeData/specs/maxSpeed") == "90"
@@ -341,6 +414,7 @@ for index, option in enumerate(options):
     states = {c.get("node"): c.get("visibilityActive") for c in option.findall("objectChange")}
     assert states.pop("guardLighting") == str(index != 0).lower()
     assert states == {name: str(i == index).lower() for i, name in enumerate(guards, 1)}
+
 paint = vehicle.find("designColor4Configurations/material").get("materialSlotName")
 assert paint not in {m.get("materialSlotName") for m in vehicle.findall("./*/material")
                      if m not in vehicle.findall("designColor4Configurations/material")}
@@ -434,7 +508,7 @@ for option, active in zip(visor_options, ["false", "true"]):
 # housing and its two emitters should remain visible after each shop change.
 options = lights.findall("beaconLightConfigurations/beaconLightConfiguration")
 assert [(o.get("saveId"), o.get("price")) for o in options] == [
-    ("classic", "0"), ("standard", "350"), ("professional", "750")]
+    ("classic", "0"), ("standard", "500"), ("professional", "1250")]
 assert [o.get("saveId") for o in options if o.get("isDefault") == "true"] == ["standard"]
 assert len(lights.findall("beaconLights/beaconLight")) == 2
 states = {}

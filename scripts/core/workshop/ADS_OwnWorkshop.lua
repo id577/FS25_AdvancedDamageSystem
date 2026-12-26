@@ -565,22 +565,6 @@ end
 
 M.getWorkNeed = getWorkNeed
 
---- Whether the own workshop of the context has the staff and equipment for
---- an additional work (tuning: diagnostician and test bench; body works:
---- bodyworker, a repaint also the paint booth; part upgrades: mechanic);
---- true outside it.
-function M.isAdditionalWorkAvailable(ctx, definition)
-    if not hasUpgrades(ctx) or definition == nil then
-        return true
-    end
-    local trade = ADS_Maintenance.getAdditionalWorkTrade(definition)
-    local need = getWorkNeed(nil, {targetId = definition.id},
-        {serviceClass = "additionalWork", trade = trade})
-    local record = getContextRecord(ctx)
-    return M.getStaffLevel(record, need.role, ctx.farmId, true) >= need.level
-        and (need.equipment == nil or M.hasEquipment(record, need.equipment))
-end
-
 ADS_Workshop.registerRule(M.STATE_MODULE, {priority = 45, check = function(ctx, vehicle, procedure, requirements)
     if not hasUpgrades(ctx) or requirements == nil then
         return true

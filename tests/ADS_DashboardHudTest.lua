@@ -113,7 +113,7 @@ meter.fuelIcon:setPosition(0.86, 0.2); meter.fuelIcon:setDimension(0.02, 0.03)
 function meter:scalePixelValuesToScreenVector(x, y) return hud:scalePixelValuesToScreenVector(x, y) end
 function meter:scalePixelToScreenWidth(value) return hud:scalePixelToScreenWidth(value) end
 local statusText, demandTexts, pedalText
-local localizedPreheat, localizedPreheatReady = "PREHEATING", "READY TO START"
+local localizedPreheat, localizedPreheatReady, localizedNotNeeded = "PREHEATING", "READY TO START", "NOT NEEDED"
 local function draw()
     draws, texts, captions, maxTexts, dotDraws, demandTexts = {}, {}, {}, {}, {}, {}
     statusText, pedalText = nil, nil
@@ -122,6 +122,7 @@ local function draw()
     texts = {}
     for _, text in ipairs(allTexts) do
         local isStatus = text.text == localizedPreheat or text.text == localizedPreheatReady
+            or text.text == localizedNotNeeded
         for _, label in pairs(ADS_Hud.DASHBOARD_STATUS.labels) do
             if text.text == label then isStatus = true; break end
         end
@@ -831,6 +832,38 @@ do
     motorState = 4
 end
 local C = ADS_VehiclePerformance.COLORS
+do
+    local getType, hasAddon = ADS_VehicleProfile.getTransmissionType, AdvancedDamageSystem.hasCVTAddon
+    local types, addons, warningColor = 0, 0, nil
+    ADS_VehicleProfile.getTransmissionType = function(v)
+        types = types + 1
+        return getType(v)
+    end
+    AdvancedDamageSystem.hasCVTAddon = function(v)
+        addons = addons + 1
+        return v.spec_CVTaddon ~= nil
+    end
+    local blink = hud.applyIndicatorBlink
+    function hud:applyIndicatorBlink(id, color)
+        if id == "warning" then warningColor = color end
+        return blink(self, id, color)
+    end
+    vehicle.spec_CVTaddon = {forDBL_warnheat = 1, forDBL_critheat = 1}
+    draw()
+    assert(types == 1 and addons == 1, "one transmission and CVT check per running dashboard frame")
+    assert(activations.warning and warningColor == C.CRITICAL, "CVT warning escalates in the same frame")
+    vehicle.spec_CVTaddon.forDBL_critheat = 0
+    draw()
+    assert(activations.warning and warningColor == C.WARNING)
+    vehicle.spec_CVTaddon = nil
+    draw()
+    assert(not activations.warning and warningColor == C.DEFAULT, "CVT state is read again next frame")
+    AdvancedDamageSystem.hasCVTAddon = function() return true end
+    draw()
+    assert(not activations.warning and warningColor == C.DEFAULT, "a missing CVT specialization supplies no warnings")
+    hud.applyIndicatorBlink = blink
+    ADS_VehicleProfile.getTransmissionType, AdvancedDamageSystem.hasCVTAddon = getType, hasAddon
+end
 for _, id in ipairs({"oil", "brakes", "warning"}) do
     spec.activeIndicators[id] = {color = C.WARNING, switchOn = function() return true end, switchOff = function() return false end}
 end
@@ -891,13 +924,15 @@ hud.updateFanReversalLamp = originalFanLamp
 local getText, previousTime = g_i18n.getText, g_time
 g_i18n.getText = function(_, key)
     if key == "ads_hud_preheat_ready" then return localizedPreheatReady end
+    if key == "ads_hud_preheat_not_needed" then return localizedNotNeeded end
     assert(key == "ads_hud_preheating")
     return localizedPreheat
 end
-local isPreheating, isPreheatReady, preheatSignals = true, false, 0
+local isPreheating, isPreheatReady, preheatSignals, isNotNeeded = true, false, 0, false
 ADS_GlowPlugs = {
     isActive = function(v) return v == vehicle and (isPreheating or isPreheatReady) end,
-    isReady = function(v) return v == vehicle and isPreheatReady end
+    isReady = function(v) return v == vehicle and isPreheatReady end,
+    isNotNeeded = function(v) return v == vehicle and isNotNeeded end
 }
 ADS_Audio = {play = function(v, sample)
     assert(v == vehicle and sample == "vehicle.fanReversalSignal")
@@ -954,6 +989,16 @@ isPreheatReady = false
 draw()
 assert(statusText == nil and not wasRendered(hud.preheatIcon) and preheatSignals == 6,
     "the ready lamp clears when readiness expires")
+isNotNeeded = true
+draw()
+assert(statusText.text == localizedNotNeeded and wasRendered(hud.preheatIcon) and preheatSignals == 6,
+    "a warm engine flashes the lamp silently with the ignition off")
+assert(statusText.color[1] == 1 and statusText.color[2] < 0.3 and statusText.color[4] == 1,
+    "the warm-engine flash is a deeper orange than the heating amber")
+motorState = 3; draw()
+assert(statusText.text == "GENERAL" and not wasRendered(hud.preheatIcon), "cranking hides the warm-engine flash")
+motorState, isNotNeeded = 1, false; draw()
+assert(statusText == nil and not wasRendered(hud.preheatIcon), "the warm-engine flash clears by itself")
 ADS_GlowPlugs = nil
 g_i18n.getText, motorState, g_time = getText, 4, previousTime
 
@@ -1000,4 +1045,45 @@ lamp.delete = function() releases = releases + 1 end
 hud:releasePreheatLamp()
 hud:releasePreheatLamp()
 assert(hud.preheatIcon == nil and releases == 1, "map cleanup releases the preheat overlay once")
+
+-- A visible notification keeps drawing every frame, but only reflows when
+-- the text or the dimensions used to measure it change.
+do
+    g_time, utf8ToUpper = 1000, string.upper
+    hud.drawPanelBackground, hud.drawNotificationDivider = function() end, function() end
+    hud.getNotificationCloseGlyph = function() end
+    local panel = hud.notificationPanel
+    local message = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+    local function drawNotice()
+        texts, widthChecks = {}, 0
+        hud:drawNotificationPanel()
+        local lines = {}
+        for i, t in ipairs(texts) do
+            lines[i] = (t.bold and "title " or "body ") .. t.text
+        end
+        return table.concat(lines, "|")
+    end
+    assert(hud:setNotification(message, 0, "This is a title"))
+    local first = drawNotice()
+    assert(widthChecks == 18 and first:find("title THIS IS A TITLE", 1, true) and first:find("body one", 1, true))
+    for i = 2, 60 do
+        assert(drawNotice() == first and widthChecks == 0, "unchanged notification reuses its line breaks")
+    end
+    panel.width = panel.width * 0.6
+    assert(drawNotice() ~= first and widthChecks > 0, "narrower panel wraps again")
+    hud.text.normalSize = hud.text.normalSize * 1.25
+    drawNotice()
+    assert(widthChecks > 0, "a larger font invalidates the layout")
+    scale = scale + 0.25
+    drawNotice()
+    assert(widthChecks > 0, "HUD scaling invalidates the layout")
+    assert(hud:setNotification("other message", 0))
+    assert(drawNotice() == "body other message", "a replacement without a title has no stale lines")
+    assert(hud:closePersistentNotification() and drawNotice() == "")
+    assert(hud:setNotification(message, 10, "New title"))
+    assert(drawNotice():find("title NEW TITLE", 1, true))
+    g_time = panel.endTime
+    assert(drawNotice() == "" and not panel.isVisible and widthChecks == 0, "expiry still precedes layout")
+end
+
 print("ADS dashboard layout, inline readings, units, visibility and shared warnings passed")

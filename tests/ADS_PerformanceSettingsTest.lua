@@ -138,6 +138,7 @@ equal(ADS_Config.MAIN.INACTIVE_UPDATE_DELAY, 2000, "old settings keep passive de
 -- Subsystem models have separate tests; record every interval dispatched by
 -- the actual motor-vehicle scheduler and flush the pending passive time.
 AdvancedDamageSystem = {}
+ADS_Thermal = {flushParked = function() end}
 ADS_VehicleState = {getIsSimulationInactive = function(vehicle) return vehicle.inactive end}
 local file = assert(io.open("scripts/core/ADS_Specialization.lua", "r"))
 local text = file:read("*a")

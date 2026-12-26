@@ -559,48 +559,29 @@
                     <RoundCorner profile="ads_menuTableRowChip" id="fleetWeakWarranty4" visible="false"/>
                     <Text profile="ads_menuTableRowChipText" id="fleetWeakWarrantyText4" visible="false"/>
                 </GuiElement>
-                <Button profile="ads_menuFleetButton" id="fleetLogButton" position="0px 0px" onClick="onClickFleetLog">
-                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
-                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
-                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetLogIcon"/>
-                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_log"/>
+                <Button profile="ads_menuFleetCardButton" id="fleetSpecsButton" position="0px 0px" onClick="onClickFleetSpecs">
+                    <RoundCorner profile="ads_menuFleetCardButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetCardButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetCardButtonIcon" id="fleetSpecsIcon" position="66px 20px" size="21px 21px"/>
+                    <Text profile="ads_menuFleetCardButtonText" text="$l10n_ads_ingame_menu_header_vehicle"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetSpecsButton" position="91px 0px" onClick="onClickFleetSpecs">
-                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
-                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
-                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetSpecsIcon"/>
-                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_specs"/>
+                <Button profile="ads_menuFleetCardButton" id="fleetPartsButton" position="159px 0px" onClick="onClickFleetParts">
+                    <RoundCorner profile="ads_menuFleetCardButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetCardButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetCardButtonIcon" id="fleetPartsIcon"/>
+                    <Text profile="ads_menuFleetCardButtonText" text="$l10n_ads_parts_button"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetPartsButton" position="182px 0px" onClick="onClickFleetParts">
-                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
-                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
-                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetPartsIcon"/>
-                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_parts_button"/>
+                <Button profile="ads_menuFleetCardButton" id="fleetEvacuateButton" position="318px 0px" onClick="onClickFleetEvacuate">
+                    <RoundCorner profile="ads_menuFleetCardButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetCardButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetCardButtonIcon" id="fleetEvacuateIcon"/>
+                    <Text profile="ads_menuFleetCardButtonText" text="$l10n_ads_ws_evacuation"/>
                 </Button>
-                <Button profile="ads_menuFleetButton" id="fleetMapButton" position="273px 0px" onClick="onVehicleViewOnMap">
-                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
-                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
-                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetMapIcon"/>
-                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_fleet_on_map"/>
-                </Button>
-                <Button profile="ads_menuFleetButton" id="fleetEvacuateButton" position="364px 0px" onClick="onClickFleetEvacuate">
-                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
-                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
-                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetEvacuateIcon"/>
-                    <Text profile="ads_menuFleetButtonText" text="$l10n_ads_ws_evacuation"/>
-                </Button>
-                <Button profile="ads_menuFleetButton" id="fleetSellButton" position="455px 0px" onClick="onSellSelectedVehicle">
-                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
-                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
-                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetSellIcon"/>
-                    <Text profile="ads_menuFleetButtonText" id="fleetSellText" text="$l10n_ui_sellItem"/>
-                </Button>
-                <Button profile="ads_menuFleetButton" id="fleetExclusionButton" position="546px 0px" onClick="onClickFleetExclusion">
-                    <RoundCorner profile="ads_menuFleetButtonBorder"/>
-                    <RoundCorner profile="ads_menuFleetButtonSurface"/>
-                    <RoundCorner profile="ads_menuFleetButtonSurfaceDanger" id="fleetExclusionDanger"/>
-                    <Bitmap profile="ads_menuFleetButtonIcon" id="fleetExclusionIcon"/>
-                    <Text profile="ads_menuFleetButtonText" id="fleetExclusionText" text="$l10n_ads_fleet_exclude"/>
+                <Button profile="ads_menuFleetCardButton" id="fleetMapButton" position="477px 0px" onClick="onVehicleViewOnMap">
+                    <RoundCorner profile="ads_menuFleetCardButtonBorder"/>
+                    <RoundCorner profile="ads_menuFleetCardButtonSurface"/>
+                    <Bitmap profile="ads_menuFleetCardButtonIcon" id="fleetMapIcon"/>
+                    <Text profile="ads_menuFleetCardButtonText" text="$l10n_ads_fleet_on_map"/>
                 </Button>
             </GuiElement>
             <Text profile="ads_menuFleetWeakTitle" id="fleetPlanTitle" position="658px 275px" size="380px 17px" text="$l10n_ads_fleet_plan_title"/>

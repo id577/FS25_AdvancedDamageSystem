@@ -11,7 +11,6 @@
         <name>$l10n_ads_grease_gun_store_name</name>
         <functions>
             <function>$l10n_ads_grease_gun_function</function>
-            <function>$l10n_ads_grease_gun_function_refill</function>
         </functions>
         <specs>
             <fillTypes>ADS_GREASE_LIZARD ADS_GREASE_ORIGINAL ADS_GREASE_PREMIUM</fillTypes>

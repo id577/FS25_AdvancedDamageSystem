@@ -12,6 +12,9 @@ local M = adsCanisterHandTool
 -- disconnect the canister simply returns to where it was taken.
 -- On join, defer the factory body, label and tape until the parked vehicle
 -- has synchronized. Its current fluid can differ from its factory label.
+-- A diesel pour uses the nozzle's refuel prompt and the canister's normal tilt.
+-- The initial stream includes the current pour and target so a player who
+-- joins during refuelling sees the same open filler and tilted canister.
 -- On clients the canister tilts smoothly around its grip while the server
 -- reports a pour, then returns to rest. This pose is purely visual; it does
 -- not move the parked vehicle or add saved/networked state.
@@ -26,9 +29,10 @@ local M = adsCanisterHandTool
 -- bung or neck (ADS_DrumBung).
 -- An LP-200 hold moves only the visual pivot. The hand tool keeps its native
 -- grip while the open neck follows the outlet, then returns on release.
--- The LP-200 proxy maps drumPumpVisual and only registers the primary
--- input for the drum socket under the crosshair. It never pours. An empty drum
--- (drumGrip) uses the same input for the vacant pallet place under the crosshair.
+-- The LP-200 proxy copies paint once the parked pump has synchronized.
+-- It only registers the primary input for the drum socket under the
+-- crosshair and never pours. An empty drum (drumGrip) uses the same
+-- input for the vacant pallet place under the crosshair.
 -- A tool item (grease gun; objects/greaseGun/greaseGunHand.xml) combines
 -- this proxy with adsHandTools: this specialization only keeps the parked
 -- item (put down, destroy), the tool's primary action, hint line and sounds
@@ -99,8 +103,20 @@ local function updateVisuals(handTool)
         return
     end
     if spec.isToolProxy then
-        if handTool.isClient and spec.vehicle ~= nil then
-            ADS_Canisters.copyToolItemPaint(spec.vehicle, function(mapping)
+        local item = spec.vehicle
+        spec.pendingPumpPaint = nil
+        if handTool.isClient and item ~= nil then
+            if spec.isDrumPump then
+                if spec.isReleased or item.isDeleted or ADS_Utils.isHeadlessServer() then return end
+                -- Keep the grip reference and park once, then wait for the item's native paint.
+                if item.components == nil or item.i3dMappings == nil
+                    or (item.getIsSynchronized ~= nil and not item:getIsSynchronized()) then
+                    spec.pendingPumpPaint = true
+                    handTool:raiseActive()
+                    return
+                end
+            end
+            ADS_Canisters.copyToolItemPaint(item, function(mapping)
                 return resolveMappedNode(handTool, mapping)
             end)
         end
@@ -110,6 +126,17 @@ local function updateVisuals(handTool)
     if not spec.canPour then
         if spec.vehicle ~= nil and ADS_ConsumablePack ~= nil then
             ADS_ConsumablePack.applyHandVisuals(handTool, spec.vehicle)
+        end
+        return
+    end
+
+    -- The FC20 keeps its painted steel body whatever its current contents.
+    if spec.dieselBodyNode ~= nil then
+        if spec.vehicle ~= nil and handTool.isClient and not ADS_Utils.isHeadlessServer() then
+            ADS_Canisters.copyToolItemPaint(spec.vehicle, function(mapping)
+                return resolveMappedNode(handTool, mapping)
+            end)
+            ADS_Canisters.bindHandTape(spec.vehicle, spec, resolveMappedNode(handTool, "tapeLabel"))
         end
         return
     end
@@ -633,6 +660,35 @@ local function collectCapSlots(handTool, effect)
     end
 end
 
+local function loadHingedCap(tool, effect)
+    local node = resolveMappedNode(tool, "capHinge")
+    if node == nil or node == 0 then return end
+    local character = getAnimCharacterSet(node)
+    if character == nil or character == 0 then return end
+    local clip = getAnimClipIndex(character, "open")
+    if clip == nil or clip < 0 then return end
+    assignAnimTrackClip(character, 0, clip)
+    setAnimTrackLoopState(character, 0, false)
+    effect.capCharacter = character
+    effect.capDuration = getAnimClipDuration(character, clip)
+end
+
+local function setHingedCapProgress(effect, progress)
+    local character = effect.capCharacter
+    if character == nil or effect.capProgress == progress then return end
+    effect.capProgress = progress
+    -- Sample the clip against the pour pose so releases can reverse it in place.
+    enableAnimTrack(character, 0)
+    setAnimTrackTime(character, 0, effect.capDuration * progress, true)
+    disableAnimTrack(character, 0)
+end
+
+local function updateHingedCap(effect, progress, config)
+    if effect.capCharacter == nil then return end
+    local opening = math.max(config.STREAM_START_PROGRESS - config.CAP_OFF_PROGRESS, 0.001)
+    setHingedCapProgress(effect, math.clamp((progress - config.CAP_OFF_PROGRESS) / opening, 0, 1))
+end
+
 local function loadPourEffect(handTool)
     local spec = getSpec(handTool)
     if getEffectConfig() == nil or spec.pourAnimation == nil then
@@ -645,9 +701,10 @@ local function loadPourEffect(handTool)
     end
 
     local effect = { stream = stream, capOff = false }
-    effect.capNode = findChildByName(spec.pourAnimation.node, CAP_NODE_NAME)
-    if effect.capNode == nil then
-        collectCapSlots(handTool, effect)
+    loadHingedCap(handTool, effect)
+    if effect.capCharacter == nil then
+        effect.capNode = findChildByName(spec.pourAnimation.node, CAP_NODE_NAME)
+        if effect.capNode == nil then collectCapSlots(handTool, effect) end
     end
     spec.pourEffect = effect
 end
@@ -690,7 +747,13 @@ function M.takeItemCap(item, stream)
     local visual = item.i3dMappings ~= nil and item.i3dMappings.canisterVisual ~= nil
         and I3DUtil.indexToObject(item.components, "canisterVisual", item.i3dMappings) or nil
     if visual == nil or visual == 0 then return nil end
-    local effect = {capOff = false, item = item, capNode = findChildByName(visual, CAP_NODE_NAME)}
+    local effect = {capOff = false, item = item}
+    loadHingedCap(item, effect)
+    if effect.capCharacter ~= nil then
+        setHingedCapProgress(effect, 1)
+        return effect
+    end
+    effect.capNode = findChildByName(visual, CAP_NODE_NAME)
     if effect.capNode == nil then
         effect.capHiddenMaterial = M.getPourStreamHiddenMaterial(stream)
         local bodies = findChildByName(visual, "visualLOD")
@@ -707,7 +770,12 @@ end
 
 --- Client: counterpart of takeItemCap. The nodes are gone with a deleted item.
 function M.putItemCap(effect)
-    if effect ~= nil and not effect.item.isDeleted then setCapOff(effect, false) end
+    if effect == nil or effect.item.isDeleted then return end
+    if effect.capCharacter ~= nil then
+        setHingedCapProgress(effect, 0)
+    else
+        setCapOff(effect, false)
+    end
 end
 
 resetPourEffect = function(handTool)
@@ -719,6 +787,7 @@ resetPourEffect = function(handTool)
 
     M.resetPourStream(effect.stream)
     setCapOff(effect, false)
+    setHingedCapProgress(effect, 0)
 end
 
 -- ----------------------------------------------------------
@@ -816,7 +885,9 @@ local function updatePumpFill(tool, dt)
     end
 
     local effect = spec.pourEffect
-    moveCap(effect, t >= getEffectConfig().CAP_OFF_PROGRESS)
+    local effectConfig = getEffectConfig()
+    moveCap(effect, t >= effectConfig.CAP_OFF_PROGRESS)
+    updateHingedCap(effect, t, effectConfig)
     pose.isFlowing = attached and socket.fillElapsed >= config.APPROACH_MS
     if pose.isFlowing then
         showPumpStream(effect.stream, pose.key, config.OUTLET_GAP, config.STREAM_DEPTH)
@@ -842,6 +913,7 @@ local function updatePourEffect(handTool, dt)
     elseif animation.progress <= 0 then
         moveCap(effect, false)
     end
+    updateHingedCap(effect, animation.progress, config)
 
     local isFlowing = spec.isPouring and not spec.isReleased
         and animation.progress >= config.STREAM_START_PROGRESS
@@ -867,7 +939,8 @@ local POUR_SOUND_IDS = {
     transmissionHydraulicOil = "tool.canister.pourOil",
     hydraulicOil = "tool.canister.pourOil",
     gearOil = "tool.canister.pourOil",
-    coolant = "tool.canister.pourCoolant"
+    coolant = "tool.canister.pourCoolant",
+    diesel = "tool.canister.pourCoolant"
 }
 
 local POUR_LOOP_ACTIVE = { active = true, loops = 0 }
@@ -922,7 +995,7 @@ local function updatePrimaryActionTarget(handTool, dt)
     if spec.pumpLabel ~= label then
         spec.pumpLabel, spec.actionTargetTimer = label, 0
         if spec.pourActionEventId ~= nil then
-            g_inputBinding:setActionEventText(spec.pourActionEventId, g_i18n:getText(label or "ads_canister_pour"))
+            g_inputBinding:setActionEventText(spec.pourActionEventId, g_i18n:getText(label or spec.pourActionKey or "ads_canister_pour"))
         end
     end
     if label ~= nil then
@@ -935,7 +1008,12 @@ local function updatePrimaryActionTarget(handTool, dt)
     if spec.actionTargetTimer <= 0 then
         spec.actionTargetTimer = ACTION_TARGET_REFRESH_MS
 
-        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText = ADS_Canisters.getPourHint(handTool)
+        local actionKey
+        spec.actionHintText, spec.actionHintIcon, spec.actionNoticeText, actionKey = ADS_Canisters.getPourHint(handTool)
+        if spec.pourActionKey ~= actionKey and spec.pourActionEventId ~= nil then
+            spec.pourActionKey = actionKey
+            g_inputBinding:setActionEventText(spec.pourActionEventId, g_i18n:getText(actionKey or "ads_canister_pour"))
+        end
     end
 
     -- The refresh must keep running while the item is held.
@@ -1001,13 +1079,15 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.isToolProxy = spec.isDrumPump or hasToolFunction(self) or ADS_Canisters.isCaseToolHandTool(self)
     spec.filterGripNode = resolveMappedNode(self, "filterGrip")
     spec.carryGripNode = resolveMappedNode(self, "carryGrip")
+    local dieselBody = resolveMappedNode(self, "bodyDiesel")
+    spec.dieselBodyNode = dieselBody ~= 0 and dieselBody or nil
 
-    -- Only the canister proxy (it has the fluid bodies and labels) pours;
-    -- part proxies (battery, air filter) just carry.
-    spec.canPour = not spec.isToolProxy and next(spec.visualNodes) ~= nil
+    -- Canister proxies have fluid variants or a single painted steel body.
+    -- Part proxies (battery, air filter) just carry.
+    spec.canPour = not spec.isToolProxy and (next(spec.visualNodes) ~= nil or spec.dieselBodyNode ~= nil)
 
     spec.pourAnimation = nil
-    if self.isClient and spec.canPour then
+    if self.isClient and spec.canPour and (spec.dieselBodyNode == nil or not ADS_Utils.isHeadlessServer()) then
         local node = resolveMappedNode(self, "pourPivot")
         if node ~= nil and node ~= 0 then
             local config = ADS_Config.HAND_TOOLS.CANISTER_POUR_ANIMATION
@@ -1098,6 +1178,23 @@ end
 --                  NETWORK SYNCHRONIZATION
 -- ==========================================================
 
+local function writePourState(streamId, spec)
+    if streamWriteBool(streamId, spec.isPouring == true) then
+        streamWriteFloat32(streamId, spec.pourLevel or 0)
+        streamWriteFloat32(streamId, spec.pourCapacity or 0)
+        ADS_DrumBung.writeTarget(streamId, spec)
+    end
+end
+
+local function readPourState(streamId, spec)
+    spec.isPouring = streamReadBool(streamId)
+    if spec.isPouring then
+        spec.pourLevel = streamReadFloat32(streamId)
+        spec.pourCapacity = streamReadFloat32(streamId)
+        ADS_DrumBung.readTarget(streamId, spec)
+    end
+end
+
 function M:onWriteStream(streamId, connection)
     if connection:getIsServer() then
         return
@@ -1110,6 +1207,7 @@ function M:onWriteStream(streamId, connection)
     end
     streamWriteFloat32(streamId, spec.fillLevel or 0)
     streamWriteFloat32(streamId, spec.capacity or 0)
+    writePourState(streamId, spec)
 end
 
 function M:onReadStream(streamId, connection)
@@ -1126,6 +1224,7 @@ function M:onReadStream(streamId, connection)
     end
     spec.fillLevel = streamReadFloat32(streamId)
     spec.capacity = streamReadFloat32(streamId)
+    readPourState(streamId, spec)
 
     updateVisuals(self)
     self:raiseActive()
@@ -1139,11 +1238,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     local spec = getSpec(self)
     if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
         streamWriteFloat32(streamId, spec.fillLevel or 0)
-        if streamWriteBool(streamId, spec.isPouring == true) then
-            streamWriteFloat32(streamId, spec.pourLevel or 0)
-            streamWriteFloat32(streamId, spec.pourCapacity or 0)
-            ADS_DrumBung.writeTarget(streamId, spec)
-        end
+        writePourState(streamId, spec)
     end
 end
 
@@ -1155,12 +1250,7 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
     if streamReadBool(streamId) then
         local spec = getSpec(self)
         spec.fillLevel = streamReadFloat32(streamId)
-        spec.isPouring = streamReadBool(streamId)
-        if spec.isPouring then
-            spec.pourLevel = streamReadFloat32(streamId)
-            spec.pourCapacity = streamReadFloat32(streamId)
-            ADS_DrumBung.readTarget(streamId, spec)
-        end
+        readPourState(streamId, spec)
     end
 
     -- Remote clients learn about the pour here, so the sound follows the
@@ -1296,6 +1386,7 @@ function M:onRegisterActionEvents()
     )
 
     spec.pourActionEventId = pourEventId
+    spec.pourActionKey = nil
     spec.pumpLabel = nil
     if pourEventId ~= nil then
         g_inputBinding:setActionEventTextPriority(pourEventId, GS_PRIO_VERY_HIGH)
@@ -1351,6 +1442,7 @@ end
 
 function M:onUpdate(dt)
     local spec = getSpec(self)
+    if spec.pendingPumpPaint then updateVisuals(self) end
 
     if spec.pendingVehicleId ~= nil then
         local vehicle = NetworkUtil.getObject(spec.pendingVehicleId)
@@ -1459,7 +1551,7 @@ function M:onDraw()
     end
     if spec.canPour and spec.pumpLabel == nil and ADS_Hud ~= nil and ADS_Hud.showHandActionContext ~= nil then
         ADS_Hud.showHandActionContext(spec.actionHintText, spec.actionHintIcon, InputAction.ACTIVATE_HANDTOOL,
-            g_i18n:getText("ads_canister_pour"))
+            g_i18n:getText(spec.pourActionKey or "ads_canister_pour"))
     end
 
     if not spec.canPour then

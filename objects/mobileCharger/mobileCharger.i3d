@@ -12,6 +12,10 @@
     <File fileId="10" filename="$data/shared/default_normal.dds"/>
     <File fileId="11" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
     <File fileId="17" filename="mobileChargerBeltHulls.i3d"/>
+    <File fileId="18" filename="../../images/textures/mobileCharger/mainsLabel_diffuse.dds"/>
+    <File fileId="19" filename="../../images/textures/powerOutlets/powerPlug_diffuse.dds"/>
+    <File fileId="20" filename="../../images/textures/powerOutlets/powerPlug_normal.dds"/>
+    <File fileId="21" filename="../../images/textures/powerOutlets/powerPlug_specular.dds"/>
   </Files>
 
 
@@ -51,6 +55,14 @@
     <Material name="ADS | Dark zinc hardware" materialId="207" diffuseColor="0.21 0.23 0.26 1" specularColor="0.65 1 0.75"/>
     <Material name="ADS | Tinted display window" materialId="212" diffuseColor="0.007 0.02 0.026 1" specularColor="0.63 1 0"/>
     <Material name="ADS | Caster fork and hardware" materialId="233" diffuseColor="0.427451 0.490196 0.545098 1" specularColor="0.73 1 0.8"/>
+    <Material name="ads_mainsLabel" materialId="234" specularColor="0.5 1 0">
+      <Texture fileId="18"/>
+    </Material>
+    <Material name="ads_powerPlug" materialId="235">
+      <Texture fileId="19"/>
+      <Normalmap fileId="20"/>
+      <Glossmap fileId="21"/>
+    </Material>
   </Materials>
 
 
@@ -138,6 +150,19 @@
         <!-- cable ends of the leads (ADS_Cables ropes to the clamps) -->
         <TransformGroup name="cableOutletPos" translation="0.128 0.814 0.228" nodeId="147"/>
         <TransformGroup name="cableOutletNeg" translation="-0.128 0.814 0.228" nodeId="148"/>
+        <!-- mains cord on the left service panel: inlet, two saddles, plug cup, label -->
+        <Shape name="mainsCordHolder" shapeId="55" clipDistance="150" nodeId="151" castsShadows="true" receiveShadows="true" materialIds="202,207,203,201">
+          <Shape name="mainsLabelPlate" shapeId="56" clipDistance="80" nodeId="152" castsShadows="false" receiveShadows="true" materialIds="202"/>
+          <Shape name="mainsLabel" shapeId="57" clipDistance="80" nodeId="153" castsShadows="false" receiveShadows="true" materialIds="234"/>
+        </Shape>
+        <!-- the coiled cord with its plug, hidden while the plug is out (ADS_MobileCharger) -->
+        <TransformGroup name="mainsCordStored" nodeId="154">
+          <Shape name="mainsCoil" shapeId="58" clipDistance="100" nodeId="155" castsShadows="true" receiveShadows="true" materialIds="201,203"/>
+          <Shape name="mainsPlug" shapeId="59" clipDistance="60" nodeId="156" castsShadows="true" receiveShadows="true" materialIds="235"/>
+        </TransformGroup>
+        <!-- the plug in its cup; the cord leaves the strain relief along +z (straight down) -->
+        <TransformGroup name="mainsPlugPoint" translation="0.255 0.3 0.119" nodeId="157"/>
+        <TransformGroup name="mainsCableOutlet" translation="0.2235 0.364 -0.09" rotation="90 0 0" nodeId="158"/>
       </TransformGroup>
       <TransformGroup name="player" translation="0 -5.11317e-08 -0.677259" nodeId="76">
         <Shape name="playerCollision01" translation="0 0.55 0.75" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="77" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">

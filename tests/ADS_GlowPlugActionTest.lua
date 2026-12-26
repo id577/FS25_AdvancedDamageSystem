@@ -22,7 +22,7 @@ ADS_VehiclePerformance = {
     getColdStartDeficit = function(v) return math.max(0, 5 - v.temp), true end
 }
 ADS_GlowPlugEvent = {request = function(v) requests = requests + 1; return true end}
-g_i18n = {getText = function(_, key) return key == "ads_glow_plug_temperature" and "below %d" or key end}
+g_i18n = {getText = function(_, key) return key end}
 g_currentMission = {showBlinkingWarning = function(_, message) table.insert(warnings, message) end}
 dofile("scripts/core/ADS_GlowPlugs.lua")
 
@@ -129,13 +129,24 @@ input(1)
 input(1, 1000)
 input(1, 1000)
 input(0)
-assert(requests == 0 and #warnings == 1 and warnings[1] == "below 5", "warm engines explain the threshold once per hold")
+assert(requests == 0 and #warnings == 0, "a warm engine shows no text over the screen")
+assert(ADS_GlowPlugs.isNotNeeded(vehicle), "a warm engine answers with the lamp")
+vehicle.running = true
+assert(not ADS_GlowPlugs.isNotNeeded(vehicle), "starting the engine ends the flash")
+vehicle.running = false
+-- The request came one second before the last held input.
+local flashDuration = ADS_Config.COMPONENTS.GLOW_PLUGS.INDICATOR.NOT_NEEDED_DURATION
+g_time = now - 1000 + flashDuration - 1
+assert(ADS_GlowPlugs.isNotNeeded(vehicle))
+g_time = now - 1000 + flashDuration
+assert(not ADS_GlowPlugs.isNotNeeded(vehicle), "holding the key does not extend the flash")
+now = g_time
 vehicle.temp = -5
 vehicle.disconnected = true
 input(1)
 input(1, 1000)
 input(0)
-assert(requests == 0 and warnings[2] == "ads_battery_terminals_disconnected_warning")
+assert(requests == 0 and not ADS_GlowPlugs.isNotNeeded(vehicle) and warnings[1] == "ads_battery_terminals_disconnected_warning")
 vehicle.disconnected = false
 input(1)
 input(1, 999)

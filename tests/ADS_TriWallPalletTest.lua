@@ -143,11 +143,11 @@ held = nil
 local options = Box.getMenuOptions(pallet, player)
 assert(#options == perSide and options[1].text == "Take: Canister — Engine oil (10 l / 10 l)" and options[2].empty)
 -- Taking wheel entry 1 here takes slot perSide + 1, never compartment 1's item.
-assert(Box.requestServer(pallet, player, 1))
+assert(options[1].item == b and Box.requestServer(pallet, player, 1, nil, options[1].item))
 assert(held ~= nil and held.canister == b and Box.getSlots(pallet)[perSide + 1] == nil and Box.getSlots(pallet)[1] == a)
 assert(ADS_ToolCase.hasTakenItem(pallet, player, 1), "the wheel entry maps to this side's slot")
 held = nil
-assert(not Box.requestServer(pallet, player, perSide + 1), "entries beyond one side are refused")
+assert(not Box.requestServer(pallet, player, perSide + 1, nil, a), "entries beyond one side are refused")
 
 -- A full side refuses more items while the other side still has room.
 for slot = perSide + 1, 2 * perSide do

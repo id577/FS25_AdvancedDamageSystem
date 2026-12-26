@@ -35,6 +35,7 @@ VehicleSellingPoint = {
     triggerCallback = function() vanillaCalls = vanillaCalls + 1 end,
     delete = function() end
 }
+ADS_VehicleHubDialog = {closeWithMachine = function() return false end}
 MessageDialog = {onOpen = function() end, onClose = function() end, update = function() end}
 Class = function(class, parent)
     class.superClass = function() return parent end
@@ -120,7 +121,7 @@ end
 local dialog = setmetatable({activePage = "overview"}, {__index = ADS_WorkshopDialog})
 for _, name in ipairs({"vehicleInfoContainer", "managementInfoContainer", "managementNameValue",
     "managementFarmValue", "managementHoursValue", "managementBaysValue", "managementImage",
-    "serviceIntervalButton", "showLogButton", "actionButtonBox",
+    "vehicleButton", "actionButtonBox",
     "balanceElement", "overviewNavButton", "maintenanceNavButton", "repairNavButton",
     "additionalWorksNavButton", "manageNavButton", "manageNavSelection", "managePage",
     "overviewNavSelection", "maintenanceNavSelection", "repairNavSelection", "additionalWorksNavSelection",
@@ -154,7 +155,7 @@ equal(dialog.managementNameValue.text, "Test workshop", "building name in header
 equal(dialog.vehicleInfoContainer.visible, false, "vehicle header hidden")
 equal(dialog.managementInfoContainer.visible, true, "building header shown")
 equal(dialog.overviewNavButton.visible, false, "vehicle navigation hidden")
-equal(dialog.serviceIntervalButton.visible, false, "vehicle footer action hidden")
+equal(dialog.vehicleButton.visible, false, "vehicle footer action hidden")
 equal(dialog.planContainer.visible, true, "upgrade plan shown")
 equal(dialog.orderContainer.visible, false, "vehicle order hidden")
 equal(dialog:isManageAvailable(), true, "management remains available at night")

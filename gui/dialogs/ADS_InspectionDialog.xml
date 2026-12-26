@@ -260,7 +260,7 @@
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox" id="inspectionActions">
-            <Button profile="buttonExtra1" id="inspectionIntervalButton" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
+            <Button profile="buttonExtra1" id="inspectionVehicleButton" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicle"/>
             <Button profile="buttonBack" id="inspectionBackButton" text="$l10n_button_close" onClick="onClickBack"/>
         </BoxLayout>
         <GuiElement profile="emptyPanel" newLayer="true">

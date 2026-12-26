@@ -24,12 +24,13 @@ local function equal(actual, expected, label)
     assert(actual == expected, label .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end
 
--- The parts shop and resale rows resolve the filename directly from the component ID.
+-- The header and harvester share drive artwork. Other header mechanisms have their own icons.
 local iconCount = 0
 for id, definition in pairs(C.COMPONENTS_BY_ID) do
     if definition.assemblyId == "headerMechanisms" then
-        local path = "images/icons/service/components/" .. id .. ".dds"
-        equal(definition.icon, path, id .. " workshop and parts shop icon")
+        local path = "images/icons/service/components/" .. (id == "headerDrive" and "harvestDrive" or id) .. ".dds"
+        equal(definition.icon, path, id .. " workshop icon")
+        equal(C.getComponentIconPath(id), path, id .. " parts shop icon")
         local file = assert(io.open(path, "rb"))
         equal(file:read(4), "DDS ", id .. " icon format")
         file:close()

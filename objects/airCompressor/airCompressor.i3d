@@ -10,6 +10,10 @@
         <File fileId="23" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
         <File fileId="24" filename="airCompressorBeltHulls.i3d"/>
         <File fileId="25" filename="../../images/textures/airCompressor/airCompressor_diffuse.dds"/>
+        <File fileId="26" filename="../../images/textures/airCompressor/mainsLabel_diffuse.dds"/>
+        <File fileId="27" filename="../../images/textures/powerOutlets/powerPlug_diffuse.dds"/>
+        <File fileId="28" filename="../../images/textures/powerOutlets/powerPlug_normal.dds"/>
+        <File fileId="29" filename="../../images/textures/powerOutlets/powerPlug_specular.dds"/>
     </Files>
     <Materials>
         <Material name="acCollision" materialId="5" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
@@ -44,6 +48,14 @@
         <Material name="AC 100 | Instrument and receiver print" materialId="20" specularColor="0.48 1 0.015">
             <Texture fileId="25"/>
         </Material>
+        <Material name="ads_mainsLabel" materialId="21" specularColor="0.5 1 0">
+            <Texture fileId="26"/>
+        </Material>
+        <Material name="ads_powerPlug" materialId="22">
+            <Texture fileId="27"/>
+            <Normalmap fileId="28"/>
+            <Glossmap fileId="29"/>
+        </Material>
     </Materials>
     <Shapes externalShapesFile="airCompressor.i3d.shapes">
   </Shapes>
@@ -71,6 +83,20 @@
                 <Shape name="compressorVisual" shapeId="6" clipDistance="180" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="6,1,2,3,4,7,8,9,13,14,19,20" />
                 <Shape name="stowedHose" shapeId="13" clipDistance="180" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="14" />
                 <TransformGroup name="hoseStart" translation="0.141 1.054 0.2569999" rotation="5.008956e-06 0 -180" nodeId="19" />
+                <!-- mains cord on the right side of the tank: brackets, inlet, two saddles, plug cup, label -->
+                <Shape name="mainsBrackets" shapeId="19" clipDistance="150" nodeId="37" castsShadows="true" receiveShadows="true" materialIds="4,14,1" />
+                <Shape name="mainsCordHolder" shapeId="14" clipDistance="150" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="3,1,8,14">
+                    <Shape name="mainsLabelPlate" shapeId="15" clipDistance="80" nodeId="39" castsShadows="false" receiveShadows="true" materialIds="3" />
+                    <Shape name="mainsLabel" shapeId="16" clipDistance="80" nodeId="40" castsShadows="false" receiveShadows="true" materialIds="21" />
+                </Shape>
+                <!-- the coiled cord with its plug, hidden while the plug is out (ADS_MainsCord) -->
+                <TransformGroup name="mainsCordStored" nodeId="41">
+                    <Shape name="mainsCoil" shapeId="17" clipDistance="100" nodeId="42" castsShadows="true" receiveShadows="true" materialIds="14,8" />
+                    <Shape name="mainsPlug" shapeId="18" clipDistance="60" nodeId="43" castsShadows="true" receiveShadows="true" materialIds="22" />
+                </TransformGroup>
+                <!-- the plug in its cup; the cord leaves the strain relief along +z (straight down) -->
+                <TransformGroup name="mainsPlugPoint" translation="-0.291 0.455 -0.119" nodeId="44" />
+                <TransformGroup name="mainsCableOutlet" translation="-0.2595 0.519 0.09" rotation="90 0 0" nodeId="45" />
             </TransformGroup>
             <TransformGroup name="player" translation="0 0 -0.64" nodeId="20">
                 <Shape name="playerCollision01" shapeId="7" nodeId="21" castsShadows="true" receiveShadows="true" materialIds="5" compoundChild="true" density="0.001" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" translation="0 0.55 0.64">

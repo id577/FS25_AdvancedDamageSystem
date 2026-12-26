@@ -530,10 +530,13 @@ for _, id in ipairs({"seedMechanicalFan", "seedHydraulicFan", "seedDistribution"
 end
 check(ADS_ImplementState.isStandaloneServiceImplement(seeder), "drill has standalone workshop access")
 
--- Repair and replacement cards look up the DDS by part ID, including
--- optional drive types that are absent from this particular drill.
+-- Check optional drives too, even when this particular drill does not have them.
+equal(ADS_Components.getComponentIconPath("implementHydraulicHoses"),
+    "images/icons/service/components/hydraulicHoses.dds", "implement and tractor hoses share artwork")
 for _, part in ipairs(ADS_Components.ASSEMBLIES_BY_ID.implementSeeding.components) do
-    local path = "images/icons/service/components/" .. part.id .. ".dds"
+    local icon = part.id == "seedMechanicalFan" and "coolingFanDrive" or part.id
+    local path = "images/icons/service/components/" .. icon .. ".dds"
+    equal(ADS_Components.getComponentIconPath(part.id), path, "parts shop icon for " .. part.id)
     equal(part.icon, path, "seeding part and workshop use the same icon")
     local file = assert(io.open(path, "rb"))
     equal(file:read(4), "DDS ", "workshop texture for " .. part.id)
@@ -1147,7 +1150,6 @@ local hostTractor = {
     getMotorLoadPercentage = function() return 0.3 end,
     getLastSpeed = function() return 10 end
 }
-ADS_DebugPanel.getVehicleTypeCategoryLabel(hostTractor)
 local hud = {
     vehicle = hostTractor,
     text = { normalSize = 0.014 },

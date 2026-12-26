@@ -356,6 +356,7 @@ syncState()
 do
     g_i18n = {getText = function(_, key) return key end}
     dofile("gui/elements/ADS_ConsumableTooltip.lua")
+    ADS_VehicleHubDialog = {closeWithMachine = function() return false end}
     dofile("gui/dialogs/ADS_InspectionDialog.lua")
     dofile("scripts/events/ADS_LogEntrySyncEvent.lua")
     ADS_InspectionDialog.superClass = function() return {update = function() end, onClose = function() end} end

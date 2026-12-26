@@ -199,11 +199,19 @@ do
     position[station[specKey].fillers[2]] = {0, 1, 1}
     ADS_Canisters.isCanisterHandTool = function(tool) return tool == can end
     ADS_Canisters.getHeldPourFluid = function() return fluid, amount end
+    ADS_Canisters.getContentInfo = function(t)
+        if t == FillType.DIESEL then return {isFuel = true} end
+        return ADS_Canisters.getFluidInfo(t)
+    end
     local point = Skid.getGunPoint(can, station)
     assert(point ~= nil and point.station == station and point.slot == 2 and point.fillType == fluid)
     amount = 0
     assert(Skid.getGunPoint(can, station) == nil, "an empty canister")
-    assert(Skid.getSlotTank(station, 0) == nil and Skid.getSlotTank(station, 5) == nil, "no fuel and no waste tanks")
+    assert(Skid.getSlotTank(station, 0) == nil and Skid.getSlotTank(station, 6) == nil, "no waste tanks")
+    fluid, amount = FillType.DIESEL, 20
+    position[station[specKey].fillers[5]] = {0, 1, 1}
+    point = assert(Skid.getGunPoint(can, station))
+    assert(point.slot == 5 and Skid.getSlotTank(station, point.slot) == 5, "FC20 selects the service diesel filler")
     assert(Skid.getSlotTank({}, 1) == nil and Skid.getSlotTank(nil, 1) == nil)
     assert(Skid.getSlotTank(station, 2) == 2)
     local farm = player.farmId
@@ -623,6 +631,27 @@ do
     player.getLookRay = function() return player.targeter:getLastLookRay() end
     g_currentMission.getNodeObject = function(_, node) if node == combine.rootNode then return combine end end
     assert(hud.getPourTarget(dieselGun) == combine, "the selected fuel point can be used from its reachable side")
+    local fc20 = {getCarryingPlayer = function() return player end}
+    local previousFluid = ADS_Canisters.getHeldPourFluid
+    held = fc20
+    ADS_Canisters.isCanisterHandTool = function(tool) return tool == fc20 end
+    ADS_Canisters.getHeldContentKey = function() return "diesel" end
+    ADS_Canisters.getHeldPourFluid = function() return FillType.DIESEL, 20 end
+    assert(Skid.getDieselPoint(fc20, combine) == nil, "the FC20 cannot supply red diesel")
+    engineFuel = FillType.DIESEL
+    local marker = assert(hud.getSkidGunPoint(fc20, true))
+    assert(marker.vehicle == combine and marker.x == point.x and marker.y == point.y and marker.z == point.z,
+        "the FC20 uses the same accessible filler as the service nozzle")
+    local selected, slot = hud.getPourTarget(fc20)
+    assert(selected == combine and slot == nil, "the server resolves the engine tank")
+    ADS_Canisters.getHeldPourFluid = function() return FillType.DIESEL, 0 end
+    assert(hud.getSkidGunPoint(fc20, false) == nil, "empty FC20")
+    ADS_Canisters.getHeldPourFluid = function() return 11, 5 end
+    assert(hud.getSkidGunPoint(fc20, false) == nil, "reused canister of oil")
+    ADS_Canisters.isCanisterHandTool, ADS_Canisters.getHeldContentKey = nil, nil
+    ADS_Canisters.getHeldPourFluid = previousFluid
+    held, engineFuel = dieselGun, redDiesel
+    assert(hud.getPourTarget(dieselGun) == combine, "switching back reacquires the nozzle target")
     raycastAll = noop
     direct, screenX = nil, 0.8
     g_time = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS

@@ -340,31 +340,6 @@ local cellLocked = makeMockCell()
 dialog:populateCellForItemInSection(nil, 1, 1, cellLocked)
 equal(cellLocked.attrs.fieldValue.disabled, true, "strokeFlowLpm disabled when both cylinders and lines are false")
 
--- 5. Radial menu (ADS_ServicePointHud): admin sees Vehicle setup -> {Vehicle setup, Point editor}; non-admin does not
-dofile("gui/hud/ADS_ServicePointHud.lua")
-local hud = ADS_ServicePointHud
-local pointEditorUsable = true
-ADS_PointEditor = {isUsable = function() return pointEditorUsable end}
-ADS_ServicePointOverrides = {isLocalAdmin = function() return isMasterUser end}
-
-isServerMission = false
-g_currentMission.isMasterUser = false
-isMasterUser = false
-local nonAdminOpts = hud.getSetupWheelOptions(cultiv)
-equal(#nonAdminOpts, 0, "non-admin sees no setup submenu options on implement")
-
-g_currentMission.isMasterUser = true
-isMasterUser = true
-local adminOpts = hud.getSetupWheelOptions(cultiv)
-equal(#adminOpts, 2, "admin sees 2 options in implement setup submenu")
-equal(adminOpts[1].action, "vehicleSetup", "first implement setup option opens VehicleSetupDialog")
-equal(adminOpts[2].action, "pointEditor", "second implement setup option opens PointEditor")
-
-pointEditorUsable = false
-local adminSetupOnly = hud.getSetupWheelOptions(cultiv)
-equal(#adminSetupOnly, 1, "when point editor is not usable only vehicleSetup remains")
-equal(adminSetupOnly[1].action, "vehicleSetup", "remaining option is vehicleSetup")
-
 do
     local loaderFile = "data/vehicles/test/loader.xml"
     storeItems[loaderFile] = {specs = {year = 2023}}
@@ -402,6 +377,8 @@ do
     equal(ADS_Components.hasComponent(drill, "seedDistribution"), true, "catalog restores distribution")
 end
 
+dofile("gui/hud/ADS_ServicePointHud.lua")
+local hud = ADS_ServicePointHud
 do
     local file = "data/vehicles/unia/fenix3000/fenix3000.xml"
     storeItems[file] = {categoryName = "SEEDERS"}

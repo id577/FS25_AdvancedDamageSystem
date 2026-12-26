@@ -11,9 +11,9 @@
             <function>$l10n_ads_daily_function</function>
         </functions>
         <image>images/pictures/store/ivecoDaily.dds</image>
-        <!-- EUR 61,900 chassis + 8,100 options + 30,000 service body and installation
-             + 24,900 for the complete ADS station including its crane. -->
-        <price>124900</price>
+        <!-- EUR 61,900 chassis + 8,100 factory options + 30,000 fitted service body
+             + 14,400 station equipment. Each crane package includes its outriggers. -->
+        <price>114400</price>
         <lifetime>600</lifetime>
         <rotation>0</rotation>
         <shopHeight>3.2</shopHeight>
@@ -96,7 +96,7 @@
                 <objectChange node="spareTreadMT" visibilityActive="false"/>
             </wheelConfiguration>
 
-            <wheelConfiguration name="$l10n_ads_daily_tire_mud_terrain" price="2800" saveId="DAILY_MUD">
+            <wheelConfiguration name="$l10n_ads_daily_tire_mud_terrain" price="1450" saveId="DAILY_MUD">
                 <wheels autoRotateBackSpeed="2.3">
                     <wheel isLeft="true" hasTireTracks="true" hasParticles="true">
                         <physics repr="wheelFLRepr" driveNode="wheelFL" radius="0.43315" width="0.265" mass="0.065" tireType="mud" rotSpeed="1" restLoad="1.0" forcePointRatio="0.3" initialCompression="25" suspTravel="0.14" spring="33" damper="5.2" frictionScale="1.7" transRatio="1"/>
@@ -250,7 +250,7 @@
                     <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
                 </beaconLight>
             </beaconLightConfiguration>
-            <beaconLightConfiguration name="$l10n_ads_daily_beacons_standard" saveId="standard" price="350" isDefault="true">
+            <beaconLightConfiguration name="$l10n_ads_daily_beacons_standard" saveId="standard" price="500" isDefault="true">
                 <objectChange node="beaconStandardCase" visibilityActive="true"/>
                 <objectChange node="beaconStandardLens" visibilityActive="true"/>
                 <objectChange node="beaconClassicCase" visibilityActive="false"/>
@@ -272,7 +272,7 @@
                     <staticLight node="guardFlashLensRight" intensity="95" multiBlink="true" multiBlinkParameters="1 0 9.82 3.14159265"/>
                 </beaconLight>
             </beaconLightConfiguration>
-            <beaconLightConfiguration name="$l10n_ads_daily_beacons_professional" saveId="professional" price="750">
+            <beaconLightConfiguration name="$l10n_ads_daily_beacons_professional" saveId="professional" price="1250">
                 <objectChange node="beaconStandardCase" visibilityActive="false"/>
                 <objectChange node="beaconStandardLens" visibilityActive="false"/>
                 <objectChange node="beaconClassicCase" visibilityActive="false"/>
@@ -688,19 +688,19 @@
             <objectChange node="guardClassic" visibilityActive="false"/>
             <objectChange node="guardLighting" visibilityActive="false"/>
         </designConfiguration>
-        <designConfiguration name="$l10n_ads_daily_guard_expedition" saveId="expedition" price="1150">
+        <designConfiguration name="$l10n_ads_daily_guard_expedition" saveId="expedition" price="1450">
             <objectChange node="guardExpedition" visibilityActive="true"/>
             <objectChange node="guardHeavyDuty" visibilityActive="false"/>
             <objectChange node="guardClassic" visibilityActive="false"/>
             <objectChange node="guardLighting" visibilityActive="true" translationActive="0 0.918 1.016" scaleActive="1 1 1"/>
         </designConfiguration>
-        <designConfiguration name="$l10n_ads_daily_guard_heavyDuty" saveId="heavyDuty" price="2250">
+        <designConfiguration name="$l10n_ads_daily_guard_heavyDuty" saveId="heavyDuty" price="2350">
             <objectChange node="guardExpedition" visibilityActive="false"/>
             <objectChange node="guardHeavyDuty" visibilityActive="true"/>
             <objectChange node="guardClassic" visibilityActive="false"/>
             <objectChange node="guardLighting" visibilityActive="true" translationActive="0 0.882 1.049" scaleActive="1 1 1"/>
         </designConfiguration>
-        <designConfiguration name="$l10n_ads_daily_guard_classic" saveId="classic" price="650">
+        <designConfiguration name="$l10n_ads_daily_guard_classic" saveId="classic" price="850">
             <objectChange node="guardExpedition" visibilityActive="false"/>
             <objectChange node="guardHeavyDuty" visibilityActive="false"/>
             <objectChange node="guardClassic" visibilityActive="true"/>
@@ -723,7 +723,7 @@
             <objectChange node="guardLinear" visibilityActive="true"/>
             <objectChange node="guardStrobes" visibilityActive="false"/>
         </design2Configuration>
-        <design2Configuration name="$l10n_ads_daily_guard_lights_professional" saveId="professional" price="950">
+        <design2Configuration name="$l10n_ads_daily_guard_lights_professional" saveId="professional" price="1150">
             <objectChange node="guardSpots" visibilityActive="true"/>
             <objectChange node="guardLinear" visibilityActive="false"/>
             <objectChange node="guardStrobes" visibilityActive="true"/>
@@ -736,25 +736,25 @@
             <objectChange node="roofHeavyDuty" visibilityActive="false"/>
             <objectChange node="roofExpedition" visibilityActive="false"/>
         </design3Configuration>
-        <design3Configuration name="$l10n_ads_daily_roof_lights_slim" saveId="slim" price="650">
+        <design3Configuration name="$l10n_ads_daily_roof_lights_slim" saveId="slim" price="550">
             <objectChange node="roofSlim" visibilityActive="true"/>
             <objectChange node="roofTwin" visibilityActive="false"/>
             <objectChange node="roofHeavyDuty" visibilityActive="false"/>
             <objectChange node="roofExpedition" visibilityActive="false"/>
         </design3Configuration>
-        <design3Configuration name="$l10n_ads_daily_roof_lights_twin" saveId="twin" price="800">
+        <design3Configuration name="$l10n_ads_daily_roof_lights_twin" saveId="twin" price="850">
             <objectChange node="roofSlim" visibilityActive="false"/>
             <objectChange node="roofTwin" visibilityActive="true"/>
             <objectChange node="roofHeavyDuty" visibilityActive="false"/>
             <objectChange node="roofExpedition" visibilityActive="false"/>
         </design3Configuration>
-        <design3Configuration name="$l10n_ads_daily_roof_lights_heavyDuty" saveId="heavyDuty" price="950">
+        <design3Configuration name="$l10n_ads_daily_roof_lights_heavyDuty" saveId="heavyDuty" price="1250">
             <objectChange node="roofSlim" visibilityActive="false"/>
             <objectChange node="roofTwin" visibilityActive="false"/>
             <objectChange node="roofHeavyDuty" visibilityActive="true"/>
             <objectChange node="roofExpedition" visibilityActive="false"/>
         </design3Configuration>
-        <design3Configuration name="$l10n_ads_daily_roof_lights_expedition" saveId="expedition" price="1100">
+        <design3Configuration name="$l10n_ads_daily_roof_lights_expedition" saveId="expedition" price="1650">
             <objectChange node="roofSlim" visibilityActive="false"/>
             <objectChange node="roofTwin" visibilityActive="false"/>
             <objectChange node="roofHeavyDuty" visibilityActive="false"/>
@@ -765,7 +765,7 @@
         <design4Configuration name="$l10n_ads_daily_visor_none" saveId="none" price="0" isDefault="true">
             <objectChange node="dailySunVisor" visibilityActive="false"/>
         </design4Configuration>
-        <design4Configuration name="$l10n_ads_daily_visor_smoked" saveId="smoked" price="450">
+        <design4Configuration name="$l10n_ads_daily_visor_smoked" saveId="smoked" price="350">
             <objectChange node="dailySunVisor" visibilityActive="true"/>
         </design4Configuration>
     </design4Configurations>
@@ -783,17 +783,17 @@
             <objectChange node="skidAnthracite" visibilityActive="false"/>
             <objectChange node="skidBlack" visibilityActive="false"/>
         </design6Configuration>
-        <design6Configuration name="$l10n_ads_daily_skid_aluminium" saveId="aluminium" price="1800">
+        <design6Configuration name="$l10n_ads_daily_skid_aluminium" saveId="aluminium" price="1950">
             <objectChange node="skidAluminium" visibilityActive="true"/>
             <objectChange node="skidAnthracite" visibilityActive="false"/>
             <objectChange node="skidBlack" visibilityActive="false"/>
         </design6Configuration>
-        <design6Configuration name="$l10n_ads_daily_paint_anthracite" saveId="anthracite" price="1800">
+        <design6Configuration name="$l10n_ads_daily_paint_anthracite" saveId="anthracite" price="1950">
             <objectChange node="skidAluminium" visibilityActive="false"/>
             <objectChange node="skidAnthracite" visibilityActive="true"/>
             <objectChange node="skidBlack" visibilityActive="false"/>
         </design6Configuration>
-        <design6Configuration name="$l10n_ads_daily_finish_black" saveId="black" price="1800">
+        <design6Configuration name="$l10n_ads_daily_finish_black" saveId="black" price="1950">
             <objectChange node="skidAluminium" visibilityActive="false"/>
             <objectChange node="skidAnthracite" visibilityActive="false"/>
             <objectChange node="skidBlack" visibilityActive="true"/>
@@ -805,12 +805,12 @@
             <objectChange node="flapADS" visibilityActive="false"/>
             <objectChange node="flapExpedition" visibilityActive="false"/>
         </design7Configuration>
-        <design7Configuration name="$l10n_ads_daily_guard_heavyDuty" saveId="heavyDuty" price="250">
+        <design7Configuration name="$l10n_ads_daily_guard_heavyDuty" saveId="heavyDuty" price="150">
             <objectChange node="flapExtensions" visibilityActive="true"/>
             <objectChange node="flapADS" visibilityActive="true"/>
             <objectChange node="flapExpedition" visibilityActive="false"/>
         </design7Configuration>
-        <design7Configuration name="$l10n_ads_daily_guard_expedition" saveId="expedition" price="450">
+        <design7Configuration name="$l10n_ads_daily_guard_expedition" saveId="expedition" price="300">
             <objectChange node="flapExtensions" visibilityActive="true"/>
             <objectChange node="flapADS" visibilityActive="false"/>
             <objectChange node="flapExpedition" visibilityActive="true"/>
@@ -877,7 +877,7 @@
             <objectChange node="liveryCab3" visibilityActive="false"/>
             <objectChange node="liveryCab4" visibilityActive="false"/>
         </design8Configuration>
-        <design8Configuration name="$l10n_ads_daily_livery_technical" saveId="technical" price="0">
+        <design8Configuration name="$l10n_ads_daily_livery_technical" saveId="technical" price="600">
             <objectChange node="CabHorizon" visibilityActive="false"/>
             <objectChange node="ShutterAirSlatsMesh" visibilityActive="false"/>
             <objectChange node="ShutterAirSlatsHorizon_glass" visibilityActive="false"/>
@@ -907,7 +907,7 @@
             <objectChange node="liveryCab3" visibilityActive="true"/>
             <objectChange node="liveryCab4" visibilityActive="false"/>
         </design8Configuration>
-        <design8Configuration name="$l10n_ads_daily_livery_safety" saveId="safety" price="0">
+        <design8Configuration name="$l10n_ads_daily_livery_safety" saveId="safety" price="950">
             <objectChange node="CabHorizon" visibilityActive="false"/>
             <objectChange node="ShutterAirSlatsMesh" visibilityActive="false"/>
             <objectChange node="ShutterAirSlatsHorizon_glass" visibilityActive="false"/>
@@ -938,6 +938,53 @@
             <objectChange node="liveryCab4" visibilityActive="true"/>
         </design8Configuration>
     </design8Configurations>
+    <design9Configurations title="$l10n_ads_daily_crane">
+        <design9Configuration name="$l10n_ads_daily_crane_standard" saveId="standard" price="20000" isDefault="true">
+            <objectChange node="craneTurntable" visibilityActive="true" translationActive="0.51 2.83139 -2.1" scaleActive="0.91 0.91 0.91"/>
+            <objectChange node="craneMountMesh" visibilityActive="true" scaleActive="0.91 0.91 0.91" translationActive="0.0459 0.24426 -0.189"/>
+            <objectChange node="craneCollision" compoundChildActive="true" scaleActive="0.91 0.91 0.91" translationActive="0.0459 0.24426 -0.189"/>
+            <objectChange node="craneSwitchBlank" visibilityActive="false"/>
+            <objectChange node="dailySupportsFront" visibilityActive="true"/>
+            <objectChange node="dailySupportsRear" visibilityActive="false"/>
+            <objectChange node="craneHeavyBase" visibilityActive="false"/>
+            <objectChange node="craneHeavyBoom" visibilityActive="false"/>
+            <objectChange node="craneHeavySleeve" visibilityActive="false"/>
+            <objectChange node="craneHeavyAnchor" visibilityActive="false"/>
+            <objectChange node="craneHeavyBlock" visibilityActive="false"/>
+            <objectChange node="craneHeavyReturn" visibilityActive="false"/>
+            <objectChange node="craneHeavyParkedReturn" visibilityActive="false"/>
+        </design9Configuration>
+        <design9Configuration name="$l10n_ads_daily_crane_none" saveId="none" price="0">
+            <objectChange node="craneTurntable" visibilityActive="false" translationActive="0.51 2.843 -2.1" scaleActive="1 1 1"/>
+            <objectChange node="craneMountMesh" visibilityActive="false" scaleActive="1 1 1" translationActive="0 0 -0"/>
+            <objectChange node="craneCollision" compoundChildActive="false" scaleActive="1 1 1" translationActive="0 0 -0"/>
+            <objectChange node="craneSwitchBlank" visibilityActive="true"/>
+            <objectChange node="dailySupportsFront" visibilityActive="false"/>
+            <objectChange node="dailySupportsRear" visibilityActive="false"/>
+            <objectChange node="craneHeavyBase" visibilityActive="false"/>
+            <objectChange node="craneHeavyBoom" visibilityActive="false"/>
+            <objectChange node="craneHeavySleeve" visibilityActive="false"/>
+            <objectChange node="craneHeavyAnchor" visibilityActive="false"/>
+            <objectChange node="craneHeavyBlock" visibilityActive="false"/>
+            <objectChange node="craneHeavyReturn" visibilityActive="false"/>
+            <objectChange node="craneHeavyParkedReturn" visibilityActive="false"/>
+        </design9Configuration>
+        <design9Configuration name="$l10n_ads_daily_crane_heavy" saveId="heavy" price="43000">
+            <objectChange node="craneTurntable" visibilityActive="true" translationActive="0.51 2.843 -2.1" scaleActive="1 1 1"/>
+            <objectChange node="craneMountMesh" visibilityActive="true" scaleActive="1 1 1" translationActive="0 0 -0"/>
+            <objectChange node="craneCollision" compoundChildActive="true" scaleActive="1 1 1" translationActive="0 0 -0"/>
+            <objectChange node="craneSwitchBlank" visibilityActive="false"/>
+            <objectChange node="dailySupportsFront" visibilityActive="true"/>
+            <objectChange node="dailySupportsRear" visibilityActive="true"/>
+            <objectChange node="craneHeavyBase" visibilityActive="true"/>
+            <objectChange node="craneHeavyBoom" visibilityActive="true"/>
+            <objectChange node="craneHeavySleeve" visibilityActive="true"/>
+            <objectChange node="craneHeavyAnchor" visibilityActive="true"/>
+            <objectChange node="craneHeavyBlock" visibilityActive="true"/>
+            <objectChange node="craneHeavyReturn" visibilityActive="true"/>
+            <objectChange node="craneHeavyParkedReturn" visibilityActive="true"/>
+        </design9Configuration>
+    </design9Configurations>
     <designColor4Configurations title="$l10n_ads_daily_guard_paint">
         <designColor4Configuration name="$l10n_ads_daily_paint_anthracite" saveId="anthracite" color="0.036 0.04 0.045" isDefault="true"/>
         <designColor4Configuration name="$l10n_ads_daily_paint_rim_silver" saveId="rimSilver" color="0.514918 0.527115 0.539479"/>
@@ -979,7 +1026,39 @@
             <state animSpeed="1.8" animPause="0.0"/>
         </wiper>
     </wipers>
+    <tensionBelts>
+        <tensionBeltsConfigurations>
+            <tensionBeltsConfiguration>
+                <tensionBelts linkNode="dailyCargoTray" jointNode="0&gt;" interactionBaseNode="dailyCargoTray"
+                    activationTrigger="dailyCargoBeltTrigger" interactionRadius="0.8" defaultOffset="0" defaultOffsetSide="0.26"
+                    defaultHeight="0.75" width="0.045" ratchetPosition="0.14">
+                    <tensionBelt startNode="dailyCargoBelt1Start" endNode="dailyCargoBelt1End"/>
+                    <tensionBelt startNode="dailyCargoBelt2Start" endNode="dailyCargoBelt2End"/>
+                    <tensionBelt startNode="dailyCargoBelt3Start" endNode="dailyCargoBelt3End"/>
+                    <tensionBelt startNode="dailyCargoBelt4Start" endNode="dailyCargoBelt4End"/>
+
+                    <sounds>
+                        <addBelt template="beltOpen"/>
+                        <removeBelt template="beltClose"/>
+                    </sounds>
+                </tensionBelts>
+            </tensionBeltsConfiguration>
+        </tensionBeltsConfigurations>
+    </tensionBelts>
+
     <animations>
+        <animation name="dailyCargoSlide" isKeyframe="true">
+            <part node="dailyCargoTray" time="0" translation="0.425 1.34 -3.55"/>
+            <part node="dailyCargoTray" time="0.18" translation="0.46959 1.34 -3.55"/>
+            <part node="dailyCargoTray" time="2.22" translation="1.48041 1.34 -3.55"/>
+            <part node="dailyCargoTray" time="2.4" translation="1.525 1.34 -3.55"/>
+            <part node="cargoSlides" time="0" translation="0.425 1.34 -3.55"/>
+            <part node="cargoSlides" time="0.18" translation="0.447295 1.34 -3.55"/>
+            <part node="cargoSlides" time="2.22" translation="0.952705 1.34 -3.55"/>
+            <part node="cargoSlides" time="2.4" translation="0.975 1.34 -3.55"/>
+            <sound template="slideOpen" startTime="0.005" direction="1" linkNode="dailyCargoHandle" loops="1" volumeScale="0.75"/>
+            <sound template="slideClose" startTime="2.395" direction="-1" linkNode="dailyCargoHandle" loops="1" volumeScale="0.75"/>
+        </animation>
         <animation name="wipers" isKeyframe="true">
             <part node="wiperLeft" time="0" rotation="0 0 -0"/>
             <part node="wiperLeftArm" time="0" rotation="0 12.706091 0"/>
@@ -1089,8 +1168,8 @@
             <part node="ShutterAirSlats" time="1.23" scale="1 0.0554504719 1"/>
             <part node="ShutterAirSlats" time="1.34" scale="1 0.0139100738 1"/>
             <part node="ShutterAirSlats" time="1.4" scale="1 0.0109429025 1"/>
-            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterAirHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
-            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterAirHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterAirHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterAirHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
         </animation>
         <animation name="ShutterCharge" isKeyframe="true">
             <part node="ShutterChargeHandle" time="0" translation="-1.038 0.741 -1.955"/>
@@ -1109,8 +1188,8 @@
             <part node="ShutterChargeSlats" time="1.23" scale="1 0.0554504719 1"/>
             <part node="ShutterChargeSlats" time="1.34" scale="1 0.0139100738 1"/>
             <part node="ShutterChargeSlats" time="1.4" scale="1 0.0109429025 1"/>
-            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterChargeHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
-            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterChargeHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterChargeHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterChargeHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
         </animation>
         <animation name="ShutterFluids" isKeyframe="true">
             <part node="ShutterFluidsHandle" time="0" translation="0 0.938 -5.208"/>
@@ -1129,10 +1208,42 @@
             <part node="ShutterFluidsSlats" time="1.23" scale="1 0.0568367675 1"/>
             <part node="ShutterFluidsSlats" time="1.34" scale="1 0.0153573374 1"/>
             <part node="ShutterFluidsSlats" time="1.4" scale="1 0.012394521 1"/>
-            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterFluidsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
-            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterFluidsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterFluidsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterFluidsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
         </animation>
         <animation name="ShutterTools" isKeyframe="true">
+            <part node="dailyCargoCurtain1" time="0" translation="1.039 1.252 -3.55"/>
+            <part node="dailyCargoCurtain1" time="0.07" translation="1.039 1.255207 -3.55"/>
+            <part node="dailyCargoCurtain1" time="0.16" translation="1.039 1.296898 -3.55"/>
+            <part node="dailyCargoCurtain1" time="0.31" translation="1.039 1.42304 -3.55"/>
+            <part node="dailyCargoCurtain1" time="1.08" translation="1.039 2.152098 -3.55"/>
+            <part node="dailyCargoCurtain1" time="1.23" translation="1.039 2.272895 -3.55"/>
+            <part node="dailyCargoCurtain1" time="1.34" translation="1.039 2.317793 -3.55"/>
+            <part node="dailyCargoCurtain1" time="1.4" translation="1.039 2.321 -3.55"/>
+            <part node="dailyCargoCurtain2" time="0" translation="1.039 1.516 -3.55"/>
+            <part node="dailyCargoCurtain2" time="0.07" translation="1.039 1.519207 -3.55"/>
+            <part node="dailyCargoCurtain2" time="0.16" translation="1.039 1.560898 -3.55"/>
+            <part node="dailyCargoCurtain2" time="0.31" translation="1.039 1.68704 -3.55"/>
+            <part node="dailyCargoCurtain2" time="1.08" translation="1.039 2.331 -3.55"/>
+            <part node="dailyCargoCurtain2" time="1.23" translation="1.039 2.331 -3.55"/>
+            <part node="dailyCargoCurtain2" time="1.34" translation="1.039 2.331 -3.55"/>
+            <part node="dailyCargoCurtain2" time="1.4" translation="1.039 2.331 -3.55"/>
+            <part node="dailyCargoCurtain3" time="0" translation="1.039 1.78 -3.55"/>
+            <part node="dailyCargoCurtain3" time="0.07" translation="1.039 1.783207 -3.55"/>
+            <part node="dailyCargoCurtain3" time="0.16" translation="1.039 1.824898 -3.55"/>
+            <part node="dailyCargoCurtain3" time="0.31" translation="1.039 1.95104 -3.55"/>
+            <part node="dailyCargoCurtain3" time="1.08" translation="1.039 2.341 -3.55"/>
+            <part node="dailyCargoCurtain3" time="1.23" translation="1.039 2.341 -3.55"/>
+            <part node="dailyCargoCurtain3" time="1.34" translation="1.039 2.341 -3.55"/>
+            <part node="dailyCargoCurtain3" time="1.4" translation="1.039 2.341 -3.55"/>
+            <part node="dailyCargoCurtain4" time="0" translation="1.039 2.044 -3.55"/>
+            <part node="dailyCargoCurtain4" time="0.07" translation="1.039 2.047207 -3.55"/>
+            <part node="dailyCargoCurtain4" time="0.16" translation="1.039 2.088898 -3.55"/>
+            <part node="dailyCargoCurtain4" time="0.31" translation="1.039 2.21504 -3.55"/>
+            <part node="dailyCargoCurtain4" time="1.08" translation="1.039 2.351 -3.55"/>
+            <part node="dailyCargoCurtain4" time="1.23" translation="1.039 2.351 -3.55"/>
+            <part node="dailyCargoCurtain4" time="1.34" translation="1.039 2.351 -3.55"/>
+            <part node="dailyCargoCurtain4" time="1.4" translation="1.039 2.351 -3.55"/>
             <part node="ShutterToolsHandle" time="0" translation="1.038 1.29 -3.55"/>
             <part node="ShutterToolsHandle" time="0.07" translation="1.038 1.293207 -3.55"/>
             <part node="ShutterToolsHandle" time="0.16" translation="1.038 1.334898 -3.55"/>
@@ -1149,8 +1260,8 @@
             <part node="ShutterToolsSlats" time="1.23" scale="1 0.0606704729 1"/>
             <part node="ShutterToolsSlats" time="1.34" scale="1 0.0193596455 1"/>
             <part node="ShutterToolsSlats" time="1.4" scale="1 0.0164088721 1"/>
-            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterToolsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
-            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterToolsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterToolsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterToolsHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
         </animation>
         <animation name="ShutterWeld" isKeyframe="true">
             <part node="ShutterWeldHandle" time="0" translation="-1.038 1.29 -3.55"/>
@@ -1169,8 +1280,8 @@
             <part node="ShutterWeldSlats" time="1.23" scale="1 0.0606704729 1"/>
             <part node="ShutterWeldSlats" time="1.34" scale="1 0.0193596455 1"/>
             <part node="ShutterWeldSlats" time="1.4" scale="1 0.0164088721 1"/>
-            <sound file="sounds/ivecoDaily/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterWeldHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
-            <sound file="sounds/ivecoDaily/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterWeldHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterOpen.ogg" startTime="0.005" direction="1" linkNode="ShutterWeldHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
+            <sound file="sounds/workshopEquipment/shutterClose.ogg" startTime="1.395" direction="-1" linkNode="ShutterWeldHandle" loops="1" innerRadius="1.3" outerRadius="13" volumeScale="0.72"/>
         </animation>
     </animations>
     <handToolHolders>
@@ -1563,5 +1674,52 @@
         <i3dMapping id="beaconProfessionalLens" node="0&gt;6|90"/>
         <i3dMapping id="beaconProfessionalLeft" node="0&gt;6|91"/>
         <i3dMapping id="beaconProfessionalRight" node="0&gt;6|92"/>
+        <i3dMapping id="cargoSlides" node="0&gt;49"/>
+        <i3dMapping id="dailyCargoTray" node="0&gt;50"/>
+        <i3dMapping id="dailyCargoHandle" node="0&gt;50|5"/>
+        <i3dMapping id="dailyCargoBeltTrigger" node="0&gt;50|6"/>
+        <i3dMapping id="dailyCargoBelt1Start" node="0&gt;50|7"/>
+        <i3dMapping id="dailyCargoBelt1End" node="0&gt;50|7|0"/>
+        <i3dMapping id="dailyCargoBelt2Start" node="0&gt;50|8"/>
+        <i3dMapping id="dailyCargoBelt2End" node="0&gt;50|8|0"/>
+        <i3dMapping id="dailyCargoBelt3Start" node="0&gt;50|9"/>
+        <i3dMapping id="dailyCargoBelt3End" node="0&gt;50|9|0"/>
+        <i3dMapping id="dailyCargoBelt4Start" node="0&gt;50|10"/>
+        <i3dMapping id="dailyCargoBelt4End" node="0&gt;50|10|0"/>
+        <i3dMapping id="dailyCargoCurtain1" node="0&gt;51"/>
+        <i3dMapping id="dailyCargoCurtain2" node="0&gt;52"/>
+        <i3dMapping id="dailyCargoCurtain3" node="0&gt;53"/>
+        <i3dMapping id="dailyCargoCurtain4" node="0&gt;54"/>
+        <i3dMapping id="dailyShelving" node="0&gt;55"/>
+        <i3dMapping id="dailyLockerMarkerA" node="0&gt;55|2"/>
+        <i3dMapping id="dailyLockerMarkerB" node="0&gt;55|3"/>
+        <i3dMapping id="craneCollision" node="0&gt;12"/>
+        <i3dMapping id="craneMountMesh" node="0&gt;6|31"/>
+        <i3dMapping id="craneHeavyBase" node="0&gt;6|1|9"/>
+        <i3dMapping id="craneHeavyBoom" node="0&gt;6|1|0|6"/>
+        <i3dMapping id="craneHeavySleeve" node="0&gt;6|1|0|7"/>
+        <i3dMapping id="craneHeavyAnchor" node="0&gt;6|1|0|0|4"/>
+        <i3dMapping id="craneHeavyBlock" node="0&gt;6|1|1|1"/>
+        <i3dMapping id="craneHeavyReturn" node="0&gt;6|1|6|1"/>
+        <i3dMapping id="craneHeavyParkedReturn" node="0&gt;6|1|0|0|2|1"/>
+        <i3dMapping id="craneSwitchBlank" node="0&gt;56"/>
+        <i3dMapping id="dailySupportsFront" node="0&gt;57"/>
+        <i3dMapping id="dailySupportFL" node="0&gt;57|0"/>
+        <i3dMapping id="dailySupportFLJack" node="0&gt;57|0|0"/>
+        <i3dMapping id="dailySupportFLPiston" node="0&gt;57|0|0|0"/>
+        <i3dMapping id="dailySupportFLFoot" node="0&gt;57|0|0|1"/>
+        <i3dMapping id="dailySupportFR" node="0&gt;57|1"/>
+        <i3dMapping id="dailySupportFRJack" node="0&gt;57|1|0"/>
+        <i3dMapping id="dailySupportFRPiston" node="0&gt;57|1|0|0"/>
+        <i3dMapping id="dailySupportFRFoot" node="0&gt;57|1|0|1"/>
+        <i3dMapping id="dailySupportsRear" node="0&gt;58"/>
+        <i3dMapping id="dailySupportRL" node="0&gt;58|0"/>
+        <i3dMapping id="dailySupportRLJack" node="0&gt;58|0|0"/>
+        <i3dMapping id="dailySupportRLPiston" node="0&gt;58|0|0|0"/>
+        <i3dMapping id="dailySupportRLFoot" node="0&gt;58|0|0|1"/>
+        <i3dMapping id="dailySupportRR" node="0&gt;58|1"/>
+        <i3dMapping id="dailySupportRRJack" node="0&gt;58|1|0"/>
+        <i3dMapping id="dailySupportRRPiston" node="0&gt;58|1|0|0"/>
+        <i3dMapping id="dailySupportRRFoot" node="0&gt;58|1|0|1"/>
     </i3dMappings>
 </vehicle>

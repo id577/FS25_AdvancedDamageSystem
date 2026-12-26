@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsThermometerBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_thermometer_t10_name</name>
+        <functions>
+            <function>$l10n_ads_thermometer_t10_function</function>
+        </functions>
+        <image>images/pictures/store/t10.dds</image>
+        <price>10</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.24</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_thermometer_t10_name</typeDesc>
+        <filename>objects/thermometers/t10Box.i3d</filename>
+        <size width="0.145" length="0.35" height="0.064"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.032 0" solverIterationCount="10" mass="12"/>
+        </components>
+    </base>
+
+    <installationBox model="t10" mountPoint="0>0"/>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="0>2"/>
+        </meshNodes>
+    </tensionBeltObject>
+</vehicle>

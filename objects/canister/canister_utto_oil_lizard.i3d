@@ -19,18 +19,6 @@
   </Files>
   <Materials>
     <Material name="lambert1" materialId="5" diffuseColor="0.494118 0.494118 0.494118 1"></Material>
-    <Material name="mat_body_coolant" materialId="6" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.35 1 0">
-      <Normalmap fileId="900"/>
-      <Glossmap fileId="901"/>
-    </Material>
-    <Material name="mat_body_hydraulic" materialId="7" diffuseColor="0.584314 0.364706 0.0235294 1" specularColor="0.35 1 0">
-      <Normalmap fileId="900"/>
-      <Glossmap fileId="901"/>
-    </Material>
-    <Material name="mat_body_motor_oil" materialId="8" diffuseColor="0.0117647 0.0117647 0.0117647 1" specularColor="0.35 1 0">
-      <Normalmap fileId="900"/>
-      <Glossmap fileId="901"/>
-    </Material>
     <Material name="mat_body_utto" materialId="9" diffuseColor="0.196078 0.0117647 0.0117647 1" specularColor="0.35 1 0">
       <Normalmap fileId="900"/>
       <Glossmap fileId="901"/>

@@ -36,6 +36,8 @@ dofile("scripts/core/workshop/ADS_MobileWorkshop.lua")
 local mobileType = AdvancedDamageSystem.WORKSHOP.MOBILE
 local legacyCallOutType = "ads_spec_workshop_mobile_call_out"
 local mobile = ADS_Workshop.getContext(mobileType)
+assertEqual(ADS_Workshop.getPriceLineIcon({id = "mobileCallOut"}), "workshop_type_mobile.dds",
+    "the call-out fee uses the mobile workshop icon")
 -- The inspection call-out merged into MOBILE: one hired mobile workshop with
 -- every rule (call-out fee, off-hours rate, arrival, quick fix). Its former
 -- id from saves and older clients resolves to MOBILE.

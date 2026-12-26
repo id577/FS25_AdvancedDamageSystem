@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vehicle type="adsCanister" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_dieselCan20_name</name>
+        <functions>
+            <function>$l10n_ads_dieselCan20_function</function>
+        </functions>
+        <specs>
+            <fillTypes>DIESEL</fillTypes>
+        </specs>
+        <image>images/pictures/store/dieselCan20.dds</image>
+        <price>60</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.52</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_dieselCan20_name</typeDesc>
+        <filename>objects/dieselCan20/dieselCan20Item.i3d</filename>
+        <size width="0.345" length="0.176" height="0.470"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.185 0" solverIterationCount="10" mass="21"/>
+        </components>
+    </base>
+
+    <baseColorConfigurations title="$l10n_configuration_baseColor">
+        <baseColorConfiguration name="$l10n_ads_tool_color_graphite" color="ADS_EQUIPMENT_GRAPHITE" saveId="GRAPHITE" isDefault="true"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_navy" color="ADS_EQUIPMENT_NAVY" saveId="NAVY"/>
+        <baseColorConfiguration name="$l10n_ads_tool_color_olive" color="ADS_EQUIPMENT_OLIVE" saveId="OLIVE"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlueDark" color="ADS_EQUIPMENT_SLATE_BLUE" saveId="SLATE_BLUE"/>
+        <baseColorConfiguration name="$l10n_ui_colorRedCrimson" color="ADS_EQUIPMENT_OXBLOOD" saveId="OXBLOOD"/>
+        <baseColorConfiguration name="$l10n_ui_colorBeige" color="ADS_EQUIPMENT_WARM_SAND" saveId="WARM_SAND"/>
+        <baseColorConfiguration name="$l10n_ui_colorBlack" color="ADS_EQUIPMENT_BLACK" saveId="BLACK"/>
+        <baseColorConfiguration name="$l10n_ui_colorSilver" color="ADS_EQUIPMENT_SILVER" saveId="SILVER"/>
+        <baseColorConfiguration name="$l10n_ui_colorTurquoise" color="ADS_EQUIPMENT_PETROL" saveId="PETROL"/>
+        <baseColorConfiguration name="$l10n_ui_colorNatureGreen" color="ADS_EQUIPMENT_MOSS" saveId="MOSS"/>
+        <baseColorConfiguration name="$l10n_ui_colorOrange" color="ADS_EQUIPMENT_COPPER" saveId="COPPER"/>
+        <baseColorConfiguration name="$l10n_ui_colorPurple" color="ADS_EQUIPMENT_PLUM" saveId="PLUM"/>
+        <baseColorConfiguration name="$l10n_ui_colorGold" color="ADS_EQUIPMENT_OCHRE" saveId="OCHRE"/>
+        <baseColorConfiguration name="$l10n_ui_colorWhite" color="ADS_EQUIPMENT_IVORY" saveId="IVORY"/>
+        <material materialSlotName="dieselCan20Paint" materialTemplateUseColorOnly="true"/>
+    </baseColorConfigurations>
+
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="DIESEL ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_HYDRAULIC_OIL_LIZARD ADS_HYDRAULIC_OIL_ORIGINAL ADS_HYDRAULIC_OIL_PREMIUM ADS_GEAR_OIL_LIZARD ADS_GEAR_OIL_ORIGINAL ADS_GEAR_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM ADS_USED_OIL ADS_USED_COOLANT" capacity="20" startFillType="DIESEL" startFillLevel="20" updateMass="false" synchronizeFullFillLevel="true">
+                        <fillRootNode node="component1"/>
+                        <exactFillRootNode node="dieselFillRoot"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <dischargeable requiresTipOcclusionArea="false"/>
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.35" jointTransY="0.09"/>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="canisterBeltHull"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="component1" node="0>"/>
+        <i3dMapping id="dynamicMountTrigger" node="0>0|0"/>
+        <i3dMapping id="dieselFillRoot" node="0>4"/>
+        <i3dMapping id="canisterVisual" node="0>1"/>
+        <i3dMapping id="bodyDiesel" node="0>1|0"/>
+        <i3dMapping id="pourSpout" node="0>1|2|0|0"/>
+        <i3dMapping id="capHinge" node="0>1|2|1"/>
+        <i3dMapping id="tapeLabel" node="0>2"/>
+        <i3dMapping id="canisterBeltHull" node="0>3"/>
+    </i3dMappings>
+</vehicle>

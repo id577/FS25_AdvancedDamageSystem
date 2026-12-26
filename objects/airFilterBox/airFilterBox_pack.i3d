@@ -152,8 +152,6 @@
       <Custommap name="detailNormal" fileId="54"/>
       <Custommap name="detailSpecular" fileId="55"/>
     </Material>
-    <Material name="mat_pallet_wood" materialId="2" diffuseColor="0.419608 0.301961 0.180392 1" specularColor="0.14902 1 0">
-    </Material>
   </Materials>
 
 

@@ -80,6 +80,27 @@ assert(remoteItem.price == 87500 and remoteItem.minPrice == 84875 and renderer.t
 local storeItem = {}
 local otherStoreItem = {}
 g_storeManager.getItemByXMLFilename = function() return storeItem end
+
+-- A used listing exists before the vehicle does. One store item may offer
+-- a diesel and an electric motor with different consumer configurations.
+storeItem.specs = {year = 2018, fuel = {}}
+FillType = {ELECTRICCHARGE = 1}
+Motorized = {getSpecValueFuel = function(store, real, configurations, filter, raw)
+    assert(store == storeItem and real == nil and filter == FillType.ELECTRICCHARGE and raw)
+    if configurations.motor == 2 then return 280 end
+end}
+local yard = {config = {quality = "AGE_RELATED_ADS"}}
+local offer = {
+    xmlFilename = "loader.xml", configurations = {motor = 2},
+    age = 3, operatingTime = 5000, damage = 0.21, wear = 0.15, price = 86000, minPrice = 79000
+}
+assert(not ADS_UsedVehicles.applyUEYAgeRelatedProfile(yard, offer))
+assert(not offer.adsAgeRelatedProfile and offer.price == 86000 and offer.minPrice == 79000)
+assert(offer.age == 3 and offer.operatingTime == 5000 and offer.damage == 0.21 and offer.wear == 0.15)
+offer.configurations.motor = 1
+assert(ADS_UsedVehicles.applyUEYAgeRelatedProfile(yard, offer) and offer.adsAgeRelatedProfile)
+storeItem.specs = nil
+
 local vanillaPrice = function() return 60000 end
 Vehicle = {calculateSellPrice = vanillaPrice}
 local sellerVehicle = {

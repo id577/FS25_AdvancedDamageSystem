@@ -1,0 +1,216 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsPushableDieselGenerator" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <annotation>ADS Power Tools DG7500</annotation>
+    <storeData>
+        <name>$l10n_ads_diesel_generator_name</name>
+        <functions>
+            <function>$l10n_ads_diesel_generator_function</function>
+        </functions>
+        <image>images/pictures/store/dieselGenerator.dds</image>
+        <price>1200</price>
+        <allowLeasing>false</allowLeasing>
+        <lifetime>600</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_typeDesc_tool</typeDesc>
+        <filename>objects/dieselGenerator/dieselGenerator.i3d</filename>
+        <size width="0.52" length="0.75" height="0.70" />
+        <supportsPickUp>true</supportsPickUp>
+        <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
+        <showInVehicleMenu>false</showInVehicleMenu>
+        <components>
+            <component centerOfMass="0 0.30 0" solverIterationCount="10" mass="114" />
+        </components>
+        <mapHotspot type="TOOL" />
+    </base>
+
+    <wheels>
+        <wheelConfigurations>
+            <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DEFAULT">
+                <wheels autoRotateBackSpeed="2.1">
+                    <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="0" restLoad="0.030" radius="0.046" width="0.032" mass="0.004" repr="wheel_2" forcePointRatio="0.5" initialCompression="40" suspTravel="0.012" spring="6" damper="1.5" rotationDamping="0.00004" maxLongStiffness="4" frictionScale="3" />
+                        <tire tireTrackAtlasIndex="4" />
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="0" restLoad="0.030" radius="0.046" width="0.032" mass="0.004" repr="wheel_1" forcePointRatio="0.5" initialCompression="40" suspTravel="0.012" spring="6" damper="1.5" rotationDamping="0.00004" maxLongStiffness="4" frictionScale="3" />
+                        <tire tireTrackAtlasIndex="4" />
+                    </wheel>
+                    <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="1" restLoad="0.027" radius="0.046" width="0.032" mass="0.004" repr="casterSteer_rear" driveNode="wheel_4" forcePointRatio="0.5" initialCompression="40" suspTravel="0.012" spring="6" damper="1.5" rotationDamping="0.00004" maxLongStiffness="4" frictionScale="3" />
+                        <tire tireTrackAtlasIndex="4" />
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="1" restLoad="0.027" radius="0.046" width="0.032" mass="0.004" repr="casterSteer_front" driveNode="wheel_3" forcePointRatio="0.5" initialCompression="40" suspTravel="0.012" spring="6" damper="1.5" rotationDamping="0.00004" maxLongStiffness="4" frictionScale="3" />
+                        <tire tireTrackAtlasIndex="4" />
+                    </wheel>
+                </wheels>
+            </wheelConfiguration>
+        </wheelConfigurations>
+        <ackermannSteeringConfigurations>
+            <ackermannSteering rotSpeed="40" rotMax="45" rotCenterWheel1="1" rotCenterWheel2="2" />
+        </ackermannSteeringConfigurations>
+    </wheels>
+    <enterable isTabbable="false">
+        <exitPoint node="exitPoint" />
+        <enterReferenceNode node="handTargets" />
+        <cameras>
+            <camera node="outdoorCamera1" rotatable="true" rotateNode="outdoorCameraTarget" limit="true" useWorldXZRotation="true" rotMinX="-1.4" rotMaxX="1" transMin="3.1" transMax="40" translation="0 0 3.4" rotation="-18 180 0">
+                <raycastNode node="cameraRaycastNode1" />
+                <raycastNode node="cameraRaycastNode2" />
+            </camera>
+            <camera node="indoorCamera1" rotatable="true" limit="true" rotMinX="-1.1" rotMaxX="0.4" transMin="0" transMax="0" isInside="true" useOutdoorSounds="true" />
+        </cameras>
+        <characterNode node="skeleton" cameraMinDistance="1.75" useAnimation="true" />
+        <enterAnimation name="enterAnimation" />
+    </enterable>
+    <!-- The native push cart drivetrain only moves the trolley. -->
+    <motorized forceSpeedHudDisplay="true">
+        <differentialConfigurations>
+            <differentialConfiguration>
+                <differentials>
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" wheelIndex1="1" wheelIndex2="2" />
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" wheelIndex1="3" wheelIndex2="4" />
+                    <differential torqueRatio="0.5" maxSpeedRatio="2.0" differentialIndex1="1" differentialIndex2="2" />
+                </differentials>
+            </differentialConfiguration>
+        </differentialConfigurations>
+        <motorConfigurations>
+            <motorConfiguration price="0" hp="1">
+                <motor torqueScale="0.06" minRpm="850" maxRpm="2200" maxForwardSpeed="8" maxBackwardSpeed="5" brakeForce="0.007" lowBrakeForceScale="0.1" accelerationLimit="3" dampingRateScale="0.05">
+                    <torque normRpm="0.45" torque="1" />
+                    <torque normRpm="0.5" torque="1" />
+                    <torque normRpm="0.59" torque="1" />
+                    <torque normRpm="0.72" torque="1" />
+                    <torque normRpm="0.86" torque="1" />
+                    <torque normRpm="1" torque="1" />
+                </motor>
+                <transmission minForwardGearRatio="70" maxForwardGearRatio="250" minBackwardGearRatio="70" maxBackwardGearRatio="250" />
+            </motorConfiguration>
+        </motorConfigurations>
+        <motorStartDuration>0</motorStartDuration>
+        <dashboards>
+            <dashboard displayType="ANIMATION" valueType="speedDir" animName="speedAnimation" minValueAnim="-5" maxValueAnim="5" />
+        </dashboards>
+    </motorized>
+    <pushHandTool>
+        <raycast node1="raycast01" node2="raycast02" playerNode="playerNode" positionSmoothnessFactor="0.4" positionSmoothnessFactorReverse="2" positionSmoothnessFactorSteering="0" />
+        <!-- Casters face away from the player. The main axle is next to the push handle. -->
+        <wheels front="3 4" back="1 2" />
+        <spine rotationForward="-38" rotationBackward="-32" rotationIdle="-32" ratio="0.6 0.2 0.2" speed="40" />
+        <ikChains>
+            <target ikChain="rightArm" targetNode="playerRightHandTarget" poseId="narrowFingers" />
+            <target ikChain="leftArm" targetNode="playerLeftHandTarget" poseId="narrowFingers" />
+        </ikChains>
+        <customChainLimits>
+            <customChainLimit chainId="leftArm" nodeIndex="1" minRx="-50" maxRx="50" minRy="-80" maxRy="80" minRz="-75" maxRz="10" localLimits="true" />
+            <customChainLimit chainId="leftArm" nodeIndex="2" minRx="-25" maxRx="25" minRy="-144" maxRy="-25" minRz="-10" maxRz="10" localLimits="true" />
+            <customChainLimit chainId="rightArm" nodeIndex="1" minRx="-50" maxRx="50" minRy="-80" maxRy="80" minRz="-75" maxRz="10" localLimits="true" />
+            <customChainLimit chainId="rightArm" nodeIndex="2" minRx="-25" maxRx="25" minRy="-144" maxRy="-25" minRz="-10" maxRz="10" localLimits="true" />
+        </customChainLimits>
+        <playerConditionalAnimation>
+            <item id="idle" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
+                <clips>
+                    <clip clipName="idle1Source" />
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="absSmoothedForwardVelocity" lower="0.2" />
+                    </conditionGroup>
+                </conditions>
+            </item>
+            <item id="walk" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
+                <clips speedScaleType="distance" speedScaleParameter="2.25">
+                    <clip clipName="walkFwd1Source" />
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="smoothedForwardVelocity" between="0.3, 4" />
+                    </conditionGroup>
+                </conditions>
+            </item>
+            <item id="walkBack" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
+                <clips speedScaleType="distance" speedScaleParameter="2.25">
+                    <clip clipName="walkBwdLoopSource" />
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="smoothedForwardVelocity" between="-4, -0.3" />
+                    </conditionGroup>
+                </conditions>
+            </item>
+        </playerConditionalAnimation>
+    </pushHandTool>
+    <adsPushCart soundId="tool.pushCart.dieselGenerator" minSpeed="0.3" maxSpeed="5" minPitch="-0.15" maxPitch="0.05" />
+    <!-- The generator uses this tank independently of the push motor. -->
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits>
+                    <!-- DG7500 formats the diesel row and runtime from the same network precision. -->
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="DIESEL" capacity="18" updateMass="true" showOnInfoHud="false" uiPrecision="2" synchronizationNumBits="14" synchronizeFullFillLevel="true"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <animations>
+        <animation name="enterAnimation">
+            <part node="playerCollision01" startTime="0" endTime="0.001" startTrans="0 0.395 0.82" endTrans="0 0.395 -0.04" />
+            <part node="playerCollision02" startTime="0" endTime="0.001" startTrans="0 0 0" endTrans="0 0.52 0" />
+        </animation>
+        <animation name="speedAnimation">
+            <part node="player" startTime="0.0" endTime="0.5" startTrans="0 0 -0.88" endTrans="0 0 -0.76" />
+            <part node="player" startTime="0.5" endTime="1.0" startTrans="0 0 -0.76" endTrans="0 0 -0.82" />
+        </animation>
+    </animations>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltBody" />
+            <meshNode node="beltWheelLeft" />
+            <meshNode node="beltWheelRight" />
+            <meshNode node="beltCasterLeft" />
+            <meshNode node="beltCasterRight" />
+        </meshNodes>
+    </tensionBeltObject>
+    <i3dMappings>
+        <i3dMapping id="fuelCap" node="0&gt;0|2" />
+        <i3dMapping id="starterKey" node="0&gt;0|5" />
+        <i3dMapping id="exhaustOutlet" node="0&gt;0|6" />
+        <i3dMapping id="outletLid" node="0&gt;0|3|1" />
+        <i3dMapping id="plugMount" node="0&gt;0|3|2" />
+        <i3dMapping id="outletLid_2" node="0&gt;0|4|1" />
+        <i3dMapping id="plugMount_2" node="0&gt;0|4|2" />
+        <i3dMapping id="cameraRaycastNode1" node="0&gt;1|0" />
+        <i3dMapping id="cameraRaycastNode2" node="0&gt;1|1" />
+        <i3dMapping id="indoorCamera1" node="0&gt;1|2" />
+        <i3dMapping id="outdoorCameraTarget" node="0&gt;1|3" />
+        <i3dMapping id="outdoorCamera1" node="0&gt;1|3|0" />
+        <i3dMapping id="exitPoint" node="0&gt;2" />
+        <i3dMapping id="handTargets" node="0&gt;3" />
+        <i3dMapping id="playerLeftHandTarget" node="0&gt;3|0" />
+        <i3dMapping id="playerRightHandTarget" node="0&gt;3|1" />
+        <i3dMapping id="player" node="0&gt;4" />
+        <i3dMapping id="playerCollision01" node="0&gt;4|0" />
+        <i3dMapping id="playerCollision02" node="0&gt;4|0|0" />
+        <i3dMapping id="playerNode" node="0&gt;4|1" />
+        <i3dMapping id="skeleton" node="0&gt;4|1|0" />
+        <i3dMapping id="raycast01" node="0&gt;4|2" />
+        <i3dMapping id="raycast02" node="0&gt;4|3" />
+        <i3dMapping id="casterSteer_front" node="0&gt;5|0" />
+        <i3dMapping id="wheel_3" node="0&gt;5|0|1" />
+        <i3dMapping id="casterSteer_rear" node="0&gt;5|1" />
+        <i3dMapping id="wheel_4" node="0&gt;5|1|1" />
+        <i3dMapping id="wheel_1" node="0&gt;5|4" />
+        <i3dMapping id="wheel_2" node="0&gt;5|5" />
+        <i3dMapping id="beltBody" node="0&gt;6|0|0" />
+        <i3dMapping id="beltWheelLeft" node="0&gt;6|0|1" />
+        <i3dMapping id="beltWheelRight" node="0&gt;6|0|2" />
+        <i3dMapping id="beltCasterLeft" node="0&gt;6|0|3" />
+        <i3dMapping id="beltCasterRight" node="0&gt;6|0|4" />
+    </i3dMappings>
+    <wearable wearDuration="0"/>
+</vehicle>

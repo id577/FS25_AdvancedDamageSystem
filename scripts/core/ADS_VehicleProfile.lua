@@ -1336,7 +1336,6 @@ local function calculateRawFluidCapacities(family, horsepower, massTons, transmi
         transmissionHydraulicOil = 30 + horsepower * 0.100 + massTons * 8.5
         coolant = 6 + horsepower * 0.070 + massTons * 0.70
     elseif family == "loader" then
-        local extraHeavyMass = math.max(massTons - 40, 0)
         motorOil = 4 + horsepower * 0.040 + massTons * 0.25
             + math.max(massTons - 20, 0) * 0.45
             - math.max(massTons - 50, 0) * 0.30

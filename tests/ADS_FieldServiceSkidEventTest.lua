@@ -142,7 +142,15 @@ for i, call in ipairs(expected) do
     end
 end
 
--- A packet arriving on a client is ignored: these are client -> server requests.
+-- Server replies never execute the request. Only the crane may return a
+-- warning to the operator, using the existing station and deployment flag.
+local warnings, dedicated = 0, false
+ADS_Utils = {isHeadlessServer = function() return dedicated end}
+g_i18n = {getText = function(_, key) return key end}
+function g_currentMission:showBlinkingWarning(key)
+    assertEqual(key, "ads_daily_supports_blocked", "outrigger warning")
+    warnings = warnings + 1
+end
 calls = {}
 for _, event in ipairs(sent) do
     resetStream()
@@ -152,6 +160,20 @@ for _, event in ipairs(sent) do
     assertEqual(cursor, #stream + 1, event.eventName .. " consumes the request on clients")
 end
 assertEqual(#calls, 0, "client ignores a request packet")
+assertEqual(warnings, 1, "only a failed deployment displays a warning")
+do
+    local reply
+    remotePlayer.userId, g_localPlayer = 12, {userId = 11}
+    clientConnection.sendEvent = function(_, event) reply = event end
+    ADS_FieldServiceSkidCraneEvent.notifyUnsupported(station, 11)
+    assert(warnings == 2 and reply == nil)
+    dedicated = true
+    ADS_FieldServiceSkidCraneEvent.notifyUnsupported(station, 19)
+    assert(reply == nil)
+    ADS_FieldServiceSkidCraneEvent.notifyUnsupported(station, 12)
+    assert(reply.station == station and reply.deploy == true and warnings == 2)
+    dedicated, g_localPlayer = false, nil
+end
 
 station.getIsSynchronized = function() return false end
 deliverToServer(sent[5])

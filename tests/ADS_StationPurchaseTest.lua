@@ -245,4 +245,23 @@ assert(forwarded == nil)
 ADS_ServiceFluids.onFillUnitFillLevelChanged(custom, 1, 12, FillType.DIESEL)
 assert(forwarded == 1)
 
+-- SU-400 uses its own configured tanks even when mounted on a pickup.
+local bed, bedTanks = makeStation(false)
+bed[specKey].isBed = true
+bed[specKey].tanks = {1, 2, 3, 4, 5, [8] = 6, [9] = 7}
+bed.rootVehicle = {addFillUnitFillLevel = function() error("refilled the pickup") end}
+local bedOrder, bedQuote = emptyOrder(), 0
+for slot, row in ipairs(Station.getRefillRows(bed)) do
+    local option = row.options[1]
+    bedOrder[slot] = {fillType = option.fillType, liters = row.capacity}
+    bedQuote = bedQuote + option.price * row.capacity
+end
+local balanceBefore = farm.money
+assert(Station.purchaseRefill(bed, driver, bedOrder, bedQuote))
+close(balanceBefore - farm.money, bedQuote)
+for i = 1, 5 do assert(bedTanks[i].level == bedTanks[i].capacity) end
+assert(bedTanks[6].level == 5 and bedTanks[7].level == 7)
+assert(Station.getMaterialLiters(bed) == 400)
+close(ADS_ServiceMaterial.getCost(bed), 25 + bedQuote - 400 * dieselPrice)
+
 print("ADS_StationPurchaseTest: PASS")

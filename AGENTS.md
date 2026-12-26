@@ -160,6 +160,7 @@ Design each mechanic for both a single vehicle and a large multiplayer fleet. Ac
 - Put balance values and toggles in `ADS_Config.lua`; put user-facing text in `l10n` keys rather than hardcoding interface strings.
 - Maintain `l10n` keys across all 16 files in `translations/l10n_*.xml` (`en`, `de`, `fr`, `ru`, `pl`, `es`, `it`, `cz`, `pt`, `br`, `nl`, `hu`, `fi`, `tr`, `uk`, `kr`) so no missing-key placeholders appear (use English fallback text if a translation is not yet available).
 - After every completed player-facing feature, fix, or balance change, update the changelog in `modDesc.xml` across all existing description languages (`en`, `de`, `fr`) in the current version section. Do not bump the version unless requested. Keep entries concise and player-visible; do not log internal refactors or unverified claims.
+- Before adding a changelog entry, read the current version section. For a mechanic introduced in this version, keep one entry describing its final player-facing behavior relative to the previous release. Update that entry in place across `en`, `de` and `fr`, merging any duplicates. Do not add separate entries for refinements, balance adjustments or fixes made to that mechanic during the same version. If the existing entry already describes the final behavior, leave it unchanged.
 - Whenever mechanics, balance, operating conditions, diagnostics, failures, or effects change, check related UI tooltips and `ADS_Tutorial` hints (and their `l10n` keys) against the final behavior and update outdated explanations.
 
 ## Testing and Verification

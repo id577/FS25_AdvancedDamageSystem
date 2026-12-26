@@ -93,8 +93,13 @@ local function at(v, offset, n, x, y, z, message)
     near(ax, ex, message .. " x"); near(ay, ey, message .. " y"); near(az, ez, message .. " z")
 end
 local straight, turned = vehicle(0), vehicle(0.6)
+straight.spec_motorized, turned.spec_motorized = {}, {}
 local before = 0
 for _ in pairs(nodes) do before = before + 1 end
+local aEngine, bEngine = assert(points.getEngineOffset(straight)), assert(points.getEngineOffset(turned))
+assert(bEngine.node == turned.rootNode and bEngine[1] == 0 and bEngine[3] > 0.8,
+    "articulated tractor engine stays in the front bay")
+for i = 1, 3 do near(aEngine[i], bEngine[i], "tractor engine offset independent of steering") end
 local rearDrain = points.getDrainOffset(turned, "transmissionHydraulicOil")
 assert(rearDrain ~= nil, "articulated tractor has a transmission drain")
 local after = 0
@@ -295,6 +300,10 @@ do
     end
     setRotation(platform, 0, -1, 0)
     for key, p in pairs(saved) do at(v, p[1], platform, p[2], p[3], p[4], key .. " follows rotating upper structure") end
+    local engine = assert(points.getEngineOffset(v))
+    assert(engine.node == platform, "excavator engine is on the upper structure")
+    setRotation(platform, 0, 0.5, 0)
+    at(v, engine, platform, engine[1], engine[2], engine[3], "cached engine follows the rotating upper structure")
     v.shared = true
     assert(points.getDrainOffset(v, "hydraulicOil") == nil and points.getFilterOffset(v, "hydraulicOilFilter") == nil,
         "fallback geometry cannot override shared-circuit applicability")

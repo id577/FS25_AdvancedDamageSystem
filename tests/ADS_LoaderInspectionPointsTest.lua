@@ -92,6 +92,11 @@ local function wheelLoader(angle)
     return v
 end
 local straight, steered = wheelLoader(0), wheelLoader(0.6)
+local aEngine, bEngine = assert(S.getEngineOffset(straight)), assert(S.getEngineOffset(steered))
+assert(bEngine.node == steered.rear and bEngine[1] == 0 and bEngine[3] < 0, "loader engine uses the middle of the rear bay")
+for i = 1, 3 do
+    assert(math.abs(aEngine[i] - bEngine[i]) < 1e-6, "engine offset independent of steering")
+end
 local keys = {"airFilter", "battery", "radiator", "airIntake", "chassisLubrication", "loaderLubrication"}
 for _, key in ipairs(keys) do
     local a, b = S.getPointInfo(straight, key), S.getPointInfo(steered, key)
@@ -143,6 +148,8 @@ local tele = {rootNode = troot, capabilities = {teleLoaderVehicles = true}, spec
     spec_wheels = {wheels = {wheel(troot, -0.95, 0.6, 1.4, 0.6, 0.5), wheel(troot, 0.95, 0.6, 1.4, 0.6, 0.5),
         wheel(troot, -0.95, 0.6, -1.5, 0.6, 0.5), wheel(troot, 0.95, 0.6, -1.5, 0.6, 0.5)}}}
 hints.engine = {0.8, 1.0, 0.0}
+local teleEngine = assert(S.getEngineOffset(tele))
+assert(teleEngine[1] == 0.8 and teleEngine[2] == 1 and teleEngine[3] == 0, "telehandler engine uses the native side position")
 for _, key in ipairs(keys) do
     assert(S.getPointInfo(tele, key).source == "inferred", key .. " inferred on a telehandler")
 end

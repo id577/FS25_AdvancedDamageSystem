@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="m03" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/roomHeaters/m03_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/roomHeaters/m03_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/roomHeaters/m03_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_m03" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+    <Material name="ads_m03Collision" materialId="2">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="m03.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="m03_body_component1" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" solverIterationCount="10" clipDistance="85" nodeId="10" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
+      <TransformGroup name="impeller" translation="0 0.1043 -0.078" nodeId="11">
+        <Shape name="impellerShape" shapeId="2" nodeId="12" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <Shape name="m03Body" shapeId="3" nodeId="13" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <TransformGroup name="mainsCableOutlet" translation="-0.086 0.076 -0.1467" rotation="-90 0 0" nodeId="14"/>
+      <TransformGroup name="mainsCordHolder" translation="-0.14 0.177 0" nodeId="15"/>
+      <TransformGroup name="mainsCordStored" nodeId="16">
+        <Shape name="mainsCordStoredShape" shapeId="4" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="mainsPlugPoint" translation="-0.147 0.042 0.0165" rotation="0 -180 0" nodeId="18"/>
+      <TransformGroup name="modeSelector" translation="-0.0383 0.194498 0.100742" rotation="52.6589 -31.2393 -34.2065" nodeId="19">
+        <Shape name="modeSelectorShape" shapeId="5" nodeId="20" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="thermostat" translation="0.0383 0.194498 0.100742" rotation="46.9424 -21.5132 -21.4281" nodeId="21">
+        <Shape name="thermostatShape" shapeId="6" nodeId="22" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="beltHulls" nodeId="23">
+        <Shape name="beltCase" shapeId="7" nodeId="24" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2" collision="false"/>
+        <Shape name="beltHandle" shapeId="8" nodeId="25" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2" collision="false"/>
+        <Shape name="beltCable" shapeId="9" nodeId="26" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2" collision="false"/>
+      </TransformGroup>
+      <TransformGroup name="heaterOutlet" translation="0 0.1043 0.24" nodeId="27"/>
+    </Shape>
+  </Scene>
+
+</i3D>

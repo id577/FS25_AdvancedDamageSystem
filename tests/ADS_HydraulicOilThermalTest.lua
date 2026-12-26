@@ -138,6 +138,40 @@ equal(pumpData.sources.sharedTransmissionCircuit, "estimate", "estimate source")
 for _ = 1, 40 do step(tractor) end
 equal(tractor.spec_AdvancedDamageSystem.hydraulicOilTemperature, nil, "shared circuit has no oil node")
 
+-- A thermal substep shares its inputs across coolers. Changes between steps
+-- must take effect immediately, even when the previous circuit was shared.
+do
+    local v = makeVehicle({family = "tractor", rpm = 0.75, load = 0.8})
+    local spec = v.spec_AdvancedDamageSystem
+    local function sample(dt, expectedSteps, separate, clogging, running)
+        v.motorStarted = running
+        spec.radiatorClogging = clogging
+        local dirtCalls, circuitCalls = 0, 0
+        debug.sethook(function()
+            local info = debug.getinfo(2, "nf")
+            if info.name == "getRadiatorDirtFactor" then dirtCalls = dirtCalls + 1 end
+            if info.func == T.hasHydraulicOilNode then circuitCalls = circuitCalls + 1 end
+        end, "c")
+        T.updateThermalSystems(v, dt, not running)
+        debug.sethook()
+        equal(circuitCalls, expectedSteps, "one circuit check per thermal substep")
+        equal(dirtCalls, running and expectedSteps or 0, "one dirt calculation per running substep")
+        equal(spec.rawHydraulicOilTemperature ~= nil, separate, "current hydraulic circuit")
+        local factor = T.getRadiatorCoolingMultiplier(clogging)
+        if running then equal(spec.debugData.engineTemp.radiatorDirtFactor, factor, "engine dirt") end
+        if separate then
+            equal(spec.debugData.hydraulicOilTemp.dirtFactor, running and factor or 1, "hydraulic dirt")
+        end
+    end
+    local dt = ADS_Config.MAIN.UPDATE_DELAY
+    sample(dt, 1, false, 0.3, true)
+    H.setOverride(v, "sharedTransmissionCircuit", false)
+    sample(3 * dt, 3, true, 0.9, true)
+    sample(2000, 1, true, 1, false)
+    H.clearOverrides(v)
+    sample(dt, 1, false, 0, true)
+end
+
 -- ----------------------------------------------------------
 --                       WARM-UP
 -- ----------------------------------------------------------
@@ -391,7 +425,8 @@ equal(hs.engineTemperature, -12.5, "engine hold survives parking")
 equal(hs.hydraulicOilTemperature, 80, "oil hold survives parking")
 hs.testLabFrozenTemperatures = nil
 step(held)
-check(hs.rawEngineTemperature >= ambient and hs.rawHydraulicOilTemperature ~= 80, "release resumes simulation")
+check(hs.rawEngineTemperature > -12.5 and hs.rawEngineTemperature < ambient and hs.rawHydraulicOilTemperature ~= 80,
+    "release resumes simulation without snapping the cold engine up to air temperature")
 
 -- Fixed controls change the live cooling terms while the automatic positions
 -- and the three independently held temperatures remain available.

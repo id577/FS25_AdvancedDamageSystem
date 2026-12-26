@@ -13,9 +13,7 @@ assert category.get('insertAfter')=='pallets'
 assert category.get('image')=='images/pictures/store/toolBox.dds'
 assert (ROOT/category.get('image')).is_file()
 key=category.get('title').removeprefix('$l10n_')
-for path in (ROOT/'translations').glob('l10n_*.xml'):
-    entries=ET.parse(path).findall(f'texts/text[@name="{key}"]')
-    assert len(entries)==1 and entries[0].get('text'),path
+description_keys = {key}
 assert ET.parse(ROOT/'translations/l10n_ru.xml').find(f'texts/text[@name="{key}"]').get('text')=='Обслуживание техники'
 def check_shop_image(filename):
     if not filename or filename.startswith('$'):
@@ -38,6 +36,12 @@ for entry in desc.findall('storeItems/storeItem'):
     path=ROOT/entry.get('xmlFilename')
     xml=ET.parse(path)
     check_shop_image(xml.findtext("storeData/image"))
+    if xml.findtext("storeData/showInStore", "true") == "true":
+        descriptions = xml.findall("storeData/functions/function")
+        assert descriptions, path
+        for line in descriptions:
+            assert line.text and line.text.startswith("$l10n_ads_"), path
+            description_keys.add(line.text.removeprefix("$l10n_"))
     if xml.getroot().get('type')=='adsDailyService':
         assert path==ROOT/'objects/ivecoDaily/daily.xml'
         assert xml.findtext('storeData/category')=='cars'
@@ -48,6 +52,62 @@ for entry in desc.findall('storeItems/storeItem'):
         assert xml.findtext('storeData/category')==name,path
         if xml.findtext('storeData/showInStore','true')=='true': visible+=1
 assert visible>10,'both consumables and hand tools belong to the new category'
+
+for path in (ROOT / "translations").glob("l10n_*.xml"):
+    seen = set()
+    for entry in ET.parse(path).iter("text"):
+        name_key = entry.get("name")
+        if name_key in description_keys:
+            assert name_key not in seen and entry.get("text", "").strip(), (path, name_key)
+            seen.add(name_key)
+    assert seen == description_keys, (path, description_keys - seen)
+
+# Wall deliveries use a separate transport body but display the same product
+# as construction. Mobile heaters spawn the same vehicle from either menu.
+for model in ('m03', 'm15', 'm60', 'w03', 'w15', 'w60'):
+    wall = model.startswith('w')
+    filename = f'objects/roomHeaters/{model}{"_delivery" if wall else ""}.xml'
+    vehicle = ET.parse(ROOT / filename)
+    wrapper = ET.parse(ROOT / f'objects/roomHeaters/{model}{"" if wall else "_placeable"}.xml')
+    if wall:
+        assert vehicle.getroot().get('type') == 'adsWallHeaterDelivery'
+        assert vehicle.find('heaterDelivery').get('model') == model
+        assert vehicle.find('roomHeater') is None and wrapper.find('wallMount') is not None
+        assert vehicle.findtext('base/supportsPickUp') == ('true' if model in ('w03', 'w15') else 'false')
+        mounted = ET.parse(ROOT / wrapper.findtext('base/filename'))
+        ghost = ET.parse(ROOT / f'objects/roomHeaters/{model}_ghost.i3d')
+        assert ghost.find('Shapes').get('externalShapesFile') == mounted.find('Shapes').get('externalShapesFile')
+        assert [node.get('name') for node in ghost.find('Scene')] == ['free', 'blocked']
+        visible = [s.get('shapeId') for s in mounted.iter('Shape') if s.get('nonRenderable') != 'true']
+        for variant in ghost.find('Scene'):
+            assert [s.get('shapeId') for s in variant.iter('Shape')] == visible
+            assert not any(s.get('static') or s.get('dynamic') for s in variant.iter('Shape'))
+    else:
+        assert wrapper.find('placeableVehicle/vehicle').get('xmlFilename') == filename
+    for field in ('price', 'image', 'name', 'functions/function'):
+        assert vehicle.findtext('storeData/' + field) == wrapper.findtext('storeData/' + field), (model, field)
+    scene = ET.parse(ROOT / vehicle.findtext('base/filename')).find('Scene')
+    mappings = {m.get('id'): m.get('node') for m in vehicle.findall('i3dMappings/i3dMapping')}
+    if wall:
+        mount = vehicle.find('heaterDelivery').get('mountPoint')
+        component, child = mappings[mount].split('>')
+        point = scene[int(component)][int(child)]
+        assert point.tag == 'TransformGroup' and point.get('name') == 'mountPoint', model
+        x, y, z = map(float, point.get('translation').split())
+        assert x == z == 0 and abs(y - float(vehicle.find('base/size').get('height'))) < 0.02, model
+    if wall and model != 'w03':
+        trigger = vehicle.find('dynamicMount').get('triggerNode')
+        assert scene[0][int(mappings[trigger].split('>')[1])].get('trigger') == 'true'
+        assert scene[0].get('compound') == 'true' and scene[0].get('dynamic') == 'true'
+        assert len(scene[0].findall("Shape[@compoundChild='true']")) == 12  # 3 runners, 9 blocks
+    belts = [m.get('node') for m in vehicle.findall('tensionBeltObject/meshNodes/meshNode')]
+    assert belts and len(belts) == len(set(belts)), model
+    for belt in belts:
+        component, children = mappings[belt].split('>')
+        node = scene[int(component)]
+        for index in children.split('|'):
+            node = node[int(index)]
+        assert node.tag == 'Shape' and node.get('name') == belt and node.get('nonRenderable') == 'true', (model, belt)
 
 lua=LuaRuntime(unpack_returned_tuples=True)
 lua.globals().categoryValues=lua.table_from(category.attrib)

@@ -244,8 +244,8 @@
             <Shape name="single_L_vis" shapeId="29" clipDistance="150" nodeId="133" castsShadows="true" receiveShadows="true" materialIds="6"/>
             <!-- charger clamps on the posts (+ red, - black), shown while a mobile charger charges this battery -->
             <TransformGroup name="chargerClamps" visibility="false" nodeId="401">
-              <ReferenceNode name="clampPos" translation="0.2008 0.2711 0.0841" referenceId="20" referenceRuntimeLoaded="true" nodeId="402"/>
-              <ReferenceNode name="clampNeg" translation="-0.1688 0.2711 0.0809" referenceId="21" referenceRuntimeLoaded="true" nodeId="403"/>
+              <ReferenceNode name="clampPos" translation="0.18473 0.2711 0.08253" referenceId="20" referenceRuntimeLoaded="true" nodeId="402"/>
+              <ReferenceNode name="clampNeg" translation="-0.18473 0.2711 0.08253" referenceId="21" referenceRuntimeLoaded="true" nodeId="403"/>
             </TransformGroup>
           </TransformGroup>
           <TransformGroup name="single_M" visibility="false" nodeId="134">
@@ -257,8 +257,8 @@
             <Shape name="single_M_vis" shapeId="31" clipDistance="150" nodeId="139" castsShadows="true" receiveShadows="true" materialIds="6"/>
             <!-- charger clamps on the posts (+ red, - black), shown while a mobile charger charges this battery -->
             <TransformGroup name="chargerClamps" visibility="false" nodeId="404">
-              <ReferenceNode name="clampPos" translation="0.1721 0.2329 0.0721" referenceId="20" referenceRuntimeLoaded="true" nodeId="405"/>
-              <ReferenceNode name="clampNeg" translation="-0.1447 0.2329 0.0693" referenceId="21" referenceRuntimeLoaded="true" nodeId="406"/>
+              <ReferenceNode name="clampPos" translation="0.15834 0.2329 0.07074" referenceId="20" referenceRuntimeLoaded="true" nodeId="405"/>
+              <ReferenceNode name="clampNeg" translation="-0.15834 0.2329 0.07074" referenceId="21" referenceRuntimeLoaded="true" nodeId="406"/>
             </TransformGroup>
           </TransformGroup>
           <TransformGroup name="single_S" nodeId="140">
@@ -270,8 +270,8 @@
             <Shape name="single_S_vis" shapeId="33" clipDistance="150" nodeId="145" castsShadows="true" receiveShadows="true" materialIds="6"/>
             <!-- charger clamps on the posts (+ red, - black), shown while a mobile charger charges this battery -->
             <TransformGroup name="chargerClamps" visibility="false" nodeId="407">
-              <ReferenceNode name="clampPos" translation="0.1434 0.1947 0.0601" referenceId="20" referenceRuntimeLoaded="true" nodeId="408"/>
-              <ReferenceNode name="clampNeg" translation="-0.1205 0.1947 0.0578" referenceId="21" referenceRuntimeLoaded="true" nodeId="409"/>
+              <ReferenceNode name="clampPos" translation="0.13195 0.1947 0.05895" referenceId="20" referenceRuntimeLoaded="true" nodeId="408"/>
+              <ReferenceNode name="clampNeg" translation="-0.13195 0.1947 0.05895" referenceId="21" referenceRuntimeLoaded="true" nodeId="409"/>
             </TransformGroup>
           </TransformGroup>
         </TransformGroup>

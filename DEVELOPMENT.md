@@ -133,6 +133,12 @@ python tests/run_tests.py ADS_WorkshopAPITest.lua ADS_HydraulicReadingsTest.lua
 
 Run `python tests/run_tests.py` for the full suite. On a fresh clone, `ADS_DamageBarSelectionTest.lua` and `ADS_HydraulicScopesTest.lua` lack local reference files. See [the runner](https://github.com/id577/FS25_AdvancedDamageSystem/blob/dev/tests/run_tests.py) for exact paths. Report missing dependencies separately and investigate other failures.
 
+### Labels on 3D models
+
+Map opaque artwork onto the visible face or cut an opening in the backing for the label. Two nearly coincident faces can flicker as the camera moves, even when a Blender render looks clean. Check the exported mesh and move the in-game camera past the label at shallow angles, both up close and from a few metres away.
+
+For the LP-200, run `python tests/ADS_DrumPumpLabelTest.py path/to/drumPump.i3d` on the inline export before conversion. The test suite also checks the installed geometry when the local ADS mesh reader is available. The atlas checks run on every checkout.
+
 ## In-game testing
 
 Restart FS25 after editing scripts. Use a disposable save with ADS and only the mods needed to reproduce the issue. Repeat the original steps with the same vehicle, configuration, and settings. Compare the result with your baseline and check a nearby case that should stay unchanged.
@@ -261,6 +267,10 @@ Append this tank to the active fillUnits list after the engine tank. Keep the sa
 The workshop is active while parked. By default ADS measures 20 metres from the root to the nearest part of the target vehicle. The node moves the center of this area. No physics trigger is required. Set lightCrane to true for a permanently available light crane. The workshop cannot service itself.
 
 Use one native fill unit per entry. The filler is the target for a drum trolley gun and the reference point for nearby barrels. The outlet anchors the hose. The holder node positions the parked tool and its interaction point. For diesel, configure a native exactFillRootNode on the delivery tank for fuel triggers. Keep the engine consumer separate. For used fluids, the hose handles both collection and transfer to compatible drums.
+
+For a supply gun, optional `stowedHose` points to a separate hose mesh or group that disappears on pickup. Set `hoseLeadLength` in metres to guide the first part of the live hose along the outlet’s local +Z axis. A `display` group uses the skid’s whole-litre layout with children `digit1_0` through `digit3_9` and `unitL`. Each digit position has ten initially hidden shapes.
+
+Only set `bayIndex` on vehicles implementing `adsGetIsDailyServiceBayOpen`. The optional `accessPlane` on `adsServiceFluids` restricts shuttered mounts and fillers to its negative Z side. See `objects/superDutyWorkshop/superDutyWorkshop.xml` for four shuttered reels and an independently accessible diesel nozzle.
 
 | XML element | Native fill types | Holder type | File in objects/fieldServiceSkid/ |
 | --- | --- | --- | --- |

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="m60" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/roomHeaters/m60_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/roomHeaters/m60_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/roomHeaters/m60_specular.dds"/>
+    <File fileId="4" filename="m60Cord.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_m60" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+    <Material name="ads_m60Collision" materialId="2">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="m60.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="m60_body_component1" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="135" nodeId="42" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
+      <TransformGroup name="casterSteerL" translation="0.29 0.239 0.48" nodeId="43">
+        <Shape name="casterSteerLShape" shapeId="2" nodeId="44" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <TransformGroup name="casterWheelL" translation="0 -0.139 -0.04" nodeId="45">
+          <Shape name="casterWheelLShape" shapeId="3" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="casterSteerR" translation="-0.29 0.239 0.48" nodeId="47">
+        <Shape name="casterSteerRShape" shapeId="4" nodeId="48" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <TransformGroup name="casterWheelR" translation="0 -0.139 -0.04" nodeId="49">
+          <Shape name="casterWheelRShape" shapeId="5" nodeId="50" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="m60Body" shapeId="6" nodeId="51" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <TransformGroup name="modeSelector" translation="0.3814 0.826 -0.185" rotation="1.08703e-05 -150 -90" nodeId="52">
+        <Shape name="modeSelectorShape" shapeId="7" nodeId="53" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="rearWheelL" translation="0.29 0.1 -0.47" nodeId="54">
+        <Shape name="rearWheelLShape" shapeId="8" nodeId="55" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="rearWheelR" translation="-0.29 0.1 -0.47" nodeId="56">
+        <Shape name="rearWheelRShape" shapeId="9" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="thermostat" translation="0.3814 0.826 -0.255" rotation="-7.20948e-06 68 -90" nodeId="58">
+        <Shape name="thermostatShape" shapeId="10" nodeId="59" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="cameras" nodeId="60">
+        <TransformGroup name="cameraRaycastNode1" translation="0 0.86 0.4" nodeId="61"/>
+        <TransformGroup name="cameraRaycastNode2" translation="0 1.02 -0.713" nodeId="62"/>
+        <Camera name="indoorCamera1" translation="0 1.65 -1.363" rotation="-18 -180 -4.7592e-13" nodeId="63" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1"/>
+        <TransformGroup name="outdoorCameraTarget" translation="0 0.82 0" rotation="-24 -180 -4.90636e-13" nodeId="64">
+          <Camera name="outdoorCamera1" nodeId="65" fov="54" nearClip="0.3" farClip="5000" orthographicHeight="1"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="exitPoint" translation="0 0 -1.683" nodeId="66"/>
+      <TransformGroup name="handTargets" translation="0 1.015 -0.713" rotation="16 -0 0" nodeId="67">
+        <TransformGroup name="playerLeftHandTarget" translation="0.19 0 0" rotation="88.954 -79.4005 -90.5069" nodeId="68"/>
+        <TransformGroup name="playerRightHandTarget" translation="-0.19 0 0" rotation="-68.69 104.739 -68.572" nodeId="69"/>
+      </TransformGroup>
+      <TransformGroup name="player" translation="0 0 -1.183" nodeId="70">
+        <TransformGroup name="playerNode" nodeId="71">
+          <TransformGroup name="skeleton" translation="0 -0.01 0" nodeId="72"/>
+        </TransformGroup>
+        <TransformGroup name="raycast01" translation="0 0.757 0" rotation="-10 -0 0" nodeId="73"/>
+        <TransformGroup name="raycast02" translation="0 0.757 0" rotation="10 -0 0" nodeId="74"/>
+      </TransformGroup>
+      <Shape name="collisionOutlet" shapeId="11" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="75" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionPushGrip" shapeId="12" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="76" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionBoard" shapeId="13" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="77" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionFrontBottom" shapeId="14" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="78" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionFrontSideA" shapeId="15" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="79" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionFrontSideB" shapeId="16" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="80" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionFrontBeam" shapeId="17" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="81" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionRearBottom" shapeId="18" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="82" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionRearSideA" shapeId="19" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="83" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionRearSideB" shapeId="20" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="84" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="collisionRearBeam" shapeId="21" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="85" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <TransformGroup name="beltHulls" nodeId="86">
+        <Shape name="beltCabinet" shapeId="22" nodeId="87" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltOutlet" shapeId="23" nodeId="88" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltPanel" shapeId="24" nodeId="89" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltIntake" shapeId="25" nodeId="90" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltGrip" shapeId="26" nodeId="91" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltRearEye" shapeId="27" nodeId="92" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltRearFork" shapeId="28" nodeId="93" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltRearWheelL" shapeId="29" nodeId="94" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltRearWheelR" shapeId="30" nodeId="95" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltFrontEye" shapeId="31" nodeId="96" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltFrontFork" shapeId="32" nodeId="97" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltFrontWheelL" shapeId="33" nodeId="98" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltFrontWheelR" shapeId="34" nodeId="99" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltPushL" shapeId="35" nodeId="100" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltLatchL" shapeId="36" nodeId="101" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltPushR" shapeId="37" nodeId="102" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltLatchR" shapeId="38" nodeId="103" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      </TransformGroup>
+      <TransformGroup name="heaterOutlet" translation="0 0.706 0.82" nodeId="104"/>
+      <TransformGroup name="mainsCordStored" nodeId="105">
+        <ReferenceNode name="storedCableAndPlug" referenceId="4" referenceRuntimeLoaded="true" nodeId="106"/>
+      </TransformGroup>
+      <TransformGroup name="mainsPlugPoint" translation="0.407 0.488 0.325" rotation="-90 0 0" nodeId="107"/>
+      <TransformGroup name="mainsCableOutlet" translation="0.365 0.56 0.055" rotation="0 90 0" nodeId="108"/>
+    </Shape>
+  </Scene>
+
+</i3D>

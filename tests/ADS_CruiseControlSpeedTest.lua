@@ -238,7 +238,8 @@ for _, name in ipairs({"ADS_VehicleProfile", "ADS_UsedVehicles", "ADS_Factors", 
 end
 AdvancedDamageSystem = {
     initializeVehicleCapabilities = noop, refreshVehicleExclusionCapabilities = noop,
-    getIsVehicleExcludedByDefault = function() return false end,
+    getIsExclusionLockedByDefault = function() return false end,
+    getIsElectricVehicle = function() return false end,
     sanitizeNumber = function(value, fallback) return tonumber(value) or fallback end
 }
 local file = assert(io.open("scripts/core/ADS_Specialization.lua", "r"))
@@ -246,7 +247,7 @@ local source = file:read("*a")
 file:close()
 local first = assert(source:find("function AdvancedDamageSystem:onPostLoad(", 1, true))
 local last = assert(source:find("function AdvancedDamageSystem:onDelete(", first, true))
-assert(loadstring("local function log_dbg() end\nlocal function loadSoundSamples() end\n"
+assert(loadstring("local finishVehicleLoad\nlocal function log_dbg() end\nlocal function loadSoundSamples() end\n"
     .. source:sub(first, last - 1), "ADS cruise post-load"))()
 
 local vehicleKey = "vehicles.vehicle(0)"

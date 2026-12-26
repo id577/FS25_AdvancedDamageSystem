@@ -4,6 +4,9 @@
 -- Container-specific hand proxies keep the same server-owned grip/pour state.
 -- Empty canisters can accept any ADS service fluid. Tape over the factory
 -- label shows their current contents after the first time they are emptied.
+-- The held FC20 refuels vehicles at the service nozzle's fuel point and
+-- fills generators and service stations. A standing FC20 can take diesel
+-- at a fuel station on foot. The native LoadTrigger owns payment and transfer.
 -- The LP-200 shares physical tool pickup and parking. ADS_BarrelPallet
 -- owns its sockets and ADS_VehicleToolBox retains the mounted item. Refills
 -- move the selected drum's fluid and proportional purchase cost by FillUnit.
@@ -229,6 +232,8 @@ M.WASTE_FLUIDS = {
     ADS_USED_COOLANT = { consumableKey = "usedFluids", visualKey = "coolant", isWaste = true, icon = "images/icons/inventory/usedFluids.dds" }
 }
 
+local DIESEL_CONTENT = { consumableKey = "diesel", isFuel = true }
+
 -- Shop canisters select quality by fillUnit configuration index. The standard
 -- size below matches the 10 l item/multi-purchase XMLs; larger retail items
 -- override capacity in SHOP_ITEMS and carry their own hand proxy.
@@ -243,6 +248,10 @@ M.GRADE_BY_DESIGN_CONFIG = { "S", "M", "L" }
 -- relative to the mod directory. Capacity overrides keep retail pricing;
 -- liters marks drums, which use the bulk discount instead.
 local SHOP_ITEMS = {
+    ["objects/dieselCan20/dieselCan20.xml"] = {
+        nativeDiesel = true, handTool = "objects/dieselCan20/dieselCan20Hand.xml",
+        materialSlotName = "dieselCan20Paint", paintNodes = {"bodyDiesel"}
+    },
     ["objects/canister/items/motorOil.xml"] = { consumableKey = "motorOil" },
     ["objects/canister/items/motorOil30.xml"] = {
         consumableKey = "motorOil", capacity = 30,
@@ -333,6 +342,9 @@ local TOOL_ITEMS = {
     ["objects/drumPump/drumPumpItem.xml"] = {
         handTool = "objects/drumPump/drumPumpHand.xml",
         icon = "images/icons/service/jack/pump.dds",
+        materialSlotName = "adsDrumPumpPaint",
+        materialIndex = 1,
+        paintNodes = { "pumpBody", "leverVisual" },
         drumPump = true,
         groundRescue = true
     },
@@ -494,10 +506,24 @@ function M.getFluidInfo(fillTypeIndex)
     return M.FLUIDS[getFillTypeName(fillTypeIndex) or ""]
 end
 
---- Info of a service fluid or a used fluid, for code that only moves liquid.
+--- Info of any supported content, for code that only moves liquid.
 function M.getContentInfo(fillTypeIndex)
     local name = getFillTypeName(fillTypeIndex) or ""
+    if name == "DIESEL" then return DIESEL_CONTENT end
     return M.FLUIDS[name] or M.WASTE_FLUIDS[name]
+end
+
+function M.isDieselCanister(vehicle)
+    local spec = vehicle ~= nil and vehicle[MATERIAL_SPEC] or nil
+    if spec ~= nil and spec.isDieselCanister ~= nil then return spec.isDieselCanister end
+    local item = vehicle ~= nil and vehicle.customEnvironment == MOD_NAME and getShopItemDefinition(vehicle.configFileName)
+    return item and item.nativeDiesel == true or false
+end
+
+local function getFactoryFluidInfo(vehicle, fillType)
+    local info = M.getFluidInfo(fillType)
+    if info ~= nil then return info end
+    if M.isDieselCanister(vehicle) and M.getContentInfo(fillType) == DIESEL_CONTENT then return DIESEL_CONTENT end
 end
 
 --- Returns fillTypeIndex, fillLevel, capacity, fluidInfo for an ADS canister
@@ -515,11 +541,16 @@ function M.getCanisterFluid(vehicle)
     local info = M.getFluidInfo(fillTypeIndex)
     local fillLevel = vehicle:getFillUnitFillLevel(M.FILL_UNIT_INDEX) or 0
     if info == nil then
-        -- The factory fluid tells a canister with waste from a drain pan or cart.
+        -- The factory fill type identifies the empty canister and containers
+        -- that hold waste or native diesel.
         local factoryFillType = M.getFactoryFillType(vehicle)
-        info = M.getFluidInfo(factoryFillType)
-        local waste = info ~= nil and not M.isEmptyVolume(fillLevel) and M.getContentInfo(fillTypeIndex) or nil
-        if waste ~= nil then info = waste else fillTypeIndex = factoryFillType end
+        info = getFactoryFluidInfo(vehicle, factoryFillType)
+        local contents = info ~= nil and not M.isEmptyVolume(fillLevel) and M.getContentInfo(fillTypeIndex) or nil
+        if contents ~= nil and (contents ~= DIESEL_CONTENT or info == DIESEL_CONTENT) then
+            info = contents
+        else
+            fillTypeIndex = factoryFillType
+        end
     end
     if info == nil then
         return nil
@@ -600,7 +631,7 @@ end
 --- Copy instance paint from a configured item to a hand or storage model.
 function M.copyToolItemPaint(item, resolveTarget)
     if item == nil or item.isDeleted or item.components == nil or item.i3dMappings == nil then return end
-    local definition = getToolItemDefinition(item)
+    local definition = getToolItemDefinition(item) or getShopItemDefinition(item.configFileName)
     local index = definition and definition.materialIndex or 0
     for _, mapping in ipairs(definition and definition.paintNodes or { "body" }) do
         local source = item.i3dMappings[mapping] ~= nil
@@ -948,7 +979,7 @@ end
 --- wholesale with a bulk discount. Unit prices are rounded to tidy steps.
 function M.getShopPrice(storeItem, configurations)
     local definition = getShopItemDefinition(storeItem ~= nil and storeItem.xmlFilename or nil)
-    if definition == nil then
+    if definition == nil or definition.nativeDiesel then
         return nil
     end
 
@@ -1016,18 +1047,25 @@ function M.getCanisterSaleState(vehicle, allowStored)
         if definition == nil or capacity == nil or count == nil then return nil end
         consumableKey, liters = definition.consumableKey, capacity * count
     else
-        local fillTypeIndex, info
-        fillTypeIndex, liters, capacity, info = M.getCanisterFluid(vehicle)
+        local _, info
+        _, liters, capacity, info = M.getCanisterFluid(vehicle)
         if info == nil or info.isWaste then return nil end
         consumableKey, quality, count = info.consumableKey, info.tier, 1
     end
     if capacity <= 0 or count <= 0 then return nil end
     liters = ADS_Utils.toFloat32(liters)
-    local unitPrice = M.getCanisterPrice(consumableKey, quality)
-    if unitPrice == nil then return nil end
+    local newPrice
+    if consumableKey == DIESEL_CONTENT.consumableKey then
+        local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
+        newPrice = storeItem ~= nil and storeItem.price or nil
+    else
+        local unitPrice = M.getCanisterPrice(consumableKey, quality)
+        newPrice = unitPrice ~= nil and getRetailPriceForCapacity(unitPrice, capacity) or nil
+    end
+    if newPrice == nil then return nil end
     return {componentId = consumableKey, quality = quality, count = count, isCanister = true,
         liters = liters, capacity = capacity * count,
-        newPrice = getRetailPriceForCapacity(unitPrice, capacity),
+        newPrice = newPrice,
         resource = math.clamp(liters / (capacity * count), 0, 1)}
 end
 
@@ -1059,7 +1097,7 @@ function M.getBuyPrice(economyManager, superFunc, storeItem, configurations, sal
 end
 
 local function prepareToolMaterialSlots(vehicle, configItem)
-    local definition = getToolItemDefinition(vehicle)
+    local definition = getToolItemDefinition(vehicle) or getShopItemDefinition(vehicle and vehicle.configFileName)
     if definition == nil or definition.materialSlotName == nil or configItem.configName ~= "baseColor"
         or vehicle.components == nil or vehicle.i3dMappings == nil then
         return
@@ -1572,6 +1610,7 @@ local PRELOAD_I3D_FILES = {
     "objects/canister/canister30CoolantHand.i3d",
     "objects/canister/canister10GearHand.i3d",
     "objects/canister/canister30GearHand.i3d",
+    "objects/dieselCan20/dieselCan20Hand.i3d",
     "effects/canister/pourStream.i3d",
     "objects/greaseGun/greaseGun.i3d"
 }
@@ -1607,6 +1646,12 @@ end
 
 local function applyCanisterTape(view, labelNode, capacity, contents)
     if contents == nil or labelNode == nil or labelNode == 0 then return end
+    -- FC20 has DIESEL stencilled on its body. Reveal it on a diesel refill.
+    if contents == "diesel" then
+        if view.tapeNode ~= nil then setVisibility(view.tapeNode, false) end
+        view.tapeTexture = nil
+        return
+    end
     local large = capacity == 30
     local textureName = (large and "30_" or "10_") .. contents
     if view.tapeTexture == textureName then return end
@@ -1630,10 +1675,10 @@ local function applyCanisterTape(view, labelNode, capacity, contents)
             setScale(node, sx, sy, sz)
         end
         setShapeCastShadowmap(node, false)
-        setVisibility(node, true)
         view.tapeNode = node
     end
     setMaterial(view.tapeNode, material, 0)
+    setVisibility(view.tapeNode, true)
     view.tapeTexture = textureName
 end
 
@@ -1780,7 +1825,6 @@ local function validateGrip(player, vehicle)
         return false
     end
 
-    local mission = g_currentMission
     if not ADS_Workshop.canUseServiceTools(vehicle, player) then
         return false
     end
@@ -2248,10 +2292,8 @@ function M.getReleasePose(player, vehicle)
     local surfaceSearch = getSetting("CANISTER_RELEASE_SURFACE_SEARCH", 3.0)
     local surfaceGap = getSetting("CANISTER_RELEASE_SURFACE_GAP", 0.02)
 
-    local x, y, z, dx, dy, dz = nil, nil, nil, nil, nil, nil
-    if player.targeter ~= nil then
-        x, y, z, dx, dy, dz = player.targeter:getLastLookRay()
-    end
+    if player.targeter == nil then return nil end
+    local x, y, z, dx, _, dz = player.targeter:getLastLookRay()
 
     if x == nil then
         return nil
@@ -2320,7 +2362,7 @@ local function isRefillable(item)
         return false
     end
     local capacity = item:getFillUnitCapacity(M.FILL_UNIT_INDEX)
-    return capacity == 10 or capacity == 30
+    return capacity == 10 or capacity == 30 or (capacity == 20 and M.isDieselCanister(item))
 end
 
 --- Refusal text key or nil, room, and the trace of another fluid that the
@@ -2397,10 +2439,17 @@ function M.getPourNeck(canister)
     if up < MIN_UPRIGHT then return nil end
     local spec = canister[MATERIAL_SPEC]
     if spec.pourNeck == nil then
-        -- Deleted with the vehicle's own nodes.
-        local node = createTransformGroup("adsPourNeck")
-        link(canister.rootNode, node)
-        setTranslation(node, unpack(NECK_POSITION[canister:getFillUnitCapacity(M.FILL_UNIT_INDEX)]))
+        local mappings = canister.i3dMappings
+        local node = mappings ~= nil and mappings.pourSpout ~= nil
+            and I3DUtil.indexToObject(canister.components, "pourSpout", mappings) or nil
+        if node == nil or node == 0 then
+            local offset = NECK_POSITION[canister:getFillUnitCapacity(M.FILL_UNIT_INDEX)]
+            if offset == nil then return nil end
+            -- Deleted with the vehicle's own nodes.
+            node = createTransformGroup("adsPourNeck")
+            link(canister.rootNode, node)
+            setTranslation(node, unpack(offset))
+        end
         spec.pourNeck = {index = 1, node = node, pose = "NECK", hasCap = true}
     end
     return spec.pourNeck
@@ -2692,13 +2741,19 @@ end
 -- A canister and the dispensing gun can also refill a 200 l drum on a pallet
 -- through its large bung (ADS_BarrelPallet). The pallet is then the pour target
 -- and spec.pourDrumIndex the drum; nothing spills and no service is recorded.
--- The same functions take two more targets: a standing canister (STANDING
--- CANISTER, index 1) and, for a canister, a tank of a service station
--- (ADS_FieldServiceSkid, TANK SLOTS; the index is the tank's slot).
+-- The same functions take a standing canister or a generator (index 1),
+-- and a service station tank (ADS_FieldServiceSkid, index is the tank's slot).
 
 local function isStationTank(target, index)
     local skid = ADS_FieldServiceSkid
     return skid ~= nil and skid.getSlotTank ~= nil and skid.getSlotTank(target, index) ~= nil
+end
+
+local function getGeneratorFiller(target, index)
+    local generator = ADS_DieselGenerator
+    if index == 1 and generator ~= nil and generator.getFuelFiller ~= nil then
+        return generator.getFuelFiller(target)
+    end
 end
 
 --- Fill unit behind the index of a pour target.
@@ -2710,9 +2765,9 @@ end
 function M.getPourSocket(target, index)
     if target == nil or index == nil then return nil end
     if isRefillable(target) then return index == 1 and M.getPourNeck(target) or nil end
-    if not isStationTank(target, index) then return nil end
-    local node = ADS_FieldServiceSkid.getSlotFiller(target, index)
-    if node == nil then return nil end
+    local node = getGeneratorFiller(target, index)
+    if node == nil and isStationTank(target, index) then node = ADS_FieldServiceSkid.getSlotFiller(target, index) end
+    if node == nil or node == 0 then return nil end
     local socket = fillerSockets[node] or {node = node, pose = "FILLER"}
     fillerSockets[node], socket.index = socket, index
     return socket
@@ -2721,6 +2776,9 @@ end
 --- Client and server: the player stands at this drum, neck or filler and it is open.
 function M.canReachPourTarget(target, index, player, tolerance)
     if isRefillable(target) then return index == 1 and canReachNeck(target, player, tolerance) end
+    if getGeneratorFiller(target, index) ~= nil then
+        return ADS_DieselGenerator.canReachFuelFiller(target, player, tolerance)
+    end
     if isStationTank(target, index) then return player ~= nil and ADS_FieldServiceSkid.canReachSlot(target, index, player) end
     return ADS_BarrelPallet ~= nil and ADS_BarrelPallet.canReachPump(target, index, player, tolerance)
         and not ADS_BarrelPallet.hasPump(target, index)
@@ -2732,12 +2790,14 @@ function M.getPourRoom(target, index, fillType)
         local room, key = M.getCanisterRoom(target, fillType)
         return room, key == "ads_drum_pump_mismatch"
     end
+    if getGeneratorFiller(target, index) ~= nil then return ADS_DieselGenerator.getFuelRoom(target, fillType) end
     if isStationTank(target, index) then return ADS_FieldServiceSkid.getSlotRoom(target, index, fillType) end
     return ADS_BarrelPallet.getDrumRoom(target, index, fillType)
 end
 
 --- Client: name of the action at this target.
 function M.getDrumPourTextKey(target, index)
+    if getGeneratorFiller(target, index) ~= nil then return "ads_canister_fill_generator" end
     if isStationTank(target, index) then return "ads_ws_detail_top_up" end
     return isRefillable(target) and "ads_drum_pump_fill" or "ads_drain_pan_pour"
 end
@@ -2750,7 +2810,9 @@ function M.getDrumPourBlockKey(fillType, pallet, index, player, tolerance)
     local room, isOtherFluid = M.getPourRoom(pallet, index, fillType)
     if isOtherFluid then return "ads_drum_pump_mismatch" end
     if room > LITERS_EPSILON then return nil end
-    if isStationTank(pallet, index) then return FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_ALREADY_MAX] end
+    if isStationTank(pallet, index) or getGeneratorFiller(pallet, index) ~= nil then
+        return FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_ALREADY_MAX]
+    end
     if not pallet:getFillUnitSupportsFillType(index, fillType) then return "ads_drum_pump_mismatch" end
     return isRefillable(pallet) and "ads_drum_pump_full" or FEEDBACK_TEXT_KEYS[M.FEEDBACK.POUR_DRUM_FULL]
 end
@@ -2780,7 +2842,14 @@ function M.pourIntoDrum(source, sourceUnit, fillType, pallet, index, liters, sou
     if moved < added then
         pallet:addFillUnitFillLevel(palletFarmId, unit, moved - added, fillType, ToolType.UNDEFINED, nil)
     end
-    if moved > 0 then ADS_ServiceMaterial.transferCost(source, pallet, moved, sourceLiters, nil, index) end
+    if moved > 0 then
+        -- Service stations exclude diesel from their workshop material balance.
+        if getGeneratorFiller(pallet, index) ~= nil or (fillType == FillType.DIESEL and isStationTank(pallet, index)) then
+            ADS_ServiceMaterial.consumeCost(source, moved, sourceLiters)
+        else
+            ADS_ServiceMaterial.transferCost(source, pallet, moved, sourceLiters, nil, index)
+        end
+    end
     return moved
 end
 
@@ -2788,14 +2857,17 @@ end
 --- canister ends the pour without a message.
 function M.getPourFullFeedback(target, feedback, index)
     if isRefillable(target) then return nil end
-    if isStationTank(target, index) then return feedback.POUR_REACHED_MAX or feedback.REACHED_MAX end
+    if isStationTank(target, index) or getGeneratorFiller(target, index) ~= nil then
+        return feedback.POUR_REACHED_MAX or feedback.REACHED_MAX
+    end
     return feedback.POUR_DRUM_FULL or feedback.DRUM_FULL
 end
 
 --- Level of the poured drum, canister or tank for the activity panel.
 function M.refreshDrumPourDisplay(spec)
     local target = spec.pourVehicle
-    if isRefillable(target) or isStationTank(target, spec.pourDrumIndex) then
+    if isRefillable(target) or isStationTank(target, spec.pourDrumIndex)
+        or getGeneratorFiller(target, spec.pourDrumIndex) ~= nil then
         local unit = getPourUnit(target, spec.pourDrumIndex)
         spec.pourCapacity = target:getFillUnitCapacity(unit)
         spec.pourLevel = target:getFillUnitFillLevel(unit) / spec.pourCapacity
@@ -2809,7 +2881,28 @@ end
 --                       SERVER: POURING
 -- ----------------------------------------------------------
 
+-- A zero slot on the wire already means a vehicle. The server resolves
+-- its engine tank independently, using the service station nozzle rules.
+local DIESEL_FEEDBACK = {
+    NO_VEHICLE = M.FEEDBACK.POUR_NO_VEHICLE,
+    NOT_APPLICABLE = M.FEEDBACK.POUR_NOT_APPLICABLE,
+    ENGINE_RUNNING = M.FEEDBACK.POUR_ENGINE_RUNNING,
+    CONTRACT_LOCKED = M.FEEDBACK.CONTRACT_LOCKED,
+    ALREADY_MAX = M.FEEDBACK.POUR_ALREADY_MAX
+}
+
+local function getDieselTarget(vehicle, player, fillType, liters)
+    if fillType ~= FillType.DIESEL then return nil, M.FEEDBACK.POUR_NOT_APPLICABLE end
+    if M.isEmptyVolume(liters or 0) then return nil, M.FEEDBACK.POUR_CANISTER_EMPTY end
+    return ADS_FieldServiceSkid.getDieselFillInfo(vehicle, player, fillType, DIESEL_FEEDBACK)
+end
+
 local function refreshPourDisplay(spec)
+    if spec.pourDieselTank ~= nil then
+        spec.pourCapacity = spec.pourVehicle:getFillUnitCapacity(spec.pourDieselTank)
+        spec.pourLevel = spec.pourVehicle:getFillUnitFillLevelPercentage(spec.pourDieselTank)
+        return
+    end
     if spec.pourDrumIndex ~= nil then
         M.refreshDrumPourDisplay(spec)
         return
@@ -2822,7 +2915,7 @@ local function refreshPourDisplay(spec)
     end
 end
 
---- drumIndex: the vehicle is a drum pallet and the fluid goes into this drum.
+--- A slot selects a drum or equipment filler. Engine tanks have no slot.
 function M.startPourServer(player, handTool, vehicle, connection, drumIndex)
     if g_server == nil or not M.isCanisterHandTool(handTool) or handTool.isDeleted then
         return false
@@ -2839,10 +2932,12 @@ function M.startPourServer(player, handTool, vehicle, connection, drumIndex)
     player = player or handTool:getCarryingPlayer()
 
     local fillTypeIndex, canisterLiters, _, info = M.getCanisterFluid(spec.vehicle)
-    local reason
+    local reason, dieselTank
     if drumIndex ~= nil then
         reason = (info == nil or canisterLiters <= LITERS_EPSILON) and M.FEEDBACK.POUR_CANISTER_EMPTY
             or M.getDrumPourFeedback(fillTypeIndex, vehicle, drumIndex, player, M.FEEDBACK)
+    elseif info == DIESEL_CONTENT then
+        dieselTank, reason = getDieselTarget(vehicle, player, fillTypeIndex, canisterLiters)
     else
         reason = M.getPourPointBlockReason(fillTypeIndex, canisterLiters, vehicle, player)
     end
@@ -2857,15 +2952,19 @@ function M.startPourServer(player, handTool, vehicle, connection, drumIndex)
     spec.pourPlayer = player
     spec.pourConnection = connection
     spec.pourDrumIndex = drumIndex
-    spec.pourConsumableKey = drumIndex ~= nil and info.consumableKey
+    spec.pourDieselTank = dieselTank
+    spec.pourGenerator = getGeneratorFiller(vehicle, drumIndex) ~= nil
+    local isTank = drumIndex ~= nil or dieselTank ~= nil
+    spec.pourConsumableKey = isTank and info.consumableKey
         or ADS_Consumables.getFluidServiceKey(vehicle, info.consumableKey)
     spec.pourTier = info.tier
-    local state = drumIndex == nil and ADS_Consumables.getConsumableState(vehicle, spec.pourConsumableKey) or nil
+    local state = not isTank and ADS_Consumables.getConsumableState(vehicle, spec.pourConsumableKey) or nil
     spec.pourIsReplacement = state ~= nil and state.manualReplacementPending == true
     spec.pourLogEntry = nil
     spec.pourSyncTimer = 0
     spec.pourOverflowNotified = false
     refreshPourDisplay(spec)
+    if spec.pourGenerator then ADS_DieselGenerator.setFuelCapOpenServer(vehicle, true) end
 
     handTool:raiseDirtyFlags(spec.dirtyFlag)
     handTool:raiseActive()
@@ -2879,7 +2978,9 @@ function M.stopPourServer(handTool, feedback)
         return
     end
 
-    if spec.pourDrumIndex == nil then
+    if spec.pourGenerator then
+        ADS_DieselGenerator.setFuelCapOpenServer(spec.pourVehicle, false)
+    elseif spec.pourDrumIndex == nil and spec.pourDieselTank == nil then
         M.syncPourLog(spec)
         local vehicle = spec.pourVehicle
         if vehicle ~= nil and not vehicle.isDeleted then
@@ -2892,7 +2993,8 @@ function M.stopPourServer(handTool, feedback)
     end
 
     spec.isPouring = false
-    spec.pourVehicle, spec.pourDrumIndex = nil, nil
+    spec.pourVehicle, spec.pourDrumIndex, spec.pourDieselTank = nil, nil, nil
+    spec.pourGenerator = nil
     spec.pourPlayer = nil
     spec.pourConnection = nil
     spec.pourConsumableKey = nil
@@ -2904,18 +3006,32 @@ function M.stopPourServer(handTool, feedback)
     end
 end
 
-local function updateDrumPour(handTool, spec, dt)
-    local canister, pallet, index = spec.vehicle, spec.pourVehicle, spec.pourDrumIndex
+local function updateTankPour(handTool, spec, dt)
+    local canister, target, index = spec.vehicle, spec.pourVehicle, spec.pourDrumIndex
     local fillType, canisterLiters, _, fluid = M.getCanisterFluid(canister)
-    local block = (handTool:getCarryingPlayer() ~= spec.pourPlayer or fluid == nil) and M.FEEDBACK.POUR_NO_VEHICLE
-        or M.getDrumPourFeedback(fillType, pallet, index, spec.pourPlayer, M.FEEDBACK)
+    local tank, block
+    if handTool:getCarryingPlayer() ~= spec.pourPlayer or fluid == nil then
+        block = M.FEEDBACK.POUR_NO_VEHICLE
+    elseif spec.pourDieselTank ~= nil then
+        tank, block = getDieselTarget(target, spec.pourPlayer, fillType, canisterLiters)
+        if tank ~= spec.pourDieselTank then block = block or M.FEEDBACK.POUR_NOT_APPLICABLE end
+    else
+        block = M.getDrumPourFeedback(fillType, target, index, spec.pourPlayer, M.FEEDBACK)
+    end
     if block ~= nil then
         M.stopPourServer(handTool, block)
         return
     end
     local liters = getPourRate(spec.pourConsumableKey) * dt * 0.001
     if canisterLiters - liters <= LITERS_EPSILON then liters = canisterLiters end
-    local moved = M.pourIntoDrum(canister, M.FILL_UNIT_INDEX, fillType, pallet, index, liters, canisterLiters)
+    local moved
+    if tank ~= nil then
+        liters = math.min(liters, target:getFillUnitFreeCapacity(tank, fillType))
+        moved = ADS_FieldServiceSkid.pourDiesel(canister, M.FILL_UNIT_INDEX, target, tank, liters)
+        if moved > 0 then ADS_ServiceMaterial.consumeCost(canister, moved, canisterLiters) end
+    else
+        moved = M.pourIntoDrum(canister, M.FILL_UNIT_INDEX, fillType, target, index, liters, canisterLiters)
+    end
 
     local _, remainingLiters = M.getCanisterFluid(canister)
     spec.fillLevel = remainingLiters or 0
@@ -2923,8 +3039,10 @@ local function updateDrumPour(handTool, spec, dt)
     handTool:raiseDirtyFlags(spec.dirtyFlag)
     if spec.fillLevel <= LITERS_EPSILON then
         M.stopPourServer(handTool, M.FEEDBACK.POUR_CANISTER_EMPTIED)
-    elseif M.getPourRoom(pallet, index, fillType) <= LITERS_EPSILON then
-        M.stopPourServer(handTool, M.getPourFullFeedback(pallet, M.FEEDBACK, index))
+    elseif tank ~= nil and target:getFillUnitFreeCapacity(tank, fillType) <= LITERS_EPSILON then
+        M.stopPourServer(handTool, M.FEEDBACK.POUR_REACHED_MAX)
+    elseif tank == nil and M.getPourRoom(target, index, fillType) <= LITERS_EPSILON then
+        M.stopPourServer(handTool, M.getPourFullFeedback(target, M.FEEDBACK, index))
     elseif moved <= 0 and liters > 0 then
         M.stopPourServer(handTool, nil)
     else
@@ -2932,9 +3050,8 @@ local function updateDrumPour(handTool, spec, dt)
     end
 end
 
---- Server, every frame of the proxy while pouring: moves fluid from the
---- canister into the vehicle (above MAX up to the overfill ceiling, then the
---- rest spills) and ends the pour when the canister is empty.
+--- Server, every frame while pouring. Tanks stop at capacity. Only service
+--- fluids in vehicle systems can exceed MAX and spill.
 function M.updatePourServer(handTool, dt)
     local spec = handTool[M.HAND_TOOL_SPEC_NAME]
     if not spec.isPouring then
@@ -2944,9 +3061,12 @@ function M.updatePourServer(handTool, dt)
     local canister = spec.vehicle
     local target = spec.pourVehicle
     local player = spec.pourPlayer
-    if spec.pourDrumIndex ~= nil and canister ~= nil and not canister.isDeleted
-        and target ~= nil and not target.isDeleted then
-        updateDrumPour(handTool, spec, dt)
+    if spec.pourDrumIndex ~= nil or spec.pourDieselTank ~= nil then
+        if canister == nil or canister.isDeleted or target == nil or target.isDeleted then
+            M.stopPourServer(handTool, nil)
+            return
+        end
+        updateTankPour(handTool, spec, dt)
         return
     end
     if canister == nil or canister.isDeleted or not isPourableVehicle(target) then
@@ -3027,7 +3147,17 @@ function M.requestPourStart(handTool)
     local vehicle, drumIndex = M.findPourTarget(handTool)
     local fillType, liters = M.getHeldPourFluid(handTool)
     if drumIndex ~= nil then
+        if M.isEmptyVolume(liters or 0) then
+            M.showFeedback(M.FEEDBACK.POUR_CANISTER_EMPTY)
+            return
+        end
         if M.showDrumPourBlock(fillType, vehicle, drumIndex, player) then return end
+    elseif fillType ~= nil and fillType == FillType.DIESEL then
+        local _, reason = getDieselTarget(vehicle, player, fillType, liters)
+        if reason ~= nil then
+            M.showFeedback(reason)
+            return
+        end
     else
         local reason = M.getPourBlockReason(fillType, liters, vehicle)
         if reason == M.FEEDBACK.POUR_NO_VEHICLE then reason = M.getMissingPourTargetReason(handTool) end
@@ -3039,7 +3169,7 @@ function M.requestPourStart(handTool)
 
     spec.pourRequested = true
     spec.pourRequestVehicle, spec.pourRequestDrumIndex = vehicle, drumIndex
-    spec.pourHudTargetIsDrum = drumIndex ~= nil
+    spec.pourHudTargetIsTank = drumIndex ~= nil or (fillType ~= nil and fillType == FillType.DIESEL)
     spec.pourAcknowledged = false
     handTool:raiseActive()
 
@@ -3084,7 +3214,7 @@ function M.updatePourClient(handTool)
 
     if spec.isPouring and not spec.pourAcknowledged then
         spec.pourAcknowledged = true
-        if ADS_ServicePointHud ~= nil and spec.pourRequestDrumIndex == nil then
+        if ADS_ServicePointHud ~= nil and not spec.pourHudTargetIsTank then
             local key = ADS_Consumables.getFluidServiceKey(spec.pourRequestVehicle, M.getHeldPourKey(handTool))
             ADS_ServicePointHud.invalidateFluidInspection(spec.pourRequestVehicle, key)
         end
@@ -3122,9 +3252,9 @@ function M.getLocalPourDisplay()
 
     -- The proxy streams the canister's litres while pouring.
     return {
-        consumableKey = spec.pourConsumableKey or spec.pourHudTargetIsDrum and M.getHeldContentKey(handTool)
+        consumableKey = spec.pourConsumableKey or spec.pourHudTargetIsTank and M.getHeldContentKey(handTool)
             or ADS_Consumables.getFluidServiceKey(spec.pourRequestVehicle, M.getHeldPourKey(handTool)),
-        targetIsTank = spec.pourHudTargetIsDrum,
+        targetIsTank = spec.pourHudTargetIsTank,
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
         liters = (spec.pourLevel or 0) * spec.pourCapacity,
@@ -3516,7 +3646,7 @@ function M.getPourBlockNotice(reason)
 end
 
 --- Client: hint text and icon of a held canister, or nil when it cannot
---- pour right now; a wrong-oil refusal comes back as the third result.
+--- pour right now. The third result is a warning, the fourth overrides the action label.
 function M.getPourHint(handTool)
     local spec = M.isCanisterHandTool(handTool) and handTool[M.HAND_TOOL_SPEC_NAME] or nil
     if spec == nil or not spec.canPour or spec.isReleased then
@@ -3526,6 +3656,10 @@ function M.getPourHint(handTool)
     local vehicle, drumIndex = M.findPourTarget(handTool)
     local fillType, liters = M.getHeldPourFluid(handTool)
     if drumIndex ~= nil then return M.getDrumPourHint(fillType, vehicle, drumIndex, handTool:getCarryingPlayer()) end
+    if fillType ~= nil and fillType == FillType.DIESEL then
+        if getDieselTarget(vehicle, handTool:getCarryingPlayer(), fillType, liters) == nil then return nil end
+        return g_i18n:getText("ads_skid_gun_refuel"), "images/icons/hud/hud_fuel_level.dds", nil, "ads_skid_gun_refuel"
+    end
     local reason = M.getPourBlockReason(fillType, liters, vehicle)
     if reason == M.FEEDBACK.POUR_NO_VEHICLE then reason = M.getMissingPourTargetReason(handTool) end
     if reason ~= nil then
@@ -3755,6 +3889,18 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", M.getSellPrice)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBeSold", M.getCanBeSold)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getName", M.getName)
+    if vehicleType.name == CANISTER_TYPE then
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "getAllowLoadTriggerActivation", M.getAllowLoadTriggerActivation)
+    end
+end
+
+-- A loose canister has no driver. Reuse the same ownership, upright and
+-- reach checks as a hand refill, only while a station detects the FC20.
+function M:getAllowLoadTriggerActivation(superFunc, rootVehicle)
+    if not self[MATERIAL_SPEC].isDieselCanister then return superFunc(self, rootVehicle) end
+    return not ADS_Utils.isHeadlessServer() and g_localPlayer ~= nil and not g_localPlayer:getIsInVehicle()
+        and self:getFillUnitAllowsFillType(ADS_Canisters.FILL_UNIT_INDEX, FillType.DIESEL)
+        and canReachNeck(self, g_localPlayer)
 end
 
 function M.getName(self, superFunc)
@@ -3789,8 +3935,9 @@ function M:onLoad(savegame)
         -- FillUnit loads its save and initial network state after onLoad. Keep
         -- startFillTypeIndex as the factory label while widening the fill unit.
         local unit = self:getFillUnitByIndex(ADS_Canisters.FILL_UNIT_INDEX)
-        if unit ~= nil and ADS_Canisters.getFluidInfo(unit.startFillTypeIndex) ~= nil then
+        if unit ~= nil and getFactoryFluidInfo(self, unit.startFillTypeIndex) ~= nil then
             spec.isRefillableCanister = true
+            spec.isDieselCanister = unit.startFillTypeIndex == FillType.DIESEL
             -- The native default can replace up to 5% of a different liquid.
             self.spec_fillUnit.fillTypeChangeThreshold = LITERS_EPSILON / unit.capacity
             for _, fluids in ipairs({ADS_Canisters.FLUIDS, ADS_Canisters.WASTE_FLUIDS}) do
@@ -3820,6 +3967,9 @@ end
 local function getWorldTapeLabel(vehicle)
     local mappings = vehicle.i3dMappings
     if mappings == nil then return nil end
+    if mappings.tapeLabel ~= nil then
+        return I3DUtil.indexToObject(vehicle.components, "tapeLabel", mappings)
+    end
     -- All tiers share the label geometry. Legacy canisters use different
     -- mapping names but still have a labels group under canisterVisual.
     if mappings.labelOriginal ~= nil then

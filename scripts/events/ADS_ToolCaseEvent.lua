@@ -11,7 +11,7 @@ function M:writeStream(streamId, connection)
     if connection:getIsServer() then
         NetworkUtil.writeNodeObject(streamId, self.case)
         streamWriteUIntN(streamId, self.action, 4)
-        -- Store: the bare-hand item the client has just let go of, if any.
+        -- Take: the displayed physical item. Store: the released bare-hand item, if any.
         if streamWriteBool(streamId, self.item ~= nil) then
             NetworkUtil.writeNodeObject(streamId, self.item)
         end

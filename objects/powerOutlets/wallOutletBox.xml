@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsOutletBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_outlet_wall_name</name>
+        <functions>
+            <function>$l10n_ads_outlet_wall_function</function>
+        </functions>
+        <image>images/pictures/store/wallOutlet.dds</image>
+        <price>90</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.28</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_outlet_wall_name</typeDesc>
+        <filename>objects/powerOutlets/wallOutletBox.i3d</filename>
+        <size width="0.176" length="0.205" height="0.125"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.0625 0" solverIterationCount="10" mass="12"/>
+        </components>
+    </base>
+
+    <!-- The root fits one socket. Wider cartons add one collision shape
+         on each end and extend only the CPU mesh used by tension belts. -->
+    <designConfigurations title="$l10n_ads_outlet_socket_count">
+        <designConfiguration name="1" saveId="sockets1" price="0" isDefault="true">
+            <objectChange node="0>2" visibilityActive="true" visibilityInactive="false"/>
+            <objectChange node="0>1" scaleActive="1 1 1"/>
+        </designConfiguration>
+        <designConfiguration name="3" saveId="sockets3" price="120">
+            <size width="0.328"/>
+            <objectChange node="0>3" visibilityActive="true" visibilityInactive="false"/>
+            <objectChange node="0>1" scaleActive="1.86363636 1 1"/>
+            <objectChange node="0>5" compoundChildActive="true" compoundChildInactive="false"/>
+            <objectChange node="0>6" compoundChildActive="true" compoundChildInactive="false"/>
+        </designConfiguration>
+        <designConfiguration name="5" saveId="sockets5" price="240">
+            <size width="0.48"/>
+            <objectChange node="0>4" visibilityActive="true" visibilityInactive="false"/>
+            <objectChange node="0>1" scaleActive="2.72727273 1 1"/>
+            <objectChange node="0>7" compoundChildActive="true" compoundChildInactive="false"/>
+            <objectChange node="0>8" compoundChildActive="true" compoundChildInactive="false"/>
+        </designConfiguration>
+    </designConfigurations>
+
+    <installationBox model="wallOutlet" mountPoint="0>0"/>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="0>1"/>
+        </meshNodes>
+    </tensionBeltObject>
+</vehicle>

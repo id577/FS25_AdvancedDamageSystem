@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='iso-8859-1'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="w03_ghost" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files />
+  <Materials>
+    <Material name="ads_wallHeater_free" materialId="1" diffuseColor="0.35 0.85 0.15 0.4" alphaBlending="true" emissiveColor="0.12 0.3 0.04 1" specularColor="0.3 1 0" />
+    <Material name="ads_wallHeater_blocked" materialId="2" diffuseColor="0.9 0.1 0.05 0.4" alphaBlending="true" emissiveColor="0.35 0.03 0.02 1" specularColor="0.3 1 0" />
+  </Materials>
+  <Shapes externalShapesFile="w03.i3d.shapes" />
+  <Scene>
+    <TransformGroup name="free" nodeId="1">
+      <TransformGroup name="impeller" translation="0 0.0191893 0.14681" rotation="10 0 0" nodeId="2">
+        <Shape name="impellerShape" shapeId="1" nodeId="3" castsShadows="false" receiveShadows="false" materialIds="1" />
+      </TransformGroup>
+      <TransformGroup name="powerSwitch" translation="0.17515 0.0389903 0.279261" rotation="9.90462 -1.38481 7.88" nodeId="4">
+        <Shape name="powerSwitchShape" shapeId="2" nodeId="5" castsShadows="false" receiveShadows="false" materialIds="1" />
+      </TransformGroup>
+      <TransformGroup name="thermostat" translation="0.17345 -0.0269918 0.267626" rotation="-8 0 0" nodeId="6">
+        <Shape name="thermostatShape" shapeId="3" nodeId="7" castsShadows="false" receiveShadows="false" materialIds="1" />
+      </TransformGroup>
+      <Shape name="w03Body" shapeId="4" nodeId="8" castsShadows="false" receiveShadows="false" materialIds="1" />
+    </TransformGroup>
+    <TransformGroup name="blocked" nodeId="9" visibility="false">
+      <TransformGroup name="impeller" translation="0 0.0191893 0.14681" rotation="10 0 0" nodeId="10">
+        <Shape name="impellerShape" shapeId="1" nodeId="11" castsShadows="false" receiveShadows="false" materialIds="2" />
+      </TransformGroup>
+      <TransformGroup name="powerSwitch" translation="0.17515 0.0389903 0.279261" rotation="9.90462 -1.38481 7.88" nodeId="12">
+        <Shape name="powerSwitchShape" shapeId="2" nodeId="13" castsShadows="false" receiveShadows="false" materialIds="2" />
+      </TransformGroup>
+      <TransformGroup name="thermostat" translation="0.17345 -0.0269918 0.267626" rotation="-8 0 0" nodeId="14">
+        <Shape name="thermostatShape" shapeId="3" nodeId="15" castsShadows="false" receiveShadows="false" materialIds="2" />
+      </TransformGroup>
+      <Shape name="w03Body" shapeId="4" nodeId="16" castsShadows="false" receiveShadows="false" materialIds="2" />
+    </TransformGroup>
+  </Scene>
+</i3D>

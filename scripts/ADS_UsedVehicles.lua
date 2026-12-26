@@ -6,6 +6,7 @@ local M = ADS_UsedVehicles
 -- consumables own its physical calculations; no vanilla resale discount is
 -- converted into mechanical wear. UEY normally keeps its offer/negotiation
 -- factors, with rare appraisal-based prices for freshly generated stock.
+-- Electric listings keep UEY's original offer and condition, even on reload.
 -- RedTape keeps its hour scaling and mission service baseline. Generated
 -- physical state uses the existing save and stream formats.
 -- A live UEY listing allows inspections only, like a repair contract before
@@ -589,7 +590,7 @@ function M.initializeVehicleFromHistory(vehicle, options)
     if not isImplement then
         ADS_Maintenance.initializeServiceIntervalFromHistory(vehicle, history.serviceElapsedHours)
         if ADS_Electrical ~= nil then
-            ADS_Electrical.rechargeBattery(vehicle, spec.batterySoc)
+            ADS_Electrical.rechargeBattery(vehicle, spec.batterySoc, spec.batteryTempC)
             ADS_Electrical.markDirty(vehicle)
         end
     end
@@ -691,6 +692,13 @@ function M.applyUEYAgeRelatedProfile(inventory, item)
     end
 
     pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
+    -- No vehicle exists yet. Check the motor UEY picked, since a single
+    -- store item can offer both combustion and electric configurations.
+    if storeItem.specs ~= nil and storeItem.specs.fuel ~= nil then
+        local ok, charge = pcall(Motorized.getSpecValueFuel, storeItem, nil, item.configurations,
+            FillType.ELECTRICCHARGE, true)
+        if not ok or charge ~= nil then return false end
+    end
     local modelYear = storeItem.specs ~= nil and tonumber(storeItem.specs.year) or nil
     if modelYear == nil or modelYear ~= modelYear or modelYear < 1800 or modelYear > 3000 then
         log_dbg(string.format(
@@ -1376,6 +1384,8 @@ function M.initializeUEYItem(vehicle, item)
 
     if not isImplement and AdvancedDamageSystem ~= nil and AdvancedDamageSystem.refreshVehicleExclusionCapabilities ~= nil then
         AdvancedDamageSystem.refreshVehicleExclusionCapabilities(vehicle)
+        -- Legacy UEY stock must also skip the age, battery and service migration below.
+        if AdvancedDamageSystem.getIsElectricVehicle(vehicle) then return false end
     end
     if isImplement and not isSupportedUsedVehicle(vehicle) then
         return false

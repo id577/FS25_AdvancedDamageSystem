@@ -148,13 +148,24 @@ for _, badge in ipairs(ownBadges) do
     if badge.text == "ads_ws_badge_own_no_staff" then noStaff = true end
 end
 equal(noStaff, true, "no-staff badge")
--- Additional works the own workshop cannot do are hidden from its window.
-local works = ADS_Maintenance.getAdditionalWorkDefinition
-equal(O.isAdditionalWorkAvailable(ownCtx, works("fullRepaint")), false, "no repaint without a bodyworker")
-equal(O.isAdditionalWorkAvailable(ownCtx, works("bodyProtectiveTreatment")), false, "no body work without staff")
-equal(O.isAdditionalWorkAvailable(ownCtx, works("engineChipTuning")), false, "no tuning without a diagnostician")
-equal(O.isAdditionalWorkAvailable(W.getContext(AdvancedDamageSystem.WORKSHOP.DEALER, tractor),
-    works("fullRepaint")), true, "the dealer shows everything")
+-- Check additional work through the same procedure requirements and rules as a quote.
+local function canDoAdditionalWork(ctx, id)
+    local procedure = {type = ADS_Maintenance.PROCEDURE_TYPES.ADDITIONAL_WORK, targetId = id}
+    local handler = ADS_Maintenance.getProcedureTypeHandler(procedure.type)
+    return W.checkProcedure(ctx, tractor, procedure, handler.getRequirements(tractor, procedure))
+end
+local function checkMissingStaff(id, role, equipmentId)
+    local allowed, why, args = canDoAdditionalWork(ownCtx, id)
+    equal(allowed, false, id .. " is blocked")
+    equal(why, equipmentId and "ownNeedsStaffAndEquipment" or "ownNeedsStaff", id .. " refusal")
+    equal(args[1], "$l10n_ads_own_staff_" .. role, id .. " staff")
+    if equipmentId then equal(args[3], "$l10n_ads_own_equipment_" .. equipmentId, id .. " equipment") end
+end
+checkMissingStaff("fullRepaint", "bodyworker", "paintBooth")
+checkMissingStaff("bodyProtectiveTreatment", "bodyworker")
+checkMissingStaff("engineChipTuning", "diagnostician", "diagnosticBench")
+equal(canDoAdditionalWork(W.getContext(AdvancedDamageSystem.WORKSHOP.DEALER, tractor), "fullRepaint"),
+    true, "the dealer offers repainting")
 
 -- Hiring: the mechanic first.
 local record = O.getRecord(1)

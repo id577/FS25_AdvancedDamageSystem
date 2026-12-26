@@ -7,8 +7,8 @@ local ADS_ServiceIntervalSyncEvent_mt = Class(ADS_ServiceIntervalSyncEvent, Even
 InitEventClass(ADS_ServiceIntervalSyncEvent, "ADS_ServiceIntervalSyncEvent")
 
 local function refreshDialog(vehicle)
-    if ADS_ServiceIntervalDialog ~= nil and ADS_ServiceIntervalDialog.refreshVehicle ~= nil then
-        ADS_ServiceIntervalDialog.refreshVehicle(vehicle)
+    if ADS_VehicleHubDialog ~= nil then
+        ADS_VehicleHubDialog.onServiceIntervalChanged(vehicle)
     end
 end
 

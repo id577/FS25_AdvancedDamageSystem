@@ -91,6 +91,45 @@ local function check(name, run)
     if not ok then failures[#failures + 1] = name .. "\n" .. message end
 end
 
+check("standalone battery inputs are shared only within one solve", function()
+    local vehicle, spec = make(1, 1, -25)
+    spec.consumables.battery.health = 0.75
+    local function step(inactive)
+        local sizes, voltages, resistances = 0, 0, 0
+        at(g_currentMission.time + 250)
+        debug.sethook(function()
+            local info = debug.getinfo(2, "nf")
+            if info.name == "getBatterySizeScale" then sizes = sizes + 1 end
+            if info.name == "getBatteryOpenCircuitVoltage" then voltages = voltages + 1 end
+            if info.func == E.getBatteryResistanceFactor then resistances = resistances + 1 end
+        end, "c")
+        local ok, err = pcall(E.updateBatteryChargingModel, vehicle, 250, inactive)
+        debug.sethook()
+        assert(ok, err)
+        assert(sizes == 1 and voltages == 1 and resistances == 1, "one calculation per standalone step")
+    end
+
+    -- The battery stays cold during a short crank even in warmer air.
+    vehicle.mode, spec.isCranking = MotorState.STARTING, true
+    step(false)
+    local dbg = spec.debugData.battery
+    local coldOhm = C.RINT_REF_OHM * 1.9 * E.getBatteryResistanceFactor(0.75)
+    assert(spec.batteryTempC > -25 and spec.batteryTempC < ambient, "the cold battery warms gradually")
+    assert(spec.crankSourceRintOhm == coldOhm, "starter uses initial temperature")
+    assert(dbg.termLoadDropV == dbg.termDischargeA * coldOhm, "terminals use the same cold resistance")
+    assert(spec.batterySoc < 1 and spec.batteryOpenCircuitVoltageV < C.OCV_FULL_V, "voltage uses final charge")
+
+    vehicle.mode, spec.isCranking = MotorState.OFF, false
+    spec.consumables.battery.health, spec.batteryTempC = 1, ambient
+    assert(E.setLabOverride(vehicle, "batteryNominalAh", 225))
+    step(true)
+    assert(spec.crankSourceRintOhm == C.RINT_REF_OHM / 1.5, "parked step sees new size, health and temperature")
+    E.clearLabOverrides(vehicle)
+    vehicle.mode = MotorState.ON
+    step(false)
+    assert(spec.crankSourceRintOhm == C.RINT_REF_OHM, "running step sees restored capacity")
+end)
+
 check("mixed-temperature jumper transfer", function()
     local warm, warmSpec = make(0.9, 1)
     local cold, coldSpec = make(0.1, 2, -20)

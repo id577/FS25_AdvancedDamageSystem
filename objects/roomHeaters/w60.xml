@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<placeable type="adsWallHeater" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
+    <storeData>
+        <name>$l10n_ads_roomHeater_w60_name</name>
+        <functions>
+            <function>$l10n_ads_roomHeater_wall_function</function>
+        </functions>
+        <image>images/pictures/store/w60.dds</image>
+        <price>3900</price>
+        <dailyUpkeep>0</dailyUpkeep>
+        <canBeSold>true</canBeSold>
+        <showInStore>true</showInStore>
+        <lifetime>1000</lifetime>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>PLACEABLE</species>
+        <category>placeableMisc</category>
+        <brush>
+            <type>placeable</type>
+            <category>buildings</category>
+            <tab>tools</tab>
+        </brush>
+    </storeData>
+
+    <base>
+        <filename>objects/roomHeaters/w60.i3d</filename>
+    </base>
+
+    <placement useRandomYRotation="false" useManualYRotation="false" alignToWorldY="true">
+        <sounds>
+            <place template="smallImp" pitchScale="1.6"/>
+        </sounds>
+    </placement>
+
+    <wallMount snapHeight="3.0" minHeight="1.55"/>
+    <roomHeater powerKW="60" control="0>2" fan="0>0" secondFan="0>1" soundId="tool.roomHeater.large"/>
+</placeable>

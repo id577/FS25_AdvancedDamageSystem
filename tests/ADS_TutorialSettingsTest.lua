@@ -375,7 +375,7 @@ pageModule:onFrameClose()
 equal(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, newerWear, "personal toggle preserves incoming shared update")
 equal(settingsSends, sendsBefore, "personal toggle with newer server config sends no event")
 
--- Shared edits still use the original schema, with a final permissions check.
+-- Only the server's reply applies shared edits. Personal values remain local.
 openPage(true, true, false, true)
 pageModule:onConsumablesWearChanged(1)
 local selectedWear = pageModule.steps.consumablesWear.values[1]
@@ -384,9 +384,14 @@ pageModule:onTutorialModeChanged(1, {getIsChecked = function() return false end}
 equal(pageModule.ads_hasPendingSettingsChange, true, "personal toggle retains pending shared edit")
 pageModule:onFrameClose()
 equal(settingsSends, sendsBefore + 1, "admin shared edit sends one settings event")
-equal(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, selectedWear, "admin shared edit applied")
-equal(lastEvent.tutorialMode, nil, "event carries no personal mode")
-equal(lastEvent.tutorialMessages, nil, "event carries no personal history")
+equal(lastEvent.changes.consumablesWearMultiplier, selectedWear, "requested wear value")
+equal(lastEvent.changes.tutorialMode, nil, "event carries no personal mode")
+equal(lastEvent.changes.tutorialMessages, nil, "event carries no personal history")
+equal(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, newerWear, "client waits for authoritative wear")
+local accepted = ADS_SettingsSyncEvent.new()
+accepted.consumablesWearMultiplier = selectedWear
+accepted:run({getIsServer = function() return true end})
+equal(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, selectedWear, "server-confirmed wear applied")
 local currentWear = ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER
 openPage(true, true, false, true)
 pageModule:onConsumablesWearChanged(2)
@@ -409,8 +414,9 @@ confirmation(true)
 equal(ADS_Config.TUTORIAL.MODE, true, "admin settings reset restores personal default mode in MP")
 equal(files[localPath][root .. ".mode"], true, "admin reset persists personal mode")
 equal(value("LOW_FUEL"), true, "settings reset preserves learned tips")
-equal(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER,
-    ADS_Config.getDefaultSettingValue("MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER"), "admin reset restores shared default")
+equal(lastEvent.changes.consumablesWearMultiplier,
+    ADS_Config.getDefaultSettingValue("MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER"), "admin reset requests shared default")
+equal(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, newerWear, "shared reset awaits confirmation")
 equal(settingsSends, sendsBefore + 2, "admin reset sends one shared event")
 pageModule:onFrameClose()
 equal(settingsSends, sendsBefore + 2, "closing after reset sends no duplicate event")

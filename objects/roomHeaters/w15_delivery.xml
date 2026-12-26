@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsWallHeaterDelivery" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_roomHeater_w15_name</name>
+        <functions>
+            <function>$l10n_ads_roomHeater_wall_function</function>
+        </functions>
+        <image>images/pictures/store/w15.dds</image>
+        <price>1250</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.919</shopHeight>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_roomHeater_w15_name</typeDesc>
+        <filename>objects/roomHeaters/w15_delivery.i3d</filename>
+        <size width="0.880" length="0.858" height="0.859"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.42 0" solverIterationCount="10" mass="85"/>
+        </components>
+    </base>
+    <heaterDelivery model="w15" mountPoint="mountPoint"/>
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.8" jointTransY="0.106" jointLimitToRotY="true"/>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltPackage"/>
+        </meshNodes>
+    </tensionBeltObject>
+    <i3dMappings>
+        <i3dMapping id="dynamicMountTrigger" node="0&gt;14"/>
+        <i3dMapping id="beltPackage" node="0&gt;15"/>
+        <i3dMapping id="mountPoint" node="0&gt;16"/>
+    </i3dMappings>
+</vehicle>

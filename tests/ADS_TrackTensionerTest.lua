@@ -95,8 +95,10 @@ do
         equal(capabilities.brakeBreakdowns, false, "wheel brake failures stay disabled")
         equal(capabilities.steeringLinkageBreakdowns, false, "steering failures stay disabled")
         equal(capabilities.frontAxleSteeringLubricationEnabled, false, "front grease point stays disabled")
-        equal(#ADS_Consumables.getLubricationKeysForSide(loaded, ADS_Consumables.LUBRICATION_SIDES.FRONT),
-            0, "front grease point absent regardless of grease level")
+        ADS_Consumables.normalizeState(loaded)
+        loaded.spec_AdvancedDamageSystem.consumables.chassisLubrication.level = 0
+        equal(ADS_Consumables.isConsumableApplicable(loaded, "chassisLubrication"), false,
+            "an empty grease state cannot add a front axle point on tracks")
         C.loadState(loaded, saved, "ads")
         C.finalizeLoadedState(loaded)
         equal(C.hasComponent(loaded, "steeringMechanism"), false, "save reload does not install steering")
@@ -118,6 +120,9 @@ do
     equal(C.hasComponent(wheeled, "steeringMechanism"), true, "wheel configuration retains steering")
     equal(AdvancedDamageSystem.getVehicleCapability(wheeled, "frontAxleSteeringLubricationEnabled"), true,
         "wheel configuration retains front grease point")
+    ADS_Consumables.normalizeState(wheeled)
+    equal(ADS_Consumables.isConsumableApplicable(wheeled, "chassisLubrication"), true,
+        "the selected wheel configuration has a serviceable front axle")
     C.loadState(wheeled, saved, "ads")
     equal(C.hasComponent(wheeled, componentId), false, "saved tensioner cannot override selected wheels")
     options.configurations = nil

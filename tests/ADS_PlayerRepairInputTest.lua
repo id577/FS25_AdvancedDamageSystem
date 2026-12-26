@@ -279,7 +279,6 @@ ADS_Canisters = {
     requestGrip = function(_, object) gripped = object end
 }
 ADS_OilBarrels = {
-    hasPartAction = function() return true end,
     getHandoverActionText = function() return handoverTarget ~= nil and "sell or dispose" or nil end,
     requestHandover = function()
         handedOver = handoverTarget

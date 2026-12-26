@@ -50,11 +50,11 @@ plate = next(m for m in materials.values() if "nameplate" in m.get("name"))
 assert plate.find("Texture") is not None and not any("silkscreen" in m.get("name") for m in materials.values())
 
 
-# Same drum logic as the dispenser trolley, without pump, hose and gun.
+# Same drum logic as the dispenser trolley, without pump, hose, gun and mains cord.
 desc = ET.parse(ROOT / "modDesc.xml").getroot()
 types = {t.get("name"): [s.get("name") for s in t.findall("specialization")] for t in desc.findall("vehicleTypes/type")}
 assert cart.get("type") == "adsPushableDrumTrolley"
-assert types[cart.get("type")] == types["adsPushableOilDispenser"]
+assert types[cart.get("type")] + ["adsMainsCord"] == types["adsPushableOilDispenser"]
 assert cart.find("handToolHolders") is None and "hoseNode" not in cart.find("adsOilDispenser").attrib
 unit, other = (x.find(".//fillUnits/fillUnit") for x in (cart, dispenser))
 assert unit.get("fillTypes") == other.get("fillTypes") and unit.get("capacity") == other.get("capacity")
@@ -81,7 +81,7 @@ def turn(r, p):
     return x * math.cos(c) - y * math.sin(c), x * math.sin(c) + y * math.cos(c), z
 
 
-parts = {p.get("node"): p for p in cart.findall("animations/animation[@name='enterAnimation']/part")}
+parts = {p.get("node"): p for p in cart.findall("animations/animation[@name='enterAnimation']/part[@node]")}
 assert cart.find("enterable/enterAnimation").get("name") == "enterAnimation"
 
 
@@ -118,7 +118,23 @@ assert near(world("barrel", (0, 1, 0)), [a + b for a, b in zip(world("barrel"), 
 assert 0.0 < world("barrel", (0, 0.150, 0))[1] < 0.01, "drum base just above the floor"
 # The support polygon of the physics wheels holds the center of mass.
 com = vec(cart.find("base/components/component").get("centerOfMass"))
-assert world("wheelRear")[2] < com[2] < world("wheelFrontLeft")[2]
+shift = cart.find("animations/animation[@name='enterAnimation']/part[@componentIndex='1']")
+pushed_com = vec(shift.get("endCenterOfMass"))
+assert vec(shift.get("startCenterOfMass")) == com, "the animation starts from the parked center of mass"
+rear, front = world("wheelRear")[2], world("wheelFrontLeft")[2]
+assert all(rear < c[2] < front for c in (com, pushed_com))
+
+
+# Players reported it tipping forward. Speed (m/s) whose energy lifts the center of mass over the
+# front wheels when they stop dead: not lower than on the oil dispenser trolley.
+def tip_speed(center, front_z):
+    return math.sqrt(2 * 9.81 * (math.hypot(front_z - center[2], center[1]) - center[1]))
+
+
+other_com = vec(dispenser.find("base/components/component").get("centerOfMass"))
+other_i3d = ET.parse(ROOT / dispenser.findtext("base/filename")).getroot()
+other_front = vec(other_i3d.find(".//Shape[@name='wheelFrontLeft']").get("translation"))[2]
+assert tip_speed(pushed_com, front) >= tip_speed(other_com, other_front)
 
 # Colliders: compound children in the body's groups; the player's leaves first on stepping out.
 colliders = [s for s in root.iter("Shape") if s.get("compoundChild") == "true"]

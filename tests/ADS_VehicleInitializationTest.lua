@@ -40,6 +40,7 @@ log_dbg = function() end
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/ADS_Utils.lua")
 dofile("scripts/core/ADS_Consumables.lua")
+dofile("scripts/core/ADS_Thermal.lua")
 dofile("scripts/core/ADS_Electrical.lua")
 dofile("scripts/core/workshop/ADS_Workshop.lua")
 dofile("scripts/core/ADS_Maintenance.lua")
@@ -105,6 +106,17 @@ local function generate(hours, pattern, seed, extra)
     return vehicle, history
 end
 local lifespan = ADS_Config.COMPONENTS.VEHICLE_LIFESPAN
+
+-- A handover rebuilds battery health and tier after the initial air sample.
+do
+    local cold = makeVehicle(120)
+    local state = cold.spec_AdvancedDamageSystem
+    state.batteryTempC = -20
+    check(ADS_UsedVehicles.initializeVehicleFromHistory(cold, {pattern = "normal", seed = 1}), "cold handover")
+    local charge = state.batteryChargeAh
+    ADS_Electrical.rescaleBatteryChargeFromSoc(cold)
+    near(charge, state.batteryChargeAh, "handover respects local battery temperature")
+end
 local function physical(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     return {components = spec.components, consumables = spec.consumables,

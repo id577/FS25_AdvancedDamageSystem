@@ -31,6 +31,8 @@
 -- Lost resource drives per-instance body and label dirt, applied only
 -- on load, initial synchronization and label creation. Lettering and logos
 -- keep their own materials; no per-frame condition scans are needed.
+-- Used cartons show a cut factory seal and hand-applied tape even if the
+-- removed part has full resource. The air filter box uses the same artwork.
 -- A real box (isPreview false) is the physical package of one part: it
 -- fits the vehicle model it was made for (vehicleModel, the network filename
 -- of the vehicle XML), its purchase cost lives in ADS_ServiceMaterial, and
@@ -336,8 +338,28 @@ end
 -- ==========================================================
 
 local CONDITION_SHADER_PARAMETER = "scratches_dirt_snow_wetness"
+local CARTON_TEXTURES = MOD_DIRECTORY .. "images/textures/airFilterBox/"
+
+local function hasUsedPart(state)
+    if state == nil then return false end
+    local resource, stress = tonumber(state.resource), tonumber(state.stress)
+    return state.isUsed == true or state.tier == "USED"
+        or (resource ~= nil and resource >= 0 and resource < 1)
+        or (stress ~= nil and stress > 0)
+end
+
+-- Only change the body's diffuse map. Keep its normal and dirt maps, and
+-- leave the shared factory material on other boxes untouched.
+function M.setCartonSeal(node, resealed)
+    local texture = resealed and "airFilterBox_resealed_diffuse.dds" or "airFilterBox_diffuse.dds"
+    local material = setMaterialDiffuseMapFromFile(getMaterial(node, 0), CARTON_TEXTURES .. texture, true, true, false)
+    if material ~= nil and material ~= 0 then
+        setMaterial(node, material, 0)
+    end
+end
 
 local function applyConditionVisuals(spec)
+    if ADS_Utils.isHeadlessServer() then return end
     local paint = FILTER_BODY_PAINT[spec.state.componentId]
     if spec.labelRadius ~= nil and paint ~= nil then
         -- The shared hydraulic filter's first material slot is its enamel shell.
@@ -346,6 +368,13 @@ local function applyConditionVisuals(spec)
     local settings = getConfig().VISUALS
     if settings == nil then
         return
+    end
+    if spec.labelRadius == nil then
+        local resealed = settings.ENABLED and hasUsedPart(spec.state)
+        if (spec.resealed == true) ~= resealed then
+            M.setCartonSeal(spec.visualNode, resealed)
+            spec.resealed = resealed
+        end
     end
     -- A joining client has no condition until the initial stream arrives.
     local resource = spec.state.resource < 0 and 1 or spec.state.resource
@@ -564,7 +593,7 @@ end
 --- Client: a copy of a parts box's mesh and labels under the firm-grip proxy's carry node.
 --- The copy hangs with its top at the hand; HAND_POSE of its size moves and turns it.
 function M.applyCarryVisuals(box, handTool, gripNode)
-    if not handTool.isClient or not M.isBox(box) or M.isLooseFilter(box) then return end
+    if not handTool.isClient or ADS_Utils.isHeadlessServer() or not M.isBox(box) or M.isLooseFilter(box) then return end
     local spec = box[SPEC]
     if spec.carryVisuals ~= nil and spec.carryVisuals.tool == handTool then return end
     M.clearCarryVisuals(box, spec.carryVisuals ~= nil and spec.carryVisuals.tool or nil)
@@ -585,7 +614,7 @@ function M.applyCarryVisuals(box, handTool, gripNode)
             end
         end
     end
-    spec.carryVisuals = {tool = handTool, root = root}
+    spec.carryVisuals = {tool = handTool, root = root, gripNode = gripNode}
 end
 
 function M.clearCarryVisuals(box, handTool)
@@ -635,7 +664,7 @@ local function getBrandImage(state, brand)
 end
 
 local function buildLabels(vehicle)
-    if not vehicle.isClient then
+    if not vehicle.isClient or ADS_Utils.isHeadlessServer() then
         return true
     end
     local spec, font = vehicle[SPEC], getLabelFont()
@@ -698,6 +727,13 @@ local function buildLabels(vehicle)
         end
     end
     applyConditionVisuals(spec)
+    -- A joining player can receive the grip before the box's initial state.
+    -- Refresh its clone once the final body material and labels are ready.
+    local carry = spec.carryVisuals
+    if carry ~= nil and not carry.tool.isDeleted then
+        M.clearCarryVisuals(vehicle, carry.tool)
+        M.applyCarryVisuals(vehicle, carry.tool, carry.gripNode)
+    end
     return true
 end
 
@@ -967,12 +1003,7 @@ end
 --- Usage is independent of OEM/AFTERMARKET/PREMIUM quality. Older boxes
 --- lack the flag, but their carried condition still identifies worn parts.
 function M.isUsed(box)
-    local state = M.getState(box)
-    if state == nil then return false end
-    local resource, stress = tonumber(state.resource), tonumber(state.stress)
-    return state.isUsed == true or state.tier == "USED"
-        or (resource ~= nil and resource >= 0 and resource < 1)
-        or (stress ~= nil and stress > 0)
+    return hasUsedPart(M.getState(box))
 end
 
 --- Whether a real box holds a part of the component for this vehicle's

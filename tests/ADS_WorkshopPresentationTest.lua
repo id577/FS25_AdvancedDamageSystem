@@ -45,6 +45,7 @@ Class = function()
     return {}
 end
 MessageDialog = {}
+ADS_VehicleHubDialog = {closeWithMachine = function() return false end}
 g_currentModDirectory = ""
 
 g_i18n = {

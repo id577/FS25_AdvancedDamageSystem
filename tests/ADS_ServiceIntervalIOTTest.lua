@@ -19,7 +19,6 @@ g_modIsLoaded = {FS25_ingameTimeOperatingHours = true}
 g_currentMission = {missionInfo = {timeScale = 5}, getIsServer = function() return true end}
 g_i18n = {getText = function(_, key)
     if key == "ads_service_interval_iot_hint" then return "* IOT: x%g" end
-    if key == "ads_spec_service_interval_format" then return "Every %s h" end
     return "h"
 end}
 dofile("scripts/ADS_Config.lua")
@@ -50,7 +49,6 @@ near(v.spec_AdvancedDamageSystem.realOperatingTime / hour, 1)
 near(v:getServiceIntervalElapsedHours(), 1)
 near(v:getServiceInterval(), 5)
 assert(ADS_Utils.formatServiceInterval(v) == "5.0 / 25.0 h")
-assert(ADS_Utils.getFormattedServiceIntervalText(v) == "Every 25 h")
 
 -- Changing acceleration must neither rewrite elapsed real hours nor the limit.
 g_currentMission.missionInfo.timeScale = 10
@@ -159,55 +157,36 @@ g_currentMission.missionInfo = nil
 near(ADS_Utils.getServiceIntervalDisplayScale(), 1)
 g_currentMission.missionInfo = {timeScale = 5}
 
--- Dialog values and outgoing requests stay real. The orange hint shares the
--- black block, and repeatedly opening/refreshing never accumulates its height.
+-- The hub shows the interval and the counter on the scale of its header, while
+-- the requests stay in real hours.
 Class = function(class) return {__index = class} end
 MessageDialog = {}
 g_currentModDirectory = ""
-dofile("gui/dialogs/ADS_ServiceIntervalDialog.lua")
-local function element(y, height)
-    return {
-        position = {0, y or 0}, size = {600, height or 22},
-        setPosition = function(self, x, value) self.position[2] = value end,
-        setSize = function(self, width, value) self.size[2] = value end,
-        setText = function(self, text) self.text = text end,
-        setVisible = function(self, visible) self.visible = visible end
-    }
-end
-local dialog = setmetatable({vehicle = v, intervalValues = {5, 16},
-    dialogElement = element(0, 550), titleText = element(411),
-    vehicleNameText = element(387), counterSection = element(270), intervalSection = element(140),
-    hintBox = element(20, 96), hintSurface = element(0, 96), hintText = element(8, 80),
-    iotHintText = element(8, 62), counterValueText = element(),
-    intervalOption = {
-        setTexts = function(self, texts) self.texts = texts end,
-        setState = function(self, state) self.state = state end
-    }}, {__index = ADS_ServiceIntervalDialog})
-dialog:updateContent()
-assert(dialog.iotHintText.visible and dialog.iotHintText.text == "* IOT: x5")
-assert(dialog.counterValueText.text == "1.0 h")
-assert(dialog.intervalOption.texts[2] == "16.0 h" and dialog.selectedInterval == 16)
-near(dialog.dialogElement.size[2], 612)
-near(dialog.hintBox.size[2], 158)
-near(dialog.hintSurface.size[2], 158)
-near(dialog.hintBox.position[2], 20)
-near(dialog.hintText.position[2], 70)
-dialog:updateContent()
-near(dialog.dialogElement.size[2], 612)
-near(dialog.hintBox.size[2], 158)
+dofile("gui/dialogs/ADS_VehicleHubDialog.lua")
+g_i18n.getText = function(_, key) return key == "ads_hub_counter" and "%s" or "h" end
+g_currentMission.getFarmId = function() return 1 end
+v.getOwnerFarmId = function() return 1 end
+ADS_InspectionDialog = {updateVehicleSummary = function() end}
 local sent
 ADS_ServiceIntervalRequestEvent = {send = function(...) sent = {...} end}
-dialog:onClickApply()
+local option = {
+    setTexts = function(self, texts) self.texts = texts end,
+    setState = function(self, state) self.state = state end,
+    setDisabled = function(self, disabled) self.disabled = disabled end
+}
+local hub = setmetatable({vehicle = v, pendingSettings = {}, hubIntervalOption = option,
+    hubIntervalText = {setText = function(self, text) self.text = text end},
+    hubIntervalResetButton = {setDisabled = function() end},
+    updateSettings = ADS_VehicleHubDialog.updateIntervalSetting}, {__index = ADS_VehicleHubDialog})
+hub:updateIntervalSetting()
+assert(hub.hubIntervalText.text == "5.0 h" and option.texts[option.state] == "80.0 h")
+hub:onClickIntervalOption(option.state)
+hub:updatePendingSettings(1000)
 assert(sent[1] == v and sent[2] == 16 and sent[3] == true and sent[4] == false)
-dialog:onClickReset()
+hub:onClickIntervalReset()
 assert(sent[1] == v and sent[2] == 0 and sent[3] == false and sent[4] == true)
 g_modIsLoaded = {}
-dialog:updateContent()
-assert(not dialog.iotHintText.visible)
-near(dialog.dialogElement.size[2], 550)
-near(dialog.counterSection.position[2], 270)
-near(dialog.hintBox.size[2], 96)
-near(dialog.hintSurface.size[2], 96)
-near(dialog.hintText.position[2], 8)
+hub:updateIntervalSetting()
+assert(hub.hubIntervalText.text == "1.0 h" and option.texts[option.state] == "16.0 h")
 
 print("ADS service interval IOT tests passed")

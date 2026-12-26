@@ -1,0 +1,608 @@
+-- Removable body uses the Daily's empty-hands request channel. Exercise
+-- shop combinations, control prerequisites, hitch clearance and remote changes.
+local function noop() end
+local function no() return false end
+local function yes() return true end
+g_currentModDirectory, g_currentModName = "/ads/", "FS25_AdvancedDamageSystem"
+local spec = "spec_" .. g_currentModName .. ".adsDailyShutters"
+local bodyType = g_currentModName .. ".adsSuperDutyWorkshop"
+local bodyPath = "objects/superDutyWorkshop/superDutyWorkshop.xml"
+local drawListener
+Event, Class, InitEventClass = {}, noop, noop
+function addModEventListener(listener) drawListener = drawListener or listener end
+StoreManager = {addItem = noop}
+Utils = {prependedFunction = function(original, before)
+    return function(...) before(...) return original(...) end
+end}
+I3DUtil = {indexToObject = function(_, name) return name end}
+ADS_PowerOutlet = {mountOnDaily = function(body, anchor, dir, exterior)
+    assert(anchor == "workshopPowerOutlet" and dir == g_currentModDirectory and exterior == true)
+    body.hasOutletMount = true
+end}
+bit32 = {btest = function(a,b) return a == b end}
+g_i18n = {getText = function(_, key) return key end}
+dofile("scripts/items/ADS_DailyShutters.lua")
+local M = ADS_DailyShutters
+local function listed(path)
+    local item = {xmlFilename = g_currentModDirectory .. path, showInStore = true}
+    StoreManager:addItem(item)
+    return item.showInStore
+end
+g_modIsLoaded = {}
+assert(not listed(bodyPath))
+assert(listed("objects/ivecoDaily/daily.xml"))
+g_modIsLoaded.FS25_Superduty = true
+assert(listed(bodyPath))
+
+do
+    local pickupDir = "/mods/FS25_Superduty/"
+    local pickup = {xmlFilename = pickupDir .. "superduty.xml"}
+    local bed = {xmlFilename = pickupDir .. "beds/superdutyBed.xml"}
+    local body = {xmlFilename = g_currentModDirectory .. bodyPath, showInStore = true}
+    local nativeCombination = {xmlFilename = "beds/superdutyBed.xml", customXMLFilename = bed.xmlFilename}
+    local items = {}
+    function StoreManager:getItemByXMLFilename(filename)
+        return filename ~= nil and items[filename:lower()] or nil
+    end
+    local function register(item)
+        items[item.xmlFilename:lower()] = item
+    end
+
+    g_storeManager = StoreManager
+    g_modNameToDirectory = {FS25_Superduty = pickupDir}
+    StoreItemUtil = {loadSpecsFromXML = function(item)
+        assert(item == pickup and item.specs == nil)
+        item.specs = {power = 350, combinations = {nativeCombination}}
+    end}
+
+    register(pickup)
+    register(bed)
+    M.registerSuperDutyCombination()
+    assert(pickup.specs == nil, "missing service body does not change pickup specs")
+    register(body)
+    g_modIsLoaded.FS25_Superduty = false
+    M.registerSuperDutyCombination()
+    assert(pickup.specs == nil, "disabled pickup does not register a combination")
+    g_modIsLoaded.FS25_Superduty = true
+    body.showInStore = false
+    M.registerSuperDutyCombination()
+    assert(pickup.specs == nil, "hidden service body is not advertised")
+    body.showInStore = true
+
+    M.registerSuperDutyCombination()
+    M.registerSuperDutyCombination()
+    local combinations = pickup.specs.combinations
+    assert(pickup.specs.power == 350 and #combinations == 2 and combinations[1] == nativeCombination)
+    assert(StoreManager:getItemByXMLFilename(combinations[2].customXMLFilename) == body)
+    assert(StoreManager:getItemByXMLFilename(combinations[2].xmlFilename) == body)
+    combinations[2].customXMLFilename = "unresolved.xml"
+    combinations[2].xmlFilename = body.xmlFilename:upper()
+    M.registerSuperDutyCombination()
+    assert(#combinations == 2, "native fallback and case-insensitive paths also prevent duplicates")
+end
+
+local function newBody(server)
+    local v = {isServer = server, typeName = bodyType, [spec] = {}, rootNode = "root",
+        dirty = 0, speed = 0, playing = {}, time = {}, getIsSynchronized = yes, raiseActive = noop}
+    function v:getNextDirtyFlag() return 4 end
+    function v:raiseDirtyFlags(flag) assert(flag == 4) self.dirty = self.dirty + 1 end
+    function v:getLastSpeed(root) return root and self.speed or 0 end
+    function v:getAnimationTime(name) return self.time[name] or 0 end
+    function v:getIsAnimationPlaying(name) return self.playing[name] ~= nil end
+    function v:playAnimation(name, direction, time, localOnly)
+        assert(localOnly)
+        self.time[name], self.playing[name] = time, direction
+    end
+    function v:stopAnimation(name) self.playing[name] = nil end
+    function v:setAnimationTime(name,time) self.time[name] = time end
+    function v:finish(name)
+        assert(self.playing[name], name)
+        self.time[name] = self.playing[name] == 1 and 1 or 0
+        self.playing[name] = nil
+    end
+    M.onLoad(v)
+    assert(v.hasOutletMount and #v[spec].points == 8 and not v[spec].points[7])
+    return v
+end
+local v, client = newBody(true), newBody(false)
+local remote, server = {getIsServer = no}, {getIsServer = yes}
+local px, pz, access = 1.6, 0, true
+local player = {rootNode = "player", getIsInVehicle = no, getIsHoldingHandTool = no, getAreHandsHoldingObject = no}
+g_currentMission = {connectionsToPlayer = {[remote] = player},
+    accessHandler = {canPlayerAccess = function() return access end}}
+RaycastUtil = {raycastClosest = noop}
+CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
+function getWorldTranslation(node)
+    if node == "camera" then return px,1.45,pz end
+    if node == "player" then return px,0,pz end
+    if node == "root" then return 0,0,0 end
+    if node == "workshopAirShutterPoint" then return 1.11,1.29,.7385 end
+    if node == "workshopToolShutterPoint" then return 1.12,1.4,-.2225 end
+    if node == "workshopToolDrawerPoint" then return .978,1.396,-.2725 end
+    if node == "airMount" then return .989,1.547,1.084 end
+    if node == "chargerMount" then return .979,1.439,.3805 end
+    if node == "workshopDrawerLocker" then return 1.148,1.357,-.2725 end
+    if node == "skidLightSwitch" then return -.145,1.041,-1.183 end
+    if node:find("Cargo") then return -1,1.4,0 end
+    if node:find("Tool") then return 1,1.4,0 end
+    return 0,1.2,-1.15
+end
+function worldToLocal(node,x,y,z)
+    if node == "camera" then return 0,0,-1 end
+    local a,b,c = getWorldTranslation(node)
+    return x-a,y-b,z-c
+end
+function streamWriteBool(s,v) table.insert(s,v) return v end
+function streamReadBool(s) return table.remove(s,1) end
+function streamWriteUIntN(s,v,n)
+    assert(v >= 0 and v < 2^n)
+    table.insert(s,v)
+end
+streamReadUIntN = streamReadBool
+NetworkUtil = {readNodeObject=streamReadBool, writeNodeObject=streamWriteBool}
+local function request(i, open, ok)
+    local n, s = v.dirty, {}
+    ADS_DailyShutterRequestEvent.writeStream({truck=v,index=i,open=open},s)
+    ADS_DailyShutterRequestEvent.readStream({},s,remote)
+    assert(v.dirty == n + (ok and 1 or 0) and #s == 0, "control " .. i)
+end
+local function delta()
+    local s = {}
+    M.onWriteUpdateStream(v,s,remote,4)
+    assert(#s == 9 and s[8] == false)
+    M.onReadUpdateStream(client,s,0,server)
+    assert(#s == 0)
+end
+
+request(3,true,false) -- wrong side
+px = -1.6
+access = false
+request(3,true,false)
+access, v.speed = true, 10
+request(3,true,false)
+v.speed = 0
+v.playing.workshopLandingLegs = 1
+request(3,true,false)
+v:finish("workshopLandingLegs")
+request(6,true,false)
+request(3,true,true)
+request(6,true,false)
+v:finish("workshopCargoShutter")
+request(6,true,true)
+request(3,false,false)
+assert(not M.checkBedClearance(v,yes))
+v.time.workshopCargoTray = .4
+local stream = {}
+M.onWriteStream(v,stream,remote)
+M.onReadStream(client,stream,server)
+assert(#stream == 0 and client.playing.workshopCargoTray == 1)
+assert(math.abs(client.time.workshopCargoTray-.4)<.005)
+v:finish("workshopCargoTray")
+assert(M.getIsPlayerInTensionBeltsRange(v,yes))
+request(6,false,true)
+v:finish("workshopCargoTray")
+request(3,false,true)
+delta()
+assert(client.time.workshopCargoTray == 0 and client.playing.workshopCargoShutter == -1)
+v:finish("workshopCargoShutter")
+assert(M.checkBedClearance(v,yes) and not M.checkBedClearance(v,no))
+
+px = 1.6
+request(7,true,false)
+request(2,true,true)
+assert(v.playing.workshopToolShutter == 1 and not M.adsGetIsDailyServiceBayOpen(v,7))
+request(2,false,false)
+delta()
+assert(client.playing.workshopToolShutter == 1 and not M.adsGetIsDailyServiceBayOpen(client,7))
+v.time.workshopToolShutter = .9995
+assert(not M.adsGetIsDailyServiceBayOpen(v,7))
+local joining = newBody(false)
+M.onWriteStream(v,stream,remote)
+assert(#stream == 16 and stream[13] == false and stream[14] == 0)
+M.onReadStream(joining,stream,server)
+assert(#stream == 0 and joining.playing.workshopToolShutter == 1)
+assert(not M.adsGetIsDailyServiceBayOpen(joining,7))
+joining:finish("workshopToolShutter")
+assert(M.adsGetIsDailyServiceBayOpen(joining,7))
+v:finish("workshopToolShutter")
+assert(M.adsGetIsDailyServiceBayOpen(v,7) and not M.checkBedClearance(v,yes))
+request(7,true,false)
+request(7,false,false)
+local xml = {}
+function xml:setValue(k,value) self[k] = value end
+function xml:getValue(k,default) if self[k] == nil then return default end return self[k] end
+local key = "vehicles.vehicle(0)." .. g_currentModName .. ".adsDailyShutters"
+M.saveToXMLFile(v,xml,key)
+local function reload()
+    local body = newBody(true)
+    M.onPostLoad(body,{xmlFile=xml,key="vehicles.vehicle(0)"})
+    return body
+end
+assert(xml[key .. "#workshopToolShutter"] and xml[key .. "#workshopToolDrawer"] == nil)
+assert(M.adsGetIsDailyServiceBayOpen(reload(),7))
+xml[key .. "#workshopToolDrawer"] = false -- Legacy shutter open, drawer still stowed.
+assert(M.adsGetIsDailyServiceBayOpen(reload(),7))
+xml[key .. "#workshopToolShutter"] = false
+xml[key .. "#workshopToolDrawer"] = true -- Legacy save with a stale drawer flag.
+assert(not M.adsGetIsDailyServiceBayOpen(reload(),7))
+request(2,false,true)
+assert(v.playing.workshopToolShutter == -1 and not M.adsGetIsDailyServiceBayOpen(v,7))
+assert(not M.checkBedClearance(v,yes))
+client.time.workshopToolShutter = .8
+delta()
+assert(client.playing.workshopToolShutter == -1 and client.time.workshopToolShutter == .8)
+v.time.workshopToolShutter = .0005
+joining = newBody(false)
+M.onWriteStream(v,stream,remote)
+M.onReadStream(joining,stream,server)
+assert(#stream == 0 and joining.playing.workshopToolShutter == -1)
+assert(not M.adsGetIsDailyServiceBayOpen(joining,7))
+v:finish("workshopToolShutter")
+assert(M.checkBedClearance(v,yes))
+
+px,pz = 0,-1.8
+request(8,true,false)
+request(4,true,true)
+assert(not M.adsGetIsServiceCraneReady(v))
+v:finish("workshopCrane")
+assert(M.adsGetIsServiceCraneReady(v))
+request(8,true,true)
+v:finish("workshopCraneWinch")
+request(4,false,false)
+v.speed = 3
+M.onUpdateTick(v,16)
+assert(v.playing.workshopCraneWinch == -1 and not v.playing.workshopCrane)
+v.speed = 0
+assert(not M.adsGetIsServiceCraneReady(v))
+M.saveToXMLFile(v,xml,key)
+assert(not reload()[spec].points[4].open)
+v:finish("workshopCraneWinch")
+M.onUpdateTick(v,16)
+assert(v.playing.workshopCrane == -1)
+v:finish("workshopCrane")
+assert(M.checkBedClearance(v,yes) and not M.adsGetIsServiceCraneReady(v))
+
+-- Use the real station specialization with native holders and the existing
+-- shutter request, including the dedicated-host and late-join visuals.
+dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/items/ADS_FieldServiceSkid.lua")
+dofile("scripts/items/ADS_MobileCharger.lua")
+dofile("scripts/items/ADS_OilGunHandTool.lua")
+local Skid, Fluids, Gun = ADS_FieldServiceSkid, ADS_ServiceFluids, ADS_OilGunHandTool
+local fluidSpec = "spec_" .. g_currentModName .. ".adsServiceFluids"
+local stationSpec = "spec_" .. g_currentModName .. ".adsFieldServiceSkid"
+local handSpec = "spec_" .. g_currentModName .. ".adsHandTools"
+ADS_VehicleToolBox = {MAX_SLOTS = 16, FEEDBACK = {UNAVAILABLE = "unavailable"}}
+ADS_UsedFluids = {getFillTypeIndex = function(stream) return stream == "oil" and 3 or 4 end}
+local gunSpec = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
+local shown, collected = {}, 0
+FillType = {UNKNOWN = 0, DIESEL = 1}
+ADS_Canisters = {QUALITY_BY_FILL_UNIT_CONFIG = {"ORIGINAL"}}
+g_fillTypeManager = {getFillTypeIndexByName = function(_, name)
+    assert(name == "ADS_MOTOR_OIL_ORIGINAL")
+    return 2
+end}
+ADS_OilBarrels = {
+    collectMeter = function(node, wholeLiters)
+        assert(wholeLiters)
+        collected = collected + 1
+        return node
+    end,
+    showMeter = function(node, liters)
+        if node ~= nil then shown[node] = liters end
+    end,
+    getGunTrolley = noop,
+    getGunFluid = function() return nil, 0 end
+}
+MathUtil = {vector3Length = function(x, y, z) return math.sqrt(x * x + y * y + z * z) end}
+ADS_Cables = {KIND = {HOSE = "hose"}, createCable = function(cable) return cable end, deleteCable = noop}
+function setVisibility(node, value) shown[node] = value end
+function entityExists(node) return node ~= nil end
+function localDirectionToWorld(node, x, y, z)
+    assert(x == 0 and y == 0 and z == 1)
+    return 0, 0, -1
+end
+
+function player:getHeldHandTool() return self.gun end
+function player:getCanPickupHandTool() return true end
+function player:setCurrentHandTool(tool) self.gun = tool end
+g_localPlayer = player
+adsHandTools = {setTetheredToolHolder = function(tool, native, holder) return native(tool, holder) end}
+
+local values = {
+    ["vehicle.adsServiceFluids#accessPlane"] = "bodyRearPlane",
+    ["vehicle.adsServiceFluids.motorOil#fillUnitIndex"] = 1,
+    ["vehicle.adsServiceFluids.motorOil#bayIndex"] = 5,
+    ["vehicle.adsServiceFluids.motorOil#outlet"] = "motorOilOutlet",
+    ["vehicle.adsServiceFluids.motorOil#filler"] = "motorOilFiller",
+    ["vehicle.adsServiceFluids.motorOil#display"] = "motorOilDisplay",
+    ["vehicle.adsServiceFluids.motorOil#stowedHose"] = "motorOilParkedHose",
+    ["vehicle.adsServiceFluids.motorOil#hoseLeadLength"] = 0.08,
+    ["vehicle.adsServiceFluids.diesel#fillUnitIndex"] = 2,
+    ["vehicle.adsServiceFluids.diesel#outlet"] = "dieselOutlet",
+    ["vehicle.adsServiceFluids.diesel#display"] = "dieselDisplay",
+    ["vehicle.adsServiceFluids.usedOil#fillUnitIndex"] = 3,
+    ["vehicle.adsServiceFluids.usedOil#outlet"] = "skidWasteOilPort",
+    ["vehicle.adsServiceFluids.usedCoolant#fillUnitIndex"] = 4,
+    ["vehicle.adsServiceFluids.usedCoolant#outlet"] = "skidWasteCoolantPort"
+}
+
+local function setUpFluids(body, oilInHolder)
+    local function newHolder(holderType)
+        local holder = {holderType = holderType, parent = body, holderNode = "gunGrip",
+            activatable = {takeText = "take %s", storeText = "return %s"}}
+        function holder:setStoreCallback(fn) self.storeCallback = fn end
+        function holder:setPickupCallback(fn) self.pickupCallback = fn end
+        local tool = {[gunSpec] = {hoseEndNode = "hoseEnd"}, isClient = true, typeDesc = holderType,
+            spec_tethered = {attachedHolder = holder}, raiseActive = noop}
+        holder.spawned, holder.tool = tool, tool
+        function holder:getSpawnsHandTool() return true end
+        function holder:getSpawnedHandTool() return self.spawned end
+        function holder:getHandTool() return self.tool end
+        function holder:getCanPickupHandTool() return true end
+        function tool:getIsHeld() return self.held end
+        function tool:getCarryingPlayer() return self.holder end
+        function tool:setHolder(target)
+            Gun.setHolder(self, function(self, receiver)
+                self.held = receiver == player
+                self.holder = self.held and player or nil
+                holder.tool = not self.held and self or nil
+                if not self.held then player.gun = nil end
+                local callback = self.held and holder.pickupCallback or holder.storeCallback
+                if callback ~= nil then callback(self) end
+            end, target)
+        end
+        return holder, tool
+    end
+
+    local motorOil, oilGun = newHolder("ADSSKIDGUN_MOTOROIL")
+    local diesel, dieselGun = newHolder("ADSSKIDGUN_DIESEL")
+    if not oilInHolder then motorOil.tool = nil end
+    body.isClient, body[fluidSpec] = true, {}
+    body.adsGetIsDailyServiceBayOpen = M.adsGetIsDailyServiceBayOpen
+    body.adsGetIsServiceCraneReady = M.adsGetIsServiceCraneReady
+    local air, airTool = newHolder("ADSAIRGUN")
+    local jump, jumpTool = newHolder("ADSCHARGERCABLES")
+    local usedOil, oilHose = newHolder("ADSSKIDWASTE_OIL")
+    local usedCoolant, coolantHose = newHolder("ADSSKIDWASTE_COOLANT")
+    air.holderNode, jump.holderNode = "airMount", "chargerMount"
+    jumpTool[handSpec] = {}
+    body.spec_handToolHolders = {handToolHolders = {motorOil, diesel, air, jump, usedOil, usedCoolant}}
+    body[stationSpec], body.i3dMappings = {}, {}
+    for _, name in ipairs({"skidHoseAirGun", "skidCablesStart", "skidCablesStartNegative", "skidParkedAirGun",
+        "skidParkedCharger", "workshopDrawerLocker", "skidLightSwitch", "skidWorkLights"}) do
+        body.i3dMappings[name] = name
+    end
+    body.adsCanCloseDailyServiceBay = Skid.canCloseServiceBay
+    body.xmlFile = {getValue = function(_, name) return values[name] end}
+    body.fillLevels = {75, 120, 0, 0}
+    function body:getFillUnits() return self.fillLevels end
+    function body:getFillUnitFillLevel(index) return self.fillLevels[index] end
+    function body:getFillUnitSupportsFillType(index, fillType)
+        return (index == 1 and fillType == 2) or (index == 2 and fillType == FillType.DIESEL)
+            or (index > 2 and index == fillType)
+    end
+    function body:getFillUnitExactFillRootNode() return "dieselFiller" end
+    function body:getOwnerFarmId() return 1 end
+    Skid.onLoad(body)
+    Fluids.onLoad(body)
+    Skid.onRegistered(body)
+    Fluids.onRegistered(body)
+    return oilGun, dieselGun, airTool, jumpTool, oilHose, coolantHose
+end
+
+player.farmId = 1
+-- Loading a sound resolves its XML linkNode immediately. The SU-400 has a
+-- light switch and air gun, but the skid's crane switch is not mapped here.
+dofile("scripts/core/ADS_Audio.lua")
+AudioGroup = {VEHICLE = 1}
+loadXMLFile = yes
+g_soundManager = {loadSampleFromXML = function(_, _, _, name)
+    assert(name ~= "fieldServiceCraneDrive", "invalid skidCraneSwitch reference on SU-400")
+    return {}
+end}
+local oilGun, dieselGun, air, jump, oilHose, coolantHose = setUpFluids(v, true)
+assert(v.adsAudio.samples.fieldServiceSkidSwitchOn and v.adsAudio.samples.fieldServiceSkidSwitchOff)
+assert(v.adsAudio.samples.airCompressorMotorTool)
+ADS_Audio, g_soundManager, loadXMLFile, AudioGroup = nil, nil, nil, nil
+assert(Skid.isFluidStation(v) and Skid.isStation(v) and Skid.isServiceBody(v) and not Skid.isCart(v))
+assert(select(3, Skid.getWasteToolSupply(oilHose)) == 3 and select(3, Skid.getWasteToolSupply(coolantHose)) == 4)
+assert(select(2, Skid.getToolSupply(air)) == "skidHoseAirGun" and select(3, Skid.getToolSupply(air)) == nil)
+assert(select(2, Skid.getChargerMount(v)).outlets.neg == "skidCablesStartNegative")
+assert(shown.skidParkedAirGun and shown.skidParkedCharger and shown.airMount == false and shown.chargerMount == false)
+assert(shown.motorOilDisplay == 75 and shown.dieselDisplay == 120 and collected == 2)
+assert(shown.motorOilParkedHose == true)
+assert(not Skid.canUseToolSupply(oilGun, player) and Skid.canUseToolSupply(dieselGun, player))
+assert(not Skid.transferHolderTool(v, player, 1, true))
+request(5, true, true)
+assert(not Skid.canUseToolSupply(oilGun, player) and not Skid.canReachSlot(v, 1, player))
+v:finish("workshopFluidShutter")
+assert(Skid.canReachSlot(v, 1, player))
+pz = -0.5
+assert(not Skid.transferHolderTool(v, player, 1, true) and not Skid.canReachSlot(v, 1, player))
+pz, v.speed = -1.8, 2
+assert(not Skid.transferHolderTool(v, player, 1, true), "attached body follows towing speed")
+v.speed = 0
+assert(Skid.transferHolderTool(v, player, 1, true) and shown.motorOilParkedHose == false)
+g_localPlayer = nil -- inspect rendered cable without simulating the trigger input
+Gun.onUpdate(oilGun, 16)
+local hose = oilGun[gunSpec].hose
+local _, _, tangent = hose.getStartDirection()
+assert(hose.retractable and hose.startLeadLength == 0.08 and tangent == -1)
+assert(hose.diameterScale == ADS_Config.FIELD_SERVICE_SKID.ROLLER_HOSE_DIAMETER_SCALE)
+assert(hose.color == ADS_Config.HAND_TOOLS.OIL_GUN_HOSE.COLOR)
+g_localPlayer = player
+player.gun = nil -- a second player with empty hands may try to shut the bay
+request(5, false, false)
+player.gun = oilGun
+assert(Skid.transferHolderTool(v, player, 1, false) and shown.motorOilParkedHose == true)
+Gun.onUpdate(oilGun, 16)
+assert(oilGun[gunSpec].hose == nil)
+assert(Skid.transferHolderTool(v, player, 5, true))
+player.gun = nil
+request(5, false, true) -- the diesel gun has its own exterior port
+v:finish("workshopFluidShutter")
+v.fillLevels[1] = 62
+Skid.onFillUnitFillLevelChanged(v, 1)
+assert(shown.motorOilDisplay == 62 and shown.dieselDisplay == 120)
+
+-- External sockets and lights remain available with the rear shutter down.
+player.gun = dieselGun
+assert(Skid.transferHolderTool(v, player, 5, false))
+assert(#Skid.getHolderPoints(player, v) == 4)
+assert(Skid.transferHolderTool(v, player, 8, true) and Skid.transferHolderTool(v, player, 8, false))
+assert(Skid.transferHolderTool(v, player, 9, true) and Skid.transferHolderTool(v, player, 9, false))
+assert(Skid.setWorkLightsServer(v, player, true) and shown.skidWorkLights)
+assert(not Skid.transferHolderTool(v, player, 6, true))
+px, pz = 1.6, .6
+assert(#Skid.getHolderPoints(player, v) == 0)
+assert(not Skid.setWorkLightsServer(v, player, false))
+request(1, true, true)
+assert(not Skid.transferHolderTool(v, player, 6, true))
+v:finish("workshopAirShutter")
+assert(#Skid.getHolderPoints(player, v) == 2)
+assert(not Skid.transferHolderTool(v, player, 5, true))
+assert(Skid.transferHolderTool(v, player, 6, true) and not shown.skidParkedAirGun)
+request(1, false, false)
+assert(Skid.transferHolderTool(v, player, 6, false) and shown.skidParkedAirGun)
+assert(Skid.transferHolderTool(v, player, 7, true))
+request(1, false, false)
+assert(Skid.transferHolderTool(v, player, 7, false))
+jump[handSpec].connectedVehicleA = {}
+assert(Skid.canDisconnectChargerAtHolder(jump.spec_tethered.attachedHolder, player))
+request(1, false, false)
+px = -.5
+assert(not Skid.canDisconnectChargerAtHolder(jump.spec_tethered.attachedHolder, player))
+jump[handSpec].connectedVehicleA = nil
+assert(not Skid.transferHolderTool(v, player, 7, true))
+px, pz = 1.65, -.28
+request(1, false, true)
+v:finish("workshopAirShutter")
+request(2, true, true)
+assert(Skid.getStorageDisplayMarker(v, player) == nil)
+assert(Skid.getStorageMarker(v, player) == nil)
+v:finish("workshopToolShutter")
+assert(Skid.getStorageMarker(v, player) == "workshopDrawerLocker")
+assert(Skid.acceptsKind(v, "tool", player) and Skid.acceptsKind(v, "battery", player))
+assert(Skid.acceptsKind(v, "partsBox", player))
+assert(Skid.getStorageSlotCount(v) == ADS_Config.FIELD_SERVICE_SKID.CART_TOOL_SLOTS)
+v.speed = 3
+assert(Skid.getStorageMarker(v, player) == nil)
+v.speed = 0
+request(2, false, true)
+assert(Skid.getStorageDisplayMarker(v, player) == nil)
+v:finish("workshopToolShutter")
+px, pz = 0, -1.8
+request(4, true, true)
+assert(not Skid.isWorkshopCraneReady(v))
+v:finish("workshopCrane")
+assert(Skid.isWorkshopCraneReady(v))
+
+setUpFluids(client, false)
+assert(shown.motorOilParkedHose == false, "a client sees the hose already out")
+-- Only the work lights need a second stream. The shutter specialization
+-- already replicated both the crane and the tool bay above.
+local lights = {}
+Skid.onWriteStream(v, lights, remote)
+assert(#lights == 1)
+Skid.onReadStream(client, lights, server)
+assert(#lights == 0 and client[stationSpec].workLightsOn and shown.skidWorkLights)
+assert(Skid.setWorkLightsServer(v, player, false))
+Skid.onWriteUpdateStream(v, lights, remote, 4)
+assert(#lights == 2)
+Skid.onReadUpdateStream(client, lights, 0, server)
+assert(#lights == 0 and not client[stationSpec].workLightsOn and not shown.skidWorkLights)
+-- The shutter listener uses the small station badge for both drawing and
+-- targeting. A tool wheel must retain the primary action while it is open.
+local offset, selected, openWheel, label = .021, false, nil, nil
+local markerZ, expectedTitle = .7385, "ads_daily_shutter_open"
+px, pz, g_time, g_screenAspectRatio = 1.6, .6, 1000, 1
+player.isControlled, player.hands = true, {spec_hands = {pickUpActionEventId = 42}}
+g_currentMission.hud = {isVisible = true}
+PlayerInputComponent = {INPUT_CONTEXT_NAME = "player"}
+g_gui = {getIsGuiVisible = no}
+g_inputBinding = {getContextName = function() return "player" end, setActionEventActive = noop,
+    setActionEventText = function(_, id, title) assert(id == 42) label = title end}
+g_cameraManager = {getActiveCamera = function() return "camera" end}
+function getNearClip() return .1 end
+function project(_, _, z) return z == markerZ and .5 + offset or .75, .5, .5 end
+GuiUtils = {getUVs = noop}
+Overlay = {new = function()
+    return {setUVs = noop, delete = noop, render = noop, setColor = noop, setPosition = noop,
+        setDimension = function(self, width, height) self.width, self.height = width, height end}
+end}
+dofile("gui/hud/ADS_ServicePointHud.lua")
+local hud = ADS_ServicePointHud
+hud.getHandsEnabled = yes
+hud.getOpenCase = function() return openWheel end
+local draw = hud.drawStationMarker
+function hud.drawStationMarker(x, y, focused, icon, title)
+    draw(x, y, focused, icon) -- text rendering belongs to the game
+    if type(icon) == "table" then
+        local size = .039 * (focused and 1.12 or 1) * .59
+        assert(math.abs(icon.height - size) < 1e-6 and icon.width == icon.height)
+    end
+    if focused then
+        assert(x == .5 + offset and title == expectedTitle)
+        assert(type(icon) == "table" and icon.setUVs)
+        selected = true
+    end
+end
+-- The two shared plate housings and their glass get private gloss maps.
+-- Another linked light must keep its original material.
+do
+    local changed = {}
+    v.spec_lights = {sharedLights = {
+        {linkNode = "licensePlateLampLeft", node = 101},
+        {linkNode = "licensePlateLampRight", node = 103},
+        {linkNode = "other", node = 105},
+    }}
+    ClassIds = {SHAPE = 1}
+    getHasClassId, getHasShaderParameter = yes, yes
+    function getNumOfChildren(n) return n % 2 end
+    function getChildAt(n, i) assert(i == 0) return n + 1 end
+    function getNumOfMaterials(n) return n % 2 == 1 and 3 or 1 end
+    function getMaterial(n, i) return n * 10 + i end
+    function setMaterialGlossMapFromFile(material, path, shared, srgb)
+        assert(path == "/ads/objects/superDutyWorkshop/textures/plateLamp_vmask.dds")
+        assert(shared == false and srgb == false)
+        return material + 10000
+    end
+    function setMaterial(n, material, i)
+        assert(material == getMaterial(n, i) + 10000)
+        changed[n] = (changed[n] or 0) + 1
+    end
+    M.onRegistered(v)
+    assert(changed[101] == 3 and changed[102] == 1 and changed[103] == 3 and changed[104] == 1)
+    assert(changed[105] == nil)
+end
+drawListener:draw()
+assert(not selected and M.getFocusTitle(player) == nil)
+offset = .018
+drawListener:draw()
+assert(selected and label == "ads_daily_shutter_open" and M.getFocusTitle(player) == label)
+markerZ, selected = -.2725, false
+drawListener:draw()
+assert(not selected and M.getFocusTitle(player) == nil and not M.useFocus(player))
+markerZ = -.2225
+drawListener:draw()
+assert(selected and label == expectedTitle and M.getFocusTitle(player) == label)
+assert(M.useFocus(player))
+v:finish("workshopToolShutter")
+selected = false
+expectedTitle = "ads_daily_shutter_close"
+drawListener:draw()
+assert(selected and label == expectedTitle and M.getFocusTitle(player) == label)
+markerZ, selected = -.2725, false
+drawListener:draw()
+assert(not selected and M.getFocusTitle(player) == nil and not M.useFocus(player))
+markerZ = -.2225
+openWheel, selected = v, false
+drawListener:draw()
+assert(not selected and not M.useFocus(player))
+drawListener:deleteMap()
+
+g_dedicatedServer = {}
+setUpFluids(newBody(true), true)
+assert(collected == 4, "dedicated hosts do not load display geometry")

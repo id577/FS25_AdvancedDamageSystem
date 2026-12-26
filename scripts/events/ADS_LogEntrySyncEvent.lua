@@ -1,5 +1,6 @@
 -- ADS_LogEntrySyncEvent
 -- Delivers maintenance-log changes from the server to each client.
+-- A full history restored on re-enable refreshes the same open views once.
 -- The open inspection uses the target to distinguish consumables from other work.
 
 ADS_LogEntrySyncEvent = {}
@@ -8,7 +9,7 @@ local ADS_LogEntrySyncEvent_mt = Class(ADS_LogEntrySyncEvent, Event)
 InitEventClass(ADS_LogEntrySyncEvent, "ADS_LogEntrySyncEvent")
 
 
-local function refreshDialogs(vehicle, entry)
+function ADS_LogEntrySyncEvent.refreshDialogs(vehicle, entry)
     local logDialog = ADS_MaintenanceLogDialog ~= nil and ADS_MaintenanceLogDialog.INSTANCE or nil
     if logDialog ~= nil and logDialog.vehicle == vehicle and logDialog.isDialogOpen then
         logDialog:updateScreen()
@@ -80,7 +81,7 @@ local function broadcast(vehicle, entry, replaceLog, updateEntry)
         nil,
         vehicle
     )
-    refreshDialogs(vehicle, entry)
+    ADS_LogEntrySyncEvent.refreshDialogs(vehicle, entry)
 end
 
 
@@ -127,7 +128,7 @@ function ADS_LogEntrySyncEvent:run(connection)
     end
 
     local entry = applyEntry(vehicle, self.serializedEntry, self.replaceLog, self.updateEntry)
-    refreshDialogs(vehicle, entry)
+    ADS_LogEntrySyncEvent.refreshDialogs(vehicle, entry)
 end
 
 

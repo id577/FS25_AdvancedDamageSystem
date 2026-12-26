@@ -249,6 +249,9 @@ ADS_SparePartsBox = {
 }
 
 ADS_Components = {
+    getComponentIconPath = function(id)
+        return "images/icons/service/components/" .. (id == "headerDrive" and "harvestDrive" or id) .. ".dds"
+    end,
     getComponentDefinition = function(id)
         return { id = id, name = "ads_comp_" .. tostring(id) }
     end
@@ -455,6 +458,22 @@ assert(#collected.tools == 9, "Expected 9 tools/equipment, got " .. #collected.t
 assert(#collected.consumables == 8, "Expected 8 consumables (7 world + 1 storage), got " .. #collected.consumables)
 assert(#collected.parts == 3, "Expected 3 parts (2 world + 1 storage), got " .. #collected.parts)
 
+-- An appliance with its plug out of the cup counts as in use.
+do
+    local target
+    for _, row in ipairs(collected.tools) do
+        if row.location ~= ADS_Inventory.LOCATION.CONNECTED and row.location ~= ADS_Inventory.LOCATION.HANDS
+            and row.object ~= nil then target = row.object end
+    end
+    ADS_MainsCord = {getIsOut = function(vehicle) return vehicle == target end}
+    local isConnected = false
+    for _, row in ipairs(ADS_Inventory.collectItems(1, player1).tools) do
+        if row.object == target then isConnected = row.location == ADS_Inventory.LOCATION.CONNECTED end
+    end
+    ADS_MainsCord = nil
+    assert(target ~= nil and isConnected, "a plugged-in appliance is connected")
+end
+
 local checkedToolIcons = {}
 for _, t in ipairs(collected.tools) do
     assert(t.iconFilename ~= nil and not t.iconFilename:find("%.xml%.dds$"),
@@ -480,6 +499,7 @@ local equipmentIcons = {
     ["ivecoDaily/daily.xml"] = "inventory/ivecoDaily.dds",
     ["triWallPallet/triWallPallet.xml"] = "inventory/partsPallet.dds",
     ["airCompressor/airCompressor.xml"] = "inventory/airCompressor.dds",
+    ["dieselGenerator/dieselGenerator.xml"] = "inventory/dieselGenerator.dds",
     ["mobileCharger/mobileCharger.xml"] = "inventory/mobileCharger.dds",
     ["oilDrainCart/oilDrainCart.xml"] = "inventory/fluidDrainCart.dds",
     ["oilDispenser/oilDispenser.xml"] = "inventory/oilDispenserTrolley.dds",
@@ -544,6 +564,10 @@ for _, row in ipairs(wasteRows) do
 end
 assert(wasteIcons[usedOil] == "/mod/images/icons/inventory/usedOil.dds")
 assert(wasteIcons[wasteDrums] == "/mod/images/icons/inventory/usedFluids.dds")
+
+local headerDriveBox = makeVehicle({ xml = engineBox.configFileName, flags = { isBox = true }, partState = { componentId = "headerDrive" } })
+assert(ADS_Inventory.getItemIcon(headerDriveBox) == "/mod/images/icons/service/components/harvestDrive.dds",
+    "boxed parts use the component registry's shared icon")
 
 local foundStoragePart, foundOwnedFilter, foundOrphanPart = false, false, false
 for _, p in ipairs(collected.parts) do
@@ -840,10 +864,10 @@ local mockFrame = {
 }
 assert(ADS_InventoryPage.getCellTypeForItemInSection(mockFrame, mockConsList, 1) == "invConsumablesGroupTemplate")
 assert(ADS_InventoryPage.getCellTypeForItemInSection(mockFrame, mockConsList, 2) == "invConsumablesItemTemplate")
-assert(ADS_InventoryPage.getSelectedRow(mockFrame) == nil and not ADS_InventoryPage.hasSelection(mockFrame),
+assert(ADS_InventoryPage.getSelectedRow(mockFrame) == nil,
     "Group row selection hides item details panel")
 mockFrame.invSelectedIndex.consumables = 2
-assert(ADS_InventoryPage.getSelectedRow(mockFrame).uniqueId == "oil_pal1" and ADS_InventoryPage.hasSelection(mockFrame),
+assert(ADS_InventoryPage.getSelectedRow(mockFrame).uniqueId == "oil_pal1",
     "Expanded child item selection populates item details panel")
 
 -- ==========================================================

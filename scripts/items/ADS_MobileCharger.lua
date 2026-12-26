@@ -1,17 +1,20 @@
 -- ==========================================================
 --  ADS_MobileCharger: display, lamps and leads of the mobile charger
---  (objects/mobileCharger/mobileCharger.xml).
+--  (objects/mobileCharger/mobileCharger.xml). The station lead renderer
+--  also swaps the SU-400 parked clamps while the cables are out or connected.
 --
 --  * Housing: only the powder-coated shell and its metal covers use the shop color.
 --  * Display: three 7-segment digits (one shape per digit and value),
 --    a decimal point, unit lamps A / % / V and a five-segment SOC bar.
 --    LEDs: PWR, CHG, FULL, BOOST.
---      idle (player at the charger or leads out): PWR, source voltage
+--      idle (player at the charger or leads out): PWR and the charge of the
+--                built-in battery (%, bar). On mains CHG blinks until it is FULL
 --      charging: CHG blinks, the display alternates charge current (A) and
 --                battery charge (%), the SOC bar fills with a running
 --                segment
 --      full: FULL, 100 %, the bar is full
 --      starter cranking: BOOST, the starter current
+--      built-in battery low: PWR blinks; empty: 0 % and no output
 --    Asleep (all dark, no updates) when nobody uses it.
 --  * Leads: while the clamps are out of the pocket, two cables run from the
 --    cable glands (cableOutletPos / cableOutletNeg) to the clamps in the
@@ -29,15 +32,27 @@
 --    applied here on every peer from the jumper state). Empty hands can disconnect them
 --    by clicking the vehicle. While connected, lifting/pushing the charger
 --    and taking its parked clamps are blocked.
---  * Display and ropes: every client derives them from the holder and jumper
---    cable states the game and ADS already synchronise, and from the battery
---    values ADS streams. Nothing is saved or sent.
+--  * Built-in battery (ELECTRICAL.MOBILE_CHARGER_BATTERY_AH): everything the
+--    charger delivers comes out of it. ADS_Electrical asks getAvailableAh and
+--    reports the use to consumeServer. The service skid and the Daily run
+--    their chargers off their own supply. With "Equipment needs power" off
+--    (ELECTRICAL.EQUIPMENT_NEEDS_POWER) the charger shows and gives a full
+--    battery, but the stored charge stays as it was for switching back on.
+--  * Mains (ADS_MainsCord): a plugged-in charger takes its output directly from
+--    the outlet and recharges the built-in battery (rechargeServer).
+--    getMainsLoadKW sums both currents before accounting for conversion losses.
+--  * Display and ropes: clients resolve a parked connection from the tool's
+--    initial stream on join and follow jumper events thereafter. The charge
+--    of the built-in battery is saved and sent.
 -- ==========================================================
 
 ADS_MobileCharger = {}
 
 local SPEC = "spec_" .. g_currentModName .. ".adsMobileCharger"
 local HAND_TOOL_SPEC = "spec_" .. g_currentModName .. ".adsHandTools"
+local SAVE_KEY = "." .. g_currentModName .. ".adsMobileCharger"
+local CHARGE_STEP_AH = 0.5 -- streamed resolution of the built-in battery
+local CHARGE_BITS = 9
 local connectedTools, toolTargets = {}, {}
 local DIGITS = 3
 local LEDS = { "ledPwr", "ledChg", "ledFull", "ledBoost" }
@@ -73,8 +88,45 @@ local function findInVehicle(vehicle, name)
     return nil
 end
 
+-- ==========================================================
+--                      BUILT-IN BATTERY
+-- ==========================================================
+
+local function isBatteryUsed()
+    return ADS_MainsCord == nil or ADS_MainsCord.isPowerRequired()
+end
+
+--- Usable charge (Ah). It is stored in ampere-hours, so changing the capacity
+--- setting can only leave some of it unused and never adds any.
+local function getChargeAh(spec)
+    return math.min(spec.chargeAh, ADS_Config.ELECTRICAL.MOBILE_CHARGER_BATTERY_AH)
+end
+
+local function setChargeAh(vehicle, chargeAh)
+    local spec = vehicle[SPEC]
+    if chargeAh < 1e-4 then chargeAh = 0 end
+    spec.chargeAh = chargeAh
+    -- Rounded up: clients see zero only when the battery is really empty.
+    local step = math.min(math.ceil(chargeAh / CHARGE_STEP_AH), 2 ^ CHARGE_BITS - 1)
+    if step ~= spec.sentCharge then
+        spec.sentCharge = step
+        vehicle:raiseDirtyFlags(spec.dirtyFlag)
+    end
+end
+
+--- Shown charge (0-1): always full while equipment needs no power.
+local function getChargeLevel(spec)
+    if not isBatteryUsed() then return 1 end
+    return getChargeAh(spec) / ADS_Config.ELECTRICAL.MOBILE_CHARGER_BATTERY_AH
+end
+
 function ADS_MobileCharger.prerequisitesPresent(specializations)
     return true
+end
+
+function ADS_MobileCharger.initSpecialization()
+    local key = "vehicles.vehicle(?)" .. SAVE_KEY
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, key .. "#chargeAh", "Charge of the built-in battery (Ah)")
 end
 
 function ADS_MobileCharger.registerOverwrittenFunctions(vehicleType)
@@ -87,6 +139,9 @@ function ADS_MobileCharger.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onLoadFinished", ADS_MobileCharger)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_MobileCharger)
     SpecializationUtil.registerEventListener(vehicleType, "onUpdate", ADS_MobileCharger)
+    for _, event in ipairs({"onPostLoad", "saveToXMLFile", "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream"}) do
+        SpecializationUtil.registerEventListener(vehicleType, event, ADS_MobileCharger)
+    end
 end
 
 function ADS_MobileCharger:onLoad(savegame)
@@ -120,6 +175,9 @@ function ADS_MobileCharger:onLoad(savegame)
     end
     spec.storedLeads = findInVehicle(self, "chargerLeads")
     spec.outlets = { pos = findInVehicle(self, "cableOutletPos"), neg = findInVehicle(self, "cableOutletNeg") }
+
+    spec.dirtyFlag = self:getNextDirtyFlag()
+    setChargeAh(self, ADS_Config.ELECTRICAL.MOBILE_CHARGER_BATTERY_AH)
 
     -- Everything that can light up starts dark.
     spec.shown = {}
@@ -218,13 +276,15 @@ local function getToolSpec(tool)
     return tool ~= nil and tool[HAND_TOOL_SPEC] or nil
 end
 
---- Connection lookup is derived from the existing jumper state event on
---- every peer; no new persistent field or network payload is needed.
+--- The initial stream and live events share the same disconnect lookup.
 function ADS_MobileCharger.onCableStateChanged(tool, isRemoved)
     local tether = tool.spec_tethered
     local holder = tether ~= nil and tether.attachedHolder or nil
     local source = holder ~= nil and holder.parent or nil
-    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source) and source.isClient then
+    -- On join the source may have gone to sleep before its target streamed in.
+    if source ~= nil and source.isClient and not source.isDeleted and not source.isDeleting
+        and (source[SPEC] ~= nil or (ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source)))
+        and not ADS_Utils.isHeadlessServer() then
         source:raiseActive()
     end
     local previous = toolTargets[tool]
@@ -239,9 +299,7 @@ function ADS_MobileCharger.onCableStateChanged(tool, isRemoved)
             ADS_ConsumablePack.setChargerSource(previous, nil)
         end
         if target ~= nil and ADS_ConsumablePack.isPack(target) then
-            local tethered = tool.spec_tethered
-            local holder = tethered ~= nil and tethered.attachedHolder or nil
-            ADS_ConsumablePack.setChargerSource(target, holder ~= nil and holder.parent or tool)
+            ADS_ConsumablePack.setChargerSource(target, source or tool)
         end
     end
 end
@@ -285,17 +343,22 @@ function ADS_MobileCharger.getDisconnectTarget(player)
     return nil
 end
 
---- The spawned jumper cables while carried or connected, else nil.
+--- The deployed tool and whether its parked model should be shown.
 local function getCablesOut(holder)
     if holder == nil or not holder:getSpawnsHandTool() then
-        return nil, holder
+        return nil, false
     end
     local tool = holder:getSpawnedHandTool()
-    if tool == nil or tool.isDeleted then return nil, holder end
+    if tool == nil or tool.isDeleted then return nil, false end
     local toolSpec = getToolSpec(tool)
-    local connected = toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil
-    if holder:getHandTool() ~= nil and not connected then return nil, holder end
-    return tool, holder
+    if toolSpec ~= nil then
+        if toolSpec.connectedVehicleA ~= nil then return tool, false end
+        -- During join the target can be streamed later than the holder.
+        if toolSpec.pendingJumperVehicleAId ~= nil then return nil, false end
+    end
+    local storedTool = holder:getHandTool()
+    if storedTool ~= nil then return nil, storedTool == tool end
+    return tool, false
 end
 
 -- ----------------------------------------------------------
@@ -438,9 +501,97 @@ end
 function ADS_MobileCharger.updateStationCables(station)
     local holder, spec = ADS_FieldServiceSkid.getChargerMount(station)
     if holder == nil then return end
-    local tool = getCablesOut(holder)
+    local tool, parked = getCablesOut(holder)
+    -- Connected clamps can be back in the native holder while both leads
+    -- still run to the vehicle. Only show the parked pair once disconnected.
+    show(spec, spec.storedLeads, parked)
     updateCables(station, spec, tool)
     if tool == nil then spec.clipPoint = nil end
+end
+
+-- ----------------------------------------------------------
+--                    SUPPLY AND RECHARGING
+-- ----------------------------------------------------------
+
+--- Called by the live cord. The two DC loads are independent: with full
+--- batteries the charger can still support a vehicle's electrical loads.
+function ADS_MobileCharger.getMainsLoadKW(vehicle)
+    local spec = vehicle[SPEC]
+    if spec == nil or not isBatteryUsed() or ADS_MainsCord.getPoweredOutlet(vehicle) == nil then return 0 end
+    local C = ADS_Config.ELECTRICAL
+    local amps = getChargeAh(spec) < C.MOBILE_CHARGER_BATTERY_AH and C.MOBILE_CHARGER_MAINS_CURRENT_A or 0
+    local holder = getHolder(vehicle)
+    local toolSpec = getToolSpec(holder ~= nil and holder:getSpawnedHandTool() or nil)
+    if toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil then
+        amps = amps + ADS_Electrical.getMobileChargerOutputA(toolSpec.connectedVehicleA, vehicle)
+    end
+    return amps * C.MOBILE_CHARGER_SOURCE_VOLTAGE_V / (1000 * C.MOBILE_CHARGER_MAINS_EFFICIENCY)
+end
+
+--- Charge the source can still deliver (Ah). Unlimited on mains, while equipment
+--- needs no power, and for the chargers of the service vehicles.
+function ADS_MobileCharger.getAvailableAh(source)
+    local spec = source ~= nil and source[SPEC] or nil
+    if spec == nil or not isBatteryUsed() or ADS_MainsCord.getPoweredOutlet(source) ~= nil then return math.huge end
+    return getChargeAh(spec)
+end
+
+--- Server: charge (Ah) the charger has delivered.
+function ADS_MobileCharger.consumeServer(source, amountAh)
+    local availableAh = ADS_MobileCharger.getAvailableAh(source)
+    if availableAh == math.huge or amountAh <= 0 then return end
+    setChargeAh(source, math.max(availableAh - amountAh, 0))
+end
+
+--- Server: the mains has fed a plugged-in appliance for this mission time.
+function ADS_MobileCharger.rechargeServer(vehicle, hours)
+    local spec = vehicle[SPEC]
+    if spec == nil then return end
+    local C = ADS_Config.ELECTRICAL
+    local chargeAh = getChargeAh(spec)
+    if chargeAh < C.MOBILE_CHARGER_BATTERY_AH then
+        setChargeAh(vehicle, math.min(chargeAh + C.MOBILE_CHARGER_MAINS_CURRENT_A * hours, C.MOBILE_CHARGER_BATTERY_AH))
+    end
+end
+
+-- ----------------------------------------------------------
+--                    SAVEGAME AND NETWORK
+-- ----------------------------------------------------------
+
+--- Saves from before the built-in battery load a full charger.
+function ADS_MobileCharger:onPostLoad(savegame)
+    if savegame == nil then return end
+    local chargeAh = savegame.xmlFile:getValue(savegame.key .. SAVE_KEY .. "#chargeAh")
+    if chargeAh ~= nil then setChargeAh(self, math.max(chargeAh, 0)) end
+end
+
+function ADS_MobileCharger:saveToXMLFile(xmlFile, key)
+    xmlFile:setValue(key .. "#chargeAh", self[SPEC].chargeAh)
+end
+
+local function readCharge(spec, streamId)
+    spec.sentCharge = streamReadUIntN(streamId, CHARGE_BITS)
+    spec.chargeAh = spec.sentCharge * CHARGE_STEP_AH
+end
+
+function ADS_MobileCharger:onWriteStream(streamId, connection)
+    if not connection:getIsServer() then streamWriteUIntN(streamId, self[SPEC].sentCharge, CHARGE_BITS) end
+end
+
+function ADS_MobileCharger:onReadStream(streamId, connection)
+    if connection:getIsServer() then readCharge(self[SPEC], streamId) end
+end
+
+function ADS_MobileCharger:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then return end
+    local spec = self[SPEC]
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
+        streamWriteUIntN(streamId, spec.sentCharge, CHARGE_BITS)
+    end
+end
+
+function ADS_MobileCharger:onReadUpdateStream(streamId, timestamp, connection)
+    if connection:getIsServer() and streamReadBool(streamId) then readCharge(self[SPEC], streamId) end
 end
 
 -- ----------------------------------------------------------
@@ -455,27 +606,44 @@ local function formatNumber(value)
     return string.format("%d", math.floor(value + 0.5))
 end
 
+-- The built-in battery as a percentage: 100 only when full, 0 only when empty.
+local function formatCharge(charge)
+    if charge <= 0 then return "0" end
+    return formatNumber(math.clamp(math.floor(charge * 100 + 0.5), 1, charge >= 1 and 100 or 99))
+end
+
 local function updateDisplay(vehicle, dt, connected)
     local spec = vehicle[SPEC]
     local cfg = config()
     spec.timer = (spec.timer + dt) % 60000
     local blinkOn = (spec.timer % cfg.BLINK_MS) < cfg.BLINK_MS / 2
 
+    local charge, isOnMains = getChargeLevel(spec), ADS_MainsCord.getPoweredOutlet(vehicle) ~= nil
+    local isEmpty = ADS_MobileCharger.getAvailableAh(vehicle) <= 0
+    local power = isOnMains or charge > cfg.LOW_CHARGE or blinkOn
+    if isEmpty then connected = nil end
+
     local readout = connected ~= nil and ADS_Electrical ~= nil and ADS_Electrical.getMobileChargerReadout ~= nil
         and ADS_Electrical.getMobileChargerReadout(connected) or nil
 
     if readout == nil then
-        setLeds(spec, { ledPwr = true })
-        setDisplay(spec, string.format("%.1f", ((ADS_Config.ELECTRICAL or {}).MOBILE_CHARGER_SOURCE_VOLTAGE_V or 12.6)))
-        setUnit(spec, "V")
-        setBar(spec, 0, nil)
+        local isFull = charge >= 1
+        local lit = isEmpty and 0 or math.max(math.floor(charge * 5 + 0.0001), isOnMains and 0 or 1)
+        local runner
+        if isOnMains and not isFull then
+            runner = lit + math.floor(spec.timer / cfg.BAR_STEP_MS) % (5 - lit + 1)
+        end
+        setLeds(spec, { ledPwr = power, ledChg = isOnMains and not isFull and blinkOn, ledFull = isOnMains and isFull })
+        setDisplay(spec, formatCharge(charge))
+        setUnit(spec, "PERCENT")
+        setBar(spec, lit, runner)
         return
     end
 
     local soc = math.clamp(readout.soc or 0, 0, 1)
     local socLit = math.floor(soc * 5 + 0.0001)
     if readout.isCranking then
-        setLeds(spec, { ledPwr = true, ledBoost = true })
+        setLeds(spec, { ledPwr = power, ledBoost = true })
         -- the starter current flickers a little
         spec.refreshTimer = spec.refreshTimer - dt
         if spec.refreshTimer <= 0 then
@@ -489,14 +657,14 @@ local function updateDisplay(vehicle, dt, connected)
     end
 
     if readout.isFull then
-        setLeds(spec, { ledPwr = true, ledFull = true })
+        setLeds(spec, { ledPwr = power, ledFull = true })
         setDisplay(spec, "100")
         setUnit(spec, "PERCENT")
         setBar(spec, 5, nil)
         return
     end
 
-    setLeds(spec, { ledPwr = true, ledChg = blinkOn })
+    setLeds(spec, { ledPwr = power, ledChg = blinkOn })
     -- the running segment climbs from the charge level to the top
     local runStep = math.floor(spec.timer / cfg.BAR_STEP_MS) % (5 - socLit + 1)
     setBar(spec, socLit, socLit + runStep)
@@ -522,19 +690,17 @@ function ADS_MobileCharger:onUpdate(dt)
     end
 
     local holder = getHolder(self)
-    local tool = getCablesOut(holder)
+    local tool, parked = getCablesOut(holder)
     local toolSpec = getToolSpec(tool)
     local connected = toolSpec ~= nil and toolSpec.connectedVehicleA or nil
     if connected ~= nil and connected.isDeleted then
         connected = nil
     end
 
-    if spec.storedLeads ~= nil then
-        show(spec, spec.storedLeads, tool == nil)
-    end
+    show(spec, spec.storedLeads, parked)
     updateCables(self, spec, tool)
 
-    local inUse = tool ~= nil or (holder ~= nil and holder.isPlayerInRange)
+    local inUse = tool ~= nil or ADS_MainsCord.getHolder(self) ~= nil or (holder ~= nil and holder.isPlayerInRange)
     if not inUse then
         ADS_MobileCharger.sleep(self)
         return
@@ -549,14 +715,17 @@ end
 function ADS_MobileCharger.onHolderChanged(holder)
     local vehicle = holder ~= nil and holder.parent or nil
     if vehicle ~= nil and ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(vehicle) then
-        if vehicle.isClient then vehicle:raiseActive() end
+        if vehicle.isClient and not ADS_Utils.isHeadlessServer() then
+            if ADS_FieldServiceSkid.getChargerMount(vehicle) == holder then
+                ADS_MobileCharger.updateStationCables(vehicle)
+            end
+            vehicle:raiseActive()
+        end
         return
     end
     if vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil and vehicle.raiseActive ~= nil then
-        local tool = holder:getSpawnedHandTool()
-        local toolSpec = getToolSpec(tool)
-        local connected = toolSpec ~= nil and toolSpec.connectedVehicleA ~= nil
-        if vehicle.isClient and holder:getHandTool() == tool and not connected then
+        local _, parked = getCablesOut(holder)
+        if vehicle.isClient and parked then
             ADS_MobileCharger.removeCables(vehicle)
             vehicle[SPEC].clipPoint = nil
             show(vehicle[SPEC], vehicle[SPEC].storedLeads, true)

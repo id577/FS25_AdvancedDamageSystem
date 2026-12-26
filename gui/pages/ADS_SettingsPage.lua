@@ -1,5 +1,6 @@
 -- Shared gameplay settings require admin access. Personal tutorial, HUD and sound
 -- preferences are available to every client and save immediately to its profile.
+-- An open session tracks its own edits independently of incoming server settings.
 ADS_SettingsPage = ADS_SettingsPage or {}
 ADS_InGameSettings = ADS_SettingsPage
 
@@ -13,6 +14,7 @@ local function initializeState()
     M.name = g_currentModName
     M.modDirectory = g_currentModDirectory
     M.steps = {}
+    M.initialConfig = nil
     M.pendingConfig = nil
     M.ads_hasPendingSettingsChange = false
     M.embeddedPage = nil
@@ -49,7 +51,7 @@ end
 
 local function getPendingConfig()
     if M.pendingConfig == nil then
-        M.pendingConfig = buildPendingConfigFromAdsConfig()
+        M.beginSettingsSession()
     end
 
     return M.pendingConfig
@@ -211,6 +213,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_batteryCapacity"},
     {"ads_alternatorMaxOutput"},
     {"ads_storageDischarge"},
+    {"ads_mobileChargerBattery"},
     {"ads_instantInspection"},
     {"ads_parkVehicle"},
     {"ads_maintenancePrice"},
@@ -224,9 +227,10 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_dealerWorkshopAvailable"},
     {"ads_thermalSensitivity"},
     {"ads_temperatureChangeSpeed"},
+    {"ads_parkedThermalSpeed"},
+    {"ads_roomHeatLoss"},
     {"ads_radiatorDirtInfluence"},
     {"ads_warmingBoostPower"},
-    {"ads_coolingSlowdownPower"},
     {"ads_cloggingSpeed"},
     {"ads_lubricationDryingSpeed"},
     {"ads_fieldInspectionDuration"},
@@ -246,6 +250,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_simplifiedService"},
     {"ads_usedFluids"},
     {"ads_triWallAutoLoad"},
+    {"ads_equipmentPower"},
     {"ads_puddleFadeSpeed"},
     {"ads_instantEvacuation"},
     {"ads_workshopOpenHour", "dealerSchedule"},
@@ -378,90 +383,60 @@ function M.rescaleVehicleBatteryCharge()
     end
 end
 
-function M.commitPendingConfig(current, pending)
-    if pending == nil or current == nil then
-        return
-    end
-
-    if canChangePersonalSettings() and type(pending.tutorialMode) == "boolean"
-        and valuesDiffer(pending.tutorialMode, ADS_Config.TUTORIAL.MODE) then
-        ADS_Config.setTutorialMode(pending.tutorialMode)
-    end
-
-    -- Personal changes alone must not apply stale server values or send settings.
-    if not canChangeADSSettings() then return end
-    local sharedChanged = false
-    for key in pairs(ADS_SettingsSyncEvent.captureConfig()) do
-        if valuesDiffer(pending[key], current[key]) then
-            sharedChanged = true
-            break
-        end
-    end
-    if not sharedChanged then return end
-
-    M.applyPendingConfigSideEffects(current, pending)
-
-    local batteryFactorChanged = valuesDiffer(pending.batteryUsableCapacityFactor, current.batteryUsableCapacityFactor)
-    local workshopChanged =
-        valuesDiffer(pending.ownWorkshopManagement, current.ownWorkshopManagement) or
-        valuesDiffer(pending.ownWorkshopContractorStaff, current.ownWorkshopContractorStaff) or
-        valuesDiffer(pending.dealerAlwaysAvailable, current.dealerAlwaysAvailable) or
-        valuesDiffer(pending.openHour, current.openHour) or
-        valuesDiffer(pending.closeHour, current.closeHour)
-
-    ADS_SettingsSyncEvent.applyConfigValues(pending)
-
-    if batteryFactorChanged then
+-- React to the actual transition on the server or its authoritative snapshot
+-- on a client. Sending a request alone must not rescale the fleet.
+function M.onSharedConfigChanged(previous, current)
+    M.applyPendingConfigSideEffects(previous, current)
+    if valuesDiffer(previous.batteryUsableCapacityFactor, current.batteryUsableCapacityFactor) then
         M.rescaleVehicleBatteryCharge()
     end
-
+    local workshopChanged =
+        valuesDiffer(previous.ownWorkshopManagement, current.ownWorkshopManagement) or
+        valuesDiffer(previous.ownWorkshopContractorStaff, current.ownWorkshopContractorStaff) or
+        valuesDiffer(previous.dealerAlwaysAvailable, current.dealerAlwaysAvailable) or
+        valuesDiffer(previous.openHour, current.openHour) or
+        valuesDiffer(previous.closeHour, current.closeHour)
     if workshopChanged and ADS_Main ~= nil and ADS_Main.forceWorkshopUpdate ~= nil then
         ADS_Main:forceWorkshopUpdate(true)
     end
 
-    if g_currentMission ~= nil then
-        if g_currentMission:getIsServer() then
-            ADS_Config.saveToXMLFile()
+    -- Follow the server for untouched controls. Keep both the original and
+    -- the draft for an edited control until the player commits or reverts it.
+    if M.pendingConfig ~= nil and M.initialConfig ~= nil then
+        for key, value in pairs(current) do
+            if not valuesDiffer(M.pendingConfig[key], M.initialConfig[key]) then
+                M.initialConfig[key] = value
+                M.pendingConfig[key] = value
+            end
         end
-
-        ADS_SettingsSyncEvent.synchronize()
+        refreshCurrentSettingsPage()
     end
 end
 
+function M.commitPendingConfig(initial, pending)
+    if initial == nil or pending == nil or not canChangeADSSettings() then return end
+    local changes = {}
+    for key, value in pairs(initial) do
+        if valuesDiffer(pending[key], value) then
+            changes[key] = pending[key]
+        end
+    end
+    if next(changes) ~= nil then ADS_SettingsChangeEvent.send(changes) end
+end
+
 function M.beginSettingsSession()
-    M.pendingConfig = buildPendingConfigFromAdsConfig()
+    M.initialConfig = ADS_SettingsSyncEvent.captureConfig()
+    M.pendingConfig = {tutorialMode = ADS_Config.TUTORIAL.MODE}
+    for key, value in pairs(M.initialConfig) do M.pendingConfig[key] = value end
     M.ads_hasPendingSettingsChange = false
 end
 
 function M:onFrameClose()
-    if not M.ads_hasPendingSettingsChange then
-        M.pendingConfig = nil
-        return
-    end
-
-    local pending = M.pendingConfig
-    local current = buildPendingConfigFromAdsConfig()
-
+    local initial, pending, edited = M.initialConfig, M.pendingConfig, M.ads_hasPendingSettingsChange
+    M.initialConfig = nil
     M.pendingConfig = nil
     M.ads_hasPendingSettingsChange = false
-
-    if pending == nil then
-        return
-    end
-
-    local anyChanged = false
-    for key, oldValue in pairs(current) do
-        if valuesDiffer(pending[key], oldValue) then
-            anyChanged = true
-            break
-        end
-    end
-
-    if not anyChanged then
-        return
-    end
-
-    M.commitPendingConfig(current, pending)
+    if edited then M.commitPendingConfig(initial, pending) end
 end
 
 -- ==========================================================
@@ -569,6 +544,12 @@ function M:initializeSettingsPageControls(targetPage)
         "onTriWallAutoLoadChanged",
         g_i18n:getText("ads_triWallAutoLoad_label"),
         g_i18n:getText("ads_triWallAutoLoad_tooltip")
+    )
+    page.ads_equipmentPower = M:addBinaryOption(
+        page,
+        "onEquipmentPowerChanged",
+        g_i18n:getText("ads_equipmentPower_label"),
+        g_i18n:getText("ads_equipmentPower_tooltip")
     )
     page.ads_puddleFadeSpeed = M:addMultiTextOption(
         page, "onPuddleFadeSpeedChanged",
@@ -792,6 +773,18 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_temperatureChangeSpeed_label"),
         g_i18n:getText("ads_temperatureChangeSpeed_tooltip")
     )
+    page.ads_parkedThermalSpeed = M:addMultiTextOption(
+        page, "onParkedThermalSpeedChanged",
+        M.steps.temperatureChangeSpeed.texts,
+        g_i18n:getText("ads_parkedThermalSpeed_label"),
+        g_i18n:getText("ads_parkedThermalSpeed_tooltip")
+    )
+    page.ads_roomHeatLoss = M:addMultiTextOption(
+        page, "onRoomHeatLossChanged",
+        M.steps.roomHeatLoss.texts,
+        g_i18n:getText("ads_roomHeatLoss_label"),
+        g_i18n:getText("ads_roomHeatLoss_tooltip")
+    )
     page.ads_radiatorDirtInfluence = M:addMultiTextOption(
         page,
         "onRadiatorDirtInfluenceChanged",
@@ -805,13 +798,6 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.thermalPower.texts,
         g_i18n:getText("ads_warmingBoostPower_label"),
         g_i18n:getText("ads_warmingBoostPower_tooltip")
-    )
-    page.ads_coolingSlowdownPower = M:addMultiTextOption(
-        page,
-        "onCoolingSlowdownPowerChanged",
-        M.steps.thermalPower.texts,
-        g_i18n:getText("ads_coolingSlowdownPower_label"),
-        g_i18n:getText("ads_coolingSlowdownPower_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -839,6 +825,13 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.storageDischarge.texts,
         g_i18n:getText("ads_storageDischarge_label"),
         g_i18n:getText("ads_storageDischarge_tooltip")
+    )
+    page.ads_mobileChargerBattery = M:addMultiTextOption(
+        page,
+        "onMobileChargerBatteryChanged",
+        M.steps.mobileChargerBattery.texts,
+        g_i18n:getText("ads_mobileChargerBattery_label"),
+        g_i18n:getText("ads_mobileChargerBattery_tooltip")
     )
 
     -- ----------------------------------------------------------
@@ -1038,6 +1031,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_batteryCapacity, steps.batteryCapacity.values, pending.batteryUsableCapacityFactor)
     setIndex(currentPage.ads_alternatorMaxOutput, steps.alternatorMaxOutput.values, pending.alternatorMaxOutput)
     setIndex(currentPage.ads_storageDischarge, steps.storageDischarge.values, pending.storageDischargeFactor)
+    setIndex(currentPage.ads_mobileChargerBattery, steps.mobileChargerBattery.values, pending.mobileChargerBattery)
     setIndex(currentPage.ads_consumablesWear, steps.consumablesWear.values, pending.consumablesWearMultiplier)
     setIndex(currentPage.ads_vehicleLifespan, steps.vehicleLifespan.values, pending.vehicleLifespan)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
@@ -1048,9 +1042,10 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_selfRepairDuration, steps.selfRepairDuration.values, pending.selfRepairSecondsPerNormHour)
     setIndex(currentPage.ads_thermalSensitivity, steps.thermalSensitivity.values, pending.engineMaxHeat)
     setIndex(currentPage.ads_temperatureChangeSpeed, steps.temperatureChangeSpeed.values, pending.temperatureChangeSpeed)
+    setIndex(currentPage.ads_parkedThermalSpeed, steps.temperatureChangeSpeed.values, pending.parkedThermalSpeed)
+    setIndex(currentPage.ads_roomHeatLoss, steps.roomHeatLoss.values, pending.roomHeatLoss)
     setIndex(currentPage.ads_radiatorDirtInfluence, steps.radiatorDirtInfluence.values, pending.maxDirtInfluence)
     setIndex(currentPage.ads_warmingBoostPower, steps.thermalPower.values, pending.warmingBoostPower)
-    setIndex(currentPage.ads_coolingSlowdownPower, steps.thermalPower.values, pending.coolingSlowdownPower)
     setIndex(currentPage.ads_cloggingSpeed, steps.cloggingSpeed.values, pending.cloggingSpeed)
     setIndex(currentPage.ads_lubricationDryingSpeed, steps.lubricationDryingSpeed.values, pending.lubricationDryingSpeed)
     if currentPage.ads_puddleFadeSpeed ~= nil then
@@ -1085,6 +1080,9 @@ function M:updateADSSettings(currentPage)
     end
     if currentPage.ads_usedFluids ~= nil then
         currentPage.ads_usedFluids:setIsChecked(pending.usedFluidsEnabled ~= false, false, false)
+    end
+    if currentPage.ads_equipmentPower ~= nil then
+        currentPage.ads_equipmentPower:setIsChecked(pending.equipmentNeedsPower ~= false, false, false)
     end
     if currentPage.ads_triWallAutoLoad ~= nil then
         currentPage.ads_triWallAutoLoad:setIsChecked(pending.triWallAutoLoad ~= false, false, false)
@@ -1335,6 +1333,14 @@ function M:onAlternatorMaxOutputChanged(state)
     setPendingValue("alternatorMaxOutput", M.steps.alternatorMaxOutput.values[state])
 end
 
+function M:onEquipmentPowerChanged(state)
+    setPendingValue("equipmentNeedsPower", state == BinaryOptionElement.STATE_RIGHT)
+end
+
+function M:onMobileChargerBatteryChanged(state)
+    setPendingValue("mobileChargerBattery", M.steps.mobileChargerBattery.values[state])
+end
+
 function M:onStorageDischargeChanged(state)
     setPendingValue("storageDischargeFactor", M.steps.storageDischarge.values[state])
 end
@@ -1371,16 +1377,20 @@ function M:onTemperatureChangeSpeedChanged(state)
     setPendingValue("temperatureChangeSpeed", M.steps.temperatureChangeSpeed.values[state])
 end
 
+function M:onParkedThermalSpeedChanged(state)
+    setPendingValue("parkedThermalSpeed", M.steps.temperatureChangeSpeed.values[state])
+end
+
+function M:onRoomHeatLossChanged(state)
+    setPendingValue("roomHeatLoss", M.steps.roomHeatLoss.values[state])
+end
+
 function M:onRadiatorDirtInfluenceChanged(state)
     setPendingValue("maxDirtInfluence", M.steps.radiatorDirtInfluence.values[state])
 end
 
 function M:onWarmingBoostPowerChanged(state)
     setPendingValue("warmingBoostPower", M.steps.thermalPower.values[state])
-end
-
-function M:onCoolingSlowdownPowerChanged(state)
-    setPendingValue("coolingSlowdownPower", M.steps.thermalPower.values[state])
 end
 
 function M:onCloggingSpeedChanged(state)
@@ -1460,11 +1470,10 @@ function M:onSmokeSettingsClicked()
         SIZE = pending.exhaustSmokeSize,
         RATE = pending.exhaustSmokeRate
     }, function(values)
-        if g_currentMission ~= mission or not canChangeADSSettings() then return end
-        local current = getPendingConfig()
-        current.exhaustSmokeLifespan = ADS_Config.normalizeExhaustSmokeSetting("LIFESPAN", values.LIFESPAN)
-        current.exhaustSmokeSize = ADS_Config.normalizeExhaustSmokeSetting("SIZE", values.SIZE)
-        current.exhaustSmokeRate = ADS_Config.normalizeExhaustSmokeSetting("RATE", values.RATE)
+        if g_currentMission ~= mission or M.pendingConfig ~= pending or not canChangeADSSettings() then return end
+        if values.LIFESPAN ~= nil then pending.exhaustSmokeLifespan = values.LIFESPAN end
+        if values.SIZE ~= nil then pending.exhaustSmokeSize = values.SIZE end
+        if values.RATE ~= nil then pending.exhaustSmokeRate = values.RATE end
         M.ads_hasPendingSettingsChange = true
         refreshCurrentSettingsPage()
     end)
@@ -1515,11 +1524,11 @@ function M:onResetSettingsClicked()
             return
         end
 
-        -- Use the usual commit path for vehicle side effects, saving and sync.
-        M.pendingConfig = ADS_SettingsSyncEvent.captureDefaultConfig()
-        M.pendingConfig.tutorialMode = ADS_Config.getDefaultSettingValue("TUTORIAL.MODE")
-        M.ads_hasPendingSettingsChange = true
-        M:onFrameClose()
+        -- An explicit reset covers every shared setting, even if another
+        -- admin changed one that still looked like its default here.
+        local tutorialMode = ADS_Config.getDefaultSettingValue("TUTORIAL.MODE")
+        if ADS_Config.TUTORIAL.MODE ~= tutorialMode then ADS_Config.setTutorialMode(tutorialMode) end
+        ADS_SettingsChangeEvent.send(ADS_SettingsSyncEvent.captureDefaultConfig())
         M.beginSettingsSession()
         applyHudPreferences(ADS_Config.HUD_DEFAULTS)
         refreshCurrentSettingsPage()
@@ -1766,6 +1775,8 @@ function M:generateAllSteps()
         return string.format("%d A", v)
     end)
 
+    self.steps.mobileChargerBattery = createSteps(50, 4, 50, formatAh)
+
     self.steps.storageDischarge = createSteps(0, 5, 0.5, function(v)
         return string.format("%.0f%%", v * 100)
     end)
@@ -1811,6 +1822,11 @@ function M:generateAllSteps()
 
     self.steps.temperatureChangeSpeed = createSteps(0.5, 16, 0.1, function(v)
         return string.format("%.1fx", v)
+    end)
+
+    local loss = ADS_Config.ROOM_PROBE.HEAT.LOSS_TUNING
+    self.steps.roomHeatLoss = createSteps(loss.min, (loss.max - loss.min) / loss.step + 1, loss.step, function(v)
+        return string.format("%d%%", v)
     end)
 
     do
@@ -1911,6 +1927,7 @@ end
 
 function M.reset()
     M.steps = {}
+    M.initialConfig = nil
     M.pendingConfig = nil
     M.ads_hasPendingSettingsChange = false
     M.embeddedPage = nil

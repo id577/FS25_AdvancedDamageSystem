@@ -4,7 +4,7 @@
     <storeData>
         <name>$l10n_ads_air_compressor_name</name>
         <functions>
-            <function>$l10n_ads_air_blower_function</function>
+            <function>$l10n_ads_air_compressor_function</function>
         </functions>
         <image>images/pictures/store/airCompressor.dds</image>
         <price>300</price>
@@ -189,6 +189,7 @@
             <meshNode node="beltCasterRight" />
             <meshNode node="beltGunDock" />
             <meshNode node="beltHose" />
+            <meshNode node="beltCord" />
         </meshNodes>
     </tensionBeltObject>
     <i3dMappings>
@@ -226,6 +227,7 @@
         <i3dMapping id="beltCasterRight" node="0&gt;8|0|4" />
         <i3dMapping id="beltGunDock" node="0&gt;8|0|5" />
         <i3dMapping id="beltHose" node="0&gt;8|0|6" />
+        <i3dMapping id="beltCord" node="0&gt;8|0|7" />
     </i3dMappings>
     <!-- ADS equipment does not wear: it has no repair -->
     <wearable wearDuration="0"/>

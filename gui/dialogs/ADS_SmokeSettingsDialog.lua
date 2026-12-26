@@ -3,6 +3,7 @@
 -- ==========================================================
 -- Edits the three shared smoke controls as one settings-page change. Closing
 -- without Apply discards edits; Reset restores only these smoke parameters.
+-- Apply returns only edited controls so an incoming server update survives.
 ADS_SmokeSettingsDialog = ADS_SmokeSettingsDialog or {}
 local M = ADS_SmokeSettingsDialog
 local dialogMt = Class(M, MessageDialog)
@@ -33,8 +34,10 @@ function M.show(values, callback)
     if rawget(M, "INSTANCE") == nil then M.register() end
     local dialog = M.INSTANCE
     dialog.callback = callback
+    dialog.initialValues = {}
     for _, key in ipairs(SETTING_KEYS) do
         dialog.values[key] = ADS_Config.normalizeExhaustSmokeSetting(key, values[key])
+        dialog.initialValues[key] = dialog.values[key]
     end
     dialog:updateContent()
     g_gui:showDialog("ADS_SmokeSettingsDialog")
@@ -46,6 +49,7 @@ end
 
 function M:onClose()
     self.callback = nil
+    self.initialValues = nil
     self.values = {}
     M:superClass().onClose(self)
 end
@@ -97,6 +101,7 @@ function M:onClickRate(state)
 end
 
 function M:onClickReset()
+    self.initialValues = {}
     for _, key in ipairs(SETTING_KEYS) do
         self.values[key] = ADS_Config.getDefaultSettingValue("VEHICLE_PERFORMANCE.EXHAUST_SMOKE." .. key)
     end
@@ -105,7 +110,11 @@ end
 
 function M:onClickApply()
     if self.callback ~= nil then
-        self.callback({LIFESPAN = self.values.LIFESPAN, SIZE = self.values.SIZE, RATE = self.values.RATE})
+        local changes = {}
+        for _, key in ipairs(SETTING_KEYS) do
+            if self.values[key] ~= self.initialValues[key] then changes[key] = self.values[key] end
+        end
+        if next(changes) ~= nil then self.callback(changes) end
     end
     self:close()
 end

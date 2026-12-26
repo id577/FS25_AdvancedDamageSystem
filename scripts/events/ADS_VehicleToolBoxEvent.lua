@@ -1,16 +1,17 @@
 -- Vehicle tool box (ADS_VehicleToolBox).
 -- Client -> server: REQUEST (vehicle, action: 0 = put the held item in, n = take slot n;
--- for a store, the bare-hand item the client has just let go of, if any; the
--- compartment the client chose, 0 for none).
+-- the selected item on take or the bare-hand item just released on store,
+-- if any; the compartment the client chose, 0 for none).
 -- Server -> clients: STATE (slot item ids of one or more vehicles; broadcast on
--- every change and sent to a joining client), PICKUP (owner takes the parts
+-- every change and sent to a joining client), SLOT_CHANGED (same snapshot
+-- for a refused take, only to the requester), PICKUP (owner takes the parts
 -- box placed in front of them into the bare hands), FEEDBACK (refusal text).
 ADS_VehicleToolBoxEvent = ADS_VehicleToolBoxEvent or {}
 local M = ADS_VehicleToolBoxEvent
 local eventMt = Class(M, Event)
 InitEventClass(M, "ADS_VehicleToolBoxEvent")
 
-M.TYPE = { REQUEST = 1, STATE = 2, PICKUP = 3, FEEDBACK = 4 }
+M.TYPE = { REQUEST = 1, STATE = 2, PICKUP = 3, FEEDBACK = 4, SLOT_CHANGED = 5 }
 local TYPE_BITS = 3
 
 function M.emptyNew()
@@ -32,7 +33,7 @@ function M:writeStream(streamId, connection)
             NetworkUtil.writeNodeObject(streamId, self.item)
         end
         streamWriteUInt8(streamId, self.compartment or 0)
-    elseif self.eventType == M.TYPE.STATE then
+    elseif self.eventType == M.TYPE.STATE or self.eventType == M.TYPE.SLOT_CHANGED then
         streamWriteUInt16(streamId, #self.states)
         for _, state in ipairs(self.states) do
             NetworkUtil.writeNodeObjectId(streamId, state.vehicleId)
@@ -60,7 +61,7 @@ function M:readStream(streamId, connection)
             self.item = NetworkUtil.readNodeObject(streamId)
         end
         self.compartment = streamReadUInt8(streamId)
-    elseif self.eventType == M.TYPE.STATE then
+    elseif self.eventType == M.TYPE.STATE or self.eventType == M.TYPE.SLOT_CHANGED then
         self.states = {}
         local numStates = streamReadUInt16(streamId)
         for _ = 1, numStates do
@@ -85,9 +86,13 @@ function M:run(connection)
             local player = g_currentMission.connectionsToPlayer[connection]
             ADS_VehicleToolBox.requestServer(self.vehicle, player, self.action, connection, self.item, self.compartment)
         end
-    elseif self.eventType == M.TYPE.STATE then
+    elseif self.eventType == M.TYPE.STATE or self.eventType == M.TYPE.SLOT_CHANGED then
+        if not connection:getIsServer() then return end
         for _, state in ipairs(self.states or {}) do
             ADS_VehicleToolBox.applyNetworkState(state.vehicleId, state.count, state.ids)
+            if self.eventType == M.TYPE.SLOT_CHANGED then
+                ADS_VehicleToolBox.onSlotChanged(NetworkUtil.getObject(state.vehicleId))
+            end
         end
     elseif self.eventType == M.TYPE.PICKUP then
         ADS_VehicleToolBox.pickUpLocal(self.item)
@@ -112,6 +117,12 @@ function M.broadcastState(vehicle)
     local event = new(M.TYPE.STATE)
     event.states = { buildState(vehicle) }
     g_server:broadcastEvent(event, false)
+end
+
+function M.sendSlotChanged(connection, vehicle)
+    local event = new(M.TYPE.SLOT_CHANGED)
+    event.states = {buildState(vehicle)}
+    connection:sendEvent(event)
 end
 
 function M.sendStates(connection, vehicles)

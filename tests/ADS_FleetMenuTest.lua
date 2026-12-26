@@ -122,7 +122,7 @@ local function makeVehicle(name, options)
             consumables = options.consumables or {}, serviceIntervalHours = 5,
             realOperatingTime = (options.hours or 10) * 3600000, currentState = options.state or "ready"},
         getFullName = function(self) return self.name end,
-        getIsADSExcluded = function() return false end,
+        getOwnerFarmId = function() return 1 end, getIsADSExcluded = function() return false end,
         getLastInspectionDate = function(self) return M.getLastInspectionDate(self) end
     }
     reports[vehicle] = {hasData = true, currentOperatingHours = options.hours or 10,
@@ -427,17 +427,22 @@ local requested = {}
 for _, item in ipairs(requestedParts) do requested[item.componentId] = true end
 equal(requested.coolantPump, true, "the order starts with the missing parts of the plan")
 equal(requested.airFilter, nil, "but not with those in stock")
-equal(frame.fleetExclusionText.text, "ads_fleet_exclude", "a machine can be taken out of ADS")
-equal(frame.fleetExclusionDanger.visible, true, "with a reddish button")
-equal(frame.fleetSellButton.disabled, false, "and sold")
-frame:updateFleetCard(inService)
-equal(frame.fleetSellButton.disabled, true, "but not while it is being serviced")
-frame:updateFleetCard({configFileName = "other", getFullName = function() return "Other" end})
+do
+    local machine = {getOwnerFarmId = function() return 1 end, getIsEnterableFromMenu = function() return true end}
+    local actions = Frame.getVehicleActionStates(machine)
+    equal(actions.canSell and actions.canEnter, true, "an own machine can be sold and entered")
+    equal(Frame.getVehicleActionStates(healthy).exclusionTextKey, "ads_fleet_exclude", "and taken out of ADS")
+    equal(Frame.getVehicleActionStates(inService).canSell, false, "but not sold while it is being serviced")
+    equal(actions.exclusionTextKey, "ads_fleet_include", "a machine outside ADS can be taken in")
+    machine.getOwnerFarmId = function() return 2 end
+    actions = Frame.getVehicleActionStates(machine)
+    equal(actions.canSell or actions.canEnter, false, "the hub of a customer's machine offers neither")
+end
+frame:updateFleetCard({configFileName = "other", getFullName = function() return "Other" end,
+    getOwnerFarmId = function() return 1 end})
 equal(frame.fleetWeakEmptyText.text, "ads_fleet_weak_not_managed", "a machine outside ADS says so")
 equal(frame.fleetInvestValue.text, "-", "and has no figures")
 equal(frame.fleetWeakTitle.visible, false, "without a heading over an empty block")
-equal(frame.fleetExclusionText.text, "ads_fleet_include", "and can be taken into ADS")
-equal(frame.fleetExclusionDanger.visible, false, "with an ordinary button")
 
 -- The state of a rough inspection stays a word in a color of its level.
 AdvancedDamageSystem.STATES = {TERRIBLE = "terrible", BAD = "bad", NORMAL = "normal", GOOD = "good", EXCELLENT = "excellent"}
@@ -453,7 +458,13 @@ frame.rows[1] = {vehicle = healthy, serviceInterval = "4.7 / 5.0", serviceInterv
     serviceIntervalColor = red, condition = "Good", conditionValue = 0.63, conditionShare = 0.8}
 frame:updateFleetGroups()
 frame:populateCellForItemInSection(frame.vehicleList, 1, 1, rowCell)
-equal(rowCell.attributes.serviceIntervalButton.adsVehicle, healthy, "the whole interval opens its settings")
+equal(rowCell.attributes.serviceIntervalButton.adsVehicle, healthy, "the whole interval opens the hub")
+do
+    local shown
+    ADS_VehicleHubDialog = {show = function(vehicle) shown = vehicle end}
+    frame:onClickServiceIntervalEdit(rowCell.attributes.serviceIntervalButton)
+    equal(shown, healthy, "of its own row, not of the selected one")
+end
 equal(rowCell.attributes.serviceIntervalButton.visible, true, "and is shown with an interval")
 equal(rowCell.attributes.conditionBar.visible, true, "the condition has its meter")
 frame.rows[1] = {vehicle = healthy, condition = "Unknown", conditionValue = -1}

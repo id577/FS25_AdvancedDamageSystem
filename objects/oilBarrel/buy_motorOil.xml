@@ -8,7 +8,7 @@
     <storeData>
         <name>$l10n_ads_barrel_pallet_motor_oil</name>
         <functions>
-            <function>$l10n_ads_barrel_pallet_function</function>
+            <function>$l10n_ads_fluid_motor_oil_function</function>
         </functions>
         <image>images/pictures/store/motorOilBarrelPallet.dds</image>
         <price>1300</price>

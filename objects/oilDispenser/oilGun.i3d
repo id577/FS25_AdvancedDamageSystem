@@ -6,9 +6,6 @@
   </Asset>
 
   <Files>
-    <File fileId="1" filename="../../images/textures/oilGun/oilGun_diffuse.dds"/>
-    <File fileId="2" filename="../../images/textures/oilGun/oilGun_normal.dds"/>
-    <File fileId="3" filename="../../images/textures/oilGun/oilGun_specular.dds"/>
     <File fileId="30" filename="$data/shaders/vehicleShader.xml"/>
     <File fileId="31" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="32" filename="$data/shared/default_normal.dds"/>
@@ -17,11 +14,6 @@
 
 
   <Materials>
-    <Material name="mat_oilGun" materialId="1">
-      <Texture fileId="1"/>
-      <Normalmap fileId="2"/>
-      <Glossmap fileId="3"/>
-    </Material>
     <Material name="ads_meter_lit" materialId="3" diffuseColor="0.8 0.45 0.06 1" emissiveColor="1 0.55 0.08 1" specularColor="0.8 1 0">
     </Material>
     <Material name="ADS | Factory white markings" materialId="200" diffuseColor="0.78 0.82 0.84 1" specularColor="0.49 1 0"/>

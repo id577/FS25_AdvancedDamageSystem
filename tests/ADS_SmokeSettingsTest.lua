@@ -112,15 +112,29 @@ equal(config.SIZE, 1.2, "reset size applies")
 equal(config.RATE, 1, "reset rate applies")
 equal(registrations, 1, "dialog registers once")
 
--- Recheck authority in the callback, including role/mission changes while open.
+-- A server update can arrive while a different smoke control is being edited.
 ADS_SettingsPage.beginSettingsSession()
 ADS_SettingsPage:onSmokeSettingsClicked()
 dialog:onClickSize(16)
+local incoming = ADS_SettingsSyncEvent.new()
+incoming.exhaustSmokeRate = 1.5
+incoming:run({getIsServer = function() return true end})
+dialog:onClickApply()
+equal(ADS_SettingsPage.pendingConfig.exhaustSmokeRate, 1.5, "Apply keeps the other admin's rate")
+equal(ADS_SettingsPage.pendingConfig.exhaustSmokeSize, 2, "Apply keeps the local size")
+ADS_SettingsPage:onFrameClose()
+equal(config.RATE, 1.5, "closing the page preserves the received rate")
+equal(config.SIZE, 2, "closing the page commits the local size")
+
+-- Recheck authority in the callback, including role/mission changes while open.
+ADS_SettingsPage.beginSettingsSession()
+ADS_SettingsPage:onSmokeSettingsClicked()
+dialog:onClickSize(1)
 g_currentMission.missionDynamicInfo.isMultiplayer = true
 g_currentMission.getIsServer = function() return false end
 g_currentMission.isMasterUser = false
 dialog:onClickApply()
-equal(ADS_SettingsPage.pendingConfig.exhaustSmokeSize, 1.2, "revoked permission rejects changes")
+equal(ADS_SettingsPage.pendingConfig.exhaustSmokeSize, 2, "revoked permission rejects changes")
 local beforeShown = shown
 ADS_SettingsPage:onSmokeSettingsClicked()
 equal(shown, beforeShown, "non-admin cannot open editor")

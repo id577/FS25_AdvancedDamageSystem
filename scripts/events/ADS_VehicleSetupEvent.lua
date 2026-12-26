@@ -1,17 +1,16 @@
 -- ADS_VehicleSetupEvent
--- Vehicle setup (ADS_VehicleSetup): a client request with the full set of
--- player values for the model of a vehicle, the server's broadcast of a model's
--- values (also sent to joining clients) and the result for the requester.
--- Values are a {path = value} table of booleans, numbers and strings.
+-- EDIT carries only changed paths, with a separate tag for clearing an override.
+-- REQUEST still replaces a whole model. MODEL always sends the full confirmed
+-- state on broadcast and join. RESULT answers the requesting administrator.
 
 ADS_VehicleSetupEvent = {}
 local ADS_VehicleSetupEvent_mt = Class(ADS_VehicleSetupEvent, Event)
 
 InitEventClass(ADS_VehicleSetupEvent, "ADS_VehicleSetupEvent")
 
-ADS_VehicleSetupEvent.KINDS = {REQUEST = 1, MODEL = 2, RESULT = 3}
+ADS_VehicleSetupEvent.KINDS = {EDIT = 0, REQUEST = 1, MODEL = 2, RESULT = 3}
 local KINDS = ADS_VehicleSetupEvent.KINDS
-local VALUE_TYPES = {boolean = 1, number = 2, string = 3}
+local VALUE_TYPES = {reset = 0, boolean = 1, number = 2, string = 3}
 local MAX_VALUES = 1023
 
 
@@ -20,9 +19,10 @@ function ADS_VehicleSetupEvent.emptyNew()
 end
 
 
-function ADS_VehicleSetupEvent.newRequest(vehicle, values)
+function ADS_VehicleSetupEvent.newRequest(vehicle, values, isEdit)
     local self = ADS_VehicleSetupEvent.emptyNew()
-    self.kind, self.vehicle, self.values = KINDS.REQUEST, vehicle, values or {}
+    self.kind = isEdit and KINDS.EDIT or KINDS.REQUEST
+    self.vehicle, self.values = vehicle, values or {}
     return self
 end
 
@@ -41,10 +41,12 @@ function ADS_VehicleSetupEvent.newResult(result)
 end
 
 
-local function writeValues(streamId, values)
+local function writeValues(streamId, values, isEdit)
     local paths = {}
     for path, value in pairs(values or {}) do
-        if VALUE_TYPES[type(value)] ~= nil then paths[#paths + 1] = path end
+        if VALUE_TYPES[type(value)] ~= nil or (isEdit and value == ADS_VehicleSetup.RESET_VALUE) then
+            paths[#paths + 1] = path
+        end
     end
     table.sort(paths)
     local count = math.min(#paths, MAX_VALUES)
@@ -53,12 +55,12 @@ local function writeValues(streamId, values)
         local path = paths[index]
         local value = values[path]
         streamWriteString(streamId, path)
-        streamWriteUIntN(streamId, VALUE_TYPES[type(value)], 2)
+        streamWriteUIntN(streamId, VALUE_TYPES[type(value)] or VALUE_TYPES.reset, 2)
         if type(value) == "boolean" then
             streamWriteBool(streamId, value)
         elseif type(value) == "number" then
             streamWriteFloat32(streamId, value)
-        else
+        elseif type(value) == "string" then
             streamWriteString(streamId, value)
         end
     end
@@ -70,7 +72,9 @@ local function readValues(streamId)
     for _ = 1, streamReadUIntN(streamId, 10) do
         local path = streamReadString(streamId)
         local valueType = streamReadUIntN(streamId, 2)
-        if valueType == VALUE_TYPES.boolean then
+        if valueType == VALUE_TYPES.reset then
+            values[path] = ADS_VehicleSetup.RESET_VALUE
+        elseif valueType == VALUE_TYPES.boolean then
             values[path] = streamReadBool(streamId)
         elseif valueType == VALUE_TYPES.number then
             values[path] = streamReadFloat32(streamId)
@@ -84,9 +88,9 @@ end
 
 function ADS_VehicleSetupEvent:writeStream(streamId, connection)
     streamWriteUIntN(streamId, self.kind, 2)
-    if self.kind == KINDS.REQUEST then
+    if self.kind == KINDS.REQUEST or self.kind == KINDS.EDIT then
         NetworkUtil.writeNodeObject(streamId, self.vehicle)
-        writeValues(streamId, self.values)
+        writeValues(streamId, self.values, self.kind == KINDS.EDIT)
     elseif self.kind == KINDS.MODEL then
         streamWriteString(streamId, self.key)
         writeValues(streamId, self.values)
@@ -98,7 +102,7 @@ end
 
 function ADS_VehicleSetupEvent:readStream(streamId, connection)
     self.kind = streamReadUIntN(streamId, 2)
-    if self.kind == KINDS.REQUEST then
+    if self.kind == KINDS.REQUEST or self.kind == KINDS.EDIT then
         self.vehicle = NetworkUtil.readNodeObject(streamId)
         self.values = readValues(streamId)
     elseif self.kind == KINDS.MODEL then
@@ -118,9 +122,9 @@ end
 
 
 function ADS_VehicleSetupEvent:run(connection)
-    if self.kind == KINDS.REQUEST then
+    if self.kind == KINDS.REQUEST or self.kind == KINDS.EDIT then
         if connection:getIsServer() then return end
-        local result = ADS_VehicleSetup.handleRequest(self.vehicle, self.values, isAdminConnection(connection))
+        local result = ADS_VehicleSetup.handleRequest(self.vehicle, self.values, isAdminConnection(connection), self.kind == KINDS.EDIT)
         connection:sendEvent(ADS_VehicleSetupEvent.newResult(result))
     elseif self.kind == KINDS.MODEL then
         -- The host already applied the model before broadcasting it.
@@ -132,9 +136,9 @@ function ADS_VehicleSetupEvent:run(connection)
 end
 
 
-function ADS_VehicleSetupEvent.sendRequest(vehicle, values)
+function ADS_VehicleSetupEvent.sendRequest(vehicle, values, isEdit)
     if g_client ~= nil then
-        g_client:getServerConnection():sendEvent(ADS_VehicleSetupEvent.newRequest(vehicle, values))
+        g_client:getServerConnection():sendEvent(ADS_VehicleSetupEvent.newRequest(vehicle, values, isEdit))
     end
 end
 

@@ -2,7 +2,8 @@
 -- their order, the other ADS machines and all remaining owned vehicles.
 -- Averages and totals cover every group.
 -- Below the vehicle tables lies the fleet zone: the card of the selected machine
--- (its planned costs, weakest confirmed parts, actions) and the work plan of the whole
+-- (its planned costs, weakest confirmed parts, the actions a look at the whole fleet
+-- needs; all others are in its hub, ADS_VehicleHubDialog) and the work plan of the whole
 -- fleet with dealer price estimates. Both read confirmed data only
 -- (ADS_Maintenance.getServicePlan, getWeakSpots). Plans are recalculated in the
 -- background, one vehicle per frame, so a big fleet never stalls the menu.
@@ -68,12 +69,10 @@ local HEADER_COLOR = {0.584, 0.584, 0.552, 1}
 local VEHICLE_ICON_COLOR = {0.76, 0.76, 0.73, 1}
 
 local FLEET_BUTTON_ICONS = {
-    fleetLogIcon = "images/icons/workshop/workshop_service_log_entry.dds",
-    fleetSpecsIcon = "images/icons/workshop/summary/workshop_visit_snapshot.dds",
+    fleetSpecsIcon = "images/icons/service/radial/vehicle.dds",
     fleetPartsIcon = "images/icons/service/radial/parts.dds",
     fleetMapIcon = "images/icons/workshop/fleet_map.dds",
     fleetEvacuateIcon = "images/icons/service/radial/evacuation.dds",
-    fleetSellIcon = "images/icons/workshop/own_plan_sell.dds",
     fleetNoProblemsIcon = "images/icons/workshop/fleet_no_problems.dds"
 }
 
@@ -155,16 +154,6 @@ end
 -- ----------------------------------------------------------
 --                         GENERAL
 -- ----------------------------------------------------------
-
-local function log_dbg(...)
-    if ADS_Config ~= nil and ADS_Config.DEBUG then
-        local args = { ... }
-        for i = 1, #args do
-            args[i] = tostring(args[i])
-        end
-        print("[ADS_INGAME_MENU] " .. table.concat(args, " "))
-    end
-end
 
 local function getVehicleTotalCost(vehicle)
     local spec = ADS_Maintenance.getVehicleSpec(vehicle)
@@ -948,6 +937,7 @@ function M:onFrameOpen()
     end
 
     M:superClass().onFrameOpen(self)
+    self.isPageOpen = true
     self.refreshTimerMs = 0
     self.planQueue = {}
     self.planTimerMs = 0
@@ -957,6 +947,7 @@ function M:onFrameOpen()
 end
 
 function M:onFrameClose()
+    self.isPageOpen = false
     if self.vehicleList ~= nil then
         self.vehicleList.selectedSectionIndex = 1
         self.vehicleList.selectedIndex = 1
@@ -1397,22 +1388,11 @@ function M:updateFleetCard(vehicle)
     self:updateFleetInvestment(vehicle, plan)
     self:updateWeakSpots(vehicle, plan)
 
-    self.fleetLogButton:setDisabled(not isManaged)
-    self.fleetPartsButton:setDisabled(ADS_PartsShop == nil or not ADS_PartsShop.supportsVehicle(vehicle))
-    -- A machine in the workshop stays there; only a pending order can still be cancelled.
-    local farmId = g_currentMission:getFarmId()
-    self.fleetEvacuateButton:setDisabled(ADS_Evacuation == nil or not ADS_Evacuation.canOffer(vehicle, farmId)
-        or isInService(vehicle) and not ADS_Evacuation.canCancel(vehicle, farmId))
-    self.fleetMapButton:setDisabled(vehicle.getMapHotspot == nil or vehicle:getMapHotspot() == nil)
-    self.fleetSellButton:setDisabled(isInService(vehicle))
-    self.fleetSellText:setText(g_i18n:getText(vehicle.propertyState == 3 and "ui_returnThis" or "ui_sellItem"))
-    -- The last button takes the machine out of ADS or back into it.
-    self.fleetExclusionButton:setDisabled(
-        not ADS_VehicleExclusionRequestEvent.canLocalPlayerSetExcluded(vehicle, isManaged))
-    self.fleetExclusionDanger:setVisible(isManaged)
-    self.fleetExclusionText:setText(g_i18n:getText(
-        isManaged and "ads_fleet_exclude" or "ads_fleet_include"))
-    self.fleetExclusionIcon:setImageFilename(M.MOD_DIR .. (isManaged and EXCLUDE_ICON or INCLUDE_ICON))
+    self.fleetSpecsButton:setDisabled(ADS_Maintenance.getVehicleSpec(vehicle) == nil)
+    local actions = M.getVehicleActionStates(vehicle)
+    self.fleetPartsButton:setDisabled(not actions.canOrderParts)
+    self.fleetEvacuateButton:setDisabled(not actions.canEvacuate)
+    self.fleetMapButton:setDisabled(not actions.canShowOnMap)
 end
 
 -- The dealer price of everything the plan holds for the machine. An order that
@@ -1790,7 +1770,7 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
         serviceIntervalBar:setVisible(hasInterval)
         setMeter(serviceIntervalBarFill, hasInterval and math.clamp(row.serviceIntervalValue, 0, 1) or 0,
             ROW_METER_WIDTH, row.serviceIntervalColor or TEXT_EMPTY)
-        -- The whole interval opens its settings. List cells are recycled:
+        -- The whole interval opens the hub with its setting. List cells are recycled:
         -- bind the vehicle again after every reload or sort.
         serviceIntervalButton.adsVehicle = row.vehicle
         serviceIntervalButton:setVisible(hasInterval)
@@ -1971,32 +1951,51 @@ end
 -- ----------------------------------------------------------
 
 function M:onClickServiceIntervalEdit(element)
-    local vehicle = element ~= nil and element.adsVehicle or nil
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or vehicle:getIsADSExcluded() then
-        return
-    end
-
-    ADS_ServiceIntervalDialog.show(vehicle)
+    ADS_VehicleHubDialog.show(element.adsVehicle)
 end
 
-function M:onClickFleetLog(_element)
-    local vehicle = self:getSelectedVehicle()
-    if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
-        return
-    end
-
-    ADS_MaintenanceLogDialog.show(vehicle)
-end
-
--- Placeholder: the page with the characteristics and the performance follows.
+-- The hub of the machine: its characteristics and all its windows and actions.
 function M:onClickFleetSpecs(_element)
-    InfoDialog.show(g_i18n:getText("ads_fleet_specs_soon"))
+    ADS_VehicleHubDialog.show(self:getSelectedVehicle())
+end
+
+function M:onClickFleetParts(_element)
+    self:orderVehicleParts(self:getSelectedVehicle())
+end
+
+function M:onClickFleetEvacuate(_element)
+    self:evacuateVehicle(self:getSelectedVehicle())
+end
+
+function M:onSellSelectedVehicle()
+    self:sellVehicle(self:getSelectedVehicle())
+end
+
+--- What the fleet card and the vehicle hub offer for a machine right now.
+function M.getVehicleActionStates(vehicle)
+    local isManaged = ADS_Maintenance.getVehicleSpec(vehicle) ~= nil and not vehicle:getIsADSExcluded()
+    local isServiced, farmId = isInService(vehicle), g_currentMission:getFarmId()
+    return {
+        isManaged = isManaged,
+        canOrderParts = ADS_PartsShop ~= nil and ADS_PartsShop.supportsVehicle(vehicle),
+        -- A machine in the workshop stays there; only a pending order can still be cancelled.
+        canEvacuate = ADS_Evacuation ~= nil and ADS_Evacuation.canOffer(vehicle, farmId)
+            and (not isServiced or ADS_Evacuation.canCancel(vehicle, farmId)),
+        canShowOnMap = vehicle.getMapHotspot ~= nil and vehicle:getMapHotspot() ~= nil,
+        canEnter = vehicle:getOwnerFarmId() == farmId and vehicle.getIsEnterableFromMenu ~= nil
+            and vehicle:getIsEnterableFromMenu(),
+        -- The hub also shows machines of other farms: a customer's, or one for sale.
+        canSell = not isServiced and vehicle:getOwnerFarmId() == farmId,
+        sellTextKey = vehicle.propertyState == 3 and "ui_returnThis" or "ui_sellItem",
+        canChangeExclusion = ADS_VehicleExclusionRequestEvent.canLocalPlayerSetExcluded(vehicle, isManaged),
+        exclusionTextKey = isManaged and "ads_fleet_exclude" or "ads_fleet_include",
+        exclusionIcon = isManaged and EXCLUDE_ICON or INCLUDE_ICON
+    }
 end
 
 -- The order starts with the parts the plan of this machine is missing. The
 -- stock is read again: it may have changed since the last background pass.
-function M:onClickFleetParts(_element)
-    local vehicle = self:getSelectedVehicle()
+function M:orderVehicleParts(vehicle)
     if vehicle == nil or vehicle.isDeleted or ADS_PartsDialog == nil then return end
     local missing = {}
     if ADS_PlayerWorkshop ~= nil and ADS_Maintenance.getVehicleSpec(vehicle) ~= nil then
@@ -2014,8 +2013,7 @@ end
 
 -- The evacuation rules stay with ADS_Evacuation; a refusal is explained. A
 -- pending order can be cancelled here as well as at the machine.
-function M:onClickFleetEvacuate(_element)
-    local vehicle = self:getSelectedVehicle()
+function M:evacuateVehicle(vehicle)
     if vehicle == nil or vehicle.isDeleted or ADS_Evacuation == nil then return end
     if ADS_Evacuation.canCancel(vehicle, g_currentMission:getFarmId()) then
         YesNoDialog.show(function(_, yes)
@@ -2053,8 +2051,7 @@ function M:onClickFleetPlanList(_list, _section, index)
 end
 
 -- Excluding stops the simulation, so it asks first; including does not.
-function M:onClickFleetExclusion(_element)
-    local vehicle = self:getSelectedVehicle()
+function M:changeVehicleExclusion(vehicle)
     if vehicle == nil or vehicle.isDeleted or ADS_Maintenance.getVehicleSpec(vehicle) == nil then
         return
     end
@@ -2086,9 +2083,10 @@ function M:onExclusionConfirmed(yes)
     end
 end
 
--- On a client the rows follow the server sync on the next refresh.
+-- On a client the rows follow the server sync on the next refresh. A closed
+-- page (the hub opened at the machine) reads them again when it opens.
 function M:requestVehicleExclusion(vehicle, isExcluded)
-    if ADS_VehicleExclusionRequestEvent.send(vehicle, isExcluded) and g_server ~= nil then
+    if ADS_VehicleExclusionRequestEvent.send(vehicle, isExcluded) and g_server ~= nil and self.isPageOpen then
         self:reloadRows()
     end
 end
@@ -2108,16 +2106,18 @@ function M:showVehicleOnMap(vehicle)
 end
 
 function M:onTryEnterVehicle()
-    local vehicle = self:getSelectedVehicle()
+    self:enterVehicle(self:getSelectedVehicle())
+end
+
+function M:enterVehicle(vehicle)
     if vehicle ~= nil and vehicle.getIsEnterableFromMenu ~= nil and vehicle:getIsEnterableFromMenu() then
         g_gui:showGui("")
         g_localPlayer:requestToEnterVehicle(vehicle)
     end
 end
 
-function M:onSellSelectedVehicle()
-    local vehicle = self:getSelectedVehicle()
-    if vehicle == nil then
+function M:sellVehicle(vehicle)
+    if vehicle == nil or vehicle.isDeleted then
         return
     end
     if ADS_Leasing.showVehicleSaleBlock(vehicle) then return end

@@ -1,0 +1,777 @@
+-- Shared W/M heater controls, thermostat, presentation and room persistence.
+-- Fixed units use building power. ADS_PortableHeater tracks cords and motion.
+-- Only the server registers heat sources. One appliance per site carries the
+-- room snapshot for saving and replication, even when several share a bay.
+-- Network readings use a published copy. Compact updates identify their
+-- layout and can be consumed even if the client missed that layout.
+-- Expose saved room anchors while their appliance still awaits installation.
+-- The switch clicks on confirmed input. The server thermostat drives the
+-- impellers, blower loop and heat output even with an open gate.
+-- Unresolved rooms use outdoor air and report the reason at the switch.
+-- Retry on a nearby building change or reactivation, never on a timer.
+ADS_WallHeater = ADS_WallHeater or {}
+local M = ADS_WallHeater
+M.instances = {}
+M.restoring = {}
+local pending, running, outdoors = {}, {}, {}
+local missingLayouts = {}
+local outdoorMs = 0
+local NO_ROOM, ROOM_LIMIT = "ads_roomHeater_noRoom", "ads_roomHeater_roomLimit"
+
+-- ==========================================================
+--                     PLACEABLE LIFECYCLE
+-- ==========================================================
+
+function M.prerequisitesPresent(specializations)
+    return SpecializationUtil.hasSpecialization(PlaceablePlacement, specializations)
+end
+
+function M.registerXMLPaths(schema, basePath)
+    M.registerHeaterXML(schema, basePath .. ".roomHeater")
+end
+
+function M.registerHeaterXML(schema, path)
+    schema:register(XMLValueType.FLOAT, path .. "#powerKW", "Rated heating power in kW")
+    schema:register(XMLValueType.STRING, path .. "#soundId", "ADS blower loop ID")
+    for _, name in ipairs({"control", "thermostat", "outlet", "fan", "secondFan"}) do
+        schema:register(XMLValueType.NODE_INDEX, path .. "#" .. name, "Room heater " .. name)
+    end
+end
+
+function M.registerSavegameXMLPaths(schema, basePath)
+    schema:register(XMLValueType.BOOL, basePath .. "#enabled", "Heater switch", false)
+    schema:register(XMLValueType.INT, basePath .. "#mode", "Fan, half or full power")
+    schema:register(XMLValueType.INT, basePath .. "#target", "Thermostat setting (C)")
+    schema:register(XMLValueType.BOOL, basePath .. "#satisfied", "Waiting for thermostat restart")
+    for _, name in ipairs({"x", "y", "z", "temperature"}) do
+        schema:register(XMLValueType.FLOAT, basePath .. ".bay(?)#" .. name, "Saved room " .. name)
+    end
+end
+
+function M.registerEventListeners(placeableType)
+    for _, name in ipairs({"onLoad", "onFinalizePlacement", "onDelete", "onWriteStream", "onReadStream",
+            "onWriteUpdateStream", "onReadUpdateStream"}) do
+        SpecializationUtil.registerEventListener(placeableType, name, M)
+    end
+end
+
+function M:onLoad()
+    M.init(self, "placeable.roomHeater", false)
+end
+
+function M.init(self, path, portable)
+    local function node(key)
+        local id = self.xmlFile:getValue(path .. "#" .. key, nil, self.components, self.i3dMappings)
+        if id and id ~= 0 then return id end
+    end
+    self.adsWallHeater = {
+        power = self.xmlFile:getValue(path .. "#powerKW", 0), enabled = false,
+        portable = portable, supplied = not portable, outlet = node("outlet"), thermostat = node("thermostat"),
+        mode = 3, target = ADS_Config.ROOM_PROBE.HEAT.TARGET_C, satisfied = false,
+        soundId = self.xmlFile:getValue(path .. "#soundId"),
+        switch = node("control") or self.rootNode, fan = node("fan"), secondFan = node("secondFan"),
+        working = false, output = 0, flag = self:getNextDirtyFlag(), layoutFlag = self:getNextDirtyFlag()
+    }
+end
+
+function M.selectedPower(state)
+    if state.mode == 1 then return 0 end
+    return state.mode == 2 and state.power * 0.5 or state.power
+end
+
+local function connected(state)
+    return state.enabled and (not state.portable or state.supplied)
+end
+
+function M.getLoadKW(self, hours)
+    local state = self.adsWallHeater
+    if not state or not connected(state) then return 0 end
+    if state.mode == 1 then return ADS_Config.ROOM_PROBE.HEAT.FAN_KW[state.power] or 0 end
+    local power, source = M.selectedPower(state), state.source
+    local stage = source and source.stage
+    if not stage then return state.working and power or 0 end
+    if hours and hours > 0 then
+        -- Sleep can cross many thermostat cycles in one generator tick.
+        -- Read the shared clock once and meter each socket independently.
+        ADS_RoomProbe.flushHeat(source.site)
+        local total = stage.runHours or 0
+        local elapsed = total - source.meterHours
+        source.meterHours = total
+        return stage.on and power or 0, power * math.min(1, elapsed / hours)
+    end
+    return stage.on and power or 0
+end
+
+local function queue(self)
+    if M.instances[self] and self.isServer and not self.adsWallHeater.source and not self.adsWallHeater.waitingFor then
+        pending[self] = true
+    end
+end
+
+function M.hasPendingConnections()
+    return next(pending) ~= nil
+end
+
+-- A busy building wakes just its own waiters. Never retry a whole-map
+-- placement lookup each frame or block placement in another building.
+function M.resume(site)
+    for self in pairs(site.waiters) do
+        self.adsWallHeater.waitingFor = nil
+        queue(self)
+    end
+    site.waiters = nil
+end
+
+function M:onFinalizePlacement()
+    if not self.adsWallHeater or self.adsWallHeater.power <= 0 or self.propertyState == PlaceablePropertyState.CONSTRUCTION_PREVIEW then return end
+    M.activate(self)
+end
+
+function M.activate(self)
+    M.instances[self] = true
+    local state = self.adsWallHeater
+    if self.isServer and state.savedBays then M.restoring[self] = state.savedBays end
+    if not self.isServer and state.snapshot then ADS_RoomProbe.refreshRemote() end
+    if self.isServer and not state.portable and (state.enabled or state.savedBays) then
+        -- All building collisions and animations must be ready before fitting.
+        if g_currentMission.isMissionStarted then queue(self)
+        else g_messageCenter:subscribeOneshot(MessageType.CURRENT_MISSION_START, queue, self) end
+    end
+    if state.working and self.isClient and not ADS_Utils.isHeadlessServer() then running[self] = true end
+end
+
+local function connect(self)
+    local state = self.adsWallHeater
+    if not state.savedBays and (not connected(state) or state.mode == 1) then return end
+    -- WallMount places local +Z into the selected side. Use the floor as
+    -- the scanner datum, regardless of the authored control height.
+    local x, y, z, outletY
+    if state.portable then
+        x, outletY, z = getWorldTranslation(state.outlet or self.rootNode)
+        -- The portable model's origin is at its feet, including on an
+        -- elevated slab. Test membership at the actual discharge height.
+        local _, floor = getWorldTranslation(self.rootNode)
+        y = floor
+    else
+        x, y, z = localToWorld(self.rootNode, 0, 0, ADS_Config.ROOM_PROBE.HEAT.FRONT_OFFSET_M)
+        y = getTerrainHeightAtWorldPos(g_terrainNode, x, y, z)
+    end
+    local id, reason, waitingFor = ADS_RoomHeating.install(x, y, z, state.power, self, outletY)
+    if not waitingFor then M.restoring[self] = nil end
+    if not id then
+        if waitingFor then
+            state.waitingFor = waitingFor
+            waitingFor.waiters = waitingFor.waiters or {}
+            waitingFor.waiters[self] = true
+            if waitingFor.status ~= "scanning" and waitingFor.status ~= "moving" then
+                M.useOutdoorAir(self)
+            end
+        else
+            M.useOutdoorAir(self, reason)
+            print("ADS room heater: " .. reason)
+        end
+    end
+end
+
+local function click(self)
+    if self.isClient and not ADS_Utils.isHeadlessServer() and ADS_Audio then
+        local state = self.adsWallHeater
+        ADS_Audio.playAt(state.enabled and "world.heater.on" or "world.heater.off", state.switch)
+    end
+end
+
+-- The sound manager handles the loop, fades and attenuation. Only load
+-- the selected size on first approach and reuse it across thermostat cycles.
+local function startBlower(self, state)
+    if not state.soundId or not ADS_Audio then return end
+    if not self.adsAudio then
+        self.adsAudioToolKind = state.soundId
+        ADS_Audio.loadToolSamples(self)
+    end
+    state.playing = ADS_Audio.play(self, state.soundId)
+    if not state.playing then state.soundId = nil end -- Avoid retrying a missing asset every frame.
+end
+
+local function stopBlower(self, state)
+    if state.playing then
+        ADS_Audio.stop(self, state.soundId)
+        state.playing = false
+    end
+end
+
+local function markDirty(self, flag)
+    if self.adsWallHeater.portable and self.raiseActive then self:raiseActive() end
+    self:raiseDirtyFlags(flag)
+end
+
+local function setWorking(self, working)
+    local state = self.adsWallHeater
+    if state.working == working then return end
+    state.working = working
+    if M.instances[self] and self.isClient and not ADS_Utils.isHeadlessServer() then
+        running[self] = working or nil
+        if not working then stopBlower(self, state) end
+    end
+    if self.isServer then markDirty(self, state.flag) end
+end
+
+-- ==========================================================
+--                SERVER CONTROLS AND SUPPLY
+-- ==========================================================
+
+function M.callsForHeat(air, target, wasRunning)
+    if wasRunning then return air < target end
+    return air <= target - ADS_Config.ROOM_PROBE.HEAT.HYSTERESIS_C
+end
+
+local function updateFan(self, air, stage)
+    local state = self.adsWallHeater
+    if not connected(state) then
+        setWorking(self, false)
+    elseif state.mode == 1 then
+        setWorking(self, true)
+    elseif air then
+        local on = M.callsForHeat(air, state.target, not state.satisfied)
+        if stage then on = stage.on end
+        state.satisfied = not on
+        setWorking(self, on)
+    end
+end
+
+local function setRoomIssue(self, issue)
+    local state = self.adsWallHeater
+    if state.roomIssue == issue then return end
+    outdoors[self] = issue and true or nil
+    state.roomIssue = issue
+    if M.instances[self] then markDirty(self, state.flag) end
+end
+
+function M.useOutdoorAir(self, reason)
+    local state = self.adsWallHeater
+    if not connected(state) or state.mode == 1 then return end
+    state.temperature, state.output = nil, 0
+    setRoomIssue(self, reason and reason == ADS_RoomHeating.ROOM_LIMIT and ROOM_LIMIT or NO_ROOM)
+    updateFan(self, ADS_Thermal.getEnvironmentTemperature())
+end
+
+local function retry(self)
+    local state = self.adsWallHeater
+    local site = state.source and state.source.site or state.waitingFor
+    if site then
+        -- An incomplete shell with moving gates keeps its existing tracker.
+        -- Reuse the gate refit path so all its appliances share one scan.
+        if site.status ~= "scanning" and site.status ~= "moving" then site.status = "moving" end
+    else
+        queue(self)
+    end
+end
+
+-- Placement and removal occur before the next physics update. Only enqueue
+-- work here, even when a whole row of heaters is waiting for one building.
+local function onBuildingChanged(system, building)
+    if not next(outdoors) or not g_server or not g_currentMission or not g_currentMission.isMissionStarted
+            or not building or building.adsWallHeater or building.propertyState == PlaceablePropertyState.CONSTRUCTION_PREVIEW
+            or not building.rootNode or building.rootNode == 0 or not entityExists(building.rootNode) then return end
+    local x, _, z = getWorldTranslation(building.rootNode)
+    local reach = 2 * ADS_Config.ROOM_PROBE.MAX_DISTANCE
+    for unit in pairs(outdoors) do
+        local ux, _, uz = getWorldTranslation(unit.rootNode)
+        if math.abs(x - ux) <= reach and math.abs(z - uz) <= reach then retry(unit) end
+    end
+end
+
+if PlaceableSystem and Utils and Utils.appendedFunction then
+    PlaceableSystem.addPlaceable = Utils.appendedFunction(PlaceableSystem.addPlaceable, onBuildingChanged)
+    PlaceableSystem.removePlaceable = Utils.appendedFunction(PlaceableSystem.removePlaceable, onBuildingChanged)
+end
+
+local function refreshPower(self, reactivated)
+    local state = self.adsWallHeater
+    local kw = connected(state) and M.selectedPower(state) or 0
+    state.output = 0
+    if kw == 0 then setRoomIssue(self, nil) end
+    if state.source then
+        ADS_RoomHeating.setPower(state.source.id, kw, self)
+    elseif not outdoors[self] and (kw > 0 or state.savedBays) then
+        queue(self)
+    end
+    local source = state.source
+    if reactivated and kw > 0 and (state.waitingFor or (source and not source.zone)) then retry(self) end
+    local air = source and source.zone and source.zone.temperature
+    if not air and (state.portable or outdoors[self]) and connected(state) then air = ADS_Thermal.getEnvironmentTemperature() end
+    updateFan(self, air, source and source.stage)
+end
+
+local function cancelPending(self)
+    pending[self] = nil
+    local state = self.adsWallHeater
+    if self.isServer then setRoomIssue(self, nil) end
+    if state.waitingFor then
+        state.waitingFor.waiters[self] = nil
+        state.waitingFor = nil
+    end
+end
+
+function M.setSupply(self, supplied, moved)
+    if not self.isServer or not M.instances[self] then return end
+    local state = self.adsWallHeater
+    if moved then
+        cancelPending(self)
+        if state.source then ADS_RoomHeating.remove(state.source.id, self) end
+        state.temperature, state.satisfied, state.output = nil, false, 0
+        if state.snapshot then
+            state.snapshot = nil
+            markDirty(self, state.layoutFlag)
+        end
+        setWorking(self, false)
+    end
+    if state.supplied == supplied and not moved and not state.savedBays then return end
+    state.supplied = supplied
+    if not supplied then cancelPending(self) end
+    if not moved then refreshPower(self, supplied) end
+end
+
+local function change(self, key, value)
+    if not self or not self.isServer or not M.instances[self] then return false end
+    local state = self.adsWallHeater
+    if state[key] == value then return false end
+    local reactivated = not state.enabled or state.mode == 1
+    state[key], state.satisfied = value, false
+    if state.portable and key == "enabled" then ADS_PortableHeater.refresh(self) end
+    refreshPower(self, reactivated)
+    markDirty(self, state.flag)
+    click(self)
+    return true
+end
+
+function M.setEnabled(self, enabled)
+    return type(enabled) == "boolean" and change(self, "enabled", enabled)
+end
+
+function M.setMode(self, mode)
+    return (mode == 1 or mode == 2 or mode == 3) and change(self, "mode", mode)
+end
+
+local function validTarget(value)
+    local cfg = ADS_Config.ROOM_PROBE.HEAT
+    return type(value) == "number" and value >= cfg.TARGET_MIN_C and value <= cfg.TARGET_MAX_C
+        and (value - cfg.TARGET_MIN_C) % cfg.TARGET_STEP_C == 0
+end
+
+function M.setTarget(self, value)
+    return validTarget(value) and change(self, "target", value)
+end
+
+function M.releaseSource(self)
+    local state = self.adsWallHeater
+    local site = state.source and state.source.site
+    state.source, state.temperature, state.output = nil, nil, 0
+    if connected(state) and state.mode ~= 1 and site and site.invalid then
+        M.useOutdoorAir(self)
+        -- Demolition and replacement may both precede this update.
+        local building = site.building
+        if building and (building.isDeleting or building.isDeleted or not building.rootNode) then queue(self) end
+    else
+        setRoomIssue(self, nil)
+        setWorking(self, connected(state) and state.mode == 1)
+    end
+    if state.snapshot then
+        state.snapshot = nil
+        markDirty(self, state.layoutFlag)
+    end
+end
+
+function M:onDelete()
+    M.restoring[self] = nil
+    missingLayouts[self] = nil
+    if not M.instances[self] then return end
+    M.instances[self], pending[self], running[self] = nil, nil, nil
+    if self.isServer and g_messageCenter then g_messageCenter:unsubscribe(MessageType.CURRENT_MISSION_START, self) end
+    local state = self.adsWallHeater
+    if self.adsAudio then
+        stopBlower(self, state)
+        ADS_Audio.releaseToolSamples(self)
+    end
+    cancelPending(self)
+    if state.source then ADS_RoomHeating.remove(state.source.id, self) end
+    if state.snapshot and not self.isServer then
+        state.snapshot = nil
+        ADS_RoomProbe.refreshRemote()
+    end
+end
+
+function M.update(dt)
+    if ADS_PortableHeater then ADS_PortableHeater.update(dt) end
+    -- If the response also went missing, a stable room might never send
+    -- another temperature update. Retry only for the affected replicas.
+    if g_client and next(missingLayouts) then
+        for unit, due in pairs(missingLayouts) do
+            if g_time >= due and M.instances[unit] then
+                missingLayouts[unit] = g_time + ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
+                ADS_WallHeaterEvent.requestLayout(unit)
+            end
+        end
+    end
+    if next(outdoors) then
+        outdoorMs = outdoorMs + dt
+        local interval = ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
+        if outdoorMs >= interval then
+            outdoorMs = outdoorMs % interval
+            local air = ADS_Thermal.getEnvironmentTemperature()
+            for unit in pairs(outdoors) do updateFan(unit, air) end
+        end
+    end
+    -- At most one new appliance searches for its building in a frame.
+    local ready = next(pending)
+    if ready then
+        pending[ready] = nil
+        if ready.adsWallHeater.mode == 1 then updateFan(ready) end
+        connect(ready)
+    end
+    if not next(running) then return end
+    local camera = g_cameraManager and g_cameraManager:getActiveCamera()
+    if not camera or camera == 0 then return end
+    local x, y, z = getWorldTranslation(camera)
+    local cfg = ADS_Config.ROOM_PROBE.HEAT
+    -- Only visible moving parts need a per-frame angle. Preserve the
+    -- authored tilt; the impellers spin about their local Z axes.
+    for self in pairs(running) do
+        local state = self.adsWallHeater
+        local px, py, pz = getWorldTranslation(self.rootNode)
+        if (px-x)^2 + (py-y)^2 + (pz-z)^2 <= cfg.FAN_DISTANCE_M^2 then
+            if not state.playing and state.soundId then startBlower(self, state) end
+            state.angle = ((state.angle or 0) + dt * cfg.FAN_RPM * math.pi / 30000) % (2 * math.pi)
+            if state.fan then
+                if not state.tilt then state.tilt = getRotation(state.fan) end
+                setRotation(state.fan, state.tilt, 0, state.angle)
+            end
+            if state.secondFan then setRotation(state.secondFan, 0, 0, state.angle) end
+        elseif state.playing then
+            stopBlower(self, state)
+        end
+    end
+end
+
+-- ==========================================================
+--                         SAVEGAME
+-- ==========================================================
+
+local function saveBay(xmlFile, key, i, record)
+    local path = string.format("%s.bay(%d)", key, i-1)
+    xmlFile:setValue(path .. "#x", record.x)
+    xmlFile:setValue(path .. "#y", record.y)
+    xmlFile:setValue(path .. "#z", record.z)
+    xmlFile:setValue(path .. "#temperature", record.temperature)
+end
+
+function M:saveToXMLFile(xmlFile, key)
+    if not self.isServer then return end
+    local state = self.adsWallHeater
+    xmlFile:setValue(key .. "#enabled", state.enabled)
+    xmlFile:setValue(key .. "#mode", state.mode)
+    xmlFile:setValue(key .. "#target", state.target)
+    local site = state.source and state.source.site
+    if site then ADS_RoomProbe.flushHeat(site) end
+    local satisfied = state.satisfied
+    if state.source and state.source.stage then satisfied = not state.source.stage.on end
+    xmlFile:setValue(key .. "#satisfied", satisfied)
+    local index = 0
+    local waiting = state.savedBays
+    if site and site.heat.carrier == self then
+        for _, zone in ipairs(site.heat.zones) do
+            index = index + 1
+            saveBay(xmlFile, key, index, zone)
+        end
+        waiting = site.savedBays
+    end
+    if waiting then
+        for _, record in ipairs(waiting) do
+            index = index + 1
+            saveBay(xmlFile, key, index, record)
+        end
+    end
+end
+
+function M:loadFromXMLFile(xmlFile, key, reset)
+    if not self.isServer or reset then return end
+    local state = self.adsWallHeater
+    state.enabled = xmlFile:getValue(key .. "#enabled", false)
+    local mode = xmlFile:getValue(key .. "#mode", 3)
+    state.mode = (mode == 1 or mode == 2) and mode or 3
+    local target = xmlFile:getValue(key .. "#target")
+    state.target = validTarget(target) and target or ADS_Config.ROOM_PROBE.HEAT.TARGET_C
+    state.satisfied = xmlFile:getValue(key .. "#satisfied", false)
+    for i = 0, ADS_Config.ROOM_PROBE.MAX_ROOMS - 1 do
+        local path = string.format("%s.bay(%d)", key, i)
+        local t = xmlFile:getValue(path .. "#temperature")
+        if t == nil then break end
+        local x, y, z = xmlFile:getValue(path .. "#x"), xmlFile:getValue(path .. "#y"), xmlFile:getValue(path .. "#z")
+        if t >= -80 and t <= 80 and x and y and z and math.abs(x)+math.abs(y)+math.abs(z) < math.huge then
+            state.savedBays = state.savedBays or {}
+            table.insert(state.savedBays, {x=x, y=y, z=z, temperature=t})
+        end
+    end
+end
+
+-- ==========================================================
+--                   SERVER AND REPLICATION
+-- ==========================================================
+
+-- One copy of the layout per building. Ordinary updates only carry the
+-- controls, fan, outdoor temperature and each bay's temperature and calls for heat.
+local function quantize(value)
+    return math.floor((value + 80) * 10 + 0.5)
+end
+
+-- totalPower can replace the stages between a control event and publish,
+-- even when the event belongs to another appliance. Copy only wire fields
+-- on layout changes and reuse the copy for subsequent temperature samples.
+local function publishLayout(state, heat)
+    -- The sequence belongs to the carrier, including when a portable moves.
+    state.layoutRevision = ((state.layoutRevision or 0) + 1) % 65536
+    local snapshot = {revision = state.layoutRevision, live = true, speed = 1, forecastDirty = true,
+        power = heat.power, output = 0, zones = {}, links = {}}
+    for i, zone in ipairs(heat.zones) do
+        local copy = {id = i, x = zone.x, y = zone.y, z = zone.z, area = zone.area,
+            capacity = zone.capacity, loss = zone.loss, power = zone.power, output = 0,
+            connected = zone.connected, ventilated = zone.ventilated}
+        if zone.stages then
+            copy.stages = {}
+            for j, stage in ipairs(zone.stages) do
+                copy.stages[j] = {target = stage.target, power = stage.power}
+            end
+        end
+        snapshot.zones[i] = copy
+    end
+    for i, link in ipairs(heat.links) do
+        snapshot.links[i] = {a = snapshot.zones[link.a.id], b = snapshot.zones[link.b.id], k = link.k}
+    end
+    state.snapshot = snapshot
+end
+
+function M.publish(site, dt)
+    local heat = site.heat
+    local ready = site.jobs ~= nil and (site.status == "open" or site.status == "closed")
+    local cfg = ADS_Config.ROOM_PROBE.HEAT
+    heat.syncMs = (heat.syncMs or 0) + dt
+    local changed = heat.layoutChanged or ready ~= heat.published
+    if not changed and heat.syncMs < cfg.SYNC_MS then return end
+    heat.syncMs = heat.syncMs % cfg.SYNC_MS
+    heat.layoutChanged, heat.published = false, ready
+    for _, source in ipairs(heat.sources) do
+        local owner, zone = source.owner, source.zone
+        if owner then
+            local state = owner.adsWallHeater
+            state.temperature = zone and zone.temperature
+            -- Share delivered power before room losses among units on the same stage.
+            local heating = ready and zone and source.power > 0
+            local stage = source.stage
+            local group = stage or zone
+            state.output = heating and group.output * source.power / group.power or 0
+            if zone then
+                setRoomIssue(owner, nil)
+            elseif site.status ~= "scanning" and site.status ~= "moving" and state.roomIssue ~= NO_ROOM then
+                M.useOutdoorAir(owner)
+            end
+            if not state.roomIssue then updateFan(owner, state.temperature or heat.outside, stage) end
+        end
+    end
+    local self = heat.carrier
+    local state = self.adsWallHeater
+    if not ready then
+        state.snapshot = nil
+        if changed then markDirty(self, state.layoutFlag) end
+        return
+    end
+    if changed or not state.snapshot then
+        publishLayout(state, heat)
+        changed = true
+    end
+    local snapshot = state.snapshot
+    snapshot.seconds, snapshot.outside = heat.seconds, heat.outside
+    local outside = quantize(heat.outside)
+    local dirty = snapshot.lastOutside ~= outside
+    snapshot.lastOutside = outside
+    for i, zone in ipairs(heat.zones) do
+        local copy = snapshot.zones[i]
+        copy.temperature = zone.temperature
+        local t = quantize(zone.temperature)
+        dirty = dirty or copy.lastSent ~= t
+        copy.lastSent = t
+        if zone.stages then
+            for j, stage in ipairs(zone.stages) do
+                dirty = dirty or copy.stages[j].on ~= stage.on
+                copy.stages[j].on = stage.on
+            end
+        end
+    end
+    if changed or dirty then markDirty(self, changed and state.layoutFlag or state.flag) end
+end
+
+-- Coalesce requests from clients missing the same layout. Use the existing
+-- dirty flag so a retry always sends the latest snapshot and switch state.
+function M.resendLayout(self)
+    if not self or not self.isServer or not M.instances[self] then return end
+    local state = self.adsWallHeater
+    if state.nextResend and g_time < state.nextResend then return end
+    state.nextResend = g_time + ADS_Config.ROOM_PROBE.HEAT.SYNC_MS
+    markDirty(self, state.layoutFlag)
+end
+
+local function writeLayout(streamId, heat)
+    for _, zone in ipairs(heat.zones) do
+        streamWriteFloat32(streamId, zone.x)
+        streamWriteFloat32(streamId, zone.y)
+        streamWriteFloat32(streamId, zone.z)
+        streamWriteFloat32(streamId, zone.area)
+        streamWriteFloat32(streamId, zone.capacity)
+        streamWriteFloat32(streamId, zone.loss)
+        streamWriteFloat32(streamId, zone.power)
+        streamWriteUIntN(streamId, zone.stages and #zone.stages or 0, 3)
+        if zone.stages then
+            for _, stage in ipairs(zone.stages) do
+                streamWriteUIntN(streamId, stage.target, 5)
+                streamWriteFloat32(streamId, stage.power)
+            end
+        end
+        streamWriteBool(streamId, zone.connected)
+        streamWriteBool(streamId, zone.ventilated)
+    end
+    streamWriteUIntN(streamId, #heat.links, 5)
+    for _, link in ipairs(heat.links) do
+        streamWriteUIntN(streamId, link.a.id - 1, 3)
+        streamWriteUIntN(streamId, link.b.id - 1, 3)
+        streamWriteFloat32(streamId, link.k)
+    end
+end
+
+local function readLayout(streamId, count)
+    local heat = {live = true, speed = 1, power = 0, output = 0, zones = {}, links = {}}
+    for i = 1, count do
+        local zone = {id = i, output = 0}
+        zone.x, zone.y, zone.z = streamReadFloat32(streamId), streamReadFloat32(streamId), streamReadFloat32(streamId)
+        zone.area, zone.capacity, zone.loss = streamReadFloat32(streamId), streamReadFloat32(streamId), streamReadFloat32(streamId)
+        zone.power = streamReadFloat32(streamId)
+        for j = 1, streamReadUIntN(streamId, 3) do
+            zone.stages = zone.stages or {}
+            zone.stages[j] = {target = streamReadUIntN(streamId, 5), power = streamReadFloat32(streamId)}
+        end
+        zone.connected, zone.ventilated = streamReadBool(streamId), streamReadBool(streamId)
+        heat.zones[i], heat.power = zone, heat.power + zone.power
+    end
+    for i = 1, streamReadUIntN(streamId, 5) do
+        local a, b = streamReadUIntN(streamId, 3) + 1, streamReadUIntN(streamId, 3) + 1
+        heat.links[i] = {a = heat.zones[a], b = heat.zones[b], k = streamReadFloat32(streamId)}
+    end
+    return heat
+end
+
+local function writeState(self, streamId, layout)
+    local state = self.adsWallHeater
+    streamWriteBool(streamId, state.enabled)
+    streamWriteUIntN(streamId, state.mode or 3, 2)
+    -- Targets are 5, 10, ... 30 C. The two unused codes immediately
+    -- below each target carry its room issue without shifting the stream.
+    local offset = state.roomIssue == NO_ROOM and 1 or state.roomIssue == ROOM_LIMIT and 2 or 0
+    streamWriteUIntN(streamId, (state.target or ADS_Config.ROOM_PROBE.HEAT.TARGET_C) - offset, 5)
+    streamWriteBool(streamId, state.working)
+    local heat = state.snapshot
+    if not streamWriteBool(streamId, heat ~= nil) then return end
+    streamWriteUIntN(streamId, heat.revision, 16)
+    streamWriteUIntN(streamId, #heat.zones, 4)
+    if layout then writeLayout(streamId, heat) end
+    streamWriteFloat32(streamId, heat.seconds)
+    streamWriteUIntN(streamId, quantize(heat.outside), 11)
+    for _, zone in ipairs(heat.zones) do
+        streamWriteUIntN(streamId, quantize(zone.temperature), 11)
+        if not layout then streamWriteUIntN(streamId, zone.stages and #zone.stages or 0, 3) end
+        if zone.stages then
+            for _, stage in ipairs(zone.stages) do streamWriteBool(streamId, stage.on) end
+        end
+    end
+end
+
+-- Always drain the exact payload described by this packet. A stale layout
+-- can have the same counts but different thermostat targets or bay order.
+local function readSnapshot(state, streamId, layout)
+    local revision = streamReadUIntN(streamId, 16)
+    local count = streamReadUIntN(streamId, 4)
+    local heat = state.snapshot
+    if layout then
+        heat = readLayout(streamId, count)
+        heat.revision = revision
+    elseif not heat or heat.revision ~= revision or #heat.zones ~= count then
+        heat = nil
+    end
+    local seconds = streamReadFloat32(streamId)
+    local outside = streamReadUIntN(streamId, 11) / 10 - 80
+    for i = 1, count do
+        local temperature = streamReadUIntN(streamId, 11) / 10 - 80
+        local zone = heat and heat.zones[i]
+        local stages = zone and zone.stages
+        local expected = stages and #stages or 0
+        local n = layout and expected or streamReadUIntN(streamId, 3)
+        if n ~= expected then heat = nil end
+        if heat then zone.temperature = temperature end
+        for j = 1, n do
+            local on = streamReadBool(streamId)
+            if heat then
+                if stages[j].on ~= on then heat.forecastDirty = true end
+                stages[j].on = on
+            end
+        end
+    end
+    if heat then
+        heat.seconds, heat.lastGameMs = seconds, ADS_RoomProbe.gameTimeMs()
+        if heat.outside ~= outside then heat.forecastDirty = true end
+        heat.outside, heat.dirty = outside, true
+    end
+    return heat
+end
+
+local function readState(self, streamId, layout, initial)
+    local state = self.adsWallHeater
+    local old, mode, target = state.enabled, state.mode, state.target
+    state.enabled = streamReadBool(streamId)
+    state.mode = streamReadUIntN(streamId, 2)
+    local code = streamReadUIntN(streamId, 5)
+    local cfg = ADS_Config.ROOM_PROBE.HEAT
+    local offset = (cfg.TARGET_MIN_C - code) % cfg.TARGET_STEP_C
+    state.target = code + offset
+    state.roomIssue = offset == 1 and NO_ROOM or offset == 2 and ROOM_LIMIT or nil
+    setWorking(self, streamReadBool(streamId))
+    if not initial and (old ~= state.enabled or mode ~= state.mode or target ~= state.target) then click(self) end
+    local previous = state.snapshot
+    local present = streamReadBool(streamId)
+    state.snapshot = present and readSnapshot(state, streamId, layout) or nil
+    if not present or state.snapshot then
+        missingLayouts[self] = nil
+    elseif not missingLayouts[self] then
+        missingLayouts[self] = 0
+    end
+    if previous ~= state.snapshot and M.instances[self] then ADS_RoomProbe.refreshRemote() end
+end
+
+function M:onWriteStream(streamId)
+    writeState(self, streamId, true)
+end
+
+function M:onReadStream(streamId)
+    readState(self, streamId, true, true)
+end
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then return end
+    local state = self.adsWallHeater
+    local layout = bit32.btest(dirtyMask, state.layoutFlag)
+    if streamWriteBool(streamId, layout or bit32.btest(dirtyMask, state.flag)) then
+        streamWriteBool(streamId, layout)
+        writeState(self, streamId, layout)
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if connection:getIsServer() and streamReadBool(streamId) then
+        readState(self, streamId, streamReadBool(streamId), false)
+    end
+end

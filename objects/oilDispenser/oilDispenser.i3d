@@ -15,6 +15,9 @@
     <File fileId="31" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
     <File fileId="32" filename="$data/shared/default_normal.dds"/>
     <File fileId="33" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
+    <File fileId="34" filename="../../images/textures/powerOutlets/powerPlug_diffuse.dds"/>
+    <File fileId="35" filename="../../images/textures/powerOutlets/powerPlug_normal.dds"/>
+    <File fileId="36" filename="../../images/textures/powerOutlets/powerPlug_specular.dds"/>
   </Files>
 
 
@@ -49,6 +52,11 @@
     <Material name="ADS | Smoked display window" materialId="207" diffuseColor="0.012 0.018 0.02 1" specularColor="0.65 1 0"/>
     <Material name="ADS | Safety red" materialId="208" diffuseColor="0.54 0.024 0.017 1" specularColor="0.65 1 0"/>
     <Material name="ADS | Drawn stainless steel" materialId="209" diffuseColor="0.44 0.48 0.51 1" specularColor="0.65 1 0.89"/>
+    <Material name="ads_powerPlug" materialId="210">
+      <Texture fileId="34"/>
+      <Normalmap fileId="35"/>
+      <Glossmap fileId="36"/>
+    </Material>
   </Materials>
 
 
@@ -138,6 +146,16 @@
         <TransformGroup name="pump" nodeId="85">
           <TransformGroup name="hoseStart" translation="0.1199 0.4324 -0.2753" rotation="0 90 0" nodeId="102"/>
         </TransformGroup>
+        <!-- mains cord on the right upright: two hooks, the plug's ring, cable to the motor -->
+        <Shape name="mainsCordHolder" shapeId="80" clipDistance="150" nodeId="250" castsShadows="true" receiveShadows="true" materialIds="202,204,203,204"/>
+        <!-- the coiled cord with its plug, hidden while the plug is out (ADS_MainsCord) -->
+        <TransformGroup name="mainsCordStored" nodeId="251">
+          <Shape name="mainsCoil" shapeId="81" clipDistance="100" nodeId="252" castsShadows="true" receiveShadows="true" materialIds="203,208"/>
+          <Shape name="mainsPlug" shapeId="82" clipDistance="60" nodeId="253" castsShadows="true" receiveShadows="true" materialIds="210"/>
+        </TransformGroup>
+        <!-- the plug in its ring; the cord leaves the cable sleeve along +z (downwards) -->
+        <TransformGroup name="mainsPlugPoint" translation="-0.22424 0.3022 -0.25962" nodeId="254"/>
+        <TransformGroup name="mainsCableOutlet" translation="-0.18585 0.4501 -0.1602" rotation="90 0 0" nodeId="255"/>
       </TransformGroup>
       <TransformGroup name="player" translation="0 -6.21196e-08 -0.822799" nodeId="88">
         <Shape name="playerCollision01" translation="0 0.55 0.75" shapeId="13" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="89" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">

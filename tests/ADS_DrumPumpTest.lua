@@ -68,7 +68,7 @@ assert(#B.getPumpSockets(pallet) == 4)
 local trolley = {[ADS_OilBarrels.DISPENSER_SPEC] = {fillUnitIndex = 1, drum = {present = false}},
     getFillUnitFillLevel = zero, getFillUnitSupportsFillType = function() return true end}
 local function request(action, index)
-    return T.requestServer(pallet, player, action, nil, nil, index)
+    return T.requestServer(pallet, player, action, nil, action ~= 0 and pump or nil, index)
 end
 assert(not request(0, 3) and not request(0, 0), "empty and invalid positions")
 player.farmId = 2
@@ -103,7 +103,10 @@ assert(request(2, 2))
 failed(pump)
 failed = false
 assert(T.getSlots(pallet)[2] == pump, "failed grip restores the same slot")
-assert(request(2, 2) and player.held == tool and not B.hasPump(pallet, 2))
+assert(not T.requestServer(pallet, player, 2, nil, {}, 2) and T.getSlotItem(pallet, 2) == pump,
+    "a request for a different pump leaves the socket unchanged")
+B.requestPump(pallet, 2, player, false)
+assert(player.held == tool and not B.hasPump(pallet, 2))
 assert(nextDrum() == 2)
 assert(not B.getIsInUse(pallet, no))
 assert(request(0, 2))
@@ -119,5 +122,127 @@ pallet.isDeleted, pallet.rootNode = false, 12
 g_server = nil
 T.applyNetworkState(12, count, ids)
 assert(B.hasPump(pallet, 2) and not B.hasPump(pallet, 1))
+
+-- A socket can appear before its physical pump is available on a joining client.
+local function paintMesh(material, color)
+    return {materials = {[0] = "fixed atlas", [1] = material}, color = color}
+end
+local function setPumpPaint(item, material, color)
+    item.components = {}
+    item.i3dMappings = {pumpBody = paintMesh(material, color), leverVisual = paintMesh(material, color)}
+end
+local function assertPaint(body, lever, material, red)
+    for _, node in ipairs({body, lever}) do
+        assert(node.materials[0] == "fixed atlas" and node.materials[1] == material and node.color[1] == red)
+    end
+end
+local graphite = {0.059, 0.064, 0.078, 1}
+local soundCount, paintCount, loadCount = 0, 0, 0
+local body, lever
+function getChildAt(node, index) return node.children[index + 1] end
+function getNumOfChildren(node) return node.children ~= nil and #node.children or 0 end
+function getHasClassId(node, id) return id == ClassIds.SHAPE and node.materials ~= nil end
+function getMaterial(node, index) return node.materials[index] end
+function setMaterial(node, material, index)
+    assert(index == 1, "the fixed texture atlas must not be changed")
+    node.materials[index] = material
+    paintCount = paintCount + 1
+end
+function getHasShaderParameter(node, name, index) return name == "colorScale" and index == 1 and node.color ~= nil end
+function getShaderParameter(node, _, index) assert(index == 1); return unpack(node.color) end
+function setShaderParameter(node, _, red, green, blue, alpha, shared, index)
+    assert(index == 1 and not shared, "one painted pump must not tint other instances")
+    node.color = {red, green, blue, alpha}
+end
+entityExists, delete = function() return true end, no
+ClassIds = {SHAPE = 1}
+I3DUtil = {indexToObject = function(_, id, mappings) return mappings[id] end}
+g_i3DManager = {
+    loadSharedI3DFile = function()
+        loadCount = loadCount + 1
+        body, lever = paintMesh("graphite", graphite), paintMesh("graphite", graphite)
+        return {children = {{children = {body, {children = {lever}}}}}}, 1
+    end,
+    releaseSharedI3DFile = no
+}
+ADS_Utils.isHeadlessServer = no
+ADS_Audio = {playAt = function() soundCount = soundCount + 1 end}
+g_time = 4000
+pallet.isClient = true
+local remoteObjects = {}
+NetworkUtil.getObject = function(id) return remoteObjects[id] end
+B.updatePumpVisuals(pallet)
+assertPaint(body, lever, "graphite", graphite[1])
+assert(loadCount == 1 and paintCount == 0 and soundCount == 1)
+
+local synchronized = false
+pump.getIsSynchronized = function() return synchronized end
+remoteObjects[17] = pump
+setPumpPaint(pump, "navy", {0.017, 0.043, 0.119, 1})
+B.updatePumpVisuals(pallet)
+assert(paintCount == 0, "wait for native vehicle configuration to finish")
+synchronized = true
+B.updatePumpVisuals(pallet)
+B.updatePumpVisuals(pallet)
+assertPaint(body, lever, "navy", 0.017)
+assert(loadCount == 1 and paintCount == 2 and soundCount == 1, "painting a resolved item happens once")
+
+local replacement = {customEnvironment = g_currentModName, configFileName = pump.configFileName}
+setPumpPaint(replacement, "ochre", {0.360, 0.237, 0.066, 1})
+T.applyNetworkState(12, count, {[2] = 18})
+B.updatePumpVisuals(pallet)
+assert(paintCount == 2, "an unresolved replacement cannot supply paint")
+remoteObjects[18] = replacement
+B.updatePumpVisuals(pallet)
+B.updatePumpVisuals(pallet)
+assertPaint(body, lever, "ochre", 0.360)
+assert(loadCount == 1 and paintCount == 4 and soundCount == 1, "a different pump repaints the existing socket visual")
+
 T.applyNetworkState(12, count, {})
-assert(not B.hasPump(pallet, 2))
+B.updatePumpVisuals(pallet)
+local socket = B.getPumpSockets(pallet)[2]
+assert(not B.hasPump(pallet, 2) and socket.visual == nil and socket.paintedItem == nil and soundCount == 2)
+
+dofile("scripts/items/ADS_CanisterHandTool.lua")
+local H = adsCanisterHandTool
+local handSpec = "spec_ADS_TEST.adsCanisterHandTool"
+local function newProxy()
+    local hand = {isClient = true, components = {}, getNextDirtyFlag = function() return 1 end,
+        getCarryingPlayer = no, raiseActive = no, i3dMappings = {drumPumpVisual = {},
+            pumpBody = paintMesh("graphite", graphite), leverVisual = paintMesh("graphite", graphite)}}
+    H.onLoad(hand)
+    return hand
+end
+local proxy = newProxy()
+H.setCanisterVehicle(proxy, replacement)
+assertPaint(proxy.i3dMappings.pumpBody, proxy.i3dMappings.leverVisual, "ochre", 0.360)
+assertPaint(pump.i3dMappings.pumpBody, pump.i3dMappings.leverVisual, "navy", 0.017)
+
+-- A remote hand proxy can resolve the object before the native paint is ready.
+local parks = 0
+C.parkFromClientSnapshot = function(item)
+    assert(item == pump)
+    parks = parks + 1
+end
+local joiningProxy = newProxy()
+joiningProxy[handSpec].pendingVehicleId = 17
+synchronized = false
+H.onUpdate(joiningProxy, 16)
+H.onUpdate(joiningProxy, 16)
+assert(H.getCanisterVehicle(joiningProxy) == pump and parks == 1, "grip resolution and parking happen only once")
+assertPaint(joiningProxy.i3dMappings.pumpBody, joiningProxy.i3dMappings.leverVisual, "graphite", graphite[1])
+synchronized = true
+H.onUpdate(joiningProxy, 16)
+H.onUpdate(joiningProxy, 16)
+assertPaint(joiningProxy.i3dMappings.pumpBody, joiningProxy.i3dMappings.leverVisual, "navy", 0.017)
+assert(parks == 1 and paintCount == 8, "ready paint copies once without parking again")
+
+local releasedProxy = newProxy()
+releasedProxy[handSpec].pendingVehicleId = 17
+synchronized = false
+H.onUpdate(releasedProxy, 16)
+releasedProxy[handSpec].isReleased = true
+synchronized = true
+H.onUpdate(releasedProxy, 16)
+assertPaint(releasedProxy.i3dMappings.pumpBody, releasedProxy.i3dMappings.leverVisual, "graphite", graphite[1])
+assert(parks == 2 and paintCount == 8, "release cancels the pending visual copy")

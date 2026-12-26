@@ -3,6 +3,7 @@
 g_currentModName = "ADS"
 g_currentModDirectory = "mod/"
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_HandTools.lua")
 
 local nodes, nextNode, loads, releases = {}, 0, {}, {}

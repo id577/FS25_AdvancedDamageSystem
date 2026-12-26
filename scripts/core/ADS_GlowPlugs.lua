@@ -3,7 +3,9 @@
 -- glowPlugActive tracks the two visible phases. Electrical cutoff and residual
 -- heat have independent deadlines that survive a quick stop and restart.
 -- Unequipped vehicles listen for a hold without advertising preheat in F1.
--- The F1 action remains visible even when the engine is too warm. The server removes
+-- The F1 action remains visible even when the engine is too warm. A request then
+-- only flashes the driver's lamp in its own color, with no text over the screen.
+-- That flash is local, silent and never reaches the server. The server removes
 -- the cold-start state as soon as the stored heat covers its entire delay.
 -- Only the server keeps the heat and electrical samples.
 -- Timing is in mission milliseconds (independent of calendar acceleration).
@@ -46,6 +48,13 @@ function M.isReady(vehicle)
     return spec ~= nil and spec.glowPlugActive == true and spec.glowPlugReady == true
 end
 
+-- The warm-engine answer to a request. It ends early when the driver cranks.
+function M.isNotNeeded(vehicle)
+    local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+    local untilMs = spec and spec.preheatNotNeededUntil
+    return untilMs ~= nil and (g_time or 0) < untilMs and M.hasInput(vehicle)
+end
+
 function M.hasPreheater(vehicle)
     return M.hasGlowPlugs(vehicle) or M.hasIntakeHeater(vehicle)
 end
@@ -79,25 +88,27 @@ function M.hasInput(vehicle)
     return spec ~= nil and isStopped(vehicle) and not isStarting(vehicle, spec) and not spec.startButtonHeld
 end
 
+-- Returns whether heating may start, a warning text key, and whether the engine
+-- is simply warm enough to start without it.
 function M.canStart(vehicle)
     if not M.hasInput(vehicle) or M.isActive(vehicle) then return false end
     if not M.hasPreheater(vehicle) then return false, "ads_preheat_not_equipped" end
     local warning = powerWarning(vehicle, vehicle.spec_AdvancedDamageSystem)
     if warning ~= nil then return false, warning end
     local deficit, diesel = ADS_VehiclePerformance.getColdStartDeficit(vehicle)
-    if deficit <= 0 then return false, "ads_glow_plug_temperature" end
-    return diesel == true and deficit > 0
+    if deficit <= 0 then return false, nil, true end
+    return diesel == true
 end
 
 function M.request(vehicle)
-    local allowed, warning = M.canStart(vehicle)
+    if vehicle.isServer then ADS_Thermal.flushParked(vehicle) end
+    local allowed, warning, notNeeded = M.canStart(vehicle)
     if allowed then return ADS_GlowPlugEvent.request(vehicle) end
-    if warning ~= nil and not ADS_Utils.isHeadlessServer() then
-        local message = g_i18n:getText(warning)
-        if warning == "ads_glow_plug_temperature" then
-            message = string.format(message, cold.DIESEL_THRESHOLD_C)
-        end
-        g_currentMission:showBlinkingWarning(message, 2500)
+    if ADS_Utils.isHeadlessServer() then return false end
+    if notNeeded then
+        vehicle.spec_AdvancedDamageSystem.preheatNotNeededUntil = (g_time or 0) + cfg.INDICATOR.NOT_NEEDED_DURATION
+    elseif warning ~= nil then
+        g_currentMission:showBlinkingWarning(g_i18n:getText(warning), 2500)
     end
     return false
 end
@@ -121,7 +132,9 @@ local function residual(state, now)
 end
 
 function M.start(vehicle)
-    if not vehicle.isServer or not M.canStart(vehicle) then return false end
+    if not vehicle.isServer then return false end
+    ADS_Thermal.flushParked(vehicle)
+    if not M.canStart(vehicle) then return false end
     AdvancedDamageSystem.flushInactiveSimulation(vehicle)
     if not M.canStart(vehicle) then return false end
 

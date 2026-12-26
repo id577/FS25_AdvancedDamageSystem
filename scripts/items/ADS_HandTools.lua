@@ -20,7 +20,8 @@ local LEGACY_JUMPER_CABLES_FILENAME = string.lower(g_currentModDirectory .. "obj
 -- Call the part's registered methods: its vehicle specialization class may
 -- live in a different script environment from this hand-tool specialization.
 -- The compressor's native tether handles holder transfer. Each client draws
--- the deployed hose from the same holder and gun nodes.
+-- the deployed hose from the same holder and gun nodes. The Daily and
+-- SU-400 use the reel tangent. Dedicated hosts skip hose and dust visuals.
 
 -- The physical grease gun proxy connects once per held-use session and
 -- animates the lever/body for server-confirmed strokes. The local pose/queue is
@@ -44,6 +45,8 @@ local LEGACY_JUMPER_CABLES_FILENAME = string.lower(g_currentModDirectory .. "obj
 -- stays unavailable until the player disconnects it from the vehicle.
 -- The charger clamps also connect to a loose battery part on the ground
 -- (ADS_ConsumablePack); the server then charges it on the cables' timer.
+-- Joining clients resolve the mobile charger or service station's single
+-- target from the initial stream before showing the leads and disconnect action.
 -- Parked clamps are released two ways: empty hands clicking the connected
 -- target put them into the player's hands ("jumperDisconnect"); the charger's
 -- holder action (R) at the pocket leaves them stored there ("jumperStore").
@@ -453,8 +456,10 @@ function M.installToolBoxColorHooks()
     if HandToolHolderActivatable.getIsActivatable ~= nil then
         HandToolHolderActivatable.getIsActivatable = Utils.overwrittenFunction(
             HandToolHolderActivatable.getIsActivatable, function(activatable, superFunc)
-                -- R cancels the placement of a drum next to its trolley's gun.
-                if ADS_DrumPlacement ~= nil and ADS_DrumPlacement.isActive() then return false end
+                -- R cancels the current placement even beside a tool holder.
+                if (ADS_DrumPlacement ~= nil and ADS_DrumPlacement.isActive())
+                    or (ADS_HeaterDelivery ~= nil and ADS_HeaterDelivery.isActive())
+                    or (ADS_InstallationBox ~= nil and ADS_InstallationBox.isActive()) then return false end
                 if ADS_ToolCase ~= nil and ADS_ToolCase.blocksHolderAction ~= nil
                     and ADS_ToolCase.blocksHolderAction(activatable) then return false end
                 if isConnectedChargerHolder(activatable.handToolHolder) then
@@ -485,6 +490,7 @@ function M.installToolBoxColorHooks()
                 local object = node ~= nil and node ~= 0 and g_currentMission ~= nil
                     and g_currentMission:getNodeObject(node) or nil
                 if ADS_MobileCharger.getIsConnected(object) then return false end
+                if ADS_MainsCord ~= nil and ADS_MainsCord.blocksMovement(object) then return false end
                 if ADS_OilDrainCart ~= nil and ADS_OilDrainCart.getIsMoving(object) then return false end
                 -- An open (or opening/closing) tool case stays on the ground, super strength included.
                 if ADS_ToolCase ~= nil and ADS_ToolCase.blocksPickup ~= nil and ADS_ToolCase.blocksPickup(object) then
@@ -647,29 +653,6 @@ local function resetDustEmitterPosition(handTool)
             spec.dustEmitterBaseZ or 0
         )
     end
-end
-
-local function setDustEmitterDistance(handTool, distance)
-    local spec = ensureSpec(handTool)
-    if spec.dustEmitterRootNode == nil or spec.dustEmitterRootNode == 0 then
-        return
-    end
-
-    local numericDistance = tonumber(distance)
-    if numericDistance == nil or numericDistance ~= numericDistance
-        or numericDistance == math.huge or numericDistance == -math.huge then
-        resetDustEmitterPosition(handTool)
-        return
-    end
-
-    local clampedDistance = math.max(numericDistance, 0.1)
-
-    setTranslation(
-        spec.dustEmitterRootNode,
-        spec.dustEmitterBaseX or 0,
-        spec.dustEmitterBaseY or 0,
-        -clampedDistance
-    )
 end
 
 local function updateFilterDust(handTool, dt, vehicle, dust)
@@ -1120,7 +1103,7 @@ local function getActionHintText(handTool)
             return nil
         end
         -- Unconnected or engine off: no line at all; a press says why in red.
-        if getAirSupplyBlockText(spec) ~= nil then
+        if getAirSupplyBlockText(handTool, spec) ~= nil then
             setActionText(handTool, spec.activateText)
             return nil
         end
@@ -1701,7 +1684,7 @@ local function loadToolSamples(handTool, spec)
 end
 
 local function initializeAirBlowerResources(handTool, spec)
-    if spec.toolKind ~= "airBlower" then
+    if spec.toolKind ~= "airBlower" or not handTool.isClient or ADS_Utils.isHeadlessServer() then
         return
     end
 
@@ -1764,7 +1747,7 @@ local function isAirSupplied(handTool, spec)
         if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(source) then
             return ADS_FieldServiceSkid.canUseToolSupply(handTool, handTool:getCarryingPlayer())
         end
-        return true
+        return ADS_MainsCord == nil or ADS_MainsCord.getIsPowered(source)
     end
     local vehicle = spec.airSupplyVehicle
     return vehicle ~= nil and not vehicle.isDeleted and vehicle.getIsMotorStarted ~= nil
@@ -1772,8 +1755,11 @@ local function isAirSupplied(handTool, spec)
 end
 
 --- Red warning why the gun gives no air, or nil.
-function getAirSupplyBlockText(spec)
-    if not spec.isVehicleAirGun then return nil end
+function getAirSupplyBlockText(handTool, spec)
+    if not spec.isVehicleAirGun then
+        if ADS_MainsCord == nil or ADS_MainsCord.getIsPowered(getAirCompressor(handTool)) then return nil end
+        return g_i18n:getText("ads_airCompressor_noPower")
+    end
     local vehicle = spec.airSupplyVehicle
     if vehicle == nil or vehicle.isDeleted then
         return g_i18n:getText("ads_air_gun_not_connected")
@@ -1900,10 +1886,11 @@ local function updateAirBlowerHose(handTool, spec)
     local startNode = resolveMappedNode(compressor, "hoseStart")
     local stowed = resolveMappedNode(compressor, "stowedHose")
     local isSkid = ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isStation(compressor)
-    local isDaily = false
+    local hasReel = false
     if isSkid then
-        isDaily = ADS_FieldServiceSkid.isDailyServiceStation ~= nil and ADS_FieldServiceSkid.isDailyServiceStation(compressor)
-        if isDaily and ADS_Utils.isHeadlessServer() then return end
+        if ADS_Utils.isHeadlessServer() then return end
+        hasReel = (ADS_FieldServiceSkid.isDailyServiceStation ~= nil and ADS_FieldServiceSkid.isDailyServiceStation(compressor))
+            or (ADS_FieldServiceSkid.isServiceBody ~= nil and ADS_FieldServiceSkid.isServiceBody(compressor))
         local _, outlet = ADS_FieldServiceSkid.getToolSupply(handTool)
         startNode = outlet
     elseif stowed == nil then
@@ -1914,7 +1901,7 @@ local function updateAirBlowerHose(handTool, spec)
     local endNode = spec.airHoseEnd
     local cfg = ADS_Config.HAND_TOOLS.AIR_GUN
     local diameterScale, startLeadLength = cfg.HOSE_DIAMETER_SCALE, cfg.HOSE_START_LEAD_LENGTH
-    if isDaily then
+    if hasReel then
         -- Allow the hose to curve just after the crown of the reel.
         diameterScale, startLeadLength = 1, 0.10
     elseif isSkid then
@@ -1929,8 +1916,8 @@ local function updateAirBlowerHose(handTool, spec)
         startLeadLength = coiled and cfg.COIL_START_LEAD or startLeadLength,
         endLeadLength = coiled and cfg.COIL_END_LEAD or cfg.HOSE_END_LEAD_LENGTH,
         diameterScale = coiled and 1 or diameterScale,
-        color = coiled and cfg.COIL_COLOR or (isDaily and { 0.01444, 0.01600, 0.01681 } or { 1, 1, 1 }),
-        materialFilename = isDaily and "objects/cables/serviceHoseMaterial.i3d" or nil,
+        color = coiled and cfg.COIL_COLOR or (hasReel and { 0.01444, 0.01600, 0.01681 } or { 1, 1, 1 }),
+        materialFilename = hasReel and "objects/cables/serviceHoseMaterial.i3d" or nil,
         getFloorIgnoreObjects = function() return compressor end,
         getStartDirection = function() return localDirectionToWorld(startNode, 0, 0, 1) end,
         getEndDirection = function() return localDirectionToWorld(endNode, 0, 0, 1) end,
@@ -2171,6 +2158,14 @@ end
 --                         AIR BLOWER
 -- ----------------------------------------------------------
 
+--- The AC-100 draws power while blowing and briefly refilling its receiver.
+--- This also works on a dedicated server, where the motor sound never plays.
+function M.isCompressorRunning(tool)
+    local spec = tool[SPEC_NAME]
+    return spec ~= nil and spec.toolKind == "airBlower" and not spec.isVehicleAirGun
+        and tool:getIsHeld() and (spec.serverUseActive or (spec.refillUntil ~= nil and g_time < spec.refillUntil))
+end
+
 function M:setAirBlowerActiveServer(isActive, connection)
     if not self.isServer then
         return false
@@ -2189,8 +2184,11 @@ function M:setAirBlowerActiveServer(isActive, connection)
     end
 
     local wasActive = spec.serverUseActive
-    -- No air without a connected machine whose engine runs.
+    -- No air without a connected machine whose engine runs or a powered compressor.
     spec.serverUseActive = isActive == true and isAirSupplied(self, spec)
+    if wasActive and not spec.serverUseActive and not spec.isVehicleAirGun and getAirCompressor(self) ~= nil then
+        spec.refillUntil = isAirSupplied(self, spec) and g_time + ADS_Config.HAND_TOOLS.AIR_GUN.MOTOR_RUN_ON_MS or nil
+    end
     if wasActive ~= spec.serverUseActive and spec.airHoseEnd ~= nil and g_server ~= nil then
         g_server:broadcastEvent(ADS_HandToolSyncEvent.new(self,
             spec.serverUseActive and "airMotorStart" or "airMotorStop"), false, connection, self)
@@ -2988,7 +2986,7 @@ local function showWarning(text)
     end
 end
 
-local function showGreaseBlockReason(reason, vehicle, keys)
+local function showGreaseBlockReason(reason, vehicle)
     local reasons = ADS_Consumables.GREASE_BLOCK_REASONS
     if reason == reasons.FOR_SALE then
         showWarning(g_i18n:getText("ads_ws_error_vehicleForSale"))
@@ -2998,15 +2996,11 @@ local function showGreaseBlockReason(reason, vehicle, keys)
         showWarning(g_i18n:getText("ads_grease_gun_no_vehicle"))
     elseif reason == reasons.NOT_REQUIRED then
         showWarning(string.format(g_i18n:getText("ads_grease_gun_lubrication_not_require"), getVehicleName(vehicle)))
-    elseif reason == reasons.ALREADY_FULL then
-        local pointName = ADS_Consumables.getLubricationPointsName(keys, vehicle)
-        showWarning(string.format(g_i18n:getText("ads_grease_gun_point_full"),
-            g_i18n:getText("ads_lubrication_point_" .. (pointName or "work_unit"))))
     end
 end
 
---- Every client, once per stroke the server confirmed: the pump sound, and
---- for the owner the activity bar and the message when the point is full.
+--- Each confirmed stroke plays the pump sound on all clients and
+--- updates the owner's activity bar. The point HUD shows when it is full.
 onGreaseStroke = function(handTool, strokeCount)
     local spec = ensureSpec(handTool)
     if spec.greaseUse ~= nil and spec.greaseUse.phase == "attaching" then
@@ -3872,7 +3866,12 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
             if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.connect") end
         end
     elseif state == "jumperConnected" and targetName ~= nil then
-        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_connected"), targetName), 2200)
+        local text = string.format(g_i18n:getText("ads_jumper_cables_connected"), targetName)
+        if spec.isMobileChargerCables and ADS_MobileCharger ~= nil
+            and ADS_MobileCharger.getAvailableAh(getMobileChargerSource(self)) <= 0 then
+            text = g_i18n:getText("ads_chargerMains_empty")
+        end
+        g_currentMission:showBlinkingWarning(text, 2200)
         if spec.samples ~= nil and spec.samples.jumperCablesConnect ~= nil then
             if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.connect") end
         end
@@ -3957,6 +3956,7 @@ function M:onHeldEnd()
     stopAirCompressorMotor(spec)
     spec.airMotorRemoteActive = nil
     if spec.toolKind == "airBlower" and self.isServer then M.setAirBlowerActiveServer(self, false) end
+    spec.refillUntil = nil
     if spec.toolKind == "greaseGun" then
         if self.isServer then M.setGreaseGunActiveServer(self, false) end
         stopGreaseUse(self)
@@ -4060,7 +4060,17 @@ function M:onActionCallback(actionName, inputValue)
             spec.activatePressed = false
             return
         end
-        local blockText = getAirSupplyBlockText(spec)
+        local blockText = getAirSupplyBlockText(self, spec)
+        if blockText ~= nil then
+            spec.activatePressed = false
+            if self.isClient then g_currentMission:showBlinkingWarning(blockText, 2200) end
+            return
+        end
+    end
+
+    -- The compressor is not plugged in: the press only says so.
+    if isPressed and spec.toolKind == "airBlower" and not spec.isVehicleAirGun then
+        local blockText = getAirSupplyBlockText(self, spec)
         if blockText ~= nil then
             spec.activatePressed = false
             if self.isClient then g_currentMission:showBlinkingWarning(blockText, 2200) end
@@ -4193,6 +4203,10 @@ function M:onUpdate(dt)
     if spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then
         local a = spec.pendingJumperVehicleAId ~= nil and NetworkUtil.getObject(spec.pendingJumperVehicleAId) or nil
         local b = spec.pendingJumperVehicleBId ~= nil and NetworkUtil.getObject(spec.pendingJumperVehicleBId) or nil
+        -- A loose battery can be registered before its grade and clamp nodes are ready.
+        if spec.isMobileChargerCables and a ~= nil and a.getIsSynchronized ~= nil and not a:getIsSynchronized() then
+            a = nil
+        end
         if (spec.pendingJumperVehicleAId == nil or a ~= nil) and (spec.pendingJumperVehicleBId == nil or b ~= nil) then
             M.applyJumperCablesState(self, "jumperSync", nil, a, b)
         else
@@ -4211,7 +4225,7 @@ function M:onUpdate(dt)
     if self.isServer and spec.toolKind == "airBlower" and spec.serverUseActive and not isAirSupplied(self, spec) then
         M.setAirBlowerActiveServer(self, false)
     end
-    -- The machine's engine stopped or the hose came off while blowing: stop, say why once.
+    -- The engine stopped, the hose came off or the compressor was unplugged while blowing: stop, say why once.
     if spec.toolKind == "airBlower" and spec.activatePressed and not isAirSupplied(self, spec) then
         spec.activatePressed = false
         if self.isServer then
@@ -4219,7 +4233,7 @@ function M:onUpdate(dt)
         else
             sendHandToolStateToServer(self, "stop")
         end
-        local blockText = getAirSupplyBlockText(spec)
+        local blockText = getAirSupplyBlockText(self, spec)
         if blockText ~= nil and self.isClient then g_currentMission:showBlinkingWarning(blockText, 2200) end
     end
     if spec.airHoseEnd ~= nil then
@@ -4475,8 +4489,8 @@ end
 -- Server -> clients: the stroke counter and the level after the last
 -- stroke. A new count is one stroke: everyone hears it, the owner shows it.
 
--- A joining observer sees an already attached hose without replaying its
--- connection sound. Sessions are transient and are never saved.
+-- Joining observers see attached hoses and leads without replaying connection
+-- sounds. Sessions are transient and are never saved.
 function M:onWriteStream(streamId, connection)
     local spec = ensureSpec(self)
     local use = spec.serverGreaseUse
@@ -4490,6 +4504,12 @@ function M:onWriteStream(streamId, connection)
         end
         if streamWriteBool(streamId, spec.connectedVehicleB ~= nil) then
             NetworkUtil.writeNodeObject(streamId, spec.connectedVehicleB)
+        end
+    elseif spec.isMobileChargerCables then
+        -- Charger leads are permanently tethered at the other end.
+        local target = spec.connectedVehicleA
+        if streamWriteBool(streamId, target ~= nil and not target.isDeleted) then
+            NetworkUtil.writeNodeObject(streamId, target)
         end
     end
     -- A joining peer draws an already connected vehicle air gun's hose (transient, never saved).
@@ -4512,6 +4532,9 @@ function M:onReadStream(streamId, connection)
         if streamReadBool(streamId) then spec.pendingJumperVehicleAId = NetworkUtil.readNodeObjectId(streamId) end
         if streamReadBool(streamId) then spec.pendingJumperVehicleBId = NetworkUtil.readNodeObjectId(streamId) end
         if spec.pendingJumperVehicleAId ~= nil or spec.pendingJumperVehicleBId ~= nil then self:raiseActive() end
+    elseif spec.isMobileChargerCables and streamReadBool(streamId) then
+        spec.pendingJumperVehicleAId = NetworkUtil.readNodeObjectId(streamId)
+        self:raiseActive()
     end
     if spec.isVehicleAirGun and streamReadBool(streamId) then
         spec.airSupplyPendingId = NetworkUtil.readNodeObjectId(streamId)

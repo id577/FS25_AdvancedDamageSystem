@@ -27,7 +27,8 @@
 --  * Drums are taken off / put on by ADS_OilBarrels (ADS_OilDispenser.lua). A
 --    pallet without drums stays in the world and can be removed by the player.
 --  * Each drum has one LP-200 socket. The real pump stays parked
---    in the corresponding tool box slot while its visual follows the bung.
+--    in the corresponding tool box slot while its painted visual follows the bung.
+--    Removal requests identify the pump as well as the drum.
 --  * Older saves kept the litres of all drums in fill unit 1, optionally with
 --    a split per place (.drum(i)#liters). finishDrumLoad moves them into the
 --    drums' own units; fill unit 1 is widened until then.
@@ -288,14 +289,17 @@ end
 
 function ADS_BarrelPallet.requestPump(vehicle, index, player, mounting)
     local action = mounting and ADS_VehicleToolBox.ACTION_STORE or index
+    local pump = not mounting and ADS_VehicleToolBox.getSlotItem(vehicle, index) or nil
+    if not mounting and pump == nil then return end
     if g_server ~= nil then
-        ADS_VehicleToolBox.requestServer(vehicle, player, action, nil, nil, index)
+        ADS_VehicleToolBox.requestServer(vehicle, player, action, nil, pump, index)
     else
-        ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, nil, index)
+        ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, pump, index)
     end
 end
 
 local function clearVisual(socket)
+    socket.paintedItem = nil
     if socket.pumpMotion ~= nil then
         if ADS_Audio ~= nil then ADS_Audio.releaseToolSamples(socket.pumpMotion) end
         socket.pumpMotion = nil
@@ -321,6 +325,19 @@ local function playPumpSound(vehicle, socket, id)
     if ADS_Audio ~= nil and not isJustLoaded(vehicle) then ADS_Audio.playAt(id, socket.node) end
 end
 
+local function updatePumpPaint(vehicle, index, socket)
+    local item = ADS_VehicleToolBox.getSlotItem(vehicle, index)
+    -- On a joining client the occupied slot can arrive before the item.
+    if item == nil or item == socket.paintedItem or item.components == nil or item.i3dMappings == nil
+        or (item.getIsSynchronized ~= nil and not item:getIsSynchronized()) then return end
+
+    ADS_Canisters.copyToolItemPaint(item, function(mapping)
+        if mapping == "pumpBody" then return getChildAt(socket.visual, 0) end
+        if mapping == "leverVisual" then return getChildAt(getChildAt(socket.visual, 1), 0) end
+    end)
+    socket.paintedItem = item
+end
+
 function ADS_BarrelPallet.updatePumpVisuals(vehicle)
     if not vehicle.isClient or ADS_Utils.isHeadlessServer() then return end
     for index, socket in ipairs(vehicle[SPEC].pumpSockets) do
@@ -340,6 +357,7 @@ function ADS_BarrelPallet.updatePumpVisuals(vehicle)
             clearVisual(socket)
             playPumpSound(vehicle, socket, "world.drum.pumpUnmount")
         end
+        if mounted and socket.visual ~= nil then updatePumpPaint(vehicle, index, socket) end
     end
 end
 

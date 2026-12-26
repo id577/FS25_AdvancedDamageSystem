@@ -134,7 +134,7 @@ end
 local function rowFor(sections, id)
     for _, section in ipairs(sections) do
         for _, row in ipairs(section.items) do
-            if row.icon ~= nil and string.find(row.icon, "/" .. id .. ".dds", 1, true) then
+            if row.consumableKey == id or row.componentId == id then
                 return row
             end
         end
@@ -222,11 +222,16 @@ end
 equal(rowFor(standard.consumableSections, "battery").metrics[2].value, "", "standard battery charge is approximate")
 equal(specFor(standard, "ads_report_system_condition_power").ratio, 1, "standard basic performance is available")
 equal(specFor(standard, "ads_report_system_condition_consumption").value, nil, "standard detailed performance stays unknown")
+local chainRow = rowFor(visual.consumableSections, "implementChainLubrication")
+local workRow = rowFor(visual.consumableSections, "workUnitLubrication")
+assert(chainRow ~= workRow and chainRow.name ~= workRow.name, "grease points retain separate log rows")
+equal(chainRow.icon, workRow.icon, "chain and work unit use the same grease icon")
 local consumableCount = 0
 for key in pairs(ADS_Consumables.REPLACEABLE_KEYS) do
     consumableCount = consumableCount + 1
     local expected = assert(conditionData().consumables[key], "fixture covers every consumable: " .. key)
     local visualRow, standardRow = rowFor(visual.consumableSections, key), rowFor(standard.consumableSections, key)
+    assert(visualRow.icon ~= nil and standardRow.icon == visualRow.icon, "inspection icons match: " .. key)
     equal(visualRow.status, standardRow.status, "visual and standard recommendations match: " .. key)
     equal(#visualRow.metrics, #standardRow.metrics, "visual and standard metric count matches: " .. key)
     for index, metric in ipairs(standardRow.metrics) do

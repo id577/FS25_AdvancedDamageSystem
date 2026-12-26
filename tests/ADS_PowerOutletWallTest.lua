@@ -13,13 +13,13 @@ local camera = {x = 5, y = 6, z = 2}
 local surface = {node = 10, x = 1, y = 2, z = 2, nx = 1, ny = 0, nz = 0}
 local allowedLand, allowedBuilding = true, true
 local wall = {getOwnerFarmId = function() return 1 end}
-local existingOutlet = {adsPowerOutlet = {}}
-local ownShape, otherOutletShape
+local existingMount = {adsPowerOutlet = {}}
+local ownShape, otherMountShape
 g_terrainNode = 100
 g_currentMission = {
     getNodeObject = function(_, node)
         if node == 10 then return wall end
-        if node == 11 then return existingOutlet end
+        if node == 11 then return existingMount end
     end,
     accessHandler = {
         canFarmAccess = function(_, farmId, building)
@@ -60,13 +60,25 @@ function raycastAll(x, y, z, dx, dy, dz, distance, callback, context, collisionM
     -- Queries need to keep the nearest valid obstruction even when results
     -- arrive out of distance order. The preview's own shape never counts.
     if ownShape ~= nil then context[callback](context, 12, 1, 2, 2, distance / 4, 1, 0, 0) end
-    if otherOutletShape then context[callback](context, 11, 1, 2, 2, distance / 4, 1, 0, 0) end
+    if otherMountShape then context[callback](context, 11, 1, 2, 2, distance / 4, 1, 0, 0) end
 end
 
+SpecializationUtil = {
+    registerOverwrittenFunction = function(placeableType, name, fn) placeableType.overrides[name] = fn end,
+    registerEventListener = function(placeableType, name, spec) placeableType.events[name] = spec[name] end
+}
+dofile("scripts/items/ADS_WallMount.lua")
 dofile("scripts/items/ADS_PowerOutlet.lua")
-local M = ADS_PowerOutlet
+local outletType = {overrides = {}, events = {}}
+local heaterType = {overrides = {}, events = {}}
+ADS_PowerOutlet.registerOverwrittenFunctions(outletType)
+ADS_PowerOutlet.registerEventListeners(outletType)
+ADS_WallMount.registerOverwrittenFunctions(heaterType)
+ADS_WallMount.registerEventListeners(heaterType)
+local M = outletType.overrides
+local H = heaterType.overrides
 
-local function outlet(isWall, preview)
+local function newPlaceable(placeableType, preview, xmlValues)
     local placeable = {
         isServer = not preview,
         propertyState = preview and PlaceablePropertyState.CONSTRUCTION_PREVIEW or 0,
@@ -77,13 +89,25 @@ local function outlet(isWall, preview)
         setPose = function(self, x, y, z, rx, ry, rz)
             self.pose = {x, y, z, rx, ry, rz}
         end,
-        xmlFile = {getValue = function(_, key, defaultValue)
-            if key == "placeable.powerOutlet#wallMounted" then return isWall end
+        xmlFile = {iterate = function() end, getValue = function(_, key, defaultValue)
+            local value = xmlValues[key]
+            if value ~= nil then return value end
             return defaultValue
         end}
     }
-    M.onLoad(placeable)
+    placeableType.events.onLoad(placeable)
     return placeable
+end
+
+local function outlet(isWall, preview)
+    return newPlaceable(outletType, preview, {["placeable.powerOutlet#wallMounted"] = isWall})
+end
+
+local function heater(preview, snapHeight, minHeight)
+    return newPlaceable(heaterType, preview, {
+        ["placeable.wallMount#snapHeight"] = snapHeight or 2.2,
+        ["placeable.wallMount#minHeight"] = minHeight
+    })
 end
 
 local function passthrough(_, ...) return ... end
@@ -106,10 +130,10 @@ assert(not M.getCanBePlacedAt(preview, allow, x, y + 0.1, z, 1))
 allowedBuilding = false
 assert(not M.getCanBePlacedAt(preview, allow, x, y, z, 1))
 allowedBuilding = true
-otherOutletShape = true
+otherMountShape = true
 M.startPlacementCheck(preview, passthrough, 1, 2, 2, 0)
 assert(not M.getCanBePlacedAt(preview, allow, x, y, z, 1))
-otherOutletShape = false
+otherMountShape = false
 ownShape = nil
 
 surface.ny = 1
@@ -137,11 +161,85 @@ close(fy, 1.15)
 assert(M.getCanBePlacedAt(preview, allow, fx, fy, fz, 1))
 M.startPlacementCheck(preview, passthrough, 3.5, 0, 2, 0)
 assert(not M.getCanBePlacedAt(preview, allow, 3.5, 0, 2, 1))
+
+local heaterPreview = heater(true)
+assert(heaterPreview.adsPowerOutlet == nil and heaterType.events.onFinalizePlacement == nil,
+    "the wall heater uses only wall mounting")
+assert(H.getIsAreaBlocked == nil and H.getHasOverlap == nil, "the heater keeps the native overlap functions")
+H.startPlacementCheck(heaterPreview, passthrough, 1.4, 0, 2, 0)
+local hx, hy, hz = H.getPlacementPosition(heaterPreview, passthrough, 1.4, 0, 2)
+close(hx, 1.001)
+close(hy, 2.2)
+close(hz, 2)
+assert(H.getCanBePlacedAt(heaterPreview, allow, hx, hy, hz, 1))
+H.startPlacementCheck(heaterPreview, passthrough, 3.5, 0, 2, 0)
+assert(select(2, H.getCanBePlacedAt(heaterPreview, allow, 3.5, 0, 2, 1)) == "ads_wallMount_wallPlacementRequired")
 raycastAll = originalRay
+
+surface.y = 3.2
+H.startPlacementCheck(heaterPreview, passthrough, 1, 3.2, 2, 0)
+hx, hy, hz = H.getPlacementPosition(heaterPreview, passthrough, 1, 3.2, 2)
+close(hy, 3.2)
+assert(H.getCanBePlacedAt(heaterPreview, allow, hx, hy, hz, 1))
+close(select(2, H.getPlacementRotation(heaterPreview, passthrough, 0, 0, 0)), math.pi / 2)
+
+raycastAll = function(x, y, z, dx, dy, dz, distance, callback, context, collisionMask)
+    if dy == 0 then
+        context[callback](context, 10, 1, y, z, x - 1, 1, 0, 0)
+    else
+        originalRay(x, y, z, dx, dy, dz, distance, callback, context, collisionMask)
+    end
+end
+M.startPlacementCheck(preview, passthrough, 1, 3.2, 2, 0)
+close(select(2, M.getPlacementPosition(preview, passthrough, 1, 3.2, 2)), 1.15)
+surface.y = 0.1
+H.startPlacementCheck(heaterPreview, passthrough, 1, 0.1, 2, 0)
+close(select(2, H.getPlacementPosition(heaterPreview, passthrough, 1, 0.1, 2)), 2.2)
+-- The larger assemblies extend below the mounting point. Low aiming
+-- snaps to the model's height, while a clear wall allows manual positioning.
+for _, dimensions in ipairs({{2.6, 0.28}, {3, 1.55}}) do
+    local snap, minimum = unpack(dimensions)
+    local unit = heater(true, snap, minimum)
+    for _, height in ipairs({minimum - 0.04, minimum + 0.05}) do
+        surface.y = height
+        H.startPlacementCheck(unit, passthrough, 1, height, 2, 0)
+        local px, py, pz = H.getPlacementPosition(unit, passthrough, 1, height, 2)
+        close(py, height < minimum and snap or height)
+        assert(H.getCanBePlacedAt(unit, allow, px, py, pz, 1))
+        local placed = heater(false, snap, minimum)
+        placed.placeableLoadingData = {callback = BuyPlaceableData.onLoaded}
+        placed.rootNode.x, placed.rootNode.y, placed.rootNode.z = px, height, pz
+        heaterType.events.onLoadFinished(placed)
+        assert((placed.loadingState == PlaceableLoadingState.ERROR) == (height < minimum))
+    end
+end
+surface.y = 3.2
+raycastAll = originalRay
+
+local heaterPurchase = heater(false)
+heaterPurchase.rootNode.x, heaterPurchase.rootNode.y, heaterPurchase.rootNode.z = hx, hy, hz
+heaterPurchase.placeableLoadingData = {callback = BuyPlaceableData.onLoaded}
+heaterType.events.onLoadFinished(heaterPurchase)
+assert(heaterPurchase.loadingState == nil)
+close(heaterPurchase.pose[1], 1.001)
+close(heaterPurchase.pose[2], 3.2)
+allowedBuilding = false
+heaterType.events.onLoadFinished(heaterPurchase)
+assert(heaterPurchase.loadingState == PlaceableLoadingState.ERROR)
+allowedBuilding = true
+surface.y = 2
+
+-- A purchased wall attachment is an obstruction for subsequent mounts.
+existingMount, otherMountShape = heaterPurchase, true
+H.startPlacementCheck(heaterPreview, passthrough, 1, 2, 2, 0)
+assert(not H.getCanBePlacedAt(heaterPreview, allow, x, y, z, 1))
+M.startPlacementCheck(preview, passthrough, 1, 2, 2, 0)
+assert(not M.getCanBePlacedAt(preview, allow, x, y, z, 1))
+existingMount, otherMountShape = {adsPowerOutlet = {}}, false
 
 local purchase = outlet(true, false)
 purchase.placeableLoadingData = {callback = BuyPlaceableData.onLoaded}
-M.onLoadFinished(purchase)
+outletType.events.onLoadFinished(purchase)
 assert(purchase.loadingState == nil)
 close(purchase.pose[1], x)
 close(purchase.pose[2], y)
@@ -149,18 +247,18 @@ close(purchase.pose[3], z)
 close(purchase.pose[5], ry)
 
 allowedLand = false
-M.onLoadFinished(purchase)
+outletType.events.onLoadFinished(purchase)
 assert(purchase.loadingState == PlaceableLoadingState.ERROR)
 allowedLand = true
 purchase.loadingState = nil
 purchase.rootNode.ry = -math.pi / 2
-M.onLoadFinished(purchase)
+outletType.events.onLoadFinished(purchase)
 assert(purchase.loadingState == PlaceableLoadingState.ERROR)
 
 local before = rays
 local saved = outlet(true, false)
 saved.placeableLoadingData = {savegameData = {}}
-M.onLoadFinished(saved)
+outletType.events.onLoadFinished(saved)
 assert(saved.pose == nil and saved.loadingState == nil)
 local pole = outlet(false, true)
 M.startPlacementCheck(pole, passthrough, 1, 2, 2, 0)
@@ -170,16 +268,13 @@ assert(not M.getCanBePlacedAt(pole, deny, x, y, z, 1), "native land restrictions
 
 -- The native check can return true without a hit node before overlapBox
 -- runs. The post must still reach the box test on blocked garage ground.
-local overrides = {}
-SpecializationUtil = {registerOverwrittenFunction = function(_, name, fn) overrides[name] = fn end}
-M.registerOverwrittenFunctions({})
 local groundBlocked = true
 local function blockedGround(self, ...)
     assert(select("#", ...) == 6)
     return groundBlocked
 end
-assert(overrides.getIsAreaBlocked(preview, blockedGround, 0, 0, 1, 0, 0, 1), "wall keeps the native area check")
-assert(not overrides.getIsAreaBlocked(outlet(false, false), blockedGround, 0, 0, 1, 0, 0, 1),
+assert(M.getIsAreaBlocked(preview, blockedGround, 0, 0, 1, 0, 0, 1), "wall keeps the native area check")
+assert(not M.getIsAreaBlocked(outlet(false, false), blockedGround, 0, 0, 1, 0, 0, 1),
     "server and preview apply the same post placement rule")
 local groups = {[10] = 0x1034, [11] = 0x1034, [12] = 0x1034, [13] = 0x10000, [14] = 0x10}
 CollisionFlag.BUILDING = 0x1000
@@ -188,7 +283,7 @@ function getCollisionFilterGroup(node) return groups[node] end
 local nodes = {}
 local function checkOverlap(self, px, py, pz, yaw, check)
     assert(px == 1 and py == 2 and pz == 3 and yaw == 0.4)
-    if overrides.getIsAreaBlocked(self, blockedGround, 0, 0, 1, 0, 0, 1) then return true, nil end
+    if M.getIsAreaBlocked(self, blockedGround, 0, 0, 1, 0, 0, 1) then return true, nil end
     for _, node in ipairs(nodes) do
         if check(node) then return true, node end
     end
@@ -196,7 +291,7 @@ local function checkOverlap(self, px, py, pz, yaw, check)
 end
 pole.isValidOverlapNode = function() return true end
 local function overlap(custom)
-    return overrides.getHasOverlap(pole, checkOverlap, 1, 2, 3, 0.4, custom)
+    return M.getHasOverlap(pole, checkOverlap, 1, 2, 3, 0.4, custom)
 end
 assert(not overlap(), "clear floor inside a blocked footprint permits a post")
 nodes = {10, 12}

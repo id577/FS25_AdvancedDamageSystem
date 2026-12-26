@@ -15,8 +15,6 @@
       <Glossmap fileId="3"/>
     </Material>
     <Material name="adsCanisterHole" materialId="3" diffuseColor="0.002 0.002 0.002 1" specularColor="0.05 1 0"/>
-    <Material name="standardSurface1" materialId="2" diffuseColor="0.4 0.4 0.4 1">
-    </Material>
   </Materials>
 
 

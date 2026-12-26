@@ -94,11 +94,10 @@ for _, case in ipairs(cases) do
     for _, componentId in ipairs({"workEquipmentHydraulicCylinders", "workEquipmentPinsBushings"}) do
         equal(spec.components[componentId] ~= nil, case[6], case[1] .. " work equipment scope")
     end
-    local rearKeys = ADS_Consumables.getLubricationKeysForSide(vehicle, ADS_Consumables.LUBRICATION_SIDES.REAR)
-    equal(#rearKeys, case[5] and 1 or 0, case[1] .. " rear grease point count")
-    if case[5] then
-        equal(rearKeys[1], "hitchLubrication", case[1] .. " rear point identity")
-    end
+    equal(ADS_Consumables.isConsumableApplicable(vehicle, "hitchLubrication"), case[5],
+        case[1] .. " rear hitch grease point")
+    equal(ADS_Consumables.isConsumableApplicable(vehicle, "ptoLubrication"), false,
+        case[1] .. " no PTO grease point without an output")
     equal(caps.requiresLubrication, caps.workUnitLubricationEnabled
         or caps.frontAxleSteeringLubricationEnabled or caps.loaderEquipmentLubricationEnabled
         or caps.hitchLubricationEnabled, case[1] .. " total grease applicability")
@@ -138,8 +137,10 @@ do
     caps = AdvancedDamageSystem.initializeVehicleCapabilities(tractor)
     ADS_Consumables.finalizeLoadedState(tractor)
     equal(caps.hitchLubricationEnabled, true, "rear lift has its own grease")
-    equal(#ADS_Consumables.getLubricationKeysForSide(tractor, ADS_Consumables.LUBRICATION_SIDES.REAR), 2,
-        "both shaft outputs share one point alongside the lift")
+    equal(ADS_Consumables.isConsumableApplicable(tractor, "hitchLubrication"), true, "hitch point available")
+    equal(ADS_Consumables.isConsumableApplicable(tractor, "ptoLubrication"), true, "PTO point available")
+    equal(spec.consumables.hitchLubrication ~= spec.consumables.ptoLubrication, true,
+        "both shaft outputs share a grease supply separate from the lift")
     tractor.spec_powerTakeOffs = {localPowerTakeOffs = {{}}, inputPowerTakeOffs = {{}},
         outputPowerTakeOffs = {{skipToInputAttacherIndex = 1}}}
     caps = AdvancedDamageSystem.initializeVehicleCapabilities(tractor)

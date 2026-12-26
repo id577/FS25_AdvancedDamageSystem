@@ -86,7 +86,7 @@ local plain = {1, 2, 3}
 local exterior = {1, 2, 3, node = 5, exteriorSide = 1, exteriorReach = {4, 2, 3, exteriorSide = 1}}
 switchMission(false)
 local anchor = assert(overrides.getAnchor(first, 5))
-assert(overrides.canSave(first) and overrides.sameProfile(first, peer) and not overrides.sameProfile(first, variant))
+assert(overrides.canSave(first))
 assert(overrides.save(first, {[plug] = {7, 8, 9, anchor = "root"}, [fill] = {-1, 2, 3, anchor = anchor}}))
 assert(files[path][root .. ".model(0)#variant"] == "motor=1;wheel=2")
 assert(overrides.resolve(peer, plug, plain)[1] == 7)
@@ -112,7 +112,7 @@ switchMission(false)
 assert(overrides.resolve(first, plug, plain)[1] == 7)
 assert(overrides.resolve(variant, plug, plain)[1] == 4)
 assert(overrides.save(first, {[plug] = false}))
-assert(overrides.getSaved(first, fill) ~= nil)
+assert(overrides.resolve(first, fill, exterior)[1] == -1, "resetting the plug keeps the edited filler")
 assert(overrides.resolve(first, plug, plain) == plain)
 assert(overrides.resolve(variant, plug, plain)[2] == 5)
 

@@ -1,8 +1,5 @@
--- Motor oil tier balance tests: oil ageing by tier and load, the oil filter
--- capacity and bypass (scripts/core/ADS_Consumables.lua) and the oil film
--- protection of the
--- engine components (ADS_Consumables.getMotorOilEngineStressProfile used by
--- scripts/core/ADS_Components.lua).
+-- Motor oil balance: load-dependent burn, ageing by tier, filter capacity
+-- and bypass, oil film protection and consumption from worn components.
 -- Run with a Lua 5.1+ host: dofile("tests/ADS_MotorOilTierTest.lua")
 
 local function assertTrue(condition, message)
@@ -78,14 +75,14 @@ end
 
 local expectedLoadScales = {LIZARD = 1.5, ORIGINAL = 1.0, PREMIUM = 0.7}
 for _, tier in ipairs(TIERS) do
-    assertNear(M.getMotorOilEngineStressScale(makeVehicle(tier, 1.0), "engineLoad"),
+    assertNear(M.getOilStressScale(makeVehicle(tier, 1.0), "motorOil", "engineLoad"),
         expectedLoadScales[tier], 0.0001, "fresh " .. tier .. " oil scales the engine load factor")
-    assertNear(M.getMotorOilEngineStressScale(makeVehicle(tier, 0.75), "engineLoad"),
+    assertNear(M.getOilStressScale(makeVehicle(tier, 0.75), "motorOil", "engineLoad"),
         expectedLoadScales[tier] * 1.25, 0.0001, "half-aged " .. tier .. " oil protects worse")
-    assertNear(M.getMotorOilEngineStressScale(makeVehicle(tier, 0.2), "engineLoad"),
+    assertNear(M.getOilStressScale(makeVehicle(tier, 0.2), "motorOil", "engineLoad"),
         expectedLoadScales[tier] * 1.5, 0.0001, "the ageing increase of " .. tier .. " oil is capped")
 end
-assertNear(M.getMotorOilEngineStressScale(makeVehicle("LIZARD", 1.0), "airRestriction"), 1.0, 0.0001,
+assertNear(M.getOilStressScale(makeVehicle("LIZARD", 1.0), "motorOil", "airRestriction"), 1.0, 0.0001,
     "factors outside the oil film protection are not scaled")
 assertTrue(M.getMotorOilEngineStressProfile({spec_AdvancedDamageSystem = {consumables = {}}}) == nil,
     "a vehicle without motor oil has no oil film profile")
@@ -249,5 +246,90 @@ assertNear(componentFactorWear("ORIGINAL", 0.5, "cylinderPistonCranktrain") / cr
     "worn oil raises the cranktrain wear")
 assertNear(componentFactorWear("LIZARD", 1.0, "ptoClutch"), componentFactorWear("PREMIUM", 1.0, "ptoClutch"),
     0.000001, "components outside the engine oil circuit ignore the oil tier")
+
+-- ----------------------------------------------------------
+--               OIL CONSUMPTION FROM ENGINE WEAR
+-- ----------------------------------------------------------
+
+-- Replace the stress test stub so the real effect buckets and stacking apply.
+ADS_VehiclePerformance = nil
+dofile("scripts/core/ADS_VehiclePerformance.lua")
+
+local function oilAfterHour(pistons, head, turbo, condition, tier)
+    local vehicle = makeVehicle(tier or "ORIGINAL")
+    local spec = applyCondition(vehicle, condition or CONDITIONS.light)
+    if condition and condition.stationary then
+        vehicle.getLastSpeed = function() return 0 end
+    end
+    ADS_VehiclePerformance.initializeState(vehicle)
+    spec.components = {
+        cylinderPistonCranktrain = {resource = pistons},
+        cylinderHeadValveTrain = {resource = head},
+        turbocharger = turbo and {resource = turbo} or nil
+    }
+    for _ = 1, 60 do
+        M.updateEngineConsumables(vehicle, 60000)
+    end
+    return spec.consumables.motorOil, spec.consumables
+end
+
+local healthy = oilAfterHour(1, 1, 1)
+assertNear(healthy.level, 0.984, 1e-6, "healthy engine keeps normal burn")
+assertNear(oilAfterHour(0.55, 0.55, 0.55).level, healthy.level, 1e-6, "no jump at wear onset")
+assertNear(oilAfterHour(0.50, 1, 1).level, 0.98128, 1e-6, "piston wear raises burn before severe wear")
+local worn = oilAfterHour(0.275, 0.275, 0.275)
+assertNear(worn.level, 0.9576, 1e-6, "halfway through the wear range each part adds half its maximum")
+assertNear(worn.quality, healthy.quality, 1e-6, "oil burn alone does not age oil faster")
+assertNear(oilAfterHour(0, 0).level, 0.944, 1e-6, "naturally aspirated engine has no turbo contribution")
+assertNear(oilAfterHour(0, 0, 0).level, 0.9312, 1e-6, "full wear gives 4.3 times normal burn")
+
+-- ----------------------------------------------------------
+--                   OIL CONSUMPTION BY LOAD
+-- ----------------------------------------------------------
+
+local idle = {load = 0.15, temperature = 90, fuelUsage = 0.08, stationary = true}
+local idling, idleState = oilAfterHour(1, 1, 1, idle)
+assertNear(idling.level, 0.9912, 1e-6, "idle at 15% load burns 55% of the reference rate")
+assertNear(idleState.engineDeposits.level, 1, 1e-6, "reduced idle burn leaves deposits intact")
+assertNear(oilAfterHour(0.275, 0.275, 0.275, idle).level, 0.97668, 1e-6, "wear still raises idle burn")
+assertNear(oilAfterHour(1, 1, 1, {load = 0, temperature = 90}).level, 0.9936, 1e-6,
+    "running without load still burns oil")
+assertNear(oilAfterHour(1, 1, 1, {load = 0.15, temperature = 105}).level, 0.98864, 1e-6,
+    "low load does not discount the heat penalty")
+
+local _, reference = oilAfterHour(1, 1, 1)
+local working, workState = oilAfterHour(1, 1, 1, {load = 0.80, temperature = 88, fuelUsage = 0.35})
+assertNear(working.level, 0.982875, 1e-6, "halfway from 60% to full load adds a quarter of full-load burn increase")
+assertNear(working.quality, healthy.quality, 1e-6, "the burn curve does not advance oil ageing")
+assertNear(workState.oilFilter.clogging, reference.oilFilter.clogging, 1e-6, "unchanged soot at equal fuel use")
+
+-- Lizard matches Original through medium loads. Heat and ageing still use
+-- Lizard's own response even when both oils burn at the same normal rate.
+assertNear(oilAfterHour(0.275, 0.275, 0.275, idle, "LIZARD").level, 0.97668, 1e-6,
+    "worn engines burn Lizard and Original equally at idle without overheating")
+assertNear(oilAfterHour(1, 1, 1, {load = 0.60, temperature = 105}, "LIZARD").level, 0.9725, 1e-6,
+    "Lizard keeps its full heat penalty at moderate load")
+local overloaded, overloadState = oilAfterHour(1, 1, 1, {load = 1.15, temperature = 90, fuelUsage = 0.95})
+assertNear(overloaded.quality, 0.8045, 1e-6, "Original oil ageing under overload is unchanged")
+assertNear(overloadState.oilFilter.clogging, 0.27846, 1e-6, "overload still fills the filter at the same rate")
+
+-- Hourly loss at 90 C, in tier order. The transition has flat blend
+-- weights at both ends and reaches each tier's own rate at full load.
+for _, sample in ipairs({
+    {0.60, 0.016, 0.016, 0.0136},
+    {0.80, 0.017125, 0.017125, 0.0139825},
+    {0.85, 0.0186478, 0.0177578125, 0.01419765625},
+    {0.90, 0.0221043, 0.01853125, 0.014460625},
+    {0.95, 0.0269209, 0.01944531, 0.01477141},
+    {1.00, 0.0313375, 0.0205, 0.01513},
+    {1.05, 0.03477402, 0.02169531, 0.01553641},
+    {1.10, 0.03861484, 0.02303125, 0.01599063},
+    {1.15, 0.04285996, 0.02450781, 0.01649266}
+}) do
+    for index, tier in ipairs(TIERS) do
+        local oil = oilAfterHour(1, 1, 1, {load = sample[1], temperature = 90}, tier)
+        assertNear(1 - oil.level, sample[index + 1], 1e-6, tier .. " oil loss at load " .. sample[1])
+    end
+end
 
 print("ADS_MotorOilTierTest: PASS")

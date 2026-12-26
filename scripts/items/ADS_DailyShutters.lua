@@ -1,22 +1,113 @@
--- Daily workshop roller shutters. Pull rail markers follow the shared Shift+R toggle.
--- Only this vehicle type owns the state. Native AnimatedVehicle handles
+-- The Daily and removable SU-400 share their on-foot controls and request event.
+-- Both use compact station markers and yield to an open storage wheel.
+-- Each vehicle owns its points and interlocks. Native AnimatedVehicle handles
 -- interpolation and positional sounds, including when the truck is parked.
+-- The cargo tray and winch require their shutter or crane to be deployed.
+-- Daily cargo joints act on the chassis and follow the sliding tray.
+-- The Daily restores the tray at its saved pose while native belts reload.
+-- The SU-400 tool shutter and drawer share one reversible animation.
+-- Its number plate lamps receive a local dirt mask once the shared lights load.
+-- The detachable body uses native Attachable supports and a shared workshop
+-- area. The service crane is credited only at full deployment while parked.
+-- Daily design9 selects a light crane with a front crossbeam, no crane,
+-- or a reinforced crane with both crossbeams. The server checks foot reach.
+-- The rear shutter stays open while a tethered gun from its fluid bay is out.
+-- Behind ShutterWeld both locker banks share two display shelves. The client
+-- packs visual copies by footprint when the toolbox snapshot changes.
+-- Real items and their original slot numbers stay with ADS_VehicleToolBox.
 -- Native Wipers drives the blades. The client clears rain from the swept
 -- glass in travel order without changing replicated Washable state.
--- The electrical bay carries the ADS heater outlet and its replicated lead.
+-- The Daily carries its outlet inside the electrical bay. The SU-400 has
+-- an exterior outlet with the same replicated lead.
 -- The shop and Vehicle Years share the Daily's ADS catalog year. The shop
 -- groups paint selectors with the front guard and livery they customize.
+-- The Super Duty's native shop combinations also list the ADS service body.
 ADS_DailyShutters = ADS_DailyShutters or {}
 local M = ADS_DailyShutters
 local MOD, DIR = g_currentModName, g_currentModDirectory
 local SPEC = "spec_" .. MOD .. ".adsDailyShutters"
 local NAMES = {"ShutterAir", "ShutterCharge", "ShutterTools", "ShutterWeld", "ShutterFluids"}
-local REACH, DIAMETER = 2.2, 0.055
+local TOOLS_BAY, CARGO_POINT = 3, 6
+local SHELF_BAY = 4
+local CARGO_ANIMATION = "dailyCargoSlide"
+local CARGO_SAVE_TIME = "#" .. CARGO_ANIMATION .. "Time"
+local SUPER_DUTY_MOD = "FS25_Superduty"
+local BED_TYPE = MOD .. ".adsSuperDutyWorkshop"
+local BED_XML = DIR .. "objects/superDutyWorkshop/superDutyWorkshop.xml"
+local BED_SUPPORTS = "workshopLandingLegs"
+local TOOL_SHUTTER, CRANE, DRAWER_BAY, WINCH = 2, 4, 7, 8
+-- Keep the cargo shutter and tray at the Daily's indices and the entire
+-- layout within the existing three-bit on-foot request. Prerequisites
+-- precede their dependents so a saved pose can be restored in one pass.
+local BED_POINTS = {
+    {name = "workshopAirShutter", side = 1},
+    {name = "workshopToolShutter", side = 1},
+    {name = "workshopCargoShutter", side = -1},
+    {name = "workshopCrane", side = 0, open = "ads_skid_crane_deploy", close = "ads_skid_crane_fold"},
+    {name = "workshopFluidShutter", side = 0},
+    {name = "workshopCargoTray", side = -1, requires = TOOLS_BAY, stow = "ads_daily_cargo_stow_first"},
+    false, -- Keep the retired drawer control's slot in both streams.
+    {name = "workshopCraneWinch", side = 0, requires = CRANE, stow = "ads_sd_hook_raise",
+        open = "ads_sd_hook_lower", close = "ads_sd_hook_raise"}
+}
+local REACH = 2.2
 local trucks, visible = {}, {}
-local focus, focusedAt, background, outline, glyph
+local focus, focusedAt, glyph
 
--- The workshop owns deployment state. This code only poses the existing crane
--- at the progress received from the workshop, including during a reversal.
+-- The workshop owns one reversible, replicated timeline. Each jack has
+-- two sliding stages and two telescoping rods. Both ends of the transverse
+-- beam use the same local +X axis, mirrored by the right mounting node.
+local SUPPORT_CORNERS = {"FL", "FR", "RL", "RR"}
+local SUPPORT_TIME = 1 / 3
+local FOOT_OFFSET, MAX_STROKE = 0.2675, 0.345
+
+local function getDailySupports(vehicle, heavy)
+    local spec = vehicle[SPEC]
+    if spec.supports ~= nil then return spec.supports end
+    local supports = {reach = heavy and 0.96 or 0.79}
+    for i = 1, heavy and 4 or 2 do
+        local name = "dailySupport" .. SUPPORT_CORNERS[i]
+        local function node(key)
+            return I3DUtil.indexToObject(vehicle.components, name .. key, vehicle.i3dMappings)
+        end
+        local leg = {slide = node(""), jack = node("Jack"), piston = node("Piston"), foot = node("Foot")}
+        if not leg.slide or not leg.jack or not leg.piston or not leg.foot
+            or leg.slide == 0 or leg.jack == 0 or leg.piston == 0 or leg.foot == 0 then return nil end
+        leg.home = getTranslation(leg.slide)
+        leg.sign = leg.home > 0 and 1 or -1
+        leg.carrier = getParent(leg.slide)
+        supports[i] = leg
+    end
+    spec.supports = supports
+    return supports
+end
+
+-- Probe at full lateral reach, independently of the current visual pose.
+-- Include built floors and bridges. A vehicle or loose pallet is not ground.
+local function measureFeet(supports)
+    local mask = CollisionFlag.TERRAIN + CollisionFlag.TERRAIN_DELTA + CollisionFlag.STATIC_OBJECT
+    local valid = true
+    for _, leg in ipairs(supports) do
+        local x, y, z = localToWorld(leg.carrier, leg.home + leg.sign * supports.reach, 0, 0)
+        local dx, dy, dz = localDirectionToWorld(leg.carrier, 0, -1, 0)
+        local hit, hx, hy, hz = RaycastUtil.raycastClosest(x, y, z, dx, dy, dz, FOOT_OFFSET + MAX_STROKE, mask)
+        local stroke = MAX_STROKE
+        if hit and hit ~= 0 then
+            stroke = (hx - x) * dx + (hy - y) * dy + (hz - z) * dz - FOOT_OFFSET
+        else
+            valid = false
+        end
+        if stroke < 0 or stroke > MAX_STROKE then valid = false end
+        leg.stroke = math.max(0, math.min(MAX_STROKE, stroke))
+    end
+    return valid
+end
+
+function M:adsCanSetDailySupports(heavy)
+    local supports = getDailySupports(self, heavy)
+    return supports ~= nil and measureFeet(supports)
+end
+
 local CRANE_POSE_NODES = {
     turntable = "craneTurntable",
     boom = "craneBoom",
@@ -36,8 +127,12 @@ local CRANE_POSE_NODES = {
     ramTarget = "craneRamTarget"
 }
 
-local function loadCranePose(vehicle)
-    local pose = {}
+local function loadCranePose(vehicle, heavy)
+    local pose = {supports = getDailySupports(vehicle, heavy)}
+    if pose.supports == nil then return nil end
+    if heavy then
+        pose.sleeve = I3DUtil.indexToObject(vehicle.components, "craneHeavySleeve", vehicle.i3dMappings)
+    end
     for property, mapping in pairs(CRANE_POSE_NODES) do
         local node = I3DUtil.indexToObject(vehicle.components, mapping, vehicle.i3dMappings)
         if node == nil or node == 0 then return nil end
@@ -59,6 +154,31 @@ end
 
 local function setCraneProgress(pose, progress)
     if pose == nil then return end
+    -- Slide out before lowering, then lift the boom. A reversal follows
+    -- exactly the same path back. Late joiners can start at any fraction.
+    local supports = pose.supports
+    local phase = math.min(progress / SUPPORT_TIME, 1)
+    if phase ~= pose.supportPhase or progress == 1 then
+        local reach = supports.reach * cranePhase(phase, 0, 0.55) * 0.5
+        local down = cranePhase(phase, 0.55, 1)
+        if down > 0 and (not pose.measured or progress == 1) then
+            measureFeet(supports)
+            pose.measured = true
+        elseif down == 0 then
+            pose.measured = false
+        end
+        for _, leg in ipairs(supports) do
+            local stroke = down * (leg.stroke or 0)
+            setTranslation(leg.slide, leg.home + leg.sign * reach, 0, 0)
+            setTranslation(leg.jack, reach, 0, 0)
+            setTranslation(leg.piston, 0, -stroke * 0.5, 0)
+            setTranslation(leg.foot, 0, -stroke, 0)
+        end
+        pose.supportPhase = phase
+    end
+    progress = math.max(0, (progress - SUPPORT_TIME) / (1 - SUPPORT_TIME))
+    if pose.progress == progress then return end
+    pose.progress = progress
     local stowed = progress <= 0
     if pose.stowed ~= stowed then
         setVisibility(pose.stowedLine, stowed)
@@ -71,12 +191,13 @@ local function setCraneProgress(pose, progress)
     -- section after the boom starts swinging out, then let the wire down.
     local lift = cranePhase(progress, 0, 0.27)
     local slew = cranePhase(progress, 0.24, 0.70)
-    local telescope = 0.88 * cranePhase(progress, 0.47, 0.85)
-    local payout = 1.95 * cranePhase(progress, 0.73, 1)
+    local telescope = (pose.sleeve and 1.33 or 0.88) * cranePhase(progress, 0.47, 0.85)
+    local payout = (pose.sleeve and 2.06 or 1.95) * cranePhase(progress, 0.73, 1)
     local pitch = math.rad(18 * lift - 4.5 * cranePhase(progress, 0.56, 0.88))
     setRotation(pose.turntable, 0, math.rad(-76 * slew), 0)
     setRotation(pose.boom, pitch, 0, 0)
     setTranslation(pose.extension, pose.extensionX, pose.extensionY, pose.extensionZ - telescope)
+    if pose.sleeve then setTranslation(pose.sleeve, 0, 0, -telescope * 0.48) end
     setScale(pose.limitLine, 1, 1, 1 + telescope / 1.693)
 
     if stowed then
@@ -127,29 +248,120 @@ local function setCraneProgress(pose, progress)
     setScale(pose.line, 1, drop + 0.015, 1)
 end
 
--- The ADS station specialization owns the nine tools, both locker banks,
+-- On the Daily the ADS station owns the nine tools, both locker banks,
 -- service fluids, workshop state and multiplayer requests. Only animation
 -- and presentation of this particular vehicle belong to the truck.
 function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "adsGetIsDailyServiceBayOpen", M.adsGetIsDailyServiceBayOpen)
+    if vehicleType.name == BED_TYPE then
+        SpecializationUtil.registerFunction(vehicleType, "adsGetIsServiceCraneReady", M.adsGetIsServiceCraneReady)
+        return
+    end
+    SpecializationUtil.registerFunction(vehicleType, "adsUpdateDailyShelves", M.adsUpdateDailyShelves)
     SpecializationUtil.registerFunction(vehicleType, "adsApplyDailyServiceCraneProgress", M.adsApplyDailyServiceCraneProgress)
+    SpecializationUtil.registerFunction(vehicleType, "adsCanSetDailySupports", M.adsCanSetDailySupports)
+end
+
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsPlayerInTensionBeltsRange", M.getIsPlayerInTensionBeltsRange)
+    if vehicleType.name == BED_TYPE then
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "isAttachAllowed", M.checkBedClearance)
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "isDetachAllowed", M.checkBedClearance)
+    elseif vehicleType.name == MOD .. ".adsDailyService" then
+        SpecializationUtil.registerOverwrittenFunction(vehicleType, "lockTensionBeltObject", M.lockCargoBeltObject)
+    end
+end
+
+-- Belted boxes still collide with the tray. Both the contact and the joint
+-- must react against the same dynamic chassis, not a kinematic follower.
+-- FS25 creates the joint frame on that chassis and refreshes it when the
+-- link node moves. Parent just the frame to the tray, preserving its pose.
+function M:lockCargoBeltObject(superFunc, objectId, joints, isDynamic, jointNode, object)
+    if not self.isServer or not isDynamic or joints[objectId] ~= nil then
+        return superFunc(self, objectId, joints, isDynamic, jointNode, object)
+    end
+    superFunc(self, objectId, joints, isDynamic, jointNode, object)
+    local frame = joints[objectId] and joints[objectId].jointTransform
+    local tray = self.spec_tensionBelts.linkNode
+    if frame == nil or getParent(frame) ~= jointNode or tray == jointNode then return end
+    local x, y, z = localToLocal(frame, tray, 0, 0, 0)
+    local rx, ry, rz = localRotationToLocal(frame, tray, 0, 0, 0)
+    link(tray, frame)
+    setTranslation(frame, x, y, z)
+    setRotation(frame, rx, ry, rz)
+end
+
+local function isBayOpen(truck, bay)
+    local points = truck[SPEC].points
+    local point = points and points[bay]
+    if not point or not point.open then return false end
+    return truck:getAnimationTime(point.name) >= 0.999
 end
 
 function M:adsGetIsDailyServiceBayOpen(index)
-    local spec = self[SPEC]
-    local point = spec.points and spec.points[index]
-    return point ~= nil and point.open and self:getAnimationTime(point.name) >= 0.999
+    -- The SU-400 storage marker belongs to the extended drawer, not its
+    -- shutter. Withdrawing the drawer immediately revokes locker access.
+    if index == DRAWER_BAY and self[SPEC].isBed then
+        return isBayOpen(self, TOOL_SHUTTER)
+            and not self:getIsAnimationPlaying(self[SPEC].points[TOOL_SHUTTER].name)
+    end
+    return NAMES[index] ~= nil and isBayOpen(self, index)
 end
 
-function M:adsApplyDailyServiceCraneProgress(progress)
+function M:adsApplyDailyServiceCraneProgress(progress, heavy)
     local spec = self[SPEC]
-    if spec.crane == nil then spec.crane = loadCranePose(self) end
+    if spec.crane == nil then spec.crane = loadCranePose(self, heavy) end
     setCraneProgress(spec.crane, progress)
 end
 
-local function canMoveShutter(point)
-    return not point.open or point.truck.adsCanCloseDailyServiceBay == nil
-        or point.truck:adsCanCloseDailyServiceBay(point.index)
+function M:adsGetIsServiceCraneReady()
+    return not self[SPEC].autoFold and isBayOpen(self, CRANE) and math.abs(self:getLastSpeed(true)) <= 0.5
+        and not self:getIsAnimationPlaying(BED_SUPPORTS)
+end
+
+local function isOut(p)
+    local truck = p.truck
+    return p.open or truck:getIsAnimationPlaying(p.name) or truck:getAnimationTime(p.name) > 0
+end
+
+function M:checkBedClearance(superFunc, ...)
+    local allowed, reason, show = superFunc(self, ...)
+    if not allowed then return allowed, reason, show end
+    local points = self[SPEC].points
+    if points ~= nil and (isOut(points[CARGO_POINT]) or isOut(points[TOOL_SHUTTER]) or isOut(points[CRANE])) then
+        return false, g_i18n:getText("ads_sd_stow"), true
+    end
+    return allowed, reason, show
+end
+
+local function isPointReady(point)
+    local truck, prerequisite = point.truck, point.requires
+    if point.resumeOnLoad or truck:getIsAnimationPlaying(point.name) then return false end
+    if point.layout and (truck[SPEC].autoFold or truck:getIsAnimationPlaying(BED_SUPPORTS)) then return false end
+    return prerequisite == nil or (isBayOpen(truck, prerequisite.index)
+        and not truck:getIsAnimationPlaying(prerequisite.name))
+end
+
+-- Native belt selection uses distance alone, so it would offer a ratchet
+-- through the closed shutter. Let the game handle selection once accessible.
+function M:getIsPlayerInTensionBeltsRange(superFunc)
+    local points = self[SPEC].points
+    if not points or not points[TOOLS_BAY].open or not isPointReady(points[CARGO_POINT]) then
+        return false, nil
+    end
+    return superFunc(self)
+end
+
+local function getBlockTextKey(point)
+    if not point.open or point.index == CARGO_POINT then return nil end
+    local truck = point.truck
+    if point.dependent and isOut(point.dependent) then
+        return point.dependent.stow
+    end
+    local canClose = truck.adsCanCloseDailyServiceBay or (point.layout and ADS_FieldServiceSkid and ADS_FieldServiceSkid.canCloseServiceBay)
+    if canClose ~= nil and not canClose(truck, point.index) then
+        return "ads_daily_shutter_busy"
+    end
 end
 
 
@@ -191,8 +403,8 @@ local function findPaintRows(element, option, paint)
     end
 end
 
--- Keep native configuration indices and callbacks intact. Hidden rows retain
--- their paint selection when switching back from the unmarked body.
+-- Keep native configuration indices and callbacks intact so hidden paint rows
+-- retain their selection when the matching equipment or livery is reselected.
 local function groupPaint(root, optionKey, paintKey, visible)
     local option, paint = g_i18n:getText(optionKey), g_i18n:getText(paintKey)
     if not option or not paint then return end
@@ -217,9 +429,11 @@ function M.orderGuardPaint(screen, storeItem)
     local layout = screen.configurationLayout or screen.configurationsLayout or screen
     groupPaint(layout, "ads_daily_guard", "ads_daily_guard_paint")
     local preview = screen.previewVehicles and screen.previewVehicles[1]
-    local livery = (screen.configurations and screen.configurations.design8)
-        or (preview and preview.configurations and preview.configurations.design8)
-    groupPaint(layout, "ads_daily_livery", "ads_daily_stripe_paint", livery ~= 2)
+    -- Even the clean body uses this paint on the tray, shelves and fitted accessories.
+    groupPaint(layout, "ads_daily_livery", "ads_daily_stripe_paint", true)
+    local crane = (screen.configurations and screen.configurations.design9)
+        or (preview and preview.configurations and preview.configurations.design9)
+    groupPaint(layout, "ads_daily_crane", "ads_daily_crane_paint", crane ~= 2)
 end
 
 -- Vehicle Years skips both lookup and decade registration for an already
@@ -243,6 +457,30 @@ function M.registerStoreYear()
     g_storeManager:addPackItem(pack, item.xmlFilename)
 end
 
+-- Mission startup runs after both mods' store items are registered. Load the
+-- pickup's native specs first so the stock bed and any other entries stay listed.
+function M.registerSuperDutyCombination()
+    if not g_modIsLoaded[SUPER_DUTY_MOD] then return end
+    local pickupDir = g_modNameToDirectory[SUPER_DUTY_MOD]
+    if pickupDir == nil then return end
+    local pickup = g_storeManager:getItemByXMLFilename(pickupDir .. "superduty.xml")
+    local body = g_storeManager:getItemByXMLFilename(BED_XML)
+    if pickup == nil or body == nil or not body.showInStore then return end
+
+    if pickup.specs == nil then StoreItemUtil.loadSpecsFromXML(pickup) end
+    if pickup.specs == nil then return end
+    local combinations = pickup.specs.combinations or {}
+    for _, combination in ipairs(combinations) do
+        if combination.xmlFilename ~= nil then
+            local item = g_storeManager:getItemByXMLFilename(combination.customXMLFilename)
+                or g_storeManager:getItemByXMLFilename(combination.xmlFilename)
+            if item == body then return end
+        end
+    end
+    table.insert(combinations, {xmlFilename = body.xmlFilename, customXMLFilename = body.xmlFilename})
+    pickup.specs.combinations = combinations
+end
+
 local function redirectDaily(_, xml, key)
     local legacyMod = LEGACY[xml:getValue(key .. "#filename")]
     if legacyMod == nil or (g_modIsLoaded ~= nil and g_modIsLoaded[legacyMod]) then return end
@@ -251,9 +489,28 @@ local function redirectDaily(_, xml, key)
     xml:setValue(key .. "#modName", MOD)
 end
 
+-- Keep the item addressable for savegames when the optional pickup is
+-- disabled, but do not offer a new body without its matching chassis.
+local function setBedAvailability(_, item)
+    if item.xmlFilename == BED_XML and g_modIsLoaded ~= nil and not g_modIsLoaded[SUPER_DUTY_MOD] then
+        item.showInStore = false
+    end
+end
+
+if StoreManager ~= nil and StoreManager.addItem ~= nil then
+    StoreManager.addItem = Utils.prependedFunction(StoreManager.addItem, setBedAvailability)
+end
+
 function M.initSpecialization()
     local key = "vehicles.vehicle(?)." .. MOD .. ".adsDailyShutters"
+    for _, point in ipairs(BED_POINTS) do
+        if point then
+            Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#" .. point.name, "Service body control", false)
+        end
+    end
     Vehicle.xmlSchemaSavegame:register(XMLValueType.STRING, key .. "#vehicleUniqueId", "Vehicle using the heater lead")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#" .. CARGO_ANIMATION, "Cargo tray extended", false)
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, key .. CARGO_SAVE_TIME, "Cargo tray animation time")
     for _, name in ipairs(NAMES) do
         Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#" .. name, "Shutter open", false)
         if not (g_modIsLoaded and g_modIsLoaded.FS25_IVECO_Daily_4x4) then
@@ -275,23 +532,260 @@ function M:onLoad()
     local spec = self[SPEC]
     spec.flag = self:getNextDirtyFlag()
     spec.points = {}
+    spec.isBed = self.typeName == BED_TYPE
+    local outlet = spec.isBed and "workshopPowerOutlet" or "dailyPowerOutlet"
+    local anchor = I3DUtil.indexToObject(self.components, outlet, self.i3dMappings)
+    if anchor ~= nil and anchor ~= 0 then ADS_PowerOutlet.mountOnDaily(self, anchor, DIR, spec.isBed) end
+    if spec.isBed then
+        for i, definition in ipairs(BED_POINTS) do
+            if definition then
+                local node = I3DUtil.indexToObject(self.components, definition.name .. "Point", self.i3dMappings)
+                local p = {node = node, name = definition.name, truck = self, index = i, open = false,
+                    layout = definition, stow = definition.stow}
+                if definition.requires then
+                    p.requires = spec.points[definition.requires]
+                    p.requires.dependent = p
+                end
+                spec.points[i] = p
+            else
+                spec.points[i] = false
+            end
+        end
+        return
+    end
     for i, name in ipairs(NAMES) do
         local node = I3DUtil.indexToObject(self.components, name .. "Point", self.i3dMappings)
         spec.points[i] = {node=node, name=name, truck=self, index=i, open=false}
     end
-    local anchor = I3DUtil.indexToObject(self.components, "dailyPowerOutlet", self.i3dMappings)
-    if anchor ~= nil and anchor ~= 0 then ADS_PowerOutlet.mountOnDaily(self, anchor, DIR) end
+    local cargoHandle = I3DUtil.indexToObject(self.components, "dailyCargoHandle", self.i3dMappings)
+    spec.points[CARGO_POINT] = {node=cargoHandle, name=CARGO_ANIMATION, truck=self, index=CARGO_POINT, open=false,
+        requires=spec.points[TOOLS_BAY], stow="ads_daily_cargo_stow_first"}
+    spec.points[TOOLS_BAY].dependent = spec.points[CARGO_POINT]
 end
+
+-- ==========================================================
+--                   RIGHT LOCKER SHELVES
+-- ==========================================================
+
+-- Anchors sit at the front left of the usable deck. X goes into the rack,
+-- Z along its width. Leave clearance for the back rails and shutter.
+local SHELF_WIDTH, SHELF_DEPTH, SHELF_GAP = 2.0, 0.57, 0.018
+local LOWER, UPPER = 1, 2
+local SHELF_HEIGHT = {0.635, 0.315}
+
+-- Metres at native scale, measured after yaw. Pivot is the distance from
+-- the front edge to the root. Both canister labels face the open shutter.
+local SHELF_POSES = {
+    canister =          {width=0.333, depth=0.168, pivot=0.084, centre=-0.006, yaw=math.pi, lower=true},
+    canister30 =        {width=0.426, depth=0.344, pivot=0.172, lower=true},
+    drumPumpItem =      {width=1.178, depth=0.518, pivot=0.259, lower=true},
+    impactWrenchItem =  {width=0.241, depth=0.073, pivot=0.036},
+    ratchetItem =       {width=0.262, depth=0.043, pivot=0.021, yaw=math.pi * 0.5},
+    filterPliersItem =  {width=0.164, depth=0.292, pivot=0.151},
+    batteryTesterItem = {width=0.251, depth=0.239, pivot=0.183, centre=0.032},
+    jumperCablesItem =  {width=0.271, depth=0.416, pivot=0.208, centre=0.015},
+    airGunItem =        {width=0.314, depth=0.289, pivot=0.155, centre=0.016},
+    greaseGunItem =     {width=0.262, depth=0.449, pivot=0.238, centre=-0.012, yaw=math.pi * 0.5},
+    greaseCartridge =   {width=0.238, depth=0.057, pivot=0.028, yaw=math.pi * 0.5},
+    engineOilFilter =   {width=0.135, depth=0.135, pivot=0.067, lift=0.010},
+    fuelFilter =        {width=0.135, depth=0.135, pivot=0.067, lift=0.010},
+    hydraulicOilFilter ={width=0.135, depth=0.135, pivot=0.067, lift=0.010}
+}
+
+local function getShelfPose(item)
+    local name = getName(item.rootNode)
+    local pose = SHELF_POSES[name]
+    if pose then return pose end
+
+    -- Loose batteries, air filters and parts boxes have size grades.
+    -- Turn the wide face of a parts box outwards, including the 80 cm box.
+    local size = item.size
+    if not size or not size.width or not size.length or not size.height then return nil end
+    local depth, width, yaw = size.width, size.length, 0
+    if name == "sparePartsBox" or depth > SHELF_DEPTH then
+        depth, width, yaw = width, depth, -math.pi * 0.5
+    end
+    if depth <= 0 or width <= 0 or depth > SHELF_DEPTH or size.height > SHELF_HEIGHT[LOWER] then return nil end
+    return {width=width, depth=depth, pivot=depth * 0.5, yaw=yaw, lower=size.height > SHELF_HEIGHT[UPPER]}
+end
+
+-- Try the front edge first. A back row can run behind several shallower
+-- objects, skipping only the sections occupied by deep tools or boxes.
+local function fitShelf(placed, pose)
+    for row = 1, 2 do
+        local x = row == 1 and 0 or SHELF_DEPTH - pose.depth
+        local z = 0
+        for _, other in ipairs(placed) do
+            if x < other.back + SHELF_GAP and x + pose.depth + SHELF_GAP > other.x then
+                if z + pose.width + SHELF_GAP <= other.z then break end
+                z = math.max(z, other.right + SHELF_GAP)
+            end
+        end
+        if z + pose.width <= SHELF_WIDTH then
+            local index = #placed + 1
+            while index > 1 and placed[index - 1].z > z do index = index - 1 end
+            table.insert(placed, index, {x=x, z=z, back=x+pose.depth, right=z+pose.width})
+            return x, z
+        end
+    end
+end
+
+local function stripShelfPhysics(node)
+    -- Cloned canisters can carry their own fill and mount triggers.
+    for i = getNumOfChildren(node) - 1, 0, -1 do
+        local child = getChildAt(node, i)
+        if getHasClassId(child, ClassIds.SHAPE) and getRigidBodyType(child) ~= RigidBodyType.NONE then
+            setRigidBodyType(child, RigidBodyType.NONE)
+        end
+        stripShelfPhysics(child)
+    end
+end
+
+local function makeShelfCopy(item)
+    local source = item.rootNode
+    if source == nil or source == 0 or not entityExists(source) then return nil end
+    local node = clone(source, false, false, false)
+    if node == nil or node == 0 then return nil end
+    setRigidBodyType(node, RigidBodyType.NONE)
+    stripShelfPhysics(node)
+    setVisibility(node, true)
+    return {node=node, item=item}
+end
+
+local function clearShelves(spec)
+    if spec.shelfCopies == nil then return end
+    for _, copy in pairs(spec.shelfCopies) do
+        if entityExists(copy.node) then delete(copy.node) end
+    end
+    spec.shelfCopies, spec.shelfItems = nil, nil
+end
+
+local function arrangeShelves(spec)
+    local items, copies = spec.shelfItems, spec.shelfCopies
+    local decks, poses = {{}, {}}, {}
+    for i = 1, spec.shelfCount do
+        if items[i] then poses[i] = getShelfPose(items[i]) end
+    end
+    -- Reserve the bottom for tall items before allowing overflow from
+    -- the top. Slot order breaks ties identically for hosts and clients.
+    for tier = LOWER, UPPER do
+        for i = 1, spec.shelfCount do
+            local pose = poses[i]
+            if pose and (pose.lower and LOWER or UPPER) == tier then
+                local target = tier
+                local x, z = fitShelf(decks[target], pose)
+                if not x and tier == UPPER then
+                    target = LOWER
+                    x, z = fitShelf(decks[target], pose)
+                end
+                if x then
+                    local copy = copies[i] or makeShelfCopy(items[i])
+                    if copy then
+                        copies[i] = copy
+                        if copy.tier ~= target then
+                            link(getChildAt(spec.shelves, target - 1), copy.node)
+                            copy.tier = target
+                        end
+                        setRotation(copy.node, 0, pose.yaw or 0, 0)
+                        setTranslation(copy.node, x + pose.pivot, pose.lift or 0,
+                            z + pose.width * 0.5 + (pose.centre or 0))
+                    else
+                        items[i] = nil -- retry when the source becomes available
+                    end
+                elseif copies[i] then
+                    delete(copies[i].node)
+                    copies[i] = nil
+                end
+            end
+        end
+    end
+end
+
+-- Called by the toolbox's storage display refresh. Only the local client
+-- needs copies, and only while looking at a nearby open compartment.
+function M:adsUpdateDailyShelves(slots, ids)
+    local spec = self[SPEC]
+    if spec.shelves == nil then return end
+    local door = spec.points[SHELF_BAY]
+    if not door.open and (spec.shelfCopies == nil or self:getAnimationTime(door.name) == 0) then
+        clearShelves(spec)
+        return
+    end
+    local camera = g_cameraManager:getActiveCamera()
+    if camera == nil or camera == 0 then return end
+    local x, y, z = worldToLocal(spec.shelves, getWorldTranslation(camera))
+    if (x + 0.95)^2 + (y - 1.77)^2 + (z + 3.55)^2 > 25^2 then
+        clearShelves(spec)
+        return
+    end
+    if not spec.shelfItems then spec.shelfItems, spec.shelfCopies = {}, {} end
+    local items, copies = spec.shelfItems, spec.shelfCopies
+    local changed = false
+    for i = 1, spec.shelfCount do
+        local item = slots and slots[i]
+        if ids and ids[i] and ids[i] ~= 0 then item = NetworkUtil.getObject(ids[i]) end
+        if item and (item.isDeleted or item.isDeleting or not item.rootNode or item.rootNode == 0) then item = nil end
+        if items[i] ~= item then
+            if copies[i] and entityExists(copies[i].node) then delete(copies[i].node) end
+            copies[i], items[i] = nil, item
+            changed = true
+        end
+    end
+    if changed then arrangeShelves(spec) end
+end
+
+-- ==========================================================
+--                     CAB PRESENTATION
+-- ==========================================================
 
 local GLASS_PARAM = "scratches_dirt_snow_wetness"
 local SECTORS = 6
+
+-- The stock plate lamp has no dirt in its gloss map and no material slots
+-- for SharedLight's XML overrides. Keep the native light shader and signals.
+local function applyPlateLampMask(node, filename)
+    if getHasClassId(node, ClassIds.SHAPE) and getHasShaderParameter(node, GLASS_PARAM) then
+        for index = 0, getNumOfMaterials(node) - 1 do
+            local material = getMaterial(node, index)
+            local masked = setMaterialGlossMapFromFile(material, filename, false, false, false)
+            if masked ~= nil and masked ~= 0 and masked ~= material then
+                setMaterial(node, masked, index)
+            end
+        end
+    end
+    for index = 0, getNumOfChildren(node) - 1 do
+        applyPlateLampMask(getChildAt(node, index), filename)
+    end
+end
+
+local function preparePlateLamps(vehicle)
+    local lights = vehicle.spec_lights and vehicle.spec_lights.sharedLights
+    if lights == nil then return end
+    local left = I3DUtil.indexToObject(vehicle.components, "licensePlateLampLeft", vehicle.i3dMappings)
+    local right = I3DUtil.indexToObject(vehicle.components, "licensePlateLampRight", vehicle.i3dMappings)
+    for _, light in ipairs(lights) do
+        if light.node and light.node ~= 0 and light.linkNode and (light.linkNode == left or light.linkNode == right) then
+            applyPlateLampMask(light.node, DIR .. "objects/superDutyWorkshop/textures/plateLamp_vmask.dds")
+        end
+    end
+end
 
 function M:onRegistered()
     if self.adsPowerOutlet ~= nil and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
         ADS_PowerOutlet.onFinalizePlacement(self)
     end
+    if self[SPEC].points[CARGO_POINT].resumeOnLoad then self:raiseActive() end
     if not self.isClient or ADS_Utils.isHeadlessServer() then return end
     trucks[self] = true
+    if self[SPEC].isBed then
+        preparePlateLamps(self)
+        return
+    end
+    local shelves = I3DUtil.indexToObject(self.components, "dailyShelving", self.i3dMappings)
+    if shelves ~= nil and shelves ~= 0 then
+        self[SPEC].shelves = shelves
+        self[SPEC].shelfCount = ADS_FieldServiceSkid.getStorageSlotCount(self)
+    end
     if self.spec_wipers == nil or not self.spec_wipers.hasWipers then return end
     local glass = {reference = I3DUtil.indexToObject(self.components, "CabExterior_glass", self.i3dMappings),
         cleared = {}, previous = 0}
@@ -317,8 +811,46 @@ function M:onLeaveVehicle()
     if glass and glass.active then restoreGlass(glass) end
 end
 
+local function move(p, open, start)
+    p.open = open
+    p.truck:playAnimation(p.name, open and 1 or -1, start, true)
+end
+
 function M:onUpdateTick(dt)
-    local glass = self[SPEC].glass
+    local spec = self[SPEC]
+    if spec.isBed then
+        -- Reel in before folding. A short drive still completes the sequence
+        -- if the driver stops while the hook is coming back up.
+        if self.isServer and spec.points[CRANE].open then
+            if spec.autoFold or math.abs(self:getLastSpeed(true)) > 0.5 then
+                local winch = spec.points[WINCH]
+                spec.autoFold = true
+                if winch.open then
+                    move(winch, false, self:getAnimationTime(winch.name))
+                    self:raiseDirtyFlags(spec.flag)
+                elseif not self:getIsAnimationPlaying(winch.name) then
+                    local crane = spec.points[CRANE]
+                    move(crane, false, self:getAnimationTime(crane.name))
+                    spec.autoFold = nil
+                    self:raiseDirtyFlags(spec.flag)
+                end
+            end
+        end
+        return
+    end
+    local cargo = spec.points[CARGO_POINT]
+    if cargo.resumeOnLoad then
+        -- Native TensionBelts restores one belt per update using the tray's
+        -- world-space nodes. Keep the saved pose until those joints exist.
+        local belts = self.spec_tensionBelts
+        if belts ~= nil and belts.beltsToLoad ~= nil then
+            self:raiseActive()
+        else
+            cargo.resumeOnLoad = nil
+            move(cargo, cargo.open, self:getAnimationTime(cargo.name))
+        end
+    end
+    local glass = spec.glass
     if glass == nil then return end
     if not self:getIsControlled() then
         if glass.active then restoreGlass(glass) end
@@ -353,6 +885,7 @@ function M:onUpdateTick(dt)
 end
 
 function M:onDelete()
+    clearShelves(self[SPEC])
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onDelete(self) end
     trucks[self] = nil
     if focus ~= nil and focus.truck == self then focus = nil end
@@ -363,43 +896,74 @@ end
 
 function M:onPostLoad(savegame)
     if not self.isServer or savegame == nil or savegame.resetVehicles then return end
+    local spec, xml = self[SPEC], savegame.xmlFile
     local key = savegame.key .. "." .. MOD .. ".adsDailyShutters"
-    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.loadFromXMLFile(self, savegame.xmlFile, key, false) end
-    if not savegame.xmlFile:hasProperty(key) then
+    if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.loadFromXMLFile(self, xml, key, false) end
+    local legacy = not spec.isBed and not xml:hasProperty(key)
+    if legacy then
         key = savegame.key .. ".FS25_IVECO_Daily_4x4.dailyShutters"
     end
-    for _, p in ipairs(self[SPEC].points) do
-        p.open = savegame.xmlFile:getValue(key .. "#" .. p.name, false)
-        if p.open then self:setAnimationTime(p.name, 1, true, false) end
+    for _, p in ipairs(spec.points) do
+        if p then
+            -- An old save's tool shutter now restores the whole tool bay.
+            -- Ignore an extended mechanism if its prerequisite was not saved open.
+            p.open = (not p.requires or p.requires.open) and xml:getValue(key .. "#" .. p.name, false)
+            if p.name == CARGO_ANIMATION and p.requires.open and not legacy then
+                local target = p.open and 1 or 0
+                local position = math.max(0, math.min(1, xml:getValue(key .. CARGO_SAVE_TIME, target)))
+                if position ~= target then p.resumeOnLoad = true end
+                if position > 0 then self:setAnimationTime(p.name, position, true, false) end
+            elseif p.open then
+                self:setAnimationTime(p.name, 1, true, false)
+            end
+        end
     end
 end
 
 function M:saveToXMLFile(xml, key)
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.saveToXMLFile(self, xml, key) end
-    for _, p in ipairs(self[SPEC].points) do xml:setValue(key .. "#" .. p.name, p.open) end
+    local spec = self[SPEC]
+    if not spec.isBed then xml:setValue(key .. CARGO_SAVE_TIME, self:getAnimationTime(CARGO_ANIMATION)) end
+    for _, p in ipairs(spec.points) do
+        if p then
+            local stowing = spec.autoFold and (p.index == CRANE or p.index == WINCH)
+            xml:setValue(key .. "#" .. p.name, p.open and not stowing)
+        end
+    end
 end
 
 -- Replicate target state once per change. A joining client also gets the
 -- current pose, so it can finish an in-flight movement without a new click.
-local function move(p, open, start)
+local function finishMove(p, open)
+    local truck, pos = p.truck, open and 1 or 0
     p.open = open
-    p.truck:playAnimation(p.name, open and 1 or -1, start, true)
+    if truck:getIsAnimationPlaying(p.name) then truck:stopAnimation(p.name, true) end
+    if truck:getAnimationTime(p.name) ~= pos then truck:setAnimationTime(p.name, pos, true, false) end
 end
 
 function M:onWriteStream(streamId, connection)
     for _, p in ipairs(self[SPEC].points) do
-        streamWriteBool(streamId, p.open)
-        streamWriteUIntN(streamId, math.floor(self:getAnimationTime(p.name) * 255 + 0.5), 8)
+        streamWriteBool(streamId, p and p.open)
+        local time = p and self:getAnimationTime(p.name) or 0
+        local pos = math.floor(time * 255 + 0.5)
+        -- Keep the paired tool bay in motion on a late join until its endpoint.
+        if p and p.layout and p.index == TOOL_SHUTTER and time > 0 and time < 1 then
+            pos = math.max(1, math.min(254, pos))
+        end
+        streamWriteUIntN(streamId, pos, 8)
     end
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onWriteStream(self, streamId) end
 end
 
 function M:onReadStream(streamId, connection)
     for _, p in ipairs(self[SPEC].points) do
-        p.open = streamReadBool(streamId)
+        local open = streamReadBool(streamId)
         local pos = streamReadUIntN(streamId, 8) / 255
-        self:setAnimationTime(p.name, pos, true, false)
-        if pos ~= (p.open and 1 or 0) then move(p, p.open, pos) end
+        if p then
+            p.open = open
+            self:setAnimationTime(p.name, pos, true, false)
+            if pos ~= (open and 1 or 0) then move(p, open, pos) end
+        end
     end
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onReadStream(self, streamId) end
 end
@@ -408,7 +972,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
     if connection:getIsServer() then return end
     local spec = self[SPEC]
     if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.flag)) then
-        for _, p in ipairs(spec.points) do streamWriteBool(streamId, p.open) end
+        for _, p in ipairs(spec.points) do streamWriteBool(streamId, p and p.open) end
     end
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onWriteUpdateStream(self, streamId, connection, dirtyMask) end
 end
@@ -416,9 +980,19 @@ end
 function M:onReadUpdateStream(streamId, timestamp, connection)
     if not connection:getIsServer() then return end
     if streamReadBool(streamId) then
-        for _, p in ipairs(self[SPEC].points) do
+        local points = self[SPEC].points
+        for _, p in ipairs(points) do
             local open = streamReadBool(streamId)
-            if open ~= p.open then move(p, open, self:getAnimationTime(p.name)) end
+            if p and open ~= p.open then
+                -- The server only starts these moves after the other part has
+                -- cleared the opening. The local animation may still be catching up.
+                if not open and p.dependent then
+                    finishMove(p.dependent, false)
+                elseif open and p.requires then
+                    finishMove(p.requires, true)
+                end
+                move(p, open, self:getAnimationTime(p.name))
+            end
         end
     end
     if self.adsPowerOutlet ~= nil then ADS_PowerOutlet.onReadUpdateStream(self, streamId, timestamp, connection) end
@@ -430,16 +1004,24 @@ local function freeHands(player)
 end
 
 local function canUse(truck, player)
-    return math.abs(truck:getLastSpeed()) <= 0.5 and g_currentMission.accessHandler:canPlayerAccess(truck, player)
+    return math.abs(truck:getLastSpeed(true)) <= 0.5 and g_currentMission.accessHandler:canPlayerAccess(truck, player)
 end
 
 -- Measure reach from the player's body, not the camera. The open grip is
 -- 2.36 m above ground; a sphere centred on the player's feet would lock it open.
 local function reachable(p, px, py, pz)
+    if p.node == nil or p.node == 0 then return false end
     local x,y,z = worldToLocal(p.node, px, py, pz)
-    if p.index == 5 then
+    if p.layout then
+        -- The grip travels with a rotated slat or tray. Check which side
+        -- the player is on in bed axes, independent of the grip rotation.
+        local lx, _, lz = worldToLocal(p.truck.rootNode, px, py, pz)
+        local side = p.layout.side
+        if (side == 0 and lz >= -1.05) or (side ~= 0 and lx * side <= 1.0) then return false end
+    elseif p.index == 5 then
         if z >= 0 then return false end
-    elseif (p.index == 1 or p.index == 3) and x <= 0 or (p.index == 2 or p.index == 4) and x >= 0 then
+    elseif (p.index == 1 or p.index == TOOLS_BAY or p.index == CARGO_POINT) and x <= 0
+        or (p.index == 2 or p.index == 4) and x >= 0 then
         return false
     end
     return x*x + z*z <= REACH*REACH and y > -3.2 and y < 1.6
@@ -458,8 +1040,8 @@ end
 local function requestServer(truck, player, index, open)
     local spec = truck ~= nil and truck[SPEC]
     local p = spec and spec.points and spec.points[index]
-    if not p or not truck.isServer or not canMoveShutter(p) or open == p.open or not freeHands(player)
-        or not canUse(truck, player) or truck:getIsAnimationPlaying(p.name) then return end
+    if not p or not truck.isServer or open == p.open or not freeHands(player)
+        or not canUse(truck, player) or not isPointReady(p) or getBlockTextKey(p) ~= nil then return end
     local x,y,z = getWorldTranslation(player.rootNode)
     if not reachable(p, x,y,z) or not unobstructed(p, x,y+1.45,z, getWorldTranslation(p.node)) then
         return
@@ -494,7 +1076,8 @@ function Request:readStream(streamId, connection)
 end
 
 local function usableContext(player)
-    return (ADS_ServicePointHud == nil or ADS_ServicePointHud.getHandsEnabled())
+    return ADS_ServicePointHud ~= nil and ADS_ServicePointHud.getHandsEnabled()
+        and ADS_ServicePointHud.getOpenCase(player) == nil
         and player ~= nil and player.isControlled and player.hands ~= nil and player.hands.spec_hands ~= nil
         and player.hands.spec_hands.pickUpActionEventId ~= nil and freeHands(player)
         and not g_gui:getIsGuiVisible() and g_inputBinding:getContextName() == PlayerInputComponent.INPUT_CONTEXT_NAME
@@ -516,9 +1099,9 @@ local function interact(p, player)
     if not usableContext(player) or not trucks[p.truck] then return false end
     -- The camera projection is valid during HUD drawing. Reusing the last
     -- visible focus avoids projecting with a different render pass on input.
-    if focusedAt == nil or g_time - focusedAt > 200 or p.truck:getIsAnimationPlaying(p.name)
-        or not reachable(p, getWorldTranslation(player.rootNode)) then return false end
-    if not canMoveShutter(p) then return true end
+    if focusedAt == nil or g_time - focusedAt > 200 or not isPointReady(p)
+        or not canUse(p.truck, player) or not reachable(p, getWorldTranslation(player.rootNode)) then return false end
+    if getBlockTextKey(p) ~= nil then return true end
     if p.truck.isServer then
         requestServer(p.truck, player, p.index, not p.open)
     else
@@ -530,7 +1113,7 @@ local function interact(p, player)
 end
 
 -- ADS_PlayerInput already owns the native empty-hands primary action.
--- Consume both edges of a shutter click even if the player turns away.
+-- Consume both edges of an interaction click even if the player turns away.
 local listener = {}
 
 function M.useFocus(player)
@@ -540,8 +1123,16 @@ function M.useFocus(player)
 end
 
 function M.getFocusTitle(player)
-    if focus == nil or player ~= g_localPlayer or g_time - focusedAt > 200 or not usableContext(player) then return nil end
-    if not canMoveShutter(focus) then return g_i18n:getText("ads_daily_shutter_busy") end
+    if focus == nil or player ~= g_localPlayer or g_time - focusedAt > 200 or not usableContext(player)
+        or not isPointReady(focus) then return nil end
+    local blocked = getBlockTextKey(focus)
+    if blocked ~= nil then return g_i18n:getText(blocked) end
+    if focus.layout and focus.layout.open then
+        return g_i18n:getText(focus.open and focus.layout.close or focus.layout.open)
+    end
+    if focus.index == CARGO_POINT then
+        return g_i18n:getText(focus.open and "ads_daily_cargo_retract" or "ads_daily_cargo_extend")
+    end
     return g_i18n:getText(focus.open and "ads_daily_shutter_close" or "ads_daily_shutter_open")
 end
 
@@ -551,29 +1142,13 @@ local function tile(file, column, row)
     return overlay
 end
 
-local function drawLayer(layer, x,y,h,r,g,b,a)
-    local w = h / g_screenAspectRatio
-    layer:setPosition(x-w*0.5,y-h*0.5)
-    layer:setDimension(w,h)
-    layer:setColor(r,g,b,a)
-    layer:render()
-end
-
-local function drawPoint(p, selected)
-    if not background then
-        background = tile("servicePointMarker",0,0)
-        outline = tile("servicePointMarker",1,0)
-        glyph = {tile("dailyShutters",0,0),tile("dailyShutters",1,0)}
+local function drawPoint(p, selected, title)
+    if not glyph then glyph = {tile("dailyShutters",0,0), tile("dailyShutters",1,0)} end
+    local icon = glyph[p.open and 2 or 1]
+    if p.layout and p.index == CRANE then
+        icon = "images/icons/workshop/workshop_symbol_light_crane.dds"
     end
-    local x,y = p.x,p.y
-    if selected then
-        drawLayer(background,x,y,DIAMETER,0.037,0.041,0.012,0.98)
-        drawLayer(outline,x,y,DIAMETER,0.61,0.67,0.043,1)
-    else
-        drawLayer(background,x,y,DIAMETER,0.016,0.015,0.011,0.98)
-        drawLayer(outline,x,y,DIAMETER,0.35,0.40,0.028,1)
-    end
-    drawLayer(glyph[p.open and 2 or 1],x,y,DIAMETER*0.68,1,0.89,0.6,1)
+    ADS_ServicePointHud.drawStationMarker(p.x, p.y, selected, icon, title)
 end
 
 function listener:draw()
@@ -584,12 +1159,12 @@ function listener:draw()
     if camera == nil then return end
     local px,py,pz = getWorldTranslation(player.rootNode)
     local cx,cy,cz = getWorldTranslation(camera)
-    local best, count = (DIAMETER*0.5)^2, 0
+    local best, count = (ADS_ServicePointHud.getStationMarkerDiameter() * 0.5)^2, 0
     for truck in pairs(trucks) do
         local tx,ty,tz = getWorldTranslation(truck.rootNode)
         if (tx-px)^2+(ty-py)^2+(tz-pz)^2 < 72 and canUse(truck,player) then
             for _, p in ipairs(truck[SPEC].points) do
-                if reachable(p,px,py,pz) and not truck:getIsAnimationPlaying(p.name) then
+                if p and reachable(p,px,py,pz) and isPointReady(p) then
                     local distance = aim(p,camera,cx,cy,cz)
                     if distance then
                         count = count+1
@@ -600,30 +1175,26 @@ function listener:draw()
             end
         end
     end
-    for i=1,count do drawPoint(visible[i], visible[i]==focus) end
-    if not focus then return end
-    focusedAt = g_time
-    local title = M.getFocusTitle(player)
-    local id = player.hands.spec_hands.pickUpActionEventId
-    g_inputBinding:setActionEventActive(id, true)
-    g_inputBinding:setActionEventText(id, title)
-    local x,y = focus.x, focus.y + (focus.y < 0.1 and 0.04 or -0.057)
-    setTextAlignment(RenderText.ALIGN_CENTER)
-    setTextColor(0,0,0,1)
-    renderText(x+0.001,y-0.001,0.017,title)
-    setTextColor(1,0.95,0.8,1)
-    renderText(x,y,0.017,title)
-    setTextColor(1,1,1,1)
-    setTextAlignment(RenderText.ALIGN_LEFT)
+    local title
+    if focus then
+        focusedAt = g_time
+        title = M.getFocusTitle(player)
+        local id = player.hands.spec_hands.pickUpActionEventId
+        g_inputBinding:setActionEventActive(id, true)
+        g_inputBinding:setActionEventText(id, title)
+    end
+    for i = 1, count do
+        local p = visible[i]
+        drawPoint(p, p == focus, title)
+        visible[i] = nil
+    end
 end
 
 function listener:deleteMap()
-    if background then
-        background:delete()
-        outline:delete()
+    if glyph then
         for _, icon in ipairs(glyph) do icon:delete() end
     end
-    background, outline, glyph, focus = nil,nil,nil,nil
+    glyph, focus, focusedAt = nil, nil, nil
     trucks, visible = {}, {}
 end
 

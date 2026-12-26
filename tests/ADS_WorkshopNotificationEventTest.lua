@@ -243,7 +243,8 @@ ADS_Maintenance.raiseDirty = function(target)
     resyncCount = resyncCount + 1
 end
 local cancelSuccess, cancelResult = false, "workOrderNotCancellable"
-function vehicle:cancelWorkOrder()
+function vehicle:cancelWorkOrder(workOrderId)
+    assertEqual(workOrderId, 9, "cancellation identifies the order displayed to the player")
     cancellationCount = cancellationCount + 1
     return cancelSuccess, cancelResult
 end
@@ -252,7 +253,7 @@ local clientConnection = {
     getIsServer = function() return false end,
     sendEvent = function(_, event) reply = event end
 }
-local cancelEvent = ADS_WorkOrderCancelEvent.new(vehicle)
+local cancelEvent = ADS_WorkOrderCancelEvent.new(vehicle, 9)
 
 cancelEvent:run(clientConnection)
 assertEqual(resyncCount, 1, "an already closed order triggers an authoritative refresh")

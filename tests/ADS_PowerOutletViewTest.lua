@@ -17,11 +17,16 @@ setVisibility = function(n, visible) n.visible = visible end
 getRotation = function(n) return n.rx, n.ry, n.rz end
 setRotation = function(n, rx, ry, rz) n.rx, n.ry, n.rz = rx, ry, rz end
 getWorldRotation, setWorldRotation = getRotation, setRotation
-setWorldTranslation = function(n, x, y, z) n.x, n.y, n.z = x, y, z end
+setTranslation = function(n, x, y, z) n.x, n.y, n.z = x, y, z end
 getWorldTranslation = function(n)
     if n.parent == nil then return n.x, n.y, n.z end
     local x, y, z = getWorldTranslation(n.parent)
     return x + n.x, y + n.y, z + n.z
+end
+setWorldTranslation = function(n, x, y, z)
+    local px, py, pz = 0, 0, 0
+    if n.parent ~= nil then px, py, pz = getWorldTranslation(n.parent) end
+    setTranslation(n, x - px, y - py, z - pz)
 end
 localToWorld = function(n, x, y, z) return n.x + x, n.y + y, n.z + z end
 worldToLocal = function(n, x, y, z) return x - n.x, y - n.y, z - n.z end
@@ -150,6 +155,16 @@ M.update(16)
 assert(deleted[cable] and not spec.endPlug.visible and not spec.plug.visible and spec.lid.rx == 0)
 assert(reads == 2, "idle outlets do not recheck vehicle positions")
 
+-- An appliance's plug sits in the socket without a cable of the outlet.
+spec.appliance = {}
+M.refresh(outlet)
+M.update(16)
+assert(spec.lid.rx ~= 0 and spec.endPlug.visible and not spec.plug.visible and #created == 1)
+near(spec.endPlug.x, spec.plug.x)
+spec.appliance = nil
+M.refresh(outlet)
+assert(spec.lid.rx == 0 and not spec.endPlug.visible)
+
 -- A socket marker can draw the cable even if the optional meshes are absent.
 spec = { node = node(7), holder = player }
 outlet.adsPowerOutlet = spec
@@ -172,3 +187,80 @@ M.update(16)
 M.clear()
 M.update(16)
 assert(deleted[created[3]] and #created == 3)
+
+-- A generator uses the existing plug mesh on each socket, with the loose
+-- plug and lead drawn only for a heater connection.
+local plugLoads = 0
+local function newPlug()
+    local plug = node(0)
+    plug.children = {node(0, plug)}
+    return plug
+end
+g_i3DManager = {
+    loadSharedI3DFile = function(_, path)
+        assert(path == "mod/objects/powerOutlets/powerPlug.i3d")
+        plugLoads = plugLoads + 1
+        local root, plug = node(0), newPlug()
+        root.children, plug.parent = {plug}, root
+        return root, plugLoads
+    end
+}
+getChildAt = function(n, i) return n.children[i + 1] end
+clone = function() return newPlug() end
+link = function(parent, child) child.parent = parent end
+delete = function(n) n.deleted = true end
+
+local generator = {rootNode = node(0)}
+local first = {generator = generator, node = node(0, generator.rootNode), lid = node(0), directory = "mod/"}
+local second = {generator = generator, node = node(0.1, generator.rootNode), lid = node(0.1), directory = "mod/"}
+local a, b = {isClient = true, adsPowerOutlet = first}, {isClient = true, adsPowerOutlet = second}
+M.refresh(a)
+M.refresh(b)
+assert(plugLoads == 0)
+first.holder, second.appliance = player, {}
+M.refresh(a)
+M.refresh(b)
+M.update(16)
+assert(plugLoads == 2 and #created == 4)
+assert(first.lid.rx == math.rad(-105) and second.lid.rx == first.lid.rx)
+assert(first.plug.visible and first.endPlug.visible and not second.plug.visible and second.endPlug.visible)
+assert(created[4].getFloorIgnoreObjects() == generator)
+near(first.plug.z, 0.044)
+
+-- Both cord types follow their own equipment and the same rolling generator.
+g_currentModName, g_currentModDirectory = "ADS", "mod/"
+dofile("scripts/items/ADS_PowerOutlet.lua")
+dofile("scripts/items/ADS_MainsCord.lua")
+ADS_PowerOutlet.outlets[b] = true
+local appliance = {isClient = true, rootNode = node(4), raiseActive = function() end}
+appliance["spec_ADS.adsMainsCord"] = {cordOutlet = node(0.1, appliance.rootNode)}
+ADS_MainsCord.setEnds(appliance, nil, b)
+local heaterVehicle = {rootNode = node(7), size = {widthOffset = 0.9}}
+first.holder, first.vehicle = nil, heaterVehicle
+M.refresh(a)
+M.update(16)
+local heaterCord, mainsCord = created[4], created[5]
+local initialHeaterEnd = heaterCord.getEnd()
+near(heaterCord.getStart(), 0)
+near(mainsCord.getStart(), 4.1)
+near(mainsCord.getEnd(), 0.1)
+generator.rootNode.x = 2
+heaterVehicle.rootNode.x = heaterVehicle.rootNode.x + 3
+appliance.rootNode.x = 5
+M.update(16)
+assert(#created == 5)
+near(heaterCord.getStart(), 2)
+near(heaterCord.getEnd(), initialHeaterEnd + 3)
+near(getWorldTranslation(first.endPlug), heaterCord.getEnd())
+near(mainsCord.getStart(), 5.1)
+near(mainsCord.getEnd(), 2.1)
+near(getWorldTranslation(second.endPlug), mainsCord.getEnd())
+
+first.vehicle = nil
+M.refresh(a)
+assert(deleted[heaterCord] and not first.plug.visible and second.endPlug.visible)
+ADS_MainsCord.onDelete(appliance)
+assert(deleted[mainsCord] and not second.endPlug.visible)
+M.releaseGeneratorPlugs(first)
+M.releaseGeneratorPlugs(second)
+assert(first.plug == nil and second.endPlug == nil)

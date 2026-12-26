@@ -171,6 +171,23 @@ dofile("scripts/core/workshop/ADS_OwnWorkshop.lua")
 
 -- 1. ADS_Components: quantized markDirty, immediate effect-threshold dirty, memoization, debug skip
 do
+    -- Both slots belong to the same system, regardless of iteration order.
+    local v = {spec_AdvancedDamageSystem = {components = {
+        engineOilPump = {installed = false}, injectorSet = {installed = false}
+    }}}
+    local definitions, reads = ADS_Components.COMPONENTS_BY_ID, 0
+    ADS_Components.COMPONENTS_BY_ID = setmetatable({}, {__index = function(_, id)
+        reads = reads + 1
+        return definitions[id]
+    end})
+    equal(ADS_Components.hasComponentSystem(v, "engine"), true, "removed parts still identify their system")
+    equal(reads, 1, "presence check stops at the first match")
+    equal(ADS_Components.getSystemComponentCount(v, "engine"), 2, "explicit count includes both slots")
+    equal(ADS_Components.hasComponentSystem(v, "transmission"), false, "absent system remains absent")
+    ADS_Components.COMPONENTS_BY_ID = definitions
+end
+
+do
     local compMod = ADS_Components
     local perfMod = ADS_VehiclePerformance
     local origDidCross = perfMod.didCrossEffectThreshold
@@ -287,6 +304,7 @@ do
             wheel1 = { id = "wheel1", state = { resource = 0.401 } }
         }
     }
+    equal(compMod.hasComponentSystem(v, "tyres"), true, "tyre presence uses vehicle-local records")
     compMod.initializeSyncState(v)
     local dirtyBeforeTyre = v.dirtyCount
     v.spec_AdvancedDamageSystem.tyres.byRecord.wheel1.state.resource = 0.399
@@ -322,7 +340,11 @@ do
 
     ADS_Config.DEBUG = true
     compMod.update(v, 500, { dtHours = 0.001 })
-    check(type(v.spec_AdvancedDamageSystem.componentDebug) == "table", "DEBUG=true populates componentDebug")
+    local detail = v.spec_AdvancedDamageSystem.componentDebug.alternator
+    equal(detail.dominantFactorId, "engineLoad", "enabling debug restores factor attribution")
+    check(detail.baseResourceLossPerHour > 0 and detail.factorResourceLoss > 0 and detail.resourceLossRateRatio > 1,
+        "debug compares actual wear with baseline wear")
+    check(detail.breakdownConditionRateMultiplier > 1, "debug shows progression scale before a failure")
 
     ADS_Factors.get = origGet
     ADS_Factors.consumeEventImpact = origConsume
@@ -670,6 +692,47 @@ do
     end
 end
 
+-- Metadata can change the resolved value without restarting handlers on the client.
+do
+    local perf = ADS_VehiclePerformance
+    local v = {spec_AdvancedDamageSystem = {}}
+    local heat = perf.ConditionRegistry.OVERHEAT_PROTECTION
+    local function heatChange(from, to, restart)
+        local changed, lifecycle = perf.getEffectChangeFlags(v,
+            {OVERHEAT_PROTECTION = {breakdownProgress = from}},
+            {OVERHEAT_PROTECTION = {breakdownProgress = to}})
+        check(changed, "overheat value refreshes at " .. to)
+        equal(lifecycle, restart, "overheat lifecycle at " .. to)
+    end
+    local metadata = heat.effects[1].metadataProgress
+    local stop = heat.effects[2].activationProgress
+    heatChange(metadata - 1e-9, metadata, false)
+    heatChange(metadata, metadata - 1e-9, false)
+    heatChange(stop - 1e-9, stop, true)
+    heatChange(stop, stop - 1e-9, true)
+
+    local reads = 0
+    local effect = {
+        id = "ENGINE_TORQUE_MODIFIER", startProgress = 0, activationProgress = 0.25,
+        metadataProgress = 0.5, isApplicable = function(vehicle)
+            reads = reads + 1
+            return vehicle.enabled
+        end
+    }
+    local component = {wearEffects = {effect}}
+    local changed, discrete = perf.didResolvedEffectBucketChange(v, component, 0.24, 0.25)
+    check(not changed and not discrete, "inapplicable effects stay inactive")
+    equal(reads, 1, "check applicability once for both progress values")
+    check(perf.didCrossEffectThreshold(component, 0.24, 0.25), "lifecycle thresholds remain independent of applicability")
+    v.enabled = true
+    changed, discrete = perf.didResolvedEffectBucketChange(v, component, 0.24, 0.25)
+    check(changed and discrete, "activation after a configuration change requires immediate sync")
+    equal(reads, 2, "applicability is read again on the next comparison")
+    check(perf.didCrossEffectThreshold(component, 0.5, 0.49), "metadata after activation remains a lifecycle threshold")
+    check(not perf.didCrossEffectThreshold(component, 0.51, 0.5), "the upper band includes its lower bound")
+    check(perf.didCrossEffectThreshold({indicators = {{startProgress = 0.4}}}, 0.39, 0.4), "indicator-only threshold")
+end
+
 -- Worn engines smoke gradually: density follows every step without component packets.
 do
     local compMod, perfMod = ADS_Components, ADS_VehiclePerformance
@@ -725,6 +788,24 @@ do
     compMod.update(v, 250)
     equal(sends, 1, "the first smoke syncs at once")
     check(spec.effectRevision > revision, "the first smoke refreshes resolved effects")
+
+    local originalBucket, originalCross = perfMod.didResolvedEffectBucketChange, perfMod.didCrossEffectThreshold
+    local comparisons = 0
+    perfMod.didResolvedEffectBucketChange = function(...)
+        comparisons = comparisons + 1
+        return originalBucket(...)
+    end
+    perfMod.didCrossEffectThreshold = function(...)
+        comparisons = comparisons + 1
+        return originalCross(...)
+    end
+    local shelteredResource = spec.components[pistonId].resource
+    compMod.update(v, 2000, {inactive = true, isUnderRoof = true})
+    equal(spec.components[pistonId].resource, shelteredResource, "sheltered piston has no new wear")
+    equal(comparisons, 0, "unchanged wear skips both comparisons")
+    compMod.update(v, 250)
+    equal(comparisons, 2, "even a small wear change checks resolution and lifecycle")
+    perfMod.didResolvedEffectBucketChange, perfMod.didCrossEffectThreshold = originalBucket, originalCross
 
     -- Bucketed effects stay immediate, other gradual effects only refresh.
     local bucketed = { effects = {{ id = "ENGINE_TORQUE_MODIFIER", startProgress = 0, curve = "linear" }} }

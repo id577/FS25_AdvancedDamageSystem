@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<placeable type="adsThermometer" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
+    <storeData>
+        <name>$l10n_ads_thermometer_t20m_name</name>
+        <functions>
+            <function>$l10n_ads_thermometer_t20m_function</function>
+        </functions>
+        <image>images/pictures/store/t20m.dds</image>
+        <price>35</price>
+        <dailyUpkeep>0</dailyUpkeep>
+        <canBeSold>true</canBeSold>
+        <showInStore>false</showInStore>
+        <lifetime>1000</lifetime>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>PLACEABLE</species>
+        <category>placeableMisc</category>
+        <brush>
+            <type>placeable</type>
+            <category>buildings</category>
+            <tab>tools</tab>
+        </brush>
+    </storeData>
+
+    <base>
+        <filename>objects/thermometers/t20m.i3d</filename>
+    </base>
+
+    <placement useRandomYRotation="false" useManualYRotation="false" alignToWorldY="true">
+        <sounds>
+            <place template="smallImp" pitchScale="1.6"/>
+        </sounds>
+    </placement>
+
+    <wallMount snapHeight="1.55"/>
+    <thermometer display="0>0" reset="0>1"/>
+</placeable>

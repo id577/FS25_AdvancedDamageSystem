@@ -1,9 +1,14 @@
 ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 
 local M = ADS_VehiclePerformance
-local modDirectory = g_currentModDirectory or ""
 
 -- Network snapshots also seed the display relays for joins during voltage recovery.
+-- Electric machines retain native starting, motor state and driving controls.
+-- Local start buttons and ignition locks act only on the driver's own cab.
+-- Observers follow server starter transitions without simulating a held key.
+-- On multiplayer entry the server decides automatic starts. Replicas wait
+-- for the native start event even when their last parked reading was warm.
+-- A network-only snapshot carries ongoing cranking to players joining mid-start.
 -- Engine undervoltage follows the same resolved hardware as the electrical loads.
 -- Gradual smoke density refreshes only its own cached value; thresholds still
 -- refresh the resolved effects at once.
@@ -92,9 +97,7 @@ end
 -- ==========================================================
 
 M.DEFAULTS = {
-    BREAKDOWN_PROGRESS = 0.0,
-    IS_VISIBLE = false,
-    IS_SELECTED_FOR_REPAIR = false
+    BREAKDOWN_PROGRESS = 0.0
 }
 
 M.CONDITION_KINDS = {
@@ -119,13 +122,15 @@ local function canRaiseDirtyFlag(vehicle, spec)
 end
 
 local function serializeForDirtyCheck(breakdowns, header)
+    -- Empty groups still participate in the comparison so clearing the last effect syncs.
+    if not breakdowns or next(breakdowns) == nil then return "" end
     local parts = {}
     local syncStep = math.max(
         tonumber(ADS_Config.BREAKDOWNS.BREAKDOWN_PROGRESS_SYNC_STEP) or 0.0025,
         0.000001
     )
 
-    for id, breakdown in pairs(breakdowns or {}) do
+    for id, breakdown in pairs(breakdowns) do
         local breakdownProgress = math.clamp(
             tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
             0.0,
@@ -159,19 +164,20 @@ local function serializeForDirtyCheck(breakdowns, header)
         ))
     end
 
-    table.sort(parts)
+    if #parts > 1 then table.sort(parts) end
     return table.concat(parts, ";")
 end
 
 local function serializeDebugEffects(debugEffects)
+    if not debugEffects or next(debugEffects) == nil then return "" end
     local records = {}
-    for effectId, parameters in pairs(debugEffects or {}) do
+    for effectId, parameters in pairs(debugEffects) do
         local fields = { "v5e", ADS_Utils.encodeDelimitedString(effectId) }
         local parameterNames = {}
         for parameterName, _ in pairs(parameters or {}) do
             table.insert(parameterNames, parameterName)
         end
-        table.sort(parameterNames)
+        if #parameterNames > 1 then table.sort(parameterNames) end
         table.insert(fields, tostring(#parameterNames))
         for _, parameterName in ipairs(parameterNames) do
             table.insert(fields, ADS_Utils.encodeDelimitedString(parameterName))
@@ -179,7 +185,7 @@ local function serializeDebugEffects(debugEffects)
         end
         table.insert(records, table.concat(fields, ","))
     end
-    table.sort(records)
+    if #records > 1 then table.sort(records) end
     return table.concat(records, ";")
 end
 
@@ -271,15 +277,16 @@ local function getHitchNetworkId(object)
 end
 
 local function serializeHitchHoldStates(states, forSave)
+    if not states or next(states) == nil then return "" end
     local records = {}
-    for index, state in pairs(states or {}) do
+    for index, state in pairs(states) do
         -- v6 keeps the same envelope/fields, distinguishing raised passive
         -- strokes and completed lowered holds from legacy lower-command leakage.
         table.insert(records, string.format("v6h,%d,%s,%d,%.6f,%.6f,%d,%d", index,
             ADS_Utils.encodeDelimitedString(state.implementId), forSave and 0 or state.networkId,
             state.alpha, state.speedRatio, state.forced and 1 or 0, state.moveDown and 1 or 0))
     end
-    table.sort(records)
+    if #records > 1 then table.sort(records) end
     return table.concat(records, ";")
 end
 
@@ -312,7 +319,7 @@ local function serializeCottonModuleState(state)
         state.lastBaleFillLevel, state.overflow)}
     local names = {}
     for name in pairs(state.animations or {}) do names[#names + 1] = name end
-    table.sort(names)
+    if #names > 1 then table.sort(names) end
     for _, name in ipairs(names) do
         local animation = state.animations[name]
         parts[#parts + 1] = string.format("v7a,%s,%.6f,%.6f,%d", ADS_Utils.encodeDelimitedString(name),
@@ -439,6 +446,7 @@ function M.initializeState(vehicle)
     spec.wheelSeizureTargetCrawlerOnly = nil
     spec.lastAppliedMotorPerformanceScale = nil
     spec.glowPlugCycle = nil
+    spec.observedStarter = nil
     spec.starterAttemptInProgress = false
     spec.starterAttemptNextAllowedTimeMs = 0
     spec.ignitionLockStartHeld = false
@@ -692,16 +700,33 @@ end
 --                       INITIAL STREAM
 -- ----------------------------------------------------------
 
-function M.writeStream(vehicle, streamId)
+function M.writeStream(vehicle, streamId, isUpdate)
     M.captureCottonModuleState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    streamWriteString(streamId, serializePerformanceState(spec))
+    local serialized = serializePerformanceState(spec)
+    -- Subsequent transitions use effect events. Never replay a crank from a
+    -- later breakdown update or persist it in a savegame.
+    if not isUpdate and spec.startButtonHeld and spec.effectRuntime ~= nil then
+        local failure = spec.effectRuntime.ENGINE_FAILURE
+        local hard = spec.effectRuntime.ENGINE_HARD_START_MODIFIER
+        if failure and failure.status == "CRANKING" then
+            serialized = "sc,1;" .. serialized
+        elseif hard and hard.status == "CRANKING" then
+            serialized = "sc,2;" .. serialized
+        end
+    end
+    streamWriteString(streamId, serialized)
 end
 
 function M.readStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     local previousBreakdowns = spec.activeBreakdowns or {}
     local serialized = streamReadString(streamId)
+    local crank = serialized:match("^sc,([12]);")
+    if crank then
+        serialized = serialized:sub(6)
+        M.receiveStarterSound(vehicle, crank == "1" and "ENGINE_FAILURE" or "ENGINE_HARD_START_MODIFIER", "CRANKING")
+    end
     local previousDebugEffects = spec.debugEffects or {}
     if ADS_Electrical ~= nil and ADS_Electrical.syncDisplayPower ~= nil then
         local cut = serialized:match("^dp,([12])$") or serialized:match(";dp,([12])$")
@@ -752,7 +777,7 @@ end
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
     local spec = vehicle.spec_AdvancedDamageSystem
     if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_breakdowns) ~= 0) then
-        M.writeStream(vehicle, streamId)
+        M.writeStream(vehicle, streamId, true)
     end
 end
 
@@ -1049,17 +1074,6 @@ function M.isEntryApplicable(vehicle, entry)
     return true
 end
 
-local function createEmptyComponentFailure(componentId)
-    return {
-        kind = M.CONDITION_KINDS.COMPONENT,
-        componentId = componentId,
-        description = "ads_log_repair_desc_generic",
-        effects = {},
-        indicators = {},
-        inspection = {}
-    }
-end
-
 -- ==========================================================
 --                     EFFECT REGISTRY
 -- ==========================================================
@@ -1154,7 +1168,7 @@ M.EffectRegistry = {
     ELECTRICAL_CONTACT_RESISTANCE_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 10, { timer = 0, status = "IDLE" }),
     EMPTY_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ENGINE_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1, { status = "IDLE" }),
-    ENGINE_HARD_START_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", currentCount = 0, soundPlaying = false }),
+    ENGINE_HARD_START_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", currentCount = 0 }),
     ENGINE_MAX_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 10),
     -- Mean engine-running time between hesitation incidents, in minutes.
     ENGINE_HESITATION_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, { timer = 0, status = "IDLE", cruiseState = 0 }),
@@ -2095,18 +2109,10 @@ M.ConditionRegistry = {
                 return 0.0
             end,
             onActivate = function(vehicle)
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if spec ~= nil and spec.isCranking then
-                    local engineHardStartRuntime = M.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
-                    local engineFailedRuntime = M.getEffectRuntime(vehicle, "ENGINE_FAILURE")
-                    if engineHardStartRuntime ~= nil and engineHardStartRuntime.status ~= nil then
-                        engineHardStartRuntime.status = "IDLE"
-                        engineHardStartRuntime.timer = 0
-                        engineHardStartRuntime.preCrankVoltageV = nil
-                    end
-                    if engineFailedRuntime ~= nil and engineFailedRuntime.status ~= nil then
-                        engineFailedRuntime.status = "IDLE"
-                    end
+                -- The periodic isCranking snapshot can lag a new request.
+                if vehicle.spec_AdvancedDamageSystem ~= nil then
+                    M.cancelStarterCranking(vehicle, "ENGINE_HARD_START_MODIFIER", true)
+                    M.cancelStarterCranking(vehicle, "ENGINE_FAILURE")
                 end
             end
         }
@@ -2598,22 +2604,23 @@ M.ConditionRegistry = {
         inspection = {},
         state = {
             smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.OVERHEAT_PROTECTION,
+            sample = getHottestPowertrainTemperature,
             isApplicable = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 return spec ~= nil and (spec.year or 2020) >= 2000
             end,
-            checkActivate = function(vehicle)
+            checkActivate = function(vehicle, dt, targetProgress, temperature)
                 if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then return false end
-                local hottestTemperature = getHottestPowertrainTemperature(vehicle)
+                local hottestTemperature = temperature or getHottestPowertrainTemperature(vehicle)
                 return hottestTemperature > ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ACTIVATION_TEMPERATURE
             end,
-            checkDeactivate = function(vehicle)
-                local hottestTemperature = getHottestPowertrainTemperature(vehicle)
+            checkDeactivate = function(vehicle, dt, targetProgress, temperature)
+                local hottestTemperature = temperature or getHottestPowertrainTemperature(vehicle)
                 return hottestTemperature < ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.DEACTIVATION_TEMPERATURE
             end,
-            calculateProgress = function(vehicle)
+            calculateProgress = function(vehicle, dt, temperature)
                 local overheatConfig = ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION
-                local hottestTemperature = getHottestPowertrainTemperature(vehicle)
+                local hottestTemperature = temperature or getHottestPowertrainTemperature(vehicle)
                 if hottestTemperature > overheatConfig.ACTIVATION_TEMPERATURE then
                     return math.clamp(
                         (hottestTemperature - overheatConfig.ACTIVATION_TEMPERATURE) / overheatConfig.TEMPERATURE_SPAN,
@@ -2707,8 +2714,8 @@ M.ConditionRegistry = {
                     or ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
             end,
             smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_ENGINE_LUBRICATION,
-            checkActivate = function(vehicle)
-                return getEngineLubricationDeficitProgress(vehicle) > 0.0
+            checkActivate = function(vehicle, dt, targetProgress)
+                return (targetProgress or getEngineLubricationDeficitProgress(vehicle)) > 0.0
             end,
             calculateProgress = getEngineLubricationDeficitProgress
         }
@@ -2955,8 +2962,8 @@ M.ConditionRegistry = {
                     or ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil")
             end,
             smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_HYDRAULIC_LUBRICATION,
-            checkActivate = function(vehicle)
-                return getHydraulicLubricationDeficitProgress(vehicle) > 0.0
+            checkActivate = function(vehicle, dt, targetProgress)
+                return (targetProgress or getHydraulicLubricationDeficitProgress(vehicle)) > 0.0
             end,
             calculateProgress = getHydraulicLubricationDeficitProgress
         }
@@ -2999,8 +3006,8 @@ M.ConditionRegistry = {
                     and ADS_Consumables.isConsumableApplicable(vehicle, "hydraulicOil")
             end,
             smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_SEPARATE_HYDRAULIC_LUBRICATION,
-            checkActivate = function(vehicle)
-                return M.getSeparateHydraulicLubricationDeficitProgress(vehicle) > 0.0
+            checkActivate = function(vehicle, dt, targetProgress)
+                return (targetProgress or M.getSeparateHydraulicLubricationDeficitProgress(vehicle)) > 0.0
             end,
             calculateProgress = M.getSeparateHydraulicLubricationDeficitProgress
         }
@@ -6736,7 +6743,7 @@ local function clearStateProgressDebug(spec, stateId)
     end
 end
 
-function M.syncRuntimeStates(vehicle, dt)
+function M.syncRuntimeStates(vehicle, dt, coldStartOnly)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then return end
 
@@ -6779,7 +6786,7 @@ function M.syncRuntimeStates(vehicle, dt)
         local stateId = stateEntry.id
         local stateCfg = stateEntry.state
 
-        if stateCfg ~= nil then
+        if stateCfg ~= nil and (not coldStartOnly or stateId == "COLD_ENGINE") then
             local isApplicable = not isADSExcluded
                 and (not stateCfg.beforeCrank or canAssessStarter(vehicle))
                 and (stateCfg.isApplicable == nil or stateCfg.isApplicable(vehicle))
@@ -6802,20 +6809,21 @@ function M.syncRuntimeStates(vehicle, dt)
                 clearStateProgressDebug(spec, stateId)
             elseif not stateCfg.beforeCrank or not cranking then
                 local targetProgress = 0.0
-                local hasExplicitProgress = false
+                local wantsActivate, sample
                 if stateCfg.calculateProgress ~= nil then
-                    targetProgress = stateCfg.calculateProgress(vehicle, dt) or 0.0
-                    hasExplicitProgress = true
+                    -- Keep a sample local to this state. Overheat checks need the
+                    -- actual temperature even when progress is held or smoothed.
+                    if stateCfg.sample ~= nil then sample = stateCfg.sample(vehicle) end
+                    targetProgress = stateCfg.calculateProgress(vehicle, dt, sample) or 0.0
                 elseif stateCfg.getProgress ~= nil then
                     targetProgress = stateCfg.getProgress(vehicle, dt) or 0.0
-                    hasExplicitProgress = true
                 elseif stateCfg.checkActivate ~= nil then
+                    -- Workshop equipment reports installation and progress together.
+                    -- Keep a negative answer distinct from a check still pending.
                     local shouldAct, prog = stateCfg.checkActivate(vehicle, dt)
+                    wantsActivate = shouldAct == true
                     if shouldAct then
                         targetProgress = prog or 1.0
-                        hasExplicitProgress = prog ~= nil
-                    else
-                        targetProgress = 0.0
                     end
                 end
                 targetProgress = math.clamp(tonumber(targetProgress) or 0.0, 0.0, 1.0)
@@ -6847,7 +6855,7 @@ function M.syncRuntimeStates(vehicle, dt)
                 if isActive then
                     local canDeactivate = true
                     if stateCfg.checkDeactivate ~= nil then
-                        canDeactivate = stateCfg.checkDeactivate(vehicle, dt) == true
+                        canDeactivate = stateCfg.checkDeactivate(vehicle, dt, targetProgress, sample) == true
                     end
 
                     if nextProgress <= deactivationThreshold and canDeactivate then
@@ -6870,12 +6878,12 @@ function M.syncRuntimeStates(vehicle, dt)
                         end
                     end
                 else
-                    local wantsActivate = nextProgress >= activationThreshold
-                    if stateCfg.checkActivate ~= nil then
-                        local shouldAct, prog = stateCfg.checkActivate(vehicle, dt)
-                        wantsActivate = shouldAct == true
-                        if wantsActivate and not hasExplicitProgress and prog ~= nil then
-                            nextProgress = prog
+                    if wantsActivate == nil then
+                        if stateCfg.checkActivate ~= nil then
+                            -- Even a positive oil deficit below the general threshold counts.
+                            wantsActivate = stateCfg.checkActivate(vehicle, dt, targetProgress, sample) == true
+                        else
+                            wantsActivate = nextProgress >= activationThreshold
                         end
                     end
 
@@ -6919,25 +6927,10 @@ function M.syncRuntimeStates(vehicle, dt)
     end
 
     M.endEffectUpdateBatch(vehicle, false, false)
-    M.checkLegacyThermalDamage(vehicle, dt)
+    if not coldStartOnly then M.checkLegacyThermalDamage(vehicle, dt) end
 end
 
-function M.syncColdEngineEffect(vehicle)
-    -- Deprecated: Handled centrally by M.syncRuntimeStates
-end
-
-function M.syncOverheatProtection(vehicle, dt)
-    -- Deprecated: Handled centrally by M.syncRuntimeStates
-end
-
-function M.syncInsufficientAirSupplyEffect(vehicle)
-    -- Deprecated: Handled centrally by M.syncRuntimeStates
-end
-
-function M.syncInsufficientFuelSupplyEffect(vehicle)
-    -- Deprecated: Handled centrally by M.syncRuntimeStates
-end
-
+-- Compatibility entry point for integrations that explicitly request CVT Addon sync.
 function M.syncCVTaddonBreakdown(vehicle)
     if not AdvancedDamageSystem.hasCVTAddon(vehicle) then return end
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -7980,37 +7973,39 @@ function M.refreshMotorPerformance(vehicle, force)
     return true
 end
 
+local emptyEntries = {}
+local function getProgressEffects(definition)
+    -- Accept component definitions directly so both checks can use the same wear list.
+    return definition and (definition.effects or definition.wearEffects) or emptyEntries
+end
+
+local function crossedProgressThreshold(threshold, oldProgress, newProgress)
+    threshold = tonumber(threshold)
+    return threshold ~= nil
+        and ((oldProgress < threshold and newProgress >= threshold)
+            or (oldProgress >= threshold and newProgress < threshold))
+end
+
 function M.didCrossEffectThreshold(definition, oldProgress, newProgress)
-    for _, effect in ipairs(definition ~= nil and definition.effects or {}) do
-        for _, threshold in ipairs({
-            effect.startProgress,
-            effect.activationProgress,
-            effect.metadataProgress
-        }) do
-            threshold = tonumber(threshold)
-            if threshold ~= nil
-                and ((oldProgress < threshold and newProgress >= threshold)
-                    or (oldProgress >= threshold and newProgress < threshold)) then
-                return true
+    for _, effect in ipairs(getProgressEffects(definition)) do
+        -- Preserve the original ipairs boundary. Without an activation threshold,
+        -- metadata can refresh the effect value without restarting its handlers.
+        if effect.startProgress ~= nil then
+            if crossedProgressThreshold(effect.startProgress, oldProgress, newProgress) then return true end
+            if effect.activationProgress ~= nil then
+                if crossedProgressThreshold(effect.activationProgress, oldProgress, newProgress) then return true end
+                if effect.metadataProgress ~= nil
+                    and crossedProgressThreshold(effect.metadataProgress, oldProgress, newProgress) then return true end
             end
         end
     end
-    for _, indicator in ipairs(definition ~= nil and definition.indicators or {}) do
-        local threshold = tonumber(indicator.startProgress)
-        if threshold ~= nil
-            and ((oldProgress < threshold and newProgress >= threshold)
-                or (oldProgress >= threshold and newProgress < threshold)) then
-            return true
-        end
+    for _, indicator in ipairs(definition and definition.indicators or emptyEntries) do
+        if crossedProgressThreshold(indicator.startProgress, oldProgress, newProgress) then return true end
     end
     return false
 end
 
-local function getEffectResolutionState(vehicle, effectDefinition, breakdownProgress)
-    if not M.isEntryApplicable(vehicle, effectDefinition) then
-        return false, nil, false
-    end
-
+local function getEffectResolutionState(effectDefinition, breakdownProgress)
     breakdownProgress = math.clamp(
         tonumber(breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
         0.0,
@@ -8039,27 +8034,23 @@ end
 function M.didResolvedEffectBucketChange(vehicle, definition, oldProgress, newProgress)
     local continuousChanged = false
     local smokeChanged = false
-    for _, effectDefinition in ipairs(definition ~= nil and definition.effects or {}) do
-        local oldActive, oldSeverity, oldHasMetadata = getEffectResolutionState(
-            vehicle,
-            effectDefinition,
-            oldProgress
-        )
-        local newActive, newSeverity, newHasMetadata = getEffectResolutionState(
-            vehicle,
-            effectDefinition,
-            newProgress
-        )
-        if oldActive ~= newActive or oldHasMetadata ~= newHasMetadata then
-            return true, true
-        end
-        if oldSeverity ~= newSeverity then
-            if effectDefinition.continuous ~= true then
+    for _, effectDefinition in ipairs(getProgressEffects(definition)) do
+        -- Both progress values use the same live vehicle configuration.
+        -- Recheck it on every comparison, independently of lifecycle thresholds.
+        if M.isEntryApplicable(vehicle, effectDefinition) then
+            local oldActive, oldSeverity, oldHasMetadata = getEffectResolutionState(effectDefinition, oldProgress)
+            local newActive, newSeverity, newHasMetadata = getEffectResolutionState(effectDefinition, newProgress)
+            if oldActive ~= newActive or oldHasMetadata ~= newHasMetadata then
                 return true, true
-            elseif effectDefinition.id == "EXHAUST_SMOKE_EFFECT" then
-                smokeChanged = true
-            else
-                continuousChanged = true
+            end
+            if oldSeverity ~= newSeverity then
+                if effectDefinition.continuous ~= true then
+                    return true, true
+                elseif effectDefinition.id == "EXHAUST_SMOKE_EFFECT" then
+                    smokeChanged = true
+                else
+                    continuousChanged = true
+                end
             end
         end
     end
@@ -8250,6 +8241,9 @@ function M.reconcileEffectLifecycle(self)
 
     if self:getIsADSExcluded() then
         local previousRuntime = spec.effectRuntime or {}
+        if spec.observedStarter ~= nil then
+            M.cancelStarterCranking(self, spec.observedStarter.id)
+        end
 
         for effectId, effectDefinition in pairs(M.EffectRegistry) do
             local handler = getEffectHandler(effectDefinition)
@@ -9153,7 +9147,7 @@ local function getActiveStarterCrankingEffect(vehicle)
 end
 
 local function syncStarterCrankingSample(vehicle)
-    if vehicle == nil or not vehicle.isClient then
+    if vehicle == nil or not vehicle.isClient or ADS_Utils.isHeadlessServer() then
         return
     end
 
@@ -9163,13 +9157,13 @@ local function syncStarterCrankingSample(vehicle)
         return
     end
 
-    local activeEffect = getActiveStarterCrankingEffect(vehicle)
-    local shouldPlay = activeEffect ~= nil and spec.startButtonHeld == true and not vehicle:getIsMotorStarted()
+    local activeEffect = spec.observedStarter or (spec.startButtonHeld and getActiveStarterCrankingEffect(vehicle))
+    local shouldPlay = activeEffect and not vehicle:getIsMotorStarted()
 
     if shouldPlay then
         local pitchOffset = getStarterCrankingPitchOffset(activeEffect.preCrankVoltageV)
         if ADS_Audio ~= nil then
-            ADS_Audio.updateLoop(vehicle, "vehicle.starterCranking", {pitch = pitchOffset, active = true})
+            ADS_Audio.updateLoop(vehicle, "vehicle.starterCranking", {pitch = pitchOffset, active = true, loops = 0})
         end
     else
         if ADS_Audio ~= nil then
@@ -9179,7 +9173,7 @@ local function syncStarterCrankingSample(vehicle)
 end
 
 local function playStarterCrankingEndSample(vehicle, pitchOffset)
-    if vehicle == nil or not vehicle.isClient then
+    if vehicle == nil or not vehicle.isClient or ADS_Utils.isHeadlessServer() then
         return
     end
 
@@ -9192,6 +9186,40 @@ local function playStarterCrankingEndSample(vehicle, pitchOffset)
     if ADS_Audio ~= nil and not ADS_Audio.isPlaying(vehicle, "vehicle.starterCrankingEnd") then
         ADS_Audio.play(vehicle, "vehicle.starterCrankingEnd", {volume = 0, pitch = pitchOffset or 0})
     end
+end
+
+-- The effect may not have been installed yet (join or a pending breakdown
+-- update). Keep the observer's loop independent of local input. A successful
+-- catch still uses the normal synchronized start delay when available.
+function M.receiveStarterSound(vehicle, effectId, status)
+    if vehicle.isServer or not vehicle.isClient or ADS_Utils.isHeadlessServer() then return false end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then return false end
+    if status == "IDLE" then
+        M.cancelStarterCranking(vehicle, effectId, true)
+        return true
+    end
+    if status == "CRANKING" then
+        if ADS_Utils.isLocalVehicleDriver(vehicle) then return not spec.startButtonHeld end
+        if spec.observedStarter == nil or spec.observedStarter.id ~= effectId then
+            spec.observedStarter = {id = effectId,
+                preCrankVoltageV = spec.batteryTerminalVoltageV or spec.batteryOpenCircuitVoltageV or 12.2}
+            syncStarterCrankingSample(vehicle)
+        end
+        return true
+    end
+    if status == "PASSED" and spec.observedStarter ~= nil and spec.observedStarter.id == effectId then
+        local voltage = spec.observedStarter.preCrankVoltageV
+        spec.observedStarter = nil
+        syncStarterCrankingSample(vehicle)
+        local runtime = M.getEffectRuntime(vehicle, effectId)
+        if runtime == nil then
+            playStarterCrankingEndSample(vehicle, getStarterCrankingPitchOffset(voltage))
+            return true
+        end
+        runtime.preCrankVoltageV = voltage
+    end
+    return false
 end
 
 -- ==========================================================
@@ -9216,30 +9244,24 @@ M.EffectRegistry.ENGINE_FAILURE.handler = {
                 return
             end
 
-            if currentEffect.extraData.status ~= nil and currentEffect.extraData.status == 'CRANKING' then
-                if currentEffect.extraData.preCrankVoltageV == nil then
-                    currentEffect.extraData.preCrankVoltageV = spec.batteryTerminalVoltageV or spec.batteryOpenCircuitVoltageV or 12.2
-                end
-            end
-
             if v:getIsMotorStarted() then
                 v:stopMotor()
             end
-            if currentEffect.extraData.status ~= nil and currentEffect.extraData.status == 'CRANKING' then
-                if not spec.startButtonHeld then
-                    currentEffect.extraData.status = 'IDLE'
-                    currentEffect.extraData.preCrankVoltageV = nil
-                    ADS_EffectSyncEvent.send(v, effectName, "IDLE", 0, 0, 0)
-                end
+            if currentEffect.extraData.status ~= "CRANKING" then return end
+            if not spec.startButtonHeld then
+                M.cancelStarterCranking(v, effectName)
+                return
             end
-
+            if currentEffect.extraData.preCrankVoltageV == nil then
+                currentEffect.extraData.preCrankVoltageV = spec.batteryTerminalVoltageV or spec.batteryOpenCircuitVoltageV or 12.2
+            end
             syncStarterCrankingSample(v)
         end
         addFuncToActive(vehicle, effectName, activeFunc)
     end,
     remove = function(vehicle, handler)
         log_dbg("Removing ENGINE_FAILURE effect.")
-        syncStarterCrankingSample(vehicle)
+        M.cancelStarterCranking(vehicle, handler.getEffectName())
         removeFuncFromActive(vehicle, handler.getEffectName())
     end,
 }
@@ -10151,7 +10173,8 @@ end
 
 function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisForward, axisSide, doHandbrake, dt)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
-    if spec_ads == nil then
+    local capabilities = spec_ads and spec_ads.adsVehicleCapabilities
+    if spec_ads == nil or (capabilities and capabilities.isElectricVehicle) then
         return superFunc(vehicle, axisForward, axisSide, doHandbrake, dt)
     end
 
@@ -11150,6 +11173,12 @@ function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpee
         minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
         maxClutchTorque, neededPtoTorque)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
+    local capabilities = spec_ads and spec_ads.adsVehicleCapabilities
+    if capabilities and capabilities.isElectricVehicle then
+        return superFunc(vehicle, acceleratorPedal, maxSpeed, maxAcceleration,
+            minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
+            maxClutchTorque, neededPtoTorque)
+    end
     local throttleLimit = spec_ads ~= nil and spec_ads.physicsThrottlePedalLimit or nil
     if throttleLimit ~= nil and (tonumber(maxSpeed) or 0) > 0
         and (tonumber(maxAcceleration) or 0) > 0
@@ -12526,6 +12555,31 @@ local function getTransmissionMaximumSpeedLift(factorySpeedMps, effect)
         0.0
     )
     return math.min(factorySpeed * increaseRatio, increaseLimitKph / 3.6)
+end
+
+--- What the installed tuning works add to one effect parameter (zero without
+--- any). Unlike resolveEffect, faults, wear and runtime states stay out.
+function M.getTuningValue(vehicle, effectId, parameterId)
+    local total = 0
+    for _, work in ipairs(ADS_Config.MAINTENANCE.ADDITIONAL_WORKS) do
+        if work.stateId ~= nil and vehicle:hasBreakdown(work.stateId) then
+            local condition = M.ConditionRegistry[work.stateId]
+            for _, effect in ipairs(condition ~= nil and condition.effects or {}) do
+                local parameter = effect.id == effectId and effect.parameters[parameterId or "value"] or nil
+                total = total + (parameter ~= nil and parameter.max or 0)
+            end
+        end
+    end
+    return total
+end
+
+--- Top speed of an undamaged machine with its transmission tuning, in m/s.
+function M.getTunedMaximumSpeed(vehicle, factorySpeedMps)
+    local lift = getTransmissionMaximumSpeedLift(factorySpeedMps, {metadata = {
+        maxSpeed = M.getTuningValue(vehicle, TRANSMISSION_RATIO_EFFECT_NAME, "maxSpeed"),
+        maxSpeedLimit = M.getTuningValue(vehicle, TRANSMISSION_RATIO_EFFECT_NAME, "maxSpeedLimit")
+    }})
+    return (factorySpeedMps + lift) * (1 - M.getTuningValue(vehicle, "MAX_SPEED_MODIFIER"))
 end
 
 -- Maximum speed for a recorded effect snapshot: the electronic limit or what the
@@ -14890,9 +14944,11 @@ M.EffectRegistry.IDLE_HUNTING_EFFECT.handler = {
 -- ----------------------------------------------------------
 
 local function setMotorStateWithExhaust(vehicle, superFunc, ...)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capabilities = spec and spec.adsVehicleCapabilities
+    if capabilities and capabilities.isElectricVehicle then return superFunc(vehicle, ...) end
     local motorState, noEventSend = ...
     local previousState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
 
     if spec ~= nil and vehicle.isClient == true and spec.ignitionLockStartHeld == true
         and (MotorState == nil or motorState ~= MotorState.STARTING)
@@ -14905,7 +14961,7 @@ local function setMotorStateWithExhaust(vehicle, superFunc, ...)
         and (tonumber(spec.allowNativeMotorStartingDepth) or 0) <= 0
         and not (not vehicle.isServer and noEventSend == true)
         and not (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() == true)
-        and vehicle.isClient == true and noEventSend ~= true
+        and vehicle.isClient == true and noEventSend ~= true and ADS_Utils.isLocalVehicleDriver(vehicle)
         and g_ignitionLockManager ~= nil and g_ignitionLockManager.getIsAvailable ~= nil
         and g_ignitionLockManager:getIsAvailable() == true
         and IgnitionLockState ~= nil and IgnitionLockState.START ~= nil
@@ -14944,6 +15000,10 @@ local function setMotorStateWithExhaust(vehicle, superFunc, ...)
     end
     local traceStarter = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.traceStarter or nil
     local currentState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or motorState
+    if spec and vehicle.isServer and previousState ~= currentState and ADS_Thermal and ADS_Thermal.resetParkedClock
+        and not vehicle:getIsADSExcluded() then
+        ADS_Thermal.resetParkedClock(vehicle)
+    end
     if spec ~= nil and vehicle.isServer and spec.glowPlugCycle ~= nil and previousState ~= currentState then
         ADS_GlowPlugs.onMotorStateChanged(vehicle, previousState, currentState)
     end
@@ -15490,12 +15550,17 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
                 return
             end
 
+            -- A cancelled crank has no catch sample to fade. Keep its timer
+            -- reset even if the release arrived just before this tick.
+            if effect.extraData.status == "IDLE" and not effect.extraData.fadingCatch then return end
+
             local motorStartDelay = ADS_Config.COMPONENTS.HARD_START.MOTOR_START_DELAY_MS
             local startFadeMs = 0
             local endFadeMs = -1500
             local crankingPitchOffset = 0
 
             if effect.extraData.status == 'CRANKING' then
+                effect.extraData.fadingCatch = nil
                 -- Snapshot both sound pitch and duration on the first crank tick,
                 -- including starts requested by a remote player.
                 if effect.extraData.preCrankVoltageV == nil then
@@ -15527,7 +15592,8 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
                 playStarterCrankingEndSample(v, crankingPitchOffset)
             end
 
-            if effect.extraData.timer <= startFadeMs and effect.extraData.timer >= endFadeMs then
+            if v.isClient and not ADS_Utils.isHeadlessServer()
+                and effect.extraData.timer <= startFadeMs and effect.extraData.timer >= endFadeMs then
                 local starterCrankingEndSample = spec.samples ~= nil and spec.samples.starterCrankingEnd or nil
                 if starterCrankingEndSample ~= nil then
                     local currentVolume = starterCrankingEndSample.current ~= nil
@@ -15545,9 +15611,14 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
             end
 
             if effect.extraData.timer <= 0 and effect.extraData.status == 'PASSED' then
-                v:startMotor(false, true)
+                -- Only the server publishes the native motor start. Replicas
+                -- apply it locally without sending another request back.
+                v:startMotor(not v.isServer, true)
                 effect.extraData.status = 'IDLE'
                 effect.extraData.preCrankVoltageV = nil
+                effect.extraData.fadingCatch = v.isClient and not ADS_Utils.isHeadlessServer()
+            elseif effect.extraData.timer <= endFadeMs then
+                effect.extraData.fadingCatch = nil
             end
 
             if not v:getIsMotorStarted() and spec.startButtonHeld and effect.extraData.status == 'CRANKING' then
@@ -15561,9 +15632,8 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
                 end
 
             elseif not spec.startButtonHeld and effect.extraData.status == 'CRANKING' then
-                effect.extraData.status = 'IDLE'
-                effect.extraData.timer = 0
-                effect.extraData.preCrankVoltageV = nil
+                M.cancelStarterCranking(v, effectName)
+                return
             end
 
             syncStarterCrankingSample(v)
@@ -15572,23 +15642,35 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
     end,
     remove = function(vehicle, handler)
         log_dbg("Removing ENGINE_HARD_START_MODIFIER effect.")
-        local runtime = M.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
-        if runtime ~= nil then
-            if ADS_Audio ~= nil and runtime.soundPlaying == true then
-                ADS_Audio.stop(vehicle, "vehicle.starter")
-            end
-            runtime.soundPlaying = false
-            runtime.status = "IDLE"
-            runtime.timer = 0
-            runtime.preCrankVoltageV = nil
-        end
-        if ADS_Audio ~= nil then
+        M.cancelStarterCranking(vehicle, handler.getEffectName(), true)
+        if vehicle.isClient and not ADS_Utils.isHeadlessServer() and ADS_Audio ~= nil then
             ADS_Audio.stop(vehicle, "vehicle.starterCrankingEnd")
         end
-        syncStarterCrankingSample(vehicle)
         removeFuncFromActive(vehicle, handler.getEffectName())
     end
 }
+
+-- A release ends a crank, but must not undo an already successful catch.
+-- Loss of power and removal of the effect can also abort the catch delay.
+function M.cancelStarterCranking(vehicle, effectId, abortPassed, excludedConnection)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local runtime = M.getEffectRuntime(vehicle, effectId)
+    if spec.observedStarter ~= nil and spec.observedStarter.id == effectId then
+        spec.observedStarter = nil
+    elseif runtime == nil or (runtime.status ~= "CRANKING" and not (abortPassed and runtime.status == "PASSED")) then
+        return
+    end
+    if runtime ~= nil then
+        runtime.status = "IDLE"
+        runtime.timer = 0
+        runtime.preCrankVoltageV = nil
+        runtime.fadingCatch = nil
+    end
+    if vehicle.isServer then
+        ADS_EffectSyncEvent.send(vehicle, effectId, "IDLE", 0, 0, 0, excludedConnection)
+    end
+    syncStarterCrankingSample(vehicle)
+end
 
 local function getStarterAttemptTimeMs()
     if g_currentMission ~= nil and tonumber(g_currentMission.time) ~= nil then
@@ -15597,12 +15679,14 @@ local function getStarterAttemptTimeMs()
     return math.max(tonumber(g_time) or 0, 0)
 end
 
-function M.resetStarterAttempt(vehicle)
+function M.resetStarterAttempt(vehicle, releasedBy)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
         return
     end
     spec.starterAttemptInProgress = false
+    M.cancelStarterCranking(vehicle, "ENGINE_HARD_START_MODIFIER", false, releasedBy)
+    M.cancelStarterCranking(vehicle, "ENGINE_FAILURE", false, releasedBy)
 end
 
 function M.beginStarterAttempt(vehicle, isManual)
@@ -15635,7 +15719,7 @@ function M.syncIgnitionLockInput(vehicle, isActiveForInputIgnoreSelection)
     end
 
     local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then
+    if spec == nil or not ADS_Utils.isLocalVehicleDriver(vehicle) then
         return false
     end
 
@@ -15662,6 +15746,9 @@ function M.syncIgnitionLockInput(vehicle, isActiveForInputIgnoreSelection)
 
     if isStartPosition then
         local wasHeld = spec.startButtonHeld == true
+        if not wasHeld and vehicle.isServer and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+            AdvancedDamageSystem.flushInactiveSimulation(vehicle)
+        end
         local prevDown = spec.startButtonDown
         local prevHeld = spec.startButtonHeld
         local prevUp = spec.startButtonUp
@@ -15708,7 +15795,7 @@ end
 
 function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
     local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
-    if spec == nil then
+    if spec == nil or not ADS_Utils.isLocalVehicleDriver(self) then
         return
     end
 
@@ -15716,6 +15803,9 @@ function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue
     local isPressed = binding ~= nil and binding.isPressed == true
     local currentlyHeld = isPressed or value > 0.5
     local wasHeld = spec.startButtonHeld == true
+    if currentlyHeld and not wasHeld and self.isServer and AdvancedDamageSystem.flushInactiveSimulation ~= nil then
+        AdvancedDamageSystem.flushInactiveSimulation(self)
+    end
 
     local _prevStartButtonDown = spec.startButtonDown
     local _prevStartButtonUp = spec.startButtonUp
@@ -15786,12 +15876,45 @@ function M.getDismantledComponentWarning(vehicle)
     return componentName
 end
 
+-- FS25 uses startMotor(true) both on entering a vehicle and when applying
+-- MotorSetTurnedOnEvent. Mark both directions for this vehicle and call:
+-- the server already relays an incoming request in the native event handler.
+function M.installMotorStartEventHook()
+    if M.motorStartEventHookInstalled or MotorSetTurnedOnEvent == nil or MotorSetTurnedOnEvent.run == nil then
+        return
+    end
+    MotorSetTurnedOnEvent.run = Utils.overwrittenFunction(MotorSetTurnedOnEvent.run, function(event, superFunc, connection, ...)
+        local vehicle = event.vehicle
+        local spec = vehicle and vehicle.spec_AdvancedDamageSystem
+        if spec == nil or not event.turnedOn or (not vehicle.isServer and not connection:getIsServer()) then
+            return superFunc(event, connection, ...)
+        end
+        local previous = spec.receivingMotorStart
+        spec.receivingMotorStart = true
+        local ok, result = pcall(superFunc, event, connection, ...)
+        spec.receivingMotorStart = previous
+        if not ok then
+            error(result, 0)
+        end
+        return result
+    end)
+    M.motorStartEventHookInstalled = true
+end
+
 function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed, settled)
     local spec = self.spec_AdvancedDamageSystem
+    local capabilities = spec and spec.adsVehicleCapabilities
+    if capabilities and capabilities.isElectricVehicle then return superFunc(self, noEventSend) end
 
     local function invokeNativeStartMotor(vehicle, nativeFn, skipEventSend)
         if spec == nil then
             return nativeFn(vehicle, skipEventSend)
+        end
+        -- Only the server retries auto-start after entry. Preheating can
+        -- clear COLD_ENGINE between retries, before the next startMotor call.
+        if spec.coldAutoStartDeferred then
+            spec.coldAutoStartDeferred = nil
+            if not spec.receivingMotorStart then skipEventSend = false end
         end
         spec.allowNativeMotorStartingDepth = math.max(tonumber(spec.allowNativeMotorStartingDepth) or 0, 0) + 1
         local ok, result = pcall(nativeFn, vehicle, skipEventSend)
@@ -15818,6 +15941,17 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
             tostring(spec ~= nil and spec.startButtonHeld), tostring(spec ~= nil and spec.startButtonDown))
     end
 
+    -- A start request can arrive immediately after sleeping, before the next
+    -- runtime-state tick. Reconcile only the cold marker, without advancing wear,
+    -- other effect timers, or re-entering an already accepted crank.
+    if self.isServer and spec and spec.parkedThermalMs and not passed and not settled
+        and not spec.isCranking and not spec.coldAutoStartDeferred and not self:getIsADSExcluded() then
+        ADS_Thermal.flushParked(self)
+        local cold = M.ConditionRegistry.COLD_ENGINE.state.calculateProgress(self) > 0
+        if cold ~= (spec.activeBreakdowns.COLD_ENGINE ~= nil) then
+            M.syncRuntimeStates(self, 0, true)
+        end
+    end
     local engineFailure = getEffectState(self, "ENGINE_FAILURE")
     local engineHardStart = getEffectState(self, "ENGINE_HARD_START_MODIFIER")
     local automaticMotorStartEnabled = g_currentMission ~= nil
@@ -15877,6 +16011,15 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         (self.getIsAIActive ~= nil and self:getIsAIActive() == true)
         or (self.getIsCpActive ~= nil and self:getIsCpActive() == true)
         or (adStateModule ~= nil and adStateModule.isActive ~= nil and adStateModule:isActive() == true))
+
+    -- Enterable sets isControlled before Motorized requests a silent start on
+    -- every peer. A sleeping replica may still lack the server's cold marker.
+    -- Only the server retries on subsequent ticks, including after preheating.
+    local cabAutoStart = automaticMotorStartEnabled and noEventSend == true and not passed
+        and not spec.receivingMotorStart and not isAutomationStart
+        and self.getIsControlled ~= nil and self:getIsControlled() and not self:getIsADSExcluded()
+    if cabAutoStart and not self.isServer then return end
+
     -- Starter faults (no engagement, dead starter, hard start) never stop an
     -- automation start: one attempt, then the native start. The player keeps them.
     local starterFullFailure = M.resolveEffect(self, "STARTER_FULL_FAILURE_EFFECT")
@@ -15905,11 +16048,17 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
         return
     end
 
-    -- MotorSetTurnedOnEvent can arrive before the cold marker removal in
-    -- the update stream. A confirmed native start must not request a crank.
-    local confirmedColdStart = not self.isServer and noEventSend == true
-        and engineHardStart ~= nil and engineHardStart.value == 0 and engineFailure == nil
-    if passed or confirmedColdStart then
+    -- MotorSetTurnedOnEvent can beat the cold marker removal or reach a
+    -- spectator who joined between PASSED and the native start. Never send
+    -- a new crank request for that start.
+    local confirmedStart = spec.receivingMotorStart == true and not self.isServer and noEventSend == true
+        and engineHardStart ~= nil and engineFailure == nil
+        and (engineHardStart.value == 0 or (engineHardStart.extraData.status == "IDLE"
+            and not ADS_Utils.isLocalVehicleDriver(self)))
+    if passed or confirmedStart then
+        if spec.observedStarter ~= nil then
+            M.cancelStarterCranking(self, spec.observedStarter.id)
+        end
         if AdvancedDamageSystem.flushInactiveSimulation ~= nil then
             AdvancedDamageSystem.flushInactiveSimulation(self)
         end
@@ -15932,6 +16081,9 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
     end
 
     if isBlockedAutomaticAttempt then
+        if self.isServer and engineHardStart ~= nil and engineHardStart.value == 0 then
+            spec.coldAutoStartDeferred = true
+        end
         return
     end
 
@@ -15998,6 +16150,11 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
     end
 
     if engineFailure == nil and engineHardStart == nil then
+        -- Clients skipped entry even for warm engines. Let the accepted
+        -- native start notify them once, never the repeated refused polls.
+        if cabAutoStart and g_currentMission.missionDynamicInfo and g_currentMission.missionDynamicInfo.isMultiplayer then
+            noEventSend = false
+        end
         invokeNativeStartMotor(self, superFunc, noEventSend)
         return
     end
@@ -16008,10 +16165,8 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
     end
 
     if engineFailure then
-        if engineFailure.extraData.starter then
-            if isAutomaticStartAttempt then
-                return
-            end
+        -- Auto-start keeps polling while the driver holds the key.
+        if engineFailure.extraData.starter and engineFailure.extraData.status == "IDLE" then
             engineFailure.extraData.status = 'CRANKING'
             ADS_EffectSyncEvent.send(self, 'ENGINE_FAILURE', "CRANKING", 0, 0, 0)
         end
@@ -16037,7 +16192,9 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed,
                     if spec.activeBreakdowns and spec.activeBreakdowns.COLD_ENGINE then
                         self:removeBreakdown("COLD_ENGINE")
                     end
-                    invokeNativeStartMotor(self, superFunc, noEventSend)
+                    -- With auto-start enabled only the server polls the held key.
+                    -- Clients skipped the start on entry and need the native event.
+                    invokeNativeStartMotor(self, superFunc, noEventSend and not automaticMotorStartEnabled)
                     return
                 end
             end
@@ -16730,6 +16887,7 @@ end
 -- ----------------------------------------------------------
 
 function M.registerOverwrittenFunctions(vehicleType)
+    M.installMotorStartEventHook()
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "setMotorState", setMotorStateWithExhaust)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanMotorRun", M.getCanMotorRun)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMotorNotAllowedWarning", M.getMotorNotAllowedWarning)

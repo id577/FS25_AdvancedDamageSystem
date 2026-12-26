@@ -349,7 +349,7 @@ function M.serializeData(data)
         return nil, reason or "stateDataInvalid"
     end
     local output = {}
-    local ok, err = pcall(encodeDataValue, data, output)
+    local ok = pcall(encodeDataValue, data, output)
     if not ok then
         return nil, "stateDataInvalid"
     end

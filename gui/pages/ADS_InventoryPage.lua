@@ -667,10 +667,6 @@ function M.hasItems(frame)
     return rows ~= nil and (#(rows.tools or {}) + #(rows.consumables or {}) + #(rows.parts or {})) > 0
 end
 
-function M.hasSelection(frame)
-    return M.getSelectedRow(frame) ~= nil
-end
-
 function M.getSelectedRow(frame)
     if frame == nil or frame.invSelectedCategory == nil then
         return nil

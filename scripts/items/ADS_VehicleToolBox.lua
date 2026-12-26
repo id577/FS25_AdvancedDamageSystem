@@ -36,7 +36,9 @@
 --
 -- Storing from the bare hands: the owning client lets go of the item first
 -- and names it in the request, since only that client can end its hand joint.
--- Taking: grippable items (parts boxes and cartridges included) go straight
+-- Taking identifies the item shown in the wheel as well as its slot. A stale
+-- choice refreshes only that player's view, leaving the replacement in place.
+-- Grippable items (parts boxes and cartridges included) go straight
 -- into the firm grip; anything else is put in front of the player and picked
 -- up with the bare hands.
 -- Clients receive the slots as object ids (ADS_VehicleToolBoxEvent STATE)
@@ -90,7 +92,6 @@ end
 local GREASE_GUN_XML = "objects/greaseGun/greaseGunItem.xml"
 local CARTRIDGE_ICON = "images/icons/service/radial/greaseCartridge.dds"
 local ICON_CONSUMABLES = "images/icons/service/consumables/"
-local ICON_COMPONENTS = "images/icons/service/components/"
 local ICON_PART_FALLBACK = "images/icons/workshop/workshop_part_replacement.dds"
 M.BATTERY_TESTER_ICON = "images/icons/workshop/workshop_performance_battery_charge.dds"
 local MOD_DIRECTORY = g_currentModDirectory
@@ -446,6 +447,19 @@ function M.getSlots(vehicle)
     return items, math.min(count, M.MAX_STORED_SLOTS)
 end
 
+--- Resolved item at a single slot, without copying the whole slot table.
+function M.getSlotItem(vehicle, slot)
+    if g_server ~= nil then
+        local state = serverStates[vehicle]
+        local item = state ~= nil and state.slots[slot] or nil
+        return item ~= nil and not item.isDeleted and item or nil
+    end
+    local state = clientStates[NetworkUtil.getObjectId(vehicle)]
+    local id = state ~= nil and state.ids[slot] or nil
+    local item = id ~= nil and id ~= 0 and NetworkUtil.getObject(id) or nil
+    return item ~= nil and not item.isDeleted and item or nil
+end
+
 --- First slot and slot count of the compartment the player uses: the
 --- compartment on the player's side of a locker that has them, otherwise
 --- the whole container. A compartment locker out of reach has no slots.
@@ -682,7 +696,7 @@ function M.getItemIcon(item)
     if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(item) then
         local componentId = ADS_SparePartsBox.getState(item).componentId or ""
         return { icon = iconIfExists(ICON_CONSUMABLES .. componentId .. ".dds")
-            or iconIfExists(ICON_COMPONENTS .. componentId .. ".dds") or ICON_PART_FALLBACK }
+            or iconIfExists(ADS_Components.getComponentIconPath(componentId)) or ICON_PART_FALLBACK }
     end
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(item) then
         local partState = ADS_ConsumablePack.getPartState(item)
@@ -707,7 +721,7 @@ function M.getMenuOptions(vehicle, player)
             local takeFormat = getText("ads_vehicle_toolbox_take")
             local icon = M.getItemIcon(item)
             options[slot] = {
-                enabled = free, text = string.format(takeFormat, label), label = label,
+                item = item, enabled = free, text = string.format(takeFormat, label), label = label,
                 wheelText = wheelLabel ~= label and string.format(takeFormat, wheelLabel) or nil,
                 badges = badges, icon = icon.icon, caseTile = icon.caseTile
             }
@@ -765,18 +779,35 @@ function M.releaseHandsForStore(player)
     return item
 end
 
-function M.request(vehicle, action)
-    if g_server ~= nil then
-        return M.requestServer(vehicle, g_localPlayer, action, nil)
-    end
-    local releasedItem = action == M.ACTION_STORE and M.releaseHandsForStore(g_localPlayer) or nil
-    -- The compartment the player chose (the cart's cursor rule), so the
-    -- server serves that one and does not pick another by distance.
+--- A take carries the displayed object. A store can instead carry a released bare-hand item.
+function M.request(vehicle, action, selectedItem)
+    -- Resolve the bank before releasing a held item or dispatching the
+    -- request. The server validates that same bank against its own reach.
     local owner = getLockerOwner(vehicle)
-    local compartment = owner ~= nil and owner.getCompartmentIndex ~= nil
-        and owner.getCompartmentIndex(vehicle, g_localPlayer) or 0
-    ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, releasedItem, compartment)
+    local compartment = 0
+    if owner ~= nil and owner.getCompartmentIndex ~= nil then
+        compartment = owner.getCompartmentIndex(vehicle, g_localPlayer)
+        if compartment == nil then return false end
+    end
+    if action == M.ACTION_STORE then
+        selectedItem = g_server == nil and M.releaseHandsForStore(g_localPlayer) or nil
+    elseif selectedItem == nil or selectedItem.isDeleted then
+        M.onSlotChanged(vehicle)
+        return false
+    end
+    if g_server ~= nil then
+        return M.requestServer(vehicle, g_localPlayer, action, nil, selectedItem, compartment)
+    end
+    ADS_VehicleToolBoxEvent.sendRequest(vehicle, action, selectedItem, compartment)
     return true
+end
+
+function M.onSlotChanged(vehicle)
+    if ADS_Utils.isHeadlessServer() then return end
+    if ADS_ServicePointHud ~= nil then ADS_ServicePointHud.onToolBoxSlotChanged(vehicle) end
+    if g_currentMission ~= nil then
+        g_currentMission:showBlinkingWarning(getText("ads_vehicle_toolbox_slot_changed"), 2000)
+    end
 end
 
 function M.showFeedback(code)
@@ -946,18 +977,25 @@ local function storeServer(vehicle, player, connection, releasedItem)
     return true
 end
 
-local function takeServer(vehicle, player, slot, connection)
+local function takeServer(vehicle, player, slot, connection, expectedItem)
     if not hasFreeHands(player) or not ADS_Canisters.canTakeIntoHands(player) then
         return sendFeedback(player, connection, M.FEEDBACK.HANDS_FULL)
     end
     local state = serverStates[vehicle]
     local item = state ~= nil and state.slots[slot] or nil
-    if item == nil or item.isDeleted then
-        if state ~= nil and state.slots[slot] ~= nil then
+    -- The request's network object must still occupy this exact slot. Missing
+    -- or unresolved references never authorize taking its current occupant.
+    if item == nil or item.isDeleted or item ~= expectedItem then
+        if item ~= nil and item.isDeleted then
             setSlot(vehicle, slot, nil)
             broadcastState(vehicle)
         end
-        return sendFeedback(player, connection, M.FEEDBACK.EMPTY_SLOT)
+        if connection ~= nil then
+            ADS_VehicleToolBoxEvent.sendSlotChanged(connection, vehicle)
+        elseif player == g_localPlayer then
+            M.onSlotChanged(vehicle)
+        end
+        return false
     end
     if not ADS_Canisters.isStored(item) then
         ADS_Canisters.parkStoredServer(item)
@@ -1086,16 +1124,16 @@ function M.removeStoredItemServer(item, skipUnpark, pose)
 end
 
 --- action: ACTION_STORE, or n to take wheel entry n (slot n of the player's
---- compartment). releasedItem: the bare-hand item the requesting client let
---- go of (store only).
-local function requestServerScoped(vehicle, player, action, connection, releasedItem)
+--- compartment). requestItem is the selected item on take or the item
+--- released from the bare hands on store.
+local function requestServerScoped(vehicle, player, action, connection, requestItem)
     local block = M.getAccessBlock(vehicle, player, config().SERVER_DISTANCE_TOLERANCE)
     if block ~= nil then
         sendFeedback(player, connection, block)
         return false
     end
     if action == M.ACTION_STORE then
-        return storeServer(vehicle, player, connection, releasedItem) == true
+        return storeServer(vehicle, player, connection, requestItem) == true
     end
     if action >= 1 and action <= M.MAX_SLOTS then
         local first, count = M.getSlotRange(vehicle, player, config().SERVER_DISTANCE_TOLERANCE)
@@ -1103,20 +1141,20 @@ local function requestServerScoped(vehicle, player, action, connection, released
             sendFeedback(player, connection, M.FEEDBACK.EMPTY_SLOT)
             return false
         end
-        return takeServer(vehicle, player, first + action - 1, connection) == true
+        return takeServer(vehicle, player, first + action - 1, connection, requestItem) == true
     end
     return false
 end
 
 -- For a drum pallet the compartment is the physical drum index. Never
 -- substitute another empty slot when two players select the same socket.
-local function requestPumpServer(vehicle, player, action, connection, slot)
+local function requestPumpServer(vehicle, player, action, connection, slot, requestItem)
     if not ADS_BarrelPallet.canReachPump(vehicle, slot, player, config().SERVER_DISTANCE_TOLERANCE) then
         return false
     end
     if ADS_BarrelPallet.getPumpSockets(vehicle)[slot].operatorId ~= nil then return false end
-    if action == slot and M.isSlotOccupied(vehicle, slot) then
-        return takeServer(vehicle, player, slot, connection) == true
+    if action == slot then
+        return takeServer(vehicle, player, slot, connection, requestItem) == true
     end
     if action ~= M.ACTION_STORE or M.isSlotOccupied(vehicle, slot) then return false end
     local item, tool, mode = M.getHeldItem(player)
@@ -1129,19 +1167,19 @@ local function requestPumpServer(vehicle, player, action, connection, slot)
     return true
 end
 
---- compartment: the compartment index the requesting client chose (0 or nil:
---- the distance rules).
-function M.requestServer(vehicle, player, action, connection, releasedItem, compartment)
+--- compartment: the bank or compartment index the requesting client chose.
+--- The locker owner handles a missing selection.
+function M.requestServer(vehicle, player, action, connection, requestItem, compartment)
     if g_server == nil then return false end
     if hasPumpSockets(vehicle) then
-        return requestPumpServer(vehicle, player, action, connection, compartment)
+        return requestPumpServer(vehicle, player, action, connection, compartment, requestItem)
     end
     local owner = getLockerOwner(vehicle)
     if owner == nil or owner.setRequestCompartment == nil then
-        return requestServerScoped(vehicle, player, action, connection, releasedItem)
+        return requestServerScoped(vehicle, player, action, connection, requestItem)
     end
-    owner.setRequestCompartment(vehicle, player, compartment ~= nil and compartment > 0 and compartment or nil)
-    local ok, result = pcall(requestServerScoped, vehicle, player, action, connection, releasedItem)
+    owner.setRequestCompartment(vehicle, player, compartment)
+    local ok, result = pcall(requestServerScoped, vehicle, player, action, connection, requestItem)
     owner.setRequestCompartment(vehicle, player, nil)
     if not ok then error(result, 0) end
     return result
@@ -1411,10 +1449,20 @@ local function updateClient(dt)
     end
 end
 
--- Field service cases show their stored tools in the foam pockets, the
--- service cart its tools and shelf contents (ADS_FieldServiceSkid).
-local function updateStoredVisuals(vehicle)
+-- Cases show their foam pockets, carts and service trucks their stocked shelves.
+-- Reuse the host's slots or the remote client's IDs without building a new
+-- slot table for each shelf refresh.
+local function updateStoredVisuals(vehicle, state)
     if vehicle == nil or vehicle.isDeleted then return end
+    if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.updateServiceBodyShelf ~= nil
+        and ADS_FieldServiceSkid.isServiceBody(vehicle) then
+        ADS_FieldServiceSkid.updateServiceBodyShelf(vehicle, state.slots, state.ids)
+        return
+    end
+    if vehicle.adsUpdateDailyShelves ~= nil then
+        vehicle:adsUpdateDailyShelves(state.slots, state.ids)
+        return
+    end
     if hasPumpSockets(vehicle) then
         ADS_BarrelPallet.updatePumpVisuals(vehicle)
         return
@@ -1432,9 +1480,9 @@ local function updateCaseVisuals(dt)
     if ADS_ToolCase == nil or caseVisualElapsed < 250 then return end
     caseVisualElapsed = 0
     if g_server ~= nil then
-        for vehicle in pairs(serverStates) do updateStoredVisuals(vehicle) end
+        for vehicle, state in pairs(serverStates) do updateStoredVisuals(vehicle, state) end
     else
-        for vehicleId in pairs(clientStates) do updateStoredVisuals(NetworkUtil.getObject(vehicleId)) end
+        for vehicleId, state in pairs(clientStates) do updateStoredVisuals(NetworkUtil.getObject(vehicleId), state) end
     end
 end
 

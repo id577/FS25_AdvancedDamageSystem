@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="w60" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/roomHeaters/w60_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/roomHeaters/w60_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/roomHeaters/w60_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_w60" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+    <Material name="ads_w60Selection" materialId="2">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="w60.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="w60" nodeId="9">
+      <TransformGroup name="impellerLeft" translation="-0.272 0 0.25" nodeId="10">
+        <Shape name="impellerLeftShape" shapeId="1" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="impellerRight" translation="0.272 0 0.25" nodeId="12">
+        <Shape name="impellerRightShape" shapeId="2" nodeId="13" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="thermostat" translation="0.66 -1.452 0.07" rotation="0 0 19" nodeId="14">
+        <Shape name="thermostatShape" shapeId="3" nodeId="15" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <Shape name="w60Body" shapeId="4" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="w60Selection" shapeId="5" static="true" collisionFilterGroup="0x1002" collisionFilterMask="0x1" density="0.0001" nodeId="17" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

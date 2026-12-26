@@ -11,6 +11,7 @@ local M = ADS_Workshop
 -- equipment, feature availability and access rules. The API follows the
 -- same idea as ADS_VehiclePerformance.ConditionRegistry: plain data
 -- definitions plus modifiers that are aggregated into resolved parameters.
+-- Cranes on registered mobile stations use their current deployment and area.
 --
 -- Workshop types are registered from ADS_Config MAINTENANCE.WORKSHOP.TYPES
 -- at load, so the built-in values live with the rest of the balance data.
@@ -1265,6 +1266,10 @@ function M.hasToolAt(ctx, vehicle, tool)
         end
         return true
     end
+    if tool == M.TOOLS.HEAVY_CRANE and ctx ~= nil and ctx.type == AdvancedDamageSystem.WORKSHOP.OWN_MOBILE
+        and M.hasMobileCraneAt(vehicle or ctx.vehicle, nil, tool) then
+        return true
+    end
     for _, resolver in pairs(kitResolvers) do
         local tools = resolver(ctx, vehicle, tool)
         if type(tools) == "table" and tools[tool] == true then
@@ -2355,18 +2360,33 @@ local function getFieldServiceSkidPoint(station)
     return station.adsFieldServiceSkidWorkshopPoint
 end
 
---- Vans have a built-in light crane. Overlapping skids may share a deployed
---- crane within the same farm, regardless of which skid was cached first.
-function M.hasMobileCraneAt(vehicle, site)
+--- The active light (default) or heavy crane available at an own mobile site.
+--- Ordinary vans retain their built-in light crane. Registered stations can
+--- share a deployed crane within the farm's overlapping service areas.
+function M.hasMobileCraneAt(vehicle, site, tool, farmId)
+    local heavy = tool == M.TOOLS.HEAVY_CRANE
+    if vehicle == nil then return not heavy end
+    if site == nil and ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil then
+        local siteType
+        site, siteType = ADS_OwnWorkshop.getSite(vehicle, farmId)
+        if siteType ~= AdvancedDamageSystem.WORKSHOP.OWN_MOBILE then return false end
+    end
+    if site == nil then return false end
+    local station = site.fieldServiceSkid
+    if station == nil and not heavy then return true end
     local stations = getFieldServiceSkids()
-    if stations == nil or next(stations) == nil then return true end
-    site = site or ADS_OwnWorkshop.getSite(vehicle)
-    local station = site ~= nil and site.fieldServiceSkid or nil
-    if station == nil or ADS_FieldServiceSkid.isWorkshopCraneReady(station) then return true end
-    local farmId = station:getOwnerFarmId()
+    if stations == nil then return false end
+    local isReady = ADS_FieldServiceSkid.isWorkshopCraneReady
+    if heavy then isReady = ADS_FieldServiceSkid.isWorkshopHeavyCraneReady end
+    if isReady == nil then return false end
+    farmId = farmId or M.getServiceFarmId(vehicle)
+    if station ~= nil and stations[station] and M.isSiteAccessibleToFarm(station, farmId)
+        and isReady(station) and M.isVehicleInSellingPoint(site, vehicle) then
+        return true
+    end
     for other in pairs(stations) do
         if other ~= station and M.isSiteAccessibleToFarm(other, farmId)
-            and ADS_FieldServiceSkid.isWorkshopCraneReady(other)
+            and isReady(other)
             and M.isVehicleInSellingPoint(getFieldServiceSkidPoint(other), vehicle) then
             return true
         end

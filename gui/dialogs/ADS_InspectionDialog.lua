@@ -131,7 +131,7 @@ local ROW_ICONS = {
     ptoLubrication = "consumables/ptoLubrication.dds",
     implementJointLubrication = "consumables/implementJointLubrication.dds",
     implementBearingLubrication = "consumables/implementBearingLubrication.dds",
-    implementChainLubrication = "consumables/implementChainLubrication.dds",
+    implementChainLubrication = "consumables/workUnitLubrication.dds",
     implementFasteners = "components/implementFrame.dds"
 }
 
@@ -1021,16 +1021,11 @@ function ADS_InspectionDialog:updateScreen()
     self.headerOwner = self.isImplement and ADS_Headers ~= nil and ADS_Headers.getProfile(self.vehicle) ~= nil
         and self.vehicle or (ADS_Maintenance.getWorkshopHeader ~= nil and ADS_Maintenance.getWorkshopHeader(self.vehicle))
     self.showServiceActions = ADS_Config.isSimplifiedServiceEnabled()
-    local forSale = ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(self.vehicle)
-    -- Keep Back and its Esc binding active when the service interval is unavailable.
     if self.inspectionActions ~= nil then
         self.inspectionActions:setVisible(true)
     end
     if self.inspectionBackButton ~= nil then
         self.inspectionBackButton:setVisible(true)
-    end
-    if self.inspectionIntervalButton ~= nil then
-        self.inspectionIntervalButton:setVisible(not self.isImplement and not forSale)
     end
     self.inspectionActions:invalidateLayout()
 
@@ -1610,6 +1605,7 @@ end
 
 function ADS_InspectionDialog:update(dt)
     ADS_InspectionDialog:superClass().update(self, dt)
+    if ADS_VehicleHubDialog.closeWithMachine(self) then return end
     if self.isImplement and self.vehicle ~= nil
         and self.inspectionStateRevision ~= ADS_Workshop.getRevision() then
         self:updateInspectionDate()
@@ -1637,11 +1633,8 @@ function ADS_InspectionDialog:onClickBack()
     self:close()
 end
 
-function ADS_InspectionDialog:onClickServiceInterval()
-    if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.showServiceRefusal(self.vehicle) then return end
-    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
-        ADS_ServiceIntervalDialog.show(self.vehicle)
-    end
+function ADS_InspectionDialog:onClickVehicle()
+    ADS_VehicleHubDialog.showFrom(self)
 end
 
 -- A recycled action or a detach between report refreshes must not service

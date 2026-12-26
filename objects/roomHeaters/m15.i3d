@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="m15" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/roomHeaters/m15_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/roomHeaters/m15_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/roomHeaters/m15_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_m15" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+    <Material name="ads_m15Collision" materialId="2">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="m15.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="m15_body_component1" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="135" nodeId="25" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
+      <TransformGroup name="drum" translation="0 0.41 0" nodeId="26">
+        <Shape name="drumShape" shapeId="2" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <TransformGroup name="modeSelector" translation="-0.049 0.231215 0.0938574" rotation="45.7153 25.2185 23.5978" nodeId="28">
+          <Shape name="modeSelectorShape" shapeId="3" nodeId="29" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="thermostat" translation="0.049 0.231215 0.0938574" rotation="45.7153 -25.2185 -23.5978" nodeId="30">
+          <Shape name="thermostatShape" shapeId="4" nodeId="31" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="impeller" translation="0 2.6e-08 -0.061" nodeId="32">
+          <Shape name="impellerShape" shapeId="5" nodeId="33" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+      </TransformGroup>
+      <Shape name="m15Body" shapeId="6" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <TransformGroup name="mainsCordStored" nodeId="35">
+        <Shape name="mainsCordStoredShape" shapeId="7" nodeId="36" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="wheelL" translation="-0.216 0.09 -0.154" nodeId="37">
+        <Shape name="wheelLShape" shapeId="8" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="wheelR" translation="0.216 0.09 -0.154" nodeId="39">
+        <Shape name="wheelRShape" shapeId="9" nodeId="40" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <Shape name="collisionPlug" shapeId="10" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="41" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <TransformGroup name="beltHulls" nodeId="42">
+        <Shape name="beltDrum" shapeId="11" nodeId="43" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltConsole" shapeId="12" nodeId="44" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltGrip" shapeId="13" nodeId="45" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltCable" shapeId="14" nodeId="46" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltFoot" shapeId="15" nodeId="47" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltChassisL" shapeId="16" nodeId="48" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltWheelL" shapeId="17" nodeId="49" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltPivotL" shapeId="18" nodeId="50" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltChassisR" shapeId="19" nodeId="51" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltWheelR" shapeId="20" nodeId="52" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+        <Shape name="beltPivotR" shapeId="21" nodeId="53" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      </TransformGroup>
+      <TransformGroup name="heaterOutlet" translation="0 0.41 0.30" nodeId="54"/>
+      <TransformGroup name="mainsPlugPoint" translation="0.259 0.363 -0.266" rotation="-90 0 0" nodeId="55"/>
+      <TransformGroup name="mainsCableOutlet" translation="0.147 0.49 -0.173" rotation="0 180 0" nodeId="56"/>
+    </Shape>
+  </Scene>
+
+</i3D>

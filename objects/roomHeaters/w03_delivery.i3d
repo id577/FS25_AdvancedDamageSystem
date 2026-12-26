@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="w03_delivery" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/roomHeaters/shipping_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/roomHeaters/shipping_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_heaterShipping" materialId="2">
+      <Texture fileId="1"/>
+      <Glossmap fileId="2"/>
+    </Material>
+    <Material name="ads_w03Selection" materialId="1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="w03_delivery.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="w03_delivery_component1" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" solverIterationCount="10" clipDistance="110" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <Shape name="packaging" shapeId="2" nodeId="8" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      <Shape name="beltPackage" shapeId="3" nodeId="9" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      <TransformGroup name="mountPoint" translation="0 0.436 0" nodeId="10"/>
+    </Shape>
+  </Scene>
+
+</i3D>

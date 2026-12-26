@@ -28,6 +28,7 @@
         <Shape name="beltHandleShoulderRight" translation="-0.243 0.8015 -0.2135" rotation="-14.0277 0 -34.8245" shapeId="4" collision="false" nodeId="6" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltHandleGrip" translation="0 0.837 -0.224" rotation="0 0 -90" shapeId="5" collision="false" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
         <Shape name="beltHandleHose" translation="-0.2375 0.366 -0.066" rotation="-11.6 0 0" shapeId="6" collision="false" nodeId="8" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+        <Shape name="beltCord" shapeId="19" collision="false" nodeId="30" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
       </TransformGroup>
     </TransformGroup>
   </Scene>

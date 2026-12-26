@@ -140,6 +140,45 @@ check(not H.setOverride(unknown, "unknownField", 1), "unknown field rejected")
 H.clearOverrides(unknown)
 equal(H.resolvePump(unknown).sources.maxFlow, "estimate", "overrides cleared")
 
+-- A pump read may reuse its nominal flow, but the next read must reflect
+-- changes in the profile, fitted engine, lab and console immediately.
+do
+    local v = makeTractor("data/vehicles/test/flow.xml", 100, 4)
+    local lookup, reads = ADS_VehicleProfile.getObjectCatalogValue, 0
+    ADS_VehicleProfile.getObjectCatalogValue = function(object, path)
+        if object == v and path == "hydraulics.pumpFlowLpm" then reads = reads + 1 end
+        return lookup(object, path)
+    end
+    local first = H.resolvePump(v)
+    equal(reads, 1, "one nominal pump lookup per resolution")
+    equal(first.boomFlow, first.maxFlow * C.BOOM_DEMAND_SHARE, "estimated boom uses estimated flow")
+    v.motor.peakMotorPower = 160 / 1.36
+    local changed = H.resolvePump(v)
+    check(changed.maxFlow > first.maxFlow, "pump estimate follows an engine change")
+    equal(changed.boomFlow, changed.maxFlow * C.BOOM_DEMAND_SHARE, "updated boom estimate")
+    v.adsHydraulicXmlValues = {pumpFlowLpm = 145}
+    equal(H.resolvePump(v).boomFlow, 145 * C.BOOM_DEMAND_SHARE, "XML pump flow sizes the boom")
+    check(H.setOverride(v, "pumpFlowLpm", 30), "temporary pump limit")
+    v.adsHydraulicLabOverrides = {pumpFlowLpm = 20}
+    local limited = H.resolvePump(v)
+    equal(limited.maxFlow, 20, "lab override masks console")
+    equal(limited.boomFlow, 145 * C.BOOM_DEMAND_SHARE, "temporary limit leaves nominal boom demand intact")
+    v.adsHydraulicLabOverrides = nil
+    local profile = v.spec_AdvancedDamageSystem.vehicleProfile
+    profile.catalogValues["hydraulics.pumpFlowLpm"] = 175
+    profile.catalogSources["hydraulics.pumpFlowLpm"] = "catalog:player"
+    limited = H.resolvePump(v)
+    equal(limited.maxFlow, 30, "removing lab override reveals console limit")
+    equal(limited.boomFlow, 175 * C.BOOM_DEMAND_SHARE, "updated profile still sets nominal flow")
+    v.adsHydraulicXmlValues.strokeFlowLpm = 44
+    reads = 0
+    equal(H.resolvePump(v).boomFlow, 44, "explicit boom flow takes priority")
+    equal(reads, 0, "an overridden pump and an explicit boom need no nominal lookup")
+    H.clearOverrides(v)
+    equal(H.resolvePump(v).maxFlow, 175, "player configuration remains live")
+    ADS_VehicleProfile.getObjectCatalogValue = lookup
+end
+
 local precea = makeImplement("data/vehicles/amazone/precea4500/precea4500.xml", 3.0)
 local flow, source = H.getDataValue(precea, "motorFlowLpm")
 equal(flow, 28, "implement catalog without ADS spec")

@@ -3,6 +3,7 @@
 -- F1 adds the fixed wheel label only at rendering, independently of input handling.
 -- Local input drives the zero-limit warning and offers the adjustment tip immediately.
 -- Replication and loading a saved setting must never teach another driver.
+-- Only the local driver can adjust the limit. Replicated values bypass local input checks.
 ADS_ThrottleControl = {}
 
 ADS_ThrottleControl.STEP = 0.05
@@ -23,13 +24,13 @@ function ADS_ThrottleControl.isAdjustmentModeActive(vehicle)
         return false
     end
 
-    return vehicle.getIsEnteredForInput ~= nil and vehicle:getIsEnteredForInput()
+    return ADS_Utils.isLocalVehicleDriver(vehicle)
 end
 
 
 function ADS_ThrottleControl.onAdjustmentAction(vehicle, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
+    if spec == nil or not ADS_Utils.isLocalVehicleDriver(vehicle) then
         return
     end
 
@@ -45,7 +46,7 @@ end
 
 function ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, value, noEventSend)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
+    if spec == nil or (noEventSend ~= true and not ADS_Utils.isLocalVehicleDriver(vehicle)) then
         return
     end
 
@@ -101,7 +102,7 @@ function ADS_ThrottleControl.update(vehicle)
     local isActive = ADS_ThrottleControl.isAdjustmentModeActive(vehicle)
     spec.throttleAdjustmentModeActive = isActive
     local showHint = vehicle.spec_drivable ~= nil and not vehicle:getIsADSExcluded()
-        and vehicle.getIsEnteredForInput ~= nil and vehicle:getIsEnteredForInput()
+        and ADS_Utils.isLocalVehicleDriver(vehicle)
     if spec.throttleAdjustmentActionEventId ~= nil
             and spec.throttleHelpVisible ~= showHint then
         spec.throttleHelpVisible = showHint

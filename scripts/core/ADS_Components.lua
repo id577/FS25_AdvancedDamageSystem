@@ -3,6 +3,8 @@ ADS_Components = ADS_Components or {}
 local M = ADS_Components
 
 -- Only an engaged external shaft can incur wear from poor shaft lubrication.
+-- Piston, valve train and turbo wear raise oil consumption independently
+-- before wear causes visible exhaust smoke or loss of torque.
 -- Severe pump, injector and starter wear prolongs every manual start.
 -- Starter current draw increases earlier and feeds the loaded voltage model.
 -- Drills share the implement frame, soil tools and hydraulics. Only pneumatic
@@ -403,17 +405,15 @@ end
 local function estimateComponentWear(definition, operatingHours)
     if definition.baseWearMultiplier == 0 then return 0 end
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
-    local _, vehicleLifespan = getLifespanConfig()
-    local baseWearPerHour = 1.0 / vehicleLifespan
+    local _, vehicleLifespan, lifespanScale = getLifespanConfig()
     local estimatedWear
     if definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT then
-        local defaultLifespan, _, lifespanScale = getLifespanConfig()
         local referenceEvents = math.max(tonumber(definition.referenceEvents) or 1, 1)
         local estimatedEventsPerHour = math.max(tonumber(definition.estimatedEventsPerHour) or 0, 0)
         estimatedWear = math.max(tonumber(operatingHours) or 0, 0)
             * estimatedEventsPerHour / referenceEvents * lifespanScale / nominalLife
     else
-        estimatedWear = math.max(tonumber(operatingHours) or 0, 0) * baseWearPerHour / nominalLife
+        estimatedWear = math.max(tonumber(operatingHours) or 0, 0) * (1.0 / vehicleLifespan) / nominalLife
     end
     return estimatedWear
 end
@@ -1237,6 +1237,17 @@ local function harvestComponent(id, name, config, effectId, failureId, unloading
     return definition
 end
 
+local oilWear = ADS_Config.COMPONENTS.MOTOR_OIL_WEAR_EFFECT
+
+local function motorOilWearEffect(maxValue)
+    return {
+        id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+        startProgress = oilWear.START_PROGRESS,
+        curve = "linear",
+        parameters = { value = { min = 0, max = maxValue } }
+    }
+end
+
 local function harvestYieldWearEffect(config)
     local effect = config.YIELD_WEAR_EFFECT
     return {id = "YIELD_REDUCTION_MODIFIER", startProgress = effect.START_PROGRESS,
@@ -1343,7 +1354,7 @@ local function headerComponent(data)
     return component({
         id = id,
         name = data.name,
-        icon = "images/icons/service/components/" .. id .. ".dds",
+        icon = "images/icons/service/components/" .. (isDrive and "harvestDrive" or id) .. ".dds",
         applicability = function(vehicle)
             local header = getHeaderCapabilities(vehicle)
             return header ~= nil and (isDrive or isFeed or header.workComponentId == id)
@@ -1405,14 +1416,7 @@ M.REGISTRY = {
                             profile = ADS_Config.COMPONENTS.CYLINDER_PISTON_CRANKTRAIN.EXHAUST_WEAR_EFFECT.PROFILE
                         }
                     },
-                    {
-                        id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
-                        startProgress = 0.60,
-                        curve = "quadratic",
-                        parameters = {
-                            value = { min = 0.15, max = 1.00 }
-                        }
-                    },
+                    motorOilWearEffect(oilWear.CYLINDER_PISTON_CRANKTRAIN),
                     {
                         id = "ENGINE_TORQUE_MODIFIER",
                         startProgress = 0.60,
@@ -1478,14 +1482,7 @@ M.REGISTRY = {
                             value = { min = 0.10, max = 0.45 }
                         }
                     },
-                    {
-                        id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
-                        startProgress = 0.60,
-                        curve = "quadratic",
-                        parameters = {
-                            value = { min = 0.10, max = 0.60 }
-                        }
-                    },
+                    motorOilWearEffect(oilWear.CYLINDER_HEAD_VALVE_TRAIN),
                     {
                         id = "ENGINE_TORQUE_MODIFIER",
                         startProgress = 0.60,
@@ -1553,14 +1550,7 @@ M.REGISTRY = {
                             value = { min = -0.02, max = -0.18 }
                         }
                     },
-                    {
-                        id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
-                        startProgress = 0.60,
-                        curve = "quadratic",
-                        parameters = {
-                            value = { min = 0.10, max = 0.80 }
-                        }
-                    },
+                    motorOilWearEffect(oilWear.TURBOCHARGER),
                     {
                         id = "EXHAUST_SMOKE_EFFECT",
                         startProgress = ADS_Config.COMPONENTS.TURBOCHARGER.OIL_EXHAUST_WEAR_EFFECT.START_PROGRESS,
@@ -3070,6 +3060,7 @@ M.REGISTRY = {
             -- leaks lose the oil of the work hydraulics (UTTO or separate HVLP).
             component({
                 id = "hydraulicHoses",
+                primaryFailureId = "HYDRAULIC_HOSE_FAILURE",
                 name = "ads_component_hydraulic_hoses",
                 activityMode = M.ACTIVITY_MODES.HYDRAULICS_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
@@ -3904,7 +3895,7 @@ M.REGISTRY = {
             component({
                 id = "implementHydraulicHoses",
                 name = "ads_component_implement_hydraulic_hoses",
-                icon = "images/icons/service/components/implementHydraulicHoses.dds",
+                icon = "images/icons/service/components/hydraulicHoses.dds",
                 applicability = M.APPLICABILITY.IMPLEMENT_HYDRAULIC_LINES,
                 activityMode = M.ACTIVITY_MODES.IMPLEMENT_HYDRAULIC_PRESSURE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_WORK_OR_TRANSPORT,
@@ -4295,7 +4286,7 @@ M.REGISTRY = {
             component({
                 id = "seedMechanicalFan",
                 name = "ads_component_seed_mechanical_fan",
-                icon = "images/icons/service/components/seedMechanicalFan.dds",
+                icon = "images/icons/service/components/coolingFanDrive.dds",
                 applicability = M.APPLICABILITY.SEED_MECHANICAL_FAN,
                 activityMode = M.ACTIVITY_MODES.SEED_FAN_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.IMPLEMENT_TRANSPORT,
@@ -4813,30 +4804,36 @@ end
 
 local function evaluateMaintenanceStress(state, forFailure, periodBaseline)
     local source = type(state) == "table" and state or {}
-    local total = sanitizeNumber(source.totalStress, 0, 0)
-    local maintenance = sanitizeNumber(source.maintenanceStress, 0, 0)
-    local totalBaseline = sanitizeNumber(source.stressBaseline, total, 0)
-    local maintenanceBaseline = sanitizeNumber(source.maintenanceStressBaseline, maintenance, 0)
-    if type(periodBaseline) == "table" then
-        totalBaseline = math.max(totalBaseline, sanitizeNumber(periodBaseline.totalStress, 0, 0))
-        maintenanceBaseline = math.max(maintenanceBaseline, sanitizeNumber(periodBaseline.maintenanceStress, 0, 0))
-    end
-    total = math.max(total - totalBaseline, 0)
-    maintenance = math.max(maintenance - maintenanceBaseline, 0)
+    local total, maintenance
     local defect = source.defect == true
     if forFailure then
+        -- The failure snapshot already covers the period up to the first fault.
         total = sanitizeNumber(source.failureTotalStress, 0, 0)
         maintenance = sanitizeNumber(source.failureMaintenanceStress, 0, 0)
         defect = defect or source.failureDefect == true
+    else
+        total = sanitizeNumber(source.totalStress, 0, 0)
+        maintenance = sanitizeNumber(source.maintenanceStress, 0, 0)
+        local totalBaseline = sanitizeNumber(source.stressBaseline, total, 0)
+        local maintenanceBaseline = sanitizeNumber(source.maintenanceStressBaseline, maintenance, 0)
+        if type(periodBaseline) == "table" then
+            totalBaseline = math.max(totalBaseline, sanitizeNumber(periodBaseline.totalStress, 0, 0))
+            maintenanceBaseline = math.max(maintenanceBaseline, sanitizeNumber(periodBaseline.maintenanceStress, 0, 0))
+        end
+        total = math.max(total - totalBaseline, 0)
+        maintenance = math.max(maintenance - maintenanceBaseline, 0)
     end
     maintenance = math.min(maintenance, total)
     local share = total > 0 and maintenance / total or 0
+    if defect or maintenance <= 0 then
+        return total, maintenance, share, defect, false
+    end
+
     local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
     local config = maintenanceConfig ~= nil and maintenanceConfig.CONDITION_MONITOR or {}
     local minimum = sanitizeNumber(config.MIN_MAINTENANCE_STRESS, 0.10, 0)
     local minimumShare = sanitizeNumber(config.MIN_MAINTENANCE_STRESS_SHARE, 0.25, 0, 1)
-    local requiresRepair = not defect and maintenance > 0
-        and maintenance + 1e-9 >= minimum and share + 1e-9 >= minimumShare
+    local requiresRepair = maintenance + 1e-9 >= minimum and share + 1e-9 >= minimumShare
     return total, maintenance, share, defect, requiresRepair
 end
 
@@ -5150,7 +5147,7 @@ function M.initializeState(vehicle)
 end
 
 function M.initializeFromOperatingHours(vehicle, operatingHours)
-    local spec, domain = getComponentSpec(vehicle)
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return false
     end
@@ -5239,7 +5236,7 @@ function M.initializeFromHistory(vehicle, history)
 end
 
 function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitude)
-    local spec, domain = getComponentSpec(vehicle)
+    local spec = getComponentSpec(vehicle)
     if spec == nil then
         return false
     end
@@ -5678,7 +5675,8 @@ local function getComponentFailures(vehicle, definition)
     if activeBreakdowns == nil or next(activeBreakdowns) == nil then
         return EMPTY_FAILURES
     end
-    local failures = {}
+    -- Most components have no matching failure even when another part has failed.
+    local failures
     for failureMode, breakdown in pairs(activeBreakdowns) do
         if type(breakdown) == "table" then
             local componentId = breakdown.componentId
@@ -5692,18 +5690,22 @@ local function getComponentFailures(vehicle, definition)
                 local breakdownDefinition = ADS_VehiclePerformance.ConditionRegistry[failureMode]
                 if breakdownDefinition ~= nil
                     and breakdownDefinition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
-                    table.insert(failures, {
+                    failures = failures or {}
+                    failures[#failures + 1] = {
                         id = failureMode,
                         state = breakdown,
                         definition = breakdownDefinition
-                    })
+                    }
                 end
             end
         end
     end
-    table.sort(failures, function(a, b)
-        return tostring(a.id) < tostring(b.id)
-    end)
+    if failures == nil then return EMPTY_FAILURES end
+    if #failures > 1 then
+        table.sort(failures, function(a, b)
+            return tostring(a.id) < tostring(b.id)
+        end)
+    end
     return failures
 end
 
@@ -5931,7 +5933,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
                 end
                 factorStressToAdd = factorStressToAdd
                     + addOperationalStress(state, factorId, factorRate * factorStressScale, maintenanceFactors)
-                if factorRate > dominantFactorRate then
+                if collectDebug and factorRate > dominantFactorRate then
                     dominantFactorRate = factorRate
                     dominantFactorId = factorId
                 end
@@ -5964,19 +5966,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         breakdownActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
     end
 
-    local previousStress = math.clamp(tonumber(state.stress) or 0, 0, 1)
+    local previousStress = collectDebug and math.clamp(tonumber(state.stress) or 0, 0, 1)
     local rawWearPerHourScale = baseWearPerHour / nominalLife
     local referenceEvents = math.max(tonumber(definition.referenceEvents) or 1, 1)
     local rawBaseEventResourceLoss = eventCount / referenceEvents * lifespanStressScale / nominalLife * wearRateMultiplier
-    local baseEventResourceLoss = rawBaseEventResourceLoss / reliabilityDivider
-    local baseResourceLossPerHour = baseActivityRate * rawWearPerHourScale / reliabilityDivider
-        + baseEventResourceLoss / math.max(dtHours, 0.0000001)
     local rawResourceLossPerHour = (baseActivityRate + factorWearRate) * rawWearPerHourScale
         + rawBaseEventResourceLoss / math.max(dtHours, 0.0000001)
     local resourceLossPerHour = rawResourceLossPerHour / reliabilityDivider * wearRateScale
-    local resourceLossRateRatio = baseResourceLossPerHour > 0.000000001
-        and resourceLossPerHour / baseResourceLossPerHour
-        or (resourceLossPerHour > 0.000000001 and math.huge or 0.0)
     local resourceLoss = resourceLossPerHour * dtHours
     -- Event impacts supplement time wear without converting the component to
     -- an event-only lifecycle. Each component consumes a frame impact once.
@@ -5994,8 +5990,6 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
     resourceLoss = resourceLoss + eventResourceLoss
-    local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
-    local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider * wearRateScale
     local previousResource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
     state.resource = math.clamp(previousResource - resourceLoss, 0, 1)
 
@@ -6037,18 +6031,19 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local breakdownLifecycleChanged = false
     local breakdownNeedsSync = false
     local breakdownProgressRatePerHour = 0.0
+    -- Let the terminal path see the original progress before rounding to 100%.
+    local canTriggerFailure = usePerformance and #(definition.failureModes or {}) > 0
+    local progressFailure = hasFailure and not isUnderService and (state.resource > 0 or not canTriggerFailure)
     -- Failures degrade faster in worn components: progression scales with
     -- 100% / condition, capped by BREAKDOWN_CONDITION_RATE_MULTIPLIER_MAX.
-    local breakdownConditionRateMultiplier = math.min(
+    local breakdownConditionRateMultiplier = (progressFailure or collectDebug) and math.min(
         math.max(
             tonumber(ADS_Config.BREAKDOWNS.BREAKDOWN_CONDITION_RATE_MULTIPLIER_MAX) or 5.0,
             1.0
         ),
         1.0 / math.max(sanitizeNumber(state.resource, 1.0, 0.0, 1.0), 0.0001)
     )
-    -- Let the terminal path see the original progress before rounding to 100%.
-    local canTriggerFailure = usePerformance and #(definition.failureModes or {}) > 0
-    if hasFailure and not isUnderService and (state.resource > 0 or not canTriggerFailure) then
+    if progressFailure then
         local breakdownFactorRate = factorWearRate
         if useOperatingFactors and definition.breakdownAccelerationFactors ~= nil then
             breakdownFactorRate = 0.0
@@ -6140,14 +6135,15 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local wearEffectsChanged = false
     local wearNeedsSync = false
     local wearLifecycleChanged = false
-    if usePerformance and #definition.wearEffects > 0 then
+    -- Failure progress and sync history are independent of this step's wear.
+    if usePerformance and previousResource ~= state.resource and #definition.wearEffects > 0 then
         local previousWearProgress = 1.0 - previousResource
         local currentWearProgress = 1.0 - state.resource
         if ADS_VehiclePerformance.didResolvedEffectBucketChange ~= nil then
             local discrete
             wearEffectsChanged, discrete = ADS_VehiclePerformance.didResolvedEffectBucketChange(
                 vehicle,
-                { effects = definition.wearEffects },
+                definition,
                 previousWearProgress,
                 currentWearProgress
             )
@@ -6155,7 +6151,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
         if ADS_VehiclePerformance.didCrossEffectThreshold ~= nil then
             wearLifecycleChanged = ADS_VehiclePerformance.didCrossEffectThreshold(
-                { effects = definition.wearEffects },
+                definition,
                 previousWearProgress,
                 currentWearProgress
             )
@@ -6174,6 +6170,15 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     if not collectDebug then
         return nil, resolvedEffectsChanged, lifecycleChanged, forceComponentSync
     end
+
+    local baseEventResourceLoss = rawBaseEventResourceLoss / reliabilityDivider
+    local baseResourceLossPerHour = baseActivityRate * rawWearPerHourScale / reliabilityDivider
+        + baseEventResourceLoss / math.max(dtHours, 0.0000001)
+    local resourceLossRateRatio = baseResourceLossPerHour > 0.000000001
+        and resourceLossPerHour / baseResourceLossPerHour
+        or (resourceLossPerHour > 0.000000001 and math.huge or 0.0)
+    local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
+    local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider * wearRateScale
 
     -- Display click damage separately from ongoing hourly stress rates.
     local appliedEventStress = not hasFailure
@@ -6236,7 +6241,8 @@ function M.update(vehicle, dt, options)
     spec.componentSimulationTime = math.max(tonumber(spec.componentSimulationTime) or 0, 0) + dtHours
     local collectDebug = shouldCollectDebugData()
     spec.componentDebug = collectDebug and {} or nil
-    local isUnderService = not (options ~= nil and options.inactive == true)
+    local inactive = options ~= nil and options.inactive == true
+    local isUnderService = not inactive
         and vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
 
     local resolvedEffectsChanged = false
@@ -6244,7 +6250,9 @@ function M.update(vehicle, dt, options)
     local forceComponentSync = false
     local usePerformance = ADS_VehiclePerformance ~= nil
     local oilSource = options ~= nil and options.oilSourceVehicle or nil
-    local maintenanceFactors = not isUnderService and ADS_Consumables ~= nil
+    -- Parked motorized steps cannot apply operating factors, even during a late wake-up.
+    local maintenanceFactors = not isUnderService and not (inactive and domain == "motorized")
+        and ADS_Consumables ~= nil
         and ADS_Consumables.getMaintenanceStressFactors ~= nil
         and (domain == "motorized"
             or (getHeaderCapabilities(vehicle) ~= nil and not (options and options.inactive))
@@ -6418,6 +6426,12 @@ function M.getComponentDefinition(componentId, vehicle)
     local spec = getComponentSpec(vehicle)
     local tyres = spec ~= nil and spec.tyres or nil
     return M.COMPONENTS_BY_ID[componentId] or (tyres ~= nil and tyres.byId[componentId] or nil)
+end
+
+-- Parts lists and boxes only carry the ID. Use the same artwork as the workshop.
+function M.getComponentIconPath(componentId)
+    local definition = M.getComponentDefinition(componentId)
+    return definition and definition.icon or "images/icons/service/components/" .. componentId .. ".dds"
 end
 
 -- Nominal life excludes operating conditions, part quality and vehicle reliability.
@@ -7001,7 +7015,7 @@ function M.getComponentSystemResource(vehicle, systemId)
     return spec.componentSystemResources[tostring(systemId)]
 end
 
-function M.getSystemComponentCount(vehicle, systemId)
+function M.getSystemComponentCount(vehicle, systemId, stopAtFirst)
     local spec = getComponentSpec(vehicle)
     if spec == nil or type(spec.components) ~= "table" or systemId == nil then
         return 0
@@ -7015,6 +7029,7 @@ function M.getSystemComponentCount(vehicle, systemId)
     for componentId, _ in pairs(spec.components) do
         local definition = M.COMPONENTS_BY_ID[componentId]
         if definition ~= nil and definition.systemId == requestedSystemId then
+            if stopAtFirst == true then return 1 end
             count = count + 1
         end
     end
@@ -7022,7 +7037,7 @@ function M.getSystemComponentCount(vehicle, systemId)
 end
 
 function M.hasComponentSystem(vehicle, systemId)
-    return M.getSystemComponentCount(vehicle, systemId) > 0
+    return M.getSystemComponentCount(vehicle, systemId, true) > 0
 end
 
 function M.getConditionLevel(vehicle)

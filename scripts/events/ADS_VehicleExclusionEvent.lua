@@ -1,5 +1,7 @@
 -- ADS_VehicleExclusionEvent
 -- Server-to-client event for synchronising the player-controlled ADS exclusion flag.
+-- When ADS resumes, send the history and pedal limit omitted for players
+-- who joined during exclusion. The other fields use the normal dirty groups.
 -- ADS_VehicleExclusionRequestEvent
 -- Client-to-server request from the fleet menu to exclude a vehicle from ADS or
 -- include it again. The rules below are shared by the menu buttons and the server.
@@ -19,6 +21,13 @@ function ADS_VehicleExclusionEvent.new(vehicle, isExcludedByPlayer)
     local self = ADS_VehicleExclusionEvent.emptyNew()
     self.vehicle = vehicle
     self.isExcludedByPlayer = isExcludedByPlayer == true
+    if not self.isExcludedByPlayer then
+        -- Later log and throttle events must follow this snapshot, even if
+        -- another player changes the vehicle before the packet is written.
+        self.logPayloads = ADS_Maintenance.serializeLogEntries(vehicle)
+        local spec = vehicle.spec_AdvancedDamageSystem
+        self.pedalLimit = AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1, 0, 1)
+    end
     return self
 end
 
@@ -26,12 +35,21 @@ end
 function ADS_VehicleExclusionEvent:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.vehicle)
     streamWriteBool(streamId, self.isExcludedByPlayer)
+    if not self.isExcludedByPlayer then
+        ADS_Maintenance.writeLogStream(self.vehicle, streamId, self.logPayloads)
+        streamWriteFloat32(streamId, self.pedalLimit)
+    end
 end
 
 
 function ADS_VehicleExclusionEvent:readStream(streamId, connection)
     self.vehicle = NetworkUtil.readNodeObject(streamId)
     self.isExcludedByPlayer = streamReadBool(streamId)
+    if not self.isExcludedByPlayer then
+        local discard = self.vehicle == nil or not connection:getIsServer() or not self.vehicle:getIsSynchronized()
+        self.entries = ADS_Maintenance.readLogEntries(streamId, discard)
+        self.pedalLimit = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1, 0, 1)
+    end
     self:run(connection)
 end
 
@@ -46,14 +64,19 @@ function ADS_VehicleExclusionEvent:run(connection)
         return
     end
 
-    vehicle:setADSPlayerExcluded(self.isExcludedByPlayer, true)
+    local changed = vehicle:setADSPlayerExcluded(self.isExcludedByPlayer, true)
+    if changed and not self.isExcludedByPlayer and not vehicle:getIsADSExcluded() then
+        ADS_Maintenance.replaceLogEntries(vehicle, self.entries)
+        vehicle.spec_AdvancedDamageSystem.acceleratorPedalLimit = self.pedalLimit
+        ADS_LogEntrySyncEvent.refreshDialogs(vehicle)
+    end
 end
 
 
 function ADS_VehicleExclusionEvent.sendToClients(vehicle, isExcludedByPlayer)
-    if g_server ~= nil then
-        g_server:broadcastEvent(ADS_VehicleExclusionEvent.new(vehicle, isExcludedByPlayer), nil, nil, vehicle)
-    end
+    local info = g_currentMission ~= nil and g_currentMission.missionDynamicInfo or nil
+    if g_server == nil or (info ~= nil and info.isMultiplayer == false) then return end
+    g_server:broadcastEvent(ADS_VehicleExclusionEvent.new(vehicle, isExcludedByPlayer), nil, nil, vehicle)
 end
 
 

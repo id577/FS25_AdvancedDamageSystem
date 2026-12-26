@@ -2,6 +2,7 @@
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
 dofile("scripts/items/ADS_FieldServiceSkid.lua")
+dofile("scripts/items/ADS_MobileCharger.lua")
 dofile("scripts/items/ADS_VehicleToolBox.lua")
 dofile("scripts/items/ADS_BarrelPallet.lua")
 local Station = ADS_FieldServiceSkid
@@ -19,7 +20,8 @@ MathUtil = {
 local nodes = {
     truck = {0, 0, 0}, dailyRearPlane = {0, 0, -2.25}, engineFuel = {1, 0, 1},
     serviceFuel = {-1, 0, -2}, barrel = {0, 0, -5},
-    skidLockerInteractionLeft = {-1, 0, 0}, skidLockerInteractionRight = {1, 0, 0},
+    skidLockerInteractionLeft = {-1.055, 1.77, -4.06}, skidLockerInteractionRight = {-1.055, 1.77, -3.04},
+    dailyLockerMarkerA = {-1.055, 1.945, -4.06}, dailyLockerMarkerB = {-1.055, 1.945, -3.04},
     skidLightSwitch = {1, 0, -1}, skidCraneSwitch = {1, 0, -2}, skidFillMotorOil = {0, 0, -3},
     oilDock = {0, 0, -2}, airDock = {1, 0, -1}, cableDock = {-1, 0, -1},
     wasteOilDock = {0, 0, -2}, wasteCoolantDock = {0, 0, -2}
@@ -88,6 +90,7 @@ local function newTool(holderType, node)
         activatable = {takeText = "Take %s", storeText = "Return %s"},
         setStoreCallback = function(self, callback) self.storeCallback = callback end,
         setPickupCallback = function(self, callback) self.pickupCallback = callback end,
+        getSpawnsHandTool = function() return true end,
     }
     local tool = {typeDesc = holderType, spec_tethered = {attachedHolder = holder}, [handSpecKey] = {}}
     holder.stowed = tool
@@ -98,11 +101,12 @@ local function newTool(holderType, node)
     function tool:setHolder(target)
         if target == holder then
             holder.stowed, player.tool = self, nil
-            holder.storeCallback(self)
+            if holder.storeCallback ~= nil then holder.storeCallback(self) end
         else
             holder.stowed = nil
-            holder.pickupCallback(self)
+            if holder.pickupCallback ~= nil then holder.pickupCallback(self) end
         end
+        ADS_MobileCharger.onHolderChanged(holder)
     end
     table.insert(truck.spec_handToolHolders.handToolHolders, holder)
     return tool
@@ -116,6 +120,13 @@ local air = newTool("ADSAIRGUN", "airDock")
 local charger = newTool("ADSCHARGERCABLES", "cableDock")
 local wasteOil = newTool("ADSSKIDWASTE_OIL", "wasteOilDock")
 local wasteCoolant = newTool("ADSSKIDWASTE_COOLANT", "wasteCoolantDock")
+local deleted = {}
+ADS_Cables = {
+    KIND = {ROPE = "rope"},
+    getVehicleClipPoint = function() end,
+    createCable = function(rope) return rope end,
+    deleteCable = function(rope) deleted[rope] = true end,
+}
 
 local nativeRefills, filtered = 0, false
 Motorized = {onFillUnitFillLevelChanged = function(vehicle, index, delta, fillType)
@@ -134,7 +145,21 @@ assert(nativeRefills == 0)
 Station.onFillUnitFillLevelChanged(truck, 1, 15, FillType.DIESEL)
 assert(nativeRefills == 1)
 ADS_MobileServiceWorkshop.onRegistered(truck)
+local chargerSpec = charger[handSpecKey]
+chargerSpec.pendingJumperVehicleAId = 42
 ADS_ServiceFluids.onRegistered(truck)
+local chargerHolder, chargerLeads = Station.getChargerMount(truck)
+assert(visibility.dailyParked7 == false and visibility.cableDock == false,
+    "joining with a pending target hides both parked meshes at registration")
+assert(chargerLeads.cables == nil)
+chargerSpec.connectedVehicleA = {}
+chargerSpec.pendingJumperVehicleAId = nil
+ADS_MobileCharger.updateStationCables(truck)
+assert(visibility.dailyParked7 == false and chargerLeads.cables.ropes.pos and chargerLeads.cables.ropes.neg,
+    "resolving the joined connection shows only the deployed leads")
+chargerSpec.connectedVehicleA = nil
+ADS_MobileCharger.updateStationCables(truck)
+assert(visibility.dailyParked7 == true, "a disconnected charger shows the Daily's parked mesh")
 assert(Station.isDailyServiceStation(truck) and Station.isWorkshopActive(truck) and craneProgress == 0)
 local tank, node = Station.getDieselTank(truck)
 assert(tank == 1 and node == "engineFuel" and truck[specKey].fuelFillUnitIndex == 6)
@@ -172,20 +197,59 @@ truck.adsPowerOutlet = {vehicle = {}}
 assert(not Station.canCloseServiceBay(truck, 2))
 truck.adsPowerOutlet = {}
 assert(Station.canCloseServiceBay(truck, 2))
-charger[handSpecKey].connectedVehicleA = {}
-assert(not Station.canCloseServiceBay(truck, 2), "parked chassis leads keep their shutter open")
 
-playerPosition = {1.5, 0, 0}
+do
+    charger:setHolder(player)
+    local ropes = chargerLeads.cables.ropes
+    assert(visibility.dailyParked7 == false and ropes.pos ~= nil and ropes.neg ~= nil)
+    chargerSpec.connectedVehicleA = {}
+    charger:setHolder(chargerHolder)
+    assert(visibility.dailyParked7 == false and chargerLeads.cables.ropes == ropes,
+        "returning a connected tool to the holder keeps only its deployed leads")
+    assert(not Station.canCloseServiceBay(truck, 2), "parked chassis leads keep their shutter open")
+    chargerSpec.connectedVehicleA = nil
+    ADS_MobileCharger.updateStationCables(truck)
+    assert(visibility.dailyParked7 == true and not chargerLeads.cables and deleted[ropes.pos] and deleted[ropes.neg])
+    assert(Station.canCloseServiceBay(truck, 2))
+end
+
+local function aimLocker(node)
+    local x, y, z = unpack(nodes[node])
+    player.targeter = {getLastLookRay = function()
+        local px, _, pz = unpack(playerPosition)
+        return px, y, pz, x - px, 0, z - pz
+    end}
+end
+local rearLocker, frontLocker = "dailyLockerMarkerA", "dailyLockerMarkerB"
+local Box = ADS_VehicleToolBox
+playerPosition = {1.5, 0, -3.55}
 assert(Station.getStorageDisplayMarker(truck, player) == nil)
 bays[3], bays[4] = true, true
-local first, count = ADS_VehicleToolBox.getSlotRange(truck, player)
+assert(Station.getStorageDisplayMarker(truck, player) == nil, "both banks are outside the right-hand shutter")
+playerPosition = {-1.6, 0, -4.13}
+local first, count = Box.getSlotRange(truck, player)
+assert(first == 1 and count == 12, "without a look ray, the closer bank wins")
+aimLocker(frontLocker)
+first, count = Box.getSlotRange(truck, player)
 assert(first == 13 and count == 12)
-assert(Station.getStorageDisplayMarker(truck, player) == "skidLockerInteractionRight")
-playerPosition = {-1.5, 0, 0}
-first, count = ADS_VehicleToolBox.getSlotRange(truck, player)
+assert(Station.getStorageDisplayMarker(truck, player) == frontLocker)
+assert(Station.getCompartmentIndex(truck, player) == 2)
+
+ADS_ServicePointHud = {isCaseWheelOpenOn = function(target, carrier, includeItemActions)
+    return target == truck and carrier == player and includeItemActions
+end}
+aimLocker(rearLocker)
+assert(Station.getStorageMarker(truck, player) == frontLocker, "aiming at sectors keeps the active bank")
+assert(Station.getCompartmentIndex(truck, player) == 2)
+ADS_ServicePointHud = nil
+first, count = Box.getSlotRange(truck, player)
 assert(first == 1 and count == 12)
+assert(Station.getStorageDisplayMarker(truck, player) == rearLocker)
 bays[4] = false
-assert(Station.getStorageDisplayMarker(truck, player) == nil, "the opposite locker has no marker through the truck")
+assert(Station.getStorageDisplayMarker(truck, player) == nil, "opening ShutterTools does not expose either locker")
+assert(Station.getCompartmentIndex(truck, player) == nil)
+assert(select(2, Box.getSlotRange(truck, player)) == 0)
+player.targeter = nil
 assert(not Station.setCraneServer(truck, player, true))
 playerPosition = {1.5, 0, -2}
 -- A motorized workshop loads two banks of sounds on the same owner.
@@ -202,17 +266,46 @@ assert(Station.setWorkLightsServer(truck, player, true))
 assert(visibility.skidWorkLights and not visibility.skidRearLightOff and not visibility.skidSideLightsOff)
 assert(Station.setWorkLightsServer(truck, player, false))
 assert(not visibility.skidWorkLights and visibility.skidRearLightOff and visibility.skidSideLightsOff)
+-- The native type-1 switch is shared with the side panel on a motorized Daily.
+do
+    local oldBits = bit32
+    bit32 = {
+        band = function(mask, bits)
+            local work = mask % 4 >= 2 and 2 or 0
+            return bits == 2 and work or mask - work
+        end,
+        bor = function(mask, bits) assert(bits == 2 and mask % 4 < 2) return mask + 2 end,
+        bnot = function(bits) assert(bits == 2) return -3 end,
+    }
+    local mask, sent = 9, 0
+    function truck:getLightsTypesMask() return mask end
+    function truck:setLightsTypesMask(nextMask)
+        mask, sent = nextMask, sent + 1
+        Station.onLightsTypesMaskChanged(self, mask)
+    end
+    assert(Station.setWorkLightsServer(truck, player, true))
+    assert(Station.setWorkLightsServer(truck, player, true))
+    assert(mask == 11 and sent == 1 and visibility.skidWorkLights)
+    assert(Station.setWorkLightsServer(truck, player, false))
+    assert(mask == 9 and sent == 2 and not visibility.skidWorkLights)
+    truck:setLightsTypesMask(3)
+    assert(truck[specKey].workLightsOn and visibility.skidWorkLights and not visibility.skidSideLightsOff)
+    truck:setLightsTypesMask(5)
+    assert(not truck[specKey].workLightsOn and not visibility.skidWorkLights and visibility.skidRearLightOff)
+    truck.setLightsTypesMask, truck.getLightsTypesMask, bit32 = nil, nil, oldBits
+end
 assert(Station.setCraneServer(truck, player, true))
 assert(Station.setCraneServer(truck, player, true))
 assert(Station.setCraneServer(truck, player, false))
 assert(Station.setCraneServer(truck, player, true))
 assert(#played == 5 and played[1] == on and played[2] == off and played[3] == on and played[4] == off and played[5] == on)
-ADS_MobileCharger = {updateStationCables = function() end}
-Station.onUpdate(truck, ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS)
+local craneDuration = ADS_Config.FIELD_SERVICE_SKID.DAILY_CRANE_DURATION_MS
+Station.onUpdate(truck, craneDuration)
 assert(craneProgress == 1 and Station.isWorkshopCraneReady(truck))
+assert(not Station.isWorkshopHeavyCraneReady(truck))
 
 truck.lastSpeedReal = 0.001
-Station.onUpdate(truck, ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS)
+Station.onUpdate(truck, craneDuration)
 assert(craneProgress == 0 and not Station.isWorkshopCraneReady(truck))
 assert(#played == 5, "automatic stowing is silent")
 assert(ADS_Audio.updateLoop(truck, "tool.airCompressor.motor", {loops = 0}))
@@ -224,7 +317,7 @@ local drive, stops = {}, 0
 truck.adsAudio.samples.fieldServiceCraneDrive = drive
 g_soundManager.stopSample = function(_, sample) assert(sample == drive) stops = stops + 1 end
 assert(Station.setCraneServer(truck, player, true))
-local quarter = ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS / 4
+local quarter = craneDuration / 4
 for i = 1, 3 do Station.onUpdate(truck, quarter) end
 assert(played[9] == drive and #played == 9 and stops == 0)
 Station.onUpdate(truck, quarter)
@@ -234,6 +327,71 @@ assert(Station.setCraneServer(truck, player, false))
 assert(not Station.isWorkshopCraneReady(truck), "manual folding withdraws the crane immediately")
 for i = 1, 4 do Station.onUpdate(truck, quarter) end
 assert(played[11] == drive and #played == 11 and stops == 2)
+
+-- A reconfigured Daily must get its capability from the actual shop
+-- selection. Neither a forged request nor a missing foot can grant it.
+do
+    local original = truck[specKey]
+    local function configure(id)
+        truck[specKey] = {}
+        truck.configurations = {design9 = id}
+        truck.isClient = false
+        Station.onLoad(truck)
+        assert(truck[specKey].craneType == id)
+    end
+    configure(2)
+    assert(truck[specKey].craneSwitch == nil)
+    assert(not Station.setCraneServer(truck, player, true))
+    assert(not Station.isWorkshopCraneReady(truck) and not Station.isWorkshopHeavyCraneReady(truck))
+    configure(3)
+    local feetReach, checks, warnings = false, 0, 0
+    player.userId = 12
+    ADS_FieldServiceSkidCraneEvent = {notifyUnsupported = function(station, userId)
+        assert(station == truck and userId == 12)
+        warnings = warnings + 1
+    end}
+    truck.adsCanSetDailySupports = function(_, heavy)
+        assert(heavy)
+        checks = checks + 1
+        return feetReach
+    end
+    assert(not Station.setCraneServer(truck, player, true))
+    assert(warnings == 1)
+    feetReach = true
+    assert(Station.setCraneServer(truck, player, true))
+    Station.onUpdate(truck, quarter)
+    assert(not Station.isWorkshopCraneReady(truck) and not Station.isWorkshopHeavyCraneReady(truck))
+    feetReach = false
+    Station.onUpdate(truck, craneDuration)
+    assert(not truck[specKey].craneDeployed and not Station.isWorkshopCraneReady(truck))
+    assert(warnings == 2)
+    Station.onUpdate(truck, craneDuration)
+    feetReach = true
+    assert(Station.setCraneServer(truck, player, true))
+    Station.onUpdate(truck, craneDuration)
+    assert(Station.isWorkshopCraneReady(truck) and Station.isWorkshopHeavyCraneReady(truck))
+    local interval = ADS_Config.FIELD_SERVICE_SKID.DAILY_SUPPORT_CHECK_MS
+    checks = 0
+    Station.onUpdate(truck, interval - 1)
+    assert(checks == 0)
+    Station.onUpdate(truck, 2)
+    assert(checks == 1 and warnings == 2)
+    feetReach = false
+    Station.onUpdate(truck, interval - 1)
+    assert(checks == 2 and warnings == 3 and not truck[specKey].craneDeployed)
+    assert(not Station.isWorkshopCraneReady(truck) and not Station.isWorkshopHeavyCraneReady(truck))
+    Station.onUpdate(truck, craneDuration)
+    Station.onUpdate(truck, craneDuration)
+    assert(checks == 2 and warnings == 3 and truck[specKey].craneProgress == 0)
+    feetReach = true
+    assert(Station.setCraneServer(truck, player, true))
+    Station.onUpdate(truck, craneDuration)
+    assert(Station.setCraneServer(truck, player, false))
+    assert(not Station.isWorkshopCraneReady(truck) and not Station.isWorkshopHeavyCraneReady(truck))
+    Station.onUpdate(truck, craneDuration)
+    truck.adsCanSetDailySupports, truck.configurations, truck[specKey] = nil, nil, original
+    truck.isClient = true
+end
 
 local barrelLiters = 5
 local barrelSpec = "spec_ADS_TEST.adsBarrelPallet"
@@ -321,3 +479,44 @@ for i, item in ipairs(items) do
     assert(item.stored == (mapped[i] <= 24))
     if item.stored then assert(ids[mapped[i]] == i) end
 end
+
+-- A remote take is scoped to the client's selected bank even when the
+-- server has an older player position that would select the other bank.
+local taken, requested
+ADS_Canisters.canTakeIntoHands = function() return true end
+ADS_Canisters.isGrippable = function() return true end
+ADS_Canisters.gripStoredServer = function(_, item)
+    taken = item
+    return true
+end
+ADS_VehicleToolBoxEvent = {
+    sendRequest = function(vehicle, action, item, compartment)
+        assert(vehicle == truck and action == 1 and item == items[17])
+        requested = compartment
+    end,
+    broadcastState = function() end,
+    sendFeedback = function() end,
+}
+local server = g_server
+g_server, player.driving, bays[4] = nil, nil, true
+playerPosition = {-2, 0, -3.55}
+aimLocker(frontLocker)
+assert(Box.request(truck, 1, items[17]) and requested == 2)
+
+g_server, g_localPlayer, player.targeter = server, nil, nil
+local connection = {}
+playerPosition = {-2, 0, -4.2}
+assert(select(1, Box.getSlotRange(truck, player)) == 1)
+assert(not Box.requestServer(truck, player, 1, connection, items[17], 0))
+assert(not Box.requestServer(truck, player, 1, connection, items[17], 3))
+playerPosition = {-2, 0, -5.7}
+assert(not Box.requestServer(truck, player, 1, connection, items[17], requested),
+    "a selected bank outside server tolerance must not fall through to the other bank")
+assert(taken == nil)
+playerPosition = {-2, 0, -4.2}
+assert(Box.requestServer(truck, player, 1, connection, items[17], requested))
+assert(taken == items[17] and Box.getSlots(truck)[1] == items[1])
+
+g_localPlayer = player
+aimLocker(rearLocker)
+assert(Box.request(truck, 1, items[1]) and taken == items[1], "the listen host uses the same bank selection")

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.13.4.0</version>
+    <version>0.13.5.0</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,22 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.13.5.0:
+- Heat garages with wall-mounted or portable heaters. Set the thermostat from 5 to 30 °C and check the temperature on a wall thermometer. Heaters keep working with the gates open. Wider openings let more heat escape. Room heat loss is adjustable.
+- While parked, the engine, transmission, hydraulic oil, battery and fuel gradually approach the local air temperature, even during sleep. A heated garage makes cold starts easier. You can adjust how quickly parked machines warm up or cool down.
+- Added the SU-400 mobile workshop for the Super Duty pickup. It carries a folding crane, a slide-out cargo tray, tools and parts, and supplies diesel, four service fluids, compressed air, jump leads and a power outlet.
+- The IVECO Daily now comes with a standard crane, a heavy-duty crane or no crane. Added a slide-out cargo tray, moved both storage racks to the right side and revised prices.
+- The Daily resumes tray travel after loading and folds the crane if an outrigger loses support. Fixed the cab work lights, duplicate jumper cables, accent color selection without decals and belt routing over the 20 L diesel can.
+- The new Vehicle window brings together specifications, tuning effects, settings and service actions. Open it from the radial menu, fleet, inspection or workshop. Away from a workshop you can preview work at dealer prices.
+- The AC-100 compressor and the pumps on the FD-200 dispenser and OD-65 drain cart now need power. The MC-60 charger has a rechargeable 100 Ah battery. Turn off “Equipment Needs Power” to remove these requirements.
+- Install wall outlets and power posts with 1, 3 or 5 sockets. In the field, the DG7500 diesel generator powers two sockets, shows load and remaining runtime, and shuts down on overload.
+- Use the reusable 20 L FC20 diesel can to refuel vehicles, service stations and the generator by hand. Refill it at a diesel pump.
+- Worn engines use more oil. Consumption is lower at light loads and rises more gradually under load. Cold fuel increases pump and injector wear only below 0 °C. A brief orange glow plug light replaces the message when the engine is already warm.
+- Self-service repairs now retain completed steps and automatic mode after a pause, reconnect or reload. Manual work can continue after the server rejects a step.
+- Fixed multiplayer issues with engine starts, driver changes, battery clamps, lubrication readings and service availability. Simultaneous actions no longer overwrite unrelated settings, take the wrong item or cancel a newer work order.
+- Electric vehicles bought through Used Equipment Yards now stay outside ADS. Fixed missing service history and pedal limits when re-enabling ADS for a vehicle in multiplayer.
+- Improved drum trolley stability and drain pan tie-downs. Updated equipment models, packaging, shop images and component icons.
 
 Changelog 0.13.4.0:
 - Redesigned the fleet menu: the whole fleet in one table with condition and service meters, a card of the selected machine with its weak spots, prices and quick actions, and an automatic work plan. Evacuation can be ordered and cancelled there from anywhere. The card and the plan can be hidden.
@@ -382,6 +398,22 @@ Earlier releases 0.8.4.5-0.8.5.3:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.13.5.0:
+- Garagen lassen sich mit Wandheizgeräten oder mobilen Heizlüftern beheizen. Der Thermostat ist von 5 bis 30 °C einstellbar. Wandthermometer zeigen die Raumtemperatur an. Die Heizgeräte heizen auch bei offenen Toren weiter. Je größer die Öffnung, desto mehr Wärme entweicht. Der Wärmeverlust ist einstellbar.
+- Im Stand gleichen sich die Temperaturen von Motor, Getriebe, Hydrauliköl, Batterie und Kraftstoff allmählich der Umgebung an, auch während des Schlafens. Eine beheizte Garage erleichtert den Kaltstart. Die Geschwindigkeit des Erwärmens und Abkühlens ist einstellbar.
+- Neuer mobiler Werkstattaufbau SU-400 für den Super Duty mit Klappkran, ausziehbarer Ladefläche, Werkzeug- und Teilefächern, Diesel, vier Betriebsflüssigkeiten, Druckluft, Starthilfekabeln und Steckdose.
+- Den IVECO Daily gibt es mit Standardkran, Schwerlastkran oder ohne Kran. Er hat eine ausziehbare Ladefläche und beide Regale auf der rechten Seite. Die Preise wurden angepasst.
+- Der Daily setzt die Bewegung der Ladefläche nach dem Laden fort und klappt den Kran bei fehlendem Bodenkontakt einer Stütze ein. Arbeitsscheinwerfer, doppelte Starthilfekabel, Akzentfarbe ohne Beklebung und Gurtführung am 20-l-Dieselkanister korrigiert.
+- Das neue Fahrzeugfenster bündelt technische Daten, Tuning-Effekte, Einstellungen und Serviceaktionen. Es ist über Radialmenü, Fuhrpark, Vorschichtprüfung und Werkstatt erreichbar. Unterwegs lassen sich Arbeiten zu Händlerpreisen einsehen.
+- Der Kompressor AC-100 und die Pumpen des Flüssigkeitsspenders FD-200 und des Ölauffangwagens OD-65 benötigen Strom. Das Ladegerät MC-60 hat einen aufladbaren 100-Ah-Akku. Diese Anforderungen lassen sich über „Geräte benötigen Strom“ abschalten.
+- Wandsteckdosen und Steckdosensäulen gibt es mit 1, 3 oder 5 Anschlüssen. Der Dieselgenerator DG7500 versorgt unterwegs zwei Steckdosen, zeigt Last und Restlaufzeit an und schaltet bei Überlast ab.
+- Mit dem wiederverwendbaren 20-Liter-Dieselkanister FC20 lassen sich Fahrzeuge, Servicestationen und der Generator von Hand betanken. Der Kanister lässt sich an der Zapfsäule auffüllen.
+- Verschlissene Motoren verbrauchen mehr Öl. Bei geringer Last sinkt der Ölverbrauch und mit zunehmender Last steigt er gleichmäßiger. Kalter Kraftstoff erhöht den Verschleiß von Pumpe und Einspritzdüsen erst unter 0 °C. Bei warmem Motor leuchtet beim Vorglühen kurz die orange Kontrollleuchte auf, die Meldung entfällt.
+- Bei Eigenreparaturen bleiben abgeschlossene Schritte und der Automatikmodus nach Pausen, erneutem Verbinden oder Laden erhalten. Auch nach einem vom Server abgelehnten Schritt lässt sich die Arbeit von Hand fortsetzen.
+- Im Mehrspieler wurden Probleme mit Motorstart, Fahrerwechsel, Batterieklemmen, Schmierungsanzeigen und verfügbaren Wartungsarbeiten behoben. Gleichzeitige Aktionen überschreiben keine fremden Einstellungen mehr, entnehmen keinen falschen Gegenstand und stornieren keinen neueren Auftrag.
+- Über Used Equipment Yards gekaufte Elektrofahrzeuge bleiben von ADS ausgeschlossen. Beim erneuten Aktivieren von ADS im Mehrspieler werden Wartungsverlauf und Gaspedalbegrenzung wieder korrekt übertragen.
+- Die Fasskarre steht stabiler und die Auffangwanne lässt sich besser verzurren. Gerätemodelle, Verpackungen, Shopbilder und Bauteilsymbole wurden überarbeitet.
+
 Changelog 0.13.4.0:
 - Fuhrparkmenü neu gestaltet: der ganze Fuhrpark in einer Tabelle mit Anzeigen für Zustand und Wartung, eine Karte der gewählten Maschine mit Schwachstellen, Preisen und Schnellaktionen sowie ein automatischer Arbeitsplan. Die Bergung lässt sich dort von überall bestellen und stornieren. Karte und Plan lassen sich ausblenden.
 - Wartungsprotokoll neu gestaltet: Zeitleiste der Werkstattbesuche mit Arbeiten, Preisen und erfasstem Zustand, Gesamtkosten und Kosten pro Betriebsstunde. Jede Komponente hat ein Diagramm ihrer Lebensdauer und Belastung.
@@ -744,6 +776,22 @@ Frühere Versionen 0.8.4.5-0.8.5.3:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.13.5.0:
+- Chauffez les garages avec des appareils muraux ou mobiles. Réglez le thermostat de 5 à 30 °C et consultez la température sur un thermomètre mural. Le chauffage continue de fonctionner quand les portes sont ouvertes. Plus l’ouverture est grande, plus la chaleur s’échappe. Les déperditions thermiques sont réglables.
+- À l’arrêt, le moteur, la transmission, l’huile hydraulique, la batterie et le carburant prennent progressivement la température ambiante, même pendant le sommeil. Un garage chauffé facilite les démarrages à froid. La vitesse de réchauffement et de refroidissement est réglable.
+- Nouvel atelier mobile SU-400 pour le pick-up Super Duty avec grue repliable, plateau coulissant, rangements pour outils et pièces, distribution de gazole et de quatre liquides d’entretien, air comprimé, câbles de démarrage et prise électrique.
+- L’IVECO Daily est disponible sans grue, avec une grue standard ou avec une grue renforcée. Ajout d’un plateau coulissant, regroupement des deux étagères à droite et révision des tarifs.
+- Le plateau du Daily reprend sa course après chargement et la grue se replie si un stabilisateur perd son appui. Correction des feux de travail, des câbles de démarrage en double, du choix de couleur sans autocollants et du passage des sangles sur le bidon de gazole de 20 L.
+- La nouvelle fenêtre Véhicule regroupe les caractéristiques, les effets des modifications, les réglages et les opérations d’entretien. Elle est accessible depuis le menu radial, le parc, la visite avant travail et l’atelier. Hors de l’atelier, vous pouvez consulter les travaux aux tarifs du concessionnaire.
+- Le compresseur AC-100 et les pompes du distributeur FD-200 et du récupérateur d’huile OD-65 nécessitent du courant. Le chargeur MC-60 dispose d’une batterie rechargeable de 100 Ah. Désactivez « Alimentation des équipements » pour supprimer ces contraintes.
+- Installez des prises murales ou des bornes de 1, 3 ou 5 prises. Sur le terrain, le groupe électrogène diesel DG7500 alimente deux prises, affiche la charge et l’autonomie restante et s’arrête en cas de surcharge.
+- Le bidon de gazole réutilisable FC20 de 20 litres permet de ravitailler à la main les véhicules, les stations de service et le groupe électrogène. Remplissez-le à la pompe.
+- Les moteurs usés consomment davantage d’huile. La consommation diminue à faible charge et augmente plus progressivement avec la charge. Le carburant froid n’accélère l’usure de la pompe et des injecteurs qu’en dessous de 0 °C. Si le moteur est déjà chaud, le voyant de préchauffage s’allume brièvement en orange à la place du message.
+- Lors des réparations personnelles, les étapes terminées et le mode automatique sont conservés après une pause, une reconnexion ou un rechargement. Le travail manuel peut reprendre après le refus d’une étape par le serveur.
+- En multijoueur, correction de problèmes de démarrage, de changement de conducteur, de pinces de batterie, d’indication de lubrification et de disponibilité des opérations d’entretien. Les actions simultanées ne risquent plus d’écraser d’autres réglages, de retirer le mauvais objet ou d’annuler un ordre de travail plus récent.
+- Les véhicules électriques achetés via Used Equipment Yards restent exclus d’ADS. En multijoueur, l’historique d’entretien et la limite de la pédale d’accélérateur sont de nouveau transmis lors de la réactivation d’ADS.
+- Amélioration de la stabilité du chariot porte-fût et de l’arrimage du bac de vidange. Mise à jour des modèles d’équipement, des emballages, des images du magasin et des icônes des composants.
 
 Changelog 0.13.4.0:
 - Nouveau menu du parc : tout le parc dans un seul tableau avec jauges d’état et d’entretien, fiche de la machine choisie avec ses points faibles, les prix et des actions rapides, et plan de travaux automatique. Le remorquage peut y être commandé et annulé de n’importe où. La fiche et le plan peuvent être masqués.
@@ -1140,6 +1188,9 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/greaseGun/greaseGunHand.xml"/>
         <storeItem xmlFilename="objects/airBlower/airBlower.xml"/>
         <storeItem xmlFilename="objects/airCompressor/airCompressor.xml"/>
+        <storeItem xmlFilename="objects/dieselGenerator/dieselGenerator.xml"/>
+        <storeItem xmlFilename="objects/dieselCan20/dieselCan20.xml"/>
+        <storeItem xmlFilename="objects/dieselCan20/dieselCan20Hand.xml"/>
         <storeItem xmlFilename="objects/tractorJack/tractorJack.xml"/>
         <storeItem xmlFilename="objects/farmJack/farmJack.xml"/>
         <storeItem xmlFilename="objects/airCompressor/compressorAirBlower.xml"/>
@@ -1170,13 +1221,36 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/drumTrolley/drumTrolley_placeable.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger_placeable.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/wallOutletBox.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/powerPostBox.xml"/>
         <storeItem xmlFilename="objects/powerOutlets/wallOutlet.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/wallOutlet3.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/wallOutlet5.xml"/>
         <storeItem xmlFilename="objects/powerOutlets/powerPost.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/powerPost3.xml"/>
+        <storeItem xmlFilename="objects/powerOutlets/powerPost5.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/w03.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/w15.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/w60.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/w03_delivery.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/w15_delivery.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/w60_delivery.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/m03.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/m03_placeable.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/m15.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/m15_placeable.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/m60.xml"/>
+        <storeItem xmlFilename="objects/roomHeaters/m60_placeable.xml"/>
+        <storeItem xmlFilename="objects/thermometers/t10Box.xml"/>
+        <storeItem xmlFilename="objects/thermometers/t20mBox.xml"/>
+        <storeItem xmlFilename="objects/thermometers/t10.xml"/>
+        <storeItem xmlFilename="objects/thermometers/t20m.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCablesSkid.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/fieldServiceSkid.xml"/>
         <storeItem xmlFilename="objects/serviceCart/serviceCart.xml"/>
         <storeItem xmlFilename="objects/ivecoDaily/daily.xml"/>
+        <storeItem xmlFilename="objects/superDutyWorkshop/superDutyWorkshop.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunMotorOil.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunUtto.xml"/>
         <storeItem xmlFilename="objects/fieldServiceSkid/skidGunHydraulic.xml"/>
@@ -1273,12 +1347,25 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <storeItem xmlFilename="objects/hydraulicOilFilter/hydraulicOilFilter.xml"/>
     </storeItems>
     <placeableSpecializations>
+        <specialization name="adsWallMount" className="ADS_WallMount" filename="scripts/items/ADS_WallMount.lua"/>
+        <specialization name="adsRoomHeater" className="ADS_WallHeater" filename="scripts/items/ADS_WallHeater.lua"/>
+        <specialization name="adsThermometer" className="ADS_Thermometer" filename="scripts/items/ADS_Thermometer.lua"/>
         <specialization name="adsPowerOutlet" className="ADS_PowerOutlet" filename="scripts/items/ADS_PowerOutlet.lua"/>
     </placeableSpecializations>
     <placeableTypes>
         <type name="adsPowerOutlet" parent="placeable" className="Placeable" filename="$dataS/scripts/placeables/Placeable.lua">
             <specialization name="placement"/>
             <specialization name="adsPowerOutlet"/>
+        </type>
+        <type name="adsWallHeater" parent="placeable" className="Placeable" filename="$dataS/scripts/placeables/Placeable.lua">
+            <specialization name="placement"/>
+            <specialization name="adsWallMount"/>
+            <specialization name="adsRoomHeater"/>
+        </type>
+        <type name="adsThermometer" parent="placeable" className="Placeable" filename="$dataS/scripts/placeables/Placeable.lua">
+            <specialization name="placement"/>
+            <specialization name="adsWallMount"/>
+            <specialization name="adsThermometer"/>
         </type>
     </placeableTypes>
     <specializations>
@@ -1290,9 +1377,14 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <specialization name="adsOilDrainCart" className="ADS_OilDrainCart" filename="scripts/items/ADS_OilDrainCart.lua"/>
         <specialization name="adsDrainPan" className="ADS_DrainPan" filename="scripts/items/ADS_DrainPan.lua"/>
         <specialization name="adsConsumablePack" className="ADS_ConsumablePack" filename="scripts/items/ADS_ConsumablePack.lua"/>
+        <specialization name="adsInstallationBox" className="ADS_InstallationBox" filename="scripts/items/ADS_InstallationBox.lua"/>
         <specialization name="adsGreaseBox" className="ADS_GreaseBox" filename="scripts/items/ADS_GreaseBox.lua"/>
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
         <specialization name="adsToolCase" className="ADS_ToolCase" filename="scripts/items/ADS_ToolCase.lua"/>
+        <specialization name="adsMainsCord" className="ADS_MainsCord" filename="scripts/items/ADS_MainsCord.lua"/>
+        <specialization name="adsPortableHeater" className="ADS_PortableHeater" filename="scripts/items/ADS_PortableHeater.lua"/>
+        <specialization name="adsHeaterDelivery" className="ADS_HeaterDelivery" filename="scripts/items/ADS_HeaterDelivery.lua"/>
+        <specialization name="adsDieselGenerator" className="ADS_DieselGenerator" filename="scripts/items/ADS_DieselGenerator.lua"/>
         <specialization name="adsMobileCharger" className="ADS_MobileCharger" filename="scripts/items/ADS_MobileCharger.lua"/>
         <specialization name="adsTractorJack" className="ADS_TractorJack" filename="scripts/items/ADS_TractorJack.lua"/>
         <specialization name="adsDailyShutters" className="ADS_DailyShutters" filename="scripts/items/ADS_DailyShutters.lua"/>
@@ -1302,7 +1394,21 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <specialization name="adsFieldServiceSkid" className="ADS_FieldServiceSkid" filename="scripts/items/ADS_FieldServiceSkid.lua"/>
         <specialization name="adsTriWallPallet" className="ADS_TriWallPallet" filename="scripts/items/ADS_TriWallPallet.lua"/>
     </specializations>
+    <!-- Keep the coupling available on saved bodies even if the optional pickup is disabled. -->
+    <jointTypes>
+        <jointType name="RMCBed"/>
+    </jointTypes>
     <vehicleTypes>
+        <type name="adsSuperDutyWorkshop" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseAttachable">
+            <!-- base already provides handToolHolders and dashboard. -->
+            <specialization name="fillUnit"/>
+            <specialization name="tensionBelts"/>
+            <specialization name="adsDailyShutters"/>
+            <specialization name="adsFieldServiceSkid"/>
+            <specialization name="adsMobileServiceWorkshop"/>
+            <specialization name="adsServiceMaterial"/>
+            <specialization name="adsServiceFluids"/>
+        </type>
         <type name="adsDailyService" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="car">
             <specialization name="adsDailyShutters"/>
             <specialization name="adsDailyChassis"/>
@@ -1337,6 +1443,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
             <specialization name="adsPushCart"/>
             <specialization name="adsOilDispenser"/>
             <specialization name="adsServiceMaterial"/>
+            <specialization name="adsMainsCord"/>
         </type>
         <!-- The dispenser trolley's drum handling without pump, hose and gun; "pushable" as above. -->
         <type name="adsPushableDrumTrolley" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
@@ -1349,12 +1456,19 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <type name="adsPushableMobileCharger" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
+            <specialization name="adsMainsCord"/>
             <!-- display, lamps and leads of the charger -->
             <specialization name="adsMobileCharger"/>
         </type>
         <type name="adsPushableAirCompressor" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
+            <specialization name="adsMainsCord"/>
+        </type>
+        <type name="adsPushableDieselGenerator" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
+            <specialization name="pushHandTool"/>
+            <specialization name="adsPushCart"/>
+            <specialization name="adsDieselGenerator"/>
         </type>
         <type name="adsDrainPan" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsDrainPan"/>
@@ -1363,6 +1477,7 @@ Versions antérieures 0.8.4.5-0.8.5.3:
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
             <specialization name="adsOilDrainCart"/>
+            <specialization name="adsMainsCord"/>
         </type>
         <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
         <!-- A push cart with the field service station's storage only: a drawer for tools and one storage for parts. -->
@@ -1370,6 +1485,19 @@ Versions antérieures 0.8.4.5-0.8.5.3:
             <specialization name="pushHandTool"/>
             <specialization name="adsPushCart"/>
             <specialization name="adsFieldServiceSkid"/>
+        </type>
+        <type name="adsWallHeaterDelivery" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="base">
+            <specialization name="adsHeaterDelivery"/>
+        </type>
+        <type name="adsPortableRoomHeater" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="base">
+            <specialization name="adsMainsCord"/>
+            <specialization name="adsPortableHeater"/>
+        </type>
+        <type name="adsPushableRoomHeater" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
+            <specialization name="pushHandTool"/>
+            <specialization name="adsPushCart"/>
+            <specialization name="adsMainsCord"/>
+            <specialization name="adsPortableHeater"/>
         </type>
         <type name="adsPushableTractorJack" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="base">
             <specialization name="adsTractorJack"/>
@@ -1385,6 +1513,12 @@ Versions antérieures 0.8.4.5-0.8.5.3:
         <type name="adsConsumablePack" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsConsumablePack"/>
             <specialization name="adsServiceMaterial"/>
+        </type>
+        <type name="adsThermometerBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsInstallationBox"/>
+        </type>
+        <type name="adsOutletBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsInstallationBox"/>
         </type>
         <type name="adsGreaseBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsGreaseBox"/>

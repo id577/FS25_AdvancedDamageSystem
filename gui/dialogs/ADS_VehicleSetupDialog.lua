@@ -5,7 +5,8 @@
 -- Tabs on the left (inventory navigation style), the fields of the tab on the
 -- right: the value to choose, the default (catalog, game data or estimate)
 -- and where the shown value comes from. Edits are a draft for the whole
--- model; Apply sends it, "Defaults" empties it, Back discards it. A value set
+-- model; Apply sends changes since opening, "Defaults" clears the original
+-- overrides and Back discards the draft. A value set
 -- back to its default is no player value. Components can only be removed.
 -- Exports contain the applied model values from the active profile.
 -- The first opening on this profile explains that this is a one-time
@@ -101,6 +102,10 @@ local function getSourceKind(source)
     return "estimate"
 end
 
+-- The vehicle hub names, formats and marks the same values.
+M.TAB_ICONS = TAB_ICONS
+M.getSourceKind = getSourceKind
+
 local function sameValue(field, a, b)
     if a == nil or b == nil then return a == b end
     if field.kind == "number" and type(a) == "number" and type(b) == "number" then
@@ -142,6 +147,17 @@ local function formatValue(field, value, vehicle)
         return formatNumber(field, value)
     end
     return getText("ads_vs_value_" .. tostring(value), tostring(value))
+end
+
+M.formatValue = formatValue
+
+function M.getFieldLabel(field, vehicle)
+    local key = field.labelKey
+        or (field.componentId ~= nil and field.name or "ads_vs_field_" .. field.path:gsub("%.", "_"))
+    if field.drainKey ~= nil then
+        key = ADS_Consumables.getConsumableNameKey(vehicle, field.drainKey, DRAIN_NAMES[field.drainKey])
+    end
+    return getText(key, field.path)
 end
 
 local function sortedUnique(field, values)
@@ -540,11 +556,7 @@ function M:populateCellForItemInSection(list, section, index, cell)
 
     local name = cell:getAttribute("fieldName")
     if name ~= nil then
-        local key = field.labelKey or (field.componentId ~= nil and field.name or "ads_vs_field_" .. state.path:gsub("%.", "_"))
-        if field.drainKey ~= nil then
-            key = ADS_Consumables.getConsumableNameKey(self.vehicle, field.drainKey, DRAIN_NAMES[field.drainKey])
-        end
-        name:setText(getText(key, state.path))
+        name:setText(M.getFieldLabel(field, self.vehicle))
         if name.setTextColor ~= nil then
             local color = locked and FIELD_NAME_DISABLED_COLOR or FIELD_NAME_COLOR
             name:setTextColor(color[1], color[2], color[3], color[4])
@@ -597,6 +609,10 @@ function M:onClickValue(choiceIndex, option)
     local baseline = getBaselineValue(self, state)
     if sameValue(state.field, value, baseline) then
         self.draft[path] = nil
+    elseif sameValue(state.field, value, self.stored[path]) then
+        -- Re-selecting a rounded option must not turn a Float32 snapshot
+        -- into a new edit that overwrites another administrator's value.
+        self.draft[path] = self.stored[path]
     else
         self.draft[path] = value
     end
@@ -636,7 +652,7 @@ function M:onClickApply()
         return
     end
     -- The window stays open; it shows the applied values once the answer comes.
-    ADS_VehicleSetup.requestModelValues(vehicle, self.draft)
+    ADS_VehicleSetup.requestModelValues(vehicle, self.draft, self.stored)
 end
 
 function M:onClickExport()

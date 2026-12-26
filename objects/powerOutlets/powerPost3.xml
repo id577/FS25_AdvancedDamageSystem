@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<placeable type="adsPowerOutlet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
+    <storeData>
+        <name>$l10n_ads_outlet_post3_name</name>
+        <functions>
+            <function>$l10n_ads_outlet_post_function</function>
+        </functions>
+        <image>images/pictures/store/powerPost3.dds</image>
+        <price>370</price>
+        <dailyUpkeep>0</dailyUpkeep>
+        <canBeSold>true</canBeSold>
+        <showInStore>true</showInStore>
+        <lifetime>1000</lifetime>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>PLACEABLE</species>
+        <category>placeableMisc</category>
+        <brush>
+            <type>placeable</type>
+            <category>buildings</category>
+            <tab>tools</tab>
+        </brush>
+    </storeData>
+
+    <base>
+        <filename>objects/powerOutlets/powerPost3Placeable.i3d</filename>
+    </base>
+
+    <placement useRandomYRotation="false" useManualYRotation="true" alignToWorldY="true">
+        <testAreas>
+            <testArea startNode="testAreaStart" endNode="testAreaEnd"/>
+        </testAreas>
+        <sounds>
+            <place template="smallImp" pitchScale="1.6"/>
+        </sounds>
+    </placement>
+
+    <powerOutlet>
+        <socket plugMount="plugMount01" lid="outletLid01" plug="plug01" cableAttach="cableAttach01"
+                endPlug="endPlug01" endCableAttach="endCableAttach01"/>
+        <socket plugMount="plugMount02" lid="outletLid02" plug="plug02" cableAttach="cableAttach02"
+                endPlug="endPlug02" endCableAttach="endCableAttach02"/>
+        <socket plugMount="plugMount03" lid="outletLid03" plug="plug03" cableAttach="cableAttach03"
+                endPlug="endPlug03" endCableAttach="endCableAttach03"/>
+    </powerOutlet>
+
+    <i3dMappings>
+        <i3dMapping id="plugMount01" node="0>0|1|1"/>
+        <i3dMapping id="outletLid01" node="0>0|1|0"/>
+        <i3dMapping id="plug01" node="0>0|1|1|0"/>
+        <i3dMapping id="cableAttach01" node="0>0|1|1|0|0"/>
+        <i3dMapping id="endPlug01" node="0>0|1|2"/>
+        <i3dMapping id="endCableAttach01" node="0>0|1|2|0"/>
+        <i3dMapping id="plugMount02" node="0>0|2|1"/>
+        <i3dMapping id="outletLid02" node="0>0|2|0"/>
+        <i3dMapping id="plug02" node="0>0|2|1|0"/>
+        <i3dMapping id="cableAttach02" node="0>0|2|1|0|0"/>
+        <i3dMapping id="endPlug02" node="0>0|2|2"/>
+        <i3dMapping id="endCableAttach02" node="0>0|2|2|0"/>
+        <i3dMapping id="plugMount03" node="0>0|3|1"/>
+        <i3dMapping id="outletLid03" node="0>0|3|0"/>
+        <i3dMapping id="plug03" node="0>0|3|1|0"/>
+        <i3dMapping id="cableAttach03" node="0>0|3|1|0|0"/>
+        <i3dMapping id="endPlug03" node="0>0|3|2"/>
+        <i3dMapping id="endCableAttach03" node="0>0|3|2|0"/>
+        <i3dMapping id="testAreaStart" node="0>3|0"/>
+        <i3dMapping id="testAreaEnd" node="0>3|0|0"/>
+    </i3dMappings>
+</placeable>

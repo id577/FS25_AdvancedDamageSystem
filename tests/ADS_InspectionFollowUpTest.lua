@@ -1784,7 +1784,7 @@ do
         receive()
         assertTrue(M.forceFinishService(combine), "complete mobile order")
         assertTrue(cutter._breakdowns[headerFailure].breakdownProgress < 0.55, "quick fix reaches header")
-        assertTrue(ADS_MobileWorkshop.isQuickFixUsed(cutter, "headerKnife"), "header quick fix recorded")
+        assertEqual(M.quoteProcedure(combine, quick[1], mobile).allowed, false, "header quick fix already used")
         assertEqual(secondFault.breakdownProgress, 0.35, "quick fix does not touch an unknown fault on the same part")
         writeRequest(quick, nil, mobile)
         assertNil(receive("quickFixAlreadyApplied"), "a hidden fault does not unlock another visit")

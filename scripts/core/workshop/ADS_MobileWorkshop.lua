@@ -200,7 +200,7 @@ end
 --                  CALL-OUT, NIGHT RATE, ARRIVAL
 -- ==========================================================
 
-ADS_Workshop.registerPriceLineIcon(M.CALL_OUT_ID, "workshop_call_out.dds")
+ADS_Workshop.registerPriceLineIcon(M.CALL_OUT_ID, "workshop_type_mobile.dds")
 
 ADS_Workshop.registerOrderCharge(M.CALL_OUT_ID, {
     priority = 10,
@@ -310,12 +310,6 @@ local function getOpenBreakdowns(vehicle, componentId)
         end
     end
     return open
-end
-
---- Whether every confirmed active fault of the component already had its quick fix.
-function M.isQuickFixUsed(vehicle, componentId)
-    return ADS_Maintenance.hasConfirmedComponentFault(vehicle, componentId)
-        and #getOpenBreakdowns(vehicle, componentId) == 0
 end
 
 local QUICK_FIX = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT

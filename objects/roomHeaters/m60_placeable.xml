@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<placeable xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="placeableVehicle" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/placeable.xsd">
+    <storeData>
+        <name>$l10n_ads_roomHeater_m60_name</name>
+        <functions>
+            <function>$l10n_ads_roomHeater_m60_function</function>
+        </functions>
+        <image>images/pictures/store/m60.dds</image>
+        <price>4900</price>
+        <lifetime>1000</lifetime>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <species>PLACEABLE</species>
+        <category>placeableMisc</category>
+        <brush>
+            <type>placeable</type>
+            <category>buildings</category>
+            <tab>tools</tab>
+        </brush>
+    </storeData>
+    <base>
+        <filename>objects/roomHeaters/m60_placeable.i3d</filename>
+    </base>
+    <placement useRandomYRotation="false" useManualYRotation="true">
+        <testAreas>
+            <testArea startNode="testAreaStart01" endNode="testAreaEnd01"/>
+        </testAreas>
+        <sounds>
+            <place template="smallImp" pitchScale="1.6"/>
+        </sounds>
+    </placement>
+    <clearAreas/>
+    <leveling/>
+    <indoorAreas/>
+    <tipOcclusionUpdateAreas/>
+    <ai>
+        <updateAreas/>
+    </ai>
+    <placeableVehicle>
+        <vehicle xmlFilename="objects/roomHeaters/m60.xml" linkNode="linkNode"/>
+    </placeableVehicle>
+    <i3dMappings>
+        <i3dMapping id="linkNode" node="0>0"/>
+        <i3dMapping id="testAreaStart01" node="0>1"/>
+        <i3dMapping id="testAreaEnd01" node="0>1|0"/>
+    </i3dMappings>
+</placeable>

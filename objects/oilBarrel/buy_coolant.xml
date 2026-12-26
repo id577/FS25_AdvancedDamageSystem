@@ -8,7 +8,7 @@
     <storeData>
         <name>$l10n_ads_barrel_pallet_coolant</name>
         <functions>
-            <function>$l10n_ads_barrel_pallet_function</function>
+            <function>$l10n_ads_fluid_coolant_function</function>
         </functions>
         <image>images/pictures/store/barrelPallet_coolant.dds</image>
         <price>1100</price>

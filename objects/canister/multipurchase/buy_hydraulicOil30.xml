@@ -6,8 +6,7 @@
             <weight ignore="true" />
         </specs>
         <functions>
-            <function>$l10n_ads_canister_function_30</function>
-            <function>$l10n_ads_canister_pallet_function</function>
+            <function>$l10n_ads_fluid_hydraulic_oil_function</function>
         </functions>
         <image>images/pictures/store/hydraulicOil30.dds</image>
         <price>150</price>

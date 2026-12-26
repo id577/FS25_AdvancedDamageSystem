@@ -125,7 +125,7 @@ for id, basePrice in pairs({
         [id] = {resource = 0.8, stress = 0, partType = AdvancedDamageSystem.PART_TYPES.OEM}
     }
     drill.faults.A = {componentId = id, breakdownProgress = 0.5}
-    near(M.getComponentBasePrice(drill, id), basePrice, id .. " set price")
+    near(M.getPartPrice(drill, id, AdvancedDamageSystem.PART_TYPES.OEM), basePrice, id .. " set price")
     local expected = id == "seedOpeners" and P.REPLACE_COMPONENT or P.REPAIR_COMPONENT
     equal(estimate(drill).components[1].procedure.type, expected, id .. " recovery")
     if expected == P.REPAIR_COMPONENT then

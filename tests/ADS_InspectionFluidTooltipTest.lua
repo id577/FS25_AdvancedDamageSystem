@@ -39,6 +39,7 @@ check(not xml:find('name="inspectionConditionHelp"', 1, true), "obsolete questio
 
 Class = function(class) return {__index = class} end
 MessageDialog = {}
+ADS_VehicleHubDialog = {closeWithMachine = function() return false end}
 g_currentModDirectory = ""
 math.clamp = function(value, minimum, maximum) return math.min(math.max(value, minimum), maximum) end
 getNormalizedScreenValues = function(x, y) return x / 1920, y / 1080 end
@@ -2413,8 +2414,8 @@ do
     ADS_Maintenance.getVehicleSpec = function(vehicle) return vehicle.spec_AdvancedDamageSystemImplement end
     local header = setmetatable({vehicle = target, updateBalance = function() end,
         updateServiceProgressText = function(self) self.headerComplete = true end}, {__index = ADS_WorkshopDialog})
-    for _, name in ipairs({"vehicleInfoContainer", "managementInfoContainer", "serviceIntervalButton",
-        "showLogButton", "actionButtonBox", "vehicleImage", "vehicleNameValue", "operatingHoursValue",
+    for _, name in ipairs({"vehicleInfoContainer", "managementInfoContainer",
+        "vehicleButton", "actionButtonBox", "vehicleImage", "vehicleNameValue", "operatingHoursValue",
         "vehicleAgeElement", "vehicleValueElement", "vehicleNewPriceElement", "conditionValueElement",
         "conditionNoteElement", "conditionSegment1", "conditionSegment2", "conditionSegment3", "conditionSegment4",
         "conditionSegment5", "summaryConditionRow", "summaryServiceRow", "summaryHoursRow", "summaryValueRow",

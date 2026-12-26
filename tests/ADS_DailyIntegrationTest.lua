@@ -5,8 +5,9 @@ local spec = "spec_" .. g_currentModName .. ".adsDailyShutters"
 local function noop() end
 local function no() return false end
 Event, Class, InitEventClass, addModEventListener = {}, noop, noop, noop
-XMLValueType = {BOOL = 1}
-Vehicle = {xmlSchemaSavegame = {register = noop}}
+XMLValueType = {BOOL = 1, FLOAT = 2}
+local saveTypes = {}
+Vehicle = {xmlSchemaSavegame = {register = function(_, valueType, field) saveTypes[field] = valueType end}}
 VehicleSystem = {loadVehicleFromXML = function(_, xml, key, reset)
     return xml:getValue(key .. "#filename"), reset
 end}
@@ -24,6 +25,50 @@ end}
 dofile("scripts/items/ADS_DailyShutters.lua")
 local M = ADS_DailyShutters
 M.initSpecialization()
+assert(saveTypes["vehicles.vehicle(?)." .. g_currentModName .. ".adsDailyShutters#dailyCargoSlideTime"] == XMLValueType.FLOAT)
+
+-- A strapped load reacts against the chassis but its joint frame moves
+-- with the tray. Cover fastening both before and after extending it.
+do
+    local registered = {}
+    SpecializationUtil = {registerOverwrittenFunction = function(_, name, fn) registered[name] = fn end}
+    M.registerOverwrittenFunctions({name = g_currentModName .. ".adsSuperDutyWorkshop"})
+    assert(not registered.lockTensionBeltObject)
+    M.registerOverwrittenFunctions({name = g_currentModName .. ".adsDailyService"})
+    SpecializationUtil = nil
+    local lock = assert(registered.lockTensionBeltObject)
+    local root, tray = {}, {x=0.425, y=1.34, z=-3.55}
+    local daily = {isServer=true, spec_tensionBelts={linkNode=tray}}
+    local calls, links = 0, 0
+    local function native(self, id, joints, dynamic, node, obj)
+        assert(dynamic and node == root and obj.id == id)
+        calls = calls + 1
+        if self.isServer and not joints[id] then
+            joints[id] = {jointTransform={parent=node, x=tray.x+obj.offset, y=1.55, z=-3.7}}
+        end
+    end
+    getParent = function(f) return f.parent end
+    localToLocal = function(f, t) return f.x-t.x, f.y-t.y, f.z-t.z end
+    localRotationToLocal = function() return 0, 0, 0 end
+    link = function(t, f) f.parent = t; links = links + 1 end
+    setTranslation = function(f, x, y, z) f.x, f.y, f.z = x, y, z end
+    setRotation = function(_, x, y, z) assert(x == 0 and y == 0 and z == 0) end
+    for i, initial in ipairs({0.425, 1.525}) do
+        local joints, box = {}, {id=i, offset=-0.16}
+        tray.x = initial
+        lock(daily, native, i, joints, true, root, box)
+        local frame = joints[i].jointTransform
+        assert(frame.parent == tray and math.abs(frame.x-box.offset) < 1e-6)
+        assert(math.abs(frame.y+tray.y-1.55) < 1e-6 and math.abs(frame.z+tray.z+3.7) < 1e-6)
+        tray.x = 1.95-initial
+        lock(daily, native, i, joints, true, root, box)
+        assert(links == i and joints[i].jointTransform == frame)
+    end
+    daily.isServer = false
+    lock(daily, native, 3, {}, true, root, {id=3})
+    assert(calls == 5 and links == 2)
+    getParent, localToLocal, localRotationToLocal, link, setTranslation, setRotation = nil,nil,nil,nil,nil,nil
+end
 
 do
     ADS_VehicleCatalog = {vehicles = {}}
@@ -77,9 +122,18 @@ assert(load("AnotherMod", "daily.xml") == "$moddir$AnotherMod/daily.xml")
 
 I3DUtil = {indexToObject = noop}
 local function truck()
-    local t = {[spec] = {}, isServer = true, getNextDirtyFlag = noop, setAnimationTime = function(self, name, value)
-        self[name] = value
-    end}
+    local t = {[spec] = {}, isServer = true, playing = {}, raiseActive = noop, getNextDirtyFlag = noop}
+    function t:setAnimationTime(name, value) self[name] = value end
+    function t:getAnimationTime(name) return self[name] or 0 end
+    function t:getIsAnimationPlaying(name) return self.playing[name] ~= nil end
+    function t:playAnimation(name, direction, position, noEventSend)
+        assert(noEventSend and (direction == 1 or direction == -1))
+        self[name], self.playing[name] = position, direction
+    end
+    function t:stopAnimation(name, noEventSend)
+        assert(noEventSend)
+        self.playing[name] = nil
+    end
     M.onLoad(t)
     return t
 end
@@ -98,9 +152,8 @@ local stream = {}
 function streamWriteBool(s, v) table.insert(s, v) return v end
 function streamReadBool(s) return table.remove(s, 1) end
 streamWriteUIntN, streamReadUIntN = streamWriteBool, streamReadBool
-v.getAnimationTime = function(self, name) return self[name] or 0 end
 M.onWriteStream(v, stream, {getIsServer = no})
-assert(#stream == 10)
+assert(#stream == 12)
 local client = truck()
 client.isServer = false
 M.onReadStream(client, stream, {getIsServer = function() return true end})
@@ -123,6 +176,154 @@ M.onWriteUpdateStream(v, stream, remote, 2)
 M.onReadUpdateStream(client, stream, 0, server)
 assert(#stream == 0 and client.adsPowerOutlet.vehicle == nil)
 v.adsPowerOutlet, client.adsPowerOutlet = nil, nil
+
+-- The Tools shutter and its cargo tray share a request channel, with
+-- the server enforcing the interlock even for simultaneous player clicks.
+do
+    local originalMapping = I3DUtil.indexToObject
+    I3DUtil.indexToObject = function(_, name)
+        if name ~= "dailyPowerOutlet" then return name end
+    end
+    local daily = truck()
+    local joining = truck()
+    local lagging = truck()
+    I3DUtil.indexToObject = originalMapping
+    daily.speed, daily.dirty = 0, 0
+    daily.getLastSpeed = function(self) return self.speed end
+    daily.raiseDirtyFlags = function(self) self.dirty = self.dirty + 1 end
+    daily.getIsSynchronized = function() return true end
+    daily[spec].flag = 1
+    local player = {rootNode = "player", getIsInVehicle = no, getIsHoldingHandTool = no,
+        getAreHandsHoldingObject = no}
+    g_currentMission = {connectionsToPlayer = {[remote] = player}, accessHandler = {canPlayerAccess = function() return true end}}
+    CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
+    RaycastUtil = {raycastClosest = noop}
+    local playerX = 1.7
+    getWorldTranslation = function(node)
+        if node == "player" then return playerX, 0, -3.55 end
+        if node == "dailyCargoHandle" then return 1.06 + daily:getAnimationTime("dailyCargoSlide") * 1.1, 1.3, -3.55 end
+        assert(node == "ShutterToolsPoint")
+        return 1.10, 1.3 + daily:getAnimationTime("ShutterTools"), -3.55
+    end
+    worldToLocal = function(node, x, y, z)
+        local nx, ny, nz = getWorldTranslation(node)
+        return x - nx, y - ny, z - nz
+    end
+    NetworkUtil.readNodeObject = streamReadBool
+    local function click(index, open)
+        local request = {daily, index - 1, open}
+        ADS_DailyShutterRequestEvent:readStream(request, remote)
+        assert(#request == 0)
+    end
+    click(6, true)
+    assert(daily.dirty == 0)
+    local function beltPreview()
+        return M.getIsPlayerInTensionBeltsRange(daily, function() return true, "belt1" end)
+    end
+    assert(not beltPreview())
+    click(3, true)
+    assert(daily.dirty == 1 and daily.playing.ShutterTools == 1)
+    daily.ShutterTools = 0.999
+    click(6, true)
+    assert(daily.dirty == 1)
+    daily.ShutterTools, daily.playing.ShutterTools = 1, nil
+    assert(M.adsGetIsDailyServiceBayOpen(daily, 3))
+    local inRange, belt = beltPreview()
+    assert(inRange and belt == "belt1")
+    daily.speed = 2
+    click(6, true)
+    daily.speed, playerX = 0, 0.8
+    click(6, true)
+    assert(daily.dirty == 1)
+    playerX = 1.7
+    click(6, true)
+    assert(daily.dirty == 2 and daily.playing.dailyCargoSlide == 1)
+    assert(not beltPreview())
+    click(3, false)
+    assert(daily.dirty == 2 and M.adsGetIsDailyServiceBayOpen(daily, 3))
+
+    -- If both targets arrive together, the shutter clears the opening on
+    -- this client before the tray animation begins.
+    M.onWriteUpdateStream(daily, stream, remote, 1)
+    M.onReadUpdateStream(lagging, stream, 0, server)
+    assert(#stream == 0 and lagging.ShutterTools == 1 and not lagging.playing.ShutterTools
+        and lagging.playing.dailyCargoSlide == 1)
+    daily.dailyCargoSlide = 0.5
+    M.onWriteStream(daily, stream, remote)
+    M.onReadStream(joining, stream, server)
+    assert(#stream == 0 and joining.ShutterTools == 1 and joining.dailyCargoSlide == 128 / 255
+        and joining.playing.dailyCargoSlide == 1)
+
+    local saveKey = key .. "." .. g_currentModName .. ".adsDailyShutters"
+    local savegame = {key = key, xmlFile = xml}
+    local function verifyMovingReload(position, direction)
+        daily.dailyCargoSlide = position
+        M.saveToXMLFile(daily, xml, saveKey)
+        assert(xml[saveKey .. "#dailyCargoSlideTime"] == position)
+        assert(xml[saveKey .. "#dailyCargoSlide"] == (direction == 1))
+
+        local restored = truck()
+        restored.spec_tensionBelts = {beltsToLoad = {1, 2}}
+        M.onPostLoad(restored, savegame)
+        assert(restored.ShutterTools == 1 and restored.dailyCargoSlide == position)
+        assert(not restored.playing.dailyCargoSlide)
+        assert(not M.getIsPlayerInTensionBeltsRange(restored, function() return true end))
+
+        local wakeups = 0
+        restored.raiseActive = function() wakeups = wakeups + 1 end
+        M.onRegistered(restored)
+        assert(wakeups == 1)
+        local queue = restored.spec_tensionBelts.beltsToLoad
+        for _ = 1, 2 do
+            M.onUpdateTick(restored, 16)
+            assert(restored.dailyCargoSlide == position and not restored.playing.dailyCargoSlide)
+            table.remove(queue)
+        end
+        M.onUpdateTick(restored, 16)
+        assert(restored.dailyCargoSlide == position and not restored.playing.dailyCargoSlide and wakeups == 4)
+        restored.spec_tensionBelts.beltsToLoad = nil
+        M.onUpdateTick(restored, 16)
+        assert(restored.dailyCargoSlide == position and restored.playing.dailyCargoSlide == direction)
+    end
+    verifyMovingReload(0.5, 1)
+
+    -- Boolean-only saves still restore their endpoint, and the prerequisite
+    -- rejects an extended saved tray when the shutter is closed.
+    xml[saveKey .. "#dailyCargoSlideTime"] = nil
+    local restored = truck()
+    M.onPostLoad(restored, savegame)
+    M.onUpdateTick(restored, 16)
+    assert(restored.ShutterTools == 1 and restored.dailyCargoSlide == 1 and not restored.playing.dailyCargoSlide)
+    xml[saveKey .. "#dailyCargoSlideTime"] = 0.5
+    xml[saveKey .. "#ShutterTools"] = false
+    restored = truck()
+    M.onPostLoad(restored, savegame)
+    M.onUpdateTick(restored, 16)
+    assert(restored.ShutterTools == nil and restored.dailyCargoSlide == nil)
+
+    daily.dailyCargoSlide, daily.playing.dailyCargoSlide = 1, nil
+    playerX = 2.4
+    click(6, false)
+    assert(daily.dirty == 3 and daily.playing.dailyCargoSlide == -1)
+    M.onWriteUpdateStream(daily, stream, remote, 1)
+    M.onReadUpdateStream(joining, stream, 0, server)
+    assert(#stream == 0 and joining.playing.dailyCargoSlide == -1)
+    click(3, false)
+    assert(daily.dirty == 3)
+    verifyMovingReload(0.37, -1)
+    daily.dailyCargoSlide, daily.playing.dailyCargoSlide = 0.001, nil
+    click(3, false)
+    assert(daily.dirty == 3)
+    daily.dailyCargoSlide = 0
+    click(3, false)
+    assert(daily.dirty == 4 and daily.playing.ShutterTools == -1)
+    M.onWriteUpdateStream(daily, stream, remote, 1)
+    M.onReadUpdateStream(joining, stream, 0, server)
+    assert(#stream == 0 and joining.dailyCargoSlide == 0 and not joining.playing.dailyCargoSlide
+        and joining.playing.ShutterTools == -1)
+    click(6, true)
+    assert(daily.dirty == 4)
+end
 
 -- Only the swept zones clear. The return pass must also work across skipped ticks.
 ADS_Utils = {isHeadlessServer = no}
@@ -166,25 +367,55 @@ do
     assert(updates == 2 and layout.elements[2] == guard and layout.elements[3] == wrapped)
     translations.ads_daily_livery, translations.ads_daily_stripe_paint = "Livery", "Accent"
     local style, accent = row("Livery"), row("Accent")
-    accent.visible = true
+    accent.visible = false
     function accent:setVisible(value) self.visible = value end
     layout.elements = {accent, guard, style, wheels, paint, cab}
     screen.previewVehicles = {{configurations = {design8 = 2}}}
     M.orderGuardPaint(screen)
-    assert(not accent.visible and layout.elements[3] == style and layout.elements[4] == accent)
+    assert(accent.visible and layout.elements[3] == style and layout.elements[4] == accent)
     for _, id in ipairs({1, 2, 3, 4}) do
         screen.configurations = {design8 = id, designColor2 = 9}
         M.orderGuardPaint(screen)
         local before = updates
         M.orderGuardPaint(screen)
-        assert(updates == before and accent.visible == (id ~= 2))
+        assert(updates == before and accent.visible)
         assert(layout.elements[2] == paint and layout.elements[4] == accent and screen.configurations.designColor2 == 9)
     end
+
+    translations.ads_daily_crane, translations.ads_daily_crane_paint = "Crane", "Crane paint"
+    local crane, cranePaint = row("Crane"), row("Crane paint")
+    cranePaint.visible = true
+    function cranePaint:setVisible(value) self.visible = value end
+    layout.elements = {cranePaint, guard, paint, style, accent, wheels, crane, cab}
+    screen.previewVehicles[1].configurations.design9 = 2
+    M.orderGuardPaint(screen)
+    assert(not cranePaint.visible and layout.elements[6] == crane and layout.elements[7] == cranePaint)
+
+    for _, id in ipairs({1, 2, 3}) do
+        screen.configurations.design9 = id
+        screen.configurations.designColor3 = 9
+        M.orderGuardPaint(screen)
+        local before = updates
+        M.orderGuardPaint(screen)
+        assert(updates == before and cranePaint.visible == (id ~= 2))
+        assert(layout.elements[7] == cranePaint and screen.configurations.designColor3 == 9)
+    end
+
+    -- Older configurations use the standard crane when neither source specifies a variant.
+    screen.configurations.design9 = nil
+    screen.previewVehicles[1].configurations.design9 = nil
+    cranePaint.visible = false
+    M.orderGuardPaint(screen, {xmlFilename = "other.xml"})
+    assert(not cranePaint.visible)
+    M.orderGuardPaint(screen)
+    assert(cranePaint.visible)
     g_i18n = previous
     utf8ToUpper = previousUpper
 end
 ADS_Config = {FIELD_SERVICE_SKID = {DAILY_GLASS_RECOVERY = {BASE = 0.25, RAIN = 0.35}}}
 I3DUtil.indexToObject = function(_, name) return name end
+ADS_FieldServiceSkid = {getStorageSlotCount = function() return 24 end}
+function getNumOfChildren(node) return node == "dailyShelving" and 4 or 0 end
 local wet, reads = {}, 0
 function getShaderParameter(node, param)
     assert(node == "CabExterior_glass" and param == "scratches_dirt_snow_wetness")
@@ -202,6 +433,92 @@ client.getIsControlled = function() return true end
 client.getIsAnimationPlaying = function(self, name) return self[name] ~= nil end
 client.getAnimationTime = v.getAnimationTime
 M.onRegistered(client)
+-- The two visual banks follow the synchronized slot numbers, including
+-- holes and late item registration. Closing the shutter frees copies.
+do
+    local created, removed, distance = 0, 0, 2
+    local a, b = {rootNode="canister"}, {rootNode="sparePartsBox", size={width=0.8, length=0.5, height=0.6}}
+    local state, door = client[spec], client[spec].points[4]
+    local ids, byId = {[1]=11, [24]=12}, {[11]=a}
+    NetworkUtil.getObject = function(id) return byId[id] end
+    g_cameraManager = {getActiveCamera = function() return "camera" end}
+    getWorldTranslation = function() return -distance, 1.77, -3.55 end
+    worldToLocal = function(_, ...) return ... end
+    getChildAt = function(parent, index)
+        assert(parent == "dailyShelving" and index >= 0 and index < 2)
+        return index + 1
+    end
+    RigidBodyType = {NONE=0}
+    getName = function(name) return name end
+    entityExists = function(node) return node ~= nil end
+    clone = function(source)
+        created = created + 1
+        return {source=source}
+    end
+    setRigidBodyType = function(node, value) node.physics = value end
+    link = function(parent, node) assert(node.physics == 0) node.parent = parent end
+    local placements = 0
+    setVisibility = noop
+    setRotation = function(node, _, yaw) node.yaw = yaw end
+    setTranslation = function(node, x, y, z)
+        node.x, node.z = x, z
+        placements = placements + 1
+    end
+    setScale = function(node, x, y, z) assert(x == 1 and y == 1 and z == 1) end
+    delete = function(node) assert(not node.removed) node.removed = true removed = removed + 1 end
+    M.adsUpdateDailyShelves(client, nil, ids)
+    assert(created == 0)
+    door.open = true
+    M.adsUpdateDailyShelves(client, nil, ids)
+    assert(created == 1 and state.shelfCopies[1].node.parent == 1 and not state.shelfCopies[24])
+    byId[12] = b
+    for _ = 1, 25 do M.adsUpdateDailyShelves(client, nil, ids) end
+    assert(created == 2 and removed == 0 and state.shelfCopies[24].node.parent == 1)
+    assert(placements == 3 and state.shelfCopies[1].node.yaw == math.pi)
+    assert(state.shelfCopies[24].node.z > 0.74 and state.shelfCopies[24].node.x == 0.25)
+    local slots = {[24]=b, [13]=a}
+    M.adsUpdateDailyShelves(client, slots)
+    assert(created == 3 and removed == 1 and state.shelfCopies[13].node.parent == 1)
+    b.isDeleted = true
+    M.adsUpdateDailyShelves(client, slots)
+    assert(removed == 2 and not state.shelfCopies[24])
+    distance = 40
+    M.adsUpdateDailyShelves(client, slots)
+    assert(removed == 3 and not state.shelfCopies)
+    distance = 2
+    M.adsUpdateDailyShelves(client, slots)
+    door.open = false
+    client.ShutterWeld = 0.4
+    M.adsUpdateDailyShelves(client, slots)
+    assert(created == 4 and removed == 3)
+    client.ShutterWeld = 0
+    M.adsUpdateDailyShelves(client, slots)
+    assert(created == removed and not state.shelfCopies)
+
+    -- Objects skipped for lack of room stay in storage. Removing one
+    -- makes the next one visible without polling or cloning it every tick.
+    door.open = true
+    local stock = {}
+    for i = 1, 24 do stock[i] = {rootNode="canister30"} end
+    M.adsUpdateDailyShelves(client, stock)
+    assert(state.shelfCopies[4] and not state.shelfCopies[5])
+    local before = placements
+    for _ = 1, 25 do M.adsUpdateDailyShelves(client, stock) end
+    assert(placements == before)
+    stock[1] = nil
+    M.adsUpdateDailyShelves(client, stock)
+    assert(state.shelfCopies[5] and not state.shelfCopies[6] and stock[24])
+    for i = 1, 24 do stock[i] = {rootNode="canister"} end
+    M.adsUpdateDailyShelves(client, stock)
+    assert(state.shelfCopies[5].node.x < 0.1 and state.shelfCopies[6].node.x > 0.4)
+    assert(state.shelfCopies[10] and not state.shelfCopies[11])
+    stock[24] = {rootNode="fuelFilter"}
+    M.adsUpdateDailyShelves(client, stock)
+    assert(state.shelfCopies[24].node.parent == 2)
+    M.adsUpdateDailyShelves(client, {})
+    assert(created == removed and next(state.shelfCopies) == nil)
+    door.open = false
+end
 M.onUpdateTick(client, 50)
 assert(reads == 0)
 client.wipers = 0.45

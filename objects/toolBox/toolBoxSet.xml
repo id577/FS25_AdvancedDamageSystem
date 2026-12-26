@@ -4,7 +4,7 @@
     <storeData>
         <name>$l10n_ads_tool_box_set_name</name>
         <functions>
-            <function>$l10n_ads_tool_box_set_function</function>
+            <function>$l10n_ads_tool_box_function</function>
         </functions>
         <image>images/pictures/store/toolBox.dds</image>
         <price>390</price>

@@ -9,9 +9,6 @@
         <name>$l10n_ads_grease_cartridge_name</name>
         <functions>
             <function>$l10n_ads_grease_cartridge_function</function>
-            <function>$l10n_ads_grease_cartridge_function_lizard</function>
-            <function>$l10n_ads_grease_cartridge_function_original</function>
-            <function>$l10n_ads_grease_cartridge_function_premium</function>
         </functions>
         <specs>
             <fillTypes>ADS_GREASE_LIZARD ADS_GREASE_ORIGINAL ADS_GREASE_PREMIUM</fillTypes>

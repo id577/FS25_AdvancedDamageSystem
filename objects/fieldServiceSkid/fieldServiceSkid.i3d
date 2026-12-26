@@ -8,21 +8,11 @@
     <File fileId="19" filename="$data/shared/default_normal.dds" />
     <File fileId="20" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds" />
     <File fileId="18" filename="$data/shared/detailLibrary/metallic/clear_specular.dds" />
-    <File fileId="38" filename="../../images/textures/oilGun/oilGun_diffuse.dds" />
-    <File fileId="36" filename="../../images/textures/oilGun/oilGun_normal.dds" />
-    <File fileId="37" filename="../../images/textures/oilGun/oilGun_specular.dds" />
-    <File fileId="44" filename="coolantGun.dds" />
-    <File fileId="55" filename="dieselGun.dds" />
-    <File fileId="42" filename="hydraulicGun.dds" />
-    <File fileId="35" filename="motorOilGun.dds" />
-    <File fileId="40" filename="uttoGun.dds" />
     <File fileId="56" filename="fieldServiceSkidBeltHulls.i3d" />
     <File fileId="57" filename="fieldServiceSkidCrane.i3d" />
     <File fileId="58" filename="fieldServiceSkidKit.i3d" />
   </Files>
   <Materials>
-    <Material name="ADS | bone-white ink.001" materialId="38" diffuseColor="0.870588 0.886275 0.886275 1" specularColor="0.529412 1 0">
-    </Material>
     <Material name="ADS | Paintable panels" materialId="9" specularColor="0.658824 1 0.419608" customShaderId="17">
       <Custommap name="detailSpecular" fileId="18" />
       <Custommap name="detailNormal" fileId="19" />
@@ -31,35 +21,19 @@
       <CustomParameter name="smoothnessScale" value="0.66" />
       <CustomParameter name="metalnessScale" value="0.42" />
     </Material>
-    <Material name="ADS | signal red.001" materialId="34" diffuseColor="0.545098 0.0392157 0.0352941 1" specularColor="0.658824 1 0.101961">
-    </Material>
-    <Material name="ADS | slate ink.001" materialId="35" diffuseColor="0.419608 0.478431 0.52549 1" specularColor="0.478431 1 0.0196078">
-    </Material>
     <Material name="Air instruments | anti-glare cover" materialId="39" diffuseColor="0.631373 0.678431 0.670588 1" specularColor="0.709804 1 0">
     </Material>
     <Material name="Aluminium | tanks" materialId="23" diffuseColor="0.25098 0.329412 0.380392 1" specularColor="0.619608 1 0.560784">
     </Material>
     <Material name="Amber | edge marks" materialId="8" diffuseColor="0.811765 0.341176 0.0313726 1" specularColor="0.639216 1 0.258824">
     </Material>
-    <Material name="Anthracite | satin panel.001" materialId="37" diffuseColor="0.0235294 0.0313726 0.0431373 1" specularColor="0.588235 1 0.290196">
-    </Material>
     <Material name="Black | e-coated steel" materialId="7" diffuseColor="0.0156863 0.0235294 0.027451 1" specularColor="0.639216 1 0.45098">
     </Material>
     <Material name="Black | moulded polymer" materialId="10" diffuseColor="0.0235294 0.027451 0.0313726 1" specularColor="0.611765 1 0.0509804">
     </Material>
-    <Material name="Black | recesses.001" materialId="32" diffuseColor="0.00392157 0.00784314 0.0117647 1" specularColor="0.490196 1 0.0313726">
-    </Material>
     <Material name="Brass | couplings" materialId="12" diffuseColor="0.541176 0.341176 0.121569 1" specularColor="0.639216 1 0.658824">
     </Material>
-    <Material name="Brushed stainless.001" materialId="29" diffuseColor="0.427451 0.490196 0.545098 1" specularColor="0.729412 1 0.8">
-    </Material>
     <Material name="Canopy lamps | frosted lens" materialId="45" diffuseColor="0.639216 0.709804 0.74902 1" emissiveColor="0.278431 0.341176 0.419608 1" specularColor="0.741176 1 0">
-    </Material>
-    <Material name="Carbon black | tire rubber.001" materialId="36" diffuseColor="0.0156863 0.0196078 0.0235294 1" specularColor="0.341176 1 0">
-    </Material>
-    <Material name="Carbon | molded edges.001" materialId="31" diffuseColor="0.0352941 0.0470588 0.0627451 1" specularColor="0.65098 1 0.121569">
-    </Material>
-    <Material name="Carbon | textured nylon.001" materialId="33" diffuseColor="0.0196078 0.027451 0.0352941 1" specularColor="0.568627 1 0.0509804">
     </Material>
     <Material name="Charger | LCD characters" materialId="26" diffuseColor="0.4 0.811765 0.788235 1" emissiveColor="0.219608 0.54902 0.509804 1" specularColor="0.690196 1 0">
     </Material>
@@ -67,24 +41,9 @@
     </Material>
     <Material name="collision" materialId="1" diffuseColor="0.501961 0.501961 0.501961 1" specularColor="0.501961 1 0">
     </Material>
-    <Material name="Coolant | ADS textured gun housing" materialId="22">
-      <Texture fileId="44" />
-      <Normalmap fileId="36" />
-      <Glossmap fileId="37" />
-    </Material>
     <Material name="Coolant | Canister housing colour" materialId="21" diffuseColor="0.0117647 0.145098 0.392157 1" specularColor="0.690196 1 0.341176">
     </Material>
-    <Material name="Diesel | ADS textured gun housing" materialId="28">
-      <Texture fileId="55" />
-      <Normalmap fileId="36" />
-      <Glossmap fileId="37" />
-    </Material>
     <Material name="Diesel | Green housing" materialId="27" diffuseColor="0.0666667 0.262745 0.0862745 1" specularColor="0.690196 1 0.341176">
-    </Material>
-    <Material name="Engine oil | ADS textured gun housing" materialId="15">
-      <Texture fileId="35" />
-      <Normalmap fileId="36" />
-      <Glossmap fileId="37" />
     </Material>
     <Material name="Engine oil | Canister housing colour" materialId="11" diffuseColor="0.0117647 0.0117647 0.0117647 1" specularColor="0.690196 1 0.341176">
     </Material>
@@ -92,17 +51,7 @@
     </Material>
     <Material name="Hose rubber" materialId="2" diffuseColor="0.0117647 0.0156863 0.0156863 1" specularColor="0.541176 1 0.0313726">
     </Material>
-    <Material name="Hydraulic fluid | ADS textured gun housing" materialId="20">
-      <Texture fileId="42" />
-      <Normalmap fileId="36" />
-      <Glossmap fileId="37" />
-    </Material>
     <Material name="Hydraulic fluid | Canister housing colour" materialId="19" diffuseColor="0.419608 0.439216 0.470588 1" specularColor="0.690196 1 0.341176">
-    </Material>
-    <Material name="og_low" materialId="16">
-      <Texture fileId="38" />
-      <Normalmap fileId="36" />
-      <Glossmap fileId="37" />
     </Material>
     <Material name="Recovery tank | graphite enamel" materialId="40" diffuseColor="0.0666667 0.0784314 0.0823529 1" specularColor="0.611765 1 0.2">
     </Material>
@@ -114,20 +63,9 @@
     </Material>
     <Material name="Stainless | satin" materialId="5" diffuseColor="0.419608 0.45098 0.458824 1" specularColor="0.709804 1 0.709804">
     </Material>
-    <Material name="Tank levels | low-reflection dial" materialId="49" diffuseColor="0.0156863 0.0235294 0.027451 1" specularColor="0.580392 1 0">
-    </Material>
     <Material name="Tank levels | pale green segments" materialId="47" diffuseColor="0.045 0.065 0.047 1" specularColor="0.42 1 0">
     </Material>
     <Material name="Tank levels | smoked window" materialId="46" diffuseColor="0.42 0.47 0.40 1" specularColor="0.59 1 0.07">
-    </Material>
-    <Material name="Tank levels | unlit segments" materialId="48" diffuseColor="0.33 0.37 0.31 1" specularColor="0.42 1 0">
-    </Material>
-    <Material name="TPE | grip and hose.001" materialId="30" diffuseColor="0.00784314 0.0117647 0.0156863 1" specularColor="0.431373 1 0">
-    </Material>
-    <Material name="UTTO | ADS textured gun housing" materialId="18">
-      <Texture fileId="40" />
-      <Normalmap fileId="36" />
-      <Glossmap fileId="37" />
     </Material>
     <Material name="UTTO | Canister housing colour" materialId="17" diffuseColor="0.196078 0.0117647 0.0117647 1" specularColor="0.690196 1 0.341176">
     </Material>

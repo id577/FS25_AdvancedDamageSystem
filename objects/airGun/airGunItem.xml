@@ -9,7 +9,6 @@
     <storeData>
         <name>$l10n_ads_air_gun_store_name</name>
         <functions>
-            <function>$l10n_ads_air_blower_function</function>
             <function>$l10n_ads_air_gun_item_function</function>
         </functions>
         <image>images/pictures/store/airGunItem.dds</image>

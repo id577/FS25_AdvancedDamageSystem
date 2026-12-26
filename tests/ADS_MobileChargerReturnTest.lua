@@ -2,6 +2,7 @@
 -- on the server, restore both clamps, and remove extended leads on clients.
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/items/ADS_HandTools.lua")
 dofile("scripts/items/ADS_MobileCharger.lua")
 local M, key = adsHandTools, "spec_ADS_TEST.adsHandTools"
@@ -31,6 +32,7 @@ HandToolHolder = {
         return true
     end,
     getHandTool = function(holder) return holder.tool end,
+    getSpawnsHandTool = function(holder) return holder.spawnedTool ~= nil end,
     getSpawnedHandTool = function(holder) return holder.spawnedTool end
 }
 M.installToolBoxColorHooks()

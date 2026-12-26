@@ -1,5 +1,276 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <sounds>
+    <!-- ENGINE -->
+    <starterSolenoidClick file="sounds/engine/starterSolenoidClick.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.4" outdoor="1.5" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </starterSolenoidClick>
+    <starterCranking file="sounds/engine/starterCranking.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="2.0" outdoor="2.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </starterCranking>
+    <starterCrankingEnd file="sounds/engine/starterCrankingEnd.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="2.0" outdoor="2.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </starterCrankingEnd>
+    <starterFreeSpin file="sounds/engine/starterFreeSpin.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="0.8" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </starterFreeSpin>
+    <starterGrind file="sounds/engine/starterGrind.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.0" outdoor="1.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </starterGrind>
+    <engineKnocking file="sounds/engine/engineKnocking.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </engineKnocking>
+    <valveTrainNoise file="sounds/engine/valveTrainNoise.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </valveTrainNoise>
+    <fuelPumpTicking file="sounds/engine/fuelPumpTicking.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.6" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </fuelPumpTicking>
+    <beltBearingNoise file="sounds/engine/beltBearingNoise.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </beltBearingNoise>
+    <!-- Same dry-bearing loop as beltBearingNoise, pitched up: smaller, faster alternator pulley. -->
+    <alternatorBearingNoise file="sounds/engine/beltBearingNoise.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.35" outdoor="1.35" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </alternatorBearingNoise>
+    <engineSeizure file="sounds/engine/engineSeizure.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </engineSeizure>
+    <turboWhistle file="sounds/engine/turboWhistle.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </turboWhistle>
+    <!-- The running fan loop is shared by normal cooling and blow-out. -->
+    <radiatorFanPreparation file="sounds/engine/radiatorFanPreparation.ogg" volumeScale="0.2" linkNode="0" innerRadius="8.0" outerRadius="45.0" fadeOut="0.05">
+        <volume indoor="1.3" outdoor="1.3" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000" outdoor="20000" />
+        <lowpassResonance indoor="1.0" outdoor="1.0" />
+    </radiatorFanPreparation>
+    <radiatorFan file="$data/sounds/vehicles/fan/vehFanLoop_01.ogg" linkNode="0" innerRadius="8.0" outerRadius="45.0" fadeIn="0.05" fadeOut="0.1">
+        <volume indoor="0.25" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="1200" outdoor="20000" />
+        <lowpassResonance indoor="1.0" outdoor="1.0" />
+    </radiatorFan>
+    <!-- Cab signal of a reversible fan cycle; ADS_Hud flashes the fan lamp with each tone. -->
+    <fanReversalSignal file="sounds/engine/fanReversalSignal.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
+        <volume indoor="1.0" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </fanReversalSignal>
+    <fanNoice file="sounds/engine/fanNoise.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </fanNoice>
+
+    <!-- DRIVETRAIN -->
+    <transmissionShiftFailed1 file="sounds/drivetrain/transmissionShiftFailed_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="2.0" outdoor="2.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </transmissionShiftFailed1>
+    <transmissionShiftFailed2 file="sounds/drivetrain/transmissionShiftFailed_2.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="2.2" outdoor="2.3" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </transmissionShiftFailed2>
+    <transmissionShiftFailed3 file="sounds/drivetrain/transmissionShiftFailed_3.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="2.1" outdoor="2.2" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </transmissionShiftFailed3>
+    <gearDisengage1 file="sounds/drivetrain/gearDisengage_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="1.1" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </gearDisengage1>
+    <gearWhine file="sounds/drivetrain/gearWhine.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="0.75" outdoor="0.75" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </gearWhine>
+    <!-- Same gear-mesh loop pitched down: slower, larger final-drive gears. -->
+    <finalDriveWhine file="sounds/drivetrain/gearWhine.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="0.50" outdoor="0.50" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </finalDriveWhine>
+    <drivelineClunk1 file="sounds/drivetrain/drivelineClunk_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.0" outdoor="1.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </drivelineClunk1>
+    <drivelineClunk2 file="sounds/drivetrain/drivelineClunk_2.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.0" outdoor="1.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </drivelineClunk2>
+    <drivelineClunk3 file="sounds/drivetrain/drivelineClunk_3.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
+        <volume indoor="1.0" outdoor="1.1" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </drivelineClunk3>
+
+    <!-- CHASSIS -->
+    <brakes1 file="sounds/chassis/brakes_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.4" outdoor="0.45" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </brakes1>
+    <brakes2 file="sounds/chassis/brakes_2.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.4" outdoor="0.45" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </brakes2>
+    <brakes3 file="sounds/chassis/brakes_3.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.4" outdoor="0.45" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </brakes3>
+    <wheelHubBearingNoise file="sounds/chassis/wheelHubBearingNoise.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </wheelHubBearingNoise>
+    <vibrationNoice file="sounds/chassis/vibrationNoise.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </vibrationNoice>
+    <wheelSeizureGrind file="sounds/chassis/wheelSeizureGrind.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.5" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </wheelSeizureGrind>
+
+    <!-- HYDRAULICS -->
+    <!-- Hydraulic overload loops (ADS_Hydraulic.updateSound): relief valve squeal of an
+         open-centre pump, strained hiss of a load-sensing pump at cut-off. The cab keeps
+         most of the high whine so the driver notices it. -->
+    <hydraulicReliefValve file="sounds/hydraulics/hydraulicReliefValve.ogg" linkNode="0" innerRadius="5.0" outerRadius="35.0" loops="0" fadeIn="0.1" fadeOut="0.25" >
+        <volume indoor="0.9" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </hydraulicReliefValve>
+    <hydraulicPumpStrain file="sounds/hydraulics/hydraulicPumpStrain.ogg" linkNode="0" innerRadius="4.0" outerRadius="25.0" loops="0" fadeIn="0.1" fadeOut="0.25" >
+        <volume indoor="0.7" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </hydraulicPumpStrain>
+    <!-- Starving pump: low oil makes it draw air, a dry pickup leaves it whining.
+         Gear-mesh whine around 420 Hz with cavitation crackle at 1-5 kHz, above the
+         diesel's range so it is heard over the engine. Volume and pitch are set by
+         ADS_Hydraulic.updateSound (HYDRAULICS.SIMULATION.SOUND.STARVATION). -->
+    <hydraulicPumpStarving file="sounds/hydraulics/hydraulicPumpCavitation.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" loops="0" fadeIn="0.3" fadeOut="0.4" >
+        <volume indoor="0.9" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </hydraulicPumpStarving>
+    <fieldServiceCraneDrive file="sounds/hydraulics/hydraulicPumpStrain.ogg" linkNode="skidCraneSwitch" innerRadius="3.0" outerRadius="19.0" loops="0" fadeIn="0.09" fadeOut="0.16">
+        <volume indoor="0.32" outdoor="0.64"/>
+        <pitch indoor="0.90" outdoor="0.90"/>
+    </fieldServiceCraneDrive>
+    <boomPivot file="sounds/hydraulics/boomPivot.ogg" linkNode="0" innerRadius="4.0" outerRadius="25.0" >
+        <volume indoor="0.6" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.75" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0" />
+        <randomization minVolume="-0.08" maxVolume="0.08" minPitch="-0.06" maxPitch="0.06"
+                       minLowpassGain="-0.04" maxLowpassGain="0.0" />
+    </boomPivot>
+
+    <!-- IMPLEMENTS -->
     <stoneImpactSmall file="sounds/implements/stoneImpactSmall.ogg" innerRadius="6" outerRadius="60">
         <volume indoor="0.24" outdoor="0.50" />
         <pitch indoor="1.0" outdoor="1.0" />
@@ -56,270 +327,23 @@
         <lowpassGain indoor="0.80" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="4200" outdoor="20000" />
     </hardSurfaceScrape>
-    <!-- The running fan loop is shared by normal cooling and blow-out. -->
-    <radiatorFanPreparation file="sounds/radiatorFan/preparation.ogg" volumeScale="0.2" linkNode="0" innerRadius="8.0" outerRadius="45.0" fadeOut="0.05">
-        <volume indoor="1.3" outdoor="1.3" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="1.0" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="20000" outdoor="20000" />
-        <lowpassResonance indoor="1.0" outdoor="1.0" />
-    </radiatorFanPreparation>
-    <radiatorFan file="$data/sounds/vehicles/fan/vehFanLoop_01.ogg" linkNode="0" innerRadius="8.0" outerRadius="45.0" fadeIn="0.05" fadeOut="0.1">
-        <volume indoor="0.25" outdoor="0.9" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="1200" outdoor="20000" />
-        <lowpassResonance indoor="1.0" outdoor="1.0" />
-    </radiatorFan>
-    <starter file="sounds/starter.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="2.0" outdoor="2.1" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </starter>
-    <starterSolenoidClick file="sounds/starterSolenoidClick.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
-        <volume indoor="1.4" outdoor="1.5" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </starterSolenoidClick>
-    <starterGrind file="sounds/starterGrind.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
-        <volume indoor="1.0" outdoor="1.1" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </starterGrind>
-    <starterFreeSpin file="sounds/starterFreeSpin.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
-        <volume indoor="0.8" outdoor="0.9" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </starterFreeSpin>
-    <starterCranking file="sounds/starterCranking.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="2.0" outdoor="2.1" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </starterCranking>
-    <starterCrankingEnd file="sounds/starterCrankingEnd.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="2.0" outdoor="2.1" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </starterCrankingEnd>
-    <alarm file="sounds/alarm.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="1.0" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="1.0" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </alarm>
-    <warning file="sounds/warning.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="1.0" outdoor="1.2" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="1.0" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </warning>
-    <!-- Cab signal of a reversible fan cycle; ADS_Hud flashes the fan lamp with each tone. -->
-    <fanReversalSignal file="sounds/fanReversalSignal.ogg" linkNode="0" innerRadius="7.0" outerRadius="30.0" >
-        <volume indoor="1.0" outdoor="0.8" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="1.0" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </fanReversalSignal>
-	<transmissionShiftFailed1 file="sounds/transmissionShiftFailed_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="2.0" outdoor="2.1" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </transmissionShiftFailed1>
-    <transmissionShiftFailed2 file="sounds/transmissionShiftFailed_2.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="2.2" outdoor="2.3" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </transmissionShiftFailed2>
-    <transmissionShiftFailed3 file="sounds/transmissionShiftFailed_3.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="2.1" outdoor="2.2" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </transmissionShiftFailed3>
-    <brakes1 file="sounds/brakes_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.4" outdoor="0.45" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </brakes1>
-    <brakes2 file="sounds/brakes_2.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.4" outdoor="0.45" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </brakes2>
-    <brakes3 file="sounds/brakes_3.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.4" outdoor="0.45" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </brakes3>
-    <gearDisengage1 file="sounds/gearDisengage_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="1.1" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </gearDisengage1>
-    <engineKnocking file="sounds/engineKnocking.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </engineKnocking>
-    <valveTrainNoise file="sounds/valveTrainNoise.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </valveTrainNoise>
-    <fuelPumpTicking file="sounds/fuelPumpTicking.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
-        <volume indoor="0.6" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </fuelPumpTicking>
-    <beltBearingNoise file="sounds/beltBearingNoise.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </beltBearingNoise>
-    <!-- Same dry-bearing loop as beltBearingNoise, pitched up: smaller, faster alternator pulley. -->
-    <alternatorBearingNoise file="sounds/beltBearingNoise.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.35" outdoor="1.35" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </alternatorBearingNoise>
-    <gearWhine file="sounds/gearWhine.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="0.75" outdoor="0.75" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </gearWhine>
-    <!-- Same gear-mesh loop pitched down: slower, larger final-drive gears. -->
-    <finalDriveWhine file="sounds/gearWhine.ogg" linkNode="0" innerRadius="5.0" outerRadius="40.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="0.50" outdoor="0.50" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </finalDriveWhine>
-    <drivelineClunk1 file="sounds/drivelineClunk_1.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
-        <volume indoor="1.0" outdoor="1.1" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </drivelineClunk1>
-    <drivelineClunk2 file="sounds/drivelineClunk_2.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
-        <volume indoor="1.0" outdoor="1.1" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </drivelineClunk2>
-    <drivelineClunk3 file="sounds/drivelineClunk_3.ogg" linkNode="0" innerRadius="7.0" outerRadius="50.0" >
-        <volume indoor="1.0" outdoor="1.1" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="900" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </drivelineClunk3>
-    <engineSeizure file="sounds/engineSeizure.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </engineSeizure>
-    <turboWhistle file="sounds/turboWhistle.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </turboWhistle>
-    <fanNoice file="sounds/fanNoice.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </fanNoice>
-    <wheelHubBearingNoise file="sounds/wheelHubBearingNoise.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </wheelHubBearingNoise>
-    <vibrationNoice file="sounds/vibrationNoice.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </vibrationNoice>
-    <wheelSeizureGrind file="sounds/wheelSeizureGrind.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.5" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="700" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </wheelSeizureGrind>
-    <fieldServiceCraneDrive file="sounds/hydraulicPumpStrain.ogg" linkNode="skidCraneSwitch" innerRadius="3.0" outerRadius="19.0" loops="0" fadeIn="0.09" fadeOut="0.16">
-        <volume indoor="0.32" outdoor="0.64"/>
-        <pitch indoor="0.90" outdoor="0.90"/>
-    </fieldServiceCraneDrive>
-    <fieldServiceSkidSwitchOn file="sounds/switchOn.ogg" linkNode="skidLightSwitch" innerRadius="1.5" outerRadius="7.0" volume="1.0" />
-    <fieldServiceSkidSwitchOff file="sounds/switchOff.ogg" linkNode="skidLightSwitch" innerRadius="1.5" outerRadius="7.0" volume="1.0" />
-    <powerOutletConnect file="sounds/switchOn.ogg" linkNode="endPlug" innerRadius="1.5" outerRadius="7.0" volume="1.0" />
-    <airBlowerTool file="sounds/airBlower.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="12.0" >
+
+    <!-- HAND TOOLS -->
+    <airBlowerTool file="sounds/handTools/airBlower.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="12.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </airBlowerTool>
-    <airBlowerAirResistanceTool file="sounds/airBlowerAirResistance.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="12.0" >
+    <airBlowerAirResistanceTool file="sounds/handTools/airBlowerAirResistance.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="12.0" >
         <volume indoor="0.9" outdoor="0.9" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </airBlowerAirResistanceTool>
-    <greaseGunTool file="sounds/greaseGun.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
+    <greaseGunTool file="sounds/handTools/greaseGun.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
@@ -327,146 +351,250 @@
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </greaseGunTool>
     <!-- Temporary coupler clicks; replace these two OGGs with dedicated grease-gun recordings. -->
-    <greaseGunConnectTool file="sounds/greaseGunConnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0">
+    <greaseGunConnectTool file="sounds/handTools/greaseGunConnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0">
         <volume indoor="0.65" outdoor="0.65"/>
         <pitch indoor="1.0" outdoor="1.0"/>
     </greaseGunConnectTool>
-    <greaseGunDisconnectTool file="sounds/greaseGunDisconnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0">
+    <greaseGunDisconnectTool file="sounds/handTools/jumperCablesDisconnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0">
         <volume indoor="0.65" outdoor="0.65"/>
         <pitch indoor="1.0" outdoor="1.0"/>
     </greaseGunDisconnectTool>
-    <greaseGunReloadTool file="sounds/greaseGunReload.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
+    <greaseGunReloadTool file="sounds/handTools/greaseGunReload.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </greaseGunReloadTool>
-    <jumperCablesConnectTool file="sounds/jumperCablesConnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
+    <jumperCablesConnectTool file="sounds/handTools/jumperCablesConnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </jumperCablesConnectTool>
-    <jumperCablesDisconnectTool file="sounds/jumperCablesDisconnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
+    <jumperCablesDisconnectTool file="sounds/handTools/jumperCablesDisconnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </jumperCablesDisconnectTool>
-    <batteryTerminalsConnect file="sounds/jumperCablesConnect.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0">
-        <volume indoor="1.0" outdoor="1.0" />
-    </batteryTerminalsConnect>
-    <batteryTerminalsDisconnect file="sounds/jumperCablesDisconnect.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0">
-        <volume indoor="1.0" outdoor="1.0" />
-    </batteryTerminalsDisconnect>
-    <jumperCablesSparksTool file="sounds/jumperCablesSparks.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
+    <jumperCablesSparksTool file="sounds/handTools/jumperCablesSparks.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </jumperCablesSparksTool>
-    <oilTopUpTool file="sounds/oilTopUp.ogg" linkNode="0" innerRadius="1.5" outerRadius="8.0" >
+    <batteryTerminalsConnect file="sounds/handTools/jumperCablesConnect.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0">
+        <volume indoor="1.0" outdoor="1.0" />
+    </batteryTerminalsConnect>
+    <batteryTerminalsDisconnect file="sounds/handTools/jumperCablesDisconnect.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0">
+        <volume indoor="1.0" outdoor="1.0" />
+    </batteryTerminalsDisconnect>
+
+    <!-- ITEMS -->
+    <!-- One-shots of loose items at a place in the world (ADS_Audio.playAt). -->
+    <itemCanisterTake file="sounds/items/canisterTake.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="0.8" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </itemCanisterTake>
+    <itemCanisterPut file="sounds/items/canisterPut.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="1.0" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </oilTopUpTool>
-    <coolantTopUpTool file="sounds/coolantTopUp.ogg" linkNode="0" innerRadius="1.5" outerRadius="8.0" >
+    </itemCanisterPut>
+    <itemBoxTake file="sounds/items/boxTake.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="0.8" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </itemBoxTake>
+    <itemBoxPut file="sounds/items/boxPut.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="1.0" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </coolantTopUpTool>
-    <oilDispenserTool file="sounds/oilDispenser.ogg" linkNode="0" innerRadius="1.5" outerRadius="8.0" >
-        <volume indoor="1.0" outdoor="1.0" />
+    </itemBoxPut>
+    <canisterCapOpen file="sounds/items/capOpen.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1">
+        <volume indoor="0.8" outdoor="0.8" />
         <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="1.0" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </oilDispenserTool>
-    <drumPumpStroke file="sounds/drumPumpStroke.ogg" linkNode="0" linkNodeOffset="0 0.25 0" innerRadius="1.5" outerRadius="9.0" loops="1" fadeOut="0.08">
-        <volume indoor="0.8" outdoor="1.0" />
-    </drumPumpStroke>
-    <airCompressorMotorTool file="sounds/airCompressorMotor.ogg" linkNode="0" innerRadius="2.0" outerRadius="18.0">
+    </canisterCapOpen>
+    <canisterCapClose file="sounds/items/capClose.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1">
+        <volume indoor="0.8" outdoor="0.8" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </canisterCapClose>
+    <drumBungOpen file="sounds/items/capOpen.ogg" linkNode="0" innerRadius="1.5" outerRadius="9.0" loops="1">
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="0.7" outdoor="0.7" />
+    </drumBungOpen>
+    <drumBungClose file="sounds/items/capClose.ogg" linkNode="0" innerRadius="1.5" outerRadius="9.0" loops="1">
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="0.7" outdoor="0.7" />
+    </drumBungClose>
+    <toolCaseOpen file="sounds/items/toolCaseOpen.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
+    <toolCaseClose file="sounds/items/toolCaseClose.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
+    <toolCaseTake2D file="sounds/items/toolCaseTake.ogg" volume="1.0" pitch="1.0" />
+    <toolCaseReturn2D file="sounds/items/toolCaseReturn.ogg" volume="1.0" pitch="1.0" />
+
+    <!-- WORKSHOP EQUIPMENT -->
+    <fieldServiceSkidSwitchOn file="sounds/workshopEquipment/switchOn.ogg" linkNode="skidLightSwitch" innerRadius="1.5" outerRadius="7.0" volume="1.0" />
+    <fieldServiceSkidSwitchOff file="sounds/workshopEquipment/switchOff.ogg" linkNode="skidLightSwitch" innerRadius="1.5" outerRadius="7.0" volume="1.0" />
+    <powerOutletConnect file="sounds/workshopEquipment/switchOn.ogg" linkNode="endPlug" innerRadius="1.5" outerRadius="7.0" volume="1.0" />
+    <generatorOutletConnect file="sounds/workshopEquipment/switchOn.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1"/>
+    <roomHeaterOn file="sounds/workshopEquipment/switchOn.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1"/>
+    <roomHeaterOff file="sounds/workshopEquipment/switchOff.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1"/>
+    <roomHeaterSmallBlower file="sounds/workshopEquipment/roomHeaterSmallBlower.ogg" linkNode="0" innerRadius="1.5" outerRadius="14" loops="0" fadeIn="0.35" fadeOut="0.25">
+        <volume indoor="0.28" outdoor="0.52"/>
+        <lowpassCutoffFrequency indoor="2800" outdoor="20000"/>
+    </roomHeaterSmallBlower>
+    <roomHeaterMediumBlower file="sounds/workshopEquipment/roomHeaterMediumBlower.ogg" linkNode="0" innerRadius="2" outerRadius="21" loops="0" fadeIn="0.35" fadeOut="0.25">
+        <volume indoor="0.35" outdoor="0.65"/>
+        <lowpassCutoffFrequency indoor="2800" outdoor="20000"/>
+    </roomHeaterMediumBlower>
+    <roomHeaterLargeBlower file="sounds/workshopEquipment/roomHeaterLargeBlower.ogg" linkNode="0" innerRadius="3" outerRadius="30" loops="0" fadeIn="0.35" fadeOut="0.25">
+        <volume indoor="0.43" outdoor="0.80"/>
+        <lowpassCutoffFrequency indoor="2800" outdoor="20000"/>
+    </roomHeaterLargeBlower>
+    <airCompressorMotorTool file="sounds/workshopEquipment/airCompressorMotor.ogg" linkNode="0" innerRadius="2.0" outerRadius="18.0">
         <volume indoor="0.65" outdoor="0.8"/>
         <pitch indoor="1.0" outdoor="1.0"/>
         <lowpassGain indoor="0.8" outdoor="1.0"/>
         <lowpassCutoffFrequency indoor="6000" outdoor="20000"/>
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </airCompressorMotorTool>
-    <!-- Rolling loops of the push carts (ADS_PushCart scales volume and pitch by speed). -->
-    <oilDispenserRollingTool file="sounds/oilDispenserRolling.ogg" linkNode="0" innerRadius="2.0" outerRadius="15.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.8" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </oilDispenserRollingTool>
-    <mobileChargerRollingTool file="sounds/mobileChargerRolling.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" >
-        <volume indoor="0.8" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.8" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </mobileChargerRollingTool>
-    <fluidDrain file="sounds/fluidDrain.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
-        <volume indoor="1.0" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="1.0" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </fluidDrain>
     <!-- Machine's own compressor refilling its reservoir for the shop blow gun (muffled, under the body). -->
-    <serviceAirCompressor file="sounds/airCompressorMotor.ogg" linkNode="0" innerRadius="2.0" outerRadius="14.0">
+    <serviceAirCompressor file="sounds/workshopEquipment/airCompressorMotor.ogg" linkNode="0" innerRadius="2.0" outerRadius="14.0">
         <volume indoor="0.25" outdoor="0.35"/>
         <pitch indoor="0.85" outdoor="0.85"/>
         <lowpassGain indoor="0.6" outdoor="0.8"/>
         <lowpassCutoffFrequency indoor="900" outdoor="1500"/>
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </serviceAirCompressor>
-    <inspection file="sounds/inspection.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
+    <!-- DG7500. The start and coast-down clips overlap the running loop. -->
+    <dieselGeneratorSwitchOn file="sounds/workshopEquipment/switchOn.ogg" linkNode="starterKey" innerRadius="1.5" outerRadius="7" loops="1"/>
+    <dieselGeneratorSwitchOff file="sounds/workshopEquipment/switchOff.ogg" linkNode="starterKey" innerRadius="1.5" outerRadius="7" loops="1"/>
+    <dieselGeneratorStart file="sounds/workshopEquipment/dieselGeneratorStart.ogg" linkNode="0" linkNodeOffset="0 0.35 0" innerRadius="3" outerRadius="40" loops="1" fadeOut="0.08">
+        <volume indoor="0.48" outdoor="0.83"/>
+        <lowpassCutoffFrequency indoor="2800" outdoor="20000"/>
+    </dieselGeneratorStart>
+    <dieselGeneratorRun file="sounds/workshopEquipment/dieselGeneratorRun.ogg" linkNode="0" linkNodeOffset="0 0.35 0" innerRadius="3" outerRadius="40" loops="0" fadeIn="0.25" fadeOut="0.16">
+        <volume indoor="0.48" outdoor="0.83"/>
+        <lowpassCutoffFrequency indoor="2800" outdoor="20000"/>
+    </dieselGeneratorRun>
+    <dieselGeneratorStop file="sounds/workshopEquipment/dieselGeneratorStop.ogg" linkNode="0" linkNodeOffset="0 0.35 0" innerRadius="3" outerRadius="40" loops="1" fadeOut="0.08">
+        <volume indoor="0.48" outdoor="0.83"/>
+        <lowpassCutoffFrequency indoor="2800" outdoor="20000"/>
+    </dieselGeneratorStop>
+    <!-- Jacks (ADS_TractorJack, both models): a pump stroke and the pressure release when lowering. -->
+    <tractorJackPump file="sounds/workshopEquipment/tractorJackPump.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
+    <tractorJackRelease file="sounds/workshopEquipment/tractorJackRelease.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
+    <drumPumpMount file="sounds/workshopEquipment/drumPumpMount.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="0.9" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </drumPumpMount>
+    <drumPumpUnmount file="sounds/workshopEquipment/drumPumpMount.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
+        <volume indoor="0.9" outdoor="0.9" />
+        <pitch indoor="1.12" outdoor="1.12" />
+    </drumPumpUnmount>
+    <drumPumpStroke file="sounds/workshopEquipment/drumPumpStroke.ogg" linkNode="0" linkNodeOffset="0 0.25 0" innerRadius="1.5" outerRadius="9.0" loops="1" fadeOut="0.08">
+        <volume indoor="0.8" outdoor="1.0" />
+    </drumPumpStroke>
+    <oilDispenserTool file="sounds/workshopEquipment/oilDispenser.ogg" linkNode="0" innerRadius="1.5" outerRadius="8.0" >
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </oilDispenserTool>
+    <!-- Oil dispenser trolley (ADS_OilDispenser): a drum is put on / taken off the trolley. -->
+    <oilDispenserBarrel file="sounds/workshopEquipment/oilDispenserBarrel.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
+    <!-- Rolling loops of the push carts (ADS_PushCart scales volume and pitch by speed). -->
+    <oilDispenserRollingTool file="sounds/workshopEquipment/oilDispenserRolling.ogg" linkNode="0" innerRadius="2.0" outerRadius="15.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </oilDispenserRollingTool>
+    <mobileChargerRollingTool file="sounds/workshopEquipment/mobileChargerRolling.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" >
+        <volume indoor="0.8" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="0.8" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </mobileChargerRollingTool>
+    <drainCartFold file="sounds/workshopEquipment/drainCartFold.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" loops="1">
+        <volume indoor="0.9" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </drainCartFold>
+    <drainCartUnfold file="sounds/workshopEquipment/drainCartUnfold.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" loops="1">
+        <volume indoor="0.9" outdoor="0.9" />
+        <pitch indoor="1.0" outdoor="1.0" />
+    </drainCartUnfold>
+
+    <!-- SERVICE -->
+    <inspection file="sounds/service/inspection.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
         <volume indoor="1.2" outdoor="1.3" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="0.8" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </inspection>
-    <partRemoval file="sounds/partRemoval.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
+    <partRemoval file="sounds/service/partRemoval.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </partRemoval>
-    <partInstallation file="sounds/partInstallation.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
+    <partInstallation file="sounds/service/partInstallation.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
         <lowpassGain indoor="1.0" outdoor="1.0" />
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </partInstallation>
-    <boomPivot file="sounds/boomPivot.ogg" linkNode="0" innerRadius="4.0" outerRadius="25.0" >
-        <volume indoor="0.6" outdoor="0.8" />
+    <drainRatchet2D file="sounds/service/drainRatchet.ogg" volume="1.0" pitch="1.0" />
+    <fluidDrain file="sounds/service/fluidDrain.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
+        <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.75" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0" />
-        <randomization minVolume="-0.08" maxVolume="0.08" minPitch="-0.06" maxPitch="0.06"
-                       minLowpassGain="-0.04" maxLowpassGain="0.0" />
-    </boomPivot>
-    <notification2D file="sounds/notification.ogg" volume="1.0" pitch="1.0" />
-    <maintenanceCompleted2D file="sounds/maintenanceCompleted.ogg" volume="1.0" pitch="1.0" />
-    <toolCaseTake2D file="sounds/toolCaseTake.ogg" volume="1.0" pitch="1.0" />
-    <drainRatchet2D file="sounds/drainRatchet.ogg" volume="1.0" pitch="1.0" />
-    <filterUnscrew2D file="sounds/filterUnscrew.ogg" volume="1.0" pitch="1.0" />
-    <filterScrewIn2D file="sounds/filterScrewIn.ogg" volume="1.0" pitch="1.0" />
-    <toolCaseReturn2D file="sounds/toolCaseReturn.ogg" volume="1.0" pitch="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </fluidDrain>
+    <filterUnscrew2D file="sounds/service/filterUnscrew.ogg" volume="1.0" pitch="1.0" />
+    <filterScrewIn2D file="sounds/service/filterScrewIn.ogg" volume="1.0" pitch="1.0" />
+    <oilTopUpTool file="sounds/service/oilTopUp.ogg" linkNode="0" innerRadius="1.5" outerRadius="8.0" >
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </oilTopUpTool>
+    <coolantTopUpTool file="sounds/service/coolantTopUp.ogg" linkNode="0" innerRadius="1.5" outerRadius="8.0" >
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </coolantTopUpTool>
+
+    <!-- SIGNALS -->
+    <alarm file="sounds/signals/alarm.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </alarm>
+    <warning file="sounds/signals/warning.ogg" linkNode="0" innerRadius="7.0" outerRadius="60.0" >
+        <volume indoor="1.0" outdoor="1.2" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </warning>
+    <notification2D file="sounds/signals/notification.ogg" volume="1.0" pitch="1.0" />
+    <maintenanceCompleted2D file="sounds/signals/maintenanceCompleted.ogg" volume="1.0" pitch="1.0" />
+
+    <!-- RADIAL MENU -->
     <radialMenuOpen2D file="sounds/radialMenu/radialMenuOpen.ogg" volume="1.0" pitch="1.0" />
     <radialMenuHover2D file="sounds/radialMenu/radialMenuHover.ogg" volume="1.0" pitch="1.0" />
     <radialMenuSelect2D file="sounds/radialMenu/radialMenuSelect.ogg" volume="1.0" pitch="1.0" />
@@ -476,18 +604,15 @@
     <radialMenuScanStep2D file="sounds/radialMenu/radialMenuScanStep.ogg" volume="1.0" pitch="1.0" />
     <radialMenuScanDone2D file="sounds/radialMenu/radialMenuScanDone.ogg" volume="0.9" pitch="1.0" />
     <radialMenuScanError2D file="sounds/radialMenu/radialMenuScanError.ogg" volume="0.9" pitch="1.0" />
+
+    <!-- REPAIR GAME -->
     <repairGameBoltFail2D file="sounds/repairGame/boltFail.ogg" volume="1.0" pitch="1.0" />
     <repairGameBoltUnscrewSuccess2D file="sounds/repairGame/boltUnscrewSuccess.ogg" volume="1.0" pitch="1.0" />
     <repairGameBoltTightenSuccess2D file="sounds/repairGame/boltTightenSuccess.ogg" volume="1.0" pitch="1.0" />
     <repairGamePartSeatFail2D file="sounds/repairGame/partSeatFail.ogg" volume="1.0" pitch="1.0" />
     <repairGamePartSeatSuccess2D file="sounds/repairGame/partSeatSuccess.ogg" volume="1.0" pitch="1.0" />
-    <toolCaseOpen file="sounds/toolCaseOpen.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
-    <toolCaseClose file="sounds/toolCaseClose.ogg" linkNode="0" innerRadius="2.0" outerRadius="10.0" loops="1" />
-    <!-- Jacks (ADS_TractorJack, both models): a pump stroke and the pressure release when lowering. -->
-    <tractorJackPump file="sounds/tractorJackPump.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
-    <tractorJackRelease file="sounds/tractorJackRelease.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
-    <!-- Oil dispenser trolley (ADS_OilDispenser): a drum is put on / taken off the trolley. -->
-    <oilDispenserBarrel file="sounds/oilDispenserBarrel.ogg" linkNode="0" innerRadius="2.0" outerRadius="12.0" loops="1" />
+
+    <!-- REPAIR PROCESS -->
     <!-- Self-service work (ADS_PlayerWorkshop): a quiet loop while the player works and short
          accents played at random by the script (repair1..repair25, variant, volume and pitch). -->
     <repairBackground file="sounds/repairProcess/repairBackground.ogg" linkNode="0" innerRadius="3.0" outerRadius="15.0" loops="0" >
@@ -722,81 +847,4 @@
         <randomization minVolume="0.0" maxVolume="0.0" minPitch="0.0" maxPitch="0.0"
                        minLowpassGain="-0.15" maxLowpassGain="0.0" />
     </repair25>
-    <!-- Hydraulic overload loops (ADS_Hydraulic.updateSound): relief valve squeal of an
-         open-centre pump, strained hiss of a load-sensing pump at cut-off. The cab keeps
-         most of the high whine so the driver notices it. -->
-    <hydraulicReliefValve file="sounds/hydraulicReliefValve.ogg" linkNode="0" innerRadius="5.0" outerRadius="35.0" loops="0" fadeIn="0.1" fadeOut="0.25" >
-        <volume indoor="0.9" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.8" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </hydraulicReliefValve>
-    <hydraulicPumpStrain file="sounds/hydraulicPumpStrain.ogg" linkNode="0" innerRadius="4.0" outerRadius="25.0" loops="0" fadeIn="0.1" fadeOut="0.25" >
-        <volume indoor="0.7" outdoor="0.8" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.8" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </hydraulicPumpStrain>
-    <!-- Starving pump: low oil makes it draw air, a dry pickup leaves it whining.
-         Gear-mesh whine around 420 Hz with cavitation crackle at 1-5 kHz, above the
-         diesel's range so it is heard over the engine. Volume and pitch are set by
-         ADS_Hydraulic.updateSound (HYDRAULICS.SIMULATION.SOUND.STARVATION). -->
-    <hydraulicPumpStarving file="sounds/hydraulicPumpCavitation.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" loops="0" fadeIn="0.3" fadeOut="0.4" >
-        <volume indoor="0.9" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-        <lowpassGain indoor="0.8" outdoor="1.0" />
-        <lowpassCutoffFrequency indoor="5000" outdoor="20000.0" />
-        <lowpassResonance indoor="1.0" outdoor="1.0"/>
-    </hydraulicPumpStarving>
-    <!-- One-shots of loose items at a place in the world (ADS_Audio.playAt). -->
-    <itemCanisterTake file="sounds/items/canisterTake.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
-        <volume indoor="0.8" outdoor="0.8" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </itemCanisterTake>
-    <itemCanisterPut file="sounds/items/canisterPut.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
-        <volume indoor="1.0" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </itemCanisterPut>
-    <itemBoxTake file="sounds/items/boxTake.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
-        <volume indoor="0.8" outdoor="0.8" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </itemBoxTake>
-    <itemBoxPut file="sounds/items/boxPut.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
-        <volume indoor="1.0" outdoor="1.0" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </itemBoxPut>
-    <canisterCapOpen file="sounds/items/capOpen.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1">
-        <volume indoor="0.8" outdoor="0.8" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </canisterCapOpen>
-    <canisterCapClose file="sounds/items/capClose.ogg" linkNode="0" innerRadius="1.5" outerRadius="7.0" loops="1">
-        <volume indoor="0.8" outdoor="0.8" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </canisterCapClose>
-    <drumBungOpen file="sounds/items/capOpen.ogg" linkNode="0" innerRadius="1.5" outerRadius="9.0" loops="1">
-        <volume indoor="1.0" outdoor="1.0" />
-        <pitch indoor="0.7" outdoor="0.7" />
-    </drumBungOpen>
-    <drumBungClose file="sounds/items/capClose.ogg" linkNode="0" innerRadius="1.5" outerRadius="9.0" loops="1">
-        <volume indoor="1.0" outdoor="1.0" />
-        <pitch indoor="0.7" outdoor="0.7" />
-    </drumBungClose>
-    <drumPumpMount file="sounds/items/drumPumpMount.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
-        <volume indoor="0.9" outdoor="0.9" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </drumPumpMount>
-    <drumPumpUnmount file="sounds/items/drumPumpMount.ogg" linkNode="0" innerRadius="1.5" outerRadius="10.0" loops="1">
-        <volume indoor="0.9" outdoor="0.9" />
-        <pitch indoor="1.12" outdoor="1.12" />
-    </drumPumpUnmount>
-    <drainCartFold file="sounds/items/drainCartFold.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" loops="1">
-        <volume indoor="0.9" outdoor="0.9" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </drainCartFold>
-    <drainCartUnfold file="sounds/items/drainCartUnfold.ogg" linkNode="0" innerRadius="1.5" outerRadius="12.0" loops="1">
-        <volume indoor="0.9" outdoor="0.9" />
-        <pitch indoor="1.0" outdoor="1.0" />
-    </drainCartUnfold>
 </sounds>

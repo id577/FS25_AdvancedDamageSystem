@@ -6,12 +6,24 @@
   </Asset>
 
   <Files>
+    <File fileId="3" filename="$data/shaders/vehicleShader.xml"/>
+    <File fileId="5" filename="$data/shared/default_normal.dds"/>
+    <File fileId="6" filename="$data/shared/detailLibrary/metallic/clear_diffuse.dds"/>
+    <File fileId="4" filename="$data/shared/detailLibrary/metallic/clear_specular.dds"/>
     <File fileId="1" filename="drumPump_diffuse.dds"/>
     <File fileId="2" filename="drumPump_specular.dds"/>
   </Files>
 
 
   <Materials>
+    <Material name="ADS | LP-200 enamel" materialId="2" customShaderId="3">
+      <Custommap name="detailSpecular" fileId="4"/>
+      <Custommap name="detailNormal" fileId="5"/>
+      <Custommap name="detailDiffuse" fileId="6"/>
+      <CustomParameter name="colorScale" value="0.059 0.064 0.078"/>
+      <CustomParameter name="smoothnessScale" value="0.53"/>
+      <CustomParameter name="metalnessScale" value="0.23"/>
+    </Material>
     <Material name="LP-200 material atlas" materialId="1">
       <Texture fileId="1"/>
       <Glossmap fileId="2"/>
@@ -23,13 +35,13 @@
   </Shapes>
 
   <Scene>
-    <TransformGroup name="drumPump" nodeId="5">
-      <Shape name="pumpBody" shapeId="1" clipDistance="85" nodeId="6" castsShadows="true" receiveShadows="true" materialIds="1"/>
-      <TransformGroup name="leverPivot" translation="0.036 0.252 0" nodeId="7">
-        <Shape name="leverVisual" shapeId="2" clipDistance="85" nodeId="8" castsShadows="true" receiveShadows="true" materialIds="1"/>
+    <TransformGroup name="drumPump" nodeId="6">
+      <Shape name="pumpBody" shapeId="1" clipDistance="85" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1,2"/>
+      <TransformGroup name="leverPivot" translation="0.036 0.252 0" nodeId="8">
+        <Shape name="leverVisual" shapeId="2" clipDistance="85" nodeId="9" castsShadows="true" receiveShadows="true" materialIds="1,2"/>
       </TransformGroup>
-      <TransformGroup name="grip" translation="0 0.104 0" nodeId="9"/>
-      <TransformGroup name="outlet" translation="0 0.00165999 0.3487" rotation="90 0 0" nodeId="10"/>
+      <TransformGroup name="grip" translation="0 0.104 0" nodeId="10"/>
+      <TransformGroup name="outlet" translation="0 0.00165999 0.3487" rotation="90 0 0" nodeId="11"/>
     </TransformGroup>
   </Scene>
 

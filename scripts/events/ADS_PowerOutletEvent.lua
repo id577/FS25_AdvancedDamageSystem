@@ -11,7 +11,7 @@ function M.emptyNew()
 end
 
 function M:writeStream(streamId, connection)
-    NetworkUtil.writeNodeObject(streamId, self.placeable)
+    ADS_PowerOutlet.writeSocketReference(streamId, self.placeable)
     streamWriteUIntN(streamId, ACTION_IDS[self.action], 2)
     if self.action == "connect" or self.action == "disconnect" then
         if streamWriteBool(streamId, self.vehicle ~= nil) then
@@ -21,13 +21,16 @@ function M:writeStream(streamId, connection)
 end
 
 function M:readStream(streamId, connection)
-    local placeable = NetworkUtil.readNodeObject(streamId)
+    local placeable = ADS_PowerOutlet.readSocketReference(streamId)
     local action = ACTIONS[streamReadUIntN(streamId, 2) + 1]
     local vehicle
     if (action == "connect" or action == "disconnect") and streamReadBool(streamId) then
         vehicle = NetworkUtil.readNodeObject(streamId)
         if vehicle == nil then return end
     end
+    -- Older outlet-end requests carry no vehicle. A disconnect must name
+    -- the endpoint that was connected when the player selected the lead.
+    if action == "disconnect" and vehicle == nil then return end
     if connection:getIsServer() or ADS_PowerOutlet == nil or g_currentMission == nil then return end
     local players = g_currentMission.playerSystem
     local player = players ~= nil and players:getPlayerByConnection(connection) or nil

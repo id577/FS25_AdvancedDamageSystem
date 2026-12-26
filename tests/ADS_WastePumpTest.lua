@@ -13,7 +13,7 @@ CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TREE = 4, VEHICLE = 8, VEHICLE
 g_fillTypeManager = {getFillTypeIndexByName = function(_, name) return name == "ADS_USED_OIL" and oil or fluids end}
 g_i18n = {getText = function(_, key) return key == "ads_waste_pump_target" and "Drum %d %.1f/%.0f" or key end}
 ADS_OilBarrels = {GUN_SPEC = gunSpec}
-ADS_PushCart = {getGunCarrier = function(gun) return gun.spec_tethered.attachedHolder.parent end}
+ADS_PushCart = {getGunCarrier = function(tool) return tool.spec_tethered ~= nil and tool.spec_tethered.attachedHolder.parent or nil end}
 g_time = 0
 
 local function container(capacity, liters, fillType, units)
@@ -74,6 +74,21 @@ local function step(ms)
     g_time = g_time + ms
     pump.updatePumpServer(gun, ms)
 end
+
+-- The cart's pump runs only on mains.
+local powered = false
+ADS_MainsCord = {getIsPowered = function(vehicle) return vehicle ~= cart or powered end}
+pump.requestPumpStart(gun, cart)
+assert(not spec.isPouring and spec.actionNoticeText == "ads_pump_noPower", "an unplugged cart does not pump")
+assert(not pump.startPumpServer(gun, player, pallet, 2), "the server refuses it as well")
+powered = true
+pump.requestPumpStart(gun, cart)
+assert(spec.isPouring)
+powered = false
+step(100)
+assert(not spec.isPouring and cart.units[1].liters == 5, "unplugging stops the pump")
+pump.requestPumpStop(gun)
+powered = true
 
 obstructed = true
 pump.requestPumpStart(gun, cart)
@@ -197,6 +212,7 @@ dofile("scripts/items/ADS_DrainPanHandTool.lua")
 local pan = container(18, 10, oil, 1)
 pan.isPanVehicle = true
 local parked = true
+powered = false -- neither the pan nor a station's hose depends on the cart's cord
 ADS_DrainPan = {isPan = function(vehicle) return vehicle ~= nil and vehicle.isPanVehicle == true end}
 ADS_Canisters.isParked = function(vehicle) return vehicle == pan and parked end
 local panTool = {isServer = true, ["spec_ADS.adsDrainPanHandTool"] = {}, ["spec_ADS.adsCanisterHandTool"] = {vehicle = pan},

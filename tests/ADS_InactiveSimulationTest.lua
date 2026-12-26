@@ -28,7 +28,9 @@ local start = assert(text:find("local function getSimulationTime()", 1, true))
 local finish = assert(text:find("--                      CONSOLE COMMANDS", start, true))
 assert(loadstring(text:sub(start, finish - 1), "ADS simulation coordinator"))()
 
-local marks = {markDirty = function() end}
+local marks = {markDirty = function() end, flushParked = function(vehicle)
+    vehicle.thermalFlushes = (vehicle.thermalFlushes or 0) + 1
+end}
 ADS_VehicleState.markDirty = marks.markDirty
 ADS_VehicleState.updateOperatingTime = function(vehicle, dt)
     if vehicle.motorState == MotorState.ON then vehicle.hours = vehicle.hours + dt end
@@ -121,6 +123,7 @@ equal(vehicle.calls[#vehicle.calls].dt, 1125, "pre-action flush includes fractio
 equal(vehicle.calls[#vehicle.calls].inactive, true, "pre-action time stays passive")
 AdvancedDamageSystem.flushInactiveSimulation(vehicle)
 equal(#vehicle.calls, before + 1, "repeated/nested action cannot repeat elapsed time")
+equal(vehicle.thermalFlushes, 2, "both slow and fast action boundaries settle the thermal clock")
 vehicle.motorState = MotorState.ON
 tick(vehicle, 125)
 equal(vehicle.hours, 125, "only post-action time becomes running time")
@@ -143,6 +146,13 @@ park(vehicle)
 tick(vehicle, 250)
 AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
 equal(vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule.slow, true, "save does not wake vehicle")
+do
+    local flushes = vehicle.thermalFlushes
+    vehicle.spec_AdvancedDamageSystem.pendingRoomLoad = {}
+    AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
+    equal(vehicle.thermalFlushes, flushes, "saving during the initial room scan preserves the thermal interval")
+    vehicle.spec_AdvancedDamageSystem.pendingRoomLoad = nil
+end
 ADS_Config.MAIN.INACTIVE_UPDATE_DELAY = 500
 tick(vehicle, 250)
 tick(vehicle, 250)
@@ -339,7 +349,7 @@ assert(loadstring(text:sub(start, finish - 1)))()
 local specText = source("scripts/core/ADS_Specialization.lua")
 start = assert(specText:find("function AdvancedDamageSystem:saveToXMLFile", 1, true))
 finish = assert(specText:find("function AdvancedDamageSystem:onDelete", start, true))
-assert(loadstring("local function log_dbg() end\nlocal function initializeDirtyFlags() end\n"
+assert(loadstring("local finishVehicleLoad\nlocal function log_dbg() end\nlocal function initializeDirtyFlags() end\n"
     .. "local function loadSoundSamples() end\n" .. specText:sub(start, finish - 1)))()
 start = assert(specText:find("function AdvancedDamageSystem.initSpecialization", 1, true))
 finish = assert(specText:find("function AdvancedDamageSystem.registerEventListeners", start, true))
@@ -355,7 +365,8 @@ AdvancedDamageSystem.initSpecialization()
 local modeKey = "vehicles.vehicle(?).AdvancedDamageSystem#isSimulationInactive"
 equal(registrations[modeKey].valueType, "bool", "scheduler mode registered as boolean")
 equal(registrations[modeKey].defaultValue, false, "legacy saves default to fast mode")
-AdvancedDamageSystem.getIsVehicleExcludedByDefault = function() return false end
+AdvancedDamageSystem.getIsExclusionLockedByDefault = function() return false end
+AdvancedDamageSystem.getIsElectricVehicle = function() return false end
 AdvancedDamageSystem.initializeVehicleCapabilities = noop
 AdvancedDamageSystem.refreshVehicleExclusionCapabilities = noop
 AdvancedDamageSystem.sanitizeNumber = function(value, defaultValue) return tonumber(value) or defaultValue end
@@ -523,6 +534,9 @@ motorHook(vehicle, function(object, state)
 end, MotorState.ON)
 tick(vehicle, 250)
 equal(vehicle.hours, 250, "native motor hook preserves operating time")
+dofile("scripts/ADS_Utils.lua")
+g_currentMission.userManager = {getUserIdByConnection = function(_, connection) return connection.userId end}
+local driver = {userId = 1, getIsServer = function() return false end}
 text = source("scripts/events/ADS_StartButtonEvent.lua")
 start = assert(text:find("function ADS_StartButtonEvent:run", 1, true))
 finish = assert(text:find("function ADS_StartButtonEvent.send", start, true))
@@ -532,8 +546,8 @@ vehicle = makeVehicle(8)
 vehicle.getIsSynchronized = function() return true end
 park(vehicle)
 tick(vehicle, 250)
-ADS_StartButtonEvent.run({vehicle = vehicle, isDown = true, isHeld = true, isUp = false},
-    {getIsServer = function() return false end})
+vehicle.controlled, vehicle.spec_enterable = true, {controllerUserId = driver.userId}
+ADS_StartButtonEvent.run({vehicle = vehicle, isDown = true, isHeld = true, isUp = false}, driver)
 equal(vehicle.spec_AdvancedDamageSystem.startButtonHeld, true, "start input applied after old interval")
 equal(vehicle.calls[#vehicle.calls].inactive, true, "network input flush uses parked context")
 equal(vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule.slow, false, "network input immediately wakes schedule")
@@ -543,8 +557,8 @@ vehicle.getIsSynchronized = function() return true end
 park(vehicle)
 tick(vehicle, 250)
 before = #vehicle.calls
-ADS_StartButtonEvent.run({vehicle = vehicle, isDown = false, isHeld = false, isUp = false},
-    {getIsServer = function() return false end})
+vehicle.controlled, vehicle.spec_enterable = true, {controllerUserId = driver.userId}
+ADS_StartButtonEvent.run({vehicle = vehicle, isDown = false, isHeld = false, isUp = false}, driver)
 equal(#vehicle.calls, before, "neutral network input does not flush parked time")
 equal(vehicle.spec_AdvancedDamageSystem.adsUpdateSchedule.slow, true, "neutral input leaves cab slow")
 

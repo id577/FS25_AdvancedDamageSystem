@@ -38,8 +38,7 @@
   <Shapes externalShapesFile="drainPan.i3d.shapes">
   </Shapes>
 
-  <!-- v2 (18 L): body with D-loop handles and the halved spout, DD-65 style label on the +X wall.
-       Source: 1_other_data/drainPan/v2/dp_build_v2.py -->
+  <!-- DP-18, 18 L. Source model in 1_other_data/drainPan/DP18_Handles/DrainPan_DP18.blend. -->
   <Scene>
     <Shape name="drainPan" shapeId="2" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="15" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
       <Shape name="drainPan_body" shapeId="1" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1">
@@ -50,7 +49,7 @@
         <Shape name="wasteCoolantMaterial" shapeId="4" nodeId="22" visibility="false" castsShadows="false" receiveShadows="false" materialIds="7"/>
       </Shape>
       <TransformGroup name="oilCatchArea" translation="0 0.122 0" scale="0.242 1 0.242" nodeId="20"/>
-      <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
+      <!-- The belt reference follows the lip, spout and both handles. -->
       <ReferenceNode name="drainPanBeltHulls" referenceId="1" referenceRuntimeLoaded="true" nodeId="21"/>
     </Shape>
   </Scene>

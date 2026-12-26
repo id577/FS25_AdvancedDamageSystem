@@ -158,6 +158,53 @@ do
         "air filter scales linearly with 500h oil interval")
     ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 1
 
+    -- Compare the coordinated step with independent radiator and engine calls.
+    -- A second speed query can see new conditions before the engine runs.
+    local originalCVT = AdvancedDamageSystem.hasCVTTransmission
+    AdvancedDamageSystem.hasCVTTransmission = function() return false end
+    local function tractor()
+        local v = setmetatable(vehicle("ORIGINAL", sources), {__index = M})
+        v.spec_AdvancedDamageSystem.consumables.motorOil.level = 1
+        function v:getIsOperating() return true end
+        function v:getLastSpeed()
+            self.reads = self.reads + 1
+            if self.reads == 2 and self.changed then
+                self.spec_AdvancedDamageSystem.cloggingSources = {dust = 0.2, debris = 0.3, mud = 0.4}
+                return 45
+            end
+            return 10
+        end
+        return v
+    end
+    local combined, independent = tractor(), tractor()
+    local actual, expected = combined.spec_AdvancedDamageSystem, independent.spec_AdvancedDamageSystem
+    for i, multiplier in ipairs({1, 0.01, 3}) do
+        ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = multiplier
+        combined.reads, independent.reads = 0, 0
+        combined.changed, independent.changed = i == 2, i == 2
+        actual.debugData = nil
+        local calls = {ensureDebugData = 0, getCloggingSourceValues = 0, getExternalCloggingIntervalHours = 0,
+            getConsumablesWearIntervalHours = 0}
+        debug.sethook(function()
+            local name = debug.getinfo(2, "n").name
+            if calls[name] then calls[name] = calls[name] + 1 end
+        end, "c")
+        local ok, err = pcall(M.updateConsumableSystems, combined, 375)
+        debug.sethook()
+        assert(ok, err)
+        assert(calls.ensureDebugData == 1 and calls.getConsumablesWearIntervalHours == 1)
+        assert(calls.getExternalCloggingIntervalHours == 1)
+        assert(calls.getCloggingSourceValues == (combined.changed and 2 or 1))
+        independent:updateRadiatorClogging(375)
+        independent:updateEngineConsumables(375)
+        assert(combined.reads == 2 and actual.radiatorClogging == expected.radiatorClogging)
+        assert(actual.airIntakeClogging == expected.airIntakeClogging)
+        assert(filter(combined).clogging == filter(independent).clogging)
+        assert(filter(combined).permanentClogging == filter(independent).permanentClogging)
+        assert(actual.consumables.motorOil.quality == expected.consumables.motorOil.quality)
+    end
+    ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER = 1
+    AdvancedDamageSystem.hasCVTTransmission = originalCVT
     AdvancedDamageSystem.getVehicleCapability = originalCapability
     ADS_Thermal = originalThermal
     ADS_Config.CONSUMABLES.CLOGGING_SPEED = originalSpeed

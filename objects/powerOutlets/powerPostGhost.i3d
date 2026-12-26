@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!-- Placement preview reuses the visible meshes in their closed state. -->
+<i3D name="powerPostGhost" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files/>
+  <Materials>
+    <Material name="ads_powerPost_ghost_free" materialId="1" diffuseColor="0.35 0.85 0.15 0.4" alphaBlending="true" emissiveColor="0.12 0.3 0.04 1" specularColor="0.3 1 0"/>
+    <Material name="ads_powerPost_ghost_blocked" materialId="2" diffuseColor="0.9 0.1 0.05 0.4" alphaBlending="true" emissiveColor="0.35 0.03 0.02 1" specularColor="0.3 1 0"/>
+  </Materials>
+  <Shapes externalShapesFile="powerPostPlaceable.i3d.shapes"/>
+  <Scene>
+    <TransformGroup name="free" nodeId="1">
+      <Shape name="outletBody" translation="0 0.849 0.035" shapeId="1" nodeId="2" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="1"/>
+      <Shape name="cover" translation="0 0.8835 0.0868" shapeId="2" nodeId="3" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="1"/>
+      <Shape name="postBody" shapeId="6" nodeId="4" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="1"/>
+    </TransformGroup>
+    <TransformGroup name="blocked" visibility="false" nodeId="5">
+      <Shape name="outletBody" translation="0 0.849 0.035" shapeId="1" nodeId="6" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="2"/>
+      <Shape name="cover" translation="0 0.8835 0.0868" shapeId="2" nodeId="7" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="2"/>
+      <Shape name="postBody" shapeId="6" nodeId="8" clipDistance="60" castsShadows="false" receiveShadows="false" materialIds="2"/>
+    </TransformGroup>
+  </Scene>
+</i3D>

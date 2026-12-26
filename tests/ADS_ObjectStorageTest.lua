@@ -287,7 +287,10 @@ for name, states in pairs(packs) do finish(queue(roundTrip(put(item("objects/" .
 -- fill/configuration state, and purchase emitters remain stock-only.
 local descriptor = readFile("modDesc.xml")
 local types = {}
-for name, body in descriptor:match("<vehicleTypes>(.-)</vehicleTypes>"):gmatch('<type name="([^"]+)"(.-)</type>') do
+-- A type inheriting only native specializations can be self-closing. Expand
+-- its empty body so the next vehicle's specializations stay with that vehicle.
+local vehicleTypes = descriptor:match("<vehicleTypes>(.-)</vehicleTypes>"):gsub("(<type%s[^>]-)/>", "%1></type>")
+for name, body in vehicleTypes:gmatch('<type name="([^"]+)"(.-)</type>') do
     local states = {}
     for specialization in body:gmatch('<specialization name="([^"]+)"') do
         if specialization == "adsSparePartsBox" then states[specialization] = partState end

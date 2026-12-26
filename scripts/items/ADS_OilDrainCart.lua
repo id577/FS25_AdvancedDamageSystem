@@ -12,6 +12,8 @@
 -- The tethered gun pumps that fill unit into the aimed purchased empty or waste drum; a
 -- drain pan held in a firm grip (ADS_DrainPanHandTool) is poured into a drum
 -- through the same transfer, rules and request protocol (WASTE TRANSFER).
+-- Only the cart's own pump needs mains (ADS_MainsCord). A generator lead
+-- allows rolling. Collecting a drain stream and a station's suction hose need no power.
 
 ADS_OilDrainCart = ADS_OilDrainCart or {}
 local M = ADS_OilDrainCart
@@ -324,6 +326,11 @@ local function getPumpTransfer(gun, player, pallet, index)
     return cart, WASTE_FILL_UNIT, pallet, index, false
 end
 
+-- The cart's gun is the only tool here that its carrier's own pump feeds.
+local function hasPumpPower(gun, source)
+    return ADS_MainsCord == nil or source ~= ADS_PushCart.getGunCarrier(gun) or ADS_MainsCord.getIsPowered(source)
+end
+
 -- Pouring from the lifted pan is slower than the cart's pump.
 local function getPumpRate(tool)
     return isPanTool(tool) and config().PAN_POUR_LITERS_PER_SECOND or config().PUMP_LITERS_PER_SECOND
@@ -360,7 +367,7 @@ function M.startPumpServer(gun, player, pallet, index)
     local spec = getPumpSpec(gun)
     if spec == nil or not gun.isServer or spec.isPouring then return false end
     local source, sourceIndex, target, targetIndex, taking = getPumpTransfer(gun, player, pallet, index)
-    if source == nil then return false end
+    if source == nil or not hasPumpPower(gun, source) then return false end
     local fillType, liters = M.getWasteFluid(source, sourceIndex)
     if liters <= 0 or getPumpRoom(target, targetIndex, fillType) <= 0 then
         return false
@@ -398,7 +405,7 @@ function M.updatePumpServer(gun, dt)
     local elapsed = pump.elapsed
     pump.elapsed = 0
     local source, sourceIndex, target, targetIndex = getPumpTransfer(gun, pump.player, pump.pallet, pump.index)
-    if source == nil then M.stopPumpServer(gun); return end
+    if source == nil or not hasPumpPower(gun, source) then M.stopPumpServer(gun); return end
     local fillType, sourceLiters = M.getWasteFluid(source, sourceIndex)
     local amount = math.min(getPumpRate(gun) * elapsed * 0.001, sourceLiters, getPumpRoom(target, targetIndex, fillType))
     if amount <= 0 then
@@ -444,6 +451,8 @@ local function updatePumpHint(gun, cart, pallet, index)
         end
         if liters <= 0 then
             notice = g_i18n:getText(spec.isWastePickup and "ads_skid_waste_source_empty" or "ads_waste_pump_empty")
+        elseif not hasPumpPower(gun, source) then
+            notice = g_i18n:getText("ads_pump_noPower")
         elseif holdsFreshFluid(target, targetIndex) then
             notice = g_i18n:getText("ads_waste_drum_fresh_fluid")
         elseif isFreshOnlyDrum(target, targetIndex, fillType) then
@@ -687,9 +696,16 @@ local function getGunForPickup(cart, player)
     end
 end
 
+local function cordBlocksMovement(cart)
+    return ADS_MainsCord ~= nil and ADS_MainsCord.blocksMovement(cart)
+end
+
 local function getIdleControlKeys(cart, spec, player)
     if player:getHeldHandTool() == nil and hasDockedGun(cart) then
-        local moveKey = spec.lowered and "ads_oil_drain_cart_retract" or "ads_oil_drain_cart_insert"
+        local moveKey
+        if not cordBlocksMovement(cart) then
+            moveKey = spec.lowered and "ads_oil_drain_cart_retract" or "ads_oil_drain_cart_insert"
+        end
         local gunKey = getGunForPickup(cart, player) ~= nil and "ads_oil_drain_cart_take_gun" or nil
         return moveKey, gunKey
     end
@@ -741,7 +757,7 @@ function M.getLookAction(player)
     if spec == nil or not canUse(cart, player) then return nil end
     if spec.phase ~= IDLE then return cart, "ads_oil_drain_cart_moving" end
     local moveKey, gunKey = getIdleControlKeys(cart, spec, player)
-    if moveKey ~= nil then return cart, moveKey, gunKey end
+    if moveKey ~= nil or gunKey ~= nil then return cart, moveKey, gunKey end
 end
 
 function lookActivatable:getIsActivatable()
@@ -889,7 +905,7 @@ function M.requestServer(cart, player, retract)
     if spec == nil or not cart.isServer or spec.phase ~= IDLE or spec.lowered ~= retract
         or cart:getLastSpeed() > config().MAX_START_SPEED_KMH
         or not canUse(cart, player) or player:getIsHoldingHandTool() or isCarried(cart) then return end
-    if not hasDockedGun(cart) then return end
+    if not hasDockedGun(cart) or cordBlocksMovement(cart) then return end
     spec.stepTime = 0
     if retract then
         spec.distance = getRetractDistance(cart, spec)

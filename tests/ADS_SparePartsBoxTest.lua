@@ -55,6 +55,17 @@ g_materialManager = nil
 g_server = {}
 local scales, positions, masses, centers, dynamicNodes = {}, {}, {}, {}, {}
 local shaderValues, shaderCalls = {}, 0
+local materials, materialTextures, texturePaths, nextMaterial = {}, {}, {}, 10000
+local resealedTexture = "images/textures/airFilterBox/airFilterBox_resealed_diffuse.dds"
+function setMaterial(node, material) materials[node] = material end
+function getMaterial(node) return materials[node] or node end
+function setMaterialDiffuseMapFromFile(material, filename, wrap, srgb, shared)
+    equal(shared, false, "body/label/brand material remains private")
+    texturePaths[#texturePaths + 1] = filename
+    nextMaterial = nextMaterial + 1
+    materialTextures[nextMaterial] = filename
+    return nextMaterial
+end
 function getHasShaderParameter(node, name)
     return not dynamicNodes[node] and name == "scratches_dirt_snow_wetness"
 end
@@ -101,7 +112,7 @@ equal(registrations[SAVE_KEY:gsub("%(0%)", "(?)") .. "#stress"], "FLOAT", "saved
 equal(registrations[SAVE_KEY:gsub("%(0%)", "(?)") .. "#isUsed"], "BOOL", "saved used flag schema")
 
 local nextNode = 0
-local function box(initialState, savegame, client, physicalSize)
+local function box(initialState, savegame, client, physicalSize, labelRadius)
     nextNode = nextNode + 5
     local requestedWidth = initialState ~= nil and initialState.width or nil
     if savegame ~= nil then requestedWidth = savegame.xmlFile:getValue(SAVE_KEY .. "#width") end
@@ -115,6 +126,7 @@ local function box(initialState, savegame, client, physicalSize)
         ["vehicle.adsSparePartsBox#collisionNode"] = nextNode,
         ["vehicle.adsSparePartsBox#panelTemplate"] = nextNode + 3,
         ["vehicle.adsSparePartsBox#logoTemplate"] = nextNode + 4,
+        ["vehicle.adsSparePartsBox#labelRadius"] = labelRadius,
         ["vehicle.adsSparePartsBox#sourceSize"] = {0.4, 0.1344, 0.1708},
         ["vehicle.adsSparePartsBox#physicalSize"] = physicalSize
     }
@@ -225,6 +237,7 @@ equal(conditionRolls, 4, "migration becomes permanent after saving")
 
 local oldClient = box(nil, {xmlFile = xml(oldUsedValues), key = "vehicles.vehicle(0)"}, true)
 near(oldClient[SPEC].state.resource, 0.6, "client accepts saved condition without rolling")
+equal(materialTextures[getMaterial(oldClient[SPEC].visualNode)], resealedTexture, "old used save gets the replacement tape")
 local pendingClient = box({componentId = "alternator", tier = "USED"}, nil, true)
 equal(conditionRolls, 4, "client with missing fields never generates condition")
 equal(pendingClient[SPEC].state.resource, -1, "client waits for authoritative condition")
@@ -595,14 +608,14 @@ function utf8Substr(text, start, length)
     for i = start + 1, math.min(start + length, #values) do result[#result + 1] = values[i] end
     return table.concat(result)
 end
-local nodeId, textLines, materials, groups, texturePaths, lineStyles = 1000, {}, {}, {}, {}, {}
+texturePaths = {}
+local nodeId, textLines, groups, lineStyles = 1000, {}, {}, {}
 function createTransformGroup(name) nodeId = nodeId + 1; groups[nodeId] = name; return nodeId end
 function clone() return createTransformGroup("badgeClone") end
-local parents, layers, clips, deleted, fontColors, materialTextures = {}, {}, {}, {}, {}, {}
+local parents, layers, clips, deleted, fontColors = {}, {}, {}, {}, {}
 function link(parent, child) parents[child] = parent end
 function setRotation() end
-function setMaterial(node, material) materials[node] = material end
-function getMaterial(node) return materials[node] or node end
+function entityExists(node) return not deleted[node] end
 function setVisibility() end
 function setShapeCastShadowmap() end
 function setClipDistance(node, distance) clips[node] = distance end
@@ -614,20 +627,12 @@ function delete(node)
     end
 end
 local coloredLogoAvailable, coloredLogoExtension, uiLogoAvailable = false, ".dds", true
-local nextMaterial = 10000
 function textureFileExists(filename)
     if string.find(filename, "/brands/", 1, true) ~= nil then
         return coloredLogoAvailable and string.sub(filename, -4) == coloredLogoExtension
     end
     if filename == "brand_fendt.dds" then return uiLogoAvailable end
     return true
-end
-function setMaterialDiffuseMapFromFile(material, filename, wrap, srgb, shared)
-    equal(shared, false, "label/brand material remains private")
-    texturePaths[#texturePaths + 1] = filename
-    nextMaterial = nextMaterial + 1
-    materialTextures[nextMaterial] = filename
-    return nextMaterial
 end
 FontMaterial = {}
 function FontMaterial.new() return setmetatable({}, {__index = FontMaterial}) end
@@ -874,9 +879,9 @@ do
         local height = componentId == "oilFilter" and 0.184 or 0.226
         local resource = tier == "OEM" and 1 or 0.25
         local filter = box({componentId = componentId, vehicleName = "Case IH AF11", tier = tier,
-            isPreview = false, resource = resource, stress = 0}, nil, true, {0.134, height, 0.134})
+            isPreview = false, resource = resource, stress = 0}, nil, true, {0.134, height, 0.134}, radius)
         local spec = filter[SPEC]
-        spec.labelRadius = radius
+        equal(materials[spec.visualNode], nil, "bare filters keep their original material")
         spec.labelSurfaceNode = createTransformGroup("labelSurface")
         spec.beltHullNode = createTransformGroup("filterBeltHull")
         equal(ADS_SparePartsBox.getMeshNodes(filter)[1], spec.beltHullNode, "filter straps use the simplified hull")
@@ -1005,6 +1010,14 @@ do
     local parameter = "scratches_dirt_snow_wetness"
     local settings = ADS_Config.SPARE_PARTS_BOX.VISUALS
     local function dirtOf(node) return shaderValues[node][parameter][2] end
+    local returned = box({componentId = "alternator", tier = "OEM", isUsed = true, resource = 1, stress = 0}, nil, true)
+    equal(materialTextures[getMaterial(returned[SPEC].visualNode)], resealedTexture, "a pristine removed part has a cut seal")
+    local newStock = box({componentId = "alternator", resource = 1, stress = 0}, nil, true)
+    equal(materials[newStock[SPEC].visualNode], nil, "new stock keeps its factory seal")
+    g_isDedicatedServer = true
+    local headless = box({tier = "USED", resource = 0.5}, nil, true)
+    equal(materials[headless[SPEC].visualNode], nil, "headless client does not request carton materials")
+    g_isDedicatedServer = nil
     local function visualBox(resource, tier, physicalSize)
         local item = box({componentId = "alternator", tier = tier or "USED",
             resource = resource, stress = 0.298, brandName = "FENDT"}, nil, true, physicalSize)
@@ -1053,9 +1066,17 @@ do
     equal(shaderCalls, calls, "dedicated server does no shader work")
     local pending = box(nil, nil, true)
     near(dirtOf(pending[SPEC].visualNode), 0, "missing client condition stays clean before stream")
+    local grip, tool = createTransformGroup("boxGrip"), {isClient = true}
+    ADS_SparePartsBox.applyCarryVisuals(pending, tool, grip)
+    local firstCopy = pending[SPEC].carryVisuals.root
     stream, cursor = {}, 0
     ADS_SparePartsBox.onWriteStream(savedBox, 1)
     ADS_SparePartsBox.onReadStream(pending, 1)
+    local sealedMaterial = getMaterial(pending[SPEC].visualNode)
+    equal(materialTextures[sealedMaterial], resealedTexture, "initial stream selects the hand-taped carton")
+    equal(deleted[firstCopy], true, "late identity replaces the provisional carry model")
+    equal(parents[pending[SPEC].carryVisuals.root], grip, "rebuilt carry model uses the same grip")
+    ADS_SparePartsBox.clearCarryVisuals(pending, tool)
     near(dirtOf(pending[SPEC].visualNode), 0.17 ^ settings.DIRT_EXPONENT * settings.DIRT_SCALE,
         "joining client receives authoritative dirt")
     equal(cursor, #stream, "visuals add no network fields")
@@ -1063,6 +1084,7 @@ do
     pending[SPEC].labelsPending = true
     ADS_SparePartsBox.onUpdate(pending, 16)
     equal(deleted[oldRoot], true, "old labels removed on rebuild")
+    equal(getMaterial(pending[SPEC].visualNode), sealedMaterial, "rebuilding the label keeps the same tape material")
     for index, node in ipairs(pending[SPEC].conditionLabelNodes) do
         equal(node ~= oldPanels[index], true, "shader node cache replaced on rebuild")
         near(dirtOf(node), dirtOf(pending[SPEC].visualNode) * settings.LABEL_DIRT_SCALE,
@@ -1072,6 +1094,8 @@ do
     pending[SPEC].labelsPending = true
     ADS_SparePartsBox.onUpdate(pending, 16)
     near(dirtOf(pending[SPEC].visualNode), 0, "disabled effect clears body")
+    equal(materialTextures[getMaterial(pending[SPEC].visualNode)], "images/textures/airFilterBox/airFilterBox_diffuse.dds",
+        "disabled effect restores factory packaging")
     for _, node in ipairs(pending[SPEC].conditionLabelNodes) do near(dirtOf(node), 0, "disabled effect clears paper") end
     settings.ENABLED = true
     for _, style in ipairs(lineStyles) do

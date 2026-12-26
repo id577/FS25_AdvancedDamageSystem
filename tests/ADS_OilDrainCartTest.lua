@@ -214,6 +214,12 @@ g_server = {}
 local handlePoint = M.getControlPositions(server)
 assert(handlePoint == spec.handleGrip and M.getControlKey(server, player, false) == "ads_oil_drain_cart_insert")
 assert(M.getControlKey(server, player, true) == "ads_oil_drain_cart_take_gun")
+-- A fixed mains lead locks the cart, but its gun can still be taken.
+ADS_MainsCord = {blocksMovement = function(vehicle) return vehicle == server end}
+assert(M.getControlKey(server, player, false) == nil and M.getControlKey(server, player, true) == "ads_oil_drain_cart_take_gun")
+M.requestServer(server, player, false)
+assert(not M.getIsMoving(server), "a cart on a fixed mains lead does not roll")
+ADS_MainsCord = nil
 M.activateControlPoint(server, player, true, "ads_oil_drain_cart_insert")
 assert(holder.docked == gun, "the gun point rejects a stale or mismatched label")
 local action = {handToolHolder = holder}

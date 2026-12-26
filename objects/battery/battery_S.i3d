@@ -7,7 +7,7 @@
 
   <Files>
     <File fileId="3" filename="../../images/textures/battery/battery_diffuse.dds"/>
-    <File fileId="6" filename="../../images/textures/battery/battery_label_S.dds"/>
+    <File fileId="6" filename="../../images/textures/battery/battery_label_S_original.dds"/>
     <File fileId="4" filename="$data/shared/default_normal.png"/>
     <File fileId="5" filename="../../images/textures/battery/battery_specular.dds"/>
     <File fileId="90" filename="$data/shaders/vehicleShader.xml"/>

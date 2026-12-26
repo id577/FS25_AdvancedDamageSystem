@@ -2,6 +2,9 @@
 <vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsDrainPan" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <storeData>
         <name>$l10n_ads_drain_pan_store_name</name>
+        <functions>
+            <function>$l10n_ads_drain_pan_function</function>
+        </functions>
         <specs>
             <capacity>18</capacity>
         </specs>

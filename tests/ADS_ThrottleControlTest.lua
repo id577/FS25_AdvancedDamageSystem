@@ -10,12 +10,7 @@ math.clamp = function(value, minimum, maximum)
     return math.min(math.max(value, minimum), maximum)
 end
 math.sign = function(value) return value > 0 and 1 or value < 0 and -1 or 0 end
-ADS_Utils = {deepCopy = function(value)
-    if type(value) ~= "table" then return value end
-    local copy = {}
-    for key, entry in pairs(value) do copy[key] = ADS_Utils.deepCopy(entry) end
-    return copy
-end}
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/ADS_Config.lua")
 AdvancedDamageSystem = {TRANSMISSION_TYPES = {
     MANUAL_POWERSHIFT = "manual_powershift", POWERSHIFT = "powershift",
@@ -147,8 +142,9 @@ dofile("scripts/input/ADS_ThrottleControl.lua")
 local headless = false
 ADS_Utils.isHeadlessServer = function() return headless end
 vehicle.isClient = true
+g_localPlayer = {userId = 1}
+vehicle.spec_enterable = {isEntered = true, isControlled = true, controllerUserId = 1}
 vehicle.getIsADSExcluded = function(self) return self.excluded == true end
-vehicle.getIsEnteredForInput = function(self) return self.entered ~= false end
 vehicle.spec_drivable.axisForward = 0
 vehicle.spec_drivable.cruiseControl.state = 1
 vehicle.motor.mrMinRot = 800 * math.pi / 30
@@ -204,11 +200,11 @@ guiVisible = true
 ADS_ThrottleControl.update(vehicle)
 near(spec.acceleratorPedalLimit, 0.6, "open GUI blocks wheel adjustment")
 guiVisible = false
-vehicle.entered = false
+vehicle.spec_enterable.isEntered = false
 ADS_ThrottleControl.update(vehicle)
 equal(hintVisibility.modifier, false, "leaving the vehicle hides modifier hint")
 near(spec.acceleratorPedalLimit, 0.6, "inactive vehicle blocks adjustment")
-vehicle.entered = true
+vehicle.spec_enterable.isEntered = true
 vehicle.excluded = true
 ADS_ThrottleControl.update(vehicle)
 equal(hintVisibility.modifier, false, "excluded vehicle hides modifier hint")
@@ -262,9 +258,9 @@ end
 checkWarning(1, 0, "motor off")
 running, headless = true, true
 checkWarning(1, 0, "dedicated host")
-headless, vehicle.entered = false, false
+headless, vehicle.spec_enterable.isEntered = false, false
 checkWarning(1, 0, "other driver")
-vehicle.entered = true
+vehicle.spec_enterable.isEntered = true
 checkWarning(-1, 0, "braking")
 checkWarning(0, 0, "idle")
 spec.fullThrottleOverridePressed = true

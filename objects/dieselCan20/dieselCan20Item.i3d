@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<i3D name="dieselCan20Item" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+  <Files>
+    <File fileId="1" filename="dieselCan20.i3d"/>
+    <File fileId="2" filename="dieselCan20Tape.i3d"/>
+  </Files>
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.4 0.4 0.4 1"/>
+  </Materials>
+  <Shapes externalShapesFile="dieselCan20Item.i3d.shapes"/>
+  <Scene>
+    <Shape name="dieselCan20Item" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" solverIterationCount="10" clipDistance="85" nodeId="1" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1">
+      <TransformGroup name="triggers" nodeId="2">
+        <Shape name="dynamicMountTrigger" scale="1.15 1.05 1.15" shapeId="1" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="3" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      </TransformGroup>
+      <ReferenceNode name="canisterVisual" referenceId="1" referenceRuntimeLoaded="true" nodeId="5"/>
+      <ReferenceNode name="tapeLabel" visibility="false" referenceId="2" referenceRuntimeLoaded="true" nodeId="6"/>
+      <Shape name="canisterBeltHull" shapeId="2" nodeId="7" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+      <Shape name="dieselFillRoot" shapeId="1" compoundChild="true" collisionFilterGroup="0x40000000" collisionFilterMask="0x20000000" density="0.0001" nodeId="8" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="1"/>
+    </Shape>
+  </Scene>
+</i3D>

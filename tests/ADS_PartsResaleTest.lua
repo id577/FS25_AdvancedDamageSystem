@@ -18,7 +18,10 @@ ADS_Canisters = {isParked = function(object) return object.parked == true end,
     isWasteCanister = function() return false end,
     GRADE_BY_DESIGN_CONFIG = {"S", "M", "L"}, QUALITY_BY_FILL_UNIT_CONFIG = {"LIZARD", "ORIGINAL", "PREMIUM"},
     getGradedPartPrice = function(_, _, quality) return quality == "PREMIUM" and 160 or 100 end}
-ADS_Components = {getConfiguredVehiclePrice = function() return 100000 end}
+ADS_Components = {
+    getConfiguredVehiclePrice = function() return 100000 end,
+    getComponentIconPath = function(id) return "images/icons/service/components/" .. id .. ".dds" end
+}
 ADS_VehicleProfile = {getBrandReliability = function() return 1, 1 end}
 ADS_Maintenance = {getPartPrice = function(_, _, tier) return tier == "premium" and 1600 or 1000 end,
     getFilterPrice = function() return 100 end}
@@ -270,7 +273,6 @@ equal(dialogOpenCount, beforeR + 1, "G opens the handover dialog")
 local beforeLookAway = dialogOpenCount
 lookTarget = nil
 equal(O.activatable:getIsActivatable(), false, "looking away immediately hides part disposal")
-equal(O.hasPartAction(g_localPlayer, promptPart), false, "looking away releases input priority before the scan")
 equal(O.getHandoverActionText(g_localPlayer), nil, "looking away hides G immediately")
 O.requestHandover(g_localPlayer)
 equal(dialogOpenCount, beforeLookAway, "stale part activation does not open a dialog")
@@ -289,14 +291,12 @@ position.x, promptPart.rootNode.x, O.scanTimer = 1, 0, 0
 O:update(250)
 equal(O.activatable:getIsActivatable(), false, "R remains free at dealer")
 equal(O.getHandoverActionText(g_localPlayer), "ads_used_fluids_deliver_action", "G offers joint dealer handover")
-equal(O.hasPartAction(g_localPlayer, promptPart), true, "part remains eligible for handover without consuming R")
 g_localPlayer.getAreHandsHoldingObject = function() return true end
 equal(O.activatable:getIsActivatable(), false, "picked-up objects keep R for firm grip")
 equal(O.getHandoverActionText(g_localPlayer), nil, "picked-up objects hide the sale action")
 equal(O.findCandidate(), nil, "held objects do not offer a competing disposal action")
 g_localPlayer.getAreHandsHoldingObject = function() return false end
 g_localPlayer.getIsHoldingHandTool = function() return true end
-equal(O.hasPartAction(g_localPlayer, promptPart), false, "hand tools keep their own input action")
 equal(O.getHandoverActionText(g_localPlayer), nil, "hand tools hide the sale action")
 g_localPlayer.getIsHoldingHandTool = function() return false end
 

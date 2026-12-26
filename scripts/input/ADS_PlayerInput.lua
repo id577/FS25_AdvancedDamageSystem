@@ -129,8 +129,10 @@ local function adsActivateCurrentObject(expectedActivatable)
     end
 end
 
-local function adsIsPlacingDrum()
-    return ADS_DrumPlacement ~= nil and ADS_DrumPlacement.isActive()
+local function adsActivePlacement()
+    if ADS_HeaterDelivery ~= nil and ADS_HeaterDelivery.isActive() then return ADS_HeaterDelivery end
+    if ADS_InstallationBox ~= nil and ADS_InstallationBox.isActive() then return ADS_InstallationBox end
+    if ADS_DrumPlacement ~= nil and ADS_DrumPlacement.isActive() then return ADS_DrumPlacement end
 end
 
 local function adsHasCaseAction(player)
@@ -433,7 +435,7 @@ local function adsOnWorldControlPrimary(player, inputValue, heldTool)
         else
             if inputValue <= 0 then
                 adsWorldControlPress = nil
-                ADS_ServicePointHud.activateWorldControl(player, pressed.point, pressed.label, pressed.tool, pressed.returning)
+                ADS_ServicePointHud.activateWorldControl(player, pressed.point, pressed.label, pressed.tool, pressed.returning, pressed.expected)
             end
             return true
         end
@@ -443,7 +445,7 @@ local function adsOnWorldControlPrimary(player, inputValue, heldTool)
     local point = ADS_ServicePointHud.getWorldControlFocus(player, true)
     if point ~= nil and ((heldTool == nil and not point.returning) or (point.returning and point.tool == heldTool)) then
         adsWorldControlPress = {point = point, label = point.label, tool = point.tool, heldTool = heldTool,
-            returning = point.returning}
+            returning = point.returning, expected = point.expected}
         return true
     end
     return false
@@ -458,11 +460,12 @@ local function adsOnHandsPrimaryAction(hands, originalCallback, actionName, inpu
         if inputValue <= 0 then adsPointPress = false end
         return
     end
-    -- Choosing the place of a drum: the press belongs to it, its release to nobody.
-    if player == g_localPlayer and adsIsPlacingDrum() then
+    -- An active preview owns the press and consumes the matching release.
+    local placement = adsActivePlacement()
+    if player == g_localPlayer and placement then
         if inputValue > 0 then
             adsPointPress = true
-            ADS_DrumPlacement.confirm()
+            placement.confirm()
         end
         return
     end
@@ -525,9 +528,10 @@ local function adsUpdateHandsAction(player)
         adsJackPressTarget, adsWorldControlPress = nil, nil
         return
     end
-    if adsIsPlacingDrum() then
+    local placement = adsActivePlacement()
+    if placement then
         g_inputBinding:setActionEventActive(adsChargerActionId, true)
-        g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText("ads_barrel_ground_action"))
+        g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText(placement.ACTION or "ads_barrel_ground_action"))
         return
     end
     local shutterTitle = ADS_DailyShutters ~= nil and ADS_DailyShutters.getFocusTitle(player)
@@ -565,15 +569,13 @@ local function adsUpdateHandsAction(player)
     local tool, target
     if ADS_MobileCharger ~= nil then tool, target = ADS_MobileCharger.getDisconnectTarget(player) end
     if tool == nil then
-        local pointVehicle, label
         if ADS_ServicePointHud ~= nil then
-            local blockKey
-            pointVehicle, blockKey, label = ADS_ServicePointHud.getFocus()
-        end
-        if pointVehicle ~= nil then
-            g_inputBinding:setActionEventActive(adsChargerActionId, true)
-            g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText(label))
-            return
+            local pointVehicle, _, label = ADS_ServicePointHud.getFocus()
+            if pointVehicle ~= nil then
+                g_inputBinding:setActionEventActive(adsChargerActionId, true)
+                g_inputBinding:setActionEventText(adsChargerActionId, g_i18n:getText(label))
+                return
+            end
         end
         local jackKey
         if adsJackTarget ~= nil then
@@ -604,7 +606,7 @@ end
 -- The nearby trolley registers a separate native ACTIVATE_OBJECT action.
 -- It must yield both while aiming and through a grip change on the same press.
 function M.ownsDrumPumpInput()
-    if adsPumpPoint ~= nil or adsPumpKey ~= nil or adsIsPlacingDrum() then return true end
+    if adsPumpPoint ~= nil or adsPumpKey ~= nil or adsActivePlacement() then return true end
     -- Away from a socket the same shortcut puts the held pump down.
     local grip = adsCanisterHeldTool ~= nil and adsCanisterHeldTool[ADS_Canisters.HAND_TOOL_SPEC_NAME] or nil
     return grip ~= nil and (grip.isDrumPump == true or grip.pumpLabel ~= nil)
@@ -623,11 +625,12 @@ local function adsUpdateCanisterAction(player)
     adsCanisterTarget = nil
     adsCanisterHeldTool = nil
 
-    if adsIsPlacingDrum() then
+    local placement = adsActivePlacement()
+    if placement then
         if ADS_ServicePointHud ~= nil and ADS_ServicePointHud.clearPickupPoints ~= nil then ADS_ServicePointHud.clearPickupPoints() end
         if adsCanisterActionId ~= nil then
             g_inputBinding:setActionEventActive(adsCanisterActionId, true)
-            g_inputBinding:setActionEventText(adsCanisterActionId, g_i18n:getText("ads_drum_place_cancel"))
+            g_inputBinding:setActionEventText(adsCanisterActionId, g_i18n:getText(placement.CANCEL or "ads_drum_place_cancel"))
             g_inputBinding:setActionEventTextVisibility(adsCanisterActionId, true)
         end
         return
@@ -701,7 +704,7 @@ end
 
 local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
     if adsIsCtrlPressed() or adsIsServicePointsKeyConsumed(binding, inputValue)
-        or (not adsIsPlacingDrum() and adsHasEquipmentAction(inputComponent.player)) then
+        or (not adsActivePlacement() and adsHasEquipmentAction(inputComponent.player)) then
         return
     end
 
@@ -711,8 +714,9 @@ local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, ca
         if key ~= nil and adsKeyDownOrder[key] ~= nil then adsPumpKey = key end
         adsResetInspectionHoldState()
     end
-    if adsIsPlacingDrum() then
-        ADS_DrumPlacement.cancel()
+    local placement = adsActivePlacement()
+    if placement then
+        placement.cancel()
     elseif adsPumpPoint ~= nil then
         -- Recheck the exact socket, sight line and hands. Losing focus must
         -- cancel the request, never drop the pump or pick up another item.
@@ -1394,6 +1398,7 @@ local function adsOnPlayerEnterVehicle(player)
     end
     adsInputFrameSequence = adsKeySequence
     adsPumpPoint, adsPumpKey, adsCanisterHeldTool = nil, nil, nil
+    if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.cancel() end
     if ADS_OilDrainCart ~= nil then ADS_OilDrainCart.updateLookInput(nil) end
     adsChargerPressTarget, adsChargerTarget = nil, nil
     adsJackPressTarget, adsWorldControlPress, adsJackTarget, adsJackNextAimTime = nil, nil, nil, 0
@@ -1562,6 +1567,9 @@ local function installHooks()
                 local shutterPressed = false
                 local function onPrimary(hands, name, value, ...)
                     local player = hands:getCarryingPlayer()
+                    if player == g_localPlayer and ADS_HeaterDelivery ~= nil and ADS_HeaterDelivery.isActive() then
+                        return adsOnHandsPrimaryAction(hands, callback, name, value, ...)
+                    end
                     if value > 0 then
                         shutterPressed = ADS_DailyShutters ~= nil and ADS_DailyShutters.useFocus(player)
                         if shutterPressed then return end

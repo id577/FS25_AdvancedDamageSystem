@@ -185,9 +185,14 @@ ADS_Hud.DASHBOARD_STATUS = {
     priorities = {preheat = 6, fanReversal = 5, oil = 4, brakes = 3, warning = 2, service = 1}
 }
 
+-- Heating pulses in a yellowish amber. The warm-engine flash is a saturated
+-- orange, distinct from it, from the green READY and from the red fault lamps.
 local PREHEAT_LAMP = {
     color = {1, 0.65, 0.16, 1},
-    dimColor = {1, 0.65, 0.16, 0.3}
+    dimColor = {1, 0.65, 0.16, 0.3},
+    notNeededColor = {1, 0.2, 0, 1},
+    labels = {preheat = "ads_hud_preheating", preheatReady = "ads_hud_preheat_ready",
+        preheatNotNeeded = "ads_hud_preheat_not_needed"}
 }
 
 local function isLightTypeActive(vehicle, lightType)
@@ -1249,6 +1254,7 @@ ADS_Hud.GREASE_TYPE_COLORS = {
 }
 -- Colour of the source container's bar per fluid.
 local POUR_SOURCE_COLORS = {
+    diesel = {0.914, 0.695, 0.262, 1},
     motorOil = {0.788, 0.694, 0.180, 1},
     transmissionHydraulicOil = {0.780, 0.451, 0.200, 1},
     hydraulicOil = {0.910, 0.800, 0.480, 1},
@@ -1708,6 +1714,7 @@ function ADS_Hud:clearNotification()
     local panel = self.notificationPanel
     panel.title = nil
     panel.text = nil
+    panel.layout = nil
     panel.endTime = 0
     panel.isVisible = false
     panel.isPersistent = false
@@ -1774,15 +1781,10 @@ function ADS_Hud:closePersistentNotification()
 end
 
 function ADS_Hud:wrapNotificationText(text, maxWidth, textSize)
-    local words = {}
-    for word in tostring(text or ""):gmatch("%S+") do
-        table.insert(words, word)
-    end
-
     local lines = {}
     local currentLine = ""
 
-    for _, word in ipairs(words) do
+    for word in tostring(text or ""):gmatch("%S+") do
         local candidate = currentLine == "" and word or (currentLine .. " " .. word)
 
         if currentLine == "" or getTextWidth(textSize, candidate) <= maxWidth then
@@ -1916,14 +1918,26 @@ function ADS_Hud:drawNotificationPanel()
     local titleTextSize = self.text.headerSize
     local textSize = self.text.normalSize + 0.003
     local fullTextWidth = panel.width - panel.padding * 2
-    local titleTextWidth = fullTextWidth
-    local titleLines = {}
-
-    if panel.title ~= nil then
-        titleLines = self:wrapNotificationText(panel.title, titleTextWidth, titleTextSize)
+    -- Cache only the current line breaks. Position, expiry and input hints stay live.
+    local scaleX, scaleY = self:scalePixelValuesToScreenVector(1, 1)
+    local layout = panel.layout
+    if layout == nil or layout.title ~= panel.title or layout.text ~= panel.text
+        or layout.width ~= fullTextWidth or layout.titleSize ~= titleTextSize or layout.textSize ~= textSize
+        or layout.screenWidth ~= g_screenWidth or layout.screenHeight ~= g_screenHeight
+        or layout.scaleX ~= scaleX or layout.scaleY ~= scaleY then
+        setTextBold(false)
+        layout = {
+            title = panel.title, text = panel.text, width = fullTextWidth,
+            titleSize = titleTextSize, textSize = textSize,
+            screenWidth = g_screenWidth, screenHeight = g_screenHeight,
+            scaleX = scaleX, scaleY = scaleY,
+            titleLines = panel.title and self:wrapNotificationText(panel.title, fullTextWidth, titleTextSize) or {},
+            lines = self:wrapNotificationText(panel.text, fullTextWidth, textSize)
+        }
+        panel.layout = layout
     end
 
-    local lines = self:wrapNotificationText(panel.text, fullTextWidth, textSize)
+    local titleLines, lines = layout.titleLines, layout.lines
     local baseHeight = panel.padding * 2 + panel.lineHeight
     local hasTitle = #titleLines > 0
     local titleSpacing = hasTitle and panel.titleSpacing or 0
@@ -2063,10 +2077,14 @@ function ADS_Hud:updateFanReversalLamp(vehicle)
 end
 
 -- Synchronize the flash and chime on rendered frames. Only chime on READY
--- if the driver saw the heating phase of the cycle.
+-- if the driver saw the heating phase of the cycle. A request on a warm engine
+-- gets one steady silent flash. Returns the lamp color and its indication.
 function ADS_Hud:updatePreheatLamp(vehicle, isStarting)
     if isStarting or ADS_GlowPlugs == nil or self.preheatIcon == nil or not ADS_GlowPlugs.isActive(vehicle) then
         self.preheatSignalStart, self.preheatToneIndex = nil, nil
+        if not isStarting and ADS_GlowPlugs ~= nil and self.preheatIcon ~= nil and ADS_GlowPlugs.isNotNeeded(vehicle) then
+            return PREHEAT_LAMP.notNeededColor, "preheatNotNeeded"
+        end
         return nil
     end
 
@@ -2077,7 +2095,7 @@ function ADS_Hud:updatePreheatLamp(vehicle, isStarting)
         if wasHeating and indicator.SIGNAL_ENABLED and ADS_Audio ~= nil then
             ADS_Audio.play(vehicle, "vehicle.fanReversalSignal")
         end
-        return ADS_Hud.COLOR_GAME_GREEN, true
+        return ADS_Hud.COLOR_GAME_GREEN, "preheatReady"
     end
 
     local now = g_time or 0
@@ -2090,9 +2108,9 @@ function ADS_Hud:updatePreheatLamp(vehicle, isStarting)
     end
 
     if elapsed - toneIndex * indicator.SIGNAL_INTERVAL < indicator.FLASH_DURATION then
-        return PREHEAT_LAMP.color
+        return PREHEAT_LAMP.color, "preheat"
     end
-    return PREHEAT_LAMP.dimColor
+    return PREHEAT_LAMP.dimColor, "preheat"
 end
 
 function ADS_Hud:storeScaledValues()
@@ -2442,15 +2460,12 @@ function ADS_Hud:drawDashboardStatus(speedMeter, indicatorId, color)
     self.dashboardStatusPanel:render()
 
     local icon, label
-    if indicatorId == "preheatReady" or indicatorId == "preheat" then
+    local preheatLabelKey = PREHEAT_LAMP.labels[indicatorId]
+    if preheatLabelKey ~= nil then
         icon = self.preheatIcon
-        if indicatorId == "preheatReady" then
-            self.preheatReadyLabel = self.preheatReadyLabel or g_i18n:getText("ads_hud_preheat_ready")
-            label = self.preheatReadyLabel
-        else
-            self.preheatLabel = self.preheatLabel or g_i18n:getText("ads_hud_preheating")
-            label = self.preheatLabel
-        end
+        self.preheatLabels = self.preheatLabels or {}
+        self.preheatLabels[indicatorId] = self.preheatLabels[indicatorId] or g_i18n:getText(preheatLabelKey)
+        label = self.preheatLabels[indicatorId]
     else
         icon = indicatorId == "fanReversal" and self.fanReversalIcon or self.indicators[indicatorId].icon
         label = layout.labels[indicatorId]
@@ -2723,6 +2738,14 @@ function ADS_Hud:drawDashboard()
     local hoursSinceMaintenance = vehicle:getServiceIntervalElapsedHours() or 0
     local maintenanceInterval = vehicle:getServiceInterval() or 0
     local isServiceOverdue = maintenanceInterval > 0 and hoursSinceMaintenance > maintenanceInterval
+    local isElectric = AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+    -- A plain manual gearbox has no transmission oil lamp or temperature gauge.
+    -- Hidden indicators still update their state while the engine is running.
+    local transmissionFitted = ADS_Hud.getIsIndicatorFitted(self.indicators.transmission, spec)
+    local hasTransmissionTemp = (transmissionFitted or not isMotorOff)
+        and ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL
+    local hasTransmissionLamp = transmissionFitted and hasTransmissionTemp
+
     local function calculateIndicatorTargetColor(hudIndicatorId, mutateActiveState)
         local targetColor = colors.DEFAULT
 
@@ -2745,18 +2768,17 @@ function ADS_Hud:drawDashboard()
                 end
             end
 
-            if AdvancedDamageSystem.hasCVTAddon(vehicle) then
+            if hudIndicatorId == self.indicators.warning.name and AdvancedDamageSystem.hasCVTAddon(vehicle)
+                and vehicle.spec_CVTaddon ~= nil then
                 local spec_CVTaddon = vehicle.spec_CVTaddon
 
-                if hudIndicatorId == self.indicators.warning.name and targetColor == colors.DEFAULT and (spec_CVTaddon.forDBL_warndamage == 1 or spec_CVTaddon.forDBL_warnheat == 1 or spec_CVTaddon.forDBL_highpressure == 1) then
+                if targetColor == colors.DEFAULT and (spec_CVTaddon.forDBL_warndamage == 1 or spec_CVTaddon.forDBL_warnheat == 1 or spec_CVTaddon.forDBL_highpressure == 1) then
                     targetColor = colors.WARNING
                 end
-                if hudIndicatorId == self.indicators.warning.name and targetColor == colors.WARNING and (spec_CVTaddon.forDBL_critdamage == 1 or spec_CVTaddon.forDBL_critheat == 1) then
+                if targetColor == colors.WARNING and (spec_CVTaddon.forDBL_critdamage == 1 or spec_CVTaddon.forDBL_critheat == 1) then
                     targetColor = colors.CRITICAL
                 end
             end
-
-            local hasTransmissionTemp = ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL
 
             if hudIndicatorId == self.indicators.coolant.name then
                 if spec.engineTemperature >= 110 then
@@ -2796,10 +2818,6 @@ function ADS_Hud:drawDashboard()
         return targetColor
     end
 
-    local isElectric = AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-    -- A plain manual gearbox has no transmission oil lamp or temperature gauge.
-    local hasTransmissionLamp = ADS_Hud.getIsIndicatorFitted(self.indicators.transmission, spec)
-        and ADS_VehicleProfile.getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL
     -- The engine lamp and its load reading come with an engine control unit and only with it.
     local hasEngineLamp
     if ADS_VehicleProfile.getHasElectronicEngineControl ~= nil then
@@ -2826,13 +2844,12 @@ function ADS_Hud:drawDashboard()
     end
     local hasServiceInterval = maintenanceInterval > 0 and ADS_Hud.getIsIndicatorFitted(self.indicators.service, spec)
     local fanReversalColor = not isMotorOff and self:updateFanReversalLamp(vehicle) or nil
-    local preheatColor, preheatReady = self:updatePreheatLamp(vehicle, lostPower or cranking or isStarting)
+    local preheatColor, preheatId = self:updatePreheatLamp(vehicle, lostPower or cranking or isStarting)
     local status = ADS_Hud.DASHBOARD_STATUS
     local sharedPriorities = status.priorities
     local sharedId, sharedColor, sharedPriority = "warning", status.inactiveColor, 0
     if preheatColor ~= nil then
-        sharedId = preheatReady and "preheatReady" or "preheat"
-        sharedColor, sharedPriority = preheatColor, sharedPriorities.preheat
+        sharedId, sharedColor, sharedPriority = preheatId, preheatColor, sharedPriorities.preheat
     elseif fanReversalColor ~= nil then
         sharedId, sharedColor, sharedPriority = "fanReversal", fanReversalColor, sharedPriorities.fanReversal
     end

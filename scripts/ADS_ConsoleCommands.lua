@@ -5,6 +5,9 @@
 -- ads_testLab opens the client-side test bench for the current or closest ADS machine.
 -- ads_fillServiceLog replaces the service log with a generated test history.
 -- ads_blockHeater tests a fitted heater on the host without needing an outlet model.
+-- ads_generatorLoad previews DG7500 demand using existing occupied outlets.
+-- ads_room install creates a mission-only server heat source. The separate
+-- heater sandbox temporarily changes nearby temperatures in single player.
 -- Read-only reports accept a per-call output function from Test Lab.
 -- Keep it local to each handler so ordinary commands still print to the log.
 
@@ -233,7 +236,6 @@ local function printSpecValueRecursive(prefix, value, visited, depth)
 
     local indent = string.rep("  ", depth + 1)
     for _, key in ipairs(keys) do
-        local childPrefix = string.format("%s[%s]", prefix, tostring(key))
         local childValue = value[key]
         if type(childValue) == "table" then
             print(string.format("%s[%s] = {", indent, tostring(key)))
@@ -283,6 +285,34 @@ function AdvancedDamageSystem.ConsoleCommands:reverseFan(rawArgs)
     end
 end
 
+-- Read-only preview, including idle appliances. Never combine unrelated
+-- sockets automatically when more than two leads are connected.
+function AdvancedDamageSystem.ConsoleCommands:generatorLoad()
+    if not g_currentMission:getIsServer() then
+        print("ADS: ads_generatorLoad is available to the host only.")
+        return
+    end
+    local first, second, count = nil, nil, 0
+    for outlet in pairs(ADS_PowerOutlet.outlets) do
+        local state = outlet.adsPowerOutlet
+        local consumer = state.appliance or state.vehicle
+        if consumer ~= nil and not consumer.isDeleted and not consumer.isDeleting then
+            count = count + 1
+            if count == 1 then first = outlet elseif count == 2 then second = outlet end
+            local load = ADS_PowerOutlet.getLoadKW(outlet)
+            print(string.format("ADS: %s | %.3f kW | DG7500 alone %.3f L/h",
+                consumer:getFullName(), load, ADS_DieselGenerator.getFuelRateLph(true, load)))
+        end
+    end
+    if count <= 2 then
+        local load = ADS_DieselGenerator.getLoadKW(first, second)
+        print(string.format("ADS: DG7500 running estimate | %d/2 sockets | %.3f kW | %.3f L/h",
+            count, load, ADS_DieselGenerator.getFuelRateLph(true, load)))
+    else
+        print("ADS: More than two occupied outlets. Estimates shown for individual loads only.")
+    end
+end
+
 -- A test supply cannot displace or unplug a real lead.
 function AdvancedDamageSystem.ConsoleCommands:blockHeater(rawArgs)
     if not g_currentMission:getIsServer() then
@@ -294,6 +324,10 @@ function AdvancedDamageSystem.ConsoleCommands:blockHeater(rawArgs)
     local action = string.lower(parseArguments(rawArgs)[1] or "status")
     local source = ADS_Thermal.getEngineBlockHeaterSource(vehicle)
     if action == "on" then
+        if source == nil and ADS_PowerOutlet ~= nil and ADS_PowerOutlet.getConnectedOutlet(vehicle) ~= nil then
+            print("ADS: The heater is plugged into an unpowered outlet. Start the generator or disconnect the lead first.")
+            return
+        end
         if source == nil and not ADS_Thermal.connectEngineBlockHeater(vehicle, {testSupply = true}) then
             print("ADS: Enable block heating, fit a heater in the workshop and stop the engine first.")
             return
@@ -4505,6 +4539,94 @@ function AdvancedDamageSystem.ConsoleCommands:spawnTestVehicle(rawArgs, ...)
     end
 end
 
+local ROOM_USAGE = "ads_room [scan|off|list] | install [kW] [x y z] | show <id> | info [id] | power <kW> [id] | remove <id> | heater [kW] [gameTimeMultiplier] [outsideC]"
+
+local function roomSourceCommand(mode, args)
+    if not g_server or not ADS_RoomHeating then
+        print("ADS room: manage installed heaters on the server.")
+        return
+    end
+    if mode == "list" then
+        ADS_RoomHeating.list()
+        return
+    end
+    if mode == "install" then
+        local power = tonumber(args[2] or ADS_Config.ROOM_PROBE.HEAT.DEFAULT_KW)
+        local x, y, z
+        if #args == 5 then
+            x, y, z = tonumber(args[3]), tonumber(args[4]), tonumber(args[5])
+        elseif #args <= 2 and not ADS_Utils.isHeadlessServer() and g_localPlayer and not g_localPlayer:getIsInVehicle() then
+            x, y, z = g_localPlayer:getPosition()
+        end
+        if not x or not y or not z then
+            print("ADS room: stand on foot in the building or use ads_room install <kW> <x> <y> <z>.")
+            return
+        end
+        local id, reason = ADS_RoomHeating.install(x, y, z, power)
+        if not id then print("ADS room: " .. reason) return end
+        print(string.format("ADS room: heater %d, %g kW, live weather, mission only. ads_room off hides the view. ads_room remove %d removes it.", id, power, id))
+        ADS_RoomProbe.show(ADS_RoomHeating.getHeater(id).site)
+        return
+    end
+    local id = tonumber(mode == "power" and args[3] or args[2])
+    local source = ADS_RoomHeating.getHeater(id)
+    if not source then print("ADS room: unknown heater. Use ads_room list.") return end
+    if source.owner and (mode == "power" or mode == "remove") then
+        print("ADS room: use the wall switch or sell this heater in construction mode.")
+        return
+    end
+    if mode == "show" and not ADS_Utils.isHeadlessServer() then
+        ADS_RoomProbe.show(source.site)
+    elseif mode == "info" or mode == "show" then
+        ADS_RoomProbe.info(source.site)
+    elseif mode == "remove" and #args == 2 then
+        ADS_RoomHeating.remove(id)
+        print(string.format("ADS room: heater %d removed. Residual heat will dissipate.", id))
+    elseif mode == "power" and #args == 3 and ADS_RoomHeating.setPower(id, tonumber(args[2])) then
+        print(string.format("ADS room: heater %d set to %g kW.", id, source.power))
+    else
+        print("Usage: " .. ROOM_USAGE)
+    end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:room(rawArgs, ...)
+    local args = parseArguments(rawArgs, ...)
+    local mode = string.lower(args[1] or "scan")
+    if mode == "install" or mode == "list" or mode == "remove" or mode == "show"
+            or (mode == "power" and args[3]) or (mode == "info" and args[2]) then
+        roomSourceCommand(mode, args)
+    elseif ADS_Utils.isHeadlessServer() or ADS_RoomProbe == nil then
+        print("ADS room: run this command on a client.")
+    elseif mode == "scan" then
+        ADS_RoomProbe.start()
+    elseif mode == "heater" then
+        local cfg = ADS_Config.ROOM_PROBE.HEAT
+        local power = tonumber(args[2] or cfg.DEFAULT_KW)
+        local speed = tonumber(args[3] or cfg.DEFAULT_SPEED)
+        local outside = tonumber(args[4] or cfg.OUTSIDE_C)
+        if #args <= 4 and power and power > 0 and power <= 1000 and speed and speed >= 1 and speed <= 600
+                and outside and outside >= -60 and outside < cfg.TARGET_C then
+            ADS_RoomProbe.start(power, speed, outside)
+        else
+            print(string.format("Usage: ads_room heater [kW > 0 to 1000] [gameTimeMultiplier 1..600] [outsideC -60 to below %g]", cfg.TARGET_C))
+        end
+    elseif mode == "power" then
+        local power = tonumber(args[2])
+        if #args == 2 and power and power >= 0 and power <= 1000 then
+            ADS_RoomProbe.setPower(power)
+        else
+            print("Usage: ads_room power <kW 0..1000>")
+        end
+    elseif mode == "info" then
+        ADS_RoomProbe.info()
+    elseif mode == "off" then
+        ADS_RoomProbe.stop()
+        print("ADS room: off.")
+    else
+        print("Usage: " .. ROOM_USAGE)
+    end
+end
+
 local function isPointTarget(object)
     return object ~= nil
         and (object.spec_AdvancedDamageSystem ~= nil
@@ -5193,6 +5315,7 @@ addConsoleCommand("ads_handoverInfo", "Logs nearby parts/waste handover state an
 addConsoleCommand("ads_vehicleToolBox", "Tool box of the current or nearest vehicle: slots, stored items, what you hold and why it is refused; drop puts everything beside the vehicle. Usage: ads_vehicleToolBox [info|drop]", "vehicleToolBox", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_inspectionZones", "Impact wrench inspection zones of the current or nearest vehicle: components, scan times, depth availability and confirmed status; draw shows the zone points; scan records a zone at once (host). Usage: ads_inspectionZones [info|draw on|draw off|scan <zoneId|all> [1|2|3] [componentCount]]", "inspectionZones", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_spawn", "Spawns temporary shop vehicles for testing and shows their service points. " .. SPAWN_USAGE, "spawnTestVehicle", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_room", "Install a server heater or run the separate local heater test. Usage: " .. ROOM_USAGE, "room", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_inspectionPoints", "Lists where the manual inspection points sit (source, coordinates, shifts) or draws them as gizmos. Usage: ads_inspectionPoints [info|draw on|draw off]", "inspectionPoints", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_pointEditor", "Opens a temporary service-point editor for the current or nearest ADS vehicle.", "pointEditor", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_testLab", "Opens the ADS Test Lab for the current or nearest machine (admin only).", "testLab", AdvancedDamageSystem.ConsoleCommands)
@@ -5200,6 +5323,7 @@ addConsoleCommand("ads_testLab", "Opens the ADS Test Lab for the current or near
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_aiWorker", "Hired-worker shift rules of the current vehicle: what self-service would do and why the worker would refuse; service applies self-service now. Usage: ads_aiWorker [status|service]", "aiWorker", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_blockHeater", "Host test supply for a fitted engine block heater. Usage: ads_blockHeater [on|off|status]", "blockHeater", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_generatorLoad", "Host preview of connected loads and estimated DG7500 fuel use. No fuel is consumed.", "generatorLoad", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_starterTrace", "Logs starter attempts, motor state changes and starter wear of the current vehicle (on), every vehicle (all) or stops (off). Usage: ads_starterTrace [on|all|off]", "starterTrace", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reverseFan","Starts, stops or shows the reversible-fan blow-out of the installed upgrade. Usage: ads_reverseFan [start|stop|status]", "reverseFan", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)

@@ -138,12 +138,12 @@
       <TransformGroup translation="-0.105 0.468461 0.08383483" rotation="-115 0 180" name="firstPersonNode" nodeId="64" />
       <TransformGroup visibility="false" name="clipTemplates" nodeId="65">
         <TransformGroup visibility="false" name="clipPositive" nodeId="66">
-          <Shape name="clipPositiveMesh" shapeId="62" nodeId="67" castsShadows="true" receiveShadows="true" materialIds="1,2,7,8,5,6" collision="false" clipDistance="35" />
-          <TransformGroup translation="-0.01735935 0 -0.06831049" rotation="0 21.56207 0" name="cableEndPositive" nodeId="68" />
+          <Shape name="clipPositiveMesh" translation="-0.000558 0 0" shapeId="62" nodeId="67" castsShadows="true" receiveShadows="true" materialIds="1,2,7,8,5,6" collision="false" clipDistance="35" />
+          <TransformGroup translation="-0.01791735 0 -0.06831049" rotation="0 21.56207 0" name="cableEndPositive" nodeId="68" />
         </TransformGroup>
         <TransformGroup visibility="false" name="clipNegative" nodeId="69">
-          <Shape name="clipNegativeMesh" shapeId="61" nodeId="70" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6" collision="false" clipDistance="35" />
-          <TransformGroup translation="-0.01735935 0 -0.06831049" rotation="0 21.56207 0" name="cableEndNegative" nodeId="71" />
+          <Shape name="clipNegativeMesh" translation="-0.000558 0 0" shapeId="61" nodeId="70" castsShadows="true" receiveShadows="true" materialIds="1,2,3,4,5,6" collision="false" clipDistance="35" />
+          <TransformGroup translation="-0.01791735 0 -0.06831049" rotation="0 21.56207 0" name="cableEndNegative" nodeId="71" />
         </TransformGroup>
       </TransformGroup>
     </TransformGroup>

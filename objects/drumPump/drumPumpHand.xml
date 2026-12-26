@@ -26,7 +26,9 @@
     <i3dMappings>
         <i3dMapping id="graphics" node="0>0"/>
         <i3dMapping id="drumPumpVisual" node="0>0|0"/>
+        <i3dMapping id="pumpBody" node="0>0|0|0"/>
         <i3dMapping id="leverPivot" node="0>0|0|1"/>
+        <i3dMapping id="leverVisual" node="0>0|0|1|0"/>
         <i3dMapping id="outlet" node="0>0|0|3"/>
         <i3dMapping id="handNode" node="0>1"/>
         <i3dMapping id="firstPersonNode" node="0>2"/>

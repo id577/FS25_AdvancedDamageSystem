@@ -56,7 +56,6 @@ dofile("gui/elements/ADS_ConsumableTooltip.lua")
 dofile("gui/dialogs/ADS_InspectionDialog.lua")
 dofile("gui/dialogs/ADS_DrainFluidDialog.lua")
 dofile("gui/dialogs/ADS_ReplacementHoursDialog.lua")
-dofile("gui/dialogs/ADS_ServiceIntervalDialog.lua")
 dofile("gui/dialogs/workshop/ADS_WorkshopDialog.lua")
 
 local vehicle = {
@@ -220,19 +219,17 @@ equal(jumperFeedback, "vehicleForSale", "server cable refusal reaches player")
 
 -- Every entry point rechecks a live listing, even if invoked without a button.
 local dialog = {vehicle = vehicle}
-for _, method in ipairs({"onClickDrain", "onClickRemove", "onClickReplacementHours", "onClickServiceInterval"}) do
+for _, method in ipairs({"onClickDrain", "onClickRemove", "onClickReplacementHours"}) do
     ADS_InspectionDialog[method](dialog, {adsConsumableKey = "motorOil"})
     equal(warnings[#warnings], refusal, method .. " refuses action")
 end
 ADS_DrainFluidDialog.show(vehicle, "motorOil")
 ADS_ReplacementHoursDialog.show(vehicle, "motorOil")
-ADS_ServiceIntervalDialog.show(vehicle)
 local panelVisible
 local screen = setmetatable({vehicle = vehicle,
     inspectionActions = {setVisible = function(_, visible) panelVisible = visible end, invalidateLayout = function() end},
     updateModeLayout = function() end, updateVehicleSummary = function() end,
     updateMotorizedRows = function() error("rows reached") end}, {__index = ADS_InspectionDialog})
-screen.inspectionIntervalButton = {setVisible = function(self, visible) self.visible = visible end}
 screen.inspectionBackButton = {setVisible = function(self, visible) self.visible = visible end}
 -- Stop after the panel update: rendering the report is covered by GUI tests.
 local rendered, renderReason = pcall(ADS_InspectionDialog.updateScreen, screen)
@@ -240,7 +237,6 @@ equal(rendered, false, "report renderer reached")
 equal(renderReason:find("rows reached", 1, true) ~= nil, true, "expected render boundary")
 equal(panelVisible, true, "bottom panel remains available for Back")
 equal(screen.inspectionBackButton.visible, true, "Back stays visible for a sale vehicle")
-equal(screen.inspectionIntervalButton.visible, false, "service interval hidden for a sale vehicle")
 local closed = false
 ADS_InspectionDialog.onClickBack({close = function() closed = true end})
 equal(closed, true, "Back closes sale vehicle report")
@@ -403,7 +399,6 @@ equal(vehicle.spec_AdvancedDamageSystem.UEYItem, true, "provenance need not be c
 equal(U.showServiceRefusal(vehicle), false, "no owner refusal after purchase")
 pcall(ADS_InspectionDialog.updateScreen, screen)
 equal(panelVisible, true, "reused report restores bottom buttons")
-equal(screen.inspectionIntervalButton.visible, true, "service interval restored after purchase")
 equal(C.getPartRemoveBlockReason(vehicle, "airFilter"), nil, "removal available after purchase")
 equal(C.addFluidVolume(vehicle, "motorOil", 2, "ORIGINAL"), 2, "manual refill unlocked")
 equal(C.drainFluid(vehicle, "motorOil"), true, "manual drain unlocked")

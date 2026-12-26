@@ -3,6 +3,8 @@
 g_currentModName, g_currentModDirectory = "ADS_TEST", ""
 math.clamp = function(v, minimum, maximum) return math.min(math.max(v, minimum), maximum) end
 dofile("scripts/ADS_Config.lua")
+dofile("scripts/ADS_Utils.lua")
+dofile("scripts/items/ADS_MainsCord.lua")
 dofile("scripts/items/ADS_MobileCharger.lua")
 dofile("scripts/items/ADS_Cables.lua")
 
@@ -36,7 +38,12 @@ local root = node("mobileCharger")
 local stored = node("chargerLeads", root)
 node("cableOutletPos", root)
 node("cableOutletNeg", root)
-local unitA, unitV = node("unitA", root), node("unitV", root)
+local unitA, unitV, unitPercent = node("unitA", root), node("unitV", root), node("unitPercent", root)
+local led = {}
+for _, name in ipairs({"ledPwr", "ledChg", "ledFull"}) do led[name] = node(name, root) end
+local bars = {}
+for i = 1, 5 do bars[i] = node("bar" .. i, root) end
+local storedCord, plugPoint, cordOutlet = node("mainsCordStored", root), node("mainsPlugPoint", root), node("mainsCableOutlet", root, 0.2, 0.4, -0.1)
 local toolRoot = node("jumperCables")
 local red = node("aRedRight", toolRoot, 1, 2, 3)
 node("aBlackRight", toolRoot, 4, 5, 6)
@@ -52,9 +59,10 @@ local holder = {
 local spec = {}
 local charger = {
     isClient = true, components = { { node = root } },
-    ["spec_ADS_TEST.adsMobileCharger"] = spec,
+    ["spec_ADS_TEST.adsMobileCharger"] = spec, ["spec_ADS_TEST.adsMainsCord"] = {},
     spec_handToolHolders = { handToolHolders = { holder } },
-    raiseActive = function() end
+    raiseActive = function() end,
+    getNextDirtyFlag = function() return 1 end, raiseDirtyFlags = function() end
 }
 local created, deleted = {}, {}
 ADS_Cables = {
@@ -90,10 +98,20 @@ ADS_Electrical = { getMobileChargerReadout = function(vehicle)
     return { soc = 0.5, currentA = 12 }
 end }
 
+ADS_MainsCord.onLoad(charger)
 ADS_MobileCharger.onLoad(charger)
 g_currentModName = nil
 ADS_MobileCharger.onUpdate(charger, 100)
-assert(visible[stored] == true and visible[unitV] == true, "stored leads show idle voltage")
+assert(visible[stored] == true and visible[unitPercent] == true and visible[led.ledPwr] and visible[bars[5]]
+    and not visible[led.ledFull], "stored leads show the built-in battery")
+spec.chargeAh = 0
+ADS_Config.ELECTRICAL.EQUIPMENT_NEEDS_POWER = false
+ADS_MobileCharger.onUpdate(charger, 100)
+assert(visible[unitPercent] == true and visible[bars[5]] and visible[led.ledPwr], "always full while equipment needs no power")
+ADS_Config.ELECTRICAL.EQUIPMENT_NEEDS_POWER = true
+ADS_MobileCharger.onUpdate(charger, 100)
+assert(not visible[bars[1]], "the stored charge is shown again")
+spec.chargeAh = 100
 holder.handTool = nil
 ADS_MobileCharger.onUpdate(charger, 100)
 assert(#created == 2 and visible[stored] == false, "taking clamps creates both leads and hides the stored mesh")
@@ -162,7 +180,7 @@ tool.isDeleted = false
 g_currentModName = nil
 toolSpec.connectedVehicleA = nil
 ADS_MobileCharger.onUpdate(charger, 100)
-assert(spec.clipPoint == nil and visible[unitV] == true, "disconnect restores idle presentation")
+assert(spec.clipPoint == nil and visible[unitPercent] == true, "disconnect restores idle presentation")
 x = positive.getEnd()
 near(x, nodes[red].x + offset[1])
 holder.handTool, holder.isPlayerInRange = tool, false
@@ -170,4 +188,80 @@ ADS_MobileCharger.onUpdate(charger, 100)
 assert(spec.cables == nil and deleted[created[1]] and deleted[created[2]], "return deletes both leads")
 assert(visible[stored] == true and not spec.isAwake and visible[unitV] == false, "unused charger sleeps")
 ADS_MobileCharger.onDelete(charger)
+-- The SU-400 has a single parked pair of clamps in its compressor bay.
+-- Returning possession to the holder must not duplicate a live connection.
+do
+    local bed = {isClient = true}
+    local dock = {storedLeads = node("skidParkedCharger", root), shown = {}, outlets = spec.outlets}
+    ADS_FieldServiceSkid = {getChargerMount = function(station)
+        assert(station == bed)
+        return holder, dock
+    end}
+    ADS_MobileCharger.updateStationCables(bed)
+    assert(visible[dock.storedLeads] and dock.cables == nil)
+    holder.handTool = nil
+    ADS_MobileCharger.updateStationCables(bed)
+    local cables = dock.cables
+    assert(not visible[dock.storedLeads] and cables.ropes.pos and cables.ropes.neg)
+    holder.handTool, toolSpec.connectedVehicleA = tool, connected
+    ADS_MobileCharger.updateStationCables(bed)
+    assert(not visible[dock.storedLeads] and dock.cables == cables)
+    toolSpec.connectedVehicleA = nil
+    ADS_MobileCharger.updateStationCables(bed)
+    assert(visible[dock.storedLeads] and dock.cables == nil)
+    assert(deleted[cables.ropes.pos] and deleted[cables.ropes.neg])
+    ADS_FieldServiceSkid = nil
+end
 print("ADS_MobileChargerPresentationTest: PASS")
+
+-- Mains cord: the coil disappears with the plug, which follows the hand and
+-- then belongs to the outlet; the cord starts at the gland all the time.
+do
+    toolSpec.connectedVehicleA, holder.handTool, holder.isPlayerInRange = nil, tool, false
+    spec.cables = nil
+    dofile("scripts/items/ADS_PowerOutlet.lua")
+    getParent, getRootNode = function() return root end, function() return 1 end
+    link, delete = function() end, function() end
+    setWorldTranslation = function(id, x, y, z) nodes[id].x, nodes[id].y, nodes[id].z = x, y, z end
+    setWorldRotation, getWorldRotation = function() end, function() return 0, 0, 0 end
+    local file = node("root")
+    local plug = node("powerPlug", file)
+    local tail = node("cableAttach", plug, 7, 1, 2)
+    local loads, releases = 0, 0
+    g_i3DManager = {loadSharedI3DFile = function(_, path)
+        assert(path == "objects/powerOutlets/powerPlug.i3d")
+        loads = loads + 1
+        return file, 5
+    end, releaseSharedI3DFile = function(_, id) assert(id == 5) releases = releases + 1 end}
+    local hand = node("hand")
+    ADS_PowerOutletView = {getHandPose = function(player) return player.x, 1, 0, hand end, refresh = function() end}
+    local person = {x = 3}
+    created, deleted = {}, {}
+    ADS_MainsCord.setEnds(charger, person, nil)
+    assert(loads == 1 and visible[storedCord] == false and visible[plug] == true and #created == 1)
+    local cord = created[1]
+    assert(cord.length == 8 and select(1, cord.getStart()) == 0.2 and select(1, cord.getEnd()) == 7)
+    person.x = 4
+    ADS_MainsCord.update(1)
+    ADS_MobileCharger.onUpdate(charger, 100)
+    assert(nodes[plug].x == 4 and visible[unitPercent], "the plug follows the hand and the display is awake")
+    local socket = node("socket", nil, 9, 1, 0)
+    local outlet = {adsPowerOutlet = {node = socket}}
+    ADS_MainsCord.setEnds(charger, nil, outlet)
+    assert(deleted[cord] and visible[plug] == false and not visible[storedCord] and outlet.adsPowerOutlet.appliance == charger)
+    assert(#created == 2 and select(1, created[2].getEnd()) == 9 and loads == 1)
+    holder.isPlayerInRange, spec.chargeAh, spec.timer = true, 50, 0
+    ADS_MobileCharger.onUpdate(charger, 100)
+    assert(visible[led.ledChg] and visible[led.ledPwr], "charging from the mains")
+    spec.chargeAh = 100
+    ADS_MobileCharger.onUpdate(charger, 100)
+    assert(visible[led.ledFull] and not visible[led.ledChg])
+    ADS_MainsCord.setEnds(charger, nil, nil)
+    assert(deleted[created[2]] and visible[storedCord] and outlet.adsPowerOutlet.appliance == nil)
+    spec.chargeAh, spec.timer = 0, 0
+    ADS_MobileCharger.onUpdate(charger, cfg.BLINK_MS / 2)
+    assert(not visible[led.ledPwr] and not visible[bars[1]], "an empty charger blinks its power lamp")
+    ADS_MainsCord.onDelete(charger)
+    ADS_MobileCharger.onDelete(charger)
+    assert(releases == 1)
+end

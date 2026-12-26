@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CustomShader version="5">
+    <Parameters>
+        <Parameter name="scratches_dirt_snow_wetness" target="scratches_dirt_snow_wetness" type="float4" group="base"
+                   defaultValue="0 0 0 0" minValue="0 0 0 0" maxValue="1 1 1 1" description="Wear, dirt, snow and wetness"/>
+        <Parameter name="dirtColor" target="dirtColor" type="float3" group="base"
+                   defaultValue="0.135 0.109 0.078" minValue="0 0 0" maxValue="1 1 1" description="Dry soil color"/>
+        <Parameter name="soilResponse" target="soilResponse" type="float" group="base"
+                   defaultValue="0.8" minValue="0" maxValue="1" description="Maximum soil coverage"/>
+        <Parameter name="wearResponse" target="wearResponse" type="float2" group="base"
+                   defaultValue="0 0" minValue="0 0" maxValue="1 1" description="Scuff visibility and exposed metal fraction"/>
+    </Parameters>
+    <UvUsages>
+        <UvUsage textureName="workshopWeatherMask" uvType="uv0" uvScale="1.0"/>
+    </UvUsages>
+    <Textures>
+        <Texture name="workshopWeatherMask" group="base" defaultColorProfile="linearRGB"
+                 defaultFilename="$data/shared/default_alpha.png"/>
+        <Texture name="roadMask" group="road" defaultColorProfile="linearRGB"
+                 defaultFilename="$data/shared/default_alpha.png"/>
+    </Textures>
+    <VertexAttributes>
+        <VertexAttribute name="uv1" group="road"/>
+    </VertexAttributes>
+    <Variations>
+        <Variation name="roadSpray" groups="base road">
+            <UvUsages>
+                <UvUsage textureName="roadMask" uvType="uv1" uvScale="1.0"/>
+            </UvUsages>
+            <![CDATA[
+#define SU_ROAD_MASK
+            ]]>
+        </Variation>
+        <Variation name="surface" groups="base road">
+            <UvUsages>
+                <UvUsage textureName="roadMask" uvType="uv1" uvScale="1.0"/>
+            </UvUsages>
+            <![CDATA[
+#define SU_ROAD_MASK
+#define SU_DIRECT_SURFACE
+            ]]>
+        </Variation>
+    </Variations>
+    <LodLevel startDistance="0">
+        <CodeInjections>
+            <CodeInjection position="VS_OUTPUT"><![CDATA[
+#if defined(SU_ROAD_MASK)
+    float2 roadUV : TEXCOORDn;
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="POST_SET_TEXCOORDS_VS"><![CDATA[
+#if defined(SU_ROAD_MASK)
+    Out.roadUV = convertDefaultTexCoords(In, object, In.texCoords1.xy);
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="OBJECT_PARAMETERS"><![CDATA[
+    float4 scratches_dirt_snow_wetness;
+    float3 dirtColor;
+    float soilResponse;
+    float2 wearResponse;
+            ]]></CodeInjection>
+            <CodeInjection position="FS_GLOBALS"><![CDATA[
+    float4 gWorkshopWeather;
+            ]]></CodeInjection>
+            <CodeInjection position="START_FS"><![CDATA[
+    globals.gWorkshopWeather = float4(0.0, 0.0, 0.0, 0.0);
+    float4 exposure = saturate(object.scratches_dirt_snow_wetness);
+    if (dot(exposure, float4(1.0, 1.0, 1.0, 1.0)) > 0.0) {
+        float topFacing = saturate((In.vs.worldNormal.y - 0.24) * 1.32);
+        float eligible = 1.0;
+#if defined(ALBEDO_MAP) && !defined(SU_DIRECT_SURFACE)
+        // Polished hardware and reflectors collect less soil than the painted panels.
+        float hardware = tex2DSample(workshopWeatherMask, standardMaterialSampler, ALBEDO_MAP_TEXCOORDS).b;
+        eligible = smoothstep(0.005, 0.04, hardware);
+#endif
+#if defined(SU_ROAD_MASK)
+        // Use the same spatial mask and wear threshold as the FS25 paint shader.
+        float2 finishMask = tex2DSample(roadMask, standardMaterialSampler, In.vs.roadUV).rb;
+        float wear = min(exposure.x, 0.95);
+        globals.gWorkshopWeather.x = saturate((finishMask.x - (1.0 - wear)) * 20.0) * object.wearResponse.x;
+        float spray = finishMask.y;
+        float soilWeight = saturate(spray * exposure.y + 2.0 * max(spray + exposure.y - 1.0, 0.0));
+        globals.gWorkshopWeather.y = soilWeight * object.soilResponse * lerp(0.68, 1.0, eligible);
+#endif
+        globals.gWorkshopWeather.z = topFacing * eligible * exposure.z * exposure.z * 0.70 * object.soilResponse;
+        globals.gWorkshopWeather.w = eligible * exposure.w * (0.38 + 0.27 * topFacing);
+    }
+            ]]></CodeInjection>
+            <CodeInjection position="ALPHA_FS"><![CDATA[
+#if defined(ALPHA_BLENDED) && defined(SU_DIRECT_SURFACE)
+    // Keep the indicator, reverse light and brake inserts visible through the cover.
+    alpha = lerp(alpha, 1.0, globals.gWorkshopWeather.y * 0.38);
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="EMISSIVE_FS"><![CDATA[
+#if defined(SU_DIRECT_SURFACE)
+    emissiveColor *= 1.0 - 0.42 * globals.gWorkshopWeather.y;
+#endif
+            ]]></CodeInjection>
+            <CodeInjection position="POST_DIFFUSE_COLOR_FS"><![CDATA[
+    // Rub marks dull plastic and translucent lenses. Only metal parts reveal bright substrate.
+    float3 scuffColor = lerp(float3(0.17, 0.17, 0.16), float3(0.48, 0.46, 0.43), object.wearResponse.y);
+    float3 diluteSoil = lerp(object.dirtColor, object.dirtColor * 0.73, globals.gWorkshopWeather.w);
+    diffuseColor = lerp(diffuseColor, scuffColor, globals.gWorkshopWeather.x * 0.65);
+    diffuseColor = lerp(diffuseColor, diluteSoil, globals.gWorkshopWeather.y);
+    diffuseColor *= 1.0 - 0.16 * globals.gWorkshopWeather.w;
+    diffuseColor = lerp(diffuseColor, float3(0.73, 0.77, 0.83), globals.gWorkshopWeather.z);
+            ]]></CodeInjection>
+            <CodeInjection position="POST_GLOSS_COLOR_FS"><![CDATA[
+    roughness = lerp(roughness, lerp(0.63, 0.36, object.wearResponse.y), globals.gWorkshopWeather.x);
+    roughness = lerp(roughness, 0.78, globals.gWorkshopWeather.y);
+    roughness *= 1.0 - 0.53 * globals.gWorkshopWeather.w;
+    roughness = lerp(roughness, 0.70, globals.gWorkshopWeather.z);
+    metalness = lerp(metalness, 0.82 * object.wearResponse.y, globals.gWorkshopWeather.x);
+    metalness *= (1.0 - globals.gWorkshopWeather.y) * (1.0 - globals.gWorkshopWeather.z);
+            ]]></CodeInjection>
+        </CodeInjections>
+    </LodLevel>
+</CustomShader>

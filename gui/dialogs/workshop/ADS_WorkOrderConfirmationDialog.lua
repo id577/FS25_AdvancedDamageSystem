@@ -44,7 +44,6 @@ local LAYOUT = {
     START_LIST_XML_HEIGHT = 197,
     LIST_WIDTH = 524,
     LIST_SCROLL_WIDTH = 508,
-    PANEL_INNER_WIDTH = 536,
     -- Everything above the content top: the dialog top and the button bar.
     DIALOG_FRAME_HEIGHT = 94,
     TOGGLE_BOTTOM = 20,

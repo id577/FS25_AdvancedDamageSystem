@@ -48,6 +48,9 @@ local function apart(v, label)
     end end
 end
 
+hints.engine = {1.2, 2.5, -3.4}
+local engine = assert(S.getEngineOffset(combine(true)))
+assert(engine[1] == 1.2 and engine[2] == 2.5 and engine[3] == -3.4, "upper engine follows its native position beyond the lower service bank")
 hints.engine = {1.2, 2.5, -2.0}
 local v = combine(true)
 local function p(key) return S.getPointInfo(v, key) end

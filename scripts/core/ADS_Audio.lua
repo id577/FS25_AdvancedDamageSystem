@@ -6,6 +6,7 @@
 -- Implement cues load on the first audible event and live until implement deletion.
 -- The server chooses a stone cue variant by size; the sound manager varies pitch and gain per playback.
 -- Continuous operation sounds follow the replicated soil-turn or hard-surface drag intensity.
+-- Each room heater owns its size-specific blower loop. Switch clicks are shared world cues.
 -- Fan layers load with ADS-only gain and source settings; vehicle sound XML
 -- and model volume factors cannot alter their common playback profile.
 
@@ -318,11 +319,6 @@ function M.play2D(id, options)
     return M.play(nil, id, options)
 end
 
-function M.getDuration(owner, id, options)
-    local sample = resolveSample(owner, id, options)
-    return sample ~= nil and sample.duration or nil
-end
-
 function M.getPlaybackElapsed(owner, id, options)
     local sample = resolveSample(owner, id, options)
     if getSamplePlayTimeLeft == nil or sample == nil or sample.soundSample == nil
@@ -351,15 +347,6 @@ function M.setVolume(owner, id, volume, options)
         return false
     end
     g_soundManager:setSampleVolumeOffset(sample, tonumber(volume) or 0)
-    return true
-end
-
-function M.setPitch(owner, id, pitch, options)
-    local sample = resolveSample(owner, id, options)
-    if sample == nil or g_soundManager == nil or g_soundManager.setSamplePitchOffset == nil then
-        return false
-    end
-    g_soundManager:setSamplePitchOffset(sample, tonumber(pitch) or 0)
     return true
 end
 
@@ -556,7 +543,7 @@ function M.releaseOperationSamples(spec)
 end
 
 -- Built-in definitions preserve the existing XML/sample names.
-for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "starterSolenoidClick", "starterGrind", "starterFreeSpin", "alarm", "warning", "fanReversalSignal", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "fuelPumpTicking", "beltBearingNoise", "alternatorBearingNoise", "gearWhine", "finalDriveWhine", "drivelineClunk1", "drivelineClunk2", "drivelineClunk3", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot", "hydraulicReliefValve", "hydraulicPumpStrain", "hydraulicPumpStarving"}) do
+for _, name in ipairs({"starterCranking", "starterCrankingEnd", "starterSolenoidClick", "starterGrind", "starterFreeSpin", "alarm", "warning", "fanReversalSignal", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "fuelPumpTicking", "beltBearingNoise", "alternatorBearingNoise", "gearWhine", "finalDriveWhine", "drivelineClunk1", "drivelineClunk2", "drivelineClunk3", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot", "hydraulicReliefValve", "hydraulicPumpStrain", "hydraulicPumpStarving"}) do
     M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
 end
 M.register({id = "vehicle.radiatorFan", xmlKey = "radiatorFan", scope = "vehicle", useVehicleVolumeFactor = false})
@@ -594,10 +581,19 @@ for _, entry in ipairs({
     -- One-shot drum handling on the dispenser trolley (ADS_OilDispenser), loaded with its rolling loop.
     {id = "tool.oilDispenser.barrel", xmlKey = "oilDispenserBarrel", toolKind = "tool.pushCart.oilDispenser"},
     {id = "tool.pushCart.airCompressor", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
+    {id = "tool.pushCart.dieselGenerator", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.dieselGenerator"},
+    {id = "tool.dieselGenerator.switchOn", xmlKey = "dieselGeneratorSwitchOn", toolKind = "tool.pushCart.dieselGenerator"},
+    {id = "tool.dieselGenerator.switchOff", xmlKey = "dieselGeneratorSwitchOff", toolKind = "tool.pushCart.dieselGenerator"},
+    {id = "tool.dieselGenerator.start", xmlKey = "dieselGeneratorStart", linkNode = 0, toolKind = "tool.pushCart.dieselGenerator"},
+    {id = "tool.dieselGenerator.run", xmlKey = "dieselGeneratorRun", linkNode = 0, toolKind = "tool.pushCart.dieselGenerator"},
+    {id = "tool.dieselGenerator.stop", xmlKey = "dieselGeneratorStop", linkNode = 0, toolKind = "tool.pushCart.dieselGenerator"},
     {id = "tool.fieldServiceSkid.switchOn", xmlKey = "fieldServiceSkidSwitchOn", toolKind = "fieldServiceSkid"},
     {id = "tool.fieldServiceSkid.switchOff", xmlKey = "fieldServiceSkidSwitchOff", toolKind = "fieldServiceSkid"},
-    {id = "tool.fieldServiceSkid.crane", xmlKey = "fieldServiceCraneDrive", toolKind = "fieldServiceSkid"},
+    {id = "tool.fieldServiceSkid.crane", xmlKey = "fieldServiceCraneDrive", toolKind = "fieldServiceSkidCrane"},
     {id = "tool.powerOutlet.connect", xmlKey = "powerOutletConnect", toolKind = "powerOutlet"},
+    {id = "tool.roomHeater.small", xmlKey = "roomHeaterSmallBlower", linkNode = 0, toolKind = "tool.roomHeater.small"},
+    {id = "tool.roomHeater.medium", xmlKey = "roomHeaterMediumBlower", linkNode = 0, toolKind = "tool.roomHeater.medium"},
+    {id = "tool.roomHeater.large", xmlKey = "roomHeaterLargeBlower", linkNode = 0, toolKind = "tool.roomHeater.large"},
     {id = "tool.airCompressor.motor", xmlKey = "airCompressorMotorTool", linkNode = 0, toolKind = "tool.pushCart.airCompressor"},
     {id = "tool.pushCart.oilDrainCart", xmlKey = "oilDispenserRollingTool", linkNode = 0, toolKind = "tool.pushCart.oilDrainCart"},
     {id = "tool.pushCart.mobileCharger", xmlKey = "mobileChargerRollingTool", linkNode = 0, toolKind = "tool.pushCart.mobileCharger"},
@@ -629,6 +625,8 @@ for id, xmlKey in pairs({
     ["world.drum.bungOpen"] = "drumBungOpen", ["world.drum.bungClose"] = "drumBungClose",
     ["world.drum.pumpMount"] = "drumPumpMount", ["world.drum.pumpUnmount"] = "drumPumpUnmount",
     ["world.drum.move"] = "oilDispenserBarrel",
+    ["world.generator.connect"] = "generatorOutletConnect",
+    ["world.heater.on"] = "roomHeaterOn", ["world.heater.off"] = "roomHeaterOff",
     ["world.drainCart.fold"] = "drainCartFold", ["world.drainCart.unfold"] = "drainCartUnfold"
 }) do
     M.register({id = id, xmlKey = xmlKey, scope = "world"})

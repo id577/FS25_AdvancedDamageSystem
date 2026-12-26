@@ -2,6 +2,11 @@
 -- Service state, work orders, history and fleet interval scaling. Interval scaling
 -- preserves elapsed progress using a virtual counter origin and a saved server
 -- wear-rate baseline; the existing streams synchronize the resulting state.
+-- Player cancellations identify the displayed order before any settlement.
+-- Join and re-enable snapshots replace the entire client history and its
+-- last-entry reference. Ordinary updates still send individual receipts.
+-- Savegames and both vehicle streams retain confirmed self-service steps
+-- and the automatic mode on the procedure that owns them.
 -- Tuning cards select an explicit installation, removal or switch operation.
 -- Recheck the requested action at completion, never invert a stale order.
 -- Service origins and elapsed intervals use real operating hours. IOT scaling
@@ -278,8 +283,7 @@ M.STATUS_TRIGGERS = {
 -- be confirmed as damaged or fault-free and still carry an outdated mark.
 M.FRESHNESS = {
     CHECKED = "checked",
-    STALE = "stale",
-    RECHECK = "recheck"
+    STALE = "stale"
 }
 
 --- Resolves the component status shared by the workshop and the service log.
@@ -850,8 +854,8 @@ local function serializeProcedure(procedure)
         string.format("%.6f", tonumber(procedure.materialPrice) or 0),
         string.format("%.6f", tonumber(procedure.laborPrice) or 0)
     }
-    -- The quote adjustment lines are the optional last field: procedures
-    -- without adjustments keep the previous 14 field layout.
+    -- Fields after the original 14 are optional. Keep the short layout
+    -- when the procedure has no adjustments or additional state.
     if procedure.priceLines ~= nil and #procedure.priceLines > 0 then
         fields[15] = ADS_Utils.encodeDelimitedString(
             ADS_Utils.serializePriceLines(procedure.priceLines)
@@ -882,6 +886,13 @@ local function serializeProcedure(procedure)
         for index = 15, 19 do fields[index] = fields[index] or "" end
         fields[20] = ADS_Utils.encodeDelimitedString(procedure.attachmentId)
     end
+    -- Only completed steps survive a pause. A held tool, penalty timers
+    -- and local animation state belong to the current session.
+    if (procedure.miniGameHits or 0) > 0 or procedure.autoDismantle == true then
+        for index = 15, 20 do fields[index] = fields[index] or "" end
+        fields[21] = tostring(procedure.miniGameHits or 0)
+        fields[22] = procedure.autoDismantle == true and "1" or "0"
+    end
     return table.concat(fields, ",")
 end
 
@@ -890,7 +901,8 @@ local function deserializeProcedure(serialized)
     for field in string.gmatch(tostring(serialized or "") .. ",", "(.-),") do
         fields[#fields + 1] = field
     end
-    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16 and #fields ~= 17 and #fields ~= 19 and #fields ~= 20 then
+    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16
+        and #fields ~= 17 and #fields ~= 19 and #fields ~= 20 and #fields ~= 22 then
         return nil
     end
     local partBoxId = #fields >= 16 and ADS_Utils.decodeDelimitedString(fields[16]) or nil
@@ -924,7 +936,9 @@ local function deserializeProcedure(serialized)
         stockCost = #fields >= 17 and fields[17] ~= "" and math.max(tonumber(fields[17]) or 0, 0) or nil,
         stockPartPosition = stockPartPosition,
         stockPartState = #fields >= 19 and deserializeStockPartState(fields[19]) or nil,
-        attachmentId = fields[20] ~= nil and fields[20] ~= "" and ADS_Utils.decodeDelimitedString(fields[20]) or nil
+        attachmentId = fields[20] ~= nil and fields[20] ~= "" and ADS_Utils.decodeDelimitedString(fields[20]) or nil,
+        miniGameHits = math.max(math.floor(tonumber(fields[21]) or 0), 0),
+        autoDismantle = fields[22] == "1"
     }
 end
 
@@ -1199,7 +1213,9 @@ local function getWorkOrderDirtySignature(workOrder)
             tostring(procedure.id or 0),
             tostring(procedure.type or ""),
             tostring(procedure.status or ""),
-            procedure.paid == true and "1" or "0"
+            procedure.paid == true and "1" or "0",
+            procedure.miniGameHits or 0,
+            procedure.autoDismantle == true and "1" or "0"
         }, ",")
     end
     return table.concat(parts, "|")
@@ -2113,30 +2129,46 @@ function M.readStream(vehicle, streamId)
     spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
 end
 
-function M.writeLogStream(vehicle, streamId)
+--- Freeze the entries once for every recipient of the same re-enable event.
+function M.serializeLogEntries(vehicle)
     local log = M.getVehicleSpec(vehicle).maintenanceLog or {}
     local payloads = {}
     for index, entry in ipairs(log) do
         payloads[index] = ADS_Utils.serializeMaintenanceLogEntry(entry)
     end
+    return payloads
+end
 
-    streamWriteUInt16(streamId, #log)
+function M.writeLogStream(vehicle, streamId, payloads)
+    payloads = payloads or M.serializeLogEntries(vehicle)
+    streamWriteUInt16(streamId, #payloads)
     for _, payload in ipairs(payloads) do
         streamWriteString(streamId, payload)
     end
 end
 
-function M.readLogStream(vehicle, streamId)
+--- Consume the complete block even if the event has no valid target.
+function M.readLogEntries(streamId, discard)
     local entries = {}
     local count = streamReadUInt16(streamId)
     for index = 1, count do
         local payload = streamReadString(streamId)
-        local decoded = ADS_Utils.deserializeMaintenanceLogEntry(payload)
+        local decoded = not discard and ADS_Utils.deserializeMaintenanceLogEntry(payload) or nil
         if decoded ~= nil then
             entries[#entries + 1] = decoded
         end
     end
-    M.getVehicleSpec(vehicle).maintenanceLog = entries
+    return entries
+end
+
+function M.replaceLogEntries(vehicle, entries)
+    local spec = M.getVehicleSpec(vehicle)
+    spec.maintenanceLog = entries
+    spec.lastLogEntry = entries[#entries]
+end
+
+function M.readLogStream(vehicle, streamId)
+    M.replaceLogEntries(vehicle, M.readLogEntries(streamId))
 end
 
 -- ----------------------------------------------------------
@@ -2489,15 +2521,6 @@ local function getLubricationQuote(vehicle, procedureType, targetId, quality, de
         AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
         1,
         materialPrice
-end
-
-function M.isPricedConsumable(targetId)
-    local config = getConsumablePricingConfig()
-    return config.FLUIDS[targetId] ~= nil
-        or config.FILTERS[targetId] ~= nil
-        or config.LUBRICATION[targetId] ~= nil
-        or (config.FASTENERS ~= nil and config.FASTENERS[targetId] ~= nil)
-        or getGradedConsumableDefinition(targetId) ~= nil
 end
 
 -- The tractor is the workshop customer. A mounted loader owns its grease,
@@ -4496,10 +4519,6 @@ function M.getServiceRemainingHours(vehicle)
     return math.max((daysToAdd or 0) * 24 + (finishTime or 0) - ADS_Workshop.getAbsoluteHours() % 24, 0)
 end
 
-function M.getWorkOrderCalendarDuration(vehicle, workDurationMs, workshopType)
-    return ADS_Workshop.getCalendarDurationHours(workshopType, workDurationMs, vehicle)
-end
-
 --- Finish clock hour and days ahead. A running workOrder continues after its
 --- hold; a new order counts extraDelayHours (its start delay, see
 --- calculateOrderTotals) before the work.
@@ -4943,12 +4962,6 @@ local function getComponentPricingData(vehicle, componentId)
             0
         )
     }
-end
-
---- The same configured part value used by workshop quotes, without labor
---- or workshop discounts. Maintenance penalties use this reference value.
-function M.getComponentBasePrice(vehicle, componentId)
-    return getComponentPricingData(vehicle, componentId).componentBasePrice
 end
 
 --- Price of one new part of a component: the single part price formula of
@@ -7921,11 +7934,10 @@ local function getZoneIndex()
     if zoneIndex ~= nil then
         return zoneIndex
     end
-    local index = {list = {}, byId = {}, componentZone = {}}
+    local index = {byId = {}, componentZone = {}}
     local byAssembly = {}
-    for _, definition in ipairs(getZoneConfig().LIST or {}) do
-        local zone = {id = definition.id, order = #index.list + 1, definition = definition}
-        index.list[#index.list + 1] = zone
+    for order, definition in ipairs(getZoneConfig().LIST or {}) do
+        local zone = {id = definition.id, order = order, definition = definition}
         index.byId[zone.id] = zone
         for _, assemblyId in ipairs(definition.assemblies or {}) do
             byAssembly[assemblyId] = zone.id
@@ -7949,11 +7961,6 @@ end
 --- The zone a component belongs to, or nil for a component no zone covers.
 function M.getInspectionZoneId(componentId)
     return getZoneIndex().componentZone[componentId]
-end
-
---- The zone definitions in their configured order.
-function M.getInspectionZoneDefinitions()
-    return getZoneIndex().list
 end
 
 local function getComponentDiagnosticWeight(definition)
@@ -8235,12 +8242,6 @@ function M.applyInspectionZone(vehicle, zoneId, inspectionLevel, count)
     M.raiseDirty(vehicle)
     if ADS_LogEntrySyncEvent ~= nil then ADS_LogEntrySyncEvent.sendToClients(vehicle, entry) end
     return entry
-end
-
---- Whether a log record is a zone inspection (its snapshot has a scope).
-function M.isZoneInspectionEntry(entry)
-    local snapshot = entry ~= nil and deserializeInspectionSnapshot(entry.inspectionSnapshot) or nil
-    return snapshot ~= nil and snapshot.scope ~= nil
 end
 
 -- The quote adjustment lines of a procedure are copied on write, so a later
@@ -8895,12 +8896,15 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
     return true, result
 end
 
-function M.cancelWorkOrder(vehicle)
+-- Internal lifecycle calls cancel the current order. Player requests must
+-- still match the order shown when the action was offered.
+function M.cancelWorkOrder(vehicle, expectedWorkOrderId)
     if vehicle == nil or M.getVehicleSpec(vehicle) == nil or not vehicle.isServer then
         return false, "serverOnly"
     end
     local workOrder = M.getVehicleSpec(vehicle).workOrder
     if workOrder == nil
+        or (expectedWorkOrderId ~= nil and (expectedWorkOrderId <= 0 or workOrder.id ~= expectedWorkOrderId))
         or (workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT
             and workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING) then
         return false, "workOrderNotCancellable"
@@ -9266,7 +9270,6 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
     local spec = M.getVehicleSpec(vehicle)
     local states = AdvancedDamageSystem.STATUS
     local config = ADS_Config.MAINTENANCE
-    local selectedBreakdowns = {}
     local totalTimeMs = 0
 
     if serviceType ~= states.INSPECTION
@@ -9341,7 +9344,6 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
             end
         end
 
-        selectedBreakdowns = idsToRepair
         spec.pendingRepairQueue = ADS_Utils.shallowCopy(idsToRepair)
         totalTimeMs = config.REPAIR_TIME
             * config.GLOBAL_SERVICE_TIME_MULTIPLIER
@@ -9391,7 +9393,6 @@ function M.processService(vehicle, dt, options)
     end
     local states = AdvancedDamageSystem.STATUS
     local vehicleState = vehicle:getCurrentStatus()
-    local config = ADS_Config.MAINTENANCE
     spec.maintenanceClockHours = ADS_Workshop.getAbsoluteHours()
 
     if vehicleState == states.READY
@@ -9415,11 +9416,9 @@ function M.processService(vehicle, dt, options)
     end
 
     local serviceType = spec.currentState
-    local optionOne = spec.serviceOptionOne
 
     if serviceType == states.INSPECTION or serviceType == states.MAINTENANCE then
         local steps = #spec.pendingInspectionQueue
-        local breakdownsRevealed = false
 
         if steps > 0 and spec.pendingProgressTotalTime > 0 then
             local targetStep = math.min(
@@ -9436,7 +9435,6 @@ function M.processService(vehicle, dt, options)
                     if definition ~= nil
                         and definition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
                         vehicle:setBreakdownVisible(breakdownId, true)
-                        breakdownsRevealed = true
                         table.insert(spec.pendingSelectedBreakdowns, breakdownId)
                     end
                 end
@@ -9461,13 +9459,7 @@ function M.processService(vehicle, dt, options)
             end
         end
 
-        if spec.pendingProgressTotalTime > 0 then
-            local ratio = math.min(
-                math.max(spec.pendingProgressElapsedTime / spec.pendingProgressTotalTime, 0),
-                1
-            )
-            -- TODO(component workshop): interpolate repaired component stress.
-        end
+        -- TODO(component workshop): interpolate repaired component stress.
         vehicle:updateConditionLevel()
     end
 
@@ -10197,23 +10189,6 @@ function M.getLastInspectionOperatingHours(vehicle)
         end
     end
     return 0
-end
-
---- Legacy workshop-service query. Actual-condition policies do not depend
---- on replacement receipts or the player's service-counter settings.
-function M.isWorkshopService(vehicle, workOrder)
-    local hasOil = false
-    local hasFilter = not ADS_Consumables.isConsumableApplicable(vehicle, "oilFilter")
-    for _, procedure in ipairs(workOrder.completedProcedures or {}) do
-        if procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
-            and procedure.targetId == "motorOil" then
-            hasOil = true
-        elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
-            and procedure.targetId == "oilFilter" then
-            hasFilter = true
-        end
-    end
-    return hasOil and hasFilter
 end
 
 function M.getServiceIntervalResetOperatingHours(vehicle)

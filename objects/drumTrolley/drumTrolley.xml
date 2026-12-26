@@ -28,7 +28,9 @@
         <!-- listed in the ADS inventory only, not among the vehicles or in the workshop -->
         <showInVehicleMenu>false</showInVehicleMenu>
         <components>
-            <component centerOfMass="0 0.3 -0.12" solverIterationCount="10" mass="25"/>
+            <!-- Low on purpose: the wheelbase is short and the drum's mass acts in this point too, so a
+                 higher one tips the trolley over the main wheels. enterAnimation moves it for pushing. -->
+            <component centerOfMass="0 0.1 -0.12" solverIterationCount="10" mass="25"/>
         </components>
         <mapHotspot type="TOOL"/>
     </base>
@@ -189,6 +191,8 @@
         <animation name="enterAnimation">
             <part node="tiltNode" startTime="0" endTime="0.5" startRot="0 0 0" endRot="-53.5 0 0"/>
             <part node="stand" startTime="0" endTime="0.3" startRot="0 0 0" endRot="130 0 0"/>
+            <!-- the mast leans back: about a third of the load on each wheel -->
+            <part componentIndex="1" startTime="0" endTime="0.5" startCenterOfMass="0 0.1 -0.12" endCenterOfMass="0 0.1 -0.16"/>
             <part node="playerCollision01" startTime="0.499" endTime="0.5" startTrans="0 0.55 1.26" endTrans="0 0.55 -0.05"/>
             <part node="playerCollision02" startTime="0.499" endTime="0.5" startTrans="0 0 0" endTrans="0 0.8 0"/>
         </animation>

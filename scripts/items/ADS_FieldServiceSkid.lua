@@ -3,12 +3,22 @@
 -- ==========================================================
 -- adsMobileServiceWorkshop registers a parked service area independently
 -- of adsServiceFluids, which binds native fill units and tethered holders.
--- adsFieldServiceSkid owns the built-in layouts, shutters, lights and crane.
+-- Configurable stations can set the hose outlet and stowed mesh, a litre
+-- display, and an access plane at the shutter for each protected supply.
+-- adsFieldServiceSkid owns built-in equipment. The SU-400 shares the
+-- configured tank layout with external stations and the Daily's holder input.
+-- Its drawer and cubby share one locker that accepts the Daily's item sizes.
+-- The animated drawer and crane stay on the body's own shutter timeline.
+-- New bodies and empty bodies saved before #toolSetInitialized receive
+-- the three case tools once, painted to match the upper body.
+-- The drawer shows those tools in their fitted pockets. Other items go on
+-- the shelf above, with oversized display copies scaled to fit.
 -- The locker is one shared storage reached from either side of the skid
 -- (ADS_VehicleToolBox slots, shown with the tool case wheel at the marker on
 -- the player's side); it follows the skid, including under tension belts.
 -- Both the skid and Daily take all parts box sizes and 30 l canisters.
--- The Daily saves its locker width to preserve each side across layout changes.
+-- The Daily keeps both banks behind its right shutter. Saved bank width
+-- preserves the legacy order when restoring items from older layouts.
 -- Its exterior switches remain accessible with the shutters closed. It keeps its
 -- engine fuel ahead of the service fill units. Only engine refueling tops
 -- up DEF, even when the station carries ordinary diesel. The shutters guard access to
@@ -17,8 +27,10 @@
 -- refills to the driver or to a player beside the station. The oil gun feeds the
 -- matching filler using the same native fill units. The diesel tank uses the
 -- native fuel station flow, from a nearby vehicle or on foot, and accepts one
--- diesel type at a time, including RED_DIESEL when registered. The nozzle
--- delivers the fuel in the tank.
+-- diesel type at a time, including RED_DIESEL when registered. A held FC20
+-- can top up the separate supply tank through its diesel filler. The FC20
+-- and the nozzle share vehicle fuel points, tank checks and diesel transfer.
+-- The FC20 also shares the on-foot fuel dialog.
 -- Fixed workshops sell the five outgoing fluids directly to the station. The
 -- server rechecks the quote and charges for the volume accepted by the tanks.
 -- High or buried vehicle fillers get a reachable aim point from ADS_ServicePoints.
@@ -27,8 +39,11 @@
 -- The HUD selects a nearby station or fuel recipient. Marker geometry is available
 -- for display outside action reach; the point's aim and server checks still require reach.
 -- The side switch toggles the session's work lights through a server request.
+-- On the Daily the switch and cab share native light type 1, including its
+-- network event, dashboard indication and the three workshop spotlights.
 -- A stopped skid provides mobile workshop service. The server unlocks the
--- light crane after full deployment and folds it when the skid moves.
+-- fitted crane only after deployment (including the Daily's stabilizers)
+-- and folds it on movement or loss of support. The heavy unit also handles light work.
 -- Restores base vehicle map hotspot, Vehicles overview visibility, and reset
 -- support over the inherited pallet specialization.
 -- The service cart (adsPushableServiceCart) is a pushable station with
@@ -60,17 +75,22 @@ ADS_ServiceFluids = ADS_ServiceFluids or {}
 local F = ADS_ServiceFluids
 ADS_FieldServiceSkid = ADS_FieldServiceSkid or {}
 local M = ADS_FieldServiceSkid
+-- Daily design9 keeps the original light crane at index 1 for older saves.
+local DAILY_STANDARD, DAILY_NONE, DAILY_HEAVY = 1, 2, 3
+local DAILY_WORK_MASK = 2 ^ 1 -- daily.xml light type 1
 -- g_currentModName is only set while the mod's files load, not in later callbacks.
 local MOD_NAME = g_currentModName
+local BED_TYPE = MOD_NAME .. ".adsSuperDutyWorkshop"
 local SPEC = "spec_" .. MOD_NAME .. ".adsFieldServiceSkid"
 local WORKSHOP = "spec_" .. MOD_NAME .. ".adsMobileServiceWorkshop"
 local FLUIDS = "spec_" .. MOD_NAME .. ".adsServiceFluids"
 local HAND_TOOL_SPEC = "spec_" .. MOD_NAME .. ".adsHandTools"
 -- Match the authored shutter order in the Daily vehicle's script.
 local AIR_BAY, CHARGER_BAY, TOOLS_BAY, WELDER_BAY, REAR_BAY = 1, 2, 3, 4, 5
+local BED_DRAWER = 7 -- storage alias for the tool shutter in ADS_DailyShutters
 local LOCKER_SIDES = {
-    {node = "skidLockerInteractionLeft", outward = -1, bay = WELDER_BAY},
-    {node = "skidLockerInteractionRight", outward = 1, bay = TOOLS_BAY},
+    {node = "skidLockerInteractionLeft", dailyMarker = "dailyLockerMarkerA", outward = -1},
+    {node = "skidLockerInteractionRight", dailyMarker = "dailyLockerMarkerB", outward = 1},
 }
 -- Service cart: one compartment per storage, each for its own items
 -- (ADS_VehicleToolBox.KIND values); slots follow in this order. Tools go in
@@ -124,6 +144,7 @@ local CART_PAINT_SLOTS = {
 }
 local FILLERS = {"skidFillMotorOil", "skidFillUtto", "skidFillHydraulic", "skidFillCoolant", "skidFillDiesel"}
 local SERVICE_TANK_COUNT = 4
+local REFILL_TANK_COUNT = SERVICE_TANK_COUNT + 1 -- includes the separate diesel supply
 local TANK_DISPLAYS = {"skidDisplayMotorOil", "skidDisplayUtto", "skidDisplayHydraulic", "skidDisplayCoolant"}
 local MIN_TRANSFER = 0.001
 local stations = {}
@@ -165,18 +186,55 @@ end
 
 local isDaily = M.isDailyServiceStation
 
+function M.isServiceBody(station)
+    local spec = station ~= nil and station[SPEC] or nil
+    return spec ~= nil and spec.isBed == true
+end
+
+local isBed = M.isServiceBody
+
+-- Built-in stations keep their authored layouts and locker save keys.
+-- Configurable tanks never imply a locker, crane, switches or pallet overrides.
+local function fluidSpec(station)
+    return station[SPEC] or station[FLUIDS]
+end
+
+local function getToolBay(station, slot)
+    if isDaily(station) then return toolMounts[slot].bay or REAR_BAY end
+    local spec = fluidSpec(station)
+    return spec ~= nil and spec.toolBays ~= nil and spec.toolBays[slot] or nil
+end
+
 local function isBayOpen(station, bay)
-    return not isDaily(station)
+    return bay == nil
         or (station.adsGetIsDailyServiceBayOpen ~= nil and station:adsGetIsDailyServiceBayOpen(bay))
 end
 
 local function isHolderBayOpen(holder)
-    local mount = toolMounts[mountsByType[holder.holderType]]
-    return mount ~= nil and isBayOpen(holder.parent, mount.bay or REAR_BAY)
+    local slot = mountsByType[holder.holderType]
+    return slot ~= nil and isBayOpen(holder.parent, getToolBay(holder.parent, slot))
 end
 
-local function isOnDailyBaySide(station, player, bay)
-    if not isDaily(station) then return true end
+local function isOnServiceBaySide(station, player, bay)
+    if isBed(station) then
+        -- The upper guns, external diesel nozzle and drain ports all face
+        -- rearward. The compressor, jump pack and moving drawer face left.
+        if player == nil or player.rootNode == nil or player.rootNode == 0 then return false end
+        if bay == AIR_BAY or bay == BED_DRAWER then
+            local x = worldToLocal(station.rootNode, getWorldTranslation(player.rootNode))
+            return x > 1
+        end
+    elseif bay == nil then
+        return true
+    end
+    if not isDaily(station) then
+        local spec = fluidSpec(station)
+        local plane = spec ~= nil and spec.accessPlane or nil
+        if plane == nil then return true end
+        if player.rootNode == nil or player.rootNode == 0 then return false end
+        local _, _, z = worldToLocal(plane, getWorldTranslation(player.rootNode))
+        return z < 0
+    end
     if player.rootNode == nil or player.rootNode == 0 then return false end
     local node = station.rootNode
     if bay == REAR_BAY then node = station[SPEC].dailyRearPlane end
@@ -191,33 +249,50 @@ local function getTankOffset(station)
     return isDaily(station) and 1 or 0
 end
 
+local function isStopped(station)
+    local limit = ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH
+    if math.abs(station:getLastSpeed()) > limit
+        or (station.adsGetIsServiceCraneReady ~= nil and math.abs(station:getLastSpeed(true)) > limit)
+        or math.abs(station.lastSpeedReal or 0) * 3600 > limit then
+        return false
+    end
+    -- Secured cargo can report zero speed while its carrier is moving. The
+    -- native mount lookup covers belts and forks; true follows attached trailers.
+    local carrier = station.getDynamicMountObject ~= nil and station:getDynamicMountObject() or nil
+    return carrier == nil or carrier.getLastSpeed == nil or math.abs(carrier:getLastSpeed(true)) <= limit
+end
+
+local function getDistanceSquaredToMarker(node, x, y, z)
+    local nx, ny, nz = getWorldTranslation(node)
+    return (x - nx) ^ 2 + (y - ny) ^ 2 + (z - nz) ^ 2
+end
+
 local function canUse(station, player, index, tolerance)
     local spec = station[SPEC]
     local side = spec ~= nil and spec.lockers[index]
     if not side or side.node == nil or side.node == 0 or station.isDeleted
         or player == nil or player.rootNode == nil or player.rootNode == 0 or player:getIsInVehicle()
-        or not isBayOpen(station, side.bay) or not isOnDailyBaySide(station, player, side.bay) then
+        or not isBayOpen(station, side.bay) or not isOnServiceBaySide(station, player, side.bay) then
         return false
     end
     if side.drawer and not spec.drawerOpen then return false end
+    if spec.isBed and not isStopped(station) then return false end
     local x, y, z = getWorldTranslation(player.rootNode)
     local dx, dy, dz = worldToLocal(side.node, x, y, z)
     local limits = ADS_Config.FIELD_SERVICE_SKID
     local reach = limits.LOCKER_REACH + (tolerance or 0)
     local along = side.axis == 3 and dz or dx
-    return (side.anySide or along * side.outward > 0) and dx * dx + dy * dy + dz * dz <= reach * reach
+    local distanceSquared = dx * dx + dy * dy + dz * dz
+    if side.shelfNode ~= nil then
+        distanceSquared = math.min(distanceSquared, getDistanceSquaredToMarker(side.shelfNode, x, y, z))
+    end
+    return (side.anySide or along * side.outward > 0) and distanceSquared <= reach * reach
         and math.abs(station:getLastSpeed()) <= limits.LOCKER_MAX_SPEED_KMH
-        and g_currentMission.accessHandler:canPlayerAccess(station, player)
+        and g_currentMission.accessHandler:canPlayerAccess(station, player), distanceSquared
 end
 
 function M.isStation(station)
     return station ~= nil and station[SPEC] ~= nil and not station.isDeleted and not station.isDeleting
-end
-
--- Built-in stations keep their authored layouts and locker save keys.
--- External tanks never imply a locker, crane, switches or pallet overrides.
-local function fluidSpec(station)
-    return station[SPEC] or station[FLUIDS]
 end
 
 function M.isFluidStation(station)
@@ -235,18 +310,6 @@ local function invalidateWorkshopSites()
     end
 end
 
-local function isStopped(station)
-    local limit = ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH
-    if math.abs(station:getLastSpeed()) > limit
-        or math.abs(station.lastSpeedReal or 0) * 3600 > limit then
-        return false
-    end
-    -- Secured cargo can report zero speed while its carrier is moving. The
-    -- native mount lookup covers belts and forks; true follows attached trailers.
-    local carrier = station.getDynamicMountObject ~= nil and station:getDynamicMountObject() or nil
-    return carrier == nil or carrier.getLastSpeed == nil or math.abs(carrier:getLastSpeed(true)) <= limit
-end
-
 function M.isWorkshopActive(station)
     return station ~= nil and not station.isDeleted and not station.isDeleting
         and (station[WORKSHOP] ~= nil or station[SPEC] ~= nil) and isStopped(station)
@@ -254,8 +317,16 @@ end
 
 function M.isWorkshopCraneReady(station)
     if not M.isWorkshopActive(station) then return false end
-    if station[SPEC] ~= nil then return station[SPEC].craneReady == true end
-    return station[WORKSHOP].lightCrane == true
+    local spec = station[SPEC]
+    if spec ~= nil and not spec.isBed then return spec.craneType ~= DAILY_NONE and spec.craneReady == true end
+    if station.adsGetIsServiceCraneReady ~= nil then return station:adsGetIsServiceCraneReady() end
+    return station[WORKSHOP] ~= nil and station[WORKSHOP].lightCrane == true
+end
+
+function M.isWorkshopHeavyCraneReady(station)
+    local spec = station and station[SPEC]
+    return spec ~= nil and spec.isDaily == true and spec.craneType == DAILY_HEAVY
+        and M.isWorkshopCraneReady(station)
 end
 
 function W.prerequisitesPresent(specializations)
@@ -309,16 +380,63 @@ end
 -- ==========================================================
 -- ADS_VehicleToolBox keeps the slots, items and saving; ADS_ToolCase draws
 -- the wheel. Access: the marker on the player's side of the skid, within
--- LOCKER_REACH, while the skid stands still. The cart's compartments are
--- separate storages (getCompartment), each opened at its own marker; with
--- the drawer open the local player's cursor picks one (isAimedAtDrawer) and
--- each storage request carries that choice to the server
--- (getCompartmentIndex, setRequestCompartment).
+-- LOCKER_REACH, while the skid stands still. Both Daily banks sit behind
+-- ShutterWeld and use separate markers. The cart's open drawer and the Daily
+-- banks use cursor selection; storage requests carry the selected index.
 
---- The locker side or cart compartment the player can use, or nil: during a
---- request the compartment its client chose, at an open cart drawer the one
---- under the local player's cursor, else by reach. Within the normal reach
---- first; the server's latency tolerance only as a fallback.
+local function getPinnedDailyLocker(station, player)
+    if player ~= nil and player == g_localPlayer and ADS_ServicePointHud ~= nil
+        and ADS_ServicePointHud.isCaseWheelOpenOn ~= nil
+        and ADS_ServicePointHud.isCaseWheelOpenOn(station, player, true) then
+        return station[SPEC].aimedLocker
+    end
+end
+
+local function getLockerAimScore(node, distanceSquared, ox, oy, oz, dx, dy, dz)
+    if ox ~= nil and dx ~= nil then
+        local x, y, z = getWorldTranslation(node)
+        x, y, z = x - ox, y - oy, z - oz
+        local along = x * dx + y * dy + z * dz
+        -- Compare the markers' angle to the ray, independent of their depth.
+        if along > 0 then return along * along / (x * x + y * y + z * z) end
+    end
+    return -distanceSquared
+end
+
+local function getLocalLockerAim(player)
+    if player ~= nil and player == g_localPlayer and player.targeter ~= nil and player.targeter.getLastLookRay ~= nil then
+        return player.targeter:getLastLookRay()
+    end
+end
+
+local function getDailyLockerSide(station, player, tolerance)
+    local spec = station[SPEC]
+    local pinned = getPinnedDailyLocker(station, player)
+    if pinned ~= nil then
+        if canUse(station, player, pinned, tolerance) then return spec.lockers[pinned], pinned end
+        return nil
+    end
+
+    local ox, oy, oz, dx, dy, dz = getLocalLockerAim(player)
+    local bestIndex, bestScore, bestInReach
+    local reach = ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH
+    for index, side in ipairs(spec.lockers) do
+        local usable, distanceSquared = canUse(station, player, index, tolerance)
+        if usable then
+            local score = getLockerAimScore(side.markerNode or side.node, distanceSquared, ox, oy, oz, dx, dy, dz)
+            local inReach = distanceSquared <= reach * reach
+            if bestIndex == nil or (inReach and not bestInReach) or (inReach == bestInReach and score > bestScore) then
+                bestIndex, bestScore, bestInReach = index, score, inReach
+            end
+        end
+    end
+    if player ~= nil and player == g_localPlayer then spec.aimedLocker = bestIndex end
+    if bestIndex ~= nil then return spec.lockers[bestIndex], bestIndex end
+end
+
+--- The locker side, bank or compartment the player can use. During a
+--- request, honor the selected index. Local aim selects a Daily bank or
+--- an open cart drawer. Search normal reach before applying tolerance.
 local function getLockerSide(station, player, tolerance)
     if not M.isStation(station) then return nil end
     local spec = station[SPEC]
@@ -330,6 +448,7 @@ local function getLockerSide(station, player, tolerance)
         if side ~= nil and canUse(station, player, request.index, tolerance) then return side, request.index end
         return nil
     end
+    if spec.isDaily then return getDailyLockerSide(station, player, tolerance) end
     -- The local player at an open cart drawer: the cursor decides. While the
     -- wheel is open its choice holds, as its sectors are picked by aim too.
     local aimed = nil
@@ -380,8 +499,13 @@ function M.isAimedAtDrawer(station, player)
 end
 
 --- Client: the compartment index the local player uses (sent with a storage
---- request), 0 for none or a locker without compartments.
+--- request), 0 for a locker without compartments; nil blocks a Daily request
+--- when no bank is available.
 function M.getCompartmentIndex(station, player)
+    if isDaily(station) then
+        local _, index = getLockerSide(station, player)
+        return index
+    end
     if not M.isCart(station) then return 0 end
     local _, index = getLockerSide(station, player)
     return index or 0
@@ -392,7 +516,7 @@ end
 function M.setRequestCompartment(station, player, index)
     if not M.isStation(station) then return end
     local lockers = station[SPEC].lockers
-    station[SPEC].requestCompartment = index ~= nil and lockers[index] ~= nil
+    station[SPEC].requestCompartment = index ~= nil and (isDaily(station) or lockers[index] ~= nil)
         and {player = player, index = index} or nil
 end
 
@@ -405,6 +529,7 @@ M.STORE_TEXT_KEY = "ads_field_service_skid_locker_store"
 
 function M.getStorageSlotCount(station)
     local config = ADS_Config.FIELD_SERVICE_SKID
+    if isBed(station) then return math.min(config.CART_TOOL_SLOTS, ADS_VehicleToolBox.MAX_SLOTS) end
     if hasCompartments(station) then
         local count = 0
         for _, side in ipairs(station[SPEC].lockers) do count = count + side.count end
@@ -416,9 +541,8 @@ function M.getStorageSlotCount(station)
     return math.min(config.STORAGE_SLOTS, ADS_VehicleToolBox.MAX_SLOTS)
 end
 
---- First slot and slot count the player uses: the whole locker of a skid,
---- the Daily's bank on the player's side, or the cart compartment within
---- reach (nil when none is).
+--- First slot and slot count the player uses: the whole skid or SU-400 locker,
+--- the selected Daily bank, or the cart compartment within reach.
 function M.getCompartment(station, player, tolerance)
     if hasCompartments(station) then
         local side = getLockerSide(station, player, tolerance)
@@ -429,9 +553,9 @@ function M.getCompartment(station, player, tolerance)
     if not isDaily(station) then return 1, count end
     local _, index = getLockerSide(station, player, tolerance)
     if index == nil then return nil end
-    local leftCount = math.ceil(count / 2)
-    if index == 1 then return 1, leftCount end
-    return leftCount + 1, count - leftCount
+    local firstBankCount = math.ceil(count / 2)
+    if index == 1 then return 1, firstBankCount end
+    return firstBankCount + 1, count - firstBankCount
 end
 
 --- Whether the compartment the player uses takes this ADS_VehicleToolBox kind.
@@ -460,8 +584,9 @@ function M.acceptsAllPartSizes(station)
     return false
 end
 
---- Store button of the cart compartment within reach; nil for the skid.
+--- Store button of the shared TOOLS locker or the cart compartment within reach.
 function M.getStoreTextKey(station, player)
+    if isBed(station) then return "ads_sd_tools_store" end
     if not hasCompartments(station) or player == nil then return nil end
     local side = getLockerSide(station, player)
     return side ~= nil and side.textKey or nil
@@ -475,11 +600,39 @@ function M.getStorageBlock(station, player, tolerance)
     return nil
 end
 
---- Node of the storage wheel marker on the player's side; the open drawer's
---- wheel sits on the drawer itself (markerNode moves with it).
+-- The drawer and shelf are two markers for the same slots. Keep the chosen
+-- marker fixed while the player aims at the wheel's sectors.
+local function getBedStorageMarker(station, player, side, reachable)
+    local drawer, shelf = side.node, side.shelfNode
+    if shelf == nil then return drawer end
+
+    local x, y, z = getWorldTranslation(player.rootNode)
+    local drawerDistance = getDistanceSquaredToMarker(drawer, x, y, z)
+    local shelfDistance = getDistanceSquaredToMarker(shelf, x, y, z)
+    local reach = ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH
+    local spec = station[SPEC]
+    local marker = player == g_localPlayer and spec.bedStorageMarker or nil
+    if reachable and drawerDistance > reach * reach then
+        marker = shelf
+    elseif reachable and shelfDistance > reach * reach then
+        marker = drawer
+    elseif marker == nil or not (ADS_ServicePointHud ~= nil and ADS_ServicePointHud.isCaseWheelOpenOn ~= nil
+        and ADS_ServicePointHud.isCaseWheelOpenOn(station, player)) then
+        local ox, oy, oz, dx, dy, dz = getLocalLockerAim(player)
+        local drawerScore = getLockerAimScore(drawer, drawerDistance, ox, oy, oz, dx, dy, dz)
+        local shelfScore = getLockerAimScore(shelf, shelfDistance, ox, oy, oz, dx, dy, dz)
+        marker = shelfScore > drawerScore and shelf or drawer
+    end
+    if player == g_localPlayer then spec.bedStorageMarker = marker end
+    return marker
+end
+
+--- Node of the storage wheel marker the player can use.
 function M.getStorageMarker(station, player)
     local side = getLockerSide(station, player)
-    return side ~= nil and (side.markerNode or side.node) or nil
+    if side == nil then return nil end
+    if isBed(station) then return getBedStorageMarker(station, player, side, true) end
+    return side.markerNode or side.node
 end
 
 --- A station whose locker the player can use, found by distance: the wheel
@@ -495,7 +648,7 @@ end
 
 local function canFill(station, player)
     if not M.isFluidStation(station) or player == nil then return false end
-    if station[SPEC] == nil then
+    if station[SPEC] == nil or isBed(station) then
         if not isStopped(station) then return false end
     elseif math.abs(station:getLastSpeed()) > ADS_Config.FIELD_SERVICE_SKID.LOCKER_MAX_SPEED_KMH then
         return false
@@ -601,22 +754,25 @@ local function deleteCopy(copies, key)
     copies[key] = nil
 end
 
---- A visual copy of a stored item's model on a zone node, scaled down
---- (CART_DISPLAY_SCALE) about its base, which rests on the zone.
-local function createCopy(item, parent)
+local function cloneStoredItem(item)
     local source = item.rootNode
     if source == nil or source == 0 or not entityExists(source) then return nil end
     local copy = clone(source, false, false, false)
     if copy == nil or copy == 0 then return nil end
-    -- The item's root is its dynamic physics body: the copy is a plain
-    -- visual (a dynamic body can be neither scaled nor carried by the cart).
     setRigidBodyType(copy, RigidBodyType.NONE)
+    setVisibility(copy, true)
+    return copy
+end
+
+--- The cart scales each stored copy about its base, which rests on the zone.
+local function createCopy(item, parent)
+    local copy = cloneStoredItem(item)
+    if copy == nil then return nil end
     link(parent, copy)
     setTranslation(copy, 0, 0, 0)
     setRotation(copy, 0, 0, 0)
     local scale = ADS_Config.FIELD_SERVICE_SKID.CART_DISPLAY_SCALE
     setScale(copy, scale, scale, scale)
-    setVisibility(copy, true)
     return copy
 end
 
@@ -772,6 +928,182 @@ function M.clearCartVisuals(station)
 end
 
 -- ==========================================================
+--                  SERVICE BODY TOOL SHELF
+-- ==========================================================
+
+-- The mapped anchor is centered on the rubber floor, +Z toward the lip.
+-- Reserve clearance to the walls, shutter, ceiling and neighboring objects.
+local BED_SHELF_WIDTH, BED_SHELF_DEPTH, BED_SHELF_HEIGHT = 0.62, 0.36, 0.375
+local BED_SHELF_EDGE, BED_SHELF_GAP, BED_SHELF_LIMIT = 0.025, 0.018, 4
+local USABLE_WIDTH = BED_SHELF_WIDTH - 2 * BED_SHELF_EDGE
+local USABLE_DEPTH = BED_SHELF_DEPTH - 2 * BED_SHELF_EDGE
+-- Footprints in the tool's first floor pose, from the parked item models.
+-- Offsets give the root relative to the center of the footprint. A second
+-- pose swaps width and depth and turns the whole footprint a quarter turn.
+local BED_SHELF_POSES = {
+    batteryTesterItem = {width = 0.255, depth = 0.242, x = 0.0315, z = -0.063, yaw = math.pi * 0.5},
+    jumperCablesItem =  {width = 0.434, depth = 0.289, x = 0, z = -0.0185, yaw = math.pi},
+    airGunItem =        {width = 0.314, depth = 0.289, x = 0.016, z = -0.0105, yaw = math.pi * 0.5},
+    greaseGunItem =     {width = 0.449, depth = 0.262, x = -0.0135, z = 0.012, yaw = math.pi * 1.5},
+    greaseCartridge =   {width = 0.238, depth = 0.057, x = 0, z = 0.0005, yaw = math.pi},
+}
+
+local function getBedShelfPose(item)
+    local name = getName(item.rootNode)
+    local pose = BED_SHELF_POSES[name]
+    if pose ~= nil then return pose end
+    -- Leave the three case tools to the drawer, regardless of inventory slot.
+    -- Parts boxes, batteries and air filters take their configured grade size.
+    local width, depth, height, yaw
+    if name == "canister" then
+        width, depth, height, yaw = 0.345, 0.168, 0.477, -math.pi * 0.5
+    elseif name == "canister30" then
+        width, depth, height, yaw = 0.427, 0.342, 0.594, math.pi * 0.5
+    elseif name == "engineOilFilter" or name == "hydraulicOilFilter" or name == "fuelFilter" then
+        width, depth, height = 0.135, 0.135, 0.23
+    elseif name == "battery" or name == "airFilter" or name == "sparePartsBox" or name == "drumPumpItem" then
+        local size = item.size
+        if size == nil then return nil end
+        width, depth, height = size.width, size.length, size.height
+        if width == nil or depth == nil or height == nil or width <= 0 or depth <= 0 or height <= 0 then return nil end
+        if depth > width then width, depth, yaw = depth, width, math.pi * 0.5 end
+    else
+        return nil
+    end
+    local scale = math.min(1, USABLE_WIDTH / width, USABLE_DEPTH / depth, BED_SHELF_HEIGHT / height)
+    return {width = math.min(width * scale, USABLE_WIDTH), depth = math.min(depth * scale, USABLE_DEPTH),
+        x = 0, z = 0, yaw = yaw or 0, scale = scale}
+end
+
+local function fitToolOnShelf(placed, pose, slot)
+    local usableWidth, usableDepth = USABLE_WIDTH, USABLE_DEPTH
+    -- Place along the opening first, then try the back behind shallow tools.
+    for row = 1, 2 do
+        for orientation = 1, 2 do
+            local turned = orientation == 2
+            local width = turned and pose.depth or pose.width
+            local depth = turned and pose.width or pose.depth
+            if depth <= usableDepth then
+                local front = row == 1 and 0 or usableDepth - depth
+                local x = 0
+                for _, other in ipairs(placed) do
+                    if front < other.back + BED_SHELF_GAP and front + depth + BED_SHELF_GAP > other.front then
+                        if x + width + BED_SHELF_GAP <= other.x then break end
+                        x = math.max(x, other.right + BED_SHELF_GAP)
+                    end
+                end
+                if x + width <= usableWidth then
+                    -- Pull the rear row forward as far as the tools in front allow.
+                    if row == 2 then
+                        front = 0
+                        for _, other in ipairs(placed) do
+                            if x < other.right + BED_SHELF_GAP and x + width + BED_SHELF_GAP > other.x then
+                                front = math.max(front, other.back + BED_SHELF_GAP)
+                            end
+                        end
+                    end
+                    local index = #placed + 1
+                    while index > 1 and placed[index - 1].x > x do index = index - 1 end
+                    table.insert(placed, index, {
+                        slot = slot, x = x, right = x + width, front = front, back = front + depth,
+                        rootX = x + width * 0.5 + (turned and pose.z or pose.x),
+                        rootZ = BED_SHELF_DEPTH * 0.5 - BED_SHELF_EDGE - front - depth * 0.5
+                            + (turned and -pose.x or pose.z),
+                        yaw = pose.yaw + (turned and math.pi * 0.5 or 0), scale = pose.scale,
+                    })
+                    return
+                end
+            end
+        end
+    end
+end
+
+local function stripShelfChildPhysics(node)
+    for index = 0, getNumOfChildren(node) - 1 do
+        local child = getChildAt(node, index)
+        if getHasClassId(child, ClassIds.SHAPE) and getRigidBodyType(child) ~= RigidBodyType.NONE then
+            setRigidBodyType(child, RigidBodyType.NONE)
+        end
+        stripShelfChildPhysics(child)
+    end
+end
+
+local function arrangeToolShelf(shelf, count)
+    local placed = {}
+    for slot = 1, count do
+        local item = shelf.items[slot]
+        local pose = item ~= nil and getBedShelfPose(item) or nil
+        if pose ~= nil then fitToolOnShelf(placed, pose, slot) end
+        if #placed == BED_SHELF_LIMIT then break end
+    end
+
+    local width = 0
+    local shown = {}
+    for _, placement in ipairs(placed) do width = math.max(width, placement.right) end
+    shelf.incomplete = false
+    for _, placement in ipairs(placed) do
+        local slot = placement.slot
+        local copy = shelf.copies[slot]
+        if copy == nil then
+            local node = cloneStoredItem(shelf.items[slot])
+            if node ~= nil then
+                stripShelfChildPhysics(node)
+                link(shelf.node, node)
+                local scale = placement.scale
+                if scale ~= nil and scale < 1 then setScale(node, scale, scale, scale) end
+                copy = {node = node}
+                shelf.copies[slot] = copy
+            else
+                shelf.incomplete = true
+            end
+        end
+        if copy ~= nil then
+            shown[slot] = true
+            setRotation(copy.node, 0, placement.yaw, 0)
+            setTranslation(copy.node, placement.rootX - width * 0.5, 0, placement.rootZ)
+        end
+    end
+    for slot in pairs(shelf.copies) do
+        if not shown[slot] then deleteCopy(shelf.copies, slot) end
+    end
+end
+
+--- Read the same slot snapshot as the storage wheel. Objects in a joining
+--- client's snapshot may still need to load; pick them up on the next refresh.
+function M.updateServiceBodyShelf(station, slots, ids)
+    local spec = station[SPEC]
+    local shelf = spec ~= nil and spec.toolShelf or nil
+    if shelf == nil then return end
+
+    local count = M.getStorageSlotCount(station)
+    local changed = false
+    for slot = 1, count do
+        local current = shelf.items[slot]
+        local item = slots ~= nil and slots[slot] or nil
+        local id = ids ~= nil and ids[slot] or nil
+        if id ~= nil and id ~= 0 then item = NetworkUtil.getObject(id) end
+        if item ~= nil and (item.isDeleted or item.isDeleting or item.rootNode == nil or item.rootNode == 0) then
+            item = nil
+        end
+        if item ~= nil and item ~= current and ids ~= nil
+            and (item.components == nil or (item.getIsSynchronized ~= nil and not item:getIsSynchronized())) then
+            item = nil
+        end
+        if current ~= item then
+            deleteCopy(shelf.copies, slot)
+            shelf.items[slot] = item
+            changed = true
+        end
+    end
+    if changed or shelf.incomplete then
+        arrangeToolShelf(shelf, count)
+        local ready = ADS_ToolCase.updatePocketVisuals(station, shelf.pockets, 1, count, shelf.items,
+            #ADS_Canisters.CASE_TOOL_ITEMS)
+        if not ready then shelf.incomplete = true end
+    end
+end
+
+-- ==========================================================
 --                     TETHERED TOOL HOLDERS
 -- ==========================================================
 
@@ -786,12 +1118,14 @@ function M.canUseToolSupply(tool, player)
 end
 
 function M.canCloseServiceBay(station, bay)
-    if not isDaily(station) then return true end
+    local spec = fluidSpec(station)
+    if spec == nil then return true end
     local outlet = station.adsPowerOutlet
-    if bay == CHARGER_BAY and outlet ~= nil and (outlet.holder ~= nil or outlet.vehicle ~= nil
+    if isDaily(station) and bay == CHARGER_BAY and outlet ~= nil
+        and (outlet.holder ~= nil or outlet.vehicle ~= nil or outlet.appliance ~= nil
         or outlet.pendingObjectId ~= nil or outlet.savedVehicleId ~= nil) then return false end
-    for index, holder in pairs(station[SPEC].toolHolders) do
-        if (toolMounts[index].bay or REAR_BAY) == bay then
+    for index, holder in pairs(spec.toolHolders) do
+        if getToolBay(station, index) == bay then
             local tool = holder:getSpawnedHandTool()
             local handSpec = tool ~= nil and tool[HAND_TOOL_SPEC] or nil
             if tool ~= nil and (holder:getHandTool() ~= tool
@@ -819,7 +1153,8 @@ function M.getToolSupply(tool)
         if spec.toolHolders[index] ~= holder then return nil end
         tank = spec.tanks[index]
     end
-    return station, spec.toolOutlets[index], tank, mount.diesel, spec.stowedHoses[index], mount.waste
+    local hoseLeadLength = spec.hoseLeadLengths ~= nil and spec.hoseLeadLengths[index] or nil
+    return station, spec.toolOutlets[index], tank, mount.diesel, spec.stowedHoses[index], mount.waste, hoseLeadLength
 end
 
 --- The bound cassette and hose outlet, resolved from the native holder.
@@ -859,14 +1194,23 @@ function M.getStorageDisplayMarker(station, player)
     if not M.isStation(station) or not M.canUseSupply(station, player) then return nil end
     local marker = M.getStorageMarker(station, player)
     if marker ~= nil then return marker end
+    if isBed(station) then
+        local side = station[SPEC].lockers[1]
+        if side.node ~= nil and isBayOpen(station, side.bay) and isOnServiceBaySide(station, player, side.bay) then
+            return getBedStorageMarker(station, player, side, false)
+        end
+        return nil
+    end
     local closest
-    for _, side in ipairs(station[SPEC].lockers) do
+    local pinned = isDaily(station) and getPinnedDailyLocker(station, player) or nil
+    for index, side in ipairs(station[SPEC].lockers) do
         local distance
-        if isBayOpen(station, side.bay) and isOnDailyBaySide(station, player, side.bay) then
+        if (pinned == nil or index == pinned) and isBayOpen(station, side.bay)
+            and isOnServiceBaySide(station, player, side.bay) then
             distance = getDistanceToNode(player, side.node)
         end
         if distance ~= nil and (closest == nil or distance < closest) then
-            marker, closest = side.node, distance
+            marker, closest = (isDaily(station) and side.markerNode) or side.node, distance
         end
     end
     return marker
@@ -884,9 +1228,10 @@ end
 
 local function getHolderAction(holder, player, forDisplay)
     local station = holder.parent
-    local mount = toolMounts[mountsByType[holder.holderType]]
-    if not M.canUseSupply(station, player) or mount == nil or not isBayOpen(station, mount.bay or REAR_BAY)
-        or not isOnDailyBaySide(station, player, mount.bay or REAR_BAY)
+    local slot = mountsByType[holder.holderType]
+    local bay = slot ~= nil and getToolBay(station, slot) or nil
+    if not M.canUseSupply(station, player) or slot == nil or not isBayOpen(station, bay)
+        or not isOnServiceBaySide(station, player, bay)
         or player:getAreHandsHoldingObject() then return nil end
     local distance, x, y, z = getDistanceToNode(player, holder.holderNode)
     if distance == nil or (not forDisplay and distance > ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH) then return nil end
@@ -946,7 +1291,7 @@ local function getHolderPoint(holder, player)
 end
 
 local function getSwitchPosition(station, player, switch, forDisplay, reach)
-    if not M.canUseSupply(station, player) or not isOnDailyBaySide(station, player, TOOLS_BAY)
+    if not M.canUseSupply(station, player) or not isOnServiceBaySide(station, player, isBed(station) and REAR_BAY or TOOLS_BAY)
         or player:getAreHandsHoldingObject() then return nil end
     local distance, x, y, z = getDistanceToNode(player, station[SPEC][switch])
     if distance == nil or (not forDisplay and distance > (reach or ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH)) then
@@ -972,12 +1317,27 @@ local function applyWorkLights(station, on, playSwitch)
     if playSwitch and changed then playControlSwitch(station, on) end
 end
 
+function M:onLightsTypesMaskChanged(mask)
+    local spec = self[SPEC]
+    if spec.workLightsOn == nil then return end -- before the station has loaded
+    local on = bit32.band(mask, DAILY_WORK_MASK) ~= 0
+    if spec.workLightsOn ~= on then applyWorkLights(self, on, false) end
+end
+
 function M.setWorkLightsServer(station, player, on)
     if not M.isStation(station) or not station.isServer or getSwitchPosition(station, player, "lightSwitch") == nil then
         return false
     end
     local spec = station[SPEC]
     if spec.workLightsOn ~= on then
+        if spec.isDaily and station.setLightsTypesMask ~= nil then
+            -- Preserve all other lights. Native Lights plays the click and
+            -- sends the mask to every peer, including late joiners.
+            local mask = station:getLightsTypesMask()
+            station:setLightsTypesMask(on and bit32.bor(mask, DAILY_WORK_MASK)
+                or bit32.band(mask, bit32.bnot(DAILY_WORK_MASK)))
+            return true
+        end
         applyWorkLights(station, on, true)
         station:raiseDirtyFlags(spec.workLightsDirtyFlag)
         station:raiseActive()
@@ -986,6 +1346,7 @@ function M.setWorkLightsServer(station, player, on)
 end
 
 local function getCraneSwitchPosition(station, player, forDisplay)
+    if station[SPEC].craneSwitch == nil then return nil end
     local distance, x, y, z =
         getSwitchPosition(station, player, "craneSwitch", forDisplay, ADS_Config.FIELD_SERVICE_SKID.CRANE_REACH)
     if distance == nil or player:getHeldHandTool() ~= nil or not isStopped(station) then return nil end
@@ -1043,9 +1404,9 @@ local function setCraneProgress(station, progress)
     spec.craneProgress = progress
     if spec.craneNodes ~= nil then
         applyCranePose(spec.craneNodes, progress)
-    elseif spec.isDaily and station.isClient and not ADS_Utils.isHeadlessServer()
+    elseif spec.isDaily and spec.craneType ~= DAILY_NONE and station.isClient and not ADS_Utils.isHeadlessServer()
         and station.adsApplyDailyServiceCraneProgress ~= nil then
-        station:adsApplyDailyServiceCraneProgress(progress)
+        station:adsApplyDailyServiceCraneProgress(progress, spec.craneType == DAILY_HEAVY)
     end
 end
 
@@ -1056,13 +1417,20 @@ local function setCraneReady(spec, ready)
     if ADS_Workshop ~= nil then ADS_Workshop.invalidateContexts() end
 end
 
-local function setCraneTarget(station, deploy)
+local function setCraneTarget(station, deploy, operatorId)
     local spec = station[SPEC]
     if spec.craneDeployed == deploy then return end
     spec.craneDeployed = deploy
+    spec.craneOperatorId = deploy and operatorId or nil
+    spec.supportCheckElapsed = 0
     setCraneReady(spec, deploy and spec.craneProgress == 1)
     station:raiseDirtyFlags(spec.craneDirtyFlag)
     station:raiseActive()
+end
+
+local function canSetSupports(station)
+    return station.adsCanSetDailySupports == nil
+        or station:adsCanSetDailySupports(station[SPEC].craneType == DAILY_HEAVY)
 end
 
 function M.setCraneServer(station, player, deploy)
@@ -1070,8 +1438,12 @@ function M.setCraneServer(station, player, deploy)
         or getCraneSwitchPosition(station, player) == nil then
         return false
     end
+    if deploy and not canSetSupports(station) then
+        ADS_FieldServiceSkidCraneEvent.notifyUnsupported(station, player.userId)
+        return false
+    end
     if station[SPEC].craneDeployed ~= deploy then playControlSwitch(station, deploy) end
-    setCraneTarget(station, deploy)
+    setCraneTarget(station, deploy, player.userId)
     return true
 end
 
@@ -1101,7 +1473,9 @@ local function getCraneSwitchPoint(station, player)
         getCraneSwitchPosition(station, player, true))
     if point ~= nil then
         point.craneDeployed = station[SPEC].craneDeployed
-        point.icon = "images/icons/workshop/workshop_symbol_light_crane.dds"
+        point.icon = station[SPEC].craneType == DAILY_HEAVY
+            and "images/icons/workshop/workshop_symbol_heavy_crane.dds"
+            or "images/icons/workshop/workshop_symbol_light_crane.dds"
         point.title = g_i18n:getText(point.craneDeployed and "ads_skid_crane_fold" or "ads_skid_crane_deploy")
     end
     return point
@@ -1362,7 +1736,8 @@ end
 
 function M.canDisconnectChargerAtHolder(holder, player)
     if not M.canUseSupply(holder.parent, player) or not isHolderBayOpen(holder) or player:getAreHandsHoldingObject()
-        or not isOnDailyBaySide(holder.parent, player, CHARGER_BAY) or player:getHeldHandTool() ~= nil then return false end
+        or not isOnServiceBaySide(holder.parent, player, getToolBay(holder.parent, mountsByType.ADSCHARGERCABLES))
+        or player:getHeldHandTool() ~= nil then return false end
     local distance = getDistanceToNode(player, holder.holderNode)
     return distance ~= nil and distance <= ADS_Config.FIELD_SERVICE_SKID.LOCKER_REACH
 end
@@ -1370,6 +1745,7 @@ end
 function M.getChargerMount(station)
     if not M.isStation(station) then return nil end
     local spec = station[SPEC]
+    if spec.toolHolders == nil then return nil end
     return spec.toolHolders[mountsByType.ADSCHARGERCABLES], spec.chargerLeads
 end
 
@@ -1424,8 +1800,9 @@ local function getCarrier(player)
 end
 
 local function carriesStation(carrier, station)
-    return (carrier == station and (isDaily(station) or station[SPEC] == nil))
-        or (station[SPEC] == nil and station.rootVehicle == carrier)
+    local attached = station[SPEC] == nil or isBed(station)
+    return (carrier == station and (isDaily(station) or attached))
+        or (attached and station.rootVehicle == carrier)
         or (carrier.getHasObjectMounted ~= nil and carrier:getHasObjectMounted(station))
 end
 
@@ -1551,7 +1928,7 @@ local function getBarrelTransfer(station, player, pallet, x, z)
 
     local index, liters, fillType = findBarrelFluid(station, pallet)
     if index == nil then return nil end
-    if isDaily(station) or station[SPEC] == nil then
+    if isDaily(station) or isBed(station) or station[SPEC] == nil then
         local filler = fluidSpec(station).fillers[index]
         if filler ~= nil and filler ~= 0 then
             local fx, _, fz = getWorldTranslation(filler)
@@ -1571,7 +1948,8 @@ function M.fillFromBarrel(station, player, index, pallet)
     local tank, liters, fillType = getBarrelTransfer(station, player, pallet, x, z)
     -- External fill-unit indices can exceed the three-bit request field.
     -- Only the logical slot crosses the network. Resolve it on the server.
-    if station[SPEC] == nil then index = station[FLUIDS].tanks[index] end
+    local tanks = fluidSpec(station).tanks
+    if tanks ~= nil then index = tanks[index] end
     if tank == nil or tank ~= index then return 0 end
     if ADS_BarrelPallet.getDrums(pallet) == nil then
         return transfer(station, index, pallet, 1, fillType, liters, ADS_BarrelPallet.getTotalLiters(pallet))
@@ -1599,7 +1977,8 @@ local function scanDriver(player, carrier)
             for source in pairs(ADS_OilBarrels.pallets) do
                 local index, _, _, distance = getBarrelTransfer(candidate, player, source, x, z)
                 if index ~= nil and distance < nearest then
-                    local requestIndex = candidate[SPEC] == nil and candidate[FLUIDS].slots[index] or index
+                    local slots = fluidSpec(candidate).slots
+                    local requestIndex = slots ~= nil and slots[index] or index
                     station, pallet, tank, nearest = candidate, source, requestIndex, distance
                 end
             end
@@ -1782,7 +2161,7 @@ function M:getAllowLoadTriggerActivation(superFunc, rootVehicle)
 end
 
 function M:getFillUnitAllowsFillType(superFunc, index, fillType)
-    local spec = self[FLUIDS]
+    local spec = fluidSpec(self)
     local mapped = spec ~= nil and spec.slots ~= nil and spec.slots[index] ~= nil
     if index ~= nil and (mapped or index == getFuelFillUnit(self))
         and self:getFillUnitFillLevel(index) > 0 and self:getFillUnitFillType(index) ~= fillType then
@@ -1809,7 +2188,7 @@ local function addCarriedSkids(trigger, object, otherId)
     if fillTypes == nil or not (fillTypes[FillType.DIESEL] or fillTypes[FillType.RED_DIESEL]) then return end
     for station in pairs(stations) do
         local index, node = getFuelFillUnit(station)
-        if node ~= nil and station ~= object and M.isStation(station) and not isDaily(station)
+        if node ~= nil and station ~= object and M.isStation(station) and not isDaily(station) and not isBed(station)
             and carrier:getHasObjectMounted(station) and canLoadFuel(trigger, fillTypes, station, index) then
             trigger.adsSkidEntries = trigger.adsSkidEntries or {}
             local entry = trigger.adsSkidEntries[node]
@@ -1870,21 +2249,26 @@ local function onLoadTriggerCallback(trigger, _, otherId, onEnter, onLeave)
 end
 
 --- The native fuel dialog reads the driven vehicle without a nil check, so a
---- player on foot beside the skid gets the same dialog from here.
+--- player on foot beside the skid or FC20 gets the same dialog from here.
 local function toggleLoading(trigger, superFunc)
-    local station, player = trigger.validFillableObject, g_localPlayer
-    if trigger.isLoading or trigger.autoStart or not M.isStation(station)
-        or player == nil or player:getCurrentVehicle() ~= nil then
+    if trigger.isLoading or trigger.autoStart or ADS_Utils.isHeadlessServer() then
         return superFunc(trigger)
     end
+    local station, player = trigger.validFillableObject, g_localPlayer
+    if player == nil or player:getCurrentVehicle() ~= nil then
+        return superFunc(trigger)
+    end
+    local skid = M.isStation(station)
+    if not skid and not ADS_Canisters.isDieselCanister(station) then return superFunc(trigger) end
     local fillLevels = {}
     for fillType, level in pairs(trigger.source:getAllFillLevels(g_currentMission:getFarmId())) do
-        if (trigger.fillTypes == nil or trigger.fillTypes[fillType])
+        if (skid or fillType == FillType.DIESEL)
+            and (trigger.fillTypes == nil or trigger.fillTypes[fillType])
             and station:getFillUnitAllowsFillType(trigger.validFillableFillUnitIndex, fillType) then
             fillLevels[fillType] = level
         end
     end
-    if next(fillLevels) == nil then return superFunc(trigger) end
+    if next(fillLevels) == nil then return end
     SiloDialog.show(trigger.onFillTypeSelection, trigger, tostring(trigger.source:getName()), fillLevels,
         trigger.hasInfiniteCapacity)
 end
@@ -1900,9 +2284,11 @@ end
 -- ==========================================================
 
 local function getGunPosition(station, index, player, forDisplay)
-    if not M.canUseSupply(station, player) or not isBayOpen(station, REAR_BAY)
-        or not isOnDailyBaySide(station, player, REAR_BAY) then return nil end
-    local distance, x, y, z = getDistanceToNode(player, fluidSpec(station).fillers[index])
+    if not M.canUseSupply(station, player) then return nil end
+    local spec = fluidSpec(station)
+    local bay = isDaily(station) and REAR_BAY or getToolBay(station, spec.slots ~= nil and spec.slots[index] or nil)
+    if not isBayOpen(station, bay) or not isOnServiceBaySide(station, player, bay) then return nil end
+    local distance, x, y, z = getDistanceToNode(player, spec.fillers[index])
     if distance ~= nil and (forDisplay or distance <= ADS_Config.FIELD_SERVICE_SKID.FILL_REACH) then
         return x, y, z, distance
     end
@@ -1916,13 +2302,19 @@ function M.getGunPoint(gun, station)
     local fillType, liters, fluid
     if isCanister then
         fillType, liters = ADS_Canisters.getHeldPourFluid(gun)
-        fluid = ADS_Canisters.getFluidInfo(fillType)
+        fluid = ADS_Canisters.getContentInfo(fillType)
     elseif ADS_OilBarrels.isGun(gun) and M.getToolSupply(gun) == nil then
         fillType, liters, fluid = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(gun))
     end
     if fluid == nil or liters < MIN_TRANSFER then return nil end
     local player = gun:getCarryingPlayer()
-    local index, slot = getServiceTank(station, fillType)
+    local index, slot
+    if isCanister and fluid.isFuel then
+        slot = REFILL_TANK_COUNT
+        index = M.getSlotTank(station, slot)
+    else
+        index, slot = getServiceTank(station, fillType)
+    end
     if index == nil then return nil end
     local x, y, z, distance = getGunPosition(station, index, player, true)
     if x == nil then return nil end
@@ -1939,8 +2331,15 @@ end
 
 --- Fill unit behind a slot of a station, or nil for anything else.
 function M.getSlotTank(station, slot)
-    if not M.isFluidStation(station) or slot == nil or slot < 1 or slot > SERVICE_TANK_COUNT then return nil end
-    return getTank(station, slot)
+    if not M.isFluidStation(station) or slot == nil or slot < 1 or slot > REFILL_TANK_COUNT then return nil end
+    local index = getTank(station, slot)
+    if slot == REFILL_TANK_COUNT then
+        -- Never target the carrier's own fuel tank or an unmapped filler.
+        local fillers = fluidSpec(station).fillers
+        local node = fillers ~= nil and fillers[index] or nil
+        if not node or node == 0 then return nil end
+    end
+    return index
 end
 
 --- Client and server: the player stands at the open filler of this slot.
@@ -1995,23 +2394,34 @@ local function getDieselPosition(vehicle, player, offset)
 end
 
 function M.getDieselPoint(gun, vehicle)
-    local station, _, tank, diesel = M.getToolSupply(gun)
-    if not diesel or tank == nil then return nil end
+    if vehicle == nil or vehicle.getConsumerFillUnitIndex == nil then return nil end
     local player = gun:getCarryingPlayer()
-    if player == nil or player:getIsInVehicle()
-        or (isDaily(station) and not M.canUseToolSupply(gun, player)) then return nil end
-    local _, node = M.getDieselTank(vehicle)
-    if node == nil or not g_currentMission.accessHandler:canPlayerAccess(vehicle, player) then return nil end
+    if player == nil or player:getIsInVehicle() then return nil end
+    local canister = ADS_Canisters.isCanisterHandTool ~= nil and ADS_Canisters.isCanisterHandTool(gun)
+    local fillType
+    if canister then
+        local fuel, liters = ADS_Canisters.getHeldPourFluid(gun)
+        if fuel ~= FillType.DIESEL or (liters or 0) < MIN_TRANSFER then return nil end
+        fillType = fuel
+    else
+        local station, _, tank, diesel = M.getToolSupply(gun)
+        if not diesel or tank == nil then return nil end
+        fillType = station:getFillUnitFillType(tank)
+        if isDaily(station) and not M.canUseToolSupply(gun, player) then return nil end
+    end
+    local _, node, requiredFuel = M.getDieselTank(vehicle)
+    if node == nil or (canister and fillType ~= requiredFuel)
+        or not g_currentMission.accessHandler:canPlayerAccess(vehicle, player) then return nil end
     local offset = ADS_ServicePoints.getFuelInteractionOffset(vehicle, node)
     local x, y, z, reachable = getDieselPosition(vehicle, player, offset)
     if x == nil then return nil end
     local aimed = reachable and getAimOffset(player, x, y, z) <= ADS_Config.FIELD_SERVICE_SKID.DIESEL_FILL_AIM_RADIUS
     return {vehicle = vehicle, x = x, y = y, z = z, aimed = aimed,
-        fillType = station:getFillUnitFillType(tank), exterior = offset.exteriorSide ~= nil}
+        fillType = fillType, exterior = offset.exteriorSide ~= nil}
 end
 
-function M.getDieselFillInfo(vehicle, player, fillType)
-    local feedback = ADS_OilBarrels.GUN_FEEDBACK
+function M.getDieselFillInfo(vehicle, player, fillType, feedback)
+    feedback = feedback or ADS_OilBarrels.GUN_FEEDBACK
     local index, node, requiredFuel = M.getDieselTank(vehicle)
     local offset = node ~= nil and ADS_ServicePoints.getFuelInteractionOffset(vehicle, node) or nil
     local _, _, _, reachable = getDieselPosition(vehicle, player, offset)
@@ -2074,7 +2484,6 @@ local REFILL_FLUIDS = {
     {prefix = "ADS_HYDRAULIC_OIL_", shopItem = "buy_hydraulicOil.xml"},
     {prefix = "ADS_COOLANT_", shopItem = "buy_coolant.xml"},
 }
-local REFILL_TANK_COUNT = SERVICE_TANK_COUNT + 1
 local REFILL_QUOTE_TOLERANCE = 0.01
 local REFILL_SHOP_DIRECTORY = (g_currentModDirectory or "") .. "objects/oilBarrel/"
 
@@ -2203,7 +2612,15 @@ local TANK_KEYS = {
     "motorOil", "utto", "hydraulicOil", "coolant", "diesel",
     [8] = "usedOil", [9] = "usedCoolant"
 }
-local FLUID_KEY = "vehicle.adsServiceFluids."
+local FLUID_KEY = "vehicle.adsServiceFluids"
+
+local function updateTankDisplay(station, index)
+    local displays = fluidSpec(station).tankDisplays
+    local display = displays ~= nil and displays[index] or nil
+    if display ~= nil then
+        ADS_OilBarrels.showMeter(display, station:getFillUnitFillLevel(index))
+    end
+end
 
 function F.prerequisitesPresent(specializations)
     return SpecializationUtil.hasSpecialization(FillUnit, specializations)
@@ -2214,11 +2631,16 @@ end
 function F.initSpecialization()
     local schema = Vehicle.xmlSchema
     schema:setXMLSpecializationType("ADS_ServiceFluids")
+    schema:register(XMLValueType.NODE_INDEX, FLUID_KEY .. "#accessPlane", "Stand on the negative Z side to use shuttered tanks")
     for _, name in pairs(TANK_KEYS) do
-        local key = FLUID_KEY .. name
+        local key = FLUID_KEY .. "." .. name
         schema:register(XMLValueType.INT, key .. "#fillUnitIndex", "Delivery tank, separate from engine consumers")
         schema:register(XMLValueType.NODE_INDEX, key .. "#outlet", "Start of the dispensing hose")
         schema:register(XMLValueType.NODE_INDEX, key .. "#filler", "Refill point for service drums")
+        schema:register(XMLValueType.INT, key .. "#bayIndex", "Shutter that must be open to use this tank's gun and filler")
+        schema:register(XMLValueType.FLOAT, key .. "#hoseLeadLength", "Length of the hose constrained to the outlet's positive Z axis")
+        schema:register(XMLValueType.NODE_INDEX, key .. "#stowedHose", "Hose shown while the gun is in its holder")
+        schema:register(XMLValueType.NODE_INDEX, key .. "#display", "Root of the station's whole-litre display digits")
     end
     schema:setXMLSpecializationType()
 end
@@ -2254,14 +2676,18 @@ local function supportsTank(vehicle, slot, index)
     return false
 end
 
-function F:onLoad()
-    if self[SPEC] ~= nil then return end -- Authored skid and Daily layouts are loaded with their equipment.
-    local spec, xml = self[FLUIDS], self.xmlFile
+local function loadConfiguredTanks(self, spec)
+    local xml = self.xmlFile
+    local showPresentation = self.isClient and not ADS_Utils.isHeadlessServer()
     spec.tanks, spec.slots, spec.fillers = {}, {}, {}
     spec.toolHolders, spec.toolOutlets, spec.stowedHoses = {}, {}, {}
+    spec.toolBays, spec.hoseLeadLengths = {}, {}
+    spec.tankDisplays = showPresentation and {} or nil
+    local accessPlane = xml:getValue(FLUID_KEY .. "#accessPlane", nil, self.components, self.i3dMappings)
+    if accessPlane ~= 0 then spec.accessPlane = accessPlane end
     for slot = 1, #toolMounts do
         local name = TANK_KEYS[slot]
-        local key = name and FLUID_KEY .. name
+        local key = name and FLUID_KEY .. "." .. name
         local index = key and xml:getValue(key .. "#fillUnitIndex")
         if index ~= nil then
             if spec.slots[index] ~= nil or not supportsTank(self, slot, index) then
@@ -2273,6 +2699,16 @@ function F:onLoad()
                 local outlet = xml:getValue(key .. "#outlet", nil, self.components, self.i3dMappings)
                 if outlet ~= 0 then spec.toolOutlets[slot] = outlet end
                 spec.fillers[index] = xml:getValue(key .. "#filler", nil, self.components, self.i3dMappings)
+                spec.toolBays[slot] = xml:getValue(key .. "#bayIndex")
+                if showPresentation then
+                    spec.hoseLeadLengths[slot] = xml:getValue(key .. "#hoseLeadLength")
+                    local parked = xml:getValue(key .. "#stowedHose", nil, self.components, self.i3dMappings)
+                    if parked ~= 0 then spec.stowedHoses[slot] = parked end
+                    local display = xml:getValue(key .. "#display", nil, self.components, self.i3dMappings)
+                    if display ~= nil and display ~= 0 then
+                        spec.tankDisplays[index] = ADS_OilBarrels.collectMeter(display, true)
+                    end
+                end
                 if slot == 5 then
                     spec.fuelFillUnitIndex = index
                     spec.fuelFillRootNode = self:getFillUnitExactFillRootNode(index)
@@ -2286,11 +2722,17 @@ function F:onLoad()
     end
 end
 
+function F:onLoad()
+    if self[SPEC] == nil then loadConfiguredTanks(self, self[FLUIDS]) end
+end
+
 function F:onFillUnitFillLevelChanged(index, ...)
+    if self[SPEC] ~= nil then return end
     local spec = self[FLUIDS]
     if spec.forwardMotorized and index ~= spec.fuelFillUnitIndex then
         Motorized.onFillUnitFillLevelChanged(self, index, ...)
     end
+    updateTankDisplay(self, index)
 end
 
 -- ==========================================================
@@ -2306,6 +2748,7 @@ end
 function M.initSpecialization()
     local key = "vehicles.vehicle(?)." .. MOD_NAME .. ".adsFieldServiceSkid"
     ADS_VehicleToolBox.registerSavegameSchema(Vehicle.xmlSchemaSavegame, key)
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.BOOL, key .. "#toolSetInitialized", "SU-400 case tools are physical items")
     Vehicle.xmlSchemaSavegame:register(XMLValueType.INT, key .. "#lockerSlotsPerSide", "Saved width of each truck locker")
 end
 
@@ -2358,6 +2801,9 @@ function M:getCanBeReset(superFunc)
 end
 
 function M.registerOverwrittenFunctions(vehicleType)
+    -- The detachable body retains the base attachable's pickup, map and
+    -- loading behaviour. Its native holder and fill overrides belong to F.
+    if vehicleType.name == BED_TYPE then return end
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanBePickedUp", M.getCanBePickedUp)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getAllowLoadTriggerActivation",
         M.getAllowLoadTriggerActivation)
@@ -2375,14 +2821,6 @@ function M.registerOverwrittenFunctions(vehicleType)
     end
 end
 
-local function updateTankDisplay(station, index)
-    local displays = station[SPEC].tankDisplays
-    local display = displays ~= nil and displays[index] or nil
-    if display ~= nil then
-        ADS_OilBarrels.showMeter(display, station:getFillUnitFillLevel(index))
-    end
-end
-
 function M:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDelta, fillType, ...)
     if isDaily(self) and fillType == FillType.DIESEL and fillLevelDelta > 0
         and fillUnitIndex == self:getConsumerFillUnitIndex(FillType.DIESEL) then
@@ -2392,6 +2830,9 @@ function M:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDelta, fillType, .
 end
 
 function M.registerEventListeners(vehicleType)
+    if vehicleType.name == MOD_NAME .. ".adsDailyService" then
+        SpecializationUtil.registerEventListener(vehicleType, "onLightsTypesMaskChanged", M)
+    end
     for _, event in ipairs({"onLoad", "onPostLoad", "onRegistered", "onUpdate", "onDelete", "saveToXMLFile",
         "onWriteStream", "onReadStream", "onWriteUpdateStream", "onReadUpdateStream",
         "onFillUnitFillLevelChanged"}) do
@@ -2424,6 +2865,7 @@ function M:onLoad()
             end
         end
     end
+    spec.isBed = self.typeName == BED_TYPE
     spec.isDaily = self.i3dMappings ~= nil and self.i3dMappings.dailyServiceStation ~= nil
     if spec.isDaily then
         -- Motorized otherwise sets the DEF level from ANY diesel tank, even
@@ -2466,12 +2908,20 @@ function M:onLoad()
         for zone in ipairs(CART_DISPLAY_ZONES.top) do
             spec.beltCargoNodes.top[zone] = getMappedNode(self, "beltTop" .. zone)
         end
+    elseif spec.isBed then
+        -- Both anchors lead to the same locker once the drawer extends.
+        spec.lockers[1] = {node = getMappedNode(self, "workshopDrawerLocker"),
+            shelfNode = getMappedNode(self, "workshopShelfLocker"), bay = BED_DRAWER, anySide = true}
     else
+        -- Keep the original iteration order: bank one retains the legacy
+        -- first half of the save slots after both move into ShutterWeld.
         for index, definition in ipairs(LOCKER_SIDES) do
             spec.lockers[index] = {
                 node = getMappedNode(self, definition.node),
-                outward = definition.outward,
-                bay = definition.bay,
+                -- Aim at the raised A/B plates while retaining the original reach from the player's feet.
+                markerNode = spec.isDaily and getMappedNode(self, definition.dailyMarker) or nil,
+                outward = spec.isDaily and -1 or definition.outward,
+                bay = spec.isDaily and WELDER_BAY or nil,
             }
         end
     end
@@ -2522,6 +2972,9 @@ function M:onLoad()
             end
         end
         if spec.display.jumperCoil ~= nil then setVisibility(spec.display.jumperCoil, false) end
+    elseif self.isClient and spec.isBed and not ADS_Utils.isHeadlessServer() then
+        local anchor = getMappedNode(self, "workshopToolShelf")
+        if anchor ~= nil and anchor ~= 0 then spec.toolShelf = {node = anchor, items = {}, copies = {}, pockets = {}} end
     end
     spec.lightSwitch = getMappedNode(self, "skidLightSwitch")
     spec.workLights = getMappedNode(self, "skidWorkLights")
@@ -2529,8 +2982,14 @@ function M:onLoad()
     spec.sideLightsOff = getMappedNode(self, "skidSideLightsOff")
     spec.workLightsDirtyFlag = self:getNextDirtyFlag()
     applyWorkLights(self, false)
-    spec.craneSwitch = getMappedNode(self, "skidCraneSwitch")
-    spec.craneDirtyFlag = self:getNextDirtyFlag()
+    if spec.isDaily then
+        spec.craneType = (self.configurations and self.configurations.design9) or DAILY_STANDARD
+    end
+    if spec.craneType ~= DAILY_NONE then
+        spec.craneSwitch = getMappedNode(self, "skidCraneSwitch")
+    end
+    -- The body already synchronizes its crane with the shutter animations.
+    if not spec.isBed then spec.craneDirtyFlag = self:getNextDirtyFlag() end
     spec.craneDeployed, spec.craneReady = false, false
     -- The service cart shares this specialization but has no crane; the Daily has its own.
     if spec.craneSwitch ~= nil and not spec.isDaily and self.isClient and not ADS_Utils.isHeadlessServer() then
@@ -2542,11 +3001,23 @@ function M:onLoad()
         setRotation(nodes.Hoist, 0, 0, BOOM_ELEVATION)
     end
     setCraneProgress(self, 0)
-    spec.toolHolders, spec.toolOutlets, spec.stowedHoses = {}, {}, {}
-    for index, mount in ipairs(toolMounts) do
-        spec.toolOutlets[index] = getMappedNode(self, mount.outlet)
-        if not spec.isDaily and mount.stowedHose ~= nil then
-            spec.stowedHoses[index] = getMappedNode(self, mount.stowedHose)
+    if spec.isBed then
+        loadConfiguredTanks(self, spec)
+        if spec.fuelFillUnitIndex ~= nil and FillType.RED_DIESEL ~= nil then
+            self:getFillUnitSupportedFillTypes(spec.fuelFillUnitIndex)[FillType.RED_DIESEL] = true
+        end
+        -- Only these two native holders have no tank. Both are in bay one.
+        for _, slot in ipairs({mountsByType.ADSAIRGUN, mountsByType.ADSCHARGERCABLES}) do
+            spec.toolOutlets[slot] = getMappedNode(self, toolMounts[slot].outlet)
+            spec.toolBays[slot] = AIR_BAY
+        end
+    else
+        spec.toolHolders, spec.toolOutlets, spec.stowedHoses = {}, {}, {}
+        for index, mount in ipairs(toolMounts) do
+            spec.toolOutlets[index] = getMappedNode(self, mount.outlet)
+            if not spec.isDaily and mount.stowedHose ~= nil then
+                spec.stowedHoses[index] = getMappedNode(self, mount.stowedHose)
+            end
         end
     end
     spec.chargerLeads = {outlets = {
@@ -2558,6 +3029,10 @@ function M:onLoad()
         -- neither and keeps the rolling loop ADS_PushCart loaded.
         if spec.lightSwitch ~= nil or spec.toolOutlets[mountsByType.ADSAIRGUN] ~= nil then
             local kinds = {["tool.pushCart.airCompressor"] = true, fieldServiceSkid = true}
+            -- The drive sample links to skidCraneSwitch. The SU-400 has its own animated crane.
+            if spec.craneSwitch ~= nil and spec.craneSwitch ~= 0 then
+                kinds.fieldServiceSkidCrane = true
+            end
             if type(self.adsAudioToolKind) == "string" then
                 kinds[self.adsAudioToolKind] = true
                 ADS_Audio.releaseToolSamples(self)
@@ -2566,6 +3041,7 @@ function M:onLoad()
             ADS_Audio.loadToolSamples(self)
         end
     end
+    if spec.isBed then return end -- Tank indices, fillers and displays already came from XML.
     spec.fillers = {}
     for index, mapping in ipairs(FILLERS) do
         spec.fillers[index + tankOffset] = getMappedNode(self, mapping)
@@ -2598,27 +3074,39 @@ end
 
 function M:onPostLoad(savegame)
     if not self.isServer then return end
-    local stored = savegame
-    if ADS_ObjectStorage ~= nil then stored = ADS_ObjectStorage.getSavegame(self, savegame) end
-    if stored == nil then
+    local spec = self[SPEC]
+    if savegame == nil then
+        if ADS_ObjectStorage ~= nil and ADS_ObjectStorage.getSavegame(self, nil) ~= nil then return end
+        if spec.isBed then
+            local loadingData = self.vehicleLoadingData
+            spec.spawnToolSet = loadingData == nil or loadingData.saleItem == nil
+            return
+        end
         -- The contents choice is only applied on purchase (not when taken out of storage).
         local selection = self.configurations ~= nil and self.configurations.design2 or nil
         local option = selection ~= nil and ConfigurationUtil.getConfigItemByConfigId(
             self.configFileName, "design2", selection) or nil
-        self[SPEC].spawnToolSet = option ~= nil and option.saveId == "WITH_TOOLS"
-    elseif savegame ~= nil and not savegame.resetVehicles then
+        spec.spawnToolSet = option ~= nil and option.saveId == "WITH_TOOLS"
+    elseif not savegame.resetVehicles then
         local key = savegame.key .. "." .. MOD_NAME .. ".adsFieldServiceSkid"
         -- The original Daily saved two banks of 16 without a layout attribute.
         local savedWidth = isDaily(self) and savegame.xmlFile:getValue(key .. "#lockerSlotsPerSide", 16) or nil
         ADS_VehicleToolBox.loadState(self, savegame.xmlFile, key, savedWidth)
+        -- The old drawer had decorative tools. Upgrade only an empty locker.
+        -- Pending saved IDs count as occupied even before the items load.
+        if spec.isBed and not savegame.xmlFile:getValue(key .. "#toolSetInitialized", false) then
+            for slot = 1, M.getStorageSlotCount(self) do
+                if ADS_VehicleToolBox.isSlotOccupied(self, slot) then return end
+            end
+            spec.spawnToolSet = true
+        end
     end
 end
 
-local function bindDailyHolderVisual(station, holder, index)
+local function bindParkedTool(holder, parked)
     -- Native storage links the spawned tool under this transform. Its visual
     -- automatically returns when the tool is reparented to a player.
     setVisibility(holder.holderNode, false)
-    local parked = I3DUtil.indexToObject(station.components, "dailyParked" .. index, station.i3dMappings)
     if parked == nil or parked == 0 then return end
     local spawned = holder:getSpawnedHandTool()
     setVisibility(parked, spawned ~= nil and holder:getHandTool() == spawned)
@@ -2642,29 +3130,56 @@ function F:onRegistered()
     spec.pendingToolHolders, spec.nextToolHolderIndex = nil, nil
     for _, holder in ipairs(self.spec_handToolHolders.handToolHolders) do
         local index = mountsByType[holder.holderType]
-        if index ~= nil and (spec.tanks == nil or (spec.tanks[index] ~= nil
-            and spec.toolOutlets[index] ~= nil and spec.toolHolders[index] == nil)) then
+        if index ~= nil and (spec.tanks == nil or (spec.toolOutlets[index] ~= nil
+            and spec.toolHolders[index] == nil)) then
             spec.toolHolders[index] = holder
             -- The holder still owns and synchronizes the tool. Its native
             -- object action shares R with straps, so the ADS point owns input.
             holder.activatable.getIsActivatable = function() return false end
-            if spec.isDaily and self.isClient and not ADS_Utils.isHeadlessServer() then
-                bindDailyHolderVisual(self, holder, index)
+            if index == mountsByType.ADSCHARGERCABLES and (spec.isDaily or spec.isBed) then
+                if self.isClient and not ADS_Utils.isHeadlessServer() then
+                    local mapping = spec.isDaily and ("dailyParked" .. index) or "skidParkedCharger"
+                    local parked = getMappedNode(self, mapping)
+                    spec.chargerLeads.storedLeads = parked ~= 0 and parked or nil
+                    spec.chargerLeads.shown = {}
+                    bindParkedTool(holder)
+                    ADS_MobileCharger.updateStationCables(self)
+                end
+            elseif spec.isDaily and self.isClient and not ADS_Utils.isHeadlessServer() then
+                bindParkedTool(holder, getMappedNode(self, "dailyParked" .. index))
+            elseif spec.isBed and index > REFILL_TANK_COUNT then
+                if self.isClient and not ADS_Utils.isHeadlessServer() then
+                    -- The two external waste sockets remain on the body.
+                    bindParkedTool(holder, index == mountsByType.ADSAIRGUN and getMappedNode(self, "skidParkedAirGun") or nil)
+                end
+            elseif spec.tanks ~= nil and spec.stowedHoses[index] ~= nil then
+                local tool = holder:getSpawnedHandTool()
+                setVisibility(spec.stowedHoses[index], tool ~= nil and holder:getHandTool() == tool)
             end
         end
     end
     stations[self] = true
 end
 
--- The service cart's drawer: its purchased tool set and its foam pocket looks.
+-- Registration runs after FS25 restores the property state from the save.
 function M:onRegistered()
     local spec = self[SPEC]
     if M.isCart(self) then carts[self] = true end
     if spec.spawnToolSet then
         spec.spawnToolSet = false
-        ADS_ToolCase.spawnToolSet(self)
+        if not spec.isBed or self.propertyState == VehiclePropertyState.OWNED then
+            ADS_ToolCase.spawnToolSet(self, spec.isBed and "designColor" or nil)
+        end
     end
     if spec.drawer ~= nil then ADS_ToolCase.addLookClient(self) end
+end
+
+local function checkCraneSupports(station, spec)
+    if canSetSupports(station) then return true end
+    local operatorId = spec.craneOperatorId
+    setCraneTarget(station, false)
+    ADS_FieldServiceSkidCraneEvent.notifyUnsupported(station, operatorId)
+    return false
 end
 
 local function updateCrane(station, dt)
@@ -2672,14 +3187,27 @@ local function updateCrane(station, dt)
     if not spec.craneDeployed and spec.craneProgress == 0 then return end
     if station.isServer and spec.craneDeployed and not isStopped(station) then
         setCraneTarget(station, false)
+    elseif station.isServer and spec.isDaily and spec.craneReady then
+        -- Terrain can change under a parked truck. Only the deployed server
+        -- instance probes the ground, at most once per interval.
+        local interval = ADS_Config.FIELD_SERVICE_SKID.DAILY_SUPPORT_CHECK_MS
+        spec.supportCheckElapsed = (spec.supportCheckElapsed or 0) + dt
+        if spec.supportCheckElapsed >= interval then
+            spec.supportCheckElapsed = spec.supportCheckElapsed % interval
+            checkCraneSupports(station, spec)
+        end
     end
     local target = spec.craneDeployed and 1 or 0
     if spec.craneProgress ~= target then
-        local step = dt / ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS
+        local config = ADS_Config.FIELD_SERVICE_SKID
+        local step = dt / (spec.isDaily and config.DAILY_CRANE_DURATION_MS or config.CRANE_DURATION_MS)
         local progress = spec.craneDeployed and math.min(target, spec.craneProgress + step)
             or math.max(target, spec.craneProgress - step)
         setCraneProgress(station, progress)
         if station.isServer and progress == target then
+            -- Recheck after the suspension settles. A foot beyond its stroke
+            -- must not unlock repairs, even for one frame.
+            if spec.craneDeployed and not checkCraneSupports(station, spec) then return end
             setCraneReady(spec, spec.craneDeployed)
             station:raiseDirtyFlags(spec.craneDirtyFlag)
         end
@@ -2690,8 +3218,8 @@ local function updateCrane(station, dt)
 end
 
 function M:onUpdate(dt)
-    updateCrane(self, dt)
     local spec = self[SPEC]
+    if not spec.isBed then updateCrane(self, dt) end
     local target = spec.drawerOpen and 1 or 0
     if spec.drawer ~= nil and spec.drawerProgress ~= target then
         local step = math.max(dt or 0, 0) / ADS_Config.FIELD_SERVICE_SKID.CART_DRAWER_MOVE_MS
@@ -2719,6 +3247,12 @@ end
 function M:onDelete()
     carts[self] = nil
     M.clearCartVisuals(self)
+    local shelf = self[SPEC].toolShelf
+    if shelf ~= nil then
+        for slot in pairs(shelf.copies) do deleteCopy(shelf.copies, slot) end
+        ADS_ToolCase.clearPocketVisuals(shelf.pockets)
+        self[SPEC].toolShelf = nil
+    end
     if ADS_ToolCase ~= nil then ADS_ToolCase.removeLookClient(self) end
     ADS_MobileCharger.removeCables(self, self[SPEC].chargerLeads)
     if self.isClient and ADS_Audio ~= nil and not ADS_Utils.isHeadlessServer() then ADS_Audio.releaseToolSamples(self) end
@@ -2730,6 +3264,8 @@ end
 
 function M:saveToXMLFile(xml, key)
     if isDaily(self) then xml:setValue(key .. "#lockerSlotsPerSide", M.getStorageSlotCount(self) / 2) end
+    -- Keep this marker even after the player removes the last item.
+    if isBed(self) then xml:setValue(key .. "#toolSetInitialized", true) end
     ADS_VehicleToolBox.saveState(self, xml, key)
 end
 
@@ -2772,13 +3308,13 @@ end
 function M:onWriteStream(streamId, connection)
     local spec = self[SPEC]
     streamWriteBool(streamId, spec.workLightsOn)
-    writeCraneState(spec, streamId)
+    if not spec.isBed then writeCraneState(spec, streamId) end
     if spec.drawer ~= nil then streamWriteBool(streamId, spec.drawerOpen) end
 end
 
 function M:onReadStream(streamId, connection)
     applyWorkLights(self, streamReadBool(streamId))
-    readCraneState(self, streamId)
+    if not self[SPEC].isBed then readCraneState(self, streamId) end
     readDrawerState(self, streamId, true)
 end
 
@@ -2790,7 +3326,7 @@ function M:onWriteUpdateStream(streamId, connection, dirtyMask)
         streamWriteBool(streamId, spec.workLightsOn)
         if spec.drawer ~= nil then streamWriteBool(streamId, spec.drawerOpen) end
     end
-    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.craneDirtyFlag)) then
+    if not spec.isBed and streamWriteBool(streamId, bit32.btest(dirtyMask, spec.craneDirtyFlag)) then
         writeCraneState(spec, streamId)
     end
 end
@@ -2801,5 +3337,5 @@ function M:onReadUpdateStream(streamId, timestamp, connection)
         applyWorkLights(self, streamReadBool(streamId), true)
         readDrawerState(self, streamId, false)
     end
-    if streamReadBool(streamId) then readCraneState(self, streamId, true) end
+    if not self[SPEC].isBed and streamReadBool(streamId) then readCraneState(self, streamId, true) end
 end

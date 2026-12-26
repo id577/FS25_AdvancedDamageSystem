@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="m60Cord" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ceeHousing" materialId="2" diffuseColor="0.490196 0.0352941 0.0196078 1" specularColor="0.65098 1 0.101961">
+    </Material>
+    <Material name="contacts" materialId="3" diffuseColor="0.419608 0.290196 0.141176 1" specularColor="0.729412 1 0.709804">
+    </Material>
+    <Material name="cordRubber" materialId="1" diffuseColor="0.0352941 0.0352941 0.0313726 1" specularColor="0.431373 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="m60Cord.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="m60Cord" nodeId="8">
+      <Shape name="coiledPowerCable" shapeId="1" nodeId="9" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="stowedPlugHousing" shapeId="2" nodeId="10" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      <Shape name="stowedPlugPins" shapeId="3" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="3"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

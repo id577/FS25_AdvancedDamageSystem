@@ -1,3 +1,5 @@
+-- Only the driver requests a change. All clients receive the vehicle's
+-- persistent limit, even if they are not currently in the cab.
 ADS_AcceleratorPedalLimitEvent = {}
 local ADS_AcceleratorPedalLimitEvent_mt = Class(ADS_AcceleratorPedalLimitEvent, Event)
 
@@ -32,13 +34,16 @@ end
 
 function ADS_AcceleratorPedalLimitEvent:run(connection)
     local vehicle = self.vehicle
-    if vehicle == nil or not vehicle:getIsSynchronized() then
+    if connection == nil or vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle:getIsSynchronized() then
         return
     end
 
+    local fromServer = connection:getIsServer()
+    if fromServer and vehicle.isServer then return end
+    if not fromServer and not ADS_Utils.connectionDrivesVehicle(connection, vehicle) then return end
     ADS_ThrottleControl.setAcceleratorPedalLimit(vehicle, self.value, true)
 
-    if not connection:getIsServer() and g_server ~= nil then
+    if not fromServer and g_server ~= nil then
         g_server:broadcastEvent(
             ADS_AcceleratorPedalLimitEvent.new(vehicle, self.value),
             nil,
@@ -50,6 +55,7 @@ end
 
 
 function ADS_AcceleratorPedalLimitEvent.send(vehicle, value)
+    if not ADS_Utils.isLocalVehicleDriver(vehicle) then return end
     local event = ADS_AcceleratorPedalLimitEvent.new(vehicle, value)
     if g_server ~= nil then
         g_server:broadcastEvent(event, nil, nil, vehicle)

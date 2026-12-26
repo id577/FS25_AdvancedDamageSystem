@@ -38,6 +38,7 @@
 -- A loader carrying a suspended load can take shocks while driving after the
 -- boom's work window expires. The grease timer still follows boom movement.
 -- Parked frames have no active factors and leave newly queued events untouched.
+-- Only their fixed factor IDs are shared. Each frame owns its values and events.
 -- Overload and cranking durations recover with the full passive time step.
 -- Operating exposure timers are vehicle diagnostics, independent of personal
 -- tutorial history. Shock times and sequences are transient observations; readers
@@ -492,11 +493,36 @@ local function definitionMatchesDomain(definition, domain, capabilities)
     return defDomain == "shared" or defDomain == domain
 end
 
-local function createEmptyValues(domain, capabilities)
+-- Motorized and ordinary implement membership is fixed by the definitions.
+-- Keep registry order, and rebuild after a registry replacement, addition or removal.
+local parkedFactorIds = {}
+local function getParkedFactorIds(domain)
+    local ids = parkedFactorIds[domain]
+    if ids == nil or ids.source ~= M.DEFINITIONS or ids.sourceCount ~= #M.DEFINITIONS then
+        ids = {source = M.DEFINITIONS, sourceCount = #M.DEFINITIONS}
+        for _, definition in ipairs(M.DEFINITIONS) do
+            if definitionMatchesDomain(definition, domain) then
+                ids[#ids + 1] = definition.id
+            end
+        end
+        parkedFactorIds[domain] = ids
+    end
+    return ids
+end
+
+local function createEmptyValues(domain, capabilities, parked)
     local values = {}
-    for _, definition in ipairs(M.DEFINITIONS) do
-        if definitionMatchesDomain(definition, domain, capabilities) then
-            values[definition.id] = 0
+    if parked and (domain == "motorized" or domain == "implement") then
+        local ids = getParkedFactorIds(domain)
+        for i = 1, #ids do
+            values[ids[i]] = 0
+        end
+    else
+        -- Front loader membership also depends on live equipment and capabilities.
+        for _, definition in ipairs(M.DEFINITIONS) do
+            if definitionMatchesDomain(definition, domain, capabilities) then
+                values[definition.id] = 0
+            end
         end
     end
     for aliasId, factorId in pairs(M.FACTOR_ALIASES) do
@@ -655,28 +681,6 @@ local function buildContext(vehicle, dt, ptoLoadData)
     local hpGrossMassRatio = sanitizeNumber(brakeState.hpGrossMassRatio, 100, 0)
     ptoLoadData = ptoLoadData or (ADS_VehicleState ~= nil and ADS_VehicleState.getPtoLoadData ~= nil
         and ADS_VehicleState.getPtoLoadData(vehicle)) or {}
-
-    local jointLubricationApplicable = ADS_Consumables ~= nil
-        and ADS_Consumables.isConsumableApplicable ~= nil
-        and ADS_Consumables.isConsumableApplicable(vehicle, "implementJointLubrication") == true
-    local jointLubricationState = jointLubricationApplicable
-        and ADS_Consumables.getConsumableState ~= nil
-        and ADS_Consumables.getConsumableState(vehicle, "implementJointLubrication")
-        or nil
-    local bearingLubricationApplicable = ADS_Consumables ~= nil
-        and ADS_Consumables.isConsumableApplicable ~= nil
-        and ADS_Consumables.isConsumableApplicable(vehicle, "implementBearingLubrication") == true
-    local bearingLubricationState = bearingLubricationApplicable
-        and ADS_Consumables.getConsumableState ~= nil
-        and ADS_Consumables.getConsumableState(vehicle, "implementBearingLubrication")
-        or nil
-    local fastenersApplicable = ADS_Consumables ~= nil
-        and ADS_Consumables.isConsumableApplicable ~= nil
-        and ADS_Consumables.isConsumableApplicable(vehicle, "implementFasteners") == true
-    local fastenersState = fastenersApplicable
-        and ADS_Consumables.getConsumableState ~= nil
-        and ADS_Consumables.getConsumableState(vehicle, "implementFasteners")
-        or nil
 
     return {
         dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
@@ -1877,8 +1881,8 @@ local function evaluateFuelFactors(frame, context)
     local coldFuelC = F.COLD_FUEL
     local coldFuelSeverity = math.min(quadraticBelow(
         context.fuelTemperature,
-        sanitizeNumber(coldFuelC.TEMPERATURE_THRESHOLD, 20),
-        sanitizeNumber(coldFuelC.FULL_EFFECT_TEMPERATURE, 0)
+        sanitizeNumber(coldFuelC.TEMPERATURE_THRESHOLD, 0),
+        sanitizeNumber(coldFuelC.FULL_EFFECT_TEMPERATURE, -15)
     ), 1)
     local coldFuelLoadSeverity = math.min(quadraticAbove(
         context.dynamicMotorLoad,
@@ -2520,7 +2524,7 @@ function M.update(vehicle, dt, inactive, ptoLoadData)
         updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
         spec.factorFrame = {version = M.FRAME_VERSION,
             generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
-            dt = sanitizeNumber(dt, 0, 0), values = createEmptyValues("motorized"), diagnostics = {}, events = {}, eventImpacts = {}}
+            dt = sanitizeNumber(dt, 0, 0), values = createEmptyValues("motorized", nil, true), diagnostics = {}, events = {}, eventImpacts = {}}
         return spec.factorFrame
     end
     local context = buildContext(vehicle, dt, ptoLoadData)
@@ -2642,7 +2646,7 @@ function M.updateImplement(vehicle, dt, inactive)
             version = M.FRAME_VERSION,
             generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
             dt = sanitizeNumber(dt, 0, 0),
-            values = createEmptyValues(domain, capabilities),
+            values = createEmptyValues(domain, capabilities, true),
             diagnostics = {},
             events = {},
             eventImpacts = {}

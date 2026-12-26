@@ -14,6 +14,9 @@
     <File fileId="34" filename="oilSurface.i3d"/>
     <File fileId="35" filename="oilDrainCartBeltHulls.i3d"/>
     <File fileId="36" filename="oilDrainCartHandleBeltHulls.i3d"/>
+    <File fileId="37" filename="../../images/textures/powerOutlets/powerPlug_diffuse.dds"/>
+    <File fileId="38" filename="../../images/textures/powerOutlets/powerPlug_normal.dds"/>
+    <File fileId="39" filename="../../images/textures/powerOutlets/powerPlug_specular.dds"/>
   </Files>
 
 
@@ -67,6 +70,11 @@
     </Material>
     <Material name="Tread | carbon rubber" materialId="21" diffuseColor="0.0156863 0.0156863 0.0235294 1" specularColor="0.360784 1 0">
     </Material>
+    <Material name="ads_powerPlug" materialId="22">
+      <Texture fileId="37"/>
+      <Normalmap fileId="38"/>
+      <Glossmap fileId="39"/>
+    </Material>
   </Materials>
 
 
@@ -118,6 +126,16 @@
         <TransformGroup name="cameraRaycastNode2" translation="0 0.70779 -0.22449" nodeId="76"/>
         <!-- Handle box outlines (fold with the handle) for tension belts; the detailed meshes are not CPU meshes. -->
         <ReferenceNode name="oilDrainCartHandleBeltHulls" referenceId="36" referenceRuntimeLoaded="true" nodeId="106"/>
+        <!-- mains cord on the left handle upright, folds with it: two hooks, the plug's ring, cable to the motor -->
+        <Shape name="mainsCordHolder" shapeId="40" clipDistance="150" nodeId="110" castsShadows="true" receiveShadows="true" materialIds="2,11,7"/>
+        <!-- the coiled cord with its plug, hidden while the plug is out (ADS_MainsCord) -->
+        <TransformGroup name="mainsCordStored" nodeId="111">
+          <Shape name="mainsCoil" shapeId="41" clipDistance="100" nodeId="112" castsShadows="true" receiveShadows="true" materialIds="7,4"/>
+          <Shape name="mainsPlug" shapeId="42" clipDistance="60" nodeId="113" castsShadows="true" receiveShadows="true" materialIds="22"/>
+        </TransformGroup>
+        <!-- the plug in its ring; the cord leaves the cable sleeve along +z (downwards) -->
+        <TransformGroup name="mainsPlugPoint" translation="0.33003 0.31066 0.0125" nodeId="114"/>
+        <TransformGroup name="mainsCableOutlet" translation="0.28153 0.44765 -0.1411" rotation="75.06 0 0" nodeId="115"/>
       </TransformGroup>
       <TransformGroup name="foldHose" translation="0 0.258 -0.65" nodeId="77">
         <Shape name="stowedHoseUpper" shapeId="13" clipDistance="180" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="7"/>
@@ -157,6 +175,8 @@
       </TransformGroup>
       <!-- Box outlines for tension belts; the detailed meshes are not CPU meshes. -->
       <ReferenceNode name="oilDrainCartBeltHulls" referenceId="35" referenceRuntimeLoaded="true" nodeId="105"/>
+      <!-- from the handle's pivot to the pump: both cord parts meet on the pivot axis -->
+      <Shape name="mainsPumpFeed" shapeId="43" clipDistance="80" nodeId="120" castsShadows="true" receiveShadows="true" materialIds="7,11"/>
     </Shape>
   </Scene>
 

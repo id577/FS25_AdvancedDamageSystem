@@ -127,7 +127,7 @@ do
     P.syncRuntimeStates(v, 100)
     assert(s.activeBreakdowns.COLD_ENGINE and s.effectRuntime[id])
     local outlet, env = {}, g_currentMission.environment
-    env.dayTime, s.testLabThermalOverrides = 0, {ambient = -20}
+    env.currentDay, env.dayTime, s.testLabThermalOverrides = 1, 0, {ambient = -20}
     assert(ADS_Thermal.connectEngineBlockHeater(v, outlet))
     env.dayTime = 25 * 60000
     assert(ADS_Thermal.disconnectEngineBlockHeater(v, outlet))
@@ -135,7 +135,17 @@ do
     near(s.rawEngineTemperature, 5)
     assert(not s.activeBreakdowns.COLD_ENGINE and not s.effectRuntime[id] and not G.canStart(v))
     assert(not s.activeFunctions[id] and not G.isReady(v))
-    env.dayTime = nil
+    -- Sleep ends just before tabbing into the tractor. No ADS update or
+    -- marker tick has run yet. The first automatic attempt must see cold.
+    s.rawEngineTemperature, s.engineTemperature = 80, 80
+    env.dayTime = env.dayTime + 8 * 3600000
+    g_currentMission.missionInfo.automaticMotorStartEnabled = true
+    local nativeStarts = 0
+    P.startMotor(v, function() nativeStarts = nativeStarts + 1 end)
+    near(s.rawEngineTemperature, -20 + 100 * math.exp(-8 / 3.2))
+    assert(s.activeBreakdowns.COLD_ENGINE and nativeStarts == 0, "sleep cannot bypass cold-start rules")
+    g_currentMission.missionInfo.automaticMotorStartEnabled = nil
+    env.currentDay, env.dayTime = nil, nil
     P.RUNTIME_STATE_DEFINITIONS = all
 end
 

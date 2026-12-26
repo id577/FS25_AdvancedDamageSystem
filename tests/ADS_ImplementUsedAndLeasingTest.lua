@@ -460,6 +460,7 @@ ADS_SellItemDialog = {
 local menuFrame = {
     selectedVehicle = leasedImpl,
     getSelectedVehicle = function(self) return self.selectedVehicle end,
+    sellVehicle = ADS_InGameMenuFrame.sellVehicle,
     onADSSellDialogCallback = ADS_InGameMenuFrame.onADSSellDialogCallback
 }
 g_shopController.sellCalls = 0

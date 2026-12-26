@@ -45,6 +45,27 @@ function ADS_Utils.getConnectionUser(connection)
     return g_currentMission.userManager:getUserByUserId(userId), userId
 end
 
+-- Network ownership may come from the towing vehicle. Match the user of
+-- this cab instead, including for releases from a former driver.
+function ADS_Utils.connectionDrivesVehicle(connection, vehicle)
+    local cab = vehicle and vehicle.spec_enterable
+    if cab == nil or not vehicle.isServer or connection == nil or connection:getIsServer()
+        or vehicle.getIsControlled == nil or not vehicle:getIsControlled() then
+        return false
+    end
+    local userId = getConnectionUserId(connection)
+    return userId ~= nil and userId == cab.controllerUserId
+end
+
+-- Active input can extend to another cab in the chain, and passengers may
+-- have control bindings. Enterable.isEntered belongs to the local driver only.
+function ADS_Utils.isLocalVehicleDriver(vehicle)
+    local cab = vehicle and vehicle.spec_enterable
+    return cab ~= nil and cab.isEntered == true and cab.isControlled == true
+        and vehicle.isClient and not ADS_Utils.isHeadlessServer()
+        and g_localPlayer ~= nil and g_localPlayer.userId ~= nil and cab.controllerUserId == g_localPlayer.userId
+end
+
 function ADS_Utils.connectionOwnsVehicle(connection, vehicle)
     if connection == nil or vehicle == nil or connection:getIsServer() then
         return false
@@ -135,43 +156,6 @@ function ADS_Utils.updateMoneyBoxLayout(labelElement, valueElement, boxElement, 
     if bgElement.invalidateLayout ~= nil then
         bgElement:invalidateLayout()
     end
-end
-
-function ADS_Utils.tableToString(tbl)
-    if not tbl or next(tbl) == nil then
-        return "{}" 
-    end
-    
-    local parts = {}
-    for k, v in pairs(tbl) do
-        local valueStr
-        if type(v) == 'table' then
-            valueStr = ADS_Utils.tableToString(v)
-        else
-            valueStr = tostring(v)
-        end
-        table.insert(parts, string.format("%s = %s", tostring(k), valueStr))
-    end
-    return "{ " .. table.concat(parts, ", ") .. " }"
-end
-
-function ADS_Utils.getKeyByValue(tbl, value)
-    for key, val in pairs(tbl) do
-        if val == value then
-            return key
-        end
-    end
-    return nil
-end
-
--- number key
-function ADS_Utils.getIndexByValue(tbl, value)
-    for key, val in pairs(tbl) do
-        if val == value and type(key) == "number" then
-            return key
-        end
-    end
-    return nil
 end
 
 -- string key
@@ -370,34 +354,6 @@ function ADS_Utils.formatCondition(condition, isCompleteInspection)
     end
 end
 
-function ADS_Utils.getServiceIntervalRemainingRatio(service)
-    local threshold = math.clamp(tonumber(ADS_Config.MAINTENANCE.SERVICE_EXPIRED_THRESHOLD) or 0.5, 0.0, 0.9999)
-    local activeRange = math.max(1.0 - threshold, 0.0001)
-    return math.clamp(((tonumber(service) or 0.0) - threshold) / activeRange, 0.0, 1.0)
-end
-
-function ADS_Utils.formatService(service, isCompleteInspection)
-    service = tonumber(service)
-    if service == nil then
-        return g_i18n:getText("ads_spec_state_unknown")
-    end
-    if isCompleteInspection then
-        return string.format("%.0f%%", ADS_Utils.getServiceIntervalRemainingRatio(service) * 100)
-    end
-    local STATES = AdvancedDamageSystem.STATES
-    if service >= 0.9 then
-        return g_i18n:getText(STATES.OPTIMAL)
-    elseif service >= 0.7 then
-        return g_i18n:getText(STATES.GOOD)
-    elseif service >= 0.6 then
-        return g_i18n:getText(STATES.RECOMMENDED)
-    elseif service >= 0.5 then
-        return g_i18n:getText(STATES.REQUIRED)
-    else
-        return g_i18n:getText(STATES.OVERDUE)
-    end
-end
-
 -- time -----------------------------------------------------
 
 function ADS_Utils.formatTimeAgo(pastDate) -- expects a table with year and month fields, returns a localized string like "5 months ago" or "This month"
@@ -520,49 +476,6 @@ function ADS_Utils.getServiceIntervalColor(elapsedHours, intervalHours)
     return SERVICE_INTERVAL_NORMAL_COLOR
 end
 
-function ADS_Utils.getFormattedServiceIntervalText(vehicle)
-    local _, interval = ADS_Utils.getServiceIntervalDisplayHours(vehicle)
-    local roundedInterval = math.floor(interval * 2 + 0.5) / 2
-    if roundedInterval % 1 == 0 then
-        return string.format(g_i18n:getText('ads_spec_service_interval_format'), string.format("%.0f", roundedInterval))
-    end
-    return string.format(g_i18n:getText('ads_spec_service_interval_format'), string.format("%.1f", roundedInterval))
-end
-
--- others ---------------------------------------------------------------
-
-function ADS_Utils.getValueLabel(value, ideal, high, mid, low, ...)
--- getValueLabel(63, 90, 75, 50, 25, "Excellent", "Good", "Average", "Poor", "Critical")
-    local labels = {...}
-    if value >= ideal then
-        return labels[1]
-    elseif value >= high then
-        return labels[2]
-    elseif value >= mid then
-        return labels[3]
-    elseif value >= low then
-        return labels[4]
-    else
-        return labels[5]
-    end
-end
-
-function ADS_Utils.getValueLabelInverted(value, ideal, low, mid, high, ...)
--- getValueLabelInverted(63, 10, 25, 50, 75, "Excellent", "Good", "Average", "Poor", "Critical")
-    local labels = {...}
-    if value <= ideal then
-        return labels[1]
-    elseif value <= low then
-        return labels[2]
-    elseif value <= mid then
-        return labels[3]
-    elseif value <= high then
-        return labels[4]
-    else
-        return labels[5]
-    end
-end
-
 -- reliabolity and maintenability ------------------------------------
 
 function ADS_Utils.formatReliability(value)
@@ -607,8 +520,6 @@ ADS_Utils.COLOR_WORKSHOP_POSITIVE = {0.482, 0.726, 0.098, 1}
 ADS_Utils.COLOR_YELLOW = COLOR_YELLOW
 ADS_Utils.COLOR_RED = COLOR_RED
 
-local DEFAULT_COLOR_LEVELS = {0.8, 0.6, 0.4, 0.2}
-
 local function lerpColor(a, b, t)
     return {
         a[1] + (b[1] - a[1]) * t,
@@ -652,406 +563,6 @@ function ADS_Utils.getValueColor(value, ideal, high, mid, low, smooth)
     end
 
     return c[1], c[2], c[3], c[4]
-end
-
-function ADS_Utils.getValueColorInverted(value, ideal, low, mid, high, smooth)
-    local c
-
-    if smooth then
-        if value <= ideal then
-            c = COLOR_IDEAL
-        elseif value <= low then
-            local t = (value - ideal) / (low - ideal)
-            c = lerpColor(COLOR_IDEAL, COLOR_GREEN, t)
-        elseif value <= mid then
-            local t = (value - low) / (mid - low)
-            c = lerpColor(COLOR_GREEN, COLOR_YELLOW, t)
-        elseif value <= high then
-            local t = (value - mid) / (high - mid)
-            c = lerpColor(COLOR_YELLOW, COLOR_ORANGE, t)
-        else
-            local t = math.min(1.0, (value - high) / high)
-            c = lerpColor(COLOR_ORANGE, COLOR_RED, t)
-        end
-    else
-        if value <= ideal then
-            c = COLOR_IDEAL
-        elseif value <= low then
-            c = COLOR_GREEN
-        elseif value <= mid then
-            c = COLOR_YELLOW
-        elseif value <= high then
-            c = COLOR_ORANGE
-        else
-            c = COLOR_RED
-        end
-    end
-
-    return c[1], c[2], c[3], c[4]
-end
-
--- ==========================================================
---                  STATE TEXT FORMATTING
--- ==========================================================
--- Each public formatter returns displayText, colorTable.
--- Pass showPercent=true to return a percentage instead of the localized state name.
-
-local function getLocalizedStateText(key, fallback)
-    local text = g_i18n ~= nil and g_i18n:getText(key) or nil
-    if text == nil or text == "" or text == key then
-        return fallback or key or "-"
-    end
-    return text
-end
-
-local function copyStateColor(color)
-    return {color[1], color[2], color[3], color[4]}
-end
-
-local function formatStatePercent(value)
-    return string.format("%d%%", math.floor(math.clamp(value, 0, 1) * 100 + 0.5))
-end
-
-local function getConditionStateColor(value)
-    local normalized = tonumber(value)
-    if normalized == nil then
-        return nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    return {ADS_Utils.getValueColor(normalized, 1.0, 0.8, 0.6, 0.4, true)}
-end
-
-function ADS_Utils.formatComponentWearState(resource, showPercent)
-    local normalized = tonumber(resource)
-    if normalized == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local wear = 1 - normalized
-    local textKey
-    local fallback
-    if wear <= 0.01 then
-        textKey, fallback = "ads_state_component_wear_none", "None"
-    elseif wear < 0.20 then
-        textKey, fallback = "ads_state_component_wear_insignificant", "Insignificant"
-    elseif wear < 0.40 then
-        textKey, fallback = "ads_state_component_wear_low", "Low"
-    elseif wear < 0.60 then
-        textKey, fallback = "ads_state_component_wear_moderate", "Moderate"
-    elseif wear < 0.80 then
-        textKey, fallback = "ads_state_component_wear_high", "High"
-    elseif wear < 1 then
-        textKey, fallback = "ads_state_component_wear_critical", "Critical"
-    else
-        textKey, fallback = "ads_state_component_wear_complete", "Complete"
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(wear)
-        or getLocalizedStateText(textKey, fallback)
-    return text, getConditionStateColor(normalized)
-end
-
-function ADS_Utils.formatComponentEfficiencyState(efficiency, showPercent)
-    local normalized = tonumber(efficiency)
-    if normalized == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local textKey
-    local fallback
-    if normalized >= 1 then
-        textKey, fallback = "ads_state_component_efficiency_nominal", "Nominal"
-    elseif normalized >= 0.80 then
-        textKey, fallback = "ads_state_component_efficiency_reduced", "Reduced"
-    elseif normalized >= 0.60 then
-        textKey, fallback = "ads_state_component_efficiency_insufficient", "Insufficient"
-    elseif normalized >= 0.40 then
-        textKey, fallback = "ads_state_component_efficiency_unsatisfactory", "Unsatisfactory"
-    elseif normalized >= 0.20 then
-        textKey, fallback = "ads_state_component_efficiency_critical", "Critical"
-    else
-        textKey, fallback = "ads_state_component_efficiency_inoperable", "Inoperable"
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(normalized)
-        or getLocalizedStateText(textKey, fallback)
-    return text, getConditionStateColor(normalized)
-end
-
-function ADS_Utils.formatComponentOverallState(resource, isBroken, showPercent)
-    local normalized = tonumber(resource)
-    if normalized == nil then
-        if isBroken == true then
-            return getLocalizedStateText("ads_state_component_overall_broken", "Faulty"), copyStateColor(COLOR_RED)
-        end
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local textKey
-    local fallback
-    local color
-    if isBroken == true then
-        textKey, fallback = "ads_state_component_overall_broken", "Faulty"
-        color = COLOR_RED
-    elseif normalized >= 0.99 then
-        textKey, fallback = "ads_state_component_overall_full_resource", "Full service life"
-        color = COLOR_IDEAL
-    elseif normalized > 0.80 then
-        textKey, fallback = "ads_state_component_overall_high_resource", "High service life"
-        color = COLOR_GREEN
-    elseif normalized > 0.60 then
-        textKey, fallback = "ads_state_component_overall_good_resource", "Good service life"
-        color = COLOR_GREEN
-    elseif normalized > 0.40 then
-        textKey, fallback = "ads_state_component_overall_average_resource", "Average service life"
-        color = COLOR_YELLOW
-    elseif normalized > 0.20 then
-        textKey, fallback = "ads_state_component_overall_low_resource", "Low service life"
-        color = COLOR_ORANGE
-    elseif normalized > 0 then
-        textKey, fallback = "ads_state_component_overall_critical_resource", "Critical service life"
-        color = COLOR_RED
-    else
-        textKey, fallback = "ads_state_component_overall_resource_exhausted", "Service life exhausted"
-        color = COLOR_RED
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(normalized)
-        or getLocalizedStateText(textKey, fallback)
-    return text, copyStateColor(color)
-end
-
-function ADS_Utils.formatFluidQualityState(quality, showPercent)
-    local normalized = tonumber(quality)
-    if normalized == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local textKey
-    local fallback
-    local color
-    if normalized >= 0.80 then
-        textKey, fallback = "ads_state_fluid_quality_excellent", "Excellent"
-        color = COLOR_IDEAL
-    elseif normalized >= 0.65 then
-        textKey, fallback = "ads_state_fluid_quality_good", "Good"
-        color = COLOR_GREEN
-    elseif normalized >= 0.50 then
-        textKey, fallback = "ads_state_fluid_quality_satisfactory", "Satisfactory"
-        color = COLOR_YELLOW
-    elseif normalized >= 0.25 then
-        textKey, fallback = "ads_state_fluid_quality_critical", "Critical"
-        color = COLOR_ORANGE
-    else
-        textKey, fallback = "ads_state_fluid_quality_unacceptable", "Unacceptable"
-        color = COLOR_RED
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(normalized)
-        or getLocalizedStateText(textKey, fallback)
-    return text, copyStateColor(color)
-end
-
-function ADS_Utils.formatFluidLevelState(level, showPercent)
-    local normalized = tonumber(level)
-    if normalized == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local textKey
-    local fallback
-    local color
-    if normalized >= 0.85 then
-        textKey, fallback = "ads_state_fluid_level_normal", "Normal"
-        color = COLOR_GREEN
-    elseif normalized >= 0.80 then
-        textKey, fallback = "ads_state_fluid_level_near_minimum", "Near minimum"
-        color = COLOR_YELLOW
-    else
-        textKey, fallback = "ads_state_fluid_level_below_normal", "Below normal"
-        color = COLOR_RED
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(normalized)
-        or getLocalizedStateText(textKey, fallback)
-    return text, copyStateColor(color)
-end
-
-function ADS_Utils.formatFluidOverallState(level, quality, showPercent, rawLubricationThreshold)
-    local normalizedLevel = tonumber(level)
-    local normalizedQuality = tonumber(quality)
-    if normalizedLevel ~= nil then
-        normalizedLevel = math.clamp(normalizedLevel, 0, 1)
-    end
-    if normalizedQuality ~= nil then
-        normalizedQuality = math.clamp(normalizedQuality, 0, 1)
-    end
-
-    local textKey
-    local fallback
-    local color
-    local percentValue
-    local harmfulRawLubrication = normalizedLevel ~= nil
-        and normalizedQuality ~= nil
-        and rawLubricationThreshold ~= nil
-        and math.min(normalizedLevel, normalizedQuality) < rawLubricationThreshold
-    if harmfulRawLubrication
-        or (normalizedQuality ~= nil and normalizedQuality < 0.50) then
-        textKey, fallback = "ads_state_fluid_overall_replace_required", "Replacement required"
-        color = COLOR_RED
-        percentValue = normalizedQuality or 1
-    elseif normalizedLevel ~= nil and normalizedLevel < 0.80 then
-        textKey, fallback = "ads_state_fluid_overall_top_up_required", "Top-up required"
-        color = COLOR_RED
-        percentValue = normalizedLevel
-    elseif normalizedQuality ~= nil and normalizedQuality < 0.65 then
-        textKey, fallback = "ads_state_fluid_overall_replacement_soon", "Replace soon"
-        color = COLOR_ORANGE
-        percentValue = normalizedQuality
-    elseif normalizedLevel ~= nil and normalizedLevel < 0.85 then
-        textKey, fallback = "ads_state_fluid_overall_near_minimum", "Near minimum"
-        color = COLOR_YELLOW
-        percentValue = normalizedLevel
-    elseif normalizedLevel == nil or normalizedQuality == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    else
-        textKey, fallback = "ads_state_fluid_overall_normal", "Normal"
-        color = COLOR_GREEN
-        percentValue = math.min(
-            normalizedLevel,
-            normalizedQuality
-        )
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(percentValue)
-        or getLocalizedStateText(textKey, fallback)
-    return text, copyStateColor(color)
-end
-
-function ADS_Utils.formatFilterCloggingState(clogging, showPercent)
-    local normalized = tonumber(clogging)
-    if normalized == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local textKey
-    local fallback
-    local color
-    if normalized <= 0.01 then
-        textKey, fallback = "ads_state_filter_contamination_none", "None"
-        color = COLOR_IDEAL
-    elseif normalized < 0.35 then
-        textKey, fallback = "ads_state_filter_contamination_insignificant", "Insignificant"
-        color = COLOR_GREEN
-    elseif normalized < 0.50 then
-        textKey, fallback = "ads_state_filter_contamination_moderate", "Moderate"
-        color = COLOR_YELLOW
-    elseif normalized < 0.65 then
-        textKey, fallback = "ads_state_filter_contamination_high", "High"
-        color = COLOR_ORANGE
-    else
-        textKey, fallback = "ads_state_filter_contamination_critical", "Critical"
-        color = COLOR_RED
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(normalized)
-        or getLocalizedStateText(textKey, fallback)
-    return text, copyStateColor(color)
-end
-
-function ADS_Utils.formatBatteryHealthState(health, showPercent)
-    local normalized = tonumber(health)
-    if normalized == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local textKey
-    local fallback
-    local color
-    if normalized <= 0.35 then
-        textKey, fallback = "ads_state_battery_health_worn", "Worn out"
-        color = COLOR_RED
-    elseif normalized <= 0.50 then
-        textKey, fallback = "ads_state_battery_health_near_worn", "Near end of life"
-        color = COLOR_YELLOW
-    else
-        textKey, fallback = "ads_state_battery_health_normal", "Normal"
-        color = COLOR_GREEN
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(normalized)
-        or getLocalizedStateText(textKey, fallback)
-    return text, copyStateColor(color)
-end
-
-function ADS_Utils.formatBatteryChargeState(charge, showPercent)
-    local normalized = tonumber(charge)
-    if normalized == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local textKey
-    local fallback
-    local color
-    if normalized <= 0.20 then
-        textKey, fallback = "ads_state_battery_charge_critical", "Critically discharged"
-        color = COLOR_RED
-    elseif normalized <= 0.50 then
-        textKey, fallback = "ads_state_battery_charge_low", "Low charge"
-        color = COLOR_YELLOW
-    else
-        textKey, fallback = "ads_state_battery_charge_normal", "Charged"
-        color = COLOR_GREEN
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(normalized)
-        or getLocalizedStateText(textKey, fallback)
-    return text, copyStateColor(color)
-end
-
-function ADS_Utils.formatLubricationLevelState(level, showPercent)
-    local normalized = tonumber(level)
-    if normalized == nil then
-        return getLocalizedStateText("ads_spec_state_unknown", "Unknown"), nil
-    end
-
-    normalized = math.clamp(normalized, 0, 1)
-    local textKey
-    local fallback
-    local color
-    if normalized < 0.50 then
-        textKey, fallback = "ads_state_lubrication_level_required", "Lubrication required"
-        color = COLOR_RED
-    elseif normalized < 0.65 then
-        textKey, fallback = "ads_state_lubrication_level_soon", "Lubrication required soon"
-        color = COLOR_YELLOW
-    else
-        textKey, fallback = "ads_state_lubrication_level_normal", "Normal"
-        color = COLOR_GREEN
-    end
-
-    local text = showPercent == true
-        and formatStatePercent(normalized)
-        or getLocalizedStateText(textKey, fallback)
-    return text, copyStateColor(color)
 end
 
 -- ==========================================================
@@ -1228,21 +739,6 @@ function ADS_Utils.deserializeEffectSnapshot(serialized)
     return result
 end
 
-function ADS_Utils.getSystemNameByKey(systems, systemKey)
-    if systems == nil then
-        return tostring(systemKey)
-    end
-
-    local normalized = string.lower(tostring(systemKey))
-    for enumKey, systemName in pairs(systems) do
-        if string.lower(tostring(enumKey)) == normalized then
-            return systemName
-        end
-    end
-
-    return tostring(systemKey)
-end
-
 function ADS_Utils.serializeNumericMap(valueMap)
     local entries = {}
     if valueMap == nil then
@@ -1283,13 +779,6 @@ function ADS_Utils.deserializeNumericMap(serialized)
     end
 
     return result
-end
-
-function ADS_Utils.getSystemKey(systems, systemName)
-    if systems == nil then
-        return ""
-    end
-    return string.lower(ADS_Utils.getNameByValue(systems, systemName) or "")
 end
 
 function ADS_Utils.shallowCopy(original)

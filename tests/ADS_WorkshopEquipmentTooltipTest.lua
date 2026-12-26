@@ -8,6 +8,7 @@ end
 
 Class = function(class) return {__index = class} end
 MessageDialog = {}
+ADS_VehicleHubDialog = {closeWithMachine = function() return false end}
 g_currentModDirectory = ""
 g_i18n = {getText = function(_, key) return key end}
 GuiUtils = {

@@ -410,7 +410,6 @@ local graded = ADS_Config.MAINTENANCE.CONSUMABLE_PRICING.GRADED_CONSUMABLES
 local categoryByGrade = {S = "tractorsS", M = "tractorsM", L = "tractorsL"}
 
 for _, consumableKey in ipairs({"airFilter", "battery"}) do
-    assertTrue(maintenance.isPricedConsumable(consumableKey), consumableKey .. " is priced")
     local definition = graded[consumableKey]
     for gradeIndex, grade in ipairs(GRADES) do
         for tierIndex, tier in ipairs(TIERS) do

@@ -245,12 +245,6 @@ function M.getEditVersion(vehicle)
     if context ~= nil then return context.key, revisions[context.key] or 0 end
 end
 
-function M.sameProfile(vehicle, other)
-    if vehicle == other then return true end
-    local first, second = getContext(vehicle), getContext(other)
-    return first ~= nil and second ~= nil and first.key == second.key
-end
-
 function M.getAnchor(vehicle, node)
     if node == vehicle.rootNode then return "root" end
     local context = getContext(vehicle)
@@ -285,12 +279,6 @@ end
 local function getRecord(data, key, id)
     local entry = data ~= nil and data[key] or nil
     return entry ~= nil and entry.points[id] or nil
-end
-
-function M.getSaved(vehicle, id)
-    local data = getProfiles()
-    local context = data ~= nil and next(data) ~= nil and getContext(vehicle) or nil
-    return context ~= nil and getRecord(data, context.key, id) or nil
 end
 
 local function resolveRecord(context, vehicle, id, offset, saved, source)

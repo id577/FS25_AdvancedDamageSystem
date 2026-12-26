@@ -12,9 +12,6 @@
         </specs>
         <functions>
             <function>$l10n_ads_grease_cartridge_function</function>
-            <function>$l10n_ads_grease_cartridge_function_lizard</function>
-            <function>$l10n_ads_grease_cartridge_function_original</function>
-            <function>$l10n_ads_grease_cartridge_function_premium</function>
         </functions>
         <image>images/pictures/store/greaseCartridgeBox5.dds</image>
         <price>14</price>

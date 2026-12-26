@@ -221,6 +221,10 @@ local function getXmlValues(object)
     return values
 end
 
+-- Only field paths are constant. The player's profile and overrides can
+-- change in place, so always read the current value and its source.
+local catalogPaths = {}
+
 -- Returns value, source ("lab", "console", "catalog:*", "xml") or nil.
 local function getDeclaredValue(object, field, ignoreOverride)
     if object == nil or ADS_VehicleProfile.HYDRAULIC_FIELDS[field] == nil then return nil end
@@ -235,7 +239,12 @@ local function getDeclaredValue(object, field, ignoreOverride)
         local overrides = object.adsHydraulicOverrides
         if overrides ~= nil and overrides[field] ~= nil then return overrides[field], "console" end
     end
-    local value, source = ADS_VehicleProfile.getObjectCatalogValue(object, "hydraulics." .. field)
+    local path = catalogPaths[field]
+    if path == nil then
+        path = "hydraulics." .. field
+        catalogPaths[field] = path
+    end
+    local value, source = ADS_VehicleProfile.getObjectCatalogValue(object, path)
     if value ~= nil then return value, source end
     value = getXmlValues(object)[field]
     if value ~= nil then return value, "xml" end
@@ -558,7 +567,10 @@ function M.resolvePump(vehicle)
     pump.type, sources.type = resolve(vehicle, "pumpType",
         horsepower >= C.LOAD_SENSING_MIN_HP and M.PUMP_TYPES.LOAD_SENSING or M.PUMP_TYPES.GEAR)
     pump.autoThrottle, sources.autoThrottle = M.resolveAutoThrottleMode(vehicle, pump.type)
-    pump.maxFlow, sources.maxFlow = resolve(vehicle, "pumpFlowLpm", estimatePumpFlow(vehicle, horsepower))
+    pump.maxFlow, sources.maxFlow = M.getDataValue(vehicle, "pumpFlowLpm")
+    if pump.maxFlow == nil then
+        pump.maxFlow, sources.maxFlow = estimatePumpFlow(vehicle, horsepower), "estimate"
+    end
     pump.relief, sources.relief = resolve(vehicle, "reliefPressureBar", C.RELIEF_PRESSURE_BAR[pump.type])
     pump.ratedRpm, sources.ratedRpm = resolve(vehicle, "ratedRpm",
         motor ~= nil and number(motor.maxRpm, 2200, 1) or 2200)
@@ -570,10 +582,16 @@ function M.resolvePump(vehicle)
     pump.frontLift, sources.frontLift = resolve(vehicle, "frontLiftCapacityKg", massKg * capacity.FRONT)
     local boomShare = (capacity.BOOM_BY_COUPLING or {})[M.getBoomCoupling(vehicle) or ""] or capacity.BOOM
     pump.boomLift, sources.boomLift = resolve(vehicle, "boomLiftCapacityKg", massKg * boomShare)
-    -- The boom is sized for the machine's nominal pump: a temporary pump override
-    -- must starve it, not shrink its demand along with the pump.
-    local nominalFlow = M.getDataValue(vehicle, "pumpFlowLpm", true) or estimatePumpFlow(vehicle, horsepower)
-    pump.boomFlow, sources.boomFlow = resolve(vehicle, "strokeFlowLpm", nominalFlow * C.BOOM_DEMAND_SHARE)
+    pump.boomFlow, sources.boomFlow = M.getDataValue(vehicle, "strokeFlowLpm")
+    if pump.boomFlow == nil then
+        -- Only a temporary pump override separates available flow from
+        -- nominal flow. It must not shrink the boom's demand.
+        local nominalFlow = pump.maxFlow
+        if sources.maxFlow == "lab" or sources.maxFlow == "console" then
+            nominalFlow = M.getDataValue(vehicle, "pumpFlowLpm", true) or estimatePumpFlow(vehicle, horsepower)
+        end
+        pump.boomFlow, sources.boomFlow = nominalFlow * C.BOOM_DEMAND_SHARE, "estimate"
+    end
     pump.steeringFlow, sources.steeringFlow = resolve(vehicle, "steeringFlowLpm",
         number(C.STEERING.FLOW_BASE_LPM + C.STEERING.FLOW_PER_TONNE_LPM * massKg / 1000, 0,
             C.STEERING.FLOW_MIN_LPM, C.STEERING.FLOW_MAX_LPM))

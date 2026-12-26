@@ -2304,12 +2304,12 @@ do
         equal(serviceRow.serviceCost, g_i18n:formatMoney(mobileOrder.paidAmount, 0, true), "service list uses the paid implement order")
         equal(page.otherRows[1].vehicle, untreated, "unrelated attachable remains in Other")
 
-        local logTarget
-        ADS_MaintenanceLogDialog = {show = function(vehicle) logTarget = vehicle end}
+        local hubTarget
+        ADS_VehicleHubDialog = {show = function(vehicle) hubTarget = vehicle end}
         page.getSelectedVehicle = function() return remote end
-        page:onClickFleetLog()
+        page:onClickFleetSpecs()
         page.getSelectedVehicle = nil
-        equal(logTarget, remote, "fleet opens implement service history")
+        equal(hubTarget, remote, "fleet opens the hub of the implement")
         remote.spec_AdvancedDamageSystemImplement.isExcludedByPlayer = true
         page:reloadRows()
         equal(#page.rows, 0, "excluded implement leaves the active fleet")
@@ -4972,5 +4972,25 @@ local function testHeaderContracts()
     end
 end
 testHeaderContracts()
+
+-- The hub shows what tuning alone does to the factory data, whatever is broken.
+local function testTuningValues()
+    local installed = {}
+    local machine = {hasBreakdown = function(_, id) return installed[id] == true end}
+    local performance, factory = ADS_VehiclePerformance, 40 / 3.6
+    local function near(actual, expected, message)
+        check(math.abs(actual - expected) < 0.0001, message)
+    end
+    near(performance.getTuningValue(machine, "ENGINE_TORQUE_MODIFIER"), 0, "no tuning, no change")
+    near(performance.getTunedMaximumSpeed(machine, factory), factory, "factory speed")
+    installed = {ENGINE_POWER_FIRMWARE = true, FIELD_TRANSMISSION_TUNING = true}
+    near(performance.getTuningValue(machine, "ENGINE_TORQUE_MODIFIER"), 0.10, "power firmware")
+    near(performance.getTuningValue(machine, "FUEL_CONSUMPTION_MODIFIER"), 0.10, "its consumption")
+    near(performance.getTunedMaximumSpeed(machine, factory), factory * 0.96, "field settings are slower")
+    installed = {ENGINE_ECONOMY_FIRMWARE = true, TRANSPORT_TRANSMISSION_TUNING = true}
+    near(performance.getTuningValue(machine, "ENGINE_TORQUE_MODIFIER"), -0.05, "economy firmware")
+    near(performance.getTunedMaximumSpeed(machine, factory), factory * 1.08, "transport settings are faster")
+end
+testTuningValues()
 
 print(string.format("ADS_ImplementEffectsTest: %d checks passed", checks))

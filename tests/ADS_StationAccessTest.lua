@@ -149,6 +149,20 @@ assert(events.cab.active and events.cab.label == "ads_station_refill_title", "ca
 events.cab.run()
 assert(opened == truck, "cab action opens the Daily refill")
 
+-- The removable SU-400 is an implement, not a pallet on the pickup.
+skid[specKey].isBed, skid.rootVehicle = true, pickup
+context, player.currentVehicle, opened = "vehicle", pickup, nil
+point.vehicleShapesInRange.skidShape, point.vehicleShapesInRange.pickupShape = nil, true
+assert(not pickup:getHasObjectMounted(skid))
+events.cab.run()
+assert(opened == skid, "Super Duty driver's refill opens the attached body")
+context, player.currentVehicle, opened = "player", nil, nil
+events.foot.run()
+assert(opened == skid, "on foot at the attached body in the same site")
+context, player.currentVehicle, opened = "vehicle", truck, nil
+skid[specKey].isBed, skid.rootVehicle = nil, nil
+point.vehicleShapesInRange.skidShape, point.vehicleShapesInRange.pickupShape = true, nil
+
 local barrel = vehicle(0)
 barrel[ADS_OilBarrels.PALLET_SPEC] = {drums = {{present = true}}}
 barrel.getFillUnitFillLevel = function() return 20 end

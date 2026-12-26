@@ -1,5 +1,9 @@
 -- Effect packets keep their wire layout; runtime fields share one application
 -- path, while per-effect handlers perform only the related vehicle actions.
+-- The driver predicts starter input. The server relays both crank types to
+-- observers, who never submit a release or a start.
+-- Only the current cab driver may send starter requests, including contractors
+-- from a different farm. The host checks its local driver at the input binding.
 
 ADS_EffectSyncEvent = {}
 local ADS_EffectSyncEvent_mt = Class(ADS_EffectSyncEvent, Event)
@@ -15,7 +19,7 @@ local STREAM_FIELDS = {
     { "extraFloat", streamWriteFloat32, streamReadFloat32 }
 }
 
-local CLIENT_EFFECTS = {
+local DRIVER_EFFECTS = {
     ENGINE_HARD_START_MODIFIER = true,
     ENGINE_FAILURE = true,
     STARTER_ENGAGEMENT_FAILURE_EFFECT = true
@@ -61,15 +65,6 @@ local function broadcastEffect(event, excludedConnection)
 end
 
 
-local function canReceiveFromClient(connection, vehicle, effectId)
-    if connection == nil or connection:getIsServer() or not CLIENT_EFFECTS[effectId] then
-        return false
-    end
-
-    return ADS_Utils.connectionOwnsVehicle(connection, vehicle)
-end
-
-
 EFFECT_HANDLERS.ENGINE_STALLS_CHANCE = function(event, vehicle)
     if vehicle.stopMotor ~= nil then
         vehicle:stopMotor()
@@ -80,23 +75,24 @@ EFFECT_HANDLERS.ENGINE_STALLS_CHANCE = function(event, vehicle)
 end
 
 
-EFFECT_HANDLERS.ENGINE_HARD_START_MODIFIER = function(event, vehicle, spec, runtime, isFromClient, connection)
-    if isFromClient and vehicle.isServer and event.status == "CRANKING"
-        and ADS_VehiclePerformance.beginStarterAttempt(
-            vehicle,
-            spec.startButtonHeld == true or spec.startButtonDown == true
-        ) then
+local function receiveStarterRequest(event, vehicle, spec, runtime, connection)
+    -- Releases arrive through StartButtonEvent. Ignore a late crank after release.
+    if not spec.startButtonHeld then return end
+    if event.effectId == "ENGINE_HARD_START_MODIFIER" and event.status == "ATTEMPT" then
+        -- Only the server knows whether preheating removed the delay.
+        if vehicle:getCanMotorRun() then vehicle:startMotor(false) end
+        return
+    end
+    if event.status ~= "CRANKING" or runtime == nil or runtime.status ~= "IDLE" then return end
+    runtime.status = "CRANKING"
+    runtime.preCrankVoltageV = nil
+    if event.effectId == "ENGINE_HARD_START_MODIFIER"
+        and ADS_VehiclePerformance.beginStarterAttempt(vehicle, true) then
         ADS_Factors.recordEvent(vehicle, "starterAttempt", 1)
     end
 
-    if isFromClient and g_server ~= nil then
-        broadcastEffect(
-            ADS_EffectSyncEvent.new(vehicle, event.effectId, event.status, event.timer, event.extraInt, event.extraFloat),
-            connection
-        )
-    end
+    broadcastEffect(ADS_EffectSyncEvent.new(vehicle, event.effectId, "CRANKING", 0, 0, 0), connection)
 end
-
 
 EFFECT_HANDLERS.BREAKDOWN_SOUND = function(event, vehicle)
     -- The breakdown definition owns the logical audio id; the event only
@@ -239,19 +235,7 @@ function ADS_EffectSyncEvent:run(connection)
     end
 
     local isFromClient = connection ~= nil and not connection:getIsServer()
-    if isFromClient and not canReceiveFromClient(connection, vehicle, self.effectId) then
-        return
-    end
-
-    -- A cold-only attempt asks the server to resolve the heat before any
-    -- client starts the cranking loop. ATTEMPT is never a runtime status.
-    if self.effectId == "ENGINE_HARD_START_MODIFIER" and self.status == "ATTEMPT" then
-        local cab = vehicle.spec_enterable
-        if isFromClient and vehicle.isServer and spec.startButtonHeld and cab ~= nil
-            and cab.controllerUserId ~= nil and cab.controllerUserId == g_currentMission.userManager:getUserIdByConnection(connection)
-            and vehicle:getCanMotorRun() then
-            vehicle:startMotor(false)
-        end
+    if isFromClient and (not DRIVER_EFFECTS[self.effectId] or not ADS_Utils.connectionDrivesVehicle(connection, vehicle)) then
         return
     end
 
@@ -261,6 +245,16 @@ function ADS_EffectSyncEvent:run(connection)
     end
 
     local runtime = ADS_VehiclePerformance.getEffectRuntime(vehicle, self.effectId)
+    if self.effectId == "ENGINE_HARD_START_MODIFIER" or self.effectId == "ENGINE_FAILURE" then
+        if isFromClient then
+            receiveStarterRequest(self, vehicle, spec, runtime, connection)
+            return
+        elseif self.status == "ATTEMPT" or vehicle.isServer then
+            return
+        elseif ADS_VehiclePerformance.receiveStarterSound(vehicle, self.effectId, self.status) then
+            return
+        end
+    end
     local runtimeUpdated = updateRuntime(self, runtime)
     if handler ~= nil then
         handler(self, vehicle, spec, runtime, isFromClient, connection, runtimeUpdated)
@@ -268,11 +262,11 @@ function ADS_EffectSyncEvent:run(connection)
 end
 
 
-function ADS_EffectSyncEvent.send(vehicle, effectId, status, timer, extraInt, extraFloat)
+function ADS_EffectSyncEvent.send(vehicle, effectId, status, timer, extraInt, extraFloat, excludedConnection)
     local event = ADS_EffectSyncEvent.new(vehicle, effectId, status, timer, extraInt, extraFloat)
     if g_server ~= nil then
-        broadcastEffect(event)
-    elseif g_client ~= nil and CLIENT_EFFECTS[effectId] then
+        broadcastEffect(event, excludedConnection)
+    elseif g_client ~= nil and DRIVER_EFFECTS[effectId] then
         g_client:getServerConnection():sendEvent(event)
     end
 end

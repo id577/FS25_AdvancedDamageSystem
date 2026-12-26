@@ -132,6 +132,70 @@ equal(restored.spec_AdvancedDamageSystem.workOrder.guestSiteKey, spec.workOrder.
 equal(restored.spec_AdvancedDamageSystem.serviceOptionThree, false, "network false option")
 equal(restored.spec_AdvancedDamageSystem.workshopType, "third_party_workshop", "network unknown workshop retained")
 
+-- A procedure carries the same progress through save/load, join and dirty
+-- streams. An old short record stays short when read and written again.
+do
+    local server, client, loaded = vehicle(), vehicle(), vehicle()
+    local state = server.spec_AdvancedDamageSystem
+    local order = M.deserializeWorkOrder(values["vehicle#workOrder"])
+    local procedure = order.procedures[1]
+    equal(procedure.miniGameHits, 0, "legacy order starts without confirmed hits")
+    equal(procedure.autoDismantle, false, "legacy order has no automatic flag")
+    equal(M.serializeWorkOrder(order), values["vehicle#workOrder"], "short order layout remains unchanged")
+    state.workOrder, state.adsDirtyFlag_maintenance = order, 4
+    server.isServer = true
+    local dirty = 0
+    function server:raiseDirtyFlags(flag)
+        equal(flag, 4, "only maintenance is dirty")
+        dirty = dirty + 1
+    end
+    local oldBitAND, oldWriteBool = bitAND, streamWriteBool
+    bitAND = function(mask, flag) return mask == flag and flag or 0 end
+    streamWriteBool = function(stream, value) oldWriteBool(stream, value) return value end
+    local function verify(target, hits, automatic)
+        local p = target.spec_AdvancedDamageSystem.workOrder.procedures[1]
+        equal(p.miniGameHits, hits, "confirmed steps survive")
+        equal(p.autoDismantle, automatic, "automatic mode survives")
+        equal(p.remainingTime, procedure.remainingTime, "progress does not consume time twice")
+        equal(p.partBoxId, procedure.partBoxId, "parts box preserved")
+        equal(p.attachmentId, procedure.attachmentId, "attachment preserved")
+        equal(p.stockCost, nil, "empty padding is not stock")
+        equal(p.miniGameLastHitAt, nil, "local clock is not restored")
+        equal(p.miniGamePenaltyUntil, nil, "penalty deadline is not restored")
+    end
+    procedure.type = M.PROCEDURE_TYPES.DISMANTLE_COMPONENT
+    procedure.miniGameLastHitAt, procedure.miniGamePenaltyUntil = 5000, 6200
+    M.initializeSyncState(server)
+    procedure.miniGameHits = 3
+    equal(M.markDirty(server), true, "new hit replicates even at the same timer value")
+    equal(M.markDirty(server), false, "unchanged count stays clean")
+    M.saveState(server, xml, "manual")
+    M.loadState(loaded, xml, "manual")
+    verify(loaded, 3, false)
+    tokens, cursor = {}, 1
+    M.writeStream(loaded, 1)
+    M.readStream(client, 1)
+    equal(cursor, #tokens + 1, "initial progress stream consumed")
+    verify(client, 3, false)
+
+    procedure.partBoxId, procedure.attachmentId = "box,17", "attachment|4"
+    procedure.miniGameHits = 0
+    M.initializeSyncState(server)
+    procedure.autoDismantle = true
+    equal(M.markDirty(server), true, "automatic switch alone marks maintenance dirty")
+    equal(M.markDirty(server), false, "unchanged mode stays clean")
+    equal(dirty, 2, "one dirty flag for each change")
+    tokens, cursor = {}, 1
+    M.writeUpdateStream(server, 1, 4)
+    M.readUpdateStream(client, 1)
+    equal(cursor, #tokens + 1, "automatic mode stream consumed")
+    verify(client, 0, true)
+    M.saveState(server, xml, "automatic")
+    M.loadState(loaded, xml, "automatic")
+    verify(loaded, 0, true)
+    bitAND, streamWriteBool = oldBitAND, oldWriteBool
+end
+
 spec.maintenanceLog = {
     { id = 1, type = "inspection", price = 0, date = { day = 1, month = 2, year = 2026 },
         optionThree = false, conditionData = { year = 2020, operatingHours = 10 } },

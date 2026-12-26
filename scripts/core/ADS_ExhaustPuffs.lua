@@ -49,6 +49,8 @@
 -- base preset, replacing native diesel exhaust even after the engine warms up.
 -- Fan dust reuses the renderer pool, analytical pose and outlet-motion reader
 -- through a separate configured layer; it never changes the exhaust controls.
+-- A fixed-speed auxiliary engine can drive a single pipe from measured load
+-- without a native vehicle motor, stock exhaust or driver throttle.
 ADS_ExhaustPuffs = ADS_ExhaustPuffs or {}
 local M = ADS_ExhaustPuffs
 local modDirectory = g_currentModDirectory
@@ -728,6 +730,47 @@ local function isDistant(vehicle, spec, dt)
     local cx, cy, cz = getWorldTranslation(camera)
     if spec.puffsDistant then limit = math.max(limit - cfg.PUFF_CULL_HYSTERESIS, 0) end
     return (x - cx)^2 + (y - cy)^2 + (z - cz)^2 > limit * limit
+end
+
+-- The owner supplies normalized demand (zero at idle, nil to drain) and
+-- retains the returned layer until the last puff expires or the owner goes away.
+function M.updateAuxiliaryExhaust(vehicle, spec, state, node, cfg, dt, demand)
+    local shared = config()
+    if shared.ENABLED == false then
+        if state ~= nil then M.releasePuffLayer(state) end
+        return nil
+    end
+    if demand ~= nil then
+        spec.puffsDistant = isDistant(vehicle, spec, dt)
+        if spec.puffsDistant then demand = nil end
+    end
+    if demand == nil then
+        if state == nil then return nil end
+        M.updatePuffLayer(state, dt)
+        state.outlet = nil
+        if #state.active > 0 then return state end
+        M.releasePuffLayer(state)
+        return nil
+    end
+    if state == nil then
+        state = M.createPuffLayer(nil, "auxiliary exhaust")
+        state.activeOutletCount, state.frequency, state.phase = 1, cfg.PULSE_HZ, 0
+        state.color, state.loadColor = cfg.COLOR, 1
+        state.poolLimit = cfg.POOL_LIMIT
+        state.emissionRateLimit = shared.MAX_SPAWN_RATE
+    end
+    if state.outlet == nil then state.outlet = M.createPuffOutlet(vehicle, node) end
+    if state.sizeSetting ~= shared.SIZE or state.rateSetting ~= shared.RATE or state.lifeSetting ~= shared.LIFESPAN then
+        state.sizeSetting, state.rateSetting, state.lifeSetting = shared.SIZE, shared.RATE, shared.LIFESPAN
+        state.size = cfg.SIZE * getSettingScale(shared, "SIZE")
+        state.rate = cfg.RATE * getSettingScale(shared, "RATE")
+        state.lifespanMs = cfg.LIFESPAN_MS * getSettingScale(shared, "LIFESPAN")
+    end
+    M.updatePuffLayer(state, dt)
+    state.visualThrottle, state.visualDemand, state.birthsThisFrame = demand, demand, 0
+    if not state.failed then emitFromOutlet(vehicle, state, state.outlet, dt, true, state.phase) end
+    state.phase = (state.phase + dt / 1000 * state.frequency * TWO_PI) % TWO_PI
+    return state
 end
 
 local function setLayerDistance(state, distant)

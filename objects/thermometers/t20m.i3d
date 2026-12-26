@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="t20m" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/thermometers/t20m_diffuse.dds"/>
+    <File fileId="4" filename="../../images/textures/thermometers/t20m_normal.dds"/>
+    <File fileId="5" filename="../../images/textures/thermometers/t20m_specular.dds"/>
+    <File fileId="3" filename="lcdShader.xml"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_t20m" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="4"/>
+      <Glossmap fileId="5"/>
+    </Material>
+    <Material name="ads_t20m_lcd" materialId="2" specularColor="0.101961 1 0" customShaderId="3">
+      <Texture fileId="1"/>
+    </Material>
+    <Material name="ads_t20mSelection" materialId="3">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="t20m.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="t20m" nodeId="8">
+      <Shape name="display" shapeId="1" nodeId="9" castsShadows="false" receiveShadows="true" materialIds="2"/>
+      <TransformGroup name="reset" translation="0.054 -0.0657 0.03335" nodeId="10"/>
+      <Shape name="thermometer" shapeId="2" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="t20mSelection" shapeId="3" static="true" collisionFilterGroup="0x1002" collisionFilterMask="0x1" density="0.0001" nodeId="12" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="3"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

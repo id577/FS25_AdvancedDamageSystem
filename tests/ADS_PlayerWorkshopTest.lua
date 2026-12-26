@@ -712,6 +712,55 @@ P.onSessionState(clientVehicle, false, P.STOP_REASONS.PLAYER)
 P.updateClient(16)
 equal(P.isLocalWorking(clientVehicle), false, "stop acknowledgements clear a session even before order synchronization")
 
+-- A worker can also restart with a stale copy of the same procedure. Feed
+-- actual serialized orders to the client before and after the session event.
+do
+    local function receive(id, kind, hits, automatic)
+        local procedure = ADS_Utils.shallowCopy(work)
+        procedure.id, procedure.type = id, kind
+        procedure.miniGameHits, procedure.autoDismantle = hits, automatic
+        local payload = ADS_Maintenance.serializeWorkOrder({
+            id = 9, status = STATUS.RUNNING, workshopType = PLAYER, procedures = {procedure}
+        })
+        clientVehicle.spec_AdvancedDamageSystem.workOrder = ADS_Maintenance.deserializeWorkOrder(payload)
+    end
+    receive(1, T.DISMANTLE_COMPONENT, 0)
+    P.onSessionState(clientVehicle, true)
+    equal(P.getMiniGameView().doneCount, 0, "HUD opened before the new count arrived")
+    receive(1, T.DISMANTLE_COMPONENT, 3)
+    local resumed = P.getMiniGameView()
+    equal(resumed.doneCount, 3, "newer count catches up without waiting for another session")
+    receive(1, T.DISMANTLE_COMPONENT, 3)
+    P.updateClient(16)
+    equal(P.getMiniGameView().bolts, resumed.bolts, "matching server count keeps the current game")
+    receive(1, T.DISMANTLE_COMPONENT, 2)
+    equal(P.getMiniGameView().doneCount, 3, "a late update cannot undo local progress")
+    P.onSessionState(clientVehicle, false, P.STOP_REASONS.PLAYER)
+
+    receive(2, T.INSTALL_COMPONENT, 1)
+    P.onSessionState(clientVehicle, true)
+    local install = P.getMiniGameView()
+    equal(install.phase, "bolts", "resume skips seating after a confirmed bolt")
+    equal(install.doneCount, 1, "one bolt tightened")
+    equal(install.nextBoltIndex, 1 + math.floor(install.totalCount / 2), "resume follows cross order")
+    receive(2, T.INSTALL_COMPONENT, 0, true)
+    equal(P.getMiniGameView(), nil, "automatic installation hides the manual game")
+    P.onSessionState(clientVehicle, false, P.STOP_REASONS.PLAYER)
+    P.onSessionState(clientVehicle, true)
+    equal(P.isMiniGameActive(), false, "automatic mode survives a session restart")
+    P.onAutoDismantleState(clientVehicle, true)
+    receive(3, T.REPAIR_COMPONENT, 1)
+    local repair = P.getMiniGameView()
+    equal(repair.mode, "repair", "the next manual procedure is independent of the previous mode")
+    equal(repair.doneCount, 1, "confirmed fault restored")
+    local repaired = 0
+    for _, node in ipairs(repair.bolts) do
+        if node.status == "removed" then repaired = repaired + 1 end
+    end
+    equal(repaired, 1, "one fault is visibly repaired")
+    P.onSessionState(clientVehicle, false, P.STOP_REASONS.PLAYER)
+end
+
 -- ==========================================================
 --                LOST BOXES AND RESERVATIONS (B7)
 -- ==========================================================

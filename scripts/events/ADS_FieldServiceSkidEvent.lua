@@ -267,6 +267,7 @@ function DrawerEvent.sendRequest(station, open)
 end
 
 -- Clients request a destination pose. The server decides when service is active.
+-- In the reverse direction a failed deployment only notifies its operator.
 ADS_FieldServiceSkidCraneEvent = {}
 local CraneEvent = ADS_FieldServiceSkidCraneEvent
 local craneEventMt = Class(CraneEvent, Event)
@@ -281,10 +282,34 @@ function CraneEvent:writeStream(streamId)
     streamWriteBool(streamId, self.deploy)
 end
 
+local function showSupportWarning()
+    if not ADS_Utils.isHeadlessServer() then
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_daily_supports_blocked"), 3500)
+    end
+end
+
+function CraneEvent.notifyUnsupported(station, userId)
+    if userId == nil then return end
+    if not ADS_Utils.isHeadlessServer() and g_localPlayer ~= nil and g_localPlayer.userId == userId then
+        showSupportWarning()
+        return
+    end
+    for connection, player in pairs(g_currentMission.connectionsToPlayer) do
+        if player.userId == userId then
+            local event = CraneEvent.emptyNew()
+            event.station, event.deploy = station, true
+            connection:sendEvent(event)
+            return
+        end
+    end
+end
+
 function CraneEvent:readStream(streamId, connection)
     local station = NetworkUtil.readNodeObject(streamId)
     local deploy = streamReadBool(streamId)
-    if not connection:getIsServer() and station ~= nil and station.getIsSynchronized ~= nil
+    if connection:getIsServer() then
+        if deploy and station ~= nil then showSupportWarning() end
+    elseif station ~= nil and station.getIsSynchronized ~= nil
         and station:getIsSynchronized() then
         ADS_FieldServiceSkid.setCraneServer(station, g_currentMission.connectionsToPlayer[connection], deploy)
     end

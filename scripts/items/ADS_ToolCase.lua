@@ -6,13 +6,15 @@
 -- Stored tools are shown in their foam pockets by a visual copy of the hand
 -- model in the stored tool's own colors (the battery tester in the lower
 -- drawer). The same pockets serve the drawer of the service cart
--- (updatePocketVisuals). The shop configuration adds the three
--- main tools; cases from before physical tools get them once (no #contents).
+-- and the Super Duty service body (updatePocketVisuals). The case shop
+-- configuration adds the three main tools; cases from before physical tools
+-- get them once (no #contents).
 -- Guns from older saves occupy slots 5–7 until taken for the first time.
 -- The same wheel serves the lockers (ADS_VehicleToolBox.isLocker: the field
 -- service station and the tri-wall parts pallet): the functions used by the
 -- wheel pass a locker on to its storage rules and show the slots of the
--- compartment on the player's side.
+-- compartment on the player's side. Takes carry the item shown in the wheel.
+-- Only a gun from an old save has no physical object until its first take.
 
 ADS_ToolCase = ADS_ToolCase or {}
 
@@ -238,8 +240,7 @@ local function takeGreaseGun(case, spec, slot, player, connection)
     return true
 end
 
---- releasedItem: the bare-hand item the requesting client let go of (store only).
-function M.requestServer(case, player, action, connection, releasedItem)
+function M.requestServer(case, player, action, connection, requestItem)
     if not canUse(case, player) or not case.isServer then return false end
     local spec = case[SPEC]
     if action == M.ACTION.TOGGLE then
@@ -251,12 +252,12 @@ function M.requestServer(case, player, action, connection, releasedItem)
     end
     if not spec.open or spec.progress < 1 then return false end
     if action == M.ACTION.STORE then
-        return ADS_VehicleToolBox.requestServer(case, player, ADS_VehicleToolBox.ACTION_STORE, connection, releasedItem)
+        return ADS_VehicleToolBox.requestServer(case, player, ADS_VehicleToolBox.ACTION_STORE, connection, requestItem)
     elseif action >= 1 and action <= M.getSlotCount() then
         if M.hasLegacyGun(case, action) then
-            return takeGreaseGun(case, spec, action - LEGACY_GUN_SLOT_OFFSET, player, connection)
+            return requestItem == nil and takeGreaseGun(case, spec, action - LEGACY_GUN_SLOT_OFFSET, player, connection)
         end
-        return ADS_VehicleToolBox.requestServer(case, player, action, connection)
+        return ADS_VehicleToolBox.requestServer(case, player, action, connection, requestItem)
     end
     return false
 end
@@ -265,13 +266,18 @@ end
 --                   INPUT AND MENU STATE
 -- ==========================================================
 
-function M.request(case, action)
-    if isLocker(case) then return ADS_VehicleToolBox.request(case, action) end
-    if g_server ~= nil then
-        return M.requestServer(case, g_localPlayer, action)
+function M.request(case, action, selectedItem)
+    if isLocker(case) then return ADS_VehicleToolBox.request(case, action, selectedItem) end
+    if action == M.ACTION.STORE then
+        selectedItem = g_server == nil and ADS_VehicleToolBox.releaseHandsForStore(g_localPlayer) or nil
+    elseif selectedItem ~= nil and selectedItem.isDeleted then
+        ADS_VehicleToolBox.onSlotChanged(case)
+        return false
     end
-    local releasedItem = action == M.ACTION.STORE and ADS_VehicleToolBox.releaseHandsForStore(g_localPlayer) or nil
-    ADS_ToolCaseEvent.sendRequest(case, action, releasedItem)
+    if g_server ~= nil then
+        return M.requestServer(case, g_localPlayer, action, nil, selectedItem)
+    end
+    ADS_ToolCaseEvent.sendRequest(case, action, selectedItem)
     return true
 end
 
@@ -386,7 +392,10 @@ function M.getReturnChoice(case, player)
 end
 
 --- slot: the wheel entry the player took.
-function M.hasTakenItem(case, player, slot)
+function M.hasTakenItem(case, player, slot, selectedItem)
+    if selectedItem ~= nil then
+        return ADS_VehicleToolBox.getHeldItem(player) == selectedItem
+    end
     local first = ADS_VehicleToolBox.getSlotRange(case, player)
     return (getSpec(case) ~= nil or isLocker(case)) and not hasFreeHands(player) and not M.hasLegacyGun(case, slot)
         and ADS_VehicleToolBox.getSlots(case)[first + slot - 1] == nil
@@ -460,16 +469,19 @@ end
 --- Client: display each case tool stored in slots first .. first + count - 1
 --- of owner in its pocket (the owner's i3d mappings of TOOL_VISUALS nodes);
 --- visuals is the owner's table of shown copies; every tool shows its own color.
-function M.updatePocketVisuals(owner, visuals, first, count)
+--- Callers can pass a storage snapshot and limit the displayed pocket types.
+function M.updatePocketVisuals(owner, visuals, first, count, items, lastPocket)
     local tools = {}
-    local items = ADS_VehicleToolBox.getSlots(owner)
+    items = items or ADS_VehicleToolBox.getSlots(owner)
+    lastPocket = lastPocket or #TOOL_VISUALS
+    local ready = true
     for slot = first, first + count - 1 do
         local item = items[slot]
         local pocket = item ~= nil and ADS_Canisters.getCaseToolSlot(item) or nil
         if pocket ~= nil and tools[pocket] == nil then tools[pocket] = item end
     end
     for slot, definition in ipairs(TOOL_VISUALS) do
-        local item = tools[slot]
+        local item = slot <= lastPocket and tools[slot] or nil
         local visual = visuals[slot]
         if visual ~= nil and visual.item ~= item then
             deleteToolVisual(visuals, slot)
@@ -492,11 +504,13 @@ function M.updatePocketVisuals(owner, visuals, first, count)
                 end)
                 delete(i3dNode)
                 visuals[slot] = {node = root, requestId = requestId, item = item}
-            elseif requestId ~= nil then
-                g_i3DManager:releaseSharedI3DFile(requestId)
+            else
+                if requestId ~= nil then g_i3DManager:releaseSharedI3DFile(requestId) end
+                ready = false
             end
         end
     end
+    return ready
 end
 
 --- Client: display each stored tool in its place.
@@ -518,14 +532,15 @@ local function onSetToolLoaded(case, vehicles, loadingState, args)
 end
 
 --- Server: the three tools of a new set (or of a case from an older save),
---- painted like the case, spawn and go straight into their places 1 to 3.
---- The service cart's drawer gets the same set in the cart's base color.
-function M.spawnToolSet(case)
-    local configId = case.configurations ~= nil and case.configurations.baseColor or 1
-    local configItem = ConfigurationUtil.getConfigItemByConfigId(case.configFileName, "baseColor", configId)
+--- spawn in slots 1 to 3. Match the case or cart base paint, or the service
+--- body's upper paint, by saveId since palette positions can differ.
+function M.spawnToolSet(case, paintConfig)
+    paintConfig = paintConfig or "baseColor"
+    local configId = case.configurations ~= nil and case.configurations[paintConfig] or 1
+    local configItem = ConfigurationUtil.getConfigItemByConfigId(case.configFileName, paintConfig, configId)
     local saveId = configItem ~= nil and configItem.saveId or nil
-    local customColorData = case.configurationData ~= nil and case.configurationData.baseColor ~= nil
-        and case.configurationData.baseColor[configId] or nil
+    local paintData = case.configurationData ~= nil and case.configurationData[paintConfig] or nil
+    local customColorData = paintData ~= nil and paintData[configId] or nil
     local x, y, z = getWorldTranslation(case.rootNode)
     local tools = ADS_VehicleToolBox.getSlots(case)
     for slot, path in ipairs(ADS_Canisters.CASE_TOOL_ITEMS) do
@@ -534,6 +549,10 @@ function M.spawnToolSet(case)
             local colorId = saveId ~= nil and ConfigurationUtil.getConfigIdBySaveId(filename, "baseColor", saveId) or nil
             local loading = VehicleLoadingData.new()
             loading:setFilename(filename)
+            -- The native custom color save and stream require configuration data.
+            if saveId == "CUSTOM_COLOR" and (customColorData == nil or loading.setConfigurationData == nil) then
+                colorId = nil
+            end
             loading:setConfigurations({baseColor = colorId or 1})
             if colorId ~= nil and customColorData ~= nil and loading.setConfigurationData ~= nil then
                 local copied = {}

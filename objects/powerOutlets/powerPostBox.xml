@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsOutletBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_outlet_post_name</name>
+        <functions>
+            <function>$l10n_ads_outlet_post_function</function>
+        </functions>
+        <image>images/pictures/store/powerPost.dds</image>
+        <price>250</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.65</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_outlet_post_name</typeDesc>
+        <filename>objects/powerOutlets/powerPostBox.i3d</filename>
+        <size width="0.52" length="1.1" height="0.3"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.15 0" solverIterationCount="10" mass="18"/>
+        </components>
+    </base>
+
+    <designConfigurations title="$l10n_ads_outlet_socket_count">
+        <designConfiguration name="1" saveId="sockets1" price="0" isDefault="true">
+            <objectChange node="0>2" visibilityActive="true" visibilityInactive="false"/>
+        </designConfiguration>
+        <designConfiguration name="3" saveId="sockets3" price="120">
+            <objectChange node="0>3" visibilityActive="true" visibilityInactive="false"/>
+        </designConfiguration>
+        <designConfiguration name="5" saveId="sockets5" price="240">
+            <objectChange node="0>4" visibilityActive="true" visibilityInactive="false"/>
+        </designConfiguration>
+    </designConfigurations>
+
+    <installationBox model="powerPost" mountPoint="0>0"/>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="0>1"/>
+        </meshNodes>
+    </tensionBeltObject>
+</vehicle>

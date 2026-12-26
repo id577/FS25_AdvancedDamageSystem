@@ -16,6 +16,8 @@ local modName = g_currentModName
 source(modDirectory .. "scripts/ADS_Config.lua")
 source(modDirectory .. "scripts/ADS_Utils.lua")
 source(modDirectory .. "scripts/core/ADS_Audio.lua")
+source(modDirectory .. "scripts/ADS_RoomProbe.lua")
+source(modDirectory .. "scripts/core/ADS_RoomHeating.lua")
 
 -- ----------------------------------------------------------
 --                         GAMEPLAY AND INTEGRATIONS
@@ -55,14 +57,13 @@ source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
 source(modDirectory .. "gui/pages/ADS_InventoryPage.lua")
 source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_WorkOrderConfirmationDialog.lua")
-source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_StationRefillDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_EvacuationDialog.lua")
-source(modDirectory .. "gui/dialogs/ADS_RadiatorFanSettingsDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_SmokeSettingsDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_VehicleSetupDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_VehicleHubDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_TestLabCatalog.lua")
 source(modDirectory .. "gui/dialogs/ADS_TestLabDialog.lua")
 if g_dedicatedServer == nil then
@@ -135,6 +136,12 @@ source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_PowerOutletEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WallHeaterEvent.lua")
+source(modDirectory .. "scripts/events/ADS_HeaterDeliveryEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ThermometerResetEvent.lua")
+source(modDirectory .. "scripts/events/ADS_InstallationBoxEvent.lua")
+source(modDirectory .. "scripts/events/ADS_DieselGeneratorEvent.lua")
+source(modDirectory .. "scripts/events/ADS_MobileChargerEvent.lua")
 source(modDirectory .. "scripts/events/ADS_BatteryTesterEvent.lua")
 source(modDirectory .. "scripts/events/ADS_TractorJackEvent.lua")
 source(modDirectory .. "scripts/events/ADS_FieldServiceSkidEvent.lua")
@@ -225,6 +232,7 @@ local function getIsSupportedVehicleType(vehicleType, vehicle)
         and vehicleType ~= "baleWrapper"
         and vehicleType ~= "craneTrailer"
         and vehicleType ~= "highPressureWasher"
+        and vehicleType ~= modName .. ".adsWallHeaterDelivery"
         and vehicleType ~= "pdlc_highlandsFishingPack.cargoBoat"
         and vehicleType ~= "pdlc_highlandsFishingPack.boat"
 end
@@ -241,6 +249,7 @@ local function getIsSupportedImplementVehicleType(vehicleType, vehicle)
 
     return specs.pallet == nil
         and specs.splineVehicle == nil
+        and vehicleType ~= modName .. ".adsSuperDutyWorkshop"
         and vehicleType ~= "conveyorBeltUnpowered"
 end
 
@@ -465,7 +474,10 @@ function M:onStartMission()
         ADS_Electrical.updateStorageWeather()
         ADS_Inventory.settleEquipmentServer()
     end
-    if ADS_DailyShutters ~= nil then ADS_DailyShutters.registerStoreYear() end
+    if ADS_DailyShutters ~= nil then
+        ADS_DailyShutters.registerStoreYear()
+        ADS_DailyShutters.registerSuperDutyCombination()
+    end
     ADS_Canisters.validateRequiredFillTypes()
     ADS_Config.loadTutorialSettings()
     M.loadGuiProfiles()
@@ -480,12 +492,11 @@ function M:onStartMission()
     g_gui:loadProfiles(modDirectory .. "gui/profiles/adsItemTradeProfiles.xml")
     ADS_MaintenanceLogDialog.register()
     ADS_InspectionDialog.register()
+    ADS_VehicleHubDialog.register()
     ADS_SellItemDialog.register()
     ADS_WorkOrderConfirmationDialog.register()
-    ADS_ServiceIntervalDialog.register()
     ADS_StationRefillDialog.register()
     ADS_EvacuationDialog.register()
-    ADS_RadiatorFanSettingsDialog.register()
     ADS_InspectionSetupDialog.register()
     ADS_WorkshopTypeDialog.register()
     ADS_WelcomeDialog.register()
@@ -1214,12 +1225,6 @@ function M:evaluateWorkshopState()
     return ADS_Workshop.isInWorkingHours(AdvancedDamageSystem.WORKSHOP.DEALER)
 end
 
--- The vehicle is optional; with it the schedule follows the context of its
--- farm (own workshop staff moves the working hours).
-function M:isWorkshopTypeAlwaysAvailable(workshopType, vehicle)
-    return ADS_Workshop.isAlwaysAvailable(ADS_Workshop.resolveContext(workshopType, vehicle))
-end
-
 function M:isWorkshopTypeOpen(workshopType, vehicle)
     -- Thin compatibility delegate; the synchronized ADS_Main.isWorkshopOpen
     -- flag only drives the dealer hours notification.
@@ -1271,15 +1276,22 @@ function M:update(dt)
         ADS_FieldServiceSkid.updateDriverAction()
         ADS_FieldServiceSkid.updateHolderEquip()
     end
+    if ADS_DieselGenerator ~= nil then
+        if g_server ~= nil then ADS_DieselGenerator.updateServer(dt) end
+        if g_client ~= nil then ADS_DieselGenerator.updateClient(dt) end
+    end
     if ADS_PowerOutlet ~= nil then
         ADS_PowerOutlet.update(dt)
         if g_client ~= nil and not ADS_Utils.isHeadlessServer() then ADS_PowerOutletView.update(dt) end
     end
+    if ADS_MainsCord ~= nil and ADS_PowerOutlet ~= nil then ADS_MainsCord.update(dt) end
     ADS_Cables.update(dt)
     ADS_Canisters.updatePendingParkStates(dt)
     ADS_VehicleToolBox.update(dt)
     ADS_DrumPump.update(dt)
     ADS_DrumPlacement.update()
+    if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.update() end
+    if ADS_InstallationBox ~= nil then ADS_InstallationBox.updatePlacement() end
     ADS_DrumBung.update(dt)
     -- Workshop state changes of the previous frame travel as one batch.
     if ADS_WorkshopState ~= nil then
@@ -1368,9 +1380,13 @@ function M:update(dt)
                         or vehicle:getIsADSImplementExcluded())) then
             AdvancedDamageSystemImplement.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
         elseif vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+            local spec = vehicle.spec_AdvancedDamageSystem
+            if ADS_RoomHeating and (ADS_RoomHeating.active or spec.pendingRoomLoad
+                    or (not spec.adsUpdateSchedule and ADS_WallHeater and next(ADS_WallHeater.restoring))) then
+                ADS_RoomHeating.updateVehicle(vehicle)
+            end
             AdvancedDamageSystem.updateScheduledSimulation(vehicle, ADS_Config.MAIN.UPDATE_DELAY)
 
-            local spec = vehicle.spec_AdvancedDamageSystem
             local now = g_currentMission ~= nil and g_currentMission.time or nil
             local metaElapsed = ADS_Config.MAIN.UPDATE_DELAY
             if now ~= nil and spec.lastMetaSampleTime ~= nil and now >= spec.lastMetaSampleTime then
@@ -1471,6 +1487,8 @@ function M:deleteMap()
     ADS_Cables.deleteAll()
     ADS_DrumPump.reset()
     ADS_DrumPlacement.reset()
+    if ADS_HeaterDelivery ~= nil then ADS_HeaterDelivery.reset() end
+    if ADS_InstallationBox ~= nil then ADS_InstallationBox.cancel() end
     ADS_DrumBung.reset()
     ADS_VehicleToolBox.reset()
 end
@@ -1510,6 +1528,7 @@ local function installHooks()
             end
             ADS_VehicleSetup.saveToXMLFile()
             ADS_Puddles.saveToXMLFile()
+            ADS_RoomHeating.saveResidual()
         end
     )
     Mission00.loadMission00Finished = Utils.appendedFunction(
@@ -1524,6 +1543,7 @@ local function installHooks()
                 ADS_WorkshopState.loadFromXMLFile()
             end
             ADS_Puddles.loadFromXMLFile()
+            ADS_RoomHeating.loadResidual()
         end
     )
     FSBaseMission.sendInitialClientState = Utils.appendedFunction(

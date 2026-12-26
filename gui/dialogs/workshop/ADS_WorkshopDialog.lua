@@ -1,4 +1,5 @@
 -- A paused order reports the server-confirmed shortage for its next operation.
+-- Cancellation keeps the order ID shown in the confirmation, including on a listen host.
 -- Seeder repair sections separate soil tools, shared hardware and seed equipment.
 -- Consumable rows share inspection's live replacement-hour counter between name and status.
 -- Maintenance and Overview share consumable names, type and replacement-hour help.
@@ -13,6 +14,7 @@
 -- Approved component purpose help uses nominal life from the component API and current wear settings.
 -- The workshop type plate and executor block share the styled popup and hover lifecycle.
 -- Tool icons take precedence over the enclosing action card's help.
+-- Away from a workshop (options.viewOnly) everything can be read at dealer prices and nothing ordered.
 -- Tuning keeps one card per upgrade. Its status and title describe the equipment,
 -- while the button, quote, tooltip and order use the currently available action.
 ADS_WorkshopDialog = {}
@@ -499,7 +501,7 @@ end
 -- Outdated values carry a muted mark next to their condition. A current
 -- reading is shown without any freshness mark.
 local function applyFreshnessPresentation(row, record)
-    local state, _elapsedHours, stale = resolveRecordFreshness(record)
+    local state, _, stale = resolveRecordFreshness(record)
     row.freshnessState = state
     row.freshnessStale = stale
     if state == nil or state == "checked" then
@@ -894,12 +896,23 @@ local function getActiveWorkshopType(self)
     return workOrder ~= nil and workOrder.workshopType or self.workshopType
 end
 
-local function getIsWorkshopOpen(self)
+--- Working hours of the active workshop, also of a remote one with this vehicle's order.
+function ADS_WorkshopDialog:isWorkshopWorking()
     if self.managementOnly then
         return ADS_Workshop.isOpen(self.workshopContext)
     end
     return ADS_Main == nil or ADS_Main.isWorkshopTypeOpen == nil
         or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self), self.vehicle)
+end
+
+--- The vehicle stands outside every workshop. A running order still names its own workshop.
+function ADS_WorkshopDialog:isAwayFromWorkshop()
+    return self.viewOnly == true and getRunningWorkOrder(self.vehicle) == nil
+end
+
+-- The common gate of every action of the window.
+local function getIsWorkshopOpen(self)
+    return self.viewOnly ~= true and self:isWorkshopWorking()
 end
 
 -- The workshop context of the screen comes from the revision-backed cache of
@@ -1067,7 +1080,7 @@ local function getWorkshopBlockReason(self, quote)
     -- Quotes remain available outside working hours so prices can be shown;
     -- the dialog's schedule gate still prevents adding these jobs.
     if (quote == nil or quote.allowed) and not getIsWorkshopOpen(self) then
-        return ADS_Workshop.formatReason("workshopClosed")
+        return ADS_Workshop.formatReason(self.viewOnly == true and "notAtWorkshop" or "workshopClosed")
     end
     return nil
 end
@@ -1564,10 +1577,6 @@ local function getOrderId(element)
     return element ~= nil and (element.adsOrderId or element.name) or nil
 end
 
-local function ensureTrailingColon(text)
-    return tostring(text or ""):gsub("%s*:%s*$", "") .. ":"
-end
-
 -- The order total and the order descriptors are built from the same set: the
 -- selected items that are not disabled. A disabled item is never sent to the
 -- server and must not move the compared total either.
@@ -2011,8 +2020,7 @@ local function getWorkshopPausedStatusTexts(self)
     )
 end
 
--- The progress status and operation are cached for the overview status card,
--- which shows them while an inspection or a work order is running.
+-- The overview card shows the current work order, including inspection procedures.
 local function setWorkProgressStatus(self, statusText, operationText)
     self.workProgressStatusValue = statusText or ""
     self.workProgressOperationValue = operationText or ""
@@ -2035,7 +2043,6 @@ local function getServicePackageDefinition(packageId)
 end
 
 local function formatServicePackageInterval(multiplier)
-    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
     local baseInterval = ADS_Config.getConsumablesWearIntervalHours()
     local interval = math.max(baseInterval * (tonumber(multiplier) or 1), 0)
     local roundedInterval = math.floor(interval * 10 + 0.5) / 10
@@ -2064,9 +2071,6 @@ function ADS_WorkshopDialog.new(target, customMt)
     dialog.orderListItems = {}
     dialog.defaultConsumableQuality = "ORIGINAL"
     dialog.defaultComponentQuality = AdvancedDamageSystem.PART_TYPES.OEM
-    dialog.inspectionComplete = false
-    dialog.inspectionInProgress = false
-    dialog.inspectionElapsed = 0
     dialog.maintenanceData = {}
     dialog.repairData = {}
     dialog.maintenanceSections = {}
@@ -2104,6 +2108,10 @@ end
 --- options.callOut: the emergency call of the hired mobile workshop from the
 --- pre-shift inspection (with workshopType MOBILE). A listed UEY vehicle
 --- opens too: its quotes allow inspections only (ADS_UsedVehicles).
+--- options.viewOnly: the vehicle is not at a workshop. The window shows its
+--- state and the prices of workshopType, and explains why nothing can be ordered.
+--- options.page: the page to open instead of the overview. A running order
+--- always opens on the overview.
 function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint, options)
     if ADS_WorkshopDialog.INSTANCE == nil then
         ADS_WorkshopDialog.register()
@@ -2116,6 +2124,8 @@ function ADS_WorkshopDialog.show(vehicle, workshopType, sellingPoint, options)
 
     local dialog = ADS_WorkshopDialog.INSTANCE
     dialog.callOut = type(options) == "table" and options.callOut == true
+    dialog.viewOnly = type(options) == "table" and options.viewOnly == true
+    dialog.startPage = type(options) == "table" and options.page or nil
     dialog.managementOnly = false
     dialog.managementFarmId = nil
     dialog.workshopContext = nil
@@ -2151,6 +2161,7 @@ function ADS_WorkshopDialog.showManagement(placeable, point, farmId)
     local dialog = ADS_WorkshopDialog.INSTANCE
     dialog.vehicle = nil
     dialog.callOut = false
+    dialog.viewOnly = false
     dialog.managementOnly = true
     dialog.managementFarmId = farmId
     dialog.workshopType = AdvancedDamageSystem.WORKSHOP.OWN
@@ -2323,10 +2334,7 @@ end
 function ADS_WorkshopDialog:updateScreen()
     self.vehicleInfoContainer:setVisible(not self.managementOnly)
     self.managementInfoContainer:setVisible(self.managementOnly == true)
-    self.serviceIntervalButton:setVisible(not self.managementOnly and not isCallOut(self)
-        and self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil
-        and not ADS_Workshop.hasServicePartner(self.vehicle, g_currentMission:getFarmId()))
-    self.showLogButton:setVisible(not self.managementOnly)
+    self.vehicleButton:setVisible(not self.managementOnly)
     self.actionButtonBox:invalidateLayout()
     if self.managementOnly then
         refreshWorkshopContext(self)
@@ -2385,7 +2393,7 @@ function ADS_WorkshopDialog:updateServiceProgressText()
         if workOrder.hold ~= nil then
             local holdText, detail = ADS_Workshop.formatHoldStatus(workOrder.hold)
             setWorkProgressStatus(self, holdText, detail or holdText)
-        elseif getIsWorkshopOpen(self) then
+        elseif self:isWorkshopWorking() then
             setWorkProgressStatus(
                 self,
                 getLocalizedText("ads_ws_work_status_active", "Work in progress..."),
@@ -2398,22 +2406,6 @@ function ADS_WorkshopDialog:updateServiceProgressText()
                         workOrder.procedures ~= nil and workOrder.procedures[1] or nil,
                         self.vehicle
                     )
-                )
-            )
-        else
-            setWorkProgressStatus(self, getWorkshopPausedStatusTexts(self))
-        end
-    elseif self.inspectionInProgress then
-        if getIsWorkshopOpen(self) then
-            setWorkProgressStatus(
-                self,
-                getLocalizedText(
-                    "ads_ws_work_status_inspection",
-                    "The vehicle inspection is in progress."
-                ),
-                getLocalizedText(
-                    "ads_ws_status_progress_inspection",
-                    "Vehicle inspection"
                 )
             )
         else
@@ -4000,7 +3992,7 @@ local TOOLTIP_REASON_ACTIONS = {
     stockMaterialMissing = "materials", playerPartRequired = "parts", playerPartQualityMismatch = "parts",
     workshopToolMissing = "tools", workshopEquipmentInsufficient = "tools", playerNeedsEquipment = "tools",
     playerWorkshopRequired = "tools", ownNeedsEquipment = "tools", ownNeedsStaffAndEquipment = "staff",
-    ownNeedsStaff = "staff", workshopClosed = "closed", vehicleAlreadyServiced = "busy",
+    ownNeedsStaff = "staff", workshopClosed = "closed", notAtWorkshop = "away", vehicleAlreadyServiced = "busy",
     workshopConsumableNotOffered = "workshop", workshopFeatureMissing = "workshop", workshopServiceUnavailable = "workshop",
     workshopMaintainabilityTooLow = "workshop", contractNotAuthorized = "contract", vehicleForSale = "sale"
 }
@@ -4045,6 +4037,7 @@ local function getProcedureTooltip(self, row, hoverKind)
     end
     if reason == nil then
         if getRunningWorkOrder(self.vehicle) ~= nil then reason = "vehicleAlreadyServiced"
+        elseif self:isAwayFromWorkshop() then reason = "notAtWorkshop"
         elseif not getIsWorkshopOpen(self) then reason = "workshopClosed"
         elseif sibling then
             local selected = ORDER_ITEM_BY_ID[siblingId]
@@ -4379,7 +4372,6 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
         or siblingSelected
         or not getIsWorkshopOpen(self)
         or getRunningWorkOrder(self.vehicle) ~= nil
-        or self.inspectionInProgress == true
     button:setSelected(selected)
     button:setDisabled(disabled)
 
@@ -4914,14 +4906,14 @@ function ADS_WorkshopDialog:updateHeaderTime()
     local openHour, closeHour = ADS_Workshop.getScheduleHours(
         getWorkshopContext(self)
     )
-    local isOpen = getIsWorkshopOpen(self)
+    local isOpen, isAway = self:isWorkshopWorking(), self:isAwayFromWorkshop()
     local alwaysAvailable = ADS_Workshop.isAlwaysAvailable(getWorkshopContext(self))
     local workshopStateChanged = self.lastWorkshopOpen ~= nil
         and self.lastWorkshopOpen ~= isOpen
     self.lastWorkshopOpen = isOpen
     self.headerClockText:setText(formatClock(currentHour))
-    local statusColor = isOpen
-        and HEADER_STATUS_COLOR_OPEN or HEADER_STATUS_COLOR_CLOSED
+    local statusColor = isAway and ADS_Utils.COLOR_ORANGE
+        or isOpen and HEADER_STATUS_COLOR_OPEN or HEADER_STATUS_COLOR_CLOSED
     -- The header status repeats the overview card layout: a state icon next to
     -- an overline, the state word and the timing detail.
     self.headerStatusOverline:setText(getLocalizedText(
@@ -4929,13 +4921,16 @@ function ADS_WorkshopDialog:updateHeaderTime()
         "Status"
     ))
     self.headerStatusState:setText(getLocalizedText(
-        isOpen and "ads_ws_header_status_open" or "ads_ws_header_status_closed",
-        isOpen and "Open" or "Closed"
+        isAway and "ads_ws_header_status_view"
+            or isOpen and "ads_ws_header_status_open" or "ads_ws_header_status_closed",
+        isAway and "View only" or isOpen and "Open" or "Closed"
     ))
     self.headerStatusState:setTextColor(
         statusColor[1], statusColor[2], statusColor[3], statusColor[4])
     local statusDetail
-    if alwaysAvailable then
+    if isAway then
+        statusDetail = getLocalizedText("ads_ws_header_status_dealer_prices", "dealer prices")
+    elseif alwaysAvailable then
         statusDetail = getLocalizedText("ads_ws_header_status_always", "24/7")
     elseif isOpen then
         statusDetail = string.format(
@@ -4950,7 +4945,7 @@ function ADS_WorkshopDialog:updateHeaderTime()
     end
     self.headerStatusDetail:setText(statusDetail)
     self:setHeaderStatusIcon(
-        isOpen and "workshop_status_normal.dds" or "workshop_status_attention.dds",
+        isOpen and not isAway and "workshop_status_normal.dds" or "workshop_status_attention.dds",
         statusColor
     )
 
@@ -5001,11 +4996,15 @@ end
 -- The type plate keeps the header styling: a monochrome glyph, the gray label
 -- and the type word in the color of the active workshop type. The edit pencil
 -- stays neutral until focused or hovered, when it takes the same type color.
+-- Away from a workshop there is no type: the plate says so and takes the space of the equipment.
 function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
     if self.workshopTypeText == nil then
         return
     end
-    local presentation = getWorkshopTypePresentation(workshopType)
+    local isAway = self:isAwayFromWorkshop()
+    if isAway then workshopType = "ads_ws_workshop_type_away" end
+    local presentation = isAway and {icon = "workshop_status_attention.dds", color = ADS_Utils.COLOR_ORANGE}
+        or getWorkshopTypePresentation(workshopType)
     local color = presentation ~= nil and presentation.color or WORKSHOP_TYPE_COLOR_UNKNOWN
     self.workshopTypeOverline:setText(getLocalizedText(
         "ads_ws_workshop_type_overline",
@@ -5018,7 +5017,8 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
     self.workshopTypeText:setTextColor(color[1], color[2], color[3], color[4])
     -- Keep live details from their original providers in the richer type help.
     -- Reuse the row until its contents change, so header ticks do not reset hover.
-    self.workshopTypeTooltipBadges = ADS_Workshop.collectBadges(getWorkshopContext(self), self.vehicle)
+    self.workshopTypeTooltipBadges = isAway and {}
+        or ADS_Workshop.collectBadges(getWorkshopContext(self), self.vehicle)
     local badgeSignature = {}
     for _, badge in ipairs(self.workshopTypeTooltipBadges) do
         badgeSignature[#badgeSignature + 1] = tostring(badge.tone) .. ":" .. badge.text
@@ -5057,6 +5057,11 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
             surface.colorHighlighted = surface.colorFocused
             surface.colorSelected = {color[1], color[2], color[3], 0.20}
         end
+    end
+    if (self.workshopTypeAway or false) ~= isAway then
+        self.workshopTypeAway = isAway
+        if self.workshopEquipmentRow ~= nil then self.workshopEquipmentRow:setVisible(not isAway) end
+        setElementBoundsPx(self.workshopTypeText, 40, 3, isAway and 310 or 96, 16)
     end
     self:updateWorkshopEquipment()
     if self.workshopTypeIcon == nil or self.workshopTypeIcon.setImageFilename == nil then
@@ -5230,7 +5235,7 @@ function ADS_WorkshopDialog:onOpen()
     ADS_WorkshopDialog:superClass().onOpen(self)
 
     self.isDialogOpen = true
-    self.activePage = "overview"
+    self.activePage = self.startPage or "overview"
     self.orderSelection = {}
     self.orderQualityById = {}
     self.orderListItems = {}
@@ -5238,9 +5243,6 @@ function ADS_WorkshopDialog:onOpen()
     self.defaultComponentQuality = AdvancedDamageSystem.PART_TYPES.OEM
     self.expandedServiceRows = {}
     self.planCart = {}
-    self.inspectionComplete = false
-    self.inspectionInProgress = false
-    self.inspectionElapsed = 0
     self.headerTimeElapsed = 0
     self.workOrderRequestPending = false
     self.lastWorkshopOpen = nil
@@ -5349,8 +5351,6 @@ function ADS_WorkshopDialog:onClose()
     self.managementOnly = false
     self.managementFarmId = nil
     self.workshopContext = nil
-    self.inspectionInProgress = false
-    self.inspectionElapsed = 0
 
     if g_messageCenter ~= nil then
         g_messageCenter:unsubscribeAll(self)
@@ -5574,10 +5574,9 @@ local STATUS_BLOCK_PRESENTATIONS = {
 function ADS_WorkshopDialog:updateInspectionState()
     local inspectionReport = getInspectionReport(self.vehicle)
     local hasData = inspectionReport.hasData == true
-    local inProgress = self.inspectionInProgress == true
-    local workInProgress = getRunningWorkOrder(self.vehicle) ~= nil
+    local workOrder = getRunningWorkOrder(self.vehicle)
+    local workInProgress = workOrder ~= nil
     local workshopOpen = getIsWorkshopOpen(self)
-    local showProgress = inProgress or workInProgress
     -- Without data the overview still lists the characteristics, all unknown.
     local showOverview = #(self.overviewSections or {}) > 0
 
@@ -5586,14 +5585,14 @@ function ADS_WorkshopDialog:updateInspectionState()
 
     -- While work is running the list values are masked, so the rows are
     -- re-rendered whenever that state changes.
-    if self.workInProgress ~= showProgress then
-        self.workInProgress = showProgress
+    if self.workInProgress ~= workInProgress then
+        self.workInProgress = workInProgress
         self:setupServiceLists()
     end
     self:updateServiceProgressText()
 
     local staleHoursText = nil
-    if not showProgress and inspectionStale then
+    if not workInProgress and inspectionStale then
         local latest = inspectionReport.latestInspection
         local latestPerf = inspectionReport.latestPerformanceInspection
         local elapsedHours = nil
@@ -5624,10 +5623,9 @@ function ADS_WorkshopDialog:updateInspectionState()
     local statusPresentation = nil
     local criticalCount = tonumber(self.criticalRecommendationCount) or 0
     local recommendedCount = tonumber(self.recommendedRecommendationCount) or 0
-    local waitingWorkOrder = getRunningWorkOrder(self.vehicle)
-    if showProgress and waitingWorkOrder ~= nil and waitingWorkOrder.hold ~= nil then
+    if workOrder ~= nil and workOrder.hold ~= nil then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.awaiting
-    elseif showProgress then
+    elseif workInProgress then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.progress
     elseif not hasData then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.unknown
@@ -5801,7 +5799,7 @@ function ADS_WorkshopDialog:updateInspectionState()
             local inspectionWidth = showParts and FOOTER_HALF_BUTTON_WIDTH_PX or FOOTER_BUTTON_WIDTH_PX
             setElementBoundsPx(self.inspectionButton, 10, 56, inspectionWidth, 36)
             self.inspectionButton:setText(utf8ToUpper(buttonText))
-            self.inspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress
+            self.inspectionButton:setDisabled(not workshopOpen or workInProgress
                 or not ADS_Workshop.isSubmittable(getActiveWorkshopType(self)))
             alignIconToCenteredText(
                 self.footerInspectionIcon,
@@ -5861,25 +5859,11 @@ function ADS_WorkshopDialog:onClickInspection()
             "A do-it-yourself inspection is done at the vehicle with the impact wrench, not in this window."))
         return
     end
-    if not getIsWorkshopOpen(self) or self.inspectionInProgress
-        or getRunningWorkOrder(self.vehicle) ~= nil then
+    if not getIsWorkshopOpen(self) or getRunningWorkOrder(self.vehicle) ~= nil then
         return
     end
 
     ADS_InspectionSetupDialog.show(self.vehicle, self.workshopType)
-end
-
--- Kept as the existing inspection entry point for the later gameplay hookup.
-function ADS_WorkshopDialog:startInspectionProgress()
-    self.inspectionComplete = false
-    self.inspectionInProgress = true
-    self.inspectionElapsed = 0
-    self:setActivePage("overview")
-    if self.overviewStatusBlockPercent ~= nil then
-        self.overviewStatusBlockPercent:setText("0%")
-    end
-    self:updateInspectionState()
-    self:syncOrderControls()
 end
 
 function ADS_WorkshopDialog:updateConsumableTooltip(dt)
@@ -5903,6 +5887,7 @@ end
 
 function ADS_WorkshopDialog:update(dt)
     ADS_WorkshopDialog:superClass().update(self, dt)
+    if ADS_VehicleHubDialog.closeWithMachine(self) then return end
     ADS_VehicleSummaryTooltip.update(self, dt)
     self:updateWorkshopEquipmentTooltip(dt)
     self:updateConsumableTooltip(dt)
@@ -5985,7 +5970,6 @@ function ADS_WorkshopDialog:update(dt)
                 and ADS_Maintenance.getVehicleSpec(self.vehicle).inspectionKnowledgeRevision or nil
             if inspectionStale ~= self.lastInspectionStale or knowledgeRevision ~= self.lastKnowledgeRevision
                 or inspectionReport.fieldFreshness ~= self.lastFieldFreshness then
-                self.inspectionComplete = false
                 self:updateScreen()
                 self:buildServiceData()
                 self:setupServiceLists()
@@ -6077,7 +6061,7 @@ function ADS_WorkshopDialog:update(dt)
 end
 
 function ADS_WorkshopDialog:onClickNavigation(button)
-    if not self.inspectionInProgress and button ~= nil and button.name ~= nil then
+    if button ~= nil and button.name ~= nil then
         self:setActivePage(button.name)
     end
 end
@@ -6171,7 +6155,7 @@ function ADS_WorkshopDialog:onClickAdditionalWork(button)
     local itemId = button ~= nil and button.adsOrderId or nil
         or (workId ~= nil and ("additional_" .. workId) or nil)
     local item = itemId ~= nil and ORDER_ITEM_BY_ID[itemId] or nil
-    if item == nil or not getIsWorkshopOpen(self) or self.inspectionInProgress
+    if item == nil or not getIsWorkshopOpen(self)
         or getRunningWorkOrder(self.vehicle) ~= nil
         or item.disabled == true
         or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
@@ -6372,11 +6356,16 @@ function ADS_WorkshopDialog:syncOrderControls()
     end
 
     local showEmpty = selfService or #self.orderListItems == 0
+    -- Where nothing can be ordered, the empty order explains why.
+    local isAway = self:isAwayFromWorkshop()
     if self.orderEmptyText ~= nil then
-        self.orderEmptyText:setVisible(showEmpty and not selfService)
+        self.orderEmptyText:setVisible(showEmpty and not selfService and not isAway)
     end
     if self.orderEmptySelfServiceText ~= nil then
-        self.orderEmptySelfServiceText:setVisible(showEmpty and selfService)
+        self.orderEmptySelfServiceText:setVisible(showEmpty and (selfService or isAway))
+        self.orderEmptySelfServiceText:setText(isAway
+            and g_i18n:getText("ads_ws_error_notAtWorkshop") .. " " .. g_i18n:getText("ads_ws_tip_block_away")
+            or g_i18n:getText("ads_ws_order_empty_self_service"))
     end
     if self.orderEmptyIcon ~= nil then
         self.orderEmptyIcon:setVisible(showEmpty)
@@ -6394,7 +6383,7 @@ function ADS_WorkshopDialog:syncOrderControls()
         self.startWorkButton:setText(utf8ToUpper(buttonText))
         self.startWorkButton:setDisabled(selfService
             or (not running
-                and (#self.orderListItems == 0 or self.inspectionInProgress == true
+                and (#self.orderListItems == 0
                     or self.orderPartsAllowed == false
                     or not ADS_Workshop.isSubmittable(getActiveWorkshopType(self))))
             or not workshopOpen
@@ -6708,20 +6697,26 @@ end
 --- Cancels a vehicle's running work order immediately (with permission check on
 --- server or network event on client). Shared by the workshop confirmation
 --- dialog and the direct cancel button in impact wrench repair mode.
-function ADS_WorkshopDialog.cancelWorkOrderNow(vehicle, onRequested)
-    if vehicle == nil or vehicle.isDeleted or getRunningWorkOrder(vehicle) == nil then
+function ADS_WorkshopDialog.cancelWorkOrderNow(vehicle, onRequested, workOrderId)
+    if vehicle == nil or vehicle.isDeleted then
         return false
     end
+    local order = getRunningWorkOrder(vehicle)
+    if order == nil then
+        InfoDialog.show(getLocalizedText("ads_ws_error_workOrderNotCancellable"))
+        if onRequested ~= nil then onRequested(false) end
+        return false
+    end
+    workOrderId = workOrderId or order.id or 0
     local pending = false
     if g_server ~= nil then
-        local order = vehicle:getWorkOrder()
         local farmId = g_currentMission:getFarmId()
         local authorized = farmId ~= FarmManager.SPECTATOR_FARM_ID
             and (farmId == ADS_Workshop.getServiceFarmId(vehicle, order)
                 or (order ~= nil and order.mechanicFarmId == farmId
                     and ADS_Workshop.hasServicePartner(vehicle, farmId)))
         local success, errorCode = false, "permissionDenied"
-        if authorized then success, errorCode = vehicle:cancelWorkOrder() end
+        if authorized then success, errorCode = vehicle:cancelWorkOrder(workOrderId) end
         if not success then
             InfoDialog.show(getLocalizedText(
                 "ads_ws_error_" .. tostring(errorCode),
@@ -6733,7 +6728,7 @@ function ADS_WorkshopDialog.cancelWorkOrderNow(vehicle, onRequested)
             return false
         end
     else
-        ADS_WorkOrderCancelEvent.send(vehicle)
+        ADS_WorkOrderCancelEvent.send(vehicle, workOrderId)
         pending = true
     end
     if onRequested ~= nil then
@@ -6750,6 +6745,7 @@ function ADS_WorkshopDialog.requestCancelWorkOrder(vehicle, options)
         return false
     end
 
+    local workOrderId = runningWorkOrder.id or 0
     local useOrderItems = options ~= nil and options.useOrderItems == true
     local onRequested = options ~= nil and options.onRequested or nil
     local completedItems = {}
@@ -6822,7 +6818,7 @@ function ADS_WorkshopDialog.requestCancelWorkOrder(vehicle, options)
             refund = g_i18n:formatMoney(refund, 0, true, false)
         },
         callback = function()
-            ADS_WorkshopDialog.cancelWorkOrderNow(vehicle, onRequested)
+            ADS_WorkshopDialog.cancelWorkOrderNow(vehicle, onRequested, workOrderId)
         end
     })
     return true
@@ -6832,8 +6828,7 @@ function ADS_WorkshopDialog:onClickStartWork()
     if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
         return
     end
-    if self.vehicle == nil or not getIsWorkshopOpen(self)
-        or self.workOrderRequestPending or self.inspectionInProgress then
+    if self.vehicle == nil or not getIsWorkshopOpen(self) or self.workOrderRequestPending then
         return
     end
     refreshWorkshopContext(self)
@@ -6881,7 +6876,7 @@ function ADS_WorkshopDialog:onClickStartWork()
             return
         end
     end
-    local totalPrice, totalHours, confirmation = buildStartConfirmation(self, {})
+    local totalPrice, _, confirmation = buildStartConfirmation(self, {})
     local resetServiceIntervalByDefault = false
     for _, descriptor in ipairs(descriptors) do
         if descriptor.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
@@ -6981,19 +6976,8 @@ function ADS_WorkshopDialog:onClickStartWork()
     })
 end
 
-function ADS_WorkshopDialog:onClickPrototypeAction()
-end
-
-function ADS_WorkshopDialog:onClickServiceInterval()
-    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil and not isCallOut(self) then
-        ADS_ServiceIntervalDialog.show(self.vehicle)
-    end
-end
-
-function ADS_WorkshopDialog:onClickShowLog()
-    if self.vehicle ~= nil and ADS_Maintenance.getVehicleSpec(self.vehicle) ~= nil then
-        ADS_MaintenanceLogDialog.show(self.vehicle)
-    end
+function ADS_WorkshopDialog:onClickVehicle()
+    ADS_VehicleHubDialog.showFrom(self)
 end
 
 function ADS_WorkshopDialog:onClickBack()

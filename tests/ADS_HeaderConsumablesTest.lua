@@ -54,6 +54,8 @@ assert(M.getFluidMaterialKey(vehicle, "hydraulicOil") == "transmissionHydraulicO
 assert(M.getConsumableIcon(vehicle, "hydraulicOil") == "consumables/transmissionHydraulicOil.dds",
     "a UTTO header tank shows the UTTO icon")
 assert(M.getConsumableIcon(nil, "hydraulicOil") == "consumables/hydraulicOil.dds")
+assert(M.getConsumableIcon(vehicle, "implementChainLubrication") == "consumables/workUnitLubrication.dds",
+    "header chain grease shares the work unit grease icon")
 assert(M.getFluidServiceKey(plain, "transmissionHydraulicOil") == nil, "a shared circuit has no header filler")
 near(select(2, M.getFluidRoomLiters(vehicle, "gearOil")), 8)
 
@@ -250,6 +252,24 @@ do
     bothWays("implementJointLubrication", 0.68, 0.68 + delta, true)
     bothWays("implementJointLubrication", 0.65, 0.65 + delta, false)
     bands.CONSUMABLE_STATUS_NORMAL_CONDITION = 0.65
+    -- Both header tanks use the workshop's strict top-up limit, including on join.
+    for _, key in ipairs({"gearOil", "hydraulicOil"}) do
+        local oil = state.consumables[key]
+        local limit = ADS_Config.CONSUMABLES.FLUID_TOP_UP_MAX_LEVEL
+        for _, from in ipairs({limit, limit - delta}) do
+            oil.level = from
+            M.initializeImplementSyncState(server)
+            M.writeImplementStream(server, 1)
+            M.readImplementStream(client, 1)
+            assert((clientSpec.consumables[key].level == limit) == (from == limit), key .. " exact limit")
+            assert(M.canTopUpFluid(client, key) == (from < limit), key .. " join")
+            oil.level = from == limit and limit - delta or limit
+            assert(M.markDirty(server) and not M.markDirty(server))
+            M.writeImplementUpdateStream(server, 1, flag)
+            M.readImplementUpdateStream(client, 1)
+            assert(pos == #entries and M.canTopUpFluid(client, key) == (oil.level < limit), key .. " update")
+        end
+    end
     streamWriteFloat32 = writeFloat
     local bearing = state.consumables.implementBearingLubrication
     bearing.level = 0.75

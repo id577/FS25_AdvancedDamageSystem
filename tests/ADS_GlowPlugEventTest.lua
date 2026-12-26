@@ -26,6 +26,7 @@ NetworkUtil = {
 streamWriteBool = function(stream, value) table.insert(stream, value) end
 streamReadBool = function(stream) return table.remove(stream, 1) end
 
+dofile("scripts/ADS_Utils.lua")
 dofile("scripts/events/ADS_GlowPlugEvent.lua")
 local M = ADS_GlowPlugEvent
 local startCalls = 0

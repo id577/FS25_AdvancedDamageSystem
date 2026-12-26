@@ -369,10 +369,13 @@ ADS_Config = {
     USED_FLUIDS = realConfig.USED_FLUIDS,
     TRIWALL_PALLET = realConfig.TRIWALL_PALLET,
     MAIN = realConfig.MAIN,
+    ROOM_PROBE = realConfig.ROOM_PROBE,
     HUD_FUEL_UNITS = realConfig.HUD_FUEL_UNITS,
     SERVICE_POINTS = realConfig.SERVICE_POINTS,
     normalizeExhaustSmokeSetting = realConfig.normalizeExhaustSmokeSetting,
     normalizeSimulationUpdateDelay = realConfig.normalizeSimulationUpdateDelay,
+    normalizeParkedSpeed = realConfig.normalizeParkedSpeed,
+    normalizeRoomHeatLoss = realConfig.normalizeRoomHeatLoss,
     normalizeStorageDischargeFactor = realConfig.normalizeStorageDischargeFactor,
     getDefaultSettingValue = realConfig.getDefaultSettingValue,
     MAINTENANCE = {
@@ -417,13 +420,15 @@ ADS_Config = {
         TEMPERATURE_CHANGE_SPEED = 1.5,
         MAX_DIRT_INFLUENCE = 0.3,
         WARMING_BOOST_POWER = 1.1,
-        COOLING_SLOWDOWN_POWER = 0.8
+        PARKED_SPEED = 0.8
     },
     ELECTRICAL = {
         BATTERY_USABLE_CAPACITY_FACTOR = 0.2,
         ALT_MAX_OUTPUT = 110,
         IDLE_CURRENT_A = 0.3,
-        STORAGE_DISCHARGE_FACTOR = 1.5
+        STORAGE_DISCHARGE_FACTOR = 1.5,
+        MOBILE_CHARGER_BATTERY_AH = 100,
+        EQUIPMENT_NEEDS_POWER = true
     },
     CONSUMABLES = {
         CLOGGING_SPEED = 1.4,
@@ -550,7 +555,8 @@ assertEventRoundTrip(
 local settingsDefaults = ADS_SettingsSyncEvent.emptyNew()
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
-assertEqual(#stream, 52, "settings field count")
+assertEqual(#stream, 55, "settings field count")
+assertDeepEqual(stream[27], {"float32", 0.8}, "parked speed reuses the cooling divisor slot")
 assertEqual(stream[1][2], ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, "settings float fallback reads config")
 assertEqual(stream[3][2], ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED, "settings bool fallback reads config")
 assertDeepEqual(stream[30], {"float32", 1.5}, "storage discharge reuses the old standby-current slot")
@@ -559,12 +565,30 @@ assertDeepEqual(stream[49], {"float32", ADS_Config.MAIN.UPDATE_DELAY}, "active u
 assertDeepEqual(stream[50], {"float32", ADS_Config.MAIN.INACTIVE_UPDATE_DELAY}, "inactive update delay is appended")
 assertDeepEqual(stream[51], {"bool", true}, "tri-wall auto loading keeps its position")
 assertDeepEqual(stream[52], {"bool", true}, "header misses appended")
+assertDeepEqual(stream[53], {"float32", 100}, "mobile charger battery appended")
+assertDeepEqual(stream[54], {"bool", true}, "equipment power appended")
+assertDeepEqual(stream[55], {"float32", 100}, "room heat loss appended")
 settingsDefaults.headerSkipsEnabled = false
 resetStream()
 settingsDefaults:writeStream(1, serverConnection)
 assertDeepEqual(stream[52], {"bool", false}, "explicitly disabled misses survive serialization")
 
 ADS_SettingsPage:generateAllSteps()
+ADS_SettingsPage:onParkedThermalSpeedChanged(1)
+assertEqual(ADS_SettingsPage.pendingConfig.parkedThermalSpeed, 0.5, "half rate")
+ADS_SettingsPage:onParkedThermalSpeedChanged(6)
+assertEqual(ADS_SettingsPage.pendingConfig.parkedThermalSpeed, 1, "standard rate")
+ADS_SettingsPage:onParkedThermalSpeedChanged(16)
+assertEqual(ADS_SettingsPage.pendingConfig.parkedThermalSpeed, 2, "double rate")
+assertEqual(ADS_Config.THERMAL.PARKED_SPEED, 0.8, "preview never touches live parked speed")
+assertEqual(#ADS_SettingsPage.steps.roomHeatLoss.values, 16, "room loss options")
+for i = 1, 16 do
+    local percent = 50 + (i - 1) * 10
+    ADS_SettingsPage:onRoomHeatLossChanged(i)
+    assertEqual(ADS_SettingsPage.pendingConfig.roomHeatLoss, percent, "room loss preview")
+    assertEqual(ADS_SettingsPage.steps.roomHeatLoss.texts[i], percent .. "%", "room loss label")
+end
+assertEqual(ADS_Config.ROOM_PROBE.HEAT.LOSS_PERCENT, 100, "preview keeps live room balance")
 assertDeepEqual(ADS_SettingsPage.steps.storageDischarge.values, {0, 0.5, 1, 1.5, 2}, "storage discharge options")
 assertDeepEqual(ADS_SettingsPage.steps.storageDischarge.texts, {"0%", "50%", "100%", "150%", "200%"},
     "storage discharge labels")
@@ -587,6 +611,8 @@ local unauthorizedSettings = ADS_SettingsSyncEvent.new()
 unauthorizedSettings.consumablesWearMultiplier = 999
 unauthorizedSettings.storageDischargeFactor = 0
 unauthorizedSettings:run(unauthorizedConnection)
+unauthorizedSettings:run(ownerConnection)
+ADS_SettingsChangeEvent.new({consumablesWearMultiplier = 999, storageDischargeFactor = 0}):run(unauthorizedConnection)
 assertEqual(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, oldWearMultiplier, "unauthorized settings rejected")
 assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 1.5, "unauthorized storage discharge setting rejected")
 
@@ -622,16 +648,23 @@ local batteryVehicle = {
 ADS_Main.vehicles = { batteryVehicle }
 local saveCalls = 0
 ADS_Config.saveToXMLFile = function() saveCalls = saveCalls + 1 end
-local settingsRequest = ADS_SettingsSyncEvent.new()
-settingsRequest.consumablesWearMultiplier = 9
-settingsRequest.batteryUsableCapacityFactor = 0.25
-settingsRequest.storageDischargeFactor = 0
+local settingsRequest = ADS_SettingsChangeEvent.new({
+    parkedThermalSpeed = 1.7,
+    roomHeatLoss = 138,
+    consumablesWearMultiplier = 9,
+    batteryUsableCapacityFactor = 0.25,
+    storageDischargeFactor = 0,
+    dealerAlwaysAvailable = not ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE
+})
 local settledFactors = {}
 ADS_Electrical.flushStorageDischarge = function()
     table.insert(settledFactors, ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR)
 end
 broadcastCalls = {}
 settingsRequest:run(ownerConnection)
+assertEqual(ADS_Config.THERMAL.PARKED_SPEED, 1.7, "admin can change parked speed")
+assertEqual(ADS_Config.ROOM_PROBE.HEAT.LOSS_PERCENT, 140, "admin heat loss rounds to a valid step")
+assertEqual(broadcastCalls[1].event.roomHeatLoss, 140, "server broadcasts normalized heat loss")
 assertEqual(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER, 9, "authorized settings applied")
 assertEqual(ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR, 0.25, "battery setting applied")
 assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 0, "authorized admin can disable storage discharge")
@@ -642,16 +675,23 @@ assertEqual(batteryRescaleCalls, 1, "battery state rescaled")
 assertEqual(batteryDirtyCalls, 1, "battery state marked dirty")
 assertEqual(saveCalls, 1, "authorized settings saved")
 assertEqual(#broadcastCalls, 1, "authorized settings rebroadcast")
-assertEqual(broadcastCalls[1].ignoreConnection, ownerConnection, "settings rebroadcast excludes sender")
+assertEqual(broadcastCalls[1].ignoreConnection, nil, "settings rebroadcast includes the sender")
 assertEqual(workshopUpdateCalls > 0, true, "workshop availability refreshed")
 
+local corrections = 0
+function ownerConnection:sendEvent(event)
+    assertEqual(event.storageDischargeFactor, 0, "sender receives the accepted storage setting")
+    corrections = corrections + 1
+end
 for _, unsupportedFactor in ipairs({0.3, -1, 2.5, math.huge, 0 / 0}) do
-    local unsupportedRequest = ADS_SettingsSyncEvent.new()
-    unsupportedRequest.storageDischargeFactor = unsupportedFactor
+    local unsupportedRequest = ADS_SettingsChangeEvent.new({storageDischargeFactor = unsupportedFactor})
     unsupportedRequest:run(ownerConnection)
     assertEqual(ADS_Config.ELECTRICAL.STORAGE_DISCHARGE_FACTOR, 0, "unsupported storage discharge settings are ignored")
 end
 assertEqual(#settledFactors, 1, "ignored settings do not settle storage again")
+assertEqual(corrections, 5, "unchanged settings are confirmed to the requesting admin")
+assertEqual(saveCalls, 1, "ignored edits do not rewrite settings")
+assertEqual(#broadcastCalls, 1, "ignored edits do not rebroadcast to other players")
 
 AdvancedDamageSystem.ConsoleCommands.setCondition = function(self)
     assertEqual(self._overrideVehicle, vehicle, "console override vehicle during command")
@@ -687,7 +727,9 @@ assertEqual(runtimes.FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT.amplitude, 1, "final
 assertEqual(runtimes.FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT.active, true, "final-drive active state")
 
 broadcastCalls = {}
-runtimes.ENGINE_HARD_START_MODIFIER = {}
+vehicle.spec_enterable = {controllerUserId = 1}
+vehicle.getIsControlled = function() return true end
+runtimes.ENGINE_HARD_START_MODIFIER = {status = "IDLE"}
 ADS_EffectSyncEvent.new(vehicle, "ENGINE_HARD_START_MODIFIER", "CRANKING", 300, 2, 0.4):run(ownerConnection)
 assertEqual(starterAttempts, 1, "hard-start bookkeeping runs once")
 assertEqual(#broadcastCalls, 1, "hard-start relayed once")

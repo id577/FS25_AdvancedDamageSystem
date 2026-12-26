@@ -237,7 +237,6 @@ overrides.isLocalAdmin = function() return admin end
 overrides.canSave = function() return true end
 overrides.getEditVersion = function() return "tractor", 0 end
 overrides.getAnchor = function(_, node) return tostring(node) end
-overrides.getSaved = function(_, id) return authored[id] end
 overrides.canExport = function(target) return target ~= nil and next(authored) ~= nil end
 local exportMessage, exportVehicle, exports
 exports = 0

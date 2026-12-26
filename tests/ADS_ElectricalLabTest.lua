@@ -161,7 +161,8 @@ close(E.getLabTelemetry(donor).externalCurrentA, -readings.externalCurrentA, "ju
 
 ADS_Thermal = {getLabOverride = function(target, id) return target == untouched and id == "ambient" and 50 or nil end}
 local warmed = advance(untouched, 1000, true)
-assert(warmed.batteryTempC >= 50, "vehicle-specific ambient override enters battery heating")
+assert(warmed.batteryTempC > 25 and warmed.batteryTempC < 50,
+    "vehicle-specific ambient override warms the battery gradually")
 
 spec.consumables.battery.installed = false
 assert(not E.setLabOverride(vehicle, "batteryTempC", -40))

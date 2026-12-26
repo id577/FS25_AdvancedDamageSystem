@@ -1,5 +1,22 @@
 -- Test Lab holds individual temperature nodes for this session only. Cooling
 -- controls and heat diagnostics stay live while integration is paused.
+-- In a single-player ads_room heater test the probe advances passive exchange
+-- in both directions on its game clock. Working heat and active cooling keep
+-- their normal time steps. The probe retains the pre-test temperatures for
+-- saving and restores them on detach. Explicit Test Lab overrides take priority.
+-- Server rooms supply local air to the standard vehicle step. Cold nodes
+-- absorb heat gradually indoors and outdoors, with the same passive law.
+-- Only missing readings start at local air. The first room assignment may
+-- refine those readings before the vehicle is used or simulated.
+-- Parked nodes follow the mission calendar, including sleep. The last sample
+-- is session-local. Starting, changing air source, or loading reanchors it.
+-- During the initial room scan, defer only passive exchange. Keep the
+-- calendar anchor so the first confirmed sample covers the entire wait.
+-- Nominal fluid capacities scale passive inertia within narrow limits.
+-- Shared transmission/hydraulic oil has one volume and one temperature.
+-- Running systems keep their physical dt and active tuning.
+-- Parked speed scales natural exchange only. The block heater runs on
+-- unscaled mission minutes and electrical work retains its own clock.
 -- Session cooling overrides replace individual model inputs while automatic
 -- controllers keep tracking temperature and retain their savegame positions.
 -- Preview cooling multipliers share the live coolant and radiator curves.
@@ -7,6 +24,8 @@
 -- A plugged-in block heater maintains the stopped engine on the mission clock.
 -- The outlet saves and restores the vehicle connection. Only the temperature is saved here.
 -- Running-engine catch-up uses nominal main steps to keep the controller stable.
+-- The cooling models share radiator restriction only within one such step.
+-- Standalone model calls still accept raw clogging without a precomputed factor.
 -- Thermostat construction comes from ADS_VehicleProfile; year still tunes the
 -- existing response model. Direct legacy calls retain their year-based fallback.
 -- The cooling fan (direct, bimetallic or electronic viscous drive, also from
@@ -204,14 +223,13 @@ end
 
 local function getEngineRadiatorCoolingCoefficient(
     engineConfig,
-    dirtInfluence,
-    dirt,
+    dirtFactor,
     thermostatState,
     coolantPumpScale,
     fanDriveModifier
 )
     local availableCooling = (engineConfig.RADIATOR_MAX_COOLING * coolantPumpScale)
-        * getRadiatorDirtFactor(dirt, dirtInfluence)
+        * dirtFactor
         * fanDriveModifier
     return math.max(
         availableCooling * thermostatState,
@@ -464,18 +482,17 @@ function M.estimateMaximumCooling(activeEffects)
     -- Stationary at rated speed with a fully engaged clutch: only the drive
     -- failure limits the fan.
     local fanDriveModifier = getRadiatorAirflowFactor(fanDriveScale, 0, ADS_Config.THERMAL.FAN)
+    local cleanRadiatorFactor = getRadiatorDirtFactor(0, ADS_Config.THERMAL.MAX_DIRT_INFLUENCE)
     local coefficient = getEngineRadiatorCoolingCoefficient(
         C,
-        ADS_Config.THERMAL.MAX_DIRT_INFLUENCE,
-        0,
+        cleanRadiatorFactor,
         thermostatOpening,
         1.0,
         fanDriveModifier
     )
     local nominalCoefficient = getEngineRadiatorCoolingCoefficient(
         C,
-        ADS_Config.THERMAL.MAX_DIRT_INFLUENCE,
-        0,
+        cleanRadiatorFactor,
         1.0,
         1.0,
         1.0
@@ -699,8 +716,8 @@ function M.normalizeState(vehicle)
     spec.debugData.hydraulicOilTemp = spec.debugData.hydraulicOilTemp or createHydraulicOilDebugData()
 end
 
-local function getEnvironmentTemperature()
-    local temperature = 20
+local function getEnvironmentTemperature(fallbackC)
+    local temperature = fallbackC or 20
     if g_currentMission ~= nil
         and g_currentMission.environment ~= nil
         and g_currentMission.environment.weather ~= nil
@@ -708,7 +725,7 @@ local function getEnvironmentTemperature()
         local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
         temperature = sanitizeNumber(
             weather ~= nil and weather.temperature or nil,
-            20,
+            temperature,
             -80,
             80
         )
@@ -716,37 +733,118 @@ local function getEnvironmentTemperature()
     return temperature
 end
 
-local function getThermalAmbient(spec)
-    return getLabOverride(spec, "ambient") or getEnvironmentTemperature()
+local function getThermalAmbient(spec, fallbackC)
+    local air = getLabOverride(spec, "ambient") or (spec.roomProbe and spec.roomProbe.air)
+        or (spec.heatedRoom and spec.heatedRoom.temperature)
+    if type(air) == "number" and air > -math.huge and air < math.huge then return air end
+    return getEnvironmentTemperature(fallbackC)
 end
 
 -- With no vehicle, return actual weather as before.
-function M.getEnvironmentTemperature(vehicle)
+function M.getEnvironmentTemperature(vehicle, fallbackC)
     local spec = vehicle and vehicle.spec_AdvancedDamageSystem
-    return spec and getThermalAmbient(spec) or getEnvironmentTemperature()
+    return spec and getThermalAmbient(spec, fallbackC) or getEnvironmentTemperature(fallbackC)
+end
+
+local function missionTimeMs()
+    local env = g_currentMission and g_currentMission.environment
+    local day = env and (env.currentMonotonicDay or env.currentDay)
+    if day and env.dayTime then return day * 86400000 + env.dayTime end
+end
+
+function M.isParked(vehicle)
+    return not vehicle.spec_AdvancedDamageSystem.roomProbe and missionTimeMs() ~= nil
+        and vehicle.getIsMotorStarted ~= nil and not vehicle:getIsMotorStarted()
+end
+
+-- Exact exchange with constant or linearly changing air. A long sleep costs
+-- the same as a normal tick. The small-x series avoids loss of precision.
+local function exchangeWithAir(value, airStart, airEnd, seconds, tauHours)
+    if seconds <= 0 then return value end
+    local x = seconds / (3600 * tauHours)
+    local fraction = 1 - math.exp(-x)
+    local result = value + (airStart - value) * fraction
+    if airStart == airEnd then return result end
+    local ramp = x < 0.0001 and x * (0.5 - x / 6) or 1 - fraction / x
+    return result + (airEnd - airStart) * ramp
+end
+
+function M.exchangeParked(value, airStart, airEnd, seconds, tauHours)
+    return exchangeWithAir(value, airStart, airEnd, seconds * ADS_Config.THERMAL.PARKED_SPEED, tauHours)
+end
+
+-- Reject missing and out-of-range readings before clamping. In particular,
+-- the unset -99 sentinel must never become a measured -80 degrees.
+function M.validTemperature(value, minimum, maximum)
+    local temperature = tonumber(value)
+    if temperature and temperature >= minimum and temperature <= maximum then return temperature end
+end
+
+local function applyInitialAir(spec, missing, air)
+    if missing.engine then spec.engineTemperature, spec.rawEngineTemperature = air, air end
+    if missing.transmission then spec.transmissionTemperature, spec.rawTransmissionTemperature = air, air end
+    if missing.hydraulic then spec.hydraulicOilTemperature, spec.rawHydraulicOilTemperature = air, air end
+    if missing.fuel then spec.fuelState.temperature = air end
+    -- Ownership generation can rebuild the consumables table after loading.
+    local battery = missing.battery and spec.consumables and spec.consumables.battery
+    if battery and battery.installed ~= false then
+        spec.batteryTempC = air
+        return true
+    end
+    return false
+end
+
+function M.resetParkedClock(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.pendingRoomLoad = nil
+    local missing = spec.initialThermalReadings
+    spec.initialThermalReadings = nil
+    spec.parkedThermalMs, spec.parkedAir = nil, nil
+    spec.parkedFuelMs, spec.parkedFuelAir = nil, nil
+    if vehicle.isServer and M.isParked(vehicle)
+            and not (vehicle.getIsADSExcluded and vehicle:getIsADSExcluded()) then
+        spec.parkedThermalMs = missionTimeMs()
+        spec.parkedAir = getThermalAmbient(spec)
+        -- Room heating resets the clock after resolving the engine position.
+        -- The normal load baseline may already have reached a joining client.
+        if missing and spec.heatedRoom and not spec.roomProbe and not spec.isCranking then
+            local batteryInitialized = applyInitialAir(spec, missing, spec.parkedAir)
+            if batteryInitialized then
+                ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
+                ADS_Electrical.markDirty(vehicle)
+            end
+            M.markDirty(vehicle)
+        end
+    end
 end
 
 function M.finalizeLoadedState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     M.normalizeState(vehicle)
-    -- -99 only means "not measured yet". A freshly created vehicle must start
-    -- from the ambient temperature so no model reads the sentinel as a real
-    -- (extremely cold) value before the first thermal update.
-    local environmentTemperature = getEnvironmentTemperature()
-    if sanitizeNumber(spec.engineTemperature, -99, -99, 160) <= -90 then
-        spec.engineTemperature = environmentTemperature
+    local battery = spec.consumables and spec.consumables.battery
+    local missing = {
+        engine = spec.engineTemperature < -80,
+        transmission = spec.transmissionTemperature < -80,
+        hydraulic = spec.hydraulicOilTemperature and spec.hydraulicOilTemperature < -80,
+        battery = vehicle.isServer and spec.batteryTempC == nil and battery and battery.installed ~= false,
+        fuel = vehicle.isServer and spec.fuelState and spec.fuelState.temperature == nil
+    }
+    -- Older saves shared transmission oil until the separate node was added.
+    if spec.hydraulicOilTemperature == nil and M.hasHydraulicOilNode(vehicle) then
+        spec.hydraulicOilTemperature = spec.transmissionTemperature
+        missing.hydraulic = missing.transmission
     end
-    if sanitizeNumber(spec.transmissionTemperature, -99, -99, 180) <= -90 then
-        spec.transmissionTemperature = environmentTemperature
+    spec.initialThermalReadings = nil
+    M.resetParkedClock(vehicle)
+    if missing.engine or missing.transmission or missing.hydraulic or missing.battery or missing.fuel then
+        applyInitialAir(spec, missing, spec.parkedAir or getThermalAmbient(spec))
+        if vehicle.isServer and spec.parkedThermalMs and not spec.heatedRoom then
+            spec.initialThermalReadings = missing
+        end
     end
     spec.rawEngineTemperature = spec.engineTemperature
     spec.rawTransmissionTemperature = spec.transmissionTemperature
-    if spec.hydraulicOilTemperature ~= nil then
-        if spec.hydraulicOilTemperature <= -90 then
-            spec.hydraulicOilTemperature = environmentTemperature
-        end
-        spec.rawHydraulicOilTemperature = spec.hydraulicOilTemperature
-    end
+    spec.rawHydraulicOilTemperature = spec.hydraulicOilTemperature
 end
 
 -- ----------------------------------------------------------
@@ -806,9 +904,11 @@ function M.setLabOverride(vehicle, id, value)
     if getLabOverride(spec, id) == value then
         return true
     end
+    if id == "ambient" then M.flushParked(vehicle) end
     local overrides = spec.testLabThermalOverrides or {}
     overrides[id] = value
     spec.testLabThermalOverrides = next(overrides) ~= nil and overrides or nil
+    if id == "ambient" then M.resetParkedClock(vehicle) end
     M.raiseDirty(vehicle)
     return true
 end
@@ -819,17 +919,18 @@ end
 
 function M.saveState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
-    xmlFile:setValue(key .. "#engineTemperature", sanitizeNumber(spec.engineTemperature, 20, -80, 160))
+    local temperatures = spec.roomProbe or spec
+    xmlFile:setValue(key .. "#engineTemperature", sanitizeNumber(temperatures.engineTemperature, 20, -80, 160))
     xmlFile:setValue(
         key .. "#transmissionTemperature",
-        sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
+        sanitizeNumber(temperatures.transmissionTemperature, 20, -80, 180)
     )
     xmlFile:setValue(key .. "#thermostatState", sanitizeNumber(spec.thermostatState, 0, 0, 1))
     xmlFile:setValue(key .. "#oilCoolerFlow", sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
     if spec.hydraulicOilTemperature ~= nil then
         xmlFile:setValue(
             key .. "#hydraulicOilTemperature",
-            sanitizeNumber(spec.hydraulicOilTemperature, 20, -80, 180)
+            sanitizeNumber(temperatures.hydraulicOilTemperature or spec.hydraulicOilTemperature, 20, -80, 180)
         )
         xmlFile:setValue(key .. "#hydraulicOilCoolerFlow", sanitizeNumber(spec.hydraulicOilCoolerFlow, 0, 0, 1))
     end
@@ -840,18 +941,10 @@ function M.loadState(vehicle, xmlFile, key)
     spec.engineBlockHeater = nil
     spec.testLabFrozenTemperatures = nil
     spec.testLabThermalOverrides = nil
-    spec.engineTemperature = sanitizeNumber(
-        xmlFile:getValue(key .. "#engineTemperature", spec.engineTemperature),
-        20,
-        -80,
-        160
-    )
-    spec.transmissionTemperature = sanitizeNumber(
-        xmlFile:getValue(key .. "#transmissionTemperature", spec.transmissionTemperature),
-        spec.engineTemperature,
-        -80,
-        180
-    )
+    spec.engineTemperature = M.validTemperature(xmlFile:getValue(key .. "#engineTemperature"), -80, 160)
+        or M.DEFAULTS.ENGINE_TEMPERATURE
+    spec.transmissionTemperature = M.validTemperature(xmlFile:getValue(key .. "#transmissionTemperature"), -80, 180)
+        or M.DEFAULTS.TRANSMISSION_TEMPERATURE
     spec.thermostatState = sanitizeNumber(
         xmlFile:getValue(key .. "#thermostatState", spec.thermostatState),
         spec.thermostatState or 0,
@@ -864,11 +957,11 @@ function M.loadState(vehicle, xmlFile, key)
         0,
         1
     )
-    -- Older saves have no separate node: the first thermal step starts it from
-    -- the transmission oil, which the hydraulics shared until then.
+    -- Keep an absent legacy node distinct from a corrupt saved measurement.
     local hydraulicOilTemperature = xmlFile:getValue(key .. "#hydraulicOilTemperature")
+    spec.hydraulicOilTemperature, spec.rawHydraulicOilTemperature = nil, nil
     if hydraulicOilTemperature ~= nil then
-        spec.hydraulicOilTemperature = sanitizeNumber(hydraulicOilTemperature, spec.transmissionTemperature, -80, 180)
+        spec.hydraulicOilTemperature = M.validTemperature(hydraulicOilTemperature, -80, 180) or -99
         spec.rawHydraulicOilTemperature = spec.hydraulicOilTemperature
         spec.hydraulicOilCoolerFlow = sanitizeNumber(
             xmlFile:getValue(key .. "#hydraulicOilCoolerFlow", spec.hydraulicOilCoolerFlow),
@@ -1499,15 +1592,27 @@ end
 --                 EXTERNAL ENGINE BLOCK HEATER
 -- ==========================================================
 
-local function getHeaterTimeMs()
-    local env = g_currentMission.environment
-    return (env.currentDay or 0) * 86400000 + env.dayTime
-end
-
 function M.getEngineBlockHeaterSource(vehicle)
     local spec = vehicle and vehicle.spec_AdvancedDamageSystem
     local heater = spec and spec.engineBlockHeater
     return heater and heater.source
+end
+
+--- Estimate mains demand without advancing the thermal model. At the set
+--- point the thermostat only replaces heat lost to the surrounding air.
+function M.getEngineBlockHeaterLoadKW(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local config = ADS_Config.ENGINE_BLOCK_HEATER
+    if spec == nil or spec.engineBlockHeater == nil or not config.ENABLED or spec.isCranking
+        or vehicle:getIsMotorStarted() or (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawEngineTemperature) then
+        return 0
+    end
+    local current = spec.rawEngineTemperature or spec.engineTemperature
+    if current == nil or current > config.TARGET_C then return 0 end
+    local ambient = getThermalAmbient(spec)
+    if ambient >= config.TARGET_C then return 0 end
+    if current < config.TARGET_C then return config.HEATING_KW end
+    return math.min(config.HEATING_KW, (config.TARGET_C - ambient) * config.HOLD_W_PER_DEGREE / 1000)
 end
 
 function M.connectEngineBlockHeater(vehicle, source)
@@ -1517,29 +1622,11 @@ function M.connectEngineBlockHeater(vehicle, source)
         or spec.engineBlockHeater ~= nil or spec.isCranking or vehicle:getIsMotorStarted()
         or not ADS_VehicleProfile.hasEngineBlockHeater(vehicle) then return false end
     -- Settle the old parked interval before the lead can affect it.
+    spec.initialThermalReadings = nil
     AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
-    spec.engineBlockHeater = {source = source, timeMs = getHeaterTimeMs()}
+    M.flushParked(vehicle)
+    spec.engineBlockHeater = {source = source}
     return true
-end
-
--- Use the mission clock across sleep, midnight and time-scale changes. Below
--- the set point the configured rate includes standing losses. Above it the
--- thermostat stays off and the engine follows its ordinary cooling curve.
-local function updateBlockHeater(spec, heater, cooledTemperature, ambient)
-    local now = getHeaterTimeMs()
-    local elapsed = math.max(now - heater.timeMs, 0)
-    heater.timeMs = now
-    if spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawEngineTemperature then return end
-    local config = ADS_Config.ENGINE_BLOCK_HEATER
-    local target = math.max(config.TARGET_C, ambient)
-    local current = spec.rawEngineTemperature
-    if current > target then
-        -- Sleep normally brings a parked machine to ambient. Once the engine
-        -- is already hot the thermostat only needs to stop that drop at target.
-        spec.rawEngineTemperature = g_sleepManager.isSleeping and target or math.max(target, cooledTemperature)
-    else
-        spec.rawEngineTemperature = math.min(target, current + elapsed / 60000 * config.DEGREES_PER_GAME_MINUTE)
-    end
 end
 
 function M.disconnectEngineBlockHeater(vehicle, source)
@@ -1547,15 +1634,208 @@ function M.disconnectEngineBlockHeater(vehicle, source)
     local spec = vehicle.spec_AdvancedDamageSystem
     if not vehicle.isDeleted and not vehicle:getIsADSExcluded() then
         AdvancedDamageSystem.flushInactiveSimulation(vehicle, true)
-        -- An active vehicle may also be unplugged between two main updates.
-        if spec.engineBlockHeater ~= nil and ADS_Config.ENGINE_BLOCK_HEATER.ENABLED then
-            updateBlockHeater(spec, spec.engineBlockHeater, spec.rawEngineTemperature, getThermalAmbient(spec))
-            spec.engineTemperature = spec.rawEngineTemperature
-            M.markDirty(vehicle)
-        end
+        M.flushParked(vehicle)
     end
     spec.engineBlockHeater = nil
     return true
+end
+
+-- ==========================================================
+--                PARKED HEAT EXCHANGE
+-- ==========================================================
+
+local function sizeFactor(liters, reference, limit)
+    if not liters or liters <= 0 then return 1 end
+    return 1 + limit * math.clamp(math.log(liters / reference) / math.log(2), -1, 1)
+end
+
+-- A profile rebuild replaces the capacity table. Cache by identity so setup
+-- changes take effect without polling the profile or reading live fluid levels.
+local function parkedTimeConstants(vehicle, spec, separate)
+    local volumes = spec.fluidCapacities
+    local cached = spec.parkedTimeConstants
+    if cached and cached.volumes == volumes and cached.separate == separate then return cached end
+
+    local cfg = ADS_Config.THERMAL.PARKED_INERTIA
+    local tau = ADS_Config.THERMAL.PARKED_TAU_H
+    local shared = not separate and ADS_Hydraulic and ADS_Hydraulic.hasWorkHydraulics
+        and ADS_Hydraulic.hasWorkHydraulics(vehicle)
+    local engineLiters = volumes and (volumes.motorOilLiters or 0) + (volumes.coolantLiters or 0)
+    local gearboxLiters = volumes and volumes.transmissionHydraulicOilLiters
+    local hydraulicLiters = separate and volumes
+        and ADS_VehicleProfile.getFluidCapacity(vehicle, ADS_Consumables.getHydraulicOilKey(vehicle))
+    cached = {
+        volumes = volumes, separate = separate,
+        engine = tau.ENGINE * sizeFactor(engineLiters, cfg.ENGINE_FLUIDS_L, cfg.ENGINE_LIMIT),
+        transmission = (shared and tau.SHARED_OIL or tau.TRANSMISSION)
+            * sizeFactor(gearboxLiters, shared and cfg.SHARED_OIL_L or cfg.TRANSMISSION_L, cfg.OIL_LIMIT),
+        hydraulic = tau.HYDRAULIC * sizeFactor(hydraulicLiters, cfg.HYDRAULIC_L, cfg.OIL_LIMIT)
+    }
+    spec.parkedTimeConstants = cached
+    return cached
+end
+
+local function exchangeNode(spec, raw, smooth, seconds, airStart, airEnd, tau)
+    local current = spec[raw]
+    if not current or current < -80 or (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures[raw]) then return end
+    local result = M.exchangeParked(current, airStart, airEnd, seconds, tau)
+    if raw == "rawEngineTemperature" and spec.engineBlockHeater then
+        local cfg = ADS_Config.ENGINE_BLOCK_HEATER
+        if airEnd < cfg.TARGET_C and not spec.engineBlockHeater.source.isDeleted and cfg.ENABLED then
+            -- The configured heating rate already includes standing losses.
+            -- A hot engine coasts to the thermostat set point first.
+            if current > cfg.TARGET_C then
+                result = math.max(result, cfg.TARGET_C)
+            else
+                result = math.min(cfg.TARGET_C, current + seconds / 60 * cfg.DEGREES_PER_GAME_MINUTE)
+            end
+        end
+    end
+    spec[raw], spec[smooth] = result, result
+end
+
+local function advanceParkedNodes(vehicle, spec, seconds, airStart, airEnd, separate, mirror)
+    local tau = parkedTimeConstants(vehicle, spec, separate)
+    if not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+        exchangeNode(spec, "rawEngineTemperature", "engineTemperature", seconds, airStart, airEnd, tau.engine)
+    end
+    if mirror then
+        if not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawTransmissionTemperature) then
+            spec.rawTransmissionTemperature, spec.transmissionTemperature = spec.rawEngineTemperature, spec.rawEngineTemperature
+        end
+    else
+        exchangeNode(spec, "rawTransmissionTemperature", "transmissionTemperature", seconds, airStart, airEnd,
+            tau.transmission)
+    end
+    if separate then
+        exchangeNode(spec, "rawHydraulicOilTemperature", "hydraulicOilTemperature", seconds, airStart, airEnd, tau.hydraulic)
+    end
+end
+
+-- A pump can deliver every frame. Settle only the tank between normal ticks,
+-- leaving the other nodes, their dirty flags and the fleet schedule alone.
+function M.settleParkedFuel(vehicle, air)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec.initialThermalReadings then spec.initialThermalReadings.fuel = nil end
+    if not spec.parkedThermalMs or not M.isParked(vehicle) then return end
+    local now = missionTimeMs()
+    if spec.pendingRoomLoad then
+        -- Preserve the tank reading until delivery. New fuel must not
+        -- exchange heat retroactively for the interval before it arrived.
+        spec.parkedFuelMs, spec.parkedFuelAir = now, nil
+        return
+    end
+    local previous = spec.parkedFuelMs or spec.parkedThermalMs
+    if now > previous then
+        ADS_VehicleState.advanceParkedFuelTemperature(vehicle, (now - previous) / 1000,
+            spec.parkedFuelAir or spec.parkedAir or air, air)
+    end
+    spec.parkedFuelMs, spec.parkedFuelAir = now, air
+end
+
+-- Room membership changes settle and reanchor the sample in ADS_RoomHeating.
+-- Between samples the weather or room temperature can change continuously.
+local function advanceParked(vehicle, spec, airEnd, separate, mirror, fallbackDt)
+    local now = missionTimeMs()
+    local previous, airStart = spec.parkedThermalMs, spec.parkedAir or airEnd
+    spec.parkedThermalMs, spec.parkedAir = now, airEnd
+    local seconds = now and (now - (previous or now)) / 1000 or fallbackDt / 1000
+    local fuelMs, fuelAir = spec.parkedFuelMs, spec.parkedFuelAir
+    spec.parkedFuelMs, spec.parkedFuelAir = nil, nil
+    if seconds <= 0 then return false end
+    advanceParkedNodes(vehicle, spec, seconds, airStart, airEnd, separate, mirror)
+    if spec.fuelState and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+        local fuelSeconds = now and fuelMs and math.max(now - fuelMs, 0) / 1000 or seconds
+        ADS_VehicleState.advanceParkedFuelTemperature(vehicle, fuelSeconds, fuelAir or airStart, airEnd)
+    end
+    if now and spec.batteryTempC and ADS_Electrical and ADS_Electrical.advanceParkedBatteryTemperature then
+        ADS_Electrical.advanceParkedBatteryTemperature(vehicle, seconds, airStart, airEnd)
+    end
+    return true
+end
+
+-- Driver actions may occur between ticks even with the ignition on. Settle
+-- only thermal time here. The normal schedule still owns wear and electrical dt.
+function M.flushParked(vehicle, resolvingRoom)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not spec or not vehicle.isServer or not M.isParked(vehicle)
+        or spec.parkedThermalMs == missionTimeMs() then return end
+    if not resolvingRoom then spec.initialThermalReadings = nil end
+    local mirror = AdvancedDamageSystem.hasCVTTransmission(vehicle) and AdvancedDamageSystem.hasCVTAddon(vehicle)
+    if advanceParked(vehicle, spec, getThermalAmbient(spec), spec.rawHydraulicOilTemperature ~= nil, mirror, 0) then
+        M.markDirty(vehicle)
+    end
+end
+
+-- Only an actual server settings change settles pending intervals. No new
+-- fleet pass on ordinary simulation ticks or while previewing menu values.
+function M.flushParkedFleet()
+    if not ADS_Main or not ADS_Main.vehicles then return end
+    for _, vehicle in pairs(ADS_Main.vehicles) do
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec and spec.parkedThermalMs and not vehicle.isDeleted and not vehicle.isDeleting
+            and not vehicle:getIsADSExcluded() then
+            M.flushParked(vehicle)
+        end
+    end
+end
+
+-- ==========================================================
+--                DIAGNOSTIC ROOM EXPOSURE
+-- ==========================================================
+
+-- A single-player probe owns a temporary copy of the readings and its own
+-- clock. Its acceleration must never be applied to the live vehicle clock.
+function M.updateRoomExposure(vehicle, air, elapsedSeconds)
+    local mission = g_currentMission
+    if not vehicle.isServer or not mission or not mission.missionDynamicInfo
+            or mission.missionDynamicInfo.isMultiplayer ~= false or AdvancedDamageSystem.getIsElectricVehicle(vehicle) then return end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec.roomProbe
+    if not state then
+        spec.initialThermalReadings = nil
+        M.flushParked(vehicle)
+        state = {
+            engineTemperature = spec.engineTemperature, rawEngineTemperature = spec.rawEngineTemperature,
+            transmissionTemperature = spec.transmissionTemperature, rawTransmissionTemperature = spec.rawTransmissionTemperature,
+            hydraulicOilTemperature = spec.hydraulicOilTemperature, rawHydraulicOilTemperature = spec.rawHydraulicOilTemperature,
+            batteryTempC = spec.batteryTempC, fuelTemperature = spec.fuelState and spec.fuelState.temperature,
+            frozen = spec.testLabFrozenTemperatures and ADS_Utils.shallowCopy(spec.testLabFrozenTemperatures),
+            seconds = elapsedSeconds
+        }
+        spec.roomProbe = state
+        if spec.fuelState and spec.fuelState.temperature == nil then
+            spec.fuelState.temperature = getEnvironmentTemperature()
+        end
+    end
+    local seconds = elapsedSeconds - state.seconds
+    state.air, state.seconds = air, elapsedSeconds
+    if seconds <= 0 or vehicle:getIsMotorStarted() then return end
+
+    local ambient = getThermalAmbient(spec)
+    local mirror = AdvancedDamageSystem.hasCVTTransmission(vehicle) and AdvancedDamageSystem.hasCVTAddon(vehicle)
+    advanceParkedNodes(vehicle, spec, seconds, ambient, ambient, spec.rawHydraulicOilTemperature ~= nil, mirror)
+    ADS_Electrical.updateRoomBatteryTemperature(vehicle, seconds, ambient)
+    ADS_VehicleState.updateRoomFuelTemperature(vehicle, seconds, ambient, false)
+end
+
+function M.clearRoomExposure(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec and spec.roomProbe
+    if not state then return end
+    spec.roomProbe = nil
+    M.resetParkedClock(vehicle)
+    spec.testLabFrozenTemperatures = state.frozen
+    spec.engineTemperature, spec.rawEngineTemperature = state.engineTemperature, state.rawEngineTemperature
+    spec.transmissionTemperature, spec.rawTransmissionTemperature = state.transmissionTemperature, state.rawTransmissionTemperature
+    if state.hydraulicOilTemperature and spec.hydraulicOilTemperature then
+        spec.hydraulicOilTemperature, spec.rawHydraulicOilTemperature = state.hydraulicOilTemperature, state.rawHydraulicOilTemperature
+    end
+    if spec.fuelState then spec.fuelState.temperature = state.fuelTemperature end
+    if state.batteryTempC and spec.batteryTempC and ADS_Electrical.hasBatteryTerminals(vehicle) then
+        spec.batteryTempC = state.batteryTempC
+        ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
+    end
 end
 
 -- ==========================================================
@@ -1580,6 +1860,7 @@ function M.updateThermalSystems(vehicle, dt, inactive)
         return
     end
     local spec = vehicle.spec_AdvancedDamageSystem
+    if spec.initialThermalReadings and not spec.pendingRoomLoad then spec.initialThermalReadings = nil end
     local vehicleHaveCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
 
     local motorLoad = sanitizeNumber(spec.dynamicMotorLoad or vehicle:getMotorLoadPercentage(), 0, 0, 1.5)
@@ -1600,16 +1881,6 @@ function M.updateThermalSystems(vehicle, dt, inactive)
             or not ADS_VehicleProfile.hasEngineBlockHeater(vehicle)) then
         spec.engineBlockHeater = nil
     end
-    if not (frozen and frozen.rawEngineTemperature) then
-        local reset = g_sleepManager.isSleeping and not isMotorStarted and spec.engineBlockHeater == nil
-        if spec.engineTemperature < eviromentTemp or reset then spec.engineTemperature = eviromentTemp end
-        if spec.rawEngineTemperature < eviromentTemp or reset then spec.rawEngineTemperature = eviromentTemp end
-    end
-    if not (frozen and frozen.rawTransmissionTemperature) then
-        if spec.transmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.transmissionTemperature = eviromentTemp end
-        if spec.rawTransmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawTransmissionTemperature = eviromentTemp end
-    end
-
     local hasHydraulicOilNode = M.hasHydraulicOilNode(vehicle)
     if hasHydraulicOilNode then
         -- A new node starts from the transmission oil the hydraulics shared so far.
@@ -1617,10 +1888,6 @@ function M.updateThermalSystems(vehicle, dt, inactive)
         spec.hydraulicOilTemperature = sanitizeNumber(spec.hydraulicOilTemperature, startTemperature, -80, 180)
         spec.rawHydraulicOilTemperature = sanitizeNumber(spec.rawHydraulicOilTemperature, spec.hydraulicOilTemperature, -80, 180)
         spec.hydraulicOilCoolerFlow = sanitizeNumber(spec.hydraulicOilCoolerFlow, 0, 0, 1)
-        if not (frozen and frozen.rawHydraulicOilTemperature) then
-            if spec.hydraulicOilTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.hydraulicOilTemperature = eviromentTemp end
-            if spec.rawHydraulicOilTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawHydraulicOilTemperature = eviromentTemp end
-        end
     else
         if frozen and frozen.rawHydraulicOilTemperature then
             frozen.rawHydraulicOilTemperature = nil
@@ -1630,25 +1897,43 @@ function M.updateThermalSystems(vehicle, dt, inactive)
         spec.rawHydraulicOilTemperature = nil
     end
 
+    local mirror = vehicleHaveCVT and AdvancedDamageSystem.hasCVTAddon(vehicle)
+    if isMotorStarted then
+        spec.parkedThermalMs, spec.parkedAir = nil, nil
+        spec.parkedFuelMs, spec.parkedFuelAir = nil, nil
+    elseif not spec.roomProbe and not spec.pendingRoomLoad then
+        advanceParked(vehicle, spec, eviromentTemp, hasHydraulicOilNode, mirror, dt)
+    end
+
+    local dirtFactor = isMotorStarted and getRadiatorDirtFactor(dirt, ADS_Config.THERMAL.MAX_DIRT_INFLUENCE) or nil
     if not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
-        vehicle:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
-        if spec.engineBlockHeater ~= nil and (inactive or g_sleepManager.isSleeping) then
-            spec.engineTemperature = spec.rawEngineTemperature
+        vehicle:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt, dirtFactor)
+        if isMotorStarted and spec.fuelState then
+            ADS_VehicleState.updateFuelTemperature(vehicle, dt, true, eviromentTemp)
         end
     end
 
-    if vehicleHaveCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) then
+    if mirror then
         -- CVTaddon normally mirrors the engine temperature.
         if not (frozen and frozen.rawTransmissionTemperature) then
-            local temperature = inactive and spec.rawEngineTemperature or vehicle.spec_motorized.motorTemperature.value
+            local motorTemperature = vehicle.spec_motorized and vehicle.spec_motorized.motorTemperature
+            local temperature = isMotorStarted and motorTemperature and motorTemperature.value or spec.rawEngineTemperature
             spec.rawTransmissionTemperature = sanitizeNumber(temperature, spec.rawEngineTemperature, -80, 180)
         end
     else
-        vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
+        vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm,
+            eviromentTemp, dirt, vehicleHaveCVT, dirtFactor, hasHydraulicOilNode)
     end
 
     if hasHydraulicOilNode then
-        M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, motorRpm, eviromentTemp, dirt)
+        M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, motorRpm, eviromentTemp, dirt, dirtFactor)
+    end
+    -- Sleeping vehicles can miss the presentation callback entirely. The
+    -- parked step is already gradual. Keep the saved readings in step with it.
+    if inactive and not spec.roomProbe then
+        spec.engineTemperature = spec.rawEngineTemperature
+        spec.transmissionTemperature = spec.rawTransmissionTemperature
+        spec.hydraulicOilTemperature = spec.rawHydraulicOilTemperature
     end
 end
 
@@ -1662,27 +1947,24 @@ function M.getSmoothedTemperature(vehicle, dt)
     local safeDt = sanitizeNumber(dt, 0, 0)
     local alpha = safeDt / (C.TAU + safeDt)
     local eviromentTemp = getThermalAmbient(spec)
+    -- The server can legitimately report a colder node than client weather.
     local snapThreshold = 5.0
     local frozen = spec.testLabFrozenTemperatures
 
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, eviromentTemp, -80, 160)
     local currentEngineTemperature = sanitizeNumber(spec.engineTemperature, rawEngineTemperature, -80, 160)
-    if frozen and frozen.rawEngineTemperature then
+    if (frozen and frozen.rawEngineTemperature) or math.abs(rawEngineTemperature - currentEngineTemperature) >= snapThreshold then
         spec.engineTemperature = rawEngineTemperature
-    elseif math.abs(rawEngineTemperature - currentEngineTemperature) >= snapThreshold then
-        spec.engineTemperature = math.max(rawEngineTemperature, eviromentTemp)
     else
-        spec.engineTemperature = math.max(currentEngineTemperature + alpha * (rawEngineTemperature - currentEngineTemperature), eviromentTemp)
+        spec.engineTemperature = currentEngineTemperature + alpha * (rawEngineTemperature - currentEngineTemperature)
     end
 
     local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, eviromentTemp, -80, 180)
     local currentTransmissionTemperature = sanitizeNumber(spec.transmissionTemperature, rawTransmissionTemperature, -80, 180)
-    if frozen and frozen.rawTransmissionTemperature then
+    if (frozen and frozen.rawTransmissionTemperature) or math.abs(rawTransmissionTemperature - currentTransmissionTemperature) >= snapThreshold then
         spec.transmissionTemperature = rawTransmissionTemperature
-    elseif math.abs(rawTransmissionTemperature - currentTransmissionTemperature) >= snapThreshold then
-        spec.transmissionTemperature = math.max(rawTransmissionTemperature, eviromentTemp)
     else
-        spec.transmissionTemperature = math.max(currentTransmissionTemperature + alpha * (rawTransmissionTemperature - currentTransmissionTemperature), eviromentTemp)
+        spec.transmissionTemperature = currentTransmissionTemperature + alpha * (rawTransmissionTemperature - currentTransmissionTemperature)
     end
 
     if spec.rawHydraulicOilTemperature == nil then
@@ -1691,12 +1973,10 @@ function M.getSmoothedTemperature(vehicle, dt)
     end
     local rawHydraulicOilTemperature = sanitizeNumber(spec.rawHydraulicOilTemperature, eviromentTemp, -80, 180)
     local currentHydraulicOilTemperature = sanitizeNumber(spec.hydraulicOilTemperature, rawHydraulicOilTemperature, -80, 180)
-    if frozen and frozen.rawHydraulicOilTemperature then
+    if (frozen and frozen.rawHydraulicOilTemperature) or math.abs(rawHydraulicOilTemperature - currentHydraulicOilTemperature) >= snapThreshold then
         spec.hydraulicOilTemperature = rawHydraulicOilTemperature
-    elseif math.abs(rawHydraulicOilTemperature - currentHydraulicOilTemperature) >= snapThreshold then
-        spec.hydraulicOilTemperature = math.max(rawHydraulicOilTemperature, eviromentTemp)
     else
-        spec.hydraulicOilTemperature = math.max(currentHydraulicOilTemperature + alpha * (rawHydraulicOilTemperature - currentHydraulicOilTemperature), eviromentTemp)
+        spec.hydraulicOilTemperature = currentHydraulicOilTemperature + alpha * (rawHydraulicOilTemperature - currentHydraulicOilTemperature)
     end
 end
 
@@ -1808,12 +2088,13 @@ function M.getRadiatorCoolingMultiplier(dirt)
     return getRadiatorDirtFactor(dirt, ADS_Config.THERMAL.MAX_DIRT_INFLUENCE)
 end
 
-local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
+local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted, dirtFactor)
     local thermalConfig = ADS_Config.THERMAL
     local C = thermalConfig.ENGINE
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, eviromentTemp, -80, 160)
     local deltaTemp = math.max(0, rawEngineTemperature - eviromentTemp)
-    local convectionCooling = thermalConfig.CONVECTION_FACTOR * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
+    local deltaFactor = deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE
+    local convectionCooling = thermalConfig.CONVECTION_FACTOR * deltaFactor
     local coolantQuality,
         coolantLevel,
         coolantQualityFactor,
@@ -1828,29 +2109,8 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
             offDebug.fanRpmFactor, offDebug.fanFlow, offDebug.ramAirFlow = 0, 0, 0
             offDebug.airflow, offDebug.radiatorAirflowFactor = 0, 0
         end
-        if (spec.engineTemperature or -99) < C.PID_TARGET_TEMP then
-            return convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER,
-                0,
-                convectionCooling,
-                coolantQuality,
-                coolantLevel,
-                coolantQualityFactor,
-                coolantLevelFactor,
-                coolantQualityCoolingReduction,
-                coolantLevelCoolingReduction,
-                coolantCoolingMultiplier
-        else
-            return convectionCooling,
-                0,
-                convectionCooling,
-                coolantQuality,
-                coolantLevel,
-                coolantQualityFactor,
-                coolantLevelFactor,
-                coolantQualityCoolingReduction,
-                coolantLevelCoolingReduction,
-                coolantCoolingMultiplier
-        end
+        return 0, 0, 0, coolantQuality, coolantLevel, coolantQualityFactor, coolantLevelFactor,
+            coolantQualityCoolingReduction, coolantLevelCoolingReduction, coolantCoolingMultiplier
     end
 
     -- The clutch engagement comes from the previous thermal step, like the
@@ -1862,6 +2122,7 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
     local ramAirFlow = getRamAirFlow(vehicle:getLastSpeed(), fanConfig)
     local radiatorAirflowFactor, airflow = getRadiatorAirflowFactor(fanFlow, ramAirFlow, fanConfig)
 
+    dirtFactor = dirtFactor or getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
     local dbg = spec.debugData ~= nil and spec.debugData.engineTemp or nil
     if dbg ~= nil then
         dbg.fanRpmFactor = fanRpmFactor
@@ -1870,20 +2131,19 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         dbg.ramAirFlow = ramAirFlow
         dbg.airflow = airflow
         dbg.radiatorAirflowFactor = radiatorAirflowFactor
-        dbg.radiatorDirtFactor = getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
+        dbg.radiatorDirtFactor = dirtFactor
     end
 
     local coolantPumpScale = getEffectScale(vehicle, nil)
     local thermostatState = getCoolingControl(spec, "thermostat")
     local radiatorCooling = getEngineRadiatorCoolingCoefficient(
         C,
-        thermalConfig.MAX_DIRT_INFLUENCE,
-        dirt,
+        dirtFactor,
         thermostatState,
         coolantPumpScale,
         radiatorAirflowFactor
     )
-        * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
+        * deltaFactor
         * coolantCoolingMultiplier
     return radiatorCooling + convectionCooling,
         radiatorCooling,
@@ -1897,19 +2157,22 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         coolantCoolingMultiplier
 end
 
-function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
+-- Only running nodes are integrated here. Keep controller and debug updates
+-- on their ordinary schedule, even if a parked reading has been held.
+local function integrateRunning(current, change, air, maximum, dt, tau)
+    if current < air then
+        current = exchangeWithAir(current, air, air, dt / 1000, tau)
+        return sanitizeNumber(current + change, current, -80, maximum)
+    end
+    return sanitizeNumber(current + change, current, air, maximum)
+end
+
+function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt, dirtFactor)
     local thermalConfig = ADS_Config.THERMAL
     local C = thermalConfig.ENGINE
-    local heat, cooling = 0, 0
-    local radiatorCooling, convectionCooling = 0, 0
-    local lubricationHeatFactor, lubricationExtraHeat = 0, 0
-    local coolantQuality, coolantLevel = 1, 1
-    local coolantQualityFactor, coolantLevelFactor = 0, 0
-    local coolantQualityCoolingReduction, coolantLevelCoolingReduction = 0, 0
-    local coolantCoolingMultiplier = 1
 
-    heat, lubricationHeatFactor, lubricationExtraHeat = getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
-    cooling,
+    local heat, lubricationHeatFactor, lubricationExtraHeat = getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
+    local cooling,
         radiatorCooling,
         convectionCooling,
         coolantQuality,
@@ -1918,26 +2181,16 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
         coolantLevelFactor,
         coolantQualityCoolingReduction,
         coolantLevelCoolingReduction,
-        coolantCoolingMultiplier = getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
+        coolantCoolingMultiplier = getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted, dirtFactor)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
-    local heater = spec.engineBlockHeater
-    if heater ~= nil or not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawEngineTemperature) then
-        local temperature = sanitizeNumber(
-            spec.rawEngineTemperature + (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED,
-            eviromentTemp,
-            -80,
-            160
-        )
-        if heater ~= nil then
-            updateBlockHeater(spec, heater, temperature, eviromentTemp)
-        else
-            spec.rawEngineTemperature = math.max(temperature, eviromentTemp)
-        end
+    if isMotorStarted and not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawEngineTemperature) then
+        spec.rawEngineTemperature = integrateRunning(spec.rawEngineTemperature,
+            (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED,
+            eviromentTemp, 160, safeDt, thermalConfig.PARKED_TAU_H.ENGINE)
     end
 
     local dbg = spec.debugData.engineTemp
-
     local rawEngineTemp = sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, eviromentTemp, -80, 160)
     local minimumOpening, maximumOpening = getThermostatOpeningLimits(vehicle)
     local intermittentStuckPosition = isMotorStarted
@@ -2021,7 +2274,6 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
     local failureClutchSlipHeatMultiplier = 1.0
     local converterLockupTorqueLoss = 0
     local converterLockupSlipRatio = 0
-    local converterLockupLoadFactor = 0
     local converterLockupExtraHeat = 0
     local converterLockupLossTorque = 0
     local converterLockupLostPowerHp = 0
@@ -2053,7 +2305,6 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
             failureClutchSlipHeatMultiplier,
             converterLockupTorqueLoss,
             converterLockupSlipRatio,
-            converterLockupLoadFactor,
             converterLockupExtraHeat,
             converterLockupLossTorque,
             converterLockupLostPowerHp,
@@ -2096,7 +2347,7 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         cvtSlipActive = true
         local maxForwardSpeed = sanitizeNumber(motor:getMaximumForwardSpeed(), 1, 0.001, 1000)
         local curSpeed = math.min(sanitizeNumber(motor.vehicle:getLastSpeed(), 0, 0, 1000) / (maxForwardSpeed * 3.6), 1.0)
-        local minGearRatio, maxGearRatio = motor:getMinMaxGearRatio()
+        local minGearRatio = motor:getMinMaxGearRatio()
         minGearRatio = sanitizeNumber(minGearRatio, 1, 0.001, 1000000)
         local gearRatio = sanitizeNumber(motor.gearRatio, minGearRatio, 0.01, 1000000)
         local isSliping = (1 - minGearRatio / gearRatio <= C.CVT_SLIP_LOCK_RATIO_THRESHOLD)
@@ -2170,10 +2421,11 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
     end
 
     if ADS_VehiclePerformance.getTorqueConverterLockupSlipHeat ~= nil then
+        local _
         converterLockupExtraHeat,
             converterLockupTorqueLoss,
             converterLockupSlipRatio,
-            converterLockupLoadFactor,
+            _,
             converterLockupLossTorque,
             converterLockupLostPowerHp = ADS_VehiclePerformance.getTorqueConverterLockupSlipHeat(
                 vehicle,
@@ -2254,7 +2506,6 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         failureClutchSlipHeatMultiplier,
         converterLockupTorqueLoss,
         converterLockupSlipRatio,
-        converterLockupLoadFactor,
         converterLockupExtraHeat,
         converterLockupLossTorque,
         converterLockupLostPowerHp,
@@ -2308,26 +2559,27 @@ local function getHydraulicHeat(vehicle, isMotorStarted, separate, coldExtra, db
     return pump + spill + lowering, oilLoss, running
 end
 
-local function getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted, hydraulicCoolingScale)
+local function getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted, hydraulicCoolingScale, dirtFactor)
     local thermalConfig = ADS_Config.THERMAL
     local C = thermalConfig.TRANSMISSION
     local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, eviromentTemp, -80, 180)
     local deltaTemp = math.max(0, rawTransmissionTemperature - eviromentTemp)
-    local convectionCooling = thermalConfig.CONVECTION_FACTOR * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
+    local deltaFactor = deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE
+    local convectionCooling = thermalConfig.CONVECTION_FACTOR * deltaFactor
     local speedCooling = getSpeedCooling(vehicle)
 
     if isMotorStarted == false then
-        return convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER, 0, convectionCooling, speedCooling
+        return 0, 0, 0, 0
     end
 
     local oilCoolerFlow = getCoolingControl(spec, "transmissionCooler")
     local minimumCoolerFlow = sanitizeNumber(C.OIL_COOLER_MIN_FLOW, 0, 0, 1)
     local effectiveCoolerFlow = minimumCoolerFlow + (1 - minimumCoolerFlow) * oilCoolerFlow
-    local dirtRadiatorMaxCooling = C.RADIATOR_MAX_COOLING
-        * getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
+    dirtFactor = dirtFactor or getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
+    local dirtRadiatorMaxCooling = C.RADIATOR_MAX_COOLING * dirtFactor
     local radiatorCooling = dirtRadiatorMaxCooling
         * effectiveCoolerFlow * hydraulicCoolingScale
-        * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
+        * deltaFactor
     return (radiatorCooling + convectionCooling) * (1 + speedCooling), radiatorCooling, convectionCooling, speedCooling
 end
 
@@ -2360,47 +2612,14 @@ function M.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, de
     return flow
 end
 
-function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, isCVT)
+function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, motorRpm,
+    eviromentTemp, dirt, isCVT, dirtFactor, hasHydraulicOilNode)
     local thermalConfig = ADS_Config.THERMAL
-    local transmissionHeat, hydraulicHeat, heat, cooling = 0, 0, 0, 0
-    local radiatorCooling, convectionCooling = 0, 0
-    local speedCooling = 0
-    local loadFactor = 0
-    local transmissionConfig = thermalConfig.TRANSMISSION
-    local slipFactor = transmissionConfig.SLIP_FACTOR
-    local wheelSlipFactor = transmissionConfig.WHEEL_SLIP_FACTOR
-    local accFactor = transmissionConfig.ACCELERATION_FACTOR
-    local cvtSlipActive = false
-    local cvtSlipLocked = false
-    local failureClutchSlipHeatMultiplier = 1.0
-    local converterLockupTorqueLoss = 0
-    local converterLockupSlipRatio = 0
-    local converterLockupLoadFactor = 0
-    local converterLockupExtraHeat = 0
-    local converterLockupLossTorque = 0
-    local converterLockupLostPowerHp = 0
-    local internalDragTorqueLoss = 0
-    local internalDragSpeedRatio = 0
-    local internalDragSpeedFactor = 0
-    local internalDragExtraHeat = 0
-    local internalDragLostPowerHp = 0
-    local finalDriveDragExtraHeat = 0
-    local cvtPressureDropExtraHeat = 0
-    local cvtUpperSlipTorqueLoss = 0
-    local cvtUpperSlipCommandedLoss = 0
-    local cvtUpperSlipSpeedRatio = 0
-    local cvtUpperSlipLoadFactor = 0
-    local cvtUpperSlipExtraHeat = 0
-    local cvtUpperSlipLossTorque = 0
-    local cvtUpperSlipLostPowerHp = 0
-    local transmissionLubricationHeatFactor = 0
-    local transmissionLubricationExtraHeat = 0
-    local transmissionBadLubricationExtraHeat = 0
     local hydraulicCoolingScale = 1
 
     local dbg = spec.debugData.transmissionTemp
 
-    transmissionHeat,
+    local transmissionHeat,
         loadFactor,
         slipFactor,
         wheelSlipFactor,
@@ -2410,7 +2629,6 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         failureClutchSlipHeatMultiplier,
         converterLockupTorqueLoss,
         converterLockupSlipRatio,
-        converterLockupLoadFactor,
         converterLockupExtraHeat,
         converterLockupLossTorque,
         converterLockupLostPowerHp,
@@ -2432,8 +2650,12 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         transmissionLubricationExtraHeat,
         transmissionBadLubricationExtraHeat = getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
     -- Separate work hydraulics heat their own oil node instead.
-    local oilLoss, hydraulicPumpRunning = 0, false
-    if not M.hasHydraulicOilNode(vehicle) then
+    local hydraulicHeat, oilLoss, hydraulicPumpRunning = 0, 0, false
+    -- A shared circuit is an explicit false. Only standalone calls need a lookup.
+    if hasHydraulicOilNode == nil then
+        hasHydraulicOilNode = M.hasHydraulicOilNode(vehicle)
+    end
+    if not hasHydraulicOilNode then
         hydraulicHeat, oilLoss, hydraulicPumpRunning = getHydraulicHeat(vehicle, isMotorStarted, false, 0, dbg)
     elseif dbg ~= nil then
         dbg.pumpHeat, dbg.spillHeat, dbg.loweringHeat = 0, 0, 0
@@ -2447,18 +2669,16 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         local fanFactor = getRadiatorAirflowFactor(fanFlow, ramAir, thermalConfig.FAN)
         hydraulicCoolingScale = (1 - oilLoss) * math.min(fanFactor, 1)
     end
-    heat = transmissionHeat + hydraulicHeat
-    cooling, radiatorCooling, convectionCooling, speedCooling = getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted, hydraulicCoolingScale)
+    local heat = transmissionHeat + hydraulicHeat
+    local cooling, radiatorCooling, convectionCooling, speedCooling = getTransmissionCooling(
+        vehicle, spec, eviromentTemp, dirt, isMotorStarted, hydraulicCoolingScale, dirtFactor
+    )
 
     local safeDt = sanitizeNumber(dt, 0, 0)
-    if not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawTransmissionTemperature) then
-        spec.rawTransmissionTemperature = sanitizeNumber(
-            spec.rawTransmissionTemperature + (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED,
-            eviromentTemp,
-            -80,
-            180
-        )
-        spec.rawTransmissionTemperature = math.max(spec.rawTransmissionTemperature, eviromentTemp)
+    if isMotorStarted and not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawTransmissionTemperature) then
+        spec.rawTransmissionTemperature = integrateRunning(spec.rawTransmissionTemperature,
+            (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED, eviromentTemp, 180, safeDt,
+            thermalConfig.PARKED_TAU_H.TRANSMISSION)
     end
 
     local rawTransmissionTemp = sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, eviromentTemp, -80, 180)
@@ -2559,7 +2779,7 @@ local function getRadiatorAirflow(vehicle, spec)
     return getRadiatorAirflowFactor(fanFlow, ramAirFlow, fanConfig)
 end
 
-function M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, motorRpm, eviromentTemp, dirt)
+function M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, motorRpm, eviromentTemp, dirt, dirtFactor)
     local thermalConfig = ADS_Config.THERMAL
     local C = thermalConfig.HYDRAULIC_OIL
     spec.debugData = spec.debugData or {}
@@ -2585,29 +2805,27 @@ function M.updateHydraulicOilThermalModel(vehicle, dt, spec, isMotorStarted, mot
     local referenceDelta = C.OIL_COOLER_FULL_OPEN_TEMP - thermalConfig.HYDRAULIC.REFERENCE_AMBIENT
     local deltaFactor = (deltaTemp / referenceDelta) ^ thermalConfig.DELTATEMP_FACTOR_DEGREE
     local convectionCooling = C.CONVECTION_SHARE * deltaFactor
-    local coolerCooling, airflowFactor, dirtFactor = 0, 0, 1
+    local coolerCooling, airflowFactor = 0, 0
     local cooling
     if isMotorStarted then
         local minimumFlow = sanitizeNumber(C.OIL_COOLER_MIN_FLOW, 0, 0, 1)
         local effectiveFlow = minimumFlow + (1 - minimumFlow) * getCoolingControl(spec, "hydraulicCooler")
         airflowFactor = getRadiatorAirflow(vehicle, spec)
-        dirtFactor = getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
+        dirtFactor = dirtFactor or getRadiatorDirtFactor(dirt, thermalConfig.MAX_DIRT_INFLUENCE)
         coolerCooling = (1 - C.CONVECTION_SHARE) * (1 - oilLoss)
             * dirtFactor * airflowFactor * effectiveFlow * deltaFactor
         cooling = coolerCooling + convectionCooling
     else
         -- No circulation: the oil cools slowly through the tank walls.
-        cooling = convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER
+        dirtFactor = 1
+        cooling, convectionCooling = 0, 0
     end
 
     local safeDt = sanitizeNumber(dt, 0, 0)
-    if not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawHydraulicOilTemperature) then
-        spec.rawHydraulicOilTemperature = math.max(sanitizeNumber(
-            temperature + (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED / mass,
-            eviromentTemp,
-            -80,
-            180
-        ), eviromentTemp)
+    if isMotorStarted and not (spec.testLabFrozenTemperatures and spec.testLabFrozenTemperatures.rawHydraulicOilTemperature) then
+        spec.rawHydraulicOilTemperature = integrateRunning(temperature,
+            (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED / mass,
+            eviromentTemp, 180, safeDt, thermalConfig.PARKED_TAU_H.HYDRAULIC)
     end
     spec.hydraulicOilCoolerFlow = M.getNewOilCoolerFlow(
         dt,

@@ -651,7 +651,20 @@ do
     tick()
     event("grip").callback(input, "grip", 1)
     assert(cancels == 1 and confirms == 1)
+    ADS_InstallationBox = ADS_DrumPlacement
     ADS_DrumPlacement = nil
+    ADS_InstallationBox.ACTION, ADS_InstallationBox.CANCEL = "ads_thermometer_mount", "ads_thermometer_cancel"
+    placing = true
+    tick()
+    HandToolHands.onUpdate(hands)
+    assert(event("primary").text == "ads_thermometer_mount" and event("grip").text == "ads_thermometer_cancel")
+    click(hands)
+    assert(confirms == 2 and pickups == vanilla + 1)
+    placing = true
+    tick()
+    event("grip").callback(input, "grip", 1)
+    assert(cancels == 2 and not placing)
+    ADS_InstallationBox = nil
 end
 
 print("ADS_HandToolPrimaryInputTest: PASS")

@@ -98,6 +98,8 @@ for key, value in pairs(defaults) do
     if type(value) == "boolean" then modified[key] = not value else modified[key] = value + 1 end
 end
 modified.exhaustSmokeSize = 2
+modified.temperatureChangeSpeed = 2
+modified.roomHeatLoss = 150
 modified.mainUpdateDelay = 1000
 modified.inactiveUpdateDelay = 0
 ADS_SettingsSyncEvent.applyConfigValues(modified)
@@ -158,10 +160,11 @@ local tutorialSavesBeforeReset = tutorialSaves
 ADS_SettingsPage.beginSettingsSession()
 ADS_SettingsPage:onResetSettingsClicked()
 confirmation(true)
-assertConfig(lastEvent, defaults, "admin sends complete default settings")
+assertConfig(lastEvent.changes, defaults, "admin sends complete default settings")
+assertConfig(ADS_SettingsSyncEvent.captureConfig(), modified, "client awaits the server before applying the reset")
 assertEqual(ADS_Config.TUTORIAL.MODE, tutorialDefault, "multiplayer reset restores personal tutorial default")
 assertEqual(tutorialSaves, tutorialSavesBeforeReset + 1, "multiplayer reset saves personal mode locally")
-assertEqual(lastEvent.tutorialMode, nil, "reset event omits personal mode")
+assertEqual(lastEvent.changes.tutorialMode, nil, "reset event omits personal mode")
 assertEqual(configSaves, 1, "client does not save server settings")
 
 local stream = {}
@@ -173,12 +176,12 @@ ADS_SettingsSyncEvent.applyConfigValues(modified)
 isServer = true
 isMasterUser = false
 local clientConnection = { getIsServer = function() return false end }
-ADS_SettingsSyncEvent.emptyNew():readStream(stream, clientConnection)
+ADS_SettingsChangeEvent.emptyNew():readStream(stream, clientConnection)
 assertConfig(ADS_SettingsSyncEvent.captureConfig(), modified, "server rejects unauthorized reset")
 assertEqual(stream.index, #stream, "stream read consumes every written field")
 stream.index = 0
 isMasterUser = true
-ADS_SettingsSyncEvent.emptyNew():readStream(stream, clientConnection)
+ADS_SettingsChangeEvent.emptyNew():readStream(stream, clientConnection)
 assertConfig(ADS_SettingsSyncEvent.captureConfig(), defaults, "server accepts admin reset")
 assertConfig(savedConfig, defaults, "server persists received reset")
 assertEqual(configSaves, 2, "server saves received reset once")

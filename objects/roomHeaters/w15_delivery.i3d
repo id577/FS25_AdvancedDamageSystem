@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="w15_delivery" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="4" filename="../../images/textures/roomHeaters/shipping_diffuse.dds"/>
+    <File fileId="5" filename="../../images/textures/roomHeaters/shipping_specular.dds"/>
+    <File fileId="1" filename="../../images/textures/roomHeaters/w15_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/roomHeaters/w15_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/roomHeaters/w15_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_heaterShipping" materialId="3">
+      <Texture fileId="4"/>
+      <Glossmap fileId="5"/>
+    </Material>
+    <Material name="ads_w15" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+    <Material name="ads_w15Selection" materialId="2">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="w15_delivery.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="w15_delivery_component1" shapeId="1" dynamic="true" compound="true" ccd="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" staticFriction="1" dynamicFriction="1" solverIterationCount="10" clipDistance="110" nodeId="22" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2">
+      <Shape name="packedHeater" shapeId="2" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      <Shape name="packaging" shapeId="3" nodeId="24" castsShadows="true" receiveShadows="true" materialIds="3"/>
+      <Shape name="support8" shapeId="4" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="25" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support9" shapeId="5" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="26" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support10" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="27" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support11" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="28" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support12" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="29" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support13" shapeId="9" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="30" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support14" shapeId="10" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="31" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support15" shapeId="11" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="32" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support16" shapeId="12" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="33" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support17" shapeId="13" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="34" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support18" shapeId="14" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="35" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="support19" shapeId="15" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="36" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="dynamicMountTrigger" shapeId="16" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="37" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <Shape name="beltPackage" shapeId="17" nodeId="38" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="2"/>
+      <TransformGroup name="mountPoint" translation="0 0.865 0" nodeId="39"/>
+    </Shape>
+  </Scene>
+
+</i3D>

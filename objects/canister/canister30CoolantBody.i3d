@@ -14,8 +14,6 @@
       <Normalmap fileId="2"/>
       <Glossmap fileId="3"/>
     </Material>
-    <Material name="standardSurface1" materialId="2" diffuseColor="0.4 0.4 0.4 1">
-    </Material>
   </Materials>
 
 

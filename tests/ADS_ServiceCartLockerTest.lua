@@ -611,7 +611,7 @@ do
             -- id577's request: no compartment sent, the server's distance rules.
             at(2.1, 0, 0)
             taken = nil
-            assert(Box.requestServer(c, player, 1, nil, nil, 0) and taken == part,
+            assert(Box.requestServer(c, player, 1, nil, part, 0) and taken == part,
                 label .. ": distance rules hand over the storage item")
             at(-1.0, 0, 0)
             hold(part)
@@ -619,17 +619,32 @@ do
             at(2.1, 0, 0)
             -- The client's choice: cursor on the shelves, entry 1 of the storage.
             taken = nil
-            assert(Box.requestServer(c, player, 1, nil, nil, 2) and taken == part,
+            assert(Box.requestServer(c, player, 1, nil, part, 2) and taken == part,
                 label .. ": the chosen storage hands over its item")
             -- Cursor on the drawer (in its reach): entry 1 of the drawer.
             at(1.0, 0, 0)
             taken = nil
-            assert(Box.requestServer(c, player, 1, nil, nil, 1) and taken == tool,
+            assert(Box.requestServer(c, player, 1, nil, tool, 1) and taken == tool,
                 label .. ": the chosen drawer hands over its item")
             cases = cases + 1
         end
     end
     assert(cases == #drawerKinds * #storageKinds)
+    -- Both players selected the canister on the shelf. The first takes it
+    -- and stores a parts box in that slot before the second request arrives.
+    local c = newStation({cartDrawerLocker = "0>3", cartStorageLocker = "0>4", cartDrawer = "0>2",
+        cartDrawerHandle = "0>2|0"})
+    at(-1, 0, 0)
+    local canister, replacement = storageKinds[1][2](), storageKinds[2][2]()
+    hold(canister)
+    assert(Box.requestServer(c, player, Box.ACTION_STORE, nil, nil, 2))
+    assert(Box.requestServer(c, player, 1, nil, canister, 2) and taken == canister)
+    hold(replacement)
+    assert(Box.requestServer(c, player, Box.ACTION_STORE, nil, nil, 2))
+    taken = nil
+    assert(not Box.requestServer(c, player, 1, nil, canister, 2))
+    assert(taken == nil and Box.getSlotItem(c, toolSlots + 1) == replacement and replacement.stored)
+    assert(Box.requestServer(c, player, 1, nil, replacement, 2) and taken == replacement)
     ADS_Canisters, ADS_ConsumablePack = canisters, pack
 end
 
@@ -678,6 +693,56 @@ do
     assert(hud.isCaseWheelOpenOn(c, player), "unchanged state keeps the selection")
     receive(false)
     assert(not hud.isCaseWheelOpenOn(c, player), "remote closing discards drawer choices")
+end
+
+-- On a ray miss only stations and lockers need bounds checks. Aim can move
+-- between a cart, a pallet and an external tank without a new body hit.
+do
+    dofile("scripts/items/ADS_TriWallPallet.lua")
+    local hud, config = ADS_ServicePointHud, ADS_Config.SERVICE_POINTS
+    local pallet = {rootNode = "pallet", getLastSpeed = cart.getLastSpeed,
+        ["spec_ADS_TEST.adsTriWallPallet"] = {sides = {{node = "pallet", outward = 1}}}}
+    local tank = {rootNode = "tank", getLastSpeed = cart.getLastSpeed,
+        ["spec_ADS_TEST.adsServiceFluids"] = {configured = true}}
+    local fleet = {cart, pallet, tank}
+    for i = 4, 300 do fleet[i] = {rootNode = "ordinary"} end
+    g_currentMission.vehicleSystem.vehicles = fleet
+    position.ordinary, position.pallet, position.tank = {10, 0, 0}, {-1, 0, 0}, {2, 0, 0}
+    position.camera = {1, 1, 2}
+    at(1, 0, 0)
+    g_cameraManager = {getActiveCamera = function() return "camera" end}
+    g_screenAspectRatio, g_time = 16/9, 0
+    getNearClip = function() return 0.1 end
+    local aimedX, direct = 0, nil
+    project = function(x) return x == aimedX and 0.5 or 0.8, 0.5, 0.5 end
+    CollisionFlag = {STATIC_OBJECT = 1, BUILDING = 2, TERRAIN = 4, TREE = 8, VEHICLE = 16}
+    player.getLookRay = function() return 1, 1, 2, 0, 0, -1 end
+    RaycastUtil = {raycastClosest = function() return direct end}
+    g_currentMission.getNodeObject = function(_, node) if node == pallet.rootNode then return pallet end end
+    raycastAll = noop
+    -- Supply one holder on the tank and expose the HUD's selected object.
+    ADS_FieldServiceSkid.getHolderPoints = function(_, target)
+        return target == tank and {{x = 2, y = 1, z = 0}} or nil, target
+    end
+    local distance, checks = ADS_Utils.getDistanceToVehicleBounds, 0
+    ADS_Utils.getDistanceToVehicleBounds = function(...)
+        checks = checks + 1
+        return distance(...)
+    end
+    for _, expected in ipairs({cart, pallet, tank, tank, cart}) do
+        aimedX = position[expected.rootNode][1]
+        g_time = g_time + config.NEARBY_LOOK_INTERVAL_MS
+        local _, selected = hud.getSkidHolderPoints(player)
+        assert(selected == expected, "the aimed locker or holder must win")
+    end
+    assert(checks == 15, "expected 15 bounds checks for three eligible objects over five scans, got " .. checks)
+    direct, g_time = pallet.rootNode, g_time + config.LOOK_INTERVAL_MS
+    local _, selected = hud.getSkidHolderPoints(player)
+    assert(selected == pallet and checks == 15, "a direct hit wins without a fleet scan")
+    g_currentMission.accessHandler.canPlayerAccess = function() return false end
+    direct, g_time = nil, g_time + config.LOOK_INTERVAL_MS
+    _, selected = hud.getSkidHolderPoints(player)
+    assert(selected == nil, "losing access must clear the retained target before the next fleet scan")
 end
 
 print("ADS_ServiceCartLockerTest passed")

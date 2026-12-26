@@ -37,7 +37,6 @@ local SUMMARY_ICONS = {
     deliveryFeeIcon = SUMMARY_ICON_DIRECTORY .. "workshop_call_out.dds",
     totalIcon = SUMMARY_ICON_DIRECTORY .. "workshop_total_cost.dds"
 }
-local COMPONENT_ICON_DIRECTORY = "images/icons/service/components/"
 local CONSUMABLE_ICON_DIRECTORY = "images/icons/service/consumables/"
 local TEXT_COLOR = {0.8513, 0.8513, 0.8513, 1.0}
 local NEGATIVE_COLOR = {0.88, 0.12, 0, 1}
@@ -183,9 +182,9 @@ end
 local function setIcon(cell, entry)
     local icon = cell:getAttribute("partIcon")
     if icon ~= nil then
-        icon:setImageFilename(modDirectory
-            .. (entry.isConsumable and CONSUMABLE_ICON_DIRECTORY or COMPONENT_ICON_DIRECTORY)
-            .. entry.componentId .. ".dds")
+        local path = entry.isConsumable and (CONSUMABLE_ICON_DIRECTORY .. entry.componentId .. ".dds")
+            or ADS_Components.getComponentIconPath(entry.componentId)
+        icon:setImageFilename(modDirectory .. path)
     end
 end
 

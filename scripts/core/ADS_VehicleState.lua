@@ -5,6 +5,11 @@
 -- with wear factors and debug, excluding virtual scaling and drivetrain losses.
 -- Native fuel consumption and its client replica are owned here; initial and
 -- update streams share the fuel/load payload without legacy HUD caches.
+-- Server tank temperature uses real time while running and game time while
+-- parked, when the fill fraction determines its inertia. Actual diesel
+-- additions mix at local air temperature. Only tank temperature is saved.
+-- In ads_room heater tests only its temperature follows the probe clock.
+-- The tank level and fuel usage snapshot are independent of that thermal state.
 -- The server snapshot and local tutorials share native tank queries, including
 -- RED_DIESEL. Presentation keeps unavailable tank data distinct from empty.
 -- Fuel readouts are transient client presentation, sampled in the 500 ms group:
@@ -506,9 +511,9 @@ end
 local function createFuelState()
     return {
         level = 0,
+        needsLevelSample = true,
         currentUsageRatio = 0,
-        smoothedUsageRatio = 0,
-        temperature = 0
+        smoothedUsageRatio = 0
     }
 end
 
@@ -702,6 +707,7 @@ end
 
 function M.registerSavegameSchema(schema, baseKey)
     schema:register(XMLValueType.FLOAT, baseKey .. "#realOperatingTime", "Real operating time")
+    schema:register(XMLValueType.FLOAT, baseKey .. "#fuelTemperature", "Fuel temperature")
 end
 
 function M.saveState(vehicle, xmlFile, key)
@@ -720,6 +726,16 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#realOperatingTime", realOperatingTime or currentOperatingTime)
     if xmlFile.handle ~= nil then
         setXMLFloat(xmlFile.handle, key .. "#realOperatingTime", tonumber(realOperatingTime or currentOperatingTime) or 0)
+    end
+
+    if vehicle.isServer and spec.fuelState ~= nil then
+        local temperature = spec.fuelState.temperature
+        if spec.roomProbe ~= nil then
+            temperature = spec.roomProbe.fuelTemperature
+        end
+        if AdvancedDamageSystem.isFiniteNumber(temperature) then
+            xmlFile:setValue(key .. "#fuelTemperature", temperature)
+        end
     end
 end
 
@@ -741,11 +757,53 @@ function M.loadState(vehicle, xmlFile, key)
     spec.realOperatingTime = loadedRealOperatingTime ~= nil
         and AdvancedDamageSystem.sanitizeNumber(loadedRealOperatingTime, currentOperatingTime, 0)
         or currentOperatingTime
+
+    if vehicle.isServer and spec.fuelState ~= nil then
+        local temperature = xmlFile:getValue(key .. "#fuelTemperature")
+        -- Local air is resolved together with the other missing readings.
+        spec.fuelState.temperature = ADS_Thermal.validTemperature(temperature, -100, 150)
+    end
 end
 
 -- ==========================================================
 --                        LOAD STATE
 -- ==========================================================
+
+-- Keep the original depth-first addition order. Multiplier hooks can update
+-- implement effects before the later mass and hydraulic snapshot.
+local function collectDraftStats(attachments, visited, totalForce, effectiveForceCap)
+    for _, implement in pairs(attachments) do
+        local object = implement ~= nil and implement.object or nil
+        if object ~= nil and not visited[object] then
+            visited[object] = true
+            local powerConsumer = object.spec_powerConsumer
+            if powerConsumer ~= nil then
+                local maxForce = tonumber(powerConsumer.maxForce) or 0
+                local multiplier = object.getPowerMultiplier ~= nil and (tonumber(object:getPowerMultiplier()) or 0) or 1
+                local speed = math.abs(tonumber(object.lastSpeedReal) or 0)
+                local movingDirection = tonumber(object.movingDirection) or 0
+                local forceDir = tonumber(powerConsumer.forceDir) or 0
+
+                local isActiveDraft = maxForce > 0
+                    and multiplier > 0.001
+                    and powerConsumer.forceNode ~= nil
+                    and movingDirection == forceDir
+                    and speed > 0.0001
+
+                if isActiveDraft then
+                    totalForce = totalForce + maxForce
+                    effectiveForceCap = effectiveForceCap + maxForce * multiplier
+                end
+            end
+
+            local children = object.getAttachedImplements ~= nil and object:getAttachedImplements() or nil
+            if children ~= nil and next(children) ~= nil then
+                totalForce, effectiveForceCap = collectDraftStats(children, visited, totalForce, effectiveForceCap)
+            end
+        end
+    end
+    return totalForce, effectiveForceCap
+end
 
 local function updateActiveDraftStats(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -753,58 +811,12 @@ local function updateActiveDraftStats(vehicle)
         return 0, 0
     end
 
-    local result = {
-        maxForce = 0,
-        effectiveForceCap = 0,
-        count = 0
-    }
-    local visited = {}
-
-    local function collectDraftStats(rootVehicle)
-        if rootVehicle == nil or visited[rootVehicle] then
-            return
-        end
-
-        visited[rootVehicle] = true
-
-        local attachedImplements = rootVehicle.getAttachedImplements ~= nil and rootVehicle:getAttachedImplements() or nil
-        if attachedImplements == nil then
-            return
-        end
-
-        for _, implement in pairs(attachedImplements) do
-            local object = implement ~= nil and implement.object or nil
-            if object ~= nil and not visited[object] then
-                local powerConsumer = object.spec_powerConsumer
-                if powerConsumer ~= nil then
-                    local maxForce = tonumber(powerConsumer.maxForce) or 0
-                    local multiplier = object.getPowerMultiplier ~= nil and (tonumber(object:getPowerMultiplier()) or 0) or 1
-                    local speed = math.abs(tonumber(object.lastSpeedReal) or 0)
-                    local movingDirection = tonumber(object.movingDirection) or 0
-                    local forceDir = tonumber(powerConsumer.forceDir) or 0
-
-                    local isActiveDraft = maxForce > 0
-                        and multiplier > 0.001
-                        and powerConsumer.forceNode ~= nil
-                        and movingDirection == forceDir
-                        and speed > 0.0001
-
-                    if isActiveDraft then
-                        result.maxForce = result.maxForce + maxForce
-                        result.effectiveForceCap = result.effectiveForceCap + maxForce * multiplier
-                        result.count = result.count + 1
-                    end
-                end
-
-                collectDraftStats(object)
-            end
-        end
+    local attachments = vehicle.getAttachedImplements ~= nil and vehicle:getAttachedImplements() or nil
+    if attachments == nil or next(attachments) == nil then
+        spec.activeDraftMaxForce, spec.activeDraftEffectiveForceCap = 0, 0
+        return
     end
-
-    collectDraftStats(vehicle)
-
-    spec.activeDraftMaxForce = result.maxForce
-    spec.activeDraftEffectiveForceCap = result.effectiveForceCap
+    spec.activeDraftMaxForce, spec.activeDraftEffectiveForceCap = collectDraftStats(attachments, {[vehicle] = true}, 0, 0)
 end
 
 local function updateAvgDynamicMotorLoadWindow(spec, dynamicMotorLoad, dt)
@@ -1076,38 +1088,49 @@ local function updateAvgAbsDiffAccWindow(spec, motor, dt)
     local windowDurationMs = 500
     local diffAcc = math.abs(tonumber(motor.differentialRotAccelerationSmoothed) or 0)
 
-    if spec._avgAbsDiffAccSamples == nil then
-        spec._avgAbsDiffAccSamples = {}
+    local elapsed = tonumber(dt) or 0
+    local samples = spec._avgAbsDiffAccSamples
+    if samples == nil then
+        samples = {first = 1, count = 0}
+        spec._avgAbsDiffAccSamples = samples
     end
 
-    local samples = spec._avgAbsDiffAccSamples
-
-    for i = #samples, 1, -1 do
-        local sample = samples[i]
-        sample.ageMs = (tonumber(sample.ageMs) or 0) + (tonumber(dt) or 0)
-
-        if sample.ageMs > windowDurationMs then
-            table.remove(samples, i)
+    -- Keep the inclusive 500 ms boundary and add from oldest to newest.
+    -- Subtracting expired values from a running sum would change rounding.
+    local capacity, first = #samples, samples.first
+    local read, write = first, first
+    local sum, kept = 0, 0
+    for i = 1, samples.count do
+        local sample = samples[read]
+        local age = sample.ageMs + elapsed
+        read = read == capacity and 1 or read + 1
+        if age > windowDurationMs then
+            if kept == 0 then first, write = read, read end
+        else
+            local slot = samples[write]
+            slot.ageMs, slot.value = age, sample.value
+            sum = sum + sample.value
+            kept = kept + 1
+            write = write == capacity and 1 or write + 1
         end
     end
 
-    table.insert(samples, {
-        ageMs = 0,
-        value = diffAcc
-    })
-
-    if #samples == 0 then
-        spec.avgAbsDiffAcc = 0
-        return 0
+    -- Grow only when all slots are still live. The logical end of a
+    -- wrapped window is just before its oldest sample.
+    if kept == capacity then
+        if first == 1 then
+            write = capacity + 1
+            samples[write] = {}
+        else
+            table.insert(samples, write, {})
+            first = first + 1
+        end
     end
 
-    local sum = 0
-    for i = 1, #samples do
-        sum = sum + (tonumber(samples[i].value) or 0)
-    end
-
-    local avg = sum / #samples
-    spec.avgAbsDiffAcc = avg
+    local newest = samples[write]
+    newest.ageMs, newest.value = 0, diffAcc
+    samples.first, samples.count = first, kept + 1
+    spec.avgAbsDiffAcc = (sum + diffAcc) / samples.count
 end
 
 local function updateStarterState(vehicle)
@@ -1939,19 +1962,6 @@ local function getToolMotionFlags(vehicle, previousToolSamples, nextToolSamples,
     return isFoldMoving, isPlowRotationMoving, isCylinderedMoving, isWorkEquipmentMoving
 end
 
-local function getDefaultNode(vehicle)
-    if vehicle == nil then
-        return nil
-    end
-    if vehicle.steeringAxleNode ~= nil then
-        return vehicle.steeringAxleNode
-    end
-    if vehicle.components ~= nil and vehicle.components[1] ~= nil then
-        return vehicle.components[1].node
-    end
-    return nil
-end
-
 local function updateImplementChainState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -2431,7 +2441,12 @@ local function getHarvestCrop(object, config)
     return name, cropClass
 end
 
-local function getImplementName(object)
+local function getImplementName(object, row)
+    -- The chain was sampled in this same update. Only its fallback for a
+    -- mod object without a filename can differ from the work source label.
+    if row ~= nil and (object.configFileName or not object.customEnvironment) then
+        return row.name
+    end
     return object.getFullName ~= nil and object:getFullName() or tostring(object.configFileName or "implement")
 end
 
@@ -2482,7 +2497,7 @@ local function updateCloggingWork(vehicle, spec, work, config, speed)
     local now = g_time or 0
     -- Index 1 is the vehicle itself (cached by updateImplementChainState).
     for index, object in ipairs(spec.implementObjects or {}) do
-        local name = getImplementName(object)
+        local name = getImplementName(object, spec.implements[index])
         local isHead = index == 1
         -- Sprayers and spreaders, towed or self-propelled: native spray time.
         local sprayer = object.spec_sprayer
@@ -2951,9 +2966,7 @@ function M.updateFuelReadings(vehicle, dt)
     end
 end
 
--- Read the native replicated tank on either peer. Unknown is distinct from
--- empty for presentation; the server simulation keeps its historical zero fallback.
-function M.getFuelLevelRatio(vehicle)
+local function getFuelFillUnit(vehicle)
     if vehicle == nil or FillType == nil
         or vehicle.getFillUnitFillLevel == nil or vehicle.getFillUnitCapacity == nil then
         return nil
@@ -2990,6 +3003,13 @@ function M.getFuelLevelRatio(vehicle)
             end
         end
     end
+    return fuelFillUnit
+end
+
+-- Read the native replicated tank on either peer. Unknown is distinct from
+-- empty for presentation; the server simulation keeps its historical zero fallback.
+function M.getFuelLevelRatio(vehicle)
+    local fuelFillUnit = getFuelFillUnit(vehicle)
     if fuelFillUnit == nil then return nil end
 
     local level = tonumber(vehicle:getFillUnitFillLevel(fuelFillUnit))
@@ -3001,7 +3021,9 @@ function M.getFuelLevelRatio(vehicle)
     return math.clamp(level / capacity, 0, 1)
 end
 
-local function resolveFuelUsageRatio(vehicle)
+--- Fuel an undamaged engine burns at full load and rated speed, in units per
+--- hour with the game's fuel setting, and its consumer (nil without an engine).
+function M.getFullLoadFuelUsage(vehicle)
     local motorizedSpec = vehicle.spec_motorized
     if motorizedSpec == nil then
         return 0
@@ -3039,8 +3061,6 @@ local function resolveFuelUsageRatio(vehicle)
         end
     end
 
-    local currentFuelUsageLh = AdvancedDamageSystem.sanitizeNumber(motorizedSpec.lastFuelUsage, 0, 0, 10000)
-
     local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
     local usageFactor = 1.5
     if missionInfo ~= nil then
@@ -3051,6 +3071,17 @@ local function resolveFuelUsageRatio(vehicle)
         end
     end
 
+    return baseFuelUsageLh * usageFactor, fuelConsumer
+end
+
+local function resolveFuelUsageRatio(vehicle)
+    local fullLoadUsageLh = M.getFullLoadFuelUsage(vehicle)
+    if fullLoadUsageLh <= 0 then
+        return 0
+    end
+
+    local currentFuelUsageLh = AdvancedDamageSystem.sanitizeNumber(
+        vehicle.spec_motorized.lastFuelUsage, 0, 0, 10000)
     local damageFactor = 1.0
     if vehicle.getVehicleDamage ~= nil and Motorized ~= nil and Motorized.DAMAGED_USAGE_INCREASE ~= nil then
         local vehicleDamage = vehicle:getVehicleDamage() or 0
@@ -3059,12 +3090,93 @@ local function resolveFuelUsageRatio(vehicle)
         end
     end
 
-    local maxFuelUsageLh = baseFuelUsageLh * usageFactor * damageFactor
+    local maxFuelUsageLh = fullLoadUsageLh * damageFactor
     if maxFuelUsageLh > 0 then
         return currentFuelUsageLh / maxFuelUsageLh
     end
 
     return 0
+end
+
+local function sampleFuelLevel(vehicle, fuel)
+    local ratio = M.getFuelLevelRatio(vehicle)
+    fuel.level = ratio or 0
+    fuel.levelUnknown = ratio == nil
+    fuel.needsLevelSample = nil
+end
+
+-- FillUnit notifies after clamping the delivery to available space. It has
+-- no source temperature, so use the air at the receiving machine.
+function M.onFillUnitFillLevelChanged(vehicle, index, requested, fillType, toolType, position, applied)
+    if not vehicle.isServer or applied == 0 or fillType == nil
+        or (fillType ~= FillType.DIESEL and fillType ~= FillType.RED_DIESEL)
+        or not AdvancedDamageSystem.isFiniteNumber(applied) or not vehicle:getIsSynchronized()
+        or (applied < 0 and vehicle:getIsMotorStarted()) or vehicle:getIsADSExcluded()
+        or index ~= getFuelFillUnit(vehicle) then return end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local fuel = spec.fuelState
+    local liters, capacity = vehicle:getFillUnitFillLevel(index), vehicle:getFillUnitCapacity(index)
+    if not fuel or not AdvancedDamageSystem.isFiniteNumber(liters) or liters < 0
+        or not AdvancedDamageSystem.isFiniteNumber(capacity) or capacity <= 0 then return end
+
+    -- Settle time before delivery at the old volume, even if the snapshot
+    -- hasn't run yet. Repeated small deliveries then conserve the same heat.
+    fuel.level = math.clamp((liters - applied) / capacity, 0, 1)
+    fuel.needsLevelSample, fuel.levelUnknown = nil, false
+    local incoming = ADS_Thermal.getEnvironmentTemperature(vehicle)
+    ADS_Thermal.settleParkedFuel(vehicle, incoming)
+    if applied > 0 and liters > 0 then
+        local fraction = math.min(applied / liters, 1)
+        local current = ADS_Thermal.validTemperature(fuel.temperature, -100, 150) or incoming
+        fuel.temperature = incoming + (current - incoming) * (1 - fraction)
+    end
+    fuel.level = math.min(liters / capacity, 1)
+end
+
+local function fuelTemperatureTarget(spec, air)
+    local engine = AdvancedDamageSystem.sanitizeNumber(spec.engineTemperature, air, -80, 160)
+    local transfer = math.clamp(tonumber(ADS_Config.FACTORS.COLD_FUEL.ENGINE_HEAT_TRANSFER) or 0.25, 0, 1)
+    return air + math.max(engine - air, 0) * transfer
+end
+
+local function advanceFuelTemperature(spec, seconds, air, running)
+    local fuel = spec.fuelState
+    if not fuel then return end
+    local target = running and fuelTemperatureTarget(spec, air) or air
+    local alpha = 1 - math.exp(-seconds / ADS_Config.THERMAL.FUEL_TAU_S)
+    local current = ADS_Thermal.validTemperature(fuel.temperature, -100, 150) or air
+    fuel.temperature = current + (target - current) * alpha
+end
+
+function M.updateFuelTemperature(vehicle, dt, isMotorStarted, ambientC)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec.fuelState == nil then
+        spec.fuelState = createFuelState()
+    end
+    advanceFuelTemperature(spec, dt / 1000, ambientC, isMotorStarted)
+end
+
+function M.advanceParkedFuelTemperature(vehicle, seconds, airStart, airEnd)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local fuel = spec.fuelState
+    if fuel == nil then
+        fuel = createFuelState()
+        spec.fuelState = fuel
+    end
+    -- Sleeping vehicles can reach their first thermal step before the snapshot.
+    if fuel.needsLevelSample then sampleFuelLevel(vehicle, fuel) end
+    local cfg = ADS_Config.THERMAL.PARKED_INERTIA
+    local level = not fuel.levelUnknown and fuel.level or 0.5
+    local tau = math.max(cfg.FUEL_MIN_H, ADS_Config.THERMAL.PARKED_TAU_H.FUEL + (level - 0.5) * cfg.FUEL_SLOPE_H)
+    local current = ADS_Thermal.validTemperature(fuel.temperature, -100, 150) or airStart
+    fuel.temperature = ADS_Thermal.exchangeParked(current, airStart, airEnd, seconds, tau)
+end
+
+function M.updateRoomFuelTemperature(vehicle, seconds, air, running)
+    if not running and vehicle.spec_AdvancedDamageSystem.fuelState ~= nil then
+        M.advanceParkedFuelTemperature(vehicle, seconds, air, air)
+    end
 end
 
 local function updateFuelState(vehicle, dt)
@@ -3079,7 +3191,7 @@ local function updateFuelState(vehicle, dt)
         spec.fuelState = fuelState
     end
 
-    fuelState.level = M.getFuelLevelRatio(vehicle) or 0
+    sampleFuelLevel(vehicle, fuelState)
 
     if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
         and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
@@ -3101,33 +3213,9 @@ local function updateFuelState(vehicle, dt)
             fuelState.smoothedUsageRatio = smoothingTarget
         end
 
-        local environmentTemp = 20
-        if g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather ~= nil and g_currentMission.environment.weather.forecast ~= nil then
-            local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
-            if weather ~= nil and weather.temperature ~= nil then
-                environmentTemp = weather.temperature
-            end
-        end
-
-        local coldFuelConfig = ADS_Config.FACTORS.COLD_FUEL
-        local engineTemperature = AdvancedDamageSystem.sanitizeNumber(
-            spec.engineTemperature,
-            environmentTemp,
-            -80,
-            160
-        )
-        local engineHeatTransfer = math.clamp(
-            tonumber(coldFuelConfig.ENGINE_HEAT_TRANSFER) or 0.25,
-            0,
-            1
-        )
-        fuelState.temperature = environmentTemp
-            + math.max(engineTemperature - environmentTemp, 0) * engineHeatTransfer
-
     else
         fuelState.currentUsageRatio = 0
         fuelState.smoothedUsageRatio = 0
-        fuelState.temperature = 0
     end
 end
 
@@ -3173,7 +3261,7 @@ local function updateCrawlerMotion(vehicle)
             positions[crawler] = { x, y, z, now }
             local previous = previousPositions[crawler]
             if previous ~= nil and now > previous[4] then
-                local dx, dy, dz = worldDirectionToLocal(node,
+                local _, _, dz = worldDirectionToLocal(node,
                     x - previous[1], y - previous[2], z - previous[3])
                 local beltSpeed = math.abs(dz) * 1000 / (now - previous[4])
                 spec.crawlerMotionSpeed = math.max(spec.crawlerMotionSpeed, beltSpeed)

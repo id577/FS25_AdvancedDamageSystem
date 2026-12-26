@@ -89,13 +89,24 @@ equal(assessment(boundary).requiresRepair, false, "100 percent of tiny stress is
 M.recordMaintenanceFailure(v, "alternator")
 v.spec_AdvancedDamageSystem.activeBreakdowns.FAULT = {componentId = "alternator", breakdownProgress = 0}
 near(assessment(v, true).maintenanceStress, 0.1, "claim freezes pre-failure stress")
+local oldDedicated, oldDebug = g_dedicatedServer, ADS_Config.DEBUG
+g_dedicatedServer, ADS_Config.DEBUG = {}, false
 M.update(v, hour / 4)
+g_dedicatedServer, ADS_Config.DEBUG = oldDedicated, oldDebug
+equal(v.spec_AdvancedDamageSystem.componentDebug, nil, "dedicated step skips diagnostic data")
+equal(v.spec_AdvancedDamageSystem.activeBreakdowns.FAULT.breakdownProgress > 0, true,
+    "an existing fault progresses without diagnostic data")
 near(assessment(v).maintenanceStress, 0.15, "lease tracks subsequent operation")
 near(assessment(v, true).maintenanceStress, 0.1, "subsequent operation cannot change the claim")
 M.recordMaintenanceFailure(v, "alternator")
 near(assessment(v, true).maintenanceStress, 0.1, "a second unresolved fault preserves the first snapshot")
 state(v).defect = true
-equal(assessment(v, true).requiresRepair, false, "factory defect overrides claim denial")
+local claim = M.getComponentMaintenanceAssessment(v, "alternator", true, {totalStress = 10, maintenanceStress = 10})
+equal(claim.requiresRepair, false, "factory defect overrides claim denial")
+equal(claim.defect, true, "factory defect remains visible")
+near(claim.totalStress, 0.2, "frozen claim ignores a later lease baseline")
+near(claim.maintenanceStress, 0.1, "defect keeps frozen maintenance stress")
+near(claim.share, 0.5, "defect keeps frozen share")
 equal(assessment(v).requiresRepair, false, "factory defect overrides preventive billing")
 state(v).defect = false
 
@@ -171,8 +182,18 @@ direct.servicing = true
 M.update(direct, hour)
 near(state(direct).maintenanceStress, 0, "servicing generates no maintenance stress")
 direct.servicing = false
+local scans, getFactors = 0, ADS_Consumables.getMaintenanceStressFactors
+ADS_Consumables.getMaintenanceStressFactors = function(...)
+    scans = scans + 1
+    return getFactors(...)
+end
 M.update(direct, hour, {inactive = true, isUnderRoof = false})
+equal(scans, 0, "parked motorized step skips the consumable scan")
 near(state(direct).maintenanceStress, 0, "parked time generates no maintenance stress")
+M.update(direct, hour / 4)
+ADS_Consumables.getMaintenanceStressFactors = getFactors
+equal(scans, 1, "first active step evaluates consumables once")
+near(state(direct).maintenanceStress, 0.05, "low oil applies immediately after waking")
 
 -- Exercise the real public failure hook, rather than only calling the
 -- snapshot helper. A runtime condition must never freeze a component claim.

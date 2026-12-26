@@ -24,6 +24,7 @@ local M = ADS_OilGunHandTool
 -- its hose keeps linking the pump to the docked gun (OIL_GUN_HOSE.SHOW_DOCKED).
 -- Automatic take-up keeps a shallow arc; the fitting nodes define its exits.
 -- Daily reels match the parked hose's color and pay out over the top of the drum.
+-- Configurable stations can set the short straight lead at their hose guides.
 -- The LCD on the gun counts the litres poured while the gun is held (the
 -- trolley's pump box display shows the drum's remaining litres, ADS_OilBarrels
 -- LITRE METER); the trigger is pulled while pouring (OIL_METER.TRIGGER_*). In
@@ -149,18 +150,19 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
         deleteHose(handTool)
         return
     end
-    if not handTool.isClient or spec.hoseEndNode == nil then
+    if not handTool.isClient or spec.hoseEndNode == nil or ADS_Utils.isHeadlessServer() then
         return
     end
 
     local isSkid, skidDiesel = false, false
+    local hoseLeadLength
     if not isCart then
         trolley = ADS_OilBarrels.getGunTrolley(handTool)
         local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
         startNode = dispenser ~= nil and dispenser.hoseNode or nil
         if trolley == nil and ADS_FieldServiceSkid ~= nil then
             local _
-            trolley, startNode, _, skidDiesel = ADS_FieldServiceSkid.getToolSupply(handTool)
+            trolley, startNode, _, skidDiesel, _, _, hoseLeadLength = ADS_FieldServiceSkid.getToolSupply(handTool)
             isSkid = trolley ~= nil
         end
     end
@@ -203,7 +205,6 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
     local dailyColor
     if isSkid then
         if ADS_FieldServiceSkid.isDailyServiceStation ~= nil and ADS_FieldServiceSkid.isDailyServiceStation(trolley) then
-            if ADS_Utils.isHeadlessServer() then return end
             local holder = handTool.spec_tethered.attachedHolder
             dailyColor = DAILY_REEL_COLORS[holder.holderType]
         end
@@ -213,8 +214,10 @@ local function updateHose(handTool, trolley, startNode, stowedHose, stowedHoseUp
             diameterScale, startLeadLength = 1, 0.11
         elseif skidDiesel then
             diameterScale = diameterScale * limits.HOSE_DIAMETER_MULTIPLIER
+            startLeadLength = hoseLeadLength
         else
-            diameterScale, startLeadLength = limits.ROLLER_HOSE_DIAMETER_SCALE, limits.ROLLER_HOSE_START_LEAD
+            diameterScale = limits.ROLLER_HOSE_DIAMETER_SCALE
+            startLeadLength = hoseLeadLength or limits.ROLLER_HOSE_START_LEAD
         end
     end
     spec.hoseAttempted = true -- a failed asset load must not be retried every frame
@@ -295,7 +298,6 @@ local function updateMeter(handTool, dt, cart)
         if not spec.meterPouring then
             spec.meterPouring = true
             spec.meterStart = drumLiters
-            spec.meterLiters = 0
         end
         spec.meterLiters = math.max((spec.meterStart or drumLiters) - drumLiters, 0)
     else
@@ -306,7 +308,6 @@ local function updateMeter(handTool, dt, cart)
     ADS_OilBarrels.showMeter(spec.meter, held and spec.meterLiters or nil)
     local dispenser = trolley ~= nil and trolley[ADS_OilBarrels.DISPENSER_SPEC] or nil
     if dispenser ~= nil and (held or spec.isPouring or dispenser.pumpOn) then
-        dispenser.meterLiters = spec.meterLiters
         dispenser.pumpOn = spec.isPouring == true
         ADS_OilBarrels.wakeDispenserDisplay(trolley)
     end
@@ -839,8 +840,8 @@ function M:onDraw()
     elseif cart ~= nil then
         fillTypeIndex, liters, capacity = ADS_OilDrainCart.getWasteFluid(cart)
     else
-        local info, index
-        fillTypeIndex, liters, info, source, index, capacity = ADS_OilBarrels.getGunFluid(self)
+        local _
+        fillTypeIndex, liters, _, source, _, capacity = ADS_OilBarrels.getGunFluid(self)
     end
     if liters < 0.01 then
         if cart == nil then

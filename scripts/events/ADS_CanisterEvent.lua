@@ -148,6 +148,10 @@ function ADS_CanisterEvent:run(connection)
         -- the connection, never trusted from the payload.
         local mission = g_currentMission
         local player = mission ~= nil and mission.connectionsToPlayer ~= nil and mission.connectionsToPlayer[connection] or nil
+        local players = mission ~= nil and mission.playerSystem or nil
+        if player == nil and players ~= nil and players.getPlayerByConnection ~= nil then
+            player = players:getPlayerByConnection(connection)
+        end
         if player == nil then
             return
         end

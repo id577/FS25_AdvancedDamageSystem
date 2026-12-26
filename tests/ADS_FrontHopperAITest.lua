@@ -113,7 +113,8 @@ hopperSpec.activeBreakdowns = {}
 hopperSpec.resolvedEffectCache = nil
 hopperSpec.components.seedMeter.installed = false
 equal(performance.getMissingFrontHopperComponent(hopper), "seedMeter", "expose missing delivery part to the seeder")
-equal(performance.hasImplementDismantledWorkBlock(hopper), false, "remaining work does not require the hopper meter")
+equal(performance.getImplementDismantledWorkWarning(hopper), nil, "remaining work does not require the hopper meter")
+equal(performance.hasImplementDismantledWorkBlock(hopper), false, "missing hopper meter leaves other work available")
 equal(performance.getImplementDismantledBlockWarning(hopper), nil, "no generic warning for missing hopper meter")
 performance.syncDisableAiWorkers(tractor)
 performance.syncDisableAiWorkersForImplement(hopper)
@@ -160,6 +161,9 @@ equal(performance.getImplementWarningMessage(tractor), "ads_breakdowns_seed_mete
 tractor.aiActive = true
 performance.syncDisableAiWorkers(tractor)
 equal(tractor.aiActive, false, "integrated seeder delivery breakdown still stops AI")
+hopperSpec.components.seedMeter.installed = false
+equal(performance.hasImplementDismantledWorkBlock(hopper), true, "missing meter blocks an integrated seeder")
+hopperSpec.components.seedMeter.installed = true
 hopperSpec.implementCapabilities.seeding.isFrontHopper = true
 
 local registered, indexes = {}, {}

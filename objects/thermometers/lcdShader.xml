@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One LCD mesh. Each row has three seven-segment masks and two possible minus positions. -->
+<CustomShader version="5">
+    <Parameters>
+        <Parameter name="currentDigits" target="currentDigits" type="float4" group="base" defaultValue="6 91 109 0" minValue="0 0 0 0" maxValue="127 127 127 3"/>
+        <Parameter name="minimumDigits" target="minimumDigits" type="float4" group="base" defaultValue="0 91 102 1" minValue="0 0 0 0" maxValue="127 127 127 3"/>
+        <Parameter name="maximumDigits" target="maximumDigits" type="float4" group="base" defaultValue="6 125 127 0" minValue="0 0 0 0" maxValue="127 127 127 3"/>
+    </Parameters>
+    <UvUsages>
+        <UvUsage textureName="baseMap" uvType="uv0" uvScale="1.0"/>
+    </UvUsages>
+    <LodLevel startDistance="0">
+        <CodeInjections>
+            <CodeInjection position="OBJECT_PARAMETERS"><![CDATA[
+    float4 currentDigits;
+    float4 minimumDigits;
+    float4 maximumDigits;
+]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION"><![CDATA[
+#include "$data/shaders/sharedFunctions.gsl"
+]]></CodeInjection>
+            <CodeInjection position="LIB_FUNCTION_VS"><![CDATA[
+#include "$data/shaders/sharedFunctions_vs.gsl"
+
+float3 getLcdPosition(VS_INPUT In, ObjectParameters& object) {
+    // UV0 reserves 69 of 80 columns along the ink strip. All vertices
+    // of a segment share its column, so an unlit segment collapses completely.
+    float slot = floor(convertDefaultTexCoords(In, object, In.texCoords0.xy).x * 80.0);
+    float4 row = slot < 23.0 ? object.currentDigits : (slot < 46.0 ? object.minimumDigits : object.maximumDigits);
+    slot -= 23.0 * floor(slot / 23.0);
+    float mask = slot < 7.0 ? row.x : (slot < 14.0 ? row.y : (slot < 21.0 ? row.z : row.w));
+    float bitIndex = slot - 7.0 * floor(slot / 7.0);
+    float enabled = floor(mask / exp2(bitIndex) + 0.001);
+    enabled -= 2.0 * floor(enabled * 0.5);
+    return float3(In.position.xy * enabled, 0.02653);
+}
+]]></CodeInjection>
+            <CodeInjection position="GET_POSITION_VS"><![CDATA[
+    return getLcdPosition(In, object);
+]]></CodeInjection>
+            <CodeInjection position="GET_PREV_POSITION_VS"><![CDATA[
+    return getLcdPosition(In, object);
+]]></CodeInjection>
+        </CodeInjections>
+    </LodLevel>
+</CustomShader>

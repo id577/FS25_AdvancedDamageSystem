@@ -108,7 +108,8 @@ M.GUN_FEEDBACK = {
     SKID_TANK_EMPTY = 11,
     DRUM_FULL = 12,
     DRUM_MISMATCH = 13,
-    HANDOVER_CHANGED = 14 -- dealer handover refused, see ADS_UsedFluids
+    HANDOVER_CHANGED = 14, -- dealer handover refused, see ADS_UsedFluids
+    NO_POWER = 15 -- the trolley's pump is not plugged in, see ADS_MainsCord
 }
 
 local GUN_FEEDBACK_TEXT_KEYS = {
@@ -125,7 +126,8 @@ local GUN_FEEDBACK_TEXT_KEYS = {
     [M.GUN_FEEDBACK.SKID_TANK_EMPTY] = "ads_skid_gun_tank_empty",
     [M.GUN_FEEDBACK.DRUM_FULL] = "ads_waste_pump_full",
     [M.GUN_FEEDBACK.DRUM_MISMATCH] = "ads_drum_pump_mismatch",
-    [M.GUN_FEEDBACK.HANDOVER_CHANGED] = "ads_disposal_quote_changed"
+    [M.GUN_FEEDBACK.HANDOVER_CHANGED] = "ads_disposal_quote_changed",
+    [M.GUN_FEEDBACK.NO_POWER] = "ads_pump_noPower"
 }
 
 local DEFAULT_GUN_POUR_LITERS_PER_SECOND = 1.5
@@ -499,15 +501,6 @@ local function getLookTarget(player)
     local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
     if node == nil or node == 0 then return nil end
     return g_currentMission:getNodeObject(node)
-end
-
---- Cached part handover availability, independent of R interactions. Zone
---- detection stays in the periodic scan, not the player's per-frame input.
-function M.hasPartAction(player, object)
-    return player ~= nil and hasFreeHands(player) and M.candidateMode == M.MODE_PART
-        and M.candidatePartAction ~= nil and isValidVehicle(M.candidatePallet)
-        and getLookTarget(player) == M.candidatePallet
-        and (object == nil or object == M.candidatePallet)
 end
 
 --- Finds a nearby pallet action: drum transfer, or removal of an empty base.
@@ -1116,10 +1109,16 @@ local function getGunFeedback(reason)
     return M.GUN_FEEDBACK.NOT_APPLICABLE
 end
 
+-- The trolley's pump runs on mains; service vehicles have no mains cord.
+local function hasPumpPower(source)
+    return ADS_MainsCord == nil or ADS_MainsCord.getIsPowered(source)
+end
+
 local function getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, verifyReach)
     local skid = ADS_FieldServiceSkid
     local isSkidSource = skid ~= nil and skid.isFluidStation(source)
     if liters < EPSILON then return nil, isSkidSource and M.GUN_FEEDBACK.SKID_TANK_EMPTY or M.GUN_FEEDBACK.NO_BARREL end
+    if not hasPumpPower(source) then return nil, M.GUN_FEEDBACK.NO_POWER end
     if isSkidSource and not skid.canUseToolSupply(gun, player) then return nil, M.GUN_FEEDBACK.NOT_APPLICABLE end
     if diesel then return skid.getDieselFillInfo(vehicle, player, fillType) end
     if skid ~= nil and skid.isFluidStation(vehicle) then
@@ -1134,12 +1133,6 @@ local function getGunTargetTank(gun, vehicle, player, fillType, liters, source, 
     end
     if vehicle == nil then return nil, getGunFeedback(ADS_Canisters.getMissingPourTargetReason(gun)) end
     return nil, getGunFeedback(ADS_Canisters.getPourBlockReason(fillType, liters, vehicle))
-end
-
-function M.getGunPourBlockReason(gun, vehicle)
-    local fillType, liters, _, source, _, _, diesel = M.getGunFluid(gun)
-    local _, reason = getGunTargetTank(gun, vehicle, gun:getCarryingPlayer(), fillType, liters, source, diesel, false)
-    return reason
 end
 
 function M.showGunFeedback(feedback)
@@ -1168,9 +1161,15 @@ end
 
 --- Server: reason why the gun cannot fill this drum, or nil.
 function M.getGunDrumBlock(gun, player, fillType, liters, source, pallet, index)
+    -- Only a held canister opens the generator cap. The station diesel
+    -- nozzle can replenish a standing FC20 through the regular neck.
+    if ADS_DieselGenerator ~= nil and ADS_DieselGenerator.getFuelFiller(pallet) ~= nil then
+        return M.GUN_FEEDBACK.NOT_APPLICABLE
+    end
     local skid = ADS_FieldServiceSkid
     local isSkidSource = skid ~= nil and skid.isFluidStation(source)
     if liters < EPSILON then return isSkidSource and M.GUN_FEEDBACK.SKID_TANK_EMPTY or M.GUN_FEEDBACK.NO_BARREL end
+    if not hasPumpPower(source) then return M.GUN_FEEDBACK.NO_POWER end
     if isSkidSource and not skid.canUseToolSupply(gun, player) then return M.GUN_FEEDBACK.NOT_APPLICABLE end
     return ADS_Canisters.getDrumPourFeedback(fillType, pallet, index, player, M.GUN_FEEDBACK)
 end
@@ -1313,6 +1312,8 @@ end
 local function updateDrumPour(gun, spec, source, sourceIndex, fillType, available, fluid, emptyFeedback, dt)
     local pallet, index = spec.pourVehicle, spec.pourDrumIndex
     local reason = M.getGunDrumBlock(gun, spec.pourPlayer, fillType, available, source, pallet, index)
+    local diesel = spec.pourStationSource and spec.pourConsumableKey == "diesel"
+    if diesel then fluid = ADS_Canisters.getContentInfo(fillType) end
     if reason == nil and (fluid == nil or getDrumPourKey(fluid) ~= spec.pourConsumableKey or fluid.tier ~= spec.pourTier) then
         reason = M.GUN_FEEDBACK.NOT_APPLICABLE
     end
@@ -1320,9 +1321,17 @@ local function updateDrumPour(gun, spec, source, sourceIndex, fillType, availabl
         M.stopGunPourServer(gun, reason)
         return
     end
-    local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, available)
-    local materialLiters = spec.pourStationSource and ADS_FieldServiceSkid.getMaterialLiters(source) or available
-    local moved = ADS_Canisters.pourIntoDrum(source, sourceIndex, fillType, pallet, index, liters, materialLiters)
+    local moved
+    if diesel then
+        -- Native fuel is separate from the station's shared service-fluid cost.
+        local liters = math.min(ADS_Config.FIELD_SERVICE_SKID.DIESEL_POUR_LITERS_PER_SECOND * dt * 0.001,
+            available, (ADS_Canisters.getPourRoom(pallet, index, fillType)))
+        moved = ADS_FieldServiceSkid.pourDiesel(source, sourceIndex, pallet, index, liters)
+    else
+        local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, available)
+        local materialLiters = spec.pourStationSource and ADS_FieldServiceSkid.getMaterialLiters(source) or available
+        moved = ADS_Canisters.pourIntoDrum(source, sourceIndex, fillType, pallet, index, liters, materialLiters)
+    end
     refreshGunPourDisplay(spec)
     gun:raiseDirtyFlags(spec.dirtyFlag)
     if ADS_Canisters.getPourRoom(pallet, index, fillType) < EPSILON then
@@ -1388,6 +1397,11 @@ function M.updateGunPourServer(gun, dt)
 
     if gun:getCarryingPlayer() ~= player then
         M.stopGunPourServer(gun, M.GUN_FEEDBACK.NO_VEHICLE)
+        return
+    end
+
+    if not hasPumpPower(source) then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.NO_POWER)
         return
     end
 
@@ -1472,6 +1486,10 @@ function M.requestGunPourStart(gun)
     local fillType, liters, _, source, _, _, diesel = M.getGunFluid(gun)
     local tank, reason
     if drumIndex ~= nil then
+        if liters >= EPSILON and not hasPumpPower(source) then
+            M.showGunFeedback(M.GUN_FEEDBACK.NO_POWER)
+            return
+        end
         if ADS_Canisters.showDrumPourBlock(fillType, vehicle, drumIndex, player) then return end
     else
         tank, reason = getGunTargetTank(gun, vehicle, player, fillType, liters, source, diesel, false)
@@ -1546,7 +1564,7 @@ end
 
 --- Client: bottom hint line of the held gun ("Top up ... in <vehicle>") and
 --- its icon, or nil when the pour cannot start at the vehicle under the
---- crosshair; a wrong-oil refusal comes back as the third result.
+--- crosshair; a wrong oil or a pump without power comes back as the third result.
 function M.getGunPourHint(gun)
     if not M.isGun(gun) then
         return nil
@@ -1554,6 +1572,9 @@ function M.getGunPourHint(gun)
 
     local vehicle, drumIndex = ADS_Canisters.findPourTarget(gun)
     local fillType, liters, info, source, _, _, diesel = M.getGunFluid(gun)
+    if vehicle ~= nil and liters >= EPSILON and not hasPumpPower(source) then
+        return nil, nil, g_i18n:getText(GUN_FEEDBACK_TEXT_KEYS[M.GUN_FEEDBACK.NO_POWER])
+    end
     if drumIndex ~= nil then
         return ADS_Canisters.getDrumPourHint(fillType, vehicle, drumIndex, gun:getCarryingPlayer())
     end
@@ -1662,31 +1683,36 @@ local function setShown(meter, node, visible)
     end
 end
 
+local function showMeterDigit(meter, digits, value)
+    for v = 0, 9 do
+        setShown(meter, digits[v], value == v)
+    end
+end
+
 --- liters nil switches the display off; drumShare (0..1) drives the bar.
 function M.showMeter(meter, liters, drumShare, pumpOn, low)
     if meter == nil then
         return
     end
     local on = liters ~= nil
-    local values, point = {}, false
+    local left, middle, right
+    local point = false
     if on then
         local value = math.max(liters, 0)
         if not meter.wholeLiters and value < 99.95 then
             local tenths = math.floor(value * 10 + 0.5)
             local tens = math.floor(tenths / 100)
-            values = { tens > 0 and tens or nil, math.floor(tenths / 10) % 10, tenths % 10 }
+            left, middle, right = tens > 0 and tens or nil, math.floor(tenths / 10) % 10, tenths % 10
             point = true
         else
             local whole = math.min(math.floor(value + 0.5), 999)
             local hundreds, tens = math.floor(whole / 100), math.floor(whole / 10) % 10
-            values = { whole >= 100 and hundreds or nil, whole >= 10 and tens or nil, whole % 10 }
+            left, middle, right = whole >= 100 and hundreds or nil, whole >= 10 and tens or nil, whole % 10
         end
     end
-    for i = 1, 3 do
-        for v = 0, 9 do
-            setShown(meter, meter.digits[i][v], values[i] == v)
-        end
-    end
+    showMeterDigit(meter, meter.digits[1], left)
+    showMeterDigit(meter, meter.digits[2], middle)
+    showMeterDigit(meter, meter.digits[3], right)
     setShown(meter, meter.decimalPoint, point)
     setShown(meter, meter.unitL, on)
     local segments = 0
@@ -1774,7 +1800,6 @@ function ADS_OilDispenser:onLoad(savegame)
     M.initCollision(spec.collisionEntry)
     -- litre meter in the pump box (shapes below "pumpDisplay")
     spec.meter = self.isClient and M.collectMeter(findChild(self.rootNode, "pumpDisplay")) or nil
-    spec.meterLiters = 0
     spec.meterTimer = 0
     spec.pumpOn = false
     -- driver mode: drum transfer from the handle (ACTIVATE_OBJECT, R)

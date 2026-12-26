@@ -8,7 +8,7 @@
     <storeData>
         <name>$l10n_ads_barrel_pallet_gear_oil</name>
         <functions>
-            <function>$l10n_ads_barrel_pallet_function</function>
+            <function>$l10n_ads_fluid_gear_oil_function</function>
         </functions>
         <image>images/pictures/store/gearOilDrum200.dds</image>
         <price>1450</price>

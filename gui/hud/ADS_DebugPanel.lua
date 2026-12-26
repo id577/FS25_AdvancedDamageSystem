@@ -5,6 +5,7 @@ local M = ADS_DebugPanel
 -- Component rows show lifetime operational stress alongside current stress.
 -- The total comes from synchronized component state, never from HUD deltas.
 -- Selected components show saved factor attribution, sorted by contribution.
+-- Engine oil shows the burn and ageing multipliers separately.
 
 M.COMPONENT_SHORT_NAMES = {
     engine = "ENGINE",
@@ -414,17 +415,6 @@ function M.onMouseEvent(hud, posX, posY, isDown, isUp, button)
             translateCache(hud.activeVehicleDebugCache, dx, dy)
         end
     end
-end
-
-function M.getVehicleTypeCategoryLabel(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local capabilities = spec ~= nil and spec.adsVehicleCapabilities or {}
-    return string.format(
-        "%s/%s/%s",
-        tostring(capabilities.baseVehicleType or "-"),
-        tostring(capabilities.primaryStoreCategory or "-"),
-        tostring(capabilities.resolvedVehicleType or "-")
-    )
 end
 
 local COMPONENT_GRID_COLUMNS = 3
@@ -1251,17 +1241,18 @@ local function buildConsumableDebugView(vehicle, spec)
         )
         local oilDetailLines = {
             string.format(
-                "loss/h: level %.1f%% | quality %.1f%% | unfiltered %.1f%% | wear multiplier x%.2f",
+                "loss/h: level %.1f%% | quality %.1f%% | unfiltered %.1f%% | burn x%.2f | ageing x%.2f",
                 levelLossRate * 100,
                 qualityLossRate * 100,
                 perHourRate(dbg.unfilteredQualityToReducePerInterval) * 100,
+                tonumber(dbg.burnMultiplier) or 1,
                 tonumber(dbg.wearMultiplier) or 1
             ),
             string.format(
-                "inputs: load %.3f | temp %.3f | system wear %.3f | deposits %.3f",
-                tonumber(dbg.loadInfluence) or 0,
-                tonumber(dbg.tempInfluence) or 0,
-                tonumber(dbg.wearInfluence) or 0,
+                "inputs: load %.1f%% | temp %.1f C | wear and faults x%.2f | deposits %.3f",
+                (tonumber(dbg.motorLoad) or 0) * 100,
+                tonumber(dbg.motorTemp) or 0,
+                tonumber(dbg.oilConsumptionMultiplier) or 1,
                 tonumber(dbg.depositQualityDegradationInfluence) or 0
             ),
             string.format(
@@ -1984,7 +1975,7 @@ local function buildConsumableDebugView(vehicle, spec)
     -- 7. LUBRICATION POINTS
     if ADS_Consumables ~= nil and ADS_Consumables.getLowestSupportedLubricationLevel ~= nil then
         local lubPointsDbg = debugData.lubricationPoints or {}
-        local lowestLubLevel, hasLubricationPoint = ADS_Consumables.getLowestSupportedLubricationLevel(vehicle)
+        local lowestLubLevel = ADS_Consumables.getLowestSupportedLubricationLevel(vehicle)
         local lowestLub = math.clamp(tonumber(lowestLubLevel) or 1.0, 0, 1)
         local lubSection = {
             id = "lubricationPoints",
@@ -2577,119 +2568,6 @@ local function drawConsumableGrid(context, view, layout)
             false
         )
     end
-end
-
-local function buildConsumableSubsectionsState(headVehicleName, consumableView, consumableLayout, supportedImplements, activeLineHeight, consumableContentTopGap, subExpandedGap, isExpanded, isSubSectionExpanded)
-    local subsections = {
-        {
-            subId = "consumables:vehicle",
-            defaultExpanded = true,
-            isHead = true,
-            view = consumableView,
-            layout = consumableLayout,
-            title = string.format("%s (Vehicle | %d groups)", headVehicleName, #consumableView.sections)
-        }
-    }
-    for _, desc in ipairs(supportedImplements) do
-        local implView = buildImplementConsumableDebugView(desc.vehicle, desc.spec, desc.key)
-        table.insert(subsections, {
-            subId = "consumables:impl:" .. desc.key,
-            defaultExpanded = false,
-            isHead = false,
-            vehicle = desc.vehicle,
-            view = implView,
-            layout = buildConsumableGridLayout(implView, activeLineHeight, 2),
-            title = implView.summary ~= ""
-                and string.format("%s (Implement | %s)", desc.name, implView.summary)
-                or string.format("%s (Implement | none)", desc.name)
-        })
-    end
-    local hasSection = #consumableView.sections > 0 or #supportedImplements > 0
-    local totalHeight = 0
-    if hasSection and isExpanded then
-        for _, sub in ipairs(subsections) do
-            totalHeight = totalHeight + activeLineHeight
-            if isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
-                totalHeight = totalHeight
-                    + (#sub.view.sections > 0 and (consumableContentTopGap + sub.layout.totalHeight) or activeLineHeight)
-                    + subExpandedGap
-            end
-        end
-    end
-    return {
-        subsections = subsections,
-        hasSection = hasSection,
-        totalHeight = totalHeight
-    }
-end
-
-local function drawConsumableSubsections(ctx, consumableState)
-    local currentY = ctx.currentY
-    if not consumableState.hasSection then
-        return currentY
-    end
-    ctx.registerButton(
-        "consumables",
-        ctx.textStartX,
-        currentY - ctx.activeLineHeight * 1.1,
-        ctx.contentWidth,
-        ctx.activeLineHeight * 1.3
-    )
-    ctx.queueText(
-        ctx.textStartX,
-        currentY,
-        ctx.sectionHeaderSize,
-        ctx.getToggleMarker("consumables") .. ctx.consumableView.title,
-        {1, 1, 1, 1},
-        true
-    )
-    currentY = currentY - ctx.activeLineHeight
-    if ctx.isSectionExpanded("consumables") then
-        local consSubX = ctx.textStartX + ctx.subIndent
-        local consSubWidth = ctx.contentWidth - ctx.subIndent
-        for _, sub in ipairs(consumableState.subsections) do
-            currentY = ctx.drawSubHeader(
-                sub.subId,
-                sub.title,
-                sub.defaultExpanded,
-                sub.isHead,
-                consSubX,
-                currentY,
-                consSubWidth
-            )
-            if ctx.isSubSectionExpanded(sub.subId, sub.defaultExpanded) then
-                if #sub.view.sections > 0 then
-                    currentY = currentY - ctx.consumableContentTopGap
-                    drawConsumableGrid({
-                        self = ctx.self,
-                        vehicle = sub.isHead and ctx.vehicle or sub.vehicle,
-                        gridX = consSubX,
-                        gridWidth = consSubWidth,
-                        topY = currentY,
-                        textSize = ctx.activeNormalSize,
-                        headerSize = ctx.sectionHeaderSize,
-                        lineHeight = ctx.activeLineHeight,
-                        queueText = ctx.queueText,
-                        queueRectangle = ctx.queueRectangle,
-                        registerButton = ctx.registerButton
-                    }, sub.view, sub.layout)
-                    currentY = currentY - sub.layout.totalHeight - ctx.subExpandedGap
-                else
-                    ctx.queueText(
-                        consSubX,
-                        currentY,
-                        ctx.activeNormalSize,
-                        sub.isHead and "No consumables" or "No implement consumables",
-                        {0.55, 0.58, 0.63, 1},
-                        false
-                    )
-                    currentY = currentY - ctx.activeLineHeight - ctx.subExpandedGap
-                end
-            end
-        end
-        currentY = currentY - ctx.sectionGap
-    end
-    return currentY
 end
 
 local function getTemperatureStatusColor(entry)
@@ -5437,25 +5315,6 @@ function M.drawActiveVehicleHUD(self)
         end
     end
 
-    local function packEntries(entries, maxPerLine, color, sizeScale)
-        local lines = {}
-        if #entries == 0 then
-            addLine(lines, "None", color, sizeScale)
-            return lines
-        end
-
-        local lineEntries = {}
-        for i, entry in ipairs(entries) do
-            table.insert(lineEntries, entry)
-            if #lineEntries >= maxPerLine or i == #entries then
-                addLine(lines, table.concat(lineEntries, ", "), color, sizeScale)
-                lineEntries = {}
-            end
-        end
-
-        return lines
-    end
-
     local function listToString(list)
         if list == nil or #list == 0 then
             return "-"
@@ -5621,13 +5480,6 @@ function M.drawActiveVehicleHUD(self)
 
     local function asPercent(value)
         return (value or 0) * 100
-    end
-
-    local function formatAppliedMultiplier(value)
-        local formatted = string.format("%.2f", tonumber(value) or 0)
-        formatted = formatted:gsub("(%..-)0+$", "%1")
-        formatted = formatted:gsub("%.$", "")
-        return "x" .. formatted
     end
 
     local overviewLines = {}

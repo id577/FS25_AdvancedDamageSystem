@@ -276,7 +276,7 @@ for _, size in ipairs({10, 30}) do
     NetworkUtil = {getObject = function() return canister end, readNodeObjectId = function() return 13 end}
     FillTypeManager = {SEND_NUM_BITS = 5}
     streamReadUIntN = streamReadFloat32
-    adsCanisterHandTool.onReadStream(proxy, {true, 1, 5, size}, {getIsServer = function() return true end})
+    adsCanisterHandTool.onReadStream(proxy, {true, 1, 5, size, false}, {getIsServer = function() return true end})
     adsCanisterHandTool.onUpdate(proxy, 16)
     canister.components, canister.spec_fillUnit.fillUnits = {{}}, {unit}
     adsCanisterHandTool.onUpdate(proxy, 16)

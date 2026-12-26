@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <RoundCorner profile="adsWsScreenBlocker" id="dialogScreenBlocker"/>
+    <Bitmap profile="adsWsFullscreenBg" id="dialogBg"/>
+
+    <GuiElement profile="ads_dialogBg" id="dialogElement" with="anchorMiddleCenter" position="0px -50px">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+        <GuiElement profile="fs25_dialogContentContainer">
+            <RoundCorner profile="adsWindowSurface"/>
+            <GuiElement profile="fs25_menuHeaderPanel" absoluteSizeOffset="0px 0px">
+                <Bitmap profile="fs25_menuHeaderIconBg">
+                    <Bitmap profile="adsHubHeaderIcon" id="hubHeaderIcon"/>
+                </Bitmap>
+                <Text profile="fs25_menuHeaderTitle" text="$l10n_ads_ingame_menu_header_vehicle"/>
+                <RoundCorner profile="fs25_shopMoneyBoxBg" id="moneyBoxBg"/>
+                <BoxLayout profile="fs25_shopMoneyBox" id="moneyBox">
+                    <Text profile="fs25_shopBalance" id="balanceTitleElement" text="$l10n_ui_balance"/>
+                    <Text profile="fs25_shopMoney" id="balanceElement"/>
+                </BoxLayout>
+            </GuiElement>
+
+            <!-- Compact header shared with the workshop: ADS_VehicleSummaryTooltip fills it. -->
+            <GuiElement profile="adsHeaderContainer" id="vehicleInfoContainer">
+                <RoundCorner profile="adsHeaderFrame" id="infoFrame"/>
+                <RoundCorner profile="adsHeaderSurface" id="infoSurface"/>
+                <RoundCorner profile="adsHeaderImageBg"/>
+                <Bitmap profile="adsHeaderImage" id="vehicleImageElement"/>
+                <Text profile="adsHeaderName" id="vehicleNameElement" text="-" textLayoutMode="scrolling"/>
+                <GuiElement profile="adsHeaderCard" id="summaryWarrantyCard" position="194px 19px" visible="false">
+                    <RoundCorner profile="adsHeaderCardBorder" id="summaryWarrantyBorder"/>
+                    <RoundCorner profile="adsHeaderCardSurface" id="summaryWarrantySurface"/>
+                    <Bitmap profile="adsHeaderCardIcon" id="summaryWarrantyIcon"/>
+                    <Text profile="adsHeaderCardTitle" id="summaryWarrantyTitle" text=""/>
+                    <Text profile="adsHeaderCardText" id="summaryWarrantyText" text=""/>
+                    <RoundCorner profile="adsHeaderBarTrack" id="summaryWarrantyBar" position="10px 9px" size="172px 4px"><RoundCorner profile="adsHeaderBarFill" id="summaryWarrantyBarFill"/></RoundCorner>
+                </GuiElement>
+                <GuiElement profile="adsHeaderCard" id="summaryLeasingCard" position="394px 19px" visible="false">
+                    <RoundCorner profile="adsHeaderCardBorder" id="summaryLeasingBorder"/>
+                    <RoundCorner profile="adsHeaderCardSurface" id="summaryLeasingSurface"/>
+                    <Bitmap profile="adsHeaderCardIcon" id="summaryLeasingIcon"/>
+                    <Text profile="adsHeaderCardTitle" id="summaryLeasingTitle" text=""/>
+                    <Text profile="adsHeaderCardText" id="summaryLeasingText" text=""/>
+                </GuiElement>
+                <GuiElement profile="adsHeaderMetric" id="summaryConditionRow" position="596px 19px">
+                    <Bitmap profile="adsHeaderMetricDivider"/>
+                    <Text profile="adsHeaderMetricLabel" text="$l10n_ads_ws_label_condition"/>
+                    <Text profile="adsHeaderMetricValue" id="conditionValueElement" text="-"/>
+                    <RoundCorner profile="adsHeaderSegment" id="conditionSegment1" position="12px 37px"/>
+                    <RoundCorner profile="adsHeaderSegment" id="conditionSegment2" position="39px 37px"/>
+                    <RoundCorner profile="adsHeaderSegment" id="conditionSegment3" position="66px 37px"/>
+                    <RoundCorner profile="adsHeaderSegment" id="conditionSegment4" position="93px 37px"/>
+                    <RoundCorner profile="adsHeaderSegment" id="conditionSegment5" position="120px 37px"/>
+                    <Text profile="adsHeaderMetricNote" id="conditionNoteElement" text=""/>
+                </GuiElement>
+                <GuiElement profile="adsHeaderMetric" id="summaryServiceRow" position="746px 19px">
+                    <Bitmap profile="adsHeaderMetricDivider"/>
+                    <Text profile="adsHeaderMetricLabel" text="$l10n_ads_ws_label_service_interval"/>
+                    <Text profile="adsHeaderMetricValue" id="serviceIntervalValueElement" text="-"/>
+                    <RoundCorner profile="adsHeaderBarTrack" id="serviceIntervalBar" position="12px 37px"><RoundCorner profile="adsHeaderBarFill" id="serviceIntervalBarFill"/></RoundCorner>
+                    <Text profile="adsHeaderMetricNote" id="serviceIntervalNoteElement" text=""/>
+                </GuiElement>
+                <GuiElement profile="adsHeaderMetric" id="summaryHoursRow" position="896px 19px">
+                    <Bitmap profile="adsHeaderMetricDivider"/>
+                    <Text profile="adsHeaderMetricLabel" text="$l10n_ads_ws_label_operating_hours"/>
+                    <Text profile="adsHeaderMetricValue" id="operatingHoursElement" text="-"/>
+                    <Text profile="adsHeaderMetricNote" id="vehicleAgeElement" text=""/>
+                </GuiElement>
+                <GuiElement profile="adsHeaderMetric" id="summaryValueRow" position="1046px 19px">
+                    <Bitmap profile="adsHeaderMetricDivider"/>
+                    <Text profile="adsHeaderMetricLabel" text="$l10n_ads_ws_label_value"/>
+                    <Text profile="adsHeaderMetricValue" id="vehicleValueElement" text="-"/>
+                    <Text profile="adsHeaderMetricNote" id="vehicleNewPriceElement" text=""/>
+                </GuiElement>
+                <GuiElement profile="adsHeaderTuning" id="vehicleSummarySpecs" visible="false">
+                    <Bitmap profile="adsHeaderDivider"/>
+                    <Text profile="adsHeaderTuningTitle" text="$l10n_ads_ws_additional_title"/>
+                    <Text profile="adsHeaderTuningCount" id="summaryTuningCount" text=""/>
+                    <Text profile="adsHeaderTuningValue" id="summaryTuningValue" text="$l10n_ads_inspection_not_applicable" visible="false"/>
+                    <Text profile="adsHeaderTuningNote" id="summaryTuningNote" text="$l10n_ads_header_tuning_none" visible="false"/>
+                    <GuiElement profile="adsHeaderTuningGrid" id="summaryTuningRow">
+                        <RoundCorner profile="adsHeaderTuningCell" position="0px 46px"/>
+                        <RoundCorner profile="adsHeaderTuningBadge" id="summaryTuningEngineBadge" position="0px 46px" visible="false"/>
+                        <Bitmap profile="adsHeaderTuningIcon" id="summaryTuningEngine" position="6px 52px"/>
+                        <RoundCorner profile="adsHeaderTuningCell" position="46px 46px"/>
+                        <RoundCorner profile="adsHeaderTuningBadge" id="summaryTuningTransmissionBadge" position="46px 46px" visible="false"/>
+                        <Bitmap profile="adsHeaderTuningIcon" id="summaryTuningTransmission" position="52px 52px"/>
+                        <RoundCorner profile="adsHeaderTuningCell" position="92px 46px"/>
+                        <RoundCorner profile="adsHeaderTuningBadge" id="summaryTuningBodyBadge" position="92px 46px" visible="false"/>
+                        <Bitmap profile="adsHeaderTuningIcon" id="summaryTuningBody" position="98px 52px"/>
+                        <RoundCorner profile="adsHeaderTuningCell" position="138px 46px"/>
+                        <RoundCorner profile="adsHeaderTuningBadge" id="summaryTuningFanBadge" position="138px 46px" visible="false"/>
+                        <Bitmap profile="adsHeaderTuningIcon" id="summaryTuningFan" position="144px 52px"/>
+                        <RoundCorner profile="adsHeaderTuningCell" position="0px 0px"/>
+                        <RoundCorner profile="adsHeaderTuningBadge" id="summaryTuningAirBadge" position="0px 0px" visible="false"/>
+                        <Bitmap profile="adsHeaderTuningIcon" id="summaryTuningAir" position="6px 6px"/>
+                        <RoundCorner profile="adsHeaderTuningCell" position="46px 0px"/>
+                        <RoundCorner profile="adsHeaderTuningBadge" id="summaryTuningHeaterBadge" position="46px 0px" visible="false"/>
+                        <Bitmap profile="adsHeaderTuningIcon" id="summaryTuningHeater" position="52px 6px"/>
+                        <RoundCorner profile="adsHeaderTuningCell" position="92px 0px"/>
+                        <RoundCorner profile="adsHeaderTuningBadge" id="summaryTuningThrottleBadge" position="92px 0px" visible="false"/>
+                        <Bitmap profile="adsHeaderTuningIcon" id="summaryTuningThrottle" position="98px 6px"/>
+                        <RoundCorner profile="adsHeaderTuningCell" position="138px 0px"/>
+                        <RoundCorner profile="adsHeaderTuningBadge" id="summaryTuningAntiTheftBadge" position="138px 0px" visible="false"/>
+                        <Bitmap profile="adsHeaderTuningIcon" id="summaryTuningAntiTheft" position="144px 6px"/>
+                    </GuiElement>
+                </GuiElement>
+            </GuiElement>
+
+            <GuiElement profile="adsHubLowerLayout">
+                <!-- Construction data: three columns of sections, one list each. -->
+                <GuiElement profile="adsHubSpecsPanel">
+                    <RoundCorner profile="adsWsMainPanelBorder" size="1085px 496px"/>
+                    <RoundCorner profile="adsWsMainPanelSurface" size="1081px 492px"/>
+                    <SmoothList profile="adsHubList" id="hubListLeft" position="18px 10px" listSectionHeader="sectionHeader">
+                        <ListItem profile="adsHubSectionHeader" name="sectionHeader">
+                            <Bitmap profile="adsHubSectionIcon" name="sectionIcon"/>
+                            <Text profile="adsHubSectionTitle" name="sectionTitle"/>
+                        </ListItem>
+                        <ListItem profile="adsHubListItem" name="hubRowTemplate">
+                            <RoundCorner profile="adsHubRowSurface"/>
+                            <Text profile="adsHubRowLabel" name="rowLabel"/>
+                            <RoundCorner profile="adsHubRowMark" name="rowMark" visible="false">
+                                <Text profile="adsHubRowMarkText" name="rowMarkText"/>
+                            </RoundCorner>
+                            <Text profile="adsHubRowValue" name="rowValue"/>
+                        </ListItem>
+                    </SmoothList>
+                    <SmoothList profile="adsHubList" id="hubListMiddle" position="372px 10px" listSectionHeader="sectionHeader">
+                        <ListItem profile="adsHubSectionHeader" name="sectionHeader">
+                            <Bitmap profile="adsHubSectionIcon" name="sectionIcon"/>
+                            <Text profile="adsHubSectionTitle" name="sectionTitle"/>
+                        </ListItem>
+                        <ListItem profile="adsHubListItem" name="hubRowTemplate">
+                            <RoundCorner profile="adsHubRowSurface"/>
+                            <Text profile="adsHubRowLabel" name="rowLabel"/>
+                            <RoundCorner profile="adsHubRowMark" name="rowMark" visible="false">
+                                <Text profile="adsHubRowMarkText" name="rowMarkText"/>
+                            </RoundCorner>
+                            <Text profile="adsHubRowValue" name="rowValue"/>
+                        </ListItem>
+                    </SmoothList>
+                    <SmoothList profile="adsHubList" id="hubListRight" position="726px 10px" listSectionHeader="sectionHeader">
+                        <ListItem profile="adsHubSectionHeader" name="sectionHeader">
+                            <Bitmap profile="adsHubSectionIcon" name="sectionIcon"/>
+                            <Text profile="adsHubSectionTitle" name="sectionTitle"/>
+                        </ListItem>
+                        <ListItem profile="adsHubListItem" name="hubRowTemplate">
+                            <RoundCorner profile="adsHubRowSurface"/>
+                            <Text profile="adsHubRowLabel" name="rowLabel"/>
+                            <RoundCorner profile="adsHubRowMark" name="rowMark" visible="false">
+                                <Text profile="adsHubRowMarkText" name="rowMarkText"/>
+                            </RoundCorner>
+                            <Text profile="adsHubRowValue" name="rowValue"/>
+                        </ListItem>
+                    </SmoothList>
+                </GuiElement>
+
+                <!-- Settings the player changes on the spot; what cannot change now says why. -->
+                <GuiElement profile="adsHubSettingsPanel">
+                    <RoundCorner profile="adsWsMainPanelBorder" size="296px 496px"/>
+                    <RoundCorner profile="adsWsMainPanelSurface" size="292px 492px"/>
+                    <Bitmap profile="adsHubSectionIcon" id="hubSettingsIcon" position="18px 461px"/>
+                    <Text profile="adsHubSectionTitle" position="44px 461px" size="238px 18px" text="$l10n_ads_hub_group_settings"/>
+                    <Text profile="adsHubNoSettings" id="hubNoSettingsText" text="$l10n_ads_hub_no_settings" visible="false"/>
+                    <GuiElement profile="adsHubSettingsBox" id="hubSettingsBox">
+                        <GuiElement profile="adsHubSetting" position="18px 354px">
+                            <RoundCorner profile="adsHubSettingSurface"/>
+                            <Text profile="adsHubSettingTitle" text="$l10n_ads_service_interval_button"/>
+                            <MultiTextOption profile="adsHubSettingOption" id="hubIntervalOption" onClick="onClickIntervalOption"/>
+                            <Text profile="adsHubSettingText" id="hubIntervalText" size="142px 28px"/>
+                            <Button profile="adsHubSettingButton" id="hubIntervalResetButton" text="$l10n_ads_hub_reset" onClick="onClickIntervalReset">
+                                <ThreePartBitmap profile="adsWsButtonBg"/>
+                            </Button>
+                        </GuiElement>
+                        <GuiElement profile="adsHubSetting" position="18px 246px">
+                            <RoundCorner profile="adsHubSettingSurface"/>
+                            <Text profile="adsHubSettingTitle" text="$l10n_ads_fan_reversal_settings_automatic"/>
+                            <MultiTextOption profile="adsHubSettingOption" id="hubFanOption" onClick="onClickFanOption"/>
+                            <Text profile="adsHubSettingText" id="hubFanText"/>
+                        </GuiElement>
+                        <GuiElement profile="adsHubSetting" position="18px 138px">
+                            <RoundCorner profile="adsHubSettingSurface"/>
+                            <Text profile="adsHubSettingTitle" text="$l10n_ads_hub_terminals"/>
+                            <BinaryOption profile="adsHubSettingBinary" id="hubTerminalsOption" onClick="onClickTerminalsOption"/>
+                            <Text profile="adsHubSettingText" id="hubTerminalsText"/>
+                        </GuiElement>
+                    </GuiElement>
+                </GuiElement>
+
+                <GuiElement profile="adsHubActionsPanel">
+                    <RoundCorner profile="adsWsMainPanelBorder" size="1390px 116px"/>
+                    <RoundCorner profile="adsWsMainPanelSurface" size="1386px 112px"/>
+                    <Text profile="adsHubGroupTitle" position="18px 86px" size="700px 18px" text="$l10n_ads_ingame_menu_header_vehicle"/>
+                    <Button profile="adsHubButton" id="hubLogButton" position="18px 10px" onClick="onClickLog">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubLogIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_fleet_log"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubPreShiftButton" position="129px 10px" onClick="onClickPreShift">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubPreShiftIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_inspection_preshift"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubWorkshopButton" position="240px 10px" onClick="onClickWorkshop">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubWorkshopIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_ws_header_title"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubTuningButton" position="351px 10px" onClick="onClickTuning">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubTuningIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_ws_additional_title"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubPartsButton" position="462px 10px" onClick="onClickParts">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubPartsIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_parts_button"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubEvacuateButton" position="573px 10px" onClick="onClickEvacuate">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubEvacuateIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_ws_evacuation"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubMapButton" position="684px 10px" onClick="onClickMap">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubMapIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_fleet_on_map"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubEnterButton" position="795px 10px" onClick="onClickEnter">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubEnterIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_button_enterVehicle"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubSellButton" position="906px 10px" onClick="onClickSell">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubSellIcon"/>
+                        <Text profile="adsHubButtonText" id="hubSellText" text="$l10n_ui_sellItem"/>
+                    </Button>
+                    <Text profile="adsHubGroupTitle" id="hubAdminTitle" position="1041px 86px" size="323px 18px" text="$l10n_ads_hub_group_admin"/>
+                    <Button profile="adsHubButton" id="hubSetupButton" position="1041px 10px" onClick="onClickSetup">
+                        <RoundCorner profile="adsHubButtonBorderAdmin"/>
+                        <RoundCorner profile="adsHubButtonSurfaceAdmin"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubSetupIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_vs_radial"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubPointsButton" position="1152px 10px" onClick="onClickPoints">
+                        <RoundCorner profile="adsHubButtonBorderAdmin"/>
+                        <RoundCorner profile="adsHubButtonSurfaceAdmin"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubPointsIcon"/>
+                        <Text profile="adsHubButtonText" text="$l10n_ads_pointEditor_title"/>
+                    </Button>
+                    <Button profile="adsHubButton" id="hubExclusionButton" position="1263px 10px" onClick="onClickExclusion">
+                        <RoundCorner profile="adsHubButtonBorder"/>
+                        <RoundCorner profile="adsHubButtonSurface"/>
+                        <RoundCorner profile="adsHubButtonBorderDanger" id="hubExclusionDangerBorder"/>
+                        <RoundCorner profile="adsHubButtonSurfaceDanger" id="hubExclusionDangerSurface"/>
+                        <Bitmap profile="adsHubButtonIcon" id="hubExclusionIcon"/>
+                        <Text profile="adsHubButtonText" id="hubExclusionText" text="$l10n_ads_fleet_exclude"/>
+                    </Button>
+                </GuiElement>
+            </GuiElement>
+        </GuiElement>
+
+        <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack"/>
+        </BoxLayout>
+        <RoundCorner profile="adsSummaryTooltipBox" id="vehicleSummaryTooltipBox" visible="false">
+            <RoundCorner profile="adsSummaryTooltipSurface" id="vehicleSummaryTooltipSurface"/>
+            <Text profile="adsSummaryTooltipTitle" id="vehicleSummaryTooltipTitle" text=""/>
+            <Bitmap profile="adsSummaryTooltipDivider" id="vehicleSummaryTooltipDivider"/>
+            <Bitmap profile="adsSummaryTooltipInfo" id="vehicleSummaryTooltipInfo"/>
+            <Text profile="adsSummaryTooltipText" id="vehicleSummaryTooltipText" text=""/>
+        </RoundCorner>
+    </GuiElement>
+
+    <!-- Workshop profiles (adsWs*) come from ADS_WorkshopDialog.xml, inspection profiles from
+         ADS_InspectionDialog.xml; both are loaded at mission start. -->
+    <GuiProfiles>
+        <Profile name="adsHubLowerLayout" extends="adsInspectionWsLowerLayout"><size value="1410px 622px"/></Profile>
+        <Profile name="adsHubSpecsPanel" extends="adsInspectionWsWidePanel"><position value="10px 126px"/><size value="1085px 496px"/></Profile>
+        <Profile name="adsHubSettingsPanel" extends="adsInspectionWsWidePanel"><position value="1104px 126px"/><size value="296px 496px"/></Profile>
+        <Profile name="adsHubActionsPanel" extends="adsInspectionWsWidePanel"><position value="10px 0px"/><size value="1390px 116px"/></Profile>
+
+        <Profile name="adsHubList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="339px 476px"/><listItemSpacing value="3px"/></Profile>
+        <Profile name="adsHubHeaderIcon" extends="fs25_menuHeaderIcon"><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/></Profile>
+        <Profile name="adsHubSectionHeader" extends="adsWsServiceSectionHeader"/>
+        <Profile name="adsHubSectionIcon" extends="adsInspectionWsPartIcon"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 5px"/><size value="18px 18px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/></Profile>
+        <Profile name="adsHubSectionTitle" extends="adsWsServiceSectionTitle"><position value="28px 5px"/><size value="260px 18px"/></Profile>
+        <Profile name="adsHubListItem" extends="adsInspectionWsListItem"><size value="339px 28px"/><height value="28px"/></Profile>
+        <Profile name="adsHubRowSurface" extends="adsInspectionWsRowSurface"/>
+        <Profile name="adsHubRowLabel" extends="adsInspectionWsFixedCell"><position value="12px 0px"/><size value="190px 28px"/><textSize value="13px"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsHubRowValue" extends="adsInspectionWsFixedCell"><position value="149px 0px"/><size value="178px 28px"/><textSize value="13px"/><textBold value="true"/><textColor value="0.8513 0.8513 0.8513 1"/><textAlignment value="right"/><textLayoutMode value="scrolling"/></Profile>
+
+        <!-- The mark of a value changed by tuning or by a player; its colors, width and place are set with the text. -->
+        <Profile name="adsHubRowMark" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 7px"/><size value="50px 15px"/><color value="0.0362 0.0592 0.0143 1"/><cornerSize value="0.3"/></Profile>
+        <Profile name="adsHubRowMarkText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="50px 15px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionAccent"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsHubSettingsBox" extends="adsInspectionWsWidePanel"><size value="296px 496px"/></Profile>
+        <Profile name="adsHubNoSettings" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 390px"/><size value="260px 60px"/><textSize value="13px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="top"/><textMaxNumLines value="3"/></Profile>
+        <Profile name="adsHubSetting" extends="adsInspectionWsWidePanel"><size value="260px 102px"/></Profile>
+        <Profile name="adsHubSettingSurface" extends="adsInspectionWsRowSurface"/>
+        <Profile name="adsHubSettingTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 77px"/><size value="236px 18px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsHubSettingText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 8px"/><size value="236px 28px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textMaxNumLines value="2"/></Profile>
+        <Profile name="adsHubSettingOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 42px"/><size value="236px 30px"/><wrap value="false"/><defaultProfileText value="adsHubSettingOptionText"/></Profile>
+        <Profile name="adsHubSettingOptionText" extends="adsOwnSettingsOptionText"><size value="164px 30px"/></Profile>
+        <Profile name="adsHubSettingBinary" extends="ads_menuSettingsBinaryOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 42px"/><size value="236px 30px"/></Profile>
+        <Profile name="adsHubSettingButton" extends="adsWsPrimaryButton"><position value="159px 9px"/><size value="89px 26px"/><updateChildrenState value="true"/><textSize value="12px"/><textColor value="$preset_fs25_colorMainLight"/></Profile>
+
+        <Profile name="adsHubGroupTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <!-- Tiles of the fleet card in a larger size; admin ones are amber, the exclusion is red. -->
+        <!-- Positions stay multiples of 3px: whole pixels at 1440p as well, so no border is rounded away. -->
+        <Profile name="adsHubButton" extends="ads_menuFleetButton"><size value="103px 69px"/></Profile>
+        <Profile name="adsHubButtonBorder" extends="ads_menuFleetButtonBorder"><size value="103px 69px"/></Profile>
+        <Profile name="adsHubButtonSurface" extends="ads_menuFleetButtonSurface"><size value="101px 67px"/></Profile>
+        <Profile name="adsHubButtonBorderAdmin" extends="adsHubButtonBorder"><color value="0.1470 0.0865 0.0194 1"/><colorSelected value="0.1470 0.0865 0.0194 1"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorPressed value="$preset_fs25_colorMainHighlight"/><colorDisabled value="0.0400 0.0400 0.0390 1"/></Profile>
+        <Profile name="adsHubButtonSurfaceAdmin" extends="adsHubButtonSurface"><color value="0.0300 0.0210 0.0100 1"/><colorSelected value="0.0300 0.0210 0.0100 1"/><colorFocused value="0.0700 0.0450 0.0170 1"/><colorHighlighted value="0.0700 0.0450 0.0170 1"/><colorPressed value="0.0700 0.0450 0.0170 1"/><colorDisabled value="0.0260 0.0260 0.0250 1"/></Profile>
+        <Profile name="adsHubButtonBorderDanger" extends="adsHubButtonBorder"><color value="0.1450 0.0300 0.0300 1"/><colorSelected value="0.1450 0.0300 0.0300 1"/><colorFocused value="0.4500 0.0700 0.0600 1"/><colorHighlighted value="0.4500 0.0700 0.0600 1"/><colorPressed value="0.4500 0.0700 0.0600 1"/><colorDisabled value="0.0400 0.0220 0.0200 1"/></Profile>
+        <Profile name="adsHubButtonSurfaceDanger" extends="adsHubButtonSurface"><color value="0.0350 0.0110 0.0100 1"/><colorSelected value="0.0350 0.0110 0.0100 1"/><colorFocused value="0.1100 0.0220 0.0180 1"/><colorHighlighted value="0.1100 0.0220 0.0180 1"/><colorPressed value="0.1100 0.0220 0.0180 1"/><colorDisabled value="0.0260 0.0180 0.0170 1"/></Profile>
+        <Profile name="adsHubButtonIcon" extends="ads_menuFleetButtonIcon"><position value="39px 33px"/><size value="25px 25px"/></Profile>
+        <!-- Aligned to the top: a single line stands right under the icon too. -->
+        <Profile name="adsHubButtonText" extends="ads_menuFleetButtonText"><position value="4px 2px"/><size value="95px 30px"/><textVerticalAlignment value="top"/><textMinSize value="8px"/><textMaxNumLines value="2"/></Profile>
+    </GuiProfiles>
+</GUI>

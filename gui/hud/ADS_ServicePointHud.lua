@@ -1,7 +1,8 @@
 -- ==========================================================
 --                     SERVICE POINT HUD
 -- ==========================================================
--- The setup wheel icon shows the current battery terminal state. The label names the action.
+-- The battery terminal icon shows their current state. The label names the action.
+-- The wrench cancel action targets the order displayed by its marker.
 -- Periodic look checks select a vehicle by its body or projected service points and
 -- retain it within its body range. Applicable points share that range for display.
 -- Captive drain hoses can be taken from a header through its own or its carrier's wheel.
@@ -10,14 +11,21 @@
 -- Harvester grease markers use the same gun and mechanism icons as the inspection report.
 -- Focus and actions use each point's reach, including special exterior access.
 -- Draw service markers back to front and clip button text around foreground icons.
+-- Station holders and the Daily/SU-400 shutters share a compact marker and focus style.
+-- The FC20 and the service nozzle use the same fuel marker on vehicles.
+-- Outlet banks show the selected socket number and fit markers between adjacent sockets.
+-- Heater controls share a projected triangle. The lower markers show
+-- ventilation or heat level and the target temperature even without focus.
+-- The T-20M uses the ADS reset arrow for its minimum and maximum readings.
 -- Only the area under the reticle affects input.
 -- Input selects targets each frame. HUD drawing reprojects visible world anchors with the render camera. The case wheel uses the
 -- same projected markers and keeps the camera in control during selection.
 -- Shift+R toggles all world interaction markers; inspection reuses the player inspection lifecycle.
 -- The player input help reads the mode state to offer Show or Hide independently of focus.
 -- Inspection height follows the player's eyes in world space, never above them.
--- The vehicle wheel offers automatic/manual inspection, the maintenance log and service dialogs;
--- administrators also get the vehicle setup window (engine off, ADS_VehicleSetupDialog).
+-- The vehicle wheel offers automatic/manual inspection, the battery terminals, service dialogs
+-- and Vehicle: the hub of the machine with its log, workshop, settings and setup (ADS_VehicleHubDialog).
+-- The terminals are also a setting in the hub.
 -- Manual fluid points reveal dialog-equivalent condition/level after a timed look.
 -- The other manual points (air filter, battery, radiator, air intake, lubrication)
 -- behave the same and show the window's condition wording without a scale.
@@ -32,6 +40,8 @@
 -- only a changed state (wording, dipstick level, badges, hours) opens a new look.
 -- The dismantle choice reuses manual-mode navigation with only battery/filter removal points.
 -- Every wheel divides the full circle equally by its current option count.
+-- Storage wheels send the item behind the displayed sector, even when the
+-- slot has already changed since the last menu refresh.
 -- Local audio follows open/hover/accepted-action transitions, never draw calls.
 -- Accepted inspection choices reverse the wheel; running work keeps its chosen
 -- icon, moving it from the sector into the central progress marker.
@@ -68,7 +78,7 @@
 -- While holding a service item, its vehicle point outlines pulse, including the aimed point.
 -- Nearby grease cartridges and boxes show markers; the aimed point carries reload progress.
 -- Empty hands can take one item from a loaded pallet or cartridge box via its world pickup point.
--- Mains outlets have pickup markers. The player targets the vehicle body directly
+-- Mains outlets and the plugs of the mobile charger and the air compressor have pickup markers. The player targets the vehicle body directly
 -- to connect a held lead or disconnect it with empty hands.
 -- Canisters and the oil dispenser show the inspection point for the fluid they carry,
 -- and nearby 200 l drums that still have room (without a mounted LP-200) as pour targets.
@@ -255,7 +265,8 @@ local points = {
     harvestUnloadingLubrication = {title = "ads_lubrication_point_harvest_unloading", inspectionPoint = true, harvestGrease = true},
     implementJointLubrication = {title = "ads_lubrication_point_implement_joints", inspectionPoint = true},
     implementBearingLubrication = {title = "ads_lubrication_point_implement_bearings", inspectionPoint = true},
-    implementChainLubrication = {title = "ads_lubrication_point_seed_chain", inspectionPoint = true},
+    implementChainLubrication = {title = "ads_lubrication_point_seed_chain", inspectionPoint = true,
+        icon = ICON_DIRECTORY .. "workUnitLubrication.dds"},
     implementFasteners = {title = "ads_fasteners_point_implement", label = "ads_service_point_tighten_fasteners",
         inspectionPoint = true},
     -- The machine's compressed-air outlet for the shop blow gun (ADS_ServicePoints.getAirSupplyOffset).
@@ -743,21 +754,19 @@ local inspectionOptions = {
     {label = "ads_inspection_preshift", icon = WHEEL_ICON_DIRECTORY .. "manualInspection.dds"},
     {label = "ads_vehicle_toolbox", caseTile = 0, action = "toolBox"},
     {label = "ads_inspection_call_mobile_service", icon = WHEEL_ICON_DIRECTORY .. "mobileService.dds", action = "mobileService"},
-    {label = "ads_vs_radial", icon = "images/icons/workshop/workshop_components.dds", action = "vehicleSetupMenu"},
+    {label = "ads_ingame_menu_header_vehicle", icon = "images/icons/service/radial/vehicle.dds", action = "vehicleInfo"},
     {label = "ads_parts_button", icon = wrench.PARTS_ICON, action = "parts"},
     -- The self-service window opens by holding R with the impact wrench, not from this wheel.
-    {label = "ads_service_points_dismantle_parts", icon = WHEEL_ICON_DIRECTORY .. "removeAirFilterBattery.dds", action = "dismantle"},
-    {label = "ads_ws_label_maintenance_log", icon = "images/icons/workshop/workshop_service_log_entry.dds",
-        action = "maintenanceLog"}
+    {label = "ads_service_points_dismantle_parts", icon = WHEEL_ICON_DIRECTORY .. "removeAirFilterBattery.dds", action = "dismantle"}
 }
 local inspectionOptionsWithoutBox = {inspectionOptions[1],
-    inspectionOptions[3], inspectionOptions[4], inspectionOptions[5], inspectionOptions[6], inspectionOptions[7]}
+    inspectionOptions[3], inspectionOptions[4], inspectionOptions[5], inspectionOptions[6]}
 local inspectionOptionsForSale = {inspectionOptions[1], inspectionOptions[3]}
 -- Machines with service air add "take the blow gun" next to the tool box: it takes the shop
 -- blow gun out of this machine's tool box and connects it at the air outlet.
 airGun.takeOption = {label = "ads_air_gun_take", icon = WHEEL_ICON_DIRECTORY .. "airBlower.dds", action = "takeAirGun"}
 airGun.inspectionOptions = {inspectionOptions[1], inspectionOptions[2], airGun.takeOption,
-    inspectionOptions[3], inspectionOptions[4], inspectionOptions[5], inspectionOptions[6], inspectionOptions[7]}
+    inspectionOptions[3], inspectionOptions[4], inspectionOptions[5], inspectionOptions[6]}
 -- hasServiceAir resolves the catalog; the wheel asks every frame, so keep the answer briefly.
 function airGun.hasServiceAir(target)
     if target == nil or ADS_VehicleProfile == nil or ADS_VehicleProfile.hasServiceAir == nil then return false end
@@ -816,86 +825,20 @@ wrench.DISMANTLED_OPTIONS = {
 -- The options are checked again on this interval while the menu is open (parts nearby, money).
 wrench.REPAIR_CHECK_MS = 1000
 
--- Vehicle setup submenu opened from the bare-hand wheel: service interval,
--- battery terminals, reversible fan, vehicle setup and service point editing.
+-- A machine with an installed battery adds its terminals to the wheel.
 -- No new locals here: this chunk is at Lua's limit of 200 locals.
-M.setupWheel = {}
-M.SETUP_WHEEL_SERVICE_INTERVAL = {
-    label = "ads_service_interval_button",
-    icon = "images/icons/workshop/workshop_service_interval_monochrome.dds",
-    action = "serviceInterval"
-}
-M.SETUP_WHEEL_VEHICLE_SETUP = {
-    label = "ads_vs_radial",
-    icon = "images/icons/workshop/workshop_components.dds",
-    action = "vehicleSetup"
-}
-M.SETUP_WHEEL_POINT_EDITOR = {
-    label = "ads_pointEditor_title",
-    icon = WHEEL_ICON_DIRECTORY .. "servicePointEditor.dds",
-    action = "pointEditor"
-}
-M.setupWheelEditorOptions = {}
-M.setupWheelImplementOptions = {}
-M.SETUP_WHEEL_BATTERY_DISCONNECT = {
+M.batteryDisconnectOption = {
     label = "ads_battery_terminals_disconnect",
     icon = WHEEL_ICON_DIRECTORY .. "batteryTerminalsConnect.dds",
     action = "batteryTerminals",
     disconnected = true
 }
-M.SETUP_WHEEL_BATTERY_CONNECT = {
+M.batteryConnectOption = {
     label = "ads_battery_terminals_connect",
     icon = WHEEL_ICON_DIRECTORY .. "batteryTerminalsDisconnect.dds",
     action = "batteryTerminals",
     disconnected = false
 }
-M.SETUP_WHEEL_RADIATOR_FAN = {
-    label = "ads_fan_reversal_settings_title",
-    icon = "images/icons/workshop/workshop_cleanfix.dds",
-    action = "radiatorFanSettings"
-}
-M.SETUP_WHEEL_OPTIONS = {M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_RADIATOR_FAN}
-M.SETUP_WHEEL_ADMIN_OPTIONS = {M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_VEHICLE_SETUP, M.SETUP_WHEEL_RADIATOR_FAN}
-M.SETUP_WHEEL_BATTERY_OPTIONS = {
-    [false] = {M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_BATTERY_DISCONNECT, M.SETUP_WHEEL_RADIATOR_FAN},
-    [true] = {M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_BATTERY_CONNECT, M.SETUP_WHEEL_RADIATOR_FAN}
-}
-M.SETUP_WHEEL_ADMIN_BATTERY_OPTIONS = {
-    [false] = {M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_VEHICLE_SETUP, M.SETUP_WHEEL_BATTERY_DISCONNECT, M.SETUP_WHEEL_RADIATOR_FAN},
-    [true] = {M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_VEHICLE_SETUP, M.SETUP_WHEEL_BATTERY_CONNECT, M.SETUP_WHEEL_RADIATOR_FAN}
-}
-
-function M.getSetupWheelOptions(target)
-    if target ~= nil and target.spec_AdvancedDamageSystemImplement ~= nil then
-        local hasSetup = ADS_VehicleSetupDialog ~= nil and ADS_VehicleSetupDialog.isLocalAdmin()
-        local hasEditor = ADS_PointEditor ~= nil and ADS_ServicePointOverrides ~= nil
-            and ADS_ServicePointOverrides.isLocalAdmin() and ADS_PointEditor.isUsable(target)
-        local mask = (hasSetup and 1 or 0) + (hasEditor and 2 or 0)
-        local cached = M.setupWheelImplementOptions[mask]
-        if cached == nil then
-            cached = {}
-            if hasSetup then cached[#cached + 1] = M.SETUP_WHEEL_VEHICLE_SETUP end
-            if hasEditor then cached[#cached + 1] = M.SETUP_WHEEL_POINT_EDITOR end
-            M.setupWheelImplementOptions[mask] = cached
-        end
-        return cached
-    end
-    local isAdmin = ADS_VehicleSetupDialog ~= nil and ADS_VehicleSetupDialog.isLocalAdmin()
-    local options = isAdmin and M.SETUP_WHEEL_ADMIN_OPTIONS or M.SETUP_WHEEL_OPTIONS
-    if ADS_Electrical ~= nil and ADS_Electrical.hasBatteryTerminals(target) then
-        local variants = isAdmin and M.SETUP_WHEEL_ADMIN_BATTERY_OPTIONS or M.SETUP_WHEEL_BATTERY_OPTIONS
-        options = variants[ADS_Electrical.areBatteryTerminalsDisconnected(target)]
-    end
-    if ADS_PointEditor == nil or not ADS_ServicePointOverrides.isLocalAdmin()
-        or not ADS_PointEditor.isUsable(target) then return options end
-    local withEditor = M.setupWheelEditorOptions[options]
-    if withEditor == nil then
-        withEditor = {unpack(options)}
-        withEditor[#withEditor + 1] = M.SETUP_WHEEL_POINT_EDITOR
-        M.setupWheelEditorOptions[options] = withEditor
-    end
-    return withEditor
-end
 
 M.evacuationOption = {label = "ads_ws_evacuation", icon = WHEEL_ICON_DIRECTORY .. "evacuation.dds",
     action = "evacuation"}
@@ -903,20 +846,8 @@ M.implementInspectionOptions = {
     inspectionOptions[1],
     M.evacuationOption,
     inspectionOptions[5],
-    inspectionOptions[3],
-    inspectionOptions[7]
-}
-M.implementInspectionOptionsWithSetup = {
-    inspectionOptions[1],
-    M.evacuationOption,
-    inspectionOptions[5],
     inspectionOptions[4],
-    inspectionOptions[3],
-    inspectionOptions[7]
-}
-M.frontLoaderInspectionOptions = {inspectionOptions[1], M.evacuationOption, inspectionOptions[5], inspectionOptions[3]}
-M.frontLoaderInspectionOptionsWithSetup = {
-    inspectionOptions[1], M.evacuationOption, inspectionOptions[5], inspectionOptions[4], inspectionOptions[3]
+    inspectionOptions[3]
 }
 M.extraInspectionOptions = {}
 function M.getAttachedDrainHoseHeader(target)
@@ -933,6 +864,11 @@ function M.getDrainHoseTarget(target)
     end
 end
 
+function M.getBatteryTerminalOption(target)
+    if ADS_Electrical == nil or not ADS_Electrical.hasBatteryTerminals(target) then return nil end
+    return ADS_Electrical.areBatteryTerminalsDisconnected(target) and M.batteryConnectOption or M.batteryDisconnectOption
+end
+
 function M.getVehicleInspectionOptions(options)
     local implement = vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil
     local hoses = ADS_DrainHose ~= nil and (not implement or (ADS_Headers ~= nil and ADS_Headers.getProfile(vehicle) ~= nil))
@@ -941,7 +877,9 @@ function M.getVehicleInspectionOptions(options)
     local headerHoses = attached ~= nil and ADS_DrainHose.hasHoses(attached)
     local farmId = g_currentMission ~= nil and g_currentMission.getFarmId ~= nil and g_currentMission:getFarmId() or nil
     local evacuation = ADS_Evacuation ~= nil and vehicle ~= nil and not implement and ADS_Evacuation.canOffer(vehicle, farmId)
+    local terminals = not implement and M.getBatteryTerminalOption(vehicle) or nil
     local variant = (hoses and 1 or 0) + (evacuation and 2 or 0) + (headerHoses and 4 or 0)
+        + (terminals ~= nil and (terminals.disconnected and 8 or 16) or 0)
     if variant == 0 then return options end
     local variants = M.extraInspectionOptions[options]
     if variants == nil then
@@ -951,6 +889,7 @@ function M.getVehicleInspectionOptions(options)
     if variants[variant] == nil then
         local list = {}
         for _, option in ipairs(options) do list[#list + 1] = option end
+        if terminals ~= nil then list[#list + 1] = terminals end
         if hoses then
             list[#list + 1] = {label = "ads_drain_hoses", icon = WHEEL_ICON_DIRECTORY .. "oilDrainHose.dds",
                 action = "drainHoses"}
@@ -969,12 +908,7 @@ local function getInspectionOptions()
     if wrench.tool ~= nil then return wrench.options end
     if ADS_UsedVehicles ~= nil and ADS_UsedVehicles.isVehicleForSale(vehicle) then return inspectionOptionsForSale end
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystemImplement ~= nil then
-        if ADS_ImplementState ~= nil and ADS_ImplementState.isDetachedFrontLoader(vehicle) then
-            return #M.getSetupWheelOptions(vehicle) > 0
-                and M.frontLoaderInspectionOptionsWithSetup or M.frontLoaderInspectionOptions
-        end
-        return M.getVehicleInspectionOptions(#M.getSetupWheelOptions(vehicle) > 0
-            and M.implementInspectionOptionsWithSetup or M.implementInspectionOptions)
+        return M.getVehicleInspectionOptions(M.implementInspectionOptions)
     end
     if not hasToolBox(vehicle) then return M.getVehicleInspectionOptions(inspectionOptionsWithoutBox) end
     return M.getVehicleInspectionOptions(airGun.hasServiceAir(vehicle) and airGun.inspectionOptions or inspectionOptions)
@@ -1117,9 +1051,11 @@ function pointLook.select(look, player, camera, canUse, getAim, aimRadius, keepD
     local best, bestAim = current, aimRadius^2
     if current ~= nil then bestAim = getAim(current, player, camera, bestAim) or bestAim end
     local vehicleSystem = g_currentMission.vehicleSystem
+    local nearbyFilter = look.nearbyFilter
     for _, candidate in pairs(vehicleSystem ~= nil and vehicleSystem.vehicles or {}) do
         if getGroup ~= nil then candidate = getGroup(candidate, player) end
-        if candidate ~= current and pointLook.isNearby(candidate, px, py, pz, config.DISPLAY_DISTANCE)
+        if candidate ~= current and (nearbyFilter == nil or nearbyFilter(candidate))
+            and pointLook.isNearby(candidate, px, py, pz, config.DISPLAY_DISTANCE)
             and canUse(candidate, player) then
             local aim = getAim(candidate, player, camera, bestAim)
             if aim ~= nil then best, bestAim = candidate, aim end
@@ -1279,24 +1215,12 @@ local function getPointBlockKey(target, player, key)
             local owner = manualPoints.getOwner(target, key)
             if owner == nil or not ADS_ServicePoints.canInspect(owner, player) then return "ads_service_point_unavailable" end
         end
-        if key == "inspection" and M.setupWheel.vehicle == target then
-            if M.setupWheel.back or M.setupWheel.choice == nil then return nil end
-            local setupOption = M.getSetupWheelOptions(target)[M.setupWheel.choice]
-            if setupOption == nil then return nil end
-            if setupOption.action == "batteryTerminals" then
-                return ADS_Electrical.getBatteryTerminalsBlockKey(target, player)
-            elseif setupOption.action == "vehicleSetup" then
-                local reason = ADS_VehicleSetupDialog.getBlockReason(target)
-                return reason ~= nil and "ads_vs_result_" .. reason or nil
-            elseif setupOption.action == "radiatorFanSettings" then
-                local reason = ADS_RadiatorFanSettingsEvent.getLocalBlockReason(target)
-                return reason ~= nil and "ads_fan_reversal_" .. reason or nil
-            end
-            return nil
-        end
         local option = key == "inspection" and getInspectionOptions()[inspectionWheel.choice] or nil
         if option ~= nil and option.disabled then return "ads_own_setting_not_implemented" end
         if option ~= nil and option.action == "takeAirGun" then return airGun.getTakeBlockKey(target, player) end
+        if option ~= nil and option.action == "batteryTerminals" then
+            return ADS_Electrical.getBatteryTerminalsBlockKey(target, player)
+        end
         if option ~= nil and option.action == "zoneDepth" then return wrench.getDepthBlock(target, option.level) end
         if option ~= nil and option.action == "zoneRepair" then return wrench.getRepairModeBlock(target) end
         if option ~= nil and option.action == "headerDrainHoses" then
@@ -1446,7 +1370,6 @@ local function updateLook(player, held, camera, config, pourKey)
         inspectionWheel.expanded, inspectionWheel.progress, inspectionWheel.choice = false, 0, nil
         inspectionWheel.transitionAt = nil
         inspectionWheel.selectedChoice, inspectionWheel.needsRelease = nil, false
-        M.setupWheel = {}
         airGun.aim = {}
         if held == nil then
             pointKeys = wrench.tool ~= nil and M.wrenchImplementHandKeys or ADS_ServicePoints.HAND_KEYS
@@ -1521,7 +1444,6 @@ function M.clear(clearPickup)
     inspectionWheel.transitionAt = nil
     inspectionWheel.selectedChoice, inspectionWheel.needsRelease = nil, false
     boxWheel = {}
-    M.setupWheel = {}
     updateMenuHover(pointAudio, nil, nil)
     for _, point in pairs(points) do point.visible, point.coveredAtReticle = false, false end
     storeMarker.coveredAtReticle = false
@@ -1598,7 +1520,7 @@ local function updatePendingTransfer(player)
     if pending.returning then
         complete = ADS_ToolCase.hasReturnedItem(pending.target, player, pending.item)
     else
-        complete = ADS_ToolCase.hasTakenItem(pending.target, player, pending.action)
+        complete = ADS_ToolCase.hasTakenItem(pending.target, player, pending.action, pending.item)
     end
     if complete then
         pendingTransfer = nil
@@ -1623,7 +1545,7 @@ local function getCaseProjection(case, player)
     end
     local x, y, z = getWorldTranslation(marker)
     local sx, sy = pointLook.project(camera, x, y, z)
-    if sx ~= nil then return sx, sy, x, y, z, reachable end
+    if sx ~= nil then return sx, sy, x, y, z, reachable, marker end
 end
 
 local function getCaseAim(sx, sy)
@@ -2144,7 +2066,7 @@ function wrench.clickRepair(target, point)
             M.playDenied()
             return
         end
-        local started, reason = ADS_PlayerWorkshop.startHandWork(target, boxState)
+        local started = ADS_PlayerWorkshop.startHandWork(target, boxState)
         if not started then
             menu.nextCheck = 0
             M.playDenied()
@@ -2587,63 +2509,7 @@ function wrench.getCancelTarget()
         and not (order.mechanicFarmId == farmId and ADS_Workshop.hasServicePartner(vehicle, farmId)) then
         return nil
     end
-    return vehicle
-end
-
--- ==========================================================
---                    VEHICLE SETUP SUBMENU
--- ==========================================================
-
-function M.getSetupWheelProgress()
-    if M.setupWheel.transitionAt == nil then return 0 end
-    local progress = getWheelProgress(g_time - M.setupWheel.transitionAt)
-    return M.setupWheel.expanded and progress or 1 - progress
-end
-
-function M.setSetupWheelExpanded(expanded)
-    if expanded == (M.setupWheel.expanded == true) then return end
-    local progress = M.getSetupWheelProgress()
-    M.setupWheel.expanded = expanded
-    M.setupWheel.transitionAt = g_time - ADS_Config.SERVICE_POINTS.MENU_OPEN_MS * (expanded and progress or 1 - progress)
-end
-
--- The inspection wheel folds first; the setup submenu then unfolds in its place.
-function M.openSetupWheel(target, player)
-    M.setupWheel = {
-        vehicle = target, player = player, expanded = true,
-        transitionAt = g_time + inspectionWheel.progress * ADS_Config.SERVICE_POINTS.MENU_OPEN_MS
-    }
-end
-
-function M.isSetupWheelShown()
-    return M.setupWheel.vehicle ~= nil and M.setupWheel.vehicle == vehicle and M.getSetupWheelProgress() > 0
-end
-
-function M.updateSetupWheel(player, point)
-    if M.setupWheel.vehicle == nil then return end
-    if M.setupWheel.vehicle ~= vehicle or M.setupWheel.player ~= player or vehicle == nil or vehicle.isDeleted
-        or not point.visible or not point.withinReach then
-        M.setupWheel = {}
-        return
-    end
-    local dx, dy = getCaseAim(point.x, point.y)
-    local radius = math.sqrt(dx * dx + dy * dy)
-    if M.setupWheel.expanded and radius > CASE_WHEEL_DIAMETER * 0.55 then M.setSetupWheelExpanded(false) end
-    local progress = M.getSetupWheelProgress()
-    if not M.setupWheel.expanded and progress == 0 then
-        M.setupWheel = {}
-        return
-    end
-    M.setupWheel.choice = nil
-    local options = M.getSetupWheelOptions(vehicle)
-    if M.setupWheel.expanded and progress > 0.20 and #options > 0 then
-        local scale = getWheelVisuals(progress)
-        M.setupWheel.choice = getWheelChoice(dx, dy, radius, CASE_WHEEL_DIAMETER * scale, #options)
-    end
-    -- The hub is a "Back" button to the vehicle's radial menu.
-    M.setupWheel.back = M.setupWheel.expanded and progress > 0.20 and M.setupWheel.choice == nil
-        and radius <= CASE_WHEEL_DIAMETER * getWheelVisuals(progress) * CASE_SECTOR_INNER
-    updateMenuHover(M.setupWheel, vehicle, M.setupWheel.back and "back" or M.setupWheel.choice)
+    return vehicle, order.id or 0
 end
 
 -- ==========================================================
@@ -2717,7 +2583,8 @@ local function updateBoxTransfer(player)
     local transfer = boxTransfer
     if transfer == nil then return end
     local free = player:getHeldHandTool() == nil and not player:getAreHandsHoldingObject()
-    if (transfer.returning and free) or (not transfer.returning and not free) then
+    if (transfer.returning and free) or (not transfer.returning and not free
+        and ADS_VehicleToolBox.getHeldItem(player) == transfer.item) then
         boxTransfer = nil
         -- A taken item must not go straight back in while the crosshair still rests on the marker.
         if not transfer.returning then storeMarker.needsRelease = true end
@@ -2767,7 +2634,9 @@ function M.getCancelEvacuationTarget(player, camera)
     end
     local look = M.evacuationLook
     if look.player ~= player then
-        look = {player = player}
+        -- Use the live order lookup (including the server key on clients).
+        -- canCancel still validates the farm and vehicle after the range check.
+        look = {player = player, nearbyFilter = ADS_Evacuation.getPending}
         M.evacuationLook = look
     end
     local config = ADS_Config.SERVICE_POINTS
@@ -2787,7 +2656,10 @@ local function updateStoreMarker(player)
         return
     end
     local evacuationTarget = M.getCancelEvacuationTarget(player, camera)
-    local cancelTarget = evacuationTarget == nil and wrench.getCancelTarget() or nil
+    local cancelTarget, cancelWorkOrderId
+    if evacuationTarget == nil then
+        cancelTarget, cancelWorkOrderId = wrench.getCancelTarget()
+    end
     local cartTarget
     if evacuationTarget == nil and cancelTarget == nil and wrench.repair and wrench.tool == player:getHeldHandTool()
         and vehicle ~= nil and manualInspectionVehicle == vehicle and points.inspection.visible then
@@ -2811,6 +2683,7 @@ local function updateStoreMarker(player)
         storeMarker = {player = player, needsRelease = storeMarker.needsRelease}
     end
     storeMarker.visible, storeMarker.focused = false, false
+    storeMarker.cancelWorkOrderId = cancelWorkOrderId
     -- An open tool case keeps the hand; its return marker comes first.
     if M.getOpenCase(player) ~= nil then return end
     local config = ADS_Config.SERVICE_POINTS
@@ -2866,7 +2739,10 @@ local function updateStoreMarker(player)
             storeMarker.warning = nil
             storeMarker.halfWidth, storeMarker.height = nil, nil
         end
-        if pointLook.store.player ~= player then pointLook.store = {player = player} end
+        if pointLook.store.player ~= player then
+            -- Leave seller queries and disabled-choice labels to nearby vehicles.
+            pointLook.store = {player = player, nearbyFilter = ADS_VehicleToolBox.isEligible}
+        end
         if g_time >= (storeMarker.nextLook or 0) then
             storeMarker.nextLook = g_time + config.LOOK_INTERVAL_MS
             local target = pointLook.select(pointLook.store, player, camera, pointLook.canStoreInto, pointLook.storeAim,
@@ -2935,6 +2811,25 @@ local function getBoxChoiceText(player)
     end
 end
 
+--- A refused take has no hand transfer to wait for. Refresh the matching
+--- wheel on its next update, even if its regular refresh timer has not run.
+function M.onToolBoxSlotChanged(target)
+    if target == nil then return end
+    if pendingTransfer ~= nil and pendingTransfer.target == target and not pendingTransfer.returning then
+        pendingTransfer = nil
+    end
+    if boxTransfer ~= nil and boxTransfer.vehicle == target and not boxTransfer.returning then
+        boxTransfer = nil
+    end
+    if airGun.pending ~= nil and airGun.pending.vehicle == target then airGun.pending = nil end
+    if caseWheel.target == target then
+        caseWheel.options, caseWheel.choice, caseWheel.nextRefresh = nil, nil, nil
+    end
+    if boxWheel.vehicle == target then
+        boxWheel.options, boxWheel.choice, boxWheel.nextRefresh = nil, nil, nil
+    end
+end
+
 local function selectBoxChoice(player)
     if boxTransfer ~= nil then return end
     local timeout = g_time + getBoxConfig().TRANSFER_TIMEOUT_MS
@@ -2948,14 +2843,14 @@ local function selectBoxChoice(player)
         end
         if not boxWheel.expanded or boxWheel.choice == nil then return end
         local target, slot = boxWheel.vehicle, boxWheel.choice
-        local option = ADS_VehicleToolBox.getMenuOptions(target, player)[slot]
-        if option == nil or not option.enabled or not ADS_VehicleToolBox.request(target, slot) then
+        local option = boxWheel.options ~= nil and boxWheel.options[slot] or nil
+        if option == nil or not option.enabled or not ADS_VehicleToolBox.request(target, slot, option.item) then
             M.playDenied()
             return
         end
         -- Taking a tool out of the vehicle box: the equip sound instead of the menu select.
         playMenuSound("equip")
-        boxTransfer = {vehicle = target, returning = false, expiresAt = timeout}
+        boxTransfer = {vehicle = target, returning = false, item = option.item, expiresAt = timeout}
         setBoxExpanded(false)
         updateBoxTransfer(player)
         return
@@ -2972,7 +2867,7 @@ local function selectBoxChoice(player)
             storeMarker.focused = false
             wrench.pendingRepair = nil
             if ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.cancelWorkOrderNow ~= nil
-                and ADS_WorkshopDialog.cancelWorkOrderNow(target) then
+                and ADS_WorkshopDialog.cancelWorkOrderNow(target, nil, storeMarker.cancelWorkOrderId) then
                 wrench.reportAt = 0
                 playMenuSound("select")
             else
@@ -3031,13 +2926,18 @@ local function selectBoxChoice(player)
     end
 end
 
--- Lockers: the field service station (with its tool holders) and the
--- tri-wall parts pallet.
+-- Skip bounds transforms for unrelated vehicles. External tanks can have
+-- holders without a locker, and tri-wall pallets have a locker without fluids.
+function pointLook.isSkidCandidate(station)
+    return (ADS_FieldServiceSkid.isFluidStation ~= nil and ADS_FieldServiceSkid.isFluidStation(station))
+        or ADS_VehicleToolBox.isLocker(station)
+end
+
 function pointLook.canUseSkid(station, player)
-    -- The Daily has separate shutters. Its external switches and rear tools
-    -- are usable even when both drawer markers are behind closed shutters.
+    -- Equipment on other sides stays usable while a truck's locker is closed.
     if ADS_FieldServiceSkid.isFluidStation ~= nil and ADS_FieldServiceSkid.isFluidStation(station)
-        and (not ADS_FieldServiceSkid.isStation(station) or ADS_FieldServiceSkid.isDailyServiceStation(station)) then
+        and (not ADS_FieldServiceSkid.isStation(station) or ADS_FieldServiceSkid.isDailyServiceStation(station)
+            or (ADS_FieldServiceSkid.isServiceBody ~= nil and ADS_FieldServiceSkid.isServiceBody(station))) then
         return ADS_FieldServiceSkid.canUseSupply(station, player)
     end
     return ADS_VehicleToolBox.getLockerDisplayMarker(station, player) ~= nil
@@ -3065,7 +2965,7 @@ function pointLook.getSkidTarget(player)
     if camera == nil or camera == 0 then return nil end
     local look = pointLook.holder
     if look.player ~= player then
-        look = {player = player}
+        look = {player = player, nearbyFilter = pointLook.isSkidCandidate}
         pointLook.holder = look
     end
     local config = ADS_Config.SERVICE_POINTS
@@ -3098,12 +2998,12 @@ function M.updateCase(player)
     local skid = pointLook.getSkidTarget(player)
     local target = retaining and caseWheel.target or ADS_ToolCase.getAimedCase(player, true) or skid
     if ADS_VehicleToolBox ~= nil and ADS_VehicleToolBox.isLocker(target) and target ~= skid then target = skid end
-    local sx, sy, x, y, z, reachable = getCaseProjection(target, player)
+    local sx, sy, x, y, z, reachable, marker = getCaseProjection(target, player)
     if retaining and not animating and sx ~= nil then
         local dx, dy = getCaseAim(sx, sy)
         if dx * dx + dy * dy > (CASE_WHEEL_DIAMETER * 0.55)^2 then
             target = ADS_ToolCase.getAimedCase(player, true) or skid
-            sx, sy, x, y, z, reachable = getCaseProjection(target, player)
+            sx, sy, x, y, z, reachable, marker = getCaseProjection(target, player)
         end
     end
     if sx == nil then
@@ -3113,6 +3013,14 @@ function M.updateCase(player)
     if target ~= caseWheel.target or player ~= caseWheel.player then
         M.clearCase()
         caseWheel.target, caseWheel.player = target, player
+    end
+    if marker ~= caseWheel.marker then
+        caseWheel.marker = marker
+        if ADS_FieldServiceSkid ~= nil and ADS_FieldServiceSkid.isDailyServiceStation ~= nil
+            and ADS_FieldServiceSkid.isDailyServiceStation(target) then
+            caseWheel.options, caseWheel.nextRefresh = nil, nil
+            caseWheel.pillHalfWidth, caseWheel.pillHeight = nil, nil
+        end
     end
     local wasExpanded = caseWheel.expanded
     caseWheel.worldX, caseWheel.worldY, caseWheel.worldZ = x, y, z
@@ -3172,11 +3080,13 @@ function M.getOpenCase(player)
     end
 end
 
---- Whether the wheel is open (or opening/closing) on this target: while it
---- is, the cart keeps the compartment its cursor chose (the wheel is picked by aim).
-function M.isCaseWheelOpenOn(target, player)
-    return target ~= nil and caseWheel.target == target and caseWheel.player == player
-        and (caseWheel.expanded or getCaseProgress() > 0) == true
+--- Keep the aimed bank while the wheel opens or closes. Daily also uses this
+--- while focusing a store action or confirming a pending transfer.
+function M.isCaseWheelOpenOn(target, player, includeItemActions)
+    if target == nil or caseWheel.target ~= target or caseWheel.player ~= player then return false end
+    return caseWheel.expanded == true or getCaseProgress() > 0
+        or (includeItemActions == true and (caseWheel.returnFocused == true
+            or (pendingTransfer ~= nil and pendingTransfer.target == target)))
 end
 
 function M.getCaseChoice(player)
@@ -3217,11 +3127,10 @@ function M.selectCaseChoice(player)
         local _
         action, _, item = ADS_ToolCase.getReturnChoice(case, player)
     elseif caseWheel.expanded and caseWheel.choice ~= nil and player:getHeldHandTool() == nil then
-        local options = ADS_ToolCase.getMenuOptions(case, player)
-        local option = options ~= nil and options[caseWheel.choice]
-        if option and option.enabled then action = caseWheel.choice end
+        local option = caseWheel.options ~= nil and caseWheel.options[caseWheel.choice]
+        if option and option.enabled then action, item = caseWheel.choice, option.item end
     end
-    if action == nil or not ADS_ToolCase.request(case, action) then
+    if action == nil or not ADS_ToolCase.request(case, action, item) then
         if returning or caseWheel.choice ~= nil then M.playDenied() end
         return
     end
@@ -3302,13 +3211,18 @@ function M.getPartInstallTarget(handTool)
 end
 
 function pointLook.getFillerPoint(target, gun)
-    return ADS_FieldServiceSkid.getGunPoint(gun, target) or ADS_FieldServiceSkid.getDieselPoint(gun, target)
+    local supply = ADS_FieldServiceSkid.getGunPoint(gun, target)
+    -- A service truck can have both a supply tank and its own engine tank.
+    if supply ~= nil and (supply.aimed or supply.fillType ~= FillType.DIESEL) then return supply end
+    local engine = ADS_FieldServiceSkid.getDieselPoint(gun, target)
+    if engine ~= nil and engine.aimed then return engine end
+    return supply or engine
 end
 
 function M.getSkidGunPoint(handTool, aimOnly)
     if ADS_FieldServiceSkid == nil or ADS_OilBarrels == nil or not (ADS_OilBarrels.isGun(handTool)
         or ADS_Canisters.isCanisterHandTool ~= nil and ADS_Canisters.isCanisterHandTool(handTool)
-            and ADS_Canisters.getHeldPourKey(handTool) ~= nil) then return nil end
+            and ADS_Canisters.getHeldContentKey(handTool) ~= nil) then return nil end
     local player = handTool:getCarryingPlayer()
     if player == nil or player.rootNode == nil or player.rootNode == 0 or player:getIsInVehicle()
         or player:getHeldHandTool() ~= handTool then return nil end
@@ -3337,11 +3251,11 @@ function M.getSkidGunPoint(handTool, aimOnly)
     if point.sx == nil then return nil end
     M.skidGunProbe = M.skidGunProbe or {}
     local skidGunProbe = M.skidGunProbe
-    if skidGunProbe.target ~= target or skidGunProbe.fillType ~= point.fillType
+    if skidGunProbe.target ~= target or skidGunProbe.fillType ~= point.fillType or skidGunProbe.slot ~= point.slot
         or g_time >= (skidGunProbe.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
         skidGunProbe.occluded = isOccluded(target, cx, cy, cz, point.x, point.y, point.z)
-        skidGunProbe.target, skidGunProbe.fillType = target, point.fillType
+        skidGunProbe.target, skidGunProbe.fillType, skidGunProbe.slot = target, point.fillType, point.slot
         skidGunProbe.nextProbe = g_time + config.OCCLUSION_INTERVAL_MS
     end
     if not skidGunProbe.occluded then return point end
@@ -3403,12 +3317,18 @@ function airGun.updatePending(held)
     end
 end
 
+function pointLook.isDrainHoseOwner(candidate)
+    return candidate == M.drainHoseMode
+end
+
 function M.syncDrainHose(held)
     local spec = ADS_DrainHose ~= nil and ADS_DrainHose.getSpec(held) or nil
     local hose = spec ~= nil and held or nil
     if M.heldDrainHose ~= hose then
         M.clear()
         M.heldDrainHose = hose
+        -- Only a hose in hand limits the search. Picking it up still uses the normal markers.
+        if hose ~= nil then pointLook.service.nearbyFilter = pointLook.isDrainHoseOwner end
     end
     if hose ~= nil then
         M.drainHoseMode = spec.vehicle
@@ -3591,7 +3511,7 @@ function M.update(player, held, allowFocus, pourKey)
         if inspectionWheel.progress == 0 and radius > CASE_WHEEL_DIAMETER * 0.55 then
             inspectionWheel.needsRelease = false
         end
-        local expand = not inspectionWheel.needsRelease and boxWheel.vehicle == nil and M.setupWheel.vehicle == nil
+        local expand = not inspectionWheel.needsRelease and boxWheel.vehicle == nil
             and allowFocus and point.visible and not point.coveredAtReticle and point.withinReach
             and (radius <= STYLE.MAIN_DIAMETER * STYLE.MAIN_RING_SCALE * 0.5
                 or (inspectionWheel.expanded and radius <= CASE_WHEEL_DIAMETER * 0.55))
@@ -3616,11 +3536,6 @@ function M.update(player, held, allowFocus, pourKey)
         updateBoxWheel(player, point)
         -- The open tool box owns the click; no point under it may take focus.
         if boxWheel.vehicle ~= nil then focus = nil end
-        M.setupWheel.previousChoice, M.setupWheel.previousBack = M.setupWheel.choice, M.setupWheel.back
-        M.updateSetupWheel(player, point)
-        if M.setupWheel.vehicle ~= nil then
-            focus = M.setupWheel.expanded and point or nil
-        end
     elseif airGun.using then
         airGun.updateFocus()
     end
@@ -3634,7 +3549,7 @@ function M.update(player, held, allowFocus, pourKey)
     wrench.updateWork()
     local hoverChoice = focus
     if held == nil and focus == points.inspection then
-        hoverChoice = M.setupWheel.vehicle ~= nil and nil or inspectionWheel.choice
+        hoverChoice = inspectionWheel.choice
     end
     if focus ~= nil and focus.zone then hoverChoice = wrench.section or focus end
     if wrench.component ~= nil then
@@ -3655,8 +3570,7 @@ function M.update(player, held, allowFocus, pourKey)
     if held == nil and point.key == "inspection" and manualInspectionVehicle == vehicle then
         -- Leaving manual inspection is never locked by the engine or the vehicle status.
         point.blockKey = nil
-    elseif point ~= previousFocus or (point.key == "inspection" and (inspectionWheel.choice ~= previousChoice
-        or M.setupWheel.choice ~= M.setupWheel.previousChoice or M.setupWheel.back ~= M.setupWheel.previousBack))
+    elseif point ~= previousFocus or (point.key == "inspection" and inspectionWheel.choice ~= previousChoice)
         or g_time >= point.nextBlockCheck then
         point.blockKey = getPointBlockKey(vehicle, player, point.key)
         point.nextBlockCheck = g_time + config.OCCLUSION_INTERVAL_MS
@@ -3668,11 +3582,6 @@ local function getPointLabel(point)
         and manualInspectionVehicle == vehicle then
         return g_i18n.hasText ~= nil and g_i18n:hasText(BACK_LABEL) and BACK_LABEL
             or (dismantleMode and "ads_service_points_dismantle_parts" or "ads_inspection_manual")
-    end
-    if serviceTool == nil and point.key == "inspection" and M.setupWheel.vehicle == vehicle then
-        if M.setupWheel.back then return BACK_LABEL end
-        local option = M.setupWheel.choice ~= nil and M.getSetupWheelOptions(vehicle)[M.setupWheel.choice] or nil
-        return option ~= nil and option.label or "ads_vs_radial"
     end
     if serviceTool == nil and point.key == "inspection" then
         local option = getInspectionOptions()[inspectionWheel.choice]
@@ -3862,48 +3771,23 @@ function M.startAction(player)
         playMenuSound("select")
         return
     end
-    if point.key == "inspection" and M.setupWheel.vehicle == target then
-        if M.setupWheel.back then
-            M.setSetupWheelExpanded(false)
-            inspectionWheel.needsRelease = false
-            playMenuSound("select")
-            return
-        end
-        if not M.setupWheel.expanded or M.setupWheel.choice == nil then return end
-        local option = M.getSetupWheelOptions(target)[M.setupWheel.choice]
-        if option == nil then return end
-        if option.action == "batteryTerminals" then
-            if not ADS_BatteryTerminalsEvent.send(target, option.disconnected) then M.playDenied() end
-            return
-        end
-        playMenuSound("select")
-        M.clear()
-        if option.action == "serviceInterval" then
-            ADS_ServiceIntervalDialog.show(target)
-        elseif option.action == "radiatorFanSettings" then
-            ADS_RadiatorFanSettingsDialog.show(target)
-        elseif option.action == "vehicleSetup" then
-            ADS_VehicleSetupDialog.open(target)
-        elseif option.action == "pointEditor" then
-            if not ADS_PointEditor.open(target) then M.playDenied() end
-        end
-        return
-    end
     if point.key == "inspection" then
         if inspectionWheel.choice == nil then return end
         local option = getInspectionOptions()[inspectionWheel.choice]
         if option == nil then return end
+        -- The clamp has its own sound; the wheel stays open and shows the new state.
+        if option.action == "batteryTerminals" then
+            if not ADS_BatteryTerminalsEvent.send(target, option.disconnected) then M.playDenied() end
+            return
+        end
         if option.action ~= nil then
             playMenuSound("select")
             if option.action == "toolBox" then
                 openBoxWheel(target, player)
                 closeInspectionChoice()
-            elseif option.action == "vehicleSetupMenu" then
-                M.openSetupWheel(target, player)
-                closeInspectionChoice()
             elseif option.action == "takeAirGun" then
-                local slot = ADS_VehicleToolBox.findItemSlot(target, ADS_Canisters.isAirGunItem)
-                if slot == nil or not ADS_VehicleToolBox.request(target, slot) then
+                local slot, item = ADS_VehicleToolBox.findItemSlot(target, ADS_Canisters.isAirGunItem)
+                if slot == nil or not ADS_VehicleToolBox.request(target, slot, item) then
                     M.playDenied()
                     return
                 end
@@ -3936,18 +3820,14 @@ function M.startAction(player)
                 M.clear()
                 if option.action == "mobileService" then
                     ADS_WorkshopDialog.show(target, AdvancedDamageSystem.WORKSHOP.MOBILE, nil, {callOut = true})
-                elseif option.action == "serviceInterval" then
-                    ADS_ServiceIntervalDialog.show(target)
                 elseif option.action == "parts" then
                     ADS_PartsDialog.show(target)
-                elseif option.action == "maintenanceLog" then
-                    ADS_MaintenanceLogDialog.show(target)
+                elseif option.action == "vehicleInfo" then
+                    ADS_VehicleHubDialog.show(target)
                 elseif option.action == "evacuation" then
                     ADS_EvacuationDialog.show(target)
                 elseif option.action == "selfService" then
                     ADS_WorkshopDialog.show(target, AdvancedDamageSystem.WORKSHOP.PLAYER)
-                elseif option.action == "vehicleSetup" then
-                    ADS_VehicleSetupDialog.open(target)
                 end
             end
             return
@@ -4710,50 +4590,16 @@ local function drawBoxWheel(point)
     end
 end
 
-function M.getSetupWheelSubLabel(target, selected, point)
-    if selected == nil then return nil, nil end
+-- The second line under the wheel: the block reason of the aimed option, or the state it changes.
+function M.getInspectionOptionSubLabel(target, option, point)
     local warning = point ~= nil and getPointWarning(point) or nil
-    if warning ~= nil then return warning, nil end
-    if selected.action == "batteryTerminals" then
-        local disconnected = ADS_Electrical ~= nil and target ~= nil
-            and ADS_Electrical.areBatteryTerminalsDisconnected(target) == true
-            or (ADS_Electrical == nil and selected.disconnected == false)
-        if disconnected then
-            return g_i18n:getText("ads_battery_terminals_status_disconnected"), WARNING_COLOR
-        end
-        local ok = ADS_ConsumableTooltip ~= nil and ADS_ConsumableTooltip.COLORS ~= nil
-            and ADS_ConsumableTooltip.COLORS.OK or {0.30, 0.78, 0.25}
-        return g_i18n:getText("ads_battery_terminals_status_connected"), ok
+    if warning ~= nil or option == nil or option.action ~= "batteryTerminals" then return warning, nil end
+    if ADS_Electrical.areBatteryTerminalsDisconnected(target) then
+        return g_i18n:getText("ads_battery_terminals_status_disconnected"), WARNING_COLOR
     end
-    return nil, nil
-end
-
-function M.drawSetupWheel(point)
-    local options = M.getSetupWheelOptions(M.setupWheel.vehicle)
-    local count = #options
-    if count == 0 then return end
-    local x, y = point.x, point.y
-    local progress = M.getSetupWheelProgress()
-    local scale, detailAlpha = getWheelVisuals(progress)
-    local layout = getWheelLayout(count)
-    for i, option in ipairs(options) do
-        local offset = layout[i]
-        drawSector(x, y, CASE_WHEEL_DIAMETER * scale, count, i, i == M.setupWheel.choice, progress)
-        drawCentered(getIcon(option), x + offset.x * CASE_WHEEL_RADIUS * scale / g_screenAspectRatio,
-            y + offset.y * CASE_WHEEL_RADIUS * scale, 0.044 * scale, CREAM, detailAlpha)
-    end
-    local hub, back = 0.036 * scale, M.setupWheel.back == true
-    drawCentered(background, x, y, hub, back and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND, 0.97 * progress)
-    drawCentered(outline, x, y, hub, back and MARKER_ACCENT_AIMED or CREAM, progress)
-    local icon, size = getPathIcon(BACK_ICON), hub * 0.5
-    icon:setRotation(BACK_ICON_ROTATION, size / g_screenAspectRatio * 0.5, size * 0.5)
-    drawCentered(icon, x, y, size, CREAM, detailAlpha)
-    if detailAlpha > 0 then
-        local selected = M.setupWheel.choice ~= nil and options[M.setupWheel.choice] or nil
-        local labelKey = selected ~= nil and selected.label or (back and BACK_LABEL or "ads_vs_radial")
-        local subLabel, subColor = M.getSetupWheelSubLabel(M.setupWheel.vehicle, selected, point)
-        drawLabel(x, y - CASE_WHEEL_RADIUS - 0.062, g_i18n:getText(labelKey), detailAlpha, 0.016, subLabel, subColor)
-    end
+    local ok = ADS_ConsumableTooltip ~= nil and ADS_ConsumableTooltip.COLORS ~= nil
+        and ADS_ConsumableTooltip.COLORS.OK or {0.30, 0.78, 0.25}
+    return g_i18n:getText("ads_battery_terminals_status_connected"), ok
 end
 
 local function drawStoreMarker()
@@ -4860,10 +4706,6 @@ local function drawMarker(point, pulse, pulseStartedAt)
         drawBoxWheel(point)
         return
     end
-    if point.key == "inspection" and inspectionWheel.progress == 0 and M.isSetupWheelShown() then
-        M.drawSetupWheel(point)
-        return
-    end
     if point.key == "inspection" and inspectionWheel.progress > 0 then
         local progress = inspectionWheel.progress
         local scale, detailAlpha = getWheelVisuals(progress)
@@ -4884,7 +4726,8 @@ local function drawMarker(point, pulse, pulseStartedAt)
         drawHub(point.x, point.y, progress, hubIcon)
         if inspectionWheel.choice ~= nil or (point == focus and point.blockKey ~= nil) then
             drawLabel(point.x, point.y - CASE_WHEEL_RADIUS - 0.062, g_i18n:getText(getPointLabel(point)),
-                detailAlpha, 0.016, getPointWarning(point))
+                detailAlpha, 0.016,
+                M.getInspectionOptionSubLabel(vehicle, getInspectionOptions()[inspectionWheel.choice], point))
         end
         return
     end
@@ -5324,7 +5167,6 @@ function wrench.updateDismantleBolts()
     end
     local blocked = (storeMarker ~= nil and storeMarker.focused == true)
         or (boxWheel ~= nil and boxWheel.vehicle ~= nil)
-        or (M.setupWheel ~= nil and M.setupWheel.vehicle ~= nil)
         or (caseWheel ~= nil and (caseWheel.expanded == true or caseWheel.returnFocused == true))
     if blocked then
         pill.focused = false
@@ -5826,14 +5668,19 @@ function wrench.drawSectionPanel(x, top, section)
     }, 1)
 end
 
-function pickup.drawMarker(x, y, icon, title, notice, blocked, progress, diameter)
+function pickup.drawMarkerBase(x, y, diameter, aimed, blocked)
     ensureMarkerOverlays()
-    diameter = diameter or CASE_MARKER_DIAMETER
-    local aimed = title ~= nil
     local accent = aimed and MARKER_ACCENT_AIMED or MARKER_ACCENT
     if blocked then accent = UNSCANNED_ACCENT_AIMED end
     drawCentered(background, x, y, diameter, aimed and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND, 0.98)
     drawCentered(outline, x, y, diameter, accent, 1)
+    return accent
+end
+
+function pickup.drawMarker(x, y, icon, title, notice, blocked, progress, diameter)
+    diameter = diameter or CASE_MARKER_DIAMETER
+    local aimed = title ~= nil
+    local accent = pickup.drawMarkerBase(x, y, diameter, aimed, blocked)
     if icon ~= nil then drawCentered(icon, x, y, diameter * 0.68, blocked and UNSCANNED_ICON or CREAM, 1) end
     if progress ~= nil then drawProgressRing(x, y, diameter, progress, accent, 1) end
     if not aimed then return end
@@ -5864,14 +5711,29 @@ function pickup.newPoint(item)
     return point
 end
 
-function pickup.addOutletPoint(outlet, action)
-    if not ADS_PowerOutlet.canRequest(outlet, pickup.player, action) then return end
+function pickup.addOutletPoint(outlet, action, vehicle)
+    if not ADS_PowerOutlet.canRequest(outlet, pickup.player, action, vehicle, true) then return end
     local point = pickup.previous[outlet]
-    if point == nil or point.action ~= action then
-        point = {item = outlet, outlet = outlet, action = action,
-            label = "ads_outlet_" .. action, icon = "images/icons/service/powerPlug.dds"}
+    if point == nil or point.action ~= action or point.vehicle ~= vehicle then
+        point = {item = ADS_PowerOutlet.getSocketOwner(outlet), outlet = outlet, action = action, vehicle = vehicle,
+            label = "ads_outlet_" .. action, icon = "images/icons/service/powerPlug.dds",
+            diameter = STYLE.SKID_MARKER_DIAMETER}
     end
     pickup.points[outlet] = point
+end
+
+-- An appliance's mains plug: at its cup, or in an outlet.
+function pickup.addMainsPoint(appliance, action, outlet)
+    if not ADS_MainsCord.canRequest(appliance, pickup.player, action, outlet) then return end
+    local key = outlet or ADS_MainsCord.getPlugPoint(appliance)
+    local point = pickup.previous[key]
+    if point == nil or point.appliance ~= appliance or point.action ~= action then
+        point = {item = outlet ~= nil and ADS_PowerOutlet.getSocketOwner(outlet) or appliance,
+            outlet = outlet, appliance = appliance, action = action,
+            label = "ads_mainsCord_" .. action, icon = "images/icons/service/powerPlug.dds",
+            diameter = STYLE.SKID_MARKER_DIAMETER}
+    end
+    pickup.points[key] = point
 end
 
 -- Reuse the game's current target, as for the mobile charger. Never add a
@@ -5881,6 +5743,7 @@ function pickup.getLeadTarget(player)
     local node = player.targeter:getClosestTargetedNodeFromType(PlayerInputComponent)
     local vehicle = node ~= nil and node ~= 0 and g_currentMission:getNodeObject(node) or nil
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then return end
+    if ADS_MainsCord ~= nil and ADS_MainsCord.getHeld(player) ~= nil then return end
     local held = ADS_PowerOutlet.getHeldOutlet(player)
     if held == vehicle then return end
     if held ~= nil then return vehicle, held, "connect" end
@@ -5895,6 +5758,123 @@ function pickup.addControl(key, item, kind, node, icon)
             item = item, control = key, kind = kind, node = node, icon = icon, diameter = STYLE.SKID_MARKER_DIAMETER
         }
     end
+end
+
+pickup.heaterControls = {
+    POWER = {column = 0, icon = "images/icons/service/portableEquipment/generatorSwitch.dds"},
+    MODE = {column = -1, icon = "images/icons/service/components/coolingFanDrive.dds"},
+    TARGET = {column = 1}
+}
+pickup.heaterModeKeys = {"ads_roomHeater_fan", "ads_roomHeater_half", "ads_roomHeater_full"}
+pickup.heaterKeys = setmetatable({}, {__mode = "k"})
+
+function pickup.addHeaterControls(item)
+    local event = ADS_WallHeaterEvent
+    local anchor = event.getControlNode(item)
+    if anchor == nil then return end
+    local keys = pickup.heaterKeys[item]
+    for name, control in pairs(pickup.heaterControls) do
+        local action = event.ACTION[name]
+        local label, node = event.getControlKey(item, pickup.player, action)
+        if label ~= nil then
+            if keys == nil then
+                keys = {{}, {}, {}}
+                pickup.heaterKeys[item] = keys
+            end
+            local key = keys[action]
+            pickup.addControl(key, item, "wallHeater", node, control.icon)
+            local point = pickup.points[key]
+            point.heaterAction, point.heaterAnchor, point.heaterColumn = action, anchor, control.column
+        end
+    end
+end
+
+-- Use the same equilateral triangle for aiming and rendering. Shift the
+-- entire group clear of the detachable plug, keeping the caption opposite it.
+function pickup.heaterPosition(point, sx, sy)
+    local diameter = point.diameter
+    local half = diameter * 0.65
+    local height = half * math.sqrt(3)
+    local bottom = sy - height * 0.5
+    local above = bottom < 0.12
+    if point.item.adsWallHeater.portable and ADS_MainsCord ~= nil then
+        local node = ADS_MainsCord.getPlugPoint(point.item)
+        local plug = pickup.points[node]
+        if plug ~= nil and plug.appliance == point.item then
+            local px, py = pointLook.project(nil, getWorldTranslation(node))
+            local clearance = (diameter + (plug.diameter or CASE_MARKER_DIAMETER)) * 0.5 + diameter * 0.20
+            if px ~= nil and math.abs(px - sx) * g_screenAspectRatio < half + clearance then
+                if py > bottom - clearance and py < bottom + height + clearance then
+                    -- Keep a stable side when the switch and plug nearly coincide.
+                    above = py + clearance + height < 0.88
+                    bottom = above and py + clearance or py - clearance - height
+                elseif py <= bottom and bottom - py < 0.14 and bottom + height < 0.88 then
+                    above = true
+                end
+            end
+        end
+    end
+    local x = sx + point.heaterColumn * half / g_screenAspectRatio
+    local y = point.heaterColumn == 0 and bottom + height or bottom
+    return x, y, above and bottom + height or bottom, above
+end
+
+function pickup.drawHeaterControl(point, sx, sy, title)
+    local x, y, captionY, above = pickup.heaterPosition(point, sx, sy)
+    if x <= 0 or x >= 1 or y <= 0 or y >= 1 then return end
+    local diameter = point.diameter
+    local state = point.item.adsWallHeater
+    local focused = title ~= nil
+    pickup.drawMarkerBase(x, y, diameter, focused, false)
+    if point.heaterAction == ADS_WallHeaterEvent.ACTION.POWER then
+        drawCentered(getPathIcon(point.icon), x, y, diameter * 0.68, state.enabled and MARKER_ACCENT_AIMED or CREAM, 1)
+    elseif point.heaterAction == ADS_WallHeaterEvent.ACTION.MODE then
+        if state.enabled and state.mode == 1 then
+            drawCentered(getPathIcon(point.icon), x, y, diameter * 0.68, CREAM, 1)
+        else
+            -- Keep the selected heat level visible through thermostat pauses.
+            local lit = state.enabled and (state.mode - 1) * 2 or 0
+            local unit = diameter / g_screenAspectRatio
+            for i = 1, 4 do
+                drawFilledRect(x + ((i - 2.5) * 0.125 - 0.045) * unit, y - diameter * 0.18,
+                    unit * 0.09, diameter * (0.05 + i * 0.09), CREAM[1], CREAM[2], CREAM[3], i <= lit and 1 or 0.26)
+            end
+        end
+    else
+        if point.lastTarget ~= state.target then
+            point.lastTarget, point.targetText = state.target, tostring(state.target) .. "°"
+        end
+        local size = diameter * 0.43
+        setTextBold(true)
+        local width = getTextWidth(size, point.targetText) * g_screenAspectRatio
+        if width > diameter * 0.68 then size = size * diameter * 0.68 / width end
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(CREAM[1], CREAM[2], CREAM[3], 1)
+        renderText(x, y - size * 0.39, size, point.targetText)
+        setTextColor(1, 1, 1, 1)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        setTextBold(false)
+    end
+    if focused then
+        local offset = diameter * 0.5 + 0.026
+        drawLabel(sx, captionY + (above and offset or -offset), title, 1, 0.017,
+            pickup.getHeaterStatus(point.item), CREAM, above)
+    end
+end
+
+function pickup.getHeaterStatus(item)
+    local state = item.adsWallHeater
+    local status = "ads_roomHeater_off"
+    if state.enabled then
+        status = state.working and "ads_roomHeater_on" or "ads_roomHeater_idle"
+        if state.portable and ADS_MainsCord ~= nil and not ADS_MainsCord.getIsPowered(item) then
+            status = "ads_roomHeater_noPower"
+        elseif state.mode ~= 1 and state.roomIssue then
+            status = state.roomIssue
+        end
+    end
+    return string.format(g_i18n:getText("ads_roomHeater_status"), g_i18n:getText(status),
+        g_i18n:getText(pickup.heaterModeKeys[state.mode]), ADS_WallHeater.selectedPower(state), state.target)
 end
 
 -- Artist-supplied icons are optional. Keep the standard ring until installed.
@@ -6006,6 +5986,29 @@ function pickup:onOverlap(node)
     while node ~= nil and node ~= 0 do
         local item = g_currentMission:getNodeObject(node)
         if item ~= nil then
+            local package = item.adsInstallationBox or item.adsHeaterDelivery
+            if package ~= nil then
+                local placement = item.adsInstallationBox and ADS_InstallationBox or ADS_HeaterDelivery
+                if self.heldTool == nil and self.points[package.node] == nil and placement.getControlKey(item, self.player)
+                    and ADS_Canisters.getHeldByPlayer(item) == nil then
+                    local kind = item.adsInstallationBox and "boxMount" or "heaterMount"
+                    self.addControl(package.node, item, kind, package.node, placement.ICON)
+                    self.points[package.node].placement = placement
+                end
+                break
+            end
+            local starter = ADS_DieselGenerator ~= nil and ADS_DieselGenerator.getStarter(item) or nil
+            if starter ~= nil then
+                if self.heldTool == nil then
+                    self.addControl(starter, item, "generator", starter, "images/icons/service/portableEquipment/generatorSwitch.dds")
+                elseif self.filling and ADS_Canisters.getHeldContentKey(self.heldTool) == "diesel" then
+                    local filler = ADS_Canisters.getPourSocket(item, 1)
+                    if filler ~= nil then
+                        self.addControl(filler, item, "drumFill", filler.node, "images/icons/service/consumables/diesel.dds")
+                    end
+                end
+                break
+            end
             local sockets = ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getPumpSockets(item)
             if sockets then
                 for index, socket in ipairs(sockets) do
@@ -6062,6 +6065,12 @@ function pickup:onOverlap(node)
     return true
 end
 
+-- Keep the carton centre available for pickup even looking straight down.
+function pickup.boxMarkerY(point, y)
+    local offset = point.diameter * 1.25
+    return y + offset < 1 and y + offset or y - offset
+end
+
 function pickup.project(point, camera, recheck)
     local item = point.item
     point.visible = false
@@ -6098,6 +6107,15 @@ function pickup.project(point, camera, recheck)
         elseif point.kind == "drumTrolley" or point.kind == "drumGround"
             or point.kind == "drumTake" or point.kind == "drumPut" then
             pickup.updateDrumPoint(point)
+        elseif point.kind == "generator" then
+            point.label = ADS_DieselGenerator.getControlKey(item, pickup.player)
+        elseif point.kind == "wallHeater" then
+            point.label, point.node, point.expected = ADS_WallHeaterEvent.getControlKey(item, pickup.player, point.heaterAction)
+        elseif point.placement ~= nil then
+            point.label = point.placement.getControlKey(item, pickup.player)
+        elseif point.kind == "thermometerReset" then
+            local label, node = ADS_ThermometerResetEvent.getControlKey(item, pickup.player)
+            point.label = node == point.node and label or nil
         elseif point.kind == "jack" then
             local enabled, disabled = ADS_TractorJack.getActionKey(item, point.control.action)
             point.label, point.blocked = enabled or disabled, enabled == nil
@@ -6129,23 +6147,37 @@ function pickup.project(point, camera, recheck)
     elseif point.outlet ~= nil then
         local state = point.outlet.adsPowerOutlet
         if state == nil or point.outlet.isDeleted or state.node == nil or state.node == 0 then return end
-        if state.mobile and not point.outlet:adsGetIsDailyServiceBayOpen(2) then return end
+        if state.mobile and not ADS_PowerOutlet.isSocketExposed(state) then return end
         x, y, z = getWorldTranslation(state.node)
+    elseif point.appliance ~= nil then
+        local node = not item.isDeleted and ADS_MainsCord.getPlugPoint(item) or nil
+        if node == nil or node == 0 then return end
+        x, y, z = getWorldTranslation(node)
     else
         if item.rootNode == nil or item.rootNode == 0 or ADS_Canisters.isParked(item) then return end
         x, y, z = getWorldTranslation(item.rootNode)
         local height = item.size ~= nil and item.size.height or 0
         y = y + math.max(0.03, height * 0.5)
     end
-    local sx, sy, depth = project(x, y, z)
+    local anchorX, anchorY, anchorZ = x, y, z
+    if point.heaterAnchor ~= nil and point.heaterAnchor ~= point.node then
+        anchorX, anchorY, anchorZ = getWorldTranslation(point.heaterAnchor)
+    end
+    local sx, sy, depth = project(anchorX, anchorY, anchorZ)
     if sx <= 0 or sx >= 1 or sy <= 0 or sy >= 1 or depth < 0 or depth > 1 then return end
+    if point.placement ~= nil then
+        sy = pickup.boxMarkerY(point, sy)
+    elseif point.heaterAnchor ~= nil then
+        sx, sy = pickup.heaterPosition(point, sx, sy)
+        if sx <= 0 or sx >= 1 or sy <= 0 or sy >= 1 then return end
+    end
     if recheck or g_time >= (point.nextProbe or 0) then
         local cx, cy, cz = getWorldTranslation(camera)
         point.occluded = isOccluded(item, cx, cy, cz, x, y, z, false, getSolidMask() + CollisionFlag.DYNAMIC_OBJECT)
         point.nextProbe = g_time + ADS_Config.SERVICE_POINTS.OCCLUSION_INTERVAL_MS
     end
     if point.occluded then return end
-    point.worldX, point.worldY, point.worldZ = x, y, z
+    point.worldX, point.worldY, point.worldZ = anchorX, anchorY, anchorZ
     point.x, point.y, point.depth, point.visible = sx, sy, depth, true
     local dx, dy = getCaseAim(sx, sy)
     return dx * dx + dy * dy
@@ -6225,7 +6257,7 @@ function M.updatePickupPoints(player, aimed, onlyCart)
     if not isHandsEnabled() or ADS_Canisters == nil or ADS_Canisters.canUsePickupPoint == nil or not player.isControlled
         or player:getIsInVehicle() or player:getAreHandsHoldingObject()
         or player.rootNode == nil or player.rootNode == 0 or g_gui:getIsGuiVisible()
-        or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown() then
+        or M.getOpenCase(player) ~= nil or isBoxWheelShown() then
         M.clearPickupPoints()
         return
     end
@@ -6251,27 +6283,56 @@ function M.updatePickupPoints(player, aimed, onlyCart)
         if pickup.pouringGun then pickup.updateGunDrums(player, camera) else pickup.points = nil end
         return
     end
+    local hasMains = ADS_PowerOutlet ~= nil and ADS_MainsCord ~= nil
+    local heldAppliance = hasMains and ADS_MainsCord.getHeld(player) or nil
     local heldOutlet = ADS_PowerOutlet ~= nil and ADS_PowerOutlet.getHeldOutlet(player) or nil
-    local rescan = pickup.nextScan == nil or g_time >= pickup.nextScan or pickup.heldOutlet ~= heldOutlet
+    local heldLead = heldOutlet or heldAppliance
+    local rescan = pickup.nextScan == nil or g_time >= pickup.nextScan or pickup.heldOutlet ~= heldLead
     if rescan then
-        pickup.heldOutlet = heldOutlet
+        pickup.heldOutlet = heldLead
         pickup.nextScan = g_time + ADS_Config.SERVICE_POINTS.NEARBY_LOOK_INTERVAL_MS
         pickup.previous, pickup.points = pickup.points or {}, {}
         -- Wall-mounted outlets may have no physics shape.
         if heldOutlet ~= nil then
             pickup.addOutletPoint(heldOutlet, "return")
+        elseif heldAppliance ~= nil then
+            pickup.addMainsPoint(heldAppliance, "store")
+            for outlet in pairs(ADS_PowerOutlet.outlets) do pickup.addMainsPoint(heldAppliance, "plug", outlet) end
         elseif not pump and ADS_PowerOutlet ~= nil then
             for outlet in pairs(ADS_PowerOutlet.outlets) do
                 local state = outlet.adsPowerOutlet
-                if state.vehicle ~= nil then
-                    pickup.addOutletPoint(outlet, "disconnect")
+                if state.appliance ~= nil then
+                    pickup.addMainsPoint(state.appliance, "unplug", outlet)
+                elseif state.vehicle ~= nil then
+                    pickup.addOutletPoint(outlet, "disconnect", state.vehicle)
                 elseif state.holder == nil then
                     pickup.addOutletPoint(outlet, "take")
                 end
             end
         end
-        if heldOutlet == nil then
+        if hasMains and heldLead == nil and not pump then
+            for appliance in pairs(ADS_MainsCord.appliances) do
+                pickup.addMainsPoint(appliance, ADS_MainsCord.getOutlet(appliance) ~= nil and "unplug" or "take")
+            end
+        end
+        if heldLead == nil then
             pickup.scanNearby(player)
+            -- Wall units sit outside the pickup overlap mask. Portable units
+            -- use the same controls independently of native carry or push.
+            if held == nil and ADS_WallHeaterEvent ~= nil and ADS_WallHeater ~= nil then
+                for heater in pairs(ADS_WallHeater.instances) do
+                    pickup.addHeaterControls(heater)
+                end
+            end
+            if held == nil and ADS_ThermometerResetEvent ~= nil and ADS_Thermometer ~= nil then
+                for thermometer in pairs(ADS_Thermometer.instances) do
+                    local label, node = ADS_ThermometerResetEvent.getControlKey(thermometer, player)
+                    if label ~= nil then
+                        pickup.addControl(node, thermometer, "thermometerReset", node,
+                            "images/icons/workshop/vehicle_setup_undo.dds")
+                    end
+                end
+            end
         end
         pickup.previous = nil
     end
@@ -6288,7 +6349,7 @@ function M.updatePickupPoints(player, aimed, onlyCart)
         pickup.leadVehicle, pickup.leadOutlet, pickup.leadAction = nil, nil, nil
         return
     end
-    if heldOutlet ~= nil or aimed == nil or pickup.points[aimed] ~= nil or not ADS_Canisters.canUsePickupPoint(player, aimed) then
+    if heldLead ~= nil or aimed == nil or pickup.points[aimed] ~= nil or not ADS_Canisters.canUsePickupPoint(player, aimed) then
         pickup.direct = nil
     else
         if pickup.direct == nil or pickup.direct.item ~= aimed then pickup.direct = pickup.newPoint(aimed) end
@@ -6325,7 +6386,7 @@ function M.getWorldControlFocus(player, recheck)
     if point == nil or point.control == nil or pickup.heldTool ~= player:getHeldHandTool()
         or not isHandsEnabled() then return end
     if recheck then
-        if g_gui:getIsGuiVisible() or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown()
+        if g_gui:getIsGuiVisible() or M.getOpenCase(player) ~= nil or isBoxWheelShown()
             or (point.kind == "jack" and ADS_TractorJack.getControlPoints(point.item, player) == nil) then return end
         local camera = g_cameraManager:getActiveCamera()
         if camera == nil or camera == 0 then return end
@@ -6341,7 +6402,7 @@ function M.getDrumPourTarget(handTool)
     if point ~= nil and point.kind == "drumFill" and point.tool == handTool then return point.item, point.control.index end
 end
 
-function M.activateWorldControl(player, pressed, label, tool, returning)
+function M.activateWorldControl(player, pressed, label, tool, returning, expected)
     local point = M.getWorldControlFocus(player, true)
     if point == nil or point.kind == "pumpFill" or point.kind == "drumFill" or point.item ~= pressed.item or point.control ~= pressed.control or point.label ~= label then return end
     if (point.returning == true) ~= (returning == true) then return end
@@ -6356,6 +6417,14 @@ function M.activateWorldControl(player, pressed, label, tool, returning)
     elseif point.kind == "drumTake" or point.kind == "drumPut" then
         ADS_BarrelPallet.requestDrum(point.item, point.control.index, player, point.kind == "drumPut")
         pickup.nextScan = nil
+    elseif point.kind == "generator" then
+        ADS_DieselGenerator.request(point.item, player, label)
+    elseif point.kind == "wallHeater" then
+        ADS_WallHeaterEvent.request(point.item, player, point.heaterAction, expected)
+    elseif point.placement ~= nil then
+        point.placement.start(point.item)
+    elseif point.kind == "thermometerReset" then
+        ADS_ThermometerResetEvent.request(point.item, player)
     elseif point.kind == "jack" then
         ADS_TractorJack.request(player, point.item, point.control.action)
     elseif point.kind == "holder" then
@@ -6368,7 +6437,8 @@ end
 function M.takeAtPickupPoint(player)
     if pickup.player == player and pickup.focus == nil then
         local vehicle, outlet, action = pickup.getLeadTarget(player)
-        if vehicle ~= nil and (action == "connect" or (vehicle == pickup.leadVehicle and action == pickup.leadAction)) then
+        local matchesFocus = vehicle == pickup.leadVehicle and outlet == pickup.leadOutlet and action == pickup.leadAction
+        if vehicle ~= nil and (matchesFocus or (action == "connect" and pickup.leadAction ~= "disconnect")) then
             if getLookObject(player, ADS_Config.SERVICE_POINTS.DISPLAY_DISTANCE) == vehicle then
                 ADS_PowerOutlet.request(outlet, action, vehicle)
                 pickup.nextScan = nil
@@ -6384,8 +6454,11 @@ function M.takeAtPickupPoint(player)
     if camera ~= nil and camera ~= 0 then
         local aim = pickup.project(point, camera, true)
         if pickup.isAimed(point, aim) then
-            if point.outlet ~= nil then
-                ADS_PowerOutlet.request(point.outlet, point.action)
+            if point.appliance ~= nil then
+                ADS_MainsCord.request(point.appliance, point.action, point.outlet)
+                pickup.nextScan = nil
+            elseif point.outlet ~= nil then
+                ADS_PowerOutlet.request(point.outlet, point.action, point.vehicle, true)
                 pickup.nextScan = nil
             elseif ADS_Canisters.canUsePickupPoint(player, item) then
                 ADS_Canisters.requestGrip(player, item)
@@ -6395,14 +6468,43 @@ function M.takeAtPickupPoint(player)
     return true
 end
 
+-- Reuse the projected neighbors from the input pass. Keep the full aim
+-- radius: when targets overlap, pickup.consider selects the closest center.
+function pickup.socketDiameter(point, sockets, slot)
+    local diameter = point.diameter
+    for i = slot - 1, slot + 1, 2 do
+        local other = pickup.points[sockets[i]]
+        if other ~= nil and other.visible then
+            local dx, dy = (other.x - point.x) * g_screenAspectRatio, other.y - point.y
+            diameter = math.min(diameter, math.sqrt(dx * dx + dy * dy) * 0.9)
+        end
+    end
+    return math.max(0.016, diameter)
+end
+
 function pickup.draw(point)
     if not point.visible or point.item.isDeleted or point.item.markedForDeletion then return end
     local x, y = pointLook.project(nil, point.worldX, point.worldY, point.worldZ)
     if x == nil then return end
+    if point.placement ~= nil then y = pickup.boxMarkerY(point, y) end
     local title = pickup.focus == point and (point.text or point.kind == "holder" and point.label or point.label ~= nil and g_i18n:getText(point.label)
         or ADS_Canisters.getTakeInHandText(point.item)) or nil
+    if title ~= nil and (point.kind == "generator" or point.label == "ads_canister_fill_generator") then
+        title = string.format("%s  ·  %.1f / %.0f %s", title, point.item:getFillUnitFillLevel(1),
+            point.item:getFillUnitCapacity(1), g_i18n:getText("unit_literShort"))
+    end
+    if point.heaterAnchor ~= nil then
+        return pickup.drawHeaterControl(point, x, y, title)
+    end
+    local diameter = point.diameter
+    local state = point.outlet and point.outlet.adsPowerOutlet
+    if state ~= nil and state.bank ~= nil then
+        local sockets = state.bank.adsPowerOutlet.sockets
+        diameter = pickup.socketDiameter(point, sockets, state.bankSlot)
+        if title ~= nil then title = string.format("%s  ·  %d/%d", title, state.bankSlot, #sockets) end
+    end
     local icon = point.caseTile ~= nil and getCaseIcon(point.caseTile) or point.icon and getPathIcon(point.icon) or nil
-    pickup.drawMarker(x, y, icon, title, nil, point.blocked, nil, point.diameter)
+    pickup.drawMarker(x, y, icon, title, nil, point.blocked, nil, diameter)
 end
 
 local function getOutlinePulse(startedAt)
@@ -6422,15 +6524,33 @@ function M.drawSkidGunPoint(point)
     drawMarker({
         x = point.sx, y = point.sy,
         skidFiller = true, aimed = point.aimed, fillType = point.fillType,
-        icon = point.vehicle ~= nil and M.getPointIconPath("diesel") or nil,
+        icon = (point.vehicle ~= nil or point.fillType == FillType.DIESEL) and M.getPointIconPath("diesel") or nil,
         title = point.vehicle ~= nil and "ads_skid_gun_refuel" or nil
     }, getOutlinePulse(M.skidFillerPulseStartedAt), M.skidFillerPulseStartedAt)
 end
 
 function M.getSkidHolderPoints(player)
     if not isHandsEnabled() or ADS_FieldServiceSkid == nil or (g_gui ~= nil and g_gui:getIsGuiVisible())
-        or M.getOpenCase(player) ~= nil or isBoxWheelShown() or M.isSetupWheelShown() then return nil end
+        or M.getOpenCase(player) ~= nil or isBoxWheelShown() then return nil end
     return ADS_FieldServiceSkid.getHolderPoints(player, pointLook.getSkidTarget(player))
+end
+
+-- Shutters and equipment share the compact badge and focus feedback. The
+-- caller may supply a cropped atlas tile or the path to a standalone icon.
+function M.getStationMarkerDiameter()
+    return STYLE.SKID_MARKER_DIAMETER
+end
+
+function M.drawStationMarker(x, y, focused, icon, title)
+    ensureMarkerOverlays()
+    local diameter = STYLE.SKID_MARKER_DIAMETER * (focused and STYLE.FOCUS_SCALE or 1)
+    drawCentered(background, x, y, diameter, focused and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND, 0.98)
+    drawCentered(outline, x, y, diameter, focused and MARKER_ACCENT_AIMED or MARKER_ACCENT, 0.98)
+    drawCentered(type(icon) == "string" and getPathIcon(icon) or icon, x, y, diameter * 0.59, CREAM, 1)
+    if focused and title ~= nil then
+        local offset = 0.053 * STYLE.FOCUS_SCALE
+        drawLabel(x, y + (y < 0.1 and offset or -offset), title, 1, 0.017)
+    end
 end
 
 function M.drawSkidHolderPoints(player)
@@ -6441,16 +6561,8 @@ function M.drawSkidHolderPoints(player)
     for _, mount in ipairs(mounts) do
         local x, y = pointLook.project(camera, mount.x, mount.y, mount.z)
         if x ~= nil then
-            ensureMarkerOverlays()
-            local focused = mount == selected
-            local diameter = focused and STYLE.SKID_MARKER_DIAMETER * STYLE.FOCUS_SCALE or STYLE.SKID_MARKER_DIAMETER
-            local accent = focused and MARKER_ACCENT_AIMED or MARKER_ACCENT
-            local fill = focused and MARKER_BACKGROUND_AIMED or MARKER_BACKGROUND
-            drawCentered(background, x, y, diameter, fill, 0.98)
-            drawCentered(outline, x, y, diameter, accent, 0.98)
-            drawCentered(getPathIcon(mount.icon or "images/icons/workshop/workshop_fluid_top_up.dds"),
-                x, y, diameter * 0.59, CREAM, 1)
-            if focused then drawLabel(x, y - 0.053 * STYLE.FOCUS_SCALE, mount.title, 1, 0.017) end
+            M.drawStationMarker(x, y, mount == selected,
+                mount.icon or "images/icons/workshop/workshop_fluid_top_up.dds", mount.title)
         end
     end
 end
@@ -6540,7 +6652,7 @@ local function drawPoints(showCase, showDrain, showStore)
     end
     if showCase then drawCase() end
     if showDrain then
-        local boxShown = isBoxWheelShown() or M.isSetupWheelShown()
+        local boxShown = isBoxWheelShown()
         local activeRepair = wrench.repair and wrench.hasActiveRepair()
         for _, key in ipairs(pointKeys) do
             local p = points[key]
@@ -6703,7 +6815,6 @@ function M.delete()
     M.clearCase()
     pendingTransfer = nil
     boxWheel, storeMarker, boxTransfer = {}, {}, nil
-    M.setupWheel = {}
     for path, overlay in pairs(pathIcons) do
         overlay:delete()
         pathIcons[path] = nil
@@ -6726,8 +6837,7 @@ function M.delete()
     for _, option in ipairs(M.implementInspectionOptions) do
         if option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
     end
-    for _, option in ipairs({M.SETUP_WHEEL_SERVICE_INTERVAL, M.SETUP_WHEEL_VEHICLE_SETUP, M.SETUP_WHEEL_POINT_EDITOR,
-            M.SETUP_WHEEL_BATTERY_DISCONNECT, M.SETUP_WHEEL_BATTERY_CONNECT}) do
+    for _, option in ipairs({M.batteryDisconnectOption, M.batteryConnectOption}) do
         if option.overlay ~= nil then option.overlay:delete(); option.overlay = nil end
     end
     for _, option in ipairs(wrench.options) do

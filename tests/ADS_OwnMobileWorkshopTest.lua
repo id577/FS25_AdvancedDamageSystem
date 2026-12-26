@@ -159,6 +159,7 @@ end
 equal(W.getEquipmentLevelAt(playerCtx, tractor), 2, "the player works at the van's level")
 equal(W.hasToolAt(W.getContext(T.OWN, tractor), tractor, "heavyCrane"), true,
     "the building's staff keeps its crane")
+equal(W.typeKitHasTool(T.OWN_MOBILE, W.TOOLS.HEAVY_CRANE), false, "the mobile type itself has no heavy crane")
 
 -- Work access: the staff is needed, the van decides the tools.
 local fluid = {category = CATEGORIES.FLUID, serviceClass = "service"}
@@ -245,12 +246,12 @@ g_time = g_time + 2000
 -- The skid uses a live service area and checks crane readiness separately.
 -- Keep the same contexts while moving, transferring or folding the station.
 function worldToLocal(node, x, y, z) return x - node.x, y - node.y, z - node.z end
--- Exercise the Daily through the actual station registry and manual repair
+-- Exercise the Daily through the actual station registry and repair
 -- resolver before replacing the registry with the multi-skid fixture below.
 do
     dofile("scripts/items/ADS_FieldServiceSkid.lua")
     local station = ADS_FieldServiceSkid
-    local spec = {isDaily = true, craneDeployed = false, craneProgress = 0, craneReady = false}
+    local spec = {isDaily = true, craneType = 1, craneDeployed = false, craneProgress = 0, craneReady = false}
     local speed = 0
     local daily = {
         ["spec_ADS_TEST.adsFieldServiceSkid"] = spec, spec_AdvancedDamageSystem = {},
@@ -262,29 +263,43 @@ do
     g_currentMission.vehicleSystem = {vehicles = {tractor, daily}}
     ADS_MobileServiceWorkshop.onRegistered(daily)
     ADS_ServiceFluids.onRegistered(daily)
-    local ctx = W.getContext(T.PLAYER, tractor)
-    local half = ADS_Config.FIELD_SERVICE_SKID.CRANE_DURATION_MS / 2
+    local player, staff = W.getContext(T.PLAYER, tractor), W.getContext(T.OWN_MOBILE, tractor)
+    local half = ADS_Config.FIELD_SERVICE_SKID.DAILY_CRANE_DURATION_MS / 2
     equal(W.getWorkshopSite(tractor), daily, "Daily registered as a workshop")
     equal(P.getLocation(tractor), P.LOCATIONS.MOBILE_WORKSHOP, "Daily provides manual service")
-    for _, tool in ipairs({W.TOOLS.JACK, W.TOOLS.WELDING, W.TOOLS.SCANNER}) do
-        equal(W.hasToolAt(ctx, tractor, tool), true, "parked Daily provides " .. tool)
+    local function checkDailyKit(light, heavy, label)
+        for _, ctx in ipairs({player, staff}) do
+            for _, tool in ipairs({W.TOOLS.JACK, W.TOOLS.WELDING, W.TOOLS.SCANNER}) do
+                equal(W.hasToolAt(ctx, tractor, tool), true, label .. " provides " .. tool)
+            end
+            equal(W.hasToolAt(ctx, tractor, W.TOOLS.LIGHT_CRANE), light, label .. " light-crane work")
+            equal(W.hasToolAt(ctx, tractor, W.TOOLS.HEAVY_CRANE), heavy, label .. " heavy-crane work")
+        end
     end
-    local function hasCrane() return W.hasToolAt(ctx, tractor, W.TOOLS.LIGHT_CRANE) end
-    equal(hasCrane(), false, "Daily crane stowed")
+    checkDailyKit(false, false, "stowed Daily")
     spec.craneDeployed = true
     station.onUpdate(daily, half)
-    equal(hasCrane(), false, "Daily crane still deploying")
+    checkDailyKit(false, false, "deploying Daily")
     station.onUpdate(daily, half)
-    equal(hasCrane(), true, "Daily crane available for manual repair")
-    equal(W.hasToolAt(ctx, tractor, W.TOOLS.HEAVY_CRANE), false, "Daily has no heavy crane")
+    checkDailyKit(true, false, "deployed light Daily")
     speed = 5
     station.onUpdate(daily, half)
-    equal(hasCrane(), false, "moving Daily loses crane")
+    equal(W.hasToolAt(player, tractor, W.TOOLS.LIGHT_CRANE), false, "moving Daily loses manual crane access")
+    equal(W.hasToolAt(staff, tractor, W.TOOLS.LIGHT_CRANE), false, "moving Daily loses staff crane access")
     speed = 0
     station.onUpdate(daily, half)
-    equal(hasCrane(), false, "stopped Daily needs redeployment")
+    W.invalidateFieldServiceSkidSites()
+    checkDailyKit(false, false, "stopped Daily awaiting redeployment")
+    spec.craneType = 2
+    checkDailyKit(false, false, "Daily without a crane")
+    spec.craneType = 3
+    checkDailyKit(false, false, "stowed heavy Daily")
+    spec.craneDeployed, spec.craneProgress, spec.craneReady = true, 1, true
+    checkDailyKit(true, true, "deployed heavy Daily")
     station.getWorkshopStations()[daily] = nil
     W.invalidateFieldServiceSkidSites()
+    equal(W.hasToolAt(player, tractor, W.TOOLS.HEAVY_CRANE), false, "removed Daily loses manual heavy-crane access")
+    equal(W.hasToolAt(staff, tractor, W.TOOLS.HEAVY_CRANE), false, "removed Daily loses staff heavy-crane access")
 end
 local stationFarmId, craneDeployed, craneStationary = 1, false, true
 local skid = {rootNode = {x = 0, y = 0, z = 0}, getOwnerFarmId = function() return stationFarmId end}
@@ -295,6 +310,7 @@ ADS_FieldServiceSkid = {
     isWorkshopCraneReady = function(station) return (station ~= skid or craneDeployed) and craneStationary end
 }
 g_currentMission.vehicleSystem = {vehicles = {tractor, skid}}
+W.invalidateFieldServiceSkidSites()
 local radius = ADS_Config.FIELD_SERVICE_SKID.WORKSHOP_RADIUS
 tractor.size = {width = 2, length = 4, height = 3}
 tractor.rootNode.z = radius + 1
@@ -369,6 +385,7 @@ equal(O.getSite(implement), sitePoint, "an attached implement can be inside the 
 tractor.rootNode.z = radius + 3
 equal(W.resolveRequestedType(tractor, T.OWN_MOBILE), nil, "vehicle leaving the skid area loses access")
 equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "wrench loses crane beyond service radius")
+equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "staff lose crane beyond service radius")
 equal(ADS_MobileWorkshop.isQuickFixOffered(ownMobileCtx), false, "quick fix is limited to the skid's service radius")
 tractor.rootNode.z = 0
 W.invalidateFieldServiceSkidSites()
@@ -392,15 +409,56 @@ equal(ADS_MobileWorkshop.isQuickFixOffered(ownMobileCtx), true, "folding preserv
 equal(O.getSiteDistance(sitePoint, 0, 0, 0), 0, "the folded skid retains its service area")
 do
     -- Keep the folded station selected while a second pickup enters the area.
-    local otherFarm = 1
+    local otherFarm, heavyReady = 1, false
     local other = {rootNode = {x = 0, y = 0, z = radius}, getOwnerFarmId = function() return otherFarm end}
     skids[other] = true
+    ADS_FieldServiceSkid.isWorkshopHeavyCraneReady = function(station) return station == other and heavyReady end
     equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), true, "second deployed crane serves the player")
     equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), true, "second deployed crane serves staff")
+    equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.HEAVY_CRANE), false, "the other light crane cannot do heavy work")
+    equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.HEAVY_CRANE), false, "staff also need the heavy crane")
+
+    local maintenance = ADS_Maintenance
+    local procedure = {type = "testHeavyCrane", targetId = "engine"}
+    maintenance.registerProcedureType(procedure.type, {
+        getRequirements = function() return heavyWork end,
+        quote = function() return {price = 100, duration = 1000} end
+    })
+    heavyReady = true
+    for _, ctx in ipairs({fieldCtx, ownMobileCtx}) do
+        equal(W.hasToolAt(ctx, tractor, W.TOOLS.HEAVY_CRANE), true, "overlapping heavy crane is available")
+        equal(W.hasToolAt(ctx, tractor, W.TOOLS.LIFT), false, "a heavy crane cannot substitute for a lift")
+        equal(maintenance.quoteProcedure(tractor, procedure, ctx).allowed, true, "the heavy work can be quoted")
+    end
+    equal(W.hasToolAt(W.getContext(T.MOBILE, tractor), tractor, W.TOOLS.HEAVY_CRANE), false,
+        "the hired mobile workshop gets no heavy crane")
+
+    -- Check the server entry point after a draft was quoted with a ready crane.
+    heavyReady = false
+    local spec = tractor.spec_AdvancedDamageSystem
+    local previousState, previousServer = spec.currentState, tractor.isServer
+    local previousDayTime = g_currentMission.environment.dayTime
+    g_currentMission.environment.dayTime = 10 * 3600000
+    tractor.isServer = true
+    spec.currentState = AdvancedDamageSystem.STATUS.READY
+    spec.workOrder = {
+        status = maintenance.WORK_ORDER_STATUS.DRAFT, workshopType = T.OWN_MOBILE,
+        options = {}, procedures = {procedure}
+    }
+    local started, reason = maintenance.startWorkOrder(tractor, 100)
+    equal(started, false, "the server cannot start heavy work after folding")
+    equal(reason, "workshopToolMissing", "the server rechecks heavy crane readiness")
+    spec.workOrder, spec.currentState, tractor.isServer = nil, previousState, previousServer
+    g_currentMission.environment.dayTime = previousDayTime
+    maintenance.unregisterProcedureType(procedure.type)
+
+    heavyReady = true
     otherFarm = 2
     equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "cannot borrow another farm's crane")
+    equal(W.hasToolAt(fieldCtx, tractor, W.TOOLS.HEAVY_CRANE), false, "cannot borrow another farm's heavy crane")
     otherFarm, other.rootNode.z = 1, radius + 3
     equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.LIGHT_CRANE), false, "second crane must be in range")
+    equal(W.hasToolAt(ownMobileCtx, tractor, W.TOOLS.HEAVY_CRANE), false, "heavy crane must be in range as well")
     skids[other] = nil
 end
 stationFarmId = FarmManager.SPECTATOR_FARM_ID

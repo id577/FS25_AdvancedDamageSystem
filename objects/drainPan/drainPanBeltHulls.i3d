@@ -15,7 +15,7 @@
   </Materials>
 
 
-  <!-- Box CPU outlines for tension belts (pan body, two D-loop handles), no physics. -->
+  <!-- Nonphysical CPU hulls. Keep UV0 within 0..1 on every face so the belt constructor includes all orientations. -->
   <Shapes externalShapesFile="drainPanBeltHulls.i3d.shapes">
   </Shapes>
 

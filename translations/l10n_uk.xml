@@ -8,6 +8,29 @@
         <text name="ads_missing_fill_types_warning" text="ADS не вдалося завантажити деякі сервісні матеріали. Купівлю товарів, яким вони потрібні, заблоковано. Можливо, досягнуто ліміту типів вмісту. Вимкніть моди, що додають матеріали, або використайте сумісний мод для збільшення ліміту, потім перезапустіть гру. Подробиці в журналі."/>
         <text name="ads_shop_missing_fill_types" text="Купівля цього товару ADS недоступна: потрібний тип матеріалу не завантажено. Вимкніть моди, що додають матеріали, або використайте сумісний мод для збільшення ліміту, потім перезапустіть гру."/>
         <text name="ads_debug_sale_prices_format" text="Ціна продажу: ADS %s | ваніль %s"/>
+        <text name="ads_room_scanning" text="Перевірка приміщення"/>
+        <text name="ads_room_moving" text="Перевірка воріт"/>
+        <text name="ads_room_closed" text="Приміщення зачинене"/>
+        <text name="ads_room_open" text="Приміщення відчинене"/>
+        <text name="ads_room_unbounded" text="Контур не знайдено"/>
+        <text name="ads_room_estimated" text="Приблизний контур"/>
+        <text name="ads_room_wall" text="Стіни"/>
+        <text name="ads_room_door" text="Ворота"/>
+        <text name="ads_room_gap" text="Отвори"/>
+        <text name="ads_room_roof" text="Дах"/>
+        <text name="ads_room_rooms" text="Приміщень"/>
+        <text name="ads_room_outside" text="Надворі"/>
+        <text name="ads_room_heater" text="Обігрівач"/>
+        <text name="ads_room_connected" text="З’єднано"/>
+        <text name="ads_room_isolated" text="Окремо"/>
+        <text name="ads_room_air" text="Повітря"/>
+        <text name="ads_room_clock" text="Ігровий час"/>
+        <text name="ads_room_rate" text="°C/год"/>
+        <text name="ads_room_limit" text="Межа"/>
+        <text name="ads_room_heating" text="Нагрівання"/>
+        <text name="ads_room_cooling" text="Остигання"/>
+        <text name="ads_room_stable" text="Рівновага"/>
+        <text name="ads_room_hour" text="+1 год"/>
         <text name="ads_tool_color_graphite" text="Графітовий"/>
         <text name="ads_tool_color_navy" text="Темно-синій"/>
         <text name="ads_tool_color_olive" text="Темно-оливковий"/>
@@ -24,12 +47,6 @@
         <text name="ads_hud_fuel_unit_hectare" text="л/га"/>
         <text name="ads_hud_fuel_unit_gal_per_hectare" text="gal/ha"/>
         <text name="ads_hud_fuel_unavailable" text="—"/>
-        <text name="ads_hud_hydraulic_temperature_short" text="ТЕМП"/>
-        <text name="ads_hud_hydraulic_flow_short" text="ПОДАЧ"/>
-        <text name="ads_hud_hydraulic_pressure_short" text="ТИСК"/>
-        <text name="ads_hud_hydraulic_unit_flow" text="л/хв"/>
-        <text name="ads_hud_hydraulic_unit_pressure" text="бар"/>
-        <text name="ads_hud_hydraulic_unit_temperature" text="°C"/>
         <text name="ads_component_track_tensioner" text="Натягувачі гусениць"/>
         <text name="ads_component_assembly_track_running_gear" text="Гусенична ходова"/>
         <text name="ads_inspection_finding_track_tensioner" text="Гусениця помітно провисає; навколо натягувача видно сліди витоку мастила."/>
@@ -195,7 +212,6 @@
         <text name="ads_parts_title" text="Запчастини"/>
         <text name="ads_parts_section_catalog" text="Каталог запчастин"/>
         <text name="ads_parts_section_order" text="Замовлення"/>
-        <text name="ads_parts_order_empty" text="Замовлення порожнє. Виберіть якість деталі в каталозі."/>
         <text name="ads_parts_summary_units" text="Запчастин у замовленні"/>
         <text name="ads_parts_units" text="%d шт."/>
         <text name="ads_parts_unit_price" text="%s / шт."/>
@@ -217,9 +233,6 @@
         <text name="ads_parts_delivery_limit" text="Без пакування можна замовити до %d деталей. Увімкніть пакування, щоб зняти це обмеження."/>
         <text name="ads_parts_delivery_fee" text="Доставка"/>
         <text name="ads_parts_section_options" text="Опції"/>
-        <text name="ads_parts_delivery_hint_store" text="Запчастини чекатимуть у точці доставки магазину."/>
-        <text name="ads_parts_delivery_hint_vehicle" text="Без пакування можна замовити до %d деталей. Увімкніть пакування, щоб зняти це обмеження."/>
-        <text name="ads_parts_delivery_hint_workshop" text="Без пакування можна замовити до %d деталей. Увімкніть пакування, щоб зняти це обмеження."/>
         <text name="ads_parts_delivered_vehicle" text="Запчастини (%d шт.) доставлено до техніки."/>
         <text name="ads_parts_delivered_workshop" text="Запчастини (%d шт.) доставлено в майстерню «%s»."/>
         <text name="ads_parts_delivered_packaged" text="%d деталей чекають у пункті видачі магазину, упаковані в палету."/>
@@ -253,9 +266,9 @@
         <text name="ads_glow_plug_preheat_hint" text="ADS: Увімкнути свічки розжарювання"/>
         <text name="ads_intake_heater_preheat_hint" text="ADS: Підігріти впускне повітря"/>
         <text name="ads_preheat_not_equipped" text="На цій техніці немає системи передпускового підігріву."/>
-        <text name="ads_glow_plug_temperature" text="Підігрів потрібен за температури двигуна нижче +%d °C."/>
         <text name="ads_hud_preheating" text="ПЕРЕДПУСКОВИЙ ПІДІГРІВ"/>
         <text name="ads_hud_preheat_ready" text="ГОТОВО"/>
+        <text name="ads_hud_preheat_not_needed" text="НЕ ПОТРІБНО"/>
         <text name="input_ADS_RADIATOR_FAN_REVERSAL" text="Продування радіатора (утримувати)"/>
         <text name="ads_throttle_zero_warning" text="Газ обмежено до 0%.&#10;Утримуйте лівий Alt і прокрутіть коліщатко миші вгору, щоб збільшити ліміт газу."/>
         <text name="ads_throttle_adjust_hint" text="ADS: Обмеження газу"/>
@@ -268,7 +281,6 @@
         <text name="ads_fan_reversal_coolingDown" text="Вентилятор ще не готовий, спробуйте за хвилину"/>
         <text name="ads_fan_reversal_clean" text="Радіатор і так достатньо чистий"/>
         <text name="ads_fan_reversal_fanBroken" text="Вентилятор охолодження повністю несправний. Для продування потрібен ремонт."/>
-        <text name="ads_fan_reversal_settings_title" text="Налаштування реверсивного вентилятора"/>
         <text name="ads_fan_reversal_settings_automatic" text="Автоматичне продування"/>
         <text name="ads_fan_reversal_settings_off" text="Вимкнено"/>
         <text name="ads_fan_reversal_settings_hint" text="Інтервал відраховується лише за працюючого двигуна."/>
@@ -294,7 +306,6 @@
         <text name="ads_own_guest_no_vehicle" text="Поставте техніку своєї ферми в зону майстерні."/>
         <text name="ads_settings_title" text="НАЛАШТУВАННЯ"/>
         <text name="ads_settings_admin_required" text="Налаштування ADS потребують прав адміністратора в багатокористувацькій грі."/>
-        <text name="ads_ws_label_maintenance_log" text="Журнал обслуговування"/>
         <text name="ads_ws_age_unit" text="міс."/>
         <text name="ads_ws_hours_unit" text="год"/>
         <text name="ads_ws_minutes_unit" text="хв"/>
@@ -318,7 +329,6 @@
         <text name="ads_ingame_menu_header_service_cost" text="Ціна"/>
         <text name="ads_ingame_menu_section_other" text="Інша техніка"/>
         <text name="ads_ingame_menu_row_exclude" text="Виключити з ADS"/>
-        <text name="ads_ingame_menu_row_include" text="Увімкнути в ADS"/>
         <text name="ads_ingame_menu_exclude_confirm" text="Виключити %s з ADS? ADS перестане моделювати її знос і стан. Під’єднані пускові дроти та зарядні пристрої буде від’єднано. Повернути техніку можна у вкладці «Інша техніка»."/>
         <text name="ads_ingame_menu_empty_active" text="Техніки не знайдено"/>
         <text name="ads_fleet_details_hide" text="Сховати подробиці"/>
@@ -326,19 +336,42 @@
         <text name="ads_fleet_log" text="Журнал"/>
         <text name="ads_fleet_exclude" text="Виключити"/>
         <text name="ads_fleet_include" text="Включити"/>
-        <text name="ads_fleet_specs" text="Параметри"/>
-        <text name="ads_fleet_specs_soon" text="Тут будуть характеристики та продуктивність машини. Сторінка в розробці."/>
+        <text name="ads_hub_group_settings" text="Налаштування"/>
+        <text name="ads_hub_group_admin" text="Адміністратор"/>
+        <text name="ads_hub_section_brand" text="Марка"/>
+        <text name="ads_hub_power" text="Потужність"/>
+        <text name="ads_hub_engine_speed" text="Робочі оберти"/>
+        <text name="ads_hub_fuel" text="Паливо"/>
+        <text name="ads_hub_full_load_consumption" text="Витрата за повного навантаження"/>
+        <text name="ads_hub_cold_start" text="Полегшення холодного пуску"/>
+        <text name="ads_hub_drive" text="Привід"/>
+        <text name="ads_hub_drive_all" text="4WD"/>
+        <text name="ads_hub_drive_two" text="2WD"/>
+        <text name="ads_hub_drive_tracks" text="Гусениці"/>
+        <text name="ads_hub_max_speed" text="Максимальна швидкість"/>
+        <text name="ads_hub_weight" text="Маса"/>
+        <text name="ads_hub_tyres" text="Шини"/>
+        <text name="ads_hub_pto" text="ВВП"/>
+        <text name="ads_hub_pto_front" text="Передній"/>
+        <text name="ads_hub_pto_rear" text="Задній"/>
+        <text name="ads_hub_pto_both" text="Передній і задній"/>
+        <text name="ads_hub_alternator" text="Струм генератора"/>
+        <text name="ads_hub_working_width" text="Робоча ширина"/>
+        <text name="ads_hub_needed_power" text="Потрібна потужність"/>
+        <text name="ads_hub_working_speed" text="Робоча швидкість"/>
+        <text name="ads_hub_preshift_away" text="Підійдіть до машини, щоб почати передзмінний огляд."/>
+        <text name="ads_hub_counter" text="На лічильнику: %s"/>
+        <text name="ads_hub_reset" text="Скинути"/>
+        <text name="ads_hub_terminals" text="Клеми акумулятора"/>
+        <text name="ads_hub_terminals_on" text="Під’єднані"/>
+        <text name="ads_hub_terminals_off" text="Від’єднані"/>
+        <text name="ads_hub_terminals_hint" text="Від’єднуйте їх на час тривалої стоянки."/>
+        <text name="ads_hub_terminals_away" text="Перемкнути можна лише поруч із машиною."/>
+        <text name="ads_hub_terminals_hands" text="Звільніть руки, щоб перемкнути."/>
+        <text name="ads_hub_no_settings" text="Ця машина не має налаштувань."/>
         <text name="ads_fleet_on_map" text="На мапі"/>
         <text name="ads_fleet_fact_invest" text="Вкласти зараз"/>
-        <text name="ads_fleet_fact_time" text="Час робіт"/>
-        <text name="ads_fleet_fact_hourly" text="Витрати за годину"/>
         <text name="ads_fleet_fact_none" text="Не потрібно"/>
-        <text name="ads_fleet_note_works" text="Робіт: %d"/>
-        <text name="ads_fleet_note_works_urgent" text="Робіт: %d, терміново: %d"/>
-        <text name="ads_fleet_note_dealer" text="у дилера"/>
-        <text name="ads_fleet_note_all_parts" text="усе є"/>
-        <text name="ads_fleet_note_buy_parts" text="докупити на %s"/>
-        <text name="ads_fleet_note_total_cost" text="усього %s"/>
         <text name="ads_fleet_none_selected" text="Техніку не вибрано"/>
         <text name="ads_fleet_totals" text="Увесь парк"/>
         <text name="ads_fleet_totals_average" text="у середньому"/>
@@ -357,11 +390,7 @@
         <text name="ads_fleet_plan_parts" text="Запчастини"/>
         <text name="ads_fleet_plan_estimate" text="Приблизно"/>
         <text name="ads_fleet_plan_empty" text="Відомих робіт немає. Після оглядів нові з'являться тут самі."/>
-        <text name="ads_fleet_plan_count" text="Робіт: %d, ціни за дилером"/>
         <text name="ads_fleet_plan_total" text="Усього: %s"/>
-        <text name="ads_fleet_count_ready" text="Готові: %d"/>
-        <text name="ads_fleet_count_attention" text="Потрібні роботи: %d"/>
-        <text name="ads_fleet_count_service" text="На обслуговуванні: %d"/>
         <text name="ads_fleet_when_now" text="Зараз"/>
         <text name="ads_fleet_when_soon" text="Незабаром"/>
         <text name="ads_fleet_when_planned" text="Може почекати"/>
@@ -513,7 +542,6 @@
         <text name="ads_settings_section_service_wear" text="Обслуговування та Зношування"/>
         <text name="ads_settings_section_thermal_model" text="Теплова Модель"/>
         <text name="ads_settings_section_battery_alternator" text="Акумулятор та Генератор"/>
-        <text name="ads_settings_section_preshift_maintenance" text="Передзмінне Обслуговування"/>
         <text name="ads_settings_section_other" text="Інше"/>
         <text name="ads_settings_section_hud" text="HUD"/>
         <text name="ads_hudBackgroundOpacity_label" text="Непрозорість фону області індикаторів"/>
@@ -522,8 +550,6 @@
         <text name="ads_hudHideEngineLoad_tooltip" text="Прибирає показник навантаження під лампою двигуна на спідометрі. Особисте налаштування."/>
         <text name="ads_hudShowLightSymbols_label" text="Показувати Символи Освітлення"/>
         <text name="ads_hudShowLightSymbols_tooltip" text="Показує ліворуч від дуги приладів смугу з покажчиками повороту, ближнім і дальнім світлом, робочими фарами та проблисковим маячком. Особисте налаштування."/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Показники замість Згаслих Ламп"/>
-        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Поки лампа не світиться, замість її іконки в центрі комірки великим шрифтом показується значення (навантаження, температура, напруга). Коли лампа загоряється, іконка і значення повертаються на свої місця. Особисте налаштування."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Майстерня Дилера 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Робить майстерню дилера доступною в будь-який час доби."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Мобільна Майстерня 24/7"/>
@@ -563,7 +589,6 @@
         <text name="ads_batteryCapacity_label" text="Ємність Акумулятора"/>
         <text name="ads_thermalSensitivity_label" text="Теплова Чутливість"/>
         <text name="ads_option_off" text="Вимк."/>
-        <text name="ads_option_none" text="Немає"/>
         <text name="ads_rescaleServiceIntervals_label" text="Масштабувати Інтервали Обслуговування"/>
         <text name="ads_rescaleServiceIntervals_text" text="Масштабувати інтервали"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Пропорційно масштабує інтервали обслуговування та напрацювання з моменту останнього обслуговування на всій техніці ADS до обраного темпу зносу витратних матеріалів, зокрема власні інтервали. Зберігає прогрес обслуговування та фактичні мотогодини. Повторні натискання з тим самим темпом не дають ефекту. Застосовує обрані налаштування негайно."/>
@@ -579,15 +604,21 @@
         <text name="ads_alternatorMaxOutput_tooltip" text="Встановлює максимальний струм генератора. Вищі значення дозволяють швидше заряджати акумулятор."/>
         <text name="ads_storageDischarge_label" text="Розряд акумулятора під час зберігання"/>
         <text name="ads_storageDischarge_tooltip" text="Коли двигун заглушено або акумулятор зберігається окремо, саморозряд залежить від температури повітря. За вимкненого запалювання струм спокою залежить від оснащення. За 0% енергію споживають лише ввімкнені пристрої."/>
+        <text name="ads_equipmentPower_label" text="Прилади потребують енергії"/>
+        <text name="ads_equipmentPower_tooltip" text="Акумулятор зарядного пристрою MC-60 витрачається, а компресор AC-100 і насоси роздавача FD-200 та візка OD-65 працюють лише від розетки. Переносним тепловентиляторам серії M теж потрібна розетка. Якщо вимкнути, акумулятор завжди показує 100 % і не розряджається, а іншим приладам розетка не потрібна. Справжній заряд зберігається й повернеться, коли ви знову ввімкнете налаштування."/>
+        <text name="ads_mobileChargerBattery_label" text="Акумулятор зарядного пристрою"/>
+        <text name="ads_mobileChargerBattery_tooltip" text="Ємність вбудованого акумулятора пристрою MC-60. Він витрачається на заряджання й запуск техніки, заряджається від розетки, а під’єднаний до неї пристрій працює прямо від мережі."/>
         <text name="ads_thermalSensitivity_tooltip" text="Регулює поведінку теплової моделі. Вищі параметри роблять двигун і трансмісію більш чутливими до навантаження та температури навколишнього середовища."/>
-        <text name="ads_temperatureChangeSpeed_label" text="Швидкість Теплової Моделі"/>
-        <text name="ads_temperatureChangeSpeed_tooltip" text="Масштабує швидкість зміни температури двигуна й трансмісії. Менші значення уповільнюють нагрівання та охолодження, а більші прискорюють їх. Значення за замовчуванням — 1.4x."/>
+        <text name="ads_temperatureChangeSpeed_label" text="Швидкість Теплової Моделі (Двигун Працює)"/>
+        <text name="ads_temperatureChangeSpeed_tooltip" text="Визначає швидкість зміни температури двигуна, трансмісії та гідравлічної оливи під час роботи двигуна. Менші значення сповільнюють нагрівання й охолодження, а більші прискорюють їх. Значення за замовчуванням — 1.4x."/>
         <text name="ads_radiatorDirtInfluence_label" text="Вплив Бруду на Радіатор"/>
         <text name="ads_radiatorDirtInfluence_tooltip" text="Зменшує охолоджуючу здатність радіатора на цей відсоток при максимальному забрудненні."/>
         <text name="ads_warmingBoostPower_label" text="Прискорення Прогріву"/>
         <text name="ads_warmingBoostPower_tooltip" text="Штучно прискорює прогрів двигуна та трансмісії. Вимкніть для стандартної поведінки."/>
-        <text name="ads_coolingSlowdownPower_label" text="Сповільнення Охолодження"/>
-        <text name="ads_coolingSlowdownPower_tooltip" text="Штучно сповільнює охолодження двигуна та трансмісії після вимкнення техніки. Виберіть «Вимк.», щоб залишити природне охолодження."/>
+        <text name="ads_parkedThermalSpeed_label" text="Швидкість Пасивної Теплової Моделі"/>
+        <text name="ads_parkedThermalSpeed_tooltip" text="Визначає швидкість природного охолодження й нагрівання двигуна, трансмісії, гідравлічної оливи, акумулятора та пального за вимкненого двигуна. Типове значення — 1×. За 0,5× температура змінюється вдвічі повільніше, за 2× — вдвічі швидше."/>
+        <text name="ads_roomHeatLoss_label" text="Тепловтрати Приміщень"/>
+        <text name="ads_roomHeatLoss_tooltip" text="Регулює теплообмін приміщень із зовнішнім середовищем. Типове значення — 100%. Що вище значення, то швидше приміщення остигають і то більше тепла потрібно для підтримання температури."/>
         <text name="ads_thermal_none" text="Пасивна"/>
         <text name="ads_thermal_mild" text="М'яка"/>
         <text name="ads_thermal_default" text="Стандартна"/>
@@ -658,7 +689,10 @@
         <text name="ads_ws_header_status_always" text="24/7"/>
         <text name="ads_ws_header_status_until" text="до %s"/>
         <text name="ads_ws_header_status_opens_at" text="відчиняється о %s"/>
+        <text name="ads_ws_header_status_view" text="Перегляд"/>
+        <text name="ads_ws_header_status_dealer_prices" text="ціни дилера"/>
         <text name="ads_ws_workshop_type_overline" text="Тип майстерні"/>
+        <text name="ads_ws_workshop_type_away" text="Не в майстерні"/>
         <text name="ads_ws_tip_workshop_type_current" text="Зараз: %s"/>
         <text name="ads_ws_tip_workshop_type_intro" text="Від типу майстерні залежать доступні роботи, обладнання, вартість та умови обслуговування."/>
         <text name="ads_ws_tip_workshop_type_dealer" text="повний набір робіт, зокрема дефектоскопія, складний ремонт і додаткові послуги. Тут діє гарантійне обслуговування. Роботи оплачуються; можлива черга."/>
@@ -667,7 +701,6 @@
         <text name="ads_ws_tip_workshop_type_own_mobile" text="ваші спеціалісти працюють з обладнанням мобільної майстерні. Використовує спільний персонал із власною стаціонарною майстернею. Без окремої оплати роботи й виїзду, але з обмеженнями мобільного обладнання."/>
         <text name="ads_ws_tip_workshop_type_player" text="ремонтуєте техніку особисто з гайковертом; валіза поруч не потрібна. Поза майстернею доступні базові інструменти, у зоні мобільної — її обладнання, у власній — усе встановлене обладнання. Рідини та частину витратних матеріалів обслуговують вручну відповідними предметами."/>
         <text name="ads_ws_tip_workshop_type_change" text="Тип майстерні можна змінити кнопкою з олівцем біля назви, коли на її території немає замовлень у роботі. Доступні варіанти залежать від точки обслуговування: власну мобільну майстерню можна вибрати лише для мобільної точки."/>
-        <text name="ads_ws_equipment_overline" text="Доступні інструменти та обладнання:"/>
         <text name="ads_ws_start_work" text="Почати роботу"/>
         <text name="ads_ws_cancel_work" text="Скасувати роботу"/>
         <text name="ads_ws_liters_unit" text="л"/>
@@ -701,7 +734,6 @@
         <text name="ads_evacuation_vehicleUnavailable" text="Техніка більше недоступна для цього господарства."/>
         <text name="ads_evacuation_inProgress" text="Техніку евакуюють."/>
         <text name="ads_ws_nav_manage" text="МАЙСТЕРНЯ"/>
-        <text name="ads_ws_manage_title" text="Керування майстернею"/>
         <text name="ads_spec_state_unknown" text="Невідомо"/>
         <text name="ads_spec_inspection_visual" text="Візуальний"/>
         <text name="ads_spec_inspection_standard" text="Стандартний"/>
@@ -779,7 +811,6 @@
         <text name="ads_ws_work_status_active_unknown" text="Підготовка наступної операції"/>
         <text name="ads_ws_work_status_paused" text="Усі роботи призупинено, оскільки майстерню зачинено."/>
         <text name="ads_ws_work_status_resume" text="Роботи буде відновлено о %s."/>
-        <text name="ads_ws_work_status_inspection" text="Триває огляд техніки."/>
         <text name="ads_ws_progress_action_inspection" text="огляд техніки"/>
         <text name="ads_ws_progress_action_repair" text="ремонт"/>
         <text name="ads_ws_progress_action_replace_component" text="заміна вузла"/>
@@ -790,7 +821,6 @@
         <text name="ads_ws_progress_action_lubricate" text="змащування"/>
         <text name="ads_ws_progress_action_repaint" text="фарбування"/>
         <text name="ads_ws_detail_current_condition" text="Поточний стан"/>
-        <text name="ads_ws_detail_wear" text="Знос"/>
         <text name="ads_ws_detail_resource" text="Ресурс"/>
         <text name="ads_ws_detail_efficiency" text="Ефективність"/>
         <text name="ads_ws_detail_accumulated_load" text="Накопичене навантаження"/>
@@ -815,11 +845,9 @@
         <text name="ads_state_fluid_overall_top_up_required" text="Потрібно долити"/>
         <text name="ads_state_lubrication_level_required" text="Потрібне змащування"/>
         <text name="ads_ws_detail_battery_charge" text="Заряд"/>
-        <text name="ads_ws_detail_service_type" text="Тип обслуговування"/>
         <text name="ads_ws_detail_lubrication" text="Змащування"/>
         <text name="ads_ws_detail_fluid" text="Рідина"/>
         <text name="ads_ws_detail_consumable" text="Витратний матеріал"/>
-        <text name="ads_ws_detail_labor_hours" text="Час ремонту / заміни"/>
         <text name="ads_ws_detail_available_actions" text="Доступні дії"/>
         <text name="ads_ws_detail_repair" text="Ремонт"/>
         <text name="ads_ws_detail_replace" text="Заміна"/>
@@ -833,7 +861,6 @@
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Повна заміна деталі на нову обраної якості"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Повна заміна деталі на нову обраної якості"/>
         <text name="ads_ws_detail_replace_component_premium_description" text="Повна заміна деталі на нову обраної якості"/>
-        <text name="ads_ws_detail_top_up_and_replace" text="Долити / Замінити"/>
         <text name="ads_ws_detail_top_up" text="Долити"/>
         <text name="ads_ws_detail_lubricate" text="Змастити"/>
         <text name="ads_ws_detail_top_up_description" text="Відновити рівень рідини без зміни її якості"/>
@@ -1260,7 +1287,7 @@
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_passive" text="На відкритій стоянці невеликий знос зберігається й за заглушеного двигуна; зберігання під дахом захищає від нього."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_no_passive" text="За заглушеного двигуна на стоянці зносу немає, зокрема просто неба."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_factors" text="недостатнє змащування, високе навантаження, особливо до прогріву, робота внатяг, забруднений повітряний фільтр, відкладення та перегрів прискорюють втрату ресурсу й накопичення стресу."/>
-        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="за сильного зносу зростають витрата моторної оливи та димність вихлопу, знижується тяга двигуна. Зношений дизель довше запускається на холодну."/>
+        <text name="ads_ws_tip_component_cylinderPistonCranktrain_wear" text="у міру зношування зростає витрата моторної оливи. За сильного зносу посилюється димність і знижується тяга. Зношений дизель довше запускається на холодну."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_failure" text="посилюються димність і стукіт, зростає витрата пального, ускладнюється запуск і з’являються провали тяги. Тяжка несправність може повністю зупинити двигун."/>
         <text name="ads_ws_tip_component_cylinderPistonCranktrain_service" text="стежте за рівнем і станом оливи, вчасно міняйте оливу та масляний фільтр, прогрівайте двигун перед навантаженням і уникайте перегріву. За димності, стукоту або втрати тяги проведіть діагностику з розбиранням. Вузол можна відремонтувати або замінити; швидкий ремонт не передбачено."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_purpose" text="Забезпечує герметичність камер згоряння та керує впуском повітря й випуском відпрацьованих газів."/>
@@ -1269,7 +1296,7 @@
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_passive" text="На відкритій стоянці невеликий знос зберігається й за заглушеного двигуна; зберігання під дахом захищає від нього."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_no_passive" text="За заглушеного двигуна на стоянці зносу немає, зокрема просто неба."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_factors" text="недостатнє змащування, високе навантаження на непрогрітий двигун, тривала важка робота, відкладення та перегрів прискорюють втрату ресурсу й накопичення стресу."/>
-        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="за сильного зносу з’являється шум клапанного механізму, зростають витрата оливи та димність, знижується тяга двигуна."/>
+        <text name="ads_ws_tip_component_cylinderHeadValveTrain_wear" text="у міру зношування зростає витрата оливи. За сильного зносу з’являється шум клапанного механізму, посилюється димність і знижується тяга."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_failure" text="посилюються шум і димність, зростає витрата пального, з’являються перебої та провали тяги; двигун може глухнути. За тяжкої несправності подальша робота неможлива."/>
         <text name="ads_ws_tip_component_cylinderHeadValveTrain_service" text="стежте за рівнем і станом оливи, вчасно міняйте оливу та масляний фільтр, прогрівайте двигун перед навантаженням і уникайте перегріву. За димності, стукоту або втрати тяги проведіть діагностику з розбиранням. Вузол можна відремонтувати або замінити; швидкий ремонт не передбачено."/>
         <text name="ads_ws_tip_component_turbocharger_purpose" text="Подає повітря до циліндрів під тиском, допомагаючи двигуну розвивати тягу під навантаженням."/>
@@ -1278,7 +1305,7 @@
         <text name="ads_ws_tip_component_turbocharger_passive" text="На відкритій стоянці невеликий знос зберігається й за заглушеного двигуна; зберігання під дахом захищає від нього."/>
         <text name="ads_ws_tip_component_turbocharger_no_passive" text="За заглушеного двигуна на стоянці зносу немає, зокрема просто неба."/>
         <text name="ads_ws_tip_component_turbocharger_factors" text="недостатнє змащування, високе навантаження, особливо до прогріву, забруднений повітряний фільтр, відкладення та перегрів прискорюють втрату ресурсу й накопичення стресу."/>
-        <text name="ads_ws_tip_component_turbocharger_wear" text="зі зносом посилюється свист турбіни, а за сильного зносу знижується тяга, зростають витрата оливи та димність."/>
+        <text name="ads_ws_tip_component_turbocharger_wear" text="у міру зношування посилюється свист турбіни та зростає витрата оливи. За сильного зносу знижується тяга й посилюється димність."/>
         <text name="ads_ws_tip_component_turbocharger_failure" text="посилюються свист і димність, зростають витрати пального та оливи, помітніше падає тяга. Двигун може глухнути, а за тяжкої несправності його робота стає неможливою."/>
         <text name="ads_ws_tip_component_turbocharger_service" text="стежте за моторною оливою, масляним і повітряним фільтрами, прогрівайте двигун перед важкою роботою та уникайте перегріву. Якщо посилюється свист, димність або витрата оливи, проведіть огляд. Турбокомпресор можна відремонтувати або замінити; доступний швидкий ремонт."/>
         <text name="ads_ws_tip_component_engineOilPump_purpose" text="Подає моторну оливу до рухомих деталей двигуна, підтримуючи їх змащування."/>
@@ -1469,6 +1496,7 @@
         <text name="ads_ws_tip_block_workshop" text="Оберіть майстерню, яка виконує цю операцію для відповідного витратного матеріалу чи компонента."/>
         <text name="ads_ws_tip_block_inspection" text="Недостатньо підтверджених даних про витратний матеріал. Проведіть візуальний або стандартний огляд і знову оберіть операцію."/>
         <text name="ads_ws_tip_block_closed" text="Дочекайтеся відкриття або оберіть іншу майстерню, що працює."/>
+        <text name="ads_ws_tip_block_away" text="Приженіть її до майстерні або замовте евакуацію."/>
         <text name="ads_ws_tip_block_busy" text="Дочекайтеся завершення поточних робіт перед запуском наступного замовлення."/>
         <text name="ads_ws_tip_block_exclusive" text="До замовлення вже додано несумісну операцію «%s». Видаліть її, щоб обрати іншу операцію."/>
         <text name="ads_ws_tip_block_staff" text="Найміть або навчіть відповідного працівника чи зверніться до іншої майстерні."/>
@@ -1511,12 +1539,6 @@
         <text name="ads_ws_quality_lizard" text="Lizard"/>
         <text name="ads_ws_quality_original" text="Original"/>
         <text name="ads_ws_quality_premium" text="Premium"/>
-        <text name="ads_ws_detail_condition_excellent_description" text="Суттєвого зносу не виявлено. Вузол працює з повною ефективністю."/>
-        <text name="ads_ws_detail_condition_good_description" text="Легкий знос. Вузол залишається повністю справним."/>
-        <text name="ads_ws_detail_condition_normal_description" text="Помірний знос. Вузол залишається працездатним; подальша експлуатація підвищуватиме знос і ризик відмови."/>
-        <text name="ads_ws_detail_condition_bad_description" text="Сильний знос. Ефективність і надійність можуть бути знижені; рекомендовано обслуговування."/>
-        <text name="ads_ws_detail_condition_terrible_description" text="Критичний знос. Ризик відмови високий, подальша експлуатація не рекомендується."/>
-        <text name="ads_ws_detail_condition_unknown_description" text="Вузол не оглянуто. Детальні дані про стан недоступні."/>
         <text name="ads_ws_freshness_stale" text="Застаріло"/>
         <text name="ads_ws_freshness_recheck" text="Перевірити знову"/>
         <text name="ads_ws_work_replaced" text="Замінено"/>
@@ -1542,9 +1564,6 @@
         <text name="ads_ws_inspection_button" text="Огляд"/>
         <text name="ads_ws_self_inspection_help" text="Огляд власноруч проводиться біля техніки, а не в цьому вікні.&#10;&#10;1. Заглушіть двигун і візьміть у руки гайковерт.&#10;2. Наведіться на маркер техніки — розкриється колесо гайковерта.&#10;3. Виберіть глибину огляду (ЛКМ): «Візуальний», «Стандартний» або «Повна дефектоскопія». Для повної дефектоскопії потрібен діагностичний стенд у власній майстерні.&#10;4. На техніці з'являться точки огляду та зони вузлів. Наведіться на зону й натисніть ЛКМ: її вузли перевіряються по черзі. Результат кожного вузла зберігається одразу, тож можна відійти й потім продовжити.&#10;5. Рідини, фільтри, акумулятор і точки змащення перевіряються у своїх точках, так само як під час ручного передзмінного огляду.&#10;&#10;Після перевірки всіх зон на однаковій глибині в огляді з’явиться той самий набір характеристик, що й після огляду в дилера.&#10;Часткові огляди зберігають показання. Запис у журналі з’являється лише після огляду всіх зон."/>
         <text name="ads_ws_data_warning" text="Можливо, дані застаріли частково або повністю. Останній повноцінний огляд був %s тому. Проведіть повторний огляд, щоб їх актуалізувати."/>
-        <text name="ads_ws_status_overline" text="Статус даних"/>
-        <text name="ads_ws_status_outdated_title" text="Дані застаріли"/>
-        <text name="ads_ws_status_outdated_description" text="Повторіть огляд техніки"/>
         <text name="ads_ws_status_unknown_title" text="Немає даних"/>
         <text name="ads_ws_status_unknown_description" text="Проведіть огляд, щоб дізнатися стан техніки"/>
         <text name="ads_ws_status_success_title" text="Техніка справна"/>
@@ -1555,7 +1574,6 @@
         <text name="ads_ws_status_critical_description" text="Виявлено несправності, потрібен терміновий ремонт"/>
         <text name="ads_ws_status_progress_title" text="Робота в процесі"/>
         <text name="ads_ws_status_awaiting_title" text="Очікує на обслуговування"/>
-        <text name="ads_ws_status_progress_inspection" text="Огляд техніки"/>
         <text name="ads_ws_inspecting" text="Огляд..."/>
         <text name="ads_ws_nav_additional" text="ТЮНІНГ"/>
         <text name="ads_ws_additional_title" text="Тюнінг"/>
@@ -1629,7 +1647,6 @@
         <text name="ads_unit_horsepower" text="к.с."/>
         <text name="ads_unit_ampere" text="А"/>
         <text name="ads_unit_ampere_hour" text="А·год"/>
-        <text name="ads_own_level_prefix" text="Рівень %d: %s"/>
         <text name="ads_own_staff_mechanic_level1" text="Обслуговує техніку й ремонтує механіку&#10;Працює повільно — поки набирається досвіду&#10;Може припуститися помилки під час ремонту й складання"/>
         <text name="ads_own_staff_mechanic_level2" text="Упевнено справляється з ремонтом і складанням&#10;Працює у звичному для досвідченого майстра темпі&#10;Подовжує ресурс відремонтованих вузлів"/>
         <text name="ads_own_staff_mechanic_level3" text="Виконує складні роботи швидко й упевнено&#10;Не допускає браку під час ремонту й складання&#10;Помітно подовжує ресурс відновлених вузлів"/>
@@ -1645,11 +1662,11 @@
         <text name="ads_own_staff_bodyworker_level1" text="Виконує кузовні роботи й фарбування&#10;Наносить захисне покриття&#10;Працює повільно — поки набиває руку"/>
         <text name="ads_own_staff_bodyworker_level2" text="Упевнено справляється з кузовними роботами&#10;Працює в темпі досвідченого майстра&#10;Фарбує техніку помітно дешевше за дилера"/>
         <text name="ads_own_staff_bodyworker_level3" text="Швидко виконує кузовні роботи й фарбування&#10;Фарбує техніку за невелику частину дилерської ціни"/>
-        <text name="ads_own_equipment_lift_description" text="→ Піднімає техніку й відкриває доступ до вузлів знизу&#10;→ Дає змогу дістатися до масляного насоса двигуна та гідрокерування КПП"/>
-        <text name="ads_own_equipment_crane_description" text="→ Допомагає знімати й установлювати важкі агрегати&#10;→ Дає змогу працювати з двигуном, КПП, мостами та бортовими редукторами"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="→ Допомагає знайти несправності, приховані від звичайного огляду&#10;→ Дає діагносту все необхідне для налаштування техніки й ремонту паливної апаратури та електроніки"/>
-        <text name="ads_own_equipment_partsStorage_description" text="→ Тут зберігаються коробки із запчастинами для майстерні&#10;→ Комірник веде облік і замовляє потрібні деталі"/>
-        <text name="ads_own_equipment_paintBooth_description" text="→ Створює належні умови для фарбування техніки&#10;→ Дає змогу кузовнику оновити лакофарбове покриття"/>
+        <text name="ads_own_equipment_lift_description" text="Підйомник для доступу до вузлів техніки знизу."/>
+        <text name="ads_own_equipment_crane_description" text="Кран-балка для зняття й установлення двигунів, коробок передач, мостів та інших важких вузлів."/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Діагностичний стенд для пошуку прихованих несправностей, налаштування техніки й ремонту паливної апаратури та електроніки."/>
+        <text name="ads_own_equipment_partsStorage_description" text="Склад для зберігання й обліку запчастин майстерні."/>
+        <text name="ads_own_equipment_paintBooth_description" text="Фарбувальна камера для відновлення лакофарбового покриття техніки."/>
         <text name="ads_ws_error_workshopToolMissing" text="Потрібно: %s."/>
         <text name="ads_ws_tool_hand" text="ручний інструмент"/>
         <text name="ads_ws_tool_jack" text="домкрат і підставки"/>
@@ -1662,8 +1679,8 @@
         <text name="ads_ws_tool_welding" text="зварювання"/>
         <text name="ads_own_equipment_machiningShop" text="верстати"/>
         <text name="ads_own_equipment_weldingStation" text="зварювальний пост"/>
-        <text name="ads_own_equipment_machiningShop_description" text="→ Дає змогу відновлювати зношені деталі&#10;→ Тут замінюють втулки й підшипники, обробляють сідла клапанів і розточують вузли"/>
-        <text name="ads_own_equipment_weldingStation_description" text="→ Дає змогу повернути до роботи пошкоджені металеві деталі&#10;→ Тут зварюють раму й навіску, паяють радіатори"/>
+        <text name="ads_own_equipment_machiningShop_description" text="Верстати для відновлення зношених деталей, розточування отворів та обробки сідел клапанів."/>
+        <text name="ads_own_equipment_weldingStation_description" text="Пост для зварювання рам і навіски, а також паяння радіаторів."/>
         <text name="ads_own_status_not_hired" text="не найнято"/>
         <text name="ads_own_status_owned" text="встановлено"/>
         <text name="ads_own_status_not_owned" text="не придбано"/>
@@ -1708,7 +1725,6 @@
         <text name="ads_ws_confirm_selected_work" text="ОБРАНІ РОБОТИ"/>
         <text name="ads_ws_reset_service_interval_question" text="Скинути інтервал обслуговування?"/>
         <text name="ads_ws_confirm_completed" text="ВИКОНАНО"/>
-        <text name="ads_ws_confirm_completed_empty" text="Ще не виконано жодної роботи"/>
         <text name="ads_ws_confirm_not_completed" text="НЕ ВИКОНАНО"/>
         <text name="ads_ws_confirm_charged_completed" text="ЗБЕРЕЖЕНО ПІСЛЯ СКАСУВАННЯ"/>
         <text name="ads_ws_confirm_refund" text="ПОВЕРНЕННЯ"/>
@@ -1728,7 +1744,6 @@
         <text name="ads_inspection_setup_standard_description" text="Рідини, фільтри, знос і робочі системи"/>
         <text name="ads_inspection_setup_full_title" text="ПОВНА ДІАГНОСТИКА"/>
         <text name="ads_inspection_setup_full_description" text="Повне сканування систем і виявлення прихованих несправностей"/>
-        <text name="ads_inspection_setup_unavailable_mobile" text="Недоступно в мобільній майстерні"/>
         <text name="ads_inspection_setup_unavailable" text="Недоступно в цій майстерні"/>
         <text name="ads_inspection_setup_followup_title" text="АВТОМАТИЧНІ ПОДАЛЬШІ ДІЇ"/>
         <text name="ads_inspection_setup_self_service_hint" text="Виконавцем робіт обрано вас. Після початку робіт їх потрібно буде виконати особисто за допомогою гайковерта."/>
@@ -1747,7 +1762,6 @@
 
         <!-- ===== INSPECTION DIALOG (gui/dialogs/ADS_InspectionDialog.lua|xml) ===== -->
         <text name="ads_inspection_dialog_title" text="Передзмінний візуальний огляд"/>
-        <text name="ads_inspection_automatic" text="Автоматичний передзмінний огляд"/>
         <text name="ads_inspection_manual" text="Ручний передзмінний огляд"/>
         <text name="ads_inspection_preshift" text="Передзмінний огляд"/>
         <text name="ads_inspection_point_unchanged" text="Вже оглянуто — нових показань немає"/>
@@ -1765,13 +1779,9 @@
         <text name="ads_inspection_summary_warn" text="Потребує уваги"/>
         <text name="ads_inspection_summary_critical" text="Негайно усунути"/>
         <text name="ads_inspection_no_lubrication_points" text="Немає доступних точок змащування"/>
-        <text name="ads_inspection_section_fluids" text="Технічні рідини"/>
-        <text name="ads_inspection_section_cooling_air" text="Система охолодження та впуску"/>
-        <text name="ads_inspection_section_lubrication" text="Точки змащування"/>
         <text name="ads_inspection_section_additional" text="Візуальні зауваження"/>
         <text name="ads_inspection_action_drain" text="Злити"/>
         <text name="ads_inspection_action_remove" text="Зняти"/>
-        <text name="ads_inspection_section_filters" text="Фільтри та акумулятор"/>
         <text name="ads_inspection_section_battery" text="Акумулятор"/>
         <text name="ads_inspection_lubrication_work_unit" text="Робочий агрегат"/>
         <text name="ads_inspection_lubrication_chassis" text="Міст і рульове"/>
@@ -1793,7 +1803,6 @@
         <text name="ads_inspection_tip_level_yellow" text="Жовтий — рівень поки не спричиняє негативних наслідків, але рекомендується долив."/>
         <text name="ads_inspection_tip_level_red" text="Червоний — техніка отримує додаткове зношення. Відновіть допустимий рівень перед роботою."/>
         <text name="ads_inspection_tip_level_maximum" text="Позначка MAX відповідає повному заповненню системи."/>
-        <text name="ads_inspection_tip_volume" text="Перше значення — поточна кількість рідини, друге — повна місткість системи. Обидва значення вказані в літрах.&#10;Кількість зменшується через витрату чи витоки та збільшується при доливі. Місткість залежить від техніки й відповідає MAX на шкалі рівня."/>
         <text name="ads_inspection_tip_service_motorOil" text="За поточних налаштувань рекомендована заміна оливи — кожні [b]%s мотогодин[/b], оливного фільтра — кожні [b]%s мотогодин[/b]. Високі навантаження, перегрів чи швидке забруднення можуть вимагати ранішої заміни. Перевіряйте стан і рівень перед роботою."/>
         <text name="ads_inspection_tip_service_transmissionHydraulicOil" text="За поточних налаштувань рекомендована заміна рідини — кожні [b]%s мотогодин[/b], фільтра — кожні [b]%s мотогодин[/b]. За важкої роботи й перегріву також стежте за станом: обслуговування може знадобитися раніше."/>
         <text name="ads_inspection_tip_service_coolant" text="За поточних налаштувань рекомендована заміна — кожні [b]%s мотогодин[/b]. Часті перегріви прискорюють старіння й можуть вимагати ранішої заміни. Зниження рівня потребує перевірки витоків і доливу незалежно від строку обслуговування."/>
@@ -1906,7 +1915,7 @@
         <text name="ads_inspection_tip_hvlpOil_info" text="Окрема олива робочої гідравліки (HVLP 46): приводить у дію насос, циліндри й розподільники; трансмісія має власну оливу UTTO. Витрачається й старіє під час роботи; високий тиск, перегрів і витоки це прискорюють. Засмічений гідрофільтр прискорює втрату якості. На холоді олива густа, і гідравліка працює повільно."/>
         <text name="ads_inspection_tip_transmissionOil_info" text="Змащує вузли трансмісії та зменшує їх зношення. Витрачається та старіє під час роботи; навантаження, перегрів і несправності збільшують витрату. Забруднений фільтр прискорює втрату якості."/>
         <text name="ads_inspection_tip_coolant_info" text="Відводить тепло від двигуна. З часом старіє, а перегрів прискорює втрату якості. У справній системі за нормальної температури рівень не знижується: втрати виникають через витоки або википання."/>
-        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — економний вибір для техніки з невеликими навантаженнями та спокійним режимом роботи.&#10;Original — для щоденної роботи з чергуванням легких і важких завдань.&#10;Premium — для тривалих високих навантажень, частих холодних пусків і підвищених температур."/>
+        <text name="ads_inspection_tip_motorOil_tiers" text="Lizard — за нормальної температури й помірного навантаження витрата оливи така сама, як в Original.&#10;Original — для щоденної роботи з чергуванням легких і важких завдань.&#10;Premium — для тривалих високих навантажень, частих холодних пусків і підвищених температур."/>
         <text name="ads_inspection_tip_hydraulicOil_tiers" text="Lizard — економний вибір для легкої роботи без тривалих навантажень на трансмісію та гідравліку.&#10;Original — для звичайної роботи зі змінними навантаженнями.&#10;Premium — для тривалої важкої тяги, інтенсивної роботи гідравліки та підвищених температур."/>
         <text name="ads_inspection_tip_hvlpOil_tiers" text="Lizard — економний вибір для легкої роботи гідравліки в теплу погоду; сильніше густішає на холоді та гірше переносить нагрів.&#10;Original — для звичайної роботи зі змінним навантаженням на гідравліку.&#10;Premium — зберігає плинність у мороз, стійке до перегріву й захищає насос і циліндри під час тривалої важкої роботи."/>
         <text name="ads_inspection_tip_transmissionOil_tiers" text="Lizard — економний вибір для легкої роботи без тривалих навантажень на трансмісію.&#10;Original — для звичайної роботи зі змінними навантаженнями.&#10;Premium — для тривалої важкої тяги та підвищених температур."/>
@@ -2084,8 +2093,6 @@
         <text name="ads_log_tab_completed_works" text="Виконані роботи"/>
         <text name="ads_log_no_historical_data" text="Дані про стан відсутні"/>
         <text name="ads_log_component_history" text="Історія деталі"/>
-        <text name="ads_log_vehicle_state_title" text="Знімок показників"/>
-        <text name="ads_log_condition_history_title" text="Історія стану"/>
         <text name="ads_log_unknown_type" text="Невідомо"/>
         <text name="ads_log_type_repair" text="Ремонт"/>
         <text name="ads_log_type_inspection" text="Огляд"/>
@@ -2147,16 +2154,9 @@
         <text name="ads_log_spec_desc_available_gears" text="Доступні передачі за зафіксованого стану"/>
         <text name="ads_ws_additional_work" text="Додаткова робота"/>
 
-        <!-- ===== SERVICE INTERVAL DIALOG (gui/dialogs/ADS_ServiceIntervalDialog.lua|xml) ===== -->
-        <text name="ads_service_interval_title" text="ІНТЕРВАЛ ОБСЛУГОВУВАННЯ"/>
-        <text name="ads_service_interval_counter_title" text="ЛІЧИЛЬНИК ОБСЛУГОВУВАННЯ"/>
-        <text name="ads_service_interval_counter_description" text="Напрацювання від останнього скидання лічильника"/>
-        <text name="ads_service_interval_reset" text="Скинути до 0,0 г"/>
-        <text name="ads_service_interval_set_title" text="ВСТАНОВИТИ ІНТЕРВАЛ ОБСЛУГОВУВАННЯ"/>
+        <!-- ===== SERVICE INTERVAL ===== -->
         <text name="ads_service_interval_apply" text="Застосувати зміни"/>
         <text name="ads_service_interval_hint" text="Лічильник нагадує про ТО через задану кількість мотогодин після скидання. Налаштування інтервалу та скидання змінюють лише нагадування — вони не впливають на фізику техніки, знос, стан витратних матеріалів чи ризик поломок."/>
-        <text name="ads_service_interval_warning" text="Лічильник обслуговування — лише нагадування про ТО. Його налаштування та скидання не впливають на знос, стан витратних матеріалів, роботу техніки чи ризик поломок. Він не перевіряє мастило та інші витратні матеріали, а скидання не відновлює їхній стан. Щоб змінити швидкість зносу, налаштуйте «Множник Зносу Витратних Матеріалів» у налаштуваннях мода."/>
-        <text name="ads_service_interval_iot_hint" text="* IOT: тут указано реальні години. В інших вікнах минулий і повний інтервал відображаються з множником часу (зараз ×%g). Масштабування лише візуальне; зношування йде в реальному часі."/>
 
         <!-- ===== REPLACEMENT HOURS DIALOG (gui/dialogs/ADS_ReplacementHoursDialog.lua|xml) ===== -->
         <text name="ads_replacement_hours_title" text="МОТОГОДИНИ ЗАМІНИ"/>
@@ -2216,7 +2216,7 @@
         <text name="ads_tutorial_idle_and_downtime_title" text="Простій та зберігання"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="До речі, кожен вузол техніки має власні правила зносу в активному й пасивному станах. Навіть із працюючим двигуном різні деталі зношуються з різною швидкістю — залежно від того, які вузли зараз задіяні.&#10;&#10;Деякі деталі, наприклад електропроводка, псуються навіть за вимкненого двигуна. Добра новина: якщо зберігати машину під навісом із вимкненим двигуном, цього зносу теж не буде."/>
         <text name="ads_tutorial_service_interval_title" text="Інтервал обслуговування"/>
-        <text name="ads_tutorial_service_interval_message" text="Чи знали ви? Власний інтервал обслуговування можна задати в меню передексплуатаційного огляду або в майстерні. Це лічильник мотогодин: коли він спливає, панель приладів нагадає, що техніку потрібно обслуговувати.&#10;&#10;Зазвичай інтервал встановлюють близько до графіка заміни моторної оливи. За вашими поточними налаштуваннями рекомендований інтервал — близько %s мотогодин.&#10;&#10;Важливо: лічильник не перевіряє стан оливи чи інших витратних матеріалів. Перевіряйте їх окремо та обслуговуйте техніку раніше, коли потрібно."/>
+        <text name="ads_tutorial_service_interval_message" text="Чи знали ви? Власний інтервал обслуговування можна задати у вікні «Транспорт» радіального меню. Це лічильник мотогодин: коли він спливає, панель приладів нагадає, що техніку потрібно обслуговувати.&#10;&#10;Зазвичай інтервал встановлюють близько до графіка заміни моторної оливи. За вашими поточними налаштуваннями рекомендований інтервал — близько %s мотогодин.&#10;&#10;Важливо: лічильник не перевіряє стан оливи чи інших витратних матеріалів. Перевіряйте їх окремо та обслуговуйте техніку раніше, коли потрібно."/>
         <text name="ads_tutorial_self_service_title" text="Самостійне обслуговування"/>
         <text name="ads_tutorial_self_service_message" text="До речі, в ADS деякі вузли техніки можна обслуговувати самостійно: замінювати доступні витратні матеріали, доливати рідини та змащувати вузли. Це дешевше, ніж візит до майстерні, але забирає ваш час. Матеріали, деталі та інструменти можна купити в магазині.&#10;&#10;З тріскачкою у руках наведіть погляд на точку обслуговування й натисніть основну кнопку інструмента, щоб відкрутити пробку. Міцно візьміть акумулятор або повітряний фільтр, наведіть погляд на відповідну точку на машині й натисніть основну кнопку для заміни. Дивіться на точку, доки кільце поступу не заповниться. Знята деталь повернеться до рук.&#10;&#10;Щоб зняти деталь без заміни, з порожніми руками виберіть «Демонтаж повітряного фільтра й акумулятора» у радіальному меню техніки, а потім натисніть відповідну точку демонтажу.&#10;&#10;Для доливання наведіть каністру або пістолет роздавача оливи на підсвічену горловину й утримуйте основну кнопку інструмента. Під час ручного огляду перевіряйте рівень і якість рідини в позначеній точці огляду.&#10;&#10;Виберіть «Зливні шланги» в радіальному меню техніки та візьміть шланг потрібної рідини. Спрямуйте його в бочку для відходів, візок на 65 л або піддон на 18 л. Основна кнопка відкриває та закриває шланг. Для рідин зі зливною пробкою використовуйте тріскачку. Поверніть шланг клавішею R або натисканням на точку, де його взяли."/>
         <text name="ads_tutorial_grease_selection_title" text="Яке мастило обрати?"/>
@@ -2314,7 +2314,7 @@
         <text name="ads_tutorial_wheel_slip_title" text="Пробуксовування"/>
         <text name="ads_tutorial_wheel_slip_message" text="Схоже, ваші колеса сильно буксують. Можливо, ви застрягли і вам зараз не до порад, але пам’ятайте: пробуксовування — один із найгірших факторів для трансмісії, що наближає наступний візит до сервісу."/>
         <text name="ads_tutorial_battery_low_title" text="Слабкий акумулятор"/>
-        <text name="ads_tutorial_battery_low_message" text="Стартеру може забракнути напруги для запуску двигуна. Причиною може бути тривалий простій, холодна погода, знос акумулятора або несправність електросистеми.&#10;&#10;Якщо двигун не запускається, прикуріть машину від іншої техніки пусковими дротами, скористайтеся мобільним пускозарядним пристроєм або замініть акумулятор.&#10;&#10;Перед тривалою стоянкою від’єднайте клеми в розділі налаштувань техніки радіального меню, щоб техніка перестала споживати струм від акумулятора. Акумулятор і далі повільно саморозряджатиметься. Під’єднайте клеми перед запуском двигуна."/>
+        <text name="ads_tutorial_battery_low_message" text="Стартеру може забракнути напруги для запуску двигуна. Причиною може бути тривалий простій, холодна погода, знос акумулятора або несправність електросистеми.&#10;&#10;Якщо двигун не запускається, прикуріть машину від іншої техніки пусковими дротами, скористайтеся мобільним пускозарядним пристроєм або замініть акумулятор.&#10;&#10;Перед тривалою стоянкою від’єднайте клеми у радіальному меню, щоб техніка перестала споживати струм від акумулятора. Акумулятор і далі повільно саморозряджатиметься. Під’єднайте клеми перед запуском двигуна."/>
         <text name="ads_tutorial_throttle_control_title" text="Керування тягою"/>
         <text name="ads_tutorial_throttle_control_message" text="Обмежте хід педалі газу, щоб зменшити навантаження на двигун під час розгону.&#10;&#10;За замовчуванням утримуйте лівий Alt і обертайте коліщатко миші. Регулювати ліміт можна на місці та під час руху.&#10;&#10;Обмеження діє на педаль газу й круїз-контроль і зберігається окремо для кожної машини. Значення відображається поруч із навантаженням на двигун.&#10;&#10;За 0% подачу газу заблоковано. Щоб зняти обмеження, установіть 100%.&#10;&#10;Щоб тимчасово дати повний газ під час ручного керування, утримуйте Ctrl, натискаючи на газ."/>
         <text name="ads_tutorial_implement_turn_in_soil_title" text="Повороти з опущеним знаряддям"/>
@@ -2339,10 +2339,10 @@
         <!-- ===== STORE ITEMS AND PLACEABLES (objects/) ===== -->
         <text name="ads_grease_gun_name" text="Шприц для змащування"/>
         <text name="ads_grease_gun_store_name" text="ADS LG-400 Шприц для змащування"/>
-        <text name="ads_grease_gun_function" text="Використовується для проведення процедур змащування"/>
+        <text name="ads_grease_gun_function" text="Важільний шприц для змащування шарнірів, підшипників та інших вузлів техніки."/>
         <text name="ads_unit_gram_short" text="г"/>
         <text name="ads_grease_cartridge_name" text="Картридж мастила 400 г"/>
-        <text name="ads_grease_cartridge_function" text="Заправка для важільного шприца"/>
+        <text name="ads_grease_cartridge_function" text="Картриджі для мастильного шприца. Універсальне мастило підходить для всіх точок змащування, важке — для навантажених шарнірів, підшипникове — для вузлів, що швидко обертаються."/>
         <text name="ads_grease_type_title" text="Тип мастила"/>
         <text name="ads_grease_type_lizard" text="Універсальне мастило"/>
         <text name="ads_grease_type_original" text="Важке мастило (MoS2)"/>
@@ -2353,19 +2353,15 @@
         <text name="ads_grease_badge_lizard" text="Універсальне"/>
         <text name="ads_grease_badge_original" text="Важке"/>
         <text name="ads_grease_badge_premium" text="Підшипникове"/>
-        <text name="ads_grease_cartridge_function_lizard" text="Універсальне: збалансований варіант для всіх точок змащення."/>
-        <text name="ads_grease_cartridge_function_original" text="Важке (MoS2): шкворні, навіска, стріла навантажувача – навантаження і вода"/>
-        <text name="ads_grease_cartridge_function_premium" text="Підшипникове: для робочих агрегатів комбайнів і швидкообертових шарнірів кардана ВВП."/>
-        <text name="ads_grease_gun_function_refill" text="Продається порожнім, заряджається картриджами мастила"/>
         <text name="ads_grease_box_name" text="Коробка картриджів мастила 10 × 400 г"/>
-        <text name="ads_grease_box_function" text="10 картриджів для важільного шприца. Шприц заряджається прямо з коробки"/>
         <text name="ads_grease_cartridge_shop_name" text="Картриджі мастила 400 г"/>
         <text name="ads_grease_box5_name" text="Коробка картриджів мастила 5 × 400 г"/>
-        <text name="ads_grease_box5_function" text="5 картриджів для важільного шприца. Шприц заряджається прямо з коробки"/>
         <text name="ads_air_blower_name" text="Повітродувка"/>
         <text name="ads_drain_pan_name" text="Переносна зливна ванна"/>
         <text name="ads_drain_pan_store_name" text="ADS DP-18 Переносна зливна ванна"/>
+        <text name="ads_drain_pan_function" text="Переносна ванночка для збору оливи й антифризу під час заміни."/>
         <text name="ads_oil_drain_cart_name" text="ADS OD-65 Пересувна зливна ванна"/>
+        <text name="ads_oil_drain_cart_function" text="Пересувна ванна з насосом для збору відпрацьованих рідин і перекачування їх у бочки."/>
         <text name="ads_oil_drain_cart_insert" text="Засунути зливну ванну" />
         <text name="ads_oil_drain_cart_retract" text="Витягнути ванну й підняти ручку" />
         <text name="ads_oil_drain_cart_moving" text="Ванна переміщується" />
@@ -2373,36 +2369,51 @@
         <text name="ads_oil_drain_cart_return_gun" text="Повернути пістолет" />
         <text name="ads_oil_drain_cart_hold" text="%s (утримувати)" />
         <text name="ads_air_compressor_name" text="ADS AC-100 Повітряний компресор"/>
+        <text name="ads_diesel_generator_name" text="ADS DG7500 Дизельний генератор"/>
+        <text name="ads_dieselCan20_name" text="ADS FC20 Каністра для дизпалива"/>
+        <text name="ads_dieselCan20_function" text="Каністра з дизельним пальним для заправлення дизельної техніки й обладнання."/>
+        <text name="ads_diesel_generator_function" text="Пересувний дизельний генератор для живлення обладнання поза електромережею."/>
+        <text name="ads_canister_fill_generator" text="Заправити генератор"/>
+        <text name="ads_generator_start" text="Запустити генератор"/>
+        <text name="ads_generator_stop" text="Заглушити генератор"/>
+        <text name="ads_generator_empty" text="У генераторі немає пального"/>
+        <text name="ads_generator_overload" text="Генератор вимкнувся через перевантаження"/>
+        <text name="ads_generator_load" text="Навантаження"/>
+        <text name="ads_unit_kilowatt" text="кВт"/>
+        <text name="ads_generator_runtime" text="Пального вистачить на"/>
         <text name="ads_air_gun_name" text="Продувний пістолет"/>
         <text name="ads_air_gun_store_name" text="ADS BG-10 Продувний пістолет"/>
-        <text name="ads_air_gun_item_function" text="Підключається до бортового стисненого повітря техніки; повітря подається при працюючому двигуні"/>
+        <text name="ads_air_gun_item_function" text="Пістолет для бортового компресора. Очищає радіатори, повітрозабірники й зняті повітряні фільтри."/>
         <text name="ads_air_supply_point" text="Пневмовихід"/>
         <text name="ads_air_gun_connect" text="Під'єднати пістолет"/>
         <text name="ads_air_gun_disconnect" text="Від'єднати"/>
-        <text name="ads_air_gun_disconnect_store" text="Від'єднати й покласти в ящик"/>
         <text name="ads_air_gun_take" text="Взяти продувний пістолет"/>
         <text name="ads_air_gun_not_in_toolbox" text="У ящику цієї техніки немає продувного пістолета"/>
         <text name="ads_air_gun_not_connected" text="Під'єднайте пістолет до пневмовиходу техніки"/>
         <text name="ads_air_gun_engine_off" text="Запустіть двигун %s: повітря дає його компресор"/>
         <text name="ads_air_gun_hose_off" text="Шланг від'єднався: надто далеко від %s"/>
-        <text name="ads_air_blower_function" text="Використовується для очищення радіаторів, повітрозабірників і знятих повітряних фільтрів"/>
+        <text name="ads_air_compressor_function" text="Електричний компресор із пістолетом для продування радіаторів, повітрозабірників і знятих повітряних фільтрів."/>
         <text name="ads_jumper_cables_name" text="Пускові дроти"/>
         <text name="ads_jumper_cables_store_name" text="ADS JC-350 Пускові дроти"/>
-        <text name="ads_jumper_cables_function" text="Використовуються для з'єднання акумуляторів та запуску двигуна від іншого засобу"/>
+        <text name="ads_jumper_cables_function" text="Пускові проводи для запуску двигуна від акумулятора іншої машини."/>
         <text name="ads_canister_hand_name" text="Каністра (в руці)"/>
         <text name="ads_oil_dispenser_name" text="ADS FD-200 Роздавач рідин"/>
-        <text name="ads_oil_dispenser_function" text="Пересувна бочка 200 л з насосом і роздавальним пістолетом для доливання рідин у техніку"/>
+        <text name="ads_oil_dispenser_function" text="Пересувний роздавач із насосом і пістолетом для заправлення техніки оливами й антифризом із бочки."/>
         <text name="ads_drum_trolley_name" text="ADS DT-200 Візок для бочок"/>
-        <text name="ads_drum_trolley_function" text="Перевозить бочки 200 л між палетами і ставить їх на землю; без насоса"/>
+        <text name="ads_drum_trolley_function" text="Візок для перевезення бочок із рідинами."/>
         <text name="ads_mobile_charger_name" text="ADS MC-60 Мобільний пускозарядний пристрій"/>
-        <text name="ads_mobile_charger_function" text="Пересувний зарядний пристрій і пускозарядний пристрій на колесах"/>
+        <text name="ads_mobile_charger_function" text="Заряджає акумулятори й допомагає запустити двигун, коли батарея розряджена."/>
         <text name="ads_tool_box_name" text="Валіза для інструментів"/>
         <text name="ads_tool_box_store_name" text="ADS FS-620 Валіза для інструментів"/>
-        <text name="ads_tool_box_function" text="Переносна валіза з вісьмома універсальними місцями для інструментів і сервісного приладдя"/>
+        <text name="ads_tool_box_function" text="Переносна валіза для зберігання й перевезення інструментів і витратних матеріалів."/>
         <text name="ads_daily_cab_paint" text="Колір кабіни"/>
         <text name="ads_daily_body_paint" text="Колір кузова майстерні"/>
         <text name="ads_daily_stripe_paint" text="Колір декоративних смуг"/>
         <text name="ads_daily_crane_paint" text="Колір крана"/>
+        <text name="ads_daily_crane" text="Кран"/>
+        <text name="ads_daily_crane_standard" text="Стандартний кран"/>
+        <text name="ads_daily_crane_none" text="Без крана"/>
+        <text name="ads_daily_crane_heavy" text="Важкий кран"/>
         <text name="ads_daily_guard" text="Передня захисна дуга"/>
         <text name="ads_daily_guard_paint" text="Колір дуги"/>
         <text name="ads_daily_guard_lights" text="Освітлення на дузі"/>
@@ -2480,7 +2491,18 @@
         <text name="ads_daily_shutter_open" text="Відкрити ролети"/>
         <text name="ads_daily_shutter_close" text="Закрити ролети"/>
         <text name="ads_daily_shutter_busy" text="Спочатку поверніть обладнання на місце"/>
-        <text name="ads_daily_function" text="Мобільна майстерня із сервісним краном, дозаторами рідин, системою стисненого повітря, зарядним пристроєм і відсіками для інструментів. Щоб відкрити ролети, вийдіть із кабіни. Вимикачі крана й робочого світла під широкою ролетою перед заднім колесом. У кожен бічний відсік вміщується 12 предметів."/>
+        <text name="ads_daily_cargo_extend" text="Висунути вантажну платформу"/>
+        <text name="ads_daily_cargo_retract" text="Засунути вантажну платформу"/>
+        <text name="ads_daily_cargo_stow_first" text="Спочатку засуньте вантажну платформу"/>
+        <text name="ads_sd_paint_lower" text="Нижня частина кузова"/>
+        <text name="ads_sd_paint_upper" text="Верх кузова та шторки"/>
+        <text name="ads_sd_workshop_name" text="Майстерня SU-400 для Super Duty"/>
+        <text name="ads_sd_workshop_function" text="Знімний кузов-майстерня для пікапа Super Duty. Дає змогу ремонтувати й обслуговувати техніку в полі."/>
+        <text name="ads_sd_tools_store" text="Покласти в TOOLS (%d/%d)"/>
+        <text name="ads_sd_hook_lower" text="Опустити гак"/>
+        <text name="ads_sd_hook_raise" text="Підняти гак"/>
+        <text name="ads_sd_stow" text="Спершу засуньте лоток, закрийте ролету TOOLS та складіть кран."/>
+        <text name="ads_daily_function" text="Повноприводна мобільна майстерня для виїзного ремонту, обслуговування й заправлення техніки."/>
         <text name="input_ADS_STATION_REFILL" text="Поповнити запаси"/>
         <text name="ads_station_refill_title" text="Поповнити запаси"/>
         <text name="ads_station_refill_fluid" text="Рідина"/>
@@ -2510,9 +2532,9 @@
         <text name="ads_station_waste_hint" text="Кожен бак приймає відпрацьовану оливу або відпрацьований антифриз; олива, змішана з антифризом, вважається сумішшю."/>
         <text name="ads_field_service_skid_name" text="Виїзна сервісна станція"/>
         <text name="ads_field_service_skid_store_name" text="ADS SU-400 Виїзна сервісна станція"/>
-        <text name="ads_field_service_skid_function" text="Переносна станція для доливання рідин, заправлення дизелем, продування й заряджання акумуляторів. Під час перевезення кріпиться ременями. Приймає відпрацьовану оливу, антифриз і суміш. На стоянці працює як мобільна майстерня в радіусі 20 м. Легкий кран потрібно розкладати лише для підіймання вузлів."/>
+        <text name="ads_field_service_skid_function" text="Виїзна сервісна станція з краном для ремонту, обслуговування й заправлення техніки в полі."/>
         <text name="ads_service_cart_name" text="ADS SC-341 Сервісний візок"/>
-        <text name="ads_service_cart_function" text="Візок із шухлядою для інструментів і полицями для запчастин, фільтрів, акумуляторів і каністр із рідинами. Інструменти лежать у ложементі шухляди, запчастини — на полицях. Підкотіть його до машини, щоб інструменти й запчастини були під рукою."/>
+        <text name="ads_service_cart_function" text="Візок для інструментів, запчастин і витратних матеріалів на місці ремонту."/>
         <text name="ads_service_cart_drawer_store" text="Покласти в шухляду (%d/%d)"/>
         <text name="ads_service_cart_storage_store" text="Покласти на візок (%d/%d)"/>
         <text name="ads_service_cart_drawer_open" text="Відкрити шухляду"/>
@@ -2521,20 +2543,17 @@
         <text name="ads_field_service_skid_locker_store" text="Прибрати в шафку станції (%d/%d)"/>
         <text name="ads_triwall_pallet_name" text="Палета для запчастин"/>
         <text name="ads_triwall_pallet_store_name" text="ADS FS-120 Палета для запчастин"/>
-        <text name="ads_triwall_pallet_function" text="Короб на блочному піддоні з окремим відсіком на 12 слотів з кожного боку для запчастин, фільтрів, акумуляторів, каністр (без інструментів). Предмети, покладені зверху, ховаються автоматично"/>
+        <text name="ads_triwall_pallet_function" text="Палета з коробом для зберігання й перевезення запчастин, фільтрів, акумуляторів і каністр."/>
         <text name="ads_triwall_pallet_store" text="Покласти в цей бік палети (%d/%d)"/>
         <text name="ads_ingame_menu_inv_loc_parts_pallet" text="У палеті для запчастин"/>
         <text name="ads_tool_case_contents" text="Комплектація"/>
         <text name="ads_tool_case_empty" text="Порожня"/>
         <text name="ads_tool_case_with_tools" text="З інструментами"/>
         <text name="ads_tool_box_set_name" text="ADS FS-620 Валіза для інструментів (комплект)"/>
-        <text name="ads_tool_box_set_function" text="Валіза ADS FS-620 з гайковертом, тріскачкою та знімачем фільтрів у колір валізи"/>
-        <text name="ads_impact_wrench_function" text="Акумуляторний гайковерт для ремонту та обслуговування. Можна зберігати у валізі або в ящику техніки"/>
-        <text name="ads_ratchet_function" text="Тріскачка 1/2&quot; для обслуговування. Можна зберігати у валізі або в ящику техніки"/>
-        <text name="ads_filter_pliers_function" text="Знімач масляних і паливних фільтрів. Можна зберігати у валізі або в ящику техніки"/>
-        <text name="ads_tool_case_tool_missing" text="%s: місце порожнє"/>
+        <text name="ads_impact_wrench_function" text="Акумуляторний гайковерт для самостійного ремонту техніки й затягування кріплень."/>
+        <text name="ads_ratchet_function" text="Тріскачка для відкручування зливних пробок і підтягування кріплень."/>
+        <text name="ads_filter_pliers_function" text="Кліщі для зняття оливних, паливних і гідравлічних фільтрів."/>
         <text name="ads_tool_case_open" text="Відкрити валізу"/>
-        <text name="ads_tool_case_tools" text="Вибір інструмента"/>
         <text name="ads_tool_case_close" text="Закрити валізу"/>
         <text name="ads_tool_case_ratchet" text="Тріскачка"/>
         <text name="ads_ratchet_store_name" text="ADS RT-12 Тріскачка"/>
@@ -2542,11 +2561,8 @@
         <text name="ads_filter_pliers_store_name" text="ADS FP-120 Знімач фільтрів"/>
         <text name="ads_tool_case_return" text="Покласти у валізу (%d/%d)"/>
         <text name="ads_tool_case_gun_slot" text="Мастильний шприц %d"/>
-        <text name="ads_tool_case_empty_slot" text="Вільне місце %d"/>
-        <text name="ads_tool_case_store_gun" text="Покласти шприц %d"/>
         <text name="ads_impact_wrench_name" text="Акумуляторний гайковерт"/>
         <text name="ads_impact_wrench_store_name" text="ADS IW-18 Акумуляторний гайковерт"/>
-        <text name="ads_impact_wrench_range_warning" text="Занадто далеко від ящика з інструментами! (%d м)"/>
         <text name="ads_charger_cables_range_warning" text="Кабелі завкороткі! (%d м)"/>
         <text name="ads_charger_cables_too_far" text="Занадто далеко від зарядного пристрою (максимум %g м)"/>
         <text name="ads_skid_gun_motor_oil" text="Пістолет моторної оливи"/>
@@ -2560,6 +2576,7 @@
         <text name="ads_skid_lights_off" text="Вимкнути робоче освітлення"/>
         <text name="ads_skid_crane_deploy" text="Розкласти кран"/>
         <text name="ads_skid_crane_fold" text="Скласти кран"/>
+        <text name="ads_daily_supports_blocked" text="Опори крана не мають надійного упору. Поставте машину на рівний майданчик."/>
         <text name="ads_skid_gun_refueling" text="Заправлення…"/>
         <text name="ads_oil_gun_name" text="Роздавальний пістолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягується! (%d м)"/>
@@ -2568,18 +2585,22 @@
         <text name="ads_barrel_pallet_hydraulic_oil" text="Бочка гідравлічної оливи HVLP 46"/>
         <text name="ads_barrel_pallet_coolant" text="Бочка антифризу"/>
         <text name="ads_barrel_pallet_function" text="Сервісна рідина в бочках 200 л на палеті, для роздавального візка"/>
+        <text name="ads_fluid_motor_oil_function" text="Моторна олива для змащування й захисту деталей двигуна від зносу."/>
+        <text name="ads_fluid_utto_oil_function" text="Олива для трансмісії, а за наявності спільного бака — також для гідравліки."/>
+        <text name="ads_fluid_hydraulic_oil_function" text="Гідравлічна олива для техніки з окремим баком робочої гідравліки."/>
+        <text name="ads_fluid_gear_oil_function" text="Олива для змащування редукторів приводу жатки."/>
+        <text name="ads_fluid_coolant_function" text="Охолоджувальна рідина для захисту двигуна від перегріву."/>
         <text name="ads_barrel_pallet_used_oil" text="Бочка відпрацьованого масла"/>
         <text name="ads_barrel_pallet_used_oil_function" text="Злите моторне й трансмісійне масло в бочках по 200 л. Здається на переробку, не змішувати з антифризом"/>
         <text name="ads_barrel_pallet_used_coolant" text="Бочка для відпрацьованих рідин"/>
         <text name="ads_barrel_pallet_used_coolant_function" text="Бочка на 200 л для збору й утилізації відпрацьованих рідин"/>
         <text name="ads_waste_drum_name" text="Порожня бочка"/>
-        <text name="ads_waste_drum_function" text="Порожні бочки по 200 л для будь-якої сервісної або відпрацьованої рідини. Вміст підписано на малярній стрічці"/>
+        <text name="ads_waste_drum_function" text="Бочка для зберігання свіжих олив і антифризу або збору відпрацьованих рідин."/>
         <text name="ads_waste_drum_count" text="Бочки на палеті"/>
         <text name="ads_waste_pump_action" text="Перекачати відпрацьовану рідину"/>
         <text name="ads_waste_pump_action_oil" text="Перекачати відпрацьоване масло"/>
         <text name="ads_waste_pump_action_coolant" text="Перекачати відпрацьований антифриз або суміш"/>
         <text name="ads_drain_pan_pour" text="Злити в бочку"/>
-        <text name="ads_waste_pump_progress" text="Перекачування відпрацьованої рідини…"/>
         <text name="ads_waste_pump_progress_oil" text="Перекачування відпрацьованого масла…"/>
         <text name="ads_waste_pump_progress_coolant" text="Перекачування відпрацьованого антифризу або суміші…"/>
         <text name="ads_waste_pump_target" text="Бочка %d · %.1f / %.0f л"/>
@@ -2602,24 +2623,16 @@
         <text name="ads_used_fluids_deliver_action" text="Продати запчастини та здати відпрацьовані рідини"/>
         <text name="ads_used_fluids_pickup_title" text="Вивезення дилером"/>
         <text name="ads_used_fluids_pickup_question" text="Ціни при вивезенні на %.0f%% менш вигідні."/>
-        <text name="ads_used_fluids_pickup_confirm" text="Викликати дилера"/>
         <text name="ads_used_fluids_deliver_title" text="Передача дилеру"/>
         <text name="ads_disposal_available" text="Предмети поруч"/>
-        <text name="ads_disposal_cart" text="До здачі"/>
         <text name="ads_disposal_quick_add" text="Швидке додавання"/>
         <text name="ads_disposal_add_fluids" text="Усі рідини"/>
         <text name="ads_disposal_add_parts" text="Усі запчастини"/>
         <text name="ads_disposal_add_all" text="Додати все"/>
         <text name="ads_disposal_confirm" text="Підтвердити здачу"/>
         <text name="ads_disposal_clear" text="Очистити кошик"/>
-        <text name="ads_disposal_empty" text="Кошик порожній — додайте предмети зі списку вище"/>
         <text name="ads_disposal_quote_changed" text="Склад або ціни змінилися. Перевірте кошик; якщо предмет недоступний, відкрийте вікно знову."/>
-        <text name="ads_used_fluids_selected_items" text="ВИБРАНІ ПРЕДМЕТИ"/>
         <text name="ads_used_fluids_deliver_question" text="Виберіть запчастини й рідини для здачі дилеру."/>
-        <text name="ads_parts_dispose_action" text="Безкоштовно утилізувати запчастину"/>
-        <text name="ads_parts_dispose_title" text="Утилізація запчастини"/>
-        <text name="ads_parts_dispose_question" text="Безкоштовно знищити %s? Запчастину буде видалено назавжди без виплати грошей."/>
-        <text name="ads_used_fluids_deliver_confirm" text="Здати"/>
         <text name="ads_disposal_pickup_loss" text="Втрати при вивезенні"/>
         <text name="ads_disposal_pickup_warning" text="* Вигідніше відвозити все дилеру: при вивезенні виплати нижчі, а витрати вищі. Втрати вже враховано в цінах."/>
         <text name="ads_used_fluids_pallet_count" text="(палет: %d)"/>
@@ -2631,7 +2644,6 @@
         <text name="ads_canister_utto_oil_30" text="Каністра оливи UTTO (30 л)"/>
         <text name="ads_canister_hydraulic_oil_30" text="Каністра гідравлічної оливи HVLP 46 (30 л)"/>
         <text name="ads_canister_coolant_30" text="Каністра антифризу (30 л)"/>
-        <text name="ads_canister_pallet_function" text="Кілька каністр постачаються закріпленими на палеті. Знімайте їх по одній."/>
         <text name="ads_canister_function_30" text="Сервісна рідина в каністрі 30 л"/>
         <text name="ads_canister_function" text="Сервісна рідина в каністрі 10 л"/>
         <text name="ads_canister_motor_oil" text="Каністра моторної оливи"/>
@@ -2675,9 +2687,9 @@
         <text name="ads_barrel_pallet_coolant_original" text="Бочка антифризу (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Бочка антифризу (Premium)"/>
         <text name="ads_battery_name" text="Акумулятор"/>
-        <text name="ads_battery_function" text="Запасна стартерна акумуляторна батарея"/>
+        <text name="ads_battery_function" text="Стартерний акумулятор для запуску двигуна й живлення бортової електромережі."/>
         <text name="ads_air_filter_box_name" text="Повітряний фільтр"/>
-        <text name="ads_air_filter_box_function" text="Змінний елемент повітряного фільтра двигуна в упаковці"/>
+        <text name="ads_air_filter_box_function" text="Змінний фільтрувальний елемент для очищення повітря, що надходить у двигун."/>
         <text name="ads_shop_config_size" text="Розмір"/>
         <text name="ads_part_hand_name" text="Деталь (у руці)"/>
 
@@ -2693,7 +2705,6 @@
         <text name="ads_hint_lubricate_pto" text="Змастити кардан ВВП"/>
         <text name="ads_hint_lubricate_loader" text="Змастити стрілу"/>
         <text name="ads_hint_lubricate_work_unit" text="Змастити робочий агрегат"/>
-        <text name="ads_hint_lubricate_loader_work_unit" text="Змастити стрілу і робочий агрегат"/>
         <text name="ads_grease_activity_implement_joints" text="Змащування шарнірів рами"/>
         <text name="ads_grease_activity_implement_bearings" text="Змащування підшипників робочих органів"/>
         <text name="ads_grease_activity_front_axle" text="Змащення моста і рульового"/>
@@ -2701,7 +2712,6 @@
         <text name="ads_grease_activity_pto" text="Змащення кардана ВВП"/>
         <text name="ads_grease_activity_loader" text="Змащення стріли"/>
         <text name="ads_grease_activity_work_unit" text="Змащення робочого агрегату"/>
-        <text name="ads_grease_activity_loader_work_unit" text="Змащення стріли і робочого агрегату"/>
         <text name="ads_lubrication_point_implement_joints" text="Шарніри рами"/>
         <text name="ads_lubrication_point_implement_bearings" text="Підшипники робочих органів"/>
         <text name="ads_lubrication_point_front_axle" text="Міст і рульове"/>
@@ -2709,10 +2719,7 @@
         <text name="ads_lubrication_point_pto" text="Карданний вал ВВП"/>
         <text name="ads_lubrication_point_loader" text="Стріла"/>
         <text name="ads_lubrication_point_work_unit" text="Робочий агрегат"/>
-        <text name="ads_lubrication_point_loader_work_unit" text="Стріла і робочий агрегат"/>
-        <text name="ads_grease_gun_no_point" text="З цього боку немає точки змащення"/>
         <text name="ads_grease_gun_point_full" text="%s: мастила достатньо"/>
-        <text name="ads_grease_gun_point_done" text="%s: змащення завершено"/>
         <text name="ads_grease_gun_empty" text="Шприц порожній: зарядіть картридж"/>
         <text name="ads_grease_gun_hud_level" text="Мастило в шприці: %d / %d г (%s)"/>
         <text name="ads_grease_gun_reloaded" text="Картридж заряджено: %s, %d г"/>
@@ -2735,16 +2742,72 @@
         <text name="ads_air_blower_zone_top" text="зверху"/>
         <text name="ads_air_filter_clean_action" text="Продути повітряний фільтр"/>
         <text name="ads_air_filter_already_clean" text="%s: подальше очищення фільтра не покращить його стан"/>
+        <text name="ads_outlet_socket_count" text="Кількість розеток"/>
+        <text name="ads_outlet_mount_wall" text="Установити розетку на стіну"/>
+        <text name="ads_outlet_mount_post" text="Установити стійку з розетками"/>
+        <text name="ads_outlet_aim_wall" text="Наведіть на вільне місце на найближчій стіні"/>
+        <text name="ads_outlet_aim_post" text="Наведіть на рівне вільне місце на землі"/>
+        <text name="ads_outlet_cancel" text="Скасувати встановлення"/>
         <text name="ads_outlet_wall_name" text="Настінна розетка"/>
         <text name="ads_outlet_post_name" text="Стійка з розеткою"/>
-        <text name="ads_outlet_wall_function" text="Встановіть на стіну та під’єднайте кабель завдовжки 20 м до підігрівача двигуна."/>
-        <text name="ads_outlet_post_function" text="Встановіть на землі та під’єднайте кабель завдовжки 20 м до підігрівача двигуна."/>
+        <text name="ads_outlet_wall_function" text="Настінна розетка для живлення підігрівачів двигуна й обладнання майстерні."/>
+        <text name="ads_outlet_post_function" text="Стійка з розеткою для живлення підігрівачів двигуна й обладнання майстерні."/>
+        <text name="ads_outlet_wall3_name" text="Настінний блок на 3 розетки"/>
+        <text name="ads_outlet_wall5_name" text="Настінний блок на 5 розеток"/>
+        <text name="ads_outlet_post3_name" text="Стійка на 3 розетки"/>
+        <text name="ads_outlet_post5_name" text="Стійка на 5 розеток"/>
         <text name="ads_powerOutlet_wallPlacementRequired" text="Виберіть вертикальну стіну для розетки."/>
+        <text name="ads_roomHeater_w03_name" text="ADS W03 Настінний тепловентилятор"/>
+        <text name="ads_roomHeater_wall_function" text="Настінний тепловентилятор для обігріву закритих приміщень."/>
+        <text name="ads_roomHeater_w15_name" text="ADS W15 Настінний тепловентилятор"/>
+        <text name="ads_roomHeater_w60_name" text="ADS W60 Настінний тепловентилятор"/>
+        <text name="ads_heater_delivery_install" text="Встановити обігрівач"/>
+        <text name="ads_heater_delivery_confirm" text="Закріпити обігрівач"/>
+        <text name="ads_heater_delivery_cancel" text="Скасувати монтаж"/>
+        <text name="ads_heater_delivery_blocked" text="Тут не можна встановити обігрівач"/>
+        <text name="ads_roomHeater_m03_name" text="ADS M03 Переносний електричний тепловентилятор"/>
+        <text name="ads_roomHeater_portable_function" text="Переносний електричний тепловентилятор для обігріву закритих приміщень."/>
+        <text name="ads_roomHeater_m15_name" text="ADS M15 Переносний електричний тепловентилятор"/>
+        <text name="ads_roomHeater_m60_name" text="ADS M60 Промисловий електричний тепловентилятор"/>
+        <text name="ads_roomHeater_m60_function" text="Пересувний електричний тепловентилятор для обігріву закритих приміщень."/>
+        <text name="ads_roomHeater_turnOn" text="Увімкнути обігрівач"/>
+        <text name="ads_roomHeater_turnOff" text="Вимкнути обігрівач"/>
+        <text name="ads_roomHeater_changeMode" text="Змінити режим"/>
+        <text name="ads_roomHeater_changeTarget" text="Змінити цільову температуру"/>
+        <text name="ads_roomHeater_fan" text="Вентиляція"/>
+        <text name="ads_roomHeater_half" text="Половина потужності"/>
+        <text name="ads_roomHeater_full" text="Повна потужність"/>
+        <text name="ads_roomHeater_off" text="Вимкнено"/>
+        <text name="ads_roomHeater_on" text="Увімкнено"/>
+        <text name="ads_roomHeater_idle" text="Увімкнено (очікування)"/>
+        <text name="ads_roomHeater_noPower" text="Немає живлення"/>
+        <text name="ads_roomHeater_noRoom" text="Приміщення не визначено"/>
+        <text name="ads_roomHeater_roomLimit" text="Перевищено ліміт приміщень"/>
+        <text name="ads_roomHeater_status" text="%s  ·  %s (%.3g кВт)  ·  %+d °C"/>
+
+        <text name="ads_thermometer_t10_name" text="ADS T-10 Рідинний термометр"/>
+        <text name="ads_thermometer_t10_function" text="Настінний рідинний термометр для вимірювання температури повітря."/>
+        <text name="ads_thermometer_t20m_name" text="ADS T-20M Цифровий термометр"/>
+        <text name="ads_thermometer_t20m_function" text="Цифровий термометр, що запам’ятовує мінімальну й максимальну температуру повітря."/>
+        <text name="ads_thermometer_mount" text="Повісити термометр на стіну"/>
+        <text name="ads_thermometer_aim" text="Наведіться на стіну поруч"/>
+        <text name="ads_thermometer_cancel" text="Скасувати встановлення"/>
+        <text name="ads_installation_box_permission" text="Для встановлення потрібен дозвіл на будівництво."/>
+        <text name="ads_installation_box_blocked" text="Не вдалося встановити. Перевірте місце й доступ до коробки."/>
+        <text name="ads_thermometer_reset" text="Скинути мінімум і максимум"/>
+        <text name="ads_wallMount_wallPlacementRequired" text="Виберіть вертикальну стіну для встановлення."/>
         <text name="ads_outlet_take" text="Взяти вилку"/>
         <text name="ads_outlet_return" text="Прибрати кабель"/>
         <text name="ads_outlet_connect" text="Під’єднати підігрівач"/>
         <text name="ads_outlet_no_heater" text="Електричний підігрівач двигуна не встановлено"/>
         <text name="ads_outlet_disconnect" text="Від’єднати підігрівач"/>
+        <text name="ads_mainsCord_take" text="Взяти мережеву вилку"/>
+        <text name="ads_mainsCord_store" text="Прибрати мережевий кабель"/>
+        <text name="ads_mainsCord_plug" text="Увімкнути в розетку"/>
+        <text name="ads_mainsCord_unplug" text="Від’єднати від розетки"/>
+        <text name="ads_chargerMains_empty" text="Акумулятор зарядного пристрою розряджений. Підключіть до розетки з живленням або запустіть під’єднаний генератор."/>
+        <text name="ads_airCompressor_noPower" text="Компресор не під’єднаний до мережі. Підключіть до розетки з живленням або запустіть під’єднаний генератор."/>
+        <text name="ads_pump_noPower" text="Насос не під’єднаний до мережі. Підключіть до розетки з живленням або запустіть під’єднаний генератор."/>
         <text name="ads_jumper_cables_action" text="Під'єднати/від'єднати дроти"/>
         <text name="ads_jumper_cables_connected" text="Пускові дроти під'єднано до %s"/>
         <text name="ads_jumper_cables_impossible_to_connect" text="Техніка не підходить для під'єднання пускових дротів"/>
@@ -2818,7 +2881,6 @@
         <text name="ads_item_destroy" text="Знищити предмет"/>
         <text name="ads_item_destroy_confirm_title" text="Знищити предмет"/>
         <text name="ads_item_destroy_confirm_message" text="Знищити %s? Предмет буде втрачено назавжди."/>
-        <text name="ads_part_install_in_progress" text="Встановлення: %s"/>
         <text name="ads_part_install_cancelled" text="Встановлення перервано"/>
         <text name="ads_hint_top_up_motor_oil" text="Долити моторну оливу в %s"/>
         <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Долити трансмісійну / гідравлічну оливу в %s"/>
@@ -2837,17 +2899,13 @@
         <text name="ads_self_repair_part_used" text="Запчастина Б/В"/>
         <text name="ads_self_repair_part_missing" text="Немає запчастини"/>
         <text name="ads_self_repair_preparing" text="Підготовка до ремонту"/>
-        <text name="ads_self_repair_hint" text="Утримуйте R — ремонт власноруч"/>
         <text name="ads_self_repair_tool_box_needed" text="Потрібна скринька з інструментами біля техніки (до %d м)"/>
-        <text name="ads_self_repair_hint_work" text="ЛКМ — почати роботу, утримуйте R — меню"/>
         <text name="ads_self_repair_start_work" text="Почати роботу"/>
         <text name="ads_self_repair_stop_work" text="Зупинити роботу"/>
-        <text name="ads_self_repair_working" text="%s (%d з %d)"/>
         <text name="ads_self_repair_stopped" text="Роботу зупинено: %s"/>
         <text name="ads_self_repair_stop_zone" text="ви відійшли від техніки"/>
         <text name="ads_self_repair_stop_wrench" text="гайковерт прибрано"/>
         <text name="ads_self_repair_stop_vehicle" text="ви сіли в техніку"/>
-        <text name="ads_self_repair_stop_tool_box" text="ящик з інструментами далі ніж %d м від техніки"/>
         <text name="ads_self_repair_stop_part" text="запчастина далі ніж %d м від техніки"/>
         <text name="ads_self_repair_stop_busy" text="над нею вже працює інший гравець"/>
         <text name="ads_self_repair_stop_lost" text="запчастину втрачено — купіть таку саму в меню PARTS"/>
@@ -2893,10 +2951,8 @@
         <text name="ads_breakdowns_track_tensioner_malfunction_stage4_message" text="Відмова натягувача гусениці"/>
         <text name="ads_breakdowns_fuel_filter_clogging_stage4_message" text="Паливний фільтр забитий"/>
         <text name="ads_breakdowns_fuel_line_air_leak_stage4_message" text="Повітря в паливній системі"/>
-        <text name="ads_breakdowns_harvest_processing_system_wear_stage4_message" text="Критичне падіння ефективності збирання"/>
         <text name="ads_breakdowns_unloading_auger_malfunction_stage4_message" text="Вивантажувальний шнек заклинив"/>
         <text name="ads_breakdowns_dead_battery_message" text="Заряд акумулятора вичерпано"/>
-        <text name="ads_breakdowns_voltage_sag_message" text="Недостатня напруга в системі"/>
         <text name="ads_breakdowns_engine_stalled_message" text="Двигун заглох"/>
         <text name="ads_breakdowns_pto_auto_disengage_message" text="ВВП автоматично вимкнено"/>
         <text name="ads_breakdowns_gear_disengage_message" text="Передачу вибито"/>
@@ -3024,13 +3080,12 @@
         <text name="ads_ws_error_contractNotAuthorized" text="Клієнт ще не погодив роботи. Доступний лише огляд."/>
         <text name="ads_ws_error_vehicleAlreadyServiced" text="Техніка вже перебуває на обслуговуванні. Дочекайтеся завершення поточних робіт перед запуском нового замовлення-наряду."/>
         <text name="ads_ws_error_workshopClosed" text="Майстерню зачинено."/>
+        <text name="ads_ws_error_notAtWorkshop" text="Машина не в майстерні."/>
         <text name="ads_ws_error_insufficientFunds" text="Недостатньо коштів, щоб почати це замовлення."/>
         <text name="ads_ws_error_invalidConsumableQuality" text="Обрана якість витратного матеріалу недійсна."/>
         <text name="ads_ws_error_fluidTopUpNotRequired" text="Доливання доступне лише коли рівень рідини нижче 90%."/>
         <text name="ads_ws_error_repairNotAllowed" text="Один із обраних вузлів не підлягає ремонту."/>
         <text name="ads_ws_error_componentAlreadyRepaired" text="Один із обраних вузлів не потребує ремонту."/>
-        <text name="ads_ws_error_mobileRepairNotAllowed" text="Один із обраних вузлів не можна обслуговувати в мобільній майстерні."/>
-        <text name="ads_ws_error_mobileInspectionNotAllowed" text="Повний огляд неможливо провести в мобільній майстерні."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="У цій майстерні немає обладнання для обраних робіт."/>
         <text name="ads_ws_error_playerWorkshopRequired" text="Потрібна майстерня: польового набору інструментів для цієї роботи замало."/>
         <text name="ads_ws_hold_player_work" text="Приступайте до роботи за допомогою гайковерта!"/>
@@ -3046,7 +3101,6 @@
         <text name="ads_ws_hold_player_pause_left" text="Пауза: гравець вийшов з гри"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Пауза: гру завантажено"/>
         <text name="ads_self_repair_resume_work" text="Продовжити ремонт"/>
-        <text name="ads_self_repair_hint_resume" text="%s. ЛКМ — продовжити ремонт, утримуйте R — меню"/>
         <text name="ads_ws_error_playerPartRequired" text="Немає відповідної запчастини"/>
         <text name="ads_ws_error_stockMaterialMissing" text="Бракує матеріалу на складі майстерні"/>
         <text name="ads_ws_error_stockGreaseMissing" text="Бракує мастила на складі майстерні. Рекомендовано: %s"/>
@@ -3125,7 +3179,6 @@
         <text name="ads_ws_error_ownPlanRoleBusy" text="Працівник ще проходить найм або навчання."/>
         <text name="ads_ws_error_ownPlanAlreadyOwned" text="Це обладнання вже придбано або встановлюється."/>
         <text name="ads_ws_error_ownPlanNotOwned" text="Це обладнання не придбано або ще встановлюється."/>
-        <text name="ads_ws_error_ownPlanItemStarted" text="Це удосконалення вже розпочато, його не можна скасувати."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Це удосконалення більше не заплановане."/>
         <text name="ads_ws_hold_own_bay" text="Очікування вільного поста"/>
         <text name="ads_ws_hold_part_storage" text="Чекає запчастину: її немає на складі майстерні"/>
@@ -3133,7 +3186,6 @@
         <text name="ads_ws_stock_shortage" text="%s (%s) — Потрібно: %s · На складі: %s · Бракує: %s"/>
         <text name="ads_ws_hold_stock_storage" text="Чекає матеріал: бракує на складі майстерні"/>
         <text name="ads_ws_hold_part_lost" text="Чекає запчастину: коробку втрачено"/>
-        <text name="ads_ws_badge_own_garage" text="гараж: немає персоналу"/>
         <text name="ads_ws_badge_own_no_staff" text="немає персоналу"/>
         <text name="ads_ws_executor" text="Виконавець"/>
         <text name="ads_ws_executor_me" text="Я"/>
@@ -3152,8 +3204,6 @@
         <text name="ads_ws_error_quickFixNoFault" text="Немає активної несправності для тимчасового усунення."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Цей вузол неможливо тимчасово усунути в полі: допоможе лише ремонт або заміна."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Для цієї несправності швидке усунення вже застосовано."/>
-        <text name="ads_warranty_notification_voided" text="%s: гарантію на відповідні деталі знято через роботу з непридатними витратними матеріалами."/>
-        <text name="ads_warranty_notification_factory_voided" text="%s: заводську гарантію повністю знято через погане обслуговування."/>
         <text name="ads_ws_error_priceChanged" text="Ціна цих робіт змінилася. Перегляньте замовлення та запустіть його знову."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного з обраних вузлів не дозволено використану запчастину."/>
         <text name="ads_ws_error_actionNotFound" text="Ця дія недоступна."/>
@@ -3238,9 +3288,6 @@
         <text name="ads_spec_duration_format_combined" text="%s і %s"/>
         <text name="ads_spec_months_ago_unit" text="міс. тому"/>
         <text name="ads_spec_months_ago_format" text="%s %s"/>
-        <text name="ads_spec_service_interval_format" text="%s м/год"/>
-        <text name="ads_spec_system_workprocess" text="Робочі системи"/>
-        <text name="ads_spec_system_fuel" text="Паливна система"/>
         <text name="ads_spec_state_ready" text="Готово"/>
         <text name="ads_spec_state_inspection" text="Огляд"/>
         <text name="ads_spec_state_maintenance" text="Обслуговування"/>
@@ -3251,10 +3298,8 @@
         <text name="ads_spec_state_normal" text="Нормальний"/>
         <text name="ads_spec_state_bad" text="Поганий"/>
         <text name="ads_spec_state_terrible" text="Жахливий"/>
-        <text name="ads_spec_state_optimal" text="Оптимальний"/>
         <text name="ads_spec_state_recommended" text="Рекомендовано"/>
         <text name="ads_spec_state_required" text="Необхідно"/>
-        <text name="ads_spec_state_overdue" text="Прострочено"/>
         <text name="ads_spec_state_legendary" text="Легендарний"/>
         <text name="ads_spec_state_premium" text="Преміум"/>
         <text name="ads_spec_state_standart" text="Стандартний"/>
@@ -3266,52 +3311,6 @@
         <text name="ads_spec_maintenance_standard" text="Стандартне"/>
         <text name="ads_spec_repair_type_replacement" text="Стандартний"/>
         <text name="ads_spec_repair_type_advanced" text="Поглиблений"/>
-        <text name="ads_state_component_wear_none" text="Немає"/>
-        <text name="ads_state_component_wear_insignificant" text="Незначний"/>
-        <text name="ads_state_component_wear_low" text="Низький"/>
-        <text name="ads_state_component_wear_moderate" text="Помірний"/>
-        <text name="ads_state_component_wear_high" text="Високий"/>
-        <text name="ads_state_component_wear_critical" text="Критичний"/>
-        <text name="ads_state_component_wear_complete" text="Повний"/>
-        <text name="ads_state_component_efficiency_nominal" text="Номінальний"/>
-        <text name="ads_state_component_efficiency_reduced" text="Знижений"/>
-        <text name="ads_state_component_efficiency_insufficient" text="Недостатній"/>
-        <text name="ads_state_component_efficiency_unsatisfactory" text="Незадовільний"/>
-        <text name="ads_state_component_efficiency_critical" text="Критичний"/>
-        <text name="ads_state_component_efficiency_inoperable" text="Непрацездатний"/>
-        <text name="ads_state_component_overall_broken" text="Несправний"/>
-        <text name="ads_state_component_overall_full_resource" text="Повний ресурс"/>
-        <text name="ads_state_component_overall_high_resource" text="Великий ресурс"/>
-        <text name="ads_state_component_overall_good_resource" text="Добрий ресурс"/>
-        <text name="ads_state_component_overall_average_resource" text="Середній ресурс"/>
-        <text name="ads_state_component_overall_low_resource" text="Малий ресурс"/>
-        <text name="ads_state_component_overall_critical_resource" text="Критичний ресурс"/>
-        <text name="ads_state_component_overall_resource_exhausted" text="Ресурс вичерпано"/>
-        <text name="ads_state_fluid_quality_excellent" text="Відмінний"/>
-        <text name="ads_state_fluid_quality_good" text="Добрий"/>
-        <text name="ads_state_fluid_quality_satisfactory" text="Задовільний"/>
-        <text name="ads_state_fluid_quality_critical" text="Критичний"/>
-        <text name="ads_state_fluid_quality_unacceptable" text="Неприйнятний"/>
-        <text name="ads_state_fluid_level_normal" text="Нормальний"/>
-        <text name="ads_state_fluid_level_near_minimum" text="Близько до мінімуму"/>
-        <text name="ads_state_fluid_level_below_normal" text="Нижче норми"/>
-        <text name="ads_state_fluid_overall_replace_required" text="Потрібна заміна"/>
-        <text name="ads_state_fluid_overall_replacement_soon" text="Замінити найближчим часом"/>
-        <text name="ads_state_fluid_overall_near_minimum" text="Близько до мінімуму"/>
-        <text name="ads_state_fluid_overall_normal" text="Нормальний"/>
-        <text name="ads_state_filter_contamination_none" text="Немає"/>
-        <text name="ads_state_filter_contamination_insignificant" text="Незначний"/>
-        <text name="ads_state_filter_contamination_moderate" text="Помірний"/>
-        <text name="ads_state_filter_contamination_high" text="Високий"/>
-        <text name="ads_state_filter_contamination_critical" text="Критичний"/>
-        <text name="ads_state_battery_health_normal" text="Нормальний"/>
-        <text name="ads_state_battery_health_near_worn" text="Близько до кінця ресурсу"/>
-        <text name="ads_state_battery_health_worn" text="Зношений"/>
-        <text name="ads_state_battery_charge_normal" text="Заряджений"/>
-        <text name="ads_state_battery_charge_low" text="Низький заряд"/>
-        <text name="ads_state_battery_charge_critical" text="Критично розряджений"/>
-        <text name="ads_state_lubrication_level_soon" text="Незабаром потрібне змащування"/>
-        <text name="ads_state_lubrication_level_normal" text="Нормальний"/>
         <text name="ads_ws_package_basic" text="Базове обслуговування"/>
         <text name="ads_ws_package_basic_description" text="Олива + фільтри / Змащування"/>
         <text name="ads_ws_package_seasonal" text="Сезонне обслуговування"/>
@@ -3335,11 +3334,11 @@
         <text name="ads_ws_additional_transmission_transport_tuning_name" text="Режим «Транспорт»"/>
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Налаштування для дорожніх перевезень і буксирування.&#10;Ефективне передаточне відношення -8% понад 20 км/ч&#10;Максимальна швидкість +8% (не більше +5 км/ч)."/>
         <text name="ads_ws_additional_reversible_cooling_fan_name" text="Реверсивний вентилятор"/>
-        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Заміна приводу вентилятора охолодження на новий реверсивний.&#10;Утримуйте R у кабіні при працюючому двигуні, щоб видути пил із радіатора та повітрозабірників.&#10;Інтервал автоматичного продування можна задати в налаштуваннях техніки в радіальному меню."/>
+        <text name="ads_ws_additional_reversible_cooling_fan_description" text="Заміна приводу вентилятора охолодження на новий реверсивний.&#10;Утримуйте R у кабіні при працюючому двигуні, щоб видути пил із радіатора та повітрозабірників.&#10;Інтервал автоматичного продування можна задати у вікні «Транспорт» радіального меню."/>
         <text name="ads_ws_additional_service_air_kit_name" text="Сервісний пневмокомплект"/>
         <text name="ads_ws_additional_service_air_kit_description" text="Бортове стиснене повітря з ресивером і швидкороз'ємною муфтою.&#10;Під'єднайте продувний пістолет (продається окремо), щоб продути радіатор і повітрозабірники просто на місці."/>
         <text name="ads_ws_additional_engine_block_heater_name" text="Підігрівач блока двигуна"/>
-        <text name="ads_ws_additional_engine_block_heater_description" text="Візьміть вилку біля розетки та під’єднайте її до припаркованої машини.&#10;Підігрівач прогріває дизельний двигун і підтримує його температуру, поки під’єднаний до мережі."/>
+        <text name="ads_ws_additional_engine_block_heater_description" text="Візьміть вилку біля розетки та під’єднайте її до припаркованої машини.&#10;Підігрівач прогріває дизельний двигун і підтримує його температуру, поки розетка подає струм."/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_name" text="Автогаз гідравліки"/>
         <text name="ads_ws_additional_hydraulic_auto_throttle_description" text="Автоматично підвищує оберти двигуна під гідравлічним навантаженням під час роботи на холостих.&#10;Ступінчасте підвищення обертів за запитом, з обмеженням на холодному маслі.&#10;На механічних КПП працює лише на місці або при натиснутому зчепленні."/>
         <text name="ads_ws_additional_anti_theft_system_name" text="Протиугінна система"/>
@@ -3366,16 +3365,8 @@
         <text name="ads_own_status_hired" text="Найнято"/>
         <text name="ads_own_card_level_progress" text="Рів. %d / %d"/>
         <text name="ads_own_card_salary" text="Зарплата %s/міс."/>
-        <text name="ads_own_card_current" text="Поточний"/>
-        <text name="ads_own_card_next" text="Наступний"/>
-        <text name="ads_own_card_reached" text="Досягнуто"/>
-        <text name="ads_own_card_future" text="Згодом"/>
         <text name="ads_own_card_equipment_ready" text="Встановлено: %s"/>
         <text name="ads_own_card_equipment_needed" text="Потрібно: %s"/>
-        <text name="ads_own_card_training_details" text="Навчання %s · %s"/>
-        <text name="ads_own_card_hiring_details" text="Найм · %s"/>
-        <text name="ads_own_action_fire" text="Звільнити"/>
-        <text name="ads_own_action_sell" text="Продати"/>
         <text name="ads_own_short_seconds" text="%d s"/>
         <text name="ads_ws_type_dialog_title" text="Тип майстерні"/>
         <text name="ads_ws_type_dialog_set" text="ВИБРАТИ ТИП МАЙСТЕРНІ"/>
@@ -3474,9 +3465,9 @@
         <text name="ads_breakdowns_cotton_unloading_stopped" text="Вивантаження модуля відмовило; рух механізму заблоковано"/>
         <text name="ads_inspection_finding_cotton_picking_unit" text="Пошкоджено збиральні шпинделі або знімачі"/>
         <text name="ads_tractor_jack_name" text="ADS AJ-10 HC Підкатний домкрат" />
-        <text name="ads_tractor_jack_function" text="Підкатний гідравлічний домкрат для тракторів" />
+        <text name="ads_tractor_jack_function" text="Підкатний гідравлічний домкрат із підйомним важелем для обслуговування тракторів."/>
         <text name="ads_farm_jack_name" text="ADS FS-30 Домкрат із вертикальним штоком" />
-        <text name="ads_farm_jack_function" text="Підкатний гідравлічний домкрат із вертикальним штоком для сільгосптехніки" />
+        <text name="ads_farm_jack_function" text="Гідравлічний домкрат із вертикальним штоком для підйому сільгосптехніки."/>
         <text name="ads_tractor_jack_lower" text="Опустити та звільнити домкрат" />
         <text name="ads_tractor_jack_pump" text="Прокачати домкрат" />
         <text name="ads_tractor_jack_anchor" text="Зафіксувати домкрат" />
@@ -3495,6 +3486,7 @@
         <text name="ads_vehicle_toolbox_reserved" text="Коробка закріплена за замовленням"/>
         <text name="ads_vehicle_toolbox_too_far" text="Підійдіть ближче до техніки"/>
         <text name="ads_vehicle_toolbox_unavailable" text="Ящик техніки недоступний"/>
+        <text name="ads_vehicle_toolbox_slot_changed" text="Вибраного предмета більше немає в цій комірці. Виберіть знову."/>
         <text name="ads_vs_title" text="Налаштування техніки"/>
         <text name="ads_vs_radial" text="Налаштування техніки"/>
         <text name="ads_vs_note" text="* Застосовані значення діють для всіх машин цієї моделі в усіх збереженнях одного профілю."/>
@@ -3660,16 +3652,8 @@
         <text name="ads_ws_error_engineRunning" text="Спочатку заглушіть двигун."/>
         <text name="ads_minigame_action_unbolt" text="Відкрутити болт"/>
         <text name="ads_minigame_action_tighten" text="Затягнути болт"/>
-        <text name="ads_minigame_prompt_unbolt" text="Утримуйте ЛКМ, щоб відкрутити (або зачекайте)"/>
-        <text name="ads_minigame_prompt_seized" text="Прикипілий болт! Відпустіть ЛКМ у зеленій зоні"/>
-        <text name="ads_minigame_prompt_torque" text="Утримуйте ЛКМ і відпустіть у зоні моменту"/>
-        <text name="ads_minigame_done_dismantle" text="Усі болти відкручені — завершення демонтажу"/>
-        <text name="ads_minigame_done_install" text="Затягування завершено — фінал встановлення"/>
         <text name="ads_minigame_feedback_loose" text="Відкручено!"/>
-        <text name="ads_minigame_feedback_break_free" text="Зірвано чисто!"/>
-        <text name="ads_minigame_feedback_slip" text="Зрив ключа!"/>
         <text name="ads_minigame_feedback_perfect" text="Ідеальний момент!"/>
-        <text name="ads_minigame_feedback_good" text="Добре затягування"/>
         <text name="ads_minigame_feedback_overtorque" text="Перетягнуто!"/>
         <text name="ads_minigame_auto_dismantle" text="Авто-демонтаж"/>
         <text name="ads_minigame_feedback_dropped" text="Злизало грані!"/>
@@ -3754,7 +3738,6 @@
         <text name="ads_pointEditor_empty" text="У вибраних групах немає точок."/>
         <text name="ads_pointEditor_invalid" text="Введіть дійсну координату."/>
         <text name="ads_pointEditor_resetView" text="Показати техніку цілком"/>
-        <text name="ads_pointEditor_controls" text="Перетягування середньою кнопкою — обертання · Shift + середня кнопка — панорамування · Коліщатко — масштаб · F — фокус"/>
         <text name="ads_pointEditor_coordinates" text="Локальні координати (m)"/>
         <text name="ads_pointEditor_focus" text="Фокус на точці"/>
         <text name="ads_pointEditor_resetPoint" text="Скинути точку"/>
@@ -3948,7 +3931,6 @@
         <text name="ads_lab_airFilterHint" text="Загальне засмічення зростає разом із незворотним засміченням і не може бути нижчим за нього."/>
         <text name="ads_lab_vehicle" text="Техніка"/>
         <text name="ads_lab_service" text="Обслуговування"/>
-        <text name="ads_lab_workshop" text="Відкрити майстерню самообслуговування"/>
         <text name="ads_lab_effectNotice" text="* Ручні ефекти можуть зберігатися разом із технікою. Видаліть їх після тесту. Природні ефекти при цьому зберігаються."/>
         <text name="ads_lab_scenarios" text="Сценарії"/>
         <text name="ads_lab_tools" text="Інструменти"/>
@@ -3974,8 +3956,6 @@
         <text name="ads_lab_failed" text="Не вдалося виконати дію"/>
         <text name="ads_lab_pending" text="Очікування відповіді сервера…"/>
         <text name="ads_lab_unavailable" text="Ціль або дія недоступна. Знову відкрийте ADS Test Lab."/>
-        <text name="ads_lab_allParts" text="Установити залишковий ресурс усіх вузлів"/>
-        <text name="ads_lab_allPartsHint" text="Установлює однаковий залишковий ресурс усіх змонтованих штатних вузлів. Шини редагуються окремо."/>
         <text name="ads_lab_setup" text="Налаштування техніки"/>
         <text name="ads_lab_points" text="Редактор точок обслуговування"/>
         <text name="ads_lab_spawn" text="Створити тестову машину"/>
@@ -4290,7 +4270,6 @@
         <text name="ads_lab_description_implement_seed_usage_modifier" text="Збільшує витрату насіння під час сівби тієї самої площі. За 0.25 сівалка використовує на 25% більше насіння."/>
         <text name="ads_lab_state_cold_engine" text="Холодний двигун"/>
         <text name="ads_lab_state_dead_battery" text="Розряджений акумулятор"/>
-        <text name="ads_lab_state_voltage_sag" text="Просідання напруги"/>
         <text name="ads_lab_state_insufficient_air_supply" text="Обмежена подача повітря"/>
         <text name="ads_lab_state_insufficient_fuel_supply" text="Обмежена подача палива"/>
         <text name="ads_lab_state_overheat_protection" text="Захист від перегріву"/>
@@ -4344,7 +4323,6 @@
         <text name="ads_test_lab_tool_chain" text="Мастило ланцюга знаряддя"/>
         <text name="ads_test_lab_tool_fasteners" text="Кріплення знаряддя"/>
         <text name="ads_test_lab_tool_level" text="Рівень"/>
-        <text name="ads_test_lab_tool_quality" text="Стан"/>
         <text name="ads_test_lab_tool_clogging" text="Засмічення"/>
         <text name="ads_test_lab_tool_permanent_clogging" text="Незворотне засмічення"/>
         <text name="ads_test_lab_tool_health" text="Справність"/>
@@ -4380,9 +4358,6 @@
         <text name="ads_test_lab_tool_inspection_detail" text="Починає стандартний огляд за правилами обслуговування власної майстерні."/>
         <text name="ads_test_lab_tool_reset_interval" text="Скинути нагадування про обслуговування"/>
         <text name="ads_component_assembly_header_mechanisms" text="Механізми жатки"/>
-        <text name="ads_factor_gear_oil_lubrication_deficit" text="Недостатнє змащування редуктора"/>
-        <text name="ads_factor_header_drive_hydraulic_lubrication_deficit" text="Змащування гідромоторів жатки"/>
-        <text name="ads_factor_header_cylinder_hydraulic_lubrication_deficit" text="Змащування гідроциліндрів жатки"/>
         <text name="ads_vs_field_header_kind" text="Конструкція жатки"/>
         <text name="ads_vs_field_header_rows" text="Кількість рядків"/>
         <text name="ads_vs_field_header_flex" text="Гнучка рама або різальний брус"/>
@@ -4593,7 +4568,7 @@
         <text name="ads_lab_preview_headerOilDeficit" text="Коефіцієнт нестачі оливи під навантаженням"/>
         <text name="ads_drum_pump_name" text="Ручний насос для бочок"/>
         <text name="ads_drum_pump_store_name" text="ADS LP-200 Ручний насос для бочок"/>
-        <text name="ads_drum_pump_function" text="Переносний важільний насос для встановлення на 200-літрові бочки ADS на піддонах із сервісними рідинами"/>
+        <text name="ads_drum_pump_function" text="Ручний насос для перекачування рідин із бочок у каністри."/>
         <text name="ads_drum_pump_mount" text="Установити насос"/>
         <text name="ads_drum_pump_remove" text="Зняти насос"/>
         <text name="ads_drum_pump_fill" text="Наповнити каністру"/>

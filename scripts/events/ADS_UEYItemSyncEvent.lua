@@ -1,5 +1,6 @@
 -- ADS_UEYItemSyncEvent
--- Server-to-client update for UEY item values recalculated by ADS.
+-- Only initialized UEY stock sends this event. It also establishes provenance
+-- for already connected clients, even if UEY has yet to resolve the listing.
 
 ADS_UEYItemSyncEvent = {}
 local ADS_UEYItemSyncEvent_mt = Class(ADS_UEYItemSyncEvent, Event)
@@ -51,14 +52,18 @@ function ADS_UEYItemSyncEvent:run(connection)
         return
     end
 
+    local spec = self.vehicle.spec_AdvancedDamageSystem
+    if spec ~= nil then
+        if AdvancedDamageSystem.getIsElectricVehicle(self.vehicle) then return end
+        spec.UEYItem = true
+        if not self.vehicle.isServer then spec.serverExclusionLocked = false end
+        AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self.vehicle)
+    end
+
     self.vehicle.age = math.clamp(math.floor(tonumber(self.age) or 0), 0, 65535)
     local item = AdvancedDamageSystem.getUEYItem(self.vehicle)
     if item == nil then
         return
-    end
-
-    if AdvancedDamageSystem.refreshVehicleExclusionCapabilities ~= nil then
-        AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self.vehicle)
     end
 
     local price = math.max(self.price or 1, 1)

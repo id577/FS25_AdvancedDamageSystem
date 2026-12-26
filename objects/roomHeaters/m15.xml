@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsPortableRoomHeater" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_roomHeater_m15_name</name>
+        <functions>
+            <function>$l10n_ads_roomHeater_portable_function</function>
+        </functions>
+        <image>images/pictures/store/m15.dds</image>
+        <price>790</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.94</shopHeight>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_roomHeater_m15_name</typeDesc>
+        <filename>objects/roomHeaters/m15.i3d</filename>
+        <size width="0.56" length="0.54" height="0.87" widthOffset="0.021" lengthOffset="-0.042"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.305 0.010" solverIterationCount="10" mass="24"/>
+        </components>
+    </base>
+    <roomHeater powerKW="15" soundId="tool.roomHeater.medium" control="modeSelector" thermostat="thermostat" outlet="heaterOutlet" fan="impeller"/>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltDrum"/>
+            <meshNode node="beltConsole"/>
+            <meshNode node="beltGrip"/>
+            <meshNode node="beltCable"/>
+            <meshNode node="beltFoot"/>
+            <meshNode node="beltChassisL"/>
+            <meshNode node="beltWheelL"/>
+            <meshNode node="beltPivotL"/>
+            <meshNode node="beltChassisR"/>
+            <meshNode node="beltWheelR"/>
+            <meshNode node="beltPivotR"/>
+        </meshNodes>
+    </tensionBeltObject>
+    <i3dMappings>
+        <i3dMapping id="modeSelector" node="0>0|1"/>
+        <i3dMapping id="thermostat" node="0>0|2"/>
+        <i3dMapping id="heaterOutlet" node="0>7"/>
+        <i3dMapping id="impeller" node="0>0|3"/>
+        <i3dMapping id="beltDrum" node="0>6|0"/>
+        <i3dMapping id="beltConsole" node="0>6|1"/>
+        <i3dMapping id="beltGrip" node="0>6|2"/>
+        <i3dMapping id="beltCable" node="0>6|3"/>
+        <i3dMapping id="beltFoot" node="0>6|4"/>
+        <i3dMapping id="beltChassisL" node="0>6|5"/>
+        <i3dMapping id="beltWheelL" node="0>6|6"/>
+        <i3dMapping id="beltPivotL" node="0>6|7"/>
+        <i3dMapping id="beltChassisR" node="0>6|8"/>
+        <i3dMapping id="beltWheelR" node="0>6|9"/>
+        <i3dMapping id="beltPivotR" node="0>6|10"/>
+    </i3dMappings>
+</vehicle>

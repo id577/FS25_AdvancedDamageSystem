@@ -100,7 +100,8 @@ ADS_Audio = {
     setVolume = function() end,
     stop = function() end
 }
-ADS_Utils = {}
+dofile("scripts/ADS_Utils.lua")
+g_localPlayer = {userId = 1}
 ADS_ExhaustPuffs = { onMotorStateChanged = function() end }
 AdvancedDamageSystem = {}
 Motorized = {
@@ -199,7 +200,7 @@ assert(loadstring(
 
 -- Load AdvancedDamageSystem:onLeaveVehicle from ADS_Specialization.lua.
 local specText = source("scripts/core/ADS_Specialization.lua")
-local leaveStart = assert(specText:find("function AdvancedDamageSystem:onLeaveVehicle", 1, true))
+local leaveStart = assert(specText:find("local function resetDriverInput", 1, true))
 local leaveEnd = assert(specText:find("function AdvancedDamageSystem.updateStartButtonActionEvents", leaveStart, true))
 assert(loadstring(specText:sub(leaveStart, leaveEnd - 1), "onLeaveVehicle"))()
 
@@ -223,6 +224,7 @@ local function makeVehicle(opts)
     local vehicle = {
         isServer = opts.isServer ~= false,
         isClient = opts.isClient ~= false,
+        spec_enterable = {isEntered = opts.isClient ~= false, isControlled = true, controllerUserId = 1},
         motorState = MotorState.OFF,
         startingTimer = 0,
         nativeSetMotorStateCalls = 0,
@@ -774,6 +776,23 @@ do
     equal(v.spec_AdvancedDamageSystem.startButtonHeld, true, "lock in IGNITION does not fight keyboard hold")
 end
 
+-- Input can be active on a second cab in the attachment chain. The local
+-- key must neither take over that starter nor intercept its native state.
+do
+    resetGlobals()
+    g_ignitionLockManager = makeIgnitionLock(true, IgnitionLockState.START)
+    local v = makeVehicle()
+    v.spec_enterable.isEntered = false
+    v.spec_enterable.controllerUserId = 2
+    equal(ADS_VehiclePerformance.syncIgnitionLockInput(v, true), false, "other cab ignores local key")
+    v:setMotorState(MotorState.STARTING)
+    equal(v.nativeStartingCalls, 1, "other cab keeps native motor state changes")
+    equal(v.nativeStartMotorCalls, 0, "host does not start on behalf of the remote driver")
+    equal(v.spec_AdvancedDamageSystem.ignitionLockStartTriggered, false, "no local lock trigger")
+    equal(v.spec_AdvancedDamageSystem.startButtonHeld, false, "no local hold")
+    equal(#sentEvents, 0, "no key events from the wrong cab")
+end
+
 -- 9. Leaving vehicle, losing focus, AI active, lock becoming unavailable reset held state
 do
     -- 9a. onLeaveVehicle
@@ -788,8 +807,7 @@ do
     equal(v.spec_AdvancedDamageSystem.ignitionLockStartHeld, false, "onLeaveVehicle clears ignitionLockStartHeld")
     equal(v.spec_AdvancedDamageSystem.ignitionLockStartTriggered, false, "onLeaveVehicle clears ignitionLockStartTriggered")
     equal(v.spec_AdvancedDamageSystem.starterAttemptInProgress, false, "onLeaveVehicle resets starterAttemptInProgress")
-    equal(#sentEvents, 1, "onLeaveVehicle sends ADS_StartButtonEvent reset")
-    equal(sentEvents[1].isHeld, false, "onLeaveVehicle reset event has isHeld = false")
+    equal(#sentEvents, 0, "leave clears the input without a late release from the former driver")
 
     -- 9b. Losing input focus
     resetGlobals()
@@ -867,7 +885,12 @@ do
     stepFrame(remoteCold, 16, false)
     equal(sentEvents[2].status, "ATTEMPT", "ask server before activating cold-only crank")
     equal(marker.extraData.status, "IDLE", "waiting does not play a crank")
-    remoteCold:startMotor(true)
+    Utils = {overwrittenFunction = function(original, wrapper)
+        return function(event, ...) return wrapper(event, original, ...) end
+    end}
+    MotorSetTurnedOnEvent = {run = function(event) event.vehicle:startMotor(true) end}
+    ADS_VehiclePerformance.installMotorStartEventHook()
+    MotorSetTurnedOnEvent.run({vehicle = remoteCold, turnedOn = true}, {getIsServer = function() return true end})
     equal(remoteCold.nativeStartingCalls, 1, "honor native start ahead of effect replication")
     equal(remoteCold.crankingLoops, nil, "remote driver hears no hard crank")
     equal(remoteCold.catchSamples, nil, "remote driver hears no catch")

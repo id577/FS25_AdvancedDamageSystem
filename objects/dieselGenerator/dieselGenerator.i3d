@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="dieselGenerator" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="5" filename="../../images/textures/dieselGenerator/dieselGeneratorLabels_diffuse.dds"/>
+    <File fileId="7" filename="../../images/textures/dieselGenerator/dieselGeneratorSocket_diffuse.dds"/>
+    <File fileId="9" filename="../../images/textures/dieselGenerator/dieselGeneratorSocket_specular.dds"/>
+    <File fileId="2" filename="../../images/textures/dieselGenerator/dieselGenerator_diffuse.dds"/>
+    <File fileId="3" filename="../../images/textures/dieselGenerator/dieselGenerator_normal.dds"/>
+    <File fileId="4" filename="../../images/textures/dieselGenerator/dieselGenerator_specular.dds"/>
+    <File fileId="8" filename="../../images/textures/powerOutlets/wallOutlet_normal.dds"/>
+    <File fileId="24" filename="dieselGeneratorBeltHulls.i3d"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_dieselGenerator" materialId="1">
+      <Texture fileId="2"/>
+      <Normalmap fileId="3"/>
+      <Glossmap fileId="4"/>
+    </Material>
+    <Material name="ads_dieselGeneratorCollision" materialId="4" diffuseColor="1 1 1 1">
+    </Material>
+    <Material name="ads_dieselGeneratorLabels" materialId="2" specularColor="0.576471 1 0.0509804">
+      <Texture fileId="5"/>
+    </Material>
+    <Material name="ads_dieselGeneratorSocket" materialId="3">
+      <Texture fileId="7"/>
+      <Normalmap fileId="8"/>
+      <Glossmap fileId="9"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="dieselGenerator.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="generatorChassis" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" clipDistance="180" nodeId="25" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="4">
+      <TransformGroup name="dieselGenerator" rotation="0 -90 0" nodeId="26">
+        <Shape name="DG7500_body" shapeId="2" clipDistance="180" nodeId="27" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <Shape name="DG7500_markings" shapeId="3" clipDistance="180" nodeId="28" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="fuelCap" translation="-0.151 0.679 -0.012" nodeId="29">
+          <Shape name="fuelCapShape" shapeId="4" clipDistance="180" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="outletMount" translation="-0.06 0.392 0.195" nodeId="31">
+          <Shape name="socketBodyShape" shapeId="5" clipDistance="180" nodeId="32" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <TransformGroup name="outletLid" translation="0 0.0345 0.0518" nodeId="33">
+            <Shape name="socketCoverShape" shapeId="6" clipDistance="180" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          </TransformGroup>
+          <TransformGroup name="plugMount" translation="0 -0.0025 0.0289" nodeId="35"/>
+          <TransformGroup name="rearEntry" nodeId="36"/>
+        </TransformGroup>
+        <TransformGroup name="outletMount_2" translation="-0.156 0.392 0.195" nodeId="37">
+          <Shape name="socketBody_2Shape" shapeId="5" clipDistance="180" nodeId="38" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          <TransformGroup name="outletLid_2" translation="0 0.0345 0.0518" nodeId="39">
+            <Shape name="socketCover_2Shape" shapeId="6" clipDistance="180" nodeId="40" castsShadows="true" receiveShadows="true" materialIds="3"/>
+          </TransformGroup>
+          <TransformGroup name="plugMount_2" translation="0 -0.0025 0.0289" nodeId="41"/>
+          <TransformGroup name="rearEntry_2" nodeId="42"/>
+        </TransformGroup>
+        <TransformGroup name="starterKey" translation="-0.163 0.482 0.233" rotation="0 0 41" nodeId="43">
+          <Shape name="starterKeyShape" shapeId="7" clipDistance="180" nodeId="44" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="exhaustOutlet" translation="0.198 0.493 -0.2485" rotation="-90 0 0" nodeId="202"/>
+      </TransformGroup>
+      <TransformGroup name="cameras" nodeId="45">
+        <TransformGroup name="cameraRaycastNode1" translation="0 0.59 0.22" nodeId="46"/>
+        <TransformGroup name="cameraRaycastNode2" translation="0 0.69 -0.26" nodeId="47"/>
+        <Camera name="indoorCamera1" translation="0 1.52 -1.035" rotation="-32 180 0" nodeId="48" fov="60" nearClip="0.1" farClip="5000" orthographicHeight="1"/>
+        <TransformGroup name="outdoorCameraTarget" translation="0 0.62 -0.13" rotation="-24 180 0" nodeId="49">
+          <Camera name="outdoorCamera1" nodeId="50" fov="54" nearClip="0.3" farClip="5000" orthographicHeight="1"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="exitPoint" translation="0 0 -1.4" nodeId="51"/>
+      <TransformGroup name="handTargets" translation="0 0.675 -0.355" rotation="16 -0 0" nodeId="52">
+        <TransformGroup name="playerLeftHandTarget" translation="0.076 0 0" rotation="88.954 -79.4005 -90.5069" nodeId="53"/>
+        <TransformGroup name="playerRightHandTarget" translation="-0.076 0 0" rotation="-68.69 104.739 -68.572" nodeId="54"/>
+      </TransformGroup>
+      <TransformGroup name="player" translation="0 0 -0.82" nodeId="55">
+        <Shape name="playerCollision01" translation="0 0.395 0.82" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="56" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="4">
+          <Shape name="playerCollision02" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.001" nodeId="57" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="4"/>
+        </Shape>
+        <TransformGroup name="playerNode" nodeId="58">
+          <TransformGroup name="skeleton" translation="0 -0.01 0" nodeId="59"/>
+        </TransformGroup>
+        <TransformGroup name="raycast01" translation="0 0.757 0" rotation="-10 -0 0" nodeId="60"/>
+        <TransformGroup name="raycast02" translation="0 0.757 0" rotation="10 -0 0" nodeId="61"/>
+      </TransformGroup>
+      <TransformGroup name="wheels" nodeId="62">
+        <TransformGroup name="casterSteer_front" translation="-0.187 0.1 0.207" nodeId="63">
+          <Shape name="casterSteer_frontShape" rotation="0 -90 0" shapeId="9" clipDistance="180" nodeId="64" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          <TransformGroup name="wheel_3" translation="0 -0.054 0.023" nodeId="65">
+            <Shape name="wheel_3Shape" rotation="0 -90 0" shapeId="10" clipDistance="180" nodeId="66" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="casterSteer_rear" translation="0.187 0.1 0.207" nodeId="67">
+          <Shape name="casterSteer_rearShape" rotation="0 -90 0" shapeId="11" clipDistance="180" nodeId="68" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          <TransformGroup name="wheel_4" translation="0 -0.054 0.023" nodeId="69">
+            <Shape name="wheel_4Shape" rotation="0 -90 0" shapeId="12" clipDistance="180" nodeId="70" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="fixedFork_front" translation="-0.187 0.1 -0.207" nodeId="71">
+          <Shape name="fixedFork_frontShape" rotation="0 -90 0" shapeId="13" clipDistance="180" nodeId="72" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="fixedFork_rear" translation="0.187 0.1 -0.207" nodeId="73">
+          <Shape name="fixedFork_rearShape" rotation="0 -90 0" shapeId="14" clipDistance="180" nodeId="74" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="wheel_1" translation="-0.187 0.046 -0.207" nodeId="75">
+          <Shape name="wheel_1Shape" rotation="0 -90 0" shapeId="15" clipDistance="180" nodeId="76" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="wheel_2" translation="0.187 0.046 -0.207" nodeId="77">
+          <Shape name="wheel_2Shape" rotation="0 -90 0" shapeId="16" clipDistance="180" nodeId="78" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+      </TransformGroup>
+      <ReferenceNode name="dieselGeneratorBeltHulls" referenceId="24" referenceRuntimeLoaded="true" nodeId="201"/>
+    </Shape>
+  </Scene>
+
+</i3D>

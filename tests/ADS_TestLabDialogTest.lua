@@ -207,7 +207,8 @@ local function checkTicks(slider, expected)
     assert(slider.elements[#slider.elements] == slider.sliderElement, "thumb covers ticks even when disabled")
     for i, marker in ipairs(slider.labMarkers) do
         assert(slider.elements[i + 2] == marker, "ticks draw after the track and fill")
-        assert(marker.visible == (i <= #expected), "unused ticks must be hidden")
+        assert(marker.visible == (i <= #expected),
+            string.format("tick %d should be %s (%d expected)", i, i <= #expected and "visible" or "hidden", #expected))
         if marker.visible then
             local center = marker.position[1] + marker.size[1] / 2
             assert(math.abs(center / slider.size[1] - expected[i]) < 0.00001)
@@ -440,7 +441,9 @@ dialog.searchBox:setText("CYLINDER_PISTON_CRANKTRAIN_FAILURE")
 dialog:onSearch()
 assert(dialog.failureControl.visible and not dialog.failureOption.visible and dialog.progressControl.visible and dialog.progressSlider.disabled)
 assert(dialog.part.failure.id == "CYLINDER_PISTON_CRANKTRAIN_FAILURE")
-checkTicks(dialog.resourceSlider, {0.4})
+-- Smoke and torque share one threshold. Oil consumption starts earlier,
+-- at 45% wear, so its tick is at 55% remaining resource.
+checkTicks(dialog.resourceSlider, {0.4, 1 - ADS_Config.COMPONENTS.MOTOR_OIL_WEAR_EFFECT.START_PROGRESS})
 checkTicks(dialog.progressSlider, {0, 0.25, 0.5, 0.75, 1})
 assert(dialog.currentValue1.text == "Active" and not dialog.changeBadge1.visible, "unchanged seizure is neutral")
 setFault(true)
@@ -453,6 +456,7 @@ setFault(false)
 assert(dialog.notePage == 1 and not dialog.noteNext.visible and not dialog.effectRow2.visible)
 dialog.searchBox:setText("alternator")
 dialog:onSearch()
+checkTicks(dialog.resourceSlider, {0.4}) -- hide the reused oil consumption tick
 checkTicks(dialog.progressSlider, {0, 0.2, 1})
 for i = 1, 3 do
     dialog:setTab("effects")

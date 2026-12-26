@@ -276,7 +276,7 @@ The earlier a problem is caught, the cheaper, faster, and safer it is to fix —
 
 - **Battery:** ADS models battery charge, temperature (affected by ambient weather, engine bay heat, and self-heating under current), internal resistance, and charge acceptance. A cold or worn battery sags harder under load, charges more slowly, and cranks the starter more weakly. Batteries come in size grades matched to the machine's class.
 - **Alternator and consumers:** Alternator output depends on engine RPM, alternator health, and active electrical loads. When demand exceeds alternator output, system voltage sags and the battery discharges; when charging headroom is available, the battery recharges gradually.
-- **Storage and external power:** For long storage, you can disconnect the battery terminals via the vehicle setup radial menu to prevent parked drain. A weak battery can be jump-started with jumper cables from another vehicle or recharged with a mobile battery charger (including charging a removed battery separately from the vehicle).
+- **Storage and external power:** For long storage, you can disconnect the battery terminals via the vehicle setup radial menu to prevent parked drain. A weak battery can be jump-started with jumper cables from another vehicle or recharged with a mobile battery charger (including charging a removed battery separately from the vehicle). The mobile charger has its own battery (100 Ah by default, adjustable in the settings); recharge it at an ADS power outlet with the 8 m cord on its side, or use it directly from the mains while plugged in.
 
 ## 6. Workshops, Maintenance, and Fleet Economy
 
@@ -328,6 +328,7 @@ Almost any routine procedure in ADS can be performed yourself — back at the ya
 ### Blowing Out, Lubrication, and Field Equipment
 
 - An **air compressor** (and a **blow gun** connected to a machine's onboard air outlet) cleans the radiator, air intake, and removed air filters; on vehicles equipped with a **reversible cooling fan**, blow-outs can be triggered from the cab or set to run automatically on an interval.
+- The air compressor runs only from a **power outlet**: take the plug from the cord on its side and put it into an outlet within 8 m. The pumps of the **fluid dispenser** and the **oil drain cart** need the same; rolling the carts and draining into the cart do not. The mobile battery charger has a built-in battery and recharges the same way. Switch off **Equipment Needs Power** in the ADS settings to use all of them without power; the charger's real charge is kept meanwhile.
 - A **grease gun** services the lubrication points on the front axle, hitch, loader boom, and harvesting units.
 - **Jumper cables**, a **mobile battery charger**, and a **battery tester** help check and restore electrical power in the field.
 - The **portable field service station** combines tanks for core fluids, fuel, and waste fluids with integrated hoses, compressed air blow-out, charging/jump-starting, and a tool locker in one transportable unit.

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="wallOutlet5Placeable" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="4" filename="../../images/textures/powerOutlets/powerPlug_diffuse.dds"/>
+    <File fileId="5" filename="../../images/textures/powerOutlets/powerPlug_normal.dds"/>
+    <File fileId="6" filename="../../images/textures/powerOutlets/powerPlug_specular.dds"/>
+    <File fileId="1" filename="../../images/textures/powerOutlets/wallOutlet_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/powerOutlets/wallOutlet_normal.dds"/>
+    <File fileId="3" filename="../../images/textures/powerOutlets/wallOutlet_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_outletCollision" materialId="3">
+    </Material>
+    <Material name="ads_powerPlug" materialId="2">
+      <Texture fileId="4"/>
+      <Normalmap fileId="5"/>
+      <Glossmap fileId="6"/>
+    </Material>
+    <Material name="ads_wallOutlet" materialId="1">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+      <Glossmap fileId="3"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="wallOutlet5Placeable.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="wallOutlet5Placeable" nodeId="11">
+      <TransformGroup name="outletMount" nodeId="12">
+        <Shape name="outletBody" shapeId="1" nodeId="13" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        <TransformGroup name="socket01" translation="-0.152 0 0" nodeId="14">
+          <TransformGroup name="outletLid01" translation="0 0.0345 0.0518" nodeId="15">
+            <Shape name="cover01" shapeId="2" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="plugMount01" translation="0 -0.0025 0.0289" nodeId="17">
+            <TransformGroup name="plug01" translation="0 0 0.044" visibility="false" nodeId="18">
+              <TransformGroup name="plug01_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="19"/>
+              <TransformGroup name="plug01_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="20"/>
+              <Shape name="plug01_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="21" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug01_grip" nodeId="22"/>
+              <Shape name="plug01_plugBody" shapeId="4" nodeId="23" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug01_plugFace" translation="0 0 -0.044" nodeId="24"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="endPlug01" visibility="false" nodeId="25">
+            <TransformGroup name="endPlug01_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="26"/>
+            <TransformGroup name="endPlug01_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="27"/>
+            <Shape name="endPlug01_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="28" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug01_grip" nodeId="29"/>
+            <Shape name="endPlug01_plugBody" shapeId="4" nodeId="30" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug01_plugFace" translation="0 0 -0.044" nodeId="31"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="socket02" translation="-0.076 0 0" nodeId="32">
+          <TransformGroup name="outletLid02" translation="0 0.0345 0.0518" nodeId="33">
+            <Shape name="cover02" shapeId="2" nodeId="34" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="plugMount02" translation="0 -0.0025 0.0289" nodeId="35">
+            <TransformGroup name="plug02" translation="0 0 0.044" visibility="false" nodeId="36">
+              <TransformGroup name="plug02_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="37"/>
+              <TransformGroup name="plug02_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="38"/>
+              <Shape name="plug02_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="39" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug02_grip" nodeId="40"/>
+              <Shape name="plug02_plugBody" shapeId="4" nodeId="41" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug02_plugFace" translation="0 0 -0.044" nodeId="42"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="endPlug02" visibility="false" nodeId="43">
+            <TransformGroup name="endPlug02_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="44"/>
+            <TransformGroup name="endPlug02_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="45"/>
+            <Shape name="endPlug02_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="46" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug02_grip" nodeId="47"/>
+            <Shape name="endPlug02_plugBody" shapeId="4" nodeId="48" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug02_plugFace" translation="0 0 -0.044" nodeId="49"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="socket03" nodeId="50">
+          <TransformGroup name="outletLid03" translation="0 0.0345 0.0518" nodeId="51">
+            <Shape name="cover03" shapeId="2" nodeId="52" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="plugMount03" translation="0 -0.0025 0.0289" nodeId="53">
+            <TransformGroup name="plug03" translation="0 0 0.044" visibility="false" nodeId="54">
+              <TransformGroup name="plug03_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="55"/>
+              <TransformGroup name="plug03_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="56"/>
+              <Shape name="plug03_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="57" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug03_grip" nodeId="58"/>
+              <Shape name="plug03_plugBody" shapeId="4" nodeId="59" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug03_plugFace" translation="0 0 -0.044" nodeId="60"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="endPlug03" visibility="false" nodeId="61">
+            <TransformGroup name="endPlug03_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="62"/>
+            <TransformGroup name="endPlug03_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="63"/>
+            <Shape name="endPlug03_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="64" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug03_grip" nodeId="65"/>
+            <Shape name="endPlug03_plugBody" shapeId="4" nodeId="66" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug03_plugFace" translation="0 0 -0.044" nodeId="67"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="socket04" translation="0.076 0 0" nodeId="68">
+          <TransformGroup name="outletLid04" translation="0 0.0345 0.0518" nodeId="69">
+            <Shape name="cover04" shapeId="2" nodeId="70" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="plugMount04" translation="0 -0.0025 0.0289" nodeId="71">
+            <TransformGroup name="plug04" translation="0 0 0.044" visibility="false" nodeId="72">
+              <TransformGroup name="plug04_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="73"/>
+              <TransformGroup name="plug04_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="74"/>
+              <Shape name="plug04_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="75" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug04_grip" nodeId="76"/>
+              <Shape name="plug04_plugBody" shapeId="4" nodeId="77" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug04_plugFace" translation="0 0 -0.044" nodeId="78"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="endPlug04" visibility="false" nodeId="79">
+            <TransformGroup name="endPlug04_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="80"/>
+            <TransformGroup name="endPlug04_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="81"/>
+            <Shape name="endPlug04_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="82" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug04_grip" nodeId="83"/>
+            <Shape name="endPlug04_plugBody" shapeId="4" nodeId="84" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug04_plugFace" translation="0 0 -0.044" nodeId="85"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="socket05" translation="0.152 0 0" nodeId="86">
+          <TransformGroup name="outletLid05" translation="0 0.0345 0.0518" nodeId="87">
+            <Shape name="cover05" shapeId="2" nodeId="88" castsShadows="true" receiveShadows="true" materialIds="1"/>
+          </TransformGroup>
+          <TransformGroup name="plugMount05" translation="0 -0.0025 0.0289" nodeId="89">
+            <TransformGroup name="plug05" translation="0 0 0.044" visibility="false" nodeId="90">
+              <TransformGroup name="plug05_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="91"/>
+              <TransformGroup name="plug05_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="92"/>
+              <Shape name="plug05_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="93" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug05_grip" nodeId="94"/>
+              <Shape name="plug05_plugBody" shapeId="4" nodeId="95" castsShadows="true" receiveShadows="true" materialIds="2"/>
+              <TransformGroup name="plug05_plugFace" translation="0 0 -0.044" nodeId="96"/>
+            </TransformGroup>
+          </TransformGroup>
+          <TransformGroup name="endPlug05" visibility="false" nodeId="97">
+            <TransformGroup name="endPlug05_cableAttach" translation="0 -0.0454188 0.155662" rotation="48 0 0" nodeId="98"/>
+            <TransformGroup name="endPlug05_cableStart" translation="0 0 0.05365" rotation="2.50448e-06 0 0" nodeId="99"/>
+            <Shape name="endPlug05_cableTail" translation="0 0 0.05365" shapeId="3" nodeId="100" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug05_grip" nodeId="101"/>
+            <Shape name="endPlug05_plugBody" shapeId="4" nodeId="102" castsShadows="true" receiveShadows="true" materialIds="2"/>
+            <TransformGroup name="endPlug05_plugFace" translation="0 0 -0.044" nodeId="103"/>
+          </TransformGroup>
+        </TransformGroup>
+        <TransformGroup name="bottomEntry" translation="0 -0.0425 0.0195" nodeId="104">
+          <Shape name="cableGland" shapeId="5" nodeId="105" castsShadows="true" receiveShadows="true" materialIds="1"/>
+        </TransformGroup>
+        <TransformGroup name="rearEntry" nodeId="106"/>
+      </TransformGroup>
+      <Shape name="wallOutletSelection" shapeId="6" static="true" collisionFilterGroup="0x1002" collisionFilterMask="0x1" density="0.0001" nodeId="107" castsShadows="false" receiveShadows="false" nonRenderable="true" materialIds="3"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsPortableRoomHeater" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <storeData>
+        <name>$l10n_ads_roomHeater_m03_name</name>
+        <functions>
+            <function>$l10n_ads_roomHeater_portable_function</function>
+        </functions>
+        <image>images/pictures/store/m03.dds</image>
+        <price>180</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>NONE</brand>
+        <category>adsVehicleMaintenance</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.32</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_roomHeater_m03_name</typeDesc>
+        <filename>objects/roomHeaters/m03.i3d</filename>
+        <size width="0.29" length="0.31" height="0.27" widthOffset="-0.028" lengthOffset="-0.027"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="-0.01 0.095 0" solverIterationCount="10" mass="10"/>
+        </components>
+    </base>
+
+    <roomHeater powerKW="3" soundId="tool.roomHeater.small" control="modeSelector" thermostat="thermostat" outlet="heaterOutlet" fan="impeller"/>
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="beltCase"/>
+            <meshNode node="beltHandle"/>
+            <meshNode node="beltCable"/>
+        </meshNodes>
+    </tensionBeltObject>
+    <i3dMappings>
+        <i3dMapping id="modeSelector" node="0&gt;6"/>
+        <i3dMapping id="thermostat" node="0&gt;7"/>
+        <i3dMapping id="heaterOutlet" node="0&gt;9"/>
+        <i3dMapping id="impeller" node="0&gt;0"/>
+        <i3dMapping id="beltCase" node="0&gt;8|0"/>
+        <i3dMapping id="beltHandle" node="0&gt;8|1"/>
+        <i3dMapping id="beltCable" node="0&gt;8|2"/>
+    </i3dMappings>
+</vehicle>

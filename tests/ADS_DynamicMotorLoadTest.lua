@@ -100,6 +100,44 @@ local function tick(vehicle)
     return spec.dynamicMotorLoad
 end
 
+-- Compare every snapshot exactly, including the first wrap, shorter steps
+-- after wrapping, and several samples expiring on the same update.
+do
+    local v = makeVehicle()
+    local state, history = v.spec_AdvancedDamageSystem, {}
+    local previousDelay = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_ONE
+    local function step(dt, value)
+        ADS_Config.VEHICLE_STATE.UPDATE_DELAY_ONE = dt
+        v.motor.differentialRotAccelerationSmoothed = value
+        tick(v)
+        for i = #history, 1, -1 do
+            history[i].age = history[i].age + dt
+            if history[i].age > 500 then table.remove(history, i) end
+        end
+        history[#history + 1] = {age = 0, value = math.abs(value)}
+        local sum = 0
+        for _, entry in ipairs(history) do sum = sum + entry.value end
+        assertTrue(state.avgAbsDiffAcc == sum / #history, "acceleration average must match exactly")
+    end
+    step(50, 1e16)
+    for i = 1, 10 do step(50, -1) end
+    assertTrue(state.avgAbsDiffAcc > 1, "the 500 ms sample is still included")
+    local slots = {}
+    for _, slot in ipairs(state._avgAbsDiffAccSamples) do slots[slot] = true end
+    step(50, -1)
+    assertTrue(state.avgAbsDiffAcc == 1, "expiring a large sample preserves the small ones")
+    for i = 1, 110 do step(50, math.sin(i)) end
+    for _, slot in ipairs(state._avgAbsDiffAccSamples) do
+        assertTrue(slots[slot], "steady sampling reuses the original slots")
+    end
+    for _, dt in ipairs({12.5, 10, 0.1, 25, 125, 175, 100, 100, 75, 50}) do step(dt, -dt / 3) end
+    ADS_Config.VEHICLE_STATE.UPDATE_DELAY_ONE = previousDelay
+    ADS_VehicleState.initializeState(v)
+    v.motor.differentialRotAccelerationSmoothed = -0.75
+    tick(v)
+    assertTrue(state.avgAbsDiffAcc == 0.75, "reinitialization starts with an empty window")
+end
+
 -- ==========================================================
 --                VANILLA LOAD AND DRAFT ADDITION
 -- ==========================================================
@@ -276,7 +314,7 @@ spec.transmissionTemperature = 120
 spec.wheelSlipIntensity = 0.5
 spec.avgTireGroundFrictionCoeff = 1
 spec.chassisBrakeState = {trailerMass = 20000, hpTrailerMassRatio = 5}
-spec.fuelState = {level = 0, temperature = 0}
+spec.fuelState = {level = 0, temperature = -15}
 local factorIds = {"engineOverheat", "heavyTrailer", "wheelSlip", "transmissionOverheat",
     "lowFuelStarvation", "coldFuel"}
 vehicle.vanillaLoad = 0.9
@@ -294,6 +332,13 @@ end
 assertNear(lowLoadFrame.values.heavyTrailer, 0, "false trailer overload disappears below the load threshold")
 assertNear(lowLoadFrame.values.wheelSlip, 0, "false slip stress disappears below the load threshold")
 assertNear(vehicle.vanillaLoadReads, 2, "factors reuse dynamic load without extra vanilla reads")
+
+local fullCold = lowLoadFrame.values.coldFuel
+for _, point in ipairs({{-20, 1}, {-7.5, 0.25}, {0, 0}, {10, 0}}) do
+    spec.fuelState.temperature = point[1]
+    assertNear(ADS_Factors.update(vehicle, 50).values.coldFuel, fullCold * point[2],
+        "cold fuel intensity at " .. point[1] .. " C")
+end
 
 -- ==========================================================
 --                     NETWORK ROUND TRIPS

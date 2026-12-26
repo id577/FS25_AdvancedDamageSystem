@@ -2,6 +2,9 @@
 <vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsPushableOilDrainCart" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <storeData>
         <name>$l10n_ads_oil_drain_cart_name</name>
+        <functions>
+            <function>$l10n_ads_oil_drain_cart_function</function>
+        </functions>
         <image>images/pictures/store/oilDrainCart.dds</image>
         <price>750</price>
         <allowLeasing>false</allowLeasing>
@@ -203,6 +206,7 @@
             <meshNode node="beltHandleShoulderRight"/>
             <meshNode node="beltHandleGrip"/>
             <meshNode node="beltHandleHose"/>
+            <meshNode node="beltCord"/>
         </meshNodes>
     </tensionBeltObject>
 
@@ -253,6 +257,7 @@
         <i3dMapping id="beltHandleShoulderRight" node="0&gt;6|5|0|3"/>
         <i3dMapping id="beltHandleGrip" node="0&gt;6|5|0|4"/>
         <i3dMapping id="beltHandleHose" node="0&gt;6|5|0|5"/>
+        <i3dMapping id="beltCord" node="0&gt;6|5|0|6"/>
     </i3dMappings>
     <!-- ADS equipment does not wear: it has no repair -->
     <wearable wearDuration="0"/>

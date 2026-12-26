@@ -38,14 +38,7 @@ function M:run(connection)
         return
     end
 
-    local enterable = vehicle.spec_enterable
-    local users = g_currentMission ~= nil and g_currentMission.userManager or nil
-    if not vehicle.isServer or enterable == nil or not vehicle:getIsControlled() or users == nil then return end
-
-    -- Attachable may forward its network owner to the towing vehicle. Check
-    -- the occupant of this cab so controlling the root never grants access here.
-    local userId = users:getUserIdByConnection(connection)
-    if userId ~= nil and enterable.controllerUserId == userId then
+    if ADS_Utils.connectionDrivesVehicle(connection, vehicle) then
         ADS_GlowPlugs.start(vehicle)
     end
 end

@@ -151,6 +151,28 @@ assertEqual(makeVehicle():addBreakdown("CVT_ADDON_MALFUNCTION"), true,
     "explicit standalone integration condition remains supported")
 ADS_Config.BREAKDOWNS.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE = originalLimit
 
+-- External CVT Addon callers request synchronization explicitly.
+do
+    local v = makeVehicle()
+    local originalHasAddon = AdvancedDamageSystem.hasCVTAddon
+    AdvancedDamageSystem.hasCVTAddon = function() return true end
+    v.removeBreakdown, v.setBreakdownProgress = M.removeBreakdown, M.setBreakdownProgress
+    v.spec_CVTaddon = {CVTdamage = 80}
+    v.isServer = false
+    M.syncCVTaddonBreakdown(v)
+    assertEqual(v:hasBreakdown("CVT_ADDON_MALFUNCTION"), false, "client cannot create a CVT failure")
+    v.isServer = true
+    M.syncCVTaddonBreakdown(v)
+    assertEqual(v:getActiveBreakdowns().CVT_ADDON_MALFUNCTION.breakdownProgress, 0.5, "CVT failure starts above 60")
+    v.spec_CVTaddon.CVTdamage = 90
+    M.syncCVTaddonBreakdown(v)
+    assertEqual(v:getActiveBreakdowns().CVT_ADDON_MALFUNCTION.breakdownProgress, 0.75, "CVT damage updates severity")
+    v.spec_CVTaddon.CVTdamage = 60
+    M.syncCVTaddonBreakdown(v)
+    assertEqual(v:hasBreakdown("CVT_ADDON_MALFUNCTION"), false, "CVT failure clears at 60")
+    AdvancedDamageSystem.hasCVTAddon = originalHasAddon
+end
+
 local soundCount = 0
 ADS_EffectSyncEvent = {
     send = function(sentVehicle, eventName, soundId)
@@ -239,5 +261,185 @@ fault.breakdownProgress = 0.99998
 assertEqual(M.markDirty(nearTerminal), true, "leaving terminal progress also syncs")
 fault.breakdownProgress = 0.99997
 assertEqual(M.markDirty(nearTerminal), false, "minor changes below terminal progress stay throttled")
+
+-- A fault on one component must not allocate and sort a list for every other
+-- component. Old saves can still lack the owner on some or all failures.
+do
+    local host = makeVehicle({"alternator", "turbocharger", "cylinderPistonCranktrain"})
+    local faults = host:getActiveBreakdowns()
+    faults.ALTERNATOR_FAILURE = {componentId = "", breakdownProgress = 0.15}
+    faults.ENGINE_SEIZURE = {componentId = "cylinderPistonCranktrain", breakdownProgress = 0.75}
+    faults.CYLINDER_PISTON_CRANKTRAIN_FAILURE = {breakdownProgress = 0.8}
+    local sort, order = table.sort, nil
+    table.sort = function(list, compare)
+        sort(list, compare)
+        if compare ~= nil and (#list == 0 or (type(list[1]) == "table" and list[1].state ~= nil)) then
+            assert(#list > 1, "empty and singleton failure lists need no sorting")
+            order = list[1].id .. "," .. list[2].id
+        end
+    end
+    ADS_Components.update(host, 2000, parked)
+    table.sort = sort
+    assertEqual(faults.ALTERNATOR_FAILURE.componentId, "alternator", "recover empty repair owner")
+    assertEqual(faults.CYLINDER_PISTON_CRANKTRAIN_FAILURE.componentId, "cylinderPistonCranktrain",
+        "recover missing repair owner")
+    assertEqual(order, "CYLINDER_PISTON_CRANKTRAIN_FAILURE,ENGINE_SEIZURE", "stable order on the same part")
+end
+
+-- A clean server tick needs no sorting. Each group must still send its last
+-- removal, including a parameterless debug effect and a sparse hitch index.
+do
+    local host, remote, late = makeVehicle(), makeVehicle(), makeVehicle()
+    remote.isServer, late.isServer = false, false
+    local spec = host.spec_AdvancedDamageSystem
+    M.initializeSyncState(host)
+    local sort, sorts = table.sort, 0
+    table.sort = function(...)
+        sorts = sorts + 1
+        return sort(...)
+    end
+    for i = 1, 255 do assert(not M.markDirty(host)) end
+    table.sort = sort
+    assertEqual(sorts, 0, "unchanged empty effect groups skip sorting")
+    local function sendChange()
+        local before = host.dirtyCount
+        assert(M.markDirty(host))
+        assert(not M.markDirty(host))
+        assertEqual(host.dirtyCount, before + 1, "one dirty flag per change")
+        M.writeUpdateStream(host, 1, 8)
+        assert(M.readUpdateStream(remote, 1))
+    end
+    spec.activeBreakdowns.ALTERNATOR_FAILURE = {componentId = "alternator", breakdownProgress = 0.25}
+    spec.debugEffects.ENGINE_FAILURE = {}
+    spec.hitchHoldDriftStates[7] = {implementId = "plow", networkId = 32, alpha = 0.25, speedRatio = 0.5}
+    sendChange()
+    M.writeStream(host, 1)
+    M.readStream(late, 1)
+    for _, client in ipairs({remote, late}) do
+        local copy = client.spec_AdvancedDamageSystem
+        assert(copy.activeBreakdowns.ALTERNATOR_FAILURE and copy.debugEffects.ENGINE_FAILURE)
+        assertEqual(copy.hitchHoldDriftStates[7].networkId, 32, "sparse hitch replicated")
+        assert(not M.markDirty(client))
+    end
+    spec.activeBreakdowns.ALTERNATOR_FAILURE = nil
+    sendChange()
+    assertEqual(next(remote:getActiveBreakdowns()), nil, "last repaired failure disappears")
+    spec.debugEffects.ENGINE_FAILURE = nil
+    sendChange()
+    assertEqual(next(remote.spec_AdvancedDamageSystem.debugEffects), nil, "last debug effect disappears")
+    spec.hitchHoldDriftStates[7] = nil
+    sendChange()
+    assertEqual(streamedValue, "", "clearing all groups sends the original empty payload")
+    assertEqual(next(remote.spec_AdvancedDamageSystem.hitchHoldDriftStates), nil, "last hitch state disappears")
+    M.writeUpdateStream(host, 1, 8)
+    assert(M.readUpdateStream(late, 1))
+    assertEqual(next(late:getActiveBreakdowns()), nil, "coalesced repair also clears the late client's state")
+    assertEqual(next(late.spec_AdvancedDamageSystem.debugEffects), nil, "coalesced effects clear")
+    assertEqual(next(late.spec_AdvancedDamageSystem.hitchHoldDriftStates), nil, "coalesced hitch states clear")
+end
+
+-- A wrapper may change the state while raising the flag. The next comparison
+-- must use the post-callback state, as the stream writer does.
+do
+    local host, remote = makeVehicle(), makeVehicle()
+    remote.isServer = false
+    M.initializeSyncState(host)
+    local failure = {componentId = "alternator", breakdownProgress = 0.2}
+    host:getActiveBreakdowns().ALTERNATOR_FAILURE = failure
+    local raise = host.raiseDirtyFlags
+    host.raiseDirtyFlags = function(self, flag)
+        raise(self, flag)
+        failure.breakdownProgress = 0.3
+    end
+    assert(M.markDirty(host))
+    M.writeUpdateStream(host, 1, 8)
+    assert(M.readUpdateStream(remote, 1))
+    assertEqual(remote:getActiveBreakdowns().ALTERNATOR_FAILURE.breakdownProgress, 0.3, "change during callback")
+    host.raiseDirtyFlags = raise
+    failure.breakdownProgress = 0.2
+    assert(M.markDirty(host), "returning to the pre-callback value must still replicate")
+    M.writeUpdateStream(host, 1, 8)
+    assert(M.readUpdateStream(remote, 1))
+    assertEqual(remote:getActiveBreakdowns().ALTERNATOR_FAILURE.breakdownProgress, 0.2, "client catches up")
+    assert(not M.markDirty(host))
+end
+
+-- One sample per runtime state, including the step that crosses its threshold.
+do
+    local v = makeVehicle({})
+    local spec = v.spec_AdvancedDamageSystem
+    v.removeBreakdown, v.setBreakdownProgress = M.removeBreakdown, M.setBreakdownProgress
+    v.getIsMotorStarted = function(self) return self.running end
+    v.spec_wearable = {}
+    local originalADS, originalConsumables = AdvancedDamageSystem, ADS_Consumables
+    AdvancedDamageSystem = {
+        sanitizeNumber = function(value, fallback, lo, hi) return math.clamp(value or fallback, lo, hi) end,
+        hasCVTTransmission = function(self) return self.cvt end,
+        hasCVTAddon = function(self) return self.addon end
+    }
+    ADS_Consumables = {isConsumableApplicable = function() return true end}
+    local all = M.RUNTIME_STATE_DEFINITIONS
+    M.RUNTIME_STATE_DEFINITIONS = {}
+    local oilFields = {
+        LOW_ENGINE_LUBRICATION = "engineLubricationLevel",
+        LOW_HYDRAULIC_LUBRICATION = "transmissionHydraulicLubricationLevel",
+        LOW_SEPARATE_HYDRAULIC_LUBRICATION = "hydraulicLubricationLevel"
+    }
+    local heat, paint = "OVERHEAT_PROTECTION", "BODY_PROTECTIVE_TREATMENT"
+    local rules = M.ConditionRegistry
+    local watched = {[M.getHottestPowertrainTemperature] = heat, [rules[paint].state.checkActivate] = paint}
+    for _, entry in ipairs(all) do
+        if oilFields[entry.id] or entry.id == heat or entry.id == paint then
+            table.insert(M.RUNTIME_STATE_DEFINITIONS, entry)
+            if oilFields[entry.id] then watched[entry.state.calculateProgress] = entry.id end
+        end
+    end
+    local function step(temperature, expected)
+        spec.rawEngineTemperature = temperature
+        local calls = {}
+        debug.sethook(function()
+            local id = watched[debug.getinfo(2, "f").func]
+            if id then calls[id] = (calls[id] or 0) + 1 end
+        end, "c")
+        local ok, err = pcall(M.syncRuntimeStates, v, 100)
+        debug.sethook()
+        assert(ok, err)
+        for _, id in pairs(watched) do assertEqual(calls[id], 1, id .. " sampled once") end
+        assertEqual(v:hasBreakdown(heat), expected, "overheat at " .. temperature)
+    end
+    local cfg = ADS_Config.RUNTIME_STATES[heat]
+    local hi, lo = cfg.ACTIVATION_TEMPERATURE, cfg.DEACTIVATION_TEMPERATURE
+    v.running = false
+    step(hi + 1, false)
+    v.running = true
+    step(hi, false)
+    for id, field in pairs(oilFields) do
+        spec[field] = ADS_Config.RUNTIME_STATES[id].LUBRICATION_THRESHOLD - 0.00001
+        assert(rules[id].state.checkActivate(v), "independent oil check")
+    end
+    step(hi + 0.001, true)
+    for id, field in pairs(oilFields) do
+        assert(v:hasBreakdown(id), "tiny deficits activate without waiting for the general threshold")
+        spec[field] = ADS_Config.RUNTIME_STATES[id].LUBRICATION_THRESHOLD
+    end
+    v.running = false
+    step(lo, true)
+    for id in pairs(oilFields) do assert(not v:hasBreakdown(id)) end
+    step(lo, true)
+    assertEqual(spec.activeBreakdowns[heat].breakdownProgress, cfg.HOLD_PROGRESS, "hysteresis at release boundary")
+    step(lo - 0.001, true)
+    step(lo - 0.001, false)
+    v.running, v.cvt, v.addon = true, true, true
+    spec.rawTransmissionTemperature = hi + 1
+    step(80, false)
+    v.addon = false
+    step(80, true)
+    assert(rules[heat].state.checkActivate(v), "independent CVT temperature check")
+    assert(v:addBreakdown(paint, {breakdownProgress = 0.375}))
+    step(80, true)
+    assertEqual(spec.activeBreakdowns[paint].breakdownProgress, 0.375, "installed treatment retains its level")
+    M.RUNTIME_STATE_DEFINITIONS = all
+    AdvancedDamageSystem, ADS_Consumables = originalADS, originalConsumables
+end
 
 print("ADS_AddBreakdownTest: passed")

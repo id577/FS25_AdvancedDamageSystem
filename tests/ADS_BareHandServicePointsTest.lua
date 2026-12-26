@@ -126,6 +126,8 @@ setTextAlignment, setTextColor, renderText = function() end, function() end, fun
 setTextBold = function() end
 drawFilledRect = function() end -- pill buttons (Back, Stow in Vehicle Toolbox)
 dofile("gui/hud/ADS_ServicePointHud.lua")
+assert(ADS_ServicePointHud.getPointIconPath("implementChainLubrication") ==
+    "images/icons/service/consumables/workUnitLubrication.dds", "chain service uses the work unit grease icon")
 dofile("scripts/input/ADS_PlayerInput.lua")
 local input = {player = player}
 PlayerInputComponent.registerActionEvents(input)
@@ -276,7 +278,7 @@ tick()
 assert(menuSounds["ui.radial.open"] == opened, "an expanded inspection wheel does not replay open")
 assert(menuSounds["ui.radial.select"] == nil, "clicking the neutral hub has no selection sound")
 local wheelLabels = {"ads_inspection_preshift", "ads_inspection_call_mobile_service",
-    "ads_vs_radial", "ads_parts_button", "ads_service_points_dismantle_parts", "ads_ws_label_maintenance_log"}
+    "ads_ingame_menu_header_vehicle", "ads_parts_button", "ads_service_points_dismantle_parts"}
 local function aimAtChoice(index, count)
     local angle = (index - 1) * 2 * math.pi / count
     aimX, aimY = 0.5 + math.sin(angle) * 0.092 / g_screenAspectRatio, 0.5 - math.cos(angle) * 0.092
@@ -905,17 +907,17 @@ aimAtChoice(5, #wheelLabels)
 tick()
 assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_service_points_dismantle_parts", "back restores the main wheel")
 ADS_ServicePoints.getInspectionPointOffset = originalPointOffset
-local openedLog
-ADS_MaintenanceLogDialog = {show = function(target) openedLog = target end}
+local openedHub
+ADS_VehicleHubDialog = {show = function(target) openedHub = target end}
 vehicle.getIsMotorStarted = function() return true end
-aimAtChoice(6, #wheelLabels)
+aimAtChoice(3, #wheelLabels)
 tick()
-assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_ws_label_maintenance_log")
+assert(select(3, ADS_ServicePointHud.getFocus()) == "ads_ingame_menu_header_vehicle")
 rendered = {}
 ADS_ServicePointHud.draw()
-assert(findRendered("workshop_service_log_entry.dds"), "the log sector uses the monochrome log icon")
+assert(findRendered("radial/vehicle.dds"), "the vehicle sector uses the icon of the fleet button")
 ADS_ServicePointHud.startAction(player)
-assert(openedLog == vehicle, "the log opens for the aimed vehicle even with its engine running")
+assert(openedHub == vehicle, "the hub opens for the aimed vehicle even with its engine running")
 vehicle.getIsMotorStarted = nil
 ADS_ServicePointHud.clear()
 -- A new mission takes the stored choice, whichever way it was left.
@@ -1430,6 +1432,50 @@ do
             assert(aim(foreign) == nil and select(2, aim(gun)) == 1 and aim(gun) == drums)
             level = 200
             assert(aim(gun) == nil, "a full canister has no point")
+            -- The same physical generator offers its key to empty hands,
+            -- and a separate index-1 tank to a diesel canister only.
+            local previousDG, previousContent = ADS_DieselGenerator, ADS_Canisters.getHeldContentKey
+            local oldSocket, oldText = ADS_Canisters.getPourSocket, ADS_Canisters.getDrumPourTextKey
+            local activated, contents = nil, "diesel"
+            ADS_BarrelPallet.getHeldDrum = function() end
+            ADS_BarrelPallet.isCarryable = function() return false end
+            local fc = {[ADS_Canisters.HAND_TOOL_SPEC_NAME] = {canPour = true}, getCarryingPlayer = gun.getCarryingPlayer}
+            ADS_DieselGenerator = {
+                getStarter = function(item) if item == drums then return 121 end end,
+                getControlKey = function() return "ads_generator_start" end,
+                request = function(item, user, label)
+                    assert(item == drums and user == player)
+                    activated = label
+                end
+            }
+            ADS_Canisters.getPourSocket = function(item, index)
+                assert(item == drums and index == 1)
+                return neck
+            end
+            ADS_Canisters.getHeldContentKey = function() return contents end
+            ADS_Canisters.getDrumPourTextKey = function() return "ads_canister_fill_generator" end
+            level = 2
+            assert(aim(gun) == nil and aim(foreign) == nil)
+            assert(aim(fc) == drums and select(2, aim(fc)) == 1)
+            assert(hud.getWorldControlFocus(player).icon == "images/icons/service/consumables/diesel.dds")
+            contents = "motorOil"
+            assert(aim(fc) == nil)
+            -- Separate the key from the pallet at x=0 when empty hands
+            -- make that pallet selectable again.
+            byNode[121].x, aimedX = -1.1, -1.1
+            player.currentHandTool = hands
+            hud.updatePickupPoints(player)
+            local starter = hud.getWorldControlFocus(player, true)
+            assert(starter and starter.kind == "generator" and starter.node == 121)
+            wall = true
+            hud.activateWorldControl(player, starter, starter.label, nil, false)
+            assert(activated == nil)
+            wall = false
+            hud.activateWorldControl(player, starter, starter.label, nil, false)
+            assert(activated == "ads_generator_start")
+            ADS_DieselGenerator, ADS_Canisters.getHeldContentKey = previousDG, previousContent
+            ADS_Canisters.getPourSocket, ADS_Canisters.getDrumPourTextKey = oldSocket, oldText
+            hud.clearPickupPoints()
             ADS_Canisters.canReachPourTarget, ADS_Canisters.getPourNeck = canReach, getNeck
             ADS_BarrelPallet, ADS_OilBarrels = oldPallet, oldBarrels
             ADS_Canisters.getHeldPourKey, ADS_Canisters.getHeldPourFluid, ADS_Canisters.getDrumPourBlockKey = getKey, getFluid, getBlock
@@ -1845,6 +1891,54 @@ do
         hud.clearPickupPoints()
     end
 
+    -- The carton centre remains free for pickup. The offset marker starts
+    -- placement only while the same carton is still available.
+    for _, heater in ipairs({false, true}) do
+        local kind = heater and "heaterMount" or "boxMount"
+        local label = heater and "ads_heater_delivery_install" or "ads_thermometer_mount"
+        local carton = {rootNode = 230, x = -1}
+        carton[heater and "adsHeaterDelivery" or "adsInstallationBox"] = {node = 231}
+        items[#items + 1], byNode[230], byNode[231] = carton, carton, carton
+        local oldProject, oldHolder = project, ADS_Canisters.getHeldByPlayer
+        local available, started = true, nil
+        local originalTool = player.currentHandTool
+        player.currentHandTool = hands
+        local placement = {
+            ICON = "images/icons/service/radial/installComponent.dds",
+            getControlKey = function(item, p)
+                assert(item == carton and p == player)
+                if available then return label end
+            end,
+            start = function(item) started = item end
+        }
+        if heater then ADS_HeaterDelivery = placement else ADS_InstallationBox = placement end
+        ADS_Canisters.getHeldByPlayer = function() end
+        local offset = 0
+        project = function(x) return 0.5 + (x + 1) * 0.15, 0.5 - offset, 0.5 end
+        hud.clearPickupPoints()
+        hud.updatePickupPoints(player)
+        assert(hud.getWorldControlFocus(player, true) == nil)
+        offset = hud.getStationMarkerDiameter() * 1.25
+        hud.updatePickupPoints(player)
+        local point = hud.getWorldControlFocus(player, true)
+        assert(point and point.kind == kind and point.item == carton and point.node == 231)
+        texts, rendered = {}, {}
+        hud.draw()
+        assert(texts[label] and findRendered("radial/installComponent.dds"))
+        available = false
+        hud.activateWorldControl(player, point, label)
+        assert(started == nil)
+        available = true
+        hud.updatePickupPoints(player)
+        hud.activateWorldControl(player, point, label)
+        assert(started == carton)
+        player.currentHandTool = originalTool
+        items[#items], byNode[230], byNode[231] = nil, nil, nil
+        project, ADS_Canisters.getHeldByPlayer = oldProject, oldHolder
+        ADS_InstallationBox, ADS_HeaterDelivery = nil, nil
+        hud.clearPickupPoints()
+    end
+
     -- Only the wall outlet has a marker. Aiming at the machine selects the other end.
     dofile("scripts/items/ADS_Cables.lua")
     dofile("scripts/items/ADS_PowerOutlet.lua")
@@ -1914,8 +2008,306 @@ do
     assert(hud.takeAtPickupPoint(player) and tractor.source == outlet and power.getHeldOutlet(player) == nil)
     expectFocus(tractor, "ads_outlet_disconnect")
     assert(hud.takeAtPickupPoint(player) and tractor.source == nil)
+
+    local replacement = {rootNode = 110, fitted = true, spec_AdvancedDamageSystem = {},
+        getLastSpeed = tractor.getLastSpeed, getIsMotorStarted = tractor.getIsMotorStarted,
+        getIsADSExcluded = tractor.getIsADSExcluded, getIsSynchronized = tractor.getIsSynchronized}
+    byNode[replacement.rootNode] = replacement
+    assert(power.request(outlet, "take") and power.request(outlet, "connect", tractor))
+    hit, aimedX = nil, -1
+    expectFocus(outlet, "ads_outlet_disconnect")
+    assert(power.request(outlet, "disconnect", tractor, true))
+    assert(power.request(outlet, "take") and power.request(outlet, "connect", replacement))
+    assert(hud.takeAtPickupPoint(player) and replacement.source == outlet, "stale socket focus cannot disconnect a different vehicle")
+    expectFocus(outlet, "ads_outlet_disconnect")
+    assert(hud.takeAtPickupPoint(player) and replacement.source == nil)
+    byNode[replacement.rootNode] = nil
+
+    local otherOutlet = {rootNode = outlet.rootNode, isServer = true, adsPowerOutlet = {node = 108},
+        getIsSynchronized = outlet.getIsSynchronized, raiseDirtyFlags = outlet.raiseDirtyFlags}
+    power.onFinalizePlacement(otherOutlet)
+    assert(power.request(outlet, "take") and power.request(outlet, "connect", tractor))
+    hit, aimedX = tractor.rootNode, 6
+    expectFocus(tractor, "ads_outlet_disconnect")
+    assert(power.request(outlet, "disconnect", tractor, true))
+    assert(power.request(otherOutlet, "take") and power.request(otherOutlet, "connect", tractor))
+    assert(hud.takeAtPickupPoint(player) and tractor.source == otherOutlet, "stale vehicle focus cannot disconnect a different outlet")
+    expectFocus(tractor, "ads_outlet_disconnect")
+    assert(hud.takeAtPickupPoint(player) and tractor.source == nil)
+    power.onDelete(otherOutlet)
+
+    -- An appliance's own plug (mobile charger or air compressor): taken at its cup, put into the outlet, pulled there.
+    local charger = {rootNode = 109}
+    local heldBy, socket, request
+    local oldCord = ADS_MainsCord
+    ADS_MainsCord = {appliances = {[charger] = true},
+        getPlugPoint = function() return 108 end,
+        getHeld = function() return heldBy end, getOutlet = function() return socket end,
+        canRequest = function(_, _, action, target) return (action == "plug" or action == "unplug") == (target ~= nil) end,
+        request = function(item, action, target)
+            assert(item == charger)
+            request = action
+            heldBy = action == "take" and charger or nil
+            socket = action == "plug" and target or nil
+            outlet.adsPowerOutlet.appliance = socket ~= nil and charger or nil
+        end}
+    hit = nil
+    local oldCan = power.canRequest
+    power.canRequest = function() return false end
+    hud.clear(true)
+    aimedX = -1
+    expectFocus(charger, "ads_mainsCord_take")
+    assert(hud.takeAtPickupPoint(player) and request == "take")
+    hit = tractor.rootNode
+    ADS_MainsCord.canRequest = function(_, _, action, target) return target ~= nil and action ~= "store" end -- at the outlet now
+    expectFocus(outlet, "ads_mainsCord_plug")
+    assert(hud.takeAtPickupPoint(player) and request == "plug")
+    hit = nil
+    expectFocus(outlet, "ads_mainsCord_unplug")
+    assert(hud.takeAtPickupPoint(player) and request == "unplug" and outlet.adsPowerOutlet.appliance == nil)
+    ADS_MainsCord, power.canRequest = oldCord, oldCan
     power.onDelete(outlet)
     hud.clear(true)
+
+    -- Five adjacent markers overlap at this distance. Keep the owner for
+    -- access checks, but take and return the lead at the nearest socket.
+    local sockets = {}
+    local bank = {rootNode = 107, isServer = true, adsPowerOutlet = {sockets = sockets},
+        getIsSynchronized = outlet.getIsSynchronized, raiseDirtyFlags = outlet.raiseDirtyFlags}
+    for i = 1, 5 do
+        byNode[200 + i] = {x = -1 + (i - 3) * 0.076}
+        sockets[i] = {isServer = true, adsPowerOutlet = {
+            bank = bank, bankSlot = i, node = 200 + i, dirtyFlag = 2^(i - 1)}}
+    end
+    power.onFinalizePlacement(bank)
+    for i, socketPoint in ipairs(sockets) do
+        aimedX = byNode[200 + i].x + 0.02
+        expectFocus(bank, "ads_outlet_take")
+        rendered, texts = {}, {}
+        hud.draw()
+        assert(texts["ads_outlet_take  ·  " .. i .. "/5"], "number the focused socket")
+        assert(findRendered("powerPlug.dds").height < 0.076 * 0.15 * g_screenAspectRatio)
+        assert(hud.takeAtPickupPoint(player) and power.getHeldOutlet(player) == socketPoint)
+        expectFocus(bank, "ads_outlet_return")
+        assert(hud.takeAtPickupPoint(player) and power.getHeldOutlet(player) == nil)
+    end
+    power.onDelete(bank)
+    hud.clear(true)
+
+    -- Room heaters expose power, mode and target at distinct aim positions.
+    do
+        local oldInitEventClass = InitEventClass
+        InitEventClass = function() end
+        dofile("scripts/events/ADS_WallHeaterEvent.lua")
+        InitEventClass = oldInitEventClass
+        local heater = {rootNode = 211, isServer = true,
+            adsWallHeater = {switch = 212, thermostat = 216, enabled = false, power = 3, mode = 3, target = 15},
+            getIsSynchronized = outlet.getIsSynchronized}
+        ADS_WallHeater = {instances = {[heater] = true}, setEnabled = function(item, enabled)
+            assert(item == heater)
+            item.adsWallHeater.enabled = enabled
+        end, setMode = function(item, mode)
+            assert(item == heater)
+            item.adsWallHeater.mode = mode
+        end, setTarget = function(item, target)
+            assert(item == heater)
+            item.adsWallHeater.target = target
+        end, selectedPower = function(state)
+            return state.power * (state.mode - 1) / 2
+        end}
+        local oldTranslation, oldWorldToLocal = getWorldTranslation, worldToLocal
+        getWorldTranslation = function(node)
+            if node == 212 or node == 217 then return -1, 3, 0 end
+            if node == 216 then return -0.96, 3, 0 end
+            return oldTranslation(node)
+        end
+        worldToLocal = function(node, x, y, z)
+            if node == 211 then return x + 1, y - 3, z + 1 end
+            return oldWorldToLocal(node, x, y, z)
+        end
+
+        local oldProjection, oldGetText = project, g_i18n.getText
+        local diameter = hud.getStationMarkerDiameter()
+        local half = diameter * 0.65
+        local height = half * math.sqrt(3)
+        local baseY = -height * 0.5
+        local aimedY
+        project = function(x, y) return 0.5 + (x - aimedX) * 0.15, 0.5 + (y - aimedY) * 0.15, 0.5 end
+        g_i18n.getText = function(_, key)
+            return key == "ads_roomHeater_status" and "%s  ·  %s (%.3g kW)  ·  %+d °C" or key
+        end
+        local function aimHeater(column, y)
+            aimedX = -1 + column * half / (0.15 * g_screenAspectRatio)
+            aimedY = 3 + (y or baseY + (column == 0 and height or 0)) / 0.15
+            hud.updatePickupPoints(player)
+            return hud.getWorldControlFocus(player, true)
+        end
+        local point = aimHeater(0)
+        assert(point ~= nil and point.item == heater and point.kind == "wallHeater"
+            and point.label == "ads_roomHeater_turnOn")
+        local function checkLevels(lit, target, fan)
+            rendered, texts, bars = {}, {}, {}
+            hud.draw()
+            local count, bright = 0, 0
+            local cx, cy = project(-1, 3)
+            cx, cy = cx - half / g_screenAspectRatio, cy + baseY
+            for _, bar in ipairs(bars) do
+                local dx = math.abs(bar.x + bar.width * 0.5 - cx) * g_screenAspectRatio
+                local dy = math.abs(bar.y + bar.height * 0.5 - cy)
+                if dx < diameter * 0.5 and dy < diameter * 0.5 then
+                    local cornerX = dx + bar.width * g_screenAspectRatio * 0.5
+                    local cornerY = dy + bar.height * 0.5
+                    assert(cornerX^2 + cornerY^2 < (diameter * 0.35)^2, "heater bars need clearance from the ring")
+                    count = count + 1
+                    if bar.alpha == 1 then bright = bright + 1 end
+                end
+            end
+            assert(count == (fan and 0 or 4) and bright == lit, "incorrect heater level")
+            assert(texts[target .. "°"] and findRendered("generatorSwitch.dds"))
+            assert((findRendered("coolingFanDrive.dds") ~= nil) == (fan == true))
+            assert(not findRendered("thermostat.dds"))
+        end
+        checkLevels(0, 15)
+        local function clickHeater(control)
+            hud.activateWorldControl(player, control, control.label, nil, nil, control.expected)
+        end
+        wall = true
+        clickHeater(point)
+        assert(not heater.adsWallHeater.enabled, "an obstacle appearing during the click blocks the switch")
+        wall = false
+        clickHeater(point)
+        assert(heater.adsWallHeater.enabled)
+        assert(aimHeater(0).label == "ads_roomHeater_turnOff")
+        checkLevels(4, 15)
+        for _, issue in ipairs({"ads_roomHeater_noRoom", "ads_roomHeater_roomLimit"}) do
+            heater.adsWallHeater.roomIssue = issue
+            texts = {}
+            hud.draw()
+            assert(texts[issue .. "  ·  ads_roomHeater_full (3 kW)  ·  +15 °C"])
+        end
+        heater.adsWallHeater.roomIssue = nil
+        heater.adsWallHeater.mode = 1
+        checkLevels(0, 15, true)
+        heater.adsWallHeater.enabled = false
+        checkLevels(0, 15)
+        heater.adsWallHeater.enabled = true
+        heater.adsWallHeater.mode = 3
+        point = aimHeater(-1)
+        assert(point.label == "ads_roomHeater_changeMode")
+        local previousMode = point.expected
+        heater.adsWallHeater.mode = 2
+        checkLevels(2, 15)
+        hud.activateWorldControl(player, point, point.label, nil, nil, previousMode)
+        assert(heater.adsWallHeater.mode == 2, "release does not cycle a setting changed during the press")
+        clickHeater(point)
+        assert(heater.adsWallHeater.mode == 3)
+        point = aimHeater(1)
+        assert(point.label == "ads_roomHeater_changeTarget")
+        clickHeater(point)
+        assert(heater.adsWallHeater.target == 20)
+        checkLevels(4, 20)
+        assert(math.abs(texts["20°"].x - 0.5) < 1e-6, "thermostat drawing matches its aim position")
+        local aspect = g_screenAspectRatio
+        g_screenAspectRatio = 21/9
+        assert(aimHeater(-1).label == "ads_roomHeater_changeMode")
+        assert(aimHeater(1).label == "ads_roomHeater_changeTarget")
+        g_screenAspectRatio = aspect
+
+        -- Even when the tiny unit's plug projects onto the switch, the plug
+        -- and the three heater controls have separate aim areas.
+        heater.adsWallHeater.portable = true
+        local oldCord = ADS_MainsCord
+        local plugTaken = false
+        ADS_MainsCord = {appliances = {[heater] = true}, getPlugPoint = function() return 217 end,
+            getHeld = function() end, getOutlet = function() end, getIsPowered = function() return false end,
+            canRequest = function(_, _, action) return action == "take" end,
+            request = function(_, action) plugTaken = action == "take" end}
+        hud.clearPickupPoints()
+        assert(aimHeater(0, 0) == nil and hud.getPickupFocus(player) == heater)
+        assert(hud.takeAtPickupPoint(player) and plugTaken)
+        baseY = diameter * 1.20
+        assert(aimHeater(0).label == "ads_roomHeater_turnOff")
+        assert(aimHeater(-1).label == "ads_roomHeater_changeMode")
+        assert(aimHeater(1).label == "ads_roomHeater_changeTarget")
+        texts = {}
+        hud.draw()
+        assert(texts["ads_roomHeater_noPower  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"])
+        heater.adsWallHeater.roomIssue = "ads_roomHeater_noRoom"
+        texts = {}
+        hud.draw()
+        assert(texts["ads_roomHeater_noPower  ·  ads_roomHeater_full (3 kW)  ·  +20 °C"])
+        local held = player.currentHandTool
+        player.currentHandTool = {}
+        hud.updatePickupPoints(player)
+        assert(hud.getWorldControlFocus(player) == nil, "held tools keep their primary action")
+        player.currentHandTool = held
+        ADS_MainsCord, project, g_i18n.getText = oldCord, oldProjection, oldGetText
+        getWorldTranslation, worldToLocal = oldTranslation, oldWorldToLocal
+        ADS_WallHeater, ADS_WallHeaterEvent = nil, nil
+        hud.clear(true)
+    end
+
+    -- A static T20M projects a reset marker at its button. A T10 has no action.
+    do
+        local oldInitEventClass = InitEventClass
+        InitEventClass = function() end
+        dofile("scripts/events/ADS_ThermometerResetEvent.lua")
+        InitEventClass = oldInitEventClass
+        local t20 = {rootNode = 213, isServer = true, adsThermometer = {reset = 214, current = 12.5},
+            getIsSynchronized = outlet.getIsSynchronized}
+        local t10 = {rootNode = 215, isServer = true, adsThermometer = {},
+            getIsSynchronized = outlet.getIsSynchronized}
+        local resets = 0
+        ADS_Thermometer = {instances = {[t20] = true, [t10] = true}, reset = function(item)
+            assert(item == t20)
+            resets = resets + 1
+            return true
+        end}
+        local oldTranslation, oldWorldToLocal = getWorldTranslation, worldToLocal
+        getWorldTranslation = function(node)
+            if node == 214 then return -1, 2, 0 end
+            return oldTranslation(node)
+        end
+        worldToLocal = function(node, x, y, z)
+            if node == 213 or node == 215 then return x + 1, y - 2, z + 1 end
+            return oldWorldToLocal(node, x, y, z)
+        end
+
+        aimedX = -1
+        hud.updatePickupPoints(player)
+        local point = hud.getWorldControlFocus(player, true)
+        local label = "ads_thermometer_reset"
+        assert(point ~= nil and point.item == t20 and point.kind == "thermometerReset"
+            and point.node == 214 and point.label == label)
+        texts, rendered = {}, {}
+        hud.draw()
+        assert(texts[label], "the focused reset marker shows the action label")
+        assert(findRendered("workshop/vehicle_setup_undo.dds"), "the T-20M reset marker draws the reset arrow")
+        wall = true
+        hud.activateWorldControl(player, point, label)
+        assert(resets == 0, "an obstacle appearing during the click blocks the reset")
+        wall = false
+        hud.activateWorldControl(player, point, label)
+        assert(resets == 1)
+
+        local held = player.currentHandTool
+        player.currentHandTool = {}
+        hud.updatePickupPoints(player)
+        assert(hud.getWorldControlFocus(player) == nil, "held tools keep their primary action")
+        player.currentHandTool = held
+        hud.updatePickupPoints(player)
+        point = hud.getWorldControlFocus(player, true)
+        assert(point ~= nil and point.item == t20)
+        ADS_Thermometer.instances[t20] = nil
+        hud.activateWorldControl(player, point, label)
+        assert(resets == 1, "a removed thermometer cannot receive a stale click")
+        hud.updatePickupPoints(player)
+        assert(hud.getWorldControlFocus(player) == nil)
+        getWorldTranslation, worldToLocal = oldTranslation, oldWorldToLocal
+        ADS_Thermometer, ADS_ThermometerResetEvent = nil, nil
+        hud.clear(true)
+    end
+
     RaycastUtil.raycastClosest = oldRay
     player.targeter, g_currentMission.showBlinkingWarning = oldTargeter, oldWarning
     ADS_VehicleProfile, ADS_Thermal, g_currentMission.accessHandler = oldProfile, oldThermal, oldAccess
@@ -1977,7 +2369,7 @@ do
         step()
     end
     local labels = {"ads_inspection_preshift", "ads_ws_evacuation", "ads_parts_button",
-        "ads_inspection_call_mobile_service", "ads_ws_label_maintenance_log"}
+        "ads_ingame_menu_header_vehicle", "ads_inspection_call_mobile_service"}
     openWheel()
     for index, expected in ipairs(labels) do
         aimAtChoice(index, #labels)
@@ -1986,11 +2378,13 @@ do
         assert(subject == vehicle and label == expected, "implement sector " .. index)
         assert(block == nil, "available service sector")
     end
-    openedLog = nil
-    hud.startAction(player)
-    assert(openedLog == vehicle, "the log opens for the aimed implement")
-    openWheel()
+    openedHub = nil
     aimAtChoice(4, #labels)
+    step()
+    hud.startAction(player)
+    assert(openedHub == vehicle, "the hub opens for the aimed implement")
+    openWheel()
+    aimAtChoice(5, #labels)
     step()
     hud.startAction(player)
     assert(mobileTarget == vehicle and mobileType == AdvancedDamageSystem.WORKSHOP.MOBILE and callOut,
@@ -2294,14 +2688,13 @@ do
     ADS_WorkshopDialog = {show = function(target, _, _, options)
         opened.mobile, callOut = target, options.callOut == true
     end}
-    ADS_VehicleSetupDialog = {isLocalAdmin = function() return true end,
-        getBlockReason = function() end, open = function(target) opened.setup = target end}
+    ADS_VehicleHubDialog = {show = function(target) opened.hub = target end}
     ADS_ServicePointOverrides = {
         isLocalAdmin = function() return true end,
         pointId = function(family, key, role) return family .. "/" .. key .. "/" .. role end,
         resolve = function(_, _, offset) return offset end
     }
-    ADS_PointEditor = {isUsable = function() return true end, open = function(target) opened.editor = target; return true end}
+    ADS_PointEditor = {isUsable = function() return true end}
     ADS_InspectionDialog.show = function(target) opened.report = target; reports = reports + 1 end
     ADS_PreShiftInspectionEvent = {IMPLEMENT_REPORT = "implementReport", send = function(target, key)
         assert(target == vehicle, "detached loader inspection belongs to the loader")
@@ -2326,22 +2719,8 @@ do
     assert(opened.parts == vehicle, "parts open for the detached loader's model")
     choose(5, "ads_inspection_call_mobile_service")
     assert(opened.mobile == vehicle and callOut, "mobile workshop is called out to the detached loader")
-    choose(4, "ads_vs_radial")
-    local setupOptions = hud.getSetupWheelOptions(vehicle)
-    assert(hud.setupWheel.vehicle == vehicle and #setupOptions == 2
-        and setupOptions[1].action == "vehicleSetup" and setupOptions[2].action == "pointEditor",
-        "loader opens the regular setup submenu with both admin actions")
-    step(); step()
-    aimAtChoice(1, 2)
-    step()
-    hud.startAction(player)
-    assert(opened.setup == vehicle, "vehicle setup opens on the loader")
-    choose(4, "ads_vs_radial")
-    step(); step()
-    aimAtChoice(2, 2)
-    step()
-    hud.startAction(player)
-    assert(opened.editor == vehicle, "point editor opens on the loader")
+    choose(4, "ads_ingame_menu_header_vehicle")
+    assert(opened.hub == vehicle, "the hub opens for the detached loader")
     hud.clear()
     assert(hud.getRemainingPreShiftPointCount(vehicle) == 1, "the only detached loader check is boom grease")
     assert(hud.startPreShiftAutoInspect(vehicle, player), "the detached loader starts a short inspection")
